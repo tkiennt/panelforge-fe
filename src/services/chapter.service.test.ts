@@ -160,5 +160,52 @@ describe('chapterService - saveChapterScript & submitChapterScript (SCR-14)', ()
         ]),
       });
     });
+
+    it('bắt lỗi 409 SCRIPT_MANIFEST_OUTDATED kèm details.changes (D2)', async () => {
+      const axiosErr = {
+        response: {
+          status: 409,
+          data: {
+            error:
+              'Series Bible của chương đã đổi sau khi Writer gửi duyệt (Hero). Writer cần gửi duyệt lại để Editor đọc đúng bản thiết kế đang dùng.',
+            code: 'SCRIPT_MANIFEST_OUTDATED',
+            details: {
+              scriptVersionId: 'ver-1',
+              changes: [
+                {
+                  bibleEntryId: 'entry-hero',
+                  entryName: 'Hero',
+                  panelId: 'panel-2',
+                  submittedRevisionId: 'rev-1',
+                  currentRevisionId: 'rev-2',
+                },
+              ],
+            },
+          },
+        },
+      };
+      vi.mocked(axiosClient.post).mockRejectedValueOnce(axiosErr);
+
+      await expect(
+        chapterService.startProduction('chap-1', {
+          pageAssignments: [{ artistId: 'artist-1', pageFrom: 1, pageTo: 5 }],
+        }),
+      ).rejects.toMatchObject({
+        status: 409,
+        code: 'SCRIPT_MANIFEST_OUTDATED',
+        details: {
+          scriptVersionId: 'ver-1',
+          changes: [
+            expect.objectContaining({
+              bibleEntryId: 'entry-hero',
+              entryName: 'Hero',
+              panelId: 'panel-2',
+              submittedRevisionId: 'rev-1',
+              currentRevisionId: 'rev-2',
+            }),
+          ],
+        },
+      });
+    });
   });
 });

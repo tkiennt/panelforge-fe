@@ -77,6 +77,21 @@ export interface ScriptVersionOutdatedDetails {
   currentVersionNumber: number | null;
 }
 
+/** Mục Series Bible đổi phiên bản giữa lúc Writer gửi duyệt và Gate 1 (D2). */
+export interface ManifestBibleChangeDto {
+  bibleEntryId: string;
+  entryName: string;
+  panelId: string | null;
+  submittedRevisionId: string | null;
+  currentRevisionId: string | null;
+}
+
+/** Chi tiết đi kèm 409 SCRIPT_MANIFEST_OUTDATED (D2). */
+export interface ScriptManifestOutdatedDetails {
+  scriptVersionId?: string | null;
+  changes?: ManifestBibleChangeDto[] | null;
+}
+
 export interface StartChapterProductionResultDto {
   chapter: ChapterDto;
   /** Luôn rỗng: Gate 1 giao trên Lưới V3 (xem `lots`). */
