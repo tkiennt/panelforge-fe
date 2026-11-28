@@ -29,6 +29,8 @@ export const ArtworkNotesTab: React.FC<{
   onSelect: (id: string) => void;
   canDecide: boolean;
   busyId: string | null;
+  currentUserId?: string | null;
+  isProducer?: boolean;
   onDraftText: (id: string, text: string) => void;
   onDraftLayer: (id: string, layer: ArtworkDraft['layer']) => void;
   onDeleteDraft: (id: string) => void;
@@ -43,6 +45,8 @@ export const ArtworkNotesTab: React.FC<{
   onSelect,
   canDecide,
   busyId,
+  currentUserId,
+  isProducer,
   onDraftText,
   onDraftLayer,
   onDeleteDraft,
@@ -63,6 +67,10 @@ export const ArtworkNotesTab: React.FC<{
     const s = crStatus(cr.status);
     const busy = busyId === cr.id;
     const label = regionLabel(cr.id);
+    const isResponsible = Boolean(currentUserId && cr.responsibleUserId === currentUserId);
+    const isCreator = Boolean(currentUserId && cr.createdByUserId === currentUserId);
+    const canReject =
+      canDecide && s === 'Open' && !isResponsible && (isCreator || isProducer || !currentUserId);
     return (
       <li
         key={cr.id}
@@ -101,6 +109,14 @@ export const ArtworkNotesTab: React.FC<{
             {cr.reviewerComment}
           </p>
         )}
+        {cr.objectionReason && (
+          <p className='mt-2 rounded bg-amber-50 p-2 text-xs text-amber-900 border border-amber-200'>
+            <span className='font-semibold text-amber-800'>
+              {t('artworkReview.notes.assigneeObjection')}
+            </span>{' '}
+            {cr.objectionReason}
+          </p>
+        )}
 
         {canDecide && s === 'Resolved' && reasonFor?.id !== cr.id && (
           <div className='mt-2.5 flex gap-2'>
@@ -124,7 +140,7 @@ export const ArtworkNotesTab: React.FC<{
             </button>
           </div>
         )}
-        {canDecide && s === 'Open' && reasonFor?.id !== cr.id && (
+        {canReject && reasonFor?.id !== cr.id && (
           <button
             type='button'
             disabled={busy}

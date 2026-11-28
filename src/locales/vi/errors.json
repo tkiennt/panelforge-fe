@@ -58,6 +58,7 @@
       "verifyChangeRequestFailed": "Không thể xác minh yêu cầu",
       "reopenChangeRequestFailed": "Không thể mở lại yêu cầu",
       "rejectChangeRequestFailed": "Không thể từ chối yêu cầu",
+      "objectChangeRequestFailed": "Không thể phản đối yêu cầu sửa",
       "returnWorkFailed": "Không thể trả việc từ bước duyệt chương",
       "runConsistencyCheckFailed": "Không thể chạy kiểm tra nhất quán",
       "triageFindingFailed": "Không thể phân loại lỗi nhất quán",
@@ -114,9 +115,8 @@
       "submitScriptFailed": "Không thể gửi duyệt kịch bản.",
       "recallScriptFailed": "Không thể rút kịch bản về sửa.",
       "startProductionFailed": "Không thể bắt đầu sản xuất chương.",
-      "unfreezeScriptFailed": "Không thể mở lại kịch bản.",
-      "refreezePreviewFailed": "Không thể tải dữ liệu xem trước chốt lại kịch bản.",
-      "refreezeScriptFailed": "Không thể khóa lại kịch bản."
+      "closeScriptCommentFailed": "Không thể đóng góp ý kịch bản.",
+      "withdrawScriptCommentFailed": "Không thể rút góp ý kịch bản."
     },
     "element": {
       "layerBackground": "Bối cảnh (Background)",

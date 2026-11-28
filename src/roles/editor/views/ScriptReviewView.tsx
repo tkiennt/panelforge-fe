@@ -29,7 +29,6 @@ import { getBibleArtworkStatus, BIBLE_STATUS_STYLES } from '@/shared/lib/bibleCo
 import type { ConsistencyFindingDto } from '@/types/pipeline';
 import { ProducerSharedHeader } from '@/shared/features/production-workspace/ProducerSharedHeader';
 import { StartProductionModal } from '@/shared/modals/StartProductionModal';
-import { RefreezeScriptModal } from '@/shared/modals/RefreezeScriptModal';
 import { ScriptCommentItemCard } from '@/shared/features/script-review/ScriptCommentCard';
 import {
   SubmittedScriptPane,
@@ -69,6 +68,7 @@ type Staleness = 'changed' | 'removed' | null;
  * kịch bản đang chờ duyệt (máy chủ chặn nếu Writer đã sửa sau lần gửi mà chưa gửi lại).
  */
 export const ScriptReviewView: React.FC<ScriptReviewViewProps> = ({
+  currentUserId,
   workspaceRole,
   onShowToast,
   chapterIdProp,
@@ -284,7 +284,7 @@ export const ScriptReviewView: React.FC<ScriptReviewViewProps> = ({
       return m;
     };
     comments
-      .filter((c) => c.scriptLineId && !c.resolvedAt)
+      .filter((c) => c.scriptLineId && !c.resolvedAt && !c.withdrawnAt)
       .forEach((c) => at(c.scriptLineId as string).comments++);
     findings
       .filter((f) => f.scriptLineId)
@@ -326,6 +326,17 @@ export const ScriptReviewView: React.FC<ScriptReviewViewProps> = ({
         setTab('comments');
       },
       t('scriptReview.comments.saveFailed'),
+    );
+  };
+
+  const handleWithdrawComment = async (commentId: string) => {
+    await run(
+      'comment',
+      async () => {
+        const updated = await chapterService.withdrawScriptComment(chapterId, commentId);
+        setComments((list) => list.map((x) => (x.id === updated.id ? updated : x)));
+      },
+      t('scriptReview.comments.withdrawFailed', 'Không thể rút góp ý'),
     );
   };
 
@@ -426,7 +437,7 @@ export const ScriptReviewView: React.FC<ScriptReviewViewProps> = ({
       : scriptStatus === 'Frozen'
         ? t('scriptReview.lifecycle.frozenNotice')
         : t('scriptReview.lifecycle.inReviewNotice');
-  const openComments = comments.filter((c) => !c.resolvedAt).length;
+  const openComments = comments.filter((c) => !c.resolvedAt && !c.withdrawnAt).length;
   const dateFormat = (iso: string) =>
     new Date(iso).toLocaleString(lang === 'vi' ? 'vi-VN' : 'en-GB');
   const filteredEntities = entityFilter === 'main' ? mainEntities : crowdEntities;
@@ -482,16 +493,16 @@ export const ScriptReviewView: React.FC<ScriptReviewViewProps> = ({
                   {t('scriptReview.lifecycle.openCommentsWarning', { count: openComments })}
                 </span>
               )}
-              <button
-                type='button'
-                onClick={handleStartProduction}
-                className='inline-flex items-center gap-1.5 rounded-lg bg-[#EA580C] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#C2410C] shadow-xs cursor-pointer'
-              >
-                <Play className='h-3.5 w-3.5' aria-hidden='true' />
-                {chapter?.status === 'InProduction'
-                  ? t('scriptReview.lifecycle.refreezeScript', 'Khóa lại kịch bản')
-                  : t('scriptReview.lifecycle.startProduction')}
-              </button>
+              {chapter?.status !== 'InProduction' && (
+                <button
+                  type='button'
+                  onClick={handleStartProduction}
+                  className='inline-flex items-center gap-1.5 rounded-lg bg-[#EA580C] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#C2410C] shadow-xs cursor-pointer'
+                >
+                  <Play className='h-3.5 w-3.5' aria-hidden='true' />
+                  {t('scriptReview.lifecycle.startProduction')}
+                </button>
+              )}
             </div>
           ) : undefined
         }
@@ -813,6 +824,8 @@ export const ScriptReviewView: React.FC<ScriptReviewViewProps> = ({
                           </div>
                           <ScriptCommentItemCard
                             comment={c}
+                            currentUserId={currentUserId}
+                            onWithdrawComment={handleWithdrawComment}
                             isSelected={isSelected}
                             onSelect={() => c.scriptLineId && setActiveLineId(c.scriptLineId)}
                           />
@@ -857,31 +870,12 @@ export const ScriptReviewView: React.FC<ScriptReviewViewProps> = ({
                   openComments={openComments}
                   onOpenEntities={() => setTab('entities')}
                   onFreeze={handleStartProduction}
-                  onUnfreeze={(reason) =>
-                    chapterAction('freeze', () => chapterService.unfreezeScript(chapterId, reason))
-                  }
                 />
               )}
             </div>
           </aside>
         )}
       </div>
-      {startOpen && chapter && chapter.status === 'InProduction' && (
-        <RefreezeScriptModal
-          isOpen
-          workspaceId={workspaceId}
-          seriesId={seriesId}
-          chapterId={chapterId}
-          chapterNumber={chapter.chapterNumber}
-          chapterTitle={chapter.title || undefined}
-          onClose={() => setStartOpen(false)}
-          onSuccess={() => {
-            setStartOpen(false);
-            void chapterService.getChapterById(chapterId).then(setChapter);
-          }}
-          onShowToast={onShowToast}
-        />
-      )}
       {startOpen && chapter && chapter.status !== 'InProduction' && (
         <StartProductionModal
           isOpen

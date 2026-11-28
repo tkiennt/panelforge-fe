@@ -64,6 +64,7 @@ export interface BibleEntryRevisionDto {
   supersedesRevisionId?: string | null;
   currentConceptEventId?: string | null;
   currentConceptVersionNumber?: number | null;
+  reworkRound?: number;
   writerEndorsement?: WriterEndorsementDto | null;
 }
 

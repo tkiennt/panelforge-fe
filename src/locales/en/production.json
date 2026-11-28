@@ -315,9 +315,16 @@
     },
     "submit": {
       "writer": "Submit for review",
-      "recall": "Cancel submission",
+      "recall": "Recall to Draft",
       "producer": "Start production",
       "resubmit": "Submit again"
+    },
+    "recall": {
+      "button": "Recall to Draft",
+      "bannerText": "Script is under review by the Editor.",
+      "successTitle": "Script recalled to Draft",
+      "successDesc": "Script has been reverted to Draft status.",
+      "errorTitle": "Failed to recall script"
     },
     "gn": {
       "page": "PAGE {n} - PANELS: {k}",

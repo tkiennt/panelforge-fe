@@ -312,6 +312,8 @@
     "layoutLockedInkColor": "Panel layout can only be edited in the Pencil stage",
     "submitWholeLotCount": "Submit whole lot ({count} cells)",
     "inputOutdatedBadge": "Input changed",
+    "reworkRoundWarning": "This task has undergone {count} rework rounds",
+    "reworkRoundBanner": "Rework Round {count}",
     "boardTitle": "Task Grid",
     "automationChip": {
       "on": "⚡ Auto: On",

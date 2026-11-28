@@ -450,6 +450,7 @@
       "resolvedTitle": "Người làm báo đã sửa",
       "resolvedHint": "Bật “So với bản trước” để đối chiếu vùng cũ, rồi xác minh hoặc mở lại kèm lý do.",
       "assigneeReply": "Người làm:",
+      "assigneeObjection": "Họa sĩ phản đối:",
       "reopenReason": "Vì sao chưa đạt? (gửi lại cho người làm)",
       "rejectTitle": "Chấp nhận phản hồi của người làm và đóng yêu cầu này",
       "emptyCanDraw": "Chưa có nhận xét. Kéo chuột trên bản nộp để khoanh vùng cần sửa.",
@@ -485,6 +486,8 @@
       "return": "Trả bài",
       "approve": "Duyệt bản nộp",
       "emptyDrafts": "Còn {count} vùng khoanh chưa có mô tả.",
+      "needAtLeastOneDraft": "Cần khoanh hoặc chọn ít nhất một vùng cần sửa trên trang.",
+      "noPanelsOnPage": "Trang này chưa có khung panel nào để gắn yêu cầu sửa.",
       "blockingDeviations": "Trang này còn {count} độ lệch hình ảnh mức chặn chưa xử lý."
     },
     "toast": {

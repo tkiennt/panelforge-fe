@@ -36,7 +36,6 @@ import {
 } from '@/services/series.service';
 import { bibleService, BibleEntryDto } from '@/services/bible.service';
 import { StartProductionModal } from '@/shared/modals/StartProductionModal';
-import { RefreezeScriptModal } from '@/shared/modals/RefreezeScriptModal';
 import { Badge, Button, Card, CardHeader, ProgressBar } from '@/shared/ui';
 import { SeriesMembersModal } from '@/roles/producer/modals/SeriesMembersModal';
 import { formatDate } from '@/lib/format';
@@ -1369,24 +1368,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
         />
       )}
 
-      {/* Start Production / Refreeze Modal */}
-      {startProductionOpen && currentChapter?.status === 'InProduction' && (
-        <RefreezeScriptModal
-          isOpen={startProductionOpen}
-          onClose={() => setStartProductionOpen(false)}
-          chapterId={currentChapterId}
-          chapterNumber={currentChapter?.chapterNumber || 0}
-          chapterTitle={currentChapter?.title || ''}
-          seriesId={seriesId || ''}
-          workspaceId={workspaceId || ''}
-          onSuccess={() => {
-            setStartProductionOpen(false);
-            loadChapters();
-            setRefreshKey((k) => k + 1);
-          }}
-          onShowToast={onShowToast}
-        />
-      )}
+      {/* Start Production Modal */}
       {startProductionOpen && currentChapter?.status !== 'InProduction' && (
         <StartProductionModal
           isOpen={startProductionOpen}

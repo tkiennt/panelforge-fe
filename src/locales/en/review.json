@@ -450,6 +450,7 @@
       "resolvedTitle": "Marked as fixed",
       "resolvedHint": "Turn on “Compare with previous” to check the old area, then verify or reopen with a reason.",
       "assigneeReply": "Assignee:",
+      "assigneeObjection": "Artist objection:",
       "reopenReason": "Why is it not fixed? (sent to the assignee)",
       "rejectTitle": "Accept the assignee's objection and close this request",
       "emptyCanDraw": "No notes yet. Drag on the submission to mark an area.",
@@ -485,6 +486,8 @@
       "return": "Return work",
       "approve": "Approve submission",
       "emptyDrafts": "{count} marked areas have no description.",
+      "needAtLeastOneDraft": "At least one change area must be selected on the page.",
+      "noPanelsOnPage": "No panels found on this page to attach changes to.",
       "blockingDeviations": "This page has {count} unresolved blocking visual deviations."
     },
     "toast": {

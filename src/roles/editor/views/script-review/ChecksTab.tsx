@@ -35,7 +35,6 @@ interface ChecksTabProps {
   openComments?: number;
   onOpenEntities?: () => void;
   onFreeze: () => void;
-  onUnfreeze: (reason: string) => void;
 }
 
 const OPEN_FINDING = new Set(OPEN_FINDING_STATUSES);
@@ -63,11 +62,9 @@ export const ChecksTab: React.FC<ChecksTabProps> = ({
   openComments,
   onOpenEntities,
   onFreeze,
-  onUnfreeze,
 }) => {
   const { t, lang } = useTranslation('review');
   const [noteFor, setNoteFor] = useState<{ id: string; decision: FindingDecision } | null>(null);
-  const [unfreezing, setUnfreezing] = useState(false);
 
   const openFindings = findings.filter((f) => OPEN_FINDING.has(String(f.status)));
   const blockingOpen = openFindings.filter((f) => String(f.severity) === 'Blocking').length;
@@ -331,28 +328,6 @@ export const ChecksTab: React.FC<ChecksTabProps> = ({
               <p className='mt-1 text-xs text-rose-800'>{t('scriptReview.checks.freezeBlocked')}</p>
             )}
           </div>
-        )}
-        {isProducer && isFrozen && !unfreezing && (
-          <button
-            type='button'
-            onClick={() => setUnfreezing(true)}
-            className='mt-2 inline-flex items-center gap-1 rounded-full border border-stone-200 bg-white px-3 py-1 text-xs font-semibold text-stone-700 hover:bg-stone-100'
-          >
-            <Unlock className='h-3.5 w-3.5' aria-hidden='true' />
-            {t('scriptReview.checks.unfreeze')}
-          </button>
-        )}
-        {unfreezing && (
-          <ReasonForm
-            tone='neutral'
-            label={t('scriptReview.checks.unfreezeReason')}
-            confirmLabel={t('scriptReview.checks.unfreeze')}
-            onCancel={() => setUnfreezing(false)}
-            onConfirm={(reason) => {
-              onUnfreeze(reason);
-              setUnfreezing(false);
-            }}
-          />
         )}
       </section>
     </div>

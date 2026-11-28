@@ -524,7 +524,15 @@
       "submit": "Comment",
       "editorFallback": "Editor",
       "resolved": "Resolved",
-      "resolve": "Resolve"
+      "resolve": "Resolve",
+      "fixed": "Fixed",
+      "kept": "Kept",
+      "withdraw": "Withdraw",
+      "withdrawn": "Withdrawn",
+      "lineDeleted": "Line deleted",
+      "replyPlaceholder": "Short reply (optional)...",
+      "confirmClose": "Confirm",
+      "replyPrefix": "Reply"
     }
   },
   "scriptVersions": {

@@ -145,7 +145,9 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
         if (!isMounted) return;
 
         setCast(castData);
-        const unresolved = (commentsData || []).filter((c) => !c.resolvedAt).length;
+        const unresolved = (commentsData || []).filter(
+          (c) => !c.resolvedAt && !c.withdrawnAt,
+        ).length;
         setOpenCommentsCount(unresolved);
 
         setMembers(membersData || []);

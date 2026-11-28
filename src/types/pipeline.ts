@@ -116,9 +116,6 @@ export interface AssignmentDto {
   updatedAt?: string | null;
   /** "Cần kiểm tra ảnh hưởng": đầu vào bị mở lại; chặn nộp/duyệt tới khi Editor/Producer quyết giữ hay làm lại. */
   impactReviewReason?: string | null;
-  /** Chỉ bật cho thay đổi hình ảnh/cấu trúc; sửa lời thoại thuần túy không bật cờ này. */
-  hasScriptImpact?: boolean;
-  impactedScriptLineId?: string | null;
 }
 
 /** POST .../assignments/{id}/transfer — chuyển giao trang/khung của việc cả chương (Artist/Letterer). */
@@ -359,6 +356,8 @@ export interface ChangeRequestDto {
   pipelineStageId?: string | null;
   groupId?: string | null;
   layer?: ChangeRequestLayer;
+  objectionReason?: string | null;
+  objectedAt?: string | null;
 }
 
 export interface ChangeRequestItemRequest {
@@ -791,12 +790,11 @@ export interface StageTaskDto {
   lotId?: string | null;
   assigneeUserId?: string | null;
   isInputOutdated: boolean;
-  /** Alias phân biệt cờ kịch bản trực quan với các loại đầu vào lỗi thời khác. */
-  hasScriptImpact?: boolean;
   outdatedReason?: string | null;
   lastDecisionComment?: string | null;
   reopenReason?: string | null;
   attemptCount?: number;
+  reworkRound?: number;
   reviewerUserId?: string | null;
   isStartable: boolean;
   startedAt?: string | null;
@@ -916,8 +914,24 @@ export interface ReopenStageTaskResultDto {
   outdatedTaskIds: string[];
 }
 
-export interface RequestStageTaskChangesRequest {
+export interface RegionCoordinateDto {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export interface StageTaskChangeItemRequest {
+  panelId: string;
+  layer: ChangeRequestLayer;
   comment: string;
+  region?: RegionCoordinateDto | null;
+}
+
+export interface RequestStageTaskChangesRequest {
+  items?: StageTaskChangeItemRequest[];
+  comment?: string | null;
+  changes?: ChangeRequestItemRequest[];
 }
 
 export type StageTaskSubmissionStatus = 'Pending' | 'Approved' | 'Rejected' | 'Superseded';

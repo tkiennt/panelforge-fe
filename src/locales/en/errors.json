@@ -58,6 +58,7 @@
       "verifyChangeRequestFailed": "Failed to verify change request",
       "reopenChangeRequestFailed": "Failed to reopen change request",
       "rejectChangeRequestFailed": "Failed to reject change request",
+      "objectChangeRequestFailed": "Failed to object to change request",
       "returnWorkFailed": "Failed to return work from chapter review",
       "runConsistencyCheckFailed": "Failed to run consistency check",
       "triageFindingFailed": "Failed to triage consistency finding",
@@ -114,9 +115,8 @@
       "submitScriptFailed": "Failed to submit script for review.",
       "recallScriptFailed": "Failed to recall script for editing.",
       "startProductionFailed": "Failed to start chapter production.",
-      "unfreezeScriptFailed": "Failed to unfreeze script.",
-      "refreezePreviewFailed": "Failed to load refreeze script preview.",
-      "refreezeScriptFailed": "Failed to refreeze script."
+      "closeScriptCommentFailed": "Failed to close script comment.",
+      "withdrawScriptCommentFailed": "Failed to withdraw script comment."
     },
     "element": {
       "layerBackground": "Background",

@@ -524,7 +524,15 @@
       "submit": "Nhận xét",
       "editorFallback": "Biên tập viên",
       "resolved": "Đã giải quyết",
-      "resolve": "Giải quyết"
+      "resolve": "Giải quyết",
+      "fixed": "Đã sửa",
+      "kept": "Giữ nguyên",
+      "withdraw": "Rút góp ý",
+      "withdrawn": "Đã rút",
+      "lineDeleted": "Dòng đã xóa",
+      "replyPlaceholder": "Phản hồi ngắn (tùy chọn)...",
+      "confirmClose": "Xác nhận",
+      "replyPrefix": "Phản hồi"
     }
   },
   "scriptVersions": {

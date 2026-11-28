@@ -2215,19 +2215,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   }, [isPageReadOnly, selectedPage, currentStage?.id, gridTasks]);
   const [isStartingCell, setIsStartingCell] = useState(false);
 
-  const hasVisualScriptImpact = useMemo(() => {
-    if (!selectedPage) return false;
-    const gridImpact = gridTasks.some(
-      (task) => task.hasScriptImpact === true && (!task.pageId || task.pageId === selectedPage.id),
-    );
-    const legacyImpact = chapterAssignments.some((assignment) => {
-      if (assignment.hasScriptImpact !== true) return false;
-      if (assignment.pageId) return assignment.pageId === selectedPage.id;
-      return panelPageMap[assignment.targetEntityId]?.pageId === selectedPage.id;
-    });
-    return gridImpact || legacyImpact;
-  }, [selectedPage, gridTasks, chapterAssignments, panelPageMap]);
-
   const handleStartCurrentCell = async () => {
     if (!startableCurrentCell || !currentChapterId || isStartingCell) return;
     setIsStartingCell(true);
@@ -2269,12 +2256,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     );
     return reworkCell ? resolveReworkReasonDisplay(reworkCell) : null;
   }, [gridTasks, selectedPage, currentStage?.id]);
-
-  const isScriptUnfrozenInProduction = Boolean(
-    activeChapter &&
-    activeChapter.status === 'InProduction' &&
-    activeChapter.isScriptFrozen === false,
-  );
 
   const validateArtworkFile = useCallback(
     (file: File) => {
@@ -3450,33 +3431,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           }}
           showFocusControls={false}
         />
-      )}
-
-      {isScriptUnfrozenInProduction && (
-        <div
-          data-testid='script-unfrozen-banner'
-          role='status'
-          className='shrink-0 border-b border-amber-300 bg-amber-50 px-4 py-2 text-xs font-medium text-amber-950 flex items-center gap-2'
-        >
-          <AlertTriangle className='w-4 h-4 text-[#D97706] shrink-0' aria-hidden='true' />
-          <span>{t('artist.deskView.scriptUnfrozenBanner')}</span>
-        </div>
-      )}
-
-      {hasVisualScriptImpact && (
-        <div
-          data-testid='visual-impact-badge'
-          role='status'
-          className='shrink-0 border-b border-red-200 bg-red-50 px-4 py-2 text-xs font-medium text-red-700 flex items-center gap-2'
-        >
-          <span className='inline-flex items-center gap-1 rounded-full border border-red-200 bg-red-50 px-2 py-1 text-xs font-medium text-red-700 shrink-0'>
-            <Flag className='w-3 h-3' aria-hidden='true' />
-            {t('artist.deskView.scriptChangedBadge')}
-          </span>
-          <span>
-            {currentVisualImpactCell.outdatedReason || t('artist.deskView.visualImpactFallback')}
-          </span>
-        </div>
       )}
 
       {balloonCheckCount > 0 && (

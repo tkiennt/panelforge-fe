@@ -1683,6 +1683,15 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
               className='h-2 w-2 rounded-full bg-rose-500'
             />
           )}
+          {isProducerOnly && (task.reworkRound ?? 0) >= 3 && (
+            <span
+              data-testid={`task-rework-round-badge-${task.id}`}
+              title={t('taskGridV3.reworkRoundWarning', { count: task.reworkRound })}
+              className='px-1 py-0.2 rounded bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-mono font-bold shrink-0'
+            >
+              V{task.reworkRound}
+            </span>
+          )}
           {perms.isLockedByOtherReviewer && task.reviewerUserId && (
             <span
               title={t('taskGridV3.underReviewBy', { name: getMemberName(task.reviewerUserId) })}
@@ -2598,6 +2607,16 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                       className='px-1.5 py-0.5 rounded bg-orange-50 border border-orange-200 text-xs font-semibold text-[#C2410C]'
                     >
                       {t('taskGridV3.autoAssignedBadge')}
+                    </span>
+                  )}
+                  {isProducerOnly && (drawerTask.reworkRound ?? 0) >= 3 && (
+                    <span
+                      data-testid={`task-rework-round-${drawerTask.id}`}
+                      title={t('taskGridV3.reworkRoundWarning', { count: drawerTask.reworkRound })}
+                      className='px-1.5 py-0.5 rounded bg-amber-100 border border-amber-300 text-xs font-mono font-bold text-amber-900 flex items-center gap-1'
+                    >
+                      <AlertTriangle className='w-3 h-3 text-amber-700' />
+                      {t('taskGridV3.reworkRoundBanner', { count: drawerTask.reworkRound })}
                     </span>
                   )}
                 </div>
