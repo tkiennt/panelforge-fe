@@ -180,9 +180,9 @@ const ReaderWalletView = lazy(() =>
 const ReaderLibraryView = lazy(() =>
   import('@/roles/reader/views/ReaderLibraryView').then((m) => ({ default: m.ReaderLibraryView })),
 );
-const ReaderOpenStudioView = lazy(() =>
-  import('@/roles/reader/views/ReaderOpenStudioView').then((m) => ({
-    default: m.ReaderOpenStudioView,
+const ReaderPricingView = lazy(() =>
+  import('@/roles/reader/views/ReaderPricingView').then((m) => ({
+    default: m.ReaderPricingView,
   })),
 );
 const StudioWelcomeView = lazy(() =>
@@ -516,7 +516,6 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                   ? () => navigate(defaultRedirectPath)
                   : undefined
               }
-              showOpenStudio={!isAuthenticated || isReader === true}
             />
           }
         >
@@ -553,10 +552,11 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
               </PrivateRoute>
             }
           />
+          <Route path='open-studio' element={<Navigate to='/catalog/pricing' replace />} />
           <Route
-            path='open-studio'
+            path='pricing'
             element={
-              <ReaderOpenStudioView
+              <ReaderPricingView
                 canCreateStudio={!!currentUserInfo?.canCreateStudio}
                 onStudioUnlocked={onStudioUnlocked}
               />

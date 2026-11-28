@@ -250,7 +250,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
         cancelText: t('common.actions.close'),
         variant: 'warning',
       });
-      if (goToPackage) navigate('/catalog/open-studio');
+      if (goToPackage) navigate('/catalog/pricing');
       return;
     }
     if (onCreateWorkspace) {
@@ -810,7 +810,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
       </div>
       <button
         type='button'
-        onClick={() => navigate('/catalog/open-studio')}
+        onClick={() => navigate('/catalog/pricing')}
         className='focus-ring mt-1 px-4 py-2 rounded-lg bg-orange-600 hover:bg-orange-700 text-white font-semibold text-xs transition-colors cursor-pointer shadow-xs'
       >
         {t('workspace.shelf.openOwn.cta')}
@@ -977,7 +977,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
                 {!canCreate && !isAdmin && (
                   <button
                     type='button'
-                    onClick={() => navigate('/catalog/open-studio')}
+                    onClick={() => navigate('/catalog/pricing')}
                     className='focus-ring bg-white hover:bg-orange-50 border border-stone-200 text-stone-800 font-semibold px-4 py-2.5 rounded-xl text-xs transition-colors cursor-pointer inline-flex items-center gap-2 shrink-0'
                   >
                     <Crown className='w-4 h-4 text-accent-dark' aria-hidden='true' />

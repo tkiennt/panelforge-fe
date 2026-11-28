@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
 import { AdminUserTable } from './components/AdminUserTable';
 import { AdminAssignRoleModal } from './components/AdminAssignRoleModal';
-import { StudioPackagePriceCard } from './components/StudioPackagePriceCard';
+import { StudioPlansCard } from './components/StudioPlansCard';
 import { StudioResourcePriceCard } from './components/StudioResourcePriceCard';
 import { AdminBadge, AdminButton, AdminPageHeader, AdminToast } from './components/AdminUi';
 import { adminFieldClass, adminFocusRing, useAdminToast } from './components/adminUiStyles';
@@ -141,7 +141,7 @@ export const AdminUserManagementView: React.FC<{ onOpenUser?: (userId: string) =
         }
       />
 
-      <StudioPackagePriceCard
+      <StudioPlansCard
         onSaved={(message) => showToast(message)}
         onError={(message) => showToast(message, 'error')}
       />

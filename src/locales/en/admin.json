@@ -837,17 +837,9 @@
     }
   },
   "studioPackage": {
-    "title": "Studio package",
-    "description": "Readers buy it once from their wallet to be able to create a studio. Every price change is logged.",
-    "currentPrice": "Current price",
     "notOnSale": "Not on sale",
-    "purchases": "Sold",
-    "changed": "Last changed",
-    "newPrice": "New price (VND)",
     "range": "From {min} to {max}",
-    "invalid": "The price must be a whole number within the allowed range.",
-    "save": "Save price",
-    "saved": "Studio package price set to {price}."
+    "save": "Save price"
   },
   "studioResources": {
     "title": "Studio resources sold to producers",
@@ -857,5 +849,44 @@
     "newPerGb": "New price per GB (VND)",
     "newPerMillion": "New price per 1M tokens (VND)",
     "saved": "Studio resource prices saved."
+  },
+  "studioPlans": {
+    "title": "Studio plan catalog",
+    "description": "Plans sold on the Pricing page. The first purchase grants Studio creation, later ones add resources to the pool. Every change is logged.",
+    "add": "Add plan",
+    "loading": "Loading plans…",
+    "empty": "No plans yet",
+    "emptyHint": "The Pricing page shows 'not on sale' until a plan is active.",
+    "colName": "Plan",
+    "colPrice": "Price",
+    "colResources": "Resources",
+    "colStatus": "Status",
+    "colSold": "Sold",
+    "tokens": "{amount} AI tokens",
+    "active": "On sale",
+    "hidden": "Hidden",
+    "order": "Order {order}",
+    "highlighted": "Highlighted plan",
+    "edit": "Edit",
+    "addTitle": "Add Studio plan",
+    "editTitle": "Edit Studio plan",
+    "editSoldHint": "This plan has sold {count} times. Past buyers keep the price and resources they paid for.",
+    "name": "Plan name",
+    "nameInvalid": "Plan name must be 1 to {max} characters.",
+    "descriptionLabel": "Short description",
+    "descriptionHint": "Up to {max} characters, shown under the price on the Pricing page.",
+    "price": "Price (VND)",
+    "priceRange": "From {min} to {max}",
+    "priceInvalid": "Price must be a whole number within the allowed range.",
+    "storageGb": "Storage (GB)",
+    "tokenMillions": "AI tokens (millions)",
+    "resourcesInvalid": "A plan needs storage or AI tokens above 0.",
+    "sortOrder": "Display order",
+    "sortOrderHint": "Lower numbers show first.",
+    "highlightLabel": "Mark as Popular",
+    "activeLabel": "On sale",
+    "cancel": "Cancel",
+    "save": "Save plan",
+    "saved": "Saved plan {name}."
   }
 }

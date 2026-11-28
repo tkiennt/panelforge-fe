@@ -837,17 +837,9 @@
     }
   },
   "studioPackage": {
-    "title": "Gói mở Studio",
-    "description": "Độc giả mua một lần bằng Ví để được tạo Studio. Mỗi lần đổi giá được lưu lại trong nhật ký.",
-    "currentPrice": "Giá đang bán",
     "notOnSale": "Chưa bán",
-    "purchases": "Đã bán",
-    "changed": "Đổi lần cuối",
-    "newPrice": "Giá mới (VNĐ)",
     "range": "Từ {min} đến {max}",
-    "invalid": "Giá phải là số nguyên trong khoảng cho phép.",
-    "save": "Lưu giá",
-    "saved": "Đã đặt giá gói mở Studio: {price}."
+    "save": "Lưu giá"
   },
   "studioResources": {
     "title": "Tài nguyên Studio bán cho Producer",
@@ -857,5 +849,44 @@
     "newPerGb": "Giá mới mỗi GB (VNĐ)",
     "newPerMillion": "Giá mới mỗi 1 triệu token (VNĐ)",
     "saved": "Đã đặt đơn giá tài nguyên Studio."
+  },
+  "studioPlans": {
+    "title": "Danh mục gói Studio",
+    "description": "Gói bán trên trang Bảng giá. Mua lần đầu được quyền tạo Studio, mua tiếp cộng tài nguyên vào kho. Mọi thay đổi được ghi nhật ký.",
+    "add": "Thêm gói",
+    "loading": "Đang tải danh mục gói…",
+    "empty": "Chưa có gói nào",
+    "emptyHint": "Trang Bảng giá báo chưa mở bán cho tới khi có gói đang bán.",
+    "colName": "Gói",
+    "colPrice": "Giá",
+    "colResources": "Tài nguyên",
+    "colStatus": "Trạng thái",
+    "colSold": "Đã bán",
+    "tokens": "{amount} token AI",
+    "active": "Đang bán",
+    "hidden": "Đã ẩn",
+    "order": "Thứ tự {order}",
+    "highlighted": "Gói nổi bật",
+    "edit": "Sửa",
+    "addTitle": "Thêm gói Studio",
+    "editTitle": "Sửa gói Studio",
+    "editSoldHint": "Gói đã bán {count} lần. Người đã mua giữ giá và tài nguyên lúc mua.",
+    "name": "Tên gói",
+    "nameInvalid": "Tên gói từ 1 đến {max} ký tự.",
+    "descriptionLabel": "Mô tả ngắn",
+    "descriptionHint": "Tối đa {max} ký tự, hiện dưới giá trên trang Bảng giá.",
+    "price": "Giá (VNĐ)",
+    "priceRange": "Từ {min} đến {max}",
+    "priceInvalid": "Giá phải là số nguyên trong khoảng cho phép.",
+    "storageGb": "Lưu trữ (GB)",
+    "tokenMillions": "Token AI (triệu)",
+    "resourcesInvalid": "Gói phải có dung lượng hoặc token AI lớn hơn 0.",
+    "sortOrder": "Thứ tự hiển thị",
+    "sortOrderHint": "Số nhỏ hiện trước.",
+    "highlightLabel": "Đánh dấu Phổ biến",
+    "activeLabel": "Đang bán",
+    "cancel": "Hủy",
+    "save": "Lưu gói",
+    "saved": "Đã lưu gói {name}."
   }
 }

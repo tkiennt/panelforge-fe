@@ -299,13 +299,39 @@ export interface AdminStudioResourcePriceDto {
   maxPriceVnd: number;
 }
 
-export interface AdminStudioPackageDto {
-  priceVnd: number | null;
-  changedAt: string | null;
-  changedByName: string | null;
+/** Gói Studio (D13) cho màn Admin: cả gói đã ẩn, kèm số lượt mua. */
+export interface AdminStudioPlanDto {
+  id: string;
+  name: string;
+  description: string | null;
+  priceVnd: number;
+  storageBytes: number;
+  aiTokens: number;
+  isHighlighted: boolean;
+  sortOrder: number;
+  isActive: boolean;
   purchaseCount: number;
+  updatedAt: string;
+  changedByName: string | null;
+}
+
+export interface AdminStudioPlansDto {
+  plans: AdminStudioPlanDto[];
   minPriceVnd: number;
   maxPriceVnd: number;
+  nameMaxLength: number;
+  descriptionMaxLength: number;
+}
+
+export interface SaveStudioPlanRequest {
+  name: string;
+  description: string | null;
+  priceVnd: number;
+  storageBytes: number;
+  aiTokens: number;
+  isHighlighted: boolean;
+  sortOrder: number;
+  isActive: boolean;
 }
 
 export const adminService = {
@@ -679,10 +705,10 @@ export const adminService = {
     }
   },
 
-  /** GET /api/admin/studio-package */
-  getStudioPackage: async (): Promise<AdminStudioPackageDto> => {
+  /** GET /api/admin/studio-plans */
+  getStudioPlans: async (): Promise<AdminStudioPlansDto> => {
     try {
-      const { data } = await axiosClient.get('/admin/studio-package');
+      const { data } = await axiosClient.get('/admin/studio-plans');
       return data;
     } catch (error: any) {
       throw new Error(
@@ -691,10 +717,15 @@ export const adminService = {
     }
   },
 
-  /** PUT /api/admin/studio-package/price — thêm một mức giá mới (append-only, có audit). */
-  setStudioPackagePrice: async (priceVnd: number): Promise<AdminStudioPackageDto> => {
+  /** POST /api/admin/studio-plans (id trống) hoặc PUT /api/admin/studio-plans/{id} — có audit. */
+  saveStudioPlan: async (
+    id: string | null,
+    plan: SaveStudioPlanRequest,
+  ): Promise<AdminStudioPlansDto> => {
     try {
-      const { data } = await axiosClient.put('/admin/studio-package/price', { priceVnd });
+      const { data } = id
+        ? await axiosClient.put(`/admin/studio-plans/${encodeURIComponent(id)}`, plan)
+        : await axiosClient.post('/admin/studio-plans', plan);
       return data;
     } catch (error: any) {
       throw new Error(

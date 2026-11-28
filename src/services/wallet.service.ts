@@ -66,16 +66,28 @@ function toWalletError(error: any, fallbackKey: string): WalletApiError {
   );
 }
 
-/** Gói mở Studio đang bán (spec D11); `priceVnd` null khi Admin chưa đặt giá. */
-export interface StudioPackageDto {
-  isOnSale: boolean;
-  priceVnd: number | null;
+/** Gói Studio đang bán (D13), do Admin cấu hình; danh sách rỗng = chưa bán gói nào. */
+export interface StudioPlanDto {
+  id: string;
+  name: string;
+  description: string | null;
+  priceVnd: number;
+  storageBytes: number;
+  aiTokens: number;
+  isHighlighted: boolean;
+  sortOrder: number;
 }
 
-export interface PurchaseStudioPackageResponseDto {
+export interface PurchaseStudioPlanResponseDto {
+  planId: string;
+  planName: string;
   priceVnd: number;
+  storageBytesAdded: number;
+  aiTokensAdded: number;
   remainingBalanceVnd: number;
   orderCode: string;
+  /** true khi lần mua này cấp quyền tạo Studio (lần mua đầu). */
+  openedStudio: boolean;
   canCreateStudio: boolean;
 }
 
@@ -140,25 +152,29 @@ export const walletService = {
     }
   },
 
-  /** GET /api/catalog/studio-package — giá gói mở Studio, xem được khi chưa đăng nhập. */
-  getStudioPackage: async (): Promise<StudioPackageDto> => {
+  /** GET /api/catalog/studio-plans — các gói Studio đang bán, xem được khi chưa đăng nhập. */
+  getStudioPlans: async (): Promise<StudioPlanDto[]> => {
     try {
-      const { data } = await axiosClient.get('/catalog/studio-package');
-      return { isOnSale: !!data?.isOnSale, priceVnd: data?.priceVnd ?? null };
+      const { data } = await axiosClient.get('/catalog/studio-plans');
+      return Array.isArray(data) ? data : [];
     } catch (error) {
       throw toWalletError(error, 'errors.services.wallet.studioPackageLoadFailed');
     }
   },
 
   /**
-   * POST /api/wallet/studio-package — mua gói mở Studio bằng Ví (D11). Gửi giá đang hiển thị:
-   * 409 PRICE_CHANGED khi Admin vừa đổi giá, 409 ALREADY_OWNED khi đã có quyền tạo Studio.
+   * POST /api/wallet/studio-plans/{id}/purchase — mua gói Studio bằng Ví (D13). Gửi giá đang hiển thị:
+   * 409 PRICE_CHANGED khi Admin vừa đổi giá, 404 khi gói vừa bị ẩn.
    */
-  purchaseStudioPackage: async (
+  purchaseStudioPlan: async (
+    planId: string,
     expectedPriceVnd: number,
-  ): Promise<PurchaseStudioPackageResponseDto> => {
+  ): Promise<PurchaseStudioPlanResponseDto> => {
     try {
-      const { data } = await axiosClient.post('/wallet/studio-package', { expectedPriceVnd });
+      const { data } = await axiosClient.post(
+        `/wallet/studio-plans/${encodeURIComponent(planId)}/purchase`,
+        { expectedPriceVnd },
+      );
       return data;
     } catch (error) {
       throw toWalletError(error, 'errors.services.wallet.studioPackagePurchaseFailed');
