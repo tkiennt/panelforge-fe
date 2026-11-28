@@ -14,6 +14,7 @@ import { CONTENT_LANGUAGES } from '@/services/payment.service';
 import { ChapterReaderModal } from '@/shared/modals/ChapterReaderModal';
 import { CatalogHero } from '../components/CatalogHero';
 import { ContinueReadingRow } from '../components/ContinueReadingRow';
+import { CreatorPlansBanner } from '../components/CreatorPlansBanner';
 import { EmptyState, Skeleton, Tabs } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 import {
@@ -506,6 +507,8 @@ export const PublicCatalogView: React.FC = () => {
           {sectionHeader(t('workspace.reader.catalog.latestUpdates'), () => setTab('updates'))}
           {coverGrid(latestUpdates.slice(0, HOME_ROW_SIZE), 6)}
         </section>
+
+        <CreatorPlansBanner />
 
         <section className='space-y-10'>
           <div>

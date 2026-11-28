@@ -360,7 +360,11 @@
       "continueReading": "Continue reading",
       "continueProgress": "Chapter {chapter} · page {page}/{total}",
       "continueAction": "Continue this chapter",
-      "exploreGenres": "Explore by genre"
+      "exploreGenres": "Explore by genre",
+      "creatorTitle": "Want to make comics?",
+      "creatorDesc": "Open a Studio and invite writers, artists, letterers and editors to work on each chapter.",
+      "creatorDescFrom": "Open a Studio from {price} and invite writers, artists, letterers and editors to work on each chapter.",
+      "creatorCta": "See pricing"
     },
     "layout": {
       "backToStudio": "Back to Studio",
