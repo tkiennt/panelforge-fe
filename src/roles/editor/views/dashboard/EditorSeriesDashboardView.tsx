@@ -17,7 +17,7 @@ import { assignmentService } from '@/services/assignment.service';
 import { seriesService, type SeriesDetailDto } from '@/services/series.service';
 import { buildEditorDeskUrl, buildScriptReviewUrl } from '@/app/routePaths';
 import type { ChapterReviewStatsDto, SeriesReviewStatsDto } from '@/types';
-import { StatBarChart, type StatBarDatum } from '@/shared/ui/charts/StatBarChart';
+import { PhaseWorkBoard } from '@/shared/features/production-phase/PhaseWorkBoard';
 import { ReviewKpiStrip } from './ReviewKpiStrip';
 import { sumReviewStats } from './reviewStats';
 import { EditorChapterDetail } from './EditorChapterDetail';
@@ -67,18 +67,6 @@ export const EditorSeriesDashboardView: React.FC = () => {
     (a, b) => a.chapterNumber - b.chapterNumber,
   );
   const totals = sumReviewStats(chapters);
-
-  const hasProductionTasks = chapters.some((c) => (c.tasksTotal ?? 0) > 0);
-  const productionProgressData: StatBarDatum[] = chapters.map((c) => {
-    const total = c.tasksTotal ?? 0;
-    const approved = c.tasksApproved ?? 0;
-    const pct = total > 0 ? Math.round((100 * approved) / total) : 0;
-    return {
-      key: c.chapterId,
-      label: t('dashboard.chart.chapterTick', { number: c.chapterNumber }),
-      value: pct,
-    };
-  });
 
   const scriptLabel = (status: string) => {
     const key = `dashboard.scriptStatus.${status}`;
@@ -202,20 +190,13 @@ export const EditorSeriesDashboardView: React.FC = () => {
             )}
           </div>
 
-          {hasProductionTasks && (
-            <Card>
-              <CardHeader title={t('dashboard.chart.productionProgress')} />
-              <CardBody>
-                <StatBarChart
-                  variant='sequence'
-                  data={productionProgressData}
-                  valueLabel={t('dashboard.chart.productionProgress')}
-                  formatValue={(v) => `${n.format(v)}%`}
-                  ariaLabel={t('dashboard.chart.productionProgress')}
-                />
-              </CardBody>
-            </Card>
-          )}
+          <PhaseWorkBoard
+            workspaceId={workspaceId}
+            seriesId={seriesId}
+            rows={chapters}
+            role='editor'
+            onOpenChapter={handleSelectChapter}
+          />
 
           <Card>
             <CardHeader

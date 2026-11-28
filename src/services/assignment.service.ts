@@ -72,6 +72,7 @@ import {
   pickLatestDecisionComment,
   resolveReworkDecisionComments,
   SeriesReviewStatsDto,
+  SeriesActiveTaskDto,
 } from '@/types';
 
 export {
@@ -1300,6 +1301,28 @@ export const assignmentService = {
     } catch (error: any) {
       const err: any = new Error(
         extractError(error, translate('errors.services.assignment.migrateAssignmentsFailed')),
+      );
+      err.status = error?.response?.status;
+      err.code = error?.response?.data?.code;
+      err.data = error?.response?.data;
+      throw err;
+    }
+  },
+
+  /** AG-16: Lấy các ô việc đang hoạt động trong series ở các chương InProduction (GET /api/series/{seriesId}/task-grid/active) — Producer/Editor */
+  getSeriesActiveTasks: async (seriesId: string): Promise<SeriesActiveTaskDto[]> => {
+    try {
+      const response = await axiosClient.get(`/series/${seriesId}/task-grid/active`);
+      return response.data || [];
+    } catch (error: any) {
+      const err: any = new Error(
+        extractError(
+          error,
+          translate(
+            'errors.services.assignment.getSeriesActiveTasksFailed',
+            'Không thể tải danh sách việc đang làm.',
+          ),
+        ),
       );
       err.status = error?.response?.status;
       err.code = error?.response?.data?.code;

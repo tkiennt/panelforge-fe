@@ -35,6 +35,7 @@ import {
   buildTaskReviewUrl,
 } from '@/app/routePaths';
 import { Alert, Badge, Card, CardBody, CardHeader, EmptyState, PageHeader } from '@/shared/ui';
+import { isReadyForChapterApproval } from '@/shared/lib/productionPhase';
 
 export interface EditorDeskViewProps {
   currentUserId?: string | null;
@@ -50,21 +51,6 @@ type DeskQueueItem = Omit<EditorReviewQueueItemDto, 'gate'> & {
   isInputOutdated?: boolean;
   awaitingStageName?: string | null;
   priority?: any;
-};
-
-const isChapterReadyForClose = (c: ChapterReviewStatsDto) => {
-  const total = c.tasksTotal ?? 0;
-  const approved = c.tasksApproved ?? 0;
-  return (
-    c.status === 'InProduction' &&
-    total > 0 &&
-    approved === total &&
-    (c.openChangeRequests ?? 0) === 0 &&
-    (c.resolvedChangeRequests ?? 0) === 0 &&
-    (c.blockingFindings ?? 0) === 0 &&
-    (c.waitingReview ?? 0) === 0 &&
-    (c.inReview ?? 0) === 0
-  );
 };
 
 export const EditorDeskView: React.FC<EditorDeskViewProps> = ({
@@ -436,7 +422,7 @@ export const EditorDeskView: React.FC<EditorDeskViewProps> = ({
 
   const chaptersReadyOrApproved = useMemo(() => {
     return postProductionChapters.filter(
-      (c) => isChapterReadyForClose(c) || c.status === 'ChapterApproved',
+      (c) => isReadyForChapterApproval(c) || c.status === 'ChapterApproved',
     );
   }, [postProductionChapters]);
 
@@ -1227,7 +1213,7 @@ export const EditorDeskView: React.FC<EditorDeskViewProps> = ({
                     <CardBody>
                       <ul className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3'>
                         {chaptersReadyOrApproved.map((c) => {
-                          const isReady = isChapterReadyForClose(c);
+                          const isReady = isReadyForChapterApproval(c);
                           const label = isReady
                             ? t('desk.waitingProducerClose')
                             : t('desk.chapterApprovedWaitingHandoff');

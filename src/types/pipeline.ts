@@ -837,6 +837,34 @@ export interface GenerateStageTasksResultDto {
   total: number;
 }
 
+/** AG-16: Ô việc đang hoạt động của series ở các chương InProduction (Producer + Editor) */
+export interface SeriesActiveTaskDto {
+  taskId: string;
+  chapterId: string;
+  chapterNumber: number;
+  chapterTitle?: string | null;
+  pageId?: string | null;
+  pageNumber?: number | null;
+  pipelineStageId: string;
+  stageName: string;
+  stageOrder: number;
+  isApprovalGate: boolean;
+  status: StageTaskStatus | string;
+  assigneeUserId?: string | null;
+  assigneeName?: string | null;
+  assignedRole?: WorkspaceRole | string | null;
+  dueDate?: string | null;
+  isOverdue: boolean;
+  startedAt?: string | null;
+  readyAt?: string | null;
+  submittedAt?: string | null;
+  reviewerUserId?: string | null;
+  reviewerName?: string | null;
+  openChangeRequests: number;
+  isInputOutdated: boolean;
+  awaitingStageName?: string | null;
+}
+
 export interface StageTaskLotRequest {
   pipelineStageId: string;
   assigneeUserId: string;

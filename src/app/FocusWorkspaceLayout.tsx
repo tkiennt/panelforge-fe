@@ -24,6 +24,7 @@ import {
   Kanban,
   Users,
   MessageSquare,
+  ListTodo,
 } from 'lucide-react';
 import { BrandMark } from '@/shared/components/BrandMark';
 import { MangaProject } from '@/types';
@@ -738,6 +739,11 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
         {
           section: t('navigation.sidebar.chapterProduction', 'SẢN XUẤT CHƯƠNG'),
           items: [
+            {
+              icon: ListTodo,
+              label: t('navigation.menu.workBoard', 'Việc đang làm'),
+              href: `/workspaces/${workspaceId}/series/${seriesId}/work`,
+            },
             {
               icon: Gauge,
               label: t('navigation.menu.reviewOverview', 'Tổng quan duyệt'),
