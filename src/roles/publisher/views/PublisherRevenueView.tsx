@@ -125,7 +125,7 @@ export const PublisherRevenueView: React.FC = () => {
       </p>
 
       {s && (
-        <div className='grid grid-cols-2 lg:grid-cols-4 gap-4'>
+        <div className='grid grid-cols-2 lg:grid-cols-5 gap-4'>
           <Kpi
             label={t('revenue.total')}
             value={vnd(s.totalRevenueVnd)}
@@ -137,6 +137,14 @@ export const PublisherRevenueView: React.FC = () => {
             highlight
           />
           <Kpi label={t('revenue.chapterRevenue')} value={vnd(s.chapterRevenueVnd)} />
+          <Kpi
+            label={t('publisher.revenue.studioSales')}
+            value={vnd((s.studioPackageRevenueVnd ?? 0) + (s.studioResourcesRevenueVnd ?? 0))}
+            sub={t('publisher.revenue.studioSalesBreakdown', {
+              package: vnd(s.studioPackageRevenueVnd ?? 0),
+              resources: vnd(s.studioResourcesRevenueVnd ?? 0),
+            })}
+          />
           <Kpi
             label={t('revenue.pending')}
             value={fmt(s.pendingCount)}

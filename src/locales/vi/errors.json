@@ -268,8 +268,7 @@
       "studioPackageLoadFailed": "Không tải được giá gói mở Studio.",
       "studioPackageSaveFailed": "Không lưu được giá gói mở Studio.",
       "studioResourcePriceLoadFailed": "Không tải được đơn giá tài nguyên Studio.",
-      "studioResourcePriceSaveFailed": "Không lưu được đơn giá tài nguyên Studio.",
-      "studioResourceGrantFailed": "Không cộng được tài nguyên cho Producer."
+      "studioResourcePriceSaveFailed": "Không lưu được đơn giá tài nguyên Studio."
     },
     "auth": {
       "unauthorized": "Phiên đăng nhập đã hết hạn hoặc token không hợp lệ (401 Unauthorized). Vui lòng đăng nhập lại.",

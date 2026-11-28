@@ -856,13 +856,6 @@
     "perMillion": "Giá mỗi 1 triệu token",
     "newPerGb": "Giá mới mỗi GB (VNĐ)",
     "newPerMillion": "Giá mới mỗi 1 triệu token (VNĐ)",
-    "saved": "Đã đặt đơn giá tài nguyên Studio.",
-    "producer": "Cộng thẳng vào kho của",
-    "producerHint": "Producer trong trang danh sách đang xem",
-    "pickProducer": "Chọn Producer",
-    "addGb": "Thêm GB",
-    "addMillions": "Thêm triệu token",
-    "grant": "Cộng vào kho",
-    "granted": "Đã cộng tài nguyên cho {email}."
+    "saved": "Đã đặt đơn giá tài nguyên Studio."
   }
 }

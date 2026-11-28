@@ -735,24 +735,6 @@ export const adminService = {
     }
   },
 
-  /** POST /api/admin/users/{id}/studio-resources — cộng dung lượng / token vào kho của Producer. */
-  grantStudioResources: async (
-    userId: string,
-    storageBytes: number,
-    tokens: number,
-  ): Promise<void> => {
-    try {
-      await axiosClient.post(`/admin/users/${encodeURIComponent(userId)}/studio-resources`, {
-        storageBytes,
-        tokens,
-      });
-    } catch (error: any) {
-      throw new Error(
-        extractError(error, translate('errors.services.admin.studioResourceGrantFailed')),
-      );
-    }
-  },
-
   getWorkspaces: async (): Promise<AdminWorkspaceDto[]> => {
     try {
       const response = await axiosClient.get('/Admin/workspaces');

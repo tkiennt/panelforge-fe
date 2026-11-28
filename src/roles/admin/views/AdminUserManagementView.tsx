@@ -147,7 +147,6 @@ export const AdminUserManagementView: React.FC<{ onOpenUser?: (userId: string) =
       />
 
       <StudioResourcePriceCard
-        producers={users.filter(isProducer)}
         onSaved={(message) => showToast(message)}
         onError={(message) => showToast(message, 'error')}
       />

@@ -856,13 +856,6 @@
     "perMillion": "Price per 1M tokens",
     "newPerGb": "New price per GB (VND)",
     "newPerMillion": "New price per 1M tokens (VND)",
-    "saved": "Studio resource prices saved.",
-    "producer": "Add directly to the pool of",
-    "producerHint": "Producers on the list page you are viewing",
-    "pickProducer": "Choose a producer",
-    "addGb": "Add GB",
-    "addMillions": "Add million tokens",
-    "grant": "Add to pool",
-    "granted": "Resources added for {email}."
+    "saved": "Studio resource prices saved."
   }
 }

@@ -49,4 +49,31 @@ describe('PublisherRevenueView trend charts (BR-32)', () => {
       ),
     );
   });
+
+  it('shows studio package and resource sales as platform revenue (D11, D12)', async () => {
+    vi.mocked(monetizationService.getPublisherRevenue).mockResolvedValue({
+      summary: {
+        totalRevenueVnd: 170000,
+        chapterRevenueVnd: 0,
+        pendingCount: 0,
+        totalViews: 0,
+        studioPackageRevenueVnd: 100000,
+        studioResourcesRevenueVnd: 70000,
+      },
+      series: [],
+    });
+    render(
+      <MemoryRouter>
+        <PublisherRevenueView />
+      </MemoryRouter>,
+    );
+
+    const label = await screen.findByText(
+      /Bán gói & tài nguyên Studio|Studio package & resource sales/,
+    );
+    const card = label.parentElement!;
+    expect(card).toHaveTextContent(/170[.,]000/);
+    expect(card).toHaveTextContent(/100[.,]000/);
+    expect(card).toHaveTextContent(/70[.,]000/);
+  });
 });

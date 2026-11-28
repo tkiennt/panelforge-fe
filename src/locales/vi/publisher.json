@@ -133,7 +133,9 @@
     "filteredBySeriesClear": "Đang lọc theo 1 bộ truyện · Xem tất cả (gồm Nạp Ví & VIP)"
   },
   "revenue": {
-    "topupBreakdown": "Nạp Ví: {topup}"
+    "topupBreakdown": "Nạp Ví: {topup}",
+    "studioSales": "Bán gói & tài nguyên Studio",
+    "studioSalesBreakdown": "Gói Mở Studio {package} · Tài nguyên {resources}"
   },
   "scheduleModal": {
     "title": "Xuất Bản & Lên Lịch Phát Hành",

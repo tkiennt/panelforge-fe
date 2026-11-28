@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { adminService, type AdminUserItem } from '@/services/admin.service';
-import { BYTES_PER_GB, TOKENS_PER_UNIT } from '@/services/studioResources.service';
+import { adminService } from '@/services/admin.service';
 import { useTranslation } from '@/lib/i18n';
 import { AdminButton, AdminCard, AdminField } from './AdminUi';
 import { adminFieldClass } from './adminUiStyles';
@@ -9,14 +8,13 @@ import { adminFieldClass } from './adminUiStyles';
 const QUERY_KEY = ['adminStudioResourcePrice'];
 
 /**
- * D12: Admin bán dung lượng và token AI (mua một lần) cho Producer. Đặt đơn giá để Producer tự mua bằng Ví,
- * hoặc cộng thẳng vào kho của một Producer (bán ngoài hệ thống, bù, tặng).
+ * D12: Admin đặt đơn giá dung lượng và token AI (mua một lần); Producer chỉ có thêm tài nguyên bằng cách tự mua
+ * bằng Ví (user chốt 2026-11-28: Admin không cộng thẳng vào kho).
  */
 export const StudioResourcePriceCard: React.FC<{
-  producers: AdminUserItem[];
   onSaved: (message: string) => void;
   onError: (message: string) => void;
-}> = ({ producers, onSaved, onError }) => {
+}> = ({ onSaved, onError }) => {
   const { t, lang } = useTranslation();
   const queryClient = useQueryClient();
   const money = useMemo(
@@ -45,29 +43,6 @@ export const StudioResourcePriceCard: React.FC<{
       setGbDraft('');
       setTokenDraft('');
       onSaved(t('admin.studioResources.saved'));
-    },
-    onError: (err: Error) => onError(err.message),
-  });
-
-  const [producerId, setProducerId] = useState('');
-  const [grantGb, setGrantGb] = useState('');
-  const [grantTokens, setGrantTokens] = useState('');
-  const grantGbValue = Math.max(0, Number(grantGb) || 0);
-  const grantTokenValue = Math.max(0, Number(grantTokens) || 0);
-  const grantValid = !!producerId && grantGbValue + grantTokenValue > 0;
-
-  const grant = useMutation({
-    mutationFn: () =>
-      adminService.grantStudioResources(
-        producerId,
-        Math.round(grantGbValue * BYTES_PER_GB),
-        Math.round(grantTokenValue * TOKENS_PER_UNIT),
-      ),
-    onSuccess: () => {
-      const who = producers.find((p) => p.id === producerId);
-      setGrantGb('');
-      setGrantTokens('');
-      onSaved(t('admin.studioResources.granted', { email: who?.email ?? '' }));
     },
     onError: (err: Error) => onError(err.message),
   });
@@ -159,75 +134,6 @@ export const StudioResourcePriceCard: React.FC<{
               </AdminButton>
             </form>
           </div>
-
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (grantValid) grant.mutate();
-            }}
-            className='flex flex-wrap items-end gap-2 border-t border-admin-line pt-4'
-          >
-            <AdminField
-              label={t('admin.studioResources.producer')}
-              htmlFor='studio-resource-grant-user'
-              hint={t('admin.studioResources.producerHint')}
-              className='w-64'
-            >
-              <select
-                id='studio-resource-grant-user'
-                value={producerId}
-                onChange={(e) => setProducerId(e.target.value)}
-                className={adminFieldClass}
-              >
-                <option value=''>{t('admin.studioResources.pickProducer')}</option>
-                {producers.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.fullName ? `${p.fullName} · ${p.email}` : p.email}
-                  </option>
-                ))}
-              </select>
-            </AdminField>
-            <AdminField
-              label={t('admin.studioResources.addGb')}
-              htmlFor='studio-resource-grant-gb'
-              className='w-32'
-            >
-              <input
-                id='studio-resource-grant-gb'
-                type='number'
-                inputMode='decimal'
-                min={0}
-                step={1}
-                value={grantGb}
-                onChange={(e) => setGrantGb(e.target.value)}
-                className={adminFieldClass}
-              />
-            </AdminField>
-            <AdminField
-              label={t('admin.studioResources.addMillions')}
-              htmlFor='studio-resource-grant-tokens'
-              className='w-40'
-            >
-              <input
-                id='studio-resource-grant-tokens'
-                type='number'
-                inputMode='decimal'
-                min={0}
-                step={0.5}
-                value={grantTokens}
-                onChange={(e) => setGrantTokens(e.target.value)}
-                className={adminFieldClass}
-              />
-            </AdminField>
-            <AdminButton
-              type='submit'
-              isLoading={grant.isPending}
-              disabled={!grantValid}
-              className='mb-6'
-            >
-              {t('admin.studioResources.grant')}
-            </AdminButton>
-          </form>
         </div>
       )}
     </AdminCard>
