@@ -239,12 +239,12 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
 
       {/* Ở giữa: Hiển thị các công đoạn thực hiện (Stage Stepper) - chuẩn Stitch pill */}
       {stages.length > 0 && (
-        <div className='flex items-center justify-center min-w-0'>
+        <div className='flex items-center justify-center min-w-0 overflow-hidden'>
           <div
             data-testid='focus-stage-stepper'
             role='list'
             aria-label={t('navigation.focus.stageProgressAria')}
-            className='hidden md:flex items-center gap-1 px-2 py-1 rounded-full bg-[#FAF9F5] border border-[#E7E5E4] text-xs shrink-0'
+            className='hidden xl:flex items-center gap-1 px-2 py-1 rounded-full bg-[#FAF9F5] border border-[#E7E5E4] text-xs shrink-0'
           >
             {stages.map((stage, idx) => {
               const isCompleted = isStageFlowCompleted || idx < currentStageIndex;
