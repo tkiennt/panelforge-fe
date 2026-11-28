@@ -10,8 +10,8 @@ compatibility_date = "2026-11-01"
 VITE_API_URL = "https://panelforge.koreacentral.cloudapp.azure.com/api"
 VITE_APP_URL = "https://panelforge.koreacentral.cloudapp.azure.com"
 
-# Preview = mọi nhánh khác (dev.panelforge-dx3.pages.dev cho nhánh dev) → BE bản test, cổng 8443.
-# BE bản test chỉ mở CORS cho dev.panelforge-dx3.pages.dev và localhost:3000.
+# Preview = mọi nhánh khác (deploy.panelforge-dx3.pages.dev, dev.panelforge-dx3.pages.dev) → BE bản test, cổng 8443.
+# BE bản test mở CORS cho deploy.*, dev.* và localhost:3000.
 [env.preview.vars]
 VITE_API_URL = "https://panelforge.koreacentral.cloudapp.azure.com:8443/api"
 VITE_APP_URL = "https://panelforge.koreacentral.cloudapp.azure.com:8443"
