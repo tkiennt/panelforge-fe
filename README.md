@@ -58,9 +58,9 @@ Configured in `.env` (all optional for local development; defaults to `http://lo
 
 ## Deploy (Cloudflare Pages)
 
-The Cloudflare Pages project `panelforge-dx3` is connected to this repo (Git integration) and builds every push: `npm run build`, output `dist`. `main` is production (`https://panelforge-dx3.pages.dev`); other branches get a preview at `https://<branch>.panelforge-dx3.pages.dev` (the test build is `deploy`). SPA fallback and headers come from `public/_redirects` and `public/_headers`.
+The Cloudflare Pages project `panelforge` (domain `panelforge-dx3.pages.dev`) is connected to this repo (Git integration) and builds every push: `npm run build`, output `dist`. `main` is production (`https://panelforge-dx3.pages.dev`); other branches get a preview at `https://<branch>.panelforge-dx3.pages.dev` (the test build is `deploy`). SPA fallback and headers come from `public/_redirects` and `public/_headers`.
 
-Build variables come from `wrangler.toml`, not the dashboard (Cloudflare ignores dashboard build variables when this file exists): `[vars]` for production points to the main backend, `[env.preview.vars]` for previews points to the test backend on port 8443. A new preview domain must be added to Firebase Auth **Authorized domains** and to the backend CORS list (`PanelForge_FA26SE251/deploy/staging/docker-compose.yml`). Full setup: `panelforge-hub/docs/architecture/deployment-architecture.md`.
+Build variables are set in the Cloudflare dashboard (**Settings → Variables and Secrets**): copy `.env.production.example` into *Production* (main backend) and `.env.staging.example` into *Preview* (test backend on port 8443), then redeploy, since values are baked in at build time. A new preview domain must be added to Firebase Auth **Authorized domains** and to the backend CORS list (`PanelForge_FA26SE251/deploy/staging/docker-compose.yml`). Full setup: `panelforge-hub/docs/architecture/deployment-architecture.md`.
 
 ---
 
