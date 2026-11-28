@@ -337,6 +337,8 @@
       "resolveConfirm": "Confirm Fixed",
       "reopenPlaceholder": "Why doesn't it pass? (required)",
       "reopenConfirm": "Reopen",
+      "objectPlaceholder": "Reason for objecting to the change request (required)",
+      "objectConfirm": "Send Objection",
       "rejectPlaceholder": "Reason for accepting objection / closing (required)",
       "rejectConfirm": "Close Request"
     },
@@ -344,6 +346,7 @@
     "cannotExecute": "Action Failed",
     "resolvedToast": "Marked as Fixed",
     "reopenedToast": "Request Reopened",
+    "objectedToast": "Objection Sent",
     "rejectedToast": "Request Closed",
     "verifiedToast": "Verified",
     "title": "Change Requests ({count})",
@@ -360,6 +363,10 @@
     "markFixed": "Fixed",
     "verifyPass": "Verify",
     "reopenBtn": "Reopen",
+    "objectBtn": "Object",
+    "rejectBtn": "Reject Request",
+    "rejectTitle": "Close request without fixing (creator or producer only)",
+    "objectionReason": "Objection reason:",
     "acceptObjection": "Dismiss"
   },
   "taskGrid": {

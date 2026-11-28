@@ -638,22 +638,22 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
 
           {/* Nút Tab 2: Script (Kịch bản) */}
           {!hideScriptTab && (
-          <button
-            type='button'
-            {...toolButtonProps('script')}
-            onClick={() => handleTabClick('script')}
-            data-testid='canva-tab-script'
-            className={`w-12 h-12 rounded-lg flex flex-col items-center justify-center transition-colors motion-reduce:transition-none cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 ${
-              activeTab === 'script' && isDrawerOpen
-                ? 'bg-orange-50 text-[#EA580C] border border-orange-200 font-semibold'
-                : 'text-stone-500 hover:bg-stone-100 hover:text-stone-900'
-            }`}
-          >
-            <FileText className='w-4 h-4 mb-0.5' aria-hidden='true' />
-            <span className='text-xs leading-tight tracking-tight'>
-              {t('canvaSidebar.tabScript')}
-            </span>
-          </button>
+            <button
+              type='button'
+              {...toolButtonProps('script')}
+              onClick={() => handleTabClick('script')}
+              data-testid='canva-tab-script'
+              className={`w-12 h-12 rounded-lg flex flex-col items-center justify-center transition-colors motion-reduce:transition-none cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 ${
+                activeTab === 'script' && isDrawerOpen
+                  ? 'bg-orange-50 text-[#EA580C] border border-orange-200 font-semibold'
+                  : 'text-stone-500 hover:bg-stone-100 hover:text-stone-900'
+              }`}
+            >
+              <FileText className='w-4 h-4 mb-0.5' aria-hidden='true' />
+              <span className='text-xs leading-tight tracking-tight'>
+                {t('canvaSidebar.tabScript')}
+              </span>
+            </button>
           )}
 
           {/* Nút Tab 3: Series Bible (Hồ sơ) */}

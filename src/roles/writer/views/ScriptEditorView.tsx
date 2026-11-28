@@ -10,6 +10,8 @@ import {
   PanelLeft,
   Lock,
   AlertTriangle,
+  Clock,
+  Undo2,
 } from 'lucide-react';
 import { ChapterCastDto, chapterCastService } from '@/services/chapterCast.service';
 import {
@@ -33,6 +35,7 @@ import {
   CreateChapterRequest,
   ScriptStatus,
   ScriptCommentDto,
+  type ScriptCommentResolution,
   ScriptVersionDetailDto,
   type ScriptWorkingCopyDto,
 } from '@/services/chapter.service';
@@ -405,7 +408,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
 
   // D12: góp ý theo dòng của Editor / Producer — Writer đọc để tự quyết định có hủy gửi duyệt hay không
   const [scriptComments, setScriptComments] = useState<ScriptCommentDto[]>([]);
-  const openScriptComments = scriptComments.filter((c) => !c.resolvedAt);
+  const openScriptComments = scriptComments.filter((c) => !c.resolvedAt && !c.withdrawnAt);
   useEffect(() => {
     const id = currentChapter?.id;
     if (!id) {
@@ -1520,17 +1523,68 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
     }
   };
 
-  const handleResolveComment = useCallback(
-    async (commentId: string) => {
+  const [isRecalling, setIsRecalling] = useState(false);
+
+  const handleRecallScript = useCallback(async () => {
+    if (!currentChapter?.id || isRecalling) return;
+    try {
+      setIsRecalling(true);
+      await chapterService.recallScript(currentChapter.id);
+      notify(
+        t('scriptStudio.recall.successTitle', 'Đã rút kịch bản về bản thảo'),
+        t('scriptStudio.recall.successDesc', 'Kịch bản đã chuyển về trạng thái Bản thảo.'),
+      );
+      const updated = await chapterService.getChapterById(currentChapter.id);
+      if (updated) {
+        setCurrentChapter(updated);
+      }
+    } catch (err: any) {
+      notify(t('scriptStudio.recall.errorTitle', 'Không thể rút kịch bản'), err?.message ?? '');
+    } finally {
+      setIsRecalling(false);
+    }
+  }, [currentChapter?.id, isRecalling, notify, t]);
+
+  const handleCloseComment = useCallback(
+    async (commentId: string, resolution: ScriptCommentResolution, reply?: string) => {
       if (!currentChapter?.id) return;
       try {
-        const updated = await chapterService.resolveScriptComment(currentChapter.id, commentId);
+        const updated = await chapterService.closeScriptComment(currentChapter.id, commentId, {
+          resolution,
+          reply: reply?.trim() || undefined,
+        });
         setScriptComments((list) => list.map((x) => (x.id === updated.id ? updated : x)));
       } catch (err: any) {
-        notify(t('scriptStudio.comments.resolveFailed'), err?.message ?? '');
+        notify(
+          t('scriptStudio.comments.resolveFailed', 'Không thể đóng góp ý'),
+          err?.message ?? '',
+        );
       }
     },
     [currentChapter?.id, notify, t],
+  );
+
+  const handleWithdrawComment = useCallback(
+    async (commentId: string) => {
+      if (!currentChapter?.id) return;
+      try {
+        const updated = await chapterService.withdrawScriptComment(currentChapter.id, commentId);
+        setScriptComments((list) => list.map((x) => (x.id === updated.id ? updated : x)));
+      } catch (err: any) {
+        notify(
+          t('scriptStudio.comments.withdrawFailed', 'Không thể rút góp ý'),
+          err?.message ?? '',
+        );
+      }
+    },
+    [currentChapter?.id, notify, t],
+  );
+
+  const handleResolveComment = useCallback(
+    async (commentId: string) => {
+      await handleCloseComment(commentId, 'Fixed');
+    },
+    [handleCloseComment],
   );
 
   const reloadScriptWorkingCopy = useCallback(
@@ -2062,6 +2116,10 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
         scriptAction === 'resubmit'
           ? t('scriptStudio.submit.resubmit', 'Gửi lại kịch bản')
           : t('scriptStudio.submit.writer', 'Gửi duyệt kịch bản'),
+      showWithdrawButton: isWriterRole && isScriptInReview && !isScriptFrozen,
+      onWithdrawStage: () => void handleRecallScript(),
+      withdrawButtonLabel: t('scriptStudio.recall.button', 'Rút về bản thảo'),
+      isWithdrawingStage: isRecalling,
       readerUrl:
         workspaceId && seriesId && currentChapter.id
           ? buildRoleChapterReaderUrl('writer', workspaceId, seriesId, currentChapter.id)
@@ -2078,6 +2136,10 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
     submittingToEditor,
     canSubmitScript,
     scriptAction,
+    isWriterRole,
+    isScriptInReview,
+    isRecalling,
+    handleRecallScript,
     t,
   ]);
 
@@ -2163,6 +2225,30 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
               ✕
             </button>
           </div>
+        </div>
+      )}
+
+      {isScriptInReview && isWriterRole && !isScriptFrozen && (
+        <div
+          data-testid='script-in-review-banner'
+          className='w-full bg-blue-50 border-b border-blue-200 px-4 py-1.5 flex items-center justify-between gap-3 text-xs text-blue-900 shrink-0'
+        >
+          <span className='flex items-center gap-2'>
+            <Clock className='w-3.5 h-3.5 text-blue-600 shrink-0' aria-hidden='true' />
+            <span>
+              {t('scriptStudio.recall.bannerText', 'Kịch bản đang được biên tập viên thẩm định.')}
+            </span>
+          </span>
+          <button
+            type='button'
+            data-testid='recall-script-btn'
+            disabled={isRecalling}
+            onClick={() => void handleRecallScript()}
+            className='inline-flex items-center gap-1 px-2.5 py-1 rounded bg-white border border-blue-300 text-blue-800 hover:bg-blue-100 font-medium cursor-pointer disabled:opacity-50'
+          >
+            <Undo2 className='w-3 h-3' aria-hidden='true' />
+            <span>{t('scriptStudio.recall.button', 'Rút về bản thảo')}</span>
+          </button>
         </div>
       )}
 
@@ -2519,8 +2605,12 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
             comments={scriptComments}
             pushedVersion={pushedVersion}
             activeLineId={activeCommentLineId}
+            currentUserId={effectiveUserId || undefined}
+            isWriter={isWriterRole}
             canResolve={isWriterRole}
             onResolveComment={handleResolveComment}
+            onCloseComment={handleCloseComment}
+            onWithdrawComment={handleWithdrawComment}
             onSelectComment={(c) => {
               if (c.scriptLineId) {
                 setActiveCommentLineId(c.scriptLineId);

@@ -315,9 +315,16 @@
     },
     "submit": {
       "writer": "Gửi duyệt",
-      "recall": "Hủy gửi duyệt",
+      "recall": "Rút về bản thảo",
       "producer": "Bắt đầu sản xuất",
       "resubmit": "Gửi duyệt lại"
+    },
+    "recall": {
+      "button": "Rút về bản thảo",
+      "bannerText": "Kịch bản đang được biên tập viên thẩm định.",
+      "successTitle": "Đã rút kịch bản về bản thảo",
+      "successDesc": "Kịch bản đã chuyển về trạng thái Bản thảo.",
+      "errorTitle": "Không thể rút kịch bản"
     },
     "gn": {
       "page": "TRANG {n} - PANEL: {k}",

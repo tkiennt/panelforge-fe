@@ -19,7 +19,7 @@ interface ChangeRequestPanelProps {
   onToast?: (title: string, desc: string) => void;
 }
 
-type Form = { id: string; kind: 'resolve' | 'reopen' | 'reject' };
+type Form = { id: string; kind: 'resolve' | 'reopen' | 'reject' | 'object' };
 
 const STATUS_STYLE: Record<string, { labelKey: string; className: string }> = {
   Open: {
@@ -52,6 +52,11 @@ const FORM_LABEL: Record<
   reopen: {
     placeholderKey: 'changeRequest.form.reopenPlaceholder',
     confirmKey: 'changeRequest.form.reopenConfirm',
+    required: true,
+  },
+  object: {
+    placeholderKey: 'changeRequest.form.objectPlaceholder',
+    confirmKey: 'changeRequest.form.objectConfirm',
     required: true,
   },
   reject: {
@@ -127,6 +132,12 @@ export const ChangeRequestPanel: React.FC<ChangeRequestPanelProps> = ({
         () => assignmentService.reopenChangeRequest(chapterId, cr.id, value),
         t('changeRequest.reopenedToast'),
       );
+    if (form.kind === 'object')
+      return run(
+        cr,
+        () => assignmentService.objectChangeRequest(chapterId, cr.id, value),
+        t('changeRequest.objectedToast'),
+      );
     return run(
       cr,
       () => assignmentService.rejectChangeRequest(chapterId, cr.id, value),
@@ -153,7 +164,10 @@ export const ChangeRequestPanel: React.FC<ChangeRequestPanelProps> = ({
           const style = STATUS_STYLE[st] ?? STATUS_STYLE.Open;
           const region = describeRegion(cr.regionJson);
           const isResponsible = !!userId && cr.responsibleUserId === userId;
+          const isCreator = !!userId && cr.createdByUserId === userId;
+          const isProducer = workspaceRole?.toLowerCase() === 'producer';
           const canReview = reviewer && !isResponsible;
+          const canReject = st === 'Open' && !isResponsible && (isCreator || isProducer);
           const overdue = st === 'Open' && isOverdue(cr.dueDate);
           const active = form?.id === cr.id ? form : null;
 
@@ -241,6 +255,17 @@ export const ChangeRequestPanel: React.FC<ChangeRequestPanelProps> = ({
                   <strong>{t('changeRequest.reviewerComment')}</strong> {cr.reviewerComment}
                 </p>
               )}
+              {cr.objectionReason && (
+                <div className='p-2 rounded bg-amber-50 border border-amber-200 text-amber-900 text-xs'>
+                  <span className='font-semibold'>{t('changeRequest.objectionReason')}</span>{' '}
+                  {cr.objectionReason}
+                  {cr.objectedAt && (
+                    <span className='text-stone-500 ml-1'>
+                      ({new Date(cr.objectedAt).toLocaleDateString(dateLocale)})
+                    </span>
+                  )}
+                </div>
+              )}
 
               {active ? (
                 <div className='space-y-1.5 pt-1'>
@@ -276,14 +301,23 @@ export const ChangeRequestPanel: React.FC<ChangeRequestPanelProps> = ({
               ) : (
                 <div className='flex flex-wrap gap-2 pt-0.5'>
                   {st === 'Open' && isResponsible && (
-                    <button
-                      type='button'
-                      onClick={() => openForm(cr.id, 'resolve')}
-                      className='px-2.5 py-1 rounded-lg bg-[#10B981] hover:bg-[#059669] text-white font-semibold flex items-center gap-1 cursor-pointer'
-                    >
-                      <CheckCircle2 className='w-3 h-3' />
-                      {t('changeRequest.markFixed')}
-                    </button>
+                    <>
+                      <button
+                        type='button'
+                        onClick={() => openForm(cr.id, 'resolve')}
+                        className='px-2.5 py-1 rounded-lg bg-[#10B981] hover:bg-[#059669] text-white font-semibold flex items-center gap-1 cursor-pointer'
+                      >
+                        <CheckCircle2 className='w-3 h-3' />
+                        {t('changeRequest.markFixed')}
+                      </button>
+                      <button
+                        type='button'
+                        onClick={() => openForm(cr.id, 'object')}
+                        className='px-2.5 py-1 rounded-lg border border-amber-300 text-amber-800 hover:bg-amber-50 font-semibold cursor-pointer'
+                      >
+                        {t('changeRequest.objectBtn')}
+                      </button>
+                    </>
                   )}
                   {st === 'Resolved' && canReview && (
                     <>
@@ -310,13 +344,14 @@ export const ChangeRequestPanel: React.FC<ChangeRequestPanelProps> = ({
                       </button>
                     </>
                   )}
-                  {st === 'Open' && canReview && (
+                  {canReject && (
                     <button
                       type='button'
                       onClick={() => openForm(cr.id, 'reject')}
-                      className='px-2.5 py-1 rounded-lg border border-[#E7E7E7] hover:bg-stone-50 font-semibold cursor-pointer'
+                      className='px-2.5 py-1 rounded-lg border border-stone-200 hover:bg-stone-50 text-stone-700 font-semibold cursor-pointer'
+                      title={t('changeRequest.rejectTitle')}
                     >
-                      {t('changeRequest.acceptObjection')}
+                      {t('changeRequest.rejectBtn')}
                     </button>
                   )}
                 </div>

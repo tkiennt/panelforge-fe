@@ -312,6 +312,8 @@
     "layoutLockedInkColor": "Chỉ công đoạn Pencil mới được sửa bố cục khung",
     "submitWholeLotCount": "Nộp cả lô ({count} ô)",
     "inputOutdatedBadge": "Đầu vào đã đổi",
+    "reworkRoundWarning": "Ô này đã qua {count} vòng trả sửa",
+    "reworkRoundBanner": "Vòng sửa {count}",
     "boardTitle": "Lưới Giao Việc",
     "automationChip": {
       "on": "⚡ Tự động: Bật",

@@ -38,7 +38,6 @@ import { seriesService, type SeriesDetailDto } from '@/services/series.service';
 import { pipelineService, type PipelineStageDto } from '@/services/pipeline.service';
 import { pageService, type PageDto } from '@/services/page.service';
 import { StartProductionModal } from '@/shared/modals/StartProductionModal';
-import { RefreezeScriptModal } from '@/shared/modals/RefreezeScriptModal';
 import { ChapterAssignmentsModal } from '../modals/ChapterAssignmentsModal';
 import { ChapterEditionsModal } from '../modals/ChapterEditionsModal';
 import { PreviewLinksModal } from '../modals/PreviewLinksModal';
@@ -119,8 +118,6 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
   const [toolsMenuOpen, setToolsMenuOpen] = useState(false);
   const [gateExpanded, setGateExpanded] = useState(false);
   const [startProductionOpen, setStartProductionOpen] = useState(false);
-  const [showUnfreezeDialog, setShowUnfreezeDialog] = useState(false);
-  const [unfreezeBusy, setUnfreezeBusy] = useState(false);
   const [createChapterOpen, setCreateChapterOpen] = useState(false);
   const [editChapterOpen, setEditChapterOpen] = useState(false);
   const [assignmentsOpen, setAssignmentsOpen] = useState(false);
@@ -512,24 +509,6 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
     }
   };
 
-  const handleUnfreezeScript = async (reason: string) => {
-    if (!chapter || unfreezeBusy) return;
-    try {
-      setUnfreezeBusy(true);
-      await chapterService.unfreezeScript(chapter.id, reason);
-      setShowUnfreezeDialog(false);
-      onShowToast?.(
-        'Đã mở khóa kịch bản',
-        'Writer có thể chỉnh sửa kịch bản; cần Refreeze sau khi xong.',
-      );
-      await refreshAll();
-    } catch (err: any) {
-      onShowToast?.('Lỗi mở khóa kịch bản', err?.message || 'Không thể mở khóa kịch bản.');
-    } finally {
-      setUnfreezeBusy(false);
-    }
-  };
-
   // Single lifecycle-driven Primary CTA for the Shared Chapter Header
   const headerPrimaryAction = useMemo(() => {
     if (!chapter || !workspaceId || !seriesId) return null;
@@ -563,19 +542,6 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
     }
 
     if (isInProduction) {
-      if (!readiness?.script?.isScriptFrozen && isProducer) {
-        return (
-          <button
-            type='button'
-            data-testid='hub-primary-action'
-            onClick={() => setStartProductionOpen(true)}
-            className='px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold transition-colors shadow-xs inline-flex items-center gap-1.5 cursor-pointer'
-          >
-            <Lock className='w-3.5 h-3.5' />
-            <span>Khóa lại kịch bản (Refreeze)</span>
-          </button>
-        );
-      }
       return (
         <button
           type='button'
@@ -1106,19 +1072,6 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
                       <Edit2 className='w-3.5 h-3.5 text-stone-500' />
                       <span>Sửa thông tin chương</span>
                     </button>
-                    {isInProduction && readiness?.script?.isScriptFrozen && (
-                      <button
-                        type='button'
-                        onClick={() => {
-                          setToolsMenuOpen(false);
-                          setShowUnfreezeDialog(true);
-                        }}
-                        className='w-full px-3.5 py-2 text-left hover:bg-amber-50 flex items-center gap-2 text-amber-800 cursor-pointer'
-                      >
-                        <Unlock className='w-3.5 h-3.5' />
-                        <span>Mở khóa kịch bản (Unfreeze)</span>
-                      </button>
-                    )}
                     <button
                       type='button'
                       onClick={() => {
@@ -1269,65 +1222,27 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
       </div>
 
       {/* ── MODALS ── */}
-      {startProductionOpen &&
-        chapter &&
-        (isPreProduction ? (
-          <StartProductionModal
-            isOpen
-            workspaceId={workspaceId}
-            seriesId={seriesId}
-            chapterId={chapter.id}
-            chapterNumber={chapter.chapterNumber}
-            chapterTitle={chapter.title || undefined}
-            expectedSubmittedVersionId={chapter.lastSubmittedVersionId}
-            onClose={() => setStartProductionOpen(false)}
-            onSuccess={() => {
-              setStartProductionOpen(false);
-              onShowToast?.(
-                'Đã bắt đầu sản xuất',
-                'Kịch bản đã khóa và bảng công việc đã khởi tạo.',
-              );
-              void refreshAll();
-            }}
-            onShowToast={onShowToast}
-            onVersionOutdated={() => void refreshAll()}
-          />
-        ) : (
-          <RefreezeScriptModal
-            isOpen
-            workspaceId={workspaceId}
-            seriesId={seriesId}
-            chapterId={chapter.id}
-            chapterNumber={chapter.chapterNumber}
-            chapterTitle={chapter.title || undefined}
-            onClose={() => setStartProductionOpen(false)}
-            onSuccess={() => {
-              setStartProductionOpen(false);
-              onShowToast?.(
-                'Đã khóa lại kịch bản',
-                'Bản kịch bản mới đã được đồng bộ vào sản xuất.',
-              );
-              void refreshAll();
-            }}
-            onShowToast={onShowToast}
-          />
-        ))}
-
-      {showUnfreezeDialog && (
-        <Modal
-          isOpen={showUnfreezeDialog}
-          onClose={() => setShowUnfreezeDialog(false)}
-          title='Mở khóa kịch bản (Unfreeze)'
-          closeLabel='Đóng'
-        >
-          <ReasonForm
-            label='Lý do mở khóa kịch bản'
-            confirmLabel='Xác nhận mở khóa'
-            busy={unfreezeBusy}
-            onConfirm={(reason) => void handleUnfreezeScript(reason)}
-            onCancel={() => setShowUnfreezeDialog(false)}
-          />
-        </Modal>
+      {startProductionOpen && chapter && isPreProduction && (
+        <StartProductionModal
+          isOpen
+          workspaceId={workspaceId}
+          seriesId={seriesId}
+          chapterId={chapter.id}
+          chapterNumber={chapter.chapterNumber}
+          chapterTitle={chapter.title || undefined}
+          expectedSubmittedVersionId={chapter.lastSubmittedVersionId}
+          onClose={() => setStartProductionOpen(false)}
+          onSuccess={() => {
+            setStartProductionOpen(false);
+            onShowToast?.(
+              'Đã bắt đầu sản xuất',
+              'Kịch bản đã khóa và bảng công việc đã khởi tạo.',
+            );
+            void refreshAll();
+          }}
+          onShowToast={onShowToast}
+          onVersionOutdated={() => void refreshAll()}
+        />
       )}
 
       {createChapterModal}

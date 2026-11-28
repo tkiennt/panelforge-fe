@@ -337,6 +337,8 @@
       "resolveConfirm": "Xác nhận đã sửa",
       "reopenPlaceholder": "Vì sao chưa đạt? (bắt buộc)",
       "reopenConfirm": "Mở lại",
+      "objectPlaceholder": "Lý do phản đối yêu cầu sửa (bắt buộc)",
+      "objectConfirm": "Gửi phản đối",
       "rejectPlaceholder": "Lý do chấp nhận phản đối, không sửa (bắt buộc)",
       "rejectConfirm": "Đóng yêu cầu"
     },
@@ -344,6 +346,7 @@
     "cannotExecute": "Không thể thực hiện",
     "resolvedToast": "Đã báo sửa xong",
     "reopenedToast": "Đã mở lại yêu cầu",
+    "objectedToast": "Đã gửi phản đối",
     "rejectedToast": "Đã đóng yêu cầu",
     "verifiedToast": "Đã xác minh",
     "title": "Yêu cầu sửa ({count})",
@@ -360,6 +363,10 @@
     "markFixed": "Đã sửa",
     "verifyPass": "Xác minh đạt",
     "reopenBtn": "Chưa đạt, mở lại",
+    "objectBtn": "Phản đối",
+    "rejectBtn": "Từ chối yêu cầu",
+    "rejectTitle": "Đóng yêu cầu không sửa (chỉ người tạo hoặc Producer)",
+    "objectionReason": "Lý do phản đối:",
     "acceptObjection": "Chấp nhận phản đối"
   },
   "taskGrid": {

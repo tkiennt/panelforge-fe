@@ -718,6 +718,33 @@ export const assignmentService = {
   },
 
   /**
+   * B4 / BR-40: Người chịu trách nhiệm phản đối Change Request (POST /api/chapters/{chapterId}/change-requests/{changeRequestId}/object)
+   */
+  objectChangeRequest: async (
+    chapterId: string,
+    changeRequestId: string,
+    reason: string,
+  ): Promise<ChangeRequestDto> => {
+    try {
+      const response = await axiosClient.post(
+        `/chapters/${chapterId}/change-requests/${changeRequestId}/object`,
+        { reason },
+      );
+      return response.data;
+    } catch (error: any) {
+      throw new Error(
+        extractError(
+          error,
+          translate(
+            'errors.services.assignment.objectChangeRequestFailed',
+            'Không thể gửi phản đối yêu cầu sửa.',
+          ),
+        ),
+      );
+    }
+  },
+
+  /**
    * CF3: Màn duyệt cả chương (7. Review): trả việc của một trang/khung về người làm
    * (POST /api/chapters/{chapterId}/assignments/{reviewAssignmentId}/return-work)
    */
@@ -1109,13 +1136,19 @@ export const assignmentService = {
   requestStageTaskChanges: async (
     chapterId: string,
     taskId: string,
-    comment: string,
+    commentOrRequest: string | RequestStageTaskChangesRequest,
     changes?: ChangeRequestItemRequest[],
   ): Promise<StageTaskDto> => {
     try {
+      const payload =
+        typeof commentOrRequest === 'string'
+          ? changes?.length
+            ? { comment: commentOrRequest, changes }
+            : { comment: commentOrRequest }
+          : commentOrRequest;
       const response = await axiosClient.post(
         `/chapters/${chapterId}/task-grid/tasks/${taskId}/request-changes`,
-        changes?.length ? { comment, changes } : { comment },
+        payload,
       );
       return response.data;
     } catch (error: any) {

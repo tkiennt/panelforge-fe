@@ -169,6 +169,7 @@ export interface ChapterScriptSummaryDto {
   panelCount: number;
   lineCount: number;
   unresolvedCommentsCount: number;
+  openScriptCommentCount?: number;
   openFindingsCount: number;
   lastUpdatedAt?: string | null;
 }
@@ -247,110 +248,6 @@ export interface ChapterReadinessDto {
   evaluatedAt: string;
 }
 
-export interface RefreezeHashParityDto {
-  isMatched: boolean;
-  currentDraftHash: string;
-  submittedHash?: string | null;
-  submittedVersionNumber?: number | null;
-  latestVersionNumber?: number | null;
-}
-
-export interface RefreezeBibleGateDto {
-  isCanonLocked: boolean;
-  blockers: Array<{
-    bibleEntryId: string;
-    entryName: string;
-    revisionId?: string | null;
-    reason: string;
-    sourceExplanation?: string | null;
-  }>;
-}
-
-export interface RefreezeAddedPageDto {
-  pageId: string;
-  pageNumber: number;
-  panelCount: number;
-  suggestedArtistId?: string | null;
-  suggestedArtistName?: string | null;
-  suggestedLettererId?: string | null;
-  suggestedLettererName?: string | null;
-}
-
-export interface RefreezeRemovedPageDto {
-  pageId: string;
-  pageNumber: number;
-  canSafelyDelete: boolean;
-  activeTaskCount: number;
-  hasArtwork: boolean;
-  hasBalloons: boolean;
-}
-
-export interface RefreezeImpactSummaryDto {
-  visualImpactCount: number;
-  textImpactCount: number;
-}
-
-export interface RefreezeVisualImpactDto {
-  pageNumber: number;
-  panelNumber: number;
-  panelId?: string | null;
-  changeType: string;
-  reason: string;
-  affectedStages: string[];
-  affectedAssigneeNames: string[];
-}
-
-export interface RefreezeTextImpactDto {
-  pageNumber: number;
-  panelNumber: number;
-  lineId?: string | null;
-  elementId?: string | null;
-  kind: string;
-  speakerLabel?: string | null;
-  oldText?: string | null;
-  newText?: string | null;
-  isStale: boolean;
-}
-
-export interface RefreezeScriptPreviewDto {
-  chapterId: string;
-  chapterNumber: number;
-  chapterTitle?: string | null;
-  previousFrozenVersionId?: string | null;
-  previousFrozenVersionNumber?: number | null;
-  submittedVersionId?: string | null;
-  submittedVersionNumber?: number | null;
-  hashParity: RefreezeHashParityDto;
-  bibleGate: RefreezeBibleGateDto;
-  addedPages: RefreezeAddedPageDto[];
-  removedPages: RefreezeRemovedPageDto[];
-  impactSummary: RefreezeImpactSummaryDto;
-  visualImpacts: RefreezeVisualImpactDto[];
-  textImpacts: RefreezeTextImpactDto[];
-}
-
-export interface NewPageAssignmentRequest {
-  pageNumber: number;
-  artistId: string;
-  lettererId?: string | null;
-}
-
-export interface RefreezeScriptRequest {
-  expectedScriptHash: string;
-  newPageAssignments: NewPageAssignmentRequest[];
-}
-
-export interface RefreezeScriptResultDto {
-  chapterId: string;
-  frozenScriptVersionId: string;
-  previousFrozenScriptVersionId?: string | null;
-  addedPagesCount: number;
-  cancelledTasksCount: number;
-  visualImpactCount: number;
-  textImpactCount: number;
-  message: string;
-}
-
 export interface ScriptVersionRowRef {
   entryId: string;
   surfaceText: string;
@@ -398,6 +295,8 @@ export interface ScriptWorkingCopyDto {
   rows: ScriptVersionRow[];
 }
 
+export type ScriptCommentResolution = 'Fixed' | 'Kept';
+
 /** D12: góp ý theo dòng trên kịch bản (Editor / Producer), không đổi trạng thái kịch bản. */
 export interface ScriptCommentDto {
   id: string;
@@ -409,8 +308,19 @@ export interface ScriptCommentDto {
   authorUserId: string;
   authorName?: string | null;
   createdAt: string;
+  updatedAt?: string | null;
   resolvedAt?: string | null;
   resolvedById?: string | null;
+  isResolved?: boolean;
+  resolution?: ScriptCommentResolution | null;
+  resolutionReply?: string | null;
+  withdrawnAt?: string | null;
+  isLineDeleted?: boolean;
+}
+
+export interface CloseScriptCommentRequest {
+  resolution: ScriptCommentResolution;
+  reply?: string | null;
 }
 
 export interface AddScriptCommentRequest {
@@ -812,17 +722,58 @@ export const chapterService = {
     }
   },
 
-  resolveScriptComment: async (chapterId: string, commentId: string): Promise<ScriptCommentDto> => {
+  /** B3 / BR-37: Writer đóng góp ý kịch bản (Fixed | Kept). */
+  closeScriptComment: async (
+    chapterId: string,
+    commentId: string,
+    data: CloseScriptCommentRequest,
+  ): Promise<ScriptCommentDto> => {
     try {
-      const response = await axiosClient.post(
-        `/chapters/${chapterId}/script-comments/${commentId}/resolve`,
+      const response = await axiosClient.post<ScriptCommentDto>(
+        `/chapters/${chapterId}/script-comments/${commentId}/close`,
+        data,
       );
       return response.data;
     } catch (error) {
       throw new Error(
-        extractError(error, translate('errors.services.chapter.resolveScriptCommentFailed')),
+        extractError(
+          error,
+          translate(
+            'errors.services.chapter.closeScriptCommentFailed',
+            'Không thể đóng góp ý kịch bản.',
+          ),
+        ),
       );
     }
+  },
+
+  /** B3 / BR-38: Tác giả rút góp ý kịch bản. */
+  withdrawScriptComment: async (
+    chapterId: string,
+    commentId: string,
+  ): Promise<ScriptCommentDto> => {
+    try {
+      const response = await axiosClient.post<ScriptCommentDto>(
+        `/chapters/${chapterId}/script-comments/${commentId}/withdraw`,
+        {},
+      );
+      return response.data;
+    } catch (error) {
+      throw new Error(
+        extractError(
+          error,
+          translate(
+            'errors.services.chapter.withdrawScriptCommentFailed',
+            'Không thể rút góp ý kịch bản.',
+          ),
+        ),
+      );
+    }
+  },
+
+  /** Tương thích ngược: resolve gọi close với resolution = 'Fixed' */
+  resolveScriptComment: async (chapterId: string, commentId: string): Promise<ScriptCommentDto> => {
+    return chapterService.closeScriptComment(chapterId, commentId, { resolution: 'Fixed' });
   },
 
   /** Phiên bản kịch bản, mới nhất trước. */
@@ -952,40 +903,6 @@ export const chapterService = {
   },
 
   /**
-   * Producer mở lại kịch bản (Unfreeze Script)
-   */
-  unfreezeScript: async (chapterId: string, reason: string): Promise<ChapterDto> => {
-    try {
-      const response = await axiosClient.post(`/chapters/${chapterId}/unfreeze-script`, { reason });
-      return response.data;
-    } catch (error) {
-      throw new Error(
-        extractError(error, translate('errors.services.chapter.unfreezeScriptFailed')),
-      );
-    }
-  },
-
-  /**
-   * V2.6: GET /api/chapters/{chapterId}/refreeze-preview — Xem trước thay đổi trước khi chốt lại kịch bản
-   */
-  getRefreezePreview: async (chapterId: string): Promise<RefreezeScriptPreviewDto> => {
-    try {
-      const response = await axiosClient.get<RefreezeScriptPreviewDto>(
-        `/chapters/${chapterId}/refreeze-preview`,
-      );
-      return response.data;
-    } catch (error: any) {
-      const msg = extractError(error, translate('errors.services.chapter.refreezePreviewFailed'));
-      const err: any = new Error(msg);
-      err.status = error.response?.status;
-      err.code = error.response?.data?.code;
-      err.details = error.response?.data?.details;
-      err.response = error.response;
-      throw err;
-    }
-  },
-
-  /**
    * GET /api/chapters/{chapterId}/readiness — Đánh giá tập trung Pre-production Readiness,
    * phiên bản kịch bản (Latest/Approved/Production), Series Bible phạm vi chương và tiến độ sản xuất.
    */
@@ -997,30 +914,6 @@ export const chapterService = {
       return response.data;
     } catch (error) {
       throw new Error(extractError(error, 'Không thể tải trạng thái sẵn sàng của chương.'));
-    }
-  },
-
-  /**
-   * V2.6: POST /api/chapters/{chapterId}/refreeze-script — Chốt lại kịch bản trong giai đoạn InProduction
-   */
-  refreezeScript: async (
-    chapterId: string,
-    body: RefreezeScriptRequest,
-  ): Promise<RefreezeScriptResultDto> => {
-    try {
-      const response = await axiosClient.post<RefreezeScriptResultDto>(
-        `/chapters/${chapterId}/refreeze-script`,
-        body,
-      );
-      return response.data;
-    } catch (error: any) {
-      const msg = extractError(error, translate('errors.services.chapter.refreezeScriptFailed'));
-      const err: any = new Error(msg);
-      err.status = error.response?.status;
-      err.code = error.response?.data?.code;
-      err.details = error.response?.data?.details;
-      err.response = error.response;
-      throw err;
     }
   },
 };
