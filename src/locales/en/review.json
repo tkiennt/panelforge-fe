@@ -70,7 +70,11 @@
     "auditTrail": "Audit Trail"
   },
   "desk": {
-    "title": "Editor review desk",
+    "title": "Review & Proofing",
+    "seriesOverview": "Series overview",
+    "chapterFilterChip": "Chapter {number}",
+    "chapterFilterChipGeneric": "Chapter",
+    "clearChapterFilter": "Clear chapter filter",
     "subtitle": "Editorial quality control inbox organized by Gate 1 & Gate 2",
     "gateAll": "All Gates",
     "gate1": "Gate 1: Storyboard / Layout",
@@ -604,6 +608,7 @@
     "forceReleaseReviewBtn": "Force release review",
     "releaseReviewToast": "Review lock released",
     "inputOutdatedBadge": "Input changed",
+    "awaitingStageBadge": "Waiting for {stage}",
     "wholeChapter": "Whole chapter",
     "unassigned": "Unassigned",
     "loadingGate2": "Loading Gate 2 review screen...",
@@ -976,5 +981,74 @@
       "actionFailedTitle": "Action failed",
       "actionFailed": "Could not complete the action. Please try again."
     }
+  },
+  "dashboard": {
+    "chart": {
+      "chapterTick": "Ch.{number}",
+      "productionProgress": "Production progress by chapter",
+      "stageApproved": "Approved panels by stage",
+      "approvedPanels": "Approved panels"
+    },
+    "kpi": {
+      "ariaLabel": "Needs your review",
+      "scriptsInReview": "Scripts to review",
+      "bibleConcepts": "Concept Bible to confirm",
+      "queue": "Waiting review",
+      "queueHint": "{count} in review",
+      "toVerify": "Change requests to verify",
+      "findings": "Consistency issues",
+      "blockingHint": "{count} blocking"
+    },
+    "seriesStatus": {
+      "production": "Production {percent}% · {overdue} overdue · {rework} rework",
+      "bible": "Bible: {locked}/{entries} canon locked",
+      "reviewBoth": "First-pass {rate}% · Avg {hours} h/review",
+      "firstPassOnly": "First-pass {rate}%",
+      "avgHoursOnly": "Avg {hours} h/review"
+    },
+    "series": {
+      "title": "Series overview",
+      "chaptersTitle": "By chapter",
+      "empty": "This series has no chapters yet"
+    },
+    "chapter": {
+      "reviewScript": "Review script",
+      "openDeskChapter": "Open review desk for this chapter",
+      "close": "Close",
+      "productionProgress": "{approved}/{total} tasks approved · {inProgress} in progress · {rework} rework · {overdue} overdue",
+      "productionProgressLabel": "Production progress",
+      "toVerifyTitle": "To verify ({count})",
+      "toVerifyEmpty": "No requests waiting for verification",
+      "verifyAction": "Verify",
+      "openTitle": "Open change requests ({count})",
+      "openEmpty": "No open change requests",
+      "findingsTitle": "Open consistency issues ({count})",
+      "findingsEmpty": "No open consistency issues",
+      "more": "+{count} more"
+    },
+    "col": {
+      "chapter": "Chapter",
+      "script": "Script",
+      "production": "Production",
+      "queue": "Waiting",
+      "changeRequests": "Change requests",
+      "findings": "Consistency"
+    },
+    "scriptStatus": {
+      "Draft": "Draft",
+      "InReview": "In review",
+      "Frozen": "Frozen"
+    },
+    "severity": {
+      "Info": "Info",
+      "Warning": "Warning",
+      "Blocking": "Blocking"
+    },
+    "chapterNumber": "Chapter {number}",
+    "requestsOpen": "open",
+    "requestsVerify": "to verify",
+    "overdueTasks": "{count} overdue",
+    "details": "Details",
+    "openDesk": "Open review desk"
   }
 }

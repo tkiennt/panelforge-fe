@@ -328,6 +328,8 @@ export type ChangeRequestLayer = 'Artwork' | 'Lettering';
 export interface ChangeRequestDto {
   id: string;
   assignmentId: string;
+  /** Ô lưới V3 nhận yêu cầu (assignmentId lúc đó cũng là id ô). */
+  stageTaskId?: string | null;
   chapterId: string;
   submissionId?: string | null;
   responsibleUserId: string;
@@ -663,6 +665,58 @@ export interface PageVisualContinuityDto {
 }
 
 export type EditorQualityGate = 'all' | 'gate1' | 'gate2';
+
+/** GET /api/series/{seriesId}/editor/review-stats — một chương (BE ChapterReviewStatsDto). */
+export interface ChapterReviewStatsDto {
+  chapterId: string;
+  chapterNumber: number;
+  title?: string | null;
+  status: string;
+  scriptStatus: 'Draft' | 'InReview' | 'Frozen' | string;
+  waitingReview: number;
+  inReview: number;
+  openChangeRequests: number;
+  resolvedChangeRequests: number;
+  verifiedChangeRequests: number;
+  overdueChangeRequests: number;
+  openFindings: number;
+  blockingFindings: number;
+  approved: number;
+  rejected: number;
+  firstPassApproved: number;
+  /** Việc đã giao (ô lưới V3 + Assignment V2) của chương. */
+  tasksTotal?: number;
+  tasksApproved?: number;
+  tasksInProgress?: number;
+  tasksRework?: number;
+  tasksOverdue?: number;
+}
+
+/** Trạng thái thiết kế Series Bible theo revision mới nhất của mỗi mục (BE BibleReviewSummaryDto). */
+export interface BibleReviewSummaryDto {
+  entries: number;
+  draft: number;
+  conceptSubmitted: number;
+  reworkRequired: number;
+  canonLocked: number;
+}
+
+export interface ReviewDecisionPointDto {
+  date: string;
+  approved: number;
+  rejected: number;
+}
+
+/** GET /api/series/{seriesId}/editor/review-stats (BE SeriesReviewStatsDto). */
+export interface SeriesReviewStatsDto {
+  seriesId: string;
+  generatedAt: string;
+  chapters: ChapterReviewStatsDto[];
+  /** 30 ngày gần nhất (UTC), cũ → mới. */
+  decisions: ReviewDecisionPointDto[];
+  avgReviewHours?: number | null;
+  bible?: BibleReviewSummaryDto | null;
+}
 
 export interface EditorReviewQueueItemDto {
   assignmentId: string;
@@ -1000,6 +1054,7 @@ export interface TaskGridReviewItemDto {
   reviewerUserId?: string | null;
   reviewerName?: string | null;
   isInputOutdated?: boolean;
+  awaitingStageName?: string | null;
   attemptNumber?: number | null;
   submittedAt?: string | null;
 }

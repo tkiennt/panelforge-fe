@@ -1224,6 +1224,7 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
         expect(screen.getByTestId('canva-page-counter')).toHaveTextContent('1 / 1');
       });
       fireEvent.click(screen.getByTestId(`canva-template-card-${tplGuid}`));
+      fireEvent.click(await screen.findByTestId('upload-mode-panel'));
 
       // Bố cục nháp: nạp ảnh vào khung 2 → giữ ở máy, chưa gọi server
       fireEvent.drop(await screen.findByTestId('panel-dropzone-2'), {
@@ -1272,7 +1273,8 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
     expect(saveBtn).toBeInTheDocument();
     expect(saveBtn).toHaveTextContent('Lưu bố cục');
 
-    // Bố cục nháp: khung trống đã là giấy trắng kèm ô nạp ảnh (ảnh giữ ở máy tới khi lưu)
+    // Chọn bố cục chuyển sang Từng khung và cho phép nạp ảnh vào đúng khung.
+    expect(screen.getByTestId('upload-mode-panel')).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByTestId('panel-dropzone-1')).toBeEnabled();
 
     // Verify smooth template switching in draft mode (switch to 4-Koma without any modal blocking)
@@ -1298,7 +1300,10 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
     // Save layout (lucian button) -> saves and button turns off (disappears)
     fireEvent.click(screen.getByTestId('canvas-btn-save-layout'));
 
-    expect(screen.getByTestId('canvas-btn-save-layout')).toBeDisabled();
+    await waitFor(() => {
+      expect(screen.queryByTestId('canvas-btn-save-layout')).not.toBeInTheDocument();
+      expect(screen.getByTestId('upload-mode-panel')).toHaveAttribute('aria-pressed', 'true');
+    });
 
     // Dropzone is now enabled for each panel
     expect(screen.getByTestId('panel-dropzone-1')).toBeInTheDocument();
@@ -1583,6 +1588,7 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
       await waitFor(() => {
         expect(screen.getByTestId('panel-dropzone-1')).toBeInTheDocument();
       });
+      fireEvent.click(screen.getByTestId('upload-mode-panel'));
 
       const mockFile = new File(['image byte content'], 'fail-test.png', { type: 'image/png' });
       fireEvent.drop(screen.getByTestId('panel-dropzone-1'), {
@@ -2096,6 +2102,7 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
           expect(startSpy).toHaveBeenCalledWith('chap-1', 'cell-p1-pencil');
           expect(screen.queryByTestId('artist-page-readonly-banner')).not.toBeInTheDocument();
         });
+        fireEvent.click(screen.getByTestId('upload-mode-panel'));
         expect(screen.getByTestId('panel-dropzone-1')).not.toBeDisabled();
 
         // Switch to Page 2 (status InProgress) -> editable & upload enabled
@@ -2163,6 +2170,7 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
       await waitFor(() => {
         expect(screen.getByTestId('panel-dropzone-1')).toBeInTheDocument();
       });
+      fireEvent.click(screen.getByTestId('upload-mode-panel'));
 
       const mockFile = new File(['image byte content'], 'forbidden.png', { type: 'image/png' });
       fireEvent.drop(screen.getByTestId('panel-dropzone-1'), {
@@ -2406,28 +2414,24 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
         );
 
         await waitFor(() => {
-          expect(screen.getByTestId('btn-upload-sketch-simple')).toBeDisabled();
+          expect(screen.getByTestId('canva-tab-templates')).toHaveAttribute(
+            'aria-disabled',
+            'true',
+          );
+          expect(screen.getByTestId('panel-dropzone-1')).toBeEnabled();
         });
 
-        expect(screen.queryByTestId('artist-layout-locked-notice')).not.toBeInTheDocument();
-
-        // Thao tác bố cục khung bị khoá ở công đoạn Color (vẫn hiện tab mờ kèm tooltip lý do)
-        expect(screen.getByTestId('btn-upload-sketch-simple')).toHaveAttribute(
-          'title',
-          'Chỉ công đoạn Pencil mới được sửa bố cục khung',
-        );
-        expect(screen.getByTestId('btn-open-templates-simple')).toBeDisabled();
-        expect(screen.getByTestId('btn-open-templates-simple')).toHaveAttribute(
-          'title',
-          'Chỉ công đoạn Pencil mới được sửa bố cục khung',
-        );
-        expect(screen.getByTestId('btn-split-panels-simple')).toBeDisabled();
-        expect(screen.getByTestId('btn-split-panels-simple')).toHaveAttribute(
-          'title',
-          'Chỉ công đoạn Pencil mới được sửa bố cục khung',
-        );
-        expect(screen.getByTestId('canvas-btn-save-layout')).toBeDisabled();
+        // Color vẫn có hai chế độ, nhưng không có thao tác sửa bố cục.
+        expect(screen.getByTestId('upload-mode-page')).toBeEnabled();
+        expect(screen.getByTestId('upload-mode-panel')).toBeEnabled();
+        expect(screen.queryByTestId('btn-open-templates-simple')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('btn-split-panels-simple')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('canvas-btn-save-layout')).not.toBeInTheDocument();
         expect(screen.getByTestId('canva-tab-templates')).toHaveAttribute('aria-disabled', 'true');
+
+        fireEvent.click(screen.getByTestId('upload-mode-page'));
+        expect(screen.getByTestId('btn-upload-sketch-simple')).toBeEnabled();
+        fireEvent.click(screen.getByTestId('upload-mode-panel'));
 
         // Nạp tranh vào khung vẫn hoạt động bình thường
         const dropzone = screen.getByTestId('panel-dropzone-1');
@@ -2808,7 +2812,7 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
         );
 
         const impactBadge = await screen.findByTestId('visual-impact-badge');
-        expect(impactBadge).toHaveTextContent(/⚑ Kịch bản thay đổi/);
+        expect(impactBadge).toHaveTextContent(/Kịch bản thay đổi/);
       } finally {
         localStorage.removeItem('user');
       }

@@ -68,6 +68,18 @@ export const buildEditorDeskUrl = (
   return buildSeriesPath(workspaceId, seriesId, `editor/desk${qStr ? `?${qStr}` : ''}`);
 };
 
+/** Tổng quan duyệt của Editor: cấp Series (không có chapterId) hoặc cấp chương (?chapter=<id>). */
+export const buildEditorDashboardUrl = (
+  workspaceId: string,
+  seriesId: string,
+  chapterId?: string,
+): string =>
+  buildSeriesPath(
+    workspaceId,
+    seriesId,
+    chapterId ? `editor/dashboard?chapter=${encodeURIComponent(chapterId)}` : 'editor/dashboard',
+  );
+
 export const buildProductionWorkspaceUrl = (
   workspaceId: string,
   seriesId: string,

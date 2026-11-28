@@ -70,7 +70,11 @@
     "auditTrail": "Nhật ký kiểm toán"
   },
   "desk": {
-    "title": "Bàn thẩm định biên tập",
+    "title": "Kiểm tra & Hiệu đính",
+    "seriesOverview": "Tổng quan series",
+    "chapterFilterChip": "Chương {number}",
+    "chapterFilterChipGeneric": "Chương",
+    "clearChapterFilter": "Bỏ lọc chương",
     "subtitle": "Hàng đợi kiểm soát chất lượng theo 2 cổng Gate 1 & Gate 2",
     "gateAll": "Tất cả cổng",
     "gate1": "Gate 1: Storyboard / Phân cảnh",
@@ -604,6 +608,7 @@
     "forceReleaseReviewBtn": "Gỡ khoá duyệt",
     "releaseReviewToast": "Đã nhả khoá duyệt",
     "inputOutdatedBadge": "Đầu vào đã đổi",
+    "awaitingStageBadge": "Chờ {stage}",
     "wholeChapter": "Toàn chương",
     "unassigned": "Chưa giao",
     "loadingGate2": "Đang nạp màn hình kiểm duyệt Gate 2...",
@@ -976,5 +981,74 @@
       "actionFailedTitle": "Thao tác thất bại",
       "actionFailed": "Không thể thực hiện thao tác, vui lòng thử lại."
     }
+  },
+  "dashboard": {
+    "chart": {
+      "chapterTick": "Ch.{number}",
+      "productionProgress": "Tiến độ sản xuất theo chương",
+      "stageApproved": "Khung đã duyệt theo công đoạn",
+      "approvedPanels": "Khung đã duyệt"
+    },
+    "kpi": {
+      "ariaLabel": "Cần bạn xử lý",
+      "scriptsInReview": "Kịch bản chờ góp ý",
+      "bibleConcepts": "Concept Bible chờ xác nhận",
+      "queue": "Bài chờ duyệt",
+      "queueHint": "{count} đang được duyệt",
+      "toVerify": "Yêu cầu sửa chờ xác minh",
+      "findings": "Lỗi nhất quán",
+      "blockingHint": "{count} chặn"
+    },
+    "seriesStatus": {
+      "production": "Sản xuất {percent}% · {overdue} việc trễ hạn · {rework} việc làm lại",
+      "bible": "Bible: {locked}/{entries} đã khoá canon",
+      "reviewBoth": "Duyệt lần đầu {rate}% · TB {hours} giờ/lượt",
+      "firstPassOnly": "Duyệt lần đầu {rate}%",
+      "avgHoursOnly": "TB {hours} giờ/lượt"
+    },
+    "series": {
+      "title": "Tổng quan series",
+      "chaptersTitle": "Theo chương",
+      "empty": "Series chưa có chương"
+    },
+    "chapter": {
+      "reviewScript": "Duyệt kịch bản",
+      "openDeskChapter": "Mở bàn duyệt chương này",
+      "close": "Đóng",
+      "productionProgress": "{approved}/{total} việc đã duyệt · {inProgress} đang làm · {rework} làm lại · {overdue} trễ",
+      "productionProgressLabel": "Tiến độ sản xuất",
+      "toVerifyTitle": "Chờ xác minh ({count})",
+      "toVerifyEmpty": "Không có yêu cầu nào chờ xác minh",
+      "verifyAction": "Xác minh",
+      "openTitle": "Yêu cầu sửa đang mở ({count})",
+      "openEmpty": "Không có yêu cầu sửa đang mở",
+      "findingsTitle": "Lỗi nhất quán chưa xử lý ({count})",
+      "findingsEmpty": "Không có lỗi nhất quán chưa xử lý",
+      "more": "+{count} mục khác"
+    },
+    "col": {
+      "chapter": "Chương",
+      "script": "Kịch bản",
+      "production": "Sản xuất",
+      "queue": "Chờ duyệt",
+      "changeRequests": "Yêu cầu sửa",
+      "findings": "Nhất quán"
+    },
+    "scriptStatus": {
+      "Draft": "Bản nháp",
+      "InReview": "Chờ duyệt",
+      "Frozen": "Đã chốt"
+    },
+    "severity": {
+      "Info": "Gợi ý",
+      "Warning": "Cảnh báo",
+      "Blocking": "Chặn"
+    },
+    "chapterNumber": "Chương {number}",
+    "requestsOpen": "mở",
+    "requestsVerify": "chờ xác minh",
+    "overdueTasks": "trễ {count}",
+    "details": "Chi tiết",
+    "openDesk": "Mở bàn duyệt"
   }
 }

@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from '@/lib/i18n';
 import {
   AlertCircle,
   BookOpen,
   CheckCircle2,
   ChevronDown,
+  Clock,
   Eye,
   FileText,
   Lock,
@@ -30,6 +31,7 @@ import { chapterService, ChapterDto } from '@/services/chapter.service';
 import { seriesService, SeriesDetailDto } from '@/services/series.service';
 import { workspaceService } from '@/services/workspace.service';
 import {
+  buildEditorDashboardUrl,
   buildScriptEditorUrl,
   buildScriptReviewUrl,
   buildSeriesPath,
@@ -62,6 +64,8 @@ type DeskQueueItem = EditorReviewQueueItemDto & {
   reviewerUserId?: string | null;
   reviewerName?: string | null;
   isInputOutdated?: boolean;
+  awaitingStageName?: string | null;
+  priority?: any;
 };
 
 const inferGateFromStage = (stageName: string): 'gate1' | 'gate2' => {
@@ -130,20 +134,24 @@ export const EditorDeskView: React.FC<EditorDeskViewProps> = ({
 }) => {
   const { t, lang } = useTranslation('review');
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const isProducer = normalizeWorkspaceRole(workspaceRole) === 'PRODUCER';
   const {
     workspaceId,
     seriesId,
-    chapterId: paramChapterId,
+    chapterId: routeChapterId,
   } = useParams<{
     workspaceId: string;
     seriesId: string;
     chapterId?: string;
   }>();
 
+  const paramChapterId = searchParams.get('chapterId') || routeChapterId || undefined;
+
   // State
   const [queueItems, setQueueItems] = useState<DeskQueueItem[]>([]);
   const [seriesInfo, setSeriesInfo] = useState<SeriesDetailDto | null>(null);
+  const [chaptersList, setChaptersList] = useState<ChapterDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeGate, setActiveGate] = useState<EditorQualityGate>('all');
@@ -166,11 +174,16 @@ export const EditorDeskView: React.FC<EditorDeskViewProps> = ({
       setLoading(true);
       setError(null);
 
+      let gridFailed = false;
+      let legacyFailed = false;
+
       const [gridItems, legacyItems, series, bible, chapterPage] = await Promise.all([
         workspaceId && typeof assignmentService.getTaskGridReviewQueue === 'function'
-          ? assignmentService
-              .getTaskGridReviewQueue(workspaceId, { seriesId })
-              .catch(() => [] as TaskGridReviewItemDto[])
+          ? assignmentService.getTaskGridReviewQueue(workspaceId, { seriesId }).catch((err) => {
+              console.error('Task grid review queue failed:', err);
+              gridFailed = true;
+              return [] as TaskGridReviewItemDto[];
+            })
           : Promise.resolve([] as TaskGridReviewItemDto[]),
         typeof assignmentService.getEditorReviewQueue === 'function'
           ? assignmentService
@@ -178,12 +191,21 @@ export const EditorDeskView: React.FC<EditorDeskViewProps> = ({
                 gate: activeGate !== 'all' ? activeGate : undefined,
                 status: statusFilter !== 'all' ? statusFilter : undefined,
               })
-              .catch(() => [] as EditorReviewQueueItemDto[])
+              .catch((err) => {
+                console.error('Editor review queue failed:', err);
+                legacyFailed = true;
+                return [] as EditorReviewQueueItemDto[];
+              })
           : Promise.resolve([] as EditorReviewQueueItemDto[]),
         seriesService.getSeriesById(seriesId).catch(() => null),
         bibleService.getSeriesBible(seriesId).catch(() => null),
         chapterService.getChaptersBySeries(seriesId, 1, 100).catch(() => null),
       ]);
+
+      if (gridFailed && legacyFailed) {
+        setError(t('desk.errors.loadQueue'));
+        return;
+      }
 
       const memberList =
         workspaceId && (gridItems || []).some((g) => Boolean(g.assigneeUserId))
@@ -202,6 +224,7 @@ export const EditorDeskView: React.FC<EditorDeskViewProps> = ({
           reviewerUserId: g.reviewerUserId ?? null,
           reviewerName,
           isInputOutdated: Boolean(g.isInputOutdated),
+          awaitingStageName: g.awaitingStageName ?? null,
           chapterId: g.chapterId,
           chapterNumber: g.chapterNumber,
           chapterTitle: g.chapterTitle ?? null,
@@ -229,11 +252,11 @@ export const EditorDeskView: React.FC<EditorDeskViewProps> = ({
           assigneeAvatarUrl: m?.avatarUrl ?? null,
           latestSubmissionId: null,
           submissionAttempt: g.attemptNumber ?? 1,
-          submittedAt: g.submittedAt ?? new Date().toISOString(),
+          submittedAt: g.submittedAt ?? null,
           isSelfSubmission: Boolean(currentUserId && g.assigneeUserId === currentUserId),
           openChangeRequestsCount: 0,
           dueDate: null,
-          priority: 'Medium',
+          priority: null,
           createdAt: g.submittedAt ?? new Date().toISOString(),
           artworkReferenceIds: [],
         };
@@ -248,6 +271,7 @@ export const EditorDeskView: React.FC<EditorDeskViewProps> = ({
       // D12: duyệt kịch bản không còn đi qua Assignment — bỏ việc kịch bản cũ khỏi hàng đợi
       const filteredLegacy = (legacyItems || []).filter((i) => i.stageSlug !== 'script');
       setQueueItems([...filteredGrid, ...filteredLegacy]);
+      setChaptersList(chapterPage?.items ?? []);
       setScriptsInReview(
         (chapterPage?.items ?? [])
           .filter((c) => c.scriptStatus === 'InReview')
@@ -491,20 +515,47 @@ export const EditorDeskView: React.FC<EditorDeskViewProps> = ({
     setSearchQuery('');
   };
 
-  // Date formatter
-  const formatDate = (isoString?: string | null) => {
-    if (!isoString) return t('desk.justNow');
-    try {
-      const d = new Date(isoString);
-      return d.toLocaleDateString(lang === 'vi' ? 'vi-VN' : 'en-GB', {
-        month: 'numeric',
+  // Date formatter using Intl (D3 & D8)
+  const dateTimeFormatter = useMemo(
+    () =>
+      new Intl.DateTimeFormat(lang, {
         day: 'numeric',
+        month: 'numeric',
         hour: '2-digit',
         minute: '2-digit',
-      });
+      }),
+    [lang],
+  );
+
+  const formatDate = (isoString?: string | null) => {
+    if (!isoString) return '—';
+    try {
+      const d = new Date(isoString);
+      if (Number.isNaN(d.getTime())) return '—';
+      return dateTimeFormatter.format(d);
     } catch {
-      return isoString;
+      return '—';
     }
+  };
+
+  // Chapter filter chip label (D4)
+  const filteredChapterNumber = useMemo(() => {
+    if (!paramChapterId) return null;
+    const fromQueue = queueItems.find((i) => i.chapterId === paramChapterId)?.chapterNumber;
+    if (fromQueue != null) return fromQueue;
+    const fromScripts = scriptsInReview.find((c) => c.id === paramChapterId)?.chapterNumber;
+    if (fromScripts != null) return fromScripts;
+    const fromList = chaptersList.find((c) => c.id === paramChapterId)?.chapterNumber;
+    if (fromList != null) return fromList;
+    return null;
+  }, [paramChapterId, queueItems, scriptsInReview, chaptersList]);
+
+  const handleClearChapterFilter = () => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.delete('chapterId');
+      return next;
+    });
   };
 
   const gateTabs: Array<{ id: EditorQualityGate; label: string; count: number }> = [
@@ -600,6 +651,14 @@ export const EditorDeskView: React.FC<EditorDeskViewProps> = ({
 
               {/* Header Quick Actions */}
               <div className='flex items-center gap-2 shrink-0'>
+                {workspaceId && seriesId && (
+                  <Link
+                    to={buildEditorDashboardUrl(workspaceId, seriesId)}
+                    className='focus-ring inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 text-xs font-semibold text-stone-700 shadow-2xs transition-studio hover:border-head-line hover:text-stone-900 whitespace-nowrap'
+                  >
+                    {t('desk.seriesOverview')}
+                  </Link>
+                )}
                 <Button
                   variant={pendingBibleConcepts > 0 ? 'warning' : 'secondary'}
                   size='sm'
@@ -734,6 +793,28 @@ export const EditorDeskView: React.FC<EditorDeskViewProps> = ({
                 aria-hidden='true'
               />
             </div>
+
+            {/* Chapter filter chip (D4) */}
+            {paramChapterId && (
+              <span
+                data-testid='editor-chapter-filter-chip'
+                className='inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full border border-head-line bg-head-wash px-2.5 text-xs font-semibold text-stone-800'
+              >
+                <span>
+                  {filteredChapterNumber != null
+                    ? t('desk.chapterFilterChip', { number: filteredChapterNumber })
+                    : t('desk.chapterFilterChipGeneric')}
+                </span>
+                <button
+                  type='button'
+                  onClick={handleClearChapterFilter}
+                  aria-label={t('desk.clearChapterFilter')}
+                  className='focus-ring inline-flex items-center justify-center rounded-full p-0.5 text-stone-500 hover:bg-stone-200 hover:text-stone-900 cursor-pointer'
+                >
+                  <X className='size-3' aria-hidden='true' />
+                </button>
+              </span>
+            )}
 
             {/* Search Input */}
             <div className='relative w-full sm:w-56'>
@@ -1013,7 +1094,7 @@ export const EditorDeskView: React.FC<EditorDeskViewProps> = ({
                         {item.chapterTitle || t('desk.untitledChapter')}
                       </p>
 
-                      {(isSuggestedForSelf || item.isInputOutdated) && (
+                      {(isSuggestedForSelf || item.isInputOutdated || item.awaitingStageName) && (
                         <div className='flex flex-wrap items-center gap-1.5 pt-0.5'>
                           {isSuggestedForSelf && (
                             <Badge
@@ -1031,6 +1112,17 @@ export const EditorDeskView: React.FC<EditorDeskViewProps> = ({
                               data-testid={`editor-input-outdated-${item.assignmentId}`}
                             >
                               {t('chapterReview.inputOutdatedBadge')}
+                            </Badge>
+                          )}
+                          {item.awaitingStageName && (
+                            <Badge
+                              tone='warning'
+                              icon={<Clock aria-hidden='true' />}
+                              data-testid={`editor-awaiting-stage-${item.assignmentId}`}
+                            >
+                              {t('chapterReview.awaitingStageBadge', {
+                                stage: item.awaitingStageName,
+                              })}
                             </Badge>
                           )}
                         </div>
@@ -1056,8 +1148,12 @@ export const EditorDeskView: React.FC<EditorDeskViewProps> = ({
                       </div>
 
                       <div className='flex items-center justify-between gap-2 text-stone-500 tabular-nums'>
-                        <span>{t('desk.submittedAt', { date: formatDate(item.submittedAt) })}</span>
-                        {item.priority === 'Urgent' || item.priority === 4 ? (
+                        <span>
+                          {item.submittedAt
+                            ? t('desk.submittedAt', { date: formatDate(item.submittedAt) })
+                            : '—'}
+                        </span>
+                        {item.priority && (item.priority === 'Urgent' || item.priority === 4) ? (
                           <Badge tone='danger'>{t('desk.priorityUrgent')}</Badge>
                         ) : null}
                       </div>
@@ -1177,39 +1273,44 @@ export const EditorDeskView: React.FC<EditorDeskViewProps> = ({
                               ? t('desk.opening')
                               : t('chapterReview.openDetailReview')}
                           </Button>
-                          <Button
-                            variant='danger'
-                            size='sm'
-                            data-testid={`editor-reject-toggle-${item.assignmentId}`}
-                            disabled={isLockedByOther || gridBusyTaskId !== null}
-                            leadingIcon={<RotateCcw aria-hidden='true' />}
-                            onClick={() => {
-                              setRejectingGridTaskId((prev) =>
-                                prev === item.assignmentId ? null : item.assignmentId,
-                              );
-                              setRejectComment('');
-                            }}
-                            className='cursor-pointer'
-                          >
-                            {t('chapterReview.gate2GridRequestChanges')}
-                          </Button>
-                          <Button
-                            variant='success'
-                            size='sm'
-                            data-testid={`editor-approve-grid-${item.assignmentId}`}
-                            disabled={
-                              isLockedByOther ||
-                              Boolean(item.isInputOutdated) ||
-                              gridBusyTaskId !== null
-                            }
-                            leadingIcon={<CheckCircle2 aria-hidden='true' />}
-                            onClick={() => void handleApproveGridItem(item)}
-                            className='cursor-pointer'
-                          >
-                            {gridBusyTaskId === `approve:${item.assignmentId}`
-                              ? t('desk.approving')
-                              : t('desk.approveShort')}
-                          </Button>
+                          {/* D5: Duyệt / Trả nhanh chỉ hiện khi chính mình đang giữ khoá duyệt */}
+                          {isLockedBySelf && (
+                            <>
+                              <Button
+                                variant='danger'
+                                size='sm'
+                                data-testid={`editor-reject-toggle-${item.assignmentId}`}
+                                disabled={gridBusyTaskId !== null}
+                                leadingIcon={<RotateCcw aria-hidden='true' />}
+                                onClick={() => {
+                                  setRejectingGridTaskId((prev) =>
+                                    prev === item.assignmentId ? null : item.assignmentId,
+                                  );
+                                  setRejectComment('');
+                                }}
+                                className='cursor-pointer'
+                              >
+                                {t('chapterReview.gate2GridRequestChanges')}
+                              </Button>
+                              <Button
+                                variant='success'
+                                size='sm'
+                                data-testid={`editor-approve-grid-${item.assignmentId}`}
+                                disabled={
+                                  Boolean(item.isInputOutdated) ||
+                                  Boolean(item.awaitingStageName) ||
+                                  gridBusyTaskId !== null
+                                }
+                                leadingIcon={<CheckCircle2 aria-hidden='true' />}
+                                onClick={() => void handleApproveGridItem(item)}
+                                className='cursor-pointer'
+                              >
+                                {gridBusyTaskId === `approve:${item.assignmentId}`
+                                  ? t('desk.approving')
+                                  : t('desk.approveShort')}
+                              </Button>
+                            </>
+                          )}
                         </>
                       ) : isUnderReview ? (
                         <Button
