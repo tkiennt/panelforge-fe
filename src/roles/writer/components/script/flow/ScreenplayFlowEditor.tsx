@@ -48,8 +48,10 @@ import {
   ScriptDocSnapshot,
   docToScript,
   scriptToDoc,
+  scriptTreeToDoc,
   docToScriptTree,
   ChapterScriptBody,
+  ScriptTreePage,
 } from './scriptFlowAdapter';
 import { BibleRefFloatingMenu } from './BibleRefFloatingMenu';
 import { mapCategoryToTab } from '@/shared/features/series-bible/bibleCategory';
@@ -68,6 +70,12 @@ export interface ScreenplayFlowEditorProps {
   syncRevision?: number;
   /** Báo trạng thái có thay đổi chưa lưu lên màn cha để giữ thay đổi khi xung đột 409. */
   onDirtyChange?: (dirty: boolean) => void;
+  /** D9c: gọi mỗi khi nội dung người dùng chỉnh sửa (để cha đặt lịch tự lưu nháp debounce). */
+  onContentChange?: () => void;
+  /** D9c: trạng thái tự lưu nháp hiển thị cạnh huy hiệu 'Chưa lưu'. */
+  autosaveStatusNode?: React.ReactNode;
+  /** D9c: đưa hàm nạp cây bản nháp tự lưu vào editor mà không phát lại onContentChange. */
+  registerLoadDraft?: (loadDraft: ((pages: ScriptTreePage[]) => void) | null) => void;
   /** Nút chuyển chế độ xem của màn cha, đặt ở đầu thanh công cụ. */
   dockLeading?: React.ReactNode;
   manuscriptTitle?: string;
@@ -176,6 +184,9 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
   onShowToast,
   syncRevision,
   onDirtyChange,
+  onContentChange,
+  autosaveStatusNode,
+  registerLoadDraft,
   dockLeading,
   manuscriptTitle,
   registerSave,
@@ -240,6 +251,8 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
   lineSceneMapRef.current = lineSceneMap;
   const onCaretSceneChangeRef = useRef(onCaretSceneChange);
   onCaretSceneChangeRef.current = onCaretSceneChange;
+  const onContentChangeRef = useRef(onContentChange);
+  onContentChangeRef.current = onContentChange;
   /** Dòng con trỏ đứng lần báo gần nhất: chỉ báo đổi cảnh khi con trỏ thật sự sang dòng khác, để Writer chọn được
    * cảnh khác từ ngăn kéo (vd. cảnh mới còn trống) mà không bị kéo về cảnh cũ ở lần cập nhật chọn kế tiếp. */
   const lastCaretLineRef = useRef<string | null>(null);
@@ -380,7 +393,10 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
         setActive(activeElement(ed));
       },
       onUpdate: ({ transaction }) => {
-        if (transaction.docChanged && !loadingRef.current) markDirty(true);
+        if (transaction.docChanged && !loadingRef.current) {
+          markDirty(true);
+          onContentChangeRef.current?.();
+        }
       },
       onSelectionUpdate: ({ editor: ed }) => {
         setActive(activeElement(ed));
@@ -568,6 +584,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
         });
         editor.view.dispatch(tr);
         markDirty(true);
+        onContentChangeRef.current?.();
       }
     };
     registerSetPanelStage(fn);
@@ -651,6 +668,21 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
     registerGetPayload(() => docToScriptTree(editor.state.doc));
     return () => registerGetPayload(null);
   }, [registerGetPayload, editor]);
+
+  useEffect(() => {
+    if (!registerLoadDraft || !editor) return;
+    registerLoadDraft((draftPages: ScriptTreePage[]) => {
+      loadingRef.current = true;
+      try {
+        editor.commands.setContent(scriptTreeToDoc(draftPages), { emitUpdate: false });
+      } finally {
+        loadingRef.current = false;
+      }
+      // Bản nháp chưa là phiên bản chính thức: đánh dấu dirty để chặn tự đồng bộ đè từ máy chủ và nhắc Ctrl+S
+      markDirty(true);
+    });
+    return () => registerLoadDraft(null);
+  }, [registerLoadDraft, editor, markDirty]);
 
   // Ctrl+S / Cmd+S
   useEffect(() => {
@@ -812,6 +844,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
                 )}
               </div>
               <div className='flex items-center gap-2 shrink-0'>
+                {autosaveStatusNode}
                 {isDirty && (
                   <span className='px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-xs font-medium'>
                     {t('collaboration.writerStudio.unsavedBadge', 'Chưa lưu')}

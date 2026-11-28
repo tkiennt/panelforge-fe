@@ -412,6 +412,25 @@
       "keepEditingBtn": "Keep to merge",
       "deleteBlocked": "Could not delete page"
     },
+    "autosave": {
+      "saving": "Autosaving draft...",
+      "savedAt": "Autosaved at {time}",
+      "pausedConflict": "Autosave paused",
+      "conflictFallback": "The script was updated elsewhere or another Writer holds an active draft. Reload to continue.",
+      "draftBannerTitle": "An autosaved draft has not been saved as a version yet",
+      "draftBannerMeta": "Autosaved at {time} · {count} lines",
+      "draftOutdatedWarning": "Warning: This draft was based on an older script version than the latest version.",
+      "restoreDraftBtn": "Restore draft",
+      "discardDraftBtn": "Discard",
+      "discardingDraftBtn": "Discarding...",
+      "restoredTitle": "Draft restored",
+      "restoredDesc": "Press Save (Ctrl+S) to save it as an official version.",
+      "discardedTitle": "Autosaved draft discarded",
+      "discardFailedTitle": "Could not discard draft",
+      "unsavedDraftSubmitTitle": "Save draft before submitting",
+      "unsavedDraftSubmitError": "There is an unsaved autosave draft. Press Save (Ctrl+S) first, then submit for review again.",
+      "saveNowBtn": "Save now (Ctrl+S)"
+    },
     "cast": {
       "referenceTitle": "Reference Series Bible",
       "searchPlaceholder": "Search by name...",

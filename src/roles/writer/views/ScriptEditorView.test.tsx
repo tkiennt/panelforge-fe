@@ -1,9 +1,11 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import React, { useMemo, useState } from 'react';
 import { render, screen, waitFor, within, cleanup, fireEvent, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { ScriptEditorView } from './ScriptEditorView';
 import { ScreenplayFlowEditor } from '../components/script/flow/ScreenplayFlowEditor';
+import { FocusHeaderContext, type FocusHeaderConfig } from '@/app/focusHeaderContext';
 import { scriptLineService } from '@/services/scriptLine.service';
 import { chapterService } from '@/services/chapter.service';
 import { bibleService } from '@/services/bible.service';
@@ -53,6 +55,9 @@ vi.mock('@/services/chapter.service', () => ({
     updateOutline: vi.fn(),
     getScriptVersions: vi.fn(),
     getScriptWorkingCopy: vi.fn(),
+    getScriptWorkingCopyDraft: vi.fn(),
+    saveScriptWorkingCopy: vi.fn(),
+    discardScriptWorkingCopy: vi.fn(),
     restoreScriptVersion: vi.fn(),
     saveChapterScript: vi.fn(),
     submitChapterScript: vi.fn(),
@@ -210,7 +215,18 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
     vi.mocked(chapterService.getChapterById).mockReset();
     vi.mocked(chapterService.getScriptVersions).mockReset();
     vi.mocked(chapterService.getScriptWorkingCopy).mockReset();
+    vi.mocked(chapterService.getScriptWorkingCopyDraft).mockReset();
+    vi.mocked(chapterService.saveScriptWorkingCopy).mockReset();
+    vi.mocked(chapterService.discardScriptWorkingCopy).mockReset();
     vi.mocked(chapterService.saveChapterScript).mockReset();
+    vi.mocked(chapterService.getScriptWorkingCopyDraft).mockResolvedValue(null);
+    vi.mocked(chapterService.saveScriptWorkingCopy).mockResolvedValue({
+      baseVersionId: null,
+      lineCount: 1,
+      contentHash: 'wc-hash',
+      updatedAt: '2026-11-28T17:15:00Z',
+    });
+    vi.mocked(chapterService.discardScriptWorkingCopy).mockResolvedValue(true);
     vi.mocked(chapterService.getChaptersBySeries).mockResolvedValue({
       items: mockChapters,
       totalCount: 1,
@@ -1215,6 +1231,296 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
 
       const banner = await screen.findByTestId('delete-blocked-banner');
       expect(banner).toHaveTextContent(/không thể xóa/i);
+    });
+  });
+
+  describe('D9c (TASK-383): Tự động lưu nháp (debounce), khôi phục bản nháp và xử lý 409', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+    });
+
+    it('AC #1 / BR-01: tự lưu nháp sau 4 giây khi có thay đổi (không gọi khi chưa sửa) và hiện trạng thái "Đã tự lưu lúc …"', async () => {
+      vi.mocked(chapterService.getScriptVersions).mockResolvedValue([
+        {
+          id: 'rev-10',
+          versionNumber: 10,
+          message: 'v10',
+          authorUserId: 'u-1',
+          createdAt: '2026-10-01',
+          lineCount: 2,
+          contentHash: 'hash-10',
+        },
+      ]);
+      vi.mocked(chapterService.saveScriptWorkingCopy).mockResolvedValueOnce({
+        baseVersionId: 'rev-10',
+        lineCount: 2,
+        contentHash: 'hash-draft-1',
+        updatedAt: '2026-11-28T10:35:00Z',
+      });
+
+      renderView({ workspaceRole: 'WRITER' });
+      await screen.findByText(/Họ đang di chuyển/);
+
+      vi.useFakeTimers();
+
+      // Không sửa gì -> không gọi tự lưu
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(6000);
+      });
+      expect(chapterService.saveScriptWorkingCopy).not.toHaveBeenCalled();
+
+      // Tạo thay đổi chưa lưu qua mẫu nhanh SFX (GooeyMenu có delay 200ms trước khi mở popover)
+      fireEvent.click(screen.getByTestId('script-actions-trigger'));
+      fireEvent.click(screen.getByTestId('rail-ai-btn'));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(250);
+      });
+      fireEvent.click(screen.getByTestId('quick-template-sfx'));
+      expect(screen.getByText(/Chưa lưu/)).toBeInTheDocument();
+
+      // Sau 2 giây chưa gọi (debounce 4s)
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(2000);
+      });
+      expect(chapterService.saveScriptWorkingCopy).not.toHaveBeenCalled();
+
+      // Đủ 4 giây -> gọi PUT working-copy, KHÔNG gọi PUT script tạo phiên bản (BR-01)
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(2100);
+      });
+      expect(chapterService.saveScriptWorkingCopy).toHaveBeenCalledTimes(1);
+      expect(chapterService.saveScriptWorkingCopy).toHaveBeenCalledWith(
+        'chap-1',
+        expect.objectContaining({
+          baseVersionId: 'rev-10',
+          pages: expect.any(Array),
+        }),
+      );
+      expect(chapterService.saveChapterScript).not.toHaveBeenCalled();
+
+      const statusBadge = screen.getByTestId('script-autosave-status');
+      expect(statusBadge).toHaveTextContent(/Đã tự lưu lúc \d{2}:\d{2}/);
+      // Bản nháp chưa là phiên bản chính thức nên vẫn giữ huy hiệu Chưa lưu
+      expect(screen.getByText(/Chưa lưu/)).toBeInTheDocument();
+    });
+
+    it('BR-07: Producer (không phải Writer) không tải nháp để khôi phục và không tự lưu', async () => {
+      vi.mocked(chapterService.getScriptWorkingCopyDraft).mockResolvedValueOnce({
+        baseVersionId: 'rev-10',
+        isBaseOutdated: false,
+        writerUserId: 'writer-1',
+        lineCount: 1,
+        updatedAt: '2026-11-28T10:35:00Z',
+        pages: [],
+      });
+
+      renderView({ workspaceRole: 'PRODUCER' });
+      await screen.findByText(/Họ đang di chuyển/);
+
+      expect(chapterService.getScriptWorkingCopyDraft).not.toHaveBeenCalled();
+      expect(screen.queryByTestId('script-draft-recovery-banner')).not.toBeInTheDocument();
+    });
+
+    it('AC #2: mở chương có nháp isBaseOutdated hiện cảnh báo bản cũ; bấm "Khôi phục bản nháp" nạp pages vào editor', async () => {
+      const user = userEvent.setup();
+      vi.mocked(chapterService.getScriptWorkingCopyDraft).mockResolvedValueOnce({
+        baseVersionId: 'rev-old',
+        isBaseOutdated: true,
+        writerUserId: 'writer-1',
+        lineCount: 1,
+        updatedAt: '2026-11-28T09:20:00Z',
+        pages: [
+          {
+            id: 'page-1',
+            number: 1,
+            panels: [
+              {
+                id: 'panel-1',
+                number: 1,
+                direction: 'Cận cảnh Akira dưới mưa',
+                lines: [
+                  {
+                    id: 'line-draft-1',
+                    kind: 1, // Dialogue
+                    speakerLabel: 'AKIRA',
+                    text: 'Lời thoại từ bản nháp tự lưu!',
+                    refs: null,
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      });
+
+      renderView({ workspaceRole: 'WRITER' });
+      await screen.findByText(/Họ đang di chuyển/);
+
+      const banner = await screen.findByTestId('script-draft-recovery-banner');
+      expect(banner).toBeInTheDocument();
+      expect(screen.getByTestId('script-draft-outdated-warning')).toHaveTextContent(
+        /phiên bản kịch bản cũ hơn/i,
+      );
+      // Chưa bấm khôi phục thì không tự đè nội dung máy chủ
+      expect(screen.queryByText(/Lời thoại từ bản nháp tự lưu!/)).not.toBeInTheDocument();
+
+      await user.click(screen.getByTestId('restore-script-draft-btn'));
+
+      expect(await screen.findByText(/Lời thoại từ bản nháp tự lưu!/)).toBeInTheDocument();
+      expect(screen.queryByTestId('script-draft-recovery-banner')).not.toBeInTheDocument();
+      expect(screen.getByText(/Chưa lưu/)).toBeInTheDocument();
+      expect(screen.getByTestId('script-autosave-status')).toHaveTextContent(/Đã tự lưu lúc/);
+      expect(chapterService.saveScriptWorkingCopy).not.toHaveBeenCalled();
+    });
+
+    it('AC #2: bấm "Bỏ" gọi DELETE working-copy và ẩn banner khôi phục', async () => {
+      const user = userEvent.setup();
+      vi.mocked(chapterService.getScriptWorkingCopyDraft).mockResolvedValueOnce({
+        baseVersionId: 'rev-10',
+        isBaseOutdated: false,
+        writerUserId: 'writer-1',
+        lineCount: 1,
+        updatedAt: '2026-11-28T09:20:00Z',
+        pages: [],
+      });
+
+      renderView({ workspaceRole: 'WRITER' });
+      await screen.findByText(/Họ đang di chuyển/);
+
+      expect(await screen.findByTestId('script-draft-recovery-banner')).toBeInTheDocument();
+      expect(screen.queryByTestId('script-draft-outdated-warning')).not.toBeInTheDocument();
+
+      await user.click(screen.getByTestId('discard-script-draft-btn'));
+
+      await waitFor(() => {
+        expect(chapterService.discardScriptWorkingCopy).toHaveBeenCalledWith('chap-1');
+      });
+      expect(screen.queryByTestId('script-draft-recovery-banner')).not.toBeInTheDocument();
+      expect(screen.getByText(/Họ đang di chuyển/)).toBeInTheDocument();
+    });
+
+    it('AC #3 / BR-11: 409 khi tự lưu ngừng tự lưu, hiện banner tải lại và vẫn giữ Lưu tay (Ctrl+S)', async () => {
+      const conflictErr: any = new Error(
+        'Writer khác đang có bản nháp tự lưu chưa lưu của chương này.',
+      );
+      conflictErr.status = 409;
+      conflictErr.code = 'CONFLICT';
+      vi.mocked(chapterService.saveScriptWorkingCopy).mockRejectedValueOnce(conflictErr);
+
+      renderView({ workspaceRole: 'WRITER' });
+      await screen.findByText(/Họ đang di chuyển/);
+
+      vi.useFakeTimers();
+
+      fireEvent.click(screen.getByTestId('script-actions-trigger'));
+      fireEvent.click(screen.getByTestId('rail-ai-btn'));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(250);
+      });
+      fireEvent.click(screen.getByTestId('quick-template-sfx'));
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(4100);
+      });
+
+      expect(chapterService.saveScriptWorkingCopy).toHaveBeenCalledTimes(1);
+      expect(screen.getByTestId('concurrency-error-banner')).toHaveTextContent(
+        'Writer khác đang có bản nháp tự lưu chưa lưu của chương này.',
+      );
+      expect(screen.getByTestId('script-autosave-status')).toHaveTextContent('Đã tạm dừng tự lưu');
+
+      // Sửa tiếp và chờ thêm 5s -> tự lưu đã dừng, KHÔNG gọi lại
+      fireEvent.click(screen.getByTestId('script-actions-trigger'));
+      fireEvent.click(screen.getByTestId('rail-ai-btn'));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(250);
+      });
+      fireEvent.click(screen.getByTestId('quick-template-action'));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5000);
+      });
+      expect(chapterService.saveScriptWorkingCopy).toHaveBeenCalledTimes(1);
+
+      // Lưu tay Ctrl+S vẫn hoạt động như cũ
+      fireEvent.keyDown(window, { key: 's', ctrlKey: true });
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(chapterService.saveChapterScript).toHaveBeenCalledTimes(1);
+    });
+
+    it('AC #4: Gửi duyệt gặp 409 UNSAVED_SCRIPT_DRAFT gợi ý Lưu trước và nút Lưu ngay gọi saveChapterScript', async () => {
+      const user = userEvent.setup();
+      vi.spyOn(window, 'confirm').mockReturnValue(true);
+      const draftChapter = {
+        ...mockChapters[0],
+        status: 'PreProduction' as const,
+        scriptStatus: 'Draft' as const,
+      };
+      vi.mocked(chapterService.getChaptersBySeries).mockResolvedValueOnce({
+        items: [draftChapter],
+        totalCount: 1,
+        pageIndex: 1,
+        pageSize: 50,
+        totalPages: 1,
+      });
+      vi.mocked(chapterService.getChapterById).mockResolvedValue(draftChapter);
+
+      const unsavedDraftErr: any = new Error('Còn bản nháp tự lưu chưa lưu thành phiên bản.');
+      unsavedDraftErr.status = 409;
+      unsavedDraftErr.code = 'UNSAVED_SCRIPT_DRAFT';
+      vi.mocked(chapterService.submitChapterScript).mockRejectedValueOnce(unsavedDraftErr);
+
+      const FocusHeaderHost: React.FC = () => {
+        const [config, setConfig] = useState<FocusHeaderConfig | null>(null);
+        const headerCtx = useMemo(
+          () => ({ isInsideFocusLayout: true, setHeaderConfig: setConfig }),
+          [],
+        );
+        return (
+          <FocusHeaderContext.Provider value={headerCtx}>
+            {config?.onSubmitStage && (
+              <button
+                type='button'
+                data-testid='test-header-submit-script-btn'
+                onClick={config.onSubmitStage}
+              >
+                {config.submitButtonLabel}
+              </button>
+            )}
+            <MemoryRouter
+              initialEntries={['/workspaces/ws-1/series/se-1/script?chapterId=chap-1&sceneId=sc-1']}
+            >
+              <Routes>
+                <Route
+                  path='/workspaces/:workspaceId/series/:seriesId/script'
+                  element={<ScriptEditorView workspaceRole='WRITER' />}
+                />
+              </Routes>
+            </MemoryRouter>
+          </FocusHeaderContext.Provider>
+        );
+      };
+
+      render(<FocusHeaderHost />);
+      await screen.findByText(/Họ đang di chuyển/);
+
+      const submitBtn = await screen.findByTestId('test-header-submit-script-btn');
+      await user.click(submitBtn);
+
+      const banner = await screen.findByTestId('unsaved-draft-submit-banner');
+      expect(banner).toHaveTextContent(/Lưu \(Ctrl\+S\)/i);
+      expect(screen.queryByTestId('concurrency-error-banner')).not.toBeInTheDocument();
+
+      // Bấm "Lưu ngay (Ctrl+S)" trên banner -> gọi saveChapterScript và xoá banner
+      await user.click(screen.getByTestId('save-before-submit-btn'));
+      await waitFor(() => {
+        expect(chapterService.saveChapterScript).toHaveBeenCalledTimes(1);
+      });
+      await waitFor(() => {
+        expect(screen.queryByTestId('unsaved-draft-submit-banner')).not.toBeInTheDocument();
+      });
     });
   });
 });

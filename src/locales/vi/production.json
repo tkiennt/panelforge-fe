@@ -412,6 +412,25 @@
       "keepEditingBtn": "Giữ để tự gộp",
       "deleteBlocked": "Không xoá được trang"
     },
+    "autosave": {
+      "saving": "Đang tự lưu nháp...",
+      "savedAt": "Đã tự lưu lúc {time}",
+      "pausedConflict": "Đã tạm dừng tự lưu",
+      "conflictFallback": "Kịch bản vừa thay đổi ở nơi khác hoặc có Writer khác đang giữ bản nháp. Hãy tải lại để tiếp tục.",
+      "draftBannerTitle": "Có bản nháp tự lưu chưa được lưu thành phiên bản",
+      "draftBannerMeta": "Tự lưu lúc {time} · {count} dòng",
+      "draftOutdatedWarning": "Cảnh báo: Bản nháp này được dựng trên phiên bản kịch bản cũ hơn bản mới nhất hiện tại.",
+      "restoreDraftBtn": "Khôi phục bản nháp",
+      "discardDraftBtn": "Bỏ",
+      "discardingDraftBtn": "Đang bỏ...",
+      "restoredTitle": "Đã khôi phục bản nháp",
+      "restoredDesc": "Bấm Lưu (Ctrl+S) để lưu thành phiên bản chính thức.",
+      "discardedTitle": "Đã bỏ bản nháp tự lưu",
+      "discardFailedTitle": "Không bỏ được bản nháp",
+      "unsavedDraftSubmitTitle": "Cần lưu bản nháp trước khi gửi duyệt",
+      "unsavedDraftSubmitError": "Còn bản nháp tự lưu chưa lưu thành phiên bản. Hãy bấm Lưu (Ctrl+S) trước rồi gửi duyệt lại.",
+      "saveNowBtn": "Lưu ngay (Ctrl+S)"
+    },
     "cast": {
       "referenceTitle": "Tham chiếu Series Bible",
       "searchPlaceholder": "Tìm theo tên...",
