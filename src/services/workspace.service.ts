@@ -4,7 +4,6 @@ import { translate } from '@/lib/i18n';
 
 export interface CreateWorkspaceRequest {
   name: string;
-  storageQuotaBytes?: number;
 }
 
 export interface UpdateWorkspaceRequest {
@@ -54,6 +53,10 @@ export interface WorkspaceUsageDto {
   activeSessions?: UsageMeterDto | null;
   activeMemberCount?: number | null;
   maxConcurrentSessionsPerUser?: number | null;
+  /** OPS-24: lượt gọi AI trong tháng; null = chưa có cấu hình AI. */
+  aiRequests?: UsageMeterDto | null;
+  /** Lượt gọi AI tối đa mỗi phút, 0 = không giới hạn. */
+  requestsPerMinuteLimit?: number | null;
 }
 
 export interface WorkspaceSessionDto {

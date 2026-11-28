@@ -13,6 +13,8 @@ import { AppShell } from './AppShell';
 import { FocusWorkspaceLayout } from './FocusWorkspaceLayout';
 import { RequireWorkspaceRole } from './RequireWorkspaceRole';
 import { resolveCurrentWorkspaceRole } from './workspaceRoleGuard';
+import { readerPathFor } from './readerAccount';
+import { ReaderLayout } from '@/roles/reader/layout/ReaderLayout';
 import { getRoleDefaultPath } from '@/roles/roles';
 import {
   buildRoleChapterReaderUrl,
@@ -78,12 +80,14 @@ const ChapterReaderRoleBoundary: React.FC<ChapterReaderRoleBoundaryProps> = ({
     activeProjectRoles,
     currentRole,
   ).toLowerCase();
+  if (effectiveRole === 'administrator' || effectiveRole === 'admin') {
+    return <Navigate to='/admin' replace />;
+  }
+
   const canonicalRole: StudioReaderRole | null =
     effectiveRole === 'writer' || effectiveRole === 'editor' || effectiveRole === 'producer'
       ? effectiveRole
-      : effectiveRole === 'administrator'
-        ? expectedRole || 'producer'
-        : null;
+      : null;
 
   if (!canonicalRole) {
     return <Navigate to={buildSeriesReaderUrl(workspaceId, seriesId, { chapterId })} replace />;
@@ -168,6 +172,22 @@ const NotificationCenterView = lazy(() =>
 );
 const PublicCatalogView = lazy(() =>
   import('@/roles/reader/views/PublicCatalogView').then((m) => ({ default: m.PublicCatalogView })),
+);
+const ReaderWalletView = lazy(() =>
+  import('@/roles/reader/views/ReaderWalletView').then((m) => ({ default: m.ReaderWalletView })),
+);
+const ReaderLibraryView = lazy(() =>
+  import('@/roles/reader/views/ReaderLibraryView').then((m) => ({ default: m.ReaderLibraryView })),
+);
+const ReaderOpenStudioView = lazy(() =>
+  import('@/roles/reader/views/ReaderOpenStudioView').then((m) => ({
+    default: m.ReaderOpenStudioView,
+  })),
+);
+const ReaderNotificationsView = lazy(() =>
+  import('@/roles/reader/views/ReaderNotificationsView').then((m) => ({
+    default: m.ReaderNotificationsView,
+  })),
 );
 const PublicPreviewView = lazy(() =>
   import('@/roles/reader/views/PublicPreviewView').then((m) => ({ default: m.PublicPreviewView })),
@@ -274,6 +294,23 @@ export const PrivateRoute = ({
   return <>{children}</>;
 };
 
+/**
+ * Độc giả không vào khu Studio (quyết định 2026-11-28): mọi route private ngoài `/catalog`
+ * chuyển sang trang tương ứng của độc giả. Đang chờ landing-context thì chưa vẽ gì để không lộ khung Studio.
+ */
+export const ReaderGate = ({
+  isReader,
+  children,
+}: {
+  isReader: boolean | null;
+  children: React.ReactNode;
+}) => {
+  const location = useLocation();
+  if (isReader === null) return <RouteFallback />;
+  if (isReader) return <Navigate to={readerPathFor(location.pathname)} replace />;
+  return <>{children}</>;
+};
+
 export const AdminRoute = ({
   activeRoles,
   currentRole,
@@ -331,6 +368,12 @@ export interface AppRoutesProps {
   isDevMode?: boolean;
   onApiLoginSuccess?: (authResponse: any) => void;
   onRegisterSuccess?: (authResponse: any) => void;
+  /** Độc giả (User không thuộc Studio, không được tạo Studio); null khi đang kiểm tra. */
+  isReader: boolean | null;
+  /** Độc giả vừa nhận lời mời vào Studio. */
+  onReaderJoinedStudio: (workspaceId: string) => Promise<void>;
+  /** Độc giả vừa mua gói mở Studio (D11), hoặc tài khoản đã có quyền tạo Studio. */
+  onStudioUnlocked: () => Promise<void>;
 }
 
 const resolveUserAvatar = (
@@ -375,6 +418,9 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
   isDevMode = false,
   onApiLoginSuccess,
   onRegisterSuccess,
+  isReader,
+  onReaderJoinedStudio,
+  onStudioUnlocked,
 }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -442,21 +488,90 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
         <Route path='/review/invite/:token' element={<PublicPreviewView />} />
         <Route path='/preview/:token' element={<LegacyPreviewRedirect />} />
 
-        {/* Public Catalog Route (BR-24: Public AllowAnonymous) */}
+        {/* Khu độc giả (marketplace). Catalog công khai cho khách (BR-24); hồ sơ & thông báo cần đăng nhập. */}
         <Route
           path='/catalog'
           element={
-            <PublicCatalogView
-              onBackToWorkspaces={() => navigate(isAuthenticated ? '/workspaces' : '/')}
-              onOpenLogin={() => navigate(`/login?redirect=${encodeURIComponent('/catalog')}`)}
+            <ReaderLayout
+              userName={
+                isAuthenticated
+                  ? currentUserInfo?.name || firebaseUser?.displayName || undefined
+                  : undefined
+              }
+              onLogin={() =>
+                navigate(
+                  `/login?redirect=${encodeURIComponent(location.pathname + location.search)}`,
+                )
+              }
+              onLogout={handleLogout}
+              onBackToStudio={
+                isAuthenticated && isReader === false
+                  ? () => navigate(defaultRedirectPath)
+                  : undefined
+              }
+              showOpenStudio={!isAuthenticated || isReader === true}
             />
           }
-        />
+        >
+          <Route index element={<PublicCatalogView />} />
+          <Route
+            path='profile'
+            element={
+              <PrivateRoute isAuthenticated={isAuthenticated}>
+                <main className='w-full flex-1'>
+                  <UserProfileView
+                    user={firebaseUser}
+                    onLogout={handleLogout}
+                    onShowToast={showToast}
+                    onOpenTwoFactor={() => setIsTwoFactorModalOpen(true)}
+                    variant={isReader ? 'reader' : 'studio'}
+                  />
+                </main>
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path='wallet'
+            element={
+              <PrivateRoute isAuthenticated={isAuthenticated}>
+                <ReaderWalletView />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path='library'
+            element={
+              <PrivateRoute isAuthenticated={isAuthenticated}>
+                <ReaderLibraryView />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path='open-studio'
+            element={
+              <ReaderOpenStudioView
+                canCreateStudio={!!currentUserInfo?.canCreateStudio}
+                onStudioUnlocked={onStudioUnlocked}
+              />
+            }
+          />
+          <Route
+            path='notifications'
+            element={
+              <PrivateRoute isAuthenticated={isAuthenticated}>
+                <ReaderNotificationsView onJoinedStudio={onReaderJoinedStudio} />
+              </PrivateRoute>
+            }
+          />
+          <Route path='*' element={<Navigate to='/catalog' replace />} />
+        </Route>
 
         <Route
           element={
             <PrivateRoute isAuthenticated={isAuthenticated}>
-              <Outlet />
+              <ReaderGate isReader={isReader}>
+                <Outlet />
+              </ReaderGate>
             </PrivateRoute>
           }
         >
@@ -514,7 +629,6 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                 activeSeries={activeProject}
                 aiState='active'
                 onLogout={handleLogout}
-                onLeaveFeedback={() => showToast('Feedback', 'Thanks for your feedback!')}
                 onOpenTwoFactor={() => setIsTwoFactorModalOpen(true)}
                 onOpenChangePassword={() => setIsChangePasswordModalOpen(true)}
                 onOpenCommandPalette={() => setIsCommandPaletteOpen?.(true)}
@@ -553,7 +667,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                 path='reader-stats'
                 element={
                   <RequireWorkspaceRole
-                    allowedRoles={['PRODUCER', 'ADMINISTRATOR']}
+                    allowedRoles={['PRODUCER']}
                     currentWorkspaceRole={currentWorkspaceRole}
                     currentRole={currentRole}
                     activeRoles={activeProjectRoles}
@@ -580,7 +694,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                   path='chapters'
                   element={
                     <RequireWorkspaceRole
-                      allowedRoles={['PRODUCER', 'ARTIST', 'LETTERER', 'EDITOR', 'ADMINISTRATOR']}
+                      allowedRoles={['PRODUCER', 'ARTIST', 'LETTERER', 'EDITOR']}
                       currentWorkspaceRole={currentWorkspaceRole}
                       currentRole={currentRole}
                       activeRoles={activeProjectRoles}
@@ -596,7 +710,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                   path='workspace'
                   element={
                     <RequireWorkspaceRole
-                      allowedRoles={['PRODUCER', 'ARTIST', 'LETTERER', 'EDITOR', 'ADMINISTRATOR']}
+                      allowedRoles={['PRODUCER', 'ARTIST', 'LETTERER', 'EDITOR']}
                       currentWorkspaceRole={currentWorkspaceRole}
                       currentRole={currentRole}
                       activeRoles={activeProjectRoles}
@@ -615,14 +729,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                   path='bible'
                   element={
                     <RequireWorkspaceRole
-                      allowedRoles={[
-                        'PRODUCER',
-                        'WRITER',
-                        'ARTIST',
-                        'LETTERER',
-                        'EDITOR',
-                        'ADMINISTRATOR',
-                      ]}
+                      allowedRoles={['PRODUCER', 'WRITER', 'ARTIST', 'LETTERER', 'EDITOR']}
                       currentWorkspaceRole={currentWorkspaceRole}
                       currentRole={currentRole}
                       activeRoles={activeProjectRoles}
@@ -646,7 +753,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                   path='my-work'
                   element={
                     <RequireWorkspaceRole
-                      allowedRoles={['WRITER', 'ARTIST', 'LETTERER', 'EDITOR', 'ADMINISTRATOR']}
+                      allowedRoles={['WRITER', 'ARTIST', 'LETTERER', 'EDITOR']}
                       currentWorkspaceRole={currentWorkspaceRole}
                       currentRole={currentRole}
                       activeRoles={activeProjectRoles}
@@ -664,7 +771,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                   path='export'
                   element={
                     <RequireWorkspaceRole
-                      allowedRoles={['PRODUCER', 'ADMINISTRATOR']}
+                      allowedRoles={['PRODUCER']}
                       currentWorkspaceRole={currentWorkspaceRole}
                       currentRole={currentRole}
                       activeRoles={activeProjectRoles}
@@ -677,7 +784,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                   path='revenue'
                   element={
                     <RequireWorkspaceRole
-                      allowedRoles={['PRODUCER', 'ADMINISTRATOR']}
+                      allowedRoles={['PRODUCER']}
                       currentWorkspaceRole={currentWorkspaceRole}
                       currentRole={currentRole}
                       activeRoles={activeProjectRoles}
@@ -690,7 +797,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                   path='artist'
                   element={
                     <RequireWorkspaceRole
-                      allowedRoles={['ARTIST', 'LETTERER', 'EDITOR', 'ADMINISTRATOR']}
+                      allowedRoles={['ARTIST', 'LETTERER', 'EDITOR']}
                       currentWorkspaceRole={currentWorkspaceRole}
                       currentRole={currentRole}
                       activeRoles={activeProjectRoles}
@@ -703,7 +810,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                   path='script'
                   element={
                     <RequireWorkspaceRole
-                      allowedRoles={['WRITER', 'EDITOR', 'ARTIST', 'LETTERER', 'ADMINISTRATOR']}
+                      allowedRoles={['WRITER', 'EDITOR', 'ARTIST', 'LETTERER']}
                       currentWorkspaceRole={currentWorkspaceRole}
                       currentRole={currentRole}
                       activeRoles={activeProjectRoles}
@@ -719,7 +826,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                   path='letterer'
                   element={
                     <RequireWorkspaceRole
-                      allowedRoles={['LETTERER', 'ARTIST', 'EDITOR', 'ADMINISTRATOR']}
+                      allowedRoles={['LETTERER', 'ARTIST', 'EDITOR']}
                       currentWorkspaceRole={currentWorkspaceRole}
                       currentRole={currentRole}
                       activeRoles={activeProjectRoles}
@@ -734,7 +841,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                   path='editor/desk'
                   element={
                     <RequireWorkspaceRole
-                      allowedRoles={['EDITOR', 'PRODUCER', 'ADMINISTRATOR']}
+                      allowedRoles={['EDITOR', 'PRODUCER']}
                       currentWorkspaceRole={currentWorkspaceRole}
                       currentRole={currentRole}
                       activeRoles={activeProjectRoles}
@@ -755,14 +862,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                   path='chapters/:chapterId/script/review'
                   element={
                     <RequireWorkspaceRole
-                      allowedRoles={[
-                        'EDITOR',
-                        'PRODUCER',
-                        'ARTIST',
-                        'LETTERER',
-                        'WRITER',
-                        'ADMINISTRATOR',
-                      ]}
+                      allowedRoles={['EDITOR', 'PRODUCER', 'ARTIST', 'LETTERER', 'WRITER']}
                       currentWorkspaceRole={currentWorkspaceRole}
                       currentRole={currentRole}
                       activeRoles={activeProjectRoles}
@@ -779,7 +879,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                   path='read'
                   element={
                     <RequireWorkspaceRole
-                      allowedRoles={['PRODUCER', 'EDITOR', 'WRITER', 'ADMINISTRATOR']}
+                      allowedRoles={['PRODUCER', 'EDITOR', 'WRITER']}
                       currentWorkspaceRole={currentWorkspaceRole}
                       currentRole={currentRole}
                       activeRoles={activeProjectRoles}
@@ -811,7 +911,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                       activeProjectRoles={activeProjectRoles}
                     >
                       <RequireWorkspaceRole
-                        allowedRoles={['WRITER', 'ADMINISTRATOR']}
+                        allowedRoles={['WRITER']}
                         currentWorkspaceRole={currentWorkspaceRole}
                         currentRole={currentRole}
                         activeRoles={activeProjectRoles}
@@ -834,7 +934,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                       activeProjectRoles={activeProjectRoles}
                     >
                       <RequireWorkspaceRole
-                        allowedRoles={['EDITOR', 'ADMINISTRATOR']}
+                        allowedRoles={['EDITOR']}
                         currentWorkspaceRole={currentWorkspaceRole}
                         currentRole={currentRole}
                         activeRoles={activeProjectRoles}
@@ -857,7 +957,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                       activeProjectRoles={activeProjectRoles}
                     >
                       <RequireWorkspaceRole
-                        allowedRoles={['PRODUCER', 'ADMINISTRATOR']}
+                        allowedRoles={['PRODUCER']}
                         currentWorkspaceRole={currentWorkspaceRole}
                         currentRole={currentRole}
                         activeRoles={activeProjectRoles}
@@ -874,14 +974,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                   path='review/:taskId'
                   element={
                     <RequireWorkspaceRole
-                      allowedRoles={[
-                        'EDITOR',
-                        'PRODUCER',
-                        'ARTIST',
-                        'LETTERER',
-                        'WRITER',
-                        'ADMINISTRATOR',
-                      ]}
+                      allowedRoles={['EDITOR', 'PRODUCER', 'ARTIST', 'LETTERER', 'WRITER']}
                       currentWorkspaceRole={currentWorkspaceRole}
                       currentRole={currentRole}
                       activeRoles={activeProjectRoles}
@@ -898,14 +991,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                   path='chapters/:chapterId/review/:taskId'
                   element={
                     <RequireWorkspaceRole
-                      allowedRoles={[
-                        'EDITOR',
-                        'PRODUCER',
-                        'ARTIST',
-                        'LETTERER',
-                        'WRITER',
-                        'ADMINISTRATOR',
-                      ]}
+                      allowedRoles={['EDITOR', 'PRODUCER', 'ARTIST', 'LETTERER', 'WRITER']}
                       currentWorkspaceRole={currentWorkspaceRole}
                       currentRole={currentRole}
                       activeRoles={activeProjectRoles}
@@ -973,12 +1059,16 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                 element={<PublisherSeriesDetailView onShowToast={showToast} />}
               />
               <Route path='desk' element={<PublisherDeskView onShowToast={showToast} />} />
-              {/* Doanh thu: chỉ Publisher quản lý (cấu hình ngân hàng Studio, giá theo ngôn ngữ) */}
+              {/* Doanh thu: Publisher quản lý tài khoản ngân hàng nền tảng (Q13), duyệt VietQR, giá theo ngôn ngữ */}
               <Route path='revenue' element={<PublisherRevenueView />} />
               <Route path='revenue/series/:seriesId' element={<PublisherSeriesInsightsView />} />
               <Route
                 path='revenue/series/:seriesId/chapters/:chapterId'
                 element={<PublisherChapterManageView />}
+              />
+              <Route
+                path='revenue/payments'
+                element={<PublisherBankSettingsView onShowToast={showToast} />}
               />
               <Route
                 path='revenue/workspaces/:workspaceId'
@@ -1000,11 +1090,11 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
             }
           >
             <Route path='workspaces/:workspaceId/series/:seriesId'>
-              {/* Artist Desk routes: ARTIST, LETTERER, EDITOR, ADMINISTRATOR */}
+              {/* Artist Desk routes: ARTIST, LETTERER, EDITOR */}
               <Route
                 element={
                   <RequireWorkspaceRole
-                    allowedRoles={['ARTIST', 'LETTERER', 'EDITOR', 'ADMINISTRATOR']}
+                    allowedRoles={['ARTIST', 'LETTERER', 'EDITOR']}
                     currentWorkspaceRole={currentWorkspaceRole}
                     currentRole={currentRole}
                     activeRoles={activeProjectRoles}
@@ -1017,11 +1107,11 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                 />
               </Route>
 
-              {/* Script Editor routes: WRITER, EDITOR, ARTIST, LETTERER, ADMINISTRATOR */}
+              {/* Script Editor routes: WRITER, EDITOR, ARTIST, LETTERER */}
               <Route
                 element={
                   <RequireWorkspaceRole
-                    allowedRoles={['WRITER', 'EDITOR', 'ARTIST', 'LETTERER', 'ADMINISTRATOR']}
+                    allowedRoles={['WRITER', 'EDITOR', 'ARTIST', 'LETTERER']}
                     currentWorkspaceRole={currentWorkspaceRole}
                     currentRole={currentRole}
                     activeRoles={activeProjectRoles}

@@ -478,18 +478,34 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
             </Alert>
           ) : workspaces.length === 0 ? (
             /* Empty State */
-            <div className='mt-4 bg-head-wash/60 border-2 border-dashed border-head-line rounded-2xl p-10 flex flex-col sm:flex-row items-center gap-8 text-center sm:text-left'>
-              <BlankPageSketch />
-              <div className='flex-1'>
-                <h1 className='text-2xl font-serif font-bold text-stone-900 mb-2 tracking-tight'>
-                  {t('workspace.emptyTitle')}
-                </h1>
-                <p className='text-sm text-stone-600 leading-relaxed max-w-prose'>
-                  {canCreate ? t('workspace.shelf.emptyCreate') : t('workspace.shelf.emptyInvite')}
-                </p>
+            <>
+              {invitations.length > 0 && (
+                <PendingInvitations
+                  invitations={invitations}
+                  busyId={inviteBusyId}
+                  error={inviteError}
+                  t={t}
+                  roleLabel={(r) => roleLabel(normalizeWorkspaceRole(r))}
+                  timeAgo={timeAgo}
+                  onAccept={(inv) => void handleAcceptInvitation(inv)}
+                  onReject={(inv) => void handleRejectInvitation(inv)}
+                />
+              )}
+              <div className='mt-4 bg-head-wash/60 border-2 border-dashed border-head-line rounded-2xl p-10 flex flex-col sm:flex-row items-center gap-8 text-center sm:text-left'>
+                <BlankPageSketch />
+                <div className='flex-1'>
+                  <h1 className='text-2xl font-serif font-bold text-stone-900 mb-2 tracking-tight'>
+                    {t('workspace.emptyTitle')}
+                  </h1>
+                  <p className='text-sm text-stone-600 leading-relaxed max-w-prose'>
+                    {canCreate
+                      ? t('workspace.shelf.emptyCreate')
+                      : t('workspace.shelf.emptyInvite')}
+                  </p>
+                </div>
+                {canCreate && createButton}
               </div>
-              {canCreate && createButton}
-            </div>
+            </>
           ) : (
             <>
               {/* PAGE HEADER (§4.8.2 — directly on paper background, no hollow wrapper card) */}
