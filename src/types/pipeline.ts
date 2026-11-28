@@ -690,6 +690,10 @@ export interface ChapterReviewStatsDto {
   tasksInProgress?: number;
   tasksRework?: number;
   tasksOverdue?: number;
+  /** Ấn bản ngôn ngữ chờ Editor duyệt bản dịch (InReview). */
+  editionsInReview?: number;
+  /** Ấn bản Editor đã duyệt, chờ Producer cho phép phát hành (EditorApproved). */
+  editionsEditorApproved?: number;
 }
 
 /** Trạng thái thiết kế Series Bible theo revision mới nhất của mỗi mục (BE BibleReviewSummaryDto). */

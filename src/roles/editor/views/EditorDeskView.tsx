@@ -16,9 +16,10 @@ import {
   X,
 } from 'lucide-react';
 import {
-  EditorQualityGate,
+  ChapterReviewStatsDto,
   EditorReviewQueueItemDto,
   normalizeWorkspaceRole,
+  SeriesReviewStatsDto,
   TaskGridReviewItemDto,
   WorkspaceRole,
 } from '@/types';
@@ -41,7 +42,7 @@ export interface EditorDeskViewProps {
   onShowToast?: (title: string, desc: string) => void;
 }
 
-type DeskQueueItem = EditorReviewQueueItemDto & {
+type DeskQueueItem = Omit<EditorReviewQueueItemDto, 'gate'> & {
   isGridItem?: boolean;
   taskId?: string;
   reviewerUserId?: string | null;
@@ -51,19 +52,19 @@ type DeskQueueItem = EditorReviewQueueItemDto & {
   priority?: any;
 };
 
-const inferGateFromStage = (stageName: string): 'gate1' | 'gate2' => {
-  const n = (stageName || '').toLowerCase();
-  if (
-    n.includes('pencil') ||
-    n.includes('storyboard') ||
-    n.includes('layout') ||
-    n.includes('thumb') ||
-    n.includes('phác') ||
-    n.includes('chì')
-  ) {
-    return 'gate1';
-  }
-  return 'gate2';
+const isChapterReadyForClose = (c: ChapterReviewStatsDto) => {
+  const total = c.tasksTotal ?? 0;
+  const approved = c.tasksApproved ?? 0;
+  return (
+    c.status === 'InProduction' &&
+    total > 0 &&
+    approved === total &&
+    (c.openChangeRequests ?? 0) === 0 &&
+    (c.resolvedChangeRequests ?? 0) === 0 &&
+    (c.blockingFindings ?? 0) === 0 &&
+    (c.waitingReview ?? 0) === 0 &&
+    (c.inReview ?? 0) === 0
+  );
 };
 
 export const EditorDeskView: React.FC<EditorDeskViewProps> = ({
@@ -93,7 +94,7 @@ export const EditorDeskView: React.FC<EditorDeskViewProps> = ({
   const [chaptersList, setChaptersList] = useState<ChapterDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [activeGate, setActiveGate] = useState<EditorQualityGate>('all');
+  const [reviewStats, setReviewStats] = useState<SeriesReviewStatsDto | null>(null);
   const [statusFilter, setStatusFilter] = useState<'all' | 'Submitted' | 'UnderReview'>('all');
   const [scopeFilter, setScopeFilter] = useState<'all' | 'mine'>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -116,30 +117,32 @@ export const EditorDeskView: React.FC<EditorDeskViewProps> = ({
       let gridFailed = false;
       let legacyFailed = false;
 
-      const [gridItems, legacyItems, series, bible, chapterPage] = await Promise.all([
-        workspaceId && typeof assignmentService.getTaskGridReviewQueue === 'function'
-          ? assignmentService.getTaskGridReviewQueue(workspaceId, { seriesId }).catch((err) => {
-              console.error('Task grid review queue failed:', err);
-              gridFailed = true;
-              return [] as TaskGridReviewItemDto[];
-            })
-          : Promise.resolve([] as TaskGridReviewItemDto[]),
-        typeof assignmentService.getEditorReviewQueue === 'function'
-          ? assignmentService
-              .getEditorReviewQueue(seriesId, {
-                gate: activeGate !== 'all' ? activeGate : undefined,
-                status: statusFilter !== 'all' ? statusFilter : undefined,
+      const [gridItems, legacyItems, series, bible, chapterPage, reviewStatsData] =
+        await Promise.all([
+          workspaceId && typeof assignmentService.getTaskGridReviewQueue === 'function'
+            ? assignmentService.getTaskGridReviewQueue(workspaceId, { seriesId }).catch((err) => {
+                console.error('Task grid review queue failed:', err);
+                gridFailed = true;
+                return [] as TaskGridReviewItemDto[];
               })
-              .catch((err) => {
-                console.error('Editor review queue failed:', err);
-                legacyFailed = true;
-                return [] as EditorReviewQueueItemDto[];
-              })
-          : Promise.resolve([] as EditorReviewQueueItemDto[]),
-        seriesService.getSeriesById(seriesId).catch(() => null),
-        bibleService.getSeriesBible(seriesId).catch(() => null),
-        chapterService.getChaptersBySeries(seriesId, 1, 100).catch(() => null),
-      ]);
+            : Promise.resolve([] as TaskGridReviewItemDto[]),
+          typeof assignmentService.getEditorReviewQueue === 'function'
+            ? assignmentService
+                .getEditorReviewQueue(seriesId, {
+                  status: statusFilter !== 'all' ? statusFilter : undefined,
+                })
+                .catch((err) => {
+                  console.error('Editor review queue failed:', err);
+                  legacyFailed = true;
+                  return [] as EditorReviewQueueItemDto[];
+                })
+            : Promise.resolve([] as EditorReviewQueueItemDto[]),
+          seriesService.getSeriesById(seriesId).catch(() => null),
+          bibleService.getSeriesBible(seriesId).catch(() => null),
+          chapterService.getChaptersBySeries(seriesId, 1, 100).catch(() => null),
+          // Chỉ tab Hậu kỳ dùng số liệu này: lỗi thì tab đó trống, không chặn hàng đợi duyệt.
+          assignmentService.getSeriesReviewStats(seriesId).catch(() => null),
+        ]);
 
       if (gridFailed && legacyFailed) {
         setError(t('desk.errors.loadQueue'));
@@ -155,7 +158,6 @@ export const EditorDeskView: React.FC<EditorDeskViewProps> = ({
         const m = (memberList || []).find((x) => x.userId === g.assigneeUserId);
         const reviewerName =
           g.reviewerName || (g.reviewerUserId ? g.reviewerUserId.slice(0, 8) : null);
-        const gate = inferGateFromStage(g.stageName);
         return {
           isGridItem: true,
           taskId: g.taskId,
@@ -174,7 +176,6 @@ export const EditorDeskView: React.FC<EditorDeskViewProps> = ({
           stageSlug: g.stageName.toLowerCase(),
           stageOrder: 0,
           stageColorCode: null as any,
-          gate,
           status: g.status === 'UnderReview' ? 'UnderReview' : 'Submitted',
           entityType: g.pageId ? 'Page' : 'Chapter',
           targetEntityId: g.pageId ?? g.chapterId,
@@ -202,7 +203,6 @@ export const EditorDeskView: React.FC<EditorDeskViewProps> = ({
       });
 
       const filteredGrid = mappedGridItems.filter((item) => {
-        if (activeGate !== 'all' && item.gate !== activeGate) return false;
         if (statusFilter !== 'all' && item.status !== statusFilter) return false;
         return true;
       });
@@ -224,6 +224,7 @@ export const EditorDeskView: React.FC<EditorDeskViewProps> = ({
           );
         }).length,
       );
+      setReviewStats(reviewStatsData);
       if (series) setSeriesInfo(series);
     } catch (err: any) {
       console.error('Failed to load Editor review queue:', err);
@@ -231,14 +232,14 @@ export const EditorDeskView: React.FC<EditorDeskViewProps> = ({
     } finally {
       setLoading(false);
     }
-  }, [seriesId, workspaceId, activeGate, statusFilter, currentUserId, t]);
+  }, [seriesId, workspaceId, statusFilter, currentUserId, t]);
 
   useEffect(() => {
     loadData();
   }, [loadData]);
 
   // Helper to determine destination review URL
-  const getReviewUrl = (item: EditorReviewQueueItemDto) => {
+  const getReviewUrl = (item: DeskQueueItem) => {
     if (!workspaceId || !seriesId) return '/workspaces';
     return item.stageSlug === 'script'
       ? buildScriptReviewUrl(workspaceId, seriesId, item.chapterId)
@@ -246,7 +247,7 @@ export const EditorDeskView: React.FC<EditorDeskViewProps> = ({
   };
 
   // Handle Open Review
-  const handleOpenReview = async (item: EditorReviewQueueItemDto) => {
+  const handleOpenReview = async (item: DeskQueueItem) => {
     if (!workspaceId || !seriesId) return;
     if (item.isSelfSubmission) {
       onShowToast?.(t('desk.toast.fourEyesTitle'), t('desk.toast.fourEyesDesc'));
@@ -271,7 +272,7 @@ export const EditorDeskView: React.FC<EditorDeskViewProps> = ({
     }
   };
 
-  const handleContinueReview = (item: EditorReviewQueueItemDto) => {
+  const handleContinueReview = (item: DeskQueueItem) => {
     if (!workspaceId || !seriesId) return;
     navigate(getReviewUrl(item));
   };
@@ -394,24 +395,53 @@ export const EditorDeskView: React.FC<EditorDeskViewProps> = ({
     }
   };
 
-  // Metrics computation
-  const metrics = useMemo(() => {
-    const total = queueItems.length;
-    const submittedCount = queueItems.filter((i) => i.status === 'Submitted').length;
-    const underReviewCount = queueItems.filter((i) => i.status === 'UnderReview').length;
-    const gate1Count = queueItems.filter((i) => i.gate === 'gate1').length;
-    const gate2Count = queueItems.filter((i) => i.gate === 'gate2').length;
-    const selfSubmissionCount = queueItems.filter((i) => i.isSelfSubmission).length;
+  // Counts & Phase Selection
+  const preCount = useMemo(() => {
+    return scriptsInReview.length + pendingBibleConcepts;
+  }, [scriptsInReview.length, pendingBibleConcepts]);
 
-    return {
-      total,
-      submittedCount,
-      underReviewCount,
-      gate1Count,
-      gate2Count,
-      selfSubmissionCount,
-    };
-  }, [queueItems]);
+  const inCount = queueItems.length;
+
+  const postCount = useMemo(() => {
+    return (reviewStats?.chapters ?? []).reduce((sum, c) => sum + (c.editionsInReview ?? 0), 0);
+  }, [reviewStats]);
+
+  const defaultPhase = useMemo((): 'pre' | 'in' | 'post' => {
+    if (inCount > 0) return 'in';
+    if (preCount > 0) return 'pre';
+    if (postCount > 0) return 'post';
+    return 'in';
+  }, [inCount, preCount, postCount]);
+
+  const rawPhase = searchParams.get('phase');
+  const activePhase: 'pre' | 'in' | 'post' =
+    rawPhase === 'pre' || rawPhase === 'in' || rawPhase === 'post' ? rawPhase : defaultPhase;
+
+  const handleSelectPhase = (phase: 'pre' | 'in' | 'post') => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.set('phase', phase);
+      return next;
+    });
+  };
+
+  const postProductionChapters = useMemo(() => {
+    if (!reviewStats?.chapters) return [];
+    return reviewStats.chapters.filter((c) => !paramChapterId || c.chapterId === paramChapterId);
+  }, [reviewStats, paramChapterId]);
+
+  const chaptersWithEditionsInReview = useMemo(() => {
+    return postProductionChapters.filter((c) => (c.editionsInReview ?? 0) > 0);
+  }, [postProductionChapters]);
+
+  const chaptersReadyOrApproved = useMemo(() => {
+    return postProductionChapters.filter(
+      (c) => isChapterReadyForClose(c) || c.status === 'ChapterApproved',
+    );
+  }, [postProductionChapters]);
+
+  const isPostEmpty =
+    chaptersWithEditionsInReview.length === 0 && chaptersReadyOrApproved.length === 0;
 
   // Filtered Items (Client-side search and optional chapter filter)
   const filteredItems = useMemo(() => {
@@ -535,40 +565,53 @@ export const EditorDeskView: React.FC<EditorDeskViewProps> = ({
       <main className='flex-1 max-w-7xl mx-auto w-full p-4 sm:p-6 lg:p-8 space-y-5'>
         {/* Filter & Search Bar */}
         <div className='flex flex-col md:flex-row md:items-center justify-between gap-3 bg-white p-2.5 rounded-xl border border-stone-300 shadow-2xs'>
-          {/* Segmented Gate Switcher */}
-          <div className='flex items-center gap-1 p-1 bg-stone-100 rounded-lg border border-stone-200 overflow-x-auto'>
+          {/* Segmented Phase Switcher */}
+          <div
+            role='tablist'
+            aria-label={t('desk.phasesTablistAria')}
+            className='flex items-center gap-1 p-1 bg-stone-100 rounded-lg border border-stone-200 overflow-x-auto'
+          >
             <button
               type='button'
-              onClick={() => setActiveGate('all')}
+              role='tab'
+              data-testid='editor-phase-pre'
+              aria-selected={activePhase === 'pre'}
+              onClick={() => handleSelectPhase('pre')}
               className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all whitespace-nowrap cursor-pointer ${
-                activeGate === 'all'
+                activePhase === 'pre'
                   ? 'bg-white text-stone-900 shadow-xs font-bold'
                   : 'text-stone-600 hover:text-stone-900'
               }`}
             >
-              {t('desk.gateAll')} ({metrics.total})
+              {t('desk.phasePre', { count: preCount })}
             </button>
             <button
               type='button'
-              onClick={() => setActiveGate('gate1')}
-              className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all whitespace-nowrap cursor-pointer flex items-center gap-1.5 ${
-                activeGate === 'gate1'
+              role='tab'
+              data-testid='editor-phase-in'
+              aria-selected={activePhase === 'in'}
+              onClick={() => handleSelectPhase('in')}
+              className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all whitespace-nowrap cursor-pointer ${
+                activePhase === 'in'
                   ? 'bg-white text-stone-900 shadow-xs font-bold'
                   : 'text-stone-600 hover:text-stone-900'
               }`}
             >
-              {t('desk.gate1')} ({metrics.gate1Count})
+              {t('desk.phaseIn', { count: inCount })}
             </button>
             <button
               type='button'
-              onClick={() => setActiveGate('gate2')}
-              className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all whitespace-nowrap cursor-pointer flex items-center gap-1.5 ${
-                activeGate === 'gate2'
+              role='tab'
+              data-testid='editor-phase-post'
+              aria-selected={activePhase === 'post'}
+              onClick={() => handleSelectPhase('post')}
+              className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all whitespace-nowrap cursor-pointer ${
+                activePhase === 'post'
                   ? 'bg-white text-stone-900 shadow-xs font-bold'
                   : 'text-stone-600 hover:text-stone-900'
               }`}
             >
-              {t('desk.gate2')} ({metrics.gate2Count})
+              {t('desk.phasePost', { count: postCount })}
             </button>
           </div>
 
@@ -682,407 +725,543 @@ export const EditorDeskView: React.FC<EditorDeskViewProps> = ({
           </div>
         )}
 
-        {/* D12: Kịch bản chờ duyệt — Editor mở để góp ý theo dòng */}
-        {!loading && !error && scriptsInReview.length > 0 && (
-          <Card data-testid='scripts-in-review' className='mb-6'>
-            <CardHeader
-              title={t('scriptReview.desk.scriptsInReview', { count: scriptsInReview.length })}
-            />
-            <CardBody>
-              <ul className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3'>
-                {scriptsInReview
-                  .filter((c) => !paramChapterId || c.id === paramChapterId)
-                  .map((c) => (
-                    <li
-                      key={c.id}
-                      className='flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/60 px-4 py-3'
-                    >
-                      <div className='min-w-0'>
-                        <p className='truncate text-sm font-semibold text-stone-900'>
-                          {t('scriptReview.header.title', { number: c.chapterNumber })}
-                          {c.title ? `: ${c.title}` : ''}
-                        </p>
-                        <p className='text-xs text-stone-500'>{formatDate(c.scriptSubmittedAt)}</p>
-                      </div>
-                      <button
-                        type='button'
-                        onClick={() => navigate(buildScriptReviewUrl(workspaceId, seriesId, c.id))}
-                        className='shrink-0 rounded-full bg-orange-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-orange-700 transition-colors cursor-pointer'
-                      >
-                        {t('scriptReview.desk.openComments')}
-                      </button>
-                    </li>
-                  ))}
-              </ul>
-            </CardBody>
-          </Card>
-        )}
-
-        {/* Empty State */}
-        {!loading && !error && filteredItems.length === 0 && (
-          <EmptyState
-            icon={<CheckCircle2 className='w-5 h-5 text-emerald-600' />}
-            title={t('desk.emptyTitle')}
-            description={t('desk.emptyDesc')}
-          />
-        )}
-
-        {/* Queue Items Grid */}
-        {!loading && !error && filteredItems.length > 0 && (
-          <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4'>
-            {filteredItems.map((item) => {
-              const isGate1 = item.gate === 'gate1';
-              const isUnderReview = item.status === 'UnderReview';
-              const isOpening = openingReviewId === item.assignmentId;
-              const isLockedByOther = Boolean(
-                item.isGridItem &&
-                isUnderReview &&
-                item.reviewerUserId &&
-                item.reviewerUserId !== currentUserId,
-              );
-              const isLockedBySelf = Boolean(
-                item.isGridItem &&
-                isUnderReview &&
-                currentUserId &&
-                item.reviewerUserId === currentUserId,
-              );
-              const isSuggestedForSelf = Boolean(
-                item.isGridItem &&
-                item.status === 'Submitted' &&
-                currentUserId &&
-                item.reviewerUserId === currentUserId,
-              );
-
-              return (
-                <div
-                  key={item.assignmentId}
-                  className={`relative flex flex-col justify-between bg-white border rounded-xl p-4 sm:p-5 shadow-xs transition-all hover:shadow-md ${
-                    item.isSelfSubmission
-                      ? 'border-rose-300 bg-rose-50/20'
-                      : 'border-stone-300 hover:border-orange-500'
-                  }`}
-                >
-                  {/* Top: Metadata & Title */}
-                  <div>
-                    {/* Gate & Status Row */}
-                    <div className='flex items-center justify-between text-xs mb-2 pt-1'>
-                      <span className='font-semibold flex items-center gap-1.5 text-stone-600'>
-                        {item.stageSlug === 'script'
-                          ? t('desk.gate1Script')
-                          : isGate1
-                            ? t('desk.gate1')
-                            : t('desk.gate2')}
-                      </span>
-
-                      <span className='flex items-center gap-1 text-stone-600 font-medium'>
-                        <span
-                          className={`w-1.5 h-1.5 rounded-full ${
-                            isUnderReview ? 'bg-sky-500' : 'bg-amber-500 animate-pulse'
-                          }`}
-                        />
-                        {isUnderReview ? t('desk.statusUnderReview') : t('desk.statusSubmitted')}
-                      </span>
-                    </div>
-
-                    {/* Main Title: Chapter & Scope */}
-                    <div className='mb-2'>
-                      <div className='flex items-center justify-between gap-2 flex-wrap'>
-                        <h3 className='text-sm font-bold text-stone-900 leading-snug'>
-                          {t('scriptReview.header.title', { number: item.chapterNumber })} ·{' '}
-                          <span className='text-orange-700'>{item.scopeLabel}</span>
-                        </h3>
-                        <div className='flex items-center gap-1.5 flex-wrap'>
-                          {isSuggestedForSelf && (
-                            <span
-                              data-testid={`editor-assigned-to-you-${item.assignmentId}`}
-                              className='inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-orange-50 border border-orange-200 text-orange-700 text-xs font-semibold'
+        {/* Phase: Tiền kỳ */}
+        {!loading && !error && activePhase === 'pre' && (
+          <div className='space-y-4' data-testid='editor-phase-pre-content'>
+            {preCount === 0 ? (
+              <EmptyState
+                icon={<CheckCircle2 className='w-5 h-5 text-emerald-600' />}
+                title={t('desk.emptyPreTitle')}
+                description={t('desk.emptyPreDesc')}
+              />
+            ) : (
+              <>
+                {/* D12: Kịch bản chờ duyệt — Editor mở để góp ý theo dòng */}
+                {scriptsInReview.length > 0 && (
+                  <Card data-testid='scripts-in-review'>
+                    <CardHeader
+                      title={t('scriptReview.desk.scriptsInReview', {
+                        count: scriptsInReview.length,
+                      })}
+                    />
+                    <CardBody>
+                      <ul className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3'>
+                        {scriptsInReview
+                          .filter((c) => !paramChapterId || c.id === paramChapterId)
+                          .map((c) => (
+                            <li
+                              key={c.id}
+                              className='flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/60 px-4 py-3'
                             >
-                              <User className='w-3 h-3 text-orange-600 shrink-0' />
-                              <span>{t('desk.assignedToYouChip')}</span>
-                            </span>
-                          )}
-                          {item.isInputOutdated && (
-                            <span
-                              data-testid={`editor-input-outdated-${item.assignmentId}`}
-                              className='inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100 border border-amber-300 text-amber-900 text-xs font-semibold'
-                            >
-                              <AlertCircle className='w-3 h-3 text-amber-700 shrink-0' />
-                              <span>{t('chapterReview.inputOutdatedBadge')}</span>
-                            </span>
-                          )}
-                          {item.awaitingStageName && (
-                            <Badge
-                              tone='warning'
-                              icon={
-                                <Clock
-                                  className='w-3 h-3 text-amber-700 shrink-0'
-                                  aria-hidden='true'
-                                />
-                              }
-                              data-testid={`editor-awaiting-stage-${item.assignmentId}`}
-                            >
-                              {t('chapterReview.awaitingStageBadge', {
-                                stage: item.awaitingStageName,
-                              })}
-                            </Badge>
-                          )}
-                        </div>
-                      </div>
-                      <p className='text-xs text-stone-600 mt-0.5 truncate'>
-                        {item.chapterTitle || t('desk.untitledChapter')} ·{' '}
-                        <span className='font-medium text-stone-900'>{item.stageName}</span>
-                      </p>
-                    </div>
-
-                    {/* Artist & Submission Context */}
-                    <div className='pt-2.5 pb-2 border-t border-stone-200 text-xs text-stone-600 space-y-1.5'>
-                      <div className='flex items-center justify-between'>
-                        <div className='flex items-center gap-1.5 truncate font-medium text-stone-900'>
-                          {item.assigneeAvatarUrl ? (
-                            <img
-                              src={item.assigneeAvatarUrl}
-                              alt={item.assigneeName || 'Avatar'}
-                              className='w-4 h-4 rounded-full object-cover shrink-0'
-                            />
-                          ) : (
-                            <span className='w-4 h-4 rounded-full bg-stone-200 text-stone-700 flex items-center justify-center font-bold text-xs shrink-0'>
-                              {item.assigneeName ? item.assigneeName.charAt(0).toUpperCase() : 'A'}
-                            </span>
-                          )}
-                          <span className='truncate'>
-                            {item.assigneeName || t('desk.unknownArtist')}
-                          </span>
-                        </div>
-                        <span className='text-stone-500 font-mono'>
-                          {t('desk.attemptLabel', { attempt: item.submissionAttempt })}
-                        </span>
-                      </div>
-
-                      <div className='flex items-center justify-between text-stone-500'>
-                        <span>
-                          {item.submittedAt
-                            ? t('desk.submittedAt', { date: formatDate(item.submittedAt) })
-                            : '—'}
-                        </span>
-                        {item.priority &&
-                        (item.priority === 'Urgent' || (item.priority as any) === 4) ? (
-                          <span className='text-rose-700 font-semibold'>
-                            {t('desk.priorityUrgent')}
-                          </span>
-                        ) : null}
-                      </div>
-
-                      {item.openChangeRequestsCount > 0 && (
-                        <div className='pt-1 text-amber-800 flex items-center gap-1 font-medium'>
-                          <span className='w-1.5 h-1.5 rounded-full bg-amber-500' />
-                          <span>
-                            {t('desk.openChangeRequests', { count: item.openChangeRequestsCount })}
-                          </span>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Anti-Self-Approval Note (Rule BR-26) */}
-                    {item.isSelfSubmission && (
-                      <div className='mt-1 mb-2 p-2 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start gap-1.5 leading-relaxed'>
-                        <ShieldAlert className='w-3.5 h-3.5 text-rose-600 shrink-0 mt-0.5' />
-                        <div>
-                          <span className='font-bold'>{t('desk.toast.fourEyesTitle')}:</span>{' '}
-                          {t('desk.selfSubmissionNotice')}
-                        </div>
-                      </div>
-                    )}
-
-                    {isLockedByOther && (
-                      <div
-                        data-testid={`editor-locked-by-other-${item.assignmentId}`}
-                        className='mt-1 mb-2 p-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-center gap-1.5 font-medium'
-                      >
-                        <Lock className='w-3.5 h-3.5 text-amber-600 shrink-0' />
-                        <span>
-                          {t('chapterReview.underReviewBy', {
-                            name: item.reviewerName || item.reviewerUserId || '',
-                          })}
-                        </span>
-                      </div>
-                    )}
-
-                    {isLockedBySelf && (
-                      <div className='mt-1 mb-2 p-2 rounded-lg bg-sky-50 border border-sky-200 text-sky-900 text-xs flex items-center gap-1.5 font-medium'>
-                        <Eye className='w-3.5 h-3.5 text-sky-600 shrink-0' />
-                        <span>{t('chapterReview.underReviewByYou')}</span>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Footer & Action Button (D5) */}
-                  <div className='pt-2.5 mt-2 border-t border-stone-200 space-y-2'>
-                    <div className='flex flex-wrap items-center justify-end gap-2'>
-                      {item.isSelfSubmission ? (
-                        <button
-                          type='button'
-                          disabled
-                          className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-stone-400 bg-stone-100 border border-stone-200 cursor-not-allowed'
-                          title={t('desk.lockedSelfTitle')}
-                        >
-                          <Lock className='w-3 h-3' />
-                          <span>{t('desk.lockedSelfAction')}</span>
-                        </button>
-                      ) : item.isGridItem ? (
-                        <>
-                          {isProducer && isLockedByOther && (
-                            <button
-                              type='button'
-                              data-testid={`editor-force-release-${item.assignmentId}`}
-                              disabled={gridBusyTaskId !== null}
-                              onClick={() => void handleReleaseGridReview(item)}
-                              className='inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-amber-900 bg-amber-100 hover:bg-amber-200 border border-amber-300 transition-colors cursor-pointer disabled:opacity-50'
-                            >
-                              <RotateCcw className='w-3.5 h-3.5' />
-                              <span>{t('chapterReview.forceReleaseReviewBtn')}</span>
-                            </button>
-                          )}
-                          {isLockedBySelf && (
-                            <button
-                              type='button'
-                              data-testid={`editor-release-own-${item.assignmentId}`}
-                              disabled={gridBusyTaskId !== null}
-                              onClick={() => void handleReleaseGridReview(item)}
-                              className='inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-stone-700 bg-white hover:bg-stone-100 border border-stone-300 transition-colors cursor-pointer disabled:opacity-50'
-                            >
-                              <RotateCcw className='w-3.5 h-3.5' />
-                              <span>{t('chapterReview.releaseReviewBtn')}</span>
-                            </button>
-                          )}
-                          <button
-                            type='button'
-                            data-testid={`editor-open-grid-review-${item.assignmentId}`}
-                            disabled={isLockedByOther || gridBusyTaskId !== null}
-                            onClick={() => void handleOpenGridReview(item)}
-                            className='inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-white bg-stone-900 hover:bg-stone-800 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
-                          >
-                            <Eye className='w-3.5 h-3.5 text-orange-500' />
-                            <span>
-                              {gridBusyTaskId === `open:${item.assignmentId}`
-                                ? t('desk.opening')
-                                : t('chapterReview.openDetailReview')}
-                            </span>
-                          </button>
-                          <button
-                            type='button'
-                            onClick={() =>
-                              navigate(
-                                `/workspaces/${workspaceId}/series/${seriesId}/workspace?chapterId=${encodeURIComponent(item.chapterId)}&board=grid-v3`,
-                              )
-                            }
-                            className='inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-stone-900 bg-stone-100 hover:bg-stone-200 border border-stone-300 transition-colors cursor-pointer'
-                          >
-                            <Eye className='w-3.5 h-3.5 text-orange-600' />
-                            <span>{t('desk.openGridV3')}</span>
-                          </button>
-                          {/* D5: Nút Duyệt và Trả nhanh chỉ hiện khi isLockedBySelf */}
-                          {isLockedBySelf && (
-                            <>
+                              <div className='min-w-0'>
+                                <p className='truncate text-sm font-semibold text-stone-900'>
+                                  {t('scriptReview.header.title', { number: c.chapterNumber })}
+                                  {c.title ? `: ${c.title}` : ''}
+                                </p>
+                                <p className='text-xs text-stone-500'>
+                                  {formatDate(c.scriptSubmittedAt)}
+                                </p>
+                              </div>
                               <button
                                 type='button'
-                                data-testid={`editor-reject-toggle-${item.assignmentId}`}
-                                disabled={gridBusyTaskId !== null}
-                                onClick={() => {
-                                  setRejectingGridTaskId((prev) =>
-                                    prev === item.assignmentId ? null : item.assignmentId,
-                                  );
-                                  setRejectComment('');
-                                }}
-                                className='inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-rose-800 bg-rose-50 hover:bg-rose-100 border border-rose-300 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
-                              >
-                                <RotateCcw className='w-3.5 h-3.5' />
-                                <span>{t('chapterReview.gate2GridRequestChanges')}</span>
-                              </button>
-                              <button
-                                type='button'
-                                data-testid={`editor-approve-grid-${item.assignmentId}`}
-                                disabled={
-                                  Boolean(item.isInputOutdated) ||
-                                  Boolean(item.awaitingStageName) ||
-                                  gridBusyTaskId !== null
+                                onClick={() =>
+                                  navigate(buildScriptReviewUrl(workspaceId, seriesId, c.id))
                                 }
-                                onClick={() => void handleApproveGridItem(item)}
-                                className='inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
+                                className='shrink-0 rounded-full bg-orange-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-orange-700 transition-colors cursor-pointer'
                               >
-                                <CheckCircle2 className='w-3.5 h-3.5' />
+                                {t('scriptReview.desk.openComments')}
+                              </button>
+                            </li>
+                          ))}
+                      </ul>
+                    </CardBody>
+                  </Card>
+                )}
+
+                {/* Concept Bible chờ xác nhận */}
+                <div
+                  data-testid='concept-bible-pending-row'
+                  className='flex items-center justify-between gap-3 rounded-xl border border-stone-200 bg-white p-4 shadow-2xs'
+                >
+                  <div className='flex items-center gap-2.5 min-w-0'>
+                    <Palette className='w-4 h-4 text-orange-600 shrink-0' />
+                    <span className='text-sm font-semibold text-stone-900'>
+                      {t('desk.conceptBiblePending', { count: pendingBibleConcepts })}
+                    </span>
+                  </div>
+                  <button
+                    type='button'
+                    onClick={() =>
+                      navigate(buildSeriesPath(workspaceId, seriesId, 'bible?tab=review'))
+                    }
+                    className='shrink-0 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-50 transition-colors cursor-pointer'
+                  >
+                    {t('desk.viewBible')}
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        )}
+
+        {/* Phase: Sản xuất */}
+        {!loading && !error && activePhase === 'in' && (
+          <div className='space-y-4' data-testid='editor-phase-in-content'>
+            {filteredItems.length === 0 ? (
+              <EmptyState
+                icon={<CheckCircle2 className='w-5 h-5 text-emerald-600' />}
+                title={t('desk.emptyTitle')}
+                description={t('desk.emptyDesc')}
+              />
+            ) : (
+              <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4'>
+                {filteredItems.map((item) => {
+                  const isUnderReview = item.status === 'UnderReview';
+                  const isOpening = openingReviewId === item.assignmentId;
+                  const isLockedByOther = Boolean(
+                    item.isGridItem &&
+                    isUnderReview &&
+                    item.reviewerUserId &&
+                    item.reviewerUserId !== currentUserId,
+                  );
+                  const isLockedBySelf = Boolean(
+                    item.isGridItem &&
+                    isUnderReview &&
+                    currentUserId &&
+                    item.reviewerUserId === currentUserId,
+                  );
+                  const isSuggestedForSelf = Boolean(
+                    item.isGridItem &&
+                    item.status === 'Submitted' &&
+                    currentUserId &&
+                    item.reviewerUserId === currentUserId,
+                  );
+
+                  return (
+                    <div
+                      key={item.assignmentId}
+                      className={`relative flex flex-col justify-between bg-white border rounded-xl p-4 sm:p-5 shadow-xs transition-all hover:shadow-md ${
+                        item.isSelfSubmission
+                          ? 'border-rose-300 bg-rose-50/20'
+                          : 'border-stone-300 hover:border-orange-500'
+                      }`}
+                    >
+                      {/* Top: Metadata & Title */}
+                      <div>
+                        {/* Stage & Status Row */}
+                        <div className='flex items-center justify-between text-xs mb-2 pt-1'>
+                          <Badge tone='neutral'>{item.stageName}</Badge>
+
+                          <span className='flex items-center gap-1 text-stone-600 font-medium'>
+                            <span
+                              className={`w-1.5 h-1.5 rounded-full ${
+                                isUnderReview ? 'bg-sky-500' : 'bg-amber-500 animate-pulse'
+                              }`}
+                            />
+                            {isUnderReview
+                              ? t('desk.statusUnderReview')
+                              : t('desk.statusSubmitted')}
+                          </span>
+                        </div>
+
+                        {/* Main Title: Chapter & Scope */}
+                        <div className='mb-2'>
+                          <div className='flex items-center justify-between gap-2 flex-wrap'>
+                            <h3 className='text-sm font-bold text-stone-900 leading-snug'>
+                              {t('scriptReview.header.title', { number: item.chapterNumber })} ·{' '}
+                              <span className='text-orange-700'>{item.scopeLabel}</span>
+                            </h3>
+                            <div className='flex items-center gap-1.5 flex-wrap'>
+                              {isSuggestedForSelf && (
+                                <span
+                                  data-testid={`editor-assigned-to-you-${item.assignmentId}`}
+                                  className='inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-orange-50 border border-orange-200 text-orange-700 text-xs font-semibold'
+                                >
+                                  <User className='w-3 h-3 text-orange-600 shrink-0' />
+                                  <span>{t('desk.assignedToYouChip')}</span>
+                                </span>
+                              )}
+                              {item.isInputOutdated && (
+                                <span
+                                  data-testid={`editor-input-outdated-${item.assignmentId}`}
+                                  className='inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100 border border-amber-300 text-amber-900 text-xs font-semibold'
+                                >
+                                  <AlertCircle className='w-3 h-3 text-amber-700 shrink-0' />
+                                  <span>{t('chapterReview.inputOutdatedBadge')}</span>
+                                </span>
+                              )}
+                              {item.awaitingStageName && (
+                                <Badge
+                                  tone='warning'
+                                  icon={
+                                    <Clock
+                                      className='w-3 h-3 text-amber-700 shrink-0'
+                                      aria-hidden='true'
+                                    />
+                                  }
+                                  data-testid={`editor-awaiting-stage-${item.assignmentId}`}
+                                >
+                                  {t('chapterReview.awaitingStageBadge', {
+                                    stage: item.awaitingStageName,
+                                  })}
+                                </Badge>
+                              )}
+                            </div>
+                          </div>
+                          <p className='text-xs text-stone-600 mt-0.5 truncate'>
+                            {item.chapterTitle || t('desk.untitledChapter')} ·{' '}
+                            <span className='font-medium text-stone-900'>{item.stageName}</span>
+                          </p>
+                        </div>
+
+                        {/* Artist & Submission Context */}
+                        <div className='pt-2.5 pb-2 border-t border-stone-200 text-xs text-stone-600 space-y-1.5'>
+                          <div className='flex items-center justify-between'>
+                            <div className='flex items-center gap-1.5 truncate font-medium text-stone-900'>
+                              {item.assigneeAvatarUrl ? (
+                                <img
+                                  src={item.assigneeAvatarUrl}
+                                  alt={item.assigneeName || 'Avatar'}
+                                  className='w-4 h-4 rounded-full object-cover shrink-0'
+                                />
+                              ) : (
+                                <span className='w-4 h-4 rounded-full bg-stone-200 text-stone-700 flex items-center justify-center font-bold text-xs shrink-0'>
+                                  {item.assigneeName
+                                    ? item.assigneeName.charAt(0).toUpperCase()
+                                    : 'A'}
+                                </span>
+                              )}
+                              <span className='truncate'>
+                                {item.assigneeName || t('desk.unknownArtist')}
+                              </span>
+                            </div>
+                            <span className='text-stone-500 font-mono'>
+                              {t('desk.attemptLabel', { attempt: item.submissionAttempt })}
+                            </span>
+                          </div>
+
+                          <div className='flex items-center justify-between text-stone-500'>
+                            <span>
+                              {item.submittedAt
+                                ? t('desk.submittedAt', { date: formatDate(item.submittedAt) })
+                                : '—'}
+                            </span>
+                            {item.priority &&
+                            (item.priority === 'Urgent' || (item.priority as any) === 4) ? (
+                              <span className='text-rose-700 font-semibold'>
+                                {t('desk.priorityUrgent')}
+                              </span>
+                            ) : null}
+                          </div>
+
+                          {item.openChangeRequestsCount > 0 && (
+                            <div className='pt-1 text-amber-800 flex items-center gap-1 font-medium'>
+                              <span className='w-1.5 h-1.5 rounded-full bg-amber-500' />
+                              <span>
+                                {t('desk.openChangeRequests', {
+                                  count: item.openChangeRequestsCount,
+                                })}
+                              </span>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Anti-Self-Approval Note (Rule BR-26) */}
+                        {item.isSelfSubmission && (
+                          <div className='mt-1 mb-2 p-2 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start gap-1.5 leading-relaxed'>
+                            <ShieldAlert className='w-3.5 h-3.5 text-rose-600 shrink-0 mt-0.5' />
+                            <div>
+                              <span className='font-bold'>{t('desk.toast.fourEyesTitle')}:</span>{' '}
+                              {t('desk.selfSubmissionNotice')}
+                            </div>
+                          </div>
+                        )}
+
+                        {isLockedByOther && (
+                          <div
+                            data-testid={`editor-locked-by-other-${item.assignmentId}`}
+                            className='mt-1 mb-2 p-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-center gap-1.5 font-medium'
+                          >
+                            <Lock className='w-3.5 h-3.5 text-amber-600 shrink-0' />
+                            <span>
+                              {t('chapterReview.underReviewBy', {
+                                name: item.reviewerName || item.reviewerUserId || '',
+                              })}
+                            </span>
+                          </div>
+                        )}
+
+                        {isLockedBySelf && (
+                          <div className='mt-1 mb-2 p-2 rounded-lg bg-sky-50 border border-sky-200 text-sky-900 text-xs flex items-center gap-1.5 font-medium'>
+                            <Eye className='w-3.5 h-3.5 text-sky-600 shrink-0' />
+                            <span>{t('chapterReview.underReviewByYou')}</span>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Footer & Action Button (D5) */}
+                      <div className='pt-2.5 mt-2 border-t border-stone-200 space-y-2'>
+                        <div className='flex flex-wrap items-center justify-end gap-2'>
+                          {item.isSelfSubmission ? (
+                            <button
+                              type='button'
+                              disabled
+                              className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-stone-400 bg-stone-100 border border-stone-200 cursor-not-allowed'
+                              title={t('desk.lockedSelfTitle')}
+                            >
+                              <Lock className='w-3 h-3' />
+                              <span>{t('desk.lockedSelfAction')}</span>
+                            </button>
+                          ) : item.isGridItem ? (
+                            <>
+                              {isProducer && isLockedByOther && (
+                                <button
+                                  type='button'
+                                  data-testid={`editor-force-release-${item.assignmentId}`}
+                                  disabled={gridBusyTaskId !== null}
+                                  onClick={() => void handleReleaseGridReview(item)}
+                                  className='inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-amber-900 bg-amber-100 hover:bg-amber-200 border border-amber-300 transition-colors cursor-pointer disabled:opacity-50'
+                                >
+                                  <RotateCcw className='w-3.5 h-3.5' />
+                                  <span>{t('chapterReview.forceReleaseReviewBtn')}</span>
+                                </button>
+                              )}
+                              {isLockedBySelf && (
+                                <button
+                                  type='button'
+                                  data-testid={`editor-release-own-${item.assignmentId}`}
+                                  disabled={gridBusyTaskId !== null}
+                                  onClick={() => void handleReleaseGridReview(item)}
+                                  className='inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-stone-700 bg-white hover:bg-stone-100 border border-stone-300 transition-colors cursor-pointer disabled:opacity-50'
+                                >
+                                  <RotateCcw className='w-3.5 h-3.5' />
+                                  <span>{t('chapterReview.releaseReviewBtn')}</span>
+                                </button>
+                              )}
+                              <button
+                                type='button'
+                                data-testid={`editor-open-grid-review-${item.assignmentId}`}
+                                disabled={isLockedByOther || gridBusyTaskId !== null}
+                                onClick={() => void handleOpenGridReview(item)}
+                                className='inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-white bg-stone-900 hover:bg-stone-800 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
+                              >
+                                <Eye className='w-3.5 h-3.5 text-orange-500' />
                                 <span>
-                                  {gridBusyTaskId === `approve:${item.assignmentId}`
-                                    ? t('desk.approving')
-                                    : t('desk.approveShort')}
+                                  {gridBusyTaskId === `open:${item.assignmentId}`
+                                    ? t('desk.opening')
+                                    : t('chapterReview.openDetailReview')}
                                 </span>
                               </button>
+                              <button
+                                type='button'
+                                onClick={() =>
+                                  navigate(
+                                    `/workspaces/${workspaceId}/series/${seriesId}/workspace?chapterId=${encodeURIComponent(item.chapterId)}&board=grid-v3`,
+                                  )
+                                }
+                                className='inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-stone-900 bg-stone-100 hover:bg-stone-200 border border-stone-300 transition-colors cursor-pointer'
+                              >
+                                <Eye className='w-3.5 h-3.5 text-orange-600' />
+                                <span>{t('desk.openGridV3')}</span>
+                              </button>
+                              {/* D5: Nút Duyệt và Trả nhanh chỉ hiện khi isLockedBySelf */}
+                              {isLockedBySelf && (
+                                <>
+                                  <button
+                                    type='button'
+                                    data-testid={`editor-reject-toggle-${item.assignmentId}`}
+                                    disabled={gridBusyTaskId !== null}
+                                    onClick={() => {
+                                      setRejectingGridTaskId((prev) =>
+                                        prev === item.assignmentId ? null : item.assignmentId,
+                                      );
+                                      setRejectComment('');
+                                    }}
+                                    className='inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-rose-800 bg-rose-50 hover:bg-rose-100 border border-rose-300 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
+                                  >
+                                    <RotateCcw className='w-3.5 h-3.5' />
+                                    <span>{t('chapterReview.gate2GridRequestChanges')}</span>
+                                  </button>
+                                  <button
+                                    type='button'
+                                    data-testid={`editor-approve-grid-${item.assignmentId}`}
+                                    disabled={
+                                      Boolean(item.isInputOutdated) ||
+                                      Boolean(item.awaitingStageName) ||
+                                      gridBusyTaskId !== null
+                                    }
+                                    onClick={() => void handleApproveGridItem(item)}
+                                    className='inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
+                                  >
+                                    <CheckCircle2 className='w-3.5 h-3.5' />
+                                    <span>
+                                      {gridBusyTaskId === `approve:${item.assignmentId}`
+                                        ? t('desk.approving')
+                                        : t('desk.approveShort')}
+                                    </span>
+                                  </button>
+                                </>
+                              )}
                             </>
+                          ) : isUnderReview ? (
+                            <button
+                              type='button'
+                              onClick={() => handleContinueReview(item)}
+                              className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-stone-900 hover:bg-stone-800 active:bg-stone-950 shadow-xs transition-colors cursor-pointer'
+                            >
+                              <Eye className='w-3.5 h-3.5' />
+                              <span>{t('desk.continueReviewAction')}</span>
+                            </button>
+                          ) : (
+                            <button
+                              type='button'
+                              onClick={() => handleOpenReview(item)}
+                              disabled={isOpening}
+                              className='inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold text-white bg-orange-600 hover:bg-orange-700 active:bg-orange-800 shadow-xs transition-colors cursor-pointer disabled:opacity-50'
+                            >
+                              <Eye className={`w-3.5 h-3.5 ${isOpening ? 'animate-spin' : ''}`} />
+                              <span>
+                                {isOpening ? t('desk.opening') : t('desk.openReviewAction')}
+                              </span>
+                            </button>
                           )}
-                        </>
-                      ) : isUnderReview ? (
-                        <button
-                          type='button'
-                          onClick={() => handleContinueReview(item)}
-                          className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-stone-900 hover:bg-stone-800 active:bg-stone-950 shadow-xs transition-colors cursor-pointer'
-                        >
-                          <Eye className='w-3.5 h-3.5' />
-                          <span>{t('desk.continueReviewAction')}</span>
-                        </button>
-                      ) : (
-                        <button
-                          type='button'
-                          onClick={() => handleOpenReview(item)}
-                          disabled={isOpening}
-                          className='inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold text-white bg-orange-600 hover:bg-orange-700 active:bg-orange-800 shadow-xs transition-colors cursor-pointer disabled:opacity-50'
-                        >
-                          <Eye className={`w-3.5 h-3.5 ${isOpening ? 'animate-spin' : ''}`} />
-                          <span>{isOpening ? t('desk.opening') : t('desk.openReviewAction')}</span>
-                        </button>
-                      )}
-                    </div>
-
-                    {item.isGridItem &&
-                      !item.isSelfSubmission &&
-                      isLockedBySelf &&
-                      rejectingGridTaskId === item.assignmentId && (
-                        <div className='rounded-lg border border-rose-200 bg-rose-50/70 p-2.5 space-y-2'>
-                          <textarea
-                            rows={2}
-                            value={rejectComment}
-                            onChange={(e) => setRejectComment(e.target.value)}
-                            placeholder={t('chapterReview.gate2GridCommentPlaceholder')}
-                            aria-label={t('desk.rejectCommentAria')}
-                            className='w-full rounded border border-rose-300 bg-white px-2.5 py-1.5 text-xs text-stone-900'
-                          />
-                          <div className='flex items-center justify-end gap-1.5'>
-                            <button
-                              type='button'
-                              onClick={() => {
-                                setRejectingGridTaskId(null);
-                                setRejectComment('');
-                              }}
-                              className='px-2.5 py-1 rounded border border-stone-300 bg-white text-xs font-semibold text-stone-700 cursor-pointer'
-                            >
-                              {t('desk.cancel')}
-                            </button>
-                            <button
-                              type='button'
-                              data-testid={`editor-confirm-reject-${item.assignmentId}`}
-                              disabled={gridBusyTaskId !== null || !rejectComment.trim()}
-                              onClick={() => void handleRejectGridItem(item)}
-                              className='px-3 py-1 rounded bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer disabled:opacity-50'
-                            >
-                              {gridBusyTaskId === `reject:${item.assignmentId}`
-                                ? t('desk.sending')
-                                : t('chapterReview.gate2GridConfirmReturn')}
-                            </button>
-                          </div>
                         </div>
-                      )}
-                  </div>
-                </div>
-              );
-            })}
+
+                        {item.isGridItem &&
+                          !item.isSelfSubmission &&
+                          isLockedBySelf &&
+                          rejectingGridTaskId === item.assignmentId && (
+                            <div className='rounded-lg border border-rose-200 bg-rose-50/70 p-2.5 space-y-2'>
+                              <textarea
+                                rows={2}
+                                value={rejectComment}
+                                onChange={(e) => setRejectComment(e.target.value)}
+                                placeholder={t('chapterReview.gate2GridCommentPlaceholder')}
+                                aria-label={t('desk.rejectCommentAria')}
+                                className='w-full rounded border border-rose-300 bg-white px-2.5 py-1.5 text-xs text-stone-900'
+                              />
+                              <div className='flex items-center justify-end gap-1.5'>
+                                <button
+                                  type='button'
+                                  onClick={() => {
+                                    setRejectingGridTaskId(null);
+                                    setRejectComment('');
+                                  }}
+                                  className='px-2.5 py-1 rounded border border-stone-300 bg-white text-xs font-semibold text-stone-700 cursor-pointer'
+                                >
+                                  {t('desk.cancel')}
+                                </button>
+                                <button
+                                  type='button'
+                                  data-testid={`editor-confirm-reject-${item.assignmentId}`}
+                                  disabled={gridBusyTaskId !== null || !rejectComment.trim()}
+                                  onClick={() => void handleRejectGridItem(item)}
+                                  className='px-3 py-1 rounded bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer disabled:opacity-50'
+                                >
+                                  {gridBusyTaskId === `reject:${item.assignmentId}`
+                                    ? t('desk.sending')
+                                    : t('chapterReview.gate2GridConfirmReturn')}
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Phase: Hậu kỳ */}
+        {!loading && !error && activePhase === 'post' && (
+          <div className='space-y-4' data-testid='editor-phase-post-content'>
+            {isPostEmpty ? (
+              <EmptyState
+                icon={<CheckCircle2 className='w-5 h-5 text-emerald-600' />}
+                title={t('desk.emptyPostTitle')}
+                description={t('desk.emptyPostDesc')}
+              />
+            ) : (
+              <>
+                {/* (a) Bản dịch chờ duyệt */}
+                {chaptersWithEditionsInReview.length > 0 && (
+                  <Card data-testid='editions-in-review'>
+                    <CardHeader
+                      title={t('desk.editionsInReviewTitle', {
+                        count: chaptersWithEditionsInReview.length,
+                      })}
+                    />
+                    <CardBody>
+                      <ul className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3'>
+                        {chaptersWithEditionsInReview.map((c) => (
+                          <li
+                            key={c.chapterId}
+                            data-testid={`edition-review-chapter-${c.chapterId}`}
+                            className='flex items-center justify-between gap-3 rounded-xl border border-sky-200 bg-sky-50/60 px-4 py-3'
+                          >
+                            <div className='min-w-0'>
+                              <p className='truncate text-sm font-semibold text-stone-900'>
+                                {t('desk.chapterEditionsInReview', {
+                                  number: c.chapterNumber,
+                                  count: c.editionsInReview,
+                                })}
+                              </p>
+                              {c.title && (
+                                <p className='text-xs text-stone-500 truncate'>{c.title}</p>
+                              )}
+                            </div>
+                            <Badge tone='info'>{t('desk.statusUnderReview')}</Badge>
+                          </li>
+                        ))}
+                      </ul>
+                    </CardBody>
+                  </Card>
+                )}
+
+                {/* (b) Trạng thái chốt chương */}
+                {chaptersReadyOrApproved.length > 0 && (
+                  <Card data-testid='chapter-close-status-card'>
+                    <CardHeader title={t('desk.chapterCloseStatusTitle')} />
+                    <CardBody>
+                      <ul className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3'>
+                        {chaptersReadyOrApproved.map((c) => {
+                          const isReady = isChapterReadyForClose(c);
+                          const label = isReady
+                            ? t('desk.waitingProducerClose')
+                            : t('desk.chapterApprovedWaitingHandoff');
+                          return (
+                            <li
+                              key={c.chapterId}
+                              data-testid={`chapter-close-status-${c.chapterId}`}
+                              className='flex items-center justify-between gap-3 rounded-xl border border-stone-200 bg-stone-50/60 px-4 py-3'
+                            >
+                              <div className='min-w-0'>
+                                <p className='truncate text-sm font-semibold text-stone-900'>
+                                  {t('scriptReview.header.title', { number: c.chapterNumber })}
+                                  {c.title ? `: ${c.title}` : ''}
+                                </p>
+                              </div>
+                              <span
+                                data-testid={`chapter-close-badge-${c.chapterId}`}
+                                className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold ${
+                                  isReady
+                                    ? 'bg-amber-100 text-amber-800 border border-amber-200'
+                                    : 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                                }`}
+                              >
+                                {label}
+                              </span>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </CardBody>
+                  </Card>
+                )}
+              </>
+            )}
           </div>
         )}
       </main>
