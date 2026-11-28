@@ -2097,6 +2097,9 @@
     "pendingStatus": "Pending lock"
   },
   "seriesDashboard": {
+    "activeWork": {
+      "title": "Active work"
+    },
     "eyebrow": "Series · {title}",
     "title": "Series overview",
     "subtitle": "Progress of every chapter in this series. Pick a chapter for details.",
@@ -2139,6 +2142,78 @@
       "colWaitingReview": "Waiting review",
       "colDone": "Done",
       "viewAll": "View crew & workload"
+    }
+  },
+  "workBoard": {
+    "title": "Work board",
+    "subtitle": "Track and act on work across all production phases.",
+    "phases": {
+      "pre": "Pre-production",
+      "in": "In production",
+      "post": "Post-production"
+    },
+    "tabs": {
+      "pre": "Pre-production ({count})",
+      "in": "In production ({count})",
+      "post": "Post-production ({count})"
+    },
+    "filter": {
+      "all": "All statuses",
+      "ready": "Ready to start",
+      "inProgress": "In progress",
+      "review": "Waiting review",
+      "rework": "Rework required",
+      "overdue": "Overdue",
+      "assignee": "Assignee",
+      "allAssignees": "All assignees",
+      "unassigned": "Unassigned",
+      "chapter": "Chapter",
+      "allChapters": "All chapters"
+    },
+    "table": {
+      "colChapter": "Chapter",
+      "colPage": "Page",
+      "colStage": "Stage",
+      "colAssignee": "Assignee",
+      "colStatus": "Status",
+      "colDueDate": "Due date",
+      "colActions": "Actions",
+      "chapterLevel": "Chapter level",
+      "pageNumbered": "Page {page}",
+      "approvalGate": "Approval gate",
+      "overdue": "Overdue",
+      "awaiting": "Waiting for {stage}",
+      "inputOutdated": "Outdated input",
+      "openCr": "{count} CR",
+      "noDueDate": "No due date"
+    },
+    "actions": {
+      "openScript": "Open script",
+      "openBible": "Open Series Bible",
+      "reviewPage": "Review page",
+      "awaitingBranch": "Waiting for {stage}",
+      "openProductionGrid": "Open production board",
+      "closeChapter": "Approve chapter",
+      "handoff": "Handoff",
+      "readOnly": "View only"
+    },
+    "pre": {
+      "scriptTitle": "Chapter scripts",
+      "bibleTitle": "Series Bible design",
+      "biblePending": "{submitted} concepts waiting review and {rework} rework requests.",
+      "empty": "No chapters or Bible assets in pre-production."
+    },
+    "in": {
+      "empty": "No active tasks match current filters."
+    },
+    "post": {
+      "readyToClose": "Waiting for Producer approval",
+      "readyToCloseDesc": "Chapters with 100% tasks approved and no pending change requests.",
+      "approved": "Approved, waiting handoff",
+      "approvedDesc": "Chapters approved by Producer, ready for packaging and handoff.",
+      "handedOff": "Handed off & published",
+      "handedOffDesc": "Chapters handed off and released.",
+      "empty": "No chapters in post-production."
     }
   }
 }

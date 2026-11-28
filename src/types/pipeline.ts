@@ -690,6 +690,10 @@ export interface ChapterReviewStatsDto {
   tasksInProgress?: number;
   tasksRework?: number;
   tasksOverdue?: number;
+  /** Ấn bản ngôn ngữ chờ Editor duyệt bản dịch (InReview). */
+  editionsInReview?: number;
+  /** Ấn bản Editor đã duyệt, chờ Producer cho phép phát hành (EditorApproved). */
+  editionsEditorApproved?: number;
 }
 
 /** Trạng thái thiết kế Series Bible theo revision mới nhất của mỗi mục (BE BibleReviewSummaryDto). */
@@ -831,6 +835,34 @@ export interface GenerateStageTasksResultDto {
   created: number;
   cancelled: number;
   total: number;
+}
+
+/** AG-16: Ô việc đang hoạt động của series ở các chương InProduction (Producer + Editor) */
+export interface SeriesActiveTaskDto {
+  taskId: string;
+  chapterId: string;
+  chapterNumber: number;
+  chapterTitle?: string | null;
+  pageId?: string | null;
+  pageNumber?: number | null;
+  pipelineStageId: string;
+  stageName: string;
+  stageOrder: number;
+  isApprovalGate: boolean;
+  status: StageTaskStatus | string;
+  assigneeUserId?: string | null;
+  assigneeName?: string | null;
+  assignedRole?: WorkspaceRole | string | null;
+  dueDate?: string | null;
+  isOverdue: boolean;
+  startedAt?: string | null;
+  readyAt?: string | null;
+  submittedAt?: string | null;
+  reviewerUserId?: string | null;
+  reviewerName?: string | null;
+  openChangeRequests: number;
+  isInputOutdated: boolean;
+  awaitingStageName?: string | null;
 }
 
 export interface StageTaskLotRequest {

@@ -2097,6 +2097,9 @@
     "pendingStatus": "Chờ khóa"
   },
   "seriesDashboard": {
+    "activeWork": {
+      "title": "Việc đang làm"
+    },
     "eyebrow": "Series · {title}",
     "title": "Tổng quan series",
     "subtitle": "Tiến độ mọi chương của bộ truyện. Chọn một chương để xem chi tiết.",
@@ -2139,6 +2142,78 @@
       "colWaitingReview": "Chờ duyệt",
       "colDone": "Xong",
       "viewAll": "Xem ê-kíp & tải việc"
+    }
+  },
+  "workBoard": {
+    "title": "Việc đang làm",
+    "subtitle": "Theo dõi và xử lý việc trên toàn bộ các giai đoạn sản xuất.",
+    "phases": {
+      "pre": "Tiền sản xuất",
+      "in": "Sản xuất",
+      "post": "Hậu kỳ"
+    },
+    "tabs": {
+      "pre": "Tiền sản xuất ({count})",
+      "in": "Sản xuất ({count})",
+      "post": "Hậu kỳ ({count})"
+    },
+    "filter": {
+      "all": "Tất cả trạng thái",
+      "ready": "Chờ bắt đầu",
+      "inProgress": "Đang làm",
+      "review": "Chờ duyệt",
+      "rework": "Làm lại",
+      "overdue": "Trễ hạn",
+      "assignee": "Người làm",
+      "allAssignees": "Tất cả người làm",
+      "unassigned": "Chưa gán",
+      "chapter": "Chương",
+      "allChapters": "Tất cả chương"
+    },
+    "table": {
+      "colChapter": "Chương",
+      "colPage": "Trang",
+      "colStage": "Công đoạn",
+      "colAssignee": "Người thực hiện",
+      "colStatus": "Trạng thái",
+      "colDueDate": "Hạn chót",
+      "colActions": "Thao tác",
+      "chapterLevel": "Cấp chương",
+      "pageNumbered": "Trang {page}",
+      "approvalGate": "Cổng duyệt",
+      "overdue": "Trễ hạn",
+      "awaiting": "Chờ {stage}",
+      "inputOutdated": "Đầu vào cũ",
+      "openCr": "{count} CR",
+      "noDueDate": "Chưa đặt hạn"
+    },
+    "actions": {
+      "openScript": "Mở kịch bản",
+      "openBible": "Mở Series Bible",
+      "reviewPage": "Duyệt trang",
+      "awaitingBranch": "Chờ nhánh {stage}",
+      "openProductionGrid": "Mở bảng sản xuất",
+      "closeChapter": "Chốt chương",
+      "handoff": "Bàn giao",
+      "readOnly": "Chỉ xem"
+    },
+    "pre": {
+      "scriptTitle": "Kịch bản chương",
+      "bibleTitle": "Thiết kế Series Bible",
+      "biblePending": "Có {submitted} concept chờ xác nhận và {rework} yêu cầu vẽ lại.",
+      "empty": "Không có chương hoặc thiết kế Bible nào ở giai đoạn Tiền sản xuất."
+    },
+    "in": {
+      "empty": "Không có ô việc nào phù hợp với bộ lọc hiện tại."
+    },
+    "post": {
+      "readyToClose": "Chờ Producer chốt chương",
+      "readyToCloseDesc": "Các chương đã hoàn thành 100% công đoạn sản xuất, không còn yêu cầu chỉnh sửa tồn đọng.",
+      "approved": "Đã chốt, chờ bàn giao",
+      "approvedDesc": "Các chương đã được Producer phê duyệt, sẵn sàng đóng gói và bàn giao.",
+      "handedOff": "Đã bàn giao",
+      "handedOffDesc": "Các chương đã bàn giao và cho phép phát hành.",
+      "empty": "Chưa có chương nào ở giai đoạn Hậu kỳ."
     }
   }
 }

@@ -4,9 +4,14 @@ import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { SeriesDashboardView } from './SeriesDashboardView';
 import { seriesService } from '@/services/series.service';
+import { assignmentService } from '@/services/assignment.service';
 
 vi.mock('@/services/series.service', () => ({
   seriesService: { getSeriesProgress: vi.fn(), getSeriesById: vi.fn() },
+}));
+
+vi.mock('@/services/assignment.service', () => ({
+  assignmentService: { getSeriesReviewStats: vi.fn() },
 }));
 
 const chapter = (n: number, status: string, percent: number, overdue = 0) => ({
@@ -37,6 +42,12 @@ const renderView = () =>
 
 describe('SeriesDashboardView (UC-16)', () => {
   beforeEach(() => {
+    vi.mocked(assignmentService.getSeriesReviewStats).mockResolvedValue({
+      seriesId: 's1',
+      generatedAt: '2026-11-28T00:00:00Z',
+      chapters: [],
+      decisions: [],
+    });
     vi.mocked(seriesService.getSeriesById).mockResolvedValue({ id: 's1', title: 'Alpha' } as never);
     vi.mocked(seriesService.getSeriesProgress).mockResolvedValue({
       seriesId: 's1',
@@ -256,5 +267,48 @@ describe('SeriesDashboardView (UC-16)', () => {
     renderView();
     await screen.findByTestId('series-dashboard-open-chapter-c1');
     expect(screen.queryByText('Tải việc ê-kíp')).toBeNull();
+  });
+
+  it('renders active work card with PhaseWorkBoard when review stats are available', async () => {
+    vi.mocked(assignmentService.getSeriesReviewStats).mockResolvedValueOnce({
+      seriesId: 's1',
+      generatedAt: '2026-11-28T00:00:00Z',
+      chapters: [
+        {
+          chapterId: 'c1',
+          chapterNumber: 1,
+          title: 'Tập 1',
+          status: 'InProduction',
+          scriptStatus: 'Draft',
+          waitingReview: 0,
+          inReview: 0,
+          openChangeRequests: 0,
+          resolvedChangeRequests: 0,
+          verifiedChangeRequests: 0,
+          overdueChangeRequests: 0,
+          openFindings: 0,
+          blockingFindings: 0,
+          approved: 0,
+          rejected: 0,
+          firstPassApproved: 0,
+          tasksTotal: 10,
+          tasksApproved: 5,
+        },
+      ],
+      decisions: [],
+    });
+    renderView();
+    expect(await screen.findByTestId('producer-active-work-card')).toBeTruthy();
+    expect(screen.getByText('Việc đang làm')).toBeTruthy();
+    expect(screen.getByTestId('phase-work-board')).toBeTruthy();
+  });
+
+  it('hides active work card when getSeriesReviewStats rejects', async () => {
+    vi.mocked(assignmentService.getSeriesReviewStats).mockRejectedValueOnce(
+      new Error('Failed to fetch stats'),
+    );
+    renderView();
+    await screen.findByTestId('series-dashboard');
+    expect(screen.queryByTestId('producer-active-work-card')).toBeNull();
   });
 });

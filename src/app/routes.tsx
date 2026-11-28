@@ -141,6 +141,7 @@ const EditorChapterDashboardView = lazy(
 const EditorDeskView = lazy(() =>
   import('@/roles/editor/views/EditorDeskView').then((m) => ({ default: m.EditorDeskView })),
 );
+const SeriesWorkBoardView = lazy(() => import('@/shared/features/work-board/SeriesWorkBoardView'));
 const ScriptReviewView = lazy(() =>
   import('@/roles/editor/views/ScriptReviewView').then((m) => ({ default: m.ScriptReviewView })),
 );
@@ -777,6 +778,19 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                       activeRoles={activeProjectRoles}
                     >
                       <EditorChapterDashboardView />
+                    </RequireWorkspaceRole>
+                  }
+                />
+                <Route
+                  path='work'
+                  element={
+                    <RequireWorkspaceRole
+                      allowedRoles={['PRODUCER', 'EDITOR', 'ADMINISTRATOR']}
+                      currentWorkspaceRole={currentWorkspaceRole}
+                      currentRole={currentRole}
+                      activeRoles={activeProjectRoles}
+                    >
+                      <SeriesWorkBoardView workspaceRole={currentWorkspaceRole} />
                     </RequireWorkspaceRole>
                   }
                 />

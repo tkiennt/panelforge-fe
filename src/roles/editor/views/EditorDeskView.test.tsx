@@ -83,6 +83,7 @@ describe('EditorDeskView Component', () => {
       page: 1,
       pageSize: 100,
     } as any);
+    vi.spyOn(assignmentService, 'getSeriesReviewStats').mockResolvedValue(null as any);
   });
 
   it('renders loading state initially and then displays queue items', async () => {
@@ -93,7 +94,6 @@ describe('EditorDeskView Component', () => {
         chapterNumber: 12,
         stageName: 'Mực & Thoại',
         stageSlug: 'letter',
-        gate: 'gate2',
         scopeLabel: 'Trang 5',
         status: 'UnderReview',
       }),
@@ -113,18 +113,17 @@ describe('EditorDeskView Component', () => {
       expect(screen.getByText('Trang 5')).toBeInTheDocument();
     });
 
-    // Check Gate Pills
-    expect(screen.getAllByText(/Gate 1: Storyboard/i).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText(/Gate 2:.*Composite/i).length).toBeGreaterThanOrEqual(1);
+    // Check Stage Badges
+    expect(screen.getAllByText('Storyboard').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('Mực & Thoại').length).toBeGreaterThanOrEqual(1);
   });
 
   it('hiển thị số đếm hàng đợi trên các nút lọc gate và trạng thái các mục duyệt (không còn dải KPI trên header)', async () => {
     vi.spyOn(assignmentService, 'getEditorReviewQueue').mockResolvedValue([
-      sampleItem({ status: 'Submitted', gate: 'gate1' }),
+      sampleItem({ status: 'Submitted' }),
       sampleItem({
         assignmentId: 'asg-002',
         status: 'UnderReview',
-        gate: 'gate2',
       }),
       sampleItem({
         assignmentId: 'asg-003',
@@ -142,10 +141,10 @@ describe('EditorDeskView Component', () => {
       expect(screen.getByText(/Quy tắc 4 mắt \(BR-26\)/i)).toBeInTheDocument();
     });
 
-    // Count checks on gate filter buttons
-    expect(screen.getByRole('button', { name: /Tất cả cổng\s*3/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Gate 1:.*2/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Gate 2:.*1/i })).toBeInTheDocument();
+    // Count checks on phase tabs
+    expect(screen.getByTestId('editor-phase-pre')).toHaveTextContent(/Tiền kỳ \(0\)/i);
+    expect(screen.getByTestId('editor-phase-in')).toHaveTextContent(/Sản xuất \(3\)/i);
+    expect(screen.getByTestId('editor-phase-post')).toHaveTextContent(/Hậu kỳ \(0\)/i);
   });
 
   it('enforces Rule BR-26 Anti-Self-Approval by locking self-submitted assignments', async () => {
@@ -242,27 +241,152 @@ describe('EditorDeskView Component', () => {
     );
   });
 
-  it('filters queue items by Gate 1 and Gate 2 tabs', async () => {
-    const getQueueSpy = vi
-      .spyOn(assignmentService, 'getEditorReviewQueue')
-      .mockResolvedValue([sampleItem()]);
+  it('chuyển đổi 3 tab giai đoạn Tiền kỳ / Sản xuất / Hậu kỳ, cập nhật query ?phase= và nội dung tương ứng', async () => {
+    vi.spyOn(assignmentService, 'getEditorReviewQueue').mockResolvedValue([sampleItem()]);
+    vi.spyOn(chapterService, 'getChaptersBySeries').mockResolvedValue({
+      items: [
+        {
+          id: 'chap-pre-1',
+          chapterNumber: 1,
+          title: 'Khởi đầu',
+          scriptStatus: 'InReview',
+          scriptSubmittedAt: '2026-11-20T10:00:00Z',
+        },
+      ],
+      totalCount: 1,
+      page: 1,
+      pageSize: 100,
+    } as any);
+    vi.spyOn(bibleService, 'getSeriesBible').mockResolvedValue({
+      entries: [
+        {
+          id: 'bible-1',
+          effectiveRevision: {
+            isLocked: false,
+            reviewStatus: 'ConceptSubmitted',
+          },
+        },
+      ],
+    } as any);
+    vi.spyOn(assignmentService, 'getSeriesReviewStats').mockResolvedValue({
+      seriesId: 'series-001',
+      generatedAt: '2026-11-28T12:00:00Z',
+      decisions: [],
+      chapters: [
+        {
+          chapterId: 'chap-post-1',
+          chapterNumber: 10,
+          title: 'Ấn bản Anh ngữ',
+          status: 'InProduction',
+          scriptStatus: 'Frozen',
+          waitingReview: 0,
+          inReview: 0,
+          openChangeRequests: 0,
+          resolvedChangeRequests: 0,
+          verifiedChangeRequests: 0,
+          overdueChangeRequests: 0,
+          openFindings: 0,
+          blockingFindings: 0,
+          approved: 5,
+          rejected: 0,
+          firstPassApproved: 5,
+          tasksTotal: 5,
+          tasksApproved: 5,
+          editionsInReview: 2,
+        },
+        {
+          chapterId: 'chap-post-2',
+          chapterNumber: 11,
+          title: 'Chương hoàn tất',
+          status: 'ChapterApproved',
+          scriptStatus: 'Frozen',
+          waitingReview: 0,
+          inReview: 0,
+          openChangeRequests: 0,
+          resolvedChangeRequests: 0,
+          verifiedChangeRequests: 0,
+          overdueChangeRequests: 0,
+          openFindings: 0,
+          blockingFindings: 0,
+          approved: 8,
+          rejected: 0,
+          firstPassApproved: 8,
+          tasksTotal: 8,
+          tasksApproved: 8,
+          editionsInReview: 0,
+        },
+      ],
+    } as any);
     vi.spyOn(seriesService, 'getSeriesById').mockResolvedValue({ id: 'series-001' } as any);
 
-    renderView();
+    render(
+      <MemoryRouter initialEntries={['/workspaces/ws-1/series/series-001/editor/desk']}>
+        <Routes>
+          <Route
+            path='/workspaces/:workspaceId/series/:seriesId/editor/desk'
+            element={
+              <>
+                <EditorDeskView workspaceRole='EDITOR' />
+                <LocationConsumer />
+              </>
+            }
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
 
     await waitFor(() => {
-      expect(screen.getAllByText(/Gate 1: Storyboard/i).length).toBeGreaterThanOrEqual(1);
+      expect(screen.getByText('Trang 4')).toBeInTheDocument();
     });
 
-    // Click Gate 2 tab
-    const gate2Tab = screen.getByRole('button', { name: /Gate 2/i });
-    fireEvent.click(gate2Tab);
+    const preTab = screen.getByTestId('editor-phase-pre');
+    const inTab = screen.getByTestId('editor-phase-in');
+    const postTab = screen.getByTestId('editor-phase-post');
 
+    // Counts: Tiền kỳ = 1 script + 1 concept = 2, Sản xuất = 1, Hậu kỳ = 2 editions
+    expect(preTab).toHaveTextContent(/Tiền kỳ \(2\)/i);
+    expect(inTab).toHaveTextContent(/Sản xuất \(1\)/i);
+    expect(postTab).toHaveTextContent(/Hậu kỳ \(2\)/i);
+
+    // Default tab when inCount > 0 is 'in'
+    expect(inTab).toHaveAttribute('aria-selected', 'true');
+    expect(preTab).toHaveAttribute('aria-selected', 'false');
+    expect(postTab).toHaveAttribute('aria-selected', 'false');
+
+    // Chuyển sang Tiền kỳ
+    fireEvent.click(preTab);
     await waitFor(() => {
-      expect(getQueueSpy).toHaveBeenCalledWith('series-001', {
-        gate: 'gate2',
-        status: undefined,
-      });
+      expect(preTab).toHaveAttribute('aria-selected', 'true');
+      expect(screen.getByTestId('current-search')).toHaveTextContent('?phase=pre');
+      expect(screen.getByTestId('scripts-in-review')).toBeInTheDocument();
+      expect(screen.getByTestId('concept-bible-pending-row')).toHaveTextContent(
+        /Concept Bible chờ xác nhận \(1\)/i,
+      );
+    });
+
+    // Chuyển sang Hậu kỳ
+    fireEvent.click(postTab);
+    await waitFor(() => {
+      expect(postTab).toHaveAttribute('aria-selected', 'true');
+      expect(screen.getByTestId('current-search')).toHaveTextContent('?phase=post');
+      expect(screen.getByTestId('editions-in-review')).toBeInTheDocument();
+      expect(screen.getByTestId('edition-review-chapter-chap-post-1')).toHaveTextContent(
+        /Chương 10: 2 bản dịch chờ duyệt/i,
+      );
+      expect(screen.getByTestId('chapter-close-badge-chap-post-1')).toHaveTextContent(
+        /Chờ Producer chốt chương/i,
+      );
+      expect(screen.getByTestId('chapter-close-badge-chap-post-2')).toHaveTextContent(
+        /Đã chốt, chờ bàn giao/i,
+      );
+    });
+
+    // Chuyển lại Sản xuất
+    fireEvent.click(inTab);
+    await waitFor(() => {
+      expect(inTab).toHaveAttribute('aria-selected', 'true');
+      expect(screen.getByTestId('current-search')).toHaveTextContent('?phase=in');
+      expect(screen.getByText('Trang 4')).toBeInTheDocument();
     });
   });
 
@@ -274,31 +398,6 @@ describe('EditorDeskView Component', () => {
 
     await waitFor(() => {
       expect(screen.getByText('Hàng Đợi Thẩm Định Đang Sạch (Inbox Zero)')).toBeInTheDocument();
-    });
-
-    // Quick-action links are available from the clean empty state
-    fireEvent.click(screen.getByRole('button', { name: /Đọc bộ truyện/i }));
-    expect(mockNavigate).toHaveBeenCalledWith('/workspaces/ws-1/series/series-001/read');
-  });
-
-  it('toggles status filter via header KPI buttons and renders Gate tabs without horizontal scrollbar', async () => {
-    const getQueueSpy = vi
-      .spyOn(assignmentService, 'getEditorReviewQueue')
-      .mockResolvedValue([sampleItem({ status: 'Submitted' })]);
-    vi.spyOn(seriesService, 'getSeriesById').mockResolvedValue({ id: 'series-001' } as any);
-
-    renderView();
-
-    const pendingKpiBtn = await screen.findByTestId('editor-kpi-submitted');
-    expect(pendingKpiBtn).toHaveAttribute('aria-pressed', 'false');
-
-    fireEvent.click(pendingKpiBtn);
-    await waitFor(() => {
-      expect(pendingKpiBtn).toHaveAttribute('aria-pressed', 'true');
-      expect(getQueueSpy).toHaveBeenCalledWith('series-001', {
-        gate: undefined,
-        status: 'Submitted',
-      });
     });
   });
 

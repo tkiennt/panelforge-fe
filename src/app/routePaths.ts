@@ -80,6 +80,22 @@ export const buildEditorDashboardUrl = (
     chapterId ? `editor/dashboard?chapter=${encodeURIComponent(chapterId)}` : 'editor/dashboard',
   );
 
+/** AG-16: Màn hình "Việc đang làm" dùng chung Producer + Editor. */
+export const buildWorkBoardUrl = (
+  workspaceId: string,
+  seriesId: string,
+  params?: {
+    phase?: 'pre' | 'in' | 'post';
+    chapterId?: string;
+  },
+): string => {
+  const query = new URLSearchParams();
+  if (params?.phase) query.set('phase', params.phase);
+  if (params?.chapterId) query.set('chapterId', params.chapterId);
+  const qStr = query.toString();
+  return buildSeriesPath(workspaceId, seriesId, `work${qStr ? `?${qStr}` : ''}`);
+};
+
 export const buildProductionWorkspaceUrl = (
   workspaceId: string,
   seriesId: string,

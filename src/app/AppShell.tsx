@@ -50,6 +50,7 @@ import {
   FileCheck,
   HardDrive,
   Gauge,
+  ListTodo,
 } from 'lucide-react';
 import { AppShellSidebar } from './AppShellSidebar';
 import { StudioHubTabBar } from './StudioHubTabBar';
@@ -383,6 +384,13 @@ export function AppShell({
                 isActive: location.pathname === seriesDashboardPath,
               },
               {
+                icon: ListTodo,
+                label: t('navigation.menu.workBoard', 'Việc đang làm'),
+                href: `/workspaces/${workspaceId}/series/${seriesId}/work`,
+                isActive:
+                  location.pathname === `/workspaces/${workspaceId}/series/${seriesId}/work`,
+              },
+              {
                 icon: BookOpen,
                 label: t('navigation.menu.readSeries', 'Đọc bộ truyện'),
                 href: `/workspaces/${workspaceId}/series/${seriesId}/read`,
@@ -481,6 +489,13 @@ export function AppShell({
           {
             section: t('navigation.sidebar.chapterProduction', 'SẢN XUẤT CHƯƠNG'),
             items: [
+              {
+                icon: ListTodo,
+                label: t('navigation.menu.workBoard', 'Việc đang làm'),
+                href: `/workspaces/${workspaceId}/series/${seriesId}/work`,
+                isActive:
+                  location.pathname === `/workspaces/${workspaceId}/series/${seriesId}/work`,
+              },
               {
                 icon: Gauge,
                 label: t('navigation.menu.reviewOverview', 'Tổng quan duyệt'),
