@@ -49,7 +49,8 @@
     "linkedToLine": "Linked to line {line}",
     "saving": "Saving…",
     "unlinked": "Unlinked",
-    "addEmptyBalloon": "Add empty balloon",
+    "addEmptyBalloon": "Add unscripted balloons",
+    "readOnlyNotice": "Page is locked — view only",
     "dialoguePanelCount": "{count}/{total} panels with dialogue",
     "showNonDialogue": "Show silent panels",
     "hideNonDialogue": "Hide silent panels",
@@ -167,6 +168,8 @@
     "keepOut": {
       "button": "Keep-out zone",
       "title": "Draw text keep-out zone on artwork (avoid face/hands)",
+      "disabledReadOnly": "Page is locked — cannot edit keep-out zones",
+      "disabledSaving": "Saving keep-out zones...",
       "reload": "Reload",
       "collisionTitle": "Balloon overlaps keep-out zone",
       "collisionPrefix": "This balloon overlaps",

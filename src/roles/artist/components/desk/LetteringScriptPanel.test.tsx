@@ -128,14 +128,18 @@ describe('LetteringScriptPanel – Script truyện & Liên kết thoại (BR-05)
     expect(screen.queryByTestId('lettering-script-line-l-narr')).not.toBeInTheDocument();
   });
 
-  it('Liên kết thoại trên trang: số dòng đã liên kết, bóng chưa liên kết, chọn bóng', () => {
+  it('Liên kết thoại trên trang: hiển thị tên nhân vật, trích đoạn, loại bóng và trạng thái chưa liên kết (A5)', () => {
     const onSelect = vi.fn();
     renderPanel({
       elements: [balloon(), balloon({ elementId: 'el-2', readingOrder: 2, scriptLineId: null })],
       selectedElementId: 'el-1',
       onSelectElementId: onSelect,
     });
-    expect(screen.getByTestId('lettering-item-el-1')).toHaveTextContent('Đã liên kết với dòng 1');
+    const item1 = screen.getByTestId('lettering-item-el-1');
+    expect(item1).toHaveTextContent('Thoại 1');
+    expect(item1).toHaveTextContent('Thoại');
+    expect(item1).toHaveTextContent('Luffy');
+    expect(item1).toHaveTextContent('Thêm tiêu đề!');
     expect(screen.getByTestId('lettering-item-el-2')).toHaveTextContent('Chưa liên kết');
     expect(screen.getByTestId('lettering-script-line-l-speech')).toHaveAttribute('data-selected');
 

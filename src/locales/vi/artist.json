@@ -49,7 +49,8 @@
     "linkedToLine": "Đã liên kết với dòng {line}",
     "saving": "Đang lưu…",
     "unlinked": "Chưa liên kết",
-    "addEmptyBalloon": "Thêm bóng trống",
+    "addEmptyBalloon": "Thêm bóng ngoài kịch bản",
+    "readOnlyNotice": "Trang đang khoá — chỉ xem",
     "dialoguePanelCount": "{count}/{total} khung có thoại",
     "showNonDialogue": "Hiện khung không thoại",
     "hideNonDialogue": "Ẩn khung không thoại",
@@ -167,6 +168,8 @@
     "keepOut": {
       "button": "Vùng cấm",
       "title": "Vẽ vùng cấm chữ trên tranh (tránh mặt/tay nhân vật)",
+      "disabledReadOnly": "Trang đang khoá — không thể vẽ vùng cấm",
+      "disabledSaving": "Đang lưu vùng cấm...",
       "reload": "Tải lại",
       "collisionTitle": "Bóng thoại che vùng cấm",
       "collisionPrefix": "Bóng thoại đang che khuất",

@@ -3656,25 +3656,34 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           linkedScriptLineIds={linkedScriptLineIds}
           letteringHeaderSlot={
             <div className='w-full flex flex-col gap-2'>
-              <div className='flex items-center justify-between gap-2'>
-                <div className='flex items-center gap-1.5'>
+              <div className='flex items-center justify-between gap-2 flex-wrap'>
+                <div className='flex items-center gap-1.5 flex-wrap'>
                   <button
                     type='button'
                     data-testid='tool-keepout'
                     onClick={keepOut.toggleDrawingMode}
                     disabled={isPageReadOnly || keepOut.isSaving}
                     aria-pressed={keepOut.isDrawingMode}
-                    title={t(
-                      'lettering.keepOut.title',
-                      'Vẽ vùng cấm chữ trên tranh (tránh mặt/tay nhân vật)',
-                    )}
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+                    title={
+                      isPageReadOnly
+                        ? t(
+                            'lettering.keepOut.disabledReadOnly',
+                            'Trang đang khoá — không thể vẽ vùng cấm',
+                          )
+                        : keepOut.isSaving
+                          ? t('lettering.keepOut.disabledSaving', 'Đang lưu...')
+                          : t(
+                              'lettering.keepOut.title',
+                              'Vẽ vùng cấm chữ trên tranh (tránh mặt/tay nhân vật)',
+                            )
+                    }
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap shrink-0 ${
                       keepOut.isDrawingMode
                         ? 'bg-red-600 text-white border-red-700 shadow-2xs'
                         : 'bg-white text-stone-700 border-stone-200 hover:bg-red-50 hover:text-red-700 hover:border-red-200'
                     }`}
                   >
-                    <ShieldAlert className='w-3.5 h-3.5' aria-hidden='true' />
+                    <ShieldAlert className='w-3.5 h-3.5 shrink-0' aria-hidden='true' />
                     <span>{t('lettering.keepOut.button', 'Vùng cấm')}</span>
                     {keepOut.zones.length > 0 && (
                       <span
@@ -3695,23 +3704,25 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
                     onClick={toggleBalloonOrder}
                     aria-pressed={showBalloonOrder}
                     title={t('artist.lettering.readingOrder')}
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                       showBalloonOrder
                         ? 'bg-orange-600 text-white border-orange-700 shadow-2xs'
                         : 'bg-white text-stone-700 border-stone-200 hover:bg-stone-50 hover:text-stone-900 hover:border-stone-300'
                     }`}
                   >
-                    <ListOrdered className='w-3.5 h-3.5' aria-hidden='true' />
+                    <ListOrdered className='w-3.5 h-3.5 shrink-0' aria-hidden='true' />
                     <span>{t('artist.lettering.readingOrder')}</span>
                   </button>
                 </div>
-                <LanguageSelector
-                  languages={seriesLanguages}
-                  activeLang={activeLang}
-                  onChange={setActiveLang}
-                  originalLang={originalLang}
-                  counts={untranslatedCounts}
-                />
+                <div className='shrink-0'>
+                  <LanguageSelector
+                    languages={seriesLanguages}
+                    activeLang={activeLang}
+                    onChange={setActiveLang}
+                    originalLang={originalLang}
+                    counts={untranslatedCounts}
+                  />
+                </div>
               </div>
               {keepOut.conflictMessage && (
                 <div
