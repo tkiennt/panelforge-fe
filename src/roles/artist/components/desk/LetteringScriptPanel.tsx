@@ -10,7 +10,6 @@ import {
   Loader2,
   MessageCircle,
   MessageSquare,
-  Plus,
   RefreshCw,
   Volume2,
 } from 'lucide-react';
@@ -171,6 +170,22 @@ export const LetteringScriptPanel: React.FC<LetteringScriptPanelProps> = ({
     () => new Map(allLines.map((x) => [x.line.id, x.number])),
     [allLines],
   );
+  const lineItemByLineId = useMemo(() => {
+    const map = new Map<
+      string,
+      { line: ScriptLineItem; type: BalloonType; text: string; number?: number }
+    >();
+    for (const x of allLines) {
+      map.set(x.line.id, x);
+    }
+    for (const line of scriptLines) {
+      if (!map.has(line.id)) {
+        const { type, text } = suggestBalloonType(line);
+        map.set(line.id, { line, type, text });
+      }
+    }
+    return map;
+  }, [allLines, scriptLines]);
 
   const hasPageNumbers = useMemo(() => allLines.some((x) => x.line.pageNumber != null), [allLines]);
   const effectiveScope = hasPageNumbers ? scope : 'chapter';
@@ -387,53 +402,55 @@ export const LetteringScriptPanel: React.FC<LetteringScriptPanelProps> = ({
     >
       {headerSlot}
       {/* ── Script truyện ── */}
-      <section className='rounded-xl border border-stone-200 bg-white shadow-2xs overflow-hidden'>
-        <header className='flex items-center justify-between gap-2 px-3 py-2.5 border-b border-stone-100'>
-          <h3 className='text-sm font-bold text-stone-900 flex items-center gap-2'>
-            <BookOpen className='w-4 h-4 text-stone-600' aria-hidden='true' />
-            {effectiveScope === 'page'
-              ? t('artist.letteringScript.pageTitle', { page: activePageNumber })
-              : t('artist.letteringScript.title')}
-          </h3>
-          <div className='flex items-center gap-1.5'>
-            <div
-              role='group'
-              aria-label={t('artist.letteringScript.scopeAriaLabel')}
-              className='flex p-0.5 rounded-lg bg-stone-100'
-            >
-              <button
-                type='button'
-                data-testid='lettering-scope-page'
-                aria-pressed={scope === 'page'}
-                onClick={() => setScope('page')}
-                className={`px-2 py-0.5 rounded-md text-xs font-semibold cursor-pointer transition-colors ${
-                  scope === 'page'
-                    ? 'bg-white text-stone-900 shadow-2xs'
-                    : 'text-stone-500 hover:text-stone-800'
-                }`}
-              >
-                {t('artist.letteringScript.scopePage')}
-              </button>
-              <button
-                type='button'
-                data-testid='lettering-scope-chapter'
-                aria-pressed={scope === 'chapter'}
-                onClick={() => setScope('chapter')}
-                className={`px-2 py-0.5 rounded-md text-xs font-semibold cursor-pointer transition-colors ${
-                  scope === 'chapter'
-                    ? 'bg-white text-stone-900 shadow-2xs'
-                    : 'text-stone-500 hover:text-stone-800'
-                }`}
-              >
-                {t('artist.letteringScript.scopeChapter')}
-              </button>
-            </div>
+      <section className='rounded-xl border border-stone-200 bg-white shadow-2xs overflow-hidden shrink-0'>
+        <header className='flex flex-col gap-2 p-3 border-b border-stone-100'>
+          <div className='flex items-center justify-between gap-2 min-w-0'>
+            <h3 className='text-sm font-bold text-stone-900 flex items-center gap-2 min-w-0 truncate'>
+              <BookOpen className='w-4 h-4 text-stone-600 shrink-0' aria-hidden='true' />
+              <span className='truncate'>
+                {effectiveScope === 'page'
+                  ? t('artist.letteringScript.pageTitle', { page: activePageNumber })
+                  : t('artist.letteringScript.title')}
+              </span>
+            </h3>
             <span
               data-testid='lettering-script-total'
-              className='px-2 py-0.5 rounded-full bg-stone-100 text-xs text-stone-600'
+              className='px-2 py-0.5 rounded-full bg-stone-100 text-xs text-stone-600 shrink-0 whitespace-nowrap'
             >
               {t('artist.letteringScript.totalLines', { count: scopedLines.length })}
             </span>
+          </div>
+          <div
+            role='group'
+            aria-label={t('artist.letteringScript.scopeAriaLabel')}
+            className='grid grid-cols-2 gap-1 p-0.5 rounded-lg bg-stone-100'
+          >
+            <button
+              type='button'
+              data-testid='lettering-scope-page'
+              aria-pressed={scope === 'page'}
+              onClick={() => setScope('page')}
+              className={`py-1 text-center rounded-md text-xs font-semibold cursor-pointer transition-colors ${
+                scope === 'page'
+                  ? 'bg-white text-stone-900 shadow-2xs'
+                  : 'text-stone-500 hover:text-stone-800'
+              }`}
+            >
+              {t('artist.letteringScript.scopePage')}
+            </button>
+            <button
+              type='button'
+              data-testid='lettering-scope-chapter'
+              aria-pressed={scope === 'chapter'}
+              onClick={() => setScope('chapter')}
+              className={`py-1 text-center rounded-md text-xs font-semibold cursor-pointer transition-colors ${
+                scope === 'chapter'
+                  ? 'bg-white text-stone-900 shadow-2xs'
+                  : 'text-stone-500 hover:text-stone-800'
+              }`}
+            >
+              {t('artist.letteringScript.scopeChapter')}
+            </button>
           </div>
         </header>
 
@@ -521,8 +538,8 @@ export const LetteringScriptPanel: React.FC<LetteringScriptPanelProps> = ({
         {expanded && (
           <div className='px-2 pb-2 space-y-2'>
             {panelStats.total > 0 && (
-              <div className='flex items-center justify-between text-xs text-stone-500 px-1 pt-0.5'>
-                <span className='font-medium'>
+              <div className='flex items-center justify-between flex-wrap gap-x-2 gap-y-1 text-xs text-stone-500 px-1 pt-0.5'>
+                <span className='font-medium whitespace-nowrap'>
                   {t('artist.letteringScript.dialoguePanelCount', {
                     count: panelStats.withDialogue,
                     total: panelStats.total,
@@ -531,10 +548,10 @@ export const LetteringScriptPanel: React.FC<LetteringScriptPanelProps> = ({
                 <button
                   type='button'
                   onClick={() => setShowAllPanels((prev) => !prev)}
-                  className={`text-xs font-medium cursor-pointer underline transition-colors ${
+                  className={`text-xs font-semibold cursor-pointer whitespace-nowrap transition-colors hover:text-stone-900 ${
                     showAllPanels
                       ? 'text-orange-600 font-bold'
-                      : 'text-stone-500 hover:text-stone-800'
+                      : 'text-stone-600'
                   }`}
                 >
                   {showAllPanels
@@ -679,7 +696,7 @@ export const LetteringScriptPanel: React.FC<LetteringScriptPanelProps> = ({
                       {linked && (
                         <CheckCircle2
                           data-testid={`lettering-script-linked-${line.id}`}
-                          className='w-5 h-5 text-orange-500 shrink-0'
+                          className='w-5 h-5 text-emerald-600 shrink-0'
                           aria-label={t('artist.letteringScript.linkedAriaLabel')}
                         />
                       )}
@@ -863,17 +880,19 @@ export const LetteringScriptPanel: React.FC<LetteringScriptPanelProps> = ({
       </section>
 
       {/* ── Liên kết thoại trên trang ── */}
-      <section className='space-y-2'>
-        <div className='flex items-center justify-between gap-2 px-1'>
-          <h3 className='text-sm font-bold text-stone-900 flex items-center gap-2'>
-            <Link2 className='w-4 h-4 text-stone-600' aria-hidden='true' />
-            {t('artist.letteringScript.pageLinksTitle', { page: activePageNumber })}
+      <section className='space-y-2 shrink-0'>
+        <div className='flex items-center justify-between gap-2 px-1 min-w-0'>
+          <h3 className='text-sm font-bold text-stone-900 flex items-center gap-2 min-w-0 truncate'>
+            <Link2 className='w-4 h-4 text-stone-600 shrink-0' aria-hidden='true' />
+            <span className='truncate'>
+              {t('artist.letteringScript.pageLinksTitle', { page: activePageNumber })}
+            </span>
           </h3>
           {elements.length > 4 && (
             <button
               type='button'
               onClick={() => setShowAllElements((v) => !v)}
-              className='text-xs font-semibold text-orange-600 hover:underline cursor-pointer'
+              className='text-xs font-semibold text-orange-600 hover:text-orange-700 cursor-pointer shrink-0 whitespace-nowrap'
             >
               {showAllElements
                 ? t('artist.letteringScript.collapse')
@@ -902,56 +921,83 @@ export const LetteringScriptPanel: React.FC<LetteringScriptPanelProps> = ({
           <ul className='space-y-1.5'>
             {shownElements.map((el, idx) => {
               const lineNo = el.scriptLineId ? numberByLineId.get(el.scriptLineId) : undefined;
+              const matchedLineItem = el.scriptLineId
+                ? lineItemByLineId.get(el.scriptLineId)
+                : undefined;
               const selected = el.elementId === selectedElementId;
               const pending = pendingElementIds?.has(el.elementId) ?? false;
               const ElementIcon = ELEMENT_ICONS[el.elementType] || MessageSquare;
+              const balloonTypeLabel = BALLOON_TYPE_LABELS[el.elementType] || el.elementType;
+              const charName = matchedLineItem
+                ? matchedLineItem.line.characterName ||
+                  (matchedLineItem.type === 'NARRATION_BOX'
+                    ? t('artist.letteringScript.narrationSpeaker')
+                    : t('artist.letteringScript.characterFallback'))
+                : undefined;
+              const lineSnippet = matchedLineItem
+                ? matchedLineItem.text || matchedLineItem.line.dialogueText || ''
+                : undefined;
+
               return (
                 <li key={el.elementId}>
                   <button
                     type='button'
                     data-testid={`lettering-item-${el.elementId}`}
                     onClick={() => onSelectElementId?.(el.elementId)}
-                    className={`w-full flex items-center gap-3 p-2 rounded-xl border text-left cursor-pointer transition-colors ${
+                    className={`w-full flex items-center gap-2.5 p-2 rounded-xl border text-left cursor-pointer transition-colors ${
                       selected
                         ? 'border-orange-400 bg-orange-50'
                         : 'border-stone-200 bg-white hover:border-stone-300'
                     }`}
                   >
-                    <span className='w-14 h-10 rounded-lg border border-stone-200 bg-stone-50 flex items-center justify-center shrink-0 text-stone-600'>
+                    <span className='w-8 h-8 rounded-lg border border-stone-200 bg-stone-50 flex items-center justify-center shrink-0 text-stone-600'>
                       <ElementIcon className='w-4 h-4' aria-hidden='true' />
                     </span>
                     <span className='min-w-0 flex-1'>
-                      <span className='flex items-center gap-1.5 text-xs font-bold text-stone-900'>
-                        <span>
+                      <span className='flex items-center gap-1.5 text-xs font-bold text-stone-900 min-w-0'>
+                        <span className='truncate'>
                           {t('artist.letteringScript.balloonTitle', {
                             order: el.readingOrder ?? idx + 1,
                           })}
                         </span>
+                        <span className='font-normal text-stone-500 shrink-0'>
+                          · {balloonTypeLabel}
+                        </span>
                         {el.isStale && (
                           <span
                             data-testid='text-stale-badge'
-                            className='px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-300 text-xs font-semibold'
+                            className='px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-300 text-xs font-semibold shrink-0'
                           >
                             {t('artist.letteringProperty.staleBadge')}
                           </span>
                         )}
                       </span>
-                      <span
-                        className={`block text-xs ${
-                          pending
-                            ? 'text-amber-700'
-                            : el.scriptLineId
-                              ? 'text-emerald-700'
-                              : 'text-stone-500'
-                        }`}
-                        data-testid={pending ? `lettering-item-pending-${el.elementId}` : undefined}
-                      >
-                        {pending
-                          ? t('artist.letteringScript.saving')
-                          : el.scriptLineId
-                            ? t('artist.letteringScript.linkedToLine', { line: lineNo ?? '?' })
-                            : t('artist.letteringScript.unlinked')}
-                      </span>
+                      {pending ? (
+                        <span
+                          data-testid={`lettering-item-pending-${el.elementId}`}
+                          className='block text-xs font-medium text-amber-700 truncate'
+                        >
+                          {t('artist.letteringScript.saving')}
+                        </span>
+                      ) : matchedLineItem ? (
+                        <p className='text-xs text-stone-600 line-clamp-1 truncate'>
+                          <span
+                            className='font-semibold mr-1 shrink-0'
+                            style={{ color: matchedLineItem.line.characterColor || '#C2410C' }}
+                          >
+                            {charName}:
+                          </span>
+                          <span>{lineSnippet}</span>
+                        </p>
+                      ) : el.scriptLineId ? (
+                        <span className='block text-xs text-emerald-700 truncate'>
+                          {t('artist.letteringScript.linkedToLine', { line: lineNo ?? '?' })}
+                        </span>
+                      ) : (
+                        <span className='block text-xs font-medium text-amber-700 truncate'>
+                          {t('artist.letteringScript.unlinked')}
+                        </span>
+                      )}
                     </span>
                     {pending ? (
                       <Loader2
@@ -964,7 +1010,7 @@ export const LetteringScriptPanel: React.FC<LetteringScriptPanelProps> = ({
                         aria-hidden='true'
                       />
                     ) : (
-                      <CircleAlert className='w-5 h-5 text-stone-400 shrink-0' aria-hidden='true' />
+                      <CircleAlert className='w-5 h-5 text-amber-500 shrink-0' aria-hidden='true' />
                     )}
                   </button>
                 </li>
@@ -975,10 +1021,16 @@ export const LetteringScriptPanel: React.FC<LetteringScriptPanelProps> = ({
 
         {/* Bóng không theo kịch bản (SFX, chữ tự do) */}
         <div className='pt-1'>
-          <p className='px-1 pb-1.5 text-xs font-semibold text-stone-500 flex items-center gap-1'>
-            <Plus className='w-3 h-3' aria-hidden='true' />{' '}
-            {t('artist.letteringScript.addEmptyBalloon')}
-          </p>
+          <div className='px-1 pb-1.5 flex items-center justify-between gap-2'>
+            <p className='text-xs font-semibold text-stone-600'>
+              {t('artist.letteringScript.addEmptyBalloon')}
+            </p>
+            {readOnly && (
+              <span className='text-xs text-stone-400 italic shrink-0'>
+                {t('artist.letteringScript.readOnlyNotice')}
+              </span>
+            )}
+          </div>
           <div className='grid grid-cols-4 gap-1.5'>
             {(
               [
@@ -994,6 +1046,7 @@ export const LetteringScriptPanel: React.FC<LetteringScriptPanelProps> = ({
                 disabled={readOnly}
                 draggable={!readOnly}
                 data-testid={testId}
+                title={readOnly ? t('artist.letteringScript.readOnlyNotice') : undefined}
                 onDragStart={
                   readOnly
                     ? undefined
