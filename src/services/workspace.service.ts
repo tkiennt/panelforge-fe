@@ -216,9 +216,6 @@ async function parseErrorResponse(error: any, defaultMsg: string): Promise<strin
   return defaultMsg;
 }
 
-export const MOCK_WORKSPACES: WorkspaceDto[] = [];
-export const MOCK_WORKSPACE_MEMBERS: WorkspaceMemberDto[] = [];
-
 export const workspaceService = {
   createWorkspace: async (request: CreateWorkspaceRequest): Promise<WorkspaceDto> => {
     try {

@@ -484,12 +484,6 @@
       "faqReaderA": "Được. Bạn vẫn đọc truyện, giữ Ví, Thư viện và các chương đã mở khóa như trước.",
       "guarantee": "Giá gói do PanelForge niêm yết. Nếu giá đổi trong lúc bạn thanh toán, hệ thống dừng lại để bạn xem giá mới trước khi trừ tiền."
     },
-    "mock": {
-      "title": "Đang dùng dữ liệu mẫu",
-      "hint": "Khu độc giả chưa gọi API thật. Đăng nhập bằng email và mật khẩu bất kỳ để thử Ví, Thư viện và lời mời Studio.",
-      "reset": "Đặt lại dữ liệu",
-      "disable": "Tắt dữ liệu mẫu"
-    },
     "studioRoles": {
       "producer": {
         "summary": "Lập kế hoạch Series, giao việc từng chương và theo dõi tiến độ tới khi bàn giao phát hành.",

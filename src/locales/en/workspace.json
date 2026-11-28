@@ -484,12 +484,6 @@
       "faqReaderA": "Yes. You keep reading, along with your Wallet, Library and unlocked chapters.",
       "guarantee": "The package price is set by PanelForge. If it changes while you pay, checkout stops so you can review the new price before you are charged."
     },
-    "mock": {
-      "title": "Using sample data",
-      "hint": "The reader area is not calling the real API. Sign in with any email and password to try the Wallet, Library and Studio invitations.",
-      "reset": "Reset data",
-      "disable": "Turn off sample data"
-    },
     "studioRoles": {
       "producer": {
         "summary": "Plans the series, assigns work per chapter and tracks progress until hand-off for release.",

@@ -32,6 +32,20 @@ vi.mock('@/config/firebase', () => ({
   googleProvider: {},
 }));
 
+// JWT chưa ký (chữ ký giả): FE chỉ đọc claim role để chọn giao diện, Backend mới xác thực.
+const unsignedJwt = (role: string) =>
+  `${btoa(JSON.stringify({ alg: 'HS256', typ: 'JWT' }))}.${btoa(
+    JSON.stringify({ sub: 'u-test', role, exp: Math.floor(Date.now() / 1000) + 3600 }),
+  )}.signature`;
+
+// Phiên USER còn hạn: /Auth/me trả đúng người dùng trong localStorage, không phải độc giả.
+const mockStudioUserSession = (user: { id: string; fullName: string; email: string }) => {
+  vi.spyOn(authService, 'getMe').mockResolvedValue({ ...user, role: 'User' } as never);
+  vi.spyOn(authService, 'getLandingContext').mockResolvedValue({
+    suggestedLanding: 'YourWorkspaces',
+  } as never);
+};
+
 describe('App Integration Smoke Test', () => {
   beforeEach(() => {
     localStorage.clear();
@@ -54,7 +68,7 @@ describe('App Integration Smoke Test', () => {
 
   it('chuyển đổi giữa 2 Workspace: vào Workspace A (Producer) -> quay lại danh sách -> vào Workspace B (Artist) -> reset sạch quyền Producer và chỉ hiển thị quyền Artist', async () => {
     // 1. Setup authenticated user in localStorage
-    localStorage.setItem('token', 'mock-user-token');
+    localStorage.setItem('token', unsignedJwt('User'));
     localStorage.setItem('userRole', 'USER');
     localStorage.setItem(
       'user',
@@ -65,6 +79,7 @@ describe('App Integration Smoke Test', () => {
         role: 'User',
       }),
     );
+    mockStudioUserSession({ id: 'u-123', fullName: 'Test User', email: 'user@panelforge.com' });
 
     // 2. Mock 2 workspaces: Workspace A với role PRODUCER, Workspace B với role ARTIST
     const mockWorkspaces: WorkspaceDto[] = [
@@ -170,7 +185,7 @@ describe('App Integration Smoke Test', () => {
   }, 30000);
 
   it('đăng nhập ADMINISTRATOR -> điều hướng tới /admin và render AdminDashboardView, TUYỆT ĐỐI KHÔNG bị đẩy về /workspaces', async () => {
-    localStorage.setItem('token', 'mock-admin-token');
+    localStorage.setItem('token', unsignedJwt('Administrator'));
     localStorage.setItem('userRole', 'ADMINISTRATOR');
     localStorage.setItem(
       'user',
@@ -202,7 +217,7 @@ describe('App Integration Smoke Test', () => {
   });
 
   it('đăng nhập USER -> điều hướng tới /workspaces và render WorkspaceListView', async () => {
-    localStorage.setItem('token', 'mock-user-token');
+    localStorage.setItem('token', unsignedJwt('User'));
     localStorage.setItem('userRole', 'USER');
     localStorage.setItem(
       'user',
@@ -213,6 +228,11 @@ describe('App Integration Smoke Test', () => {
         role: 'USER',
       }),
     );
+    mockStudioUserSession({
+      id: 'u-std-user',
+      fullName: 'Standard Studio User',
+      email: 'member@panelforge.com',
+    });
 
     vi.spyOn(workspaceService, 'getMyWorkspaces').mockResolvedValue([]);
 
@@ -351,7 +371,7 @@ describe('App Integration Smoke Test', () => {
   });
 
   it('BƯỚC 5.3: Sau khi logout, localStorage không còn bất kỳ giá trị token cũ (thật hoặc mock) nào sót lại', async () => {
-    localStorage.setItem('token', 'mock-admin-token');
+    localStorage.setItem('token', unsignedJwt('Administrator'));
     localStorage.setItem('userRole', 'ADMINISTRATOR');
     localStorage.setItem('demoRole', 'administrator');
     localStorage.setItem('isDemoMode', 'true');
@@ -390,7 +410,7 @@ describe('App Integration Smoke Test', () => {
   });
 
   it('sự kiện auth:unauthorized hiển thị toast "Phiên đăng nhập đã hết hạn" và deduplicate khi nhiều lỗi đồng thời', async () => {
-    localStorage.setItem('token', 'mock-user-token');
+    localStorage.setItem('token', unsignedJwt('User'));
     localStorage.setItem('userRole', 'USER');
     localStorage.setItem(
       'user',
@@ -454,7 +474,7 @@ describe('App Integration Smoke Test', () => {
     localStorage.setItem('workspaceRole', 'ARTIST');
 
     // Nay Producer (user-producer) đăng nhập và F5 thẳng tại /workspaces/ws-shared/series
-    localStorage.setItem('token', 'mock-user-token');
+    localStorage.setItem('token', unsignedJwt('User'));
     localStorage.setItem('userRole', 'USER');
     localStorage.setItem(
       'user',

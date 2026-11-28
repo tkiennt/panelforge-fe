@@ -42,10 +42,8 @@ export function useReaderAccount(
     setFetched(null);
   }
 
-  const isMock = () => localStorage.getItem('token')?.startsWith('mock-') ?? false;
-
   useEffect(() => {
-    if (accountKey === null || isMock()) return;
+    if (accountKey === null) return;
     let active = true;
     let timer: number | undefined;
     const load = (attempt: number) => {
@@ -74,7 +72,7 @@ export function useReaderAccount(
   /** Tài khoản vừa thành thành viên / được tạo Studio: mở khu Studio ngay, không chờ landing-context. */
   const markStudioMember = useCallback(() => setFetched(false), []);
 
-  const isReader: boolean | null = !isUser ? false : isMock() ? false : fetched;
+  const isReader: boolean | null = !isUser ? false : fetched;
 
   return { isReader, setFromLanding, markStudioMember };
 }

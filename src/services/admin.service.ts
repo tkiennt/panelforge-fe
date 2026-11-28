@@ -308,8 +308,6 @@ export interface AdminStudioPackageDto {
   maxPriceVnd: number;
 }
 
-export const MOCK_ADMIN_USERS: AdminUserItem[] = [];
-
 export const adminService = {
   getAllUsers: async (page = 1, pageSize = 20): Promise<AdminUsersResponse> => {
     const currentRole = localStorage.getItem('userRole');

@@ -18,10 +18,3 @@
 - **Lời mời vào Studio** (`components/StudioInvitationList.tsx`): ở `/catalog/notifications`, mỗi lời mời hiện vai trò (Producer/Writer/Artist/Letterer/Editor, mô tả ở `components/studioRoles.tsx`) và việc của vai trò; "Xem chi tiết" mở Modal liệt kê công việc. Nhận lời mời → `/catalog/welcome/:workspaceId` (`views/StudioWelcomeView.tsx`, nhận `location.state`) với 3 bước đầu theo vai trò, rồi "Vào Studio".
 - **Trang chủ độc giả**: băng truyện nổi bật tự chuyển (`components/CatalogHero.tsx`, top lượt đọc tuần, tôn trọng giảm chuyển động), "Đọc tiếp" từ lịch sử đọc (`components/ContinueReadingRow.tsx`), chip thể loại mở tab Tất cả truyện.
 
-## 3. Dữ liệu mẫu (test UI không cần BE)
-
-- Bật: mở bất kỳ trang nào với `?mock=1` (nhớ trong localStorage) hoặc đặt `VITE_READER_MOCK=true`. Tắt: `?mock=0` hoặc nút "Tắt dữ liệu mẫu" trên dải vàng đầu trang.
-- `src/mocks/reader/mockReaderAdapter.ts` là axios adapter giả lập đúng đường dẫn + DTO của BE cho catalog, Ví (nạp VietQR tự duyệt sau ~6 giây, mở khóa ấn bản, gói mở Studio 199.000 ₫), Thư viện, thông báo, lời mời Studio và đăng nhập (email/mật khẩu bất kỳ). Request khác vẫn đi tới BE thật, nên view không có nhánh mock riêng.
-- Dữ liệu: 12 bộ truyện, 4 Studio, chương VI/EN, miễn phí và trả phí (`mockReaderData.ts`); ảnh bìa và trang là SVG sinh bằng code (`mockArt.ts`). Trạng thái độc giả lưu ở localStorage `pf_reader_mock_state`; "Đặt lại dữ liệu" đưa về ban đầu.
-- Khu Studio tối thiểu (`mockStudioData.ts`): sau khi nhận lời mời, `/workspaces`, tổng quan Studio, `/my-work` và trang Việc của tôi theo bộ truyện chạy bằng dữ liệu mẫu theo vai trò (Writer, Artist, Letterer, Editor). Màn soạn kịch bản, canvas vẽ và nộp bài vẫn cần BE thật.
-- Module mock chỉ được nạp động khi bật cờ (`src/main.tsx`), bản build thường không kéo theo.

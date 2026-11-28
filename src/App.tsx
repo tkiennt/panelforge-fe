@@ -57,9 +57,9 @@ function AppContent() {
   const [authMode, setAuthMode] = useState<'landing' | 'login' | 'register'>('landing');
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
 
-  // Giữ phiên khi người dùng còn thao tác (không áp dụng cho token demo 'mock-...').
+  // Giữ phiên khi người dùng còn thao tác.
   useEffect(() => {
-    if (!isAuthenticated || localStorage.getItem('token')?.startsWith('mock-')) return;
+    if (!isAuthenticated) return;
     return startSessionKeepAlive();
   }, [isAuthenticated]);
 
@@ -313,10 +313,6 @@ function AppContent() {
       } catch {
         // bỏ qua lỗi parse
       }
-    }
-
-    if (token && token.startsWith('mock-')) {
-      return;
     }
 
     // Gọi GET /Auth/me để xác thực phiên với Backend qua cookie HttpOnly pf_access
@@ -583,7 +579,7 @@ function AppContent() {
           localStorage.getItem('pf_has_session') === 'true' ||
           localStorage.getItem('user') ||
           localStorage.getItem('userRole') ||
-          (localStorage.getItem('token') && !localStorage.getItem('token')?.startsWith('mock-')),
+          localStorage.getItem('token'),
         );
 
       verifiedWorkspaceKeyRef.current = null;

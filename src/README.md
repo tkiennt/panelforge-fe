@@ -50,7 +50,6 @@ Chỉ chứa các tài nguyên được tái sử dụng bởi nhiều role ho�
   - `Header.tsx`: Thanh tiêu đề điều hướng nhanh.
   - `GlobalModals.tsx`: Container quản lý các modal toàn cục.
   - `routes.tsx`: Khai báo toàn bộ cây định tuyến `<Route>`, phân quyền `PrivateRoute` và `AdminRoute`.
-  - `dev/`: Công cụ kiểm thử nhanh giao diện (`RoleDemoBar.tsx`, `DevFloatingMenu.tsx`).
 - **`src/roles/roles.ts`**: Manifest role tập trung (`ROLE_MANIFEST`).
 - **`src/services/`**: Các lớp giao tiếp API Backend theo từng domain (`auth`, `admin`, `workspace`, `series`, `bible`, `pipeline`).
 - **`src/types/`**: Kiểu dữ liệu TypeScript chuẩn hóa theo domain (`auth.ts`, `series.ts`, `pipeline.ts`, `bible.ts`, `workspace.ts`, re-export qua `index.ts`).

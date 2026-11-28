@@ -74,11 +74,6 @@ export function getRoleFromToken(customToken?: string | null): SystemRole | null
 
   if (!token) return null;
 
-  // Hỗ trợ mock token phục vụ unit test / dev mode
-  if (token === 'mock-admin-token') return 'ADMINISTRATOR';
-  if (token === 'mock-publisher-token') return 'PUBLISHER';
-  if (token.startsWith('mock-')) return 'USER';
-
   try {
     const parts = token.split('.');
     if (parts.length === 3) {
