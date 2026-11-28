@@ -60,7 +60,8 @@
     "panelSuffix": "Panel {n}",
     "scopePage": "This page",
     "scopeChapter": "Whole chapter",
-    "scopeAriaLabel": "List scope"
+    "scopeAriaLabel": "List scope",
+    "noPage": "No page"
   },
   "pipelineHeader": {
     "regionAriaLabel": "Stage progress and handoff",

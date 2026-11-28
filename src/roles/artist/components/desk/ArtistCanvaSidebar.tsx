@@ -152,6 +152,8 @@ export interface ArtistCanvaSidebarProps {
   theme?: SidebarTheme;
   // Tùy chọn ẩn tab Trang khi quản lý trang đã chuyển xuống đáy
   hidePagesTab?: boolean;
+  // Letterer không cần xem kịch bản đầy đủ — ẩn tab Kịch bản
+  hideScriptTab?: boolean;
   // Change Requests (Yêu cầu chỉnh sửa công đoạn)
   changeRequests?: ChangeRequestDto[];
   isLoadingChangeRequests?: boolean;
@@ -234,6 +236,7 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
   onToggleDrawer,
   theme,
   hidePagesTab = false,
+  hideScriptTab = false,
   changeRequests = [],
   isLoadingChangeRequests = false,
   onResolveChangeRequest,
@@ -634,6 +637,7 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
           )}
 
           {/* Nút Tab 2: Script (Kịch bản) */}
+          {!hideScriptTab && (
           <button
             type='button'
             {...toolButtonProps('script')}
@@ -650,6 +654,7 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
               {t('canvaSidebar.tabScript')}
             </span>
           </button>
+          )}
 
           {/* Nút Tab 3: Series Bible (Hồ sơ) */}
           <button

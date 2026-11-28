@@ -60,7 +60,8 @@
     "panelSuffix": "Khung {n}",
     "scopePage": "Trang này",
     "scopeChapter": "Cả chương",
-    "scopeAriaLabel": "Phạm vi danh sách"
+    "scopeAriaLabel": "Phạm vi danh sách",
+    "noPage": "Chưa gán trang"
   },
   "pipelineHeader": {
     "regionAriaLabel": "Tiến độ công đoạn và bàn giao",
