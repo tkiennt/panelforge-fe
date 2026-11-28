@@ -166,4 +166,30 @@ describe('artworkService', () => {
     );
     await expect(promise).rejects.toMatchObject({ code: 'FORBIDDEN', status: 403 });
   });
+
+  it('restoreArtworkVersion gọi POST /chapters/{id}/artwork/{refId}/restore và chuẩn hoá lỗi 409/403', async () => {
+    const restored = { id: 'ref-3', versionNumber: 3, reused: true };
+    vi.mocked(axiosClient.post).mockResolvedValueOnce({ data: restored });
+
+    const res = await artworkService.restoreArtworkVersion('chap-1', 'ref-1');
+    expect(axiosClient.post).toHaveBeenCalledWith('/chapters/chap-1/artwork/ref-1/restore');
+    expect(res).toEqual(restored);
+
+    vi.mocked(axiosClient.post).mockRejectedValueOnce({
+      response: { status: 409, data: { error: 'Bản này đang là bản mới nhất' } },
+    });
+    await expect(artworkService.restoreArtworkVersion('chap-1', 'ref-3')).rejects.toMatchObject({
+      status: 409,
+      code: 'CONFLICT',
+      message: 'Bản này đang là bản mới nhất',
+    });
+
+    vi.mocked(axiosClient.post).mockRejectedValueOnce({
+      response: { status: 403, data: { error: 'Không giữ ô công việc' } },
+    });
+    await expect(artworkService.restoreArtworkVersion('chap-1', 'ref-1')).rejects.toMatchObject({
+      status: 403,
+      code: 'FORBIDDEN',
+    });
+  });
 });

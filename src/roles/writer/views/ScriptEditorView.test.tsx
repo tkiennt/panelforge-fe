@@ -53,6 +53,7 @@ vi.mock('@/services/chapter.service', () => ({
     updateOutline: vi.fn(),
     getScriptVersions: vi.fn(),
     getScriptWorkingCopy: vi.fn(),
+    restoreScriptVersion: vi.fn(),
     saveChapterScript: vi.fn(),
     submitChapterScript: vi.fn(),
     getScriptComments: vi.fn(),
@@ -581,35 +582,26 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
     );
   });
 
-  it('BR-08 / BR-11: sau khi restoreScriptRevision thành công thì tải lại working copy, cập nhật expectedRevisionId và nội dung đang hiển thị', async () => {
+  it('BR-08 / BR-11 (SCR-23): sau khi restoreScriptVersion thành công thì tải lại working copy, cập nhật expectedRevisionId và nội dung đang hiển thị', async () => {
     const user = userEvent.setup();
-    vi.mocked(chapterService.getScriptVersions).mockResolvedValueOnce([
+    vi.mocked(chapterService.getScriptVersions).mockResolvedValue([
       {
         id: 'rev-10',
         versionNumber: 10,
         message: 'v10',
         authorUserId: 'u-1',
-        createdAt: '2026-10-01T00:00:00Z',
+        createdAt: '2026-10-02T00:00:00Z',
         lineCount: 1,
         contentHash: 'hash-10',
       },
-    ]);
-    vi.spyOn(aiAgentsService, 'getSceneRevisions').mockResolvedValue([
       {
-        id: 'cr-2',
-        kind: 'Script',
-        versionNumber: 2,
-        summary: 'Sửa tay lần 2',
-        contentHash: 'h-cr2',
-        createdAt: '2026-10-02T00:00:00Z',
-      },
-      {
-        id: 'cr-1',
-        kind: 'Script',
-        versionNumber: 1,
-        summary: 'Bản gốc ban đầu',
-        contentHash: 'h-cr1',
+        id: 'rev-9',
+        versionNumber: 9,
+        message: 'Bản gốc ban đầu',
+        authorUserId: 'u-1',
         createdAt: '2026-10-01T00:00:00Z',
+        lineCount: 1,
+        contentHash: 'hash-9',
       },
     ]);
 
@@ -618,15 +610,15 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
 
     // Mở drawer lịch sử phiên bản
     await user.click(await screen.findByTestId('open-script-history-btn'));
-    const restoreBtn = await screen.findByTestId('restore-script-revision-cr-1');
+    const restoreBtn = await screen.findByTestId('restore-script-version-rev-9');
+    expect(screen.queryByTestId('restore-script-version-rev-10')).not.toBeInTheDocument();
 
-    // Khi restore thành công: BE tạo ScriptVersion mới rev-11 và working copy đổi sang nội dung của cr-1
-    vi.mocked(scriptLineService.restoreScriptRevision).mockResolvedValueOnce({
-      chapterVersion: 6,
-      revisionId: 'cr-3',
-      versionNumber: 3,
-      restoredFromRevisionId: 'cr-1',
-      restoredFromVersionNumber: 1,
+    // Khi restore thành công: BE tạo ScriptVersion mới rev-11 và working copy đổi sang nội dung của rev-9
+    vi.mocked(chapterService.restoreScriptVersion).mockResolvedValueOnce({
+      revisionId: 'rev-11',
+      versionNumber: 11,
+      created: true,
+      warnings: [],
     });
     vi.mocked(chapterService.getScriptWorkingCopy).mockResolvedValueOnce({
       contentHash: 'hash-11',
@@ -660,7 +652,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
       {
         id: 'rev-11',
         versionNumber: 11,
-        message: 'Khôi phục về phiên bản 1',
+        message: 'Khôi phục về phiên bản 9',
         authorUserId: 'u-1',
         createdAt: '2026-10-03T00:00:00Z',
         lineCount: 1,
@@ -671,13 +663,9 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
     await user.click(restoreBtn);
 
     await waitFor(() => {
-      expect(scriptLineService.restoreScriptRevision).toHaveBeenCalledWith(
-        'chap-1',
-        'sc-1',
-        'cr-1',
-        { expectedChapterVersion: 5 },
-      );
+      expect(chapterService.restoreScriptVersion).toHaveBeenCalledWith('chap-1', 'rev-9', 'rev-10');
     });
+    expect(scriptLineService.restoreScriptRevision).not.toHaveBeenCalled();
     await waitFor(() => {
       expect(chapterService.getScriptWorkingCopy).toHaveBeenCalledWith('chap-1');
     });

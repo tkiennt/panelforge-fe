@@ -9,6 +9,7 @@ interface SplitPanelStripProps {
   artworks: Record<string, PanelArtworkData>;
   canEdit: boolean;
   selectedPanelId?: string | null;
+  flaggedPanelIds?: ReadonlySet<string>;
   onSelectPanel: (panelId: string | null) => void;
   onPreviewArtwork: (preview: { imageUrl: string; title: string }) => void;
   onRemoveArtwork: (panelId: string, panelNumber: number) => void;
@@ -26,6 +27,7 @@ export const SplitPanelStrip: React.FC<SplitPanelStripProps> = ({
   artworks,
   canEdit,
   selectedPanelId = null,
+  flaggedPanelIds,
   onSelectPanel,
   onPreviewArtwork,
   onRemoveArtwork,
@@ -55,12 +57,18 @@ export const SplitPanelStrip: React.FC<SplitPanelStripProps> = ({
           const panelNum = panel.panelNumber || idx + 1;
           const artwork = artworks[panel.id];
           const isSelected = selectedPanelId === panel.id;
+          const isFlagged = Boolean(flaggedPanelIds?.has(panel.id));
           return (
             <li
               key={panel.id}
               data-testid={`split-strip-item-${panelNum}`}
-              className={`relative shrink-0 w-36 rounded-lg border bg-stone-50 p-1 ${
-                isSelected ? 'border-[#EA580C] ring-1 ring-[#EA580C]' : 'border-stone-200'
+              data-panel-flagged={isFlagged ? 'true' : undefined}
+              className={`relative shrink-0 w-36 rounded-lg border p-1 ${
+                isFlagged
+                  ? 'border-rose-500 ring-1 ring-rose-500 bg-rose-50/50'
+                  : isSelected
+                    ? 'border-[#EA580C] ring-1 ring-[#EA580C] bg-stone-50'
+                    : 'border-stone-200 bg-stone-50'
               }`}
             >
               <button
@@ -86,9 +94,21 @@ export const SplitPanelStrip: React.FC<SplitPanelStripProps> = ({
                   </span>
                 )}
               </button>
-              <span className='absolute top-1.5 left-1.5 min-w-5 h-5 px-1 rounded-full bg-stone-900/80 text-white text-xs font-bold flex items-center justify-center pointer-events-none'>
+              <span
+                className={`absolute top-1.5 left-1.5 min-w-5 h-5 px-1 rounded-full text-white text-xs font-bold flex items-center justify-center pointer-events-none ${
+                  isFlagged ? 'bg-rose-600' : 'bg-stone-900/80'
+                }`}
+              >
                 {panelNum}
               </span>
+              {isFlagged && (
+                <span
+                  data-testid={`split-strip-flagged-${panelNum}`}
+                  className='absolute top-1.5 right-1.5 rounded-full bg-rose-600 px-1.5 py-0.2 text-xs font-bold text-white pointer-events-none'
+                >
+                  {t('panelFrame.flaggedBadge')}
+                </span>
+              )}
               {artwork && (
                 <div className='mt-1 flex items-center justify-center gap-1'>
                   <button

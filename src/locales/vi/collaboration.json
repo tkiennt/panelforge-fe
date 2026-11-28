@@ -392,6 +392,8 @@
     "dueLabel": "Hạn:",
     "inputOutdatedLabel": "Đầu vào lỗi thời:",
     "inputOutdatedDefault": "Chờ Producer xử lý Impact Review",
+    "flaggedPanels": "Panel {panels}",
+    "flaggedPanelsCount": "{count} Panel cần sửa",
     "waitingPrerequisite": "Chờ công đoạn tiền đề được duyệt",
     "startRework": "Bắt đầu sửa",
     "startShort": "Bắt đầu",

@@ -932,6 +932,7 @@
       "reopenBtn": "Mở lại",
       "convertToReworkBtn": "Chuyển thành yêu cầu sửa",
       "reopenChapterFirst": "Mở lại chương trước",
+      "needProducerReopenChapter": "Chương đã qua Gate 3 — cần Producer mở lại chương trước khi chuyển yêu cầu sửa",
       "reopenChapterBtn": "Mở lại chương",
       "noTargetSelected": "Chọn chương hoặc trang để góp ý",
       "clearPin": "Bỏ ghim",
@@ -950,9 +951,11 @@
       "statusApproved": "Đã duyệt",
       "statusSubmitted": "Chờ duyệt",
       "statusUnderReview": "Đang duyệt",
+      "statusReworkRequired": "Đang sửa",
+      "pinnedPanelNote": "Góp ý ghim trên Khung {panel}: chỉ Khung {panel} được gắn cờ sửa lại (các khung khác giữ nguyên).",
       "reasonLabel": "Lý do yêu cầu sửa (bắt buộc - BR-06)",
       "reasonPlaceholder": "Mô tả chi tiết lỗi cần chỉnh sửa...",
-      "reasonHint": "Chỉ chọn được ô ở trạng thái Đã duyệt, Chờ duyệt hoặc Đang duyệt.",
+      "reasonHint": "Chọn được ô ở trạng thái Đã duyệt, Chờ duyệt, Đang duyệt hoặc Đang sửa.",
       "submitBtn": "Chuyển yêu cầu sửa"
     },
     "reopenChapterDialog": {
@@ -976,5 +979,20 @@
       "actionFailedTitle": "Thao tác thất bại",
       "actionFailed": "Không thể thực hiện thao tác, vui lòng thử lại."
     }
+  },
+  "reopenForm": {
+    "openBtn": "Mở lại để sửa",
+    "reasonLabel": "Lý do mở lại",
+    "reasonPlaceholder": "Nhập lý do bắt buộc khi mở lại trang đã duyệt...",
+    "reasonAria": "Lý do mở lại trang đã duyệt",
+    "panelsLabel": "Chọn Panel lỗi (tuỳ chọn)",
+    "panelOption": "Panel {number}",
+    "clearPanelsBtn": "Bỏ chọn tất cả",
+    "wholePageHint": "Bỏ trống = mở lại cả trang để sửa.",
+    "selectedPanelsHint": "Chỉ gắn cờ sửa: Panel {panels} (các Panel khác giữ ảnh đã duyệt).",
+    "gate3Conflict": "Chương đã qua Gate 3 — cần Producer mở lại chương trước khi mở lại trang.",
+    "cancelBtn": "Huỷ",
+    "confirmBtn": "Xác nhận mở lại",
+    "submittingBtn": "Đang mở lại…"
   }
 }

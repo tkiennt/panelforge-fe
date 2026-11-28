@@ -109,6 +109,7 @@
       "getScriptVersionsFailed": "Không tải được danh sách phiên bản.",
       "getScriptVersionFailed": "Không tải được phiên bản.",
       "getScriptWorkingCopyFailed": "Không tải được kịch bản hiện tại.",
+      "restoreScriptVersionFailed": "Không thể khôi phục phiên bản kịch bản.",
       "saveScriptFailed": "Không thể lưu kịch bản.",
       "submitScriptFailed": "Không thể gửi duyệt kịch bản.",
       "recallScriptFailed": "Không thể rút kịch bản về sửa.",
@@ -369,7 +370,8 @@
       "getPublicChapterFailed": "Không thể tải nội dung chương truyện. Chương có thể chưa được xuất bản hoặc chưa tới giờ phát hành."
     },
     "artwork": {
-      "uploadFailed": "Không thể tải artwork lên."
+      "uploadFailed": "Không thể tải artwork lên.",
+      "restoreFailed": "Không thể khôi phục phiên bản artwork cũ."
     }
   }
 }

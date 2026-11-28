@@ -592,7 +592,10 @@
       "currentBadge": "CURRENT",
       "restoredToastTitle": "Script restored",
       "restoredToastBody": "Restored to v{from}; created new revision v{to}.",
-      "restoreConflict": "Script modified. Reloaded latest data; review before restoring."
+      "restoreConflict": "Script modified. Reloaded latest data; review before restoring.",
+      "restoreConflictHint": "Reload the script to view the latest version or check if the script is frozen before restoring.",
+      "reloadBtn": "Reload",
+      "restoreWarningsTitle": "Restore warnings"
     },
     "chapters": {
       "title": "Chapters"

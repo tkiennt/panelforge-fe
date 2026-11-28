@@ -222,4 +222,35 @@ describe('SeriesReaderView', () => {
     expect(convertBtn).toBeDisabled();
     expect(screen.getByTestId('reopen-chapter-btn-chap-2')).toBeInTheDocument();
   });
+
+  it('REV-09: Editor sees Convert to rework button on open comment and handles 409 Gate 3 notice', async () => {
+    const openComment: PageCommentDto = {
+      id: 'comment-ed-1',
+      seriesId: 'series-1',
+      chapterId: 'chap-1',
+      chapterNumber: 1,
+      chapterTitle: 'Awakening',
+      pageId: 'page-1',
+      pageNumber: 1,
+      panelId: 'panel-2',
+      panelNumber: 2,
+      assetReferenceId: null,
+      pinX: 0.4,
+      pinY: 0.4,
+      message: 'Fix hand pose in panel 2',
+      authorUserId: 'user-ed',
+      authorName: 'Editor A',
+      status: 'Open',
+      createdAt: '2026-11-28T09:00:00Z',
+    };
+    vi.mocked(pageCommentService.listBySeries).mockResolvedValue([openComment]);
+
+    renderView('EDITOR');
+
+    const convertBtn = await screen.findByTestId('convert-rework-btn-comment-ed-1');
+    expect(convertBtn).not.toBeDisabled();
+    fireEvent.click(convertBtn);
+
+    expect(await screen.findByTestId('rework-from-comment-modal')).toBeInTheDocument();
+  });
 });

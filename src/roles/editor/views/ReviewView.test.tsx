@@ -55,6 +55,7 @@ vi.mock('@/services/assignment.service', () => ({
     releaseStageTaskReview: vi.fn(),
     approveStageTask: vi.fn(),
     requestStageTaskChanges: vi.fn(),
+    reopenStageTask: vi.fn(),
     resolveStageTaskImpact: vi.fn(),
   },
 }));
@@ -648,6 +649,89 @@ describe('ReviewView (CF3: duyệt bản nộp tranh)', () => {
     await user.click(forceReleaseBtn);
     await waitFor(() => {
       expect(assignmentService.releaseStageTaskReview).toHaveBeenCalledWith('c1', 'a1');
+    });
+  });
+
+  it('REV-09: Editor mở lại trang đã duyệt kèm lý do và chọn Panel lỗi; 409 sau Gate 3 hiện thông báo cần Producer mở lại chương', async () => {
+    const user = userEvent.setup();
+    vi.mocked(assignmentService.getAssignmentById).mockRejectedValue(new Error('404'));
+    vi.mocked(panelService.getPanelsByPage).mockResolvedValue([
+      {
+        id: 'panel-1',
+        pageId: 'p1',
+        panelNumber: 1,
+        readingOrder: 1,
+        boundingBox: '{"x":0,"y":0,"width":600,"height":900}',
+      },
+      {
+        id: 'panel-2',
+        pageId: 'p1',
+        panelNumber: 2,
+        readingOrder: 2,
+        boundingBox: '{"x":600,"y":0,"width":600,"height":900}',
+      },
+    ] as any);
+    vi.mocked(assignmentService.getTaskGrid).mockResolvedValue({
+      stages: [{ id: 'st1', name: 'Ink', stageOrder: 2, allowedRole: 'Artist', isEnabled: true }],
+      pages: [{ id: 'p1', pageNumber: 4 }],
+      lots: [],
+      tasks: [
+        {
+          id: 'a1',
+          pipelineStageId: 'st1',
+          pageId: 'p1',
+          status: 'Approved',
+          assigneeUserId: 'artist-1',
+          isStartable: false,
+          isInputOutdated: false,
+        },
+      ],
+    } as any);
+    vi.mocked(assignmentService.getStageTaskSubmissions).mockResolvedValue([
+      {
+        id: 's2',
+        attemptNumber: 1,
+        status: 'Approved',
+        submittedByUserId: 'artist-1',
+        submittedAt: '2026-10-09T00:00:00Z',
+        artworkReferenceIds: ['r2'],
+      },
+    ] as any);
+
+    const conflictErr: any = new Error('Chương đã duyệt Gate 3, không mở lại ô được.');
+    conflictErr.status = 409;
+    vi.mocked(assignmentService.reopenStageTask)
+      .mockRejectedValueOnce(conflictErr)
+      .mockResolvedValueOnce({
+        task: { id: 'a1', status: 'ReworkRequired', reopenReason: 'Sửa biểu cảm' },
+        outdatedTaskIds: [],
+      } as any);
+
+    renderView('EDITOR', 'editor-1');
+
+    const toggleBtn = await screen.findByTestId('review-reopen-toggle-btn');
+    await user.click(toggleBtn);
+
+    const confirmBtn = screen.getByTestId('review-reopen-confirm-btn');
+    expect(confirmBtn).toBeDisabled();
+
+    await user.type(screen.getByTestId('review-reopen-reason-input'), 'Sửa biểu cảm');
+    await user.click(screen.getByTestId('review-reopen-panel-panel-2'));
+    expect(confirmBtn).not.toBeDisabled();
+
+    // Lần 1: 409 (chương đã qua Gate 3) → hiện thông báo cần Producer mở lại chương
+    await user.click(confirmBtn);
+    expect(await screen.findByTestId('review-reopen-error')).toHaveTextContent(
+      /cần Producer mở lại chương/i,
+    );
+    expect(assignmentService.reopenStageTask).toHaveBeenCalledWith('c1', 'a1', 'Sửa biểu cảm', [
+      'panel-2',
+    ]);
+
+    // Lần 2: thành công
+    await user.click(confirmBtn);
+    await waitFor(() => {
+      expect(assignmentService.reopenStageTask).toHaveBeenCalledTimes(2);
     });
   });
 });

@@ -25,7 +25,6 @@ import {
   ScriptLineKind,
   SCRIPT_WORKING_COPY_CHANGED_EVENT,
   type ScriptWorkingCopyChangedDetail,
-  type RestoreScriptRevisionResult,
 } from '@/services/scriptLine.service';
 import {
   chapterService,
@@ -34,6 +33,7 @@ import {
   ScriptStatus,
   ScriptCommentDto,
   ScriptVersionDetailDto,
+  type SaveChapterScriptResult,
   type ScriptWorkingCopyDto,
 } from '@/services/chapter.service';
 import {
@@ -1719,16 +1719,17 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
   }, [currentChapter?.id, selectedScene?.id, reloadAfterExternalChange]);
 
   const handleScriptRestored = useCallback(
-    async (res: RestoreScriptRevisionResult) => {
+    async (res: SaveChapterScriptResult, fromVersionNumber: number) => {
       if (!currentChapter?.id) return;
-      setCurrentChapter((prev) => (prev ? { ...prev, versionVector: res.chapterVersion } : null));
       await reloadAfterExternalChange(currentChapter.id, selectedScene?.id);
+      const warningSuffix =
+        res.warnings && res.warnings.length > 0 ? ` (${res.warnings.join(' · ')})` : '';
       notify(
         t('scriptStudio.versions.restoredToastTitle'),
-        t('scriptStudio.versions.restoredToastBody', {
-          from: res.restoredFromVersionNumber,
+        `${t('scriptStudio.versions.restoredToastBody', {
+          from: fromVersionNumber,
           to: res.versionNumber,
-        }),
+        })}${warningSuffix}`,
       );
     },
     [currentChapter?.id, selectedScene?.id, reloadAfterExternalChange, notify, t],
@@ -2534,9 +2535,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
         {activeRightDrawer === 'versions' && currentChapter?.id && (
           <ScriptVersionsDrawer
             chapterId={currentChapter.id}
-            seriesId={seriesId || currentChapter.seriesId}
-            sceneId={selectedScene?.id}
-            chapterVersion={currentChapter.versionVector}
+            expectedRevisionId={expectedRevisionId}
             canRestore={canEditScript && !isChapterLocked}
             pushedVersionId={currentChapter.lastSubmittedVersionId}
             refreshKey={versionsTick + drawerRefreshTick}

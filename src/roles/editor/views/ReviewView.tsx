@@ -33,6 +33,10 @@ import { buildRoleChapterReaderUrl } from '@/app/routePaths';
 import { DecisionBar } from './review-shared/DecisionBar';
 import { ReasonForm } from '@/shared/components/ReasonForm';
 import {
+  ReopenStageTaskForm,
+  isReopenConflictError,
+} from '@/shared/features/collaboration/ReopenStageTaskForm';
+import {
   OPEN_FINDING_STATUSES,
   crStatus,
   isCrClosed,
@@ -83,6 +87,9 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [assignment, setAssignment] = useState<AssignmentDto | null>(null);
+  const [reopenOpen, setReopenOpen] = useState(false);
+  const [reopenError, setReopenError] = useState<string | null>(null);
+  const [reopenGate3Conflict, setReopenGate3Conflict] = useState(false);
   const [isGridTask, setIsGridTask] = useState(false);
   const [gridIsInputOutdated, setGridIsInputOutdated] = useState(false);
   const [gridLatestComment, setGridLatestComment] = useState<string | null>(null);
@@ -388,6 +395,14 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
       work?.isReviewer &&
       !assignment?.impactReviewReason,
     );
+  const canReopenGridCell = Boolean(
+    isGridTask &&
+    !langParam &&
+    assignment &&
+    String(assignment.status) === 'Approved' &&
+    !gridIsInputOutdated &&
+    work?.isReviewer,
+  );
 
   // ── Vùng khoanh: yêu cầu sửa nằm trên đúng phiên bản đã khoanh (ảnh thật hoặc ảnh ghép của lần nộp) ──
   const isOnArtwork = useCallback(
@@ -725,6 +740,40 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
       },
       t('artworkReview.toast.impactFailed'),
     );
+
+  const handleReopenGridCell = async (reason: string, panelIds: string[]) => {
+    setBusy('reopen');
+    setReopenError(null);
+    setReopenGate3Conflict(false);
+    try {
+      const res =
+        panelIds.length > 0
+          ? await assignmentService.reopenStageTask(chapterId, taskId, reason, panelIds)
+          : await assignmentService.reopenStageTask(chapterId, taskId, reason);
+      setReopenOpen(false);
+      setGridReopenReason(res?.task?.reopenReason?.trim() || reason);
+      setAssignment((prev) =>
+        prev ? { ...prev, status: (res?.task?.status ?? 'ReworkRequired') as any } : prev,
+      );
+      onShowToast?.(
+        t('chapterReview.toast.cellReopenedTitle'),
+        t('chapterReview.toast.cellReopenedDesc'),
+      );
+      await loadData();
+    } catch (err) {
+      const isConflict = isReopenConflictError(err);
+      const rawMsg = errorMessage(err, t('scriptReview.errors.generic'));
+      setReopenError(rawMsg);
+      setReopenGate3Conflict(isConflict);
+      const toastMsg =
+        isConflict && !/producer/i.test(rawMsg)
+          ? `${rawMsg} — ${t('reopenForm.gate3Conflict')}`
+          : rawMsg;
+      onShowToast?.(t('chapterReview.toast.returnErrorTitle'), toastMsg);
+    } finally {
+      setBusy(null);
+    }
+  };
 
   const backToDesk = () =>
     effectiveWsId && seriesId
@@ -1248,6 +1297,40 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
               onReturn={handleReturn}
               onApprove={handleApprove}
             />
+          )}
+
+          {canReopenGridCell && (
+            <div className='shrink-0 border-t border-stone-200 bg-[#FCFBF8] p-3'>
+              {!reopenOpen ? (
+                <button
+                  type='button'
+                  data-testid='review-reopen-toggle-btn'
+                  onClick={() => {
+                    setReopenOpen(true);
+                    setReopenError(null);
+                    setReopenGate3Conflict(false);
+                  }}
+                  className='inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900 hover:bg-amber-100'
+                >
+                  <RotateCcw className='h-3.5 w-3.5' aria-hidden='true' />
+                  <span>{t('reopenForm.openBtn')}</span>
+                </button>
+              ) : (
+                <ReopenStageTaskForm
+                  panels={arts.panels}
+                  busy={busy === 'reopen'}
+                  errorMessage={reopenError}
+                  isGate3Conflict={reopenGate3Conflict}
+                  testIdPrefix='review-reopen'
+                  onCancel={() => {
+                    setReopenOpen(false);
+                    setReopenError(null);
+                    setReopenGate3Conflict(false);
+                  }}
+                  onConfirm={(reason, panelIds) => void handleReopenGridCell(reason, panelIds)}
+                />
+              )}
+            </div>
           )}
         </aside>
       </div>

@@ -109,6 +109,7 @@
       "getScriptVersionsFailed": "Failed to load script versions.",
       "getScriptVersionFailed": "Failed to load script version.",
       "getScriptWorkingCopyFailed": "Failed to load current working script.",
+      "restoreScriptVersionFailed": "Failed to restore script version.",
       "saveScriptFailed": "Failed to save script.",
       "submitScriptFailed": "Failed to submit script for review.",
       "recallScriptFailed": "Failed to recall script for editing.",
@@ -369,7 +370,8 @@
       "getPublicChapterFailed": "Failed to load chapter content. The chapter may not be published yet."
     },
     "artwork": {
-      "uploadFailed": "Failed to upload artwork."
+      "uploadFailed": "Failed to upload artwork.",
+      "restoreFailed": "Failed to restore previous artwork version."
     }
   }
 }

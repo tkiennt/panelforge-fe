@@ -21,6 +21,8 @@ interface WorkItem {
   dueDate?: string | null;
   isOverdue: boolean;
   pages: number[];
+  /** Các Panel bị gắn cờ cần sửa (ReworkRequired / isInputOutdated) theo từng trang trong lô. */
+  flaggedTargets: Array<{ pageId: string; panelIds: string[] }>;
   href: string;
 }
 
@@ -56,6 +58,14 @@ export const flattenMyWork = (studios: MyWorkStudioDto[]): WorkItem[] =>
       dueDate: lot.dueDate,
       isOverdue: lot.isOverdue,
       pages: lot.tasks.map((c) => c.pageNumber).filter((n): n is number => n != null),
+      flaggedTargets: lot.tasks
+        .filter(
+          (c) =>
+            (c.status === 'ReworkRequired' || c.isInputOutdated) &&
+            Boolean(c.pageId) &&
+            (c.flaggedPanelIds?.length ?? 0) > 0,
+        )
+        .map((c) => ({ pageId: c.pageId as string, panelIds: c.flaggedPanelIds ?? [] })),
       href: lotHref(s.workspaceId, lot),
     })),
     ...s.reviewQueue.map((item: TaskGridReviewItemDto): WorkItem => ({
@@ -70,6 +80,7 @@ export const flattenMyWork = (studios: MyWorkStudioDto[]): WorkItem[] =>
       stageName: item.stageName,
       isOverdue: false,
       pages: item.pageNumber != null ? [item.pageNumber] : [],
+      flaggedTargets: [],
       href: buildTaskReviewUrl(s.workspaceId, item.seriesId, item.taskId, item.chapterId),
     })),
   ]);

@@ -30,6 +30,8 @@ interface PanelFrameOverlayProps {
   isLayoutSaved: boolean;
   canUploadArtwork?: boolean;
   selectedPanelId?: string | null;
+  /** Các Panel bị gắn cờ cần xem/sửa lại theo StageTaskDto.flaggedPanelIds (Q27/REV-09). */
+  flaggedPanelIds?: ReadonlySet<string>;
   onSelectPanel?: (panelId: string | null) => void;
   onUploadArtwork: (panelId: string, panelNumber: number, file: File) => void;
   onRemoveArtwork: (panelId: string, panelNumber: number) => void;
@@ -56,6 +58,7 @@ export const PanelFrameOverlay: React.FC<PanelFrameOverlayProps> = ({
   isLayoutSaved,
   canUploadArtwork = true,
   selectedPanelId = null,
+  flaggedPanelIds,
   onSelectPanel,
   onUploadArtwork,
   onRemoveArtwork,
@@ -88,12 +91,14 @@ export const PanelFrameOverlay: React.FC<PanelFrameOverlayProps> = ({
 
         const isSelected = selectedPanelId === pnl.id;
         const needsBalloonCheck = Boolean(pnl.balloonCheckRequired);
+        const isFlagged = Boolean(flaggedPanelIds?.has(pnl.id));
 
         return (
           <div
             key={pnl.id}
             data-testid={`canvas-panel-frame-${panelNum}`}
             data-panel-selected={isSelected ? 'true' : 'false'}
+            data-panel-flagged={isFlagged ? 'true' : undefined}
             data-balloon-check={needsBalloonCheck ? 'true' : undefined}
             onClick={(e) => {
               e.stopPropagation();
@@ -101,8 +106,14 @@ export const PanelFrameOverlay: React.FC<PanelFrameOverlayProps> = ({
             }}
             className={`absolute overflow-hidden ${isInset ? 'z-30 shadow-md bg-white' : 'z-20'} ${
               corners ? '' : frameClass(!!box.borderless, isLayoutSaved, isInset)
-            } ${isSelected ? 'ring-2 ring-[#F97316]' : ''} ${
-              needsBalloonCheck
+            } ${
+              isFlagged
+                ? 'ring-2 ring-rose-500 outline-2 -outline-offset-2 outline-rose-500'
+                : isSelected
+                  ? 'ring-2 ring-[#F97316]'
+                  : ''
+            } ${
+              !isFlagged && needsBalloonCheck
                 ? 'outline-2 outline-dashed -outline-offset-2 outline-orange-500'
                 : ''
             } pointer-events-auto`}
@@ -132,8 +143,16 @@ export const PanelFrameOverlay: React.FC<PanelFrameOverlayProps> = ({
                         ? 'rgba(250, 250, 249, 0.2)'
                         : 'rgba(245, 245, 244, 0.3)'
                   }
-                  stroke={box.borderless ? '#f97316' : isLayoutSaved ? '#1c1917' : '#78716c'}
-                  strokeWidth={isLayoutSaved ? '2.5' : '2'}
+                  stroke={
+                    isFlagged
+                      ? '#e11d48'
+                      : box.borderless
+                        ? '#f97316'
+                        : isLayoutSaved
+                          ? '#1c1917'
+                          : '#78716c'
+                  }
+                  strokeWidth={isFlagged ? '3' : isLayoutSaved ? '2.5' : '2'}
                   strokeDasharray={box.borderless || !isLayoutSaved ? '6 4' : undefined}
                   vectorEffect='non-scaling-stroke'
                 />
@@ -149,13 +168,25 @@ export const PanelFrameOverlay: React.FC<PanelFrameOverlayProps> = ({
               data-testid={`canvas-panel-badge-${panelNum}`}
               title={t('panelFrame.selectPanelTitle', { panelNum })}
               className={`absolute top-2 left-2 z-20 w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center cursor-pointer transition-colors shadow-2xs ${
-                isSelected || !artwork
-                  ? 'bg-[#EA580C] text-white'
-                  : 'bg-white text-stone-900 border border-stone-200 hover:border-[#EA580C]'
+                isFlagged
+                  ? 'bg-rose-600 text-white'
+                  : isSelected || !artwork
+                    ? 'bg-[#EA580C] text-white'
+                    : 'bg-white text-stone-900 border border-stone-200 hover:border-[#EA580C]'
               }`}
             >
               {panelNum}
             </button>
+            {isFlagged && (
+              <span
+                data-testid={`canvas-panel-flagged-badge-${panelNum}`}
+                title={t('panelFrame.flaggedTitle')}
+                className='absolute top-2 left-9 z-20 inline-flex items-center gap-1 rounded-full bg-rose-600 px-2 py-0.5 text-xs font-bold text-white shadow-2xs pointer-events-none'
+              >
+                <AlertTriangle className='w-3 h-3 shrink-0' aria-hidden='true' />
+                <span>{t('panelFrame.flaggedBadge')}</span>
+              </span>
+            )}
             {needsBalloonCheck && (
               <span
                 data-testid={`canvas-panel-balloon-check-${panelNum}`}

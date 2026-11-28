@@ -59,6 +59,10 @@ import {
 } from '@/shared/features/collaboration/ChapterReviewArtworkOverview';
 import { ChapterProvenanceModal } from '@/shared/features/provenance/ChapterProvenanceModal';
 import { SubmissionHistory } from '@/shared/features/collaboration/SubmissionHistory';
+import {
+  ReopenStageTaskForm,
+  isReopenConflictError,
+} from '@/shared/features/collaboration/ReopenStageTaskForm';
 import { Modal, PageHeader } from '@/shared/ui';
 import {
   Box,
@@ -206,6 +210,9 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
   // Action status / Global 409
   const [actionBusy, setActionBusy] = useState(false);
   const [backendBlockError, setBackendBlockError] = useState<string | null>(null);
+  const [reopeningGridCellId, setReopeningGridCellId] = useState<string | null>(null);
+  const [reopenGridCellError, setReopenGridCellError] = useState<string | null>(null);
+  const [reopenGridCellGate3Conflict, setReopenGridCellGate3Conflict] = useState(false);
 
   // Modals
   const [isProvenanceOpen, setIsProvenanceOpen] = useState(false);
@@ -951,6 +958,34 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
     }
   };
 
+  const handleReopenGridCell = async (cell: StageTaskDto, reason: string, panelIds: string[]) => {
+    setGridCellBusyId(`reopen:${cell.id}`);
+    setReopenGridCellError(null);
+    setReopenGridCellGate3Conflict(false);
+    setBackendBlockError(null);
+    try {
+      if (panelIds.length > 0) {
+        await assignmentService.reopenStageTask(chapterId, cell.id, reason, panelIds);
+      } else {
+        await assignmentService.reopenStageTask(chapterId, cell.id, reason);
+      }
+      setReopeningGridCellId(null);
+      toast(t('chapterReview.toast.cellReopenedTitle'), t('chapterReview.toast.cellReopenedDesc'));
+      await loadChapterData();
+    } catch (err: any) {
+      const isConflict = isReopenConflictError(err);
+      const msg = extractError(err, t('chapterReview.toast.returnErrorDesc'));
+      setReopenGridCellError(msg);
+      setReopenGridCellGate3Conflict(isConflict);
+      const fullMsg =
+        isConflict && !/producer/i.test(msg) ? `${msg} — ${t('reopenForm.gate3Conflict')}` : msg;
+      setBackendBlockError(fullMsg);
+      toast(t('chapterReview.toast.returnErrorTitle'), fullMsg);
+    } finally {
+      setGridCellBusyId(null);
+    }
+  };
+
   // Handle Submit Return Work
   const handleSubmitReturnWork = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -966,12 +1001,19 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
       try {
         const targetCell = taskGrid?.tasks.find((item) => item.id === targetAssignmentId);
         const trimmed = returnDescription.trim();
+        const roleUpper = String(effectiveRole || '').toUpperCase();
         const reopened =
           targetCell?.status === 'Approved' &&
-          String(effectiveRole || '').toUpperCase() === 'PRODUCER' &&
+          (roleUpper === 'PRODUCER' || roleUpper === 'EDITOR' || !roleUpper) &&
           typeof assignmentService.reopenStageTask === 'function';
         if (reopened) {
-          await assignmentService.reopenStageTask(chapterId, targetAssignmentId, trimmed);
+          if (draftRegion?.panelId) {
+            await assignmentService.reopenStageTask(chapterId, targetAssignmentId, trimmed, [
+              draftRegion.panelId,
+            ]);
+          } else {
+            await assignmentService.reopenStageTask(chapterId, targetAssignmentId, trimmed);
+          }
           toast(
             t('chapterReview.toast.cellReopenedTitle'),
             t('chapterReview.toast.cellReopenedDesc'),
@@ -1000,10 +1042,15 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
           await loadChapterData();
         }
       } catch (err: any) {
-        const msg = extractError(err, t('chapterReview.toast.returnErrorDesc'));
+        const isConflict = isReopenConflictError(err);
+        const rawMsg = extractError(err, t('chapterReview.toast.returnErrorDesc'));
+        const msg =
+          isConflict && !/producer/i.test(rawMsg)
+            ? `${rawMsg} — ${t('reopenForm.gate3Conflict')}`
+            : rawMsg;
         setFormError(msg);
         toast(t('chapterReview.toast.returnErrorTitle'), msg);
-        if (err?.status === 409) await loadChapterData();
+        if (isConflict) await loadChapterData();
       } finally {
         setSubmittingReturn(false);
       }
@@ -2189,6 +2236,12 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                       const reviewerLabel = gridReviewerNames[cell.id] || cell.reviewerUserId || '';
                       const isProducerViewer =
                         String(effectiveRole || '').toUpperCase() === 'PRODUCER';
+                      const canReopenApprovedCell =
+                        (isProducerViewer ||
+                          String(effectiveRole || '').toUpperCase() === 'EDITOR' ||
+                          !effectiveRole) &&
+                        cell.status === 'Approved' &&
+                        !cell.isInputOutdated;
                       const reworkDisplay = resolveReworkReasonDisplay(
                         cell,
                         gridCommentsByTask[cell.id],
@@ -2379,6 +2432,43 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                                 </button>
                               </div>
                             </div>
+                          )}
+
+                          {canReopenApprovedCell && reopeningGridCellId !== cell.id && (
+                            <div className='flex flex-wrap items-center gap-1.5 pt-0.5'>
+                              <button
+                                type='button'
+                                data-testid={`gate2-reopen-cell-toggle-${cell.id}`}
+                                disabled={gridCellBusyId !== null}
+                                onClick={() => {
+                                  setReopeningGridCellId(cell.id);
+                                  setReopenGridCellError(null);
+                                  setReopenGridCellGate3Conflict(false);
+                                }}
+                                className='inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 px-2.5 py-1 text-xs font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
+                              >
+                                <RotateCcw className='w-3 h-3' />
+                                <span>{t('reopenForm.openBtn')}</span>
+                              </button>
+                            </div>
+                          )}
+
+                          {canReopenApprovedCell && reopeningGridCellId === cell.id && (
+                            <ReopenStageTaskForm
+                              panels={currentPagePanels}
+                              busy={gridCellBusyId === `reopen:${cell.id}`}
+                              errorMessage={reopenGridCellError}
+                              isGate3Conflict={reopenGridCellGate3Conflict}
+                              testIdPrefix={`gate2-reopen-${cell.id}`}
+                              onCancel={() => {
+                                setReopeningGridCellId(null);
+                                setReopenGridCellError(null);
+                                setReopenGridCellGate3Conflict(false);
+                              }}
+                              onConfirm={(reason, panelIds) =>
+                                void handleReopenGridCell(cell, reason, panelIds)
+                              }
+                            />
                           )}
                         </div>
                       );

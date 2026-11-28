@@ -392,6 +392,8 @@
     "dueLabel": "Due:",
     "inputOutdatedLabel": "Outdated input:",
     "inputOutdatedDefault": "Waiting for Producer Impact Review",
+    "flaggedPanels": "Panel {panels}",
+    "flaggedPanelsCount": "{count} panel(s) to fix",
     "waitingPrerequisite": "Waiting for prerequisite stage approval",
     "startRework": "Start Rework",
     "startShort": "Start",

@@ -592,7 +592,10 @@
       "currentBadge": "HIỆN TẠI",
       "restoredToastTitle": "Đã khôi phục kịch bản",
       "restoredToastBody": "Đã khôi phục về v{from}; tạo phiên bản mới v{to}.",
-      "restoreConflict": "Kịch bản đã thay đổi. Đã tải lại dữ liệu mới nhất, kiểm tra trước khi khôi phục."
+      "restoreConflict": "Kịch bản đã thay đổi. Đã tải lại dữ liệu mới nhất, kiểm tra trước khi khôi phục.",
+      "restoreConflictHint": "Hãy tải lại kịch bản để xem bản mới nhất hoặc kiểm tra trạng thái đóng băng trước khi khôi phục.",
+      "reloadBtn": "Tải lại",
+      "restoreWarningsTitle": "Lưu ý khi khôi phục"
     },
     "chapters": {
       "title": "Danh Sách Chương"

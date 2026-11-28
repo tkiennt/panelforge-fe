@@ -864,6 +864,34 @@ export const chapterService = {
   },
 
   /**
+   * SCR-23: POST /api/chapters/{chapterId}/script-versions/{versionId}/restore — Writer khôi phục cả kịch bản theo ScriptVersion.
+   * Tạo phiên bản mới ở đầu lịch sử (BR-08); 409 = lệch expectedRevisionId (BR-11) hoặc kịch bản Frozen.
+   */
+  restoreScriptVersion: async (
+    chapterId: string,
+    versionId: string,
+    expectedRevisionId: string | null = null,
+  ): Promise<SaveChapterScriptResult> => {
+    try {
+      const response = await axiosClient.post<SaveChapterScriptResult>(
+        `/chapters/${chapterId}/script-versions/${versionId}/restore`,
+        { expectedRevisionId },
+      );
+      return response.data;
+    } catch (error: any) {
+      const err: any = new Error(
+        extractError(error, translate('errors.services.chapter.restoreScriptVersionFailed')),
+      );
+      err.status = error.response?.status;
+      err.code =
+        error.response?.data?.code || (error.response?.status === 409 ? 'CONFLICT' : undefined);
+      err.details = error.response?.data?.details;
+      err.response = error.response;
+      throw err;
+    }
+  },
+
+  /**
    * SCR-14: PUT /api/chapters/{chapterId}/script — lưu cả cây Trang → Panel → dòng của chương trong một request
    */
   saveChapterScript: async (

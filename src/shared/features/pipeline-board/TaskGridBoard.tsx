@@ -49,7 +49,12 @@ import {
   pickLatestDecisionComment,
   resolveReworkDecisionComments,
   resolveReworkReasonDisplay,
+  type PanelDto,
 } from '@/types';
+import {
+  ReopenStageTaskForm,
+  isReopenConflictError,
+} from '@/shared/features/collaboration/ReopenStageTaskForm';
 import { canHoldStageRole, formatPageRangeLabel } from './productionBoard.utils';
 import { useTranslation } from '@/lib/i18n';
 import { chapterService } from '@/services/chapter.service';
@@ -174,9 +179,11 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
   // Ô Submitted/UnderReview được Editor/Producer chọn để duyệt hàng loạt (N3)
   const [selectedApproveIds, setSelectedApproveIds] = useState<Set<string>>(new Set());
 
-  // Trạng thái mở lại ô Approved (Producer)
+  // Trạng thái mở lại ô Approved (Editor/Producer — REV-09)
   const [reopeningTaskId, setReopeningTaskId] = useState<string | null>(null);
-  const [reopenReason, setReopenReason] = useState('');
+  const [reopenError, setReopenError] = useState<string | null>(null);
+  const [reopenGate3Conflict, setReopenGate3Conflict] = useState(false);
+  const [reopenPanelsByPageId, setReopenPanelsByPageId] = useState<Record<string, PanelDto[]>>({});
 
   // Trạng thái yêu cầu sửa ô Submitted/UnderReview (Editor/Producer - BR-06)
   const [requestingChangesTaskId, setRequestingChangesTaskId] = useState<string | null>(null);
@@ -273,6 +280,9 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
       setSelectedUnassignedIds(new Set());
       setEditingLotId(null);
       setDryRunPreview(null);
+      setReopeningTaskId(null);
+      setReopenError(null);
+      setReopenGate3Conflict(false);
       setAutoAssignOpen(false);
       setAutoAssignPlan(null);
       setAutoAssignError(null);
@@ -283,7 +293,6 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
   useEffect(() => {
     if (!isProducerOnly) {
       setSelectedUnassignIds(new Set());
-      setReopeningTaskId(null);
       setReassigningTaskId(null);
       setImpactSuggestionsByTask({});
       setImpactErrorsByTask({});
@@ -1325,18 +1334,41 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
     }
   };
 
-  const handleReopenTask = async (task: StageTaskDto) => {
-    const trimmed = reopenReason.trim();
+  const handleOpenReopenForm = (task: StageTaskDto) => {
+    setReopeningTaskId(task.id);
+    setReopenError(null);
+    setReopenGate3Conflict(false);
+    if (
+      task.pageId &&
+      !reopenPanelsByPageId[task.pageId] &&
+      typeof panelService?.getPanelsByPage === 'function'
+    ) {
+      const targetPageId = task.pageId;
+      panelService
+        .getPanelsByPage(targetPageId)
+        .then((panels) => {
+          setReopenPanelsByPageId((prev) => ({ ...prev, [targetPageId]: panels || [] }));
+        })
+        .catch(() => undefined);
+    }
+  };
+
+  const handleReopenTask = async (task: StageTaskDto, reason: string, panelIds: string[]) => {
+    const trimmed = reason.trim();
     if (!trimmed) {
       setError(t('taskGridV3.reopenReasonRequired'));
       return;
     }
     setActionLoading(`reopen:${task.id}`);
     setError(null);
+    setReopenError(null);
+    setReopenGate3Conflict(false);
     try {
-      const res = await assignmentService.reopenStageTask(chapterId, task.id, trimmed);
+      const res =
+        panelIds.length > 0
+          ? await assignmentService.reopenStageTask(chapterId, task.id, trimmed, panelIds)
+          : await assignmentService.reopenStageTask(chapterId, task.id, trimmed);
       setReopeningTaskId(null);
-      setReopenReason('');
       const outdatedCount = res.outdatedTaskIds?.length ?? 0;
       onShowToast?.(
         t('taskGridV3.reopenSuccessTitle'),
@@ -1346,12 +1378,13 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
       );
       await loadGrid();
     } catch (err: any) {
-      setError(err.message || t('taskGridV3.reopenErrorFallback'));
-      onShowToast?.(
-        t('taskGridV3.reopenErrorTitle'),
-        err.message || t('taskGridV3.reopenErrorFallback'),
-      );
-      if (err?.status === 409) void loadGrid(true);
+      const isConflict = isReopenConflictError(err);
+      const msg = err.message || t('taskGridV3.reopenErrorFallback');
+      setReopenError(msg);
+      setReopenGate3Conflict(isConflict);
+      setError(msg);
+      onShowToast?.(t('taskGridV3.reopenErrorTitle'), msg);
+      if (isConflict) void loadGrid(true);
     } finally {
       setActionLoading(null);
     }
@@ -1525,7 +1558,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
       task.status === 'UnderReview' &&
       Boolean(currentUserId && task.reviewerUserId === currentUserId);
     const canReopen =
-      isStageEnabled && isProducerOnly && task.status === 'Approved' && !task.isInputOutdated;
+      isStageEnabled && canCoordinateAssign && task.status === 'Approved' && !task.isInputOutdated;
     const canResolveImpact = isStageEnabled && isProducerOnly && task.isInputOutdated;
     const prereqReadyForImpact = canResolveImpact ? arePrerequisitesApproved(task, stage) : false;
     const canSuggestImpactAi = Boolean(
@@ -1561,7 +1594,8 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
   const closeTaskDetail = () => {
     setDrawerTaskId(null);
     setReopeningTaskId(null);
-    setReopenReason('');
+    setReopenError(null);
+    setReopenGate3Conflict(false);
     setRequestingChangesTaskId(null);
     setRequestChangesComment('');
     setReassigningTaskId(null);
@@ -2851,10 +2885,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                     {perms.canReopen && reopeningTaskId !== drawerTask.id && (
                       <button
                         type='button'
-                        onClick={() => {
-                          setReopeningTaskId(drawerTask.id);
-                          setReopenReason('');
-                        }}
+                        onClick={() => handleOpenReopenForm(drawerTask)}
                         title={t('taskGridV3.reopenTooltip')}
                         className='inline-flex items-center gap-1 rounded border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 px-2.5 py-1.5 text-xs font-semibold cursor-pointer'
                       >
@@ -3114,40 +3145,25 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                   </div>
                 )}
 
-                {/* Form nhập lý do Mở lại (Producer) */}
+                {/* Form nhập lý do Mở lại + chọn Panel lỗi (Editor/Producer — REV-09) */}
                 {reopeningTaskId === drawerTask.id && (
-                  <div className='w-full min-w-0 box-border rounded-lg border border-amber-300 bg-amber-50 p-3 space-y-2'>
-                    <textarea
-                      rows={3}
-                      value={reopenReason}
-                      onChange={(e) => setReopenReason(e.target.value)}
-                      placeholder={t('taskGridV3.reopenPlaceholder')}
-                      aria-label={t('taskGridV3.reopenReasonAria')}
-                      className='block w-full min-w-0 box-border resize-y rounded border border-amber-300 bg-white px-2.5 py-1.5 text-xs leading-snug text-stone-900'
-                    />
-                    <div className='flex flex-wrap items-center justify-end gap-1.5 pt-0.5'>
-                      <button
-                        type='button'
-                        onClick={() => {
-                          setReopeningTaskId(null);
-                          setReopenReason('');
-                        }}
-                        className='shrink-0 whitespace-nowrap rounded border border-stone-300 bg-white px-2.5 py-1 text-xs font-medium text-stone-700 cursor-pointer'
-                      >
-                        {t('taskGridV3.cancelBtn')}
-                      </button>
-                      <button
-                        type='button'
-                        disabled={actionLoading === `reopen:${drawerTask.id}`}
-                        onClick={() => handleReopenTask(drawerTask)}
-                        className='shrink-0 whitespace-nowrap rounded bg-amber-700 hover:bg-amber-800 text-white px-2.5 py-1 text-xs font-semibold disabled:opacity-50 cursor-pointer'
-                      >
-                        {actionLoading === `reopen:${drawerTask.id}`
-                          ? t('taskGridV3.reopeningBtn')
-                          : t('taskGridV3.confirmReopenBtn')}
-                      </button>
-                    </div>
-                  </div>
+                  <ReopenStageTaskForm
+                    panels={
+                      drawerTask.pageId ? (reopenPanelsByPageId[drawerTask.pageId] ?? []) : []
+                    }
+                    busy={actionLoading === `reopen:${drawerTask.id}`}
+                    errorMessage={reopenError}
+                    isGate3Conflict={reopenGate3Conflict}
+                    testIdPrefix={`task-grid-reopen-${drawerTask.id}`}
+                    onCancel={() => {
+                      setReopeningTaskId(null);
+                      setReopenError(null);
+                      setReopenGate3Conflict(false);
+                    }}
+                    onConfirm={(reason, panelIds) =>
+                      void handleReopenTask(drawerTask, reason, panelIds)
+                    }
+                  />
                 )}
 
                 {/* Lịch sử các lần nộp của ô */}

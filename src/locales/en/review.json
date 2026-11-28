@@ -932,6 +932,7 @@
       "reopenBtn": "Reopen",
       "convertToReworkBtn": "Convert to rework",
       "reopenChapterFirst": "Reopen chapter first",
+      "needProducerReopenChapter": "Chapter passed Gate 3 — Producer must reopen the chapter before converting to rework",
       "reopenChapterBtn": "Reopen chapter",
       "noTargetSelected": "Select a chapter or page to comment",
       "clearPin": "Clear pin",
@@ -950,9 +951,11 @@
       "statusApproved": "Approved",
       "statusSubmitted": "Submitted",
       "statusUnderReview": "Under review",
+      "statusReworkRequired": "Rework required",
+      "pinnedPanelNote": "Pinned to Panel {panel}: only Panel {panel} will be flagged for rework (other panels remain intact).",
       "reasonLabel": "Rework reason (required - BR-06)",
       "reasonPlaceholder": "Describe the required changes...",
-      "reasonHint": "Only Approved, Submitted, or Under review tasks can be selected.",
+      "reasonHint": "Approved, Submitted, Under review, or Rework required tasks can be selected.",
       "submitBtn": "Send rework request"
     },
     "reopenChapterDialog": {
@@ -976,5 +979,20 @@
       "actionFailedTitle": "Action failed",
       "actionFailed": "Could not complete the action. Please try again."
     }
+  },
+  "reopenForm": {
+    "openBtn": "Reopen for edits",
+    "reasonLabel": "Reason for reopening",
+    "reasonPlaceholder": "Enter required reason for reopening this approved page...",
+    "reasonAria": "Reason for reopening approved page",
+    "panelsLabel": "Select faulty panels (optional)",
+    "panelOption": "Panel {number}",
+    "clearPanelsBtn": "Clear selection",
+    "wholePageHint": "Leave empty to reopen the whole page.",
+    "selectedPanelsHint": "Only flagging: Panel {panels} (other panels keep approved artwork).",
+    "gate3Conflict": "Chapter passed Gate 3 — Producer must reopen the chapter before reopening this page.",
+    "cancelBtn": "Cancel",
+    "confirmBtn": "Confirm reopen",
+    "submittingBtn": "Reopening…"
   }
 }

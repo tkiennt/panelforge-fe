@@ -481,7 +481,12 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
         t('seriesReader.toast.reworkSuccessDesc'),
       );
     } catch (err) {
-      const msg = err instanceof Error ? err.message : t('seriesReader.toast.actionFailed');
+      const status = (err as { status?: number })?.status;
+      const rawMsg = err instanceof Error ? err.message : t('seriesReader.toast.actionFailed');
+      const msg =
+        status === 409 && !/producer/i.test(rawMsg)
+          ? `${rawMsg} — ${t('reopenForm.gate3Conflict')}`
+          : rawMsg;
       setReworkError(msg);
       onShowToast(t('seriesReader.toast.actionFailedTitle'), msg);
     } finally {

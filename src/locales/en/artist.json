@@ -800,7 +800,9 @@
     "removeAria": "Remove artwork in panel {panelNum}",
     "uploadPanel": "+ Upload Panel #{panelNum}",
     "dropOrClick": "Drag & drop or click to select",
-    "balloonCheckTitle": "Check balloon fit (artwork changed)"
+    "balloonCheckTitle": "Check balloon fit (artwork changed)",
+    "flaggedBadge": "Needs fix",
+    "flaggedTitle": "This panel is flagged for rework or review"
   },
   "inkBar": {
     "stageBadgeTitle": "Ink Stage: Upload Line-art",
@@ -996,5 +998,22 @@
     "empty": "No panel image",
     "downloadTitle": "Download image",
     "downloadAria": "Download panel {panelNum} image"
+  },
+  "artworkVersions": {
+    "title": "Artwork versions",
+    "scopePage": "Full page",
+    "scopePanel": "Panel #{panelNum}",
+    "latestBadge": "Latest",
+    "reuseBtn": "Reuse this version",
+    "restoring": "Restoring…",
+    "previewAria": "Preview version v{version}",
+    "restoredTitle": "Artwork version restored",
+    "restoredDesc": "Reused v{from} as new version v{to}.",
+    "restoreErrorTitle": "Could not restore artwork",
+    "restoreFailed": "Could not restore previous artwork version.",
+    "conflictError": "Cannot restore: this version is already latest or the page is approved (Editor must reopen it).",
+    "forbiddenError": "You do not hold this task cell and cannot restore artwork.",
+    "approvedLockedHint": "Page approved — Editor must reopen it before restoring an older version",
+    "flaggedPanelsSummary": "Panels to fix: Panel {panels}"
   }
 }
