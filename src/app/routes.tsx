@@ -280,7 +280,7 @@ const PublisherSeriesDetailView = lazy(() =>
   })),
 );
 const PublisherBankSettingsView = lazy(() =>
-  import('@/roles/publisher/views/PublisherBankSettingsView').then((m) => ({
+  import('@/shared/views/PublisherBankSettingsView').then((m) => ({
     default: m.PublisherBankSettingsView,
   })),
 );

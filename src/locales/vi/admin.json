@@ -48,6 +48,10 @@
       "analytics": {
         "label": "Thống kê độc giả",
         "desc": "Lượt đọc và độc giả các bộ truyện"
+      },
+      "payments": {
+        "label": "Thanh toán & ngân hàng",
+        "desc": "Tài khoản nhận tiền VietQR và giao dịch mua gói Studio"
       }
     },
     "resources": {
@@ -103,7 +107,8 @@
       "audit": "Nhật ký hệ thống",
       "analytics": "Thống kê độc giả",
       "resources": "Tài nguyên & hạn mức",
-      "systemHealth": "Tình trạng hệ thống"
+      "systemHealth": "Tình trạng hệ thống",
+      "payments": "Thanh toán & ngân hàng"
     }
   },
   "users": {

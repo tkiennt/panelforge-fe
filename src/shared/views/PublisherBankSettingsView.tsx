@@ -48,10 +48,16 @@ const EMPTY_BANK_FORM: BankForm = {
 
 interface PublisherBankSettingsViewProps {
   onShowToast?: (title: string, desc: string, variant?: 'success' | 'error') => void;
+  /** Đích của nút quay lại / Huỷ; null ẩn link quay lại (Admin nhúng trong tab). */
+  backTo?: string | null;
+  /** Hiện nút Duyệt/Từ chối — server chỉ cho Publisher. */
+  canReview?: boolean;
 }
 
 export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps> = ({
   onShowToast,
+  backTo = '/publisher/revenue',
+  canReview = true,
 }) => {
   const { t, lang } = useTranslation('payments');
   // Không có workspaceId: toàn nền tảng (gồm đơn nạp Ví). Tài khoản nhận tiền luôn là của nền tảng (Q13).
@@ -243,13 +249,15 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
     <div className='p-6 max-w-4xl mx-auto space-y-6'>
       {/* ─── Header ─── */}
       <div className='pb-4 border-b border-[#E7E7E7] space-y-2'>
-        <Link
-          to='/publisher/revenue'
-          className='inline-flex items-center gap-1.5 text-xs text-[#737373] hover:text-[#171717] font-medium transition-colors'
-        >
-          <ArrowLeft className='w-3.5 h-3.5' />
-          {t('revenue.back')}
-        </Link>
+        {backTo && (
+          <Link
+            to={backTo}
+            className='inline-flex items-center gap-1.5 text-xs text-[#737373] hover:text-[#171717] font-medium transition-colors'
+          >
+            <ArrowLeft className='w-3.5 h-3.5' />
+            {t('revenue.back')}
+          </Link>
+        )}
         <div className='flex items-center gap-3'>
           <div className='p-2 rounded-xl bg-[#F97316]/10 text-[#F97316]'>
             <Building2 className='w-6 h-6' />
@@ -450,13 +458,15 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
           </div>
 
           <div className='flex items-center justify-end gap-3 pt-3'>
-            <button
-              type='button'
-              onClick={() => navigate('/publisher/revenue')}
-              className='px-4 py-2 rounded-xl border border-[#E7E7E7] bg-white hover:bg-[#FAF8F5] text-xs font-semibold text-[#555555] transition-colors cursor-pointer'
-            >
-              {t('actions.cancel')}
-            </button>
+            {backTo && (
+              <button
+                type='button'
+                onClick={() => navigate(backTo)}
+                className='px-4 py-2 rounded-xl border border-[#E7E7E7] bg-white hover:bg-[#FAF8F5] text-xs font-semibold text-[#555555] transition-colors cursor-pointer'
+              >
+                {t('actions.cancel')}
+              </button>
+            )}
             <button
               type='submit'
               disabled={saving || !bankFormValid}
@@ -735,7 +745,7 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
                           )}
                         </td>
                         <td className='px-4 py-3 text-right'>
-                          {tx.status === 'Pending' ? (
+                          {tx.status === 'Pending' && canReview ? (
                             <div className='inline-flex items-center gap-1.5'>
                               <button
                                 type='button'

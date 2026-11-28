@@ -35,13 +35,36 @@ vi.mock('@/services/quota.service', async (importOriginal) => ({
   },
 }));
 
-vi.mock('@/services/payment.service', () => ({
+vi.mock('@/services/payment.service', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/services/payment.service')>()),
   monetizationService: {
     getReaderStats: vi.fn().mockResolvedValue({
       workspaceId: 'ws-1',
       totalViews: 1200,
       uniqueReaders: 350,
       series: [],
+    }),
+  },
+  paymentService: {
+    getPlatformBankAccount: vi.fn().mockResolvedValue({
+      current: { isConfigured: false, bankBin: '', bankName: '', accountNo: '', accountName: '' },
+      history: [],
+    }),
+    getPayments: vi.fn().mockResolvedValue({
+      items: [
+        {
+          id: 'tx-1',
+          orderCode: 'PF001',
+          readerName: 'Reader',
+          readerEmail: 'r@example.com',
+          type: 'WalletTopup',
+          amountVnd: 50000,
+          status: 'Pending',
+          qrImageUrl: '',
+          createdAt: '2026-11-28T00:00:00Z',
+        },
+      ],
+      summary: { pendingCount: 1 },
     }),
   },
 }));
@@ -98,6 +121,15 @@ describe('AdminDashboard (nội dung Admin Portal trong AppShell)', () => {
   it('?tab=storage cũ chuyển sang Tài nguyên', async () => {
     renderAt('/admin?tab=storage');
     expect(await screen.findByRole('heading', { name: 'Tài nguyên' })).toBeInTheDocument();
+  });
+
+  it('?tab=payments: Admin cấu hình tài khoản nhận tiền, không có nút duyệt giao dịch', async () => {
+    renderAt('/admin?tab=payments');
+    expect(
+      await screen.findByRole('heading', { name: /Tài khoản Ngân hàng Nhận Tiền/i }),
+    ).toBeInTheDocument();
+    expect(await screen.findByText('PF001')).toBeInTheDocument();
+    expect(screen.queryByText('Xác nhận đã nhận tiền')).not.toBeInTheDocument();
   });
 
   it('tab không hợp lệ quay về Tổng quan', () => {

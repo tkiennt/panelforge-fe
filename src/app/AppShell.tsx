@@ -117,6 +117,7 @@ const getRoleNavConfig = (
       items: [
         { icon: Cpu, label: t('admin.nav.items.aiConfig'), href: '/admin?tab=ai-config' },
         { icon: HardDrive, label: t('admin.nav.items.resources'), href: '/admin?tab=resources' },
+        { icon: CreditCard, label: t('admin.nav.items.payments'), href: '/admin?tab=payments' },
         {
           icon: Shield,
           label: t('admin.nav.items.sessionPolicy'),

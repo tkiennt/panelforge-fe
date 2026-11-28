@@ -48,6 +48,10 @@
       "analytics": {
         "label": "Reader Analytics",
         "desc": "Reads and readers across series"
+      },
+      "payments": {
+        "label": "Payments & bank",
+        "desc": "VietQR receiving account and studio package payments"
       }
     },
     "resources": {
@@ -103,7 +107,8 @@
       "audit": "Audit Logs",
       "analytics": "Reader Analytics",
       "resources": "Resources & quotas",
-      "systemHealth": "System health"
+      "systemHealth": "System health",
+      "payments": "Payments & bank"
     }
   },
   "users": {

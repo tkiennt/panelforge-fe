@@ -10,6 +10,7 @@ import { ReaderStatsView } from '@/shared/views/ReaderStatsView';
 import { AdminUserDetailView } from './modules/details/AdminUserDetailView';
 import { AdminStudioDetailView } from './modules/details/AdminStudioDetailView';
 import { SystemHealthView } from './modules/details/SystemHealthView';
+import { PublisherBankSettingsView } from '@/shared/views/PublisherBankSettingsView';
 
 export type AdminTab =
   | 'dashboard'
@@ -17,6 +18,7 @@ export type AdminTab =
   | 'master-data'
   | 'ai-config'
   | 'resources'
+  | 'payments'
   | 'session-policy'
   | 'audit'
   | 'analytics'
@@ -28,6 +30,7 @@ const VALID_TABS: AdminTab[] = [
   'master-data',
   'ai-config',
   'resources',
+  'payments',
   'session-policy',
   'audit',
   'analytics',
@@ -74,6 +77,7 @@ export const AdminDashboard: React.FC = () => {
               setSearchParams(new URLSearchParams({ tab: 'resources', ...extra }))
             }
             onNavigateToAnalytics={() => go('analytics')}
+            onNavigateToPayments={() => go('payments')}
           />
         )}
         {activeTab === 'users' &&
@@ -98,6 +102,8 @@ export const AdminDashboard: React.FC = () => {
           ) : (
             <ResourcesView />
           ))}
+        {/* Admin bán gói Studio nên cũng cấu hình tài khoản nhận tiền nền tảng; duyệt giao dịch vẫn là việc của Publisher. */}
+        {activeTab === 'payments' && <PublisherBankSettingsView backTo={null} canReview={false} />}
         {activeTab === 'session-policy' && <SessionPolicySettings />}
         {activeTab === 'audit' && (
           <AdminAuditLogView

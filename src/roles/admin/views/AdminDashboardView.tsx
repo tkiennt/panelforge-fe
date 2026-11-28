@@ -12,6 +12,7 @@ import {
   AlertCircle,
   Eye,
   Inbox,
+  CreditCard,
 } from 'lucide-react';
 import { adminService, SystemStatsResponse } from '@/services/admin.service';
 import { formatBytes, quotaService, AdminResourceOverviewDto } from '@/services/quota.service';
@@ -28,6 +29,7 @@ interface AdminDashboardViewProps {
   onNavigateToSessionPolicy?: () => void;
   onNavigateToStorage?: () => void;
   onNavigateToAnalytics?: () => void;
+  onNavigateToPayments?: () => void;
   /** Mở Tài nguyên với query phụ (view=requests, filter=attention…). */
   onNavigateToResources?: (extra?: Record<string, string>) => void;
 }
@@ -39,6 +41,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   onNavigateToSessionPolicy,
   onNavigateToStorage,
   onNavigateToAnalytics,
+  onNavigateToPayments,
   onNavigateToResources,
 }) => {
   const { t, lang } = useTranslation();
@@ -116,6 +119,12 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       desc: t('admin.overview.shortcuts.analytics.desc'),
       icon: Eye,
       onClick: onNavigateToAnalytics,
+    },
+    {
+      label: t('admin.overview.shortcuts.payments.label'),
+      desc: t('admin.overview.shortcuts.payments.desc'),
+      icon: CreditCard,
+      onClick: onNavigateToPayments,
     },
   ];
 
