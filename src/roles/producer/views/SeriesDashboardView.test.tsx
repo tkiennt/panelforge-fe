@@ -269,46 +269,9 @@ describe('SeriesDashboardView (UC-16)', () => {
     expect(screen.queryByText('Tải việc ê-kíp')).toBeNull();
   });
 
-  it('renders active work card with PhaseWorkBoard when review stats are available', async () => {
-    vi.mocked(assignmentService.getSeriesReviewStats).mockResolvedValueOnce({
-      seriesId: 's1',
-      generatedAt: '2026-11-28T00:00:00Z',
-      chapters: [
-        {
-          chapterId: 'c1',
-          chapterNumber: 1,
-          title: 'Tập 1',
-          status: 'InProduction',
-          scriptStatus: 'Draft',
-          waitingReview: 0,
-          inReview: 0,
-          openChangeRequests: 0,
-          resolvedChangeRequests: 0,
-          verifiedChangeRequests: 0,
-          overdueChangeRequests: 0,
-          openFindings: 0,
-          blockingFindings: 0,
-          approved: 0,
-          rejected: 0,
-          firstPassApproved: 0,
-          tasksTotal: 10,
-          tasksApproved: 5,
-        },
-      ],
-      decisions: [],
-    });
+  it('renders a link to series work board in header actions', async () => {
     renderView();
-    expect(await screen.findByTestId('producer-active-work-card')).toBeTruthy();
-    expect(screen.getByText('Việc đang làm')).toBeTruthy();
-    expect(screen.getByTestId('phase-work-board')).toBeTruthy();
-  });
-
-  it('hides active work card when getSeriesReviewStats rejects', async () => {
-    vi.mocked(assignmentService.getSeriesReviewStats).mockRejectedValueOnce(
-      new Error('Failed to fetch stats'),
-    );
-    renderView();
-    await screen.findByTestId('series-dashboard');
-    expect(screen.queryByTestId('producer-active-work-card')).toBeNull();
+    const workBoardLink = await screen.findByRole('link', { name: /Việc đang làm/i });
+    expect(workBoardLink).toHaveAttribute('href', '/workspaces/w1/series/s1/work');
   });
 });

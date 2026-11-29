@@ -26,6 +26,7 @@ import {
 import { assignmentService } from '@/services/assignment.service';
 import { bibleService } from '@/services/bible.service';
 import { chapterService, ChapterDto } from '@/services/chapter.service';
+import { panelService } from '@/services/panel.service';
 import { seriesService, SeriesDetailDto } from '@/services/series.service';
 import { workspaceService } from '@/services/workspace.service';
 import {
@@ -358,7 +359,18 @@ export const EditorDeskView: React.FC<EditorDeskViewProps> = ({
     if (item.isSelfSubmission || !trimmed) return;
     setGridBusyTaskId(`reject:${taskId}`);
     try {
-      await assignmentService.requestStageTaskChanges(item.chapterId, taskId, trimmed);
+      const pageId = item.entityType === 'Page' ? item.targetEntityId : undefined;
+      const panels = pageId ? await panelService.getPanelsByPage(pageId).catch(() => []) : [];
+      const layer = item.stageSlug?.includes('letter') ? 'Lettering' : 'Artwork';
+      const items = panels.map((p) => ({
+        panelId: p.id,
+        layer: layer as any,
+        comment: trimmed,
+      }));
+      await assignmentService.requestStageTaskChanges(item.chapterId, taskId, {
+        items: items.length > 0 ? items : undefined,
+        comment: trimmed,
+      });
       setRejectingGridTaskId(null);
       setRejectComment('');
       onShowToast?.(

@@ -82,7 +82,12 @@ describe('BibleReviewView lifecycle permissions', () => {
     fireEvent.click(lockButton);
 
     await waitFor(() =>
-      expect(bibleService.confirmRevision).toHaveBeenCalledWith('series-1', 'entry-1', 'rev-1'),
+      expect(bibleService.confirmRevision).toHaveBeenCalledWith(
+        'series-1',
+        'entry-1',
+        'rev-1',
+        expect.anything(),
+      ),
     );
     expect(screen.queryByText(/Chờ Producer/i)).toBeNull();
   });

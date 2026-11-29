@@ -141,7 +141,7 @@ describe('EditorSeriesDashboardView', () => {
     expect(screen.getByTestId('current-search').textContent).toBe('?chapter=c1');
   });
 
-  it('renders PhaseWorkBoard with stage columns', async () => {
+  it('renders a link to series work board in header actions', async () => {
     render(
       <MemoryRouter initialEntries={['/workspaces/w1/series/s1/editor/dashboard']}>
         <Routes>
@@ -153,28 +153,8 @@ describe('EditorSeriesDashboardView', () => {
       </MemoryRouter>,
     );
 
-    const board = await screen.findByTestId('phase-work-board');
-    expect(within(board).getByText('Tiền kỳ')).toBeTruthy();
-    expect(within(board).getByText('Sản xuất')).toBeTruthy();
-    expect(within(board).getByText('Hậu kỳ')).toBeTruthy();
-  });
-
-  it('opens chapter detail drawer when clicking a chapter card in PhaseWorkBoard', async () => {
-    render(
-      <MemoryRouter initialEntries={['/workspaces/w1/series/s1/editor/dashboard']}>
-        <LocationConsumer />
-        <Routes>
-          <Route
-            path='/workspaces/:workspaceId/series/:seriesId/editor/dashboard'
-            element={<EditorSeriesDashboardView />}
-          />
-        </Routes>
-      </MemoryRouter>,
-    );
-
-    const card = await screen.findByTestId('phase-card-c1');
-    fireEvent.click(card);
-    expect(screen.getByTestId('current-search').textContent).toBe('?chapter=c1');
+    const workBoardLink = await screen.findByRole('link', { name: /Việc đang làm/i });
+    expect(workBoardLink).toHaveAttribute('href', '/workspaces/w1/series/s1/work');
   });
 
   it('displays series status summary and KPI strip items', async () => {

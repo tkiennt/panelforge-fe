@@ -2104,9 +2104,7 @@
     "pendingStatus": "Chờ khóa"
   },
   "seriesDashboard": {
-    "activeWork": {
-      "title": "Việc đang làm"
-    },
+    "workBoard": "Việc đang làm",
     "eyebrow": "Series · {title}",
     "title": "Tổng quan series",
     "subtitle": "Tiến độ mọi chương của bộ truyện. Chọn một chương để xem chi tiết.",

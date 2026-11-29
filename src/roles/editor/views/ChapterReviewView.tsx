@@ -41,6 +41,7 @@ import { elementService, type ElementSnapshotDto } from '@/services/element.serv
 import { panelService } from '@/services/panel.service';
 import { workspaceService, type WorkspaceMemberDto } from '@/services/workspace.service';
 import { chapterService } from '@/services/chapter.service';
+import type { StageTaskChangeItemRequest, ChangeRequestLayer } from '@/types/pipeline';
 import { useTranslation } from '@/lib/i18n';
 import {
   getActivePipelineStages,
@@ -894,7 +895,23 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
     setGridCellBusyId(`reject:${cell.id}`);
     setBackendBlockError(null);
     try {
-      const updated = await assignmentService.requestStageTaskChanges(chapterId, cell.id, trimmed);
+      const targetCell = cell;
+      const targetPageId = targetCell.pageId || currentPage?.id;
+      const panels =
+        targetPageId && pagePanelsMap[targetPageId] ? pagePanelsMap[targetPageId] : activePanels;
+      const st = stageMap.get(targetCell.pipelineStageId);
+      const isLettering =
+        st?.allowedRole === 'Letterer' || st?.slug === 'letter' || st?.slug === 'lettering';
+      const layer: ChangeRequestLayer = isLettering ? 'Lettering' : 'Artwork';
+      const items: StageTaskChangeItemRequest[] = (panels || []).map((p: any) => ({
+        panelId: p.id,
+        layer,
+        comment: trimmed,
+      }));
+      const updated = await assignmentService.requestStageTaskChanges(chapterId, cell.id, {
+        items: items.length > 0 ? items : undefined,
+        comment: trimmed,
+      });
       setRejectingGridCellId(null);
       setRejectGridCellComment('');
       applyUpdatedGridCell(cell.id, {
@@ -903,7 +920,6 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
         lastDecisionComment: updated?.lastDecisionComment ?? trimmed,
         reviewerUserId: updated?.reviewerUserId ?? null,
       });
-      const st = stageMap.get(cell.pipelineStageId);
       toast(
         t('chapterReview.toast.cellChangesRequestedTitle'),
         t('chapterReview.toast.cellPageSummary', {
@@ -977,10 +993,27 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
             t('chapterReview.toast.cellReopenedDesc'),
           );
         } else {
+          const targetPageId = targetCell?.pageId || currentPage?.id;
+          const panels =
+            targetPageId && pagePanelsMap[targetPageId]
+              ? pagePanelsMap[targetPageId]
+              : activePanels;
+          const st = targetCell ? stageMap.get(targetCell.pipelineStageId) : undefined;
+          const isLettering =
+            st?.allowedRole === 'Letterer' || st?.slug === 'letter' || st?.slug === 'lettering';
+          const layer: ChangeRequestLayer = isLettering ? 'Lettering' : 'Artwork';
+          const items: StageTaskChangeItemRequest[] = (panels || []).map((p: any) => ({
+            panelId: p.id,
+            layer,
+            comment: trimmed,
+          }));
           const updated = await assignmentService.requestStageTaskChanges(
             chapterId,
             targetAssignmentId,
-            trimmed,
+            {
+              items: items.length > 0 ? items : undefined,
+              comment: trimmed,
+            },
           );
           applyUpdatedGridCell(targetAssignmentId, {
             ...updated,

@@ -15,9 +15,12 @@ import {
 } from '@/shared/ui';
 import { assignmentService } from '@/services/assignment.service';
 import { seriesService, type SeriesDetailDto } from '@/services/series.service';
-import { buildEditorDeskUrl, buildScriptReviewUrl } from '@/app/routePaths';
+import {
+  buildEditorDeskUrl,
+  buildScriptReviewUrl,
+  buildSeriesWorkBoardUrl,
+} from '@/app/routePaths';
 import type { ChapterReviewStatsDto, SeriesReviewStatsDto } from '@/types';
-import { PhaseWorkBoard } from '@/shared/features/production-phase/PhaseWorkBoard';
 import { ReviewKpiStrip } from './ReviewKpiStrip';
 import { sumReviewStats } from './reviewStats';
 import { EditorChapterDetail } from './EditorChapterDetail';
@@ -157,12 +160,20 @@ export const EditorSeriesDashboardView: React.FC = () => {
         eyebrow={series?.title}
         title={t('dashboard.series.title')}
         actions={
-          <Link
-            to={buildEditorDeskUrl(workspaceId, seriesId)}
-            className='focus-ring btn-cta-primary text-sm px-3 py-1.5 rounded-lg'
-          >
-            {t('dashboard.openDesk')}
-          </Link>
+          <div className='flex items-center gap-2'>
+            <Link
+              to={buildSeriesWorkBoardUrl(workspaceId, seriesId)}
+              className='focus-ring text-xs text-stone-600 hover:text-stone-900 px-2.5 py-1.5 rounded-lg border border-stone-200 bg-white hover:bg-stone-50 transition-colors'
+            >
+              {t('dashboard.workBoard', 'Việc đang làm')}
+            </Link>
+            <Link
+              to={buildEditorDeskUrl(workspaceId, seriesId)}
+              className='focus-ring btn-cta-primary text-sm px-3 py-1.5 rounded-lg'
+            >
+              {t('dashboard.openDesk')}
+            </Link>
+          </div>
         }
       />
 
@@ -189,14 +200,6 @@ export const EditorSeriesDashboardView: React.FC = () => {
               </p>
             )}
           </div>
-
-          <PhaseWorkBoard
-            workspaceId={workspaceId}
-            seriesId={seriesId}
-            rows={chapters}
-            role='editor'
-            onOpenChapter={handleSelectChapter}
-          />
 
           <Card>
             <CardHeader

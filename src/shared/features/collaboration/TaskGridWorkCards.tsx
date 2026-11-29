@@ -26,6 +26,7 @@ import {
   type StageTaskSubmissionDto,
   type TaskGridReviewItemDto,
 } from '@/services/assignment.service';
+import { panelService } from '@/services/panel.service';
 import {
   parseStageTaskPanelLayout,
   resolveReworkDecisionComments,
@@ -605,7 +606,19 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
     setBusy('reject');
     setError(null);
     try {
-      await assignmentService.requestStageTaskChanges(item.chapterId, item.taskId, trimmed);
+      const panels = item.pageId
+        ? await panelService.getPanelsByPage(item.pageId).catch(() => [])
+        : [];
+      const layer = item.stageName?.toLowerCase().includes('letter') ? 'Lettering' : 'Artwork';
+      const items = panels.map((p) => ({
+        panelId: p.id,
+        layer: layer as any,
+        comment: trimmed,
+      }));
+      await assignmentService.requestStageTaskChanges(item.chapterId, item.taskId, {
+        items: items.length > 0 ? items : undefined,
+        comment: trimmed,
+      });
       setRejectOpen(false);
       setComment('');
       onToast?.(t('collaboration.taskGrid.reworkRequestedToast'), `${item.stageName} · ${scope}`);

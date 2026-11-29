@@ -19,10 +19,11 @@ import {
   type SeriesDetailDto,
   type SeriesProgressDto,
 } from '@/services/series.service';
-import { assignmentService } from '@/services/assignment.service';
-import type { ChapterReviewStatsDto } from '@/types';
-import { PhaseWorkBoard } from '@/shared/features/production-phase/PhaseWorkBoard';
-import { buildChapterManagementUrl, buildProductionWorkspaceUrl } from '@/app/routePaths';
+import {
+  buildChapterManagementUrl,
+  buildProductionWorkspaceUrl,
+  buildSeriesWorkBoardUrl,
+} from '@/app/routePaths';
 import { StatBarChart, type StatBarDatum } from '@/shared/ui/charts/StatBarChart';
 import { StatLineChart, type StatLinePoint } from '@/shared/ui/charts/StatLineChart';
 import { hasAnyValue } from '@/shared/ui/charts/chartData';
@@ -38,7 +39,6 @@ export const SeriesDashboardView: React.FC = () => {
 
   const [progress, setProgress] = useState<SeriesProgressDto | null>(null);
   const [series, setSeries] = useState<SeriesDetailDto | null>(null);
-  const [reviewChapters, setReviewChapters] = useState<ChapterReviewStatsDto[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -47,16 +47,11 @@ export const SeriesDashboardView: React.FC = () => {
     let mounted = true;
     setLoading(true);
     setError(null);
-    Promise.all([
-      seriesService.getSeriesProgress(seriesId),
-      seriesService.getSeriesById(seriesId),
-      assignmentService.getSeriesReviewStats(seriesId).catch(() => null),
-    ])
-      .then(([p, s, r]) => {
+    Promise.all([seriesService.getSeriesProgress(seriesId), seriesService.getSeriesById(seriesId)])
+      .then(([p, s]) => {
         if (!mounted) return;
         setProgress(p);
         setSeries(s);
-        setReviewChapters(r?.chapters ?? null);
       })
       .catch((e: unknown) => {
         if (mounted) setError(e instanceof Error ? e.message : String(e));
@@ -107,6 +102,14 @@ export const SeriesDashboardView: React.FC = () => {
         eyebrow={t('seriesDashboard.eyebrow', { title: series?.title ?? '' })}
         title={t('seriesDashboard.title')}
         description={t('seriesDashboard.subtitle')}
+        actions={
+          <Link
+            to={buildSeriesWorkBoardUrl(workspaceId, seriesId)}
+            className='focus-ring text-xs text-stone-600 hover:text-stone-900 px-2.5 py-1.5 rounded-lg border border-stone-200 bg-white hover:bg-stone-50 transition-colors'
+          >
+            {t('seriesDashboard.workBoard', 'Việc đang làm')}
+          </Link>
+        }
       />
 
       {loading && (
@@ -157,20 +160,6 @@ export const SeriesDashboardView: React.FC = () => {
               description={t('seriesDashboard.kpi.waitingReviewNote')}
             />
           </section>
-
-          {reviewChapters && reviewChapters.length > 0 && (
-            <Card data-testid='producer-active-work-card'>
-              <CardHeader title={t('seriesDashboard.activeWork.title')} />
-              <CardBody>
-                <PhaseWorkBoard
-                  workspaceId={workspaceId}
-                  seriesId={seriesId}
-                  rows={reviewChapters}
-                  role='producer'
-                />
-              </CardBody>
-            </Card>
-          )}
 
           {/* AG-5..AG-7 (agy): biểu đồ % theo chương, burndown, tải việc ê-kíp đặt ở đây. */}
           <div className='grid grid-cols-1 xl:grid-cols-2 gap-4'>

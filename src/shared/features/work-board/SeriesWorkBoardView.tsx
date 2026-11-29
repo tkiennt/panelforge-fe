@@ -298,7 +298,7 @@ export const SeriesWorkBoardView: React.FC<SeriesWorkBoardViewProps> = ({ worksp
           >
             <span>{t('workBoard.phases.pre', 'Tiền sản xuất')}</span>
             <span
-              className={`px-1.5 py-0.5 rounded-full text-[10px] ${
+              className={`px-1.5 py-0.5 rounded-full text-xs ${
                 activePhase === 'pre'
                   ? 'bg-orange-100 text-orange-700'
                   : 'bg-stone-100 text-stone-600'
@@ -322,7 +322,7 @@ export const SeriesWorkBoardView: React.FC<SeriesWorkBoardViewProps> = ({ worksp
           >
             <span>{t('workBoard.phases.in', 'Sản xuất')}</span>
             <span
-              className={`px-1.5 py-0.5 rounded-full text-[10px] ${
+              className={`px-1.5 py-0.5 rounded-full text-xs ${
                 activePhase === 'in'
                   ? 'bg-orange-100 text-orange-700'
                   : 'bg-stone-100 text-stone-600'
@@ -346,7 +346,7 @@ export const SeriesWorkBoardView: React.FC<SeriesWorkBoardViewProps> = ({ worksp
           >
             <span>{t('workBoard.phases.post', 'Hậu kỳ')}</span>
             <span
-              className={`px-1.5 py-0.5 rounded-full text-[10px] ${
+              className={`px-1.5 py-0.5 rounded-full text-xs ${
                 activePhase === 'post'
                   ? 'bg-orange-100 text-orange-700'
                   : 'bg-stone-100 text-stone-600'
@@ -621,7 +621,7 @@ export const SeriesWorkBoardView: React.FC<SeriesWorkBoardViewProps> = ({ worksp
                                 <User className='w-3 h-3 text-stone-400' />
                                 <span className='text-stone-800'>{task.assigneeName}</span>
                                 {task.assignedRole && (
-                                  <span className='text-[10px] text-stone-400'>
+                                  <span className='text-xs text-stone-400'>
                                     ({task.assignedRole})
                                   </span>
                                 )}
@@ -655,7 +655,7 @@ export const SeriesWorkBoardView: React.FC<SeriesWorkBoardViewProps> = ({ worksp
                                 </Badge>
                               )}
                               {task.awaitingStageName && (
-                                <span className='text-[10px] text-amber-700 font-medium'>
+                                <span className='text-xs text-amber-700 font-medium'>
                                   {t(
                                     'workBoard.table.awaiting',
                                     { stage: task.awaitingStageName },
@@ -783,7 +783,7 @@ export const SeriesWorkBoardView: React.FC<SeriesWorkBoardViewProps> = ({ worksp
                             <Badge tone='warning'>{t('common.ready', 'Sẵn sàng chốt')}</Badge>
                           </div>
 
-                          <div className='text-[11px] text-stone-500 space-y-1'>
+                          <div className='text-xs text-stone-500 space-y-1'>
                             <p>
                               ✓ 100% việc đã duyệt ({c.tasksApproved}/{c.tasksTotal})
                             </p>

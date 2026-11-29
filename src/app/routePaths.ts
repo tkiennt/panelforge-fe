@@ -96,6 +96,8 @@ export const buildWorkBoardUrl = (
   return buildSeriesPath(workspaceId, seriesId, `work${qStr ? `?${qStr}` : ''}`);
 };
 
+export const buildSeriesWorkBoardUrl = buildWorkBoardUrl;
+
 export const buildProductionWorkspaceUrl = (
   workspaceId: string,
   seriesId: string,

@@ -2104,9 +2104,7 @@
     "pendingStatus": "Pending lock"
   },
   "seriesDashboard": {
-    "activeWork": {
-      "title": "Active work"
-    },
+    "workBoard": "Work board",
     "eyebrow": "Series · {title}",
     "title": "Series overview",
     "subtitle": "Progress of every chapter in this series. Pick a chapter for details.",

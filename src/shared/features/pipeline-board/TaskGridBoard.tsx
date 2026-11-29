@@ -31,6 +31,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { Badge, Button, Drawer, ProgressBar, StatusBadge } from '@/shared/ui';
+import type { StageTaskChangeItemRequest, ChangeRequestLayer } from '@/types/pipeline';
 import {
   assignmentService,
   type AssignStageTaskLotsRequest,
@@ -1148,7 +1149,22 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
     setActionLoading(`requestChanges:${task.id}`);
     setError(null);
     try {
-      const updated = await assignmentService.requestStageTaskChanges(chapterId, task.id, trimmed);
+      const panels = task.pageId
+        ? await panelService.getPanelsByPage(task.pageId).catch(() => [])
+        : [];
+      const st = grid?.stages.find((s) => s.id === task.pipelineStageId);
+      const isLettering =
+        st?.allowedRole === 'Letterer' || Boolean(st?.name?.toLowerCase().includes('letter'));
+      const layer: ChangeRequestLayer = isLettering ? 'Lettering' : 'Artwork';
+      const items: StageTaskChangeItemRequest[] = panels.map((p) => ({
+        panelId: p.id,
+        layer,
+        comment: trimmed,
+      }));
+      const updated = await assignmentService.requestStageTaskChanges(chapterId, task.id, {
+        items: items.length > 0 ? items : undefined,
+        comment: trimmed,
+      });
       setRequestingChangesTaskId(null);
       setRequestChangesComment('');
       applyUpdatedTasks([
