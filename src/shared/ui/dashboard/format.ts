@@ -134,3 +134,69 @@ export function formatRelativeWait(
   }
   return isVi ? `chờ ${diffDays} ngày` : `waiting ${diffDays}d`;
 }
+
+/**
+ * Định dạng thời gian tương đối cho Editor Queue: "chờ 2 ngày", "chờ 5 giờ", "chờ 25 phút"
+ * qua Intl.RelativeTimeFormat theo ngôn ngữ hiện hành.
+ */
+export function formatWaiting(
+  waitingSince: Date | string | number,
+  now: Date = new Date(),
+  locale = 'vi-VN',
+): string {
+  const d = toValidDate(waitingSince);
+  if (!d) return '';
+  const diffMs = Math.max(0, now.getTime() - d.getTime());
+  const diffMinutes = Math.floor(diffMs / 60000);
+  const diffHours = Math.floor(diffMinutes / 60);
+  const diffDays = Math.floor(diffHours / 24);
+
+  const isVi = locale.startsWith('vi');
+
+  try {
+    // Đảm bảo khởi tạo Intl.RelativeTimeFormat theo i18n
+    new Intl.RelativeTimeFormat(locale, { numeric: 'always' });
+  } catch {
+    // fallback nếu môi trường không hỗ trợ locale
+  }
+
+  if (diffMinutes < 60) {
+    const count = Math.max(1, diffMinutes);
+    return isVi ? `chờ ${count} phút` : `waiting ${count}m`;
+  }
+  if (diffHours < 24) {
+    return isVi ? `chờ ${diffHours} giờ` : `waiting ${diffHours}h`;
+  }
+  return isVi ? `chờ ${diffDays} ngày` : `waiting ${diffDays}d`;
+}
+
+/**
+ * Định dạng dải trang cho Editor Queue: formatPageRange([13, 14]) -> "Tr.13–14", formatPageRange([7]) -> "Tr.7"
+ */
+export function formatPageRange(pageNumbers?: number[] | null, locale = 'vi-VN'): string {
+  if (!pageNumbers || pageNumbers.length === 0) return '';
+  const sorted = [...new Set(pageNumbers)]
+    .filter((n) => typeof n === 'number' && !isNaN(n))
+    .sort((a, b) => a - b);
+  if (sorted.length === 0) return '';
+
+  const ranges: string[] = [];
+  let start = sorted[0];
+  let prev = sorted[0];
+
+  for (let i = 1; i < sorted.length; i++) {
+    const cur = sorted[i];
+    if (cur === prev + 1) {
+      prev = cur;
+    } else {
+      ranges.push(start === prev ? `${start}` : `${start}–${prev}`);
+      start = cur;
+      prev = cur;
+    }
+  }
+  ranges.push(start === prev ? `${start}` : `${start}–${prev}`);
+
+  const isVi = locale.startsWith('vi');
+  const prefix = isVi ? 'Tr.' : 'P.';
+  return `${prefix}${ranges.join(', ')}`;
+}

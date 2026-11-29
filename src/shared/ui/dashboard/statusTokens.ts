@@ -222,8 +222,8 @@ export const toneTokens: Record<DashboardTone, ToneToken> = {
   },
 };
 
-export type EditorQueueKind =
-  'Bible' | 'Script' | 'Layout' | 'Page' | 'Resubmitted' | 'Dispute' | 'Translation';
+import type { EditorQueueKind } from '@/types/editorDashboard';
+export type { EditorQueueKind };
 
 export interface EditorQueueKindToken {
   kind: EditorQueueKind;
