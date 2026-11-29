@@ -93,7 +93,12 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
     enabled: Boolean(seriesId),
   });
 
-  const { data: seriesDetail } = useQuery({
+  const {
+    data: seriesDetail,
+    isLoading: isSeriesLoading,
+    isError: isSeriesError,
+    refetch: refetchSeries,
+  } = useQuery({
     queryKey: ['series', seriesId, 'detail'],
     queryFn: () => seriesService.getSeriesById(seriesId),
     enabled: Boolean(seriesId),
@@ -553,7 +558,12 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
               />
             )}
             {activeTab === 'script' && (
-              <ScriptTab chapterInfo={selectedChapter} onNavigateTab={handleTabChange} />
+              <ScriptTab
+                chapterInfo={selectedChapter}
+                workspaceId={workspaceId}
+                seriesId={seriesId}
+                onNavigateTab={handleTabChange}
+              />
             )}
             {activeTab === 'pipeline' && (
               <PipelineTab chapterInfo={selectedChapter} onNavigateTab={handleTabChange} />
@@ -602,6 +612,9 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
                 seriesId={seriesId}
                 originalLanguage={seriesDetail?.originalLanguage || 'vi'}
                 releaseLanguages={seriesDetail?.releaseLanguages || []}
+                isSeriesLoading={isSeriesLoading}
+                isSeriesError={isSeriesError}
+                onRetrySeries={() => void refetchSeries()}
                 selectedLang={urlLang}
                 onSelectLang={(lang) => {
                   const url = buildChapterProductionUrl(workspaceId, seriesId, {
