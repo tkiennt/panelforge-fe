@@ -1,11 +1,13 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation, type Location } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { EditorChapterProductionView } from './EditorChapterProductionView';
 import { EditorBreadcrumb } from '@/app/editorBreadcrumb';
 import { chapterService } from '@/services/chapter.service';
+import { chapterEditionService } from '@/services/chapter-edition.service';
+import { panelService } from '@/services/panel.service';
 import { seriesService } from '@/services/series.service';
 import { assignmentService } from '@/services/assignment.service';
 import { pipelineService } from '@/services/pipeline.service';
@@ -19,6 +21,20 @@ vi.mock('@/services/chapter.service', () => ({
   chapterService: {
     getChaptersBySeries: vi.fn(),
     getScriptWorkingCopy: vi.fn(),
+  },
+}));
+
+vi.mock('@/services/chapter-edition.service', () => ({
+  chapterEditionService: {
+    fetchPageArtBlob: vi.fn(),
+    getPageArtUrl: vi.fn(),
+  },
+}));
+
+vi.mock('@/services/panel.service', () => ({
+  panelService: {
+    getPanelsByPage: vi.fn(),
+    getPanelById: vi.fn(),
   },
 }));
 
@@ -220,6 +236,14 @@ describe('EditorChapterProductionView', () => {
       } as any,
     ]);
 
+    vi.mocked(panelService.getPanelsByPage).mockResolvedValue([
+      { id: 'panel-on-p2', pageId: 'p-2', panelNumber: 2 } as any,
+    ]);
+
+    vi.mocked(chapterEditionService.fetchPageArtBlob).mockResolvedValue(
+      new Blob(['fake-edition-art-bytes']),
+    );
+
     vi.mocked(artworkService.fetchPageArtUrl).mockImplementation(async (_cid, pageId) => {
       if (pageId === 'p-1') return 'https://cdn.example.com/ch2-page1.jpg';
       if (pageId === 'p-2') return 'https://cdn.example.com/ch2-page2.jpg';
@@ -371,11 +395,19 @@ describe('EditorChapterProductionView', () => {
     });
   });
 
+  let currentLocation: Location;
+  const LocationTracker = () => {
+    const loc = useLocation();
+    currentLocation = loc;
+    return null;
+  };
+
   const renderView = (initialUrl = '/workspaces/ws-1/series/ser-1/production') => {
     return render(
       <QueryClientProvider client={queryClient}>
         <I18nProvider>
           <MemoryRouter initialEntries={[initialUrl]}>
+            <LocationTracker />
             <Routes>
               <Route
                 path='/workspaces/:workspaceId/series/:seriesId/production'
@@ -543,6 +575,13 @@ describe('EditorChapterProductionView', () => {
   });
 
   it('phiếu: ưu tiên pageId, phiếu không rõ trang, số phiếu mở không tính Resolved, không hiện UUID', async () => {
+    vi.mocked(panelService.getPanelsByPage).mockImplementation(async (pid: string) => {
+      if (pid === 'p-2') {
+        return [{ id: 'uuid-panel-999', pageId: 'p-2', panelNumber: 3 } as any];
+      }
+      return [];
+    });
+
     vi.mocked(assignmentService.fetchChangeRequests).mockResolvedValueOnce([
       {
         id: 'cr-p1',
@@ -569,7 +608,6 @@ describe('EditorChapterProductionView', () => {
         chapterId: 'ch-2',
         stageTaskId: 'task-2',
         panelId: 'uuid-panel-999',
-        panelNumber: 3,
         description: 'Phiếu gắn khung K3',
         status: 'Open',
       } as any,
@@ -595,6 +633,189 @@ describe('EditorChapterProductionView', () => {
     expect(await screen.findByText('K3')).toBeInTheDocument();
     expect(screen.queryByText(/uuid-panel-999/)).not.toBeInTheDocument();
     expect(screen.queryByText('Phiếu không rõ trang')).not.toBeInTheDocument();
+  });
+
+  it('khi phiếu đang tải: trang đã duyệt xong không hiện "Chờ duyệt", không có nút "Trang chờ duyệt tiếp"', async () => {
+    vi.mocked(assignmentService.fetchChangeRequests).mockReturnValue(new Promise(() => {}));
+
+    renderView('/workspaces/ws-1/series/ser-1/production?chapter=ch-2&tab=review&page=1');
+    await screen.findByText('Sản xuất chương');
+    await screen.findByText('Trang 1');
+
+    // Trang 1 đã duyệt xong (task-1 Approved). Khi phiếu đang tải, không hiện "Chờ duyệt" và không có nút Trang chờ duyệt tiếp
+    expect(screen.queryByText('Chờ duyệt')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Trang chờ duyệt tiếp/i })).not.toBeInTheDocument();
+    expect(screen.queryByText('Duyệt bố cục (phác thảo)')).not.toBeInTheDocument();
+  });
+
+  it('khi phiếu lỗi: chip hiện "Chưa rõ", không hiện "Chờ duyệt", không có nút "Trang chờ duyệt tiếp"', async () => {
+    vi.mocked(assignmentService.fetchChangeRequests).mockRejectedValueOnce(new Error('Lỗi CR'));
+
+    renderView('/workspaces/ws-1/series/ser-1/production?chapter=ch-2&tab=review&page=1');
+    await screen.findByText('Sản xuất chương');
+    await screen.findByText('Trang 1');
+
+    // Chip hiển thị Chưa rõ, không hiện Chờ duyệt, không có nút Trang chờ duyệt tiếp, không có khối duyệt bố cục
+    expect(await screen.findByText('Chưa rõ')).toBeInTheDocument();
+    expect(screen.queryByText('Chờ duyệt')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Trang chờ duyệt tiếp/i })).not.toBeInTheDocument();
+    expect(screen.queryByText('Duyệt bố cục (phác thảo)')).not.toBeInTheDocument();
+  });
+
+  it('API danh sách trang lỗi: page=5 vẫn giữ trên URL; bấm thử lại thành công thì hiện trang 5', async () => {
+    vi.mocked(pageService.fetchPagesByChapter).mockRejectedValueOnce(
+      new Error('Lỗi tải danh sách trang'),
+    );
+
+    renderView('/workspaces/ws-1/series/ser-1/production?chapter=ch-2&tab=review&page=5');
+    await screen.findByText('Sản xuất chương');
+
+    expect(await screen.findByTestId('pages-error')).toBeInTheDocument();
+    expect(screen.getByText('Lỗi tải danh sách trang')).toBeInTheDocument();
+    // URL vẫn giữ page=5
+    expect(currentLocation.search).toContain('page=5');
+
+    // Khi bấm thử lại, mock trả về danh sách trang có trang 5
+    const pagesWith5 = [
+      { id: 'p-1', chapterId: 'ch-2', pageNumber: 1 },
+      { id: 'p-2', chapterId: 'ch-2', pageNumber: 2 },
+      { id: 'p-3', chapterId: 'ch-2', pageNumber: 3 },
+      { id: 'p-4', chapterId: 'ch-2', pageNumber: 4 },
+      { id: 'p-5', chapterId: 'ch-2', pageNumber: 5 },
+    ];
+    vi.mocked(pageService.fetchPagesByChapter).mockResolvedValueOnce(pagesWith5 as any);
+
+    const retryBtn = screen.getByRole('button', { name: /Thử lại/i });
+    fireEvent.click(retryBtn);
+
+    // Sau khi thử lại thành công thì hiện trang 5 và URL vẫn là page=5
+    expect(await screen.findByText('Trang 5')).toBeInTheDocument();
+    expect(currentLocation.search).toContain('page=5');
+  });
+
+  it('mở thẳng link có UUID chương khi cache trống: breadcrumb hiện số chương sau khi dữ liệu về', async () => {
+    queryClient.clear();
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <I18nProvider>
+          <MemoryRouter
+            initialEntries={['/workspaces/ws-1/series/ser-1/production?chapter=ch-2&tab=review']}
+          >
+            <EditorBreadcrumb
+              workspaceId='ws-1'
+              seriesId='ser-1'
+              location={{
+                pathname: '/workspaces/ws-1/series/ser-1/production',
+                search: '?chapter=ch-2&tab=review',
+                state: null,
+                key: 'k',
+                hash: '',
+              }}
+            />
+          </MemoryRouter>
+        </I18nProvider>
+      </QueryClientProvider>,
+    );
+
+    // Sau khi tải xong dữ liệu chương, breadcrumb hiện Ch.2
+    const crumb = await screen.findByTestId('header-chapter-breadcrumb');
+    await waitFor(() => {
+      expect(crumb).toHaveTextContent('Ch.2 · Duyệt trang');
+    });
+    expect(crumb).not.toHaveTextContent('ch-2');
+  });
+
+  it('chương đã phát hành dùng edition-art, không dùng ảnh phác thảo', async () => {
+    vi.mocked(chapterEditionService.fetchPageArtBlob).mockResolvedValueOnce(
+      new Blob(['fake-image-bytes'], { type: 'image/jpeg' }),
+    );
+
+    renderView('/workspaces/ws-1/series/ser-1/production?chapter=ch-3&tab=review&page=1');
+    await screen.findByText('Sản xuất chương');
+
+    await waitFor(() => {
+      expect(chapterEditionService.fetchPageArtBlob).toHaveBeenCalledWith(
+        'ch-3',
+        expect.any(String),
+      );
+    });
+    expect(artworkService.fetchPageArtUrl).not.toHaveBeenCalledWith(
+      'ch-3',
+      expect.any(String),
+      expect.anything(),
+    );
+  });
+
+  it('cr.pageId không thuộc danh sách trang thì phiếu không hiện ở trang nào', async () => {
+    vi.mocked(assignmentService.fetchChangeRequests).mockResolvedValueOnce([
+      {
+        id: 'cr-wrong-page',
+        chapterId: 'ch-2',
+        pageId: 'non-existent-page-uuid',
+        stageTaskId: 'task-1',
+        panelId: 'panel-on-p2',
+        description: 'Phiếu mang pageId không tồn tại',
+        status: 'Open',
+      } as any,
+    ]);
+
+    renderView('/workspaces/ws-1/series/ser-1/production?chapter=ch-2&tab=review&page=1');
+    await screen.findByText('Sản xuất chương');
+    await screen.findByText('Trang 1');
+
+    // Không hiện ở Trang 1
+    expect(screen.queryByText('Phiếu mang pageId không tồn tại')).not.toBeInTheDocument();
+
+    // Chuyển sang Trang 2
+    const nextBtn = await screen.findByRole('button', { name: /Trang sau/i });
+    fireEvent.click(nextBtn);
+
+    // Không hiện ở Trang 2
+    expect(screen.queryByText('Phiếu mang pageId không tồn tại')).not.toBeInTheDocument();
+  });
+
+  it('phiếu hiện đúng số khung, và không hiện UUID khi không tải được khung', async () => {
+    // 1. Khi tải khung thành công
+    vi.mocked(panelService.getPanelsByPage).mockResolvedValueOnce([
+      { id: 'panel-target-uuid', pageId: 'p-1', panelNumber: 4 } as any,
+    ]);
+    vi.mocked(assignmentService.fetchChangeRequests).mockResolvedValueOnce([
+      {
+        id: 'cr-panel-4',
+        chapterId: 'ch-2',
+        pageId: 'p-1',
+        panelId: 'panel-target-uuid',
+        description: 'Phiếu gắn khung 4',
+        status: 'Open',
+      } as any,
+    ]);
+
+    renderView('/workspaces/ws-1/series/ser-1/production?chapter=ch-2&tab=review&page=1');
+    await screen.findByText('Sản xuất chương');
+
+    expect(await screen.findByText('K4')).toBeInTheDocument();
+    expect(screen.getByText('Phiếu gắn khung 4')).toBeInTheDocument();
+
+    // 2. Khi tải khung thất bại -> hiện Khung, không hiện UUID
+    vi.mocked(panelService.getPanelsByPage).mockRejectedValueOnce(new Error('Lỗi tải khung'));
+    vi.mocked(assignmentService.fetchChangeRequests).mockResolvedValueOnce([
+      {
+        id: 'cr-panel-failed',
+        chapterId: 'ch-2',
+        pageId: 'p-1',
+        panelId: 'uuid-panel-failed-load',
+        description: 'Phiếu khi khung lỗi tải',
+        status: 'Open',
+      } as any,
+    ]);
+
+    queryClient.clear();
+    renderView('/workspaces/ws-1/series/ser-1/production?chapter=ch-2&tab=review&page=1');
+    await screen.findByText('Sản xuất chương');
+
+    expect(await screen.findByText('Khung')).toBeInTheDocument();
+    expect(screen.queryByText(/uuid-panel-failed-load/)).not.toBeInTheDocument();
   });
 
   it('xử lý trang 1, 3, 5; page ngoài phạm vi; breadcrumb hiện số chương thật', async () => {

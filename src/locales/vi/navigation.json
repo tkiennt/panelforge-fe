@@ -33,6 +33,9 @@
     "collaboration": "PHỐI HỢP"
   },
   "menu": {
+    "overview": "Tổng quan",
+    "reviewQueue": "Cần duyệt",
+    "schedule": "Lịch hạn",
     "dashboard": "Dashboard",
     "seriesDashboard": "Series Dashboard",
     "systemDashboard": "System Dashboard",

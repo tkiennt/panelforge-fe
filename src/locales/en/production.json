@@ -1,4 +1,7 @@
 {
+  "retry": "Retry",
+  "loading": "Loading...",
+  "error": "Error",
   "title": "Chapter Production",
   "subtitle": "Chapter progress & page review board",
   "errorLoadingTitle": "Failed to load production data",
@@ -70,6 +73,7 @@
     "rework": "Rework"
   },
   "review": {
+    "unknownStatus": "Unknown",
     "gate1ReviewLabel": "Awaiting layout review",
     "errorPagesTitle": "Failed to load page list",
     "errorTaskGridTitle": "Failed to load review data",

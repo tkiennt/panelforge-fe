@@ -238,10 +238,9 @@ export const EditorChapterProductionView: React.FC = () => {
     return closest;
   }, [parsedPage, realPages]);
 
-  // Đồng bộ URL với replace khi query param thiếu hoặc không hợp lệ (sau khi đã tải xong danh sách trang)
+  // Đồng bộ URL với replace khi query param thiếu hoặc không hợp lệ
   useEffect(() => {
     if (!selectedChapter) return;
-    if (isPagesLoading || isTaskGridLoading) return;
 
     const currentChapterQuery = searchParams.get('chapter');
     const currentTabQuery = searchParams.get('tab');
@@ -250,15 +249,25 @@ export const EditorChapterProductionView: React.FC = () => {
     const shouldSetChapter = currentChapterQuery !== selectedChapter.id;
     const shouldSetTab =
       !currentTabQuery || !(VALID_TABS as readonly string[]).includes(currentTabQuery);
-    const shouldSetPage = !currentPageQuery || parseInt(currentPageQuery, 10) !== activePage;
+
+    // Không đổi page khi danh sách trang đang tải, bị lỗi hoặc rỗng. Chỉ sửa khi đã tải thành công và có ít nhất một trang.
+    const isPagesReady = !isPagesLoading && !isPagesError && realPages.length > 0;
+    const shouldSetPage =
+      isPagesReady && (!currentPageQuery || parseInt(currentPageQuery, 10) !== activePage);
 
     if (shouldSetChapter || shouldSetTab || shouldSetPage) {
       setSearchParams(
         (prev) => {
           const next = new URLSearchParams(prev);
-          next.set('chapter', selectedChapter.id);
-          next.set('tab', shouldSetTab ? defaultTab : (currentTabQuery as string));
-          next.set('page', String(activePage));
+          if (shouldSetChapter) {
+            next.set('chapter', selectedChapter.id);
+          }
+          if (shouldSetTab) {
+            next.set('tab', defaultTab);
+          }
+          if (shouldSetPage) {
+            next.set('page', String(activePage));
+          }
           return next;
         },
         { replace: true },
@@ -271,7 +280,8 @@ export const EditorChapterProductionView: React.FC = () => {
     searchParams,
     setSearchParams,
     isPagesLoading,
-    isTaskGridLoading,
+    isPagesError,
+    realPages.length,
   ]);
 
   // Xác định Gate 1 stage ID thật từ pipeline
@@ -407,7 +417,7 @@ export const EditorChapterProductionView: React.FC = () => {
               }}
               className='text-xs font-bold underline hover:no-underline'
             >
-              {t('common.retry', 'Thử lại')}
+              {t('production.retry', 'Thử lại')}
             </button>
           }
         >
@@ -466,27 +476,26 @@ export const EditorChapterProductionView: React.FC = () => {
               <h2 className='text-base font-bold text-stone-900'>
                 Ch.{selectedChapter.chapterNumber} ·{' '}
                 {selectedChapter.title ||
-                  t('production.chapterCards.defaultChapterTitle', {
-                    number: selectedChapter.chapterNumber,
-                    defaultValue: `Chương ${selectedChapter.chapterNumber}`,
-                  })}
+                  t(
+                    'production.chapterCards.defaultChapterTitle',
+                    { number: selectedChapter.chapterNumber },
+                    `Chương ${selectedChapter.chapterNumber}`,
+                  )}
               </h2>
               <PhasePill chapterStatus={selectedChapter.status} />
               <span className='text-xs text-stone-500'>
-                {t('production.totalPages', {
-                  count: totalPages,
-                  defaultValue: `${totalPages} trang`,
-                })}{' '}
-                ·{' '}
+                {t('production.totalPages', { count: totalPages }, `${totalPages} trang`)} ·{' '}
                 {isCurrentChapterPublished
-                  ? t('production.publishedDate', {
-                      date: formatDate(selectedChapter.publishedAt || ''),
-                      defaultValue: `Phát hành ${formatDate(selectedChapter.publishedAt || '')}`,
-                    })
-                  : t('production.dueDate', {
-                      date: formatDate(selectedChapter.targetReleaseDate || ''),
-                      defaultValue: `Hạn ${formatDate(selectedChapter.targetReleaseDate || '')}`,
-                    })}
+                  ? t(
+                      'production.publishedDate',
+                      { date: formatDate(selectedChapter.publishedAt || '') },
+                      `Phát hành ${formatDate(selectedChapter.publishedAt || '')}`,
+                    )
+                  : t(
+                      'production.dueDate',
+                      { date: formatDate(selectedChapter.targetReleaseDate || '') },
+                      `Hạn ${formatDate(selectedChapter.targetReleaseDate || '')}`,
+                    )}
               </span>
             </div>
 
@@ -588,10 +597,11 @@ export const EditorChapterProductionView: React.FC = () => {
                 {firstPendingQueueItem?.target?.taskId && currentChapterPhase === 'production' && (
                   <div className='flex items-center justify-between p-3 rounded-xl bg-orange-50 border border-orange-200 text-xs text-orange-900'>
                     <span>
-                      {t('production.hasPendingReview', {
-                        title: firstPendingQueueItem.title,
-                        defaultValue: `Chương có mục chờ bạn duyệt: ${firstPendingQueueItem.title}`,
-                      })}
+                      {t(
+                        'production.hasPendingReview',
+                        { title: firstPendingQueueItem.title },
+                        `Chương có mục chờ bạn duyệt: ${firstPendingQueueItem.title}`,
+                      )}
                     </span>
                     <Link
                       to={buildTaskReviewUrl(
@@ -611,6 +621,7 @@ export const EditorChapterProductionView: React.FC = () => {
                 <ChapterReviewTab
                   chapter={selectedChapter}
                   taskGrid={taskGrid}
+                  pipelineStages={seriesPipeline?.stages}
                   isTaskGridLoading={isTaskGridLoading}
                   isTaskGridError={isTaskGridError}
                   taskGridError={taskGridError}

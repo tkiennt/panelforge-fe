@@ -33,6 +33,9 @@
     "collaboration": "COLLABORATION"
   },
   "menu": {
+    "overview": "Overview",
+    "reviewQueue": "Review Queue",
+    "schedule": "Schedule",
     "dashboard": "Dashboard",
     "seriesDashboard": "Series Dashboard",
     "systemDashboard": "System Dashboard",

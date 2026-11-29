@@ -271,6 +271,21 @@ export const chapterEditionService = {
     }
   },
 
+  /** Tải blob tranh đã duyệt của trang: 404 trả null, lỗi khác để đi ra ngoài. */
+  fetchPageArtBlob: async (chapterId: string, pageId: string): Promise<Blob | null> => {
+    try {
+      const res = await axiosClient.get(`/chapters/${chapterId}/pages/${pageId}/edition-art`, {
+        responseType: 'blob',
+      });
+      return res.data as Blob;
+    } catch (err: any) {
+      if (err?.response?.status === 404) {
+        return null;
+      }
+      throw err;
+    }
+  },
+
   /** Thêm (elementId rỗng) hoặc sửa bóng trên lớp bản dịch. 409 = người khác vừa sửa (BR-11). */
   saveTranslationElement: async (
     pageId: string,

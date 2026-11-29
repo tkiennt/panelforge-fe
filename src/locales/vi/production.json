@@ -1,4 +1,7 @@
 {
+  "retry": "Thử lại",
+  "loading": "Đang tải...",
+  "error": "Lỗi",
   "title": "Sản xuất chương",
   "subtitle": "Khung điều phối tiến độ & kiểm duyệt theo trang",
   "errorLoadingTitle": "Không thể tải thông tin sản xuất",
@@ -70,6 +73,7 @@
     "rework": "Cần sửa"
   },
   "review": {
+    "unknownStatus": "Chưa rõ",
     "gate1ReviewLabel": "Chờ duyệt bố cục",
     "errorPagesTitle": "Không thể tải danh sách trang",
     "errorTaskGridTitle": "Không thể tải dữ liệu duyệt trang",

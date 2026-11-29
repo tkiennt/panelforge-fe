@@ -65,14 +65,16 @@ export const ChapterCardList: React.FC<ChapterCardListProps> = ({
         const progressItem = seriesProgressChapters.find((p) => p.chapterId === ch.id);
         const phaseBarValues = computePhaseProgress(phase, progressItem);
         const pendingCount = countsByChapter[ch.id] || 0;
-        const defaultTitle = t('production.chapterCards.defaultChapterTitle', {
-          number: ch.chapterNumber,
-          defaultValue: `Chương ${ch.chapterNumber}`,
-        });
-        const pageCountText = t('production.chapterCards.pageCount', {
-          count: ch.pagesCount || 0,
-          defaultValue: `${ch.pagesCount || 0} trang`,
-        });
+        const defaultTitle = t(
+          'production.chapterCards.defaultChapterTitle',
+          { number: ch.chapterNumber },
+          `Chương ${ch.chapterNumber}`,
+        );
+        const pageCountText = t(
+          'production.chapterCards.pageCount',
+          { count: ch.pagesCount || 0 },
+          `${ch.pagesCount || 0} trang`,
+        );
         const formattedDate = ch.targetReleaseDate ? formatDate(ch.targetReleaseDate) : '';
 
         return (
@@ -109,10 +111,11 @@ export const ChapterCardList: React.FC<ChapterCardListProps> = ({
               <span>
                 {pendingCount > 0 ? (
                   <strong className='text-amber-600 font-bold'>
-                    {t('production.chapterCards.waitingCount', {
-                      count: pendingCount,
-                      defaultValue: `Chờ bạn ${pendingCount}`,
-                    })}
+                    {t(
+                      'production.chapterCards.waitingCount',
+                      { count: pendingCount },
+                      `Chờ bạn ${pendingCount}`,
+                    )}
                   </strong>
                 ) : (
                   pageCountText
@@ -120,10 +123,11 @@ export const ChapterCardList: React.FC<ChapterCardListProps> = ({
               </span>
               <span>
                 {formattedDate
-                  ? t('production.chapterCards.dueDate', {
-                      date: formattedDate,
-                      defaultValue: `Hạn ${formattedDate}`,
-                    })
+                  ? t(
+                      'production.chapterCards.dueDate',
+                      { date: formattedDate },
+                      `Hạn ${formattedDate}`,
+                    )
                   : '—'}
               </span>
             </div>
@@ -163,10 +167,11 @@ export const ChapterCardList: React.FC<ChapterCardListProps> = ({
                 {t('production.chapterCards.selectPrompt', 'Chọn chương…')}
               </option>
               {publishedChapters.map((ch) => {
-                const defaultTitle = t('production.chapterCards.defaultChapterTitle', {
-                  number: ch.chapterNumber,
-                  defaultValue: `Chương ${ch.chapterNumber}`,
-                });
+                const defaultTitle = t(
+                  'production.chapterCards.defaultChapterTitle',
+                  { number: ch.chapterNumber },
+                  `Chương ${ch.chapterNumber}`,
+                );
                 return (
                   <option key={ch.id} value={ch.id}>
                     Ch.{ch.chapterNumber} · {ch.title || defaultTitle}

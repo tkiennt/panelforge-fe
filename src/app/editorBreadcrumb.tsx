@@ -1,10 +1,11 @@
 import React, { useMemo } from 'react';
 import type { Location } from 'react-router-dom';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { BookOpen, FileText } from 'lucide-react';
 import { StudioSwitcher } from '@/shared/components/StudioSwitcher';
 import { useTranslation } from '@/lib/i18n';
 import type { WorkspaceDto } from '@/services/workspace.service';
+import { chapterService } from '@/services/chapter.service';
 
 export interface EditorBreadcrumbProps {
   workspaceId?: string;
@@ -40,12 +41,18 @@ export const EditorBreadcrumb: React.FC<EditorBreadcrumbProps> = ({
   const isProduction = location.pathname.includes('/production');
   const isBible = location.pathname.includes('/bible');
 
-  const queryClient = useQueryClient();
   const searchParams = new URLSearchParams(location.search);
   const defaultTab = chapterPhase === 'preProduction' ? 'script' : 'review';
   const tabParam = searchParams.get('tab') || defaultTab;
 
   const chapterParam = searchParams.get('chapter') || chapterId;
+
+  // Dùng useQuery với đúng key ['chapters', seriesId] và cùng queryFn của màn, chỉ bật ở route production có chapter
+  const { data: chaptersData } = useQuery({
+    queryKey: ['chapters', seriesId],
+    queryFn: () => chapterService.getChaptersBySeries(seriesId!, 1, 100),
+    enabled: Boolean(isProduction && seriesId && chapterParam),
+  });
 
   const resolvedChapterNumber = useMemo(() => {
     if (chapterNumberLabel) return chapterNumberLabel;
@@ -53,19 +60,18 @@ export const EditorBreadcrumb: React.FC<EditorBreadcrumbProps> = ({
     const raw = chapterParam.replace(/^chapter-?/i, '').replace(/^chap-?/i, '');
     if (/^\d+$/.test(raw)) return raw;
 
-    // Lấy từ query chương đã có (không gọi thêm API nếu không cần)
-    if (seriesId) {
-      const cached = queryClient.getQueryData<unknown>(['chapters', seriesId]);
-      const list: Array<{ id: string; chapterNumber: number }> = Array.isArray(cached)
-        ? (cached as Array<{ id: string; chapterNumber: number }>)
-        : (cached as { items?: Array<{ id: string; chapterNumber: number }> })?.items || [];
+    // Lấy từ query chương dùng chung cache
+    if (chaptersData) {
+      const list: Array<{ id: string; chapterNumber: number }> = Array.isArray(chaptersData)
+        ? (chaptersData as Array<{ id: string; chapterNumber: number }>)
+        : (chaptersData as { items?: Array<{ id: string; chapterNumber: number }> })?.items || [];
       const match = list.find((c) => c.id === chapterParam);
       if (match?.chapterNumber != null) {
         return String(match.chapterNumber);
       }
     }
     return null;
-  }, [chapterNumberLabel, chapterParam, seriesId, queryClient]);
+  }, [chapterNumberLabel, chapterParam, chaptersData]);
 
   const chapterDisplay = resolvedChapterNumber ? `Ch.${resolvedChapterNumber}` : '';
 

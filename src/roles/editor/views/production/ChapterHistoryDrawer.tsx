@@ -1,11 +1,6 @@
-/* eslint-disable react-refresh/only-export-components */
 import React, { useState, useMemo, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import {
-  aiAgentsService,
-  type ProvenanceNode,
-  type ProvenanceTimelineEntry,
-} from '@/services/aiAgents.service';
+import { aiAgentsService, type ProvenanceNode } from '@/services/aiAgents.service';
 import { EVENT_LABEL, eventTone } from '@/shared/features/provenance/provenanceRules';
 import { formatDateTime } from '@/shared/ui/dashboard/format';
 import { Drawer } from '@/shared/ui/Drawer';
@@ -16,64 +11,13 @@ import { Skeleton } from '@/shared/ui/Skeleton';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
 import type { ChapterDto } from '@/services/chapter.service';
+import { classifyTimelineEntry, getActorName, type HistoryFilterKind } from './chapterHistoryUtils';
 
 export interface ChapterHistoryDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   seriesId: string;
   chapter: ChapterDto;
-}
-
-export type HistoryFilterKind = 'all' | 'submit' | 'approve' | 'cr' | 'ai' | 'phase';
-
-export function classifyTimelineEntry(
-  entry: ProvenanceTimelineEntry,
-  node?: ProvenanceNode,
-): HistoryFilterKind | null {
-  const t = entry.eventType;
-  if (t === 'WorkSubmitted') {
-    return 'submit';
-  }
-  if (t === 'ReviewDecided') {
-    const details = (node?.details || {}) as Record<string, unknown>;
-    const prod = (details.production || {}) as Record<string, unknown>;
-    const status = String(prod.status || '');
-    if (status === 'Approved') return 'approve';
-    if (status === 'Rejected') return 'cr';
-    return null;
-  }
-  if (
-    t === 'DecisionMade' ||
-    t.startsWith('Run') ||
-    t === 'StepCompleted' ||
-    t === 'SuggestionCreated'
-  ) {
-    return 'ai';
-  }
-  if (t === 'SnapshotCreated') {
-    return 'phase';
-  }
-  return null;
-}
-
-export function getActorName(node?: ProvenanceNode): string | undefined {
-  if (!node || !node.details) return undefined;
-  const details = node.details as Record<string, unknown>;
-  let actor: string | undefined;
-  if (node.nodeType === 'Run' && typeof details.requestedBy === 'string') {
-    actor = details.requestedBy;
-  } else if (node.nodeType === 'Decision' && typeof details.decidedBy === 'string') {
-    actor = details.decidedBy;
-  } else if (node.nodeType === 'Revision') {
-    if (typeof details.createdBy === 'string') {
-      actor = details.createdBy;
-    } else if (typeof details.CreatedBy === 'string') {
-      actor = details.CreatedBy;
-    }
-  } else if (node.nodeType === 'Snapshot' && typeof details.approvedBy === 'string') {
-    actor = details.approvedBy;
-  }
-  return actor?.trim() || undefined;
 }
 
 export const ChapterHistoryDrawer: React.FC<ChapterHistoryDrawerProps> = ({
@@ -175,25 +119,27 @@ export const ChapterHistoryDrawer: React.FC<ChapterHistoryDrawerProps> = ({
     <Drawer
       isOpen={isOpen}
       onClose={onClose}
-      title={t('production.history.title', {
-        chapter: chapter.chapterNumber,
-        defaultValue: `Lịch sử · Ch.${chapter.chapterNumber}`,
-      })}
+      title={t(
+        'production.history.title',
+        { chapter: chapter.chapterNumber },
+        `Lịch sử · Ch.${chapter.chapterNumber}`,
+      )}
       closeLabel={t('common.close', 'Đóng')}
       size='lg'
     >
       <div className='space-y-4'>
         <div className='text-xs text-stone-500'>
           {chapter.title
-            ? t('production.history.chapterSubtitle', {
-                chapter: chapter.chapterNumber,
-                title: chapter.title,
-                defaultValue: `Chương ${chapter.chapterNumber} · ${chapter.title}`,
-              })
-            : t('production.history.chapterSimpleSubtitle', {
-                chapter: chapter.chapterNumber,
-                defaultValue: `Chương ${chapter.chapterNumber}`,
-              })}
+            ? t(
+                'production.history.chapterSubtitle',
+                { chapter: chapter.chapterNumber, title: chapter.title },
+                `Chương ${chapter.chapterNumber} · ${chapter.title}`,
+              )
+            : t(
+                'production.history.chapterSimpleSubtitle',
+                { chapter: chapter.chapterNumber },
+                `Chương ${chapter.chapterNumber}`,
+              )}
         </div>
 
         {availableFilterOptions.length > 1 && (
@@ -224,7 +170,7 @@ export const ChapterHistoryDrawer: React.FC<ChapterHistoryDrawerProps> = ({
                   onClick={() => refetch()}
                   className='text-xs font-bold underline hover:no-underline'
                 >
-                  {t('common.retry', 'Thử lại')}
+                  {t('production.retry', 'Thử lại')}
                 </button>
               }
             >
