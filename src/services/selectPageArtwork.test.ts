@@ -2,6 +2,32 @@ import { describe, it, expect } from 'vitest';
 import { selectPageArtwork, type StageOrderInfo } from './selectPageArtwork';
 import type { AssetReferenceDto } from '@/types';
 
+function createMockArtwork(overrides: {
+  id: string;
+  pipelineStageId: string;
+  versionNumber: number;
+  panelId?: string | null;
+  createdAt?: string;
+}): AssetReferenceDto {
+  return {
+    id: overrides.id,
+    assetId: `asset-${overrides.id}`,
+    chapterId: 'ch-1',
+    pageId: 'page-1',
+    pipelineStageId: overrides.pipelineStageId,
+    versionNumber: overrides.versionNumber,
+    layerType: null,
+    fileName: `${overrides.id}.png`,
+    contentType: 'image/png',
+    sizeBytes: 1024,
+    sha256: 'mock-sha256',
+    reused: false,
+    uploadedByUserId: 'user-1',
+    createdAt: overrides.createdAt ?? '2026-11-20T00:00:00Z',
+    panelId: overrides.panelId ?? null,
+  };
+}
+
 describe('selectPageArtwork', () => {
   const mockStages: StageOrderInfo[] = [
     { id: 'stage-sketch', stageOrder: 1 },
@@ -11,20 +37,16 @@ describe('selectPageArtwork', () => {
 
   it('phác thảo v5 không thắng màu v1: chọn ảnh ở công đoạn có stageOrder lớn nhất trước', () => {
     const artworks: AssetReferenceDto[] = [
-      {
+      createMockArtwork({
         id: 'art-sketch-v5',
-        chapterId: 'ch-1',
         pipelineStageId: 'stage-sketch',
         versionNumber: 5,
-        panelId: null,
-      } as AssetReferenceDto,
-      {
+      }),
+      createMockArtwork({
         id: 'art-color-v1',
-        chapterId: 'ch-1',
         pipelineStageId: 'stage-color',
         versionNumber: 1,
-        panelId: null,
-      } as AssetReferenceDto,
+      }),
     ];
 
     const result = selectPageArtwork(artworks, mockStages);
@@ -34,20 +56,18 @@ describe('selectPageArtwork', () => {
 
   it('ảnh một khung không được dùng làm ảnh cả trang', () => {
     const artworks: AssetReferenceDto[] = [
-      {
+      createMockArtwork({
         id: 'art-panel-1',
-        chapterId: 'ch-1',
         pipelineStageId: 'stage-color',
         versionNumber: 3,
         panelId: 'panel-uuid-1',
-      } as AssetReferenceDto,
-      {
+      }),
+      createMockArtwork({
         id: 'art-panel-2',
-        chapterId: 'ch-1',
         pipelineStageId: 'stage-line',
         versionNumber: 2,
         panelId: 'panel-uuid-2',
-      } as AssetReferenceDto,
+      }),
     ];
 
     const result = selectPageArtwork(artworks, mockStages);
@@ -56,13 +76,11 @@ describe('selectPageArtwork', () => {
 
   it('thiếu thứ tự công đoạn thì không đoán', () => {
     const artworks: AssetReferenceDto[] = [
-      {
+      createMockArtwork({
         id: 'art-1',
-        chapterId: 'ch-1',
         pipelineStageId: 'unknown-stage',
         versionNumber: 5,
-        panelId: null,
-      } as AssetReferenceDto,
+      }),
     ];
 
     // Không có stages hoặc stages rỗng
@@ -72,38 +90,33 @@ describe('selectPageArtwork', () => {
     // Stages không chứa stage của artwork
     expect(selectPageArtwork(artworks, mockStages)).toBeNull();
 
-    // Stages không có stageOrder
+    // Stages có stageOrder là NaN
     expect(
-      selectPageArtwork(artworks, [{ id: 'unknown-stage', stageOrder: undefined as any }]),
+      selectPageArtwork(artworks, [{ id: 'unknown-stage', stageOrder: Number.NaN }]),
     ).toBeNull();
   });
 
   it('trong cùng một công đoạn cao nhất, chọn phiên bản lớn nhất', () => {
     const artworks: AssetReferenceDto[] = [
-      {
+      createMockArtwork({
         id: 'art-color-v1',
-        chapterId: 'ch-1',
         pipelineStageId: 'stage-color',
         versionNumber: 1,
-        panelId: null,
-      } as AssetReferenceDto,
-      {
+      }),
+      createMockArtwork({
         id: 'art-color-v2',
-        chapterId: 'ch-1',
         pipelineStageId: 'stage-color',
         versionNumber: 2,
-        panelId: null,
-      } as AssetReferenceDto,
-      {
+      }),
+      createMockArtwork({
         id: 'art-line-v9',
-        chapterId: 'ch-1',
         pipelineStageId: 'stage-line',
         versionNumber: 9,
-        panelId: null,
-      } as AssetReferenceDto,
+      }),
     ];
 
     const result = selectPageArtwork(artworks, mockStages);
+    expect(result).not.toBeNull();
     expect(result?.id).toBe('art-color-v2');
   });
 });

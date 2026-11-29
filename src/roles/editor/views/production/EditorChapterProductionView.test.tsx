@@ -16,6 +16,7 @@ import { artworkService } from '@/services/artwork.service';
 import { aiAgentsService } from '@/services/aiAgents.service';
 import * as editorQueueHook from '@/roles/editor/hooks/useEditorQueue';
 import { I18nProvider } from '@/lib/i18n';
+import type { TaskGridDto } from '@/types';
 
 vi.mock('@/services/chapter.service', () => ({
   chapterService: {
@@ -505,17 +506,119 @@ describe('EditorChapterProductionView', () => {
     expect(screen.queryByTestId('empty-pages')).not.toBeInTheDocument();
   });
 
-  it('lỗi API lưới: hiện cảnh báo lỗi và nút thử lại', async () => {
+  it('một nguồn lỗi nhưng nguồn kia có công đoạn thì vẫn hiện ảnh', async () => {
     vi.mocked(assignmentService.getTaskGrid).mockRejectedValueOnce(
       new Error('Lỗi nạp lưới sản xuất'),
+    );
+    // pipelineService.getSeriesPipeline vẫn trả về công đoạn hợp lệ từ beforeEach
+
+    renderView('/workspaces/ws-1/series/ser-1/production?chapter=ch-2&tab=review&page=1');
+
+    await screen.findByText('Sản xuất chương');
+
+    const img = await screen.findByRole('img', { name: 'Bản vẽ trang 1' });
+    expect(img).toHaveAttribute('src', 'https://cdn.example.com/ch2-page1.jpg');
+    expect(screen.queryByTestId('page-artwork-error')).not.toBeInTheDocument();
+  });
+
+  it('lưới về trễ thì hàm lấy ảnh chưa được gọi; khi lưới về, hàm nhận đúng stageOrder và ảnh hiện ra', async () => {
+    // Pipeline không có công đoạn nào
+    vi.mocked(pipelineService.getSeriesPipeline).mockResolvedValueOnce({
+      id: 'pipe-1',
+      seriesId: 'ser-1',
+      name: 'Default Pipeline',
+      stages: [],
+      transitions: [],
+    });
+
+    let resolveTaskGrid!: (val: TaskGridDto) => void;
+    const delayedTaskGridPromise = new Promise<TaskGridDto>((resolve) => {
+      resolveTaskGrid = resolve;
+    });
+    vi.mocked(assignmentService.getTaskGrid).mockReturnValueOnce(delayedTaskGridPromise);
+
+    renderView('/workspaces/ws-1/series/ser-1/production?chapter=ch-2&tab=review&page=1');
+
+    await screen.findByText('Sản xuất chương');
+
+    // Khung ảnh hiện trạng thái đang tải
+    expect(await screen.findByTestId('page-artwork-loading')).toBeInTheDocument();
+    // Hàm lấy ảnh chưa được gọi
+    expect(artworkService.fetchPageArtUrl).not.toHaveBeenCalled();
+
+    // Lưới về với công đoạn có stageOrder
+    const realTaskGrid: TaskGridDto = {
+      chapterId: 'ch-2',
+      pages: mockPages,
+      stages: [
+        {
+          id: 'stage-sketch',
+          name: 'Phác thảo',
+          stageOrder: 1,
+          track: null,
+          allowedRole: null,
+          isApprovalGate: true,
+          granularity: 'Page',
+          isEnabled: true,
+          prerequisiteStageIds: [],
+        },
+        {
+          id: 'stage-ink',
+          name: 'Đi nét',
+          stageOrder: 2,
+          track: null,
+          allowedRole: null,
+          isApprovalGate: false,
+          granularity: 'Page',
+          isEnabled: true,
+          prerequisiteStageIds: ['stage-sketch'],
+        },
+      ],
+      tasks: [
+        {
+          id: 'task-1',
+          pageId: 'p-1',
+          pipelineStageId: 'stage-sketch',
+          status: 'Approved',
+          isInputOutdated: false,
+          isStartable: true,
+          rowVersion: 1,
+        },
+      ],
+      lots: [],
+    };
+
+    resolveTaskGrid(realTaskGrid);
+
+    // Khi lưới về, hàm nhận đúng stageOrder và ảnh hiện ra
+    const img = await screen.findByRole('img', { name: 'Bản vẽ trang 1' });
+    expect(img).toHaveAttribute('src', 'https://cdn.example.com/ch2-page1.jpg');
+    expect(artworkService.fetchPageArtUrl).toHaveBeenCalledWith(
+      'ch-2',
+      'p-1',
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'stage-sketch', stageOrder: 1 }),
+        expect.objectContaining({ id: 'stage-ink', stageOrder: 2 }),
+      ]),
+    );
+  });
+
+  it('lưới và pipeline cùng lỗi thì khung ảnh hiện lỗi, không hiện "Chưa có ảnh"', async () => {
+    vi.mocked(assignmentService.getTaskGrid).mockRejectedValueOnce(
+      new Error('Lỗi máy chủ khi nạp lưới'),
+    );
+    vi.mocked(pipelineService.getSeriesPipeline).mockRejectedValueOnce(
+      new Error('Lỗi máy chủ khi nạp pipeline'),
     );
 
     renderView('/workspaces/ws-1/series/ser-1/production?chapter=ch-2&tab=review&page=1');
 
     await screen.findByText('Sản xuất chương');
 
-    expect(await screen.findByTestId('review-tab-error')).toBeInTheDocument();
-    expect(screen.getByText('Lỗi nạp lưới sản xuất')).toBeInTheDocument();
+    // Khung ảnh hiện lỗi
+    expect(await screen.findByTestId('page-artwork-error')).toBeInTheDocument();
+    // Không hiện "Chưa có ảnh"
+    expect(screen.queryByTestId('page-artwork-empty')).not.toBeInTheDocument();
   });
 
   it('lỗi API phiếu: hiện cảnh báo lỗi và nút thử lại, không hiện không có yêu cầu sửa', async () => {

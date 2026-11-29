@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useEffect } from 'react';
+import React, { useMemo, useState, useEffect, useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { ChapterDto } from '@/services/chapter.service';
 import type { TaskGridDto, StageTaskDto, TaskGridPageDto } from '@/types';
@@ -18,7 +18,7 @@ import { StatusPill } from '@/shared/ui/dashboard/StatusPill';
 import { taskStatusTokens } from '@/shared/ui/dashboard/statusTokens';
 import { resolvePageReviewStatus, type PageReviewStatusResult } from './pageReviewStatus';
 import { resolveChapterPhase } from './chapterPhaseUtils';
-import type { StageOrderInfo } from './selectPageArtwork';
+import type { StageOrderInfo } from '@/services/selectPageArtwork';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
 
@@ -30,6 +30,10 @@ export interface ChapterReviewTabProps {
   isTaskGridError: boolean;
   taskGridError?: unknown;
   onRetryTaskGrid: () => void;
+  isPipelineLoading?: boolean;
+  isPipelineError?: boolean;
+  pipelineError?: unknown;
+  onRetryPipeline?: () => void;
   pages?: (PageDto | TaskGridPageDto)[];
   isPagesLoading?: boolean;
   isPagesError?: boolean;
@@ -58,6 +62,10 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
   isTaskGridError,
   taskGridError,
   onRetryTaskGrid,
+  isPipelineLoading = false,
+  isPipelineError = false,
+  pipelineError,
+  onRetryPipeline,
   pages: externalPages,
   isPagesLoading = false,
   isPagesError = false,
@@ -111,10 +119,37 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
   const currentPhase = resolveChapterPhase(chapter.status);
   const isPostProdOrPublished = currentPhase === 'postProduction' || currentPhase === 'published';
 
-  const effectiveStages = useMemo(() => {
+  const effectiveStages = useMemo<StageOrderInfo[]>(() => {
     if (taskGrid?.stages && taskGrid.stages.length > 0) return taskGrid.stages;
     return pipelineStages || [];
   }, [taskGrid?.stages, pipelineStages]);
+
+  const stagesKey = useMemo(
+    () => effectiveStages.map((s) => `${s.id}:${s.stageOrder}`).join(','),
+    [effectiveStages],
+  );
+
+  const hasStages = effectiveStages.length > 0;
+  const isStagesLoading = !hasStages && (isTaskGridLoading || isPipelineLoading);
+  const isStagesError = !hasStages && !isStagesLoading && (isTaskGridError || isPipelineError);
+
+  const stagesError = useMemo(() => {
+    if (!isStagesError) return null;
+    if (isTaskGridError && isPipelineError) return taskGridError || pipelineError;
+    if (isTaskGridError) return taskGridError;
+    return pipelineError;
+  }, [isStagesError, isTaskGridError, isPipelineError, taskGridError, pipelineError]);
+
+  const handleRetryStages = useCallback(() => {
+    if (isTaskGridError && isPipelineError) {
+      onRetryTaskGrid();
+      onRetryPipeline?.();
+    } else if (isTaskGridError) {
+      onRetryTaskGrid();
+    } else if (isPipelineError) {
+      onRetryPipeline?.();
+    }
+  }, [isTaskGridError, isPipelineError, onRetryTaskGrid, onRetryPipeline]);
 
   // 1. Nếu là chương Hậu kỳ hoặc đã phát hành: dùng GET /chapters/{chapterId}/pages/{pageId}/edition-art (fetchPageArtBlob)
   const {
@@ -154,12 +189,14 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
     error: prodArtError,
     refetch: refetchProdArt,
   } = useQuery({
-    queryKey: ['chapters', chapter.id, 'pages', currentPageObj?.id, 'prod-artwork'],
+    queryKey: ['chapters', chapter.id, 'pages', currentPageObj?.id, 'prod-artwork', stagesKey],
     queryFn: () =>
-      chapter.id && currentPageObj?.id
+      chapter.id && currentPageObj?.id && effectiveStages.length > 0
         ? artworkService.fetchPageArtUrl(chapter.id, currentPageObj.id, effectiveStages)
         : null,
-    enabled: Boolean(!isPostProdOrPublished && chapter.id && currentPageObj?.id),
+    enabled: Boolean(
+      !isPostProdOrPublished && chapter.id && currentPageObj?.id && effectiveStages.length > 0,
+    ),
     staleTime: 60 * 1000,
   });
 
@@ -169,10 +206,20 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
   );
   const isArtLoading = isPostProdOrPublished
     ? isEditionArtLoading || isArtBlobWaitingUrl
-    : isProdArtLoading;
-  const isArtError = isPostProdOrPublished ? isEditionArtError : isProdArtError;
-  const artError = isPostProdOrPublished ? editionArtError : prodArtError;
-  const refetchArt = isPostProdOrPublished ? refetchEditionArt : refetchProdArt;
+    : hasStages
+      ? isProdArtLoading
+      : isStagesLoading;
+  const isArtError = isPostProdOrPublished
+    ? isEditionArtError
+    : hasStages
+      ? isProdArtError
+      : isStagesError;
+  const artError = isPostProdOrPublished ? editionArtError : hasStages ? prodArtError : stagesError;
+  const refetchArt = isPostProdOrPublished
+    ? refetchEditionArt
+    : hasStages
+      ? refetchProdArt
+      : handleRetryStages;
 
   // Lấy danh sách khung cho trang đang xem
   const { data: pagePanels } = useQuery({
@@ -394,7 +441,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
     return t('production.review.frame', 'Khung');
   };
 
-  if (isPagesLoading || isTaskGridLoading) {
+  if (isPagesLoading) {
     return (
       <div className='p-6 space-y-4' data-testid='review-tab-loading'>
         <Skeleton className='h-10 w-full rounded-lg' />
@@ -421,29 +468,11 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
             )
           }
         >
-          {(pagesError as Error)?.message || t('common.errorOccurred', 'Đã có lỗi xảy ra.')}
-        </Alert>
-      </div>
-    );
-  }
-
-  if (isTaskGridError) {
-    return (
-      <div className='p-6' data-testid='review-tab-error'>
-        <Alert
-          tone='danger'
-          title={t('production.review.errorTaskGridTitle', 'Không thể tải dữ liệu duyệt trang')}
-          action={
-            <button
-              type='button'
-              onClick={onRetryTaskGrid}
-              className='text-xs font-bold underline hover:no-underline'
-            >
-              {t('production.retry', 'Thử lại')}
-            </button>
-          }
-        >
-          {(taskGridError as Error)?.message || t('common.errorOccurred', 'Đã có lỗi xảy ra.')}
+          {pagesError instanceof Error
+            ? pagesError.message
+            : typeof pagesError === 'string'
+              ? pagesError
+              : t('common.errorOccurred', 'Đã có lỗi xảy ra.')}
         </Alert>
       </div>
     );
@@ -631,7 +660,11 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
                     </button>
                   }
                 >
-                  {(artError as Error)?.message || t('common.errorOccurred', 'Đã có lỗi xảy ra.')}
+                  {artError instanceof Error
+                    ? artError.message
+                    : typeof artError === 'string'
+                      ? artError
+                      : t('common.errorOccurred', 'Đã có lỗi xảy ra.')}
                 </Alert>
               </div>
             )}

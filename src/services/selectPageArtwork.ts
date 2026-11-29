@@ -2,8 +2,7 @@ import type { AssetReferenceDto } from '@/types';
 
 export interface StageOrderInfo {
   id: string;
-  stageOrder?: number;
-  order?: number;
+  stageOrder: number;
 }
 
 /**
@@ -23,9 +22,8 @@ export function selectPageArtwork(
   // Lập bản đồ thứ tự công đoạn
   const stageOrderMap = new Map<string, number>();
   for (const s of stages) {
-    const order = typeof s.stageOrder === 'number' ? s.stageOrder : s.order;
-    if (typeof order === 'number' && !Number.isNaN(order)) {
-      stageOrderMap.set(s.id, order);
+    if (typeof s.stageOrder === 'number' && !Number.isNaN(s.stageOrder)) {
+      stageOrderMap.set(s.id, s.stageOrder);
     }
   }
 

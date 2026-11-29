@@ -55,7 +55,13 @@ export const EditorChapterProductionView: React.FC = () => {
   });
 
   // 2. Dữ liệu Pipeline để xác định Gate 1 thật
-  const { data: seriesPipeline } = useQuery({
+  const {
+    data: seriesPipeline,
+    isLoading: isPipelineLoading,
+    isError: isPipelineError,
+    error: pipelineError,
+    refetch: refetchPipeline,
+  } = useQuery({
     queryKey: ['series-pipeline', seriesId],
     queryFn: () => pipelineService.getSeriesPipeline(seriesId),
     enabled: Boolean(seriesId),
@@ -626,6 +632,10 @@ export const EditorChapterProductionView: React.FC = () => {
                   isTaskGridError={isTaskGridError}
                   taskGridError={taskGridError}
                   onRetryTaskGrid={refetchTaskGrid}
+                  isPipelineLoading={isPipelineLoading}
+                  isPipelineError={isPipelineError}
+                  pipelineError={pipelineError}
+                  onRetryPipeline={refetchPipeline}
                   pages={realPages}
                   isPagesLoading={isPagesLoading}
                   isPagesError={isPagesError}
