@@ -15,10 +15,7 @@ export function isLetteringStage(
   const roleStr = String(stage.allowedRole ?? '').toLowerCase();
   const slugStr = String(stage.slug ?? '').toLowerCase();
   return (
-    roleStr === 'letterer' ||
-    roleStr === '3' ||
-    slugStr === 'letter' ||
-    slugStr === 'lettering'
+    roleStr === 'letterer' || roleStr === '3' || slugStr === 'letter' || slugStr === 'lettering'
   );
 }
 
@@ -50,7 +47,6 @@ export function getApprovablePageTasks({
   return tasks.filter((t) => {
     if (t.pageId !== pageId) return false;
     if (t.status !== 'Submitted' && t.status !== 'UnderReview') return false;
-    if (t.status === 'Cancelled') return false;
     const stage = stageMap.get(t.pipelineStageId);
     if (stage && stage.isEnabled === false) return false;
     return true;
@@ -269,10 +265,7 @@ export function getApprovalBlockReason({
     const submitter = pendingSub?.submittedByUserId;
 
     // Tự duyệt (BR-06): người duyệt là người giữ lô hoặc người nộp bản đang chờ
-    if (
-      currentUserId &&
-      (taskAssignee === currentUserId || submitter === currentUserId)
-    ) {
+    if (currentUserId && (taskAssignee === currentUserId || submitter === currentUserId)) {
       return { code: 'SELF_REVIEW' };
     }
 
@@ -305,7 +298,7 @@ export function getApprovalBlockReason({
 
     // Tự tính Gate 2 nếu có chapterTasks và stages
     if (chapterTasks && chapterTasks.length > 0 && stages.length > 0) {
-      const currentStage = stageById.get(task.PipelineStageId || task.pipelineStageId);
+      const currentStage = stageById.get(task.pipelineStageId);
       if (currentStage && currentStage.prerequisiteStageIds) {
         // Tìm sibling branch nếu có
         const sibling = stages.find(
@@ -326,9 +319,7 @@ export function getApprovalBlockReason({
             siblingCells.length === 0 ||
             siblingCells.some(
               (c) =>
-                c.status !== 'Submitted' &&
-                c.status !== 'UnderReview' &&
-                c.status !== 'Approved',
+                c.status !== 'Submitted' && c.status !== 'UnderReview' && c.status !== 'Approved',
             )
           ) {
             return {
@@ -408,10 +399,7 @@ export function getRequestChangesBlockReason({
   const pendingSub = pendingSubmissionsMap?.[targetTask.id];
   const submitter = pendingSub?.submittedByUserId;
 
-  if (
-    currentUserId &&
-    (taskAssignee === currentUserId || submitter === currentUserId)
-  ) {
+  if (currentUserId && (taskAssignee === currentUserId || submitter === currentUserId)) {
     return { code: 'SELF_REVIEW' };
   }
 
@@ -499,5 +487,25 @@ export function formatBlockReason(
       );
     default:
       return reason.code;
+  }
+}
+
+export function isValidBoundingBox(boundingBox?: string | null): boolean {
+  if (!boundingBox || typeof boundingBox !== 'string') return false;
+  try {
+    const p = JSON.parse(boundingBox);
+    if (!p || typeof p !== 'object') return false;
+    const x = typeof p.x === 'number' ? p.x : p.normalized?.x;
+    const y = typeof p.y === 'number' ? p.y : p.normalized?.y;
+    const w =
+      typeof p.width === 'number' ? p.width : typeof p.w === 'number' ? p.w : p.normalized?.w;
+    const h =
+      typeof p.height === 'number' ? p.height : typeof p.h === 'number' ? p.h : p.normalized?.h;
+    if (x == null || y == null || w == null || h == null) return false;
+    if (isNaN(x) || isNaN(y) || isNaN(w) || isNaN(h)) return false;
+    if (w <= 0 || h <= 0) return false;
+    return true;
+  } catch {
+    return false;
   }
 }

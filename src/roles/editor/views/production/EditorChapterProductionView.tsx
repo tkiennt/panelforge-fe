@@ -6,6 +6,7 @@ import { seriesService } from '@/services/series.service';
 import { pipelineService } from '@/services/pipeline.service';
 import { assignmentService } from '@/services/assignment.service';
 import { pageService } from '@/services/page.service';
+import { authService } from '@/services/auth.service';
 import { useEditorQueue } from '@/roles/editor/hooks';
 import { SegTabs, type SegTabItem } from '@/shared/ui/dashboard/SegTabs';
 import { PhasePill } from '@/shared/ui/dashboard/PhasePill';
@@ -32,7 +33,17 @@ const VALID_TABS: readonly ProductionTabId[] = [
   'translations',
 ] as const;
 
-export const EditorChapterProductionView: React.FC = () => {
+export interface EditorChapterProductionViewProps {
+  onShowToast?: (
+    title: string,
+    desc?: string,
+    tone?: 'success' | 'danger' | 'warning' | 'info',
+  ) => void;
+}
+
+export const EditorChapterProductionView: React.FC<EditorChapterProductionViewProps> = ({
+  onShowToast,
+}) => {
   const { t } = useTranslation();
   const { workspaceId = '', seriesId = '' } = useParams<{
     workspaceId: string;
@@ -40,6 +51,13 @@ export const EditorChapterProductionView: React.FC = () => {
   }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const [isChapterHistoryOpen, setIsChapterHistoryOpen] = useState(false);
+
+  // 0. Thông tin người dùng hiện tại
+  const { data: me } = useQuery({
+    queryKey: ['auth', 'me'],
+    queryFn: () => authService.getMe(),
+    staleTime: 5 * 60 * 1000,
+  });
 
   // 1. Dữ liệu Series
   const {
@@ -626,6 +644,11 @@ export const EditorChapterProductionView: React.FC = () => {
                 {/* Chế độ xem duyệt E10 */}
                 <ChapterReviewTab
                   chapter={selectedChapter}
+                  workspaceId={workspaceId}
+                  seriesId={seriesId}
+                  currentUserId={me?.id}
+                  workspaceRole='EDITOR'
+                  onShowToast={onShowToast}
                   taskGrid={taskGrid}
                   pipelineStages={seriesPipeline?.stages}
                   isTaskGridLoading={isTaskGridLoading}

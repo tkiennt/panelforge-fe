@@ -23,7 +23,12 @@ export interface PageReviewDraft {
 
 export function loadPageDraft(taskId: string, submissionId: string | null): PageReviewDraft | null {
   const drafts = readDrafts<PageReviewDraft>('pageReview', taskId, submissionId);
-  return drafts.length > 0 ? drafts[0] : null;
+  if (drafts.length > 0) return drafts[0];
+  if (submissionId !== null) {
+    const fallbackDrafts = readDrafts<PageReviewDraft>('pageReview', taskId, null);
+    if (fallbackDrafts.length > 0) return fallbackDrafts[0];
+  }
+  return null;
 }
 
 export function savePageDraft(
@@ -32,10 +37,16 @@ export function savePageDraft(
   draft: PageReviewDraft,
 ): void {
   writeDrafts('pageReview', taskId, submissionId, [draft]);
+  if (submissionId !== null) {
+    writeDrafts('pageReview', taskId, null, [draft]);
+  }
 }
 
 export function clearPageDraft(taskId: string, submissionId: string | null): void {
   writeDrafts('pageReview', taskId, submissionId, []);
+  if (submissionId !== null) {
+    writeDrafts('pageReview', taskId, null, []);
+  }
 }
 
 export interface UseStageTaskPageReviewParams {
@@ -102,7 +113,7 @@ export function useStageTaskPageReview({
   const { data: reviewQueue = [] } = useQuery({
     queryKey: ['task-grid-review-queue', workspaceId, seriesId],
     queryFn: () =>
-      workspaceId
+      workspaceId && typeof assignmentService.getTaskGridReviewQueue === 'function'
         ? assignmentService
             .getTaskGridReviewQueue(workspaceId, seriesId ? { seriesId } : undefined)
             .catch(() => [])
@@ -143,18 +154,21 @@ export function useStageTaskPageReview({
     Promise.all(
       candidateTasks.map(async (task) => {
         try {
-          const subs = await assignmentService.getStageTaskSubmissions(chapterId, task.id);
+          const subs =
+            typeof assignmentService.getStageTaskSubmissions === 'function'
+              ? await assignmentService.getStageTaskSubmissions(chapterId, task.id)
+              : [];
           const pending = subs.find((s) => s.status === 'Pending' || (s.status as any) === 0);
           return {
             taskId: task.id,
             submittedByUserId: pending?.submittedByUserId ?? null,
-            submissionId: pending?.id ?? task.currentSubmissionId ?? null,
+            submissionId: pending?.id ?? null,
           };
         } catch {
           return {
             taskId: task.id,
             submittedByUserId: null,
-            submissionId: task.currentSubmissionId ?? null,
+            submissionId: null,
           };
         }
       }),
@@ -199,7 +213,7 @@ export function useStageTaskPageReview({
       }
     }
     preExistingHeldTaskIdsRef.current = preExisting;
-  }, [pageId]);
+  }, [pageId, currentPageTasks, currentUserId]);
 
   // Điều kiện đủ để nhận ô:
   // Editor, tab review, chương Production, dữ liệu đã tải xong
@@ -262,26 +276,32 @@ export function useStageTaskPageReview({
       if (attemptedTaskIdsRef.current.has(candidate.id)) continue;
       attemptedTaskIdsRef.current.add(candidate.id);
 
-      assignmentService
-        .openStageTaskReview(chapterId, candidate.id)
-        .then(() => {
-          if (session.isCancelled) {
-            // Đã rời trang trong lúc yêu cầu nhận đang bay -> nhả ngay
-            assignmentService.releaseStageTaskReview(chapterId, candidate.id).catch(() => {});
-            return;
-          }
-          session.claimedTaskIds.add(candidate.id);
-          queryClient.invalidateQueries({ queryKey: ['task-grid', chapterId] });
-        })
-        .catch(() => {
-          // Bỏ qua lỗi nhận ô, không nhận lại liên tục
-        });
+      if (typeof assignmentService.openStageTaskReview === 'function') {
+        assignmentService
+          .openStageTaskReview(chapterId, candidate.id)
+          .then(() => {
+            if (session.isCancelled) {
+              // Đã rời trang trong lúc yêu cầu nhận đang bay -> nhả ngay
+              assignmentService
+                .releaseStageTaskReview?.(chapterId, candidate.id)
+                ?.catch?.(() => {});
+              return;
+            }
+            session.claimedTaskIds.add(candidate.id);
+            queryClient.invalidateQueries({ queryKey: ['task-grid', chapterId] });
+          })
+          .catch(() => {
+            // Bỏ qua lỗi nhận ô, không nhận lại liên tục
+          });
+      }
     }
 
     return () => {
       session.isCancelled = true;
       for (const taskId of session.claimedTaskIds) {
-        assignmentService.releaseStageTaskReview(chapterId, taskId).catch(() => {});
+        if (typeof assignmentService.releaseStageTaskReview === 'function') {
+          assignmentService.releaseStageTaskReview(chapterId, taskId).catch(() => {});
+        }
       }
       session.claimedTaskIds.clear();
     };
@@ -293,6 +313,7 @@ export function useStageTaskPageReview({
     currentPageTasks,
     pendingSubmissionsMap,
     currentUserId,
+    queryClient,
     taskGrid?.lots,
   ]);
 
@@ -309,6 +330,7 @@ export function useStageTaskPageReview({
   const [selectedPanelIds, setSelectedPanelIds] = useState<string[]>([]);
   const [comment, setComment] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const isSubmittingRef = useRef(false);
 
   // Xác định ô nhận yêu cầu sửa theo lớp
   const targetTaskResult = useMemo(() => {
@@ -323,7 +345,7 @@ export function useStageTaskPageReview({
 
   const targetTask = targetTaskResult.task;
   const targetTaskSubmissionId = targetTask
-    ? pendingSubmissionsMap[targetTask.id]?.submissionId ?? null
+    ? (pendingSubmissionsMap[targetTask.id]?.submissionId ?? null)
     : null;
 
   // Khôi phục nháp theo targetTask và submissionId đang chờ
@@ -342,18 +364,13 @@ export function useStageTaskPageReview({
     const isNewTask = currentTaskIdRef.current !== taskId;
     currentTaskIdRef.current = taskId;
 
-    const submissionId = pendingSubmissionsMap[taskId]?.submissionId ?? null;
+    const submissionId = targetTaskSubmissionId;
     const key = `${taskId}:${submissionId ?? 'none'}`;
     if (lastLoadedDraftKeyRef.current === key) return;
     lastLoadedDraftKeyRef.current = key;
 
-    // Nếu cùng một task và người dùng đã gõ dữ liệu, không bị ghi đè bởi nháp rỗng
+    // Nếu cùng một task và người dùng đã gõ dữ liệu, không ghi đè
     if (!isNewTask && hasUserEditedRef.current) {
-      savePageDraft(taskId, submissionId, {
-        selectedPanelIds,
-        layer: selectedLayer,
-        comment,
-      });
       return;
     }
 
@@ -367,50 +384,34 @@ export function useStageTaskPageReview({
       setSelectedPanelIds([]);
       setComment('');
     }
-  }, [targetTask?.id, pendingSubmissionsMap, defaultLayer, selectedPanelIds, selectedLayer, comment]);
+  }, [targetTask, targetTaskSubmissionId, defaultLayer]);
 
   // Tự động lưu nháp khi người dùng thay đổi dữ liệu
-  const saveCurrentDraft = useCallback(
-    (nextPanelIds: string[], nextLayer: ReviewLayer, nextComment: string) => {
-      if (!targetTask) return;
-      savePageDraft(targetTask.id, targetTaskSubmissionId, {
-        selectedPanelIds: nextPanelIds,
-        layer: nextLayer,
-        comment: nextComment,
-      });
-    },
-    [targetTask, targetTaskSubmissionId],
-  );
+  useEffect(() => {
+    if (!targetTask || !hasUserEditedRef.current) return;
+    savePageDraft(targetTask.id, targetTaskSubmissionId, {
+      selectedPanelIds,
+      layer: selectedLayer,
+      comment,
+    });
+  }, [selectedPanelIds, selectedLayer, comment, targetTask, targetTaskSubmissionId]);
 
-  const handleSelectPanel = useCallback(
-    (panelId: string) => {
-      hasUserEditedRef.current = true;
-      setSelectedPanelIds((prev) => {
-        const next = prev.includes(panelId) ? prev.filter((id) => id !== panelId) : [...prev, panelId];
-        saveCurrentDraft(next, selectedLayer, comment);
-        return next;
-      });
-    },
-    [selectedLayer, comment, saveCurrentDraft],
-  );
+  const handleSelectPanel = useCallback((panelId: string) => {
+    hasUserEditedRef.current = true;
+    setSelectedPanelIds((prev) =>
+      prev.includes(panelId) ? prev.filter((id) => id !== panelId) : [...prev, panelId],
+    );
+  }, []);
 
-  const handleLayerChange = useCallback(
-    (layer: ReviewLayer) => {
-      hasUserEditedRef.current = true;
-      setSelectedLayer(layer);
-      saveCurrentDraft(selectedPanelIds, layer, comment);
-    },
-    [selectedPanelIds, comment, saveCurrentDraft],
-  );
+  const handleLayerChange = useCallback((layer: ReviewLayer) => {
+    hasUserEditedRef.current = true;
+    setSelectedLayer(layer);
+  }, []);
 
-  const handleCommentChange = useCallback(
-    (text: string) => {
-      hasUserEditedRef.current = true;
-      setComment(text);
-      saveCurrentDraft(selectedPanelIds, selectedLayer, text);
-    },
-    [selectedPanelIds, selectedLayer, saveCurrentDraft],
-  );
+  const handleCommentChange = useCallback((text: string) => {
+    hasUserEditedRef.current = true;
+    setComment(text);
+  }, []);
 
   const hasUnsubmittedDraft = useMemo(() => {
     return selectedPanelIds.length > 0 || comment.trim().length > 0;
@@ -478,7 +479,8 @@ export function useStageTaskPageReview({
 
   // Duyệt trang
   const approvePage = useCallback(async () => {
-    if (isSubmitting || approvalBlockReason) return;
+    if (isSubmittingRef.current || isSubmitting || approvalBlockReason) return;
+    isSubmittingRef.current = true;
     setIsSubmitting(true);
     try {
       const approvable = getApprovablePageTasks({
@@ -521,7 +523,9 @@ export function useStageTaskPageReview({
     } catch (error: any) {
       if (error?.status === 409 || error?.response?.status === 409) {
         await queryClient.invalidateQueries({ queryKey: ['task-grid', chapterId] });
-        await queryClient.invalidateQueries({ queryKey: ['chapters', chapterId, 'changeRequests'] });
+        await queryClient.invalidateQueries({
+          queryKey: ['chapters', chapterId, 'changeRequests'],
+        });
         const msg = error.message || error.response?.data?.message || '';
         onShowToast?.(
           t('production.review.dataChangedReloaded', 'Dữ liệu vừa thay đổi, đã tải lại'),
@@ -533,6 +537,7 @@ export function useStageTaskPageReview({
         onShowToast?.(t('common.error', 'Lỗi'), msg, 'danger');
       }
     } finally {
+      isSubmittingRef.current = false;
       setIsSubmitting(false);
     }
   }, [
@@ -551,9 +556,12 @@ export function useStageTaskPageReview({
 
   // Gửi yêu cầu sửa
   const requestChanges = useCallback(async () => {
-    if (isSubmitting || requestChangesBlockReason || !targetTask) return;
+    if (isSubmittingRef.current || isSubmitting || requestChangesBlockReason || !targetTask) {
+      return;
+    }
     if (selectedPanelIds.length === 0) return;
 
+    isSubmittingRef.current = true;
     setIsSubmitting(true);
     try {
       const items = selectedPanelIds.map((pid) => ({
@@ -589,7 +597,9 @@ export function useStageTaskPageReview({
     } catch (error: any) {
       if (error?.status === 409 || error?.response?.status === 409) {
         await queryClient.invalidateQueries({ queryKey: ['task-grid', chapterId] });
-        await queryClient.invalidateQueries({ queryKey: ['chapters', chapterId, 'changeRequests'] });
+        await queryClient.invalidateQueries({
+          queryKey: ['chapters', chapterId, 'changeRequests'],
+        });
         const msg = error.message || error.response?.data?.message || '';
         onShowToast?.(
           t('production.review.dataChangedReloaded', 'Dữ liệu vừa thay đổi, đã tải lại'),
@@ -601,6 +611,7 @@ export function useStageTaskPageReview({
         onShowToast?.(t('common.error', 'Lỗi'), msg, 'danger');
       }
     } finally {
+      isSubmittingRef.current = false;
       setIsSubmitting(false);
     }
   }, [

@@ -74,6 +74,13 @@ vi.mock('@/services/assignment.service', () => ({
     getTaskGrid: vi.fn(),
     getChangeRequests: vi.fn(),
     fetchChangeRequests: vi.fn(),
+    openStageTaskReview: vi.fn().mockResolvedValue({}),
+    releaseStageTaskReview: vi.fn().mockResolvedValue({}),
+    getStageTaskSubmissions: vi.fn().mockResolvedValue([]),
+    getTaskGridReviewQueue: vi.fn().mockResolvedValue([]),
+    approveStageTask: vi.fn().mockResolvedValue({}),
+    approveStageTasks: vi.fn().mockResolvedValue({}),
+    requestStageTaskChanges: vi.fn().mockResolvedValue({}),
   },
 }));
 
@@ -148,6 +155,8 @@ describe('EditorChapterProductionView', () => {
   ];
 
   beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
     queryClient = new QueryClient({
       defaultOptions: {
         queries: { retry: false, gcTime: 0 },
@@ -758,7 +767,7 @@ describe('EditorChapterProductionView', () => {
     fireEvent.click(nextBtn);
 
     // Trang 2 hiện K3 chứ không hiện uuid-panel-999
-    expect(await screen.findByText('K3')).toBeInTheDocument();
+    expect((await screen.findAllByText('K3')).length).toBeGreaterThan(0);
     expect(screen.queryByText(/uuid-panel-999/)).not.toBeInTheDocument();
     expect(screen.queryByText('Phiếu không rõ trang')).not.toBeInTheDocument();
   });
@@ -922,7 +931,7 @@ describe('EditorChapterProductionView', () => {
     renderView('/workspaces/ws-1/series/ser-1/production?chapter=ch-2&tab=review&page=1');
     await screen.findByText('Sản xuất chương');
 
-    expect(await screen.findByText('K4')).toBeInTheDocument();
+    expect((await screen.findAllByText('K4')).length).toBeGreaterThan(0);
     expect(screen.getByText('Phiếu gắn khung 4')).toBeInTheDocument();
 
     // 2. Khi tải khung thất bại -> hiện Khung, không hiện UUID
@@ -996,5 +1005,153 @@ describe('EditorChapterProductionView', () => {
     const crumb = screen.getByTestId('header-chapter-breadcrumb');
     expect(crumb).toHaveTextContent('Ch.2 · Duyệt trang');
     expect(crumb).not.toHaveTextContent('ch-2');
+  });
+
+  it('gửi 2 khung thì payload có đúng 2 mục, đúng panelId và layer', async () => {
+    vi.mocked(panelService.getPanelsByPage).mockResolvedValue([
+      {
+        id: 'pnl-1',
+        pageId: 'p-1',
+        panelNumber: 1,
+        boundingBox: '{"x":0,"y":0,"width":50,"height":50}',
+      } as any,
+      {
+        id: 'pnl-2',
+        pageId: 'p-1',
+        panelNumber: 2,
+        boundingBox: '{"x":50,"y":0,"width":50,"height":50}',
+      } as any,
+    ]);
+    vi.mocked(assignmentService.getTaskGrid).mockResolvedValue({
+      chapterId: 'ch-2',
+      pages: mockPages,
+      stages: [
+        {
+          id: 'stage-pencil',
+          name: 'Phác thảo',
+          stageOrder: 1,
+          isApprovalGate: true,
+          isEnabled: true,
+        },
+      ],
+      tasks: [
+        { id: 'task-1', pageId: 'p-1', pipelineStageId: 'stage-pencil', status: 'Submitted' },
+      ],
+      lots: [],
+    } as any);
+    vi.mocked(assignmentService.fetchChangeRequests).mockResolvedValue([]);
+    vi.mocked(assignmentService.requestStageTaskChanges).mockResolvedValue({} as any);
+
+    renderView('/workspaces/ws-1/series/ser-1/production?chapter=ch-2&tab=review&page=1');
+    await screen.findByText('Sản xuất chương');
+
+    // Chọn khung 1 và khung 2
+    const btnK1 = await screen.findByRole('button', { name: 'K1' });
+    const btnK2 = await screen.findByRole('button', { name: 'K2' });
+    fireEvent.click(btnK1);
+    fireEvent.click(btnK2);
+
+    // Nhập nhận xét
+    const textarea = screen.getByPlaceholderText('Cần sửa gì?');
+    fireEvent.change(textarea, { target: { value: 'Sửa cả 2 khung này' } });
+
+    // Bấm Gửi yêu cầu sửa
+    const submitBtn = screen.getByRole('button', { name: /Yêu cầu sửa 2 khung/i });
+    expect(submitBtn).not.toBeDisabled();
+    fireEvent.click(submitBtn);
+
+    await waitFor(() => {
+      expect(assignmentService.requestStageTaskChanges).toHaveBeenCalledWith(
+        'ch-2',
+        expect.any(String),
+        expect.objectContaining({
+          comment: 'Sửa cả 2 khung này',
+          items: expect.arrayContaining([
+            expect.objectContaining({ panelId: 'pnl-1' }),
+            expect.objectContaining({ panelId: 'pnl-2' }),
+          ]),
+        }),
+      );
+    });
+  });
+
+  it('chưa chọn khung thì không gọi API', async () => {
+    vi.mocked(assignmentService.getTaskGrid).mockResolvedValue({
+      chapterId: 'ch-2',
+      pages: mockPages,
+      stages: [
+        {
+          id: 'stage-pencil',
+          name: 'Phác thảo',
+          stageOrder: 1,
+          isApprovalGate: true,
+          isEnabled: true,
+        },
+      ],
+      tasks: [
+        { id: 'task-1', pageId: 'p-1', pipelineStageId: 'stage-pencil', status: 'Submitted' },
+      ],
+      lots: [],
+    } as any);
+    vi.mocked(assignmentService.fetchChangeRequests).mockResolvedValue([]);
+
+    renderView('/workspaces/ws-1/series/ser-1/production?chapter=ch-2&tab=review&page=1');
+    await screen.findByText('Sản xuất chương');
+
+    // Nhập nhận xét nhưng không chọn khung nào
+    const textarea = await screen.findByPlaceholderText('Cần sửa gì?');
+    fireEvent.change(textarea, { target: { value: 'Nội dung nhận xét không có khung' } });
+
+    // Nút bị disabled
+    const submitBtn = screen.getByRole('button', { name: /Yêu cầu sửa 0 khung/i });
+    expect(submitBtn).toBeDisabled();
+
+    fireEvent.click(submitBtn);
+    expect(assignmentService.requestStageTaskChanges).not.toHaveBeenCalled();
+  });
+
+  it('bấm duyệt hai lần chỉ gọi API một lần', async () => {
+    let resolveApprove: (val?: any) => void;
+    const approvePromise = new Promise((resolve) => {
+      resolveApprove = resolve;
+    });
+    vi.mocked(assignmentService.approveStageTask).mockReturnValue(approvePromise as any);
+
+    vi.mocked(assignmentService.getTaskGrid).mockResolvedValue({
+      chapterId: 'ch-2',
+      pages: mockPages,
+      stages: [
+        {
+          id: 'stage-pencil',
+          name: 'Phác thảo',
+          stageOrder: 1,
+          isApprovalGate: true,
+          isEnabled: true,
+        },
+      ],
+      tasks: [
+        { id: 'task-1', pageId: 'p-1', pipelineStageId: 'stage-pencil', status: 'Submitted' },
+      ],
+      lots: [],
+    } as any);
+    vi.mocked(assignmentService.fetchChangeRequests).mockResolvedValue([]);
+
+    renderView('/workspaces/ws-1/series/ser-1/production?chapter=ch-2&tab=review&page=1');
+    await screen.findByText('Sản xuất chương');
+
+    // Chờ nút duyệt xuất hiện và enabled sau khi nạp dữ liệu xong
+    const approveSection = await screen.findByTestId('approve-section');
+    await waitFor(() => {
+      expect(within(approveSection).getByRole('button')).not.toBeDisabled();
+    });
+    const approveBtn = within(approveSection).getByRole('button');
+
+    // Bấm hai lần
+    fireEvent.click(approveBtn);
+    fireEvent.click(approveBtn);
+
+    expect(assignmentService.approveStageTask).toHaveBeenCalledTimes(1);
+
+    resolveApprove!({});
   });
 });

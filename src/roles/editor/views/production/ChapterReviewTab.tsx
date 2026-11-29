@@ -2,7 +2,7 @@ import React, { useMemo, useState, useEffect, useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { ChapterDto } from '@/services/chapter.service';
 import type { TaskGridDto, StageTaskDto, TaskGridPageDto } from '@/types';
-import type { ChangeRequestDto, ChangeRequestStatus } from '@/types/pipeline';
+import type { ChangeRequestDto } from '@/types/pipeline';
 import type { ScriptWorkingCopyDto } from '@/services/chapter.service';
 import type { PageDto } from '@/services/page.service';
 import { artworkService } from '@/services/artwork.service';
@@ -14,7 +14,10 @@ import { EmptyState } from '@/shared/ui/EmptyState';
 import { Alert } from '@/shared/ui/Alert';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { Button } from '@/shared/ui/Button';
-import { StatusPill } from '@/shared/ui/dashboard/StatusPill';
+import { PagePanelOverlay } from './PagePanelOverlay';
+import { PageReviewPanel } from './PageReviewPanel';
+import { useStageTaskPageReview } from '@/roles/editor/hooks/useStageTaskPageReview';
+import type { TaskGridStageDto } from '@/types';
 import { taskStatusTokens } from '@/shared/ui/dashboard/statusTokens';
 import { resolvePageReviewStatus, type PageReviewStatusResult } from './pageReviewStatus';
 import { resolveChapterPhase } from './chapterPhaseUtils';
@@ -52,6 +55,15 @@ export interface ChapterReviewTabProps {
   onRetryScript: () => void;
   activePage: number;
   onPageChange: (page: number) => void;
+  workspaceId?: string;
+  seriesId?: string;
+  currentUserId?: string | null;
+  workspaceRole?: string | null;
+  onShowToast?: (
+    title: string,
+    desc?: string,
+    tone?: 'success' | 'danger' | 'warning' | 'info',
+  ) => void;
 }
 
 export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
@@ -83,6 +95,11 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
   onRetryScript,
   activePage,
   onPageChange,
+  workspaceId,
+  seriesId,
+  currentUserId,
+  workspaceRole,
+  onShowToast,
 }) => {
   const { t } = useTranslation();
   const [isPageHistoryOpen, setIsPageHistoryOpen] = useState(false);
@@ -246,6 +263,18 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
     return map;
   }, [pagePanels]);
 
+  // Bản đồ số lượng CR đang mở theo từng panelId
+  const panelOpenCrMap = useMemo(() => {
+    const map = new Map<string, number>();
+    if (!changeRequests) return map;
+    for (const cr of changeRequests) {
+      if (cr.panelId && cr.status === 'Open') {
+        map.set(cr.panelId, (map.get(cr.panelId) || 0) + 1);
+      }
+    }
+    return map;
+  }, [changeRequests]);
+
   // Lập bản đồ taskGrid.tasks theo pageId
   const tasksByPageId = useMemo(() => {
     const map = new Map<string, StageTaskDto[]>();
@@ -400,6 +429,54 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
   const totalPageOpenCount = currentPageStatus.openCrCount;
   const isPublished = currentPhase === 'published';
 
+  // Luồng duyệt trang V3
+  const stageReview = useStageTaskPageReview({
+    chapterId: chapter.id,
+    pageId: currentPageObj?.id || null,
+    pageNumber: currentPageObj?.pageNumber || activePage,
+    workspaceId,
+    seriesId,
+    currentUserId,
+    workspaceRole: workspaceRole || 'EDITOR',
+    activeTab: 'review',
+    chapterPhase: currentPhase,
+    taskGrid,
+    isTaskGridLoading,
+    isTaskGridError,
+    pipelineStages: effectiveStages as unknown as TaskGridStageDto[],
+    gate1StageId,
+    openCrCount: currentPageStatus.openCrCount,
+    onPageChange,
+    nextReviewPage,
+    onShowToast,
+  });
+
+  const isOtherEditorReviewing =
+    stageReview.approvalBlockReason?.code === 'OTHER_EDITOR_REVIEWING' ||
+    stageReview.requestChangesBlockReason?.code === 'OTHER_EDITOR_REVIEWING';
+  const canReview =
+    stageReview.isEditor &&
+    currentPhase === 'production' &&
+    !isPublished &&
+    !isOtherEditorReviewing;
+
+  const reviewerNotice = useMemo(() => {
+    if (!isOtherEditorReviewing) return null;
+    const blockReason =
+      stageReview.approvalBlockReason?.code === 'OTHER_EDITOR_REVIEWING'
+        ? stageReview.approvalBlockReason
+        : stageReview.requestChangesBlockReason;
+    if (blockReason?.params?.reviewerName) {
+      return `${blockReason.params.reviewerName} đang duyệt trang này`;
+    }
+    return t('production.review.otherReviewer', 'Người khác đang duyệt');
+  }, [
+    isOtherEditorReviewing,
+    stageReview.approvalBlockReason,
+    stageReview.requestChangesBlockReason,
+    t,
+  ]);
+
   const getStatusToken = (status: PageReviewStatusResult['status'], isGate1: boolean) => {
     if (status === 'done') return taskStatusTokens.done;
     if (status === 'rework') return taskStatusTokens.fix;
@@ -416,34 +493,6 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
     }
     if (status === 'inProgress') return taskStatusTokens.doing;
     return taskStatusTokens.todo;
-  };
-
-  const resolveCrStatus = (status: ChangeRequestStatus) => {
-    const s = String(status);
-    if (s === 'Open') {
-      return { status: 'fix' as const, label: t('production.crStatus.open', 'Đang mở') };
-    }
-    if (s === 'Resolved') {
-      return { status: 'review' as const, label: t('production.crStatus.resolved', 'Đã xử lý') };
-    }
-    if (s === 'Verified') {
-      return { status: 'done' as const, label: t('production.crStatus.verified', 'Đã xác nhận') };
-    }
-    if (s === 'Rejected') {
-      return { status: 'todo' as const, label: t('production.crStatus.rejected', 'Đã từ chối') };
-    }
-    return { status: 'todo' as const, label: s };
-  };
-
-  const resolveFrameLabel = (cr: ChangeRequestDto) => {
-    if (!cr.panelId) {
-      return t('production.review.fullPage', 'Cả trang');
-    }
-    const panelNum = panelNumberMap.get(cr.panelId);
-    if (panelNum != null) {
-      return `K${panelNum}`;
-    }
-    return t('production.review.frame', 'Khung');
   };
 
   if (isPagesLoading) {
@@ -556,7 +605,10 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
             >
               <span>{pNum}</span>
               <span
-                className={cn('h-1 w-full rounded-full', isDataPending ? 'bg-stone-300' : token.dot)}
+                className={cn(
+                  'h-1 w-full rounded-full',
+                  isDataPending ? 'bg-stone-300' : token.dot,
+                )}
                 aria-hidden='true'
               />
             </button>
@@ -718,15 +770,24 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
             )}
 
             {!isArtLoading && !isArtError && artUrl && (
-              <img
-                src={artUrl}
-                alt={t(
-                  'production.review.pageArtAlt',
-                  { page: currentPageObj?.pageNumber },
-                  `Trang ${currentPageObj?.pageNumber}`,
-                )}
-                className='w-full h-auto max-w-[440px] border border-stone-200 rounded-lg bg-white shadow-xs'
-              />
+              <div className='relative inline-block w-full max-w-[440px]'>
+                <img
+                  src={artUrl}
+                  alt={t(
+                    'production.review.pageArtAlt',
+                    { page: currentPageObj?.pageNumber },
+                    `Trang ${currentPageObj?.pageNumber}`,
+                  )}
+                  className='w-full h-auto max-w-[440px] border border-stone-200 rounded-lg bg-white shadow-xs'
+                />
+                <PagePanelOverlay
+                  panels={pagePanels || []}
+                  selectedPanelIds={stageReview.selectedPanelIds}
+                  onSelectPanel={stageReview.onSelectPanel}
+                  panelOpenCrMap={panelOpenCrMap}
+                  canSelect={canReview}
+                />
+              </div>
             )}
           </div>
 
@@ -803,182 +864,38 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
           </details>
         </div>
 
-        {/* Cột phải: Panel yêu cầu sửa (chỉ xem E10) */}
-        <div className='bg-white border border-stone-200/90 rounded-xl p-4 sticky top-4 space-y-3.5 shadow-xs'>
-          <div className='flex items-center justify-between pb-2.5 border-b border-stone-200'>
-            <h3 className='text-sm font-bold text-stone-900 flex items-center gap-1.5'>
-              <span>{t('production.review.changeRequestsTitle', 'Yêu cầu sửa')}</span>
-              {isReviewDataLoading ? (
-                <small className='text-xs font-normal text-stone-500'>
-                  · {t('production.loading', 'Đang tải...')}
-                </small>
-              ) : isReviewDataError ? (
-                <small className='text-xs font-normal text-rose-500'>
-                  · {t('production.error', 'Lỗi')}
-                </small>
-              ) : (
-                <small className='text-xs font-normal text-stone-500'>
-                  ·{' '}
-                  {t(
-                    'production.review.openCount',
-                    { count: totalPageOpenCount },
-                    `${totalPageOpenCount} đang mở`,
-                  )}
-                </small>
-              )}
-            </h3>
-          </div>
-
-          {!isReviewDataPending &&
-            currentPageStatus.isGate1Review &&
-            currentPhase === 'production' && (
-              <div className='p-2.5 rounded-lg border-l-4 border-l-orange-500 bg-orange-50/50 border border-orange-200 text-xs'>
-                <b className='text-orange-900'>
-                  {t('production.review.gate1ReviewHeading', 'Duyệt bố cục (phác thảo)')}
-                </b>
-                <p className='text-orange-800 text-xs mt-1'>
-                  {t(
-                    'production.review.gate1ReviewDesc',
-                    'Phác thảo quyết định bố cục khung. Đi nét, Tô màu, Chữ của trang này chỉ bắt đầu sau khi bạn duyệt.',
-                  )}
-                </p>
-              </div>
-            )}
-
-          {/* Trạng thái tải / lỗi / danh sách phiếu sửa thật */}
-          {isCrLoading && (
-            <div className='py-2 space-y-2' data-testid='cr-loading'>
-              <Skeleton className='h-12 w-full rounded-lg' />
-              <Skeleton className='h-12 w-full rounded-lg' />
-            </div>
-          )}
-
-          {isCrError && (
-            <div
-              className='p-2 bg-rose-50 border border-rose-200 rounded-lg text-xs text-rose-700'
-              data-testid='cr-error'
-            >
-              <p>{t('production.review.crError', 'Lỗi nạp yêu cầu sửa.')}</p>
-              <button
-                type='button'
-                onClick={onRetryCr}
-                className='mt-1 text-xs font-bold underline hover:no-underline'
-              >
-                {t('production.retry', 'Thử lại')}
-              </button>
-            </div>
-          )}
-
-          {!isCrLoading && !isCrError && (
-            <div className='space-y-2 max-h-[40vh] overflow-y-auto' data-testid='cr-list'>
-              {isTaskGridError && (
-                <div
-                  className='p-2 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-800'
-                  data-testid='grid-error-cr-notice'
-                >
-                  {t(
-                    'production.review.crIncompleteDueToGrid',
-                    'Danh sách yêu cầu sửa chưa đầy đủ do thiếu dữ liệu lưới công việc.',
-                  )}
-                </div>
-              )}
-
-              {isTaskGridError && currentPageCrs.length === 0 ? (
-                <div
-                  className='text-xs text-stone-500 py-1 italic'
-                  data-testid='cr-grid-error-placeholder'
-                >
-                  {t(
-                    'production.review.crGridErrorPlaceholder',
-                    'Chưa thể xác định đầy đủ yêu cầu sửa.',
-                  )}
-                </div>
-              ) : !isTaskGridError &&
-                currentPageCrs.length === 0 &&
-                currentPageV3ReworkTasks.length === 0 ? (
-                <div className='text-xs text-stone-500 py-1' data-testid='no-crs'>
-                  {t('production.review.noCrForPage', 'Không có yêu cầu sửa cho trang này.')}
-                </div>
-              ) : (
-                <>
-                  {currentPageCrs.map((cr) => {
-                    const st = resolveCrStatus(cr.status);
-                    return (
-                      <div
-                        key={cr.id}
-                        className='p-2.5 rounded-lg border border-stone-200 bg-stone-50/60 text-xs space-y-1'
-                      >
-                        <div className='flex items-center justify-between gap-1'>
-                          <span className='font-semibold text-stone-800 truncate'>
-                            {resolveFrameLabel(cr)}
-                          </span>
-                          <StatusPill status={st.status} label={st.label} />
-                        </div>
-                        <p className='text-stone-600 line-clamp-2'>{cr.description}</p>
-                        {cr.resolutionNote && (
-                          <p className='text-emerald-700 text-xs italic bg-emerald-50 p-1.5 rounded-lg border border-emerald-200/60'>
-                            {t(
-                              'production.review.resolvedNote',
-                              { note: cr.resolutionNote },
-                              `Đã xử lý: ${cr.resolutionNote}`,
-                            )}
-                          </p>
-                        )}
-                      </div>
-                    );
-                  })}
-
-                  {currentPageV3ReworkTasks.map((task) => (
-                    <div
-                      key={task.id}
-                      className='p-2.5 rounded-lg border border-rose-200 bg-rose-50/40 text-xs space-y-1'
-                    >
-                      <div className='flex items-center justify-between'>
-                        <span className='font-semibold text-rose-900'>
-                          {t('production.review.v3ReworkTitle', 'Cần làm lại (Lưới V3)')}
-                        </span>
-                        <StatusPill
-                          status='fix'
-                          label={t('production.crStatus.rework', 'Cần sửa')}
-                        />
-                      </div>
-                      {task.lastDecisionComment && (
-                        <p className='text-stone-700'>{task.lastDecisionComment}</p>
-                      )}
-                    </div>
-                  ))}
-                </>
-              )}
-            </div>
-          )}
-
-          {/* Dòng trạng thái E10 */}
-          <div className='pt-2 border-t border-stone-200 text-xs text-stone-500'>
-            {currentPhase === 'postProduction' ? (
-              <p>
-                {t('production.review.postProdNotice', 'Chương đã qua duyệt — chờ Producer chốt.')}
-              </p>
-            ) : isPublished ? (
-              <p>{t('production.review.publishedNotice', 'Chương đã phát hành — chỉ xem.')}</p>
-            ) : (
-              <p>{t('production.review.readOnlyNotice', 'Chế độ xem lại — chỉ xem.')}</p>
-            )}
-          </div>
-
-          {/* Nút Lịch sử trang N */}
-          <Button
-            variant='secondary'
-            size='sm'
-            onClick={() => setIsPageHistoryOpen(true)}
-            className='w-full'
-          >
-            {t(
-              'production.review.pageHistoryBtn',
-              { page: currentPageObj?.pageNumber },
-              `Lịch sử trang ${currentPageObj?.pageNumber}`,
-            )}
-          </Button>
-        </div>
+        {/* Cột phải: Panel duyệt trang V3 */}
+        <PageReviewPanel
+          pageNumber={currentPageObj?.pageNumber || activePage}
+          panels={pagePanels || []}
+          selectedPanelIds={stageReview.selectedPanelIds}
+          onSelectPanel={stageReview.onSelectPanel}
+          selectedLayer={stageReview.selectedLayer}
+          onLayerChange={stageReview.setSelectedLayer}
+          comment={stageReview.comment}
+          onCommentChange={stageReview.setComment}
+          isGate1Review={stageReview.isGate1Review}
+          canReview={canReview}
+          isSubmitting={stageReview.isSubmitting}
+          approvalBlockText={stageReview.approvalBlockText}
+          approvalBlockReason={stageReview.approvalBlockReason}
+          requestChangesBlockText={stageReview.requestChangesBlockText}
+          requestChangesBlockReason={stageReview.requestChangesBlockReason}
+          approvableStagesText={stageReview.approvableStagesText}
+          onApprove={stageReview.approvePage}
+          onRequestChanges={stageReview.requestChanges}
+          changeRequests={currentPageCrs}
+          v3ReworkTasks={currentPageV3ReworkTasks}
+          totalPageOpenCount={totalPageOpenCount}
+          isCrLoading={isCrLoading}
+          isCrError={isCrError}
+          isTaskGridError={isTaskGridError}
+          onRetryCr={onRetryCr}
+          panelNumberMap={panelNumberMap}
+          onOpenHistory={() => setIsPageHistoryOpen(true)}
+          currentPhase={currentPhase}
+          reviewerNotice={reviewerNotice}
+        />
       </div>
 
       {/* Drawer Lịch sử trang N */}

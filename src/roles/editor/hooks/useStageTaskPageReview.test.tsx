@@ -61,11 +61,27 @@ describe('useStageTaskPageReview', () => {
     chapterId: 'chap-1',
     tasks,
     stages: mockStages,
-    lots: [{ id: 'lot-1', chapterId: 'chap-1', assigneeUserId: 'user-artist', stageId: 'st-ink', status: 'Active' as any, assignedRole: 'Artist' as any }],
-    pages: [{ id: 'p-1', pageNumber: 1 }, { id: 'p-2', pageNumber: 2 }],
+    lots: [
+      {
+        id: 'lot-1',
+        pipelineStageId: 'st-ink',
+        assigneeUserId: 'user-artist',
+        assignedRole: 'Artist' as any,
+        status: 'Active' as any,
+        isOverdue: false,
+        taskCount: 1,
+        approvedCount: 0,
+        rowVersion: 1,
+      },
+    ],
+    pages: [
+      { id: 'p-1', pageNumber: 1 },
+      { id: 'p-2', pageNumber: 2 },
+    ],
   });
 
   beforeEach(() => {
+    localStorage.clear();
     vi.clearAllMocks();
     queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
@@ -134,9 +150,7 @@ describe('useStageTaskPageReview', () => {
     const delayedOpenPromise = new Promise((resolve) => {
       resolveOpen = resolve;
     });
-    vi.mocked(assignmentService.openStageTaskReview).mockReturnValueOnce(
-      delayedOpenPromise as any,
-    );
+    vi.mocked(assignmentService.openStageTaskReview).mockReturnValueOnce(delayedOpenPromise as any);
 
     const task = makeTask({ id: 'task-1', pageId: 'p-1', status: 'Submitted' });
     const grid = makeGrid([task]);
@@ -258,7 +272,12 @@ describe('useStageTaskPageReview', () => {
   });
 
   it('409 tải lại và giữ nháp, không nhận lại liên tục', async () => {
-    const task = makeTask({ id: 'task-1', pageId: 'p-1', status: 'UnderReview', reviewerUserId: 'user-editor' });
+    const task = makeTask({
+      id: 'task-1',
+      pageId: 'p-1',
+      status: 'UnderReview',
+      reviewerUserId: 'user-editor',
+    });
     const grid = makeGrid([task]);
     const mockToast = vi.fn();
 
@@ -354,5 +373,167 @@ describe('useStageTaskPageReview', () => {
     await waitFor(() => {
       expect(assignmentService.releaseStageTaskReview).toHaveBeenCalledWith('chap-1', 'task-1');
     });
+  });
+
+  it('gửi 2 khung thì payload có đúng 2 mục, đúng panelId và layer', async () => {
+    const task = makeTask({
+      id: 'task-1',
+      pageId: 'p-1',
+      status: 'UnderReview',
+      reviewerUserId: 'user-editor',
+      pipelineStageId: 'st-ink',
+    });
+    const grid = makeGrid([task]);
+
+    const { result } = renderHook(
+      () =>
+        useStageTaskPageReview({
+          chapterId: 'chap-1',
+          pageId: 'p-1',
+          pageNumber: 1,
+          currentUserId: 'user-editor',
+          workspaceRole: 'Editor',
+          activeTab: 'review',
+          chapterPhase: 'production',
+          taskGrid: grid,
+          pipelineStages: mockStages,
+        }),
+      { wrapper: createWrapper() },
+    );
+
+    await waitFor(() => {
+      expect(result.current.targetTask).not.toBeNull();
+    });
+
+    act(() => {
+      result.current.onSelectPanel('panel-1');
+      result.current.onSelectPanel('panel-2');
+      result.current.setSelectedLayer('Artwork');
+      result.current.setComment('Chỉnh sửa mắt và nét viền');
+    });
+
+    expect(result.current.selectedPanelIds).toEqual(['panel-1', 'panel-2']);
+    expect(result.current.requestChangesBlockReason).toBeNull();
+
+    await act(async () => {
+      await result.current.requestChanges();
+    });
+
+    expect(assignmentService.requestStageTaskChanges).toHaveBeenCalledWith('chap-1', 'task-1', {
+      comment: 'Chỉnh sửa mắt và nét viền',
+      items: [
+        {
+          panelId: 'panel-1',
+          layer: 'Artwork',
+          comment: 'Chỉnh sửa mắt và nét viền',
+        },
+        {
+          panelId: 'panel-2',
+          layer: 'Artwork',
+          comment: 'Chỉnh sửa mắt và nét viền',
+        },
+      ],
+    });
+  });
+
+  it('chưa chọn khung thì không gọi API', async () => {
+    const task = makeTask({
+      id: 'task-1',
+      pageId: 'p-1',
+      status: 'UnderReview',
+      reviewerUserId: 'user-editor',
+      pipelineStageId: 'st-ink',
+    });
+    const grid = makeGrid([task]);
+
+    const { result } = renderHook(
+      () =>
+        useStageTaskPageReview({
+          chapterId: 'chap-1',
+          pageId: 'p-1',
+          pageNumber: 1,
+          currentUserId: 'user-editor',
+          workspaceRole: 'Editor',
+          activeTab: 'review',
+          chapterPhase: 'production',
+          taskGrid: grid,
+          pipelineStages: mockStages,
+        }),
+      { wrapper: createWrapper() },
+    );
+
+    await waitFor(() => {
+      expect(result.current.targetTask).not.toBeNull();
+    });
+
+    act(() => {
+      result.current.setComment('Nhận xét nhưng chưa chọn khung');
+    });
+
+    expect(result.current.selectedPanelIds).toHaveLength(0);
+    expect(result.current.requestChangesBlockReason).toEqual({
+      code: 'NO_PANELS_SELECTED',
+    });
+
+    await act(async () => {
+      await result.current.requestChanges();
+    });
+
+    expect(assignmentService.requestStageTaskChanges).not.toHaveBeenCalled();
+  });
+
+  it('bấm duyệt hai lần chỉ gọi API một lần', async () => {
+    let resolveApprove: (val?: any) => void;
+    const approvePromise = new Promise((resolve) => {
+      resolveApprove = resolve;
+    });
+    vi.mocked(assignmentService.approveStageTask).mockReturnValueOnce(approvePromise as any);
+
+    const task = makeTask({
+      id: 'task-1',
+      pageId: 'p-1',
+      status: 'UnderReview',
+      reviewerUserId: 'user-editor',
+      pipelineStageId: 'st-ink',
+    });
+    const grid = makeGrid([task]);
+
+    const { result } = renderHook(
+      () =>
+        useStageTaskPageReview({
+          chapterId: 'chap-1',
+          pageId: 'p-1',
+          pageNumber: 1,
+          currentUserId: 'user-editor',
+          workspaceRole: 'Editor',
+          activeTab: 'review',
+          chapterPhase: 'production',
+          taskGrid: grid,
+          pipelineStages: mockStages,
+        }),
+      { wrapper: createWrapper() },
+    );
+
+    await waitFor(() => {
+      expect(result.current.approvalBlockReason).toBeNull();
+    });
+
+    // Bấm duyệt hai lần đồng thời
+    let p1: Promise<void>;
+    let p2: Promise<void>;
+    act(() => {
+      p1 = result.current.approvePage();
+      p2 = result.current.approvePage();
+    });
+
+    expect(result.current.isSubmitting).toBe(true);
+    expect(assignmentService.approveStageTask).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      resolveApprove!({});
+      await Promise.all([p1, p2]);
+    });
+
+    expect(assignmentService.approveStageTask).toHaveBeenCalledTimes(1);
   });
 });

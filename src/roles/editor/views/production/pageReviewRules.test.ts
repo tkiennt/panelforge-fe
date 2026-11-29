@@ -69,11 +69,21 @@ describe('pageReviewRules', () => {
     it('lọc đúng các ô của trang, đang bật, chưa huỷ và ở Submitted hoặc UnderReview', () => {
       const tasks: StageTaskDto[] = [
         makeTask({ id: 't-1', pageId: 'page-1', status: 'Submitted', pipelineStageId: 'st-ink' }),
-        makeTask({ id: 't-2', pageId: 'page-1', status: 'UnderReview', pipelineStageId: 'st-letter' }),
+        makeTask({
+          id: 't-2',
+          pageId: 'page-1',
+          status: 'UnderReview',
+          pipelineStageId: 'st-letter',
+        }),
         makeTask({ id: 't-3', pageId: 'page-1', status: 'InProgress', pipelineStageId: 'st-ink' }),
         makeTask({ id: 't-4', pageId: 'page-1', status: 'Cancelled', pipelineStageId: 'st-ink' }),
         makeTask({ id: 't-5', pageId: 'page-2', status: 'Submitted', pipelineStageId: 'st-ink' }),
-        makeTask({ id: 't-6', pageId: 'page-1', status: 'Submitted', pipelineStageId: 'st-disabled' }),
+        makeTask({
+          id: 't-6',
+          pageId: 'page-1',
+          status: 'Submitted',
+          pipelineStageId: 'st-disabled',
+        }),
       ];
 
       const approvable = getApprovablePageTasks({
@@ -122,9 +132,7 @@ describe('pageReviewRules', () => {
     });
 
     it('không có ô Chữ thì tắt lớp Chữ kèm lý do', () => {
-      const pageTasks = [
-        makeTask({ id: 't-ink', pipelineStageId: 'st-ink', status: 'Submitted' }),
-      ];
+      const pageTasks = [makeTask({ id: 't-ink', pipelineStageId: 'st-ink', status: 'Submitted' })];
 
       const result = getTargetTaskForLayer({
         pageTasks,
@@ -172,9 +180,7 @@ describe('pageReviewRules', () => {
       expect(getApprovalBlockReason({ ...baseParams, isDataLoading: true })?.code).toBe(
         'DATA_LOADING',
       );
-      expect(getApprovalBlockReason({ ...baseParams, isDataError: true })?.code).toBe(
-        'DATA_ERROR',
-      );
+      expect(getApprovalBlockReason({ ...baseParams, isDataError: true })?.code).toBe('DATA_ERROR');
     });
 
     it('chặn khi chương không ở giai đoạn Sản xuất', () => {
@@ -293,9 +299,9 @@ describe('pageReviewRules', () => {
     };
 
     it('chặn khi chưa chọn khung', () => {
-      expect(
-        getRequestChangesBlockReason({ ...baseParams, selectedPanelIds: [] })?.code,
-      ).toBe('NO_PANELS_SELECTED');
+      expect(getRequestChangesBlockReason({ ...baseParams, selectedPanelIds: [] })?.code).toBe(
+        'NO_PANELS_SELECTED',
+      );
     });
 
     it('chặn khi chưa nhập nội dung nhận xét', () => {
@@ -337,17 +343,12 @@ describe('pageReviewRules', () => {
         return key;
       };
 
-      expect(formatBlockReason({ code: 'SELF_REVIEW' }, mockT)).toBe(
-        'Bạn là người nộp trang này',
-      );
+      expect(formatBlockReason({ code: 'SELF_REVIEW' }, mockT)).toBe('Bạn là người nộp trang này');
       expect(formatBlockReason({ code: 'OPEN_CHANGE_REQUESTS', params: { count: 3 } }, mockT)).toBe(
         'Còn 3 yêu cầu sửa mở',
       );
       expect(
-        formatBlockReason(
-          { code: 'HELD_BY_OTHER', params: { reviewerName: 'Hồng Đào' } },
-          mockT,
-        ),
+        formatBlockReason({ code: 'HELD_BY_OTHER', params: { reviewerName: 'Hồng Đào' } }, mockT),
       ).toBe('Hồng Đào đang duyệt');
       expect(formatBlockReason(null, mockT)).toBeNull();
     });
