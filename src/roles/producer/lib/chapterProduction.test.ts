@@ -1,0 +1,279 @@
+import { describe, it, expect } from 'vitest';
+import type { ChapterDto } from '@/services/chapter.service';
+import type { ChapterProgressDto } from '@/services/series.service';
+import type { ChapterReviewStatsDto } from '@/types/pipeline';
+import {
+  calculatePhaseProgress,
+  computeProducerChapterInfo,
+  computeProducerChaptersList,
+  getDefaultChapter,
+  getDefaultTabForPhase,
+  resolveProductionSelection,
+  isValidProductionTab,
+  type ProducerChapterInfo,
+} from './chapterProduction';
+
+describe('chapterProduction lib (§3.11.1 & P01 §3)', () => {
+  const makeChapter = (overrides: Partial<ChapterDto> = {}): ChapterDto => ({
+    id: 'chap-1',
+    seriesId: 'ser-1',
+    chapterNumber: 1,
+    title: 'Chương 1',
+    status: 'PreProduction',
+    versionVector: 1,
+    createdAt: '2026-11-01T00:00:00Z',
+    scenesCount: 1,
+    pagesCount: 20,
+    ...overrides,
+  });
+
+  describe('calculatePhaseProgress (P01 §3 prog rules)', () => {
+    it('Tiền SX: 20% khi kịch bản nháp, 60% khi đã nộp, 80% khi Editor duyệt', () => {
+      // Nháp
+      const draft = makeChapter({ status: 'PreProduction', scriptStatus: 'Draft' });
+      expect(calculatePhaseProgress('preProduction', draft)).toEqual([20, 0, 0]);
+
+      // Đã nộp
+      const submitted = makeChapter({
+        status: 'PreProduction',
+        scriptStatus: 'InReview',
+        scriptSubmittedAt: '2026-11-02T00:00:00Z',
+      });
+      expect(calculatePhaseProgress('preProduction', submitted)).toEqual([60, 0, 0]);
+
+      // Editor duyệt
+      const approved = makeChapter({
+        status: 'PreProduction',
+        scriptStatus: 'Frozen',
+        isScriptFrozen: true,
+      });
+      expect(calculatePhaseProgress('preProduction', approved)).toEqual([80, 0, 0]);
+    });
+
+    it('Sản xuất: [100, percentComplete, 0]', () => {
+      const chapter = makeChapter({ status: 'InProduction' });
+      const progress: ChapterProgressDto = {
+        chapterId: 'chap-1',
+        chapterNumber: 1,
+        title: 'Chương 1',
+        status: 'InProduction',
+        targetReleaseDate: '2026-12-01',
+        pageCount: 24,
+        panelCount: 96,
+        percentComplete: 62.5,
+        stages: [],
+        assignmentsByStatus: {},
+        overdueAssignments: 0,
+      };
+
+      expect(calculatePhaseProgress('production', chapter, progress)).toEqual([100, 63, 0]);
+    });
+
+    it('Hậu kỳ: 100/100/50 khi chưa chốt, 100/100/100 khi đã chốt', () => {
+      const chapter = makeChapter({ status: 'InProduction' });
+      expect(calculatePhaseProgress('postProduction', chapter, undefined, false)).toEqual([
+        100, 100, 50,
+      ]);
+      expect(calculatePhaseProgress('postProduction', chapter, undefined, true)).toEqual([
+        100, 100, 100,
+      ]);
+    });
+
+    it('Đã phát hành: 100/100/100', () => {
+      const chapter = makeChapter({ status: 'HandedOffAndPublished' });
+      expect(calculatePhaseProgress('published', chapter)).toEqual([100, 100, 100]);
+    });
+  });
+
+  describe('computeProducerChapterInfo', () => {
+    it('nhận diện Gate 3 sẵn sàng chốt (isReadyForSignOff) chuyển sang postProduction', () => {
+      const chapter = makeChapter({ status: 'InProduction' });
+      const reviewStats: ChapterReviewStatsDto = {
+        chapterId: 'chap-1',
+        chapterNumber: 1,
+        title: 'Chương 1',
+        status: 'InProduction',
+        scriptStatus: 'Frozen',
+        tasksTotal: 10,
+        tasksApproved: 10,
+        openChangeRequests: 0,
+        resolvedChangeRequests: 0,
+        verifiedChangeRequests: 0,
+        overdueChangeRequests: 0,
+        openFindings: 0,
+        blockingFindings: 0,
+        waitingReview: 0,
+        inReview: 0,
+        approved: 10,
+        rejected: 0,
+        firstPassApproved: 0,
+      };
+
+      const info = computeProducerChapterInfo(chapter, undefined, reviewStats);
+      expect(info.phase).toBe('postProduction');
+      expect(info.locked).toBe(false);
+      expect(info.prog).toEqual([100, 100, 50]);
+    });
+
+    it('đã chốt (ChapterApproved) có locked = true và prog = 100/100/100', () => {
+      const chapter = makeChapter({ status: 'ChapterApproved' });
+      const info = computeProducerChapterInfo(chapter);
+      expect(info.phase).toBe('postProduction');
+      expect(info.locked).toBe(true);
+      expect(info.prog).toEqual([100, 100, 100]);
+    });
+  });
+
+  describe('getDefaultChapter', () => {
+    it('ưu tiên: Sản xuất đầu tiên -> chưa phát hành đầu tiên -> phát hành mới nhất', () => {
+      const c1 = computeProducerChapterInfo(
+        makeChapter({ id: 'c1', chapterNumber: 1, status: 'HandedOffAndPublished' }),
+      );
+      const c2 = computeProducerChapterInfo(
+        makeChapter({ id: 'c2', chapterNumber: 2, status: 'PreProduction' }),
+      );
+      const c3 = computeProducerChapterInfo(
+        makeChapter({ id: 'c3', chapterNumber: 3, status: 'InProduction' }),
+      );
+      const c4 = computeProducerChapterInfo(
+        makeChapter({ id: 'c4', chapterNumber: 4, status: 'InProduction' }),
+      );
+
+      // Có Sản xuất: chọn c3
+      expect(getDefaultChapter([c1, c2, c3, c4])?.chapter.id).toBe('c3');
+
+      // Không có Sản xuất nhưng có Tiền SX: chọn c2
+      expect(getDefaultChapter([c1, c2])?.chapter.id).toBe('c2');
+
+      // Chỉ có phát hành: chọn chương có chapterNumber lớn nhất
+      const cPublished1 = computeProducerChapterInfo(
+        makeChapter({ id: 'cp1', chapterNumber: 10, status: 'HandedOffAndPublished' }),
+      );
+      const cPublished2 = computeProducerChapterInfo(
+        makeChapter({ id: 'cp2', chapterNumber: 15, status: 'HandedOffAndPublished' }),
+      );
+      expect(getDefaultChapter([cPublished1, cPublished2])?.chapter.id).toBe('cp2');
+    });
+
+    it('trả về null nếu danh sách rỗng', () => {
+      expect(getDefaultChapter([])).toBeNull();
+    });
+  });
+
+  describe('getDefaultTabForPhase', () => {
+    it('trả về đúng tab theo 4 giai đoạn', () => {
+      expect(getDefaultTabForPhase('preProduction')).toBe('pre');
+      expect(getDefaultTabForPhase('production')).toBe('pipeline');
+      expect(getDefaultTabForPhase('postProduction')).toBe('postproduction');
+      expect(getDefaultTabForPhase('published')).toBe('read');
+    });
+  });
+
+  describe('resolveProductionSelection (Bảng quy tắc §3.11.1)', () => {
+    const chapPre = computeProducerChapterInfo(
+      makeChapter({ id: 'pre1', chapterNumber: 13, status: 'PreProduction' }),
+    );
+    const chapIn = computeProducerChapterInfo(
+      makeChapter({ id: 'in1', chapterNumber: 12, status: 'InProduction' }),
+    );
+    const chapPost = computeProducerChapterInfo(
+      makeChapter({ id: 'post1', chapterNumber: 11, status: 'ChapterApproved' }),
+    );
+    const chapPub = computeProducerChapterInfo(
+      makeChapter({ id: 'pub1', chapterNumber: 10, status: 'HandedOffAndPublished' }),
+    );
+    const chapters = [chapPre, chapIn, chapPost, chapPub];
+
+    it('vào từ nơi khác không chỉ tab: mặc định theo giai đoạn chương được chọn', () => {
+      // Không có tab, không có chapter -> chọn chương mặc định (in1) và tab mặc định (pipeline)
+      const res1 = resolveProductionSelection({ chapters });
+      expect(res1.chapter?.chapter.id).toBe('in1');
+      expect(res1.tab).toBe('pipeline');
+
+      // Chỉ có chapter=pre1, không có tab -> tab mặc định của pre1 (pre)
+      const res2 = resolveProductionSelection({ chapters, selectedChapterId: 'pre1' });
+      expect(res2.chapter?.chapter.id).toBe('pre1');
+      expect(res2.tab).toBe('pre');
+
+      // Chỉ có chapter=post1, không có tab -> tab mặc định (postproduction)
+      const res3 = resolveProductionSelection({ chapters, selectedChapterId: 'post1' });
+      expect(res3.tab).toBe('postproduction');
+
+      // Chỉ có chapter=pub1, không có tab -> tab mặc định (read)
+      const res4 = resolveProductionSelection({ chapters, selectedChapterId: 'pub1' });
+      expect(res4.tab).toBe('read');
+    });
+
+    it('bấm thẻ chương: giữ tab hiện tại trừ khi đang pre và chương mới đã qua Tiền SX', () => {
+      // Đang ở tab grid, bấm sang chương Tiền SX -> vẫn giữ tab grid
+      const res1 = resolveProductionSelection({
+        chapters,
+        selectedChapterId: 'in1',
+        currentTab: 'grid',
+        action: 'select-card',
+        targetChapterId: 'pre1',
+      });
+      expect(res1.chapter?.chapter.id).toBe('pre1');
+      expect(res1.tab).toBe('grid');
+      expect(res1.shouldClearPageAndStage).toBe(true);
+
+      // Đang ở tab pre, bấm sang chương Sản xuất (đã qua Tiền SX) -> chuyển sang tab mặc định của chương đó (pipeline)
+      const res2 = resolveProductionSelection({
+        chapters,
+        selectedChapterId: 'pre1',
+        currentTab: 'pre',
+        action: 'select-card',
+        targetChapterId: 'in1',
+      });
+      expect(res2.chapter?.chapter.id).toBe('in1');
+      expect(res2.tab).toBe('pipeline');
+
+      // Đang ở tab pre, bấm sang chương Hậu kỳ -> chuyển sang postproduction
+      const res3 = resolveProductionSelection({
+        chapters,
+        selectedChapterId: 'pre1',
+        currentTab: 'pre',
+        action: 'select-card',
+        targetChapterId: 'post1',
+      });
+      expect(res3.tab).toBe('postproduction');
+
+      // Đang ở tab pre, bấm sang một chương Tiền SX khác -> giữ nguyên tab pre
+      const chapPre2 = computeProducerChapterInfo(
+        makeChapter({ id: 'pre2', chapterNumber: 14, status: 'PreProduction' }),
+      );
+      const res4 = resolveProductionSelection({
+        chapters: [chapPre, chapPre2, chapIn],
+        selectedChapterId: 'pre1',
+        currentTab: 'pre',
+        action: 'select-card',
+        targetChapterId: 'pre2',
+      });
+      expect(res4.tab).toBe('pre');
+    });
+
+    it('chọn trong “Đã phát hành”: giữ tab; nếu đang pre -> read', () => {
+      // Đang ở tab pipeline, chọn chương đã phát hành -> giữ tab pipeline
+      const res1 = resolveProductionSelection({
+        chapters,
+        selectedChapterId: 'in1',
+        currentTab: 'pipeline',
+        action: 'select-published',
+        targetChapterId: 'pub1',
+      });
+      expect(res1.chapter?.chapter.id).toBe('pub1');
+      expect(res1.tab).toBe('pipeline');
+
+      // Đang ở tab pre, chọn chương đã phát hành -> chuyển sang tab read
+      const res2 = resolveProductionSelection({
+        chapters,
+        selectedChapterId: 'pre1',
+        currentTab: 'pre',
+        action: 'select-published',
+        targetChapterId: 'pub1',
+      });
+      expect(res2.chapter?.chapter.id).toBe('pub1');
+      expect(res2.tab).toBe('read');
+    });
+  });
+});

@@ -2377,5 +2377,138 @@
       "reviewApprove": "Approve",
       "reviewRequestChange": "Request changes"
     }
+  },
+  "chapterProduction": {
+    "title": "Chapter Production",
+    "subtitle": "{series} · select a chapter to view pre-production, pipeline, task grid, or read chapter",
+    "defaultSeriesTitle": "Series",
+    "newChapterBtn": "+ New chapter",
+    "emptySeriesTitle": "This series has no chapters yet.",
+    "emptySeriesDesc": "Start by creating the first chapter to set up script and production pipeline.",
+    "chooseChapterAria": "Select chapter",
+    "untitled": "Untitled",
+    "pagesCount": "pages",
+    "dueDateShort": "Due",
+    "publishedCardTitle": "Published",
+    "selectPublishedAria": "Select published chapter",
+    "selectPublishedPlaceholder": "Select chapter…",
+    "releaseDateLabel": "Released",
+    "historyBtn": "History",
+    "tabsAria": "Select production tab"
+  },
+  "createChapterModal": {
+    "title": "Create new chapter",
+    "close": "Close",
+    "invalidNumber": "Invalid chapter number.",
+    "successTitle": "New chapter created",
+    "successDesc": "Chapter {number} is ready.",
+    "failedTitle": "Failed to create chapter",
+    "failed": "Failed to create chapter.",
+    "chapterNumberLabel": "Chapter number",
+    "chapterTitleLabel": "Chapter title",
+    "chapterTitlePlaceholder": "e.g. A Fateful Encounter",
+    "targetReleaseDateLabel": "Target release date",
+    "outlineLabel": "Outline summary",
+    "outlinePlaceholder": "Brief summary of chapter events, plot...",
+    "cancel": "Cancel",
+    "creating": "Creating...",
+    "create": "Create chapter"
+  },
+  "productionTabs": {
+    "pre": "Pre-production",
+    "script": "Script",
+    "pipeline": "Pipeline",
+    "grid": "Task grid",
+    "read": "Read chapter",
+    "postproduction": "Post-production",
+    "languages": "Languages"
+  },
+  "productionStepper": {
+    "pre": "Pre-production",
+    "preSub": "Script · Bible · Assignment",
+    "in": "Production",
+    "post": "Post-production",
+    "postSub": "Sign-off · Handoff · Editions"
+  },
+  "preTab": {
+    "panelTitle": "Pre-production",
+    "completedChip": "Completed",
+    "publishedText": "Chapter has been published",
+    "startedText": "Production started on {date}",
+    "checkScript": "Script",
+    "scriptLocked": "Locked",
+    "checkBible": "Series Bible",
+    "bibleLocked": "Canon locked",
+    "checkAssignment": "Assignments",
+    "assignmentComplete": "All stages assigned",
+    "conditionsTitle": "Conditions to start production",
+    "conditionsNote": "Required conditions before entering production",
+    "conditionScript": "Script",
+    "conditionScriptDesc": "Writer submits, Editor approves then locks",
+    "viewScriptBtn": "View script",
+    "conditionBible": "Series Bible",
+    "conditionBibleDesc": "Characters in this chapter must be confirmed",
+    "viewBibleBtn": "View Bible",
+    "conditionAssignment": "Crew assignment",
+    "conditionAssignmentDesc": "Assign crew members to all production stages",
+    "viewGridBtn": "Assign",
+    "decisionTitle": "Decision",
+    "decisionDesc": "When all required conditions are met, the Producer can start chapter production.",
+    "startProductionBtn": "Start production"
+  },
+  "scriptTab": {
+    "panelTitle": "Chapter {number} script",
+    "lockedBadge": "Locked",
+    "draftBadge": "Draft",
+    "untitled": "Chapter {number}",
+    "lockedDesc": "Script has been approved and locked by the Editor for production.",
+    "editingDesc": "Writer is drafting and refining the script."
+  },
+  "pipelineTab": {
+    "notStartedTitle": "Chapter {number} has not started production.",
+    "notStartedDesc": "The chapter must fulfill all pre-production conditions before entering the pipeline.",
+    "viewPreBtn": "View pre-production",
+    "panelTitle": "Pipeline progress",
+    "panelNote": "Completion: {percent}%",
+    "publishedState": "Handed off and published",
+    "postState": "All stages completed",
+    "inProgressState": "Stages are in progress",
+    "viewGridBtn": "View task grid"
+  },
+  "gridTab": {
+    "notStartedTitle": "Chapter {number} has not started production.",
+    "notStartedDesc": "The task grid will unlock once chapter production has started.",
+    "viewPreBtn": "View pre-production"
+  },
+  "readTab": {
+    "noPagesTitle": "Chapter {number} has no drawn pages yet.",
+    "noPagesDesc": "The chapter is in pre-production, no artwork is available to read.",
+    "panelTitle": "Read chapter {number}",
+    "panelNote": "Page {page} / {total}",
+    "chapterTitle": "Chapter {number}",
+    "previewHint": "Read and review chapter artwork pages."
+  },
+  "postTab": {
+    "notReachedTitle": "Chapter {number} has not reached post-production.",
+    "preDesc": "Chapter is in pre-production. Production must complete before post-production.",
+    "viewPreBtn": "View pre-production",
+    "inProductionDesc": "Production stages are in progress ({percent}% complete). Once all pages finish, the chapter moves to post-production.",
+    "viewPipelineBtn": "View pipeline",
+    "panelTitle": "Post-production Chapter {number}",
+    "lockedStatus": "Signed off",
+    "readyStatus": "Ready for sign-off",
+    "publishedText": "Chapter has been handed off to Publisher and published.",
+    "lockedText": "Chapter has been signed off, ready for handoff or localized editions.",
+    "reviewCheckText": "Review checks before chapter sign-off."
+  },
+  "langTab": {
+    "singleLangTitle": "This series is single-language only.",
+    "singleLangDesc": "Add release languages in Series Settings to enable multi-language localization.",
+    "notReadyTitle": "Chapter {number} is not ready for localization.",
+    "notReadyDesc": "The chapter must finish production and be signed off in post-production before translations can be created.",
+    "viewProgressBtn": "View progress",
+    "needLockTitle": "Chapter must be signed off before creating translations.",
+    "needLockDesc": "Complete review checks and sign off the chapter in the Post-production tab to create translations.",
+    "goToPostBtn": "Go to Post-production"
   }
 }

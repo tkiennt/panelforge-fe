@@ -11,6 +11,7 @@ const mockT = (key: string, defaultVal?: string) => {
     'navigation.producer.seriesBible': 'Series Bible',
     'navigation.producer.storageAndAi': 'Lưu trữ & AI',
     'navigation.producer.chapterProduction': 'Sản xuất chương',
+    'navigation.producer.noChapters': 'Chưa có chương',
     'navigation.breadcrumbs.activeSeries': 'Active Series',
   };
   return dictionary[key] || defaultVal || key;
@@ -201,6 +202,68 @@ describe('getProducerBreadcrumb (§2.3)', () => {
       ).toEqual([
         { label: seriesTitle, href: `/workspaces/${workspaceId}/series/${seriesId}/overview` },
         { label: 'Sản xuất chương', current: true },
+      ]);
+    });
+
+    it('production: hiển thị "Chưa có chương" khi hasChapters = false', () => {
+      expect(
+        getProducerBreadcrumb({
+          pathname: `/workspaces/${workspaceId}/series/${seriesId}/production`,
+          workspaceId,
+          seriesId,
+          seriesTitle,
+          t: mockT,
+          hasChapters: false,
+        }),
+      ).toEqual([
+        { label: seriesTitle, href: `/workspaces/${workspaceId}/series/${seriesId}/overview` },
+        {
+          label: 'Sản xuất chương',
+          href: `/workspaces/${workspaceId}/series/${seriesId}/production`,
+        },
+        { label: 'Chưa có chương', current: true },
+      ]);
+    });
+
+    it('production: hiển thị "Ch.‹n› · ‹Tab›" khi có chapterNumber và tab', () => {
+      expect(
+        getProducerBreadcrumb({
+          pathname: `/workspaces/${workspaceId}/series/${seriesId}/production`,
+          workspaceId,
+          seriesId,
+          seriesTitle,
+          t: mockT,
+          chapterNumber: 12,
+          tab: 'pipeline',
+          hasChapters: true,
+        }),
+      ).toEqual([
+        { label: seriesTitle, href: `/workspaces/${workspaceId}/series/${seriesId}/overview` },
+        {
+          label: 'Sản xuất chương',
+          href: `/workspaces/${workspaceId}/series/${seriesId}/production`,
+        },
+        { label: 'Ch.12 · Pipeline', current: true },
+      ]);
+
+      expect(
+        getProducerBreadcrumb({
+          pathname: `/workspaces/${workspaceId}/series/${seriesId}/production`,
+          workspaceId,
+          seriesId,
+          seriesTitle,
+          t: mockT,
+          chapterNumber: 12,
+          tab: 'pre',
+          hasChapters: true,
+        }),
+      ).toEqual([
+        { label: seriesTitle, href: `/workspaces/${workspaceId}/series/${seriesId}/overview` },
+        {
+          label: 'Sản xuất chương',
+          href: `/workspaces/${workspaceId}/series/${seriesId}/production`,
+        },
+        { label: 'Ch.12 · Tiền sản xuất', current: true },
       ]);
     });
   });

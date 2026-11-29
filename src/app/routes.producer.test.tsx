@@ -37,6 +37,17 @@ vi.mock('@/roles/producer/views/ProducerChapterManagementView', () => {
   };
 });
 
+vi.mock('@/roles/producer/views/ChapterProductionView', () => {
+  const MockChapterProduction = () => {
+    const location = useLocation();
+    return <div data-testid='chapter-production-view'>Chapter Production {location.search}</div>;
+  };
+  return {
+    ChapterProductionView: MockChapterProduction,
+    default: MockChapterProduction,
+  };
+});
+
 vi.mock('@/shared/views/StudioOverviewView', () => {
   const MockStudioOverview = () => {
     const location = useLocation();
@@ -78,14 +89,14 @@ describe('Producer Routes & Redirects (prod-01)', () => {
     handleAddEntity: vi.fn(),
   };
 
-  const renderRoutes = (initialUrl: string) => {
+  const renderRoutes = (initialUrl: string, propOverrides: Partial<typeof defaultProps> = {}) => {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
     return render(
       <QueryClientProvider client={queryClient}>
         <MemoryRouter initialEntries={[initialUrl]}>
-          <AppRoutes {...defaultProps} />
+          <AppRoutes {...defaultProps} {...propOverrides} />
         </MemoryRouter>
       </QueryClientProvider>,
     );
@@ -106,8 +117,18 @@ describe('Producer Routes & Redirects (prod-01)', () => {
     expect(await screen.findByTestId('producer-revenue-view')).toBeInTheDocument();
   });
 
-  it('redirects production?chapter=c1 → chapters?chapterId=c1', async () => {
+  it('renders ChapterProductionView on production route for PRODUCER', async () => {
     renderRoutes('/workspaces/ws-1/series/ser-1/production?chapter=c1&tab=pipeline');
+    const el = await screen.findByTestId('chapter-production-view');
+    expect(el).toHaveTextContent('chapter=c1');
+    expect(el).toHaveTextContent('tab=pipeline');
+  });
+
+  it('redirects production?chapter=c1 → chapters?chapterId=c1 for non-producer', async () => {
+    renderRoutes('/workspaces/ws-1/series/ser-1/production?chapter=c1&tab=pipeline', {
+      currentWorkspaceRole: 'ARTIST' as any,
+      activeProjectRoles: ['ARTIST'],
+    });
     const el = await screen.findByTestId('producer-chapters-view');
     expect(el).toHaveTextContent('chapterId=c1');
     expect(el).toHaveTextContent('tab=pipeline');

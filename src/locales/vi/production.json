@@ -2377,5 +2377,138 @@
       "reviewApprove": "Đạt",
       "reviewRequestChange": "Yêu cầu sửa"
     }
+  },
+  "chapterProduction": {
+    "title": "Sản xuất chương",
+    "subtitle": "{series} · chọn chương để xem tiền sản xuất, pipeline, lưới công đoạn hoặc đọc chương",
+    "defaultSeriesTitle": "Series",
+    "newChapterBtn": "+ Chương mới",
+    "emptySeriesTitle": "Series chưa có chương nào.",
+    "emptySeriesDesc": "Bắt đầu bằng cách tạo chương đầu tiên để thiết lập kịch bản và quy trình sản xuất.",
+    "chooseChapterAria": "Chọn chương",
+    "untitled": "Chưa đặt tên",
+    "pagesCount": "trang",
+    "dueDateShort": "Hạn",
+    "publishedCardTitle": "Đã phát hành",
+    "selectPublishedAria": "Chọn chương đã phát hành",
+    "selectPublishedPlaceholder": "Chọn chương…",
+    "releaseDateLabel": "Phát hành",
+    "historyBtn": "Lịch sử",
+    "tabsAria": "Chọn tab sản xuất"
+  },
+  "createChapterModal": {
+    "title": "Tạo chương mới",
+    "close": "Đóng",
+    "invalidNumber": "Số chương không hợp lệ.",
+    "successTitle": "Đã tạo chương mới",
+    "successDesc": "Chương {number} đã sẵn sàng.",
+    "failedTitle": "Lỗi tạo chương",
+    "failed": "Không thể tạo chương.",
+    "chapterNumberLabel": "Số chương",
+    "chapterTitleLabel": "Tên chương",
+    "chapterTitlePlaceholder": "Ví dụ: Cuộc gặp gỡ định mệnh",
+    "targetReleaseDateLabel": "Hạn phát hành dự kiến",
+    "outlineLabel": "Đề cương tóm tắt",
+    "outlinePlaceholder": "Tóm tắt ngắn gọn nội dung chương, tuyến sự kiện...",
+    "cancel": "Hủy",
+    "creating": "Đang tạo...",
+    "create": "Tạo chương"
+  },
+  "productionTabs": {
+    "pre": "Tiền sản xuất",
+    "script": "Kịch bản",
+    "pipeline": "Pipeline",
+    "grid": "Lưới công đoạn",
+    "read": "Đọc chương",
+    "postproduction": "Hậu kỳ",
+    "languages": "Đa ngôn ngữ"
+  },
+  "productionStepper": {
+    "pre": "Tiền sản xuất",
+    "preSub": "Kịch bản · Bible · phân công",
+    "in": "Sản xuất",
+    "post": "Hậu kỳ",
+    "postSub": "Chốt · bàn giao · bản dịch"
+  },
+  "preTab": {
+    "panelTitle": "Tiền sản xuất",
+    "completedChip": "Đã hoàn tất",
+    "publishedText": "Chương đã phát hành",
+    "startedText": "Bắt đầu sản xuất {date}",
+    "checkScript": "Kịch bản",
+    "scriptLocked": "Đã khóa",
+    "checkBible": "Series Bible",
+    "bibleLocked": "Canon đã khóa",
+    "checkAssignment": "Phân công",
+    "assignmentComplete": "Đủ công đoạn",
+    "conditionsTitle": "Điều kiện bắt đầu sản xuất",
+    "conditionsNote": "Các điều kiện cần đạt trước khi vào sản xuất",
+    "conditionScript": "Kịch bản",
+    "conditionScriptDesc": "Writer nộp, Editor duyệt rồi khóa",
+    "viewScriptBtn": "Xem kịch bản",
+    "conditionBible": "Series Bible",
+    "conditionBibleDesc": "Nhân vật xuất hiện trong chương phải được xác nhận",
+    "viewBibleBtn": "Xem Bible",
+    "conditionAssignment": "Phân công nhân sự",
+    "conditionAssignmentDesc": "Phân công nhân sự cho các công đoạn",
+    "viewGridBtn": "Phân công",
+    "decisionTitle": "Quyết định",
+    "decisionDesc": "Khi tất cả điều kiện bắt buộc đạt, Producer có thể bắt đầu sản xuất chương.",
+    "startProductionBtn": "Bắt đầu sản xuất"
+  },
+  "scriptTab": {
+    "panelTitle": "Kịch bản chương {number}",
+    "lockedBadge": "Đã khóa",
+    "draftBadge": "Bản thảo",
+    "untitled": "Chương {number}",
+    "lockedDesc": "Kịch bản đã được Editor duyệt và khóa để phục vụ sản xuất.",
+    "editingDesc": "Writer đang biên soạn và hoàn thiện kịch bản."
+  },
+  "pipelineTab": {
+    "notStartedTitle": "Chương {number} chưa bắt đầu sản xuất.",
+    "notStartedDesc": "Chương cần hoàn thành các điều kiện ở Tiền sản xuất trước khi chuyển vào dây chuyền sản xuất.",
+    "viewPreBtn": "Xem tiền sản xuất",
+    "panelTitle": "Tiến độ dây chuyền",
+    "panelNote": "Tiến độ hoàn thành: {percent}%",
+    "publishedState": "Đã bàn giao và phát hành",
+    "postState": "Tất cả các công đoạn đã hoàn thành",
+    "inProgressState": "Các công đoạn đang được thực hiện",
+    "viewGridBtn": "Xem lưới công đoạn"
+  },
+  "gridTab": {
+    "notStartedTitle": "Chương {number} chưa bắt đầu sản xuất.",
+    "notStartedDesc": "Lưới công đoạn chỉ mở sau khi chương được bắt đầu sản xuất.",
+    "viewPreBtn": "Xem tiền sản xuất"
+  },
+  "readTab": {
+    "noPagesTitle": "Chương {number} chưa có trang vẽ.",
+    "noPagesDesc": "Chương đang ở giai đoạn tiền sản xuất, chưa có bản vẽ để đọc.",
+    "panelTitle": "Đọc chương {number}",
+    "panelNote": "Trang {page} / {total}",
+    "chapterTitle": "Chương {number}",
+    "previewHint": "Đọc và duyệt các trang vẽ của chương."
+  },
+  "postTab": {
+    "notReachedTitle": "Chương {number} chưa tới hậu kỳ.",
+    "preDesc": "Chương đang ở giai đoạn tiền sản xuất. Cần sản xuất xong trước khi chuyển sang hậu kỳ.",
+    "viewPreBtn": "Xem tiền sản xuất",
+    "inProductionDesc": "Các công đoạn sản xuất đang được tiến hành ({percent}% hoàn thành). Khi xong tất cả các trang sẽ chuyển sang hậu kỳ.",
+    "viewPipelineBtn": "Xem pipeline",
+    "panelTitle": "Hậu kỳ chương {number}",
+    "lockedStatus": "Đã chốt",
+    "readyStatus": "Sẵn sàng chốt",
+    "publishedText": "Chương đã bàn giao cho Publisher và phát hành.",
+    "lockedText": "Chương đã được chốt, sẵn sàng bàn giao Publisher hoặc tạo bản đa ngôn ngữ.",
+    "reviewCheckText": "Kiểm tra trước khi chốt chương."
+  },
+  "langTab": {
+    "singleLangTitle": "Series chỉ phát hành một ngôn ngữ.",
+    "singleLangDesc": "Cần thêm ngôn ngữ phát hành trong phần Cài đặt Series để bật tính năng dịch đa ngôn ngữ.",
+    "notReadyTitle": "Chương {number} chưa sẵn sàng cho đa ngôn ngữ.",
+    "notReadyDesc": "Chương cần hoàn thành sản xuất và được chốt ở Hậu kỳ trước khi tạo bản dịch.",
+    "viewProgressBtn": "Xem tiến độ",
+    "needLockTitle": "Chương cần được chốt trước khi tạo bản dịch.",
+    "needLockDesc": "Hoàn tất thẩm định và bấm chốt chương ở tab Hậu kỳ để tạo các bản dịch cho chương này.",
+    "goToPostBtn": "Đi tới Hậu kỳ"
   }
 }

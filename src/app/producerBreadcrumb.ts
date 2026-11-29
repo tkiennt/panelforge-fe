@@ -14,7 +14,20 @@ export interface GetProducerBreadcrumbParams {
   seriesId?: string;
   seriesTitle?: string;
   t: (key: string, defaultValue?: string) => string;
+  chapterNumber?: number | null;
+  tab?: string | null;
+  hasChapters?: boolean;
 }
+
+const TAB_NAME_MAP: Record<string, string> = {
+  pre: 'Tiền sản xuất',
+  script: 'Kịch bản',
+  pipeline: 'Pipeline',
+  grid: 'Lưới công đoạn',
+  read: 'Đọc chương',
+  postproduction: 'Hậu kỳ',
+  languages: 'Đa ngôn ngữ',
+};
 
 export function getProducerBreadcrumb({
   pathname,
@@ -22,6 +35,9 @@ export function getProducerBreadcrumb({
   seriesId,
   seriesTitle,
   t,
+  chapterNumber,
+  tab,
+  hasChapters,
 }: GetProducerBreadcrumbParams): BreadcrumbItem[] {
   const path = (pathname.split('?')[0] || '').replace(/\/+$/, '');
   const title = seriesTitle?.trim() || t('navigation.breadcrumbs.activeSeries', 'Active Series');
@@ -76,7 +92,40 @@ export function getProducerBreadcrumb({
     }
 
     // Sản xuất: production / chapters
-    if (path.includes('/production') || path.includes('/chapters')) {
+    if (path.includes('/production')) {
+      const productionUrl = seriesPrefix ? `${seriesPrefix}/production` : undefined;
+
+      if (hasChapters === false) {
+        return [
+          { label: title, href: seriesOverviewUrl },
+          {
+            label: t('navigation.producer.chapterProduction', 'Sản xuất chương'),
+            href: productionUrl,
+          },
+          { label: t('navigation.producer.noChapters', 'Chưa có chương'), current: true },
+        ];
+      }
+
+      if (chapterNumber !== undefined && chapterNumber !== null) {
+        const resolvedTabKey = tab && TAB_NAME_MAP[tab] ? tab : 'pre';
+        const tabLabel = t(`production.tabs.${resolvedTabKey}`, TAB_NAME_MAP[resolvedTabKey]);
+        return [
+          { label: title, href: seriesOverviewUrl },
+          {
+            label: t('navigation.producer.chapterProduction', 'Sản xuất chương'),
+            href: productionUrl,
+          },
+          { label: `Ch.${chapterNumber} · ${tabLabel}`, current: true },
+        ];
+      }
+
+      return [
+        { label: title, href: seriesOverviewUrl },
+        { label: t('navigation.producer.chapterProduction', 'Sản xuất chương'), current: true },
+      ];
+    }
+
+    if (path.includes('/chapters')) {
       return [
         { label: title, href: seriesOverviewUrl },
         { label: t('navigation.producer.chapterProduction', 'Sản xuất chương'), current: true },

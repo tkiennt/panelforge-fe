@@ -1,0 +1,286 @@
+import React from 'react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { MemoryRouter, Routes, Route } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { chapterService, type ChapterDto } from '@/services/chapter.service';
+import { seriesService } from '@/services/series.service';
+import { assignmentService } from '@/services/assignment.service';
+import { pipelineService } from '@/services/pipeline.service';
+import { ChapterProductionView } from './ChapterProductionView';
+import { I18nProvider } from '@/lib/i18n';
+
+// Mock services
+vi.mock('@/services/chapter.service', () => ({
+  chapterService: {
+    getChaptersBySeries: vi.fn(),
+    createChapter: vi.fn(),
+  },
+}));
+
+vi.mock('@/services/series.service', () => ({
+  seriesService: {
+    getSeriesProgress: vi.fn(),
+    getSeriesById: vi.fn(),
+  },
+}));
+
+vi.mock('@/services/assignment.service', () => ({
+  assignmentService: {
+    getSeriesReviewStats: vi.fn(),
+  },
+}));
+
+vi.mock('@/services/pipeline.service', () => ({
+  pipelineService: {
+    getPipelineStages: vi.fn(),
+  },
+}));
+
+vi.mock('@/shared/features/provenance/ChapterProvenanceModal', () => ({
+  ChapterProvenanceModal: () => <div data-testid='mock-provenance-modal'>Provenance Modal</div>,
+}));
+
+vi.mock('@/shared/features/pipeline-board/TaskGridBoard', () => ({
+  TaskGridBoard: () => <div data-testid='mock-task-grid'>Task Grid Board</div>,
+}));
+
+vi.mock('@/shared/features/language-edition/ChapterLanguageEditions', () => ({
+  ChapterLanguageEditions: () => <div data-testid='mock-language-editions'>Language Editions</div>,
+}));
+
+describe('ChapterProductionView (§3.11.1 & prod-02)', () => {
+  const mockChapters: ChapterDto[] = [
+    {
+      id: 'chap-13',
+      seriesId: 'ser-1',
+      chapterNumber: 13,
+      title: 'Hồi kết mở đầu',
+      status: 'PreProduction',
+      versionVector: 1,
+      createdAt: '2026-11-20T00:00:00Z',
+      scenesCount: 1,
+      pagesCount: 18,
+      targetReleaseDate: '2026-12-25',
+    },
+    {
+      id: 'chap-12',
+      seriesId: 'ser-1',
+      chapterNumber: 12,
+      title: 'Trận chiến thành phố ngầm',
+      status: 'InProduction',
+      versionVector: 2,
+      createdAt: '2026-11-10T00:00:00Z',
+      scenesCount: 2,
+      pagesCount: 24,
+      targetReleaseDate: '2026-12-15',
+    },
+    {
+      id: 'chap-11',
+      seriesId: 'ser-1',
+      chapterNumber: 11,
+      title: 'Bí mật lộ tẩy',
+      status: 'ChapterApproved',
+      versionVector: 3,
+      createdAt: '2026-10-25T00:00:00Z',
+      scenesCount: 2,
+      pagesCount: 22,
+      targetReleaseDate: '2026-12-01',
+    },
+    {
+      id: 'chap-10',
+      seriesId: 'ser-1',
+      chapterNumber: 10,
+      title: 'Khởi đầu mới',
+      status: 'HandedOffAndPublished',
+      versionVector: 4,
+      createdAt: '2026-10-01T00:00:00Z',
+      scenesCount: 2,
+      pagesCount: 20,
+      publishedAt: '2026-11-01',
+      targetReleaseDate: '2026-11-01',
+    },
+  ];
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+
+    vi.mocked(seriesService.getSeriesById).mockResolvedValue({
+      id: 'ser-1',
+      title: 'Cyberpunk Red',
+      originalLanguage: 'vi',
+      releaseLanguages: ['vi', 'en'],
+    } as any);
+
+    vi.mocked(chapterService.getChaptersBySeries).mockResolvedValue({
+      items: mockChapters,
+      totalCount: mockChapters.length,
+    } as any);
+
+    vi.mocked(seriesService.getSeriesProgress).mockResolvedValue({
+      seriesId: 'ser-1',
+      generatedAt: '2026-11-29T00:00:00Z',
+      chapters: [
+        {
+          chapterId: 'chap-12',
+          chapterNumber: 12,
+          title: 'Trận chiến thành phố ngầm',
+          status: 'InProduction',
+          targetReleaseDate: '2026-12-15',
+          pageCount: 24,
+          panelCount: 96,
+          percentComplete: 62,
+          stages: [],
+          assignmentsByStatus: {},
+          overdueAssignments: 0,
+        },
+      ],
+      workload: [],
+      overdue: [],
+      burndown: [],
+    } as any);
+
+    vi.mocked(assignmentService.getSeriesReviewStats).mockResolvedValue({
+      seriesId: 'ser-1',
+      generatedAt: '2026-11-29T00:00:00Z',
+      chapters: [],
+      decisions: [],
+    } as any);
+
+    vi.mocked(pipelineService.getPipelineStages).mockResolvedValue([
+      {
+        id: 'stg-1',
+        name: 'Phác thảo',
+        slug: 'sketch',
+        stageOrder: 1,
+        isApprovalGate: false,
+        isInitial: true,
+        isTerminal: false,
+      },
+      {
+        id: 'stg-2',
+        name: 'Đi nét',
+        slug: 'ink',
+        stageOrder: 2,
+        isApprovalGate: false,
+        isInitial: false,
+        isTerminal: false,
+      },
+      {
+        id: 'stg-3',
+        name: 'Tô màu',
+        slug: 'color',
+        stageOrder: 3,
+        isApprovalGate: false,
+        isInitial: false,
+        isTerminal: false,
+      },
+      {
+        id: 'stg-4',
+        name: 'Chữ',
+        slug: 'letter',
+        stageOrder: 4,
+        isApprovalGate: false,
+        isInitial: false,
+        isTerminal: true,
+      },
+    ]);
+  });
+
+  const renderComponent = (initialRoute = '/workspaces/ws-1/series/ser-1/production') => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    return render(
+      <QueryClientProvider client={queryClient}>
+        <I18nProvider>
+          <MemoryRouter initialEntries={[initialRoute]}>
+            <Routes>
+              <Route
+                path='/workspaces/:workspaceId/series/:seriesId/production'
+                element={<ChapterProductionView />}
+              />
+            </Routes>
+          </MemoryRouter>
+        </I18nProvider>
+      </QueryClientProvider>,
+    );
+  };
+
+  it('hiển thị trạng thái rỗng khi series chưa có chương nào', async () => {
+    vi.mocked(chapterService.getChaptersBySeries).mockResolvedValueOnce({
+      items: [],
+      totalCount: 0,
+    } as any);
+
+    renderComponent();
+
+    expect(await screen.findByText('Series chưa có chương nào.')).toBeInTheDocument();
+    expect(screen.getAllByText('+ Chương mới').length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('render hàng thẻ chương, cả 7 tab luôn hiện và thanh 3 giai đoạn', async () => {
+    renderComponent();
+
+    // 1. Thẻ chương chưa phát hành (Ch.13, Ch.12, Ch.11) và thẻ Đã phát hành (Ch.10)
+    expect(await screen.findByText(/Ch\.13 · Hồi kết mở đầu/i)).toBeInTheDocument();
+    expect(
+      screen.getAllByText(/Ch\.12 · Trận chiến thành phố ngầm/i).length,
+    ).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText(/Ch\.11 · Bí mật lộ tẩy/i)).toBeInTheDocument();
+    expect(screen.getByText('Đã phát hành')).toBeInTheDocument();
+
+    // 2. Cả 7 tab luôn có mặt trong SegTabs
+    expect(screen.getByRole('tab', { name: 'Tiền sản xuất' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Kịch bản' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Pipeline' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Lưới công đoạn' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Đọc chương' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Hậu kỳ' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Đa ngôn ngữ' })).toBeInTheDocument();
+
+    // 3. Mặc định chọn chương Sản xuất (Ch.12) và tab mặc định theo giai đoạn (Pipeline)
+    const pipelineTab = screen.getByRole('tab', { name: 'Pipeline' });
+    expect(pipelineTab).toHaveAttribute('aria-selected', 'true');
+
+    // 4. Thanh 3 giai đoạn
+    expect(screen.getByText('Tiền sản xuất', { selector: 'p' })).toBeInTheDocument();
+    expect(screen.getByText('Sản xuất', { selector: 'p' })).toBeInTheDocument();
+    expect(screen.getByText('Hậu kỳ', { selector: 'p' })).toBeInTheDocument();
+    expect(screen.getByText('Phác thảo → Đi nét → Tô màu → Chữ')).toBeInTheDocument();
+  });
+
+  it('bấm chọn thẻ chương Ch.13 (Tiền SX) và kiểm tra trạng thái trống ở tab Pipeline', async () => {
+    // Render thẳng với Ch.13 và tab=pipeline
+    renderComponent('/workspaces/ws-1/series/ser-1/production?chapter=chap-13&tab=pipeline');
+
+    // Tab Pipeline ở giai đoạn Tiền SX phải hiện trạng thái trống đúng theo ma trận §3.11.1
+    expect(await screen.findByText('Chương 13 chưa bắt đầu sản xuất.')).toBeInTheDocument();
+    const viewPreBtn = screen.getByRole('button', { name: 'Xem tiền sản xuất' });
+    expect(viewPreBtn).toBeInTheDocument();
+
+    // Bấm "Xem tiền sản xuất" chuyển sang tab pre
+    fireEvent.click(viewPreBtn);
+
+    await waitFor(() => {
+      const preTab = screen.getByRole('tab', { name: 'Tiền sản xuất' });
+      expect(preTab).toHaveAttribute('aria-selected', 'true');
+    });
+  });
+
+  it('chuyển tab sang Lưới công đoạn ở chương Ch.12 (Sản xuất) hiển thị TaskGridBoard', async () => {
+    renderComponent('/workspaces/ws-1/series/ser-1/production?chapter=chap-12&tab=grid');
+
+    expect(await screen.findByTestId('mock-task-grid')).toBeInTheDocument();
+  });
+
+  it('mở modal Lịch sử khi nhấn nút "Lịch sử"', async () => {
+    renderComponent('/workspaces/ws-1/series/ser-1/production?chapter=chap-12&tab=pipeline');
+
+    const historyBtn = await screen.findByRole('button', { name: /Lịch sử/i });
+    fireEvent.click(historyBtn);
+
+    expect(await screen.findByTestId('mock-provenance-modal')).toBeInTheDocument();
+  });
+});

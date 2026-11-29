@@ -73,12 +73,19 @@ import { RouteFallback } from '@/shared/components/RouteFallback';
 import { StudioSwitcher } from '@/shared/components/StudioSwitcher';
 import {
   buildChapterManagementUrl,
+  buildChapterProductionUrl,
   buildChapterReaderUrl,
   buildProductionWorkspaceUrl,
   buildScriptReviewUrl,
   buildSeriesExportUrl,
   buildSeriesPath,
 } from './routePaths';
+import { chapterService } from '@/services/chapter.service';
+import {
+  computeProducerChaptersList,
+  getDefaultChapter,
+  getDefaultTabForPhase,
+} from '@/roles/producer/lib/chapterProduction';
 
 export interface CurrentUser {
   name: string;
@@ -269,6 +276,12 @@ export function AppShell({
   });
 
   const isSeriesContext = !!seriesId;
+
+  const { data: seriesChaptersData } = useQuery({
+    queryKey: ['series', seriesId, 'chapters'],
+    queryFn: () => chapterService.getChaptersBySeries(seriesId!, 1, 100),
+    enabled: Boolean(isSeriesContext && seriesId && isProducer),
+  });
   // Studio level (Context 1) is a top-bar-only layout: the series sidebar belongs to Context 2.
   const isStudioHome =
     !!workspaceId &&
@@ -352,7 +365,26 @@ export function AppShell({
         const overviewPath = buildSeriesPath(workspaceId!, seriesId!, 'overview');
         const biblePath = buildSeriesPath(workspaceId!, seriesId!, 'bible');
         const revenuePath = buildSeriesPath(workspaceId!, seriesId!, 'revenue');
-        const productionPath = buildSeriesPath(workspaceId!, seriesId!, 'production');
+        const productionBasePath = buildSeriesPath(workspaceId!, seriesId!, 'production');
+
+        const rawChapters = Array.isArray(seriesChaptersData)
+          ? seriesChaptersData
+          : seriesChaptersData?.items || [];
+        const producerChapters = computeProducerChaptersList(rawChapters);
+        const unpublishedCount = producerChapters.filter((c) => c.phase !== 'published').length;
+        const defaultChap = getDefaultChapter(producerChapters);
+        const defaultHref = defaultChap
+          ? buildChapterProductionUrl(workspaceId!, seriesId!, {
+              chapterId: defaultChap.chapter.id,
+              tab: getDefaultTabForPhase(defaultChap.phase),
+            })
+          : productionBasePath;
+
+        const isProductionActive =
+          location.pathname.startsWith(productionBasePath) ||
+          location.pathname.startsWith(buildSeriesPath(workspaceId!, seriesId!, 'chapters')) ||
+          location.pathname.startsWith(buildSeriesPath(workspaceId!, seriesId!, 'export')) ||
+          location.pathname.startsWith(buildSeriesPath(workspaceId!, seriesId!, 'workspace'));
 
         return [
           {
@@ -386,18 +418,18 @@ export function AppShell({
               {
                 icon: Kanban,
                 label: t('navigation.producer.chapterProduction', 'Sản xuất chương'),
-                href: productionPath,
-                isActive:
-                  location.pathname.startsWith(productionPath) ||
-                  location.pathname.startsWith(
-                    buildSeriesPath(workspaceId!, seriesId!, 'chapters'),
-                  ) ||
-                  location.pathname.startsWith(
-                    buildSeriesPath(workspaceId!, seriesId!, 'export'),
-                  ) ||
-                  location.pathname.startsWith(
-                    buildSeriesPath(workspaceId!, seriesId!, 'workspace'),
-                  ),
+                href: defaultHref,
+                isActive: isProductionActive,
+                badge:
+                  producerChapters.length > 0
+                    ? {
+                        type: 'count',
+                        count: unpublishedCount,
+                        className: isProductionActive
+                          ? 'bg-[var(--studio-accent,#f97316)] text-white'
+                          : 'bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-300',
+                      }
+                    : undefined,
               },
             ],
           },
@@ -918,7 +950,11 @@ export function AppShell({
     }
     if (badge.type === 'count') {
       return (
-        <span className='px-1.5 py-0.5 rounded-full bg-stone-100 text-stone-600 font-bold text-xs shrink-0'>
+        <span
+          className={`px-1.5 py-0.5 rounded-full font-bold text-xs shrink-0 ${
+            badge.className || 'bg-stone-100 text-stone-600'
+          }`}
+        >
           {badge.count}
         </span>
       );
@@ -1109,13 +1145,28 @@ export function AppShell({
                   onCreateNewStudio={() => navigate('/workspaces?create=true')}
                 />
                 {isProducer
-                  ? getProducerBreadcrumb({
-                      pathname: location.pathname,
-                      workspaceId: workspaceId || undefined,
-                      seriesId: seriesId || undefined,
-                      seriesTitle: activeSeries?.title || effectiveActiveSeries?.title,
-                      t,
-                    }).map((item, idx) => (
+                  ? (() => {
+                      const search = new URLSearchParams(location.search);
+                      const urlChapterId = search.get('chapter');
+                      const urlTab = search.get('tab');
+                      const rawChapters = Array.isArray(seriesChaptersData)
+                        ? seriesChaptersData
+                        : seriesChaptersData?.items || [];
+                      const targetChapter = urlChapterId
+                        ? rawChapters.find((c: any) => c.id === urlChapterId)
+                        : rawChapters[0];
+
+                      return getProducerBreadcrumb({
+                        pathname: location.pathname,
+                        workspaceId: workspaceId || undefined,
+                        seriesId: seriesId || undefined,
+                        seriesTitle: activeSeries?.title || effectiveActiveSeries?.title,
+                        t,
+                        chapterNumber: targetChapter?.chapterNumber,
+                        tab: urlTab,
+                        hasChapters: rawChapters.length > 0,
+                      });
+                    })().map((item, idx) => (
                       <React.Fragment key={idx}>
                         <span
                           className='mx-1.5 text-stone-300 font-bold select-none shrink-0'

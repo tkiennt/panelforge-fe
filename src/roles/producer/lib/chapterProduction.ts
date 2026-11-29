@@ -1,0 +1,264 @@
+import type { ChapterDto, ChapterStatus } from '@/services/chapter.service';
+import type { ChapterProgressDto } from '@/services/series.service';
+import type { ChapterReviewStatsDto } from '@/types/pipeline';
+import {
+  chapterStatusToPhase,
+  isReadyForSignOff,
+  type ChapterProductionPhase,
+} from '@/shared/lib/productionPhase';
+import type { ProductionTab } from '@/app/routePaths';
+
+export interface ProducerChapterInfo {
+  chapter: ChapterDto;
+  progress?: ChapterProgressDto;
+  reviewStats?: ChapterReviewStatsDto;
+  phase: ChapterProductionPhase;
+  locked: boolean;
+  prog: [number, number, number];
+  pageCount: number;
+  targetReleaseDate?: string | null;
+}
+
+/**
+ * Tính toán tiến độ 3 giai đoạn [Tiền SX, Sản xuất, Hậu kỳ] theo quy tắc P01 §3 / P11 §3.11.1:
+ * - Tiền SX: 20 (kịch bản nháp) / 60 (đã nộp, chờ duyệt) / 80 (Editor đã duyệt), đoạn 2-3 = 0.
+ * - Sản xuất: đoạn 1 = 100, đoạn 2 = % sản xuất (percentComplete), đoạn 3 = 0.
+ * - Hậu kỳ: 100/100/50 khi chưa chốt, 100/100/100 khi đã chốt.
+ * - Đã phát hành: 100/100/100.
+ */
+export function calculatePhaseProgress(
+  phase: ChapterProductionPhase,
+  chapter: ChapterDto,
+  progress?: ChapterProgressDto,
+  locked = false,
+): [number, number, number] {
+  if (phase === 'published') {
+    return [100, 100, 100];
+  }
+
+  if (phase === 'postProduction') {
+    return locked ? [100, 100, 100] : [100, 100, 50];
+  }
+
+  if (phase === 'production') {
+    const rawPercent = progress?.percentComplete ?? 0;
+    const clampedPercent = Math.max(0, Math.min(100, Math.round(rawPercent)));
+    return [100, clampedPercent, 0];
+  }
+
+  // PreProduction: 20/60/80 theo trạng thái kịch bản
+  const isApproved =
+    chapter.scriptStatus === 'Frozen' ||
+    chapter.isScriptFrozen === true ||
+    chapter.status === 'InProduction' ||
+    chapter.status === 'ChapterApproved' ||
+    chapter.status === 'HandedOffAndPublished';
+
+  const isSubmitted =
+    chapter.scriptStatus === 'InReview' ||
+    Boolean(chapter.scriptSubmittedAt) ||
+    Boolean(chapter.lastSubmittedVersionId);
+
+  const prePercent = isApproved ? 80 : isSubmitted ? 60 : 20;
+  return [prePercent, 0, 0];
+}
+
+/**
+ * Gộp chapter DTO + progress + reviewStats thành ProducerChapterInfo { phase, locked, prog }
+ */
+export function computeProducerChapterInfo(
+  chapter: ChapterDto,
+  progress?: ChapterProgressDto,
+  reviewStats?: ChapterReviewStatsDto,
+): ProducerChapterInfo {
+  let phase: ChapterProductionPhase = chapterStatusToPhase(chapter.status);
+
+  // Kiểm tra Gate 3 (Sign-off) nếu đang InProduction nhưng đã đủ điều kiện chốt
+  if (chapter.status === 'InProduction' && reviewStats && isReadyForSignOff(reviewStats)) {
+    phase = 'postProduction';
+  }
+
+  // “Đã chốt” = ChapterApproved
+  const locked = chapter.status === 'ChapterApproved' || chapter.status === 'HandedOffAndPublished';
+
+  const prog = calculatePhaseProgress(phase, chapter, progress, locked);
+  const pageCount = chapter.pagesCount || progress?.pageCount || 0;
+  const targetReleaseDate = chapter.targetReleaseDate || progress?.targetReleaseDate || null;
+
+  return {
+    chapter,
+    progress,
+    reviewStats,
+    phase,
+    locked,
+    prog,
+    pageCount,
+    targetReleaseDate,
+  };
+}
+
+export function computeProducerChaptersList(
+  chapters: ChapterDto[],
+  progressList?: ChapterProgressDto[],
+  reviewStatsList?: ChapterReviewStatsDto[],
+): ProducerChapterInfo[] {
+  const progressMap = new Map((progressList || []).map((p) => [p.chapterId, p]));
+  const reviewStatsMap = new Map((reviewStatsList || []).map((r) => [r.chapterId, r]));
+
+  return chapters.map((c) =>
+    computeProducerChapterInfo(c, progressMap.get(c.id), reviewStatsMap.get(c.id)),
+  );
+}
+
+/**
+ * Chương mặc định khi thiếu chapter:
+ * 1. Chương Sản xuất đầu tiên
+ * 2. Chương chưa phát hành đầu tiên
+ * 3. Chương phát hành mới nhất (chương có chapterNumber cao nhất)
+ */
+export function getDefaultChapter(chapters: ProducerChapterInfo[]): ProducerChapterInfo | null {
+  if (chapters.length === 0) return null;
+
+  const inProduction = chapters.find((c) => c.phase === 'production');
+  if (inProduction) return inProduction;
+
+  const unpublished = chapters.find((c) => c.phase !== 'published');
+  if (unpublished) return unpublished;
+
+  // Published: chọn chương có chapterNumber lớn nhất
+  return [...chapters].sort((a, b) => b.chapter.chapterNumber - a.chapter.chapterNumber)[0] || null;
+}
+
+/**
+ * Tab mặc định theo giai đoạn (§3.11.1):
+ * - Tiền SX -> pre
+ * - Sản xuất -> pipeline
+ * - Hậu kỳ -> postproduction
+ * - Đã phát hành -> read
+ */
+export function getDefaultTabForPhase(phase: ChapterProductionPhase): ProductionTab {
+  switch (phase) {
+    case 'preProduction':
+      return 'pre';
+    case 'production':
+      return 'pipeline';
+    case 'postProduction':
+      return 'postproduction';
+    case 'published':
+      return 'read';
+    default:
+      return 'pre';
+  }
+}
+
+export const VALID_PRODUCTION_TABS: ProductionTab[] = [
+  'pre',
+  'script',
+  'pipeline',
+  'grid',
+  'read',
+  'postproduction',
+  'languages',
+];
+
+export function isValidProductionTab(tab: string | null | undefined): tab is ProductionTab {
+  return VALID_PRODUCTION_TABS.includes(tab as ProductionTab);
+}
+
+export interface ResolveProductionSelectionParams {
+  chapters: ProducerChapterInfo[];
+  selectedChapterId?: string | null;
+  currentTab?: string | null;
+  action?: 'initial' | 'select-card' | 'select-published';
+  targetChapterId?: string | null;
+}
+
+export interface ResolvedProductionSelection {
+  chapter: ProducerChapterInfo | null;
+  tab: ProductionTab;
+  shouldClearPageAndStage?: boolean;
+}
+
+/**
+ * Quy tắc chọn chương và tab theo bảng §3.11.1:
+ * - Vào từ nơi khác không chỉ tab: mặc định theo giai đoạn
+ * - Bấm thẻ chương: giữ tab hiện tại; riêng tab 'pre' và chương mới đã qua Tiền SX -> tab mặc định của chương đó
+ * - Chọn trong “Đã phát hành”: giữ tab; nếu đang 'pre' -> 'read'
+ * - Đổi chương: bỏ page, stage
+ */
+export function resolveProductionSelection({
+  chapters,
+  selectedChapterId,
+  currentTab,
+  action = 'initial',
+  targetChapterId,
+}: ResolveProductionSelectionParams): ResolvedProductionSelection {
+  if (chapters.length === 0) {
+    return {
+      chapter: null,
+      tab: isValidProductionTab(currentTab) ? currentTab : 'pre',
+      shouldClearPageAndStage: false,
+    };
+  }
+
+  // 1. Xác định chapter đích
+  let nextChapter: ProducerChapterInfo | null = null;
+  let isChapterChanged = false;
+
+  if (targetChapterId) {
+    nextChapter = chapters.find((c) => c.chapter.id === targetChapterId) || null;
+    isChapterChanged = Boolean(selectedChapterId && targetChapterId !== selectedChapterId);
+  } else if (selectedChapterId) {
+    nextChapter = chapters.find((c) => c.chapter.id === selectedChapterId) || null;
+  }
+
+  if (!nextChapter) {
+    nextChapter = getDefaultChapter(chapters);
+    isChapterChanged = Boolean(selectedChapterId && nextChapter?.chapter.id !== selectedChapterId);
+  }
+
+  if (!nextChapter) {
+    return {
+      chapter: null,
+      tab: isValidProductionTab(currentTab) ? currentTab : 'pre',
+      shouldClearPageAndStage: false,
+    };
+  }
+
+  // 2. Xác định tab theo hành động và bảng §3.11.1
+  const defaultTab = getDefaultTabForPhase(nextChapter.phase);
+  let nextTab: ProductionTab = defaultTab;
+
+  if (action === 'select-card') {
+    // Bấm thẻ chương: giữ tab hiện tại; riêng tab pre và chương mới đã qua Tiền SX -> tab mặc định của chương đó
+    if (currentTab === 'pre' && nextChapter.phase !== 'preProduction') {
+      nextTab = defaultTab;
+    } else if (isValidProductionTab(currentTab)) {
+      nextTab = currentTab;
+    } else {
+      nextTab = defaultTab;
+    }
+  } else if (action === 'select-published') {
+    // Chọn trong “Đã phát hành”: giữ tab; nếu đang pre -> read
+    if (currentTab === 'pre') {
+      nextTab = 'read';
+    } else if (isValidProductionTab(currentTab)) {
+      nextTab = currentTab;
+    } else {
+      nextTab = 'read';
+    }
+  } else {
+    // initial / từ nơi khác: nếu có currentTab hợp lệ thì tôn trọng URL, nếu không thì lấy mặc định theo giai đoạn
+    if (isValidProductionTab(currentTab)) {
+      nextTab = currentTab;
+    } else {
+      nextTab = defaultTab;
+    }
+  }
+
+  return {
+    chapter: nextChapter,
+    tab: nextTab,
+    shouldClearPageAndStage: isChapterChanged,
+  };
+}

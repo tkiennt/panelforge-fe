@@ -115,6 +115,45 @@ const ProductionRedirect: React.FC = () => {
   return <Navigate to={`../chapters${qStr ? `?${qStr}` : ''}`} replace />;
 };
 
+const ChapterProductionView = lazy(() =>
+  import('@/roles/producer/views/ChapterProductionView').then((m) => ({
+    default: m.ChapterProductionView,
+  })),
+);
+
+/**
+ * Component chọn view theo vai cho route `series/:seriesId/production`:
+ * - PRODUCER / ADMINISTRATOR: ChapterProductionView
+ * - (Editor sau này có thể gắn view của mình vào đây)
+ * - Các vai khác: giữ redirect sang chapters cũ
+ */
+const ProductionRoleDispatcher: React.FC<{
+  currentWorkspaceRole?: string | null;
+  currentRole?: string | null;
+  activeRoles?: string[];
+  onShowToast?: (title: string, desc: string) => void;
+  currentUserId?: string;
+}> = ({ currentWorkspaceRole, currentRole, activeRoles = [], onShowToast, currentUserId }) => {
+  const isProducerOrAdmin =
+    currentWorkspaceRole === 'PRODUCER' ||
+    currentWorkspaceRole === 'ADMINISTRATOR' ||
+    currentRole === 'ADMINISTRATOR' ||
+    activeRoles.includes('PRODUCER') ||
+    activeRoles.includes('ADMINISTRATOR');
+
+  if (isProducerOrAdmin) {
+    return (
+      <ChapterProductionView
+        onShowToast={onShowToast}
+        currentUserId={currentUserId}
+        currentUserRole={currentWorkspaceRole || currentRole}
+      />
+    );
+  }
+
+  return <ProductionRedirect />;
+};
+
 import { seriesService } from '@/services/series.service';
 const WorkspaceView = lazy(() =>
   import('@/shared/features/production-workspace/WorkspaceView').then((m) => ({
@@ -630,14 +669,13 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                 <Route
                   path='production'
                   element={
-                    <RequireWorkspaceRole
-                      allowedRoles={['PRODUCER', 'ADMINISTRATOR']}
+                    <ProductionRoleDispatcher
                       currentWorkspaceRole={currentWorkspaceRole}
                       currentRole={currentRole}
                       activeRoles={activeProjectRoles}
-                    >
-                      <ProductionRedirect />
-                    </RequireWorkspaceRole>
+                      onShowToast={showToast}
+                      currentUserId={currentUserInfo?.id}
+                    />
                   }
                 />
                 <Route
