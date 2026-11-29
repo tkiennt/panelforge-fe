@@ -172,7 +172,7 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
         setSelectedChapterId('');
       }
     } catch (err: any) {
-      setError(err?.message || 'Không thể tải danh sách chương.');
+      setError(err?.message || t('producer.chapterManagement.loadListError'));
     } finally {
       setLoading(false);
     }
@@ -258,7 +258,7 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
       blockers.push({
         code: 'SCRIPT_NOT_SUBMITTED',
         severity: 'BLOCKING',
-        message: 'Kịch bản đang ở trạng thái Draft, chưa được Writer gửi duyệt.',
+        message: t('producer.chapterManagement.scriptDraftNotSubmitted'),
         resourceType: 'script',
         resourceId: chapter.id,
         resolutionTarget: {
@@ -290,10 +290,10 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
       {
         code: 'SCRIPT_SUBMITTED',
         group: 'SCRIPT',
-        label: 'Kịch bản đã gửi duyệt',
+        label: t('producer.chapterManagement.scriptSubmittedLabel'),
         passed: scriptSubmitted,
         mandatory: true,
-        statusText: scriptSubmitted ? 'Đã gửi duyệt' : 'Đang soạn (Draft)',
+        statusText: scriptSubmitted ? t('producer.chapterManagement.scriptStatusSubmitted') : t('producer.chapterManagement.scriptStatusDraft'),
         resolutionTarget: {
           workspace: 'pre-production',
           section: 'script',
@@ -303,7 +303,7 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
       {
         code: 'BIBLE_CANON_LOCKED',
         group: 'BIBLE',
-        label: 'Tài liệu tham khảo bắt buộc đã khóa chuẩn',
+        label: t('producer.chapterManagement.bibleCanonLockedLabel'),
         passed: bibleReady,
         mandatory: true,
         statusText:
@@ -319,10 +319,10 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
       {
         code: 'CHAPTER_PAGES_READY',
         group: 'SETUP',
-        label: 'Cấu trúc trang của chương',
+        label: t('producer.chapterManagement.chapterPagesReadyLabel'),
         passed: hasPages,
         mandatory: true,
-        statusText: `${pages.length || chapter.pagesCount || 0} trang`,
+        statusText: t('producer.chapterManagement.pagesCountText', { count: pages.length || chapter.pagesCount || 0 }),
         resolutionTarget: {
           workspace: 'pre-production',
           section: 'script',
@@ -462,11 +462,11 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
       };
       const created = await chapterService.createChapter(seriesId, payload);
       setCreateChapterOpen(false);
-      onShowToast?.('Đã tạo chương mới', `Chương ${created.chapterNumber} đã sẵn sàng.`);
+      onShowToast?.(t('producer.chapterManagement.chapterCreatedToastTitle'), t('producer.chapterManagement.chapterReadyToastDesc', { number: created.chapterNumber }));
       await loadSeriesAndChapters();
       handleSelectChapter(created.id);
     } catch (err: any) {
-      onShowToast?.('Lỗi tạo chương', err?.message || 'Không thể tạo chương.');
+      onShowToast?.(t('producer.chapterManagement.createChapterErrorTitle'), err?.message || t('producer.chapterManagement.createChapterErrorDesc'));
     } finally {
       setActionBusy(false);
     }
@@ -485,10 +485,10 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
       };
       await chapterService.updateChapter(chapter.id, payload);
       setEditChapterOpen(false);
-      onShowToast?.('Đã cập nhật chương', 'Thông tin chương đã được lưu.');
+      onShowToast?.(t('producer.chapterManagement.chapterUpdatedToastTitle'), t('producer.chapterManagement.chapterUpdatedToastDesc'));
       await refreshAll();
     } catch (err: any) {
-      onShowToast?.('Lỗi cập nhật', err?.message || 'Không thể cập nhật chương.');
+      onShowToast?.(t('producer.chapterManagement.updateChapterErrorTitle'), err?.message || t('producer.chapterManagement.updateChapterErrorDesc'));
     } finally {
       setActionBusy(false);
     }
@@ -500,10 +500,10 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
       setIsDeleting(true);
       await chapterService.deleteChapter(deleteTargetChapter.id);
       setDeleteTargetChapter(null);
-      onShowToast?.('Đã xóa chương', `Chương ${deleteTargetChapter.chapterNumber} đã được xóa.`);
+      onShowToast?.(t('producer.chapterManagement.chapterDeletedToastTitle'), t('producer.chapterManagement.chapterDeletedToastDesc', { number: deleteTargetChapter.chapterNumber }));
       await loadSeriesAndChapters();
     } catch (err: any) {
-      onShowToast?.('Lỗi xóa chương', err?.message || 'Không thể xóa chương.');
+      onShowToast?.(t('producer.chapterManagement.deleteChapterErrorTitle'), err?.message || t('producer.chapterManagement.deleteChapterErrorDesc'));
     } finally {
       setIsDeleting(false);
     }
@@ -598,7 +598,7 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
         <span>
           {firstBlocker
             ? `Xử lý ${readiness?.blockers.length} điểm chặn`
-            : 'Tiếp tục Tiền sản xuất'}
+            : t('producer.chapterManagement.continuePreProduction')}
         </span>
       </button>
     );
@@ -654,7 +654,7 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
       isOpen={createChapterOpen}
       onClose={() => setCreateChapterOpen(false)}
       title={t('chapterManagement.createTitle', 'Tạo chương mới')}
-      closeLabel='Đóng'
+      closeLabel={t('producer.chapterManagement.closeModal')}
     >
       <form onSubmit={handleCreateChapter} className='space-y-3 text-xs'>
         <div>
@@ -669,12 +669,12 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
           />
         </div>
         <div>
-          <label className='block font-semibold text-stone-700 mb-1'>Tên chương</label>
+          <label className='block font-semibold text-stone-700 mb-1'>{t('producer.chapterManagement.chapterTitleLabel')}</label>
           <input
             type='text'
             value={formTitle}
             onChange={(e) => setFormTitle(e.target.value)}
-            placeholder='VD: Khởi đầu mới'
+            placeholder={t('producer.chapterManagement.placeholderTitle')}
             className='w-full px-3 py-2 rounded-lg border border-stone-200'
           />
         </div>
@@ -700,7 +700,7 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
             disabled={actionBusy}
             className='px-4 py-1.5 rounded-lg bg-orange-600 text-white font-semibold cursor-pointer disabled:opacity-50'
           >
-            {actionBusy ? 'Đang tạo...' : 'Tạo chương'}
+            {actionBusy ? t('producer.chapterManagement.creatingChapter') : t('producer.chapterManagement.createChapterSubmit')}
           </button>
         </div>
       </form>
@@ -1040,7 +1040,7 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
                   type='button'
                   data-testid='chapter-tools-menu-btn'
                   onClick={() => setToolsMenuOpen((v) => !v)}
-                  aria-label='Tác vụ chương'
+                  aria-label={t('producer.chapterManagement.chapterActionsAria')}
                   className='p-2 rounded-lg bg-white border border-stone-200 hover:bg-stone-50 text-stone-700 cursor-pointer'
                 >
                   <MoreHorizontal className='w-4 h-4' />
@@ -1235,8 +1235,8 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
           onSuccess={() => {
             setStartProductionOpen(false);
             onShowToast?.(
-              'Đã bắt đầu sản xuất',
-              'Kịch bản đã khóa và bảng công việc đã khởi tạo.',
+              t('producer.chapterManagement.productionStartedToastTitle'),
+              t('producer.chapterManagement.productionStartedToastDesc'),
             );
             void refreshAll();
           }}
@@ -1251,12 +1251,12 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
         <Modal
           isOpen={editChapterOpen}
           onClose={() => setEditChapterOpen(false)}
-          title='Cập nhật thông tin chương'
-          closeLabel='Đóng'
+          title={t('producer.chapterManagement.updateChapterModalTitle')}
+          closeLabel={t('producer.chapterManagement.closeModal')}
         >
           <form onSubmit={handleUpdateChapter} className='space-y-3 text-xs'>
             <div>
-              <label className='block font-semibold text-stone-700 mb-1'>Tên chương</label>
+              <label className='block font-semibold text-stone-700 mb-1'>{t('producer.chapterManagement.chapterTitleLabel')}</label>
               <input
                 type='text'
                 value={formTitle}
@@ -1266,7 +1266,7 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
             </div>
             <div>
               <label className='block font-semibold text-stone-700 mb-1'>
-                Hạn phát hành dự kiến
+                {t('producer.chapterManagement.targetReleaseDateLabel')}
               </label>
               <input
                 type='date'
@@ -1281,14 +1281,14 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
                 onClick={() => setEditChapterOpen(false)}
                 className='px-3 py-1.5 rounded-lg border border-stone-200 text-stone-700 cursor-pointer'
               >
-                Hủy
+                {t('producer.chapterManagement.cancelModal')}
               </button>
               <button
                 type='submit'
                 disabled={actionBusy}
                 className='px-4 py-1.5 rounded-lg bg-orange-600 text-white font-semibold cursor-pointer disabled:opacity-50'
               >
-                {actionBusy ? 'Đang lưu...' : 'Lưu thay đổi'}
+                {actionBusy ? t('producer.chapterManagement.savingChapter') : t('producer.chapterManagement.saveChangesSubmit')}
               </button>
             </div>
           </form>
@@ -1360,10 +1360,10 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
           isOpen
           onCancel={() => setDeleteTargetChapter(null)}
           onConfirm={handleDeleteChapter}
-          title='Xóa chương'
-          description={`Nhập "DELETE" để xác nhận xóa Chương ${deleteTargetChapter.chapterNumber}.`}
+          title={t('producer.chapterManagement.deleteChapterModalTitle')}
+          description={t('producer.chapterManagement.deleteChapterConfirmDesc', { number: deleteTargetChapter.chapterNumber })}
           targetName='DELETE'
-          confirmButtonText='Xác nhận xóa'
+          confirmButtonText={t('producer.chapterManagement.deleteConfirmButtonText')}
           isDeleting={isDeleting}
         />
       )}
