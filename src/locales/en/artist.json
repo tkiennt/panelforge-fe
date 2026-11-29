@@ -442,6 +442,8 @@
     "stageCompleteDesc": "Submitted \"{stage}\" for review.",
     "stageLockedTitle": "Stage locked",
     "stageLockedDesc": "Please submit \"{stage}\" before proceeding.",
+    "viewingPreviousStageNotice": "Viewing stage {stage} (read-only)",
+    "backToCurrentStage": "Back to {current}",
     "currentStageFallback": "current stage",
     "withdrawSuccessTitle": "Submission withdrawn",
     "withdrawSuccessDesc": "Task slot returned to In Progress so you can keep editing.",

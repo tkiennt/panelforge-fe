@@ -22,6 +22,8 @@ export interface FocusHeaderConfig {
   onSelectChapter?: (chapterId: string) => void;
   stages?: FocusStageItem[];
   currentStageIndex?: number;
+  viewStageIndex?: number | null;
+  onSelectStage?: (index: number) => void;
   isStageFlowCompleted?: boolean;
   isSubmittingStage?: boolean;
   onSubmitStage?: () => void;

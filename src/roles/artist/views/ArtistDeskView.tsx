@@ -209,6 +209,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   // Tiến độ công đoạn (Stage progression trên Header)
   const [artistStages, setArtistStages] = useState<FocusStageItem[]>(DEFAULT_ARTIST_STAGES);
   const [currentStageIndex, setCurrentStageIndex] = useState<number>(0);
+  const [viewStageIndex, setViewStageIndex] = useState<number | null>(null);
   const [isStageFlowCompleted, setIsStageFlowCompleted] = useState<boolean>(false);
   const [isSubmittingStage, setIsSubmittingStage] = useState<boolean>(false);
   const [isWithdrawingStage, setIsWithdrawingStage] = useState<boolean>(false);
@@ -487,12 +488,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
               return { pageId: pg.id, artworks: [] as AssetReferenceDto[] };
             }
             try {
-              let artworks = await artworkService.getArtworks(chapId, pg.id, stageId);
-              // Công đoạn đang xem chưa có tranh -> dùng tranh mới nhất của các công đoạn trước
-              // (vd tranh nạp ở Thumbnail khi đang xem Pencil), để Artist vẽ tiếp trên bản cũ.
-              if (stageId && (!Array.isArray(artworks) || artworks.length === 0)) {
-                artworks = await artworkService.getArtworks(chapId, pg.id);
-              }
+              const artworks = await artworkService.getArtworks(chapId, pg.id, stageId);
               return { pageId: pg.id, artworks: Array.isArray(artworks) ? artworks : [] };
             } catch {
               return { pageId: pg.id, artworks: [] as AssetReferenceDto[] };
@@ -989,7 +985,9 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     }
   }, [currentChapterId, loadPages, loadScriptLines, loadChangeRequests, loadChapterEditions]);
 
-  const currentStage = artistStages[currentStageIndex];
+  const activeStageIndex = viewStageIndex !== null ? viewStageIndex : currentStageIndex;
+  const isViewingPreviousStage = viewStageIndex !== null && viewStageIndex !== currentStageIndex;
+  const currentStage = artistStages[activeStageIndex];
   const currentStageId =
     currentStage?.id && !isFallbackStageId(currentStage.id) ? currentStage.id : undefined;
 
@@ -1020,9 +1018,9 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   // Tìm trang hiện tại đang được chọn
   const selectedPage = pages.find((p) => p.id === selectedPageId) || pages[0] || null;
 
-  const lastStageKeyRef = useRef<string | undefined>(`${currentStageIndex}:${currentStageId}`);
+  const lastStageKeyRef = useRef<string | undefined>(`${activeStageIndex}:${currentStageId}`);
   useEffect(() => {
-    const key = `${currentStageIndex}:${currentStageId}`;
+    const key = `${activeStageIndex}:${currentStageId}`;
     if (currentChapterId && pagesRef.current.length > 0) {
       if (lastStageKeyRef.current !== key) {
         lastStageKeyRef.current = key;
@@ -1036,7 +1034,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     } else {
       lastStageKeyRef.current = key;
     }
-  }, [currentChapterId, currentStageIndex, currentStageId, loadPageArtworks]);
+  }, [currentChapterId, activeStageIndex, currentStageId, loadPageArtworks]);
 
   useEffect(() => {
     if (selectedPageId) {
@@ -2205,6 +2203,11 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
 
   // Kiểm tra quyền chỉnh sửa trang và tải artwork trên chương dùng Lưới V3 (mục B & C)
   const { isPageReadOnly, canUploadCurrentPageArtwork } = useMemo(() => {
+    // Nếu đang chủ động xem công đoạn cũ -> luôn ở chế độ chỉ đọc
+    if (isViewingPreviousStage) {
+      return { isPageReadOnly: true, canUploadCurrentPageArtwork: false };
+    }
+
     // 0. Khóa quyền tạo/sửa layout ở giai đoạn PreProduction để Writer giữ quyền SSOT tuyệt đối
     const currentChapter = chapters.find((c) => c.id === currentChapterId);
     const isPreProduction =
@@ -2246,7 +2249,15 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       isPageReadOnly: !holdsOpenPageCell && !isProducerOnUnassignedStage,
       canUploadCurrentPageArtwork: holdsOpenStageCell || isProducerOnUnassignedStage,
     };
-  }, [chapters, currentChapterId, gridTasks, selectedPage, workspaceRole, currentStage?.id]);
+  }, [
+    isViewingPreviousStage,
+    chapters,
+    currentChapterId,
+    gridTasks,
+    selectedPage,
+    workspaceRole,
+    currentStage?.id,
+  ]);
 
   // Ô của công đoạn hiện tại trên trang này đã giao cho mình và đến lượt làm nhưng chưa bấm Bắt đầu
   const startableCurrentCell = useMemo(() => {
@@ -3457,6 +3468,14 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
             onSelectChapter: handleSelectChapter,
             stages: artistStages,
             currentStageIndex,
+            viewStageIndex,
+            onSelectStage: (idx: number) => {
+              if (idx === currentStageIndex) {
+                setViewStageIndex(null);
+              } else {
+                setViewStageIndex(idx);
+              }
+            },
             isStageFlowCompleted,
             isSubmittingStage,
             onSubmitStage: handleSubmitStage,
@@ -3504,7 +3523,31 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
         </div>
       )}
 
-      {isPageReadOnly && (
+      {isViewingPreviousStage && (
+        <div
+          data-testid='artist-viewing-previous-stage-banner'
+          role='status'
+          className='shrink-0 border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs font-semibold text-amber-900 flex items-center justify-between'
+        >
+          <span>
+            {t('artist.deskView.viewingPreviousStageNotice', {
+              stage: currentStage?.label ?? '',
+            })}
+          </span>
+          <Button
+            size='sm'
+            variant='secondary'
+            onClick={() => setViewStageIndex(null)}
+            className='h-7 text-xs'
+          >
+            {t('artist.deskView.backToCurrentStage', {
+              current: artistStages[currentStageIndex]?.label ?? '',
+            })}
+          </Button>
+        </div>
+      )}
+
+      {isPageReadOnly && !isViewingPreviousStage && (
         <div
           data-testid='artist-page-readonly-banner'
           role='status'

@@ -442,6 +442,8 @@
     "stageCompleteDesc": "Đã nộp \"{stage}\" để chờ kiểm duyệt.",
     "stageLockedTitle": "Công đoạn chưa mở khóa",
     "stageLockedDesc": "Hãy nộp \"{stage}\" trước khi chuyển tiếp.",
+    "viewingPreviousStageNotice": "Đang xem công đoạn {stage} (chỉ đọc)",
+    "backToCurrentStage": "Về {current}",
     "currentStageFallback": "công đoạn hiện tại",
     "withdrawSuccessTitle": "Đã rút bài",
     "withdrawSuccessDesc": "Ô công việc đã trở về trạng thái Đang làm để bạn tiếp tục chỉnh sửa.",
