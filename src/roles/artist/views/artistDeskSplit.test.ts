@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { canApplyDetectedPanels, isAspectRatioMismatched } from './artistDeskSplit';
+import {
+  canApplyDetectedPanels,
+  hasPanelCountChanged,
+  isAspectRatioMismatched,
+} from './artistDeskSplit';
 
 describe('artistDeskSplit - canApplyDetectedPanels', () => {
   it('returns false when 0 panels are detected to keep page layout unchanged and avoid cropping', () => {
@@ -23,5 +27,19 @@ describe('artistDeskSplit - isAspectRatioMismatched', () => {
   it('tolerates small variations <= 2%', () => {
     // 1200 / 1800 = 0.66667; 1200 / 1820 = 0.65934 (diff = 1.1%)
     expect(isAspectRatioMismatched(1200, 1820, 1200, 1800)).toBe(false);
+  });
+});
+
+describe('artistDeskSplit - hasPanelCountChanged', () => {
+  it('warns when panel count changes on resplit (4 -> 3)', () => {
+    expect(hasPanelCountChanged(4, 3)).toBe(true);
+  });
+
+  it('does not warn when panel count stays the same on resplit (4 -> 4)', () => {
+    expect(hasPanelCountChanged(4, 4)).toBe(false);
+  });
+
+  it('does not warn when splitting for the first time (0 -> 4)', () => {
+    expect(hasPanelCountChanged(0, 4)).toBe(false);
   });
 });

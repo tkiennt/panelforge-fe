@@ -34,7 +34,11 @@ import { Button } from '@/shared/ui/Button';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import { useConfirm } from '@/shared/context/ConfirmContext';
 import { detectPanelsFromSketchImage, cropImagesByBoundingBoxes } from '../lib/panelDetection';
-import { canApplyDetectedPanels, isAspectRatioMismatched } from './artistDeskSplit';
+import {
+  canApplyDetectedPanels,
+  hasPanelCountChanged,
+  isAspectRatioMismatched,
+} from './artistDeskSplit';
 import {
   carryArtworksByReadingOrder,
   mergeResplitArtworks,
@@ -3062,6 +3066,15 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       );
 
       toast.success(t('artist.deskView.panelsSplitSuccess'), '');
+      if (hasPanelCountChanged(currentPagePanels.length, detectedPanels.length)) {
+        toast.warning(
+          t('artist.deskView.panelCountChangedTitle', {
+            old: currentPagePanels.length,
+            new: detectedPanels.length,
+          }),
+          '',
+        );
+      }
       if (carried.orphans.length > 0) {
         toast.warning(
           t('artist.deskView.unassignedArtworksWarning', { count: carried.orphans.length }),

@@ -493,6 +493,7 @@
     "noPanelsFoundTitle": "No panels found",
     "noPencilPanelsTitle": "No Pencil panels yet",
     "aspectRatioMismatchTitle": "Image aspect ratio differs from page",
+    "panelCountChangedTitle": "Panel count changed: {old} → {new}",
     "unplacedLinesIssue": "{count} dialogue line(s) not placed in balloons",
     "emptyBalloonsIssue": "{count} empty balloon(s)",
     "letteringCheckHint": "{issues}. Filter \"Unlinked\" in the Letter tab to inspect.",

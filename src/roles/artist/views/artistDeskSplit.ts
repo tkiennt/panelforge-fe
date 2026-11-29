@@ -26,3 +26,11 @@ export function isAspectRatioMismatched(
   const diffRatio = Math.abs(imageRatio - targetRatio) / targetRatio;
   return diffRatio > 0.02;
 }
+
+/**
+ * Kiểm tra xem số lượng khung có thay đổi sau khi tách lại không.
+ * Chỉ cảnh báo khi trang đã có khung trước đó (oldCount > 0) và số khung mới khác số cũ.
+ */
+export function hasPanelCountChanged(oldCount: number, newCount: number): boolean {
+  return oldCount > 0 && oldCount !== newCount;
+}
