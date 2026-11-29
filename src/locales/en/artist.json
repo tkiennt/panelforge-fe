@@ -491,6 +491,8 @@
     "panelsSplitErrorTitle": "Could not split panels",
     "panelsSplitErrorDesc": "Please check the sketch image.",
     "noPanelsFoundTitle": "No panels found",
+    "noPencilPanelsTitle": "No Pencil panels yet",
+    "aspectRatioMismatchTitle": "Image aspect ratio differs from page",
     "unplacedLinesIssue": "{count} dialogue line(s) not placed in balloons",
     "emptyBalloonsIssue": "{count} empty balloon(s)",
     "letteringCheckHint": "{issues}. Filter \"Unlinked\" in the Letter tab to inspect.",

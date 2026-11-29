@@ -34,7 +34,7 @@ import { Button } from '@/shared/ui/Button';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import { useConfirm } from '@/shared/context/ConfirmContext';
 import { detectPanelsFromSketchImage, cropImagesByBoundingBoxes } from '../lib/panelDetection';
-import { canApplyDetectedPanels } from './artistDeskSplit';
+import { canApplyDetectedPanels, isAspectRatioMismatched } from './artistDeskSplit';
 import {
   carryArtworksByReadingOrder,
   mergeResplitArtworks,
@@ -2880,9 +2880,34 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     const targetPage = selectedPage;
 
     if (isInkOrColorStage) {
-      if (currentPagePanels.length === 0) return;
+      if (currentPagePanels.length === 0) {
+        toast.warning(t('artist.deskView.noPencilPanelsTitle'), '');
+        return;
+      }
       setIsDetectingPanels(true);
       try {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        await new Promise<void>((resolve) => {
+          img.onload = () => resolve();
+          img.onerror = () => resolve();
+          img.src = currentSketch.imageUrl;
+        });
+        const naturalW = img.naturalWidth || img.width;
+        const naturalH = img.naturalHeight || img.height;
+        if (
+          naturalW &&
+          naturalH &&
+          isAspectRatioMismatched(
+            naturalW,
+            naturalH,
+            targetPage.widthPx || 1200,
+            targetPage.heightPx || 1800,
+          )
+        ) {
+          toast.warning(t('artist.deskView.aspectRatioMismatchTitle'), '');
+        }
+
         const boxes = currentPagePanels.map((panel) => {
           const box = parseBoundingBox(
             panel.boundingBox,
