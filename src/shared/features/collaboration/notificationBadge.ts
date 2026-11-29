@@ -183,6 +183,10 @@ export async function resolveNotificationTargetPath(
     return `/workspaces/${resolvedWsId}/series/${resolvedSeriesId}/publishing`;
   }
 
+  if (n.type === 'AssignmentApproved') {
+    return `/workspaces/${resolvedWsId}/series/${resolvedSeriesId}/artist?chapterId=${encodeURIComponent(n.chapterId)}`;
+  }
+
   if (!n.assignmentId) {
     const query = new URLSearchParams({ chapterId: n.chapterId, board: 'grid-v3' });
     return `/workspaces/${resolvedWsId}/series/${resolvedSeriesId}/workspace?${query.toString()}`;
