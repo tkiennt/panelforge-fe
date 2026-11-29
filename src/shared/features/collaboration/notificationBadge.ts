@@ -25,7 +25,7 @@ export interface NotificationBadgeConfig {
 
 export const getNotificationBadge = (type: string): NotificationBadgeConfig => {
   switch (type) {
-    // 1. "Chờ duyệt" (Pending Review / Submitted): Dùng icon đồng hồ (Clock) tông cam (amber/orange) đồng bộ với text "Chờ duyệt"
+    // 1. "Chá» duyá»‡t" (Pending Review / Submitted): DÃ¹ng icon Ä‘á»“ng há»“ (Clock) tÃ´ng cam (amber/orange) Ä‘á»“ng bá»™ vá»›i text "Chá» duyá»‡t"
     case 'AssignmentSubmitted':
     case 'ChapterReadyForPublication':
       return {
@@ -36,7 +36,7 @@ export const getNotificationBadge = (type: string): NotificationBadgeConfig => {
         containerClass: 'bg-orange-50 text-orange-600 border-orange-200',
       };
 
-    // 2. "Đã sửa xong" (Resolved / Revised): Dùng icon công cụ chỉnh sửa (FileEdit) tông màu xanh dương (blue)
+    // 2. "ÄÃ£ sá»­a xong" (Resolved / Revised): DÃ¹ng icon cÃ´ng cá»¥ chá»‰nh sá»­a (FileEdit) tÃ´ng mÃ u xanh dÆ°Æ¡ng (blue)
     case 'ChangeRequestResolved':
       return {
         icon: FileEdit,
@@ -46,7 +46,7 @@ export const getNotificationBadge = (type: string): NotificationBadgeConfig => {
         containerClass: 'bg-blue-50 text-blue-600 border-blue-200',
       };
 
-    // 3. "Chương đã xuất bản" / "Đã duyệt" (Published / Approved): Giữ icon checkmark (CheckCircle2) với nền viền xanh lá (emerald/green)
+    // 3. "ChÆ°Æ¡ng Ä‘Ã£ xuáº¥t báº£n" / "ÄÃ£ duyá»‡t" (Published / Approved): Giá»¯ icon checkmark (CheckCircle2) vá»›i ná»n viá»n xanh lÃ¡ (emerald/green)
     case 'ChapterPublished':
     case 'AssignmentApproved':
     case 'AssignmentReady':
@@ -60,7 +60,7 @@ export const getNotificationBadge = (type: string): NotificationBadgeConfig => {
         containerClass: 'bg-emerald-50 text-emerald-600 border-emerald-200',
       };
 
-    // 4. Các thông báo lỗi / từ chối / cảnh báo quá hạn: Dùng icon cảnh báo (AlertCircle / XCircle) tông đỏ/hồng
+    // 4. CÃ¡c thÃ´ng bÃ¡o lá»—i / tá»« chá»‘i / cáº£nh bÃ¡o quÃ¡ háº¡n: DÃ¹ng icon cáº£nh bÃ¡o (AlertCircle / XCircle) tÃ´ng Ä‘á»/há»“ng
     case 'AssignmentChangesRequested':
     case 'ChangeRequestReopened':
     case 'ChapterReopened':
@@ -76,7 +76,7 @@ export const getNotificationBadge = (type: string): NotificationBadgeConfig => {
         containerClass: 'bg-rose-50 text-rose-600 border-rose-200',
       };
 
-    // Sắp đến hạn: Tông vàng hổ phách (amber)
+    // Sáº¯p Ä‘áº¿n háº¡n: TÃ´ng vÃ ng há»• phÃ¡ch (amber)
     case 'AssignmentDueSoon':
     case 'ChangeRequestDueSoon':
     case 'AiRunWaitingForHuman':
@@ -88,7 +88,7 @@ export const getNotificationBadge = (type: string): NotificationBadgeConfig => {
         containerClass: 'bg-amber-50 text-amber-600 border-amber-200',
       };
 
-    // 5. Thông báo hệ thống / tin nhắn / việc mới
+    // 5. ThÃ´ng bÃ¡o há»‡ thá»‘ng / tin nháº¯n / viá»‡c má»›i
     case 'AssignmentAssigned':
       return {
         icon: Bell,
@@ -98,7 +98,7 @@ export const getNotificationBadge = (type: string): NotificationBadgeConfig => {
         containerClass: 'bg-indigo-50 text-indigo-600 border-indigo-200',
       };
 
-    // Góp ý (kịch bản, trang, concept) và trả lời: dùng icon tin nhắn tông xanh da trời
+    // GÃ³p Ã½ (ká»‹ch báº£n, trang, concept) vÃ  tráº£ lá»i: dÃ¹ng icon tin nháº¯n tÃ´ng xanh da trá»i
     case 'ScriptCommentAdded':
     case 'PageCommentAdded':
     case 'ConceptCommentAdded':
@@ -133,13 +133,13 @@ export const getNotificationBadge = (type: string): NotificationBadgeConfig => {
 };
 
 /**
- * Xác định đường dẫn điều hướng khi người dùng bấm vào một thông báo:
- * - Thông báo 'có trang chờ duyệt' (`AssignmentSubmitted`, TASK-390): mở thẳng màn cuộn dọc đúng chương + công đoạn + trang
- *   (ưu tiên `pageId`/`stageId` có sẵn trên thông báo hoặc tra ô cổng duyệt chờ duyệt trên lưới chương; thiếu thì mở Bàn duyệt).
- * - Thông báo Lưới V3 (`assignmentId == null`, có `chapterId`): mở thẳng Lưới V3 của chương (`.../workspace?chapterId=...&board=grid-v3`),
- *   tuyệt đối không điều hướng sang trang Assignment V2 với id null.
- * - Thông báo Assignment V2 (có `assignmentId` + `chapterId`): mở `.../my-work?chapterId=...&assignmentId=...`.
- * - Tự động tra cứu `seriesId` / `workspaceId` qua `chapterService` / `seriesService` khi người dùng đang đứng ngoài màn Series.
+ * XÃ¡c Ä‘á»‹nh Ä‘Æ°á»ng dáº«n Ä‘iá»u hÆ°á»›ng khi ngÆ°á»i dÃ¹ng báº¥m vÃ o má»™t thÃ´ng bÃ¡o:
+ * - ThÃ´ng bÃ¡o 'cÃ³ trang chá» duyá»‡t' (`AssignmentSubmitted`, TASK-390): má»Ÿ tháº³ng mÃ n cuá»™n dá»c Ä‘Ãºng chÆ°Æ¡ng + cÃ´ng Ä‘oáº¡n + trang
+ *   (Æ°u tiÃªn `pageId`/`stageId` cÃ³ sáºµn trÃªn thÃ´ng bÃ¡o hoáº·c tra Ã´ cá»•ng duyá»‡t chá» duyá»‡t trÃªn lÆ°á»›i chÆ°Æ¡ng; thiáº¿u thÃ¬ má»Ÿ BÃ n duyá»‡t).
+ * - ThÃ´ng bÃ¡o LÆ°á»›i V3 (`assignmentId == null`, cÃ³ `chapterId`): má»Ÿ tháº³ng LÆ°á»›i V3 cá»§a chÆ°Æ¡ng (`.../workspace?chapterId=...&board=grid-v3`),
+ *   tuyá»‡t Ä‘á»‘i khÃ´ng Ä‘iá»u hÆ°á»›ng sang trang Assignment V2 vá»›i id null.
+ * - ThÃ´ng bÃ¡o Assignment V2 (cÃ³ `assignmentId` + `chapterId`): má»Ÿ `.../my-work?chapterId=...&assignmentId=...`.
+ * - Tá»± Ä‘á»™ng tra cá»©u `seriesId` / `workspaceId` qua `chapterService` / `seriesService` khi ngÆ°á»i dÃ¹ng Ä‘ang Ä‘á»©ng ngoÃ i mÃ n Series.
  */
 export async function resolveNotificationTargetPath(
   n: NotificationDto,
@@ -160,7 +160,7 @@ export async function resolveNotificationTargetPath(
     }
   }
 
-  // Thông báo chờ duyệt nhưng thiếu chapterId: mở Bàn duyệt nếu đã có ngữ cảnh Series
+  // ThÃ´ng bÃ¡o chá» duyá»‡t nhÆ°ng thiáº¿u chapterId: má»Ÿ BÃ n duyá»‡t náº¿u Ä‘Ã£ cÃ³ ngá»¯ cáº£nh Series
   if (!n.chapterId) {
     if (n.type === 'AssignmentSubmitted' && resolvedWsId && resolvedSeriesId) {
       return buildEditorDeskUrl(resolvedWsId, resolvedSeriesId);
@@ -168,7 +168,7 @@ export async function resolveNotificationTargetPath(
     return null;
   }
 
-  // Luôn tra chương: thông báo có thể thuộc Series khác Series đang mở (ctx.seriesId), dùng ctx sẽ mở nhầm Series.
+  // LuÃ´n tra chÆ°Æ¡ng: thÃ´ng bÃ¡o cÃ³ thá»ƒ thuá»™c Series khÃ¡c Series Ä‘ang má»Ÿ (ctx.seriesId), dÃ¹ng ctx sáº½ má»Ÿ nháº§m Series.
   const chap = await chapterService.getChapterById(n.chapterId).catch(() => null);
   if (chap?.seriesId) {
     resolvedSeriesId = chap.seriesId;
@@ -195,8 +195,9 @@ export async function resolveNotificationTargetPath(
 
   if (n.type === 'AssignmentApproved') {
     return `/workspaces/${resolvedWsId}/series/${resolvedSeriesId}/artist?chapterId=${encodeURIComponent(n.chapterId)}`;
+  }
 
-  // TASK-390 (D): Thông báo 'có trang chờ duyệt' → mở thẳng màn cuộn dọc đúng chương + công đoạn + trang; không có thì mở Bàn duyệt.
+  // TASK-390 (D): ThÃ´ng bÃ¡o 'cÃ³ trang chá» duyá»‡t' â†’ má»Ÿ tháº³ng mÃ n cuá»™n dá»c Ä‘Ãºng chÆ°Æ¡ng + cÃ´ng Ä‘oáº¡n + trang; khÃ´ng cÃ³ thÃ¬ má»Ÿ BÃ n duyá»‡t.
   if (n.type === 'AssignmentSubmitted') {
     let targetPageId = n.pageId ?? null;
     let targetStageId = n.stageId ?? null;
