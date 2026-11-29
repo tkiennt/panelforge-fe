@@ -9,7 +9,10 @@ import { CheckRow } from './CheckRow';
 import { chapterService } from '@/services/chapter.service';
 import { ChapterAssignmentsModal } from '../../modals/ChapterAssignmentsModal';
 import { StartProductionModal } from '@/shared/modals/StartProductionModal';
-import type { ProducerChapterInfo } from '../../lib/chapterProduction';
+import {
+  evaluateChapterPreProductionConditions,
+  type ProducerChapterInfo,
+} from '../../lib/chapterProduction';
 
 export interface PreProductionTabProps {
   chapterInfo: ProducerChapterInfo;
@@ -111,104 +114,15 @@ export const PreProductionTab: React.FC<PreProductionTabProps> = ({
     );
   }
 
-  // Tiền sản xuất đang diễn ra: tính 4 dòng kiểm tra theo §3.11.2
-  // 1. Kịch bản
-  const scriptCheck = readiness?.checks?.find(
-    (c) => c.group === 'SCRIPT' || c.code.toLowerCase().includes('script'),
+  // Tiền sản xuất đang diễn ra: tính các dòng kiểm tra theo §3.11.2
+  const { conditions: evaluatedConditions } = evaluateChapterPreProductionConditions(
+    chapter,
+    readiness,
+    t,
   );
-  const scriptStatus = readiness?.script?.scriptStatus || chapter.scriptStatus || 'Draft';
-  const isScriptApproved =
-    scriptCheck?.passed ??
-    (Boolean(readiness?.script?.isScriptFrozen) ||
-      scriptStatus === 'Approved' ||
-      scriptStatus === 'Frozen');
-  const isScriptSubmitted =
-    scriptStatus === 'InReview' ||
-    scriptStatus === 'Submitted' ||
-    Boolean(chapter.lastSubmittedVersionId);
-
-  let scriptChipText = t('production.preTab.scriptDraft', 'Writer đang viết');
-  let scriptChipTone: 'ok' | 'warn' | 'todo' = 'todo';
-  if (isScriptApproved) {
-    scriptChipText = t('production.preTab.scriptApproved', 'Editor đã duyệt');
-    scriptChipTone = 'ok';
-  } else if (isScriptSubmitted) {
-    scriptChipText = t('production.preTab.scriptSubmitted', 'Đã nộp · chờ Editor duyệt');
-    scriptChipTone = 'warn';
-  }
-
-  // 2. Series Bible
-  const bibleCheck = readiness?.checks?.find(
-    (c) => c.group === 'BIBLE' || c.code.toLowerCase().includes('bible'),
-  );
-  const isBibleMandatory = bibleCheck ? bibleCheck.mandatory : true;
-  const isBiblePassed = bibleCheck
-    ? bibleCheck.passed
-    : Boolean(
-        readiness?.bible &&
-        readiness.bible.readyCount >= readiness.bible.requiredTotal &&
-        readiness.bible.requiredTotal > 0,
-      );
-
-  let bibleChipText = t('production.preTab.bibleCanonLocked', 'Canon đã khoá');
-  let bibleChipTone: 'ok' | 'warn' | 'todo' = 'ok';
-  if (!isBiblePassed) {
-    let unconfirmedCount = 0;
-    if (readiness?.bible) {
-      unconfirmedCount =
-        readiness.bible.requiredTotal > 0
-          ? readiness.bible.requiredTotal - readiness.bible.readyCount
-          : (readiness.bible.pendingApprovalCount || 0) +
-            (readiness.bible.missingDefinitionCount || 0) +
-            (readiness.bible.missingArtCount || 0) +
-            (readiness.bible.reworkCount || 0);
-    }
-    const count = unconfirmedCount > 0 ? unconfirmedCount : 1;
-    bibleChipText = t(
-      'production.preTab.bibleUnconfirmedCount',
-      { count },
-      `${count} mục chưa xác nhận`,
-    );
-    bibleChipTone = 'warn';
-  }
-
-  // 3. Phân công
-  const assignCheck = readiness?.checks?.find(
-    (c) =>
-      c.group === 'SETUP' ||
-      c.code.toLowerCase().includes('assign') ||
-      c.code.toLowerCase().includes('stage'),
-  );
-  const unassignedTasks = readiness?.production?.unassignedTasks ?? 0;
-  const totalTasks = readiness?.production?.totalTasks ?? 0;
-  const isAssignmentPassed = assignCheck
-    ? assignCheck.passed
-    : unassignedTasks === 0 && totalTasks > 0;
-
-  let assignChipText = t('production.preTab.assignNone', 'Chưa phân công');
-  let assignChipTone: 'ok' | 'warn' | 'todo' = 'todo';
-  if (isAssignmentPassed) {
-    const stageCount = readiness?.production?.stages?.length || 4;
-    assignChipText = t(
-      'production.preTab.assignFull',
-      { count: stageCount },
-      `Đủ ${stageCount} công đoạn`,
-    );
-    assignChipTone = 'ok';
-  } else if (unassignedTasks > 0 || totalTasks > 0) {
-    const missingStages = (readiness?.production?.stages || [])
-      .filter((s) => s.unassignedTasks > 0)
-      .map((s) => s.stageName);
-    assignChipText =
-      missingStages.length > 0
-        ? t(
-            'production.preTab.assignMissing',
-            { names: missingStages.join(', ') },
-            `Thiếu ${missingStages.join(', ')}`,
-          )
-        : t('production.preTab.assignIncomplete', 'Chưa đủ công đoạn');
-    assignChipTone = 'warn';
-  }
+  const scriptCond = evaluatedConditions.find((c) => c.id === 'script')!;
+  const bibleCond = evaluatedConditions.find((c) => c.id === 'bible')!;
+  const assignCond = evaluatedConditions.find((c) => c.id === 'assignment')!;
 
   // 4. Hạn chương (không bắt buộc)
   const dueDate = readiness?.targetReleaseDate || chapter.targetReleaseDate;
@@ -220,11 +134,11 @@ export const PreProductionTab: React.FC<PreProductionTabProps> = ({
   const conditions = [
     {
       id: 'script',
-      name: t('production.preTab.conditionScript', 'Kịch bản'),
-      mandatory: true,
-      passed: isScriptApproved,
-      chipText: scriptChipText,
-      chipTone: scriptChipTone,
+      name: scriptCond.name,
+      mandatory: scriptCond.mandatory,
+      passed: scriptCond.passed,
+      chipText: scriptCond.chipText,
+      chipTone: scriptCond.chipTone,
       description: t('production.preTab.conditionScriptDesc', 'Writer nộp, Editor duyệt rồi khóa'),
       actionButton: (
         <button
@@ -238,11 +152,11 @@ export const PreProductionTab: React.FC<PreProductionTabProps> = ({
     },
     {
       id: 'bible',
-      name: t('production.preTab.conditionBible', 'Series Bible'),
-      mandatory: isBibleMandatory,
-      passed: isBiblePassed,
-      chipText: bibleChipText,
-      chipTone: bibleChipTone,
+      name: bibleCond.name,
+      mandatory: bibleCond.mandatory,
+      passed: bibleCond.passed,
+      chipText: bibleCond.chipText,
+      chipTone: bibleCond.chipTone,
       description: t(
         'production.preTab.conditionBibleDesc',
         'Nhân vật xuất hiện trong chương phải được Editor xác nhận',
@@ -259,11 +173,11 @@ export const PreProductionTab: React.FC<PreProductionTabProps> = ({
     },
     {
       id: 'assignment',
-      name: t('production.preTab.conditionAssignment', 'Phân công'),
-      mandatory: true,
-      passed: isAssignmentPassed,
-      chipText: assignChipText,
-      chipTone: assignChipTone,
+      name: assignCond.name,
+      mandatory: assignCond.mandatory,
+      passed: assignCond.passed,
+      chipText: assignCond.chipText,
+      chipTone: assignCond.chipTone,
       description: t(
         'production.preTab.conditionAssignmentDesc',
         'Mỗi công đoạn có người làm và hạn',

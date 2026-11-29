@@ -1,4 +1,4 @@
-import type { ChapterDto, ChapterStatus } from '@/services/chapter.service';
+import type { ChapterDto, ChapterStatus, ChapterReadinessDto } from '@/services/chapter.service';
 import type { ChapterProgressDto } from '@/services/series.service';
 import type {
   ChapterReviewStatsDto,
@@ -477,5 +477,170 @@ export function buildPipelineSummary(
     finalReview,
     producerSignOff,
     allStages,
+  };
+}
+
+export interface PreProductionEvaluatedCondition {
+  id: 'script' | 'bible' | 'assignment';
+  name: string;
+  mandatory: boolean;
+  passed: boolean;
+  chipTone: 'ok' | 'warn' | 'todo';
+  chipText: string;
+}
+
+export interface PreProductionReadinessSummary {
+  conditions: PreProductionEvaluatedCondition[];
+  allMandatoryPassed: boolean;
+  passedCount: number;
+  totalMandatoryCount: number;
+}
+
+export function evaluateChapterPreProductionConditions(
+  chapter: ChapterDto,
+  readiness?: ChapterReadinessDto | null,
+  t?: (key: string, options?: any, defaultValue?: string) => string,
+): PreProductionReadinessSummary {
+  const translate = t || ((_k: string, _opts?: any, def?: string) => def || '');
+
+  // 1. Kịch bản
+  const scriptCheck = readiness?.checks?.find(
+    (c) => c.group === 'SCRIPT' || c.code.toLowerCase().includes('script'),
+  );
+  const scriptStatus = readiness?.script?.scriptStatus || chapter.scriptStatus || 'Draft';
+  const isScriptApproved =
+    scriptCheck?.passed ??
+    (Boolean(readiness?.script?.isScriptFrozen) ||
+      scriptStatus === 'Approved' ||
+      scriptStatus === 'Frozen');
+  const isScriptSubmitted =
+    scriptStatus === 'InReview' ||
+    scriptStatus === 'Submitted' ||
+    Boolean(chapter.lastSubmittedVersionId);
+
+  let scriptChipText = translate('production.preTab.scriptDraft', undefined, 'Writer đang viết');
+  let scriptChipTone: 'ok' | 'warn' | 'todo' = 'todo';
+  if (isScriptApproved) {
+    scriptChipText = translate('production.preTab.scriptApproved', undefined, 'Editor đã duyệt');
+    scriptChipTone = 'ok';
+  } else if (isScriptSubmitted) {
+    scriptChipText = translate(
+      'production.preTab.scriptSubmitted',
+      undefined,
+      'Đã nộp · chờ Editor duyệt',
+    );
+    scriptChipTone = 'warn';
+  }
+
+  // 2. Series Bible
+  const bibleCheck = readiness?.checks?.find(
+    (c) => c.group === 'BIBLE' || c.code.toLowerCase().includes('bible'),
+  );
+  const isBibleMandatory = bibleCheck ? bibleCheck.mandatory : true;
+  const isBiblePassed = bibleCheck
+    ? bibleCheck.passed
+    : Boolean(
+        readiness?.bible &&
+        readiness.bible.readyCount >= readiness.bible.requiredTotal &&
+        readiness.bible.requiredTotal > 0,
+      );
+
+  let bibleChipText = translate('production.preTab.bibleCanonLocked', undefined, 'Canon đã khoá');
+  let bibleChipTone: 'ok' | 'warn' | 'todo' = 'ok';
+  if (!isBiblePassed) {
+    let unconfirmedCount = 0;
+    if (readiness?.bible) {
+      unconfirmedCount =
+        readiness.bible.requiredTotal > 0
+          ? readiness.bible.requiredTotal - readiness.bible.readyCount
+          : (readiness.bible.pendingApprovalCount || 0) +
+            (readiness.bible.missingDefinitionCount || 0) +
+            (readiness.bible.missingArtCount || 0) +
+            (readiness.bible.reworkCount || 0);
+    }
+    const count = unconfirmedCount > 0 ? unconfirmedCount : 1;
+    bibleChipText = translate(
+      'production.preTab.bibleUnconfirmedCount',
+      { count },
+      `${count} mục chưa xác nhận`,
+    );
+    bibleChipTone = 'warn';
+  }
+
+  // 3. Phân công
+  const assignCheck = readiness?.checks?.find(
+    (c) =>
+      c.group === 'SETUP' ||
+      c.code.toLowerCase().includes('assign') ||
+      c.code.toLowerCase().includes('stage'),
+  );
+  const unassignedTasks = readiness?.production?.unassignedTasks ?? 0;
+  const totalTasks = readiness?.production?.totalTasks ?? 0;
+  const isAssignmentPassed = assignCheck
+    ? assignCheck.passed
+    : unassignedTasks === 0 && totalTasks > 0;
+
+  let assignChipText = translate('production.preTab.assignNone', undefined, 'Chưa phân công');
+  let assignChipTone: 'ok' | 'warn' | 'todo' = 'todo';
+  if (isAssignmentPassed) {
+    const stageCount = readiness?.production?.stages?.length || 4;
+    assignChipText = translate(
+      'production.preTab.assignFull',
+      { count: stageCount },
+      `Đủ ${stageCount} công đoạn`,
+    );
+    assignChipTone = 'ok';
+  } else if (unassignedTasks > 0 || totalTasks > 0) {
+    const missingStages = (readiness?.production?.stages || [])
+      .filter((s) => s.unassignedTasks > 0)
+      .map((s) => s.stageName);
+    assignChipText =
+      missingStages.length > 0
+        ? translate(
+            'production.preTab.assignMissing',
+            { names: missingStages.join(', ') },
+            `Thiếu ${missingStages.join(', ')}`,
+          )
+        : translate('production.preTab.assignIncomplete', undefined, 'Chưa đủ công đoạn');
+    assignChipTone = 'warn';
+  }
+
+  const conditions: PreProductionEvaluatedCondition[] = [
+    {
+      id: 'script',
+      name: translate('production.preTab.conditionScript', undefined, 'Kịch bản'),
+      mandatory: true,
+      passed: isScriptApproved,
+      chipTone: scriptChipTone,
+      chipText: scriptChipText,
+    },
+    {
+      id: 'bible',
+      name: translate('production.preTab.conditionBible', undefined, 'Series Bible'),
+      mandatory: isBibleMandatory,
+      passed: isBiblePassed,
+      chipTone: bibleChipTone,
+      chipText: bibleChipText,
+    },
+    {
+      id: 'assignment',
+      name: translate('production.preTab.conditionAssignment', undefined, 'Phân công'),
+      mandatory: true,
+      passed: isAssignmentPassed,
+      chipTone: assignChipTone,
+      chipText: assignChipText,
+    },
+  ];
+
+  const mandatoryConditions = conditions.filter((c) => c.mandatory);
+  const passedCount = mandatoryConditions.filter((c) => c.passed).length;
+  const totalMandatoryCount = mandatoryConditions.length;
+  const allMandatoryPassed = passedCount === totalMandatoryCount;
+
+  return {
+    conditions,
+    allMandatoryPassed,
+    passedCount,
+    totalMandatoryCount,
   };
 }
