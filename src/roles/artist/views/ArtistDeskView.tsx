@@ -3219,11 +3219,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   const selectedBalloon =
     balloons.pageElements.find((el) => el.elementId === balloons.selectedElementId) ?? null;
 
-  useEffect(() => {
-    if (selectedBalloon && activeSidebarTab === 'lettering') {
-      setIsSidebarDrawerOpen(false);
-    }
-  }, [selectedBalloon, activeSidebarTab]);
   const selectedKeepOutCollision = useMemo(() => {
     if (!selectedBalloon || keepOut.zones.length === 0) return null;
     return findKeepOutCollision(
