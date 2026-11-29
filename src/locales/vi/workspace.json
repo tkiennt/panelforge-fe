@@ -999,5 +999,19 @@
     "seriesSectionSubtitle": "chọn để mở tài nguyên và sản xuất chương",
     "waitingYou": "Chờ bạn {count}",
     "due": "Hạn {date}"
+  },
+  "editorReviewQueue": {
+    "subtitle": "Nhóm theo giai đoạn · chờ lâu nhất trước",
+    "loadErrorTitle": "Lỗi tải hàng đợi",
+    "loadErrorDesc": "Không thể nạp dữ liệu duyệt bài. Vui lòng thử lại.",
+    "allSeries": "Tất cả series",
+    "filterBySeriesAria": "Lọc danh sách theo series",
+    "emptyColumn": "Không có mục nào chờ bạn",
+    "waitingOnOthers": "Đang chờ người khác · {count}",
+    "phases": {
+      "preProduction": "Tiền sản xuất",
+      "production": "Sản xuất",
+      "translation": "Bản dịch"
+    }
   }
 }

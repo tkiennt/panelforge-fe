@@ -999,5 +999,19 @@
     "seriesSectionSubtitle": "select to open series resources and chapter production",
     "waitingYou": "{count} waiting",
     "due": "Due {date}"
+  },
+  "editorReviewQueue": {
+    "subtitle": "Grouped by phase · longest waiting first",
+    "loadErrorTitle": "Failed to load review queue",
+    "loadErrorDesc": "Unable to load review data. Please try again.",
+    "allSeries": "All series",
+    "filterBySeriesAria": "Filter list by series",
+    "emptyColumn": "No items waiting for you",
+    "waitingOnOthers": "Waiting on others · {count}",
+    "phases": {
+      "preProduction": "Pre-production",
+      "production": "Production",
+      "translation": "Translation"
+    }
   }
 }
