@@ -1,6 +1,7 @@
 import type {
   AssignmentDto,
   ChangeRequestDto,
+  ChapterReviewStatsDto,
   StageTaskDto,
   StageTaskLotDto,
   StageTaskSubmissionDto,
@@ -59,6 +60,34 @@ export interface StageChapterCardSummary {
   totalPages: number;
   oldestSubmittedAt: string | null;
   oldestPageNumber: number | null;
+}
+
+export interface GatePendingSummary {
+  stageId: string;
+  stageName: string;
+  pendingCount: number;
+  approvedCount: number;
+  reworkCount: number;
+  totalPages: number;
+}
+
+export interface UnifiedChapterCardSummary {
+  chapterId: string;
+  chapterNumber: number;
+  chapterTitle: string | null;
+  chapterStatus: string | null;
+  gateSummaries: GatePendingSummary[];
+  totalPendingCount: number;
+  totalReworkCount: number;
+  completedPages: number;
+  totalPages: number;
+  oldestSubmittedAt: string | null;
+  oldestStageName: string | null;
+  oldestPageNumber: number | null;
+  defaultStageId: string | null;
+  defaultStageName: string | null;
+  resolvedChangeRequests: number;
+  openFindings: number;
 }
 
 const PENCIL_PATTERN = /pencil|sketch|rough|thumbnail|phac|phác/i;
@@ -237,6 +266,154 @@ export function buildStageChapterCards(
     if (a.pendingCount > 0 && b.pendingCount === 0) return -1;
     if (a.pendingCount === 0 && b.pendingCount > 0) return 1;
     if (a.pendingCount > 0 && b.pendingCount > 0) {
+      const ta = a.oldestSubmittedAt
+        ? new Date(a.oldestSubmittedAt).getTime()
+        : Number.POSITIVE_INFINITY;
+      const tb = b.oldestSubmittedAt
+        ? new Date(b.oldestSubmittedAt).getTime()
+        : Number.POSITIVE_INFINITY;
+      if (ta !== tb) return ta - tb;
+    }
+    return a.chapterNumber - b.chapterNumber;
+  });
+}
+
+/**
+ * TASK-390 (A.3): Chọn công đoạn mặc định khi Editor bấm một thẻ chương trên Bàn duyệt.
+ * Ưu tiên cổng duyệt sớm nhất (stageOrder nhỏ nhất) đang có bài chờ; không có bài chờ nào thì mở cổng cuối.
+ */
+export function pickDefaultChapterGateStage(
+  gateStages: ScrollStageInfo[],
+  pendingByStageId: ReadonlyMap<string, number>,
+): ScrollStageInfo | null {
+  if (gateStages.length === 0) return null;
+  const sorted = [...gateStages].sort((a, b) => a.stageOrder - b.stageOrder);
+  const earliestWithPending = sorted.find((s) => (pendingByStageId.get(s.id) ?? 0) > 0);
+  return earliestWithPending ?? sorted[sorted.length - 1];
+}
+
+/**
+ * TASK-390 (A.3): Gom thẻ chương hợp nhất cho Bàn duyệt (không chia tab Pencil/Letter).
+ * Mỗi thẻ mang số chờ từng cổng duyệt động, tiến độ đã xong x/y trang (theo cổng cuối),
+ * bài chờ lâu nhất, và công đoạn mặc định khi mở màn cuộn dọc.
+ */
+export function buildUnifiedChapterCards(
+  chapters: ChapterDto[],
+  gridsByChapter: Map<string, TaskGridDto>,
+  queueItems: TaskGridReviewItemDto[],
+  gateStages: ScrollStageInfo[],
+  statsChapters: ChapterReviewStatsDto[] = [],
+): UnifiedChapterCardSummary[] {
+  const sortedGates = [...gateStages].sort((a, b) => a.stageOrder - b.stageOrder);
+  const gateIds = new Set(sortedGates.map((g) => g.id));
+  const chapterById = new Map(chapters.map((c) => [c.id, c]));
+  const statsByChapter = new Map(statsChapters.map((s) => [s.chapterId, s]));
+  const gateQueueByChapter = new Map<string, TaskGridReviewItemDto[]>();
+
+  for (const item of queueItems) {
+    if (gateIds.size > 0 && !gateIds.has(item.pipelineStageId)) continue;
+    const list = gateQueueByChapter.get(item.chapterId) ?? [];
+    list.push(item);
+    gateQueueByChapter.set(item.chapterId, list);
+  }
+
+  const allChapterIds = new Set<string>([
+    ...chapters.map((c) => c.id),
+    ...gridsByChapter.keys(),
+    ...gateQueueByChapter.keys(),
+  ]);
+
+  const cards: UnifiedChapterCardSummary[] = [];
+
+  for (const chapterId of allChapterIds) {
+    const ch = chapterById.get(chapterId);
+    const grid = gridsByChapter.get(chapterId);
+    const qItems = gateQueueByChapter.get(chapterId) ?? [];
+    const statsRow = statsByChapter.get(chapterId);
+
+    const pendingByStage = new Map<string, number>();
+    const gateSummaries: GatePendingSummary[] = sortedGates.map((gate) => {
+      const stageTasks = (grid?.tasks ?? []).filter(
+        (tk) => tk.pageId && tk.pipelineStageId === gate.id && tk.status !== 'Cancelled',
+      );
+      let pendingCount = 0;
+      let approvedCount = 0;
+      let reworkCount = 0;
+      const totalPages = stageTasks.length > 0 ? stageTasks.length : (grid?.pages?.length ?? 0);
+
+      if (stageTasks.length > 0) {
+        for (const tk of stageTasks) {
+          const st = String(tk.status);
+          if (st === 'Submitted' || st === 'UnderReview') pendingCount += 1;
+          else if (st === 'Approved') approvedCount += 1;
+          else if (st === 'ReworkRequired') reworkCount += 1;
+        }
+      } else {
+        pendingCount = qItems.filter((item) => item.pipelineStageId === gate.id).length;
+      }
+
+      pendingByStage.set(gate.id, pendingCount);
+      return {
+        stageId: gate.id,
+        stageName: gate.name,
+        pendingCount,
+        approvedCount,
+        reworkCount,
+        totalPages,
+      };
+    });
+
+    const totalPendingCount = gateSummaries.reduce((sum, g) => sum + g.pendingCount, 0);
+    const totalReworkCount = gateSummaries.reduce((sum, g) => sum + g.reworkCount, 0);
+
+    const finalGateSummary = gateSummaries[gateSummaries.length - 1] ?? null;
+    const totalPages =
+      grid?.pages?.length ??
+      Math.max(ch?.pagesCount ?? 0, ...gateSummaries.map((g) => g.totalPages));
+    const completedPages = finalGateSummary?.approvedCount ?? 0;
+
+    let oldestTime = Number.POSITIVE_INFINITY;
+    let oldestSubmittedAt: string | null = null;
+    let oldestStageName: string | null = null;
+    let oldestPageNumber: number | null = null;
+
+    for (const item of qItems) {
+      if (!item.submittedAt) continue;
+      const ts = new Date(item.submittedAt).getTime();
+      if (!Number.isNaN(ts) && ts < oldestTime) {
+        oldestTime = ts;
+        oldestSubmittedAt = item.submittedAt;
+        oldestStageName = item.stageName;
+        oldestPageNumber = item.pageNumber ?? null;
+      }
+    }
+
+    const defaultStage = pickDefaultChapterGateStage(sortedGates, pendingByStage);
+
+    cards.push({
+      chapterId,
+      chapterNumber: ch?.chapterNumber ?? qItems[0]?.chapterNumber ?? statsRow?.chapterNumber ?? 0,
+      chapterTitle: ch?.title ?? qItems[0]?.chapterTitle ?? statsRow?.title ?? null,
+      chapterStatus: ch?.status ? String(ch.status) : (statsRow?.status ?? null),
+      gateSummaries,
+      totalPendingCount,
+      totalReworkCount,
+      completedPages,
+      totalPages,
+      oldestSubmittedAt,
+      oldestStageName,
+      oldestPageNumber,
+      defaultStageId: defaultStage?.id ?? null,
+      defaultStageName: defaultStage?.name ?? null,
+      resolvedChangeRequests: statsRow?.resolvedChangeRequests ?? 0,
+      openFindings: statsRow?.openFindings ?? 0,
+    });
+  }
+
+  return cards.sort((a, b) => {
+    if (a.totalPendingCount > 0 && b.totalPendingCount === 0) return -1;
+    if (a.totalPendingCount === 0 && b.totalPendingCount > 0) return 1;
+    if (a.totalPendingCount > 0 && b.totalPendingCount > 0) {
       const ta = a.oldestSubmittedAt
         ? new Date(a.oldestSubmittedAt).getTime()
         : Number.POSITIVE_INFINITY;

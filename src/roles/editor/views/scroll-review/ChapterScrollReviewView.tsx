@@ -96,6 +96,7 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
   }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const paramStageId = searchParams.get('stageId') || undefined;
+  const paramPageId = searchParams.get('pageId') || undefined;
   const { t } = useTranslation('review');
 
   const [loading, setLoading] = useState(true);
@@ -140,6 +141,7 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
   const inspectorRef = useRef<HTMLElement | null>(null);
   const cardRefs = useRef<Map<string, HTMLElement>>(new Map());
   const programmaticScrollUntilRef = useRef<number>(0);
+  const didInitialPageScrollRef = useRef(false);
 
   const loadData = useCallback(async () => {
     if (!chapterId) return;
@@ -183,16 +185,18 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
       setQueueByTaskId(new Map(queueRes.map((q) => [q.taskId, q])));
 
       if (resolvedPages.length > 0) {
-        setActivePageId((prev) =>
-          prev && resolvedPages.some((p) => p.id === prev) ? prev : resolvedPages[0].id,
-        );
+        setActivePageId((prev) => {
+          if (prev && resolvedPages.some((p) => p.id === prev)) return prev;
+          if (paramPageId && resolvedPages.some((p) => p.id === paramPageId)) return paramPageId;
+          return resolvedPages[0].id;
+        });
       }
     } catch (err) {
       setLoadError(errorMessage(err, t('scrollReview.inspector.loadError')));
     } finally {
       setLoading(false);
     }
-  }, [chapterId, seriesId, workspaceId, t]);
+  }, [chapterId, seriesId, workspaceId, paramPageId, t]);
 
   useEffect(() => {
     void loadData();
@@ -295,8 +299,16 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
     setActivePageId(pageId);
     programmaticScrollUntilRef.current = Date.now() + 700;
     const node = cardRefs.current.get(pageId);
-    node?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    node?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
   }, []);
+
+  // Nhảy tới đúng trang khi mở từ thông báo (?pageId=...)
+  useEffect(() => {
+    if (!paramPageId || didInitialPageScrollRef.current || pages.length === 0) return;
+    if (!pages.some((p) => p.id === paramPageId)) return;
+    didInitialPageScrollRef.current = true;
+    scrollToPage(paramPageId);
+  }, [paramPageId, pages, scrollToPage]);
 
   const handleLoadedMeta = useCallback((meta: PageCardLoadedMeta) => {
     setPanelsByPage((prev) => {
@@ -484,14 +496,14 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
     }));
   };
 
-  const handleStartCommentOnPage = (pageId: string) => {
+  const handleStartCommentOnPage = useCallback((pageId: string) => {
     setActivePageId(pageId);
     setCommentingPageId(pageId);
     window.setTimeout(() => {
       const textarea = inspectorRef.current?.querySelector('textarea');
       if (textarea instanceof HTMLTextAreaElement) textarea.focus();
     }, 0);
-  };
+  }, []);
 
   const updateDraft = (taskId: string, draftId: string, patch: Partial<ScrollDraftItem>) => {
     setDraftsByTask((prev) => ({
@@ -545,26 +557,56 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
     [chapterId, onShowToast, t],
   );
 
-  const handleApproveTask = async (pageNumber: number, task: StageTaskDto) => {
-    setDecisionBusy('approve');
-    setApprovingTaskId(task.id);
-    try {
-      await assignmentService.approveStageTask(chapterId, task.id);
-      onShowToast?.(
-        t('scrollReview.inspector.approvedToast'),
-        `${t('scrollReview.page.pageNumber', { number: pageNumber })} · ${activeStage?.name ?? ''}`,
-      );
-      await loadData();
-    } catch (err) {
-      onShowToast?.(
-        t('scrollReview.inspector.approveFailed'),
-        errorMessage(err, t('scrollReview.inspector.approveFailed')),
-      );
-    } finally {
-      setDecisionBusy(null);
-      setApprovingTaskId(null);
-    }
-  };
+  const handleApproveTask = useCallback(
+    async (
+      pageId: string,
+      pageNumber: number,
+      task: StageTaskDto,
+      advanceToNextPending = false,
+    ) => {
+      let nextPendingPageId: string | null = null;
+      if (advanceToNextPending) {
+        const remaining = stageSummary.pendingPageIds.filter((id) => id !== pageId);
+        if (remaining.length > 0) {
+          const curIdx = pages.findIndex((p) => p.id === pageId);
+          const after = remaining.find((id) => pages.findIndex((p) => p.id === id) > curIdx);
+          nextPendingPageId = after ?? remaining[0];
+        }
+      }
+
+      setDecisionBusy('approve');
+      setApprovingTaskId(task.id);
+      try {
+        await assignmentService.approveStageTask(chapterId, task.id);
+        onShowToast?.(
+          t('scrollReview.inspector.approvedToast'),
+          `${t('scrollReview.page.pageNumber', { number: pageNumber })} · ${activeStage?.name ?? ''}`,
+        );
+        await loadData();
+        if (nextPendingPageId) {
+          scrollToPage(nextPendingPageId);
+        }
+      } catch (err) {
+        onShowToast?.(
+          t('scrollReview.inspector.approveFailed'),
+          errorMessage(err, t('scrollReview.inspector.approveFailed')),
+        );
+      } finally {
+        setDecisionBusy(null);
+        setApprovingTaskId(null);
+      }
+    },
+    [
+      stageSummary.pendingPageIds,
+      pages,
+      chapterId,
+      onShowToast,
+      t,
+      activeStage?.name,
+      loadData,
+      scrollToPage,
+    ],
+  );
 
   const handleReturnActive = async () => {
     if (!activeTask || !activePage) return;
@@ -626,6 +668,78 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
 
   const approveBlocker = activePage ? approveBlockerForPage(activePage.id, activeTask) : null;
   const zoom = ZOOM_STEPS[zoomIndex];
+
+  // TASK-390 (B): Phím tắt J/K (trang sau/trước), A (duyệt), C (bật góp ý)
+  // Bỏ qua khi đang gõ trong input/textarea/contenteditable hoặc đang gõ IME tiếng Việt (isComposing).
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.isComposing || e.keyCode === 229) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (compareTarget) return;
+
+      const target = e.target instanceof HTMLElement ? e.target : null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable ||
+          Boolean(target.closest('input, textarea, select, [contenteditable="true"]')))
+      ) {
+        return;
+      }
+
+      const key = e.key.toLowerCase();
+      if (key === 'j' || key === 'k') {
+        if (pages.length === 0) return;
+        const curIdx = pages.findIndex((p) => p.id === activePage?.id);
+        const baseIdx = curIdx >= 0 ? curIdx : 0;
+        const targetIdx =
+          key === 'j' ? Math.min(pages.length - 1, baseIdx + 1) : Math.max(0, baseIdx - 1);
+        const targetPage = pages[targetIdx];
+        if (targetPage && targetPage.id !== activePage?.id) {
+          e.preventDefault();
+          scrollToPage(targetPage.id);
+        }
+        return;
+      }
+
+      if (key === 'a') {
+        if (
+          activePage &&
+          activeTask &&
+          activeVisualState === 'pending' &&
+          !approveBlocker &&
+          decisionBusy === null
+        ) {
+          e.preventDefault();
+          void handleApproveTask(activePage.id, activePage.pageNumber, activeTask, false);
+        }
+        return;
+      }
+
+      if (key === 'c') {
+        if (activePage && activeTask && activeVisualState === 'pending') {
+          e.preventDefault();
+          handleStartCommentOnPage(activePage.id);
+        }
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [
+    compareTarget,
+    pages,
+    activePage,
+    activeTask,
+    activeVisualState,
+    approveBlocker,
+    decisionBusy,
+    scrollToPage,
+    handleApproveTask,
+    handleStartCommentOnPage,
+  ]);
 
   const getTabLabel = (stage: ScrollStageInfo, idx: number) =>
     gateStages.length >= 2 && idx === gateStages.length - 1
@@ -827,6 +941,9 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
               );
             })}
           </nav>
+          <div className='border-t border-stone-200 bg-[#FAF9F5] px-3 py-2 text-xs text-stone-500'>
+            {t('scrollReview.toolbar.shortcutsHint')}
+          </div>
         </aside>
 
         {/* Cột giữa: mọi trang xếp dọc cuộn liền mạch như đọc truyện */}
@@ -865,7 +982,11 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
                   verifyBusyId={verifyBusyId}
                   onActivate={() => setActivePageId(p.id)}
                   onApprove={() => {
-                    if (selectedTask) void handleApproveTask(p.pageNumber, selectedTask);
+                    if (selectedTask) void handleApproveTask(p.id, p.pageNumber, selectedTask);
+                  }}
+                  onApproveAndNext={() => {
+                    if (selectedTask)
+                      void handleApproveTask(p.id, p.pageNumber, selectedTask, true);
                   }}
                   onStartComment={() => handleStartCommentOnPage(p.id)}
                   onSelectRegion={setActiveRegionId}
@@ -1201,6 +1322,7 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
                     ? t('scriptReview.decision.returnWithNotes', { count: activeDrafts.length })
                     : t('artworkReview.decision.return'),
                 approve: t('artworkReview.decision.approve'),
+                approveAndNext: t('scrollReview.page.approveAndNextBtn'),
               }}
               warning={
                 activeResolvedCrs.length > 0 && !approveBlocker
@@ -1211,7 +1333,12 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
               approveBlocker={approveBlocker}
               busy={decisionBusy}
               onReturn={() => void handleReturnActive()}
-              onApprove={() => void handleApproveTask(activePage.pageNumber, activeTask)}
+              onApprove={() =>
+                void handleApproveTask(activePage.id, activePage.pageNumber, activeTask)
+              }
+              onApproveAndNext={() =>
+                void handleApproveTask(activePage.id, activePage.pageNumber, activeTask, true)
+              }
             />
           )}
         </aside>

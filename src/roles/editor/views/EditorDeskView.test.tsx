@@ -1,19 +1,14 @@
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { EditorDeskView } from './EditorDeskView';
 import { assignmentService } from '@/services/assignment.service';
 import { bibleService } from '@/services/bible.service';
 import { chapterService } from '@/services/chapter.service';
 import { pipelineService } from '@/services/pipeline.service';
 import { seriesService } from '@/services/series.service';
-import type { TaskGridDto, TaskGridReviewItemDto } from '@/types';
-
-const LocationConsumer: React.FC = () => {
-  const location = useLocation();
-  return <div data-testid='current-search'>{location.search}</div>;
-};
+import type { SeriesReviewStatsDto, TaskGridDto, TaskGridReviewItemDto } from '@/types';
 
 const defaultPipeline = {
   id: 'pipe-1',
@@ -99,18 +94,101 @@ const makeGrid = (chapterId: string, tasks: TaskGridDto['tasks']): TaskGridDto =
   tasks,
 });
 
+const defaultReviewStats: SeriesReviewStatsDto = {
+  seriesId: 'series-001',
+  generatedAt: '2026-11-29T00:00:00Z',
+  avgReviewHours: 1.5,
+  bible: {
+    entries: 4,
+    draft: 1,
+    conceptSubmitted: 1,
+    reworkRequired: 0,
+    canonLocked: 2,
+  },
+  decisions: [
+    { date: '2026-11-28T00:00:00Z', approved: 4, rejected: 1 },
+    { date: '2026-11-29T00:00:00Z', approved: 2, rejected: 0 },
+  ],
+  chapters: [
+    {
+      chapterId: 'ch-1',
+      chapterNumber: 1,
+      title: 'Khởi đầu',
+      status: 'InProduction',
+      scriptStatus: 'Frozen',
+      waitingReview: 1,
+      inReview: 0,
+      openChangeRequests: 0,
+      resolvedChangeRequests: 2,
+      verifiedChangeRequests: 0,
+      overdueChangeRequests: 0,
+      openFindings: 0,
+      blockingFindings: 0,
+      approved: 3,
+      rejected: 1,
+      firstPassApproved: 3,
+      tasksTotal: 6,
+      tasksApproved: 4,
+      tasksInProgress: 1,
+      tasksRework: 0,
+      tasksOverdue: 0,
+    },
+    {
+      chapterId: 'ch-3',
+      chapterNumber: 3,
+      title: 'Đối đầu',
+      status: 'InProduction',
+      scriptStatus: 'Frozen',
+      waitingReview: 1,
+      inReview: 0,
+      openChangeRequests: 1,
+      resolvedChangeRequests: 0,
+      verifiedChangeRequests: 0,
+      overdueChangeRequests: 0,
+      openFindings: 1,
+      blockingFindings: 1,
+      approved: 1,
+      rejected: 0,
+      firstPassApproved: 1,
+      tasksTotal: 4,
+      tasksApproved: 2,
+      tasksInProgress: 1,
+      tasksRework: 1,
+      tasksOverdue: 0,
+    },
+    {
+      chapterId: 'ch-4',
+      chapterNumber: 4,
+      title: 'Hoàn tất',
+      status: 'ChapterApproved',
+      scriptStatus: 'Frozen',
+      waitingReview: 0,
+      inReview: 0,
+      openChangeRequests: 0,
+      resolvedChangeRequests: 0,
+      verifiedChangeRequests: 0,
+      overdueChangeRequests: 0,
+      openFindings: 0,
+      blockingFindings: 0,
+      approved: 3,
+      rejected: 0,
+      firstPassApproved: 3,
+      tasksTotal: 6,
+      tasksApproved: 6,
+      tasksInProgress: 0,
+      tasksRework: 0,
+      tasksOverdue: 0,
+    },
+  ],
+};
+
 const renderDesk = (initialEntry = '/workspaces/ws-1/series/series-001/editor/desk') =>
   render(
     <MemoryRouter initialEntries={[initialEntry]}>
       <Routes>
         <Route
           path='/workspaces/:workspaceId/series/:seriesId/editor/desk'
-          element={
-            <>
-              <EditorDeskView workspaceRole='EDITOR' currentUserId='editor-1' />
-              <LocationConsumer />
-            </>
-          }
+          element={<EditorDeskView workspaceRole='EDITOR' currentUserId='editor-1' />}
         />
         <Route
           path='/workspaces/:workspaceId/series/:seriesId/script'
@@ -120,7 +198,7 @@ const renderDesk = (initialEntry = '/workspaces/ws-1/series/series-001/editor/de
     </MemoryRouter>,
   );
 
-describe('EditorDeskView (TASK-387: 2 dynamic gate tabs + chapter cards)', () => {
+describe('EditorDeskView (TASK-390: unified desk with 5 KPIs, unified chapter cards, collapsible stats)', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     vi.spyOn(seriesService, 'getSeriesById').mockResolvedValue({
@@ -136,6 +214,7 @@ describe('EditorDeskView (TASK-387: 2 dynamic gate tabs + chapter cards)', () =>
       version: 1,
       entries: [],
     });
+    vi.spyOn(assignmentService, 'getSeriesReviewStats').mockResolvedValue(defaultReviewStats);
     vi.spyOn(chapterService, 'getChaptersBySeries').mockResolvedValue({
       items: [
         {
@@ -154,8 +233,16 @@ describe('EditorDeskView (TASK-387: 2 dynamic gate tabs + chapter cards)', () =>
           status: 'InProduction',
           createdAt: '2026-11-25T00:00:00Z',
         },
+        {
+          id: 'ch-4',
+          seriesId: 'series-001',
+          chapterNumber: 4,
+          title: 'Hoàn tất',
+          status: 'ChapterApproved',
+          createdAt: '2026-11-26T00:00:00Z',
+        },
       ],
-      totalCount: 2,
+      totalCount: 3,
       page: 1,
       pageSize: 100,
     } as never);
@@ -221,6 +308,37 @@ describe('EditorDeskView (TASK-387: 2 dynamic gate tabs + chapter cards)', () =>
           },
         ]);
       }
+      if (chapterId === 'ch-4') {
+        return makeGrid('ch-4', [
+          {
+            id: 't-ch4-l1',
+            pageId: 'ch-4-p1',
+            pipelineStageId: 'stg-letter',
+            status: 'Approved',
+            isInputOutdated: false,
+            isStartable: true,
+            rowVersion: 1,
+          },
+          {
+            id: 't-ch4-l2',
+            pageId: 'ch-4-p2',
+            pipelineStageId: 'stg-letter',
+            status: 'Approved',
+            isInputOutdated: false,
+            isStartable: true,
+            rowVersion: 1,
+          },
+          {
+            id: 't-ch4-l3',
+            pageId: 'ch-4-p3',
+            pipelineStageId: 'stg-letter',
+            status: 'Approved',
+            isInputOutdated: false,
+            isStartable: true,
+            rowVersion: 1,
+          },
+        ]);
+      }
       return makeGrid('ch-1', [
         {
           id: 't-ch1-p1',
@@ -253,42 +371,65 @@ describe('EditorDeskView (TASK-387: 2 dynamic gate tabs + chapter cards)', () =>
     });
   });
 
-  it('builds dynamic tabs from isApprovalGate & isEnabled stages and renders chapter cards per tab', async () => {
+  it('renders 5-KPI strip, unified chapter cards without Pencil/Letter tabs, and routes each card to earliest pending gate (or final gate)', async () => {
     renderDesk();
 
-    const pencilTab = await screen.findByTestId('editor-gate-tab-pencil');
-    const letterTab = screen.getByTestId('editor-gate-tab-letter');
-    expect(pencilTab).toHaveTextContent(/Duyệt Pencil/i);
-    expect(letterTab).toHaveTextContent(/Duyệt Letter \(cuối\)/i);
-    // Ink không phải cổng duyệt nên không xuất hiện tab riêng
-    expect(screen.queryByTestId('editor-gate-tab-ink')).not.toBeInTheDocument();
+    // Không còn 2 tab Pencil/Letter ở màn Desk và không còn 3 cột Tiền kỳ/Sản xuất/Hậu kỳ
+    expect(await screen.findByTestId('editor-chapter-card-ch-1')).toBeInTheDocument();
+    expect(screen.queryByTestId('editor-gate-tab-pencil')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('editor-gate-tab-letter')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('phase-work-board')).not.toBeInTheDocument();
 
-    // Tab Pencil mặc định: Chương 3 có 1 trang chờ, 1/3 đã duyệt, 1 đang sửa
-    const ch3Card = await screen.findByTestId('editor-chapter-card-ch-3');
-    expect(ch3Card).toHaveTextContent(/1 trang chờ duyệt/i);
-    expect(ch3Card).toHaveTextContent(/Đã duyệt 1\/3 trang/i);
-    expect(ch3Card).toHaveTextContent(/1 đang sửa/i);
+    // Dải 5 KPI khớp review-stats
+    expect(screen.getByTestId('editor-dash-kpi-queue')).toHaveTextContent('2');
+    expect(screen.getByTestId('editor-dash-kpi-verify')).toHaveTextContent('2');
+    expect(screen.getByTestId('editor-dash-kpi-findings')).toHaveTextContent('1');
+    expect(screen.getByTestId('editor-dash-kpi-bible')).toHaveTextContent('1');
+
+    // Mỗi thẻ chương ghi rõ số chờ từng cổng động + đã xong x/y trang + link đúng cổng mặc định
+    const ch3Summary = screen.getByTestId('chapter-gate-summary-ch-3');
+    expect(ch3Summary).toHaveTextContent(/Pencil: 1 chờ/i);
+    expect(ch3Summary).toHaveTextContent(/Letter: 0 chờ/i);
     expect(screen.getByTestId('open-chapter-scroll-ch-3')).toHaveAttribute(
       'href',
       '/workspaces/ws-1/series/series-001/chapters/ch-3/review/scroll?stageId=stg-pencil',
     );
 
-    // Chuyển sang tab Duyệt Letter (cuối) → cập nhật ?stageId=stg-letter và link sang màn cuộn lọc Letter
-    fireEvent.click(letterTab);
+    const ch1Summary = screen.getByTestId('chapter-gate-summary-ch-1');
+    expect(ch1Summary).toHaveTextContent(/Pencil: 0 chờ/i);
+    expect(ch1Summary).toHaveTextContent(/Letter: 1 chờ/i);
+    expect(screen.getByTestId('editor-chapter-card-ch-1')).toHaveTextContent(/Đã xong 1\/3 trang/i);
+    expect(screen.getByTestId('open-chapter-scroll-ch-1')).toHaveAttribute(
+      'href',
+      '/workspaces/ws-1/series/series-001/chapters/ch-1/review/scroll?stageId=stg-letter',
+    );
 
-    await waitFor(() => {
-      expect(screen.getByTestId('current-search')).toHaveTextContent('stageId=stg-letter');
-      expect(screen.getByTestId('open-chapter-scroll-ch-1')).toHaveAttribute(
-        'href',
-        '/workspaces/ws-1/series/series-001/chapters/ch-1/review/scroll?stageId=stg-letter',
-      );
-    });
-    const ch1Card = screen.getByTestId('editor-chapter-card-ch-1');
-    expect(ch1Card).toHaveTextContent(/1 trang chờ duyệt/i);
-    expect(ch1Card).toHaveTextContent(/Đã duyệt 1\/2 trang/i);
+    // Chương 4 không có bài chờ → mở cổng cuối (Letter)
+    expect(screen.getByTestId('open-chapter-scroll-ch-4')).toHaveAttribute(
+      'href',
+      '/workspaces/ws-1/series/series-001/chapters/ch-4/review/scroll?stageId=stg-letter',
+    );
+
+    // Bấm KPI 'Yêu cầu sửa chờ xác minh' → lọc còn chương 1
+    fireEvent.click(screen.getByTestId('editor-dash-kpi-verify'));
+    expect(screen.getByTestId('editor-chapter-card-ch-1')).toBeInTheDocument();
+    expect(screen.queryByTestId('editor-chapter-card-ch-3')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('editor-chapter-card-ch-4')).not.toBeInTheDocument();
+
+    // Bấm lại để bỏ lọc → hiện lại cả 3 chương
+    fireEvent.click(screen.getByTestId('editor-dash-kpi-verify'));
+    expect(screen.getByTestId('editor-chapter-card-ch-3')).toBeInTheDocument();
+
+    // Khối Thống kê thu gọn mặc định; bấm mở hiện % sản xuất, duyệt lần đầu, TB giờ/lượt
+    expect(screen.queryByTestId('editor-desk-stats-body')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('editor-desk-stats-toggle'));
+    const statsBody = screen.getByTestId('editor-desk-stats-body');
+    expect(statsBody).toHaveTextContent(/75%/);
+    expect(statsBody).toHaveTextContent(/1,5 giờ|1\.5 giờ/i);
+    expect(statsBody).toHaveTextContent(/Đã duyệt: 6/i);
   });
 
-  it('preserves Gate 1 scripts in review and pending Bible concepts entry points at the top', async () => {
+  it('preserves Pre-production scripts in review and pending Bible concepts entry points', async () => {
     vi.spyOn(chapterService, 'getChaptersBySeries').mockResolvedValue({
       items: [
         {
@@ -340,10 +481,10 @@ describe('EditorDeskView (TASK-387: 2 dynamic gate tabs + chapter cards)', () =>
 
     renderDesk();
 
-    expect(await screen.findByTestId('scripts-in-review')).toHaveTextContent(/Kịch bản mới/);
-    expect(screen.getByTestId('concept-bible-pending-row')).toBeInTheDocument();
+    const preProd = await screen.findByTestId('desk-pre-production');
+    expect(within(preProd).getByTestId('scripts-in-review')).toHaveTextContent(/Kịch bản mới/);
+    expect(within(preProd).getByTestId('concept-bible-pending-row')).toBeInTheDocument();
 
-    // Lối vào 'Kịch bản chờ duyệt' cạnh 'Thiết kế Bible chờ duyệt' điều hướng tới /script (TASK-389)
     const scriptsBtn = screen.getByTestId('editor-desk-scripts-btn');
     expect(scriptsBtn).toHaveTextContent(/Kịch bản chờ duyệt \(1\)/i);
     fireEvent.click(scriptsBtn);

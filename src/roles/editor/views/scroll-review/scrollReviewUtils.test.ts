@@ -4,7 +4,9 @@ import type { PipelineStageDto } from '@/services/pipeline.service';
 import type { StageTaskDto, TaskGridDto, TaskGridReviewItemDto } from '@/types';
 import {
   buildStageChapterCards,
+  buildUnifiedChapterCards,
   classifyScrollPageState,
+  pickDefaultChapterGateStage,
   resolveApprovalGateStages,
 } from './scrollReviewUtils';
 
@@ -274,6 +276,141 @@ describe('scrollReviewUtils (TASK-387)', () => {
       approvedCount: 1,
       totalPages: 1,
       oldestSubmittedAt: null,
+    });
+  });
+
+  it('pickDefaultChapterGateStage picks earliest gate with pending items, or final gate when none pending (TASK-390)', () => {
+    const gates = [
+      { id: 'stg-pencil', name: 'Pencil', slug: 'pencil', stageOrder: 1, isApprovalGate: true },
+      { id: 'stg-color', name: 'Color', slug: 'color', stageOrder: 3, isApprovalGate: true },
+      { id: 'stg-letter', name: 'Letter', slug: 'letter', stageOrder: 4, isApprovalGate: true },
+    ];
+
+    // Cả Pencil và Letter đều có bài chờ → ưu tiên cổng sớm nhất (Pencil)
+    expect(
+      pickDefaultChapterGateStage(
+        gates,
+        new Map([
+          ['stg-pencil', 1],
+          ['stg-color', 0],
+          ['stg-letter', 2],
+        ]),
+      )?.id,
+    ).toBe('stg-pencil');
+
+    // Pencil không có bài chờ, Letter có bài chờ → chọn Letter
+    expect(
+      pickDefaultChapterGateStage(
+        gates,
+        new Map([
+          ['stg-pencil', 0],
+          ['stg-color', 0],
+          ['stg-letter', 2],
+        ]),
+      )?.id,
+    ).toBe('stg-letter');
+
+    // Không cổng nào có bài chờ → chọn cổng cuối (Letter)
+    expect(
+      pickDefaultChapterGateStage(
+        gates,
+        new Map([
+          ['stg-pencil', 0],
+          ['stg-color', 0],
+          ['stg-letter', 0],
+        ]),
+      )?.id,
+    ).toBe('stg-letter');
+  });
+
+  it('buildUnifiedChapterCards aggregates per-gate counts, final done pages, and default stage (TASK-390)', () => {
+    const gates = [
+      { id: 'stg-pencil', name: 'Pencil', slug: 'pencil', stageOrder: 1, isApprovalGate: true },
+      { id: 'stg-letter', name: 'Letter', slug: 'letter', stageOrder: 4, isApprovalGate: true },
+    ];
+    const chapters: ChapterDto[] = [
+      {
+        id: 'ch-1',
+        seriesId: 'ser-1',
+        chapterNumber: 1,
+        title: 'Đã xong Pencil',
+        status: 'InProduction',
+        versionVector: 1,
+        scenesCount: 1,
+        pagesCount: 2,
+        createdAt: '2026-11-20T00:00:00Z',
+      },
+      {
+        id: 'ch-2',
+        seriesId: 'ser-1',
+        chapterNumber: 2,
+        title: 'Đã duyệt hết',
+        status: 'ChapterApproved',
+        versionVector: 1,
+        scenesCount: 1,
+        pagesCount: 2,
+        createdAt: '2026-11-21T00:00:00Z',
+      },
+    ];
+    const grids = new Map<string, TaskGridDto>([
+      [
+        'ch-1',
+        {
+          chapterId: 'ch-1',
+          stages: [],
+          pages: [
+            { id: 'c1p1', pageNumber: 1 },
+            { id: 'c1p2', pageNumber: 2 },
+          ],
+          lots: [],
+          tasks: [
+            task({ id: 't1', pageId: 'c1p1', pipelineStageId: 'stg-pencil', status: 'Approved' }),
+            task({ id: 't2', pageId: 'c1p2', pipelineStageId: 'stg-pencil', status: 'Approved' }),
+            task({ id: 't3', pageId: 'c1p1', pipelineStageId: 'stg-letter', status: 'Approved' }),
+            task({ id: 't4', pageId: 'c1p2', pipelineStageId: 'stg-letter', status: 'Submitted' }),
+          ],
+        },
+      ],
+      [
+        'ch-2',
+        {
+          chapterId: 'ch-2',
+          stages: [],
+          pages: [
+            { id: 'c2p1', pageNumber: 1 },
+            { id: 'c2p2', pageNumber: 2 },
+          ],
+          lots: [],
+          tasks: [
+            task({ id: 't5', pageId: 'c2p1', pipelineStageId: 'stg-pencil', status: 'Approved' }),
+            task({ id: 't6', pageId: 'c2p2', pipelineStageId: 'stg-pencil', status: 'Approved' }),
+            task({ id: 't7', pageId: 'c2p1', pipelineStageId: 'stg-letter', status: 'Approved' }),
+            task({ id: 't8', pageId: 'c2p2', pipelineStageId: 'stg-letter', status: 'Approved' }),
+          ],
+        },
+      ],
+    ]);
+
+    const cards = buildUnifiedChapterCards(chapters, grids, [], gates);
+    expect(cards.map((c) => c.chapterId)).toEqual(['ch-1', 'ch-2']);
+    expect(cards[0]).toMatchObject({
+      chapterId: 'ch-1',
+      totalPendingCount: 1,
+      completedPages: 1,
+      totalPages: 2,
+      defaultStageId: 'stg-letter',
+    });
+    expect(cards[0].gateSummaries.map((g) => `${g.stageName}:${g.pendingCount}`)).toEqual([
+      'Pencil:0',
+      'Letter:1',
+    ]);
+    // Chương 2 không còn bài chờ → mở cổng cuối (Letter)
+    expect(cards[1]).toMatchObject({
+      chapterId: 'ch-2',
+      totalPendingCount: 0,
+      completedPages: 2,
+      totalPages: 2,
+      defaultStageId: 'stg-letter',
     });
   });
 });

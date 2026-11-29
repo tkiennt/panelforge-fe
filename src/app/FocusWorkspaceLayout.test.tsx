@@ -153,7 +153,7 @@ describe('FocusWorkspaceLayout Component', () => {
     expect(screen.queryByTestId('focus-stage-stepper')).not.toBeInTheDocument();
   });
 
-  it('renders slimmed 4-item Editor sidebar without duplicate work/my-work/script links (TASK-389)', () => {
+  it('renders slimmed 3-item Editor sidebar without duplicate dashboard/work/my-work/script links (TASK-390)', () => {
     const editorUser: CurrentUser = {
       name: 'Vũ Biên Tập',
       role: 'USER',
@@ -184,10 +184,11 @@ describe('FocusWorkspaceLayout Component', () => {
     );
 
     const sidebar = screen.getByTestId('app-shell-sidebar');
-    expect(within(sidebar).getByText('Kiểm tra & Hiệu đính')).toBeInTheDocument();
-    expect(within(sidebar).getByText('Tổng quan series')).toBeInTheDocument();
+    expect(within(sidebar).getByText('Bàn duyệt')).toBeInTheDocument();
     expect(within(sidebar).getByText('Đọc bộ truyện')).toBeInTheDocument();
     expect(within(sidebar).getByText('Series Bible')).toBeInTheDocument();
+    expect(within(sidebar).queryByText('Kiểm tra & Hiệu đính')).not.toBeInTheDocument();
+    expect(within(sidebar).queryByText('Tổng quan series')).not.toBeInTheDocument();
     expect(within(sidebar).queryByText('Việc đang làm')).not.toBeInTheDocument();
     expect(within(sidebar).queryByText('Việc của tôi')).not.toBeInTheDocument();
     expect(within(sidebar).queryByText(/Kịch bản/i)).not.toBeInTheDocument();

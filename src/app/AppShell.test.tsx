@@ -114,7 +114,7 @@ describe('AppShell Component', () => {
     expect(screen.queryByText('Chèn chữ & Bóng thoại')).not.toBeInTheDocument();
   });
 
-  it('hiển thị sidebar gọn cho vai trò EDITOR trong ngữ cảnh Series (TASK-389)', () => {
+  it('hiển thị sidebar gọn 3 mục cho vai trò EDITOR trong ngữ cảnh Series (TASK-390)', () => {
     const editorUser: CurrentUser = {
       name: 'Vũ Biên Tập',
       role: 'USER',
@@ -128,12 +128,13 @@ describe('AppShell Component', () => {
     const sidebar = screen.getByTestId('app-shell-sidebar');
     expect(within(sidebar).getByText('SẢN XUẤT CHƯƠNG')).toBeInTheDocument();
     expect(within(sidebar).getByText('QUẢN LÝ SERIES')).toBeInTheDocument();
-    expect(within(sidebar).getByText('Kiểm tra & Hiệu đính')).toBeInTheDocument();
-    expect(within(sidebar).getByText('Tổng quan series')).toBeInTheDocument();
+    expect(within(sidebar).getByText('Bàn duyệt')).toBeInTheDocument();
     expect(within(sidebar).getByText('Đọc bộ truyện')).toBeInTheDocument();
     expect(within(sidebar).getByText('Series Bible')).toBeInTheDocument();
 
-    // 3 mục trùng chức năng đã bỏ khỏi sidebar Editor
+    // Các mục trùng đã bỏ khỏi sidebar Editor (TASK-389 + TASK-390)
+    expect(within(sidebar).queryByText('Kiểm tra & Hiệu đính')).not.toBeInTheDocument();
+    expect(within(sidebar).queryByText('Tổng quan series')).not.toBeInTheDocument();
     expect(within(sidebar).queryByText('Việc đang làm')).not.toBeInTheDocument();
     expect(within(sidebar).queryByText('Việc của tôi')).not.toBeInTheDocument();
     expect(within(sidebar).queryByText(/Kịch bản/i)).not.toBeInTheDocument();

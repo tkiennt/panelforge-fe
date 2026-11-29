@@ -759,6 +759,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                 />
 
                 {/* Review workspace stays in AppShell for Editor and Producer fallback (BR-06 / Gate 2). */}
+                {/* TASK-390: Editor chỉ còn 1 màn Bàn duyệt (editor/desk); Producer giữ nguyên màn Tổng quan. */}
                 <Route
                   path='editor/dashboard'
                   element={
@@ -768,11 +769,19 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                       currentRole={currentRole}
                       activeRoles={activeProjectRoles}
                     >
-                      <EditorSeriesDashboardView />
+                      {resolveCurrentWorkspaceRole(
+                        currentWorkspaceRole,
+                        activeProjectRoles,
+                        currentRole,
+                      ) === 'EDITOR' ? (
+                        <Navigate to='../editor/desk' replace />
+                      ) : (
+                        <EditorSeriesDashboardView />
+                      )}
                     </RequireWorkspaceRole>
                   }
                 />
-                {/* Legacy route redirects to editor/dashboard?chapter=:chapterId (AG-12) */}
+                {/* Legacy route redirects to editor/dashboard?chapter=:chapterId (AG-12); Editor về editor/desk */}
                 <Route
                   path='editor/dashboard/:chapterId'
                   element={
@@ -782,7 +791,15 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                       currentRole={currentRole}
                       activeRoles={activeProjectRoles}
                     >
-                      <EditorChapterDashboardView />
+                      {resolveCurrentWorkspaceRole(
+                        currentWorkspaceRole,
+                        activeProjectRoles,
+                        currentRole,
+                      ) === 'EDITOR' ? (
+                        <Navigate to='../../editor/desk' replace />
+                      ) : (
+                        <EditorChapterDashboardView />
+                      )}
                     </RequireWorkspaceRole>
                   }
                 />

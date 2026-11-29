@@ -455,6 +455,9 @@ export interface NotificationDto {
   message: string;
   assignmentId?: string | null;
   chapterId?: string | null;
+  /** Tuỳ chọn: định danh trang/công đoạn khi thông báo gắn thẳng ô duyệt (TASK-390). */
+  pageId?: string | null;
+  stageId?: string | null;
   readAt?: string | null;
   createdAt: string;
 }

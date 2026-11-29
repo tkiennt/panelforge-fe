@@ -10,8 +10,10 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import type { NotificationDto } from '@/types';
+import { assignmentService } from '@/services/assignment.service';
 import { chapterService } from '@/services/chapter.service';
 import { seriesService } from '@/services/series.service';
+import { buildChapterScrollReviewUrl, buildEditorDeskUrl } from '@/app/routePaths';
 
 export interface NotificationBadgeConfig {
   icon: LucideIcon;
@@ -132,6 +134,8 @@ export const getNotificationBadge = (type: string): NotificationBadgeConfig => {
 
 /**
  * Xác định đường dẫn điều hướng khi người dùng bấm vào một thông báo:
+ * - Thông báo 'có trang chờ duyệt' (`AssignmentSubmitted`, TASK-390): mở thẳng màn cuộn dọc đúng chương + công đoạn + trang
+ *   (ưu tiên `pageId`/`stageId` có sẵn trên thông báo hoặc tra ô cổng duyệt chờ duyệt trên lưới chương; thiếu thì mở Bàn duyệt).
  * - Thông báo Lưới V3 (`assignmentId == null`, có `chapterId`): mở thẳng Lưới V3 của chương (`.../workspace?chapterId=...&board=grid-v3`),
  *   tuyệt đối không điều hướng sang trang Assignment V2 với id null.
  * - Thông báo Assignment V2 (có `assignmentId` + `chapterId`): mở `.../my-work?chapterId=...&assignmentId=...`.
@@ -141,8 +145,6 @@ export async function resolveNotificationTargetPath(
   n: NotificationDto,
   ctx?: { workspaceId?: string; seriesId?: string },
 ): Promise<string | null> {
-  if (!n.chapterId) return null;
-
   let resolvedWsId = ctx?.workspaceId || undefined;
   let resolvedSeriesId = ctx?.seriesId || undefined;
 
@@ -156,6 +158,14 @@ export async function resolveNotificationTargetPath(
     } catch {
       // ignore malformed storage
     }
+  }
+
+  // Thông báo chờ duyệt nhưng thiếu chapterId: mở Bàn duyệt nếu đã có ngữ cảnh Series
+  if (!n.chapterId) {
+    if (n.type === 'AssignmentSubmitted' && resolvedWsId && resolvedSeriesId) {
+      return buildEditorDeskUrl(resolvedWsId, resolvedSeriesId);
+    }
+    return null;
   }
 
   // Luôn tra chương: thông báo có thể thuộc Series khác Series đang mở (ctx.seriesId), dùng ctx sẽ mở nhầm Series.
@@ -181,6 +191,71 @@ export async function resolveNotificationTargetPath(
     n.type === 'ChapterPublished'
   ) {
     return `/workspaces/${resolvedWsId}/series/${resolvedSeriesId}/publishing`;
+  }
+
+  // TASK-390 (D): Thông báo 'có trang chờ duyệt' → mở thẳng màn cuộn dọc đúng chương + công đoạn + trang; không có thì mở Bàn duyệt.
+  if (n.type === 'AssignmentSubmitted') {
+    let targetPageId = n.pageId ?? null;
+    let targetStageId = n.stageId ?? null;
+
+    if ((!targetPageId || !targetStageId) && typeof assignmentService?.getTaskGrid === 'function') {
+      const grid = await assignmentService.getTaskGrid(n.chapterId).catch(() => null);
+      if (grid) {
+        const enabledGates = [...(grid.stages ?? [])]
+          .filter((s) => s.isEnabled !== false && s.isApprovalGate)
+          .sort((a, b) => a.stageOrder - b.stageOrder);
+        const gateOrder = new Map<string, number>(
+          enabledGates.map((s) => [s.id, Number(s.stageOrder)]),
+        );
+        const pageNumberById = new Map<string, number>(
+          (grid.pages ?? []).map((p) => [p.id, Number(p.pageNumber)]),
+        );
+        const pendingTasks = (grid.tasks ?? []).filter((tk) => {
+          if (!tk.pageId) return false;
+          const st = String(tk.status);
+          if (st !== 'Submitted' && st !== 'UnderReview') return false;
+          if (gateOrder.size > 0 && !gateOrder.has(tk.pipelineStageId)) return false;
+          return true;
+        });
+
+        const matchedTask =
+          (n.assignmentId ? pendingTasks.find((tk) => tk.id === n.assignmentId) : undefined) ??
+          (targetPageId
+            ? pendingTasks
+                .filter((tk) => tk.pageId === targetPageId)
+                .sort(
+                  (a, b) =>
+                    (gateOrder.get(a.pipelineStageId) ?? 99) -
+                    (gateOrder.get(b.pipelineStageId) ?? 99),
+                )[0]
+            : undefined) ??
+          pendingTasks.sort((a, b) => {
+            const stageDiff =
+              (gateOrder.get(a.pipelineStageId) ?? 99) - (gateOrder.get(b.pipelineStageId) ?? 99);
+            if (stageDiff !== 0) return stageDiff;
+            return (
+              (pageNumberById.get(a.pageId ?? '') ?? 9999) -
+              (pageNumberById.get(b.pageId ?? '') ?? 9999)
+            );
+          })[0];
+
+        if (matchedTask) {
+          targetPageId = targetPageId ?? matchedTask.pageId ?? null;
+          targetStageId = targetStageId ?? matchedTask.pipelineStageId;
+        }
+      }
+    }
+
+    if (targetPageId) {
+      return buildChapterScrollReviewUrl(
+        resolvedWsId,
+        resolvedSeriesId,
+        n.chapterId,
+        targetStageId,
+        targetPageId,
+      );
+    }
+    return buildEditorDeskUrl(resolvedWsId, resolvedSeriesId, { chapterId: n.chapterId });
   }
 
   if (!n.assignmentId) {

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  ArrowDown,
   CheckCircle2,
   Loader2,
   MessageSquarePlus,
@@ -76,6 +77,7 @@ export interface ScrollReviewPageCardProps {
   verifyBusyId: string | null;
   onActivate: () => void;
   onApprove: () => void;
+  onApproveAndNext?: () => void;
   onStartComment: () => void;
   onSelectRegion: (regionId: string) => void;
   onDrawn: (box: Box, panels: PanelDto[], currentAssetId: string | null) => void;
@@ -114,6 +116,7 @@ export const ScrollReviewPageCard: React.FC<ScrollReviewPageCardProps> = ({
   verifyBusyId,
   onActivate,
   onApprove,
+  onApproveAndNext,
   onStartComment,
   onSelectRegion,
   onDrawn,
@@ -609,6 +612,19 @@ export const ScrollReviewPageCard: React.FC<ScrollReviewPageCardProps> = ({
                 )}
                 <span>{t('scrollReview.page.approveBtn')}</span>
               </button>
+              {onApproveAndNext && (
+                <button
+                  type='button'
+                  data-testid={`scroll-page-approve-next-btn-${pageNumber}`}
+                  disabled={Boolean(effectiveApproveBlocker) || approving}
+                  title={effectiveApproveBlocker ?? undefined}
+                  onClick={onApproveAndNext}
+                  className='inline-flex cursor-pointer items-center gap-1 rounded-full border border-emerald-600 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 transition-all hover:bg-emerald-100 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50'
+                >
+                  <span>{t('scrollReview.page.approveAndNextBtn')}</span>
+                  <ArrowDown className='h-3.5 w-3.5' aria-hidden='true' />
+                </button>
+              )}
             </>
           )}
         </div>

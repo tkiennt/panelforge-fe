@@ -481,13 +481,8 @@ export function AppShell({
             items: [
               {
                 icon: ShieldCheck,
-                label: t('navigation.menu.editorReviewDesk', 'Kiểm tra & Hiệu đính'),
+                label: t('navigation.menu.reviewDesk', 'Bàn duyệt'),
                 href: `/workspaces/${workspaceId}/series/${seriesId}/editor/desk`,
-              },
-              {
-                icon: Gauge,
-                label: t('navigation.menu.reviewOverview', 'Tổng quan series'),
-                href: `/workspaces/${workspaceId}/series/${seriesId}/editor/dashboard`,
               },
             ],
           },

@@ -297,4 +297,117 @@ describe('ChapterScrollReviewView (TASK-387: stage tab filter & 4 page states)',
       );
     });
   });
+
+  it('approves and advances to next pending page when clicking Approve & next pending (TASK-390)', async () => {
+    // Cho cả p1 và p3 ở trạng thái Submitted để kiểm tra tự cuộn sang trang chờ tiếp
+    vi.spyOn(assignmentService, 'getTaskGrid').mockResolvedValue({
+      chapterId: 'ch-3',
+      stages: [],
+      pages: [
+        { id: 'p1', pageNumber: 1 },
+        { id: 'p2', pageNumber: 2 },
+        { id: 'p3', pageNumber: 3 },
+      ],
+      lots: [],
+      tasks: [
+        {
+          id: 't-p1-pencil',
+          pageId: 'p1',
+          pipelineStageId: 'stg-pencil',
+          status: 'Submitted',
+          assigneeUserId: 'artist-1',
+          isInputOutdated: false,
+          isStartable: true,
+          rowVersion: 1,
+        },
+        {
+          id: 't-p2-pencil',
+          pageId: 'p2',
+          pipelineStageId: 'stg-pencil',
+          status: 'Approved',
+          assigneeUserId: 'artist-1',
+          isInputOutdated: false,
+          isStartable: true,
+          rowVersion: 1,
+        },
+        {
+          id: 't-p3-pencil',
+          pageId: 'p3',
+          pipelineStageId: 'stg-pencil',
+          status: 'Submitted',
+          assigneeUserId: 'artist-1',
+          isInputOutdated: false,
+          isStartable: true,
+          rowVersion: 1,
+        },
+      ],
+    });
+    const approveSpy = vi
+      .spyOn(assignmentService, 'approveStageTask')
+      .mockResolvedValue({ id: 't-p1-pencil', status: 'Approved' } as never);
+
+    renderScrollView();
+
+    const approveNextBtn = await screen.findByTestId('scroll-page-approve-next-btn-1');
+    fireEvent.click(approveNextBtn);
+
+    await waitFor(() => {
+      expect(approveSpy).toHaveBeenCalledTimes(1);
+      expect(approveSpy).toHaveBeenCalledWith('ch-3', 't-p1-pencil');
+    });
+
+    // Trang chờ kế tiếp (Trang 3) được kích hoạt trong cột phải
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: /Trang 3 · Pencil/i })).toBeInTheDocument();
+    });
+  });
+
+  it('supports J/K/A/C keyboard shortcuts and ignores them while typing or IME composing (TASK-390)', async () => {
+    const approveSpy = vi
+      .spyOn(assignmentService, 'approveStageTask')
+      .mockResolvedValue({ id: 't-p3-pencil', status: 'Approved' } as never);
+
+    renderScrollView(
+      '/workspaces/ws-1/series/ser-1/chapters/ch-3/review/scroll?stageId=stg-pencil&pageId=p1',
+    );
+
+    await screen.findByTestId('scroll-page-card-1');
+    expect(screen.getByRole('heading', { name: /Trang 1 · Pencil/i })).toBeInTheDocument();
+
+    // J → Trang 2, J → Trang 3, K → Trang 2, J → Trang 3
+    fireEvent.keyDown(window, { key: 'j' });
+    expect(screen.getByRole('heading', { name: /Trang 2 · Pencil/i })).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: 'j' });
+    expect(screen.getByRole('heading', { name: /Trang 3 · Pencil/i })).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: 'k' });
+    expect(screen.getByRole('heading', { name: /Trang 2 · Pencil/i })).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: 'j' });
+    expect(screen.getByRole('heading', { name: /Trang 3 · Pencil/i })).toBeInTheDocument();
+
+    // Bỏ qua khi IME tiếng Việt đang gõ (isComposing = true)
+    const imeEvent = new KeyboardEvent('keydown', { key: 'a', bubbles: true });
+    Object.defineProperty(imeEvent, 'isComposing', { value: true });
+    window.dispatchEvent(imeEvent);
+    expect(approveSpy).not.toHaveBeenCalled();
+
+    // Bỏ qua khi đang gõ trong textarea
+    const summaryTextarea = screen.getByRole('textbox');
+    summaryTextarea.focus();
+    fireEvent.keyDown(summaryTextarea, { key: 'a' });
+    expect(approveSpy).not.toHaveBeenCalled();
+    summaryTextarea.blur();
+
+    // C → bật chế độ góp ý trên Trang 3 (đang pending)
+    fireEvent.keyDown(window, { key: 'c' });
+    expect(screen.getByTestId('scroll-page-comment-btn-3')).toHaveClass('bg-orange-50');
+
+    // A → duyệt Trang 3 đang chờ duyệt
+    fireEvent.keyDown(window, { key: 'a' });
+    await waitFor(() => {
+      expect(approveSpy).toHaveBeenCalledWith('ch-3', 't-p3-pencil');
+    });
+  });
 });

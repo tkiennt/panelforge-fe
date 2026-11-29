@@ -74,18 +74,22 @@ export const buildEditorDeskUrl = (
 export const buildEditorScrollDeskUrl = (workspaceId: string, seriesId: string): string =>
   buildSeriesPath(workspaceId, seriesId, 'editor/desk');
 
-/** Màn duyệt tranh cả chương dạng cuộn dọc (TASK-385/387), lọc tuỳ chọn theo stageId. */
+/** Màn duyệt tranh cả chương dạng cuộn dọc (TASK-385/387/390), lọc tuỳ chọn theo stageId và nhảy tới pageId. */
 export const buildChapterScrollReviewUrl = (
   workspaceId: string,
   seriesId: string,
   chapterId: string,
   stageId?: string | null,
+  pageId?: string | null,
 ): string => {
-  const query = stageId ? `?stageId=${encodeURIComponent(stageId)}` : '';
+  const params = new URLSearchParams();
+  if (stageId) params.set('stageId', stageId);
+  if (pageId) params.set('pageId', pageId);
+  const qStr = params.toString();
   return buildSeriesPath(
     workspaceId,
     seriesId,
-    `chapters/${encodeURIComponent(chapterId)}/review/scroll${query}`,
+    `chapters/${encodeURIComponent(chapterId)}/review/scroll${qStr ? `?${qStr}` : ''}`,
   );
 };
 
