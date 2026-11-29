@@ -31,6 +31,8 @@ export interface ArtistBottomPageStripProps {
   canEdit?: boolean;
   onOpenReader?: () => void;
   dirtyPageIds?: ReadonlySet<string>;
+  expectedPanelCounts?: Record<number, number>;
+  panelCountsByPageId?: Record<string, number>;
 }
 
 /**
@@ -55,6 +57,8 @@ export const ArtistBottomPageStrip: React.FC<ArtistBottomPageStripProps> = ({
   canEdit = true,
   onOpenReader,
   dirtyPageIds,
+  expectedPanelCounts,
+  panelCountsByPageId,
 }) => {
   const { t } = useTranslation('artist');
   const selectedIndex = pages.findIndex((p) => p.id === selectedPageId);
@@ -75,6 +79,9 @@ export const ArtistBottomPageStrip: React.FC<ArtistBottomPageStripProps> = ({
           <>
             {pages.map((page, index) => {
               const isSelected = page.id === selectedPageId;
+              const expectedCount = expectedPanelCounts?.[page.pageNumber];
+              const actualCount = panelCountsByPageId?.[page.id] ?? 0;
+              const hasPanelMismatch = expectedCount !== undefined && actualCount !== expectedCount;
               return (
                 <div
                   key={page.id || index}
@@ -105,6 +112,19 @@ export const ArtistBottomPageStrip: React.FC<ArtistBottomPageStripProps> = ({
                         aria-label={t('bottomPageStrip.unsavedChanges')}
                         className='absolute -left-1 -top-1 h-2 w-2 rounded-full border border-white bg-orange-500'
                       />
+                    )}
+                    {hasPanelMismatch && (
+                      <span
+                        data-testid={`panel-mismatch-badge-${page.pageNumber}`}
+                        title={t('bottomPageStrip.panelMismatchTitle', {
+                          page: page.pageNumber,
+                          actual: actualCount,
+                          expected: expectedCount,
+                        })}
+                        className='absolute -bottom-1 -right-1 px-1 rounded text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-300 leading-none shadow-xs'
+                      >
+                        {actualCount}/{expectedCount}
+                      </span>
                     )}
 
                     {/* Nút tác vụ nhanh khi hover (Xóa / Nhân bản) */}

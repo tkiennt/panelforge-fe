@@ -425,6 +425,8 @@
     "restoreErrorTitle": "Không thể khôi phục phiên bản",
     "submitPencilBlockedTitle": "Chưa thể nộp Pencil",
     "submitPencilBlockedDesc": "Mới ánh xạ {covered}/{total} dòng thoại vào khung. Cần đạt 100% Script Coverage trước khi nộp.",
+    "submitPencilPanelMismatchTitle": "Số khung không khớp",
+    "submitPencilPanelMismatchDesc": "Trang {page}: {actual}/{expected} khung",
     "submitLetterBlockedTitle": "Chưa đủ chữ để nộp",
     "cannotSubmitStageTitle": "Không thể nộp công đoạn",
     "noAssignmentForStageDesc": "Bạn chưa có phân công phù hợp cho công đoạn \"{stage}\" trong chương này.",
@@ -678,7 +680,8 @@
     "fullscreen": "Toàn màn hình",
     "readChapterLabel": "Đọc demo",
     "readChapterTooltip": "Đọc thử toàn bộ chương",
-    "unsavedChanges": "Có thay đổi chưa lưu"
+    "unsavedChanges": "Có thay đổi chưa lưu",
+    "panelMismatchTitle": "Trang {page}: có {actual}/{expected} khung theo kịch bản"
   },
   "canvasViewport": {
     "trimLineTitle": "Đường xén thành phẩm (Trim Line - 3mm Bleed)",

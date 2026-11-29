@@ -425,6 +425,8 @@
     "restoreErrorTitle": "Could not restore version",
     "submitPencilBlockedTitle": "Cannot submit Pencil yet",
     "submitPencilBlockedDesc": "Only {covered}/{total} dialogue lines mapped to panels. 100% Script Coverage is required before submitting.",
+    "submitPencilPanelMismatchTitle": "Panel count mismatch",
+    "submitPencilPanelMismatchDesc": "Page {page}: {actual}/{expected} panels",
     "submitLetterBlockedTitle": "Not enough text to submit",
     "cannotSubmitStageTitle": "Cannot submit stage",
     "noAssignmentForStageDesc": "You do not have a matching assignment for stage \"{stage}\" in this chapter.",
@@ -678,7 +680,8 @@
     "fullscreen": "Fullscreen",
     "readChapterLabel": "Read demo",
     "readChapterTooltip": "Read full chapter demo",
-    "unsavedChanges": "Has unsaved changes"
+    "unsavedChanges": "Has unsaved changes",
+    "panelMismatchTitle": "Page {page}: {actual}/{expected} panels per script"
   },
   "canvasViewport": {
     "trimLineTitle": "Trim Line (3mm Bleed)",

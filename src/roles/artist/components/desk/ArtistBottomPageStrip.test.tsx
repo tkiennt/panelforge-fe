@@ -1,0 +1,54 @@
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { ArtistBottomPageStrip } from './ArtistBottomPageStrip';
+import type { PageDto } from '@/services/page.service';
+
+describe('ArtistBottomPageStrip', () => {
+  const dummyPages: PageDto[] = [
+    {
+      id: 'p1',
+      chapterId: 'c1',
+      pageNumber: 1,
+      layoutFormat: 'MANGA',
+      widthPx: 800,
+      heightPx: 1200,
+      dpi: 300,
+      elementsCount: 3,
+    },
+    {
+      id: 'p2',
+      chapterId: 'c1',
+      pageNumber: 2,
+      layoutFormat: 'MANGA',
+      widthPx: 800,
+      heightPx: 1200,
+      dpi: 300,
+      elementsCount: 4,
+    },
+  ];
+
+  it('renders page filmstrip and shows panel mismatch badge when actual != expected', () => {
+    render(
+      <ArtistBottomPageStrip
+        pages={dummyPages}
+        selectedPageId='p1'
+        onSelectPage={vi.fn()}
+        onAddPage={vi.fn()}
+        isFilmstripOpen={true}
+        onToggleFilmstrip={vi.fn()}
+        zoomScale={1}
+        onZoomChange={vi.fn()}
+        expectedPanelCounts={{ 1: 4, 2: 4 }}
+        panelCountsByPageId={{ p1: 3, p2: 4 }}
+      />,
+    );
+
+    // Page 1 has 3 actual vs 4 expected -> mismatch badge should be visible
+    const mismatchBadge = screen.getByTestId('panel-mismatch-badge-1');
+    expect(mismatchBadge).toBeInTheDocument();
+    expect(mismatchBadge).toHaveTextContent('3/4');
+
+    // Page 2 has 4 actual vs 4 expected -> no badge
+    expect(screen.queryByTestId('panel-mismatch-badge-2')).not.toBeInTheDocument();
+  });
+});

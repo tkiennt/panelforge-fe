@@ -68,6 +68,7 @@ import { SplitPanelStrip } from '../components/desk/SplitPanelStrip';
 import { LetteringBalloonOverlay } from '../components/desk/LetteringBalloonOverlay';
 import { KeepOutZoneOverlay } from '../components/desk/KeepOutZoneOverlay';
 import { ArtworkPreviewDialog } from '../components/desk/ArtistDeskDialogs';
+import { scriptPanelCounts } from '../lib/scriptPanelCounts';
 import { useLetteringBalloons, type BalloonType } from '../hooks/useLetteringBalloons';
 import { useKeepOutZones } from '../hooks/useKeepOutZones';
 import {
@@ -220,6 +221,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   const [rawScriptLines, setRawScriptLines] = useState<ScriptLineItem[] | undefined>(
     initialScriptLines,
   );
+  const [expectedPanelCounts, setExpectedPanelCounts] = useState<Record<number, number>>({});
   const [hasLoadedRealScript, setHasLoadedRealScript] = useState(false);
   const [panelsByPageId, setPanelsByPageId] = useState<Record<string, PanelDto[]>>({});
   const [persistedPanelsByPageId, setPersistedPanelsByPageId] = useState<
@@ -974,6 +976,36 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     };
   }, [seriesId, setSearchParams]);
 
+  useEffect(() => {
+    const chapter = chapters.find((c) => c.id === currentChapterId);
+    const frozenVersionId = chapter?.frozenScriptVersionId;
+    if (!currentChapterId || !frozenVersionId) {
+      setExpectedPanelCounts({});
+      return;
+    }
+    let alive = true;
+    chapterService
+      .getScriptVersion(currentChapterId, frozenVersionId)
+      .then((ver) => {
+        if (!alive) return;
+        setExpectedPanelCounts(scriptPanelCounts(ver));
+      })
+      .catch(() => {
+        if (alive) setExpectedPanelCounts({});
+      });
+    return () => {
+      alive = false;
+    };
+  }, [currentChapterId, chapters]);
+
+  const panelCountsByPageId = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const [pageId, panels] of Object.entries(panelsByPageId)) {
+      counts[pageId] = panels.length;
+    }
+    return counts;
+  }, [panelsByPageId]);
+
   const pagesRef = useRef(pages);
   pagesRef.current = pages;
   const panelsByPageIdRef = useRef(panelsByPageId);
@@ -1146,6 +1178,25 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
         }),
       );
       return;
+    }
+
+    if (currentStage.key === 'pencil' || currentStage.label?.toLowerCase() === 'pencil') {
+      const targetPage = pages.find((p) => p.id === selectedPageId) || selectedPage;
+      if (targetPage) {
+        const expected = expectedPanelCounts[targetPage.pageNumber];
+        const actual = panelsByPageId[targetPage.id]?.length ?? 0;
+        if (expected !== undefined && actual !== expected) {
+          toast.warning(
+            t('artist.deskView.submitPencilPanelMismatchTitle'),
+            t('artist.deskView.submitPencilPanelMismatchDesc', {
+              page: targetPage.pageNumber,
+              actual,
+              expected,
+            }),
+          );
+          return;
+        }
+      }
     }
 
     // Công đoạn Letter: kiểm tra đủ chữ trước khi nộp (mọi dòng thoại đã có bóng, không bóng trống)
@@ -1422,6 +1473,8 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     panelsByPageId,
     panelArtworksByPageId,
     selectedPage,
+    pages,
+    expectedPanelCounts,
     toast,
     t,
   ]);
@@ -3950,6 +4003,8 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
             onToggleFullscreen={handleToggleFullscreen}
             canEdit={!isPageReadOnly && !isLetterStage}
             dirtyPageIds={dirtyArtworkPageIds}
+            expectedPanelCounts={expectedPanelCounts}
+            panelCountsByPageId={panelCountsByPageId}
             onOpenReader={
               workspaceId && seriesId && currentChapterId
                 ? () =>
