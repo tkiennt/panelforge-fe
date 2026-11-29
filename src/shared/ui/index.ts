@@ -18,3 +18,4 @@ export * from './StatKpiCard';
 export * from './Surface';
 export * from './Tabs';
 export * from './Toast';
+export * from './dashboard';
