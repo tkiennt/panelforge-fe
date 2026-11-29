@@ -21,6 +21,11 @@ vi.mock('@/roles/producer/views/SeriesDashboardView', () => ({
   default: () => <div data-testid='series-overview-view'>Series Overview</div>,
 }));
 
+vi.mock('@/roles/producer/views/SeriesOverviewView', () => ({
+  SeriesOverviewView: () => <div data-testid='series-overview-view'>Series Overview</div>,
+  default: () => <div data-testid='series-overview-view'>Series Overview</div>,
+}));
+
 vi.mock('@/roles/producer/views/ProducerReaderStatsView', () => ({
   ProducerReaderStatsView: () => <div data-testid='producer-revenue-view'>Producer Revenue</div>,
   default: () => <div data-testid='producer-revenue-view'>Producer Revenue</div>,

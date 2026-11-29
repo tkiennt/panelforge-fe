@@ -263,6 +263,11 @@ const SeriesDashboardView = lazy(() =>
     default: m.SeriesDashboardView,
   })),
 );
+const SeriesOverviewView = lazy(() =>
+  import('@/roles/producer/views/SeriesOverviewView').then((m) => ({
+    default: m.SeriesOverviewView,
+  })),
+);
 const ProducerReaderStatsView = lazy(() =>
   import('@/roles/producer/views/ProducerReaderStatsView').then((m) => ({
     default: m.ProducerReaderStatsView,
@@ -661,7 +666,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                       currentRole={currentRole}
                       activeRoles={activeProjectRoles}
                     >
-                      <SeriesDashboardView />
+                      <SeriesOverviewView />
                     </RequireWorkspaceRole>
                   }
                 />
