@@ -24,7 +24,10 @@ import {
   isPanelBorderRed,
   filterChangeRequestsForPage,
   findClosestPage,
+  hasValidBoundingBox,
+  getPanelRectCoords,
 } from '../../lib/chapterRead';
+import type { TaskStatus } from '@/shared/ui/dashboard/statusTokens';
 
 export interface ReadTabProps {
   chapterInfo: ProducerChapterInfo;
@@ -40,6 +43,7 @@ interface SendNotePayload {
   pageId: string;
   message: string;
   chapterId: string;
+  seriesId: string;
   draftAtSend: string;
 }
 
@@ -194,23 +198,47 @@ export const ReadTab: React.FC<ReadTabProps> = ({
     enabled: Boolean(currentPageObj?.id),
   });
 
-  // 8. Page art url (dùng fetchPageArtUrl)
+  // 8. Page art (dùng fetchPageArtBlob để cache Blob trong query, tạo và thu hồi URL trong effect)
   const {
-    data: artUrl,
+    data: artData,
     isLoading: isLoadingArt,
     isError: isErrorArt,
     refetch: refetchArt,
   } = useQuery({
     queryKey: ['chapters', chapter.id, 'pageArt', currentPageObj?.id, 'strict'],
-    queryFn: () =>
-      currentPageObj ? chapterEditionService.fetchPageArtUrl(chapter.id, currentPageObj.id) : null,
+    queryFn: async () => {
+      if (!currentPageObj) return null;
+      if (chapterEditionService.fetchPageArtBlob) {
+        const res = await chapterEditionService.fetchPageArtBlob(chapter.id, currentPageObj.id);
+        if (res !== undefined) return res;
+      }
+      return chapterEditionService.fetchPageArtUrl(chapter.id, currentPageObj.id);
+    },
     enabled: Boolean(chapter.id && currentPageObj?.id),
   });
+
+  const [objectUrl, setObjectUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!artData) {
+      setObjectUrl(null);
+      return;
+    }
+    if (typeof artData === 'string') {
+      setObjectUrl(artData);
+      return;
+    }
+    const url = URL.createObjectURL(artData);
+    setObjectUrl(url);
+    return () => {
+      URL.revokeObjectURL(url);
+    };
+  }, [artData]);
 
   // Trạng thái từng trang trong dải trang (nếu lỗi taskGrid thì không tô 'todo')
   const pageStatuses = useMemo(() => {
     const isPre = phase === 'preProduction';
-    const map = new Map<number, string>();
+    const map = new Map<number, TaskStatus>();
     for (const pg of sortedPages) {
       if (isErrorTaskGrid) {
         map.set(pg.pageNumber, 'todo');
@@ -222,7 +250,7 @@ export const ReadTab: React.FC<ReadTabProps> = ({
     return map;
   }, [sortedPages, taskGrid, phase, isErrorTaskGrid]);
 
-  const currentPageStatus = useMemo(() => {
+  const currentPageStatus = useMemo<TaskStatus>(() => {
     if (!currentPageObj) return 'todo';
     return pageStatuses.get(currentPageObj.pageNumber) || 'todo';
   }, [currentPageObj, pageStatuses]);
@@ -265,11 +293,15 @@ export const ReadTab: React.FC<ReadTabProps> = ({
   // Lọc phiếu sửa và ghi chú cho trang hiện tại
   const pagePanelIds = useMemo(() => new Set(panels.map((p) => p.id)), [panels]);
 
+  const validPanels = useMemo(() => {
+    return panels.filter((p) => hasValidBoundingBox(p.boundingBox));
+  }, [panels]);
+
   const pageChangeRequests = useMemo(() => {
     if (!currentPageObj) return [];
     if (isErrorPanels) {
-      // Lỗi tải khung: không được ẩn phiếu chỉ gắn khung
-      return changeRequests.filter((cr) => cr.pageId === currentPageObj.id || Boolean(cr.panelId));
+      // Khi không có danh sách khung (lỗi tải khung), chỉ lấy phiếu có cr.pageId === trang hiện tại
+      return changeRequests.filter((cr) => cr.pageId === currentPageObj.id);
     }
     return filterChangeRequestsForPage(changeRequests, currentPageObj.id, pagePanelIds);
   }, [changeRequests, currentPageObj, pagePanelIds, isErrorPanels]);
@@ -292,7 +324,7 @@ export const ReadTab: React.FC<ReadTabProps> = ({
       });
     },
     onSuccess: (_data, variables) => {
-      const { pageId, draftAtSend } = variables;
+      const { pageId, draftAtSend, chapterId: sentChapterId, seriesId: sentSeriesId } = variables;
       // Chỉ xoá nháp trang đó nếu người dùng chưa sửa tiếp nội dung mới
       setDraftsByPage((prev) => {
         if (prev[pageId] === draftAtSend) {
@@ -310,7 +342,7 @@ export const ReadTab: React.FC<ReadTabProps> = ({
         return next;
       });
       void queryClient.invalidateQueries({
-        queryKey: ['series', effectiveSeriesId, 'pageComments', chapter.id],
+        queryKey: ['series', sentSeriesId, 'pageComments', sentChapterId],
       });
       onShowToast?.(t('production.readTab.noteSentToast', 'Đã gửi ghi chú'), '');
     },
@@ -331,6 +363,7 @@ export const ReadTab: React.FC<ReadTabProps> = ({
       pageId,
       message: trimmed,
       chapterId: chapter.id,
+      seriesId: effectiveSeriesId,
       draftAtSend: draft,
     });
   };
@@ -365,25 +398,6 @@ export const ReadTab: React.FC<ReadTabProps> = ({
     }
   };
 
-  // Trạng thái trống: không có trang ở bất kỳ giai đoạn nào (không hiện điều hướng "Trang 1")
-  if (!isLoadingPages && totalPages === 0) {
-    return (
-      <div className='p-8 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 text-center'>
-        <BookOpen className='w-10 h-10 mx-auto mb-3 text-stone-300 dark:text-stone-600' />
-        <h3 className='text-sm font-semibold text-stone-800 dark:text-stone-200 mb-1'>
-          {t(
-            'production.readTab.noPagesTitle',
-            { number: chapter.chapterNumber },
-            `Chương ${chapter.chapterNumber} chưa có trang vẽ.`,
-          )}
-        </h3>
-        <p className='text-xs text-stone-500 dark:text-stone-400 max-w-md mx-auto'>
-          {t('production.readTab.noPagesDesc', 'Chương chưa có bản vẽ để đọc.')}
-        </p>
-      </div>
-    );
-  }
-
   // Loading state cho danh sách trang
   if (isLoadingPages) {
     return (
@@ -413,6 +427,25 @@ export const ReadTab: React.FC<ReadTabProps> = ({
     );
   }
 
+  // Trạng thái trống: không có trang ở bất kỳ giai đoạn nào (không hiện điều hướng "Trang 1")
+  if (totalPages === 0) {
+    return (
+      <div className='p-8 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 text-center'>
+        <BookOpen className='w-10 h-10 mx-auto mb-3 text-stone-300 dark:text-stone-600' />
+        <h3 className='text-sm font-semibold text-stone-800 dark:text-stone-200 mb-1'>
+          {t(
+            'production.readTab.noPagesTitle',
+            { number: chapter.chapterNumber },
+            `Chương ${chapter.chapterNumber} chưa có trang vẽ.`,
+          )}
+        </h3>
+        <p className='text-xs text-stone-500 dark:text-stone-400 max-w-md mx-auto'>
+          {t('production.readTab.noPagesDesc', 'Chương chưa có bản vẽ để đọc.')}
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className='space-y-3.5 min-w-0'>
       {/* 1. Dải trang (Page Strip) */}
@@ -427,15 +460,17 @@ export const ReadTab: React.FC<ReadTabProps> = ({
             const isSelected = pg.pageNumber === activePageNumber;
             const dotClass = isErrorTaskGrid
               ? 'bg-stone-300 dark:bg-stone-700'
-              : pageStatuses.get(pg.pageNumber) === 'done'
-                ? toneTokens.ok.dot
-                : pageStatuses.get(pg.pageNumber) === 'fix'
-                  ? toneTokens.bad.dot
-                  : pageStatuses.get(pg.pageNumber) === 'review'
-                    ? toneTokens.warn.dot
-                    : pageStatuses.get(pg.pageNumber) === 'doing'
-                      ? toneTokens.doing.dot
-                      : toneTokens.todo.dot;
+              : isLoadingTaskGrid
+                ? 'bg-stone-200 dark:bg-stone-800'
+                : pageStatuses.get(pg.pageNumber) === 'done'
+                  ? toneTokens.ok.dot
+                  : pageStatuses.get(pg.pageNumber) === 'fix'
+                    ? toneTokens.bad.dot
+                    : pageStatuses.get(pg.pageNumber) === 'review'
+                      ? toneTokens.warn.dot
+                      : pageStatuses.get(pg.pageNumber) === 'doing'
+                        ? toneTokens.doing.dot
+                        : toneTokens.todo.dot;
 
             return (
               <button
@@ -504,8 +539,10 @@ export const ReadTab: React.FC<ReadTabProps> = ({
               <RefreshCw className='w-3 h-3' />
             </button>
           </div>
+        ) : isLoadingTaskGrid ? (
+          <Skeleton className='h-5 w-20 rounded-full' />
         ) : (
-          <StatusPill status={currentPageStatus as any} />
+          <StatusPill status={currentPageStatus} />
         )}
 
         <div className='flex-1' />
@@ -571,7 +608,7 @@ export const ReadTab: React.FC<ReadTabProps> = ({
                     className='grid grid-cols-[34px_1fr] gap-2 py-2 text-xs items-start'
                   >
                     <span className='text-xs font-mono text-stone-400 dark:text-stone-500 pt-0.5'>
-                      K{row.panel || 1}
+                      {row.panel ? `K${row.panel}` : ''}
                     </span>
                     <div className='min-w-0 text-stone-800 dark:text-stone-200'>
                       {isDesc ? (
@@ -596,11 +633,15 @@ export const ReadTab: React.FC<ReadTabProps> = ({
         <Panel
           title={t('production.readTab.artTitle', 'Ảnh vẽ')}
           note={
-            isErrorTaskGrid || isErrorStages
-              ? t('production.readTab.stageLoadError', 'Lỗi tải tiến độ')
-              : lastDoneStage
-                ? lastDoneStage.name
-                : t('production.readTab.notDrawn', 'chưa vẽ')
+            isErrorTaskGrid || isErrorStages ? (
+              t('production.readTab.stageLoadError', 'Lỗi tải tiến độ')
+            ) : isLoadingTaskGrid || isLoadingStages ? (
+              <Skeleton className='h-3.5 w-14 rounded' />
+            ) : lastDoneStage ? (
+              lastDoneStage.name
+            ) : (
+              t('production.readTab.notDrawn', 'chưa vẽ')
+            )
           }
           className='min-w-0'
         >
@@ -655,7 +696,7 @@ export const ReadTab: React.FC<ReadTabProps> = ({
                 {t('production.readTab.retryBtn', 'Thử lại')}
               </Button>
             </div>
-          ) : !artUrl ? (
+          ) : !objectUrl ? (
             <div className='flex flex-col items-center justify-center bg-stone-50 dark:bg-stone-900/60 border border-stone-200 dark:border-stone-800 rounded-lg aspect-[300/420] w-full text-center p-4'>
               <BookOpen className='w-8 h-8 text-stone-300 dark:text-stone-600 mb-2' />
               <span className='text-xs text-stone-500 dark:text-stone-400 font-medium'>
@@ -671,7 +712,7 @@ export const ReadTab: React.FC<ReadTabProps> = ({
               )}
             >
               <img
-                src={artUrl}
+                src={objectUrl}
                 alt={t(
                   'production.readTab.pageAria',
                   { page: activePageNumber },
@@ -684,21 +725,22 @@ export const ReadTab: React.FC<ReadTabProps> = ({
                 loading='eager'
               />
               {/* Chỉ vẽ khung khi biết kích thước trang thật và không có lỗi tải khung */}
-              {hasValidDimensions && !isErrorPanels && panels.length > 0 && (
+              {hasValidDimensions && !isErrorPanels && validPanels.length > 0 && (
                 <svg
                   className='absolute inset-0 w-full h-full pointer-events-none'
                   viewBox={`0 0 ${pageW} ${pageH}`}
                 >
-                  {panels.map((panel) => {
+                  {validPanels.map((panel) => {
                     const box = parseBoundingBox(panel.boundingBox, pageW, pageH);
+                    const rect = getPanelRectCoords(box, panel.boundingBox, pageW, pageH);
                     const isBad = isPanelBorderRed(panel.id, changeRequests);
                     return (
                       <g key={panel.id}>
                         <rect
-                          x={box.pixelX}
-                          y={box.pixelY}
-                          width={box.pixelW}
-                          height={box.pixelH}
+                          x={rect.x}
+                          y={rect.y}
+                          width={rect.width}
+                          height={rect.height}
                           fill='transparent'
                           strokeWidth='2'
                           className={
@@ -706,14 +748,14 @@ export const ReadTab: React.FC<ReadTabProps> = ({
                           }
                         />
                         <circle
-                          cx={box.pixelX + 14}
-                          cy={box.pixelY + 14}
+                          cx={rect.x + 14}
+                          cy={rect.y + 14}
                           r='9'
                           className={isBad ? 'fill-rose-500' : 'fill-stone-900 dark:fill-stone-100'}
                         />
                         <text
-                          x={box.pixelX + 14}
-                          y={box.pixelY + 18}
+                          x={rect.x + 14}
+                          y={rect.y + 18}
                           textAnchor='middle'
                           fontSize='12'
                           fontWeight='700'
@@ -829,12 +871,6 @@ export const ReadTab: React.FC<ReadTabProps> = ({
                       chipClass = toneTokens.todo.chip;
                     }
 
-                    const crAuthor =
-                      (cr as { authorName?: string }).authorName ||
-                      (cr as { createdByName?: string }).createdByName ||
-                      (cr as { reviewerName?: string }).reviewerName ||
-                      null;
-
                     return (
                       <div
                         key={cr.id}
@@ -856,7 +892,6 @@ export const ReadTab: React.FC<ReadTabProps> = ({
                         <div className='text-xs text-stone-800 dark:text-stone-200 my-1 leading-relaxed'>
                           {cr.description}
                         </div>
-                        {crAuthor && <div className='text-xs text-stone-400'>{crAuthor}</div>}
                         {cr.objectionReason && (
                           <div className='text-xs text-stone-600 dark:text-stone-300 mt-1.5 pl-2 border-l-2 border-rose-500 bg-rose-50/40 dark:bg-rose-950/20 py-0.5 rounded-r'>
                             {cr.objectionReason}

@@ -272,20 +272,28 @@ export const chapterEditionService = {
   },
 
   /**
-   * Tải URL blob ảnh trang mà không nuốt lỗi server (404 trả về null = chưa có ảnh vẽ; lỗi khác ném ra ngoài).
+   * Tải blob ảnh trang mà không nuốt lỗi server (404 trả về null = chưa có ảnh vẽ; lỗi khác ném ra ngoài).
    */
-  fetchPageArtUrl: async (chapterId: string, pageId: string): Promise<string | null> => {
+  fetchPageArtBlob: async (chapterId: string, pageId: string): Promise<Blob | null> => {
     try {
       const res = await axiosClient.get(`/chapters/${chapterId}/pages/${pageId}/edition-art`, {
         responseType: 'blob',
       });
-      return URL.createObjectURL(res.data as Blob);
+      return res.data as Blob;
     } catch (err: any) {
       if (err?.response?.status === 404) {
         return null;
       }
       throw err;
     }
+  },
+
+  /**
+   * Tải URL blob ảnh trang mà không nuốt lỗi server (404 trả về null = chưa có ảnh vẽ; lỗi khác ném ra ngoài).
+   */
+  fetchPageArtUrl: async (chapterId: string, pageId: string): Promise<string | null> => {
+    const blob = await chapterEditionService.fetchPageArtBlob(chapterId, pageId);
+    return blob ? URL.createObjectURL(blob) : null;
   },
 
   /** Thêm (elementId rỗng) hoặc sửa bóng trên lớp bản dịch. 409 = người khác vừa sửa (BR-11). */

@@ -9,6 +9,8 @@ import {
   findClosestPage,
   classifyProvenanceEvent,
   eventMatchesPage,
+  hasValidBoundingBox,
+  getPanelRectCoords,
 } from './chapterRead';
 
 describe('computePageStatus (§3.11.6)', () => {
@@ -149,6 +151,18 @@ describe('Phiếu sửa và khung viền đỏ', () => {
 
     const filtered = filterChangeRequestsForPage(list, 'page-1', pagePanelIds);
     expect(filtered.map((c) => c.id)).toEqual(['cr-page', 'cr-panel-match']);
+  });
+
+  it('khi cr.pageId có giá trị thì luôn ưu tiên nó hơn panelId', () => {
+    // Trường hợp panel-1 nằm ở cả pagePanelIds nhưng cr.pageId là page-2 (thuộc trang khác)
+    const pagePanelIds = new Set(['panel-1', 'panel-2']);
+    const list = [
+      mockCr({ id: 'cr-page-2', pageId: 'page-2', panelId: 'panel-1' }),
+      mockCr({ id: 'cr-page-1', pageId: 'page-1', panelId: 'panel-1' }),
+    ];
+
+    const filtered = filterChangeRequestsForPage(list, 'page-1', pagePanelIds);
+    expect(filtered.map((c) => c.id)).toEqual(['cr-page-1']);
   });
 
   it('khung viền đỏ khi còn phiếu đang mở; phiếu đã nộp lại, đã xác nhận hoặc bị bác không tô đỏ', () => {
@@ -334,5 +348,112 @@ describe('findClosestPage', () => {
 
     // Danh sách rỗng
     expect(findClosestPage([], 1)).toBeNull();
+  });
+});
+
+describe('hasValidBoundingBox', () => {
+  it('trả về false khi boundingBox trống, rỗng hoặc JSON hỏng', () => {
+    expect(hasValidBoundingBox(null)).toBe(false);
+    expect(hasValidBoundingBox(undefined)).toBe(false);
+    expect(hasValidBoundingBox('')).toBe(false);
+    expect(hasValidBoundingBox('   ')).toBe(false);
+    expect(hasValidBoundingBox('{ invalid json')).toBe(false);
+    expect(hasValidBoundingBox([])).toBe(false);
+    expect(hasValidBoundingBox(123)).toBe(false);
+  });
+
+  it('trả về false khi thiếu toạ độ hoặc chiều rộng/cao <= 0', () => {
+    // Thiếu width / height
+    expect(hasValidBoundingBox({ x: 10, y: 10 })).toBe(false);
+    // Thiếu x / y
+    expect(hasValidBoundingBox({ width: 100, height: 100 })).toBe(false);
+    // Rộng bằng 0
+    expect(hasValidBoundingBox({ x: 10, y: 10, width: 0, height: 100 })).toBe(false);
+    // Rộng âm
+    expect(hasValidBoundingBox({ x: 10, y: 10, width: -10, height: 100 })).toBe(false);
+    // Cao bằng 0
+    expect(hasValidBoundingBox({ x: 10, y: 10, width: 100, height: 0 })).toBe(false);
+    // Cao âm
+    expect(hasValidBoundingBox({ x: 10, y: 10, width: 100, height: -20 })).toBe(false);
+    // Số không hữu hạn
+    expect(hasValidBoundingBox({ x: 10, y: 10, width: NaN, height: 100 })).toBe(false);
+    expect(hasValidBoundingBox({ x: 10, y: 10, width: 100, height: Infinity })).toBe(false);
+  });
+
+  it('trả về true cho mọi định dạng hợp lệ: px, 0–1, normalized, %', () => {
+    // 1. px
+    expect(hasValidBoundingBox({ x: 10, y: 10, width: 100, height: 100, unit: 'px' })).toBe(true);
+    expect(
+      hasValidBoundingBox(JSON.stringify({ x: 10, y: 10, width: 100, height: 100, unit: 'px' })),
+    ).toBe(true);
+
+    // 2. 0-1
+    expect(hasValidBoundingBox({ x: 0.1, y: 0.1, width: 0.8, height: 0.35 })).toBe(true);
+    expect(hasValidBoundingBox({ x: 0.1, y: 0.1, w: 0.8, h: 0.35 })).toBe(true);
+
+    // 3. normalized
+    expect(hasValidBoundingBox({ normalized: { x: 0.1, y: 0.1, w: 0.8, h: 0.35 } })).toBe(true);
+    expect(hasValidBoundingBox({ normalized: { x: 0.1, y: 0.1, width: 0.8, height: 0.35 } })).toBe(
+      true,
+    );
+    // normalized với w <= 0 -> false
+    expect(hasValidBoundingBox({ normalized: { x: 0.1, y: 0.1, w: 0, h: 0.35 } })).toBe(false);
+
+    // 4. %
+    expect(hasValidBoundingBox({ x: 10, y: 10, width: 80, height: 35 })).toBe(true);
+  });
+});
+
+describe('getPanelRectCoords', () => {
+  it('vẽ theo phần trăm khi box có pageWidthPx/pageHeightPx khác kích thước trang để không lệch', () => {
+    // Box được lưu ở kích thước 1200x1800, nhưng trang thật là 300x420
+    const rawBox = {
+      x: 120, // 10% của 1200
+      y: 180, // 10% của 1800
+      width: 960, // 80% của 1200
+      height: 630, // 35% của 1800
+      pageWidthPx: 1200,
+      pageHeightPx: 1800,
+    };
+    const parsedBox = {
+      percentX: 10,
+      percentY: 10,
+      percentW: 80,
+      percentH: 35,
+      pixelX: 120,
+      pixelY: 180,
+      pixelW: 960,
+      pixelH: 630,
+    };
+
+    const coords = getPanelRectCoords(parsedBox, rawBox, 300, 420);
+    expect(coords).toEqual({
+      x: 30,
+      y: 42,
+      width: 240,
+      height: 147,
+    });
+  });
+
+  it('dùng toạ độ pixel khi kích thước khớp hoặc không khai báo kích thước khác', () => {
+    const rawBox = { x: 10, y: 20, width: 100, height: 150 };
+    const parsedBox = {
+      percentX: 10,
+      percentY: 20,
+      percentW: 50,
+      percentH: 50,
+      pixelX: 10,
+      pixelY: 20,
+      pixelW: 100,
+      pixelH: 150,
+    };
+
+    const coords = getPanelRectCoords(parsedBox, rawBox, 300, 420);
+    expect(coords).toEqual({
+      x: 10,
+      y: 20,
+      width: 100,
+      height: 150,
+    });
   });
 });

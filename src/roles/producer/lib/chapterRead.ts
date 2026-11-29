@@ -96,6 +96,7 @@ export function isPanelBorderRed(panelId: string, changeRequests: ChangeRequestD
 
 /**
  * Lọc phiếu sửa theo trang, kể cả phiếu chỉ gắn khung (`panelId`).
+ * Khi `cr.pageId` có giá trị thì luôn ưu tiên nó hơn `panelId`.
  */
 export function filterChangeRequestsForPage(
   changeRequests: ChangeRequestDto[],
@@ -104,14 +105,136 @@ export function filterChangeRequestsForPage(
 ): ChangeRequestDto[] {
   const panelIdSet = new Set(pagePanelIds ?? []);
   return changeRequests.filter((cr) => {
-    if (cr.pageId && cr.pageId === pageId) {
-      return true;
+    if (cr.pageId) {
+      return cr.pageId === pageId;
     }
     if (cr.panelId && panelIdSet.has(cr.panelId)) {
       return true;
     }
     return false;
   });
+}
+
+function isFiniteNumber(val: unknown): val is number {
+  return typeof val === 'number' && Number.isFinite(val);
+}
+
+/**
+ * Kiểm tra boundingBox có dữ liệu toạ độ thật, đủ x, y, rộng, cao,
+ * là số hữu hạn và rộng/cao lớn hơn 0.
+ * Nhận mọi định dạng parseBoundingBox hỗ trợ: px, 0-1, normalized, %.
+ */
+export function hasValidBoundingBox(boundingBox: unknown): boolean {
+  if (!boundingBox) return false;
+  let p: any = boundingBox;
+  if (typeof boundingBox === 'string') {
+    const trimmed = boundingBox.trim();
+    if (!trimmed) return false;
+    try {
+      p = JSON.parse(trimmed);
+    } catch {
+      return false;
+    }
+  }
+
+  if (!p || typeof p !== 'object' || Array.isArray(p)) {
+    return false;
+  }
+
+  // 1. Dạng normalized: p.normalized = { x, y, w/width, h/height }
+  if (p.normalized && typeof p.normalized === 'object') {
+    const norm = p.normalized;
+    const nx = norm.x;
+    const ny = norm.y;
+    const nw = norm.w ?? norm.width;
+    const nh = norm.h ?? norm.height;
+    if (
+      isFiniteNumber(nx) &&
+      isFiniteNumber(ny) &&
+      isFiniteNumber(nw) &&
+      isFiniteNumber(nh) &&
+      nw > 0 &&
+      nh > 0
+    ) {
+      return true;
+    }
+  }
+
+  // 2. Dạng gốc: x, y, width/w, height/h (hỗ trợ px, 0-1, %)
+  const x = p.x;
+  const y = p.y;
+  const w = p.width ?? p.w;
+  const h = p.height ?? p.h;
+  if (
+    isFiniteNumber(x) &&
+    isFiniteNumber(y) &&
+    isFiniteNumber(w) &&
+    isFiniteNumber(h) &&
+    w > 0 &&
+    h > 0
+  ) {
+    return true;
+  }
+
+  return false;
+}
+
+export interface PanelRectCoords {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * Tính toạ độ vẽ khung trong SVG.
+ * Nếu box có pageWidthPx/pageHeightPx khác kích thước trang thì vẽ theo phần trăm để không lệch.
+ */
+export function getPanelRectCoords(
+  box: {
+    percentX: number;
+    percentY: number;
+    percentW: number;
+    percentH: number;
+    pixelX: number;
+    pixelY: number;
+    pixelW: number;
+    pixelH: number;
+  },
+  rawBoundingBox: unknown,
+  pageWidth: number,
+  pageHeight: number,
+): PanelRectCoords {
+  let hasDiffDimensions = false;
+  if (rawBoundingBox) {
+    try {
+      const p = typeof rawBoundingBox === 'string' ? JSON.parse(rawBoundingBox) : rawBoundingBox;
+      if (
+        (isFiniteNumber(p?.pageWidthPx) && p.pageWidthPx !== pageWidth) ||
+        (isFiniteNumber(p?.pageHeightPx) && p.pageHeightPx !== pageHeight)
+      ) {
+        hasDiffDimensions = true;
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  if (hasDiffDimensions) {
+    return {
+      x: (box.percentX / 100) * pageWidth,
+      y: (box.percentY / 100) * pageHeight,
+      width: (box.percentW / 100) * pageWidth,
+      height: (box.percentH / 100) * pageHeight,
+    };
+  }
+
+  return {
+    x: box.pixelX,
+    y: box.pixelY,
+    width: box.pixelW,
+    height: box.pixelH,
+  };
 }
 
 /**
