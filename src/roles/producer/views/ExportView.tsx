@@ -17,7 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import { useConfirm } from '@/shared/context/ConfirmContext';
-import { chapterService, ChapterDto } from '@/services/chapter.service';
+import { chapterService, ChapterDto, ChapterLockGateDto } from '@/services/chapter.service';
 import { seriesService } from '@/services/series.service';
 import { exportService, ExportJobDto, ExportPresetCode } from '@/services/export.service';
 import { ProducerSharedHeader } from '@/shared/features/production-workspace/ProducerSharedHeader';
@@ -83,6 +83,8 @@ export const ExportView: React.FC<ExportViewProps> = ({ onShowToast }) => {
   const [jobs, setJobs] = useState<ExportJobDto[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [handingOff, setHandingOff] = useState(false);
+  const [approving, setApproving] = useState(false);
+  const [lockGate, setLockGate] = useState<ChapterLockGateDto | null>(null);
   const [activeTab, setActiveTab] = useState<'handoff' | 'review'>('handoff');
   const confirm = useConfirm();
 
@@ -192,6 +194,68 @@ export const ExportView: React.FC<ExportViewProps> = ({ onShowToast }) => {
       .then(fetchJobs)
       .catch((err) => onShowToast(t('producer.exportView.cancelError'), err.message));
 
+  const loadLockGate = useCallback(async (cId: string) => {
+    try {
+      const gate = await chapterService.getChapterLockGate(cId);
+      setLockGate(gate);
+    } catch {
+      setLockGate(null);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (selectedChapter?.status === 'InProduction') {
+      loadLockGate(selectedChapter.id);
+    } else {
+      setLockGate(null);
+    }
+  }, [selectedChapter?.id, selectedChapter?.status, loadLockGate]);
+
+  const handleApprove = async () => {
+    if (!selectedChapter) return;
+    const ok = await confirm({
+      title: t('producer.exportView.approveConfirmTitle', {
+        number: selectedChapter.chapterNumber,
+      }),
+      description: t('producer.exportView.approveConfirmDesc'),
+      confirmLabel: t('producer.exportView.approveBtn'),
+    });
+    if (!ok) return;
+    setApproving(true);
+    try {
+      await chapterService.approveChapter(selectedChapter.id);
+      setChapters((prev) => {
+        const updated = prev.map((c) =>
+          c.id === selectedChapter.id ? { ...c, status: 'ChapterApproved' as const } : c,
+        );
+        if (!updated.some((c) => c.id === selectedChapter.id)) {
+          const approved = { ...selectedChapter, status: 'ChapterApproved' as const };
+          return [...updated, approved].sort((a, b) => a.chapterNumber - b.chapterNumber);
+        }
+        return updated;
+      });
+      setAllChapters((prev) =>
+        prev.map((c) =>
+          c.id === selectedChapter.id ? { ...c, status: 'ChapterApproved' as const } : c,
+        ),
+      );
+      onShowToast(
+        t('producer.exportView.approveSuccessTitle'),
+        t('producer.exportView.approveSuccessDesc', { number: selectedChapter.chapterNumber }),
+      );
+    } catch (err: any) {
+      onShowToast(t('producer.exportView.approveError'), err.message);
+      if (selectedChapter) {
+        loadLockGate(selectedChapter.id);
+      }
+    } finally {
+      setApproving(false);
+    }
+  };
+
+  const firstBlockingItem = lockGate?.items?.find((i) => i.blocking);
+  const approveDisabledReason = firstBlockingItem?.message || t('producer.exportView.gateNotReady');
+
   const canHandOff = selectedChapter?.status === 'ChapterApproved' && !selectedChapter.isHandedOff;
 
   const handleHandOff = async () => {
@@ -262,6 +326,20 @@ export const ExportView: React.FC<ExportViewProps> = ({ onShowToast }) => {
         onChapterChange={handleSelectChapter}
         actionCta={
           <div className='flex items-center gap-2'>
+            {selectedChapter?.status === 'InProduction' && (
+              <Button
+                variant='primary'
+                size='sm'
+                loading={approving}
+                disabled={!lockGate?.canApprove}
+                title={!lockGate?.canApprove ? approveDisabledReason : undefined}
+                leadingIcon={<ShieldCheck aria-hidden='true' />}
+                onClick={handleApprove}
+                data-testid='chapter-approve-submit'
+              >
+                {t('producer.exportView.approveBtn')}
+              </Button>
+            )}
             {selectedChapter?.isHandedOff ? (
               <Badge
                 tone='success'

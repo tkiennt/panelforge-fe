@@ -785,7 +785,10 @@ export const SeriesWorkBoardView: React.FC<SeriesWorkBoardViewProps> = ({ worksp
 
                           <div className='text-[11px] text-stone-500 space-y-1'>
                             <p>
-                              {t('workBoard.post.approvedTasksSummary', { approved: c.tasksApproved, total: c.tasksTotal })}
+                              {t('workBoard.post.approvedTasksSummary', {
+                                approved: c.tasksApproved,
+                                total: c.tasksTotal,
+                              })}
                             </p>
                             <p>{t('workBoard.post.zeroOpenCr')}</p>
                           </div>

@@ -293,7 +293,9 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
         label: t('producer.chapterManagement.scriptSubmittedLabel'),
         passed: scriptSubmitted,
         mandatory: true,
-        statusText: scriptSubmitted ? t('producer.chapterManagement.scriptStatusSubmitted') : t('producer.chapterManagement.scriptStatusDraft'),
+        statusText: scriptSubmitted
+          ? t('producer.chapterManagement.scriptStatusSubmitted')
+          : t('producer.chapterManagement.scriptStatusDraft'),
         resolutionTarget: {
           workspace: 'pre-production',
           section: 'script',
@@ -322,7 +324,9 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
         label: t('producer.chapterManagement.chapterPagesReadyLabel'),
         passed: hasPages,
         mandatory: true,
-        statusText: t('producer.chapterManagement.pagesCountText', { count: pages.length || chapter.pagesCount || 0 }),
+        statusText: t('producer.chapterManagement.pagesCountText', {
+          count: pages.length || chapter.pagesCount || 0,
+        }),
         resolutionTarget: {
           workspace: 'pre-production',
           section: 'script',
@@ -462,11 +466,17 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
       };
       const created = await chapterService.createChapter(seriesId, payload);
       setCreateChapterOpen(false);
-      onShowToast?.(t('producer.chapterManagement.chapterCreatedToastTitle'), t('producer.chapterManagement.chapterReadyToastDesc', { number: created.chapterNumber }));
+      onShowToast?.(
+        t('producer.chapterManagement.chapterCreatedToastTitle'),
+        t('producer.chapterManagement.chapterReadyToastDesc', { number: created.chapterNumber }),
+      );
       await loadSeriesAndChapters();
       handleSelectChapter(created.id);
     } catch (err: any) {
-      onShowToast?.(t('producer.chapterManagement.createChapterErrorTitle'), err?.message || t('producer.chapterManagement.createChapterErrorDesc'));
+      onShowToast?.(
+        t('producer.chapterManagement.createChapterErrorTitle'),
+        err?.message || t('producer.chapterManagement.createChapterErrorDesc'),
+      );
     } finally {
       setActionBusy(false);
     }
@@ -485,10 +495,16 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
       };
       await chapterService.updateChapter(chapter.id, payload);
       setEditChapterOpen(false);
-      onShowToast?.(t('producer.chapterManagement.chapterUpdatedToastTitle'), t('producer.chapterManagement.chapterUpdatedToastDesc'));
+      onShowToast?.(
+        t('producer.chapterManagement.chapterUpdatedToastTitle'),
+        t('producer.chapterManagement.chapterUpdatedToastDesc'),
+      );
       await refreshAll();
     } catch (err: any) {
-      onShowToast?.(t('producer.chapterManagement.updateChapterErrorTitle'), err?.message || t('producer.chapterManagement.updateChapterErrorDesc'));
+      onShowToast?.(
+        t('producer.chapterManagement.updateChapterErrorTitle'),
+        err?.message || t('producer.chapterManagement.updateChapterErrorDesc'),
+      );
     } finally {
       setActionBusy(false);
     }
@@ -500,10 +516,18 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
       setIsDeleting(true);
       await chapterService.deleteChapter(deleteTargetChapter.id);
       setDeleteTargetChapter(null);
-      onShowToast?.(t('producer.chapterManagement.chapterDeletedToastTitle'), t('producer.chapterManagement.chapterDeletedToastDesc', { number: deleteTargetChapter.chapterNumber }));
+      onShowToast?.(
+        t('producer.chapterManagement.chapterDeletedToastTitle'),
+        t('producer.chapterManagement.chapterDeletedToastDesc', {
+          number: deleteTargetChapter.chapterNumber,
+        }),
+      );
       await loadSeriesAndChapters();
     } catch (err: any) {
-      onShowToast?.(t('producer.chapterManagement.deleteChapterErrorTitle'), err?.message || t('producer.chapterManagement.deleteChapterErrorDesc'));
+      onShowToast?.(
+        t('producer.chapterManagement.deleteChapterErrorTitle'),
+        err?.message || t('producer.chapterManagement.deleteChapterErrorDesc'),
+      );
     } finally {
       setIsDeleting(false);
     }
@@ -669,7 +693,9 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
           />
         </div>
         <div>
-          <label className='block font-semibold text-stone-700 mb-1'>{t('producer.chapterManagement.chapterTitleLabel')}</label>
+          <label className='block font-semibold text-stone-700 mb-1'>
+            {t('producer.chapterManagement.chapterTitleLabel')}
+          </label>
           <input
             type='text'
             value={formTitle}
@@ -700,7 +726,9 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
             disabled={actionBusy}
             className='px-4 py-1.5 rounded-lg bg-orange-600 text-white font-semibold cursor-pointer disabled:opacity-50'
           >
-            {actionBusy ? t('producer.chapterManagement.creatingChapter') : t('producer.chapterManagement.createChapterSubmit')}
+            {actionBusy
+              ? t('producer.chapterManagement.creatingChapter')
+              : t('producer.chapterManagement.createChapterSubmit')}
           </button>
         </div>
       </form>
@@ -1256,7 +1284,9 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
         >
           <form onSubmit={handleUpdateChapter} className='space-y-3 text-xs'>
             <div>
-              <label className='block font-semibold text-stone-700 mb-1'>{t('producer.chapterManagement.chapterTitleLabel')}</label>
+              <label className='block font-semibold text-stone-700 mb-1'>
+                {t('producer.chapterManagement.chapterTitleLabel')}
+              </label>
               <input
                 type='text'
                 value={formTitle}
@@ -1288,7 +1318,9 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
                 disabled={actionBusy}
                 className='px-4 py-1.5 rounded-lg bg-orange-600 text-white font-semibold cursor-pointer disabled:opacity-50'
               >
-                {actionBusy ? t('producer.chapterManagement.savingChapter') : t('producer.chapterManagement.saveChangesSubmit')}
+                {actionBusy
+                  ? t('producer.chapterManagement.savingChapter')
+                  : t('producer.chapterManagement.saveChangesSubmit')}
               </button>
             </div>
           </form>
@@ -1361,7 +1393,9 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
           onCancel={() => setDeleteTargetChapter(null)}
           onConfirm={handleDeleteChapter}
           title={t('producer.chapterManagement.deleteChapterModalTitle')}
-          description={t('producer.chapterManagement.deleteChapterConfirmDesc', { number: deleteTargetChapter.chapterNumber })}
+          description={t('producer.chapterManagement.deleteChapterConfirmDesc', {
+            number: deleteTargetChapter.chapterNumber,
+          })}
           targetName='DELETE'
           confirmButtonText={t('producer.chapterManagement.deleteConfirmButtonText')}
           isDeleting={isDeleting}

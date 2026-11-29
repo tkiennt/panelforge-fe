@@ -6,7 +6,12 @@ import { chapterService } from '@/services/chapter.service';
 import { exportService, ExportJobDto } from '@/services/export.service';
 
 vi.mock('@/services/chapter.service', () => ({
-  chapterService: { getChaptersBySeries: vi.fn(), handOffChapter: vi.fn() },
+  chapterService: {
+    getChaptersBySeries: vi.fn(),
+    handOffChapter: vi.fn(),
+    approveChapter: vi.fn(),
+    getChapterLockGate: vi.fn(),
+  },
 }));
 
 vi.mock('@/services/export.service', () => ({
@@ -58,6 +63,8 @@ describe('ExportView (UC-12)', () => {
         { id: 'chap-3', chapterNumber: 3, status: 'HandedOffAndPublished' },
       ],
     });
+    (chapterService.getChapterLockGate as any).mockResolvedValue(null);
+    (chapterService.approveChapter as any).mockResolvedValue({ action: 'ProducerApproved' });
     (exportService.getExports as any).mockResolvedValue([]);
   });
 
@@ -168,5 +175,38 @@ describe('ExportView (UC-12)', () => {
 
     expect(await screen.findByTestId('handoff-done')).toBeInTheDocument();
     expect(screen.queryByTestId('handoff-submit')).not.toBeInTheDocument();
+  });
+
+  it('B3: chương InProduction chưa đủ điều kiện duyệt -> nút Duyệt chương bị khoá với title là lỗi chặn', async () => {
+    (chapterService.getChapterLockGate as any).mockResolvedValue({
+      canApprove: false,
+      items: [{ code: 'TASK_GRID_NOT_APPROVED', blocking: true, message: 'Còn ô chưa duyệt' }],
+    });
+
+    renderView(vi.fn(), '/workspaces/ws-1/series/series-1/export?chapterId=chap-1');
+
+    const approveBtn = await screen.findByTestId('chapter-approve-submit');
+    await waitFor(() => expect(approveBtn).toHaveAttribute('title', 'Còn ô chưa duyệt'));
+    expect(approveBtn).toBeDisabled();
+  });
+
+  it('B3: chương InProduction đủ điều kiện duyệt -> bấm Duyệt chương -> chuyển thành ChapterApproved và hiện nút Bàn giao', async () => {
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    (chapterService.getChapterLockGate as any).mockResolvedValue({
+      canApprove: true,
+      items: [],
+    });
+
+    renderView(vi.fn(), '/workspaces/ws-1/series/series-1/export?chapterId=chap-1');
+
+    const approveBtn = await screen.findByTestId('chapter-approve-submit');
+    expect(approveBtn).toBeEnabled();
+
+    fireEvent.click(approveBtn);
+
+    await waitFor(() => expect(chapterService.approveChapter).toHaveBeenCalledWith('chap-1'));
+    expect(await screen.findByTestId('handoff-submit')).toBeInTheDocument();
+    expect(screen.queryByTestId('chapter-approve-submit')).not.toBeInTheDocument();
+    confirmSpy.mockRestore();
   });
 });
