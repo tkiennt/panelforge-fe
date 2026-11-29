@@ -28,6 +28,7 @@ import { ToastItemData, ToastOptions, ToastType } from '@/shared/components/Toas
 import { useToast, ToastProvider } from '@/shared/context/ToastContext';
 import { ConfirmProvider } from '@/shared/context/ConfirmContext';
 import { authService } from './services/auth.service';
+import { useReaderAccount } from './app/readerAccount';
 import { userService } from './services/user.service';
 import { refreshAccessToken } from './api/axiosClient';
 import { startSessionKeepAlive } from './api/sessionKeepAlive';
@@ -56,9 +57,9 @@ function AppContent() {
   const [authMode, setAuthMode] = useState<'landing' | 'login' | 'register'>('landing');
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
 
-  // Giữ phiên khi người dùng còn thao tác (không áp dụng cho token demo 'mock-...').
+  // Giữ phiên khi người dùng còn thao tác.
   useEffect(() => {
-    if (!isAuthenticated || localStorage.getItem('token')?.startsWith('mock-')) return;
+    if (!isAuthenticated) return;
     return startSessionKeepAlive();
   }, [isAuthenticated]);
 
@@ -90,6 +91,7 @@ function AppContent() {
     avatarUrl?: string | null;
   } | null>(null);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
+  const readerAccount = useReaderAccount(isAuthenticated, currentRole, currentUserInfo?.id);
 
   useEffect(() => {
     const handleProfileUpdate = (event: Event) => {
@@ -311,10 +313,6 @@ function AppContent() {
       } catch {
         // bỏ qua lỗi parse
       }
-    }
-
-    if (token && token.startsWith('mock-')) {
-      return;
     }
 
     // Gọi GET /Auth/me để xác thực phiên với Backend qua cookie HttpOnly pf_access
@@ -581,7 +579,7 @@ function AppContent() {
           localStorage.getItem('pf_has_session') === 'true' ||
           localStorage.getItem('user') ||
           localStorage.getItem('userRole') ||
-          (localStorage.getItem('token') && !localStorage.getItem('token')?.startsWith('mock-')),
+          localStorage.getItem('token'),
         );
 
       verifiedWorkspaceKeyRef.current = null;
@@ -747,7 +745,9 @@ function AppContent() {
       ? '/admin'
       : isAuthenticated && (verifiedRole === 'PUBLISHER' || currentRole === 'PUBLISHER')
         ? '/publisher/series'
-        : '/workspaces';
+        : readerAccount.isReader
+          ? '/catalog'
+          : '/workspaces';
 
   const handleApiLoginSuccess = (authResponse: any, customRedirect?: string) => {
     verifiedWorkspaceKeyRef.current = null;
@@ -807,10 +807,14 @@ function AppContent() {
     authService
       .getLandingContext()
       .then(async (landing) => {
+        readerAccount.setFromLanding(landing);
         if (landing?.suggestedLanding === 'AdminDashboard' || role === 'ADMINISTRATOR') {
           navigate('/admin');
         } else if (landing?.suggestedLanding === 'PublisherPortal' || role === 'PUBLISHER') {
           navigate('/publisher/series');
+        } else if (landing?.suggestedLanding === 'PublicCatalog') {
+          // Độc giả (không thuộc Studio nào, không được tạo Studio) vào thẳng thư viện truyện.
+          navigate('/catalog');
         } else {
           // Spec §5.3 Bước 2: sau đăng nhập luôn vào màn chọn Studio, không tự vào studio gần nhất.
           navigate('/workspaces');
@@ -865,6 +869,32 @@ function AppContent() {
         isDevMode={IS_DEV_MODE}
         onApiLoginSuccess={handleApiLoginSuccess}
         onRegisterSuccess={handleRegisterSuccess}
+        isReader={readerAccount.isReader}
+        onReaderJoinedStudio={async (invitation) => {
+          // Nhận lời mời = thành viên Studio, landing-context chắc chắn không còn PublicCatalog.
+          // Qua màn chào theo vai trò trước khi vào khu Studio.
+          readerAccount.markStudioMember();
+          navigate(`/catalog/welcome/${invitation.workspaceId}`, {
+            state: {
+              workspaceName: invitation.workspaceName,
+              role: invitation.role,
+              ownerName: invitation.ownerName,
+            },
+          });
+        }}
+        onStudioUnlocked={async () => {
+          // Có quyền tạo Studio (D11) thì không còn là độc giả: mở khu Studio ngay, không chờ thêm request.
+          setCurrentUserInfo((prev) => (prev ? { ...prev, canCreateStudio: true } : prev));
+          try {
+            const saved = JSON.parse(localStorage.getItem('user') || '{}');
+            localStorage.setItem('user', JSON.stringify({ ...saved, canCreateStudio: true }));
+          } catch {
+            // bản lưu tạm hỏng: /Auth/me lần sau sẽ ghi lại
+          }
+          readerAccount.markStudioMember();
+          // D12: vào sảnh và mở ngay hộp tạo Studio đầu tiên
+          navigate('/workspaces?create=1');
+        }}
       />
 
       {/* Các Modals dùng chung */}

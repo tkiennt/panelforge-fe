@@ -39,19 +39,6 @@ const STATUS_FORM_ID = 'pf-2fa-status-form';
 const otpInputClass =
   'w-full rounded-xl border border-stone-300 bg-white py-3 text-center font-mono font-bold tracking-[0.5em] text-stone-900 outline-none placeholder:text-stone-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-100 aria-[invalid=true]:border-rose-500 aria-[invalid=true]:ring-rose-100';
 
-const MOCK_RECOVERY_CODES = [
-  '2B4CD-6F8GH',
-  'JK3MN-5PQ7R',
-  'ST9UV-WX2YZ',
-  'A3B4C-D5E6F',
-  'G7H8J-K9M2N',
-  'P3Q4R-S5T6U',
-  'V7W8X-Y9Z2A',
-  'B3C4D-E5F6G',
-  'H7J8K-M9N2P',
-  'Q3R4S-T5U6V',
-];
-
 const StepBadge: React.FC<{ n: number }> = ({ n }) => (
   <span
     aria-hidden='true'
@@ -140,10 +127,9 @@ export const TwoFactorSetupModal: React.FC<TwoFactorSetupModalProps> = ({
   const justDisabledRef = useRef(false);
   const wasOpenRef = useRef(false);
 
-  // Token chỉ dùng cho chế độ demo 'mock-...'; phiên thật nằm ở cookie HttpOnly
+  // Phiên thật nằm ở cookie HttpOnly; token chỉ là fallback khi cookie bị chặn
   const activeToken =
     token || (typeof window !== 'undefined' ? localStorage.getItem('token') || '' : '');
-  const isMock = activeToken.startsWith('mock-');
 
   const is2faActive = Boolean(twoFactorEnabled ?? isTwoFactorEnabled);
 
@@ -153,18 +139,6 @@ export const TwoFactorSetupModal: React.FC<TwoFactorSetupModalProps> = ({
     setCode('');
 
     try {
-      if (activeToken.startsWith('mock-')) {
-        // Dữ liệu giả khi chạy demo offline, không có phiên thật
-        const mockKey = 'JBSWY3DPEHPK3PXP';
-        setBackupKey(mockKey);
-        setFormattedKey('JBSW Y3DP EHPK 3PXP');
-        setQrUri(
-          `otpauth://totp/PanelForge:studio-artist?secret=${mockKey}&issuer=PanelForge&digits=6&period=30`,
-        );
-        setStep('setup');
-        return;
-      }
-
       const data = await authService.enableTwoFactor(activeToken || undefined);
       setBackupKey(data.sharedKey);
       setFormattedKey(data.formattedKey || data.sharedKey);
@@ -243,9 +217,7 @@ export const TwoFactorSetupModal: React.FC<TwoFactorSetupModalProps> = ({
     setErrorMessage(null);
 
     try {
-      const response = isMock
-        ? { recoveryCodes: MOCK_RECOVERY_CODES }
-        : await authService.verifyTwoFactor({ code }, activeToken || undefined);
+      const response = await authService.verifyTwoFactor({ code }, activeToken || undefined);
       const codes: string[] | undefined = response?.recoveryCodes;
       setRecoveryCodes(codes?.length ? codes : null);
       setCodesLeft(codes?.length);
@@ -270,9 +242,7 @@ export const TwoFactorSetupModal: React.FC<TwoFactorSetupModalProps> = ({
     setErrorMessage(null);
     try {
       if (statusForm === 'regenerate') {
-        const codes = isMock
-          ? MOCK_RECOVERY_CODES
-          : (await authService.regenerateRecoveryCodes(factorCode)).recoveryCodes;
+        const codes = (await authService.regenerateRecoveryCodes(factorCode)).recoveryCodes;
         setRecoveryCodes(codes);
         setCodesLeft(codes.length);
         setSavedAck(false);
@@ -281,12 +251,10 @@ export const TwoFactorSetupModal: React.FC<TwoFactorSetupModalProps> = ({
         return;
       }
 
-      if (!isMock) {
-        await authService.disableTwoFactor({
-          code: factorCode,
-          currentPassword: disablePassword || undefined,
-        });
-      }
+      await authService.disableTwoFactor({
+        code: factorCode,
+        currentPassword: disablePassword || undefined,
+      });
       justDisabledRef.current = true;
       try {
         const savedUser = localStorage.getItem('user');

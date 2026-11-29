@@ -210,19 +210,6 @@ describe('axiosClient', () => {
     expect(refreshSpy).not.toHaveBeenCalled();
     expect(unauthorizedEvents).toBe(0);
   });
-
-  it('token demo (mock-...) gặp 401 thì không refresh và không đăng xuất', async () => {
-    localStorage.setItem('token', 'mock-admin-token');
-    localStorage.setItem('refreshToken', 'refresh-1');
-    useAdapter();
-    const refreshSpy = vi.spyOn(axios, 'post');
-
-    await expect(axiosClient.get('/Admin/users')).rejects.toBeDefined();
-
-    expect(refreshSpy).not.toHaveBeenCalled();
-    expect(localStorage.getItem('token')).toBe('mock-admin-token');
-    expect(unauthorizedEvents).toBe(0);
-  });
 });
 
 describe('HttpOnly Cookie Authentication & Refresh Flow', () => {

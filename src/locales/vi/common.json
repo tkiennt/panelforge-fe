@@ -353,7 +353,10 @@
       "noArtwork": "Trang {number} (Chưa có artwork)",
       "goToPageAria": "Tới trang {number}",
       "nextPageRtl": "← Trang kế (chuẩn Manga)",
-      "nextPageLtr": "Trang kế →"
+      "nextPageLtr": "Trang kế →",
+      "lockedTitle": "Hết phần đọc thử",
+      "lockedDesc": "Mở khóa ấn bản này để đọc tiếp. Mở khóa có hiệu lực vĩnh viễn cho đúng ngôn ngữ đang đọc.",
+      "unlockBtn": "Mở khóa · {price}"
     },
     "auditLog": {
       "recent": "Gần đây",
@@ -524,7 +527,7 @@
     },
     "workspaceCoverPicker": {
       "invalidType": "Chỉ nhận ảnh PNG, JPEG hoặc WebP.",
-      "fileTooLarge": "Ảnh dung lượng {size} MB vượt quá giới hạn 5 MB.",
+      "fileTooLarge": "Ảnh dung lượng {size} MB vượt quá giới hạn {max} MB.",
       "saveError": "Lỗi khi lưu ảnh bìa Studio.",
       "previewFallback": "Xem trước (Tỷ lệ 2:1)",
       "hasChanges": "Đã có thay đổi"
