@@ -32,6 +32,8 @@ import { parseBoundingBox } from '../utils/panelBoundingBox';
 import { useToast } from '@/shared/context/ToastContext';
 import { Button } from '@/shared/ui/Button';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
+import { Modal } from '@/shared/ui/Modal';
+import { Badge } from '@/shared/ui/Badge';
 import { useConfirm } from '@/shared/context/ConfirmContext';
 import { detectPanelsFromSketchImage, cropImagesByBoundingBoxes } from '../lib/panelDetection';
 import {
@@ -212,6 +214,9 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   const [viewStageIndex, setViewStageIndex] = useState<number | null>(null);
   const [isStageFlowCompleted, setIsStageFlowCompleted] = useState<boolean>(false);
   const [isSubmittingStage, setIsSubmittingStage] = useState<boolean>(false);
+  const [isBatchSubmitModalOpen, setIsBatchSubmitModalOpen] = useState<boolean>(false);
+  const [batchCandidateTasks, setBatchCandidateTasks] = useState<StageTaskDto[]>([]);
+  const [selectedBatchTaskIds, setSelectedBatchTaskIds] = useState<string[]>([]);
   const [isWithdrawingStage, setIsWithdrawingStage] = useState<boolean>(false);
   const [chapterAssignments, setChapterAssignments] = useState<AssignmentDto[]>([]);
   const [gridTasks, setGridTasks] = useState<StageTaskDto[]>([]);
@@ -1192,6 +1197,25 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           handledViaGrid = true;
           setGridTasks(latestGridTasks);
           const me = getStoredCurrentUserId();
+
+          // Kiểm tra xem người dùng có từ 2 trang trở lên đủ điều kiện nộp trong cùng công đoạn không
+          const userSubmittableCells = latestGridTasks.filter(
+            (t) =>
+              t.pipelineStageId === currentStage.id &&
+              Boolean(t.pageId) &&
+              (!me || !t.assigneeUserId || t.assigneeUserId === me) &&
+              (t.status === 'Assigned' ||
+                t.status === 'InProgress' ||
+                t.status === 'ReworkRequired'),
+          );
+
+          if (userSubmittableCells.length >= 2) {
+            setBatchCandidateTasks(userSubmittableCells);
+            setSelectedBatchTaskIds(userSubmittableCells.map((c) => c.id));
+            setIsBatchSubmitModalOpen(true);
+            return;
+          }
+
           const targetCell =
             latestGridTasks.find(
               (t) =>
@@ -1456,6 +1480,71 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     selectedPage,
     pages,
     expectedPanelCounts,
+    toast,
+    t,
+  ]);
+
+  const handleExecuteBatchSubmit = useCallback(async () => {
+    if (!currentChapterId || selectedBatchTaskIds.length === 0 || isSubmittingStage) return;
+
+    setIsSubmittingStage(true);
+    try {
+      const tasksToSubmit = batchCandidateTasks.filter((t) => selectedBatchTaskIds.includes(t.id));
+      for (const task of tasksToSubmit) {
+        if (
+          (task.status === 'Assigned' || task.status === 'ReworkRequired') &&
+          task.isStartable &&
+          typeof assignmentService.startStageTask === 'function'
+        ) {
+          await assignmentService.startStageTask(currentChapterId, task.id).catch(() => null);
+        }
+      }
+
+      if (typeof assignmentService.submitStageTasks === 'function') {
+        await assignmentService.submitStageTasks(currentChapterId, selectedBatchTaskIds);
+      }
+
+      toast.success(
+        t('artist.deskView.batchSubmitSuccessTitle', { count: selectedBatchTaskIds.length }),
+        t('artist.deskView.batchSubmitSuccessDesc'),
+      );
+      setIsBatchSubmitModalOpen(false);
+
+      if (typeof assignmentService.getTaskGrid === 'function') {
+        const refreshedGrid = await assignmentService
+          .getTaskGrid(currentChapterId)
+          .catch(() => null);
+        if (refreshedGrid?.tasks) {
+          const filteredTasks = refreshedGrid.tasks.filter((t) => t.status !== 'Cancelled');
+          setGridTasks(filteredTasks);
+          const me = getStoredCurrentUserId();
+          const resolved = resolveArtistStageFromGrid(filteredTasks, artistStages, me);
+          if (resolved) {
+            setCurrentStageIndex(resolved.index);
+            setIsStageFlowCompleted(resolved.completed);
+          }
+        }
+      }
+    } catch (err: any) {
+      const backendMsg =
+        err?.response?.data?.message ||
+        err?.response?.data?.error ||
+        err?.data?.message ||
+        err?.data?.error ||
+        err?.message;
+      toast.error(
+        t('artist.deskView.submitStageErrorTitle'),
+        backendMsg || t('artist.deskView.retryLater'),
+      );
+    } finally {
+      setIsSubmittingStage(false);
+    }
+  }, [
+    currentChapterId,
+    selectedBatchTaskIds,
+    isSubmittingStage,
+    batchCandidateTasks,
+    artistStages,
     toast,
     t,
   ]);
@@ -4042,6 +4131,77 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           />
         </div>
       </div>
+
+      <Modal
+        isOpen={isBatchSubmitModalOpen}
+        onClose={() => setIsBatchSubmitModalOpen(false)}
+        closeLabel={t('common.actions.close', 'Đóng')}
+        title={t('artist.deskView.batchSubmitModalTitle', 'Nộp các trang hoàn tất')}
+        footer={
+          <div className='flex items-center justify-end gap-2'>
+            <Button variant='secondary' size='sm' onClick={() => setIsBatchSubmitModalOpen(false)}>
+              {t('common.actions.cancel', 'Hủy')}
+            </Button>
+            <Button
+              variant='primary'
+              size='sm'
+              disabled={selectedBatchTaskIds.length === 0 || isSubmittingStage}
+              loading={isSubmittingStage}
+              onClick={() => void handleExecuteBatchSubmit()}
+            >
+              {t('artist.deskView.batchSubmitActionBtn', { count: selectedBatchTaskIds.length })}
+            </Button>
+          </div>
+        }
+      >
+        <div className='space-y-3 py-1'>
+          <p className='text-xs text-stone-600'>
+            {t('artist.deskView.batchSubmitModalDesc', { stage: currentStage?.label ?? '' })}
+          </p>
+          <div className='max-h-60 overflow-y-auto divide-y divide-stone-100 rounded-lg border border-stone-200'>
+            {batchCandidateTasks.map((task) => {
+              const matchedPage = pages.find((p) => p.id === task.pageId);
+              const pageNum = matchedPage?.pageNumber ?? 1;
+              const isChecked = selectedBatchTaskIds.includes(task.id);
+              return (
+                <label
+                  key={task.id}
+                  className='flex items-center justify-between gap-3 px-3 py-2 text-xs hover:bg-stone-50 cursor-pointer select-none'
+                >
+                  <div className='flex items-center gap-2.5'>
+                    <input
+                      type='checkbox'
+                      checked={isChecked}
+                      onChange={(e) => {
+                        if (e.target.checked) {
+                          setSelectedBatchTaskIds((prev) => [...prev, task.id]);
+                        } else {
+                          setSelectedBatchTaskIds((prev) => prev.filter((id) => id !== task.id));
+                        }
+                      }}
+                      className='rounded border-stone-300 text-[#EA580C] focus:ring-[#EA580C]'
+                    />
+                    <span className='font-medium text-stone-800'>
+                      {t('artist.deskView.pageItemLabel', { page: pageNum })}
+                    </span>
+                  </div>
+                  <Badge
+                    tone={
+                      task.status === 'InProgress'
+                        ? 'brand'
+                        : task.status === 'ReworkRequired'
+                          ? 'danger'
+                          : 'neutral'
+                    }
+                  >
+                    {task.status}
+                  </Badge>
+                </label>
+              );
+            })}
+          </div>
+        </div>
+      </Modal>
 
       <ConfirmDialog
         isOpen={isRollbackDialogOpen}
