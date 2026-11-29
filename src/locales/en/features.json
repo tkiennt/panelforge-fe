@@ -485,7 +485,7 @@
       "draftFallback": "Draft",
       "restrictedTitle": "Restricted area",
       "restrictedDesc": "No production access. Return to the series catalog to read published releases.",
-      "goToCatalog": "Go to Public Catalog",
+      "goToCatalog": "Back to series list",
       "breadcrumbAria": "Breadcrumb navigation",
       "chapterFallback": "Chapter",
       "chapterNumber": "Chapter {number}",
