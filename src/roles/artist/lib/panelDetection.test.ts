@@ -127,12 +127,22 @@ describe('detectPanelsFromLuminance', () => {
         if (sx >= 0 && sx < W && sy >= 0 && sy < H) rotated[y * W + x] = flat[sy * W + sx];
       }
     }
-    const boxes = detectPanelsFromLuminance(rotated, W, H).map(px);
+    const rawBoxes = detectPanelsFromLuminance(rotated, W, H);
+    const boxes = rawBoxes.map(px);
     expect(boxes).toHaveLength(4);
     // Thứ tự RTL: trên-phải, trên-trái, dưới-phải, dưới-trái.
     expect(boxes[0].x).toBeGreaterThan(boxes[1].x);
     expect(boxes[2].y).toBeGreaterThan(boxes[0].y);
     expect(boxes[2].x).toBeGreaterThan(boxes[3].x);
+    // Khi ảnh nghiêng, mỗi khung có corners 4 đỉnh, không đỉnh nào sát cả hai mép (không phải hình chữ nhật thẳng)
+    rawBoxes.forEach((b) => {
+      expect(b.corners).toBeDefined();
+      expect(b.corners).toHaveLength(4);
+      const nearCorner = (c: { x: number; y: number }) =>
+        (c.x <= 0.03 || c.x >= 0.97) && (c.y <= 0.03 || c.y >= 0.97);
+      // Không phải hình chữ nhật thẳng (không phải mọi đỉnh đều sát góc hộp)
+      expect(b.corners!.every(nearCorner)).toBe(false);
+    });
   });
 
   it('splits two tiers when a speech bubble overlaps the horizontal gutter between them', () => {

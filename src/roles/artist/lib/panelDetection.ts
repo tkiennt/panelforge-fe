@@ -670,7 +670,7 @@ export function detectPanelsFromLuminance(
       w: round4((x1 - x0) / width),
       h: round4((y1 - y0) / height),
     };
-    if (poly && x1 > x0 && y1 > y0) {
+    if ((poly || angle !== 0) && x1 > x0 && y1 > y0) {
       const corners = pts.map((p) => ({
         x: round4(Math.min(1, Math.max(0, (p.x - x0) / (x1 - x0)))),
         y: round4(Math.min(1, Math.max(0, (p.y - y0) / (y1 - y0)))),
