@@ -765,7 +765,7 @@ export function AppShell({
     if (onOpenActivityHistory) {
       onOpenActivityHistory();
     } else if (workspaceId) {
-      navigate(`/workspaces/${workspaceId}/overview`);
+      navigate(`/workspaces/${workspaceId}`);
     }
   };
 

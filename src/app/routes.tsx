@@ -559,8 +559,8 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
           >
             <Route path='workspaces/:workspaceId'>
               <Route index element={<StudioOverviewView />} />
-              <Route path='overview' element={<StudioOverviewView />} />
-              <Route path='series' element={<StudioOverviewView />} />
+              <Route path='overview' element={<Navigate to='..' replace />} />
+              <Route path='series' element={<Navigate to='..' replace />} />
               <Route
                 path='reader-stats'
                 element={

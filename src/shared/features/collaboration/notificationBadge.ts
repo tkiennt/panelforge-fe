@@ -172,7 +172,7 @@ export async function resolveNotificationTargetPath(
   }
 
   if (!resolvedWsId || !resolvedSeriesId) {
-    return resolvedWsId ? `/workspaces/${resolvedWsId}/overview` : null;
+    return resolvedWsId ? `/workspaces/${resolvedWsId}` : null;
   }
 
   if (
