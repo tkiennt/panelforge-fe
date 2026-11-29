@@ -7,6 +7,7 @@ import {
   buildProductionWorkspaceUrl,
   buildScriptReviewUrl,
   buildSeriesExportUrl,
+  buildSeriesBibleEntityUrl,
 } from './routePaths';
 
 describe('canonical Producer and Editor routes', () => {
@@ -56,5 +57,12 @@ describe('canonical Producer and Editor routes', () => {
     expect(buildChapterProductionUrl('ws-1', 'ser-1')).toBe(
       '/workspaces/ws-1/series/ser-1/production',
     );
+
+    expect(
+      buildSeriesBibleEntityUrl('ws-1', 'ser-1', {
+        tab: 'characters',
+        entityId: 'ent-1',
+      }),
+    ).toBe('/workspaces/ws-1/series/ser-1/bible?tab=characters&entityId=ent-1');
   });
 });

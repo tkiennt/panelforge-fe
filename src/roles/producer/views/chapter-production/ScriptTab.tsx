@@ -1,22 +1,20 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Link } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
-import { Lock, FileText, ExternalLink, RotateCcw, Loader2, Users } from 'lucide-react';
+import { Lock, FileText, ExternalLink, RotateCcw, Loader2 } from 'lucide-react';
 import { Panel } from '@/shared/ui/dashboard/Panel';
 import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
-import { EmptyState } from '@/shared/ui';
 import type { ProducerChapterInfo } from '../../lib/chapterProduction';
 import {
   extractScriptCharacters,
   isCharacterCompliant,
+  resolveScriptVersionId,
   type ScriptCharacter,
 } from '../../lib/chapterScript';
-import {
-  chapterService,
-  type ScriptVersionDetailDto,
-  type ScriptVersionRow,
-} from '@/services/chapter.service';
-import { chapterCastService, type ChapterCastDto } from '@/services/chapterCast.service';
-import { bibleService, type SeriesBibleDto } from '@/services/bible.service';
+import { chapterService, type ScriptVersionRow } from '@/services/chapter.service';
+import { chapterCastService } from '@/services/chapterCast.service';
+import { bibleService } from '@/services/bible.service';
 import { buildScriptReviewUrl } from '@/app/routePaths';
 import { ScriptBibleSubTab } from './ScriptBibleSubTab';
 
@@ -33,131 +31,78 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({ chapterInfo, workspaceId, 
   const { t } = useTranslation('production');
   const { chapter, phase } = chapterInfo;
 
-  // 1. Quản lý trạng thái sub-tab và nhân vật đang chọn
   const [activeSubTab, setActiveSubTab] = useState<ScriptSubTab>('script');
   const [selectedCharName, setSelectedCharName] = useState<string | null>(null);
 
-  // Đổi chương: tab con và nhân vật về mặc định (§3.11.3 + Rule 34)
   useEffect(() => {
     setActiveSubTab('script');
     setSelectedCharName(null);
   }, [chapter.id]);
 
-  // 2. Xác định trạng thái kịch bản thật (§3.11.3 + Rule 24)
   const isLocked =
-    phase !== 'preProduction' || chapter.isScriptFrozen || chapter.scriptStatus === 'Frozen';
+    phase !== 'preProduction' ||
+    Boolean(chapter.isScriptFrozen) ||
+    chapter.scriptStatus === 'Frozen';
   const isDraft = !isLocked && chapter.scriptStatus === 'Draft';
   const isInReview = !isLocked && chapter.scriptStatus === 'InReview';
 
-  // 3. Quản lý tải dữ liệu kịch bản, cast và Bible
-  const [scriptDetail, setScriptDetail] = useState<ScriptVersionDetailDto | null>(null);
-  const [scriptLoading, setScriptLoading] = useState(false);
-  const [scriptError, setScriptError] = useState<string | null>(null);
+  const versionsQuery = useQuery({
+    queryKey: ['chapter-script-versions', chapter.id],
+    queryFn: () => chapterService.getScriptVersions(chapter.id),
+    enabled: isInReview && !chapter.lastSubmittedVersionId,
+  });
 
-  const [castData, setCastData] = useState<ChapterCastDto | null>(null);
-  const [bibleData, setBibleData] = useState<SeriesBibleDto | null>(null);
+  const targetVersionId = useMemo(() => {
+    return resolveScriptVersionId(chapter, phase, versionsQuery.data);
+  }, [chapter, phase, versionsQuery.data]);
 
-  // Tải bản kịch bản phù hợp theo quy tắc (§3.11.3 + Rule 25)
-  const loadScript = useCallback(async () => {
-    // Nếu là bản nháp ở Tiền SX: không hiện bản nháp của Writer, hiển thị EmptyState
-    if (isDraft) {
-      setScriptDetail(null);
-      setScriptLoading(false);
-      setScriptError(null);
-      return;
-    }
+  const scriptQuery = useQuery({
+    queryKey: ['chapter-script-detail', chapter.id, targetVersionId],
+    queryFn: () => chapterService.getScriptVersion(chapter.id, targetVersionId!),
+    enabled: Boolean(targetVersionId),
+  });
 
-    setScriptLoading(true);
-    setScriptError(null);
+  const castQuery = useQuery({
+    queryKey: ['chapter-cast', chapter.id],
+    queryFn: () => chapterCastService.getChapterCast(chapter.id),
+    enabled: Boolean(chapter.id),
+  });
 
-    try {
-      let targetVersionId: string | null = null;
+  const bibleQuery = useQuery({
+    queryKey: ['series-bible', seriesId, chapter.id],
+    queryFn: () => bibleService.getSeriesBible(seriesId!),
+    enabled: Boolean(seriesId),
+  });
 
-      if (isLocked) {
-        targetVersionId = chapter.frozenScriptVersionId || null;
-      } else if (isInReview) {
-        targetVersionId = chapter.lastSubmittedVersionId || null;
-      }
+  const scriptLoading =
+    (isInReview && !chapter.lastSubmittedVersionId && versionsQuery.isPending) ||
+    (Boolean(targetVersionId) && scriptQuery.isPending);
 
-      // Nếu chưa có ID gắn sẵn trong chapter, lấy danh sách versions để chọn bản phù hợp
-      if (!targetVersionId) {
-        const versions = await chapterService.getScriptVersions(chapter.id);
-        if (versions && versions.length > 0) {
-          if (isInReview) {
-            // Bản đã gửi: có submittedAt mới nhất (Rule 25)
-            const submittedVersions = versions.filter((v) => Boolean(v.submittedAt));
-            if (submittedVersions.length > 0) {
-              targetVersionId = submittedVersions[0].id;
-            }
-          } else {
-            // Bản frozen / mới nhất
-            targetVersionId = versions[0].id;
-          }
-        }
-      }
+  const scriptError =
+    versionsQuery.error instanceof Error
+      ? versionsQuery.error.message
+      : scriptQuery.error instanceof Error
+        ? scriptQuery.error.message
+        : null;
 
-      if (targetVersionId) {
-        const detail = await chapterService.getScriptVersion(chapter.id, targetVersionId);
-        setScriptDetail(detail);
-      } else {
-        setScriptDetail(null);
-      }
-    } catch (err: any) {
-      setScriptError(
-        err?.message || t('production.scriptTab.loadScriptError', 'Không thể tải kịch bản'),
-      );
-    } finally {
-      setScriptLoading(false);
-    }
-  }, [
-    chapter.id,
-    chapter.frozenScriptVersionId,
-    chapter.lastSubmittedVersionId,
-    isDraft,
-    isInReview,
-    isLocked,
-    t,
-  ]);
+  const isBibleLoading = castQuery.isPending || bibleQuery.isPending;
+  const isBibleError = Boolean(castQuery.error || bibleQuery.error);
+  const isBibleLoadingOrError = isBibleLoading || isBibleError;
 
-  // Tải dữ liệu Cast & Bible
-  const loadCastAndBible = useCallback(async () => {
-    try {
-      const castPromise = chapterCastService.getChapterCast(chapter.id).catch(() => null);
-      const biblePromise = seriesId
-        ? bibleService.getSeriesBible(seriesId).catch(() => null)
-        : Promise.resolve(null);
+  const scriptDetail = scriptQuery.data || null;
 
-      const [cast, bible] = await Promise.all([castPromise, biblePromise]);
-      setCastData(cast);
-      setBibleData(bible);
-    } catch {
-      // nuốt lỗi nhẹ để không phá vỡ kịch bản
-    }
-  }, [chapter.id, seriesId]);
-
-  useEffect(() => {
-    void loadScript();
-  }, [loadScript]);
-
-  useEffect(() => {
-    void loadCastAndBible();
-  }, [loadCastAndBible]);
-
-  // 4. Gom nhân vật trong kịch bản bằng hàm thuần (Rule 31)
   const characters: ScriptCharacter[] = useMemo(() => {
     const rows = scriptDetail?.rows || [];
-    return extractScriptCharacters(rows, castData?.entities, bibleData?.entries);
-  }, [scriptDetail?.rows, castData?.entities, bibleData?.entries]);
+    return extractScriptCharacters(rows, castQuery.data?.entities, bibleQuery.data?.entries);
+  }, [scriptDetail?.rows, castQuery.data?.entities, bibleQuery.data?.entries]);
 
-  // Số lượng nhân vật chưa đạt Bible
   const nonCompliantCount = useMemo(() => {
+    if (isBibleLoadingOrError) {
+      return 0;
+    }
     return characters.filter((c) => !isCharacterCompliant(c)).length;
-  }, [characters]);
+  }, [characters, isBibleLoadingOrError]);
 
-  // Tác giả kịch bản (Writer) có nguồn thật từ version summary hoặc chapter
-  const writerName = scriptDetail?.version?.authorName || chapter.createdBy || null;
-
-  // Gom các dòng theo từng trang cho cột trái
   const pagesMap = useMemo(() => {
     const rows = scriptDetail?.rows || [];
     const map = new Map<number, ScriptVersionRow[]>();
@@ -170,7 +115,6 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({ chapterInfo, workspaceId, 
     return Array.from(map.entries()).sort(([a], [b]) => a - b);
   }, [scriptDetail?.rows]);
 
-  // Tab items cho hàng đầu (§3.11.3)
   const topTabItems = [
     {
       id: 'script',
@@ -179,13 +123,12 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({ chapterInfo, workspaceId, 
     {
       id: 'bible',
       label: t('production.scriptTab.subTabBible', 'Series Bible'),
-      count: nonCompliantCount > 0 ? nonCompliantCount : undefined,
+      count: !isBibleLoadingOrError && nonCompliantCount > 0 ? nonCompliantCount : undefined,
     },
   ];
 
   return (
     <div className='space-y-4'>
-      {/* Hàng đầu theo §3.11.3: SegTabs, chip trạng thái kịch bản, Writer, nút mở script/review */}
       <div className='flex flex-wrap items-center justify-between gap-3'>
         <div className='flex flex-wrap items-center gap-3'>
           <SegTabs
@@ -195,7 +138,6 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({ chapterInfo, workspaceId, 
             aria-label={t('production.scriptTab.previewTabsAria', 'Xem trước kịch bản')}
           />
 
-          {/* Chip trạng thái kịch bản thật (§3.11.3 + Rule 24) */}
           {isLocked ? (
             <span className='inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-300 border border-stone-200 dark:border-stone-700'>
               <Lock className='w-3 h-3' />
@@ -205,37 +147,32 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({ chapterInfo, workspaceId, 
             <span className='inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200 dark:border-amber-800'>
               {t('production.scriptTab.statusInReview', 'Chờ Editor duyệt')}
             </span>
-          ) : (
+          ) : isDraft ? (
             <span className='inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-400 border border-stone-200 dark:border-stone-700'>
               {t('production.scriptTab.statusDraft', 'Writer đang viết')}
             </span>
-          )}
+          ) : null}
 
-          {/* Thông tin Writer và chỉ xem (chỉ hiện tên khi có nguồn thật - Rule 24) */}
           <span className='text-xs text-stone-500 dark:text-stone-400'>
-            {writerName && `${t('production.scriptTab.writerPrefix', 'Writer')} ${writerName} · `}
             {t('production.scriptTab.readOnlyNotice', 'chỉ xem')}
           </span>
         </div>
 
-        {/* Nút mở script/review có sẵn (§3.11.3 + Rule 24) */}
         {workspaceId && seriesId && (
-          <a
-            href={buildScriptReviewUrl(workspaceId, seriesId, chapter.id)}
+          <Link
+            to={buildScriptReviewUrl(workspaceId, seriesId, chapter.id)}
             target='_blank'
             rel='noopener noreferrer'
             className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 text-xs font-medium cursor-pointer transition-colors'
           >
             <span>{t('production.scriptTab.openReviewDetail', 'Đánh giá kịch bản')}</span>
             <ExternalLink className='w-3.5 h-3.5 text-stone-400' />
-          </a>
+          </Link>
         )}
       </div>
 
-      {/* Tab con 1: Kịch bản */}
       {activeSubTab === 'script' && (
         <div>
-          {/* Đang tải */}
           {scriptLoading && (
             <div className='p-12 text-center text-xs text-stone-500'>
               <Loader2 className='w-8 h-8 mx-auto mb-2 animate-spin text-orange-500' />
@@ -243,13 +180,15 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({ chapterInfo, workspaceId, 
             </div>
           )}
 
-          {/* Lỗi kèm nút thử lại */}
           {!scriptLoading && scriptError && (
             <div className='p-8 rounded-xl border border-rose-200 dark:border-rose-900 bg-rose-50/50 dark:bg-rose-950/20 text-center space-y-3'>
               <p className='text-xs text-rose-800 dark:text-rose-200'>{scriptError}</p>
               <button
                 type='button'
-                onClick={() => void loadScript()}
+                onClick={() => {
+                  if (versionsQuery.error) void versionsQuery.refetch();
+                  if (scriptQuery.error) void scriptQuery.refetch();
+                }}
                 className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-xs font-medium text-stone-700 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-stone-700 cursor-pointer'
               >
                 <RotateCcw className='w-3.5 h-3.5' />
@@ -258,27 +197,19 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({ chapterInfo, workspaceId, 
             </div>
           )}
 
-          {/* Bản nháp ở Tiền SX (§3.11.3 + Rule 28) */}
           {!scriptLoading && !scriptError && isDraft && (
             <div className='p-12 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 text-center'>
               <FileText className='w-10 h-10 mx-auto mb-3 text-stone-300 dark:text-stone-600' />
               <p className='text-xs text-stone-600 dark:text-stone-400 max-w-md mx-auto'>
-                {writerName
-                  ? t(
-                      'production.scriptTab.draftWithWriter',
-                      { writer: writerName, number: chapter.chapterNumber },
-                      'Writer {writer} đang viết kịch bản Ch.{number} — chưa có bản nộp để xem.',
-                    )
-                  : t(
-                      'production.scriptTab.draftWithoutWriter',
-                      { number: chapter.chapterNumber },
-                      'Writer đang viết kịch bản Ch.{number} — chưa có bản nộp để xem.',
-                    )}
+                {t(
+                  'production.scriptTab.draftWithoutWriter',
+                  { number: chapter.chapterNumber },
+                  'Writer đang viết kịch bản Ch.{number} — chưa có bản nộp để xem.',
+                )}
               </p>
             </div>
           )}
 
-          {/* Trống nếu không có bản phù hợp */}
           {!scriptLoading &&
             !scriptError &&
             !isDraft &&
@@ -294,10 +225,8 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({ chapterInfo, workspaceId, 
               </div>
             )}
 
-          {/* Dữ liệu kịch bản: Lưới 1fr 280px (§3.11.3, responsive §1.4) */}
           {!scriptLoading && !scriptError && !isDraft && scriptDetail && pagesMap.length > 0 && (
             <div className='grid grid-cols-1 md:grid-cols-[1fr_280px] gap-4 items-start'>
-              {/* Cột trái: Nội dung kịch bản theo trang */}
               <Panel className='p-3 sm:p-4 space-y-4'>
                 {pagesMap.map(([pageNum, rows]) => (
                   <div key={pageNum} className='space-y-1.5'>
@@ -317,18 +246,17 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({ chapterInfo, workspaceId, 
                           ? characters.find((c) => c.name.toLowerCase() === charName.toLowerCase())
                           : null;
                         const compliant = matchingChar ? isCharacterCompliant(matchingChar) : false;
+                        const showWarning = !isBibleLoadingOrError && !compliant && matchingChar;
 
                         return (
                           <div
                             key={row.key || `row-${pageNum}-${idx}`}
                             className='grid grid-cols-[34px_96px_1fr] items-start gap-2 py-1.5 px-2 rounded-lg hover:bg-stone-50 dark:hover:bg-stone-800/50 text-xs transition-colors'
                           >
-                            {/* Mã khung: chỉ hiện khi có số khung > 0, không có thì để trống (Rule 30) */}
                             <div className='text-stone-400 dark:text-stone-500 font-mono select-none'>
                               {row.panel && row.panel > 0 ? `K${row.panel}` : ''}
                             </div>
 
-                            {/* Người nói / Loại dòng */}
                             <div className='truncate'>
                               {isActionOrNarration ? (
                                 <span className='text-stone-400 dark:text-stone-500 italic font-medium'>
@@ -344,7 +272,7 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({ chapterInfo, workspaceId, 
                                     }
                                   }}
                                   className={`text-left font-semibold truncate cursor-pointer transition-colors ${
-                                    !compliant && matchingChar
+                                    showWarning
                                       ? 'text-amber-700 dark:text-amber-400 hover:underline'
                                       : 'text-stone-800 dark:text-stone-200 hover:text-orange-600 dark:hover:text-orange-400'
                                   }`}
@@ -355,12 +283,11 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({ chapterInfo, workspaceId, 
                                   )}
                                 >
                                   {charName}
-                                  {!compliant && matchingChar && ' !'}
+                                  {showWarning && ' !'}
                                 </button>
                               )}
                             </div>
 
-                            {/* Nội dung dòng kịch bản */}
                             <div
                               className={
                                 isActionOrNarration
@@ -378,7 +305,6 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({ chapterInfo, workspaceId, 
                 ))}
               </Panel>
 
-              {/* Cột phải sticky: Nhân vật trong chương (§3.11.3) */}
               <div className='md:sticky md:top-4'>
                 <Panel
                   title={t('production.scriptTab.charactersPanelTitle', 'Nhân vật trong chương')}
@@ -389,7 +315,38 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({ chapterInfo, workspaceId, 
                   )}
                   className='p-3'
                 >
-                  {characters.length === 0 ? (
+                  {isBibleLoading ? (
+                    <div className='p-6 text-center text-xs text-stone-500'>
+                      <Loader2 className='w-6 h-6 mx-auto mb-2 animate-spin text-orange-500' />
+                      <p>
+                        {t('production.scriptTab.loadingBible', 'Đang tải dữ liệu Series Bible…')}
+                      </p>
+                    </div>
+                  ) : isBibleError ? (
+                    <div className='p-4 rounded-xl border border-rose-200 dark:border-rose-900 bg-rose-50/50 dark:bg-rose-950/20 text-center space-y-2'>
+                      <p className='text-xs text-rose-800 dark:text-rose-200'>
+                        {castQuery.error instanceof Error
+                          ? castQuery.error.message
+                          : bibleQuery.error instanceof Error
+                            ? bibleQuery.error.message
+                            : t(
+                                'production.scriptTab.loadBibleError',
+                                'Không thể tải dữ liệu Series Bible',
+                              )}
+                      </p>
+                      <button
+                        type='button'
+                        onClick={() => {
+                          if (castQuery.error) void castQuery.refetch();
+                          if (bibleQuery.error) void bibleQuery.refetch();
+                        }}
+                        className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-xs font-medium text-stone-700 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-stone-700 cursor-pointer'
+                      >
+                        <RotateCcw className='w-3.5 h-3.5' />
+                        <span>{t('production.scriptTab.retryBtn', 'Thử lại')}</span>
+                      </button>
+                    </div>
+                  ) : characters.length === 0 ? (
                     <p className='text-xs text-stone-500 p-2'>
                       {t('production.scriptTab.noCharactersFound', 'Không tìm thấy nhân vật nào.')}
                     </p>
@@ -419,8 +376,12 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({ chapterInfo, workspaceId, 
                               </div>
                             </div>
 
-                            {/* Chip trạng thái Bible của nhân vật (§3.11.3 + Rule 32) */}
                             <div className='shrink-0'>
+                              {char.status === 'crowd' && (
+                                <span className='px-2 py-0.5 rounded text-xs font-medium bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-300'>
+                                  {t('production.scriptTab.chipCrowd', 'Quần chúng')}
+                                </span>
+                              )}
                               {char.status === 'missing_bible' && (
                                 <span className='px-2 py-0.5 rounded text-xs font-medium bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'>
                                   {t('production.scriptTab.chipMissingBible', 'Thiếu Bible')}
@@ -462,17 +423,30 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({ chapterInfo, workspaceId, 
         </div>
       )}
 
-      {/* Tab con 2: Series Bible (§3.11.3 + Rule 33) */}
       {activeSubTab === 'bible' && (
         <ScriptBibleSubTab
           chapterNumber={chapter.chapterNumber}
           characters={characters}
           selectedCharacterName={selectedCharName}
           onSelectCharacterName={(name) => setSelectedCharName(name)}
-          castData={castData}
-          bibleEntries={bibleData?.entries}
+          castData={castQuery.data}
+          bibleEntries={bibleQuery.data?.entries}
+          scriptRows={scriptDetail?.rows}
           workspaceId={workspaceId}
           seriesId={seriesId}
+          isLoading={isBibleLoading}
+          isError={isBibleError}
+          errorMessage={
+            castQuery.error instanceof Error
+              ? castQuery.error.message
+              : bibleQuery.error instanceof Error
+                ? bibleQuery.error.message
+                : t('production.scriptTab.loadBibleError', 'Không thể tải dữ liệu Series Bible')
+          }
+          onRetry={() => {
+            if (castQuery.error) void castQuery.refetch();
+            if (bibleQuery.error) void bibleQuery.refetch();
+          }}
         />
       )}
     </div>

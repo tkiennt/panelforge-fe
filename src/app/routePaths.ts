@@ -260,3 +260,26 @@ export const buildBibleUrl = (workspaceId: string, seriesId: string, search?: st
     search ? `bible?search=${encodeURIComponent(search)}` : 'bible',
   );
 };
+
+export const buildSeriesBibleEntityUrl = (
+  workspaceId: string,
+  seriesId: string,
+  params: {
+    tab?: 'all' | 'characters' | 'locations' | 'terminology' | 'style' | 'review' | string;
+    entityId?: string;
+  },
+): string => {
+  const query = new URLSearchParams();
+  if (params.tab) {
+    const validTabs = ['all', 'characters', 'locations', 'terminology', 'style', 'review'];
+    const cleanTab = params.tab.toLowerCase();
+    if (validTabs.includes(cleanTab)) {
+      query.set('tab', cleanTab);
+    }
+  }
+  if (params.entityId) {
+    query.set('entityId', params.entityId);
+  }
+  const qStr = query.toString();
+  return buildSeriesPath(workspaceId, seriesId, `bible${qStr ? `?${qStr}` : ''}`);
+};
