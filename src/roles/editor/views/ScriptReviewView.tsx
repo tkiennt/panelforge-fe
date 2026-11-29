@@ -413,7 +413,7 @@ export const ScriptReviewView: React.FC<ScriptReviewViewProps> = ({
 
   const backToDesk = () =>
     workspaceId && seriesId
-      ? navigate(`/workspaces/${workspaceId}/series/${seriesId}/editor/desk`)
+      ? navigate(`/workspaces/${workspaceId}/review-queue?series=${seriesId}`)
       : navigate('/workspaces');
 
   if (loading && !chapter) {

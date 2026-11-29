@@ -1466,7 +1466,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
               if (onCloseWithoutDecision) {
                 void onCloseWithoutDecision();
               } else if (effectiveWsId && seriesId) {
-                navigate(`/workspaces/${effectiveWsId}/series/${seriesId}/editor/desk`);
+                navigate(`/workspaces/${effectiveWsId}/review-queue?series=${seriesId}`);
               } else {
                 navigate(-1);
               }

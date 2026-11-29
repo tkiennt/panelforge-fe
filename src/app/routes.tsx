@@ -52,6 +52,27 @@ const SeriesIndexRedirect: React.FC<SeriesIndexRedirectProps> = ({
   return <Navigate to={target} replace />;
 };
 
+const StudioWorkspaceIndex: React.FC<SeriesIndexRedirectProps> = ({
+  currentWorkspaceRole,
+  activeProjectRoles,
+  currentRole,
+}) => {
+  const effectiveRole = resolveCurrentWorkspaceRole(
+    currentWorkspaceRole,
+    activeProjectRoles,
+    currentRole,
+  );
+  if (effectiveRole === 'EDITOR') {
+    return <Navigate to='overview' replace />;
+  }
+  return <StudioOverviewView />;
+};
+
+const SeriesEditorDeskRedirect: React.FC = () => {
+  const { seriesId = '' } = useParams<{ seriesId: string }>();
+  return <Navigate to={`../../review-queue?series=${encodeURIComponent(seriesId)}`} replace />;
+};
+
 interface ChapterReaderRoleBoundaryProps extends SeriesIndexRedirectProps {
   expectedRole?: StudioReaderRole;
   children?: React.ReactNode;
@@ -141,8 +162,15 @@ const EditorSeriesDashboardView = lazy(
 const EditorChapterDashboardView = lazy(
   () => import('@/roles/editor/views/dashboard/EditorChapterDashboardView'),
 );
-const EditorDeskView = lazy(() =>
-  import('@/roles/editor/views/EditorDeskView').then((m) => ({ default: m.EditorDeskView })),
+const EditorStudioOverview = lazy(() =>
+  import('@/roles/editor/views/studio/EditorStudioOverview').then((m) => ({
+    default: m.EditorStudioOverview,
+  })),
+);
+const EditorReviewQueueView = lazy(() =>
+  import('@/roles/editor/views/studio/EditorReviewQueueView').then((m) => ({
+    default: m.EditorReviewQueueView,
+  })),
 );
 const ChapterScrollReviewView = lazy(() =>
   import('@/roles/editor/views/scroll-review/ChapterScrollReviewView').then((m) => ({
@@ -566,8 +594,50 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
             }
           >
             <Route path='workspaces/:workspaceId'>
-              <Route index element={<StudioOverviewView />} />
-              <Route path='overview' element={<Navigate to='..' replace />} />
+              <Route
+                index
+                element={
+                  <StudioWorkspaceIndex
+                    currentWorkspaceRole={currentWorkspaceRole}
+                    activeProjectRoles={activeProjectRoles}
+                    currentRole={currentRole}
+                  />
+                }
+              />
+              <Route
+                path='overview'
+                element={
+                  resolveCurrentWorkspaceRole(
+                    currentWorkspaceRole,
+                    activeProjectRoles,
+                    currentRole,
+                  ) === 'EDITOR' ? (
+                    <RequireWorkspaceRole
+                      allowedRoles={['EDITOR']}
+                      currentWorkspaceRole={currentWorkspaceRole}
+                      currentRole={currentRole}
+                      activeRoles={activeProjectRoles}
+                    >
+                      <EditorStudioOverview />
+                    </RequireWorkspaceRole>
+                  ) : (
+                    <Navigate to='..' replace />
+                  )
+                }
+              />
+              <Route
+                path='review-queue'
+                element={
+                  <RequireWorkspaceRole
+                    allowedRoles={['EDITOR']}
+                    currentWorkspaceRole={currentWorkspaceRole}
+                    currentRole={currentRole}
+                    activeRoles={activeProjectRoles}
+                  >
+                    <EditorReviewQueueView />
+                  </RequireWorkspaceRole>
+                }
+              />
               <Route path='series' element={<Navigate to='..' replace />} />
               <Route
                 path='reader-stats'
@@ -762,7 +832,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                 />
 
                 {/* Review workspace stays in AppShell for Editor and Producer fallback (BR-06 / Gate 2). */}
-                {/* TASK-390: Editor chỉ còn 1 màn Bàn duyệt (editor/desk); Producer giữ nguyên màn Tổng quan. */}
+                {/* Series editor/desk trỏ thẳng về review-queue (E02) */}
                 <Route
                   path='editor/dashboard'
                   element={
@@ -777,14 +847,14 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                         activeProjectRoles,
                         currentRole,
                       ) === 'EDITOR' ? (
-                        <Navigate to='../editor/desk' replace />
+                        <SeriesEditorDeskRedirect />
                       ) : (
                         <EditorSeriesDashboardView />
                       )}
                     </RequireWorkspaceRole>
                   }
                 />
-                {/* Legacy route redirects to editor/dashboard?chapter=:chapterId (AG-12); Editor về editor/desk */}
+                {/* Legacy route redirects to review-queue for Editor */}
                 <Route
                   path='editor/dashboard/:chapterId'
                   element={
@@ -799,7 +869,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                         activeProjectRoles,
                         currentRole,
                       ) === 'EDITOR' ? (
-                        <Navigate to='../../editor/desk' replace />
+                        <SeriesEditorDeskRedirect />
                       ) : (
                         <EditorChapterDashboardView />
                       )}
@@ -819,27 +889,8 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                     </RequireWorkspaceRole>
                   }
                 />
-                <Route
-                  path='editor/desk'
-                  element={
-                    <RequireWorkspaceRole
-                      allowedRoles={['EDITOR', 'PRODUCER', 'ADMINISTRATOR']}
-                      currentWorkspaceRole={currentWorkspaceRole}
-                      currentRole={currentRole}
-                      activeRoles={activeProjectRoles}
-                    >
-                      <EditorDeskView
-                        currentUserId={currentUserInfo?.id}
-                        workspaceRole={currentWorkspaceRole}
-                        onShowToast={showToast}
-                      />
-                    </RequireWorkspaceRole>
-                  }
-                />
-                <Route
-                  path='editor/review-scroll'
-                  element={<Navigate to='../editor/desk' replace />}
-                />
+                <Route path='editor/desk' element={<SeriesEditorDeskRedirect />} />
+                <Route path='editor/review-scroll' element={<SeriesEditorDeskRedirect />} />
                 <Route
                   path='chapters/:chapterId/review/scroll'
                   element={

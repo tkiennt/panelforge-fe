@@ -55,26 +55,29 @@ export const buildScriptEditorUrl = (
   return buildSeriesPath(workspaceId, seriesId, `script/editor${qStr ? `?${qStr}` : ''}`);
 };
 
+export const buildEditorOverviewUrl = (workspaceId: string): string =>
+  buildWorkspacePath(workspaceId, 'overview');
+
+export const buildEditorReviewQueueUrl = (workspaceId: string, seriesId?: string): string =>
+  buildWorkspacePath(
+    workspaceId,
+    seriesId ? `review-queue?series=${encodeURIComponent(seriesId)}` : 'review-queue',
+  );
+
+/** Điều hướng bàn duyệt cũ của Editor: trỏ thẳng về review-queue */
 export const buildEditorDeskUrl = (
   workspaceId: string,
   seriesId: string,
-  params?: {
+  _params?: {
     chapterId?: string;
     stageId?: string;
     phase?: 'preprod' | 'production' | 'acceptance';
   },
-): string => {
-  const query = new URLSearchParams();
-  if (params?.phase) query.set('phase', params.phase);
-  if (params?.chapterId) query.set('chapterId', params.chapterId);
-  if (params?.stageId) query.set('stageId', params.stageId);
-  const qStr = query.toString();
-  return buildSeriesPath(workspaceId, seriesId, `editor/desk${qStr ? `?${qStr}` : ''}`);
-};
+): string => buildEditorReviewQueueUrl(workspaceId, seriesId);
 
-/** Bản thử cũ (giữ alias redirect về editor/desk). */
+/** Bản thử cũ (giữ alias redirect về review-queue). */
 export const buildEditorScrollDeskUrl = (workspaceId: string, seriesId: string): string =>
-  buildSeriesPath(workspaceId, seriesId, 'editor/desk');
+  buildEditorReviewQueueUrl(workspaceId, seriesId);
 
 /** Màn duyệt tranh cả chương dạng cuộn dọc (TASK-385/387/390), lọc tuỳ chọn theo stageId và nhảy tới pageId. */
 export const buildChapterScrollReviewUrl = (
@@ -95,17 +98,12 @@ export const buildChapterScrollReviewUrl = (
   );
 };
 
-/** Tổng quan duyệt của Editor: cấp Series (không có chapterId) hoặc cấp chương (?chapter=<id>). */
+/** Tổng quan duyệt của Editor: trỏ thẳng về review-queue theo series */
 export const buildEditorDashboardUrl = (
   workspaceId: string,
   seriesId: string,
-  chapterId?: string,
-): string =>
-  buildSeriesPath(
-    workspaceId,
-    seriesId,
-    chapterId ? `editor/dashboard?chapter=${encodeURIComponent(chapterId)}` : 'editor/dashboard',
-  );
+  _chapterId?: string,
+): string => buildEditorReviewQueueUrl(workspaceId, seriesId);
 
 /** AG-16: Màn hình "Việc đang làm" dùng chung Producer + Editor. */
 export const buildWorkBoardUrl = (

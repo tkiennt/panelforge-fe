@@ -2,6 +2,7 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AppShell, CurrentUser } from './AppShell';
 import { I18nProvider } from '@/lib/i18n';
 
@@ -19,29 +20,39 @@ describe('AppShell Component', () => {
     route = '/workspaces/ws-1/series/ser-1/dashboard',
     props: Partial<React.ComponentProps<typeof AppShell>> = {},
   ) => {
+    const queryClient = new QueryClient({
+      defaultOptions: {
+        queries: {
+          retry: false,
+        },
+      },
+    });
+
     return render(
-      <I18nProvider>
-        <MemoryRouter initialEntries={[route]}>
-          <Routes>
-            <Route
-              path='/workspaces/:workspaceId/series/:seriesId/*'
-              element={
-                <AppShell currentUser={user} {...props}>
-                  <div data-testid='outlet-content'>Content</div>
-                </AppShell>
-              }
-            />
-            <Route
-              path='/*'
-              element={
-                <AppShell currentUser={user} {...props}>
-                  <div data-testid='outlet-content'>Content</div>
-                </AppShell>
-              }
-            />
-          </Routes>
-        </MemoryRouter>
-      </I18nProvider>,
+      <QueryClientProvider client={queryClient}>
+        <I18nProvider>
+          <MemoryRouter initialEntries={[route]}>
+            <Routes>
+              <Route
+                path='/workspaces/:workspaceId/series/:seriesId/*'
+                element={
+                  <AppShell currentUser={user} {...props}>
+                    <div data-testid='outlet-content'>Content</div>
+                  </AppShell>
+                }
+              />
+              <Route
+                path='/*'
+                element={
+                  <AppShell currentUser={user} {...props}>
+                    <div data-testid='outlet-content'>Content</div>
+                  </AppShell>
+                }
+              />
+            </Routes>
+          </MemoryRouter>
+        </I18nProvider>
+      </QueryClientProvider>,
     );
   };
 
@@ -444,31 +455,33 @@ describe('AppShell Component', () => {
     );
 
     rerender(
-      <I18nProvider>
-        <MemoryRouter initialEntries={['/workspaces/ws-1/series/ser-1/my-work']}>
-          <Routes>
-            <Route
-              path='/workspaces/:workspaceId/series/:seriesId/*'
-              element={
-                <AppShell
-                  currentUser={artistUser}
-                  activeSeries={
-                    {
-                      id: 'ser-1',
-                      title: 'Đốm Lửa Trường An',
-                      subtitle: '',
-                      isCompleted: true,
-                      chaptersCount: 12,
-                    } as any
-                  }
-                >
-                  <div />
-                </AppShell>
-              }
-            />
-          </Routes>
-        </MemoryRouter>
-      </I18nProvider>,
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <I18nProvider>
+          <MemoryRouter initialEntries={['/workspaces/ws-1/series/ser-1/my-work']}>
+            <Routes>
+              <Route
+                path='/workspaces/:workspaceId/series/:seriesId/*'
+                element={
+                  <AppShell
+                    currentUser={artistUser}
+                    activeSeries={
+                      {
+                        id: 'ser-1',
+                        title: 'Đốm Lửa Trường An',
+                        subtitle: '',
+                        isCompleted: true,
+                        chaptersCount: 12,
+                      } as any
+                    }
+                  >
+                    <div />
+                  </AppShell>
+                }
+              />
+            </Routes>
+          </MemoryRouter>
+        </I18nProvider>
+      </QueryClientProvider>,
     );
     expect(
       within(screen.getByTestId('app-shell-sidebar')).getByTestId('sidebar-series-status-badge'),
@@ -572,23 +585,25 @@ describe('AppShell Component', () => {
   describe('Studio Hub header & sub-navigation tab bar (TASK-369 / BR-07)', () => {
     const renderStudioRoute = (user: CurrentUser, route = '/workspaces/ws-1/series') =>
       render(
-        <I18nProvider>
-          <MemoryRouter initialEntries={[route]}>
-            <Routes>
-              <Route
-                path='/workspaces/:workspaceId/series'
-                element={
-                  <AppShell
-                    currentUser={user}
-                    activeWorkspace={{ id: 'ws-1', name: 'PanelForge Studio' }}
-                  >
-                    <div data-testid='outlet-content'>Studio Content</div>
-                  </AppShell>
-                }
-              />
-            </Routes>
-          </MemoryRouter>
-        </I18nProvider>,
+        <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+          <I18nProvider>
+            <MemoryRouter initialEntries={[route]}>
+              <Routes>
+                <Route
+                  path='/workspaces/:workspaceId/series'
+                  element={
+                    <AppShell
+                      currentUser={user}
+                      activeWorkspace={{ id: 'ws-1', name: 'PanelForge Studio' }}
+                    >
+                      <div data-testid='outlet-content'>Studio Content</div>
+                    </AppShell>
+                  }
+                />
+              </Routes>
+            </MemoryRouter>
+          </I18nProvider>
+        </QueryClientProvider>,
       );
 
     it('đặt thanh tab Studio tách dưới <header> không thanh cuộn cho Producer và chuyển tab đúng', () => {

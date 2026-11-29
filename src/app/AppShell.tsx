@@ -65,9 +65,14 @@ import { notificationService } from '@/services/notification.service';
 import { ErrorBoundary } from '@/shared/components/ErrorBoundary';
 import { RouteFallback } from '@/shared/components/RouteFallback';
 import { StudioSwitcher } from '@/shared/components/StudioSwitcher';
+import { useQuery } from '@tanstack/react-query';
+import { seriesService } from '@/services/series.service';
+import { useEditorQueue, filterEditorSeries } from '@/roles/editor/hooks';
+import { EditorBreadcrumb } from './editorBreadcrumb';
 import {
   buildChapterManagementUrl,
   buildChapterReaderUrl,
+  buildEditorReviewQueueUrl,
   buildProductionWorkspaceUrl,
   buildScriptReviewUrl,
   buildSeriesExportUrl,
@@ -75,6 +80,7 @@ import {
 } from './routePaths';
 
 export interface CurrentUser {
+  id?: string;
   name: string;
   role: SystemRole | string;
   workspaceRole?: WorkspaceRole | null;
@@ -274,6 +280,36 @@ export function AppShell({
     ? activeSeries
     : { title: activeWorkspace?.name || 'Studio Workspace', subtitle: 'Overview' };
 
+  const isEditor = effectiveRole === 'EDITOR';
+  const editorQueue = useEditorQueue(isEditor && workspaceId ? workspaceId : '', {
+    currentUserId: currentUser?.id,
+    workspaceRole: currentUser?.workspaceRole,
+    activeProjectRoles: currentUser?.activeRoles,
+    seriesRoles: (currentUser as any)?.seriesRoles,
+  });
+
+  const { data: allWorkspaceSeries = [] } = useQuery({
+    queryKey: ['app-shell-series-list', workspaceId],
+    queryFn: () => seriesService.getSeriesList(workspaceId!),
+    enabled: Boolean(workspaceId && isEditor),
+    staleTime: 60 * 1000,
+  });
+
+  const editorAssignedSeries = React.useMemo(() => {
+    if (!isEditor) return [];
+    return filterEditorSeries(
+      allWorkspaceSeries,
+      currentUser?.id ?? null,
+      currentUser?.workspaceRole || '',
+      {
+        currentUserId: currentUser?.id,
+        workspaceRole: currentUser?.workspaceRole,
+        activeProjectRoles: currentUser?.activeRoles,
+        seriesRoles: (currentUser as any)?.seriesRoles,
+      },
+    );
+  }, [allWorkspaceSeries, currentUser, isEditor]);
+
   // Dynamic configuration based on context
   const getNavSections = () => {
     const roleNavConfig = getRoleNavConfig(t);
@@ -445,13 +481,12 @@ export function AppShell({
       if (isSeriesContext) {
         return [
           {
-
             section: t('navigation.sidebar.chapterProduction', 'SẢN XUẤT CHƯƠNG'),
             items: [
               {
                 icon: ShieldCheck,
                 label: t('navigation.menu.reviewDesk', 'Bàn duyệt'),
-                href: `/workspaces/${workspaceId}/series/${seriesId}/editor/desk`,
+                href: buildEditorReviewQueueUrl(workspaceId!, seriesId!),
               },
             ],
           },
@@ -473,16 +508,51 @@ export function AppShell({
           },
         ];
       } else {
+        const studioItems = [
+          {
+            icon: LayoutDashboard,
+            label: t('navigation.menu.overview', 'Tổng quan'),
+            href: `/workspaces/${workspaceId}/overview`,
+          },
+          {
+            icon: ShieldCheck,
+            label: t('navigation.menu.reviewQueue', 'Cần duyệt'),
+            href: `/workspaces/${workspaceId}/review-queue`,
+            badge:
+              editorQueue.queue.length > 0
+                ? {
+                    type: 'count',
+                    count: editorQueue.queue.length,
+                    color: 'bg-rose-500 text-white',
+                  }
+                : undefined,
+          },
+        ];
+
+        const seriesItems = editorAssignedSeries.map((s) => {
+          const count = editorQueue.countsBySeries[s.id] ?? 0;
+          return {
+            icon: () => (
+              <span
+                className='w-2 h-2 rounded-[2px] shrink-0'
+                style={{ backgroundColor: (s as any).color || 'var(--sb-accent, #ea580c)' }}
+                aria-hidden='true'
+              />
+            ),
+            label: s.title,
+            href: `/workspaces/${workspaceId}/series/${s.id}`,
+            badge: count > 0 ? { type: 'count', count } : '›',
+          };
+        });
+
         return [
           {
-            section: t('navigation.sections.desk'),
-            items: [
-              {
-                icon: LayoutDashboard,
-                label: t('navigation.menu.studioWorkspaces'),
-                href: seriesListHref,
-              },
-            ],
+            section: t('navigation.sections.studio', 'STUDIO'),
+            items: studioItems,
+          },
+          {
+            section: t('navigation.sections.series', 'SERIES'),
+            items: seriesItems,
           },
         ];
       }
@@ -865,7 +935,11 @@ export function AppShell({
 
   const renderBadge = (badge: any) => {
     if (!badge) return null;
+    if (React.isValidElement(badge)) return badge;
     if (typeof badge === 'number' || typeof badge === 'string') {
+      if (badge === '›') {
+        return <span className='pf-sb-muted text-xs select-none'>›</span>;
+      }
       return (
         <span className='px-1.5 py-0.5 rounded-full bg-stone-100 text-stone-600 font-bold text-xs shrink-0'>
           {badge}
@@ -873,8 +947,9 @@ export function AppShell({
       );
     }
     if (badge.type === 'count') {
+      const colorClass = badge.color || 'bg-stone-100 text-stone-600';
       return (
-        <span className='px-1.5 py-0.5 rounded-full bg-stone-100 text-stone-600 font-bold text-xs shrink-0'>
+        <span className={`px-1.5 py-0.5 rounded-full font-bold text-xs shrink-0 ${colorClass}`}>
           {badge.count}
         </span>
       );
@@ -1045,6 +1120,30 @@ export function AppShell({
                   </span>
                 </div>
               </div>
+            ) : effectiveRole === 'EDITOR' ? (
+              <EditorBreadcrumb
+                workspaceId={workspaceId}
+                activeWorkspace={activeWorkspace as any}
+                activeSeries={effectiveActiveSeries}
+                seriesId={seriesId}
+                chapterId={chapterId}
+                chapterNumberLabel={chapterNumberLabel}
+                location={location}
+                isStudioHome={isStudioHome}
+                onSelectStudio={(ws) => {
+                  navigate(`/workspaces/${ws.id}`);
+                }}
+                onCreateNewStudio={() => navigate('/workspaces?create=true')}
+                onNavigateSeries={() =>
+                  navigate(
+                    getRoleDefaultPath(
+                      currentUser.workspaceRole || currentUser.role,
+                      workspaceId,
+                      seriesId,
+                    ),
+                  )
+                }
+              />
             ) : (
               <nav className='flex items-center text-xs font-semibold text-stone-900 min-w-0'>
                 {/* Không dùng truncate (overflow hidden) trên nav: sẽ cắt mất dropdown của StudioSwitcher */}
