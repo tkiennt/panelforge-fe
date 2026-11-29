@@ -59,7 +59,11 @@ function computePhaseProgress(
     return [100, 100, 100];
   }
   if (phase === 'postProduction') {
-    return [100, 100, progressItem ? Math.min(100, Math.max(20, progressItem.percentComplete)) : 80];
+    return [
+      100,
+      100,
+      progressItem ? Math.min(100, Math.max(20, progressItem.percentComplete)) : 80,
+    ];
   }
   if (phase === 'production') {
     const pct = progressItem ? Math.min(100, Math.max(10, progressItem.percentComplete)) : 40;
@@ -515,10 +519,239 @@ export const EditorChapterProductionView: React.FC = () => {
             )}
 
             {activeTab === 'review' && (
-              <EmptyState
-                title='Duyệt trang'
-                description='Duyệt trang và bố cục khung tranh cho chương.'
-              />
+              <div className='space-y-4'>
+                {/* Dải số trang (pstrip) */}
+                <div
+                  className='flex items-center gap-1.5 overflow-x-auto pb-2 pstrip'
+                  role='region'
+                  aria-label='Dải số trang'
+                >
+                  {pagesStatusList.map((stInfo, idx) => {
+                    const pNum = idx + 1;
+                    const isSelected = pNum === currentPage;
+                    return (
+                      <button
+                        key={pNum}
+                        type='button'
+                        onClick={() => handlePageChange(pNum)}
+                        aria-label={`Trang ${pNum} ${stInfo.label}`}
+                        title={stInfo.tooltip}
+                        className={cn(
+                          'flex flex-col items-center justify-between size-9 rounded-lg border text-xs font-bold shrink-0 transition-all cursor-pointer p-1',
+                          isSelected
+                            ? 'border-orange-500 bg-white ring-2 ring-orange-200/60 text-stone-900 shadow-xs'
+                            : 'border-stone-200 bg-stone-50/60 hover:bg-white text-stone-600',
+                        )}
+                      >
+                        <span>{pNum}</span>
+                        <span
+                          className={cn('h-1 w-full rounded-full', stInfo.dotColorClass)}
+                          aria-hidden='true'
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Hàng điều hướng */}
+                <div className='flex flex-wrap items-center justify-between gap-2.5 pt-1'>
+                  <div className='flex items-center gap-2'>
+                    <button
+                      type='button'
+                      disabled={currentPage <= 1}
+                      onClick={() => handlePageChange(currentPage - 1)}
+                      className='px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-stone-300 hover:bg-stone-50 text-stone-700 disabled:opacity-40 disabled:cursor-not-allowed'
+                    >
+                      ‹ Trang trước
+                    </button>
+                    <span className='text-xs font-bold text-stone-900'>Trang {currentPage}</span>
+                    <span
+                      className={cn(
+                        'px-2 py-0.5 rounded-full text-xs font-medium border',
+                        currentPageStatus.chipClass,
+                      )}
+                    >
+                      {currentPageStatus.label}
+                    </span>
+                    <button
+                      type='button'
+                      disabled={currentPage >= totalPages}
+                      onClick={() => handlePageChange(currentPage + 1)}
+                      className='px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-stone-300 hover:bg-stone-50 text-stone-700 disabled:opacity-40 disabled:cursor-not-allowed'
+                    >
+                      Trang sau ›
+                    </button>
+                  </div>
+
+                  {nextReviewPage && (
+                    <button
+                      type='button'
+                      onClick={() => handlePageChange(nextReviewPage)}
+                      className='px-3 py-1.5 text-xs font-semibold rounded-lg bg-orange-50 text-orange-700 border border-orange-200 hover:bg-orange-100 transition-colors'
+                    >
+                      Trang chờ duyệt tiếp: Tr.{nextReviewPage} ›
+                    </button>
+                  )}
+                </div>
+
+                {/* Lưới 2 cột E10 */}
+                <div className='grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-4 items-start'>
+                  {/* Cột trái: Artwork + Panels + Details Kịch bản */}
+                  <div className='bg-[#FAF9F5] border border-stone-200/90 rounded-xl p-4 space-y-4'>
+                    <div className='flex items-center justify-between'>
+                      <FilterChips
+                        options={[
+                          { id: 'all', label: 'Tranh + chữ' },
+                          { id: 'art', label: 'Chỉ tranh' },
+                          { id: 'prev', label: 'So với phác thảo' },
+                        ]}
+                        value={reviewFilterView}
+                        onChange={(val) => setReviewFilterView(val as any)}
+                        aria-label='Chế độ xem trang'
+                      />
+                    </div>
+
+                    {/* Khung tranh / SVG Panel */}
+                    <div className='flex justify-center p-2'>
+                      <svg
+                        viewBox='0 0 300 420'
+                        className='w-full h-auto max-w-[400px] border border-stone-200 rounded-lg bg-white shadow-xs'
+                        role='group'
+                        aria-label={`Trang ${currentPage}`}
+                      >
+                        <rect width='300' height='420' fill='#ffffff' stroke='#e7e5e4' />
+                        {PANEL_LAYOUTS.map((q, idx) => {
+                          const panelNum = idx + 1;
+                          return (
+                            <g key={panelNum}>
+                              <rect
+                                x={q.x}
+                                y={q.y}
+                                width={q.w}
+                                height={q.h}
+                                fill={reviewFilterView === 'prev' ? '#f5f3ff' : '#fafaf9'}
+                                stroke='#44403c'
+                                strokeWidth='2'
+                              />
+                              <path
+                                d={`M${q.x + 10} ${q.y + q.h - 12} q${q.w / 3} -${q.h / 2} ${q.w / 2} -${q.h / 4} t${q.w / 3} -${q.h / 5}`}
+                                fill='none'
+                                stroke='#a8a29e'
+                                strokeWidth='1.5'
+                                opacity='0.6'
+                              />
+                              {q.b && reviewFilterView === 'all' && (
+                                <g>
+                                  <ellipse
+                                    cx={q.b[0] + 30}
+                                    cy={q.b[1] + 14}
+                                    rx='34'
+                                    ry='16'
+                                    fill='#ffffff'
+                                    stroke='#44403c'
+                                    strokeWidth='1'
+                                  />
+                                  <text
+                                    x={q.b[0] + 30}
+                                    y={q.b[1] + 18}
+                                    textAnchor='middle'
+                                    fontSize='10'
+                                    fill='#1c1917'
+                                  >
+                                    …
+                                  </text>
+                                </g>
+                              )}
+                              <circle cx={q.x + 16} cy={q.y + 16} r='10' fill='#1c1917' />
+                              <text
+                                x={q.x + 16}
+                                y={q.y + 20}
+                                textAnchor='middle'
+                                fontSize='12'
+                                fontWeight='700'
+                                fill='#ffffff'
+                              >
+                                {panelNum}
+                              </text>
+                            </g>
+                          );
+                        })}
+                      </svg>
+                    </div>
+
+                    {/* Kịch bản trang N */}
+                    <details className='mt-3 pt-3 border-t border-stone-200 text-xs'>
+                      <summary className='font-semibold text-stone-700 cursor-pointer hover:text-stone-900'>
+                        Kịch bản trang {currentPage}
+                      </summary>
+                      <div className='mt-2 space-y-1.5 pl-2 text-stone-600'>
+                        <div className='flex gap-2'>
+                          <span className='text-stone-400 font-mono'>K1</span>
+                          <span className='italic'>Toàn cảnh khu phố cổ trong đêm mưa gió.</span>
+                        </div>
+                        <div className='flex gap-2'>
+                          <span className='text-stone-400 font-mono'>K2</span>
+                          <span>
+                            <strong className='text-stone-900'>Kai:</strong> Chúng ta không còn
+                            nhiều thời gian nữa!
+                          </span>
+                        </div>
+                        <div className='flex gap-2'>
+                          <span className='text-stone-400 font-mono'>K3</span>
+                          <span>
+                            <strong className='text-stone-900'>Linh:</strong> Em hiểu rồi, đi thôi!
+                          </span>
+                        </div>
+                      </div>
+                    </details>
+                  </div>
+
+                  {/* Cột phải: Panel yêu cầu sửa (chỉ xem) */}
+                  <div className='bg-white border border-stone-200/90 rounded-xl p-4 sticky top-4 space-y-3.5 shadow-xs'>
+                    <div className='flex items-center justify-between pb-2.5 border-b border-stone-200'>
+                      <h3 className='text-sm font-bold text-stone-900 flex items-center gap-1.5'>
+                        <span>Yêu cầu sửa</span>
+                        <small className='text-xs font-normal text-stone-500'>· 0 đang mở</small>
+                      </h3>
+                    </div>
+
+                    {currentPageStatus.isGate1Review && currentChapterPhase === 'production' && (
+                      <div className='p-2.5 rounded-lg border-l-4 border-l-orange-500 bg-orange-50/50 border border-orange-200 text-xs'>
+                        <b className='text-orange-900'>Duyệt bố cục (phác thảo)</b>
+                        <p className='text-orange-800 text-[11px] mt-1'>
+                          Phác thảo quyết định bố cục khung. Đi nét, Tô màu, Chữ của trang này chỉ
+                          bắt đầu sau khi bạn duyệt.
+                        </p>
+                      </div>
+                    )}
+
+                    {/* Danh sách CR lịch sử của trang (chỉ xem) */}
+                    <div className='text-xs text-stone-500 py-1'>
+                      Không có yêu cầu sửa cho trang này.
+                    </div>
+
+                    {/* Dòng trạng thái E10 */}
+                    <div className='pt-2 border-t border-stone-200 text-xs text-stone-500'>
+                      {currentChapterPhase === 'postProduction' ? (
+                        <p>Chương đã qua duyệt — chờ Producer chốt.</p>
+                      ) : isCurrentChapterPublished ? (
+                        <p>Chương đã phát hành — chỉ xem.</p>
+                      ) : (
+                        <p>Chế độ xem lại — chỉ xem.</p>
+                      )}
+                    </div>
+
+                    {/* Nút Lịch sử trang N */}
+                    <button
+                      type='button'
+                      onClick={() => setIsPageHistoryOpen(true)}
+                      className='w-full px-3 py-2 text-xs font-semibold rounded-lg border border-stone-300 hover:bg-stone-50 text-stone-700 transition-colors'
+                    >
+                      Lịch sử trang {currentPage}
+                    </button>
+                  </div>
+                </div>
+              </div>
             )}
           </div>
         </div>
