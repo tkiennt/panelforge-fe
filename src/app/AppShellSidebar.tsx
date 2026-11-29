@@ -1,7 +1,7 @@
 /* Adapted for PanelForge Editorial AI Studio Design System from Stitch Complete UI */
 
 import React, { useState, useEffect, useRef, useId } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
   BookOpen,
@@ -55,6 +55,7 @@ export interface SidebarNavItem {
   isActive?: boolean;
   readOnly?: boolean;
   tooltip?: string;
+  colorClass?: string;
   colorSquare?: string;
   showChevron?: boolean;
 }
@@ -73,6 +74,7 @@ export interface AppShellSidebarProps {
   workspaceId?: string;
   seriesId?: string;
   isReader?: boolean;
+  isProducer?: boolean;
   navSections: Array<{
     section: string;
     items: SidebarNavItem[];
@@ -173,6 +175,7 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
   workspaceId,
   seriesId,
   isReader,
+  isProducer: isProducerProp,
   navSections,
   handleNavClick,
   renderBadge,
@@ -191,6 +194,7 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
 }) => {
   const { t } = useTranslation();
   const location = useLocation();
+  const navigate = useNavigate();
   const uid = useId();
   const seriesTriggerId = `pf-sb-series-trigger-${uid}`;
   const seriesMenuId = `pf-sb-series-menu-${uid}`;
@@ -544,10 +548,30 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
   const profileSettingsLabel = t('navigation.sidebar.profileAndSettings', 'Hồ sơ & cài đặt');
   const logoutLabel = t('navigation.menu.logout', 'Đăng xuất');
   const isProducer =
-    currentUser.workspaceRole === 'PRODUCER' ||
-    currentUser.role === 'ADMINISTRATOR' ||
-    currentUser.workspaceRole === ('ADMINISTRATOR' as any) ||
-    currentUser.activeRoles?.includes('PRODUCER');
+    isProducerProp ??
+    (currentUser.workspaceRole === 'PRODUCER' ||
+      currentUser.role === 'ADMINISTRATOR' ||
+      String(currentUser.workspaceRole).toUpperCase() === 'ADMINISTRATOR');
+
+  const handleProducerSeriesChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const newSid = e.target.value;
+    if (!newSid || !workspaceId) return;
+    onSelectSeries?.(newSid);
+    let sub = 'overview';
+    if (location.pathname.includes('/bible')) {
+      sub = 'bible';
+    } else if (location.pathname.includes('/revenue')) {
+      sub = 'revenue';
+    } else if (
+      location.pathname.includes('/production') ||
+      location.pathname.includes('/chapters') ||
+      location.pathname.includes('/export') ||
+      location.pathname.includes('/workspace')
+    ) {
+      sub = 'production';
+    }
+    navigate(buildSeriesPath(workspaceId, newSid, sub));
+  };
   const backToStudioHref = workspaceId
     ? isProducer
       ? `/workspaces/${workspaceId}`
@@ -842,25 +866,7 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
                   aria-label={t('navigation.producer.switchSeries', 'Đổi series')}
                   data-testid='producer-series-select'
                   value={seriesId}
-                  onChange={(e) => {
-                    const newSid = e.target.value;
-                    if (!newSid || !workspaceId) return;
-                    onSelectSeries?.(newSid);
-                    let sub = 'overview';
-                    if (location.pathname.includes('/bible')) {
-                      sub = 'bible';
-                    } else if (location.pathname.includes('/revenue')) {
-                      sub = 'revenue';
-                    } else if (
-                      location.pathname.includes('/production') ||
-                      location.pathname.includes('/chapters') ||
-                      location.pathname.includes('/export') ||
-                      location.pathname.includes('/workspace')
-                    ) {
-                      sub = 'production';
-                    }
-                    handleNavClick(e as any, buildSeriesPath(workspaceId, newSid, sub));
-                  }}
+                  onChange={handleProducerSeriesChange}
                   className='w-full px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-[var(--sb-border)] bg-[var(--sb-surface)] text-[var(--sb-text)] focus:outline-none focus:ring-1 focus:ring-orange-500 cursor-pointer truncate'
                 >
                   {seriesList.length > 0 ? (
@@ -1034,6 +1040,7 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
                         badgeLabel={itemBadgeLabel}
                         title={showFullContent ? item.tooltip : undefined}
                         collapsed={!showFullContent}
+                        colorClass={item.colorClass}
                         colorSquare={item.colorSquare}
                         showChevron={item.showChevron}
                         onClick={(event) => handleNavClick(event, item.href)}

@@ -126,13 +126,7 @@ export const buildWorkBoardUrl = (
 export const buildSeriesWorkBoardUrl = buildWorkBoardUrl;
 
 export type ProductionTab =
-  | 'pre'
-  | 'script'
-  | 'pipeline'
-  | 'grid'
-  | 'read'
-  | 'postproduction'
-  | 'languages';
+  'pre' | 'script' | 'pipeline' | 'grid' | 'read' | 'postproduction' | 'languages';
 
 export const buildChapterProductionUrl = (
   workspaceId: string,

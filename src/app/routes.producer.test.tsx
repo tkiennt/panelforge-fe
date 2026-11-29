@@ -2,6 +2,7 @@ import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AppRoutes } from './routes';
 
 vi.mock('@/services/series.service', () => ({
@@ -25,43 +26,27 @@ vi.mock('@/roles/producer/views/ProducerReaderStatsView', () => ({
   default: () => <div data-testid='producer-revenue-view'>Producer Revenue</div>,
 }));
 
-vi.mock('@/roles/producer/views/ProducerChapterManagementView', () => ({
-  ProducerChapterManagementView: () => {
+vi.mock('@/roles/producer/views/ProducerChapterManagementView', () => {
+  const MockProducerChapters = () => {
     const location = useLocation();
-    return (
-      <div data-testid='producer-chapters-view'>
-        Producer Chapters {location.search}
-      </div>
-    );
-  },
-  default: () => {
-    const location = useLocation();
-    return (
-      <div data-testid='producer-chapters-view'>
-        Producer Chapters {location.search}
-      </div>
-    );
-  },
-}));
+    return <div data-testid='producer-chapters-view'>Producer Chapters {location.search}</div>;
+  };
+  return {
+    ProducerChapterManagementView: MockProducerChapters,
+    default: MockProducerChapters,
+  };
+});
 
-vi.mock('@/shared/views/StudioOverviewView', () => ({
-  StudioOverviewView: () => {
+vi.mock('@/shared/views/StudioOverviewView', () => {
+  const MockStudioOverview = () => {
     const location = useLocation();
-    return (
-      <div data-testid='studio-overview-view'>
-        Studio Overview {location.search}
-      </div>
-    );
-  },
-  default: () => {
-    const location = useLocation();
-    return (
-      <div data-testid='studio-overview-view'>
-        Studio Overview {location.search}
-      </div>
-    );
-  },
-}));
+    return <div data-testid='studio-overview-view'>Studio Overview {location.search}</div>;
+  };
+  return {
+    StudioOverviewView: MockStudioOverview,
+    default: MockStudioOverview,
+  };
+});
 
 describe('Producer Routes & Redirects (prod-01)', () => {
   const defaultProps = {
@@ -94,10 +79,15 @@ describe('Producer Routes & Redirects (prod-01)', () => {
   };
 
   const renderRoutes = (initialUrl: string) => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
     return render(
-      <MemoryRouter initialEntries={[initialUrl]}>
-        <AppRoutes {...defaultProps} />
-      </MemoryRouter>,
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={[initialUrl]}>
+          <AppRoutes {...defaultProps} />
+        </MemoryRouter>
+      </QueryClientProvider>,
     );
   };
 

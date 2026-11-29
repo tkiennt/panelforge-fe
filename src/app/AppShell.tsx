@@ -55,6 +55,9 @@ import {
   DollarSign,
 } from 'lucide-react';
 import { seriesService, type SeriesDto } from '@/services/series.service';
+import { useQuery } from '@tanstack/react-query';
+import { SERIES_QUERY_KEYS } from '@/hooks/queries/useSeries';
+import { getSeriesToken } from '@/roles/producer/lib/seriesTokens';
 import { getProducerBreadcrumb } from './producerBreadcrumb';
 import { AppShellSidebar } from './AppShellSidebar';
 import { StudioHubTabBar } from './StudioHubTabBar';
@@ -89,7 +92,7 @@ export interface CurrentUser {
 interface GlobalAppShellProps {
   currentUser: CurrentUser;
   activeWorkspace?: { id?: string; name: string } | null;
-  activeSeries?: MangaProject | { title: string; subtitle: string } | null;
+  activeSeries?: MangaProject | { id?: string; title: string; subtitle?: string } | null;
   aiState?: 'active' | 'degraded' | 'unavailable';
   children?: React.ReactNode;
   onNavigate?: (href: string) => void;
@@ -242,7 +245,7 @@ export function AppShell({
   const isReader =
     currentUser.activeRoles?.includes('READER') ||
     currentUser.role === 'READER' ||
-    currentUser.workspaceRole === ('READER' as any);
+    String(currentUser.workspaceRole).toUpperCase() === 'READER';
 
   const isPublisher =
     currentUser.role === 'PUBLISHER' || location.pathname.startsWith('/publisher');
@@ -259,15 +262,11 @@ export function AppShell({
     effectiveRole === 'ADMINISTRATOR' ||
     currentUser.role === 'ADMINISTRATOR';
 
-  const [studioSeriesList, setStudioSeriesList] = useState<SeriesDto[]>([]);
-  useEffect(() => {
-    if (workspaceId) {
-      seriesService
-        .getSeriesList(workspaceId)
-        .then((res) => setStudioSeriesList(res || []))
-        .catch(() => setStudioSeriesList([]));
-    }
-  }, [workspaceId]);
+  const { data: studioSeriesList = [] } = useQuery({
+    queryKey: SERIES_QUERY_KEYS.all(workspaceId || ''),
+    queryFn: () => seriesService.getSeriesList(workspaceId!),
+    enabled: !!workspaceId && isProducer,
+  });
 
   const isSeriesContext = !!seriesId;
   // Studio level (Context 1) is a top-bar-only layout: the series sidebar belongs to Context 2.
@@ -390,31 +389,41 @@ export function AppShell({
                 href: productionPath,
                 isActive:
                   location.pathname.startsWith(productionPath) ||
-                  location.pathname.startsWith(buildSeriesPath(workspaceId!, seriesId!, 'chapters')) ||
-                  location.pathname.startsWith(buildSeriesPath(workspaceId!, seriesId!, 'export')) ||
-                  location.pathname.startsWith(buildSeriesPath(workspaceId!, seriesId!, 'workspace')),
+                  location.pathname.startsWith(
+                    buildSeriesPath(workspaceId!, seriesId!, 'chapters'),
+                  ) ||
+                  location.pathname.startsWith(
+                    buildSeriesPath(workspaceId!, seriesId!, 'export'),
+                  ) ||
+                  location.pathname.startsWith(
+                    buildSeriesPath(workspaceId!, seriesId!, 'workspace'),
+                  ),
               },
             ],
           },
         ];
       } else {
         const studioOverviewPath = `/workspaces/${workspaceId}`;
-        const seriesItems = (
-          studioSeriesList.length > 0
-            ? studioSeriesList
-            : (activeSeries as any)?.id
-              ? ([
-                  {
-                    id: (activeSeries as any).id,
-                    title: activeSeries!.title,
-                  } as SeriesDto,
-                ])
-              : []
-        ).map((s) => ({
+        const fallbackSeriesId =
+          ('id' in (activeSeries || {}) ? (activeSeries as { id?: string })?.id : undefined) ||
+          seriesId;
+        const fallbackSeriesList: SeriesDto[] =
+          fallbackSeriesId && activeSeries?.title
+            ? [
+                {
+                  id: fallbackSeriesId,
+                  title: activeSeries.title,
+                } as SeriesDto,
+              ]
+            : [];
+        const seriesSource = studioSeriesList.length > 0 ? studioSeriesList : fallbackSeriesList;
+        const orderedSeriesIds = seriesSource.map((s) => s.id);
+
+        const seriesItems = seriesSource.map((s) => ({
           label: s.title,
           href: `/workspaces/${workspaceId}/series/${s.id}/overview`,
           isActive: false,
-          colorSquare: (s as any).color || (s as any).themeColor || '#78716c',
+          colorClass: getSeriesToken(s.id, orderedSeriesIds).bgClass,
           showChevron: true,
         }));
 
@@ -481,7 +490,6 @@ export function AppShell({
       if (isSeriesContext) {
         return [
           {
-
             section: t('navigation.sidebar.chapterProduction', 'SẢN XUẤT CHƯƠNG'),
             items: [
               {
@@ -963,10 +971,11 @@ export function AppShell({
           <AppShellSidebar
             currentUser={currentUser}
             activeWorkspace={activeWorkspace}
-            activeSeries={effectiveActiveSeries as any}
+            activeSeries={effectiveActiveSeries}
             workspaceId={workspaceId}
             seriesId={seriesId}
             isReader={isReader}
+            isProducer={isProducer}
             navSections={navSections}
             handleNavClick={handleNavClick}
             renderBadge={renderBadge}
@@ -996,10 +1005,11 @@ export function AppShell({
         <AppShellSidebar
           currentUser={currentUser}
           activeWorkspace={activeWorkspace}
-          activeSeries={effectiveActiveSeries as any}
+          activeSeries={effectiveActiveSeries}
           workspaceId={workspaceId}
           seriesId={seriesId}
           isReader={isReader}
+          isProducer={isProducer}
           navSections={navSections}
           handleNavClick={handleNavClick}
           renderBadge={renderBadge}
@@ -1098,81 +1108,81 @@ export function AppShell({
                   }}
                   onCreateNewStudio={() => navigate('/workspaces?create=true')}
                 />
-                {isProducer ? (
-                  getProducerBreadcrumb({
-                    pathname: location.pathname,
-                    workspaceId: workspaceId || undefined,
-                    seriesId: seriesId || undefined,
-                    seriesTitle: activeSeries?.title || (effectiveActiveSeries as any)?.title,
-                    t,
-                  }).map((item, idx) => (
-                    <React.Fragment key={idx}>
-                      <span
-                        className='mx-1.5 text-stone-300 font-bold select-none shrink-0'
-                        aria-hidden='true'
-                      >
-                        ›
-                      </span>
-                      {item.href ? (
+                {isProducer
+                  ? getProducerBreadcrumb({
+                      pathname: location.pathname,
+                      workspaceId: workspaceId || undefined,
+                      seriesId: seriesId || undefined,
+                      seriesTitle: activeSeries?.title || effectiveActiveSeries?.title,
+                      t,
+                    }).map((item, idx) => (
+                      <React.Fragment key={idx}>
+                        <span
+                          className='mx-1.5 text-stone-300 font-bold select-none shrink-0'
+                          aria-hidden='true'
+                        >
+                          ›
+                        </span>
+                        {item.href ? (
+                          <button
+                            type='button'
+                            onClick={() => navigate(item.href!)}
+                            className='text-stone-500 hover:text-stone-900 hover:bg-stone-100 px-2 py-1 rounded-md transition-colors font-medium truncate max-w-[200px] cursor-pointer'
+                          >
+                            {item.label}
+                          </button>
+                        ) : item.current ? (
+                          <span className='font-bold text-stone-900 px-2 py-1 truncate max-w-[200px]'>
+                            {item.label}
+                          </span>
+                        ) : (
+                          <span className='text-stone-500 font-normal px-2 py-1 truncate max-w-[200px] select-none'>
+                            {item.label}
+                          </span>
+                        )}
+                      </React.Fragment>
+                    ))
+                  : isSeriesContext && (
+                      <>
+                        <span className='mx-1.5 text-stone-300 font-bold select-none shrink-0'>
+                          /
+                        </span>
                         <button
                           type='button'
-                          onClick={() => navigate(item.href!)}
-                          className='text-stone-500 hover:text-stone-900 hover:bg-stone-100 px-2 py-1 rounded-md transition-colors font-medium truncate max-w-[200px] cursor-pointer'
+                          onClick={() =>
+                            navigate(
+                              getRoleDefaultPath(
+                                currentUser.workspaceRole || currentUser.role,
+                                workspaceId,
+                                seriesId,
+                              ),
+                            )
+                          }
+                          className={`font-semibold min-w-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg hover:bg-stone-100 transition-colors cursor-pointer ${
+                            chapterId ? 'text-stone-600 hover:text-stone-900' : 'text-stone-900'
+                          }`}
+                          title={t('navigation.header.goToSeries', 'Chuyển đến Series Workspace')}
                         >
-                          {item.label}
+                          <BookOpen className='w-4 h-4 text-orange-600 shrink-0' />
+                          <span className='truncate'>{activeSeries?.title || 'Active Series'}</span>
                         </button>
-                      ) : item.current ? (
-                        <span className='font-bold text-stone-900 px-2 py-1 truncate max-w-[200px]'>
-                          {item.label}
-                        </span>
-                      ) : (
-                        <span className='text-stone-500 font-normal px-2 py-1 truncate max-w-[200px] select-none'>
-                          {item.label}
-                        </span>
-                      )}
-                    </React.Fragment>
-                  ))
-                ) : (
-                  isSeriesContext && (
-                    <>
-                      <span className='mx-1.5 text-stone-300 font-bold select-none shrink-0'>/</span>
-                      <button
-                        type='button'
-                        onClick={() =>
-                          navigate(
-                            getRoleDefaultPath(
-                              currentUser.workspaceRole || currentUser.role,
-                              workspaceId,
-                              seriesId,
-                            ),
-                          )
-                        }
-                        className={`font-semibold min-w-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg hover:bg-stone-100 transition-colors cursor-pointer ${
-                          chapterId ? 'text-stone-600 hover:text-stone-900' : 'text-stone-900'
-                        }`}
-                        title={t('navigation.header.goToSeries', 'Chuyển đến Series Workspace')}
-                      >
-                        <BookOpen className='w-4 h-4 text-orange-600 shrink-0' />
-                        <span className='truncate'>{activeSeries?.title || 'Active Series'}</span>
-                      </button>
-                      {chapterNumberLabel && (
-                        <>
-                          <span className='mx-1.5 text-stone-300 font-bold select-none shrink-0'>
-                            /
-                          </span>
-                          <div
-                            className='flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-orange-700 truncate bg-orange-50 rounded border border-orange-200/80 shrink-0 cursor-pointer'
-                            data-testid='header-chapter-breadcrumb'
-                            title={`${t('navigation.header.currentChapter', 'Chương đang mở')}: ${chapterId}`}
-                          >
-                            <FileText className='w-3.5 h-3.5 text-orange-600' />
-                            <span className='truncate'>{`Chapter ${chapterNumberLabel}`}</span>
-                          </div>
-                        </>
-                      )}
-                    </>
-                  )
-                )}
+                        {chapterNumberLabel && (
+                          <>
+                            <span className='mx-1.5 text-stone-300 font-bold select-none shrink-0'>
+                              /
+                            </span>
+                            <div
+                              className='flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-orange-700 truncate bg-orange-50 rounded border border-orange-200/80 shrink-0 cursor-pointer'
+                              data-testid='header-chapter-breadcrumb'
+                              title={`${t('navigation.header.currentChapter', 'Chương đang mở')}: ${chapterId}`}
+                            >
+                              <FileText className='w-3.5 h-3.5 text-orange-600' />
+                              <span className='truncate'>{`Chapter ${chapterNumberLabel}`}</span>
+                            </div>
+                          </>
+                        )}
+                      </>
+                    )}
               </nav>
             )}
           </div>

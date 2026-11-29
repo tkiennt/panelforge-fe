@@ -70,6 +70,7 @@ export interface SidebarItemProps extends Omit<
   badgeLabel?: string;
   collapsed?: boolean;
   disabled?: boolean;
+  colorClass?: string;
   colorSquare?: string;
   showChevron?: boolean;
   onAction?: React.MouseEventHandler<HTMLButtonElement>;
@@ -87,6 +88,7 @@ export const SidebarItem = forwardRef<HTMLAnchorElement | HTMLButtonElement, Sid
       badgeLabel,
       collapsed,
       disabled,
+      colorClass,
       colorSquare,
       showChevron,
       onAction,
@@ -115,12 +117,12 @@ export const SidebarItem = forwardRef<HTMLAnchorElement | HTMLButtonElement, Sid
       disabled && 'cursor-not-allowed opacity-50',
       className,
     );
+    const squareClass = colorClass ?? colorSquare;
     const content = (
       <>
-        {colorSquare ? (
+        {squareClass ? (
           <span
-            className='w-2 h-2 rounded-[2px] shrink-0'
-            style={{ backgroundColor: colorSquare }}
+            className={cn('w-2 h-2 rounded-[2px] shrink-0', squareClass)}
             aria-hidden='true'
             data-testid='sidebar-item-color-square'
           />
