@@ -25,15 +25,27 @@ export interface EditorQueueItem {
   kind: EditorQueueKind;
   phase: EditorQueuePhase;
   seriesId: string;
-  seriesTitle: string;
+  seriesTitle?: string | null;
   chapterId?: string;
   chapterNumber?: number;
-  title: string;
+  chapterTitle?: string | null;
+  title?: string;
   subtitle?: string;
   pageNumbers?: number[];
+  pageCount?: number;
+  stageName?: string | null;
+  stageSlug?: string | null;
+  pipelineStageId?: string | null;
+  entryName?: string | null;
+  entryCode?: string | null;
+  category?: string | null;
+  language?: string | null;
+  disputeReason?: string | null;
+  feedbackText?: string | null;
   fromUserId?: string | null;
   fromUserName?: string | null;
-  waitingSince: string; // UTC ISO 8601 string
+  heldByName?: string | null;
+  waitingSince: string | null; // UTC ISO 8601 string or null
   target: EditorQueueTarget;
 }
 
@@ -66,6 +78,18 @@ export interface EditorProcessedByDay {
   changesRequested: number;
 }
 
+export interface EditorDashboardErrors {
+  series?: unknown;
+  taskGrid?: unknown;
+  bible?: unknown;
+  chapters?: unknown;
+  v2Queue?: unknown;
+  pending?: unknown;
+  pipeline?: unknown;
+  members?: unknown;
+  [source: string]: unknown;
+}
+
 export interface EditorDashboard {
   queue: EditorQueueItem[];
   waitingOnOthers: EditorQueueItem[];
@@ -80,6 +104,7 @@ export interface EditorDashboard {
   avgReviewHours: number | null;
   avgReviewHoursPrevWeek: number | null;
   processedByDay: EditorProcessedByDay[];
+  errors: EditorDashboardErrors;
 }
 
 export type EditorDashboardDto = EditorDashboard;

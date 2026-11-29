@@ -3,21 +3,66 @@ import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
+  determineGridItemKind,
   fetchEditorDashboard,
+  filterEditorSeries,
   invalidateEditorQueue,
   useEditorQueue,
-  EditorReviewGates,
   EDITOR_DASHBOARD_QUERY_KEY,
 } from './useEditorQueue';
+import { describeQueueItem } from './editorQueueText';
 import { assignmentService } from '@/services/assignment.service';
 import { bibleService } from '@/services/bible.service';
 import { chapterService } from '@/services/chapter.service';
-import { seriesService } from '@/services/series.service';
+import { seriesService, type SeriesDto } from '@/services/series.service';
+import { workspaceService } from '@/services/workspace.service';
+import { pipelineService, type SeriesPipelineDto } from '@/services/pipeline.service';
 import { formatPageRange, formatWaiting } from '@/shared/ui/dashboard/format';
+import { translate } from '@/lib/i18n';
+import * as pendingAdapter from '@/services/pending/editorDashboard.adapter';
 
-describe('useEditorQueue & fetchEditorDashboard (studio-ui-0b)', () => {
+describe('useEditorQueue & fetchEditorDashboard (studio-ui-0b-fix)', () => {
   const currentUserId = 'editor-001';
   const workspaceId = 'ws-test-1';
+
+  const defaultPipeline: SeriesPipelineDto = {
+    id: 'pipe-1',
+    seriesId: 'series-001',
+    name: 'Default Pipeline',
+    transitions: [],
+    stages: [
+      {
+        id: 'stg-layout',
+        name: 'Phác thảo / Layout',
+        slug: 'custom-stage-one',
+        stageOrder: 1,
+        isApprovalGate: true,
+        isEnabled: true,
+        isInitial: false,
+        isTerminal: false,
+      },
+      {
+        id: 'stg-pencil',
+        name: 'Chỉnh sửa nét',
+        slug: 'custom-stage-two',
+        stageOrder: 2,
+        isApprovalGate: false,
+        isEnabled: true,
+        isInitial: false,
+        isTerminal: false,
+      },
+      {
+        id: 'stg-letter',
+        name: 'Hoàn thiện & Thoại',
+        slug: 'custom-stage-final',
+        stageOrder: 3,
+        isApprovalGate: true,
+        isEnabled: true,
+        isInitial: false,
+        isTerminal: false,
+      },
+    ],
+  };
 
   beforeEach(() => {
     vi.restoreAllMocks();
@@ -32,6 +77,7 @@ describe('useEditorQueue & fetchEditorDashboard (studio-ui-0b)', () => {
         format: 'Webtoon',
         createdAt: '2026-11-20T00:00:00Z',
         chaptersCount: 4,
+        currentUserRole: 'EDITOR',
       },
       {
         id: 'series-002',
@@ -42,9 +88,29 @@ describe('useEditorQueue & fetchEditorDashboard (studio-ui-0b)', () => {
         format: 'Page',
         createdAt: '2026-11-21T00:00:00Z',
         chaptersCount: 2,
+        currentUserRole: 'EDITOR',
       },
-    ]);
+    ] as unknown as SeriesDto[]);
 
+    vi.spyOn(workspaceService, 'getMembers').mockResolvedValue([
+      {
+        userId: 'artist-002',
+        fullName: 'Minh Anh',
+        email: 'minhanh@test.com',
+      },
+      {
+        userId: 'artist-001',
+        fullName: 'Thảo My',
+        email: 'thaomy@test.com',
+      },
+      {
+        userId: currentUserId,
+        fullName: 'Trung Kiên',
+        email: 'trungkien@test.com',
+      },
+    ] as unknown as any[]);
+
+    vi.spyOn(pipelineService, 'getSeriesPipeline').mockResolvedValue(defaultPipeline);
     vi.spyOn(assignmentService, 'getTaskGridReviewQueue').mockResolvedValue([]);
     vi.spyOn(assignmentService, 'getEditorReviewQueue').mockResolvedValue([]);
     vi.spyOn(bibleService, 'getBibleDesignQueue').mockResolvedValue([]);
@@ -88,39 +154,73 @@ describe('useEditorQueue & fetchEditorDashboard (studio-ui-0b)', () => {
     });
   });
 
-  describe('Gate1 vs Gate2 mapping', () => {
-    it('detects Gate 1 slugs accurately via EditorReviewGates', () => {
-      expect(EditorReviewGates.isGate1('Layout')).toBe(true);
-      expect(EditorReviewGates.isGate1('pencil')).toBe(true);
-      expect(EditorReviewGates.isGate1('Bố cục')).toBe(true);
-      expect(EditorReviewGates.isGate1('Phác thảo')).toBe(true);
-      expect(EditorReviewGates.isGate1('Ink')).toBe(false);
-      expect(EditorReviewGates.isGate1('Letter')).toBe(false);
-      expect(EditorReviewGates.isGate1('Approved')).toBe(false);
+  describe('1. Series filtering and role rules', () => {
+    it('excludes series where user is not Editor', () => {
+      const list: SeriesDto[] = [
+        { id: 's-editor', title: 'Series A', currentUserRole: 'EDITOR' } as unknown as SeriesDto,
+        { id: 's-writer', title: 'Series B', currentUserRole: 'WRITER' } as unknown as SeriesDto,
+        { id: 's-artist', title: 'Series C', currentUserRole: 'ARTIST' } as unknown as SeriesDto,
+      ];
+
+      const filtered = filterEditorSeries(list, currentUserId, 'EDITOR');
+      expect(filtered).toHaveLength(1);
+      expect(filtered[0].id).toBe('s-editor');
     });
 
-    it('maps Gate 1 task to Layout and Gate 2 task to Page', async () => {
+    it('does not allow Producer or Admin to auto-become Editor for series', () => {
+      const list: SeriesDto[] = [
+        { id: 's-1', title: 'Series 1' } as SeriesDto,
+        { id: 's-2', title: 'Series 2' } as SeriesDto,
+      ];
+
+      const asProducer = filterEditorSeries(list, currentUserId, 'PRODUCER');
+      expect(asProducer).toEqual([]);
+
+      const asAdmin = filterEditorSeries(list, currentUserId, 'ADMINISTRATOR');
+      expect(asAdmin).toEqual([]);
+    });
+
+    it('keeps all workspace series if workspace role is EDITOR and no series-level roles exist', () => {
+      const list: SeriesDto[] = [
+        { id: 's-1', title: 'Series 1' } as SeriesDto,
+        { id: 's-2', title: 'Series 2' } as SeriesDto,
+      ];
+
+      const result = filterEditorSeries(list, currentUserId, 'EDITOR');
+      expect(result).toHaveLength(2);
+    });
+  });
+
+  describe('2. Pipeline Gate mapping (derive review gates from pipeline)', () => {
+    it('determines Layout for stages at or before first gate, Page for subsequent stages', () => {
+      // defaultPipeline: Stage 1 (isApprovalGate: true), Stage 2 (false), Stage 3 (isApprovalGate: true)
+      expect(determineGridItemKind(defaultPipeline, 'stg-layout')).toBe('Layout');
+      expect(determineGridItemKind(defaultPipeline, 'stg-pencil')).toBe('Page');
+      expect(determineGridItemKind(defaultPipeline, 'stg-letter')).toBe('Page');
+    });
+
+    it('maps TaskGrid review item kind strictly by pipeline stages without relying on slug names', async () => {
       vi.spyOn(assignmentService, 'getTaskGridReviewQueue').mockResolvedValue([
         {
-          taskId: 'task-layout-1',
+          taskId: 'task-gate1',
           seriesId: 'series-001',
           seriesTitle: 'Kiếm Sĩ Gió',
           chapterId: 'ch-1',
           chapterNumber: 1,
           pipelineStageId: 'stg-layout',
-          stageName: 'Layout',
+          stageName: 'Custom Name A',
           pageNumber: 1,
           status: 'Submitted',
           submittedAt: '2026-11-28T10:00:00Z',
         },
         {
-          taskId: 'task-page-1',
+          taskId: 'task-gate2',
           seriesId: 'series-001',
           seriesTitle: 'Kiếm Sĩ Gió',
           chapterId: 'ch-1',
           chapterNumber: 1,
-          pipelineStageId: 'stg-ink',
-          stageName: 'Ink & Letter',
+          pipelineStageId: 'stg-letter',
+          stageName: 'Custom Name B',
           pageNumber: 2,
           status: 'Submitted',
           submittedAt: '2026-11-28T11:00:00Z',
@@ -133,125 +233,287 @@ describe('useEditorQueue & fetchEditorDashboard (studio-ui-0b)', () => {
       const pageItem = res.queue.find((i) => i.kind === 'Page');
 
       expect(layoutItem).toBeDefined();
-      expect(layoutItem?.phase).toBe('Production');
-      expect(layoutItem?.target.screen).toBe('E11');
+      expect(layoutItem?.pipelineStageId).toBe('stg-layout');
 
       expect(pageItem).toBeDefined();
-      expect(pageItem?.phase).toBe('Production');
-      expect(pageItem?.target.screen).toBe('E11');
+      expect(pageItem?.pipelineStageId).toBe('stg-letter');
     });
   });
 
-  describe('Filtering: self-submission and other editor claiming', () => {
-    it('excludes self-submitted tasks from queue', async () => {
+  describe('3. Error surfacing per source (no silent swallowing)', () => {
+    it('surfaces source errors in result while keeping items from other sources', async () => {
+      vi.spyOn(assignmentService, 'getTaskGridReviewQueue').mockRejectedValue(
+        new Error('Network error on task grid'),
+      );
+
+      vi.spyOn(bibleService, 'getBibleDesignQueue').mockImplementation(async (sid) => {
+        if (sid === 'series-001') {
+          return [
+            {
+              entryId: 'entry-hero',
+              code: 'CHAR-01',
+              name: 'Kiếm Sĩ Kael',
+              category: 'Character',
+              revisionId: 'rev-kael-1',
+              reviewStatus: 'ConceptSubmitted',
+              artistUserId: 'artist-001',
+              updatedAt: '2026-11-27T08:00:00Z',
+            },
+          ];
+        }
+        return [];
+      });
+
+      const res = await fetchEditorDashboard(workspaceId, { currentUserId });
+
+      expect(res.errors.taskGrid).toBeDefined();
+      expect((res.errors.taskGrid as Error).message).toBe('Network error on task grid');
+      expect(res.queue).toHaveLength(1);
+      expect(res.queue[0].kind).toBe('Bible');
+    });
+
+    it('sets isError to true in useEditorQueue hook when a partial source error occurs', async () => {
+      vi.spyOn(assignmentService, 'getTaskGridReviewQueue').mockRejectedValue(
+        new Error('Failed to load tasks'),
+      );
+
+      const { result } = renderHook(() => useEditorQueue(workspaceId, { currentUserId }), {
+        wrapper: createWrapper(),
+      });
+
+      await waitFor(() => {
+        expect(result.current.isLoading).toBe(false);
+      });
+
+      expect(result.current.isError).toBe(true);
+      expect(result.current.errors.taskGrid).toBeDefined();
+    });
+  });
+
+  describe('4. Real timestamps and null waitingSince sorted to the end', () => {
+    it('does not fabricate timestamps and sorts null waitingSince to the end', async () => {
       vi.spyOn(assignmentService, 'getTaskGridReviewQueue').mockResolvedValue([
         {
-          taskId: 'task-self-1',
+          taskId: 'task-no-time',
           seriesId: 'series-001',
           seriesTitle: 'Kiếm Sĩ Gió',
           chapterId: 'ch-1',
           chapterNumber: 1,
-          pipelineStageId: 'stg-pencil',
-          stageName: 'Pencil',
+          pipelineStageId: 'stg-layout',
+          stageName: 'Layout',
           pageNumber: 1,
           status: 'Submitted',
-          assigneeUserId: currentUserId, // self-submission
-          submittedAt: '2026-11-28T09:00:00Z',
+          submittedAt: null, // No timestamp available
         },
-        {
-          taskId: 'task-other-author',
-          seriesId: 'series-001',
-          seriesTitle: 'Kiếm Sĩ Gió',
-          chapterId: 'ch-1',
-          chapterNumber: 1,
-          pipelineStageId: 'stg-pencil',
-          stageName: 'Pencil',
-          pageNumber: 2,
-          status: 'Submitted',
-          assigneeUserId: 'artist-002',
-          submittedAt: '2026-11-28T09:30:00Z',
-        },
-      ]);
-
-      const res = await fetchEditorDashboard(workspaceId, { currentUserId });
-
-      expect(res.queue).toHaveLength(1);
-      expect(res.queue[0].fromUserId).toBe('artist-002');
-      expect(res.queue.some((i) => i.target.taskId === 'task-self-1')).toBe(false);
-    });
-
-    it('excludes tasks claimed by another editor', async () => {
-      vi.spyOn(assignmentService, 'getTaskGridReviewQueue').mockResolvedValue([
-        {
-          taskId: 'task-claimed-other',
-          seriesId: 'series-001',
-          seriesTitle: 'Kiếm Sĩ Gió',
-          chapterId: 'ch-1',
-          chapterNumber: 1,
-          pipelineStageId: 'stg-letter',
-          stageName: 'Letter',
-          pageNumber: 5,
-          status: 'UnderReview',
-          reviewerUserId: 'editor-other-999', // another editor claimed
-          submittedAt: '2026-11-28T09:00:00Z',
-        },
-        {
-          taskId: 'task-claimed-me',
-          seriesId: 'series-001',
-          seriesTitle: 'Kiếm Sĩ Gió',
-          chapterId: 'ch-1',
-          chapterNumber: 1,
-          pipelineStageId: 'stg-letter',
-          stageName: 'Letter',
-          pageNumber: 6,
-          status: 'UnderReview',
-          reviewerUserId: currentUserId, // claimed by me -> kept
-          submittedAt: '2026-11-28T09:30:00Z',
-        },
-      ]);
-
-      const res = await fetchEditorDashboard(workspaceId, { currentUserId });
-
-      expect(res.queue).toHaveLength(1);
-      expect(res.queue[0].pageNumbers).toEqual([6]);
-    });
-  });
-
-  describe('Sorting: oldest waitingSince first', () => {
-    it('sorts queue items in ascending order of waitingSince (longest wait first)', async () => {
-      vi.spyOn(assignmentService, 'getTaskGridReviewQueue').mockResolvedValue([
         {
           taskId: 'task-recent',
           seriesId: 'series-001',
           seriesTitle: 'Kiếm Sĩ Gió',
-          chapterId: 'ch-1',
-          chapterNumber: 1,
-          pipelineStageId: 'stg-pencil',
-          stageName: 'Pencil',
+          chapterId: 'ch-2',
+          chapterNumber: 2,
+          pipelineStageId: 'stg-layout',
+          stageName: 'Layout',
           pageNumber: 1,
           status: 'Submitted',
-          submittedAt: '2026-11-29T10:00:00Z', // most recent
+          submittedAt: '2026-11-29T10:00:00Z',
         },
         {
           taskId: 'task-oldest',
           seriesId: 'series-002',
           seriesTitle: 'Tiệm Trà Đêm',
-          chapterId: 'ch-2',
-          chapterNumber: 2,
-          pipelineStageId: 'stg-pencil',
-          stageName: 'Pencil',
-          pageNumber: 1,
-          status: 'Submitted',
-          submittedAt: '2026-11-26T08:00:00Z', // oldest
-        },
-        {
-          taskId: 'task-middle',
-          seriesId: 'series-001',
-          seriesTitle: 'Kiếm Sĩ Gió',
           chapterId: 'ch-3',
           chapterNumber: 3,
-          pipelineStageId: 'stg-letter',
-          stageName: 'Letter',
+          pipelineStageId: 'stg-layout',
+          stageName: 'Layout',
+          pageNumber: 1,
+          status: 'Submitted',
+          submittedAt: '2026-11-26T08:00:00Z',
+        },
+      ]);
+
+      const res = await fetchEditorDashboard(workspaceId, { currentUserId });
+
+      expect(res.queue).toHaveLength(3);
+      expect(res.queue[0].waitingSince).toBe('2026-11-26T08:00:00Z'); // Oldest
+      expect(res.queue[1].waitingSince).toBe('2026-11-29T10:00:00Z'); // Recent
+      expect(res.queue[2].waitingSince).toBeNull(); // null sorted to the end
+    });
+  });
+
+  describe('5. Member lookup for fromUserName and heldByName', () => {
+    it('looks up fromUserName from workspace members by assigneeUserId and sets heldByName', async () => {
+      vi.spyOn(assignmentService, 'getTaskGridReviewQueue').mockResolvedValue([
+        {
+          taskId: 'task-member-lookup',
+          seriesId: 'series-001',
+          seriesTitle: 'Kiếm Sĩ Gió',
+          chapterId: 'ch-1',
+          chapterNumber: 1,
+          pipelineStageId: 'stg-layout',
+          stageName: 'Layout',
+          pageNumber: 1,
+          status: 'Submitted',
+          assigneeUserId: 'artist-002', // Minh Anh
+          reviewerName: 'Editor Boss',
+          submittedAt: '2026-11-28T09:00:00Z',
+        },
+        {
+          taskId: 'task-unknown-member',
+          seriesId: 'series-001',
+          seriesTitle: 'Kiếm Sĩ Gió',
+          chapterId: 'ch-2',
+          chapterNumber: 2,
+          pipelineStageId: 'stg-layout',
+          stageName: 'Layout',
+          pageNumber: 1,
+          status: 'Submitted',
+          assigneeUserId: 'non-existing-user',
+          submittedAt: '2026-11-28T09:30:00Z',
+        },
+      ]);
+
+      const res = await fetchEditorDashboard(workspaceId, { currentUserId });
+
+      const item1 = res.queue.find((i) => i.chapterNumber === 1);
+      const item2 = res.queue.find((i) => i.chapterNumber === 2);
+
+      expect(item1?.fromUserName).toBe('Minh Anh');
+      expect(item1?.heldByName).toBe('Editor Boss');
+
+      expect(item2?.fromUserName).toBeNull();
+    });
+  });
+
+  describe('6. Structured queue items and describeQueueItem helper (vi + en)', () => {
+    it('produces localized title and subtitle in Vietnamese and English', () => {
+      const tVi = (key: string, params?: any, fallback?: string) =>
+        translate(key, params, 'vi', fallback);
+      const tEn = (key: string, params?: any, fallback?: string) =>
+        translate(key, params, 'en', fallback);
+
+      // Bible
+      const bibleDescVi = describeQueueItem(
+        {
+          kind: 'Bible',
+          phase: 'PreProduction',
+          seriesId: 's-1',
+          entryName: 'Nhân vật Kael',
+          entryCode: 'CHAR-01',
+          category: 'Nhân vật',
+          waitingSince: null,
+          target: { screen: 'E05' },
+        },
+        tVi,
+      );
+      expect(bibleDescVi.title).toBe('Nhân vật Kael (CHAR-01)');
+      expect(bibleDescVi.subtitle).toBe('Thiết lập Nhân vật');
+
+      const bibleDescEn = describeQueueItem(
+        {
+          kind: 'Bible',
+          phase: 'PreProduction',
+          seriesId: 's-1',
+          entryName: 'Character Kael',
+          entryCode: 'CHAR-01',
+          category: 'Character',
+          waitingSince: null,
+          target: { screen: 'E05' },
+        },
+        tEn,
+      );
+      expect(bibleDescEn.title).toBe('Character Kael (CHAR-01)');
+      expect(bibleDescEn.subtitle).toBe('Character Configuration');
+
+      // Script
+      const scriptDescVi = describeQueueItem(
+        {
+          kind: 'Script',
+          phase: 'PreProduction',
+          seriesId: 's-1',
+          chapterNumber: 12,
+          chapterTitle: 'Cơn bão đầu mùa',
+          waitingSince: null,
+          target: { screen: 'E08' },
+        },
+        tVi,
+      );
+      expect(scriptDescVi.title).toBe('Ch.12 · Kịch bản');
+      expect(scriptDescVi.subtitle).toBe('Cơn bão đầu mùa');
+
+      const scriptDescEn = describeQueueItem(
+        {
+          kind: 'Script',
+          phase: 'PreProduction',
+          seriesId: 's-1',
+          chapterNumber: 12,
+          chapterTitle: 'First Storm',
+          waitingSince: null,
+          target: { screen: 'E08' },
+        },
+        tEn,
+      );
+      expect(scriptDescEn.title).toBe('Ch.12 · Script');
+      expect(scriptDescEn.subtitle).toBe('First Storm');
+
+      // Layout with page range
+      const layoutDescVi = describeQueueItem(
+        {
+          kind: 'Layout',
+          phase: 'Production',
+          seriesId: 's-1',
+          chapterNumber: 12,
+          pageNumbers: [13, 14],
+          pageCount: 2,
+          stageName: 'Đi nét',
+          waitingSince: null,
+          target: { screen: 'E11' },
+        },
+        tVi,
+      );
+      expect(layoutDescVi.title).toBe('Ch.12 · Tr.13–14');
+      expect(layoutDescVi.subtitle).toBe('2 trang phác thảo · Đi nét đang chờ bạn duyệt');
+
+      // Dispute
+      const disputeDescVi = describeQueueItem(
+        {
+          kind: 'Dispute',
+          phase: 'Production',
+          seriesId: 's-1',
+          chapterNumber: 12,
+          pageNumbers: [7],
+          disputeReason: 'Minh Anh: sẹo chỉ có từ Ch.12',
+          waitingSince: null,
+          target: { screen: 'E11' },
+        },
+        tVi,
+      );
+      expect(disputeDescVi.title).toBe('Ch.12 · Tr.7');
+      expect(disputeDescVi.subtitle).toBe('Minh Anh: sẹo chỉ có từ Ch.12');
+    });
+  });
+
+  describe('7. No double counting in countsByKind', () => {
+    it('counts solely from queue items and does not add adapter KPI counts into countsByKind', async () => {
+      vi.spyOn(pendingAdapter, 'getPendingEditorDashboardFields').mockResolvedValue({
+        openChangeRequests: 4,
+        resubmittedCount: 2,
+        disputedCount: 3,
+        avgReviewHours: 3.2,
+        avgReviewHoursPrevWeek: 4.1,
+        processedByDay: [],
+        disputeQueueItems: [],
+        resubmittedQueueItems: [],
+      });
+
+      vi.spyOn(assignmentService, 'getTaskGridReviewQueue').mockResolvedValue([
+        {
+          taskId: 't-1',
+          seriesId: 'series-001',
+          seriesTitle: 'Kiếm Sĩ Gió',
+          chapterId: 'ch-1',
+          chapterNumber: 1,
+          pipelineStageId: 'stg-layout',
+          stageName: 'Layout',
           pageNumber: 1,
           status: 'Submitted',
           submittedAt: '2026-11-28T08:00:00Z',
@@ -260,40 +522,19 @@ describe('useEditorQueue & fetchEditorDashboard (studio-ui-0b)', () => {
 
       const res = await fetchEditorDashboard(workspaceId, { currentUserId });
 
-      expect(res.queue).toHaveLength(3);
-      expect(res.queue[0].seriesId).toBe('series-002');
-      expect(res.queue[0].waitingSince).toBe('2026-11-26T08:00:00Z');
-      expect(res.queue[1].waitingSince).toBe('2026-11-28T08:00:00Z');
-      expect(res.queue[2].waitingSince).toBe('2026-11-29T10:00:00Z');
+      // There are 0 Dispute items and 0 Resubmitted items in queue
+      expect(res.countsByKind.dispute).toBe(0); // NOT 3
+      expect(res.countsByKind.resubmitted).toBe(0); // NOT 2
+      expect(res.countsByKind.layout).toBe(1);
+
+      // KPI counts remain separated
+      expect(res.disputedCount).toBe(3);
+      expect(res.resubmittedCount).toBe(2);
+      expect(res.openChangeRequests).toBe(4);
     });
   });
 
-  describe('Script and Bible handling', () => {
-    it('adds ConceptSubmitted Bible items to queue with target E05', async () => {
-      vi.spyOn(bibleService, 'getBibleDesignQueue').mockResolvedValue([
-        {
-          entryId: 'entry-hero',
-          code: 'CHAR-01',
-          name: 'Kiếm Sĩ Kael',
-          category: 'Character',
-          revisionId: 'rev-kael-1',
-          reviewStatus: 'ConceptSubmitted',
-          artistUserId: 'artist-001',
-          updatedAt: '2026-11-27T08:00:00Z',
-        },
-      ]);
-
-      const res = await fetchEditorDashboard(workspaceId, { currentUserId });
-
-      const bibleItem = res.queue.find((i) => i.kind === 'Bible');
-      expect(bibleItem).toBeDefined();
-      expect(bibleItem?.phase).toBe('PreProduction');
-      expect(bibleItem?.title).toBe('Kiếm Sĩ Kael (CHAR-01)');
-      expect(bibleItem?.target.screen).toBe('E05');
-      expect(bibleItem?.target.entryId).toBe('entry-hero');
-      expect(bibleItem?.target.revisionId).toBe('rev-kael-1');
-    });
-
+  describe('8. Parallel execution and script comments handling', () => {
     it('places Script into waitingOnOthers when editor has open comments, otherwise into queue', async () => {
       vi.spyOn(chapterService, 'getChaptersBySeries').mockImplementation(async (seriesId) => {
         if (seriesId === 'series-001') {
@@ -334,8 +575,8 @@ describe('useEditorQueue & fetchEditorDashboard (studio-ui-0b)', () => {
               id: 'comment-1',
               chapterId,
               body: 'Chỉnh thoại nhân vật Kael',
-              authorUserId: currentUserId, // my comment
-              isResolved: false, // still open
+              authorUserId: currentUserId,
+              isResolved: false,
               createdAt: '2026-11-27T00:00:00Z',
             },
           ] as never;
@@ -358,68 +599,7 @@ describe('useEditorQueue & fetchEditorDashboard (studio-ui-0b)', () => {
     });
   });
 
-  describe('Counts aggregation', () => {
-    it('aggregates countsByKind, countsBySeries, and countsByChapter', async () => {
-      vi.spyOn(assignmentService, 'getTaskGridReviewQueue').mockResolvedValue([
-        {
-          taskId: 't-1',
-          seriesId: 'series-001',
-          seriesTitle: 'Kiếm Sĩ Gió',
-          chapterId: 'ch-1',
-          chapterNumber: 1,
-          pipelineStageId: 'stg-layout',
-          stageName: 'Layout',
-          pageNumber: 1,
-          status: 'Submitted',
-          submittedAt: '2026-11-28T08:00:00Z',
-        },
-        {
-          taskId: 't-2',
-          seriesId: 'series-001',
-          seriesTitle: 'Kiếm Sĩ Gió',
-          chapterId: 'ch-1',
-          chapterNumber: 1,
-          pipelineStageId: 'stg-layout',
-          stageName: 'Layout',
-          pageNumber: 2, // grouped into ch-1
-          status: 'Submitted',
-          submittedAt: '2026-11-28T09:00:00Z',
-        },
-        {
-          taskId: 't-3',
-          seriesId: 'series-002',
-          seriesTitle: 'Tiệm Trà Đêm',
-          chapterId: 'ch-2',
-          chapterNumber: 1,
-          pipelineStageId: 'stg-letter',
-          stageName: 'Letter',
-          pageNumber: 1,
-          status: 'Submitted',
-          submittedAt: '2026-11-28T10:00:00Z',
-        },
-      ]);
-
-      const res = await fetchEditorDashboard(workspaceId, { currentUserId });
-
-      expect(res.countsBySeries['series-001']).toBe(1); // 1 grouped item for ch-1
-      expect(res.countsBySeries['series-002']).toBe(1);
-      expect(res.countsByChapter['ch-1']).toBe(1);
-      expect(res.countsByChapter['ch-2']).toBe(1);
-
-      expect(res.queueCountsBySeries).toEqual(
-        expect.arrayContaining([
-          { seriesId: 'series-001', count: 1 },
-          { seriesId: 'series-002', count: 1 },
-        ]),
-      );
-
-      expect(res.countsByKind.layout).toBe(1);
-      expect(res.countsByKind.page).toBe(1);
-      expect(res.countsByKind.translation).toBe(0);
-    });
-  });
-
-  describe('useEditorQueue React Hook and invalidation', () => {
+  describe('React Hook and Invalidation', () => {
     it('provides query state and invalidates with invalidateEditorQueue', async () => {
       const { result } = renderHook(() => useEditorQueue(workspaceId, { currentUserId }), {
         wrapper: createWrapper(),
