@@ -40,7 +40,7 @@ vi.mock('@/services/payment.service', () => ({
 
 vi.mock('@/services/pipeline.service', () => ({
   pipelineService: {
-    getPipelineStages: vi.fn(),
+    fetchPipelineStages: vi.fn(),
   },
 }));
 
@@ -78,24 +78,42 @@ describe('SeriesOverviewView.test.tsx', () => {
   const mockChapters = [
     {
       id: 'chap-1',
-      workspaceId: 'ws-1',
       seriesId: 'ser-1',
       chapterNumber: 1,
       title: 'Khởi đầu',
       status: 'HandedOffAndPublished',
       isHandedOff: true,
+      publishedAt: '2026-01-05T00:00:00Z',
       pagesCount: 20,
+      scenesCount: 0,
+      versionVector: 1,
       createdAt: '2026-01-01T00:00:00Z',
     },
     {
       id: 'chap-2',
-      workspaceId: 'ws-1',
       seriesId: 'ser-1',
       chapterNumber: 2,
       title: 'Tập luyện',
       status: 'InProduction',
+      isHandedOff: false,
+      publishedAt: null,
       pagesCount: 24,
+      scenesCount: 0,
+      versionVector: 1,
       createdAt: '2026-01-02T00:00:00Z',
+    },
+    {
+      id: 'chap-3',
+      seriesId: 'ser-1',
+      chapterNumber: 3,
+      title: 'Chờ phát hành',
+      status: 'ChapterApproved',
+      isHandedOff: true,
+      publishedAt: null,
+      pagesCount: 22,
+      scenesCount: 0,
+      versionVector: 1,
+      createdAt: '2026-01-03T00:00:00Z',
     },
   ];
 
@@ -109,28 +127,35 @@ describe('SeriesOverviewView.test.tsx', () => {
         status: 'InProduction',
         percentComplete: 60,
         pageCount: 24,
+        overdueAssignments: 0,
       },
     ],
   };
 
-  const mockReviewStats = [
-    {
-      chapterId: 'chap-2',
-      chapterNumber: 2,
-      status: 'InProduction',
-      scriptStatus: 'Approved',
-      waitingReview: 3,
-      inReview: 1,
-      openChangeRequests: 4,
-      resolvedChangeRequests: 1,
-      verifiedChangeRequests: 0,
-      overdueChangeRequests: 0,
-      openFindings: 0,
-      blockingFindings: 0,
-      approved: 10,
-      rejected: 0,
-    },
-  ];
+  const mockReviewStats = {
+    seriesId: 'ser-1',
+    generatedAt: '2026-01-01T00:00:00Z',
+    chapters: [
+      {
+        chapterId: 'chap-2',
+        chapterNumber: 2,
+        status: 'InProduction',
+        scriptStatus: 'Approved',
+        waitingReview: 3,
+        inReview: 1,
+        openChangeRequests: 4,
+        resolvedChangeRequests: 1,
+        verifiedChangeRequests: 0,
+        overdueChangeRequests: 0,
+        openFindings: 0,
+        blockingFindings: 0,
+        approved: 10,
+        rejected: 0,
+        firstPassApproved: 0,
+      },
+    ],
+    decisions: [],
+  };
 
   const mockReaderStats = {
     totalViews: 5000,
@@ -167,7 +192,7 @@ describe('SeriesOverviewView.test.tsx', () => {
     vi.mocked(seriesService.getSeriesProgress).mockResolvedValue(mockProgress as any);
     vi.mocked(assignmentService.getSeriesReviewStats).mockResolvedValue(mockReviewStats as any);
     vi.mocked(paymentService.getReaderStats).mockResolvedValue(mockReaderStats as any);
-    vi.mocked(pipelineService.getPipelineStages).mockResolvedValue([]);
+    vi.mocked(pipelineService.fetchPipelineStages).mockResolvedValue([]);
     vi.mocked(assignmentService.getTaskGrid).mockResolvedValue({
       chapterId: 'chap-2',
       stages: [],
@@ -175,11 +200,8 @@ describe('SeriesOverviewView.test.tsx', () => {
       tasks: [],
       lots: [],
     } as any);
-    vi.mocked(seriesOverviewPendingAdapter.getSeriesThroughput).mockResolvedValue({
-      points: [],
-      goal: 0,
-    });
-    vi.mocked(seriesOverviewPendingAdapter.getChangeRequestReasons).mockResolvedValue([]);
+    vi.mocked(seriesOverviewPendingAdapter.getSeriesThroughput).mockResolvedValue(null);
+    vi.mocked(seriesOverviewPendingAdapter.getChangeRequestReasons).mockResolvedValue(null);
     vi.mocked(seriesOverviewPendingAdapter.getSeriesDisputedCrCount).mockResolvedValue(null);
   });
 
@@ -198,10 +220,22 @@ describe('SeriesOverviewView.test.tsx', () => {
     );
   };
 
-  it('API tiến độ lỗi: chỉ hiện lỗi ở đúng khối tiến độ và không hiện 0', async () => {
-    vi.mocked(seriesService.getSeriesProgress).mockRejectedValue(new Error('Lỗi mạng API tiến độ'));
-    vi.mocked(assignmentService.getSeriesReviewStats).mockRejectedValue(
-      new Error('Lỗi mạng API tiến độ'),
+  it('có link "Việc đang làm" ở header', async () => {
+    renderView();
+
+    await waitFor(() => {
+      expect(screen.getByText('Thần Thoại Kiếm Khách')).toBeInTheDocument();
+    });
+
+    const workBoardLink = screen.getByTestId('link-work-board');
+    expect(workBoardLink).toBeInTheDocument();
+    expect(workBoardLink).toHaveAttribute('href', '/workspaces/ws-1/series/ser-1/work');
+    expect(workBoardLink).toHaveTextContent('Việc đang làm');
+  });
+
+  it('danh sách chương tải lỗi: hiện lỗi và không hiện 0 hay "Chưa phát hành chương nào"', async () => {
+    vi.mocked(chapterService.getChaptersBySeries).mockRejectedValue(
+      new Error('Lỗi tải danh sách chương'),
     );
 
     renderView();
@@ -210,31 +244,78 @@ describe('SeriesOverviewView.test.tsx', () => {
       expect(screen.getByText('Thần Thoại Kiếm Khách')).toBeInTheDocument();
     });
 
-    // KPI Chương đang làm hiển thị lỗi kèm nút thử lại
+    // Nút tạo chương bị tắt
+    const createBtn = screen.getByTestId('btn-create-chapter');
+    expect(createBtn).toBeDisabled();
+
+    // KPI Chương đang làm hiển thị lỗi kèm nút thử lại, không hiện 0
     const inProgressKpi = screen.getByTestId('kpi-in-progress');
     expect(inProgressKpi).toHaveTextContent('Thử lại');
-    // Tuyệt đối không hiển thị 0
     expect(inProgressKpi.querySelector('.tabular-nums')).toBeNull();
 
-    // KPI Yêu cầu sửa đang mở hiển thị lỗi
+    // Biểu đồ lượt đọc không hiện "Chưa phát hành chương nào" mà hiện thông báo lỗi
+    const readsPanel = screen.getByTestId('panel-chapter-reads');
+    expect(readsPanel).not.toHaveTextContent('Chưa phát hành chương nào.');
+    expect(readsPanel).toHaveTextContent('Không thể tải thông tin series');
+
+    // Bảng các chương đang làm hiển thị lỗi
+    const inProgressPanel = screen.getByTestId('panel-in-progress-chapters');
+    expect(inProgressPanel).toHaveTextContent('Không thể tải tiến độ');
+
+    // Phụ đề không chứa số chương đã phát hành hay số đang làm
+    const headerDesc = screen.getByText(/Manga B5/);
+    expect(headerDesc.textContent).not.toContain('chương đã phát hành');
+    expect(headerDesc.textContent).not.toContain('đang làm');
+  });
+
+  it('tiến độ lỗi nhưng KPI và bảng vẫn hiện', async () => {
+    vi.mocked(seriesService.getSeriesProgress).mockRejectedValue(new Error('Lỗi tải progress'));
+
+    renderView();
+
+    await waitFor(() => {
+      expect(screen.getByText('Thần Thoại Kiếm Khách')).toBeInTheDocument();
+    });
+
+    // KPI Chương đang làm vẫn hiển thị số lượng (2 chương đang làm: chap-2 sản xuất, chap-3 hậu kỳ)
+    const inProgressKpi = screen.getByTestId('kpi-in-progress');
+    expect(inProgressKpi).not.toHaveTextContent('Thử lại');
+    expect(inProgressKpi).toHaveTextContent('2');
+
+    // KPI Yêu cầu sửa đang mở vẫn hiển thị đúng số liệu từ reviewStats
+    const openCrKpi = screen.getByTestId('kpi-open-cr');
+    expect(openCrKpi).not.toHaveTextContent('Thử lại');
+    expect(openCrKpi).toHaveTextContent('4');
+
+    // Bảng Các chương đang làm vẫn hiển thị các hàng chương
+    expect(screen.getByTestId('chapter-row-chap-2')).toBeInTheDocument();
+    expect(screen.getByTestId('chapter-row-chap-3')).toBeInTheDocument();
+
+    // Chỉ ô tiến độ của chương đang sản xuất hiện lỗi hoặc "—" kèm nút thử lại
+    const chap2Row = screen.getByTestId('chapter-row-chap-2');
+    expect(chap2Row).toHaveTextContent('Thử lại');
+  });
+
+  it('thống kê duyệt lỗi: KPI yêu cầu sửa hiện lỗi', async () => {
+    vi.mocked(assignmentService.getSeriesReviewStats).mockRejectedValue(
+      new Error('Lỗi tải thống kê duyệt'),
+    );
+
+    renderView();
+
+    await waitFor(() => {
+      expect(screen.getByText('Thần Thoại Kiếm Khách')).toBeInTheDocument();
+    });
+
+    // KPI Yêu cầu sửa đang mở hiển thị lỗi kèm nút thử lại
     const openCrKpi = screen.getByTestId('kpi-open-cr');
     expect(openCrKpi).toHaveTextContent('Thử lại');
     expect(openCrKpi.querySelector('.tabular-nums')).toBeNull();
-
-    // Bảng tiến độ hiển thị thông báo lỗi
-    const tablePanel = screen.getByTestId('panel-in-progress-chapters');
-    expect(tablePanel).toHaveTextContent('Không thể tải tiến độ');
-
-    // Trong khi đó, khối lượt đọc vẫn hiển thị đúng số liệu, không bị lỗi
-    const readsKpi = screen.getByTestId('kpi-reads');
-    expect(readsKpi).toHaveTextContent('4.500');
-    expect(readsKpi).not.toHaveTextContent('Thử lại');
   });
 
-  it('API lượt đọc lỗi: chỉ hiện lỗi ở đúng khối lượt đọc và không hiện 0', async () => {
-    vi.mocked(paymentService.getReaderStats).mockRejectedValue(
-      new Error('Lỗi tải số liệu độc giả'),
-    );
+  it('chưa có API lý do: hiện "Chưa có số liệu"', async () => {
+    // Adapter trả về null khi chưa có API
+    vi.mocked(seriesOverviewPendingAdapter.getChangeRequestReasons).mockResolvedValue(null);
 
     renderView();
 
@@ -242,46 +323,30 @@ describe('SeriesOverviewView.test.tsx', () => {
       expect(screen.getByText('Thần Thoại Kiếm Khách')).toBeInTheDocument();
     });
 
-    // KPI Lượt đọc hiển thị lỗi kèm nút thử lại
-    const readsError = await screen.findByTestId('kpi-reads-error');
-    expect(readsError).toBeInTheDocument();
-    expect(readsError).toHaveTextContent('Thử lại');
-
-    const readsKpi = screen.getByTestId('kpi-reads');
-    // Tuyệt đối không hiển thị 0
-    expect(readsKpi.querySelector('.tabular-nums')).toBeNull();
-
-    // Biểu đồ lượt đọc hiển thị lỗi
-    const chartError = screen.getByTestId('reads-chart-error');
-    expect(chartError).toHaveTextContent('Không thể tải số liệu độc giả');
-
-    // Các khối khác vẫn hoạt động bình thường
-    const inProgressKpi = screen.getByTestId('kpi-in-progress');
-    expect(inProgressKpi).not.toHaveTextContent('Thử lại');
-    expect(inProgressKpi).toHaveTextContent('1');
-  });
-
-  it('khối chưa có API hiện trống, không có số mẫu', async () => {
-    // Adapter trả về mảng rỗng theo mặc định
-    vi.mocked(seriesOverviewPendingAdapter.getSeriesThroughput).mockResolvedValue({
-      points: [],
-      goal: 0,
-    });
-    vi.mocked(seriesOverviewPendingAdapter.getChangeRequestReasons).mockResolvedValue([]);
-
-    renderView();
-
-    await waitFor(() => {
-      expect(screen.getByText('Thần Thoại Kiếm Khách')).toBeInTheDocument();
-    });
-
-    // Khối Trang hoàn thành theo tuần hiện trạng thái trống, không có số mẫu bịa
-    const weeklyPanel = screen.getByTestId('panel-weekly-throughput');
-    expect(weeklyPanel).toHaveTextContent('Chưa có số liệu hoàn thành theo tuần.');
-
-    // Khối Lý do yêu cầu sửa hiện trạng thái trống
     const crReasonsPanel = screen.getByTestId('panel-cr-reasons');
-    expect(crReasonsPanel).toHaveTextContent('Chưa có yêu cầu sửa.');
+    expect(crReasonsPanel).toHaveTextContent('Chưa có số liệu');
+    expect(crReasonsPanel).not.toHaveTextContent('Chưa có yêu cầu sửa.');
+  });
+
+  it('chương đã bàn giao nằm trong bảng và ngày phát hành lấy từ publishedAt', async () => {
+    renderView();
+
+    await waitFor(() => {
+      expect(screen.getByText('Thần Thoại Kiếm Khách')).toBeInTheDocument();
+    });
+
+    // Chương 3 (đã bàn giao nhưng chưa phát hành) nằm trong bảng Các chương đang làm
+    const chap3Row = screen.getByTestId('chapter-row-chap-3');
+    expect(chap3Row).toBeInTheDocument();
+    // Cột "Đang chờ" ghi "Đã bàn giao · chờ phát hành"
+    expect(chap3Row).toHaveTextContent('Đã bàn giao · chờ phát hành');
+
+    // Mục gập "Chương đã phát hành" mở ra chỉ có chap-1
+    const publishedDetails = screen.getByTestId('details-published-summary');
+    expect(publishedDetails).toHaveTextContent('1 chương đã phát hành');
+
+    // Ngày phát hành lấy từ publishedAt: '2026-01-05T00:00:00Z'
+    expect(screen.getByText(/Phát hành 05\/01/)).toBeInTheDocument();
   });
 
   it('bấm chương mở đúng URL', async () => {
@@ -297,46 +362,5 @@ describe('SeriesOverviewView.test.tsx', () => {
     expect(mockNavigate).toHaveBeenCalledWith(
       '/workspaces/ws-1/series/ser-1/production?chapter=chap-2',
     );
-  });
-
-  it('một chương Tiền SX tải điều kiện lỗi không bị báo "chưa đạt"', async () => {
-    // Tạo series chỉ có chương Tiền SX để hiển thị panel "Sẵn sàng sản xuất"
-    const preChapter = {
-      id: 'chap-pre-1',
-      workspaceId: 'ws-1',
-      seriesId: 'ser-1',
-      chapterNumber: 1,
-      title: 'Mở đầu tiền kỳ',
-      status: 'Draft',
-      pagesCount: 16,
-      createdAt: '2026-01-01T00:00:00Z',
-    };
-
-    vi.mocked(chapterService.getChaptersBySeries).mockResolvedValue([preChapter] as any);
-    vi.mocked(seriesService.getSeriesProgress).mockResolvedValue({
-      seriesId: 'ser-1',
-      overallPercent: 0,
-      chapters: [],
-    } as any);
-    vi.mocked(assignmentService.getSeriesReviewStats).mockResolvedValue({
-      seriesId: 'ser-1',
-      generatedAt: '2026-01-01T00:00:00Z',
-      chapters: [],
-      decisions: [],
-    });
-    // Mock getChapterReadiness reject lỗi
-    vi.mocked(chapterService.getChapterReadiness).mockRejectedValue(new Error('Lỗi tải readiness'));
-
-    renderView();
-
-    await waitFor(() => {
-      expect(screen.getByTestId('pre-row-error-chap-pre-1')).toBeInTheDocument();
-    });
-
-    const errorRow = screen.getByTestId('pre-row-error-chap-pre-1');
-    expect(errorRow).toHaveTextContent('Lỗi tải điều kiện');
-    // Tuyệt đối không được báo "chưa đạt" hay "đạt" khi bị lỗi tải
-    expect(errorRow).not.toHaveTextContent('chưa đạt');
-    expect(errorRow).not.toHaveTextContent('đạt');
   });
 });

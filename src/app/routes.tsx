@@ -258,11 +258,6 @@ const SeriesBibleView = lazy(() =>
 const MyWorkView = lazy(() =>
   import('@/shared/features/collaboration/MyWorkView').then((m) => ({ default: m.MyWorkView })),
 );
-const SeriesDashboardView = lazy(() =>
-  import('@/roles/producer/views/SeriesDashboardView').then((m) => ({
-    default: m.SeriesDashboardView,
-  })),
-);
 const SeriesOverviewView = lazy(() =>
   import('@/roles/producer/views/SeriesOverviewView').then((m) => ({
     default: m.SeriesOverviewView,

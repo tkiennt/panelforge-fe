@@ -2736,8 +2736,14 @@
   },
   "producerOverview": {
     "createChapterBtn": "+ Chương",
+    "workBoard": "Việc đang làm",
     "publishedChapters": "{count} chương đã phát hành",
     "inProgressChapters": "{count} đang làm",
+    "formats": {
+      "manga": "Manga B5",
+      "webtoon": "Webtoon",
+      "comic": "Comic"
+    },
     "readingDirection": {
       "rightToLeft": "đọc phải sang trái",
       "leftToRight": "đọc trái sang phải",
@@ -2759,6 +2765,7 @@
     "panels": {
       "stageProgress": "Tiến độ công đoạn",
       "stageProgressNote": "Ch.{number} · {count} trang",
+      "stageProgressNoteNoPages": "Ch.{number} · —",
       "preProductionReady": "Sẵn sàng sản xuất",
       "preProductionReadyNote": "chương ở tiền sản xuất",
       "noPreChapters": "Không có chương ở tiền sản xuất.",
@@ -2770,9 +2777,13 @@
       "chapterReads": "Lượt đọc theo chương",
       "chapterReadsNote": "{count} chương gần nhất",
       "chapterReadsEmpty": "Chưa phát hành chương nào.",
+      "chapterReadsNoData": "Chưa có số liệu lượt đọc",
       "crReasons": "Lý do yêu cầu sửa",
       "crReasonsNote": "tháng này",
       "crReasonsEmpty": "Chưa có yêu cầu sửa.",
+      "noData": "Chưa có số liệu",
+      "noTasks": "Chưa có việc",
+      "pipelineStagesError": "Lỗi tải công đoạn",
       "inProgressChapters": "Các chương đang làm",
       "inProgressChaptersNote": "bấm để mở chương",
       "noInProgressChapters": "Không có chương đang làm.",
@@ -2790,9 +2801,16 @@
       "readsUnit": "{count} lượt đọc",
       "waitPreRemaining": "Còn {count} điều kiện trước khi sản xuất",
       "waitPreReady": "Sẵn sàng bắt đầu sản xuất",
-      "waitProdReview": "{cr} yêu cầu sửa · {review} trang chờ duyệt",
+      "waitProdReview": "{cr} yêu cầu sửa · {review} việc chờ duyệt",
+      "waitHandedOffPending": "Đã bàn giao · chờ phát hành",
       "waitPostApproved": "Đã chốt · chờ bàn giao",
-      "waitPostPending": "Chờ bạn chốt"
+      "waitPostPending": "Chờ bạn chốt",
+      "overdueCount": "{count} việc trễ"
+    },
+    "tooltips": {
+      "weeklyPages": "{count} trang",
+      "chapterReads": "{count} lượt đọc",
+      "requests": "{count} yêu cầu"
     },
     "errors": {
       "loadSeriesFailed": "Không thể tải thông tin series",

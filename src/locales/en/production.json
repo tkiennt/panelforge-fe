@@ -2736,8 +2736,14 @@
   },
   "producerOverview": {
     "createChapterBtn": "+ Chapter",
+    "workBoard": "Work Board",
     "publishedChapters": "{count} published chapters",
     "inProgressChapters": "{count} in progress",
+    "formats": {
+      "manga": "Manga B5",
+      "webtoon": "Webtoon",
+      "comic": "Comic"
+    },
     "readingDirection": {
       "rightToLeft": "right to left",
       "leftToRight": "left to right",
@@ -2759,6 +2765,7 @@
     "panels": {
       "stageProgress": "Stage Progress",
       "stageProgressNote": "Ch.{number} · {count} pages",
+      "stageProgressNoteNoPages": "Ch.{number} · —",
       "preProductionReady": "Production Readiness",
       "preProductionReadyNote": "chapters in pre-production",
       "noPreChapters": "No chapters in pre-production.",
@@ -2770,9 +2777,13 @@
       "chapterReads": "Reads by Chapter",
       "chapterReadsNote": "latest {count} chapters",
       "chapterReadsEmpty": "No chapters published yet.",
+      "chapterReadsNoData": "No readership data yet",
       "crReasons": "Change Request Reasons",
       "crReasonsNote": "this month",
       "crReasonsEmpty": "No change requests yet.",
+      "noData": "No data",
+      "noTasks": "No tasks",
+      "pipelineStagesError": "Failed to load stages",
       "inProgressChapters": "Chapters in Progress",
       "inProgressChaptersNote": "click to open chapter",
       "noInProgressChapters": "No chapters currently in progress.",
@@ -2790,9 +2801,16 @@
       "readsUnit": "{count} reads",
       "waitPreRemaining": "{count} conditions remaining before production",
       "waitPreReady": "Ready to begin production",
-      "waitProdReview": "{cr} change requests · {review} pages awaiting review",
+      "waitProdReview": "{cr} change requests · {review} tasks awaiting review",
+      "waitHandedOffPending": "Handed off · pending release",
       "waitPostApproved": "Signed off · ready for handoff",
-      "waitPostPending": "Awaiting your sign-off"
+      "waitPostPending": "Awaiting your sign-off",
+      "overdueCount": "{count} overdue tasks"
+    },
+    "tooltips": {
+      "weeklyPages": "{count} pages",
+      "chapterReads": "{count} reads",
+      "requests": "{count} requests"
     },
     "errors": {
       "loadSeriesFailed": "Failed to load series information",

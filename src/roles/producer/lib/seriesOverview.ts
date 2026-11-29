@@ -1,5 +1,10 @@
+import type { ChapterDto } from '@/services/chapter.service';
 import type { TaskGridDto } from '@/types/pipeline';
 import type { ProducerChapterInfo } from './chapterProduction';
+
+export function isChapterTrulyPublished(chapter: ChapterDto): boolean {
+  return chapter.status === 'HandedOffAndPublished' || Boolean(chapter.publishedAt);
+}
 
 export interface InProgressKpiResult {
   inProgressCount: number;
@@ -63,10 +68,11 @@ export function calculatePagesDoneKpi(
   const tasks = taskGrid?.tasks;
 
   if (!pages || !tasks) {
+    const fallbackTotal = targetChapter.pageCount > 0 ? targetChapter.pageCount : null;
     return {
       chapterNumber: targetChapter.chapter.chapterNumber,
       donePages: null,
-      totalPages: targetChapter.pageCount || null,
+      totalPages: fallbackTotal,
       percent: null,
     };
   }
@@ -75,9 +81,9 @@ export function calculatePagesDoneKpi(
   if (totalPages === 0) {
     return {
       chapterNumber: targetChapter.chapter.chapterNumber,
-      donePages: 0,
-      totalPages: 0,
-      percent: 0,
+      donePages: null,
+      totalPages: null,
+      percent: null,
     };
   }
 
@@ -90,7 +96,7 @@ export function calculatePagesDoneKpi(
     }
   }
 
-  const percent = totalPages > 0 ? Math.round((donePages / totalPages) * 100) : 0;
+  const percent = totalPages > 0 ? Math.round((donePages / totalPages) * 100) : null;
 
   return {
     chapterNumber: targetChapter.chapter.chapterNumber,
@@ -101,7 +107,7 @@ export function calculatePagesDoneKpi(
 }
 
 export interface OpenCrKpiResult {
-  openCount: number;
+  openCount: number | null;
   disputedCount: number | null;
   hasDisputedData: boolean;
 }
@@ -110,17 +116,27 @@ export function calculateOpenCrKpi(
   chapters: ProducerChapterInfo[],
   disputedCount?: number | null,
 ): OpenCrKpiResult {
+  const hasDisputedData = disputedCount != null && Number.isFinite(disputedCount);
+
+  if (chapters.length === 0) {
+    return {
+      openCount: 0,
+      disputedCount: hasDisputedData ? (disputedCount as number) : null,
+      hasDisputedData,
+    };
+  }
+
+  let hasAnyStats = false;
   let openCount = 0;
   for (const c of chapters) {
     if (c.reviewStats?.openChangeRequests != null) {
+      hasAnyStats = true;
       openCount += c.reviewStats.openChangeRequests;
     }
   }
 
-  const hasDisputedData = disputedCount != null && Number.isFinite(disputedCount);
-
   return {
-    openCount,
+    openCount: hasAnyStats ? openCount : null,
     disputedCount: hasDisputedData ? (disputedCount as number) : null,
     hasDisputedData,
   };
@@ -136,7 +152,7 @@ export interface ReaderKpiResult {
 
 export function calculateReaderKpi(
   publishedChapters: ProducerChapterInfo[],
-  viewsByChapterMap: Map<string | number, number>,
+  viewsByChapterMap: Map<string, number>,
 ): ReaderKpiResult {
   const sorted = [...publishedChapters].sort(
     (a, b) => b.chapter.chapterNumber - a.chapter.chapterNumber,
@@ -153,8 +169,7 @@ export function calculateReaderKpi(
     };
   }
 
-  const latestViews =
-    viewsByChapterMap.get(latest.chapter.id) ?? viewsByChapterMap.get(latest.chapter.chapterNumber);
+  const latestViews = viewsByChapterMap.get(latest.chapter.id);
 
   if (latestViews == null) {
     return {
@@ -172,8 +187,7 @@ export function calculateReaderKpi(
   let prevChapterNumber: number | null = null;
 
   if (prev) {
-    const prevViews =
-      viewsByChapterMap.get(prev.chapter.id) ?? viewsByChapterMap.get(prev.chapter.chapterNumber);
+    const prevViews = viewsByChapterMap.get(prev.chapter.id);
 
     if (prevViews != null && prevViews > 0) {
       const diff = latestViews - prevViews;
@@ -197,12 +211,11 @@ export interface RecentPublishedChartItem {
   chapterNumber: number;
   label: string;
   views: number;
-  revenue?: number;
 }
 
 export function getRecentPublishedChaptersForChart(
   publishedChapters: ProducerChapterInfo[],
-  statsMap: Map<string | number, { views: number; revenue?: number }>,
+  statsMap: Map<string, { views: number }>,
   limit = 10,
 ): RecentPublishedChartItem[] {
   const sortedAsc = [...publishedChapters].sort(
@@ -211,44 +224,34 @@ export function getRecentPublishedChaptersForChart(
 
   const sliced = sortedAsc.slice(Math.max(0, sortedAsc.length - limit));
 
-  return sliced.map((c) => {
-    const stats = statsMap.get(c.chapter.id) ?? statsMap.get(c.chapter.chapterNumber);
-    return {
-      chapterId: c.chapter.id,
-      chapterNumber: c.chapter.chapterNumber,
-      label: `Ch.${c.chapter.chapterNumber}`,
-      views: stats?.views ?? 0,
-      revenue: stats?.revenue,
-    };
-  });
+  const items: RecentPublishedChartItem[] = [];
+  for (const c of sliced) {
+    const stats = statsMap.get(c.chapter.id);
+    if (stats?.views != null) {
+      items.push({
+        chapterId: c.chapter.id,
+        chapterNumber: c.chapter.chapterNumber,
+        label: `Ch.${c.chapter.chapterNumber}`,
+        views: stats.views,
+      });
+    }
+  }
+
+  return items;
 }
 
-export function formatReadingDirection(
-  direction?: string | number | null,
-): { key: string; defaultVi: string; defaultEn: string } | null {
+export function formatReadingDirection(direction?: string | number | null): string | null {
   if (direction == null) return null;
 
   const dirStr = String(direction).trim().toLowerCase();
   if (dirStr === 'righttoleft' || dirStr === '1') {
-    return {
-      key: 'producer.readingDirection.rightToLeft',
-      defaultVi: 'đọc phải sang trái',
-      defaultEn: 'right to left',
-    };
+    return 'producerOverview.readingDirection.rightToLeft';
   }
   if (dirStr === 'lefttoright' || dirStr === '0') {
-    return {
-      key: 'producer.readingDirection.leftToRight',
-      defaultVi: 'đọc trái sang phải',
-      defaultEn: 'left to right',
-    };
+    return 'producerOverview.readingDirection.leftToRight';
   }
   if (dirStr === 'vertical' || dirStr === '2') {
-    return {
-      key: 'producer.readingDirection.vertical',
-      defaultVi: 'cuộn dọc',
-      defaultEn: 'vertical scroll',
-    };
+    return 'producerOverview.readingDirection.vertical';
   }
 
   return null;

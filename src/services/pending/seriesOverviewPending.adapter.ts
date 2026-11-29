@@ -1,12 +1,12 @@
 /**
- * Adapter cho các endpoint backend C1/C2 chưa có ở BE phục vụ P06 (Tổng quan series).
- * Mặc định trả dữ liệu rỗng (null/[]/0) theo quy tắc studio-ui-common.md.
+ * Adapter cho các chức năng chưa có endpoint ở backend phục vụ P06 (Tổng quan series).
+ * Mặc định trả null khi chưa có API theo quy chuẩn task prod-08a-fix.
  * Khi import.meta.env.VITE_PENDING_API_MOCK === 'true', trả dữ liệu mẫu nhỏ từ mock HTML.
  */
 
 export interface SeriesWeeklyThroughputDto {
   points: Array<{ week: string; count: number }>;
-  goal: number;
+  goal: number | null;
 }
 
 export interface ChangeRequestReasonItemDto {
@@ -19,8 +19,8 @@ const isMock = (): boolean => {
 };
 
 export const seriesOverviewPendingAdapter = {
-  // GET /api/series/{seriesId}/throughput (C2b)
-  getSeriesThroughput: async (_seriesId: string): Promise<SeriesWeeklyThroughputDto> => {
+  // Tạm thời trả null vì backend chưa có endpoint throughput (dự kiến C2b)
+  getSeriesThroughput: async (_seriesId: string): Promise<SeriesWeeklyThroughputDto | null> => {
     if (isMock()) {
       return {
         goal: 20,
@@ -36,11 +36,13 @@ export const seriesOverviewPendingAdapter = {
         ],
       };
     }
-    return { points: [], goal: 0 };
+    return null;
   },
 
-  // GET /api/change-requests/reasons?seriesId={seriesId} (C2b)
-  getChangeRequestReasons: async (_seriesId: string): Promise<ChangeRequestReasonItemDto[]> => {
+  // Tạm thời trả null vì backend chưa có endpoint lý do yêu cầu sửa (dự kiến C2b)
+  getChangeRequestReasons: async (
+    _seriesId: string,
+  ): Promise<ChangeRequestReasonItemDto[] | null> => {
     if (isMock()) {
       return [
         { reason: 'Sai thiết kế nhân vật', count: 12 },
@@ -49,10 +51,10 @@ export const seriesOverviewPendingAdapter = {
         { reason: 'Lệch kịch bản', count: 3 },
       ];
     }
-    return [];
+    return null;
   },
 
-  // GET /api/series/{seriesId}/change-requests/disputed (C2b)
+  // Tạm thời trả null vì backend chưa có endpoint số yêu cầu sửa tranh luận (dự kiến C2b)
   getSeriesDisputedCrCount: async (_seriesId: string): Promise<number | null> => {
     if (isMock()) {
       return 2;

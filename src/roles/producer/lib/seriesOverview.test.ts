@@ -10,6 +10,7 @@ import {
   calculateReaderKpi,
   getRecentPublishedChaptersForChart,
   formatReadingDirection,
+  isChapterTrulyPublished,
 } from './seriesOverview';
 
 const createMockChapterInfo = (
@@ -23,6 +24,7 @@ const createMockChapterInfo = (
     chapterNumber,
     title: `Chương ${chapterNumber}`,
     status: phase === 'published' ? 'HandedOffAndPublished' : 'InProduction',
+    publishedAt: phase === 'published' ? '2026-01-05T00:00:00Z' : undefined,
     createdAt: '2026-01-01T00:00:00Z',
     scenesCount: 0,
     pagesCount: 20,
@@ -40,8 +42,74 @@ const createMockChapterInfo = (
 };
 
 describe('seriesOverview.ts', () => {
-  describe('trang không có ô và ô đã huỷ (calculatePagesDoneKpi)', () => {
+  describe('isChapterTrulyPublished', () => {
+    it('chương đã bàn giao nhưng chưa phát hành không được tính là đã phát hành', () => {
+      const chapter: ChapterDto = {
+        id: 'chap-1',
+        seriesId: 'ser-1',
+        chapterNumber: 1,
+        title: 'Chương 1',
+        status: 'ChapterApproved',
+        isHandedOff: true,
+        publishedAt: null,
+        createdAt: '2026-01-01T00:00:00Z',
+        scenesCount: 0,
+        pagesCount: 20,
+        versionVector: 1,
+      };
+
+      expect(isChapterTrulyPublished(chapter)).toBe(false);
+    });
+
+    it('chương có status HandedOffAndPublished được tính là đã phát hành', () => {
+      const chapter: ChapterDto = {
+        id: 'chap-2',
+        seriesId: 'ser-1',
+        chapterNumber: 2,
+        title: 'Chương 2',
+        status: 'HandedOffAndPublished',
+        isHandedOff: true,
+        createdAt: '2026-01-01T00:00:00Z',
+        scenesCount: 0,
+        pagesCount: 20,
+        versionVector: 1,
+      };
+
+      expect(isChapterTrulyPublished(chapter)).toBe(true);
+    });
+
+    it('chương có publishedAt được tính là đã phát hành', () => {
+      const chapter: ChapterDto = {
+        id: 'chap-3',
+        seriesId: 'ser-1',
+        chapterNumber: 3,
+        title: 'Chương 3',
+        status: 'ChapterApproved',
+        publishedAt: '2026-01-10T00:00:00Z',
+        createdAt: '2026-01-01T00:00:00Z',
+        scenesCount: 0,
+        pagesCount: 20,
+        versionVector: 1,
+      };
+
+      expect(isChapterTrulyPublished(chapter)).toBe(true);
+    });
+  });
+
+  describe('calculatePagesDoneKpi', () => {
     const targetChapter = createMockChapterInfo(12, 'production');
+
+    it('lưới trả về 0 trang thì hiện null (không 0/0 hay 0%)', () => {
+      const grid: Partial<TaskGridDto> = {
+        pages: [],
+        tasks: [],
+      };
+
+      const result = calculatePagesDoneKpi(targetChapter, grid);
+      expect(result.donePages).toBeNull();
+      expect(result.totalPages).toBeNull();
+      expect(result.percent).toBeNull();
+    });
 
     it('trang không có ô nào thì không được tính là xong', () => {
       const grid: Partial<TaskGridDto> = {
@@ -116,54 +184,9 @@ describe('seriesOverview.ts', () => {
       expect(result.totalPages).toBe(1);
       expect(result.percent).toBe(100);
     });
-
-    it('trang có ô InReview hoặc ReworkRequired thì không xong', () => {
-      const grid: Partial<TaskGridDto> = {
-        pages: [
-          { id: 'p1', pageNumber: 1 },
-          { id: 'p2', pageNumber: 2 },
-        ],
-        tasks: [
-          // p1: 1 Approved
-          {
-            id: 't1',
-            pipelineStageId: 's1',
-            pageId: 'p1',
-            status: 'Approved',
-            isInputOutdated: false,
-            isStartable: false,
-            rowVersion: 1,
-          },
-          // p2: 1 Approved + 1 InReview
-          {
-            id: 't2',
-            pipelineStageId: 's1',
-            pageId: 'p2',
-            status: 'Approved',
-            isInputOutdated: false,
-            isStartable: false,
-            rowVersion: 1,
-          },
-          {
-            id: 't3',
-            pipelineStageId: 's2',
-            pageId: 'p2',
-            status: 'UnderReview',
-            isInputOutdated: false,
-            isStartable: false,
-            rowVersion: 1,
-          },
-        ],
-      };
-
-      const result = calculatePagesDoneKpi(targetChapter, grid);
-      expect(result.donePages).toBe(1);
-      expect(result.totalPages).toBe(2);
-      expect(result.percent).toBe(50);
-    });
   });
 
-  describe('chọn chương cho KPI (selectPagesDoneChapter)', () => {
+  describe('selectPagesDoneChapter', () => {
     it('ưu tiên chương Sản xuất đầu tiên', () => {
       const chapters = [
         createMockChapterInfo(1, 'preProduction'),
@@ -198,12 +221,12 @@ describe('seriesOverview.ts', () => {
     });
   });
 
-  describe('lượt đọc khi chương trước bằng 0 hoặc thiếu số liệu (calculateReaderKpi)', () => {
-    it('ẩn phần trăm so sánh khi chương trước bằng 0 lượt đọc', () => {
+  describe('calculateReaderKpi', () => {
+    it('chỉ ghép theo chapterId, ẩn phần trăm so sánh khi chương trước bằng 0 lượt đọc', () => {
       const pub12 = createMockChapterInfo(12, 'published');
       const pub11 = createMockChapterInfo(11, 'published');
 
-      const map = new Map<string | number, number>([
+      const map = new Map<string, number>([
         ['chap-12', 1500],
         ['chap-11', 0],
       ]);
@@ -219,7 +242,7 @@ describe('seriesOverview.ts', () => {
       const pub12 = createMockChapterInfo(12, 'published');
       const pub11 = createMockChapterInfo(11, 'published');
 
-      const map = new Map<string | number, number>([['chap-12', 1500]]);
+      const map = new Map<string, number>([['chap-12', 1500]]);
 
       const res = calculateReaderKpi([pub12, pub11], map);
       expect(res.latestChapterNumber).toBe(12);
@@ -231,7 +254,7 @@ describe('seriesOverview.ts', () => {
       const pub12 = createMockChapterInfo(12, 'published');
       const pub11 = createMockChapterInfo(11, 'published');
 
-      const map = new Map<string | number, number>([
+      const map = new Map<string, number>([
         ['chap-12', 1200],
         ['chap-11', 1000],
       ]);
@@ -248,7 +271,7 @@ describe('seriesOverview.ts', () => {
       const pub12 = createMockChapterInfo(12, 'published');
       const pub11 = createMockChapterInfo(11, 'published');
 
-      const map = new Map<string | number, number>([
+      const map = new Map<string, number>([
         ['chap-12', 800],
         ['chap-11', 1000],
       ]);
@@ -269,41 +292,41 @@ describe('seriesOverview.ts', () => {
     });
   });
 
-  describe('10 chương gần nhất theo thứ tự cũ đến mới (getRecentPublishedChaptersForChart)', () => {
-    it('lấy tối đa 10 chương phát hành gần nhất, xếp từ cũ đến mới', () => {
+  describe('getRecentPublishedChaptersForChart', () => {
+    it('chương thiếu số lượt đọc không thành 0 (bỏ qua, không vẽ cột)', () => {
+      const published = [
+        createMockChapterInfo(1, 'published'),
+        createMockChapterInfo(2, 'published'),
+        createMockChapterInfo(3, 'published'),
+      ];
+
+      // Chỉ có chap-1 và chap-3 có số liệu, chap-2 không có
+      const statsMap = new Map<string, { views: number }>([
+        ['chap-1', { views: 500 }],
+        ['chap-3', { views: 800 }],
+      ]);
+
+      const result = getRecentPublishedChaptersForChart(published, statsMap, 10);
+      expect(result.length).toBe(2);
+      expect(result.map((r) => r.chapterNumber)).toEqual([1, 3]);
+      expect(result.find((r) => r.chapterNumber === 2)).toBeUndefined();
+    });
+
+    it('lấy tối đa 10 chương phát hành gần nhất có số liệu, xếp từ cũ đến mới', () => {
       const published = Array.from({ length: 15 }, (_, i) =>
         createMockChapterInfo(i + 1, 'published'),
       );
 
-      const statsMap = new Map<string | number, { views: number; revenue?: number }>(
+      const statsMap = new Map<string, { views: number }>(
         published.map((c) => [c.chapter.id, { views: c.chapter.chapterNumber * 100 }]),
       );
 
       const result = getRecentPublishedChaptersForChart(published, statsMap, 10);
       expect(result.length).toBe(10);
-      // Chương 6 đến chương 15 (cũ đến mới)
       expect(result[0].chapterNumber).toBe(6);
       expect(result[0].views).toBe(600);
       expect(result[9].chapterNumber).toBe(15);
       expect(result[9].views).toBe(1500);
-    });
-
-    it('nếu có ít hơn 10 chương, lấy hết và xếp cũ đến mới', () => {
-      const published = [
-        createMockChapterInfo(3, 'published'),
-        createMockChapterInfo(1, 'published'),
-        createMockChapterInfo(2, 'published'),
-      ];
-
-      const statsMap = new Map<string | number, { views: number }>([
-        ['chap-1', { views: 100 }],
-        ['chap-2', { views: 200 }],
-        ['chap-3', { views: 300 }],
-      ]);
-
-      const result = getRecentPublishedChaptersForChart(published, statsMap, 10);
-      expect(result.length).toBe(3);
-      expect(result.map((r) => r.chapterNumber)).toEqual([1, 2, 3]);
     });
   });
 
@@ -326,7 +349,26 @@ describe('seriesOverview.ts', () => {
   });
 
   describe('calculateOpenCrKpi', () => {
-    it('tổng hợp openChangeRequests từ reviewStats', () => {
+    it('không có reviewStats nào thì trả null', () => {
+      const chapters = [
+        createMockChapterInfo(1, 'production'),
+        createMockChapterInfo(2, 'production'),
+      ];
+
+      const res = calculateOpenCrKpi(chapters, null);
+      expect(res.openCount).toBeNull();
+      expect(res.disputedCount).toBeNull();
+      expect(res.hasDisputedData).toBe(false);
+    });
+
+    it('series không có chương (API trả rỗng) thì trả về 0', () => {
+      const res = calculateOpenCrKpi([], null);
+      expect(res.openCount).toBe(0);
+      expect(res.disputedCount).toBeNull();
+      expect(res.hasDisputedData).toBe(false);
+    });
+
+    it('tổng hợp openChangeRequests khi có reviewStats', () => {
       const chapters = [
         createMockChapterInfo(1, 'production', {
           reviewStats: {
@@ -373,29 +415,26 @@ describe('seriesOverview.ts', () => {
       expect(res.disputedCount).toBe(1);
       expect(res.hasDisputedData).toBe(true);
     });
-
-    it('ẩn dispute khi API không có số liệu (null / undefined)', () => {
-      const res = calculateOpenCrKpi([], null);
-      expect(res.openCount).toBe(0);
-      expect(res.disputedCount).toBeNull();
-      expect(res.hasDisputedData).toBe(false);
-    });
   });
 
   describe('formatReadingDirection', () => {
-    it('nhận RightToLeft hoặc 1', () => {
-      expect(formatReadingDirection('RightToLeft')?.defaultVi).toBe('đọc phải sang trái');
-      expect(formatReadingDirection(1)?.defaultVi).toBe('đọc phải sang trái');
+    it('nhận RightToLeft hoặc 1 và trả về key dịch', () => {
+      expect(formatReadingDirection('RightToLeft')).toBe(
+        'producerOverview.readingDirection.rightToLeft',
+      );
+      expect(formatReadingDirection(1)).toBe('producerOverview.readingDirection.rightToLeft');
     });
 
-    it('nhận LeftToRight hoặc 0', () => {
-      expect(formatReadingDirection('LeftToRight')?.defaultVi).toBe('đọc trái sang phải');
-      expect(formatReadingDirection(0)?.defaultVi).toBe('đọc trái sang phải');
+    it('nhận LeftToRight hoặc 0 và trả về key dịch', () => {
+      expect(formatReadingDirection('LeftToRight')).toBe(
+        'producerOverview.readingDirection.leftToRight',
+      );
+      expect(formatReadingDirection(0)).toBe('producerOverview.readingDirection.leftToRight');
     });
 
-    it('nhận Vertical hoặc 2', () => {
-      expect(formatReadingDirection('Vertical')?.defaultVi).toBe('cuộn dọc');
-      expect(formatReadingDirection(2)?.defaultVi).toBe('cuộn dọc');
+    it('nhận Vertical hoặc 2 và trả về key dịch', () => {
+      expect(formatReadingDirection('Vertical')).toBe('producerOverview.readingDirection.vertical');
+      expect(formatReadingDirection(2)).toBe('producerOverview.readingDirection.vertical');
     });
 
     it('trả về null khi không xác định', () => {

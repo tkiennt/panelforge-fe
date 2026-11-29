@@ -499,9 +499,15 @@ export interface PreProductionReadinessSummary {
 export function evaluateChapterPreProductionConditions(
   chapter: ChapterDto,
   readiness?: ChapterReadinessDto | null,
-  t?: (key: string, options?: any, defaultValue?: string) => string,
+  t?: (
+    key: string,
+    paramsOrFallback?: Record<string, string | number> | string,
+    fallback?: string,
+  ) => string,
 ): PreProductionReadinessSummary {
-  const translate = t || ((_k: string, _opts?: any, def?: string) => def || '');
+  const translate =
+    t ||
+    ((_k: string, _opts?: Record<string, string | number> | string, def?: string) => def || '');
 
   // 1. Kịch bản
   const scriptCheck = readiness?.checks?.find(

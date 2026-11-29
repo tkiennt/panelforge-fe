@@ -1,8 +1,8 @@
 import React, { useState, useMemo } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
-import { AlertCircle, RefreshCw, Plus } from 'lucide-react';
+import { AlertCircle, Plus } from 'lucide-react';
 import { PageHeader } from '@/shared/ui/Surface';
 import { Button } from '@/shared/ui/Button';
 import { KpiRow } from '@/shared/ui/dashboard/KpiRow';
@@ -15,6 +15,7 @@ import { HBarList } from '@/shared/ui/dashboard/HBarList';
 import { StageStackBar } from '@/shared/ui/dashboard/StageStackBar';
 import { formatDate } from '@/shared/ui/dashboard/format';
 import { toneTokens } from '@/shared/ui/dashboard/statusTokens';
+import { buildSeriesWorkBoardUrl } from '@/app/routePaths';
 import { seriesService } from '@/services/series.service';
 import { chapterService, type ChapterDto } from '@/services/chapter.service';
 import { assignmentService } from '@/services/assignment.service';
@@ -25,7 +26,6 @@ import {
   computeProducerChaptersList,
   buildPipelineSummary,
   evaluateChapterPreProductionConditions,
-  type ProducerChapterInfo,
 } from '../lib/chapterProduction';
 import {
   calculateInProgressKpi,
@@ -35,22 +35,16 @@ import {
   calculateReaderKpi,
   getRecentPublishedChaptersForChart,
   formatReadingDirection,
+  isChapterTrulyPublished,
 } from '../lib/seriesOverview';
 import { CreateChapterModal } from '../modals/CreateChapterModal';
 
 interface PreProductionRowProps {
   chapter: ChapterDto;
-  workspaceId: string;
-  seriesId: string;
   onNavigate: (chapterId: string) => void;
 }
 
-const PreProductionRow: React.FC<PreProductionRowProps> = ({
-  chapter,
-  workspaceId: _wsId,
-  seriesId: _sId,
-  onNavigate,
-}) => {
+const PreProductionRow: React.FC<PreProductionRowProps> = ({ chapter, onNavigate }) => {
   const { t } = useTranslation('production');
   const {
     data: readiness,
@@ -134,7 +128,7 @@ const PreProductionRow: React.FC<PreProductionRowProps> = ({
               return (
                 <span
                   key={cond.id}
-                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-medium border ${chipTone.chip}`}
+                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium border ${chipTone.chip}`}
                 >
                   <span>{mark}</span>
                   <span>{cond.name}</span>
@@ -219,7 +213,7 @@ export const SeriesOverviewView: React.FC = () => {
     enabled: Boolean(seriesId),
   });
 
-  // 5. Reader Stats (paymentService doesn't swallow errors)
+  // 5. Reader Stats
   const {
     data: readerStats,
     isPending: isPendingReaderStats,
@@ -239,7 +233,7 @@ export const SeriesOverviewView: React.FC = () => {
   });
 
   // 7. Change Request Reasons - Pending Adapter
-  const { data: crReasons = [], isPending: isPendingCrReasons } = useQuery({
+  const { data: crReasons = null, isPending: isPendingCrReasons } = useQuery({
     queryKey: ['series', seriesId, 'changeRequestReasons'],
     queryFn: () => seriesOverviewPendingAdapter.getChangeRequestReasons(seriesId),
     enabled: Boolean(seriesId),
@@ -252,15 +246,55 @@ export const SeriesOverviewView: React.FC = () => {
     enabled: Boolean(seriesId),
   });
 
-  // Computed producer chapters
+  // Computed producer chapters list
   const computedChapters = useMemo(() => {
     return computeProducerChaptersList(chapters, progress?.chapters, seriesReviewStats?.chapters);
   }, [chapters, progress?.chapters, seriesReviewStats?.chapters]);
 
-  // Target chapter for "Trang xong" KPI and "Tiến độ công đoạn" panel
-  const targetChapter = useMemo(() => {
-    return selectPagesDoneChapter(computedChapters);
+  // In this screen, handed-off chapters that are not yet truly published are assigned to postProduction
+  const overviewChapters = useMemo(() => {
+    return computedChapters.map((c) => {
+      if (c.phase === 'published' && !isChapterTrulyPublished(c.chapter)) {
+        return {
+          ...c,
+          phase: 'postProduction' as const,
+        };
+      }
+      return c;
+    });
   }, [computedChapters]);
+
+  // Published chapters: only truly published chapters
+  const publishedChapters = useMemo(() => {
+    return overviewChapters.filter((c) => c.phase === 'published');
+  }, [overviewChapters]);
+
+  // In-progress chapters for the table
+  const inProgressChapters = useMemo(() => {
+    return overviewChapters
+      .filter((c) => c.phase !== 'published')
+      .sort((a, b) => b.chapter.chapterNumber - a.chapter.chapterNumber);
+  }, [overviewChapters]);
+
+  // Pre-production chapters
+  const preProductionChapters = useMemo(() => {
+    return overviewChapters.filter((c) => c.phase === 'preProduction');
+  }, [overviewChapters]);
+
+  // Target chapter for "Trang xong" KPI and "Tiến độ công đoạn" panel
+  // When chapters or reviewStats are pending or in error, do not select target chapter
+  const targetChapter = useMemo(() => {
+    if (isPendingChapters || isErrorChapters || isPendingReviewStats || isErrorReviewStats) {
+      return null;
+    }
+    return selectPagesDoneChapter(overviewChapters);
+  }, [
+    isPendingChapters,
+    isErrorChapters,
+    isPendingReviewStats,
+    isErrorReviewStats,
+    overviewChapters,
+  ]);
 
   // 9. Task grid for target chapter
   const {
@@ -274,15 +308,20 @@ export const SeriesOverviewView: React.FC = () => {
     enabled: Boolean(targetChapter?.chapter?.id),
   });
 
-  // 10. Pipeline stages for series
-  const { data: pipelineStages = [] } = useQuery({
-    queryKey: ['series', seriesId, 'pipelineStages'],
-    queryFn: () => pipelineService.getPipelineStages(seriesId),
+  // 10. Pipeline stages for series (strict query like ReadTab)
+  const {
+    data: pipelineStages = [],
+    isPending: isPendingPipelineStages,
+    isError: isErrorPipelineStages,
+    refetch: refetchPipelineStages,
+  } = useQuery({
+    queryKey: ['series', seriesId, 'pipelineStages', 'strict'],
+    queryFn: () => pipelineService.fetchPipelineStages(seriesId),
     enabled: Boolean(seriesId),
   });
 
   // KPI Calculations
-  const inProgressKpi = useMemo(() => calculateInProgressKpi(computedChapters), [computedChapters]);
+  const inProgressKpi = useMemo(() => calculateInProgressKpi(overviewChapters), [overviewChapters]);
 
   const pagesDoneKpi = useMemo(
     () => calculatePagesDoneKpi(targetChapter, taskGrid),
@@ -290,8 +329,8 @@ export const SeriesOverviewView: React.FC = () => {
   );
 
   const openCrKpi = useMemo(
-    () => calculateOpenCrKpi(computedChapters, disputedCrCount),
-    [computedChapters, disputedCrCount],
+    () => calculateOpenCrKpi(overviewChapters, disputedCrCount),
+    [overviewChapters, disputedCrCount],
   );
 
   const seriesReaderStats = useMemo(() => {
@@ -299,50 +338,31 @@ export const SeriesOverviewView: React.FC = () => {
   }, [readerStats, seriesId]);
 
   const viewsByChapterMap = useMemo(() => {
-    const map = new Map<string | number, number>();
+    const map = new Map<string, number>();
     if (seriesReaderStats?.chapters) {
       for (const ch of seriesReaderStats.chapters) {
         if (ch.chapterId) map.set(ch.chapterId, ch.views);
-        map.set(ch.chapterNumber, ch.views);
       }
     }
     return map;
   }, [seriesReaderStats]);
 
   const statsByChapterMap = useMemo(() => {
-    const map = new Map<string | number, { views: number; revenue?: number }>();
+    const map = new Map<string, { views: number }>();
     if (seriesReaderStats?.chapters) {
       for (const ch of seriesReaderStats.chapters) {
-        const item = { views: ch.views };
-        if (ch.chapterId) map.set(ch.chapterId, item);
-        map.set(ch.chapterNumber, item);
+        if (ch.chapterId) map.set(ch.chapterId, { views: ch.views });
       }
     }
     return map;
   }, [seriesReaderStats]);
-
-  const publishedChapters = useMemo(() => {
-    return computedChapters.filter((c) => c.phase === 'published');
-  }, [computedChapters]);
 
   const readerKpi = useMemo(
     () => calculateReaderKpi(publishedChapters, viewsByChapterMap),
     [publishedChapters, viewsByChapterMap],
   );
 
-  // In-progress chapters for the table
-  const inProgressChapters = useMemo(() => {
-    return computedChapters
-      .filter((c) => c.phase !== 'published')
-      .sort((a, b) => b.chapter.chapterNumber - a.chapter.chapterNumber);
-  }, [computedChapters]);
-
-  // Pre-production chapters
-  const preProductionChapters = useMemo(() => {
-    return computedChapters.filter((c) => c.phase === 'preProduction');
-  }, [computedChapters]);
-
-  // Chart data for recent published chapters (old to new)
+  // Chart data for recent published chapters (old to new, only chapters with view stats)
   const recentPublishedChartData = useMemo(() => {
     return getRecentPublishedChaptersForChart(publishedChapters, statsByChapterMap, 10);
   }, [publishedChapters, statsByChapterMap]);
@@ -368,36 +388,39 @@ export const SeriesOverviewView: React.FC = () => {
   const subtitle = useMemo(() => {
     const parts: string[] = [];
     if (series?.format) {
-      parts.push(series.format);
+      const formatKey = `producerOverview.formats.${series.format.toLowerCase()}`;
+      const formatLabel = t(formatKey, undefined, series.format);
+      parts.push(formatLabel);
     }
-    const readingDirInfo = formatReadingDirection(series?.readingDirection);
-    if (readingDirInfo) {
+    const readingDirKey = formatReadingDirection(series?.readingDirection);
+    if (readingDirKey) {
+      parts.push(t(readingDirKey));
+    }
+    if (!isPendingChapters && !isErrorChapters) {
       parts.push(
-        t(readingDirInfo.key, lang === 'vi' ? readingDirInfo.defaultVi : readingDirInfo.defaultEn),
+        t(
+          'producerOverview.publishedChapters',
+          { count: publishedChapters.length },
+          `${publishedChapters.length} chương đã phát hành`,
+        ),
+      );
+      parts.push(
+        t(
+          'producerOverview.inProgressChapters',
+          { count: inProgressChapters.length },
+          `${inProgressChapters.length} đang làm`,
+        ),
       );
     }
-    parts.push(
-      t(
-        'producerOverview.publishedChapters',
-        { count: publishedChapters.length },
-        `${publishedChapters.length} chương đã phát hành`,
-      ),
-    );
-    parts.push(
-      t(
-        'producerOverview.inProgressChapters',
-        { count: inProgressChapters.length },
-        `${inProgressChapters.length} đang làm`,
-      ),
-    );
     return parts.join(' · ');
   }, [
     series?.format,
     series?.readingDirection,
+    isPendingChapters,
+    isErrorChapters,
     publishedChapters.length,
     inProgressChapters.length,
     t,
-    lang,
   ]);
 
   const handleOpenChapter = (chapterId: string) => {
@@ -437,8 +460,6 @@ export const SeriesOverviewView: React.FC = () => {
     );
   }
 
-  const isAnyProgressError = isErrorProgress || isErrorReviewStats;
-
   return (
     <div className='space-y-4 text-xs' data-testid='series-overview-view'>
       {/* Header */}
@@ -446,15 +467,25 @@ export const SeriesOverviewView: React.FC = () => {
         title={series?.title}
         description={subtitle}
         actions={
-          <Button
-            variant='primary'
-            size='sm'
-            onClick={() => setCreateChapterOpen(true)}
-            data-testid='btn-create-chapter'
-          >
-            <Plus className='size-3.5 mr-1' aria-hidden='true' />
-            {t('producerOverview.createChapterBtn', '+ Chương')}
-          </Button>
+          <div className='flex items-center gap-2'>
+            <Link
+              to={buildSeriesWorkBoardUrl(workspaceId, seriesId)}
+              className='focus-ring text-xs text-stone-600 hover:text-stone-900 px-2.5 py-1.5 rounded-lg border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 hover:bg-stone-50 dark:hover:bg-stone-850 transition-colors font-medium'
+              data-testid='link-work-board'
+            >
+              {t('producerOverview.workBoard', 'Việc đang làm')}
+            </Link>
+            <Button
+              variant='primary'
+              size='sm'
+              disabled={isPendingChapters || isErrorChapters}
+              onClick={() => setCreateChapterOpen(true)}
+              data-testid='btn-create-chapter'
+            >
+              <Plus className='size-3.5 mr-1' aria-hidden='true' />
+              {t('producerOverview.createChapterBtn', '+ Chương')}
+            </Button>
+          </div>
         }
       />
 
@@ -465,28 +496,25 @@ export const SeriesOverviewView: React.FC = () => {
           data-testid='kpi-in-progress'
           label={t('producerOverview.kpi.inProgress', 'Chương đang làm')}
           value={
-            isAnyProgressError ? (
+            isErrorChapters ? (
               <span className='text-xs font-normal text-rose-600 flex items-center gap-1'>
                 <AlertCircle className='size-3.5' />
                 <button
                   type='button'
-                  onClick={() => {
-                    void refetchProgress();
-                    void refetchReviewStats();
-                  }}
-                  className='underline hover:text-rose-800'
+                  onClick={() => void refetchChapters()}
+                  className='underline hover:text-rose-800 cursor-pointer'
                 >
                   {t('producerOverview.errors.retry', 'Thử lại')}
                 </button>
               </span>
-            ) : isPendingProgress || isPendingChapters ? (
+            ) : isPendingChapters ? (
               '…'
             ) : (
               inProgressKpi.inProgressCount
             )
           }
           subLine={
-            !isAnyProgressError && !isPendingProgress
+            !isPendingChapters && !isErrorChapters && !isPendingReviewStats && !isErrorReviewStats
               ? t(
                   'producerOverview.kpi.inProgressSub',
                   {
@@ -513,7 +541,9 @@ export const SeriesOverviewView: React.FC = () => {
               : t('producerOverview.kpi.pagesDoneNoChapter', 'Trang xong')
           }
           value={
-            !targetChapter ? (
+            isPendingChapters ? (
+              '…'
+            ) : !targetChapter ? (
               '—'
             ) : isErrorTaskGrid ? (
               <span className='text-xs font-normal text-rose-600 flex items-center gap-1'>
@@ -521,7 +551,7 @@ export const SeriesOverviewView: React.FC = () => {
                 <button
                   type='button'
                   onClick={() => void refetchTaskGrid()}
-                  className='underline hover:text-rose-800'
+                  className='underline hover:text-rose-800 cursor-pointer'
                 >
                   {t('producerOverview.errors.retry', 'Thử lại')}
                 </button>
@@ -540,7 +570,7 @@ export const SeriesOverviewView: React.FC = () => {
               : undefined
           }
           subLine={
-            !targetChapter
+            !isPendingChapters && !targetChapter
               ? t('producerOverview.kpi.noChapterInProd', 'Chưa có chương đang sản xuất')
               : undefined
           }
@@ -556,28 +586,38 @@ export const SeriesOverviewView: React.FC = () => {
           data-testid='kpi-open-cr'
           label={t('producerOverview.kpi.openCr', 'Yêu cầu sửa đang mở')}
           value={
-            isAnyProgressError ? (
+            isErrorChapters ? (
               <span className='text-xs font-normal text-rose-600 flex items-center gap-1'>
                 <AlertCircle className='size-3.5' />
                 <button
                   type='button'
-                  onClick={() => {
-                    void refetchProgress();
-                    void refetchReviewStats();
-                  }}
-                  className='underline hover:text-rose-800'
+                  onClick={() => void refetchChapters()}
+                  className='underline hover:text-rose-800 cursor-pointer'
                 >
                   {t('producerOverview.errors.retry', 'Thử lại')}
                 </button>
               </span>
-            ) : isPendingReviewStats ? (
+            ) : isErrorReviewStats ? (
+              <span className='text-xs font-normal text-rose-600 flex items-center gap-1'>
+                <AlertCircle className='size-3.5' />
+                <button
+                  type='button'
+                  onClick={() => void refetchReviewStats()}
+                  className='underline hover:text-rose-800 cursor-pointer'
+                >
+                  {t('producerOverview.errors.retry', 'Thử lại')}
+                </button>
+              </span>
+            ) : isPendingChapters || isPendingReviewStats ? (
               '…'
-            ) : (
+            ) : openCrKpi.openCount != null ? (
               openCrKpi.openCount
+            ) : (
+              '—'
             )
           }
           subLine={
-            !isAnyProgressError && openCrKpi.hasDisputedData
+            !isErrorChapters && !isErrorReviewStats && openCrKpi.hasDisputedData
               ? openCrKpi.disputedCount && openCrKpi.disputedCount > 0
                 ? t(
                     'producerOverview.kpi.crDisputed',
@@ -603,7 +643,18 @@ export const SeriesOverviewView: React.FC = () => {
               : t('producerOverview.kpi.readsNoChapter', 'Lượt đọc')
           }
           value={
-            isErrorReaderStats ? (
+            isErrorChapters ? (
+              <span className='text-xs font-normal text-rose-600 flex items-center gap-1'>
+                <AlertCircle className='size-3.5' />
+                <button
+                  type='button'
+                  onClick={() => void refetchChapters()}
+                  className='underline hover:text-rose-800 cursor-pointer'
+                >
+                  {t('producerOverview.errors.retry', 'Thử lại')}
+                </button>
+              </span>
+            ) : isErrorReaderStats ? (
               <span
                 data-testid='kpi-reads-error'
                 className='text-xs font-normal text-rose-600 flex items-center gap-1'
@@ -612,12 +663,12 @@ export const SeriesOverviewView: React.FC = () => {
                 <button
                   type='button'
                   onClick={() => void refetchReaderStats()}
-                  className='underline hover:text-rose-800'
+                  className='underline hover:text-rose-800 cursor-pointer'
                 >
                   {t('producerOverview.errors.retry', 'Thử lại')}
                 </button>
               </span>
-            ) : isPendingReaderStats ? (
+            ) : isPendingChapters || isPendingReaderStats ? (
               '…'
             ) : readerKpi.views != null ? (
               numberFmt.format(readerKpi.views)
@@ -626,7 +677,7 @@ export const SeriesOverviewView: React.FC = () => {
             )
           }
           subLine={
-            !isErrorReaderStats && readerKpi.percentChange != null
+            !isErrorChapters && !isErrorReaderStats && readerKpi.percentChange != null
               ? t(
                   'producerOverview.kpi.readsCompared',
                   {
@@ -648,17 +699,63 @@ export const SeriesOverviewView: React.FC = () => {
       <div className='grid grid-cols-2 max-lg:grid-cols-1 gap-3.5 mb-3.5'>
         {/* Panel 1: Tiến độ công đoạn HOẶC Sẵn sàng sản xuất */}
         <div data-testid='panel-stage-or-readiness'>
-          {targetChapter ? (
+          {isErrorChapters ? (
+            <Panel title={t('producerOverview.panels.preProductionReady', 'Sẵn sàng sản xuất')}>
+              <div className='p-4 text-xs text-rose-600 flex items-center justify-between'>
+                <span>
+                  {t('producerOverview.errors.loadProgressFailed', 'Không thể tải tiến độ')}
+                </span>
+                <button
+                  type='button'
+                  onClick={() => void refetchChapters()}
+                  className='underline cursor-pointer'
+                >
+                  {t('producerOverview.errors.retry', 'Thử lại')}
+                </button>
+              </div>
+            </Panel>
+          ) : isPendingChapters ? (
+            <Panel title={t('producerOverview.panels.preProductionReady', 'Sẵn sàng sản xuất')}>
+              <div className='py-6 text-center text-stone-400'>…</div>
+            </Panel>
+          ) : isErrorReviewStats ? (
+            <Panel title={t('producerOverview.panels.preProductionReady', 'Sẵn sàng sản xuất')}>
+              <div className='p-4 text-xs text-rose-600 flex items-center justify-between'>
+                <span>
+                  {t('producerOverview.errors.loadProgressFailed', 'Không thể tải tiến độ')}
+                </span>
+                <button
+                  type='button'
+                  onClick={() => void refetchReviewStats()}
+                  className='underline cursor-pointer'
+                >
+                  {t('producerOverview.errors.retry', 'Thử lại')}
+                </button>
+              </div>
+            </Panel>
+          ) : isPendingReviewStats ? (
+            <Panel title={t('producerOverview.panels.preProductionReady', 'Sẵn sàng sản xuất')}>
+              <div className='py-6 text-center text-stone-400'>…</div>
+            </Panel>
+          ) : targetChapter ? (
             <Panel
               title={t('producerOverview.panels.stageProgress', 'Tiến độ công đoạn')}
-              note={t(
-                'producerOverview.panels.stageProgressNote',
-                {
-                  number: targetChapter.chapter.chapterNumber,
-                  count: targetChapter.pageCount,
-                },
-                `Ch.${targetChapter.chapter.chapterNumber} · ${targetChapter.pageCount} trang`,
-              )}
+              note={
+                targetChapter.pageCount > 0
+                  ? t(
+                      'producerOverview.panels.stageProgressNote',
+                      {
+                        number: targetChapter.chapter.chapterNumber,
+                        count: targetChapter.pageCount,
+                      },
+                      `Ch.${targetChapter.chapter.chapterNumber} · ${targetChapter.pageCount} trang`,
+                    )
+                  : t(
+                      'producerOverview.panels.stageProgressNoteNoPages',
+                      { number: targetChapter.chapter.chapterNumber },
+                      `Ch.${targetChapter.chapter.chapterNumber} · —`,
+                    )
+              }
             >
               {isErrorTaskGrid ? (
                 <div className='p-3 text-xs text-rose-600 flex items-center justify-between'>
@@ -674,6 +771,21 @@ export const SeriesOverviewView: React.FC = () => {
                   </button>
                 </div>
               ) : isPendingTaskGrid ? (
+                <div className='py-6 text-center text-stone-400'>…</div>
+              ) : isErrorPipelineStages && (!taskGrid?.stages || taskGrid.stages.length === 0) ? (
+                <div className='p-3 text-xs text-rose-600 flex items-center justify-between'>
+                  <span>
+                    {t('producerOverview.panels.pipelineStagesError', 'Lỗi tải công đoạn')}
+                  </span>
+                  <button
+                    type='button'
+                    onClick={() => void refetchPipelineStages()}
+                    className='underline cursor-pointer'
+                  >
+                    {t('producerOverview.errors.retry', 'Thử lại')}
+                  </button>
+                </div>
+              ) : isPendingPipelineStages ? (
                 <div className='py-6 text-center text-stone-400'>…</div>
               ) : pipelineSummary && pipelineSummary.allStages.length > 0 ? (
                 <div className='space-y-2 py-1'>
@@ -694,7 +806,7 @@ export const SeriesOverviewView: React.FC = () => {
                 </div>
               ) : (
                 <div className='text-xs text-stone-400 py-6 text-center'>
-                  {t('dashboard.stageStack.noTasks', 'Chưa có việc')}
+                  {t('producerOverview.panels.noTasks', 'Chưa có việc')}
                 </div>
               )}
             </Panel>
@@ -713,8 +825,6 @@ export const SeriesOverviewView: React.FC = () => {
                     <PreProductionRow
                       key={ch.chapter.id}
                       chapter={ch.chapter}
-                      workspaceId={workspaceId}
-                      seriesId={seriesId}
                       onNavigate={handleOpenPreChapter}
                     />
                   ))}
@@ -740,7 +850,11 @@ export const SeriesOverviewView: React.FC = () => {
         >
           {isPendingThroughput ? (
             <div className='h-[150px] flex items-center justify-center text-stone-400'>…</div>
-          ) : !throughputData || throughputData.points.length === 0 ? (
+          ) : throughputData === null ? (
+            <div className='h-[150px] flex items-center justify-center text-stone-400 text-xs text-center px-4'>
+              {t('producerOverview.panels.noData', 'Chưa có số liệu')}
+            </div>
+          ) : throughputData.points.length === 0 ? (
             <div className='h-[150px] flex items-center justify-center text-stone-400 text-xs text-center px-4'>
               {t(
                 'producerOverview.panels.weeklyPagesEmpty',
@@ -753,9 +867,13 @@ export const SeriesOverviewView: React.FC = () => {
                 label: p.week,
                 value: p.count,
                 tone: idx === throughputData.points.length - 1 ? 'brand' : 'doing',
-                tooltip: `${p.count} trang`,
+                tooltip: t(
+                  'producerOverview.tooltips.weeklyPages',
+                  { count: p.count },
+                  `${p.count} trang`,
+                ),
               }))}
-              goal={throughputData.goal}
+              goal={throughputData.goal ?? undefined}
               height={150}
             />
           )}
@@ -775,7 +893,22 @@ export const SeriesOverviewView: React.FC = () => {
               : undefined
           }
         >
-          {isErrorReaderStats ? (
+          {isErrorChapters ? (
+            <div className='h-[150px] flex flex-col items-center justify-center gap-2 text-xs text-rose-600'>
+              <span>
+                {t('producerOverview.errors.loadSeriesFailed', 'Không thể tải thông tin series')}
+              </span>
+              <button
+                type='button'
+                onClick={() => void refetchChapters()}
+                className='underline cursor-pointer'
+              >
+                {t('producerOverview.errors.retry', 'Thử lại')}
+              </button>
+            </div>
+          ) : isPendingChapters ? (
+            <div className='h-[150px] flex items-center justify-center text-stone-400'>…</div>
+          ) : isErrorReaderStats ? (
             <div
               data-testid='reads-chart-error'
               className='h-[150px] flex flex-col items-center justify-center gap-2 text-xs text-rose-600'
@@ -796,9 +929,13 @@ export const SeriesOverviewView: React.FC = () => {
             </div>
           ) : isPendingReaderStats ? (
             <div className='h-[150px] flex items-center justify-center text-stone-400'>…</div>
-          ) : recentPublishedChartData.length === 0 ? (
+          ) : publishedChapters.length === 0 ? (
             <div className='h-[150px] flex items-center justify-center text-stone-400 text-xs text-center px-4'>
               {t('producerOverview.panels.chapterReadsEmpty', 'Chưa phát hành chương nào.')}
+            </div>
+          ) : recentPublishedChartData.length === 0 ? (
+            <div className='h-[150px] flex items-center justify-center text-stone-400 text-xs text-center px-4'>
+              {t('producerOverview.panels.chapterReadsNoData', 'Chưa có số liệu lượt đọc')}
             </div>
           ) : (
             <BarChart
@@ -806,10 +943,11 @@ export const SeriesOverviewView: React.FC = () => {
                 label: c.label,
                 value: c.views,
                 tone: 'brand',
-                tooltip:
-                  c.revenue != null
-                    ? `${numberFmt.format(c.views)} lượt đọc<br>${numberFmt.format(c.revenue)} đ`
-                    : `${numberFmt.format(c.views)} lượt đọc`,
+                tooltip: t(
+                  'producerOverview.tooltips.chapterReads',
+                  { count: numberFmt.format(c.views) },
+                  `${numberFmt.format(c.views)} lượt đọc`,
+                ),
               }))}
               height={150}
             />
@@ -824,6 +962,10 @@ export const SeriesOverviewView: React.FC = () => {
         >
           {isPendingCrReasons ? (
             <div className='h-[150px] flex items-center justify-center text-stone-400'>…</div>
+          ) : crReasons === null ? (
+            <div className='h-[150px] flex items-center justify-center text-stone-400 text-xs text-center px-4'>
+              {t('producerOverview.panels.noData', 'Chưa có số liệu')}
+            </div>
           ) : crReasons.length === 0 ? (
             <div className='h-[150px] flex items-center justify-center text-stone-400 text-xs text-center px-4'>
               {t('producerOverview.panels.crReasonsEmpty', 'Chưa có yêu cầu sửa.')}
@@ -833,7 +975,7 @@ export const SeriesOverviewView: React.FC = () => {
               items={crReasons.map((r) => ({
                 label: r.reason,
                 value: r.count,
-                tooltip: `${r.reason}\n${r.count} yêu cầu`,
+                tooltip: `${r.reason}\n${t('producerOverview.tooltips.requests', { count: r.count }, `${r.count} yêu cầu`)}`,
               }))}
             />
           )}
@@ -846,20 +988,19 @@ export const SeriesOverviewView: React.FC = () => {
         title={t('producerOverview.panels.inProgressChapters', 'Các chương đang làm')}
         note={t('producerOverview.panels.inProgressChaptersNote', 'bấm để mở chương')}
       >
-        {isAnyProgressError ? (
+        {isErrorChapters ? (
           <div className='p-4 text-xs text-rose-600 flex items-center justify-between'>
             <span>{t('producerOverview.errors.loadProgressFailed', 'Không thể tải tiến độ')}</span>
             <button
               type='button'
-              onClick={() => {
-                void refetchProgress();
-                void refetchReviewStats();
-              }}
+              onClick={() => void refetchChapters()}
               className='underline cursor-pointer'
             >
               {t('producerOverview.errors.retry', 'Thử lại')}
             </button>
           </div>
+        ) : isPendingChapters ? (
+          <div className='py-6 text-center text-stone-400'>…</div>
         ) : inProgressChapters.length === 0 ? (
           <div className='text-xs text-stone-500 py-6 text-center'>
             {t('producerOverview.panels.noInProgressChapters', 'Không có chương đang làm.')}
@@ -890,9 +1031,16 @@ export const SeriesOverviewView: React.FC = () => {
                 {inProgressChapters.map((c) => {
                   let waitText = '—';
                   if (c.phase === 'postProduction') {
-                    waitText = c.locked
-                      ? t('producerOverview.table.waitPostApproved', 'Đã chốt · chờ bàn giao')
-                      : t('producerOverview.table.waitPostPending', 'Chờ bạn chốt');
+                    if (c.chapter.isHandedOff && !isChapterTrulyPublished(c.chapter)) {
+                      waitText = t(
+                        'producerOverview.table.waitHandedOffPending',
+                        'Đã bàn giao · chờ phát hành',
+                      );
+                    } else {
+                      waitText = c.locked
+                        ? t('producerOverview.table.waitPostApproved', 'Đã chốt · chờ bàn giao')
+                        : t('producerOverview.table.waitPostPending', 'Chờ bạn chốt');
+                    }
                   } else if (c.phase === 'production' && c.reviewStats) {
                     waitText = t(
                       'producerOverview.table.waitProdReview',
@@ -900,8 +1048,21 @@ export const SeriesOverviewView: React.FC = () => {
                         cr: c.reviewStats.openChangeRequests,
                         review: c.reviewStats.waitingReview,
                       },
-                      `${c.reviewStats.openChangeRequests} yêu cầu sửa · ${c.reviewStats.waitingReview} trang chờ duyệt`,
+                      `${c.reviewStats.openChangeRequests} yêu cầu sửa · ${c.reviewStats.waitingReview} việc chờ duyệt`,
                     );
+                  } else if (c.phase === 'preProduction') {
+                    waitText = '—';
+                  }
+
+                  // Overdue tasks from ChapterProgressDto
+                  const overdueCount = c.progress?.overdueAssignments ?? 0;
+                  if (overdueCount > 0) {
+                    const overdueStr = t(
+                      'producerOverview.table.overdueCount',
+                      { count: overdueCount },
+                      `${overdueCount} việc trễ`,
+                    );
+                    waitText = waitText !== '—' ? `${waitText} · ${overdueStr}` : overdueStr;
                   }
 
                   const dueDateStr = c.targetReleaseDate ? formatDate(c.targetReleaseDate) : '—';
@@ -913,30 +1074,28 @@ export const SeriesOverviewView: React.FC = () => {
                   return (
                     <tr
                       key={c.chapter.id}
-                      role='button'
-                      tabIndex={0}
                       data-testid={`chapter-row-${c.chapter.id}`}
                       onClick={handleRowClick}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          if (!e.nativeEvent.isComposing) {
-                            e.preventDefault();
-                            handleRowClick();
-                          }
-                        }
-                      }}
                       className='hover:bg-stone-50 dark:hover:bg-stone-850/60 cursor-pointer transition-colors'
                     >
                       <td className='py-2.5 pr-3'>
-                        <div className='font-semibold text-stone-900 dark:text-stone-100'>
+                        <Link
+                          to={`/workspaces/${workspaceId}/series/${seriesId}/production?chapter=${c.chapter.id}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                          }}
+                          className='font-semibold text-stone-900 dark:text-stone-100 hover:text-accent focus-ring rounded transition-colors inline-block'
+                        >
                           Ch.{c.chapter.chapterNumber} · {c.chapter.title}
-                        </div>
+                        </Link>
                         <div className='text-stone-500 dark:text-stone-400'>
-                          {t(
-                            'producerOverview.table.pagesUnit',
-                            { count: c.pageCount },
-                            `${c.pageCount} trang`,
-                          )}
+                          {c.pageCount > 0
+                            ? t(
+                                'producerOverview.table.pagesUnit',
+                                { count: c.pageCount },
+                                `${c.pageCount} trang`,
+                              )
+                            : '—'}
                         </div>
                       </td>
                       <td className='py-2.5 px-3'>
@@ -944,7 +1103,25 @@ export const SeriesOverviewView: React.FC = () => {
                       </td>
                       <td className='py-2.5 px-3'>
                         <div className='w-full min-w-[120px] max-w-[200px]'>
-                          <PhaseBar phases={c.prog} />
+                          {c.phase === 'production' && isErrorProgress ? (
+                            <span className='text-xs text-rose-600 flex items-center gap-1'>
+                              <span>—</span>
+                              <button
+                                type='button'
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  void refetchProgress();
+                                }}
+                                className='underline cursor-pointer hover:text-rose-800'
+                              >
+                                {t('producerOverview.errors.retry', 'Thử lại')}
+                              </button>
+                            </span>
+                          ) : c.phase === 'production' && isPendingProgress ? (
+                            <span className='text-stone-400'>…</span>
+                          ) : (
+                            <PhaseBar phases={c.prog} />
+                          )}
                         </div>
                       </td>
                       <td className='py-2.5 px-3 text-stone-500 dark:text-stone-400'>{waitText}</td>
@@ -971,20 +1148,33 @@ export const SeriesOverviewView: React.FC = () => {
               `${publishedChapters.length} chương đã phát hành`,
             )}
           </summary>
-          {publishedChapters.length === 0 ? (
+          {isErrorChapters ? (
+            <div className='py-2 text-rose-600 flex items-center gap-2'>
+              <span>
+                {t('producerOverview.errors.loadProgressFailed', 'Không thể tải tiến độ')}
+              </span>
+              <button
+                type='button'
+                onClick={() => void refetchChapters()}
+                className='underline cursor-pointer'
+              >
+                {t('producerOverview.errors.retry', 'Thử lại')}
+              </button>
+            </div>
+          ) : isPendingChapters ? (
+            <div className='py-2 text-stone-400'>…</div>
+          ) : publishedChapters.length === 0 ? (
             <div className='py-2 text-stone-400'>
               {t('producerOverview.panels.noPublishedChapters', 'Chưa có chương đã phát hành.')}
             </div>
           ) : (
             <table className='w-full mt-2 text-left text-xs'>
               <tbody className='divide-y divide-stone-100 dark:divide-stone-800'>
-                {publishedChapters
+                {[...publishedChapters]
                   .sort((a, b) => b.chapter.chapterNumber - a.chapter.chapterNumber)
                   .map((c) => {
-                    const views =
-                      viewsByChapterMap.get(c.chapter.id) ??
-                      viewsByChapterMap.get(c.chapter.chapterNumber);
-                    const relDate = c.chapter.updatedAt || c.chapter.createdAt;
+                    const views = viewsByChapterMap.get(c.chapter.id);
+                    const relDate = c.chapter.publishedAt;
 
                     return (
                       <tr key={c.chapter.id} className='py-2'>
