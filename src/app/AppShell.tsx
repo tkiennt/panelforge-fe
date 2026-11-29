@@ -477,39 +477,17 @@ export function AppShell({
       if (isSeriesContext) {
         return [
           {
-            section: '',
-            items: [
-              {
-                icon: Layers,
-                label: t('navigation.menu.myWork', 'Việc của tôi'),
-                href: `/workspaces/${workspaceId}/series/${seriesId}/my-work`,
-              },
-            ],
-          },
-          {
             section: t('navigation.sidebar.chapterProduction', 'SẢN XUẤT CHƯƠNG'),
             items: [
-              {
-                icon: ListTodo,
-                label: t('navigation.menu.workBoard', 'Việc đang làm'),
-                href: `/workspaces/${workspaceId}/series/${seriesId}/work`,
-                isActive:
-                  location.pathname === `/workspaces/${workspaceId}/series/${seriesId}/work`,
-              },
-              {
-                icon: Gauge,
-                label: t('navigation.menu.reviewOverview', 'Tổng quan duyệt'),
-                href: `/workspaces/${workspaceId}/series/${seriesId}/editor/dashboard`,
-              },
               {
                 icon: ShieldCheck,
                 label: t('navigation.menu.editorReviewDesk', 'Kiểm tra & Hiệu đính'),
                 href: `/workspaces/${workspaceId}/series/${seriesId}/editor/desk`,
               },
               {
-                icon: FileText,
-                label: t('navigation.menu.script', 'Kịch bản'),
-                href: `/workspaces/${workspaceId}/series/${seriesId}/script`,
+                icon: Gauge,
+                label: t('navigation.menu.reviewOverview', 'Tổng quan series'),
+                href: `/workspaces/${workspaceId}/series/${seriesId}/editor/dashboard`,
               },
             ],
           },

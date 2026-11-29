@@ -97,6 +97,7 @@
     "openReviewAction": "Open Review",
     "continueReviewAction": "Continue Review",
     "lockedSelfAction": "Locked: Requires Another Editor",
+    "scriptsReview": "Scripts to review ({count})",
     "bibleReview": "Bible designs to review ({count})",
     "unknownArtist": "Unknown artist",
     "justNow": "Just now",

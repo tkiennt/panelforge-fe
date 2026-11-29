@@ -112,6 +112,10 @@ const renderDesk = (initialEntry = '/workspaces/ws-1/series/series-001/editor/de
             </>
           }
         />
+        <Route
+          path='/workspaces/:workspaceId/series/:seriesId/script'
+          element={<div data-testid='script-route-landing'>Script Selection</div>}
+        />
       </Routes>
     </MemoryRouter>,
   );
@@ -338,6 +342,12 @@ describe('EditorDeskView (TASK-387: 2 dynamic gate tabs + chapter cards)', () =>
 
     expect(await screen.findByTestId('scripts-in-review')).toHaveTextContent(/Kịch bản mới/);
     expect(screen.getByTestId('concept-bible-pending-row')).toBeInTheDocument();
+
+    // Lối vào 'Kịch bản chờ duyệt' cạnh 'Thiết kế Bible chờ duyệt' điều hướng tới /script (TASK-389)
+    const scriptsBtn = screen.getByTestId('editor-desk-scripts-btn');
+    expect(scriptsBtn).toHaveTextContent(/Kịch bản chờ duyệt \(1\)/i);
+    fireEvent.click(scriptsBtn);
+    expect(await screen.findByTestId('script-route-landing')).toBeInTheDocument();
   });
 
   it('shows danger alert with Retry when both review queue and chapters fail to load', async () => {

@@ -152,4 +152,44 @@ describe('FocusWorkspaceLayout Component', () => {
     // No stage stepper when stages is empty
     expect(screen.queryByTestId('focus-stage-stepper')).not.toBeInTheDocument();
   });
+
+  it('renders slimmed 4-item Editor sidebar without duplicate work/my-work/script links (TASK-389)', () => {
+    const editorUser: CurrentUser = {
+      name: 'Vũ Biên Tập',
+      role: 'USER',
+      workspaceRole: 'EDITOR' as any,
+      activeRoles: ['EDITOR'],
+      avatarInitials: 'VB',
+    };
+
+    render(
+      <MemoryRouter initialEntries={['/workspaces/ws-1/series/ser-1/chapters/ch-1/review/scroll']}>
+        <Routes>
+          <Route
+            element={
+              <FocusWorkspaceLayout
+                currentUser={editorUser}
+                activeWorkspace={{ id: 'ws-1', name: 'Studio Moonlight' }}
+                activeSeries={{ id: 'ser-1', title: 'Demo Duyệt Editor' }}
+              />
+            }
+          >
+            <Route
+              path='/workspaces/:workspaceId/series/:seriesId/chapters/:chapterId/review/scroll'
+              element={<div data-testid='scroll-review-content'>Scroll Review</div>}
+            />
+          </Route>
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    const sidebar = screen.getByTestId('app-shell-sidebar');
+    expect(within(sidebar).getByText('Kiểm tra & Hiệu đính')).toBeInTheDocument();
+    expect(within(sidebar).getByText('Tổng quan series')).toBeInTheDocument();
+    expect(within(sidebar).getByText('Đọc bộ truyện')).toBeInTheDocument();
+    expect(within(sidebar).getByText('Series Bible')).toBeInTheDocument();
+    expect(within(sidebar).queryByText('Việc đang làm')).not.toBeInTheDocument();
+    expect(within(sidebar).queryByText('Việc của tôi')).not.toBeInTheDocument();
+    expect(within(sidebar).queryByText(/Kịch bản/i)).not.toBeInTheDocument();
+  });
 });

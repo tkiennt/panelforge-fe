@@ -114,7 +114,7 @@ describe('AppShell Component', () => {
     expect(screen.queryByText('Chèn chữ & Bóng thoại')).not.toBeInTheDocument();
   });
 
-  it('hiển thị đầy đủ Bàn kiểm tra & hiệu đính, Kịch bản, Series Bible cho vai trò EDITOR trong ngữ cảnh Series', () => {
+  it('hiển thị sidebar gọn cho vai trò EDITOR trong ngữ cảnh Series (TASK-389)', () => {
     const editorUser: CurrentUser = {
       name: 'Vũ Biên Tập',
       role: 'USER',
@@ -123,12 +123,21 @@ describe('AppShell Component', () => {
       avatarInitials: 'VB',
     };
 
-    renderInRouter(editorUser, '/workspaces/ws-1/series/ser-1/my-work');
+    renderInRouter(editorUser, '/workspaces/ws-1/series/ser-1/editor/desk');
 
-    expect(screen.getByText('Kiểm tra & Hiệu đính')).toBeInTheDocument();
-    expect(screen.getByText('Kịch bản (Script)')).toBeInTheDocument();
-    expect(screen.getByText('Việc của tôi')).toBeInTheDocument();
-    expect(screen.getByText('Series Bible')).toBeInTheDocument();
+    const sidebar = screen.getByTestId('app-shell-sidebar');
+    expect(within(sidebar).getByText('SẢN XUẤT CHƯƠNG')).toBeInTheDocument();
+    expect(within(sidebar).getByText('QUẢN LÝ SERIES')).toBeInTheDocument();
+    expect(within(sidebar).getByText('Kiểm tra & Hiệu đính')).toBeInTheDocument();
+    expect(within(sidebar).getByText('Tổng quan series')).toBeInTheDocument();
+    expect(within(sidebar).getByText('Đọc bộ truyện')).toBeInTheDocument();
+    expect(within(sidebar).getByText('Series Bible')).toBeInTheDocument();
+
+    // 3 mục trùng chức năng đã bỏ khỏi sidebar Editor
+    expect(within(sidebar).queryByText('Việc đang làm')).not.toBeInTheDocument();
+    expect(within(sidebar).queryByText('Việc của tôi')).not.toBeInTheDocument();
+    expect(within(sidebar).queryByText(/Kịch bản/i)).not.toBeInTheDocument();
+
     expect(screen.queryByText('Bàn vẽ Khung tranh')).not.toBeInTheDocument();
     expect(screen.queryByText('Chèn chữ & Bóng thoại')).not.toBeInTheDocument();
     expect(screen.queryByText('Cổng Duyệt Xuất Bản')).not.toBeInTheDocument();

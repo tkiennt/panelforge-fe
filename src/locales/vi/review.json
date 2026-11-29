@@ -97,6 +97,7 @@
     "openReviewAction": "Mở Thẩm Định",
     "continueReviewAction": "Tiếp tục thẩm định",
     "lockedSelfAction": "Khóa: Cần Editor khác duyệt",
+    "scriptsReview": "Kịch bản chờ duyệt ({count})",
     "bibleReview": "Thiết kế Bible chờ duyệt ({count})",
     "unknownArtist": "Chưa rõ nghệ sĩ",
     "justNow": "Vừa xong",
