@@ -5,6 +5,7 @@ import { CheckCircle2 } from 'lucide-react';
 import { Panel } from '@/shared/ui/dashboard/Panel';
 import { formatDate } from '@/shared/ui/dashboard/format';
 import { toneTokens } from '@/shared/ui/dashboard/statusTokens';
+import { CheckRow } from './CheckRow';
 import { chapterService } from '@/services/chapter.service';
 import { ChapterAssignmentsModal } from '../../modals/ChapterAssignmentsModal';
 import { StartProductionModal } from '@/shared/modals/StartProductionModal';
@@ -308,48 +309,17 @@ export const PreProductionTab: React.FC<PreProductionTabProps> = ({
         )}
       >
         <div className='divide-y divide-stone-100 dark:divide-stone-800 text-xs'>
-          {conditions.map((cond) => {
-            const isPassed = cond.passed;
-            return (
-              <div
-                key={cond.id}
-                className='grid grid-cols-[28px_1fr_auto] items-center gap-3 py-3 first:pt-0 last:pb-0'
-              >
-                {/* Vòng tròn 24px */}
-                <div className='flex items-center justify-center'>
-                  <span
-                    className={`size-6 rounded-full flex items-center justify-center font-bold text-xs shrink-0 ${
-                      isPassed
-                        ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400'
-                        : cond.mandatory
-                          ? 'bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400'
-                          : 'bg-stone-100 text-stone-500 dark:bg-stone-800 dark:text-stone-400'
-                    }`}
-                  >
-                    {isPassed ? '✓' : '!'}
-                  </span>
-                </div>
-
-                {/* Tiêu đề + chip + mô tả */}
-                <div className='min-w-0'>
-                  <div className='flex items-center gap-2 flex-wrap mb-0.5'>
-                    <span className='text-[13px] font-bold text-stone-900 dark:text-stone-100'>
-                      {cond.name}
-                    </span>
-                    <span
-                      className={`px-2 py-0.5 rounded-full text-xs font-medium ${toneTokens[cond.chipTone].chip}`}
-                    >
-                      {cond.chipText}
-                    </span>
-                  </div>
-                  <p className='text-xs text-stone-500 dark:text-stone-400'>{cond.description}</p>
-                </div>
-
-                {/* Nút hành động */}
-                {cond.actionButton && <div>{cond.actionButton}</div>}
-              </div>
-            );
-          })}
+          {conditions.map((cond) => (
+            <CheckRow
+              key={cond.id}
+              passed={cond.passed}
+              mandatory={cond.mandatory}
+              title={cond.name}
+              chip={{ text: cond.chipText, tone: cond.chipTone }}
+              description={cond.description}
+              action={cond.actionButton}
+            />
+          ))}
         </div>
       </Panel>
 

@@ -215,6 +215,17 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
     [workspaceId, seriesId, selectedChapter, urlPage, urlLang, urlStage, navigate],
   );
 
+  const handleOpenPage = useCallback(
+    (page?: number) =>
+      navigate(
+        buildChapterProductionUrl(workspaceId, seriesId, {
+          chapterId: selectedChapter?.chapter.id,
+          tab: 'read',
+          page,
+        }),
+      ),
+    [workspaceId, seriesId, selectedChapter, navigate],
+  );
   // Handler: Created new chapter
   const handleChapterCreated = useCallback(
     async (created: ChapterDto) => {
@@ -544,7 +555,16 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
               />
             )}
             {activeTab === 'postproduction' && (
-              <PostProductionTab chapterInfo={selectedChapter} onNavigateTab={handleTabChange} />
+              <PostProductionTab
+                chapterInfo={selectedChapter}
+                seriesId={seriesId}
+                multiLanguage={(seriesDetail?.releaseLanguages ?? []).some(
+                  (l) => l !== (seriesDetail?.originalLanguage || 'vi'),
+                )}
+                onNavigateTab={handleTabChange}
+                onOpenPage={handleOpenPage}
+                onShowToast={onShowToast}
+              />
             )}
             {activeTab === 'languages' && (
               <LanguagesTab

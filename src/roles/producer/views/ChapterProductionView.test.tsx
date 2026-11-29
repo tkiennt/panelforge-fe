@@ -41,8 +41,8 @@ vi.mock('@/shared/features/provenance/ChapterProvenanceModal', () => ({
   ChapterProvenanceModal: () => <div data-testid='mock-provenance-modal'>Provenance Modal</div>,
 }));
 
-vi.mock('@/shared/features/pipeline-board/TaskGridBoard', () => ({
-  TaskGridBoard: () => <div data-testid='mock-task-grid'>Task Grid Board</div>,
+vi.mock('./chapter-production/GridTab', () => ({
+  GridTab: () => <div data-testid='mock-task-grid'>Grid tab</div>,
 }));
 
 vi.mock('@/shared/features/language-edition/ChapterLanguageEditions', () => ({
@@ -269,7 +269,7 @@ describe('ChapterProductionView (§3.11.1 & prod-02)', () => {
     });
   });
 
-  it('chuyển tab sang Lưới công đoạn ở chương Ch.12 (Sản xuất) hiển thị TaskGridBoard', async () => {
+  it('chuyển tab sang Lưới công đoạn ở chương Ch.12 (Sản xuất) hiển thị GridTab', async () => {
     renderComponent('/workspaces/ws-1/series/ser-1/production?chapter=chap-12&tab=grid');
 
     expect(await screen.findByTestId('mock-task-grid')).toBeInTheDocument();

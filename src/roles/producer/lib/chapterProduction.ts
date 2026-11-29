@@ -84,6 +84,10 @@ export function computeProducerChapterInfo(
   if (chapter.status === 'InProduction' && reviewStats && isReadyForSignOff(reviewStats)) {
     phase = 'postProduction';
   }
+  // Hand-off keeps status ChapterApproved and only sets isHandedOff (D1).
+  if (chapter.isHandedOff) {
+    phase = 'published';
+  }
 
   // “Đã chốt” = ChapterApproved
   const locked = chapter.status === 'ChapterApproved' || chapter.status === 'HandedOffAndPublished';
