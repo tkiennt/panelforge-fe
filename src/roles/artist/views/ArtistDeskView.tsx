@@ -45,6 +45,7 @@ import {
   ALLOWED_ARTWORK_IMAGE_TYPES,
   getArtistStageKind,
   MAX_ARTWORK_IMAGE_BYTES,
+  resolveArtistStageFromGrid,
 } from '../utils/artistStage';
 import { FocusStudioHeaderBar } from '@/app/FocusWorkspaceLayout';
 import { type FocusStageItem, useFocusHeaderContext } from '@/app/focusHeaderContext';
@@ -377,45 +378,11 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
             }
 
             const stageIds = new Set(artistStages.map((s) => s.id));
-            // Chỉ lấy ô giao cho chính người đang mở Desk (Artist và Letterer dùng chung màn này, BR-31).
             const me = getStoredCurrentUserId();
-            const assignedCells = fetchedGridTasks.filter(
-              (t) =>
-                stageIds.has(t.pipelineStageId) &&
-                t.status !== 'Unassigned' &&
-                (!me || !t.assigneeUserId || t.assigneeUserId === me),
-            );
-            if (assignedCells.length === 0) return;
-
-            // Ưu tiên ô đang làm/đang sửa, rồi ô đã đến lượt bắt đầu, rồi ô đã giao; cùng hạng thì theo thứ tự công đoạn.
-            // (Artist có thể giữ cả Pencil, Ink và Lettering của cùng trang — BR-31.)
-            const cellRank = (t: (typeof assignedCells)[number]) =>
-              t.status === 'InProgress' || t.status === 'ReworkRequired'
-                ? 0
-                : t.status === 'Assigned' && t.isStartable
-                  ? 1
-                  : t.status === 'Assigned'
-                    ? 2
-                    : 9;
-            const stageOrder = (t: (typeof assignedCells)[number]) =>
-              artistStages.findIndex((s) => s.id === t.pipelineStageId);
-            const activeCell = [...assignedCells]
-              .filter((t) => cellRank(t) < 9)
-              .sort((a, b) => cellRank(a) - cellRank(b) || stageOrder(a) - stageOrder(b))[0];
-            if (activeCell) {
-              const idx = artistStages.findIndex((s) => s.id === activeCell.pipelineStageId);
-              if (idx >= 0) {
-                setCurrentStageIndex(idx);
-                setIsStageFlowCompleted(false);
-              }
-            } else if (
-              assignedCells.every(
-                (t) =>
-                  t.status === 'Submitted' || t.status === 'UnderReview' || t.status === 'Approved',
-              )
-            ) {
-              setCurrentStageIndex(Math.max(0, artistStages.length - 1));
-              setIsStageFlowCompleted(true);
+            const resolved = resolveArtistStageFromGrid(fetchedGridTasks, artistStages, me);
+            if (resolved) {
+              setCurrentStageIndex(resolved.index);
+              setIsStageFlowCompleted(resolved.completed);
             }
             return;
           }
@@ -1437,6 +1404,22 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           }),
           t('artist.deskView.submitPageSuccessDesc'),
         );
+
+        if (typeof assignmentService?.getTaskGrid === 'function') {
+          const refreshedGrid = await assignmentService
+            .getTaskGrid(currentChapterId)
+            .catch(() => null);
+          if (refreshedGrid?.tasks) {
+            const filteredTasks = refreshedGrid.tasks.filter((t) => t.status !== 'Cancelled');
+            setGridTasks(filteredTasks);
+            const me = getStoredCurrentUserId();
+            const resolved = resolveArtistStageFromGrid(filteredTasks, artistStages, me);
+            if (resolved) {
+              setCurrentStageIndex(resolved.index);
+              setIsStageFlowCompleted(resolved.completed);
+            }
+          }
+        }
         return;
       }
 
