@@ -194,6 +194,10 @@ export async function resolveNotificationTargetPath(
   }
 
   if (n.type === 'AssignmentApproved') {
+    if (!n.assignmentId) {
+      const query = new URLSearchParams({ chapterId: n.chapterId, board: 'grid-v3' });
+      return `/workspaces/${resolvedWsId}/series/${resolvedSeriesId}/workspace?${query.toString()}`;
+    }
     return `/workspaces/${resolvedWsId}/series/${resolvedSeriesId}/artist?chapterId=${encodeURIComponent(n.chapterId)}`;
   }
 
