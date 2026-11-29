@@ -1217,6 +1217,24 @@
       "returnFailed": "Failed to return cell.",
       "retry": "Retry",
       "loadError": "Failed to load chapter review data."
+    },
+    "compare": {
+      "openBtn": "Compare ({count})",
+      "modalTitle": "Compare attempts · {page} · {stage}",
+      "close": "Close",
+      "beforeLabel": "Before",
+      "afterLabel": "After",
+      "attemptOption": "Attempt #{attempt} · {status}",
+      "modeLabel": "Compare mode",
+      "modeSideBySide": "Side by side",
+      "modeSlider": "Slider",
+      "showRegions": "Regions ({count})",
+      "beforeBadge": "Before · Attempt #{attempt}",
+      "afterBadge": "After · Attempt #{attempt}",
+      "previousComment": "Feedback on attempt #{attempt}:",
+      "sliderAria": "Comparison slider position",
+      "loadingImage": "Loading submission image...",
+      "noImage": "No image for this attempt"
     }
   }
 }

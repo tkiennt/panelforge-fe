@@ -1217,6 +1217,24 @@
       "returnFailed": "Không gửi được yêu cầu sửa.",
       "retry": "Thử lại",
       "loadError": "Không tải được dữ liệu chương."
+    },
+    "compare": {
+      "openBtn": "So sánh ({count})",
+      "modalTitle": "So sánh lần nộp · {page} · {stage}",
+      "close": "Đóng",
+      "beforeLabel": "Lần trước",
+      "afterLabel": "Lần mới",
+      "attemptOption": "Lần #{attempt} · {status}",
+      "modeLabel": "Chế độ so sánh",
+      "modeSideBySide": "Đặt cạnh nhau",
+      "modeSlider": "Thanh trượt",
+      "showRegions": "Vùng sửa ({count})",
+      "beforeBadge": "Trước · Lần #{attempt}",
+      "afterBadge": "Sau · Lần #{attempt}",
+      "previousComment": "Nhận xét lần #{attempt}:",
+      "sliderAria": "Vị trí thanh trượt so sánh",
+      "loadingImage": "Đang tải ảnh lần nộp...",
+      "noImage": "Chưa có ảnh cho lần nộp này"
     }
   }
 }

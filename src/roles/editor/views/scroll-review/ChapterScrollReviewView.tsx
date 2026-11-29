@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronRight,
+  GitCompare,
   Minus,
   Plus,
   RotateCcw,
@@ -26,6 +27,7 @@ import { DecisionBar } from '../review-shared/DecisionBar';
 import { findIntersectingPanelIds } from '../chapterReviewViewUtils';
 import type { Box } from '../artwork-review/artworkModel';
 import type {
+  AssignmentDto,
   ChangeRequestDto,
   PanelDto,
   StageTaskChangeItemRequest,
@@ -40,6 +42,8 @@ import {
   type PageCardLoadedMeta,
   type ScrollDraftItem,
 } from './ScrollReviewPageCard';
+import { SubmissionCompareModal } from './SubmissionCompareModal';
+import { canCompareSubmissions } from './submissionCompareUtils';
 import {
   filterChangeRequestsForTask,
   isLetteringStage,
@@ -47,6 +51,7 @@ import {
   pickFinalStages,
   pickPencilStage,
   resolveGridStages,
+  toSyntheticAssignment,
   type ScrollReviewMode,
 } from './scrollReviewUtils';
 
@@ -122,6 +127,13 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
   const [verifyBusyId, setVerifyBusyId] = useState<string | null>(null);
   const [inspectorReopenId, setInspectorReopenId] = useState<string | null>(null);
   const [showClosedCrs, setShowClosedCrs] = useState(false);
+  const [compareTarget, setCompareTarget] = useState<{
+    pageLabel: string;
+    stageName: string;
+    assignment: AssignmentDto;
+    submissions: SubmissionDto[];
+    changeRequests: ChangeRequestDto[];
+  } | null>(null);
 
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const cardRefs = useRef<Map<string, HTMLElement>>(new Map());
@@ -832,6 +844,28 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
                     if (el) cardRefs.current.set(p.id, el);
                     else cardRefs.current.delete(p.id);
                   }}
+                  renderHeaderAction={({ submissions: cellSubs, assignment: synthAssign }) =>
+                    canCompareSubmissions(cellSubs) ? (
+                      <button
+                        type='button'
+                        data-testid={`compare-submissions-btn-${p.id}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setCompareTarget({
+                            pageLabel: t('scrollReview.page.pageNumber', { number: p.pageNumber }),
+                            stageName: synthAssign.stageName ?? '',
+                            assignment: synthAssign,
+                            submissions: cellSubs,
+                            changeRequests: pageCrs,
+                          });
+                        }}
+                        className='inline-flex cursor-pointer items-center gap-1 rounded-full border border-orange-200 bg-orange-50 px-2.5 py-1 text-xs font-semibold text-orange-800 hover:bg-orange-100'
+                      >
+                        <GitCompare className='h-3.5 w-3.5' aria-hidden='true' />
+                        <span>{t('scrollReview.compare.openBtn', { count: cellSubs.length })}</span>
+                      </button>
+                    ) : null
+                  }
                 />
               );
             })}
@@ -849,6 +883,43 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
               </h2>
               {activeTask && <StatusBadge kind='stageTask' status={activeTask.status} />}
             </div>
+            {activePage &&
+              activeTask &&
+              canCompareSubmissions(submissionsByTask[activeTask.id] ?? []) && (
+                <button
+                  type='button'
+                  data-testid='inspector-compare-submissions-btn'
+                  onClick={() => {
+                    const subs = submissionsByTask[activeTask.id] ?? [];
+                    const pageLabel = t('scrollReview.page.pageNumber', {
+                      number: activePage.pageNumber,
+                    });
+                    const lot = activeTask.lotId ? lotsById.get(activeTask.lotId) : undefined;
+                    setCompareTarget({
+                      pageLabel,
+                      stageName: activeStage?.name ?? '',
+                      assignment: toSyntheticAssignment(
+                        seriesId,
+                        chapterId,
+                        activeTask,
+                        activeStage,
+                        lot,
+                        pageLabel,
+                      ),
+                      submissions: subs,
+                      changeRequests: activeCrs,
+                    });
+                  }}
+                  className='mt-2 inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-orange-200 bg-orange-50 px-3 py-1 text-xs font-semibold text-orange-800 hover:bg-orange-100'
+                >
+                  <GitCompare className='h-3.5 w-3.5' aria-hidden='true' />
+                  <span>
+                    {t('scrollReview.compare.openBtn', {
+                      count: (submissionsByTask[activeTask.id] ?? []).length,
+                    })}
+                  </span>
+                </button>
+              )}
           </div>
 
           <div className='min-h-0 flex-1 space-y-4 overflow-y-auto p-4'>
@@ -1104,6 +1175,19 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
           )}
         </aside>
       </div>
+
+      {compareTarget && (
+        <SubmissionCompareModal
+          isOpen={true}
+          onClose={() => setCompareTarget(null)}
+          chapterId={chapterId}
+          pageLabel={compareTarget.pageLabel}
+          stageName={compareTarget.stageName}
+          assignment={compareTarget.assignment}
+          submissions={compareTarget.submissions}
+          changeRequests={compareTarget.changeRequests}
+        />
+      )}
     </div>
   );
 };
