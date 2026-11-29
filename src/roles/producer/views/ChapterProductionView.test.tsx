@@ -7,6 +7,10 @@ import { chapterService, type ChapterDto } from '@/services/chapter.service';
 import { seriesService } from '@/services/series.service';
 import { assignmentService } from '@/services/assignment.service';
 import { pipelineService } from '@/services/pipeline.service';
+import { pageService } from '@/services/page.service';
+import { panelService } from '@/services/panel.service';
+import { chapterEditionService } from '@/services/chapter-edition.service';
+import { pageCommentService } from '@/services/pageComment.service';
 import { ChapterProductionView } from './ChapterProductionView';
 import { I18nProvider } from '@/lib/i18n';
 
@@ -15,6 +19,7 @@ vi.mock('@/services/chapter.service', () => ({
   chapterService: {
     getChaptersBySeries: vi.fn(),
     createChapter: vi.fn(),
+    getScriptWorkingCopy: vi.fn(),
   },
 }));
 
@@ -28,12 +33,43 @@ vi.mock('@/services/series.service', () => ({
 vi.mock('@/services/assignment.service', () => ({
   assignmentService: {
     getSeriesReviewStats: vi.fn(),
+    getTaskGrid: vi.fn(),
+    getChangeRequests: vi.fn(),
+    fetchChangeRequests: vi.fn(),
   },
 }));
 
 vi.mock('@/services/pipeline.service', () => ({
   pipelineService: {
     getPipelineStages: vi.fn(),
+    fetchPipelineStages: vi.fn(),
+  },
+}));
+
+vi.mock('@/services/page.service', () => ({
+  pageService: {
+    getPagesByChapter: vi.fn(),
+    fetchPagesByChapter: vi.fn(),
+  },
+}));
+
+vi.mock('@/services/panel.service', () => ({
+  panelService: {
+    getPanelsByPage: vi.fn(),
+  },
+}));
+
+vi.mock('@/services/chapter-edition.service', () => ({
+  chapterEditionService: {
+    getPageArtUrl: vi.fn(),
+    fetchPageArtUrl: vi.fn(),
+  },
+}));
+
+vi.mock('@/services/pageComment.service', () => ({
+  pageCommentService: {
+    listBySeries: vi.fn(),
+    create: vi.fn(),
   },
 }));
 
@@ -43,16 +79,6 @@ vi.mock('@/shared/features/provenance/ChapterProvenanceModal', () => ({
 
 vi.mock('./chapter-production/GridTab', () => ({
   GridTab: () => <div data-testid='mock-task-grid'>Grid tab</div>,
-}));
-
-vi.mock('./chapter-production/ReadTab', () => ({
-  ReadTab: ({ currentPage, onSelectPage, onOpenHistory }: any) => (
-    <div data-testid='mock-read-tab' data-current-page={currentPage}>
-      <span>Read Tab Page {currentPage}</span>
-      <button onClick={() => onSelectPage?.(2)}>Chọn trang 2</button>
-      <button onClick={() => onOpenHistory?.(currentPage)}>Lịch sử trang {currentPage}</button>
-    </div>
-  ),
 }));
 
 vi.mock('./chapter-production/ChapterHistoryDrawer', () => ({
@@ -122,6 +148,14 @@ describe('ChapterProductionView (§3.11.1 & prod-02)', () => {
     },
   ];
 
+  const mockPagesChap12 = Array.from({ length: 24 }, (_, i) => ({
+    id: `page-${i + 1}`,
+    chapterId: 'chap-12',
+    pageNumber: i + 1,
+    widthPx: 300,
+    heightPx: 420,
+  }));
+
   beforeEach(() => {
     vi.clearAllMocks();
 
@@ -135,6 +169,12 @@ describe('ChapterProductionView (§3.11.1 & prod-02)', () => {
     vi.mocked(chapterService.getChaptersBySeries).mockResolvedValue({
       items: mockChapters,
       totalCount: mockChapters.length,
+    } as any);
+
+    vi.mocked(chapterService.getScriptWorkingCopy).mockResolvedValue({
+      contentHash: 'hash-1',
+      lineCount: 0,
+      rows: [],
     } as any);
 
     vi.mocked(seriesService.getSeriesProgress).mockResolvedValue({
@@ -166,6 +206,17 @@ describe('ChapterProductionView (§3.11.1 & prod-02)', () => {
       chapters: [],
       decisions: [],
     } as any);
+
+    vi.mocked(assignmentService.getTaskGrid).mockResolvedValue({
+      chapterId: 'chap-12',
+      stages: [],
+      pages: [],
+      tasks: [],
+      lots: [],
+    });
+
+    vi.mocked(assignmentService.fetchChangeRequests).mockResolvedValue([]);
+    vi.mocked(assignmentService.getChangeRequests).mockResolvedValue([]);
 
     vi.mocked(pipelineService.getPipelineStages).mockResolvedValue([
       {
@@ -205,6 +256,16 @@ describe('ChapterProductionView (§3.11.1 & prod-02)', () => {
         isTerminal: true,
       },
     ]);
+    vi.mocked(pipelineService.fetchPipelineStages).mockResolvedValue([]);
+
+    vi.mocked(pageService.getPagesByChapter).mockResolvedValue(mockPagesChap12 as any);
+    vi.mocked(pageService.fetchPagesByChapter).mockResolvedValue(mockPagesChap12 as any);
+    vi.mocked(panelService.getPanelsByPage).mockResolvedValue([]);
+    vi.mocked(chapterEditionService.getPageArtUrl).mockResolvedValue('https://example.com/art.png');
+    vi.mocked(chapterEditionService.fetchPageArtUrl).mockResolvedValue(
+      'https://example.com/art.png',
+    );
+    vi.mocked(pageCommentService.listBySeries).mockResolvedValue([]);
   });
 
   const renderComponent = (initialRoute = '/workspaces/ws-1/series/ser-1/production') => {
@@ -272,15 +333,12 @@ describe('ChapterProductionView (§3.11.1 & prod-02)', () => {
   });
 
   it('bấm chọn thẻ chương Ch.13 (Tiền SX) và kiểm tra trạng thái trống ở tab Pipeline', async () => {
-    // Render thẳng với Ch.13 và tab=pipeline
     renderComponent('/workspaces/ws-1/series/ser-1/production?chapter=chap-13&tab=pipeline');
 
-    // Tab Pipeline ở giai đoạn Tiền SX phải hiện trạng thái trống đúng theo ma trận §3.11.1
     expect(await screen.findByText('Chương 13 chưa bắt đầu sản xuất.')).toBeInTheDocument();
     const viewPreBtn = screen.getByRole('button', { name: 'Xem tiền sản xuất' });
     expect(viewPreBtn).toBeInTheDocument();
 
-    // Bấm "Xem tiền sản xuất" chuyển sang tab pre
     fireEvent.click(viewPreBtn);
 
     await waitFor(() => {
@@ -305,27 +363,43 @@ describe('ChapterProductionView (§3.11.1 & prod-02)', () => {
     expect(drawer).toBeInTheDocument();
     expect(screen.getByText('History Drawer Cả chương')).toBeInTheDocument();
 
-    // Bấm "Truy vết đầy đủ" mở ChapterProvenanceModal
     const fullBtn = screen.getByRole('button', { name: /Truy vết đầy đủ/i });
     fireEvent.click(fullBtn);
 
     expect(await screen.findByTestId('mock-provenance-modal')).toBeInTheDocument();
   });
 
-  it('xử lý page ngoài phạm vi: đưa về trang hợp lệ (trang 1 hoặc trang cuối)', async () => {
-    // page = 999 (vượt quá pageCount 24) -> clamped về 24
+  it('xử lý page ngoài phạm vi: ReadTab thật đưa về trang hợp lệ 24', async () => {
     renderComponent('/workspaces/ws-1/series/ser-1/production?chapter=chap-12&tab=read&page=999');
 
-    const readTab = await screen.findByTestId('mock-read-tab');
-    expect(readTab).toHaveAttribute('data-current-page', '24');
-    expect(screen.getByText('Read Tab Page 24')).toBeInTheDocument();
+    expect(await screen.findByText('Trang 24')).toBeInTheDocument();
   });
 
   it('xử lý page <= 0: đưa về trang 1', async () => {
     renderComponent('/workspaces/ws-1/series/ser-1/production?chapter=chap-12&tab=read&page=-5');
 
-    const readTab = await screen.findByTestId('mock-read-tab');
-    expect(readTab).toHaveAttribute('data-current-page', '1');
-    expect(screen.getByText('Read Tab Page 1')).toBeInTheDocument();
+    expect(await screen.findByText('Trang 1')).toBeInTheDocument();
+  });
+
+  it('mở URL có page=5 khi dữ liệu tải chậm thì giữ đúng trang 5 không bị đưa về trang 1', async () => {
+    let resolvePages: (data: any) => void;
+    vi.mocked(pageService.fetchPagesByChapter).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolvePages = resolve;
+        }),
+    );
+
+    renderComponent('/workspaces/ws-1/series/ser-1/production?chapter=chap-12&tab=read&page=5');
+
+    // Chờ component mount
+    await waitFor(() => {
+      expect(screen.getAllByText(/Trận chiến thành phố ngầm/i).length).toBeGreaterThanOrEqual(1);
+    });
+
+    // Dữ liệu trang về
+    resolvePages!(mockPagesChap12);
+
+    expect(await screen.findByText('Trang 5')).toBeInTheDocument();
   });
 });

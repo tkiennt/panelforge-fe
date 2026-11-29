@@ -15,6 +15,7 @@ import type { ProducerChapterInfo } from '../../lib/chapterProduction';
 vi.mock('@/services/page.service', () => ({
   pageService: {
     getPagesByChapter: vi.fn(),
+    fetchPagesByChapter: vi.fn(),
   },
 }));
 
@@ -28,6 +29,7 @@ vi.mock('@/services/assignment.service', () => ({
   assignmentService: {
     getTaskGrid: vi.fn(),
     getChangeRequests: vi.fn(),
+    fetchChangeRequests: vi.fn(),
   },
 }));
 
@@ -40,6 +42,7 @@ vi.mock('@/services/chapter.service', () => ({
 vi.mock('@/services/chapter-edition.service', () => ({
   chapterEditionService: {
     getPageArtUrl: vi.fn(),
+    fetchPageArtUrl: vi.fn(),
   },
 }));
 
@@ -53,6 +56,7 @@ vi.mock('@/services/pageComment.service', () => ({
 vi.mock('@/services/pipeline.service', () => ({
   pipelineService: {
     getPipelineStages: vi.fn(),
+    fetchPipelineStages: vi.fn(),
   },
 }));
 
@@ -117,6 +121,7 @@ function renderWithClient(ui: React.ReactElement) {
 describe('ReadTab Component', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(pageService.fetchPagesByChapter).mockResolvedValue(mockPages as any);
     vi.mocked(pageService.getPagesByChapter).mockResolvedValue(mockPages as any);
     vi.mocked(panelService.getPanelsByPage).mockResolvedValue(mockPanelsPage1 as any);
     vi.mocked(assignmentService.getTaskGrid).mockResolvedValue({
@@ -126,12 +131,17 @@ describe('ReadTab Component', () => {
       tasks: [],
       lots: [],
     });
+    vi.mocked(assignmentService.fetchChangeRequests).mockResolvedValue([]);
     vi.mocked(assignmentService.getChangeRequests).mockResolvedValue([]);
     vi.mocked(chapterService.getScriptWorkingCopy).mockResolvedValue(mockScriptCopy as any);
+    vi.mocked(chapterEditionService.fetchPageArtUrl).mockResolvedValue(
+      'https://example.com/art1.png',
+    );
     vi.mocked(chapterEditionService.getPageArtUrl).mockResolvedValue(
       'https://example.com/art1.png',
     );
     vi.mocked(pageCommentService.listBySeries).mockResolvedValue([]);
+    vi.mocked(pipelineService.fetchPipelineStages).mockResolvedValue([]);
     vi.mocked(pipelineService.getPipelineStages).mockResolvedValue([]);
   });
 
@@ -194,8 +204,8 @@ describe('ReadTab Component', () => {
     expect(onSelectPage).toHaveBeenCalledWith(3);
   });
 
-  it('khung có phiếu mở được đánh dấu', async () => {
-    vi.mocked(assignmentService.getChangeRequests).mockResolvedValue([
+  it('khung có phiếu mở được đánh dấu viền đỏ stroke-rose-500', async () => {
+    vi.mocked(assignmentService.fetchChangeRequests).mockResolvedValue([
       {
         id: 'cr-1',
         chapterId: 'chap-1',
@@ -219,14 +229,14 @@ describe('ReadTab Component', () => {
       const rects = document.querySelectorAll('svg rect');
       expect(rects.length).toBeGreaterThan(0);
       const hasRoseStroke = Array.from(rects).some((r) =>
-        r.getAttribute('stroke')?.includes('rose'),
+        r.getAttribute('class')?.includes('stroke-rose-500'),
       );
       expect(hasRoseStroke).toBe(true);
     });
   });
 
-  it('phản đối hiện đúng (objectionReason hiện viền trái đỏ và chip Phản đối · vòng N)', async () => {
-    vi.mocked(assignmentService.getChangeRequests).mockResolvedValue([
+  it('phản đối hiện đúng: chỉ hiện chip Phản đối, không hiện vòng N; viền trái đỏ', async () => {
+    vi.mocked(assignmentService.fetchChangeRequests).mockResolvedValue([
       {
         id: 'cr-dispute',
         chapterId: 'chap-1',
@@ -235,7 +245,6 @@ describe('ReadTab Component', () => {
         description: 'Thiếu vết sẹo má trái',
         status: 'Open',
         objectionReason: 'Minh Anh: sẹo chỉ có từ Ch.12 — đây là trang hồi tưởng.',
-        reworkRound: 2,
         responsibleUserId: 'u-1',
         createdByUserId: 'u-2',
         assignmentId: 'a-1',
@@ -251,13 +260,85 @@ describe('ReadTab Component', () => {
       expect(screen.getByText('Thiếu vết sẹo má trái')).toBeInTheDocument();
     });
 
-    // Chip phản đối vòng 2
-    expect(screen.getByText(/Phản đối · vòng 2/i)).toBeInTheDocument();
+    // Chip chỉ là "Phản đối", tuyệt đối không có "vòng N"
+    expect(screen.getByText(/^Phản đối$/i)).toBeInTheDocument();
+    expect(screen.queryByText(/vòng/i)).not.toBeInTheDocument();
 
     // Nội dung phản đối với viền đỏ
     const objectionEl = screen.getByText(/Minh Anh: sẹo chỉ có từ Ch.12 — đây là trang hồi tưởng/i);
     expect(objectionEl).toBeInTheDocument();
     expect(objectionEl.className).toContain('border-rose-500');
+  });
+
+  it('trạng thái Verified là "Đã xác nhận" và Rejected là "Đã bác"', async () => {
+    vi.mocked(assignmentService.fetchChangeRequests).mockResolvedValue([
+      {
+        id: 'cr-verified',
+        chapterId: 'chap-1',
+        pageId: 'page-1',
+        description: 'Đã hoàn thành nét vẽ',
+        status: 'Verified',
+        responsibleUserId: 'u-1',
+        createdByUserId: 'u-2',
+        assignmentId: 'a-1',
+        createdAt: '2026-11-20T10:00:00Z',
+      } as any,
+      {
+        id: 'cr-rejected',
+        chapterId: 'chap-1',
+        pageId: 'page-1',
+        description: 'Yêu cầu không phù hợp',
+        status: 'Rejected',
+        responsibleUserId: 'u-1',
+        createdByUserId: 'u-2',
+        assignmentId: 'a-1',
+        createdAt: '2026-11-20T10:00:00Z',
+      } as any,
+    ]);
+
+    renderWithClient(
+      <ReadTab chapterInfo={mockChapterInfo} currentPage={1} onNavigateTab={vi.fn()} />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Đã xác nhận')).toBeInTheDocument();
+      expect(screen.getByText('Đã bác')).toBeInTheDocument();
+    });
+  });
+
+  it('phiếu gắn khung không tìm thấy hiện "Khung" thay vì "K1", thiếu layer không ghi "Tranh"', async () => {
+    vi.mocked(assignmentService.fetchChangeRequests).mockResolvedValue([
+      {
+        id: 'cr-unknown-panel',
+        chapterId: 'chap-1',
+        pageId: 'page-1',
+        panelId: 'panel-999-not-found',
+        description: 'Khung bí ẩn',
+        status: 'Open',
+        responsibleUserId: 'u-1',
+        createdByUserId: 'u-2',
+        assignmentId: 'a-1',
+        createdAt: '2026-11-20T10:00:00Z',
+      } as any,
+    ]);
+
+    renderWithClient(
+      <ReadTab chapterInfo={mockChapterInfo} currentPage={1} onNavigateTab={vi.fn()} />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Khung bí ẩn')).toBeInTheDocument();
+    });
+
+    // Thẻ phiếu sửa không được ghi K1 hay Tranh
+    const crCard = screen.getByText('Khung bí ẩn').closest('.rounded-lg');
+    expect(crCard).not.toBeNull();
+    expect(crCard?.textContent).not.toContain('K1');
+    expect(crCard?.textContent).not.toContain('Tranh');
+    // Header chỉ ghi "Khung"
+    expect(screen.getByText(/^Khung$/)).toBeInTheDocument();
+    // Không hiển thị "Editor" như tên người
+    expect(screen.queryByText('Editor')).not.toBeInTheDocument();
   });
 
   it('gửi ghi chú gọi create với đúng pageId, xoá ô nhập khi thành công', async () => {
@@ -284,14 +365,11 @@ describe('ReadTab Component', () => {
     const textarea = screen.getByPlaceholderText(/Ghi chú cho Editor/i);
     const sendBtn = screen.getByRole('button', { name: /^Gửi ghi chú$/i });
 
-    // Ban đầu ô trống -> nút gửi disabled
     expect(sendBtn).toBeDisabled();
 
-    // Nhập nội dung
     fireEvent.change(textarea, { target: { value: '  Kiểm tra lại bóng thoại  ' } });
     expect(sendBtn).not.toBeDisabled();
 
-    // Bấm gửi
     fireEvent.click(sendBtn);
 
     await waitFor(() => {
@@ -302,14 +380,19 @@ describe('ReadTab Component', () => {
       expect(onShowToast).toHaveBeenCalledWith('Đã gửi ghi chú', '');
     });
 
-    // Ô nhập được xoá
     expect((textarea as HTMLTextAreaElement).value).toBe('');
   });
 
-  it('gửi lỗi vẫn giữ nội dung và hiện thông báo lỗi', async () => {
-    vi.mocked(pageCommentService.create).mockRejectedValue(new Error('Mạng không ổn định'));
+  it('đang gửi ở trang 1 rồi đổi sang trang 2: lỗi chỉ hiện ở trang 1 và nháp trang 1 được giữ', async () => {
+    let rejectPromise: (reason?: any) => void;
+    vi.mocked(pageCommentService.create).mockImplementation(
+      () =>
+        new Promise((_, reject) => {
+          rejectPromise = reject;
+        }),
+    );
 
-    renderWithClient(
+    const { rerender } = renderWithClient(
       <ReadTab chapterInfo={mockChapterInfo} currentPage={1} onNavigateTab={vi.fn()} />,
     );
 
@@ -318,54 +401,215 @@ describe('ReadTab Component', () => {
     });
 
     const textarea = screen.getByPlaceholderText(/Ghi chú cho Editor/i);
-    fireEvent.change(textarea, { target: { value: 'Nội dung quan trọng cần giữ' } });
+    fireEvent.change(textarea, { target: { value: 'Ghi chú trang 1' } });
 
     const sendBtn = screen.getByRole('button', { name: /^Gửi ghi chú$/i });
     fireEvent.click(sendBtn);
 
-    await waitFor(() => {
-      expect(screen.getByText('Mạng không ổn định')).toBeInTheDocument();
-    });
-
-    // Nội dung vẫn được giữ trong ô nhập
-    expect((textarea as HTMLTextAreaElement).value).toBe('Nội dung quan trọng cần giữ');
-  });
-
-  it('lỗi tải không hiện thành "chưa có nhận xét", mà hiện nút thử lại', async () => {
-    vi.mocked(assignmentService.getChangeRequests).mockRejectedValue(new Error('Lỗi tải CR'));
-
-    renderWithClient(
-      <ReadTab chapterInfo={mockChapterInfo} currentPage={1} onNavigateTab={vi.fn()} />,
-    );
-
-    await waitFor(() => {
-      expect(screen.getByText('Không thể tải dữ liệu')).toBeInTheDocument();
-    });
-
-    // Không được hiện "Chưa có nhận xét cho trang này."
-    expect(screen.queryByText(/Chưa có nhận xét cho trang này/i)).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Thử lại/i })).toBeInTheDocument();
-  });
-
-  it('"Lịch sử trang N" gọi callback với đúng số trang', async () => {
-    const onOpenHistory = vi.fn();
-
-    renderWithClient(
-      <ReadTab
-        chapterInfo={mockChapterInfo}
-        currentPage={2}
-        onNavigateTab={vi.fn()}
-        onOpenHistory={onOpenHistory}
-      />,
+    // Chuyển sang trang 2 trong khi request đang gửi
+    rerender(
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
+        <ReadTab chapterInfo={mockChapterInfo} currentPage={2} onNavigateTab={vi.fn()} />
+      </QueryClientProvider>,
     );
 
     await waitFor(() => {
       expect(screen.getByText('Trang 2')).toBeInTheDocument();
     });
 
-    const historyBtn = screen.getByRole('button', { name: /Lịch sử trang 2/i });
-    fireEvent.click(historyBtn);
+    // Trả về lỗi
+    rejectPromise!(new Error('Lỗi mạng tại trang 1'));
 
-    expect(onOpenHistory).toHaveBeenCalledWith(2);
+    await waitFor(() => {
+      // Ở trang 2, không hiện lỗi của trang 1
+      expect(screen.queryByText('Lỗi mạng tại trang 1')).not.toBeInTheDocument();
+    });
+
+    // Quay lại trang 1: lỗi hiện tại trang 1 và nháp trang 1 vẫn còn
+    rerender(
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
+        <ReadTab chapterInfo={mockChapterInfo} currentPage={1} onNavigateTab={vi.fn()} />
+      </QueryClientProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent('Lỗi mạng tại trang 1');
+      const textareaPage1 = screen.getByPlaceholderText(/Ghi chú cho Editor/i);
+      expect((textareaPage1 as HTMLTextAreaElement).value).toBe('Ghi chú trang 1');
+    });
+  });
+
+  it('lỗi từng API (phiếu, ghi chú, khung, lưới) hiện lỗi, không hiện trạng thái trống; ô nhập và lịch sử luôn dùng được', async () => {
+    vi.mocked(assignmentService.fetchChangeRequests).mockRejectedValue(new Error('Lỗi tải CR'));
+    vi.mocked(pageCommentService.listBySeries).mockRejectedValue(new Error('Lỗi tải comment'));
+    vi.mocked(panelService.getPanelsByPage).mockRejectedValue(new Error('Lỗi tải panel'));
+    vi.mocked(assignmentService.getTaskGrid).mockRejectedValue(new Error('Lỗi tải grid'));
+
+    renderWithClient(
+      <ReadTab chapterInfo={mockChapterInfo} currentPage={1} onNavigateTab={vi.fn()} />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Không thể tải phiếu sửa')).toBeInTheDocument();
+      expect(screen.getByText('Không thể tải ghi chú')).toBeInTheDocument();
+      expect(screen.getAllByText('Không thể tải danh sách khung').length).toBeGreaterThanOrEqual(1);
+      expect(screen.getByText('Không thể tải tiến độ công đoạn')).toBeInTheDocument();
+    });
+
+    // Không được hiện "Chưa có nhận xét cho trang này."
+    expect(screen.queryByText(/Chưa có nhận xét cho trang này/i)).not.toBeInTheDocument();
+
+    // Ô nhập ghi chú và nút Lịch sử trang 1 luôn dùng được
+    expect(screen.getByPlaceholderText(/Ghi chú cho Editor/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Gửi ghi chú/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Lịch sử trang 1/i })).toBeInTheDocument();
+  });
+
+  it('trang không liên tục (1, 3, 5): tìm trang theo pageNumber và điều hướng đúng', async () => {
+    const nonConsecutivePages = [
+      { id: 'p-1', chapterId: 'chap-1', pageNumber: 1, widthPx: 300, heightPx: 420 },
+      { id: 'p-3', chapterId: 'chap-1', pageNumber: 3, widthPx: 300, heightPx: 420 },
+      { id: 'p-5', chapterId: 'chap-1', pageNumber: 5, widthPx: 300, heightPx: 420 },
+    ];
+    vi.mocked(pageService.fetchPagesByChapter).mockResolvedValue(nonConsecutivePages as any);
+
+    const onSelectPage = vi.fn();
+    renderWithClient(
+      <ReadTab
+        chapterInfo={mockChapterInfo}
+        currentPage={3}
+        onSelectPage={onSelectPage}
+        onNavigateTab={vi.fn()}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Trang 3')).toBeInTheDocument();
+    });
+
+    // Nút "‹ Trang trước" chuyển về trang 1 (không phải 2)
+    const prevBtn = screen.getByText(/Trang trước/i);
+    fireEvent.click(prevBtn);
+    expect(onSelectPage).toHaveBeenCalledWith(1);
+
+    // Nút "Trang sau ›" chuyển sang trang 5 (không phải 4)
+    const nextBtn = screen.getByText(/Trang sau/i);
+    fireEvent.click(nextBtn);
+    expect(onSelectPage).toHaveBeenCalledWith(5);
+  });
+
+  it('mở lại URL có page khi dữ liệu tải chậm thì giữ đúng trang', async () => {
+    let resolvePages: (value: any) => void;
+    vi.mocked(pageService.fetchPagesByChapter).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolvePages = resolve;
+        }),
+    );
+
+    const onSelectPage = vi.fn();
+    renderWithClient(
+      <ReadTab
+        chapterInfo={mockChapterInfo}
+        currentPage={3}
+        onSelectPage={onSelectPage}
+        onNavigateTab={vi.fn()}
+      />,
+    );
+
+    // Đang tải: không được gọi onSelectPage đưa về trang 1
+    expect(onSelectPage).not.toHaveBeenCalled();
+
+    // Dữ liệu về
+    resolvePages!(mockPages);
+
+    await waitFor(() => {
+      expect(screen.getByText('Trang 3')).toBeInTheDocument();
+    });
+    // Vẫn ở trang 3, không bị ép về trang 1
+    expect(onSelectPage).not.toHaveBeenCalled();
+  });
+
+  it('trang ngoài phạm vi (page=99) được đưa về trang gần nhất và gọi onSelectPage với replace: true', async () => {
+    const onSelectPage = vi.fn();
+    renderWithClient(
+      <ReadTab
+        chapterInfo={mockChapterInfo}
+        currentPage={99}
+        onSelectPage={onSelectPage}
+        onNavigateTab={vi.fn()}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Trang 3')).toBeInTheDocument();
+    });
+
+    expect(onSelectPage).toHaveBeenCalledWith(3, { replace: true });
+  });
+
+  it('chương 0 trang: hiện trạng thái trống không hiện điều hướng Trang 1', async () => {
+    vi.mocked(pageService.fetchPagesByChapter).mockResolvedValue([]);
+
+    renderWithClient(
+      <ReadTab chapterInfo={mockChapterInfo} currentPage={1} onNavigateTab={vi.fn()} />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText(/chưa có trang vẽ/i)).toBeInTheDocument();
+    });
+
+    expect(screen.queryByText('‹ Trang trước')).not.toBeInTheDocument();
+    expect(screen.queryByText('Trang sau ›')).not.toBeInTheDocument();
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+  });
+
+  it('phím mũi tên chuyển focus sang nút tab trang mới', async () => {
+    const onSelectPage = vi.fn();
+    renderWithClient(
+      <ReadTab
+        chapterInfo={mockChapterInfo}
+        currentPage={1}
+        onSelectPage={onSelectPage}
+        onNavigateTab={vi.fn()}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Trang 1')).toBeInTheDocument();
+    });
+
+    const page1Btn = screen.getByRole('tab', { name: /Trang 1/i });
+    page1Btn.focus();
+
+    fireEvent.keyDown(page1Btn, { key: 'ArrowRight' });
+
+    expect(onSelectPage).toHaveBeenCalledWith(2);
+    const page2Btn = screen.getByRole('tab', { name: /Trang 2/i });
+    expect(document.activeElement).toBe(page2Btn);
+  });
+
+  it('tỷ lệ trang khác 300x420 thì ảnh và SVG vẫn dùng chung khung aspect-ratio', async () => {
+    const widePages = [
+      { id: 'page-wide', chapterId: 'chap-1', pageNumber: 1, widthPx: 1200, heightPx: 800 },
+    ];
+    vi.mocked(pageService.fetchPagesByChapter).mockResolvedValue(widePages as any);
+
+    renderWithClient(
+      <ReadTab chapterInfo={mockChapterInfo} currentPage={1} onNavigateTab={vi.fn()} />,
+    );
+
+    await waitFor(() => {
+      const img = screen.getByAltText('Trang 1');
+      const container = img.parentElement;
+      expect(container).toHaveStyle({ aspectRatio: '1200 / 800' });
+      const svg = container?.querySelector('svg');
+      expect(svg).toHaveAttribute('viewBox', '0 0 1200 800');
+      expect(svg).not.toHaveAttribute('preserveAspectRatio');
+    });
   });
 });

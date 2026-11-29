@@ -230,45 +230,18 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
     [workspaceId, seriesId, selectedChapter, navigate],
   );
 
-  // Page number handling on URL
+  // Page number handling on URL: Only parse positive integer >= 1
   const parsedUrlPage = useMemo(() => {
     if (!urlPage) return 1;
     const p = parseInt(urlPage, 10);
-    return Number.isNaN(p) ? 1 : p;
+    return !Number.isNaN(p) && p >= 1 ? p : 1;
   }, [urlPage]);
 
-  const maxPages = selectedChapter?.pageCount || 1;
-  const clampedPage = useMemo(() => {
-    if (parsedUrlPage < 1) return 1;
-    if (maxPages > 0 && parsedUrlPage > maxPages) return maxPages;
-    return parsedUrlPage;
-  }, [parsedUrlPage, maxPages]);
-
-  // Sync URL when page is outside bounds
-  useEffect(() => {
-    if (activeTab === 'read' && urlPage && selectedChapter && maxPages > 0) {
-      if (parsedUrlPage !== clampedPage) {
-        const nextParams = new URLSearchParams(searchParams);
-        nextParams.set('page', String(clampedPage));
-        navigate(`?${nextParams.toString()}`, { replace: true });
-      }
-    }
-  }, [
-    activeTab,
-    urlPage,
-    parsedUrlPage,
-    clampedPage,
-    selectedChapter,
-    maxPages,
-    searchParams,
-    navigate,
-  ]);
-
   const handlePageChange = useCallback(
-    (page: number) => {
+    (page: number, options?: { replace?: boolean }) => {
       const nextParams = new URLSearchParams(searchParams);
       nextParams.set('page', String(page));
-      navigate(`?${nextParams.toString()}`);
+      navigate(`?${nextParams.toString()}`, { replace: options?.replace ?? false });
     },
     [searchParams, navigate],
   );
@@ -600,7 +573,7 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
               <ReadTab
                 chapterInfo={selectedChapter}
                 seriesId={seriesId}
-                currentPage={clampedPage}
+                currentPage={parsedUrlPage}
                 onSelectPage={handlePageChange}
                 onNavigateTab={handleTabChange}
                 onOpenHistory={(pageNum) => {
