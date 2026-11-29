@@ -8,7 +8,7 @@ import { workspaceService } from '@/services/workspace.service';
 import { chapterService } from '@/services/chapter.service';
 import { elementService } from '@/services/element.service';
 import { buildPageComposite } from '@/shared/utils/compositePageRenderer';
-import { parseStageTaskCanvasVersions, parseStageTaskPanelLayout } from '@/types';
+import { parseStageTaskCanvasVersions, parseStageTaskPanelLayout, type TaskGridDto } from '@/types';
 import { aiAgentsService, AiApiError } from '@/services/aiAgents.service';
 import { ConfirmProvider } from '@/shared/context/ConfirmContext';
 
@@ -2834,6 +2834,36 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
 
       expect(screen.queryByTestId('task-grid-automation-chip')).not.toBeInTheDocument();
       expect(screen.queryByTestId('task-grid-error')).not.toBeInTheDocument();
+    });
+
+    it('hiển thị badge vòng sửa V3+ cho Producer khi task có reworkRound >= 3 (BR-41)', async () => {
+      const gridWithRework: TaskGridDto = {
+        ...mockGrid,
+        tasks: [
+          {
+            ...mockGrid.tasks[0],
+            reworkRound: 3,
+            status: 'ReworkRequired',
+          },
+          ...mockGrid.tasks.slice(1),
+        ],
+      };
+      vi.mocked(assignmentService.getTaskGrid).mockResolvedValue(gridWithRework as any);
+
+      render(
+        <TaskGridBoard
+          chapterId='chap-1'
+          seriesId='se-1'
+          workspaceId='ws-1'
+          currentUserId='user-producer'
+          currentUserRole='Producer'
+          isProducer={true}
+        />,
+      );
+
+      await screen.findByText('1. Pencil');
+      const badge = await screen.findByTestId(`task-rework-round-badge-${mockGrid.tasks[0].id}`);
+      expect(badge).toHaveTextContent('V3');
     });
   });
 });

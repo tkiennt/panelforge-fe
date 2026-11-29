@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
+  Gauge,
   Check,
   CheckCircle2,
   ChevronRight,
@@ -23,6 +24,7 @@ import {
   Kanban,
   Users,
   MessageSquare,
+  ListTodo,
 } from 'lucide-react';
 import { BrandMark } from '@/shared/components/BrandMark';
 import { MangaProject } from '@/types';
@@ -238,12 +240,12 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
 
       {/* Ở giữa: Hiển thị các công đoạn thực hiện (Stage Stepper) - chuẩn Stitch pill */}
       {stages.length > 0 && (
-        <div className='flex items-center justify-center min-w-0'>
+        <div className='flex items-center justify-center min-w-0 overflow-hidden'>
           <div
             data-testid='focus-stage-stepper'
             role='list'
             aria-label={t('navigation.focus.stageProgressAria')}
-            className='hidden md:flex items-center gap-1 px-2 py-1 rounded-full bg-[#FAF9F5] border border-[#E7E5E4] text-xs shrink-0'
+            className='hidden xl:flex items-center gap-1 px-2 py-1 rounded-full bg-[#FAF9F5] border border-[#E7E5E4] text-xs shrink-0'
           >
             {stages.map((stage, idx) => {
               const isCompleted = isStageFlowCompleted || idx < currentStageIndex;
@@ -737,6 +739,16 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
         {
           section: t('navigation.sidebar.chapterProduction', 'SẢN XUẤT CHƯƠNG'),
           items: [
+            {
+              icon: ListTodo,
+              label: t('navigation.menu.workBoard', 'Việc đang làm'),
+              href: `/workspaces/${workspaceId}/series/${seriesId}/work`,
+            },
+            {
+              icon: Gauge,
+              label: t('navigation.menu.reviewOverview', 'Tổng quan duyệt'),
+              href: `/workspaces/${workspaceId}/series/${seriesId}/editor/dashboard`,
+            },
             {
               icon: ShieldCheck,
               label: t('navigation.menu.editorReviewDesk', 'Kiểm tra & Hiệu đính'),

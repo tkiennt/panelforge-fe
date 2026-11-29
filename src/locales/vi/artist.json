@@ -26,6 +26,8 @@
   },
   "letteringScript": {
     "title": "Script truyện",
+    "pageTitle": "Thoại trang {page}",
+    "pageSection": "Nội dung trang {page}",
     "totalLines": "Tổng: {count} dòng",
     "currentChapterFallback": "Chương hiện tại",
     "filterAriaLabel": "Lọc theo trạng thái liên kết",
@@ -47,7 +49,19 @@
     "linkedToLine": "Đã liên kết với dòng {line}",
     "saving": "Đang lưu…",
     "unlinked": "Chưa liên kết",
-    "addEmptyBalloon": "Thêm bóng trống"
+    "addEmptyBalloon": "Thêm bóng ngoài kịch bản",
+    "readOnlyNotice": "Trang đang khoá — chỉ xem",
+    "dialoguePanelCount": "{count}/{total} khung có thoại",
+    "showNonDialogue": "Hiện khung không thoại",
+    "hideNonDialogue": "Ẩn khung không thoại",
+    "nonDialoguePanelsHeader": "Khung không có thoại",
+    "visualOnly": "Chỉ có hình",
+    "panelLabel": "Khung {n}",
+    "panelSuffix": "Khung {n}",
+    "scopePage": "Trang này",
+    "scopeChapter": "Cả chương",
+    "scopeAriaLabel": "Phạm vi danh sách",
+    "noPage": "Chưa gán trang"
   },
   "pipelineHeader": {
     "regionAriaLabel": "Tiến độ công đoạn và bàn giao",
@@ -155,6 +169,8 @@
     "keepOut": {
       "button": "Vùng cấm",
       "title": "Vẽ vùng cấm chữ trên tranh (tránh mặt/tay nhân vật)",
+      "disabledReadOnly": "Trang đang khoá — không thể vẽ vùng cấm",
+      "disabledSaving": "Đang lưu vùng cấm...",
       "reload": "Tải lại",
       "collisionTitle": "Bóng thoại che vùng cấm",
       "collisionPrefix": "Bóng thoại đang che khuất",
@@ -216,43 +232,6 @@
     "offset": "Lệch {diff}%",
     "marginTopBottom": "Lề trên {top}% · dưới {bottom}%",
     "selectPanelHint": "Bấm vào một khung để xem vị trí & kích thước"
-  },
-  "bottomDock": {
-    "toolbarAriaLabel": "Thanh công cụ bàn vẽ nổi",
-    "viewLayerTitle": "Chỉ đổi ảnh đang xem trên canvas, không đổi công đoạn",
-    "viewLayerLabel": "Ảnh hiển thị:",
-    "stageSelectTitle": "Chỉ đổi ảnh đang xem trên canvas, không đổi công đoạn công việc",
-    "autoOption": "Tự động",
-    "stageDisabledSuffix": " (đã tắt)",
-    "stageLockedSuffix": " (chưa mở)",
-    "uploadModeAriaLabel": "Chế độ tải ảnh: {mode}",
-    "uploadModePageLower": "cả trang",
-    "uploadModePanelLower": "từng khung",
-    "uploadModeTitle": "Chọn chế độ tải ảnh: Tải cả trang liền mạch hoặc tải từng khung riêng biệt",
-    "uploadModePage": "Cả trang",
-    "uploadModePanel": "Từng khung",
-    "uploadModeMenuAriaLabel": "Chế độ tải ảnh",
-    "uploadModePanelSelectedHint": "Tải cho Khung #{panel} đang chọn",
-    "uploadModePanelEmptyHint": "Chọn một khung trên trang để tải ảnh riêng",
-    "uploadModePageHint": "Một ảnh cho cả Trang {page}, có nhận diện khung & bóng thoại",
-    "editLayout": "Sửa bố cục",
-    "generateScenePrompts": "Tạo mô tả vẽ (cả cảnh)",
-    "zoomGroupAriaLabel": "Thu phóng",
-    "zoomOut": "Thu nhỏ",
-    "zoomReset": "Đặt lại 100%",
-    "zoomResetAriaLabel": "Thu phóng {percent}%, bấm để đặt lại 100%",
-    "zoomIn": "Phóng to",
-    "fitScreenTitle": "Vừa khung: nhìn trọn trang",
-    "fitScreen": "Vừa khung",
-    "openDetailsTitle": "Mở bảng chi tiết & layer",
-    "closeDetailsTitle": "Đóng bảng chi tiết",
-    "details": "Chi tiết",
-    "pageActionsAriaLabel": "Thao tác trang",
-    "refresh": "Làm mới",
-    "bibleReference": "Tham chiếu Series Bible",
-    "createNewPage": "Tạo trang mới",
-    "pageSettings": "Cài đặt trang",
-    "deletePage": "Xóa Trang {page}…"
   },
   "pageSidebar": {
     "stagePencil": "Chì",
@@ -450,6 +429,11 @@
     "cannotSubmitStageTitle": "Không thể nộp công đoạn",
     "noAssignmentForStageDesc": "Bạn chưa có phân công phù hợp cho công đoạn \"{stage}\" trong chương này.",
     "submitStageErrorTitle": "Không nộp được công đoạn",
+    "submitPageMissingPanelsTitle": "Trang chưa đủ khung để nộp",
+    "submitPageMissingPanelsDesc": "Trang {page} còn thiếu ảnh ở {count} khung. Hãy hoàn tất và lưu tất cả khung trước khi nộp.",
+    "submitPageNoPanelsDesc": "Trang {page} chưa có khung. Hãy tách khung và lưu trước khi nộp.",
+    "submitPageSuccessTitle": "Đã nộp trang {page}",
+    "submitPageSuccessDesc": "Trang đã được gửi duyệt độc lập; các trang còn lại vẫn có thể tiếp tục chỉnh sửa.",
     "handoffSuccessTitle": "Chuyển công đoạn thành công",
     "handoffSuccessDesc": "Đã hoàn tất \"{from}\" và chuyển sang \"{to}\".",
     "stageCompleteTitle": "Hoàn tất bản vẽ",
@@ -479,6 +463,12 @@
     "noUploadPermission": "Bạn không có quyền tải artwork cho ô này.",
     "saveLayoutBeforeUpload": "Lưu bố cục trước khi nạp tranh",
     "uploadR2Error": "Không thể tải tranh lên máy chủ lưu trữ R2.",
+    "invalidImageTitle": "Ảnh không hợp lệ",
+    "invalidImageType": "Chỉ hỗ trợ ảnh PNG, JPEG hoặc WebP.",
+    "imageTooLarge": "Ảnh phải nhỏ hơn {max} MB.",
+    "saveImagesSuccessTitle": "Đã lưu ảnh từng khung",
+    "panelCropFailedTitle": "Có {count} khung chưa cắt được ảnh",
+    "panelCropFailedDesc": "Chuyển sang Từng khung để tải bù ảnh còn thiếu.",
     "uploadErrorTitle": "Lỗi lưu tranh lên máy chủ",
     "uploadErrorDesc": "Khung #{panel}: {error}",
     "uploadSuccessTitle": "Đã nạp tranh vào ô",
@@ -522,7 +512,10 @@
     "rollbackPencilTitle": "Quay lại sửa Pencil trang này?",
     "rollbackPencilReasonLabel": "Lý do",
     "rollbackPencilSuccess": "Đã mở lại Pencil để sửa",
-    "rollbackPencilError": "Không quay lại được Pencil."
+    "rollbackPencilError": "Không quay lại được Pencil.",
+    "scriptUnfrozenBanner": "Kịch bản đang được mở khóa để chỉnh sửa — lưu ý trước khi nộp bài mới.",
+    "scriptChangedBadge": "Kịch bản thay đổi",
+    "visualImpactFallback": "Nội dung hình ảnh của trang này đã được cập nhật khi chốt lại kịch bản."
   },
   "canvaSidebar": {
     "narrationFlashback": "Hồi tưởng",
@@ -684,37 +677,35 @@
     "exitFullscreen": "Thoát toàn màn hình",
     "fullscreen": "Toàn màn hình",
     "readChapterLabel": "Đọc demo",
-    "readChapterTooltip": "Đọc thử toàn bộ chương"
+    "readChapterTooltip": "Đọc thử toàn bộ chương",
+    "unsavedChanges": "Có thay đổi chưa lưu"
   },
   "canvasViewport": {
     "trimLineTitle": "Đường xén thành phẩm (Trim Line - 3mm Bleed)",
     "safeAreaTitle": "Vùng an toàn nội dung thoại & hình vẽ chính (Live Safe Area)",
     "detectingPanels": "Đang tách khung tranh...",
-    "originalPage": "Ảnh trang truyện gốc",
-    "noPageImage": "Chưa có ảnh",
-    "emptyTitle": "Chưa có ảnh trang",
-    "emptyPrompt": "Dùng nút Tải ảnh trang truyện lên trên thanh công cụ để bắt đầu."
+    "originalPage": "Ảnh trang gốc",
+    "dropPageTitle": "Tải ảnh trang",
+    "dropHint": "Kéo thả hoặc nhấn",
+    "noPanelsTitle": "Trang này chưa có khung"
   },
   "dialogs": {
     "closeArtworkPreview": "Đóng xem tranh"
   },
   "layoutToolbar": {
-    "steps": {
-      "pageImage": "Tải ảnh",
-      "extract": "Tách khung",
-      "review": "Kiểm tra",
-      "saved": "Đã lưu"
-    },
-    "processingTitle": "Xử lý ảnh",
-    "needSketchFirst": "Cần tải phác thảo trước",
-    "needPanelsFirst": "Cần chọn mẫu khung hoặc tách khung trước",
-    "noChangesToSave": "Chưa có thay đổi để lưu",
     "ariaLabel": "Quy trình bố cục trang",
-    "uploadPageImage": "Tải ảnh trang truyện lên",
+    "uploadModeLabel": "Chế độ tải ảnh",
+    "uploadModePage": "Cả trang",
+    "uploadModePanel": "Từng khung",
+    "uploadPageImage": "Tải ảnh trang",
+    "replacePageImage": "Đổi ảnh",
     "chooseTemplate": "Chọn bố cục mẫu",
-    "splittingPanels": "Đang tách khung...",
-    "extractPanels": "Tách khung tranh",
-    "saveLayout": "Lưu bố cục"
+    "splittingPanels": "Đang tách…",
+    "extractPanels": "Tách khung",
+    "reExtractPanels": "Tách lại",
+    "saveLayout": "Lưu bố cục",
+    "saveImages": "Lưu ảnh",
+    "readOnly": "Chỉ xem"
   },
   "scriptRefSidebar": {
     "sceneNumbered": "Phân cảnh {sceneNumber}",
@@ -739,6 +730,7 @@
     "shortDescriptionTag": "[Mô tả]"
   },
   "lettering": {
+    "readingOrder": "Thứ tự đọc",
     "textEditor": {
       "displayContent": "Nội dung hiển thị ({lang})",
       "fromScript": "Theo kịch bản",
@@ -817,21 +809,6 @@
     "safeZoneButton": "Khung in",
     "handoffTitle": "Bàn giao nét mực sang Lettering",
     "handoffButton": "Bàn giao sang Lettering"
-  },
-  "letteringBar": {
-    "script": "Kịch bản",
-    "aiSplitTitle": "AI Tách Thoại: Tự động phân bổ câu thoại vào đúng khung",
-    "aiSplitButton": "AI Tách thoại",
-    "toolBalloonTitle": "Bóng thoại (Speech Balloon)",
-    "toolBalloon": "Thoại",
-    "toolThoughtTitle": "Bóng suy nghĩ (Thought Bubble)",
-    "toolThought": "💭 Nghĩ",
-    "toolTailTitle": "Chỉnh đuôi bóng thoại",
-    "toolTail": "Đuôi",
-    "toolSfxTitle": "Hiệu ứng âm thanh (SFX Manga)",
-    "readingFlowTitle": "Ẩn / hiện luồng đọc Manga (Reading Flow Z-pattern)",
-    "readingFlow": "Dòng đọc",
-    "submitGate2Title": "Nộp duyệt Gate 2"
   },
   "pencilBar": {
     "stageBadgeTitle": "Công đoạn Pencil: Upload ảnh nét chì",
@@ -990,7 +967,9 @@
     "saveFailed": "Lưu vùng cấm chữ thất bại."
   },
   "splitStrip": {
-    "title": "Kết quả tách khung",
+    "title": "Khung",
+    "previewHint": "Xem trước và lưu các khung của trang",
+    "panelTitle": "Khung {panelNum}",
     "regionsCount": "{count} vùng khung",
     "imagesCount": "{count} ảnh khung",
     "selectAria": "Chọn khung {panelNum}",
@@ -1015,5 +994,8 @@
     "forbiddenError": "Bạn không giữ ô công việc này nên không thể khôi phục ảnh.",
     "approvedLockedHint": "Trang đã duyệt — cần Editor mở lại để khôi phục ảnh cũ",
     "flaggedPanelsSummary": "Panel cần sửa: Panel {panels}"
+  },
+  "changeRegion": {
+    "markAria": "Vùng sửa {num}: {text}"
   }
 }

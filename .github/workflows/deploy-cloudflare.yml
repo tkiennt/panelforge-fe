@@ -6,7 +6,7 @@ on:
   workflow_run:
     workflows: ["Frontend CI"]
     types: [completed]
-    branches: ["main", "stg", "dev", "trungkien"]
+    branches: ["main", "stg", "dev", "deploy", "trungkien"]
   workflow_dispatch:
 
 concurrency:

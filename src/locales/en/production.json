@@ -162,49 +162,6 @@
       "colAction": "Action",
       "openDesk": "Open lettering desk"
     },
-    "textFormat": {
-      "title": "Text format",
-      "resetTitle": "Reset to default style for balloon type",
-      "resetLabel": "Default",
-      "presetAria": "Text preset",
-      "customOption": "(Custom)",
-      "fontAria": "Font family",
-      "decreaseFontAria": "Decrease font size",
-      "fontSizeAria": "Font size (px)",
-      "increaseFontAria": "Increase font size",
-      "boldAria": "Bold",
-      "italicAria": "Italic",
-      "alignLeft": "Align left",
-      "alignCenter": "Align center",
-      "alignRight": "Align right",
-      "lineHeightAria": "Line height",
-      "colorLabel": "Color",
-      "colorAria": "Text color",
-      "strokeLabel": "Stroke",
-      "strokeColorAria": "Text stroke color",
-      "strokeWidthAria": "Text stroke width",
-      "noneOption": "None"
-    },
-    "balloonAppearance": {
-      "title": "Balloon shape",
-      "resetTitle": "Reset to default shape: {shape}",
-      "resetLabel": "Reset default",
-      "shapeAria": "Balloon shape",
-      "fillLabel": "Fill",
-      "fillAria": "Balloon fill color",
-      "opacityLabel": "Opacity",
-      "opacityAria": "Balloon fill opacity",
-      "borderLabel": "Border",
-      "borderAria": "Balloon border color",
-      "borderWidthLabel": "Width",
-      "borderWidthAria": "Balloon border width",
-      "noneOption": "None",
-      "autoFitLabel": "Auto-scale text when resizing balloon",
-      "fitBoxTitle": "Keep font size and width, adjust balloon height to fit text",
-      "fitBoxLabel": "Fit box to text",
-      "fitTextTitle": "Keep balloon size, choose largest font size that fits (14–160px)",
-      "fitTextLabel": "Fit text to box"
-    },
     "constraints": {
       "tooLongAndOverflow": "Too long (>30 words) & overflowing",
       "tooLong": "Too long (>30 words)",
@@ -358,9 +315,16 @@
     },
     "submit": {
       "writer": "Submit for review",
-      "recall": "Cancel submission",
+      "recall": "Recall to Draft",
       "producer": "Start production",
       "resubmit": "Submit again"
+    },
+    "recall": {
+      "button": "Recall to Draft",
+      "bannerText": "Script is under review by the Editor.",
+      "successTitle": "Script recalled to Draft",
+      "successDesc": "Script has been reverted to Draft status.",
+      "errorTitle": "Failed to recall script"
     },
     "gn": {
       "page": "PAGE {n} - PANELS: {k}",
@@ -1835,6 +1799,13 @@
         "completedPanels": "Completed panels",
         "completedPanelsHint": "Panels approved at the final stage.",
         "stageSubmittedCount": "{count} in review",
+        "stageLegend": {
+          "approved": "Approved",
+          "submitted": "In review",
+          "inProgress": "In progress",
+          "rework": "Rework",
+          "unassigned": "Unassigned"
+        },
         "gateTitle": "Production readiness",
         "productionStartedBadge": "Production started",
         "gatePassedSummary": "{passed}/{required} checks passed",
@@ -1850,6 +1821,8 @@
         "noBlockersPreProd": "No blockers. Chapter is ready to start production.",
         "noPendingActions": "No immediate actions required.",
         "actionCenterTitle": "Action required",
+        "actionCenterShowMore": "Show {count} more",
+        "actionCenterShowLess": "Show less",
         "blockerCountBadge": "{count} blockers",
         "warningCountBadge": "{count} warnings",
         "productionActionsCountBadge": "{count} production items",
@@ -1880,6 +1853,7 @@
         "openScriptBtn": "Open script",
         "bibleSummaryTitle": "Chapter references",
         "bibleRequiredCount": "{ready}/{total} required",
+        "bibleReadyOf": "{ready}/{total} ready",
         "bibleNoRequired": "No required references",
         "bibleNoRequiredShort": "None required",
         "bibleLockedLabel": "Canon-locked",
@@ -1887,6 +1861,7 @@
         "biblePendingLabel": "Pending review",
         "bibleCrowdLabel": "Crowd",
         "bibleNeedsLockHeading": "Needs artwork / canon lock",
+        "bibleMoreMissing": "+{count}",
         "seriesBibleLibraryLink": "Series Bible library →",
         "viewChapterReferencesBtn": "View chapter references",
         "recentActivityTitle": "Recent activity",
@@ -2162,5 +2137,125 @@
     "mainCharacter": "Character",
     "lockedStatus": "Locked",
     "pendingStatus": "Pending lock"
+  },
+  "seriesDashboard": {
+    "activeWork": {
+      "title": "Active work"
+    },
+    "eyebrow": "Series · {title}",
+    "title": "Series overview",
+    "subtitle": "Progress of every chapter in this series. Pick a chapter for details.",
+    "chart": {
+      "percentByChapter": "Progress by chapter",
+      "chapterTick": "Ch. {number}",
+      "percentComplete": "% complete",
+      "burndown": "Remaining work by day",
+      "remaining": "Remaining"
+    },
+    "kpi": {
+      "ariaLabel": "Series metrics",
+      "chapters": "Chapters",
+      "chaptersInProduction": "{count} in production",
+      "avgProgress": "Average completion",
+      "avgProgressNote": "Panels approved at the final stage",
+      "overdue": "Overdue",
+      "overdueNote": "Overdue tasks and change requests",
+      "waitingReview": "Waiting review",
+      "waitingReviewNote": "Submissions waiting for review"
+    },
+    "chapters": {
+      "title": "Chapters",
+      "empty": "This series has no chapters yet.",
+      "colChapter": "Chapter",
+      "colStatus": "Status",
+      "colProgress": "Completion",
+      "colOverdue": "Overdue",
+      "colTarget": "Target release",
+      "open": "Open chapter",
+      "chapterNumber": "Chapter {number}",
+      "progressAria": "Chapter {number} progress"
+    },
+    "workload": {
+      "title": "Crew workload",
+      "colName": "Name",
+      "colRole": "Role",
+      "colOpen": "Open",
+      "colOverdue": "Overdue",
+      "colWaitingReview": "Waiting review",
+      "colDone": "Done",
+      "viewAll": "View crew & workload"
+    }
+  },
+  "workBoard": {
+    "title": "Work board",
+    "subtitle": "Track and act on work across all production phases.",
+    "phases": {
+      "pre": "Pre-production",
+      "in": "In production",
+      "post": "Post-production"
+    },
+    "tabs": {
+      "pre": "Pre-production ({count})",
+      "in": "In production ({count})",
+      "post": "Post-production ({count})"
+    },
+    "filter": {
+      "all": "All statuses",
+      "ready": "Ready to start",
+      "inProgress": "In progress",
+      "review": "Waiting review",
+      "rework": "Rework required",
+      "overdue": "Overdue",
+      "assignee": "Assignee",
+      "allAssignees": "All assignees",
+      "unassigned": "Unassigned",
+      "chapter": "Chapter",
+      "allChapters": "All chapters"
+    },
+    "table": {
+      "colChapter": "Chapter",
+      "colPage": "Page",
+      "colStage": "Stage",
+      "colAssignee": "Assignee",
+      "colStatus": "Status",
+      "colDueDate": "Due date",
+      "colActions": "Actions",
+      "chapterLevel": "Chapter level",
+      "pageNumbered": "Page {page}",
+      "approvalGate": "Approval gate",
+      "overdue": "Overdue",
+      "awaiting": "Waiting for {stage}",
+      "inputOutdated": "Outdated input",
+      "openCr": "{count} CR",
+      "noDueDate": "No due date"
+    },
+    "actions": {
+      "openScript": "Open script",
+      "openBible": "Open Series Bible",
+      "reviewPage": "Review page",
+      "awaitingBranch": "Waiting for {stage}",
+      "openProductionGrid": "Open production board",
+      "closeChapter": "Approve chapter",
+      "handoff": "Handoff",
+      "readOnly": "View only"
+    },
+    "pre": {
+      "scriptTitle": "Chapter scripts",
+      "bibleTitle": "Series Bible design",
+      "biblePending": "{submitted} concepts waiting review and {rework} rework requests.",
+      "empty": "No chapters or Bible assets in pre-production."
+    },
+    "in": {
+      "empty": "No active tasks match current filters."
+    },
+    "post": {
+      "readyToClose": "Waiting for Producer approval",
+      "readyToCloseDesc": "Chapters with 100% tasks approved and no pending change requests.",
+      "approved": "Approved, waiting handoff",
+      "approvedDesc": "Chapters approved by Producer, ready for packaging and handoff.",
+      "handedOff": "Handed off & published",
+      "handedOffDesc": "Chapters handed off and released.",
+      "empty": "No chapters in post-production."
+    }
   }
 }

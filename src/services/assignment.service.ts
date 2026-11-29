@@ -71,6 +71,8 @@ import {
   parseStageTaskCanvasVersions,
   pickLatestDecisionComment,
   resolveReworkDecisionComments,
+  SeriesReviewStatsDto,
+  SeriesActiveTaskDto,
 } from '@/types';
 
 export {
@@ -716,6 +718,33 @@ export const assignmentService = {
   },
 
   /**
+   * B4 / BR-40: Người chịu trách nhiệm phản đối Change Request (POST /api/chapters/{chapterId}/change-requests/{changeRequestId}/object)
+   */
+  objectChangeRequest: async (
+    chapterId: string,
+    changeRequestId: string,
+    reason: string,
+  ): Promise<ChangeRequestDto> => {
+    try {
+      const response = await axiosClient.post(
+        `/chapters/${chapterId}/change-requests/${changeRequestId}/object`,
+        { reason },
+      );
+      return response.data;
+    } catch (error: any) {
+      throw new Error(
+        extractError(
+          error,
+          translate(
+            'errors.services.assignment.objectChangeRequestFailed',
+            'Không thể gửi phản đối yêu cầu sửa.',
+          ),
+        ),
+      );
+    }
+  },
+
+  /**
    * CF3: Màn duyệt cả chương (7. Review): trả việc của một trang/khung về người làm
    * (POST /api/chapters/{chapterId}/assignments/{reviewAssignmentId}/return-work)
    */
@@ -833,6 +862,18 @@ export const assignmentService = {
       console.warn('Không thể nạp hàng đợi thẩm định Editor:', error);
       throw new Error(
         extractError(error, translate('errors.services.assignment.getEditorReviewQueueFailed')),
+      );
+    }
+  },
+
+  /** Tổng quan duyệt theo chương cho Editor (GET /api/series/{seriesId}/editor/review-stats) */
+  getSeriesReviewStats: async (seriesId: string): Promise<SeriesReviewStatsDto> => {
+    try {
+      const response = await axiosClient.get(`/series/${seriesId}/editor/review-stats`);
+      return response.data;
+    } catch (error: any) {
+      throw new Error(
+        extractError(error, translate('errors.services.assignment.getSeriesReviewStatsFailed')),
       );
     }
   },
@@ -1095,12 +1136,19 @@ export const assignmentService = {
   requestStageTaskChanges: async (
     chapterId: string,
     taskId: string,
-    comment: string,
+    commentOrRequest: string | RequestStageTaskChangesRequest,
+    changes?: ChangeRequestItemRequest[],
   ): Promise<StageTaskDto> => {
     try {
+      const payload =
+        typeof commentOrRequest === 'string'
+          ? changes?.length
+            ? { comment: commentOrRequest, changes }
+            : { comment: commentOrRequest }
+          : commentOrRequest;
       const response = await axiosClient.post(
         `/chapters/${chapterId}/task-grid/tasks/${taskId}/request-changes`,
-        { comment },
+        payload,
       );
       return response.data;
     } catch (error: any) {
@@ -1288,6 +1336,28 @@ export const assignmentService = {
     } catch (error: any) {
       const err: any = new Error(
         extractError(error, translate('errors.services.assignment.migrateAssignmentsFailed')),
+      );
+      err.status = error?.response?.status;
+      err.code = error?.response?.data?.code;
+      err.data = error?.response?.data;
+      throw err;
+    }
+  },
+
+  /** AG-16: Lấy các ô việc đang hoạt động trong series ở các chương InProduction (GET /api/series/{seriesId}/task-grid/active) — Producer/Editor */
+  getSeriesActiveTasks: async (seriesId: string): Promise<SeriesActiveTaskDto[]> => {
+    try {
+      const response = await axiosClient.get(`/series/${seriesId}/task-grid/active`);
+      return response.data || [];
+    } catch (error: any) {
+      const err: any = new Error(
+        extractError(
+          error,
+          translate(
+            'errors.services.assignment.getSeriesActiveTasksFailed',
+            'Không thể tải danh sách việc đang làm.',
+          ),
+        ),
       );
       err.status = error?.response?.status;
       err.code = error?.response?.data?.code;

@@ -44,11 +44,10 @@ describe('SplitPanelStrip', () => {
       'split-strip-item-2',
       'split-strip-item-3',
     ]);
-    expect(screen.getByText('Kết quả tách khung')).toBeInTheDocument();
-    expect(screen.getByText('3 vùng khung')).toBeInTheDocument();
-    expect(screen.getByText('2 ảnh khung')).toBeInTheDocument();
+    expect(screen.getByText('Khung')).toBeInTheDocument();
+    expect(screen.getByText('2/3')).toBeInTheDocument();
     expect(screen.getByAltText('Ảnh khung 1')).toHaveAttribute('src', 'blob:http://localhost/a');
-    expect(screen.getByText('Chưa có ảnh khung')).toBeInTheDocument();
+    expect(screen.getAllByText('Chưa có ảnh khung')).toHaveLength(2);
     expect(screen.queryByTestId('split-strip-remove-2')).not.toBeInTheDocument();
   });
 
@@ -71,11 +70,11 @@ describe('SplitPanelStrip', () => {
     expect(h.onSelectPanel).toHaveBeenCalledWith('b');
   });
 
-  it('disables removal when the page is not editable', () => {
+  it('shows view only when the page is not editable', () => {
     const h = setup(false);
-    const remove = screen.getByTestId('split-strip-remove-1');
-    expect(remove).toBeDisabled();
-    fireEvent.click(remove);
+    expect(screen.getByTestId('split-strip-view-1')).toBeInTheDocument();
+    expect(screen.queryByTestId('split-strip-remove-1')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('split-strip-download-1')).not.toBeInTheDocument();
     expect(h.onRemoveArtwork).not.toHaveBeenCalled();
   });
 });

@@ -132,9 +132,16 @@ const ArtistChapterSelectionView = lazy(() =>
 const ReviewView = lazy(() =>
   import('@/roles/editor/views/ReviewView').then((m) => ({ default: m.ReviewView })),
 );
+const EditorSeriesDashboardView = lazy(
+  () => import('@/roles/editor/views/dashboard/EditorSeriesDashboardView'),
+);
+const EditorChapterDashboardView = lazy(
+  () => import('@/roles/editor/views/dashboard/EditorChapterDashboardView'),
+);
 const EditorDeskView = lazy(() =>
   import('@/roles/editor/views/EditorDeskView').then((m) => ({ default: m.EditorDeskView })),
 );
+const SeriesWorkBoardView = lazy(() => import('@/shared/features/work-board/SeriesWorkBoardView'));
 const ScriptReviewView = lazy(() =>
   import('@/roles/editor/views/ScriptReviewView').then((m) => ({ default: m.ScriptReviewView })),
 );
@@ -189,6 +196,11 @@ const SeriesBibleView = lazy(() =>
 );
 const MyWorkView = lazy(() =>
   import('@/shared/features/collaboration/MyWorkView').then((m) => ({ default: m.MyWorkView })),
+);
+const SeriesDashboardView = lazy(() =>
+  import('@/roles/producer/views/SeriesDashboardView').then((m) => ({
+    default: m.SeriesDashboardView,
+  })),
 );
 const ProducerReaderStatsView = lazy(() =>
   import('@/roles/producer/views/ProducerReaderStatsView').then((m) => ({
@@ -575,7 +587,19 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                     />
                   }
                 />
-                <Route path='dashboard' element={<Navigate to='../chapters' replace />} />
+                <Route
+                  path='dashboard'
+                  element={
+                    <RequireWorkspaceRole
+                      allowedRoles={['PRODUCER', 'ADMINISTRATOR']}
+                      currentWorkspaceRole={currentWorkspaceRole}
+                      currentRole={currentRole}
+                      activeRoles={activeProjectRoles}
+                    >
+                      <SeriesDashboardView />
+                    </RequireWorkspaceRole>
+                  }
+                />
                 <Route
                   path='chapters'
                   element={
@@ -730,6 +754,46 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                 />
 
                 {/* Review workspace stays in AppShell for Editor and Producer fallback (BR-06 / Gate 2). */}
+                <Route
+                  path='editor/dashboard'
+                  element={
+                    <RequireWorkspaceRole
+                      allowedRoles={['EDITOR', 'PRODUCER', 'ADMINISTRATOR']}
+                      currentWorkspaceRole={currentWorkspaceRole}
+                      currentRole={currentRole}
+                      activeRoles={activeProjectRoles}
+                    >
+                      <EditorSeriesDashboardView />
+                    </RequireWorkspaceRole>
+                  }
+                />
+                {/* Legacy route redirects to editor/dashboard?chapter=:chapterId (AG-12) */}
+                <Route
+                  path='editor/dashboard/:chapterId'
+                  element={
+                    <RequireWorkspaceRole
+                      allowedRoles={['EDITOR', 'PRODUCER', 'ADMINISTRATOR']}
+                      currentWorkspaceRole={currentWorkspaceRole}
+                      currentRole={currentRole}
+                      activeRoles={activeProjectRoles}
+                    >
+                      <EditorChapterDashboardView />
+                    </RequireWorkspaceRole>
+                  }
+                />
+                <Route
+                  path='work'
+                  element={
+                    <RequireWorkspaceRole
+                      allowedRoles={['PRODUCER', 'EDITOR', 'ADMINISTRATOR']}
+                      currentWorkspaceRole={currentWorkspaceRole}
+                      currentRole={currentRole}
+                      activeRoles={activeProjectRoles}
+                    >
+                      <SeriesWorkBoardView workspaceRole={currentWorkspaceRole} />
+                    </RequireWorkspaceRole>
+                  }
+                />
                 <Route
                   path='editor/desk'
                   element={

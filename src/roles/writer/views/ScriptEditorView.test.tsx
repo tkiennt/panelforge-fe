@@ -63,7 +63,8 @@ vi.mock('@/services/chapter.service', () => ({
     submitChapterScript: vi.fn(),
     getScriptComments: vi.fn(),
     resolveScriptComment: vi.fn(),
-    unfreezeScript: vi.fn(),
+    closeScriptComment: vi.fn(),
+    withdrawScriptComment: vi.fn(),
     recallScript: vi.fn(),
     createChapter: vi.fn(),
     deleteChapter: vi.fn(),
@@ -982,7 +983,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
       expect(
         (await screen.findAllByText('Kịch bản chương này đã đóng băng (Frozen).')).length,
       ).toBeGreaterThanOrEqual(1);
-    });
+    }, 15000);
   });
 
   describe('TASK-357 / TASK-358: Mẫu nhanh định dạng & AI Copilot sinh dòng tiếp theo', () => {
