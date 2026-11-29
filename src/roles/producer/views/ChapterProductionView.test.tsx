@@ -45,6 +45,26 @@ vi.mock('./chapter-production/GridTab', () => ({
   GridTab: () => <div data-testid='mock-task-grid'>Grid tab</div>,
 }));
 
+vi.mock('./chapter-production/ReadTab', () => ({
+  ReadTab: ({ currentPage, onSelectPage, onOpenHistory }: any) => (
+    <div data-testid='mock-read-tab' data-current-page={currentPage}>
+      <span>Read Tab Page {currentPage}</span>
+      <button onClick={() => onSelectPage?.(2)}>Chọn trang 2</button>
+      <button onClick={() => onOpenHistory?.(currentPage)}>Lịch sử trang {currentPage}</button>
+    </div>
+  ),
+}));
+
+vi.mock('./chapter-production/ChapterHistoryDrawer', () => ({
+  ChapterHistoryDrawer: ({ isOpen, onOpenFullProvenance, initialPageNumber }: any) =>
+    isOpen ? (
+      <div data-testid='mock-history-drawer' data-page={initialPageNumber ?? ''}>
+        <span>History Drawer {initialPageNumber ? `Trang ${initialPageNumber}` : 'Cả chương'}</span>
+        <button onClick={onOpenFullProvenance}>Truy vết đầy đủ</button>
+      </div>
+    ) : null,
+}));
+
 vi.mock('@/shared/features/language-edition/ChapterLanguageEditions', () => ({
   ChapterLanguageEditions: () => <div data-testid='mock-language-editions'>Language Editions</div>,
 }));
@@ -275,12 +295,37 @@ describe('ChapterProductionView (§3.11.1 & prod-02)', () => {
     expect(await screen.findByTestId('mock-task-grid')).toBeInTheDocument();
   });
 
-  it('mở modal Lịch sử khi nhấn nút "Lịch sử"', async () => {
+  it('nút "Lịch sử" mở drawer cả chương, và "Truy vết đầy đủ" mở modal Provenance', async () => {
     renderComponent('/workspaces/ws-1/series/ser-1/production?chapter=chap-12&tab=pipeline');
 
     const historyBtn = await screen.findByRole('button', { name: /Lịch sử/i });
     fireEvent.click(historyBtn);
 
+    const drawer = await screen.findByTestId('mock-history-drawer');
+    expect(drawer).toBeInTheDocument();
+    expect(screen.getByText('History Drawer Cả chương')).toBeInTheDocument();
+
+    // Bấm "Truy vết đầy đủ" mở ChapterProvenanceModal
+    const fullBtn = screen.getByRole('button', { name: /Truy vết đầy đủ/i });
+    fireEvent.click(fullBtn);
+
     expect(await screen.findByTestId('mock-provenance-modal')).toBeInTheDocument();
+  });
+
+  it('xử lý page ngoài phạm vi: đưa về trang hợp lệ (trang 1 hoặc trang cuối)', async () => {
+    // page = 999 (vượt quá pageCount 24) -> clamped về 24
+    renderComponent('/workspaces/ws-1/series/ser-1/production?chapter=chap-12&tab=read&page=999');
+
+    const readTab = await screen.findByTestId('mock-read-tab');
+    expect(readTab).toHaveAttribute('data-current-page', '24');
+    expect(screen.getByText('Read Tab Page 24')).toBeInTheDocument();
+  });
+
+  it('xử lý page <= 0: đưa về trang 1', async () => {
+    renderComponent('/workspaces/ws-1/series/ser-1/production?chapter=chap-12&tab=read&page=-5');
+
+    const readTab = await screen.findByTestId('mock-read-tab');
+    expect(readTab).toHaveAttribute('data-current-page', '1');
+    expect(screen.getByText('Read Tab Page 1')).toBeInTheDocument();
   });
 });

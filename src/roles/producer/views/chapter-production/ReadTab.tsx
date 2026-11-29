@@ -10,13 +10,13 @@ import { Skeleton } from '@/shared/ui/Skeleton';
 import { Alert } from '@/shared/ui/Alert';
 import { cn } from '@/lib/utils';
 import { pageService, type PageDto } from '@/services/page.service';
-import { panelService, type PanelDto } from '@/services/panel.service';
+import { panelService } from '@/services/panel.service';
 import { assignmentService } from '@/services/assignment.service';
 import { chapterService, type ScriptVersionRow } from '@/services/chapter.service';
 import { chapterEditionService } from '@/services/chapter-edition.service';
 import { pageCommentService, type PageCommentDto } from '@/services/pageComment.service';
 import { pipelineService } from '@/services/pipeline.service';
-import type { ChangeRequestDto } from '@/types/pipeline';
+import type { ChangeRequestDto, PanelDto } from '@/types/pipeline';
 import type { ProducerChapterInfo } from '../../lib/chapterProduction';
 import {
   computePageStatus,
@@ -227,8 +227,8 @@ export const ReadTab: React.FC<ReadTabProps> = ({
       phase !== 'preProduction' ||
       Boolean(chapter.isScriptFrozen) ||
       chapter.status === 'InProduction' ||
-      chapter.status === 'Completed' ||
-      chapter.status === 'Published'
+      chapter.status === 'ChapterApproved' ||
+      chapter.status === 'HandedOffAndPublished'
     );
   }, [phase, chapter]);
 
@@ -251,7 +251,8 @@ export const ReadTab: React.FC<ReadTabProps> = ({
 
   const svgDimensions = useMemo(() => {
     const w = currentPageObj?.widthPx && currentPageObj.widthPx > 0 ? currentPageObj.widthPx : 300;
-    const h = currentPageObj?.heightPx && currentPageObj.heightPx > 0 ? currentPageObj.heightPx : 420;
+    const h =
+      currentPageObj?.heightPx && currentPageObj.heightPx > 0 ? currentPageObj.heightPx : 420;
     return { w, h };
   }, [currentPageObj]);
 
@@ -359,7 +360,7 @@ export const ReadTab: React.FC<ReadTabProps> = ({
   // Error loading pages
   if (isErrorPages) {
     return (
-      <Alert variant='error' className='my-4'>
+      <Alert tone='danger' className='my-4'>
         <div className='flex items-center justify-between'>
           <span>{t('production.readTab.loadError', 'Không thể tải dữ liệu')}</span>
           <Button size='sm' variant='secondary' onClick={() => refetchPages()}>
@@ -468,7 +469,7 @@ export const ReadTab: React.FC<ReadTabProps> = ({
             </div>
           ) : isErrorScript ? (
             <div className='p-3'>
-              <Alert variant='error' className='mb-2'>
+              <Alert tone='danger' className='mb-2'>
                 {t('production.readTab.loadError', 'Không thể tải dữ liệu')}
               </Alert>
               <Button size='sm' variant='secondary' onClick={() => refetchScript()}>
@@ -519,9 +520,7 @@ export const ReadTab: React.FC<ReadTabProps> = ({
         {/* CỘT 2: ẢNH VẼ */}
         <Panel
           title={t('production.readTab.artTitle', 'Ảnh vẽ')}
-          note={
-            lastDoneStage ? lastDoneStage.name : t('production.readTab.notDrawn', 'chưa vẽ')
-          }
+          note={lastDoneStage ? lastDoneStage.name : t('production.readTab.notDrawn', 'chưa vẽ')}
           className='min-w-0'
         >
           {isLoadingArt ? (
@@ -530,7 +529,7 @@ export const ReadTab: React.FC<ReadTabProps> = ({
             </div>
           ) : isErrorArt ? (
             <div className='p-3'>
-              <Alert variant='error' className='mb-2'>
+              <Alert tone='danger' className='mb-2'>
                 {t('production.readTab.loadError', 'Không thể tải dữ liệu')}
               </Alert>
               <Button size='sm' variant='secondary' onClick={() => refetchArt()}>
@@ -574,9 +573,7 @@ export const ReadTab: React.FC<ReadTabProps> = ({
                           height={box.height}
                           fill='transparent'
                           stroke={
-                            isBad
-                              ? 'var(--color-rose-500, #f43f5e)'
-                              : 'var(--studio-ink, #1c1917)'
+                            isBad ? 'var(--color-rose-500, #f43f5e)' : 'var(--studio-ink, #1c1917)'
                           }
                           strokeWidth='2'
                         />
@@ -585,9 +582,7 @@ export const ReadTab: React.FC<ReadTabProps> = ({
                           cy={box.y + 14}
                           r='9'
                           fill={
-                            isBad
-                              ? 'var(--color-rose-500, #f43f5e)'
-                              : 'var(--studio-ink, #1c1917)'
+                            isBad ? 'var(--color-rose-500, #f43f5e)' : 'var(--studio-ink, #1c1917)'
                           }
                         />
                         <text
@@ -622,7 +617,7 @@ export const ReadTab: React.FC<ReadTabProps> = ({
             </div>
           ) : isErrorCr || isErrorComments ? (
             <div className='p-3'>
-              <Alert variant='error' className='mb-2'>
+              <Alert tone='danger' className='mb-2'>
                 {t('production.readTab.loadError', 'Không thể tải dữ liệu')}
               </Alert>
               <Button
@@ -660,13 +655,14 @@ export const ReadTab: React.FC<ReadTabProps> = ({
                     let chipClass =
                       'bg-stone-100 text-stone-600 border-stone-200 dark:bg-stone-800 dark:text-stone-300 dark:border-stone-700';
 
+                    const reworkRound = (cr as any).reworkRound ?? (cr as any).attemptCount;
                     if (cr.objectionReason) {
                       chipText =
-                        typeof cr.reworkRound === 'number' && cr.reworkRound > 0
+                        typeof reworkRound === 'number' && reworkRound > 0
                           ? t(
                               'production.readTab.disputeRound',
-                              { round: cr.reworkRound },
-                              `Phản đối · vòng ${cr.reworkRound}`,
+                              { round: reworkRound },
+                              `Phản đối · vòng ${reworkRound}`,
                             )
                           : t('production.readTab.disputeSimple', 'Phản đối');
                       chipClass =

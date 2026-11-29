@@ -122,14 +122,7 @@ export function filterChangeRequestsForPage(
  * 8 loại sự kiện theo §4.5
  */
 export type HistoryFilterKind =
-  | 'all'
-  | 'cr'
-  | 'submit'
-  | 'approve'
-  | 'assign'
-  | 'phase'
-  | 'ai'
-  | 'loc';
+  'all' | 'cr' | 'submit' | 'approve' | 'assign' | 'phase' | 'ai' | 'loc';
 
 export type ClassifiedHistoryKind = Exclude<HistoryFilterKind, 'all'>;
 
@@ -147,7 +140,10 @@ export interface HistoryEventInput {
  */
 export function classifyProvenanceEvent(event: HistoryEventInput): ClassifiedHistoryKind | null {
   // Nếu sự kiện đã mang sẵn loại hợp lệ
-  if (event.kind && ['cr', 'submit', 'approve', 'assign', 'phase', 'ai', 'loc'].includes(event.kind)) {
+  if (
+    event.kind &&
+    ['cr', 'submit', 'approve', 'assign', 'phase', 'ai', 'loc'].includes(event.kind)
+  ) {
     return event.kind as ClassifiedHistoryKind;
   }
 
@@ -172,7 +168,12 @@ export function classifyProvenanceEvent(event: HistoryEventInput): ClassifiedHis
       if (dec === 'accept' || dec === 'approved') {
         return 'approve';
       }
-      if (dec === 'reject' || dec === 'rejected' || dec === 'request-changes' || dec === 'reworkrequired') {
+      if (
+        dec === 'reject' ||
+        dec === 'rejected' ||
+        dec === 'request-changes' ||
+        dec === 'reworkrequired'
+      ) {
         return 'cr';
       }
       return null;

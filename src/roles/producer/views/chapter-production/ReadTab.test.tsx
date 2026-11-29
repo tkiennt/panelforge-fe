@@ -69,6 +69,8 @@ const mockChapterInfo: ProducerChapterInfo = {
   } as any,
   phase: 'production',
   pageCount: 3,
+  locked: false,
+  prog: [100, 50, 0],
 };
 
 const mockPages = [
@@ -126,18 +128,16 @@ describe('ReadTab Component', () => {
     });
     vi.mocked(assignmentService.getChangeRequests).mockResolvedValue([]);
     vi.mocked(chapterService.getScriptWorkingCopy).mockResolvedValue(mockScriptCopy as any);
-    vi.mocked(chapterEditionService.getPageArtUrl).mockResolvedValue('https://example.com/art1.png');
+    vi.mocked(chapterEditionService.getPageArtUrl).mockResolvedValue(
+      'https://example.com/art1.png',
+    );
     vi.mocked(pageCommentService.listBySeries).mockResolvedValue([]);
     vi.mocked(pipelineService.getPipelineStages).mockResolvedValue([]);
   });
 
   it('disabled ở hai đầu (Trang trước ở trang 1; Trang sau ở trang cuối)', async () => {
     const { rerender } = renderWithClient(
-      <ReadTab
-        chapterInfo={mockChapterInfo}
-        currentPage={1}
-        onNavigateTab={vi.fn()}
-      />,
+      <ReadTab chapterInfo={mockChapterInfo} currentPage={1} onNavigateTab={vi.fn()} />,
     );
 
     await waitFor(() => {
@@ -151,12 +151,10 @@ describe('ReadTab Component', () => {
 
     // Chuyển sang trang 3 (trang cuối)
     rerender(
-      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <ReadTab
-          chapterInfo={mockChapterInfo}
-          currentPage={3}
-          onNavigateTab={vi.fn()}
-        />
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
+        <ReadTab chapterInfo={mockChapterInfo} currentPage={3} onNavigateTab={vi.fn()} />
       </QueryClientProvider>,
     );
 
@@ -213,11 +211,7 @@ describe('ReadTab Component', () => {
     ]);
 
     renderWithClient(
-      <ReadTab
-        chapterInfo={mockChapterInfo}
-        currentPage={1}
-        onNavigateTab={vi.fn()}
-      />,
+      <ReadTab chapterInfo={mockChapterInfo} currentPage={1} onNavigateTab={vi.fn()} />,
     );
 
     await waitFor(() => {
@@ -250,11 +244,7 @@ describe('ReadTab Component', () => {
     ]);
 
     renderWithClient(
-      <ReadTab
-        chapterInfo={mockChapterInfo}
-        currentPage={1}
-        onNavigateTab={vi.fn()}
-      />,
+      <ReadTab chapterInfo={mockChapterInfo} currentPage={1} onNavigateTab={vi.fn()} />,
     );
 
     await waitFor(() => {
@@ -265,9 +255,7 @@ describe('ReadTab Component', () => {
     expect(screen.getByText(/Phản đối · vòng 2/i)).toBeInTheDocument();
 
     // Nội dung phản đối với viền đỏ
-    const objectionEl = screen.getByText(
-      /Minh Anh: sẹo chỉ có từ Ch.12 — đây là trang hồi tưởng/i,
-    );
+    const objectionEl = screen.getByText(/Minh Anh: sẹo chỉ có từ Ch.12 — đây là trang hồi tưởng/i);
     expect(objectionEl).toBeInTheDocument();
     expect(objectionEl.className).toContain('border-rose-500');
   });
@@ -322,11 +310,7 @@ describe('ReadTab Component', () => {
     vi.mocked(pageCommentService.create).mockRejectedValue(new Error('Mạng không ổn định'));
 
     renderWithClient(
-      <ReadTab
-        chapterInfo={mockChapterInfo}
-        currentPage={1}
-        onNavigateTab={vi.fn()}
-      />,
+      <ReadTab chapterInfo={mockChapterInfo} currentPage={1} onNavigateTab={vi.fn()} />,
     );
 
     await waitFor(() => {
@@ -351,11 +335,7 @@ describe('ReadTab Component', () => {
     vi.mocked(assignmentService.getChangeRequests).mockRejectedValue(new Error('Lỗi tải CR'));
 
     renderWithClient(
-      <ReadTab
-        chapterInfo={mockChapterInfo}
-        currentPage={1}
-        onNavigateTab={vi.fn()}
-      />,
+      <ReadTab chapterInfo={mockChapterInfo} currentPage={1} onNavigateTab={vi.fn()} />,
     );
 
     await waitFor(() => {

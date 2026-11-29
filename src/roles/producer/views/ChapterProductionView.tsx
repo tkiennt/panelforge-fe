@@ -28,6 +28,7 @@ import { ScriptTab } from './chapter-production/ScriptTab';
 import { PipelineTab } from './chapter-production/PipelineTab';
 import { GridTab } from './chapter-production/GridTab';
 import { ReadTab } from './chapter-production/ReadTab';
+import { ChapterHistoryDrawer } from './chapter-production/ChapterHistoryDrawer';
 import { PostProductionTab } from './chapter-production/PostProductionTab';
 import { LanguagesTab } from './chapter-production/LanguagesTab';
 
@@ -60,6 +61,8 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
   // Modal states
   const [createChapterOpen, setCreateChapterOpen] = useState(false);
   const [provenanceOpen, setProvenanceOpen] = useState(false);
+  const [historyDrawerOpen, setHistoryDrawerOpen] = useState(false);
+  const [historyDrawerPage, setHistoryDrawerPage] = useState<number | null>(null);
 
   // Queries
   const {
@@ -225,6 +228,49 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
         }),
       ),
     [workspaceId, seriesId, selectedChapter, navigate],
+  );
+
+  // Page number handling on URL
+  const parsedUrlPage = useMemo(() => {
+    if (!urlPage) return 1;
+    const p = parseInt(urlPage, 10);
+    return Number.isNaN(p) ? 1 : p;
+  }, [urlPage]);
+
+  const maxPages = selectedChapter?.pageCount || 1;
+  const clampedPage = useMemo(() => {
+    if (parsedUrlPage < 1) return 1;
+    if (maxPages > 0 && parsedUrlPage > maxPages) return maxPages;
+    return parsedUrlPage;
+  }, [parsedUrlPage, maxPages]);
+
+  // Sync URL when page is outside bounds
+  useEffect(() => {
+    if (activeTab === 'read' && urlPage && selectedChapter && maxPages > 0) {
+      if (parsedUrlPage !== clampedPage) {
+        const nextParams = new URLSearchParams(searchParams);
+        nextParams.set('page', String(clampedPage));
+        navigate(`?${nextParams.toString()}`, { replace: true });
+      }
+    }
+  }, [
+    activeTab,
+    urlPage,
+    parsedUrlPage,
+    clampedPage,
+    selectedChapter,
+    maxPages,
+    searchParams,
+    navigate,
+  ]);
+
+  const handlePageChange = useCallback(
+    (page: number) => {
+      const nextParams = new URLSearchParams(searchParams);
+      nextParams.set('page', String(page));
+      navigate(`?${nextParams.toString()}`);
+    },
+    [searchParams, navigate],
   );
   // Handler: Created new chapter
   const handleChapterCreated = useCallback(
@@ -497,7 +543,10 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
             <div className='flex items-center gap-2'>
               <button
                 type='button'
-                onClick={() => setProvenanceOpen(true)}
+                onClick={() => {
+                  setHistoryDrawerPage(null);
+                  setHistoryDrawerOpen(true);
+                }}
                 className='inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-stone-200 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 text-xs font-medium cursor-pointer transition-colors'
               >
                 <History className='w-3.5 h-3.5 text-stone-500' />
@@ -550,8 +599,15 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
             {activeTab === 'read' && (
               <ReadTab
                 chapterInfo={selectedChapter}
-                currentPage={urlPage ? parseInt(urlPage, 10) || 1 : 1}
+                seriesId={seriesId}
+                currentPage={clampedPage}
+                onSelectPage={handlePageChange}
                 onNavigateTab={handleTabChange}
+                onOpenHistory={(pageNum) => {
+                  setHistoryDrawerPage(pageNum ?? null);
+                  setHistoryDrawerOpen(true);
+                }}
+                onShowToast={onShowToast}
               />
             )}
             {activeTab === 'postproduction' && (
@@ -599,6 +655,20 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
         onCreated={handleChapterCreated}
         onShowToast={onShowToast}
       />
+
+      {/* Chapter History Drawer */}
+      {selectedChapter && (
+        <ChapterHistoryDrawer
+          isOpen={historyDrawerOpen}
+          onClose={() => setHistoryDrawerOpen(false)}
+          seriesId={seriesId}
+          chapterId={selectedChapter.chapter.id}
+          chapterNumber={selectedChapter.chapter.chapterNumber}
+          chapterTitle={selectedChapter.chapter.title}
+          initialPageNumber={historyDrawerPage}
+          onOpenFullProvenance={() => setProvenanceOpen(true)}
+        />
+      )}
 
       {/* Provenance Modal */}
       {provenanceOpen && selectedChapter && (

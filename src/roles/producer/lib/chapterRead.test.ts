@@ -63,32 +63,20 @@ describe('computePageStatus (§3.11.6)', () => {
     // 3. Có Chờ duyệt -> review (khi không có fix)
     expect(
       computePageStatus({
-        tasks: [
-          { status: 'Approved' },
-          { status: 'Submitted' },
-          { status: 'InProgress' },
-        ],
+        tasks: [{ status: 'Approved' }, { status: 'Submitted' }, { status: 'InProgress' }],
       }),
     ).toBe('review');
 
     expect(
       computePageStatus({
-        tasks: [
-          { status: 'Approved' },
-          { status: 'UnderReview' },
-          { status: 'InProgress' },
-        ],
+        tasks: [{ status: 'Approved' }, { status: 'UnderReview' }, { status: 'InProgress' }],
       }),
     ).toBe('review');
 
     // 4. Có ô khác Chưa làm (vd InProgress) -> doing (khi không có fix và review)
     expect(
       computePageStatus({
-        tasks: [
-          { status: 'Approved' },
-          { status: 'InProgress' },
-          { status: 'Unassigned' },
-        ],
+        tasks: [{ status: 'Approved' }, { status: 'InProgress' }, { status: 'Unassigned' }],
       }),
     ).toBe('doing');
 
