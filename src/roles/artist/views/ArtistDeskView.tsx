@@ -35,6 +35,11 @@ import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import { useConfirm } from '@/shared/context/ConfirmContext';
 import { detectPanelsFromSketchImage, cropImagesByBoundingBoxes } from '../lib/panelDetection';
 import {
+  canApplyDetectedPanels,
+  hasPanelCountChanged,
+  isAspectRatioMismatched,
+} from './artistDeskSplit';
+import {
   carryArtworksByReadingOrder,
   mergeResplitArtworks,
   revokeArtworkUrls,
@@ -2879,9 +2884,34 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     const targetPage = selectedPage;
 
     if (isInkOrColorStage) {
-      if (currentPagePanels.length === 0) return;
+      if (currentPagePanels.length === 0) {
+        toast.warning(t('artist.deskView.noPencilPanelsTitle'), '');
+        return;
+      }
       setIsDetectingPanels(true);
       try {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        await new Promise<void>((resolve) => {
+          img.onload = () => resolve();
+          img.onerror = () => resolve();
+          img.src = currentSketch.imageUrl;
+        });
+        const naturalW = img.naturalWidth || img.width;
+        const naturalH = img.naturalHeight || img.height;
+        if (
+          naturalW &&
+          naturalH &&
+          isAspectRatioMismatched(
+            naturalW,
+            naturalH,
+            targetPage.widthPx || 1200,
+            targetPage.heightPx || 1800,
+          )
+        ) {
+          toast.warning(t('artist.deskView.aspectRatioMismatchTitle'), '');
+        }
+
         const boxes = currentPagePanels.map((panel) => {
           const box = parseBoundingBox(
             panel.boundingBox,
@@ -2958,8 +2988,9 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       const detection = await detectPanelsFromSketchImage(currentSketch.imageUrl, {
         readingDirection: isRTL ? 'rtl' : 'ltr',
       });
-      if (detection.panels.length === 0) {
-        throw new Error('No panels detected');
+      if (!canApplyDetectedPanels(detection.panels)) {
+        toast.error(t('artist.deskView.noPanelsFoundTitle'), '');
+        return;
       }
 
       const nowIso = new Date().toISOString();
@@ -3035,6 +3066,15 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       );
 
       toast.success(t('artist.deskView.panelsSplitSuccess'), '');
+      if (hasPanelCountChanged(currentPagePanels.length, detectedPanels.length)) {
+        toast.warning(
+          t('artist.deskView.panelCountChangedTitle', {
+            old: currentPagePanels.length,
+            new: detectedPanels.length,
+          }),
+          '',
+        );
+      }
       if (carried.orphans.length > 0) {
         toast.warning(
           t('artist.deskView.unassignedArtworksWarning', { count: carried.orphans.length }),
