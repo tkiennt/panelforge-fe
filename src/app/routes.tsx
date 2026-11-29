@@ -7,6 +7,7 @@ import {
   useNavigate,
   useLocation,
   useParams,
+  useSearchParams,
 } from 'react-router-dom';
 import { User } from 'firebase/auth';
 import { AppShell } from './AppShell';
@@ -99,6 +100,19 @@ const ChapterReaderRoleBoundary: React.FC<ChapterReaderRoleBoundaryProps> = ({
   }
 
   return <>{children}</>;
+};
+
+/** Chuyển hướng tạm thời từ production?chapter= sang chapters?chapterId= */
+const ProductionRedirect: React.FC = () => {
+  const [searchParams] = useSearchParams();
+  const nextParams = new URLSearchParams(searchParams);
+  const chapter = nextParams.get('chapter');
+  if (chapter) {
+    nextParams.delete('chapter');
+    nextParams.set('chapterId', chapter);
+  }
+  const qStr = nextParams.toString();
+  return <Navigate to={`../chapters${qStr ? `?${qStr}` : ''}`} replace />;
 };
 
 import { seriesService } from '@/services/series.service';
@@ -567,10 +581,13 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
           >
             <Route path='workspaces/:workspaceId'>
               <Route index element={<StudioOverviewView />} />
-              <Route path='overview' element={<Navigate to='..' replace />} />
+              <Route path='overview' element={<StudioOverviewView />} />
               <Route path='series' element={<Navigate to='..' replace />} />
+              <Route path='schedule' element={<Navigate to='..?tab=schedule' replace />} />
+              <Route path='members' element={<Navigate to='..?tab=members' replace />} />
+              <Route path='settings' element={<Navigate to='..?tab=audit' replace />} />
               <Route
-                path='reader-stats'
+                path='revenue'
                 element={
                   <RequireWorkspaceRole
                     allowedRoles={['PRODUCER', 'ADMINISTRATOR']}
@@ -582,7 +599,8 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                   </RequireWorkspaceRole>
                 }
               />
-              <Route path='payments' element={<Navigate to='../reader-stats' replace />} />
+              <Route path='reader-stats' element={<Navigate to='../revenue' replace />} />
+              <Route path='payments' element={<Navigate to='../revenue' replace />} />
 
               <Route path='series/:seriesId'>
                 <Route
@@ -596,7 +614,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                   }
                 />
                 <Route
-                  path='dashboard'
+                  path='overview'
                   element={
                     <RequireWorkspaceRole
                       allowedRoles={['PRODUCER', 'ADMINISTRATOR']}
@@ -605,6 +623,20 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                       activeRoles={activeProjectRoles}
                     >
                       <SeriesDashboardView />
+                    </RequireWorkspaceRole>
+                  }
+                />
+                <Route path='dashboard' element={<Navigate to='../overview' replace />} />
+                <Route
+                  path='production'
+                  element={
+                    <RequireWorkspaceRole
+                      allowedRoles={['PRODUCER', 'ADMINISTRATOR']}
+                      currentWorkspaceRole={currentWorkspaceRole}
+                      currentRole={currentRole}
+                      activeRoles={activeProjectRoles}
+                    >
+                      <ProductionRedirect />
                     </RequireWorkspaceRole>
                   }
                 />

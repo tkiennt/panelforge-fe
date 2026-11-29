@@ -221,5 +221,23 @@
     "twoFactorUpdatedTitle": "Đã cập nhật bảo mật 2FA",
     "twoFactorEnabledDesc": "Xác thực 2 bước đã được bật.",
     "twoFactorDisabledDesc": "Xác thực 2 bước đã được tắt."
+  },
+  "producer": {
+    "overview": "Tổng quan",
+    "schedule": "Lịch hạn",
+    "people": "Nhân sự",
+    "revenue": "Doanh thu",
+    "studioSettings": "Cài đặt studio",
+    "seriesResources": "Tài nguyên series",
+    "seriesOverview": "Tổng quan series",
+    "seriesBible": "Series Bible",
+    "storageAndAi": "Lưu trữ & AI",
+    "production": "Sản xuất",
+    "chapterProduction": "Sản xuất chương",
+    "studioOverviewBack": "← Tổng quan studio",
+    "switchSeries": "Đổi series",
+    "resources": "Tài nguyên",
+    "studioGroup": "Studio",
+    "seriesGroup": "Series"
   }
 }

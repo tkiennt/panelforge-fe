@@ -70,6 +70,8 @@ export interface SidebarItemProps extends Omit<
   badgeLabel?: string;
   collapsed?: boolean;
   disabled?: boolean;
+  colorSquare?: string;
+  showChevron?: boolean;
   onAction?: React.MouseEventHandler<HTMLButtonElement>;
 }
 
@@ -85,6 +87,8 @@ export const SidebarItem = forwardRef<HTMLAnchorElement | HTMLButtonElement, Sid
       badgeLabel,
       collapsed,
       disabled,
+      colorSquare,
+      showChevron,
       onAction,
       className,
       onClick,
@@ -113,7 +117,14 @@ export const SidebarItem = forwardRef<HTMLAnchorElement | HTMLButtonElement, Sid
     );
     const content = (
       <>
-        {Icon && (
+        {colorSquare ? (
+          <span
+            className='w-2 h-2 rounded-[2px] shrink-0'
+            style={{ backgroundColor: colorSquare }}
+            aria-hidden='true'
+            data-testid='sidebar-item-color-square'
+          />
+        ) : Icon ? (
           <Icon
             className={cn(
               'pf-sb-icon size-4 shrink-0 transition-colors',
@@ -121,8 +132,17 @@ export const SidebarItem = forwardRef<HTMLAnchorElement | HTMLButtonElement, Sid
             )}
             aria-hidden='true'
           />
-        )}
+        ) : null}
         <span className={collapsed ? 'sr-only' : 'flex-1 truncate text-left'}>{label}</span>
+        {showChevron && !collapsed && (
+          <span
+            className='pf-sb-muted text-stone-400 font-sans text-xs shrink-0 select-none'
+            aria-hidden='true'
+            data-testid='sidebar-item-chevron'
+          >
+            ›
+          </span>
+        )}
         {badge != null && !collapsed && (
           <span className='ml-auto shrink-0 flex items-center tabular-nums' aria-label={badgeLabel}>
             {badge}

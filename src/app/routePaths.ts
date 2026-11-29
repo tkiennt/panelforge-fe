@@ -125,6 +125,36 @@ export const buildWorkBoardUrl = (
 
 export const buildSeriesWorkBoardUrl = buildWorkBoardUrl;
 
+export type ProductionTab =
+  | 'pre'
+  | 'script'
+  | 'pipeline'
+  | 'grid'
+  | 'read'
+  | 'postproduction'
+  | 'languages';
+
+export const buildChapterProductionUrl = (
+  workspaceId: string,
+  seriesId: string,
+  params?: {
+    chapterId?: string;
+    tab?: ProductionTab | string;
+    page?: number | string;
+    lang?: string;
+    stage?: string;
+  },
+): string => {
+  const query = new URLSearchParams();
+  if (params?.chapterId) query.set('chapter', params.chapterId);
+  if (params?.tab) query.set('tab', params.tab);
+  if (params?.page !== undefined && params?.page !== null) query.set('page', String(params.page));
+  if (params?.lang) query.set('lang', params.lang);
+  if (params?.stage) query.set('stage', params.stage);
+  const qStr = query.toString();
+  return buildSeriesPath(workspaceId, seriesId, `production${qStr ? `?${qStr}` : ''}`);
+};
+
 export const buildProductionWorkspaceUrl = (
   workspaceId: string,
   seriesId: string,

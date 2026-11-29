@@ -52,7 +52,10 @@ import {
   HardDrive,
   Gauge,
   ListTodo,
+  DollarSign,
 } from 'lucide-react';
+import { seriesService, type SeriesDto } from '@/services/series.service';
+import { getProducerBreadcrumb } from './producerBreadcrumb';
 import { AppShellSidebar } from './AppShellSidebar';
 import { StudioHubTabBar } from './StudioHubTabBar';
 import { SIDEBAR_ID } from './sidebarTheme';
@@ -251,12 +254,28 @@ export function AppShell({
       ? String(currentUser.activeRoles[0]).toUpperCase()
       : 'PRODUCER';
 
+  const isProducer =
+    effectiveRole === 'PRODUCER' ||
+    effectiveRole === 'ADMINISTRATOR' ||
+    currentUser.role === 'ADMINISTRATOR';
+
+  const [studioSeriesList, setStudioSeriesList] = useState<SeriesDto[]>([]);
+  useEffect(() => {
+    if (workspaceId) {
+      seriesService
+        .getSeriesList(workspaceId)
+        .then((res) => setStudioSeriesList(res || []))
+        .catch(() => setStudioSeriesList([]));
+    }
+  }, [workspaceId]);
+
   const isSeriesContext = !!seriesId;
   // Studio level (Context 1) is a top-bar-only layout: the series sidebar belongs to Context 2.
   const isStudioHome =
     !!workspaceId &&
     !isSeriesContext &&
     /^\/workspaces\/[^/]+(\/(overview|series))?\/?$/.test(location.pathname);
+  const showSidebar = !isReader && (!isStudioHome || isProducer);
   const canManageStudio =
     effectiveRole === 'PRODUCER' ||
     effectiveRole === 'ADMINISTRATOR' ||
@@ -331,111 +350,128 @@ export function AppShell({
 
     if (effectiveRole === 'PRODUCER') {
       if (isSeriesContext) {
-        const workspacePath = buildSeriesPath(workspaceId!, seriesId!, 'workspace');
-        const isWorkspacePath = location.pathname === workspacePath;
-        const isReviewOrDeliveryPath =
-          location.pathname.endsWith('/reader') ||
-          location.pathname === buildSeriesPath(workspaceId!, seriesId!, 'export');
-        const seriesDashboardPath = buildSeriesPath(workspaceId!, seriesId!, 'dashboard');
+        const overviewPath = buildSeriesPath(workspaceId!, seriesId!, 'overview');
+        const biblePath = buildSeriesPath(workspaceId!, seriesId!, 'bible');
+        const revenuePath = buildSeriesPath(workspaceId!, seriesId!, 'revenue');
+        const productionPath = buildSeriesPath(workspaceId!, seriesId!, 'production');
+
         return [
           {
-            section: t('navigation.sidebar.seriesLevel'),
+            section: t('navigation.producer.seriesResources', 'Tài nguyên series'),
             items: [
               {
-                icon: Gauge,
-                label: t('navigation.menu.seriesOverview'),
-                href: seriesDashboardPath,
-                isActive: location.pathname === seriesDashboardPath,
-              },
-              {
-                icon: ListTodo,
-                label: t('navigation.menu.workBoard', 'Việc đang làm'),
-                href: `/workspaces/${workspaceId}/series/${seriesId}/work`,
+                icon: LayoutDashboard,
+                label: t('navigation.producer.seriesOverview', 'Tổng quan series'),
+                href: overviewPath,
                 isActive:
-                  location.pathname === `/workspaces/${workspaceId}/series/${seriesId}/work`,
-              },
-              {
-                icon: BookOpen,
-                label: t('navigation.menu.readSeries', 'Đọc bộ truyện'),
-                href: `/workspaces/${workspaceId}/series/${seriesId}/read`,
+                  location.pathname === overviewPath ||
+                  location.pathname === buildSeriesPath(workspaceId!, seriesId!, 'dashboard'),
               },
               {
                 icon: BookMarked,
-                label: t('navigation.menu.seriesBibleLibrary', 'Series Bible / Thư viện'),
-                href: `/workspaces/${workspaceId}/series/${seriesId}/bible`,
+                label: t('navigation.producer.seriesBible', 'Series Bible'),
+                href: biblePath,
+                isActive: location.pathname.startsWith(biblePath),
               },
               {
-                icon: Eye,
-                label: t('navigation.menu.revenueAndReads', 'Doanh thu & Lượt đọc'),
-                href: `/workspaces/${workspaceId}/series/${seriesId}/revenue`,
+                icon: DollarSign,
+                label: t('navigation.producer.revenue', 'Doanh thu'),
+                href: revenuePath,
+                isActive: location.pathname === revenuePath,
               },
             ],
           },
           {
-            section: chapterNumberLabel
-              ? t('navigation.sidebar.chapterLevelNumbered', { number: chapterNumberLabel })
-              : t('navigation.sidebar.chapterLevel'),
+            section: t('navigation.producer.production', 'Sản xuất'),
             items: [
               {
-                icon: LayoutDashboard,
-                label: t('navigation.menu.chapterOverview'),
-                href: buildChapterManagementUrl(workspaceId!, seriesId!, chapterId ?? undefined),
+                icon: Kanban,
+                label: t('navigation.producer.chapterProduction', 'Sản xuất chương'),
+                href: productionPath,
                 isActive:
-                  location.pathname === buildSeriesPath(workspaceId!, seriesId!, 'chapters'),
-                badge: chapterNumberLabel
-                  ? {
-                      type: 'text',
-                      text: `Ch. ${chapterNumberLabel}`,
-                      color: 'bg-orange-50 text-orange-600',
-                    }
-                  : undefined,
+                  location.pathname.startsWith(productionPath) ||
+                  location.pathname.startsWith(buildSeriesPath(workspaceId!, seriesId!, 'chapters')) ||
+                  location.pathname.startsWith(buildSeriesPath(workspaceId!, seriesId!, 'export')) ||
+                  location.pathname.startsWith(buildSeriesPath(workspaceId!, seriesId!, 'workspace')),
               },
-              ...(chapterId
-                ? [
-                    {
-                      icon: FileCheck,
-                      label: t('navigation.menu.preProduction', 'Tiền sản xuất'),
-                      href: buildScriptReviewUrl(workspaceId!, seriesId!, chapterId),
-                      isActive:
-                        location.pathname ===
-                        buildScriptReviewUrl(workspaceId!, seriesId!, chapterId),
-                    },
-                    {
-                      icon: Kanban,
-                      label: t('navigation.menu.chapterProductionBoard', 'Sản xuất'),
-                      href: buildProductionWorkspaceUrl(workspaceId!, seriesId!, {
-                        chapterId,
-                        tab: 'progress',
-                      }),
-                      isActive: isWorkspacePath,
-                    },
-                    {
-                      icon: ShieldCheck,
-                      label: t('navigation.menu.reviewAndDelivery', 'Kiểm duyệt & Bàn giao'),
-                      href: buildSeriesExportUrl(workspaceId!, seriesId!, chapterId),
-                      isActive: isReviewOrDeliveryPath,
-                    },
-                  ]
-                : []),
             ],
           },
         ];
       } else {
+        const studioOverviewPath = `/workspaces/${workspaceId}`;
+        const seriesItems = (
+          studioSeriesList.length > 0
+            ? studioSeriesList
+            : (activeSeries as any)?.id
+              ? ([
+                  {
+                    id: (activeSeries as any).id,
+                    title: activeSeries!.title,
+                  } as SeriesDto,
+                ])
+              : []
+        ).map((s) => ({
+          label: s.title,
+          href: `/workspaces/${workspaceId}/series/${s.id}/overview`,
+          isActive: false,
+          colorSquare: (s as any).color || (s as any).themeColor || '#78716c',
+          showChevron: true,
+        }));
+
         return [
           {
-            section: t('navigation.sections.studioManagement'),
+            section: t('navigation.producer.studioGroup', 'Studio'),
             items: [
               {
                 icon: LayoutDashboard,
-                label: t('navigation.menu.studioWorkspaces'),
-                href: seriesListHref,
+                label: t('navigation.producer.overview', 'Tổng quan'),
+                href: studioOverviewPath,
+                isActive:
+                  location.pathname === studioOverviewPath ||
+                  location.pathname === `${studioOverviewPath}/` ||
+                  location.pathname === `${studioOverviewPath}/overview` ||
+                  location.pathname === `${studioOverviewPath}/series`,
               },
               {
-                icon: Eye,
-                label: t('navigation.menu.readerStats'),
-                href: `/workspaces/${workspaceId}/reader-stats`,
+                icon: Calendar,
+                label: t('navigation.producer.schedule', 'Lịch hạn'),
+                href: `/workspaces/${workspaceId}/schedule`,
+                isActive:
+                  location.pathname === `/workspaces/${workspaceId}/schedule` ||
+                  (location.pathname.startsWith(studioOverviewPath) &&
+                    searchParams.get('tab') === 'schedule'),
+              },
+              {
+                icon: Users,
+                label: t('navigation.producer.people', 'Nhân sự'),
+                href: `/workspaces/${workspaceId}/members`,
+                isActive:
+                  location.pathname === `/workspaces/${workspaceId}/members` ||
+                  (location.pathname.startsWith(studioOverviewPath) &&
+                    searchParams.get('tab') === 'members'),
+              },
+              {
+                icon: DollarSign,
+                label: t('navigation.producer.revenue', 'Doanh thu'),
+                href: `/workspaces/${workspaceId}/revenue`,
+                isActive:
+                  location.pathname === `/workspaces/${workspaceId}/revenue` ||
+                  location.pathname === `/workspaces/${workspaceId}/reader-stats`,
+              },
+              {
+                icon: Settings,
+                label: t('navigation.producer.studioSettings', 'Cài đặt studio'),
+                href: `/workspaces/${workspaceId}/settings`,
+                isActive:
+                  location.pathname === `/workspaces/${workspaceId}/settings` ||
+                  (location.pathname.startsWith(studioOverviewPath) &&
+                    searchParams.get('tab') === 'audit'),
               },
             ],
+          },
+          {
+            section: t('navigation.producer.seriesGroup', 'Series'),
+            items: seriesItems,
           },
         ];
       }
@@ -918,7 +954,7 @@ export function AppShell({
   return (
     <div className='h-screen w-full flex overflow-hidden text-stone-900 bg-[#FAF9F5]'>
       {/* --- MOBILE DRAWER (< md) --- */}
-      {!isReader && !isStudioHome && (
+      {showSidebar && (
         <SidebarDrawer
           isOpen={isMobileDrawerOpen}
           onClose={() => setIsMobileDrawerOpen(false)}
@@ -956,7 +992,7 @@ export function AppShell({
       )}
 
       {/* --- PERMANENT SIDEBAR (>= md) --- */}
-      {!isReader && !isStudioHome && (
+      {showSidebar && (
         <AppShellSidebar
           currentUser={currentUser}
           activeWorkspace={activeWorkspace}
@@ -985,7 +1021,7 @@ export function AppShell({
           }`}
         >
           <div className='flex items-center gap-2 min-w-0'>
-            {isStudioHome && (
+            {isStudioHome && !isProducer && (
               <div className='flex items-center shrink-0'>
                 <button
                   type='button'
@@ -1000,7 +1036,7 @@ export function AppShell({
                 <div className='h-5 w-px bg-stone-200 mx-2.5' aria-hidden='true' />
               </div>
             )}
-            {!isReader && !isStudioHome && (
+            {showSidebar && (
               <button
                 type='button'
                 onClick={() => setIsMobileDrawerOpen(true)}
@@ -1062,46 +1098,80 @@ export function AppShell({
                   }}
                   onCreateNewStudio={() => navigate('/workspaces?create=true')}
                 />
-                {isSeriesContext && (
-                  <>
-                    <span className='mx-1.5 text-stone-300 font-bold select-none shrink-0'>/</span>
-                    <button
-                      type='button'
-                      onClick={() =>
-                        navigate(
-                          effectiveRole === 'PRODUCER' || effectiveRole === 'ADMINISTRATOR'
-                            ? buildSeriesPath(workspaceId!, seriesId!, 'dashboard')
-                            : getRoleDefaultPath(
-                                currentUser.workspaceRole || currentUser.role,
-                                workspaceId,
-                                seriesId,
-                              ),
-                        )
-                      }
-                      className={`font-semibold min-w-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg hover:bg-stone-100 transition-colors cursor-pointer ${
-                        chapterId ? 'text-stone-600 hover:text-stone-900' : 'text-stone-900'
-                      }`}
-                      title={t('navigation.header.goToSeries', 'Chuyển đến Series Workspace')}
-                    >
-                      <BookOpen className='w-4 h-4 text-orange-600 shrink-0' />
-                      <span className='truncate'>{activeSeries?.title || 'Active Series'}</span>
-                    </button>
-                    {chapterNumberLabel && (
-                      <>
-                        <span className='mx-1.5 text-stone-300 font-bold select-none shrink-0'>
-                          /
-                        </span>
-                        <div
-                          className='flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-orange-700 truncate bg-orange-50 rounded border border-orange-200/80 shrink-0 cursor-pointer'
-                          data-testid='header-chapter-breadcrumb'
-                          title={`${t('navigation.header.currentChapter', 'Chương đang mở')}: ${chapterId}`}
+                {isProducer ? (
+                  getProducerBreadcrumb({
+                    pathname: location.pathname,
+                    workspaceId: workspaceId || undefined,
+                    seriesId: seriesId || undefined,
+                    seriesTitle: activeSeries?.title || (effectiveActiveSeries as any)?.title,
+                    t,
+                  }).map((item, idx) => (
+                    <React.Fragment key={idx}>
+                      <span
+                        className='mx-1.5 text-stone-300 font-bold select-none shrink-0'
+                        aria-hidden='true'
+                      >
+                        ›
+                      </span>
+                      {item.href ? (
+                        <button
+                          type='button'
+                          onClick={() => navigate(item.href!)}
+                          className='text-stone-500 hover:text-stone-900 hover:bg-stone-100 px-2 py-1 rounded-md transition-colors font-medium truncate max-w-[200px] cursor-pointer'
                         >
-                          <FileText className='w-3.5 h-3.5 text-orange-600' />
-                          <span className='truncate'>{`Chapter ${chapterNumberLabel}`}</span>
-                        </div>
-                      </>
-                    )}
-                  </>
+                          {item.label}
+                        </button>
+                      ) : item.current ? (
+                        <span className='font-bold text-stone-900 px-2 py-1 truncate max-w-[200px]'>
+                          {item.label}
+                        </span>
+                      ) : (
+                        <span className='text-stone-500 font-normal px-2 py-1 truncate max-w-[200px] select-none'>
+                          {item.label}
+                        </span>
+                      )}
+                    </React.Fragment>
+                  ))
+                ) : (
+                  isSeriesContext && (
+                    <>
+                      <span className='mx-1.5 text-stone-300 font-bold select-none shrink-0'>/</span>
+                      <button
+                        type='button'
+                        onClick={() =>
+                          navigate(
+                            getRoleDefaultPath(
+                              currentUser.workspaceRole || currentUser.role,
+                              workspaceId,
+                              seriesId,
+                            ),
+                          )
+                        }
+                        className={`font-semibold min-w-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg hover:bg-stone-100 transition-colors cursor-pointer ${
+                          chapterId ? 'text-stone-600 hover:text-stone-900' : 'text-stone-900'
+                        }`}
+                        title={t('navigation.header.goToSeries', 'Chuyển đến Series Workspace')}
+                      >
+                        <BookOpen className='w-4 h-4 text-orange-600 shrink-0' />
+                        <span className='truncate'>{activeSeries?.title || 'Active Series'}</span>
+                      </button>
+                      {chapterNumberLabel && (
+                        <>
+                          <span className='mx-1.5 text-stone-300 font-bold select-none shrink-0'>
+                            /
+                          </span>
+                          <div
+                            className='flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-orange-700 truncate bg-orange-50 rounded border border-orange-200/80 shrink-0 cursor-pointer'
+                            data-testid='header-chapter-breadcrumb'
+                            title={`${t('navigation.header.currentChapter', 'Chương đang mở')}: ${chapterId}`}
+                          >
+                            <FileText className='w-3.5 h-3.5 text-orange-600' />
+                            <span className='truncate'>{`Chapter ${chapterNumberLabel}`}</span>
+                          </div>
+                        </>
+                      )}
+                    </>
+                  )
                 )}
               </nav>
             )}

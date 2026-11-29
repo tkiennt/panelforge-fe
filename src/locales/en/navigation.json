@@ -221,5 +221,23 @@
     "twoFactorUpdatedTitle": "2FA security updated",
     "twoFactorEnabledDesc": "Two-factor authentication has been enabled.",
     "twoFactorDisabledDesc": "Two-factor authentication has been disabled."
+  },
+  "producer": {
+    "overview": "Overview",
+    "schedule": "Schedule",
+    "people": "People",
+    "revenue": "Revenue",
+    "studioSettings": "Studio settings",
+    "seriesResources": "Series resources",
+    "seriesOverview": "Series overview",
+    "seriesBible": "Series Bible",
+    "storageAndAi": "Storage & AI",
+    "production": "Production",
+    "chapterProduction": "Chapter production",
+    "studioOverviewBack": "← Studio overview",
+    "switchSeries": "Switch series",
+    "resources": "Resources",
+    "studioGroup": "Studio",
+    "seriesGroup": "Series"
   }
 }

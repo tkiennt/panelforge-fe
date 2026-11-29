@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildChapterManagementUrl,
+  buildChapterProductionUrl,
   buildChapterReaderUrl,
   buildRoleChapterReaderUrl,
   buildProductionWorkspaceUrl,
@@ -38,6 +39,22 @@ describe('canonical Producer and Editor routes', () => {
     );
     expect(buildSeriesExportUrl('workspace 1', 'series/1', 'chapter?1')).toBe(
       '/workspaces/workspace%201/series/series%2F1/export?chapterId=chapter%3F1',
+    );
+
+    expect(
+      buildChapterProductionUrl('workspace 1', 'series/1', {
+        chapterId: 'c1',
+        tab: 'pipeline',
+        page: 2,
+        lang: 'en',
+        stage: 'sketch',
+      }),
+    ).toBe(
+      '/workspaces/workspace%201/series/series%2F1/production?chapter=c1&tab=pipeline&page=2&lang=en&stage=sketch',
+    );
+
+    expect(buildChapterProductionUrl('ws-1', 'ser-1')).toBe(
+      '/workspaces/ws-1/series/ser-1/production',
     );
   });
 });
