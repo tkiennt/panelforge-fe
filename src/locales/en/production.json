@@ -2733,5 +2733,72 @@
     "loadingSeries": "Loading language details…",
     "errorSeries": "Could not load series language details.",
     "retryBtn": "Retry"
+  },
+  "producerOverview": {
+    "createChapterBtn": "+ Chapter",
+    "publishedChapters": "{count} published chapters",
+    "inProgressChapters": "{count} in progress",
+    "readingDirection": {
+      "rightToLeft": "right to left",
+      "leftToRight": "left to right",
+      "vertical": "vertical scroll"
+    },
+    "kpi": {
+      "inProgress": "Chapters in Progress",
+      "inProgressSub": "{pre} pre-prod · {prod} production · {post} post-prod",
+      "pagesDone": "Pages Done · Ch.{number}",
+      "pagesDoneNoChapter": "Pages Done",
+      "noChapterInProd": "No chapters currently in production",
+      "openCr": "Open Change Requests",
+      "crDisputed": "{count} disputed",
+      "crNoDispute": "No disputes",
+      "reads": "Reads · Ch.{number}",
+      "readsNoChapter": "Reads",
+      "readsCompared": "{sign}{percent}% vs Ch.{prevNumber}"
+    },
+    "panels": {
+      "stageProgress": "Stage Progress",
+      "stageProgressNote": "Ch.{number} · {count} pages",
+      "preProductionReady": "Production Readiness",
+      "preProductionReadyNote": "chapters in pre-production",
+      "noPreChapters": "No chapters in pre-production.",
+      "preReadinessError": "Failed to load readiness checks",
+      "readyCount": "{passed}/{total} met",
+      "weeklyPages": "Pages Completed by Week",
+      "weeklyPagesGoal": "goal {goal}",
+      "weeklyPagesEmpty": "No weekly completion data yet.",
+      "chapterReads": "Reads by Chapter",
+      "chapterReadsNote": "latest {count} chapters",
+      "chapterReadsEmpty": "No chapters published yet.",
+      "crReasons": "Change Request Reasons",
+      "crReasonsNote": "this month",
+      "crReasonsEmpty": "No change requests yet.",
+      "inProgressChapters": "Chapters in Progress",
+      "inProgressChaptersNote": "click to open chapter",
+      "noInProgressChapters": "No chapters currently in progress.",
+      "publishedChaptersCount": "{count} published chapters",
+      "noPublishedChapters": "No chapters published yet."
+    },
+    "table": {
+      "colChapter": "Chapter",
+      "colPhase": "Phase",
+      "colProgress": "Progress",
+      "colWaiting": "Waiting on",
+      "colDueDate": "Due",
+      "pagesUnit": "{count} pages",
+      "publishedOn": "Published {date}",
+      "readsUnit": "{count} reads",
+      "waitPreRemaining": "{count} conditions remaining before production",
+      "waitPreReady": "Ready to begin production",
+      "waitProdReview": "{cr} change requests · {review} pages awaiting review",
+      "waitPostApproved": "Signed off · ready for handoff",
+      "waitPostPending": "Awaiting your sign-off"
+    },
+    "errors": {
+      "loadSeriesFailed": "Failed to load series information",
+      "loadProgressFailed": "Failed to load progress data",
+      "loadReaderStatsFailed": "Failed to load reader statistics",
+      "retry": "Retry"
+    }
   }
 }

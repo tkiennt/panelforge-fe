@@ -2733,5 +2733,72 @@
     "loadingSeries": "Đang tải thông tin ngôn ngữ…",
     "errorSeries": "Không thể tải thông tin ngôn ngữ của series.",
     "retryBtn": "Thử lại"
+  },
+  "producerOverview": {
+    "createChapterBtn": "+ Chương",
+    "publishedChapters": "{count} chương đã phát hành",
+    "inProgressChapters": "{count} đang làm",
+    "readingDirection": {
+      "rightToLeft": "đọc phải sang trái",
+      "leftToRight": "đọc trái sang phải",
+      "vertical": "cuộn dọc"
+    },
+    "kpi": {
+      "inProgress": "Chương đang làm",
+      "inProgressSub": "{pre} tiền SX · {prod} sản xuất · {post} hậu kỳ",
+      "pagesDone": "Trang xong · Ch.{number}",
+      "pagesDoneNoChapter": "Trang xong",
+      "noChapterInProd": "Chưa có chương đang sản xuất",
+      "openCr": "Yêu cầu sửa đang mở",
+      "crDisputed": "{count} đang tranh luận",
+      "crNoDispute": "Không có tranh luận",
+      "reads": "Lượt đọc · Ch.{number}",
+      "readsNoChapter": "Lượt đọc",
+      "readsCompared": "{sign}{percent}% so với Ch.{prevNumber}"
+    },
+    "panels": {
+      "stageProgress": "Tiến độ công đoạn",
+      "stageProgressNote": "Ch.{number} · {count} trang",
+      "preProductionReady": "Sẵn sàng sản xuất",
+      "preProductionReadyNote": "chương ở tiền sản xuất",
+      "noPreChapters": "Không có chương ở tiền sản xuất.",
+      "preReadinessError": "Lỗi tải điều kiện",
+      "readyCount": "{passed}/{total} đạt",
+      "weeklyPages": "Trang hoàn thành theo tuần",
+      "weeklyPagesGoal": "mục tiêu {goal}",
+      "weeklyPagesEmpty": "Chưa có số liệu hoàn thành theo tuần.",
+      "chapterReads": "Lượt đọc theo chương",
+      "chapterReadsNote": "{count} chương gần nhất",
+      "chapterReadsEmpty": "Chưa phát hành chương nào.",
+      "crReasons": "Lý do yêu cầu sửa",
+      "crReasonsNote": "tháng này",
+      "crReasonsEmpty": "Chưa có yêu cầu sửa.",
+      "inProgressChapters": "Các chương đang làm",
+      "inProgressChaptersNote": "bấm để mở chương",
+      "noInProgressChapters": "Không có chương đang làm.",
+      "publishedChaptersCount": "{count} chương đã phát hành",
+      "noPublishedChapters": "Chưa có chương đã phát hành."
+    },
+    "table": {
+      "colChapter": "Chương",
+      "colPhase": "Giai đoạn",
+      "colProgress": "Tiến độ",
+      "colWaiting": "Đang chờ",
+      "colDueDate": "Hạn",
+      "pagesUnit": "{count} trang",
+      "publishedOn": "Phát hành {date}",
+      "readsUnit": "{count} lượt đọc",
+      "waitPreRemaining": "Còn {count} điều kiện trước khi sản xuất",
+      "waitPreReady": "Sẵn sàng bắt đầu sản xuất",
+      "waitProdReview": "{cr} yêu cầu sửa · {review} trang chờ duyệt",
+      "waitPostApproved": "Đã chốt · chờ bàn giao",
+      "waitPostPending": "Chờ bạn chốt"
+    },
+    "errors": {
+      "loadSeriesFailed": "Không thể tải thông tin series",
+      "loadProgressFailed": "Không thể tải tiến độ",
+      "loadReaderStatsFailed": "Không thể tải số liệu độc giả",
+      "retry": "Thử lại"
+    }
   }
 }
