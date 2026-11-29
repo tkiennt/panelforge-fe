@@ -38,6 +38,30 @@ export interface ChapterScriptBody {
   pages?: ScriptTreePage[] | null;
 }
 
+/** D9c (SCR-42): payload tự động lưu bản nháp kịch bản (PUT /api/chapters/{chapterId}/script/working-copy). */
+export interface ScriptWorkingCopyBody {
+  baseVersionId?: string | null;
+  pages?: ScriptTreePage[] | null;
+}
+
+/** D9c: kết quả tự động lưu bản nháp (không tạo ScriptVersion). */
+export interface ScriptWorkingCopySummaryDto {
+  baseVersionId: string | null;
+  lineCount: number;
+  contentHash: string;
+  updatedAt: string;
+}
+
+/** D9c: bản nháp tự lưu của chương (GET /api/chapters/{chapterId}/script/working-copy, 204 = không có). */
+export interface ScriptWorkingCopyDraftDto {
+  baseVersionId: string | null;
+  isBaseOutdated: boolean;
+  writerUserId: string;
+  lineCount: number;
+  updatedAt: string;
+  pages: ScriptTreePage[];
+}
+
 export interface SaveChapterScriptResult {
   revisionId: string;
   versionNumber: number;
@@ -75,6 +99,21 @@ export interface ScriptVersionOutdatedDetails {
   expectedSubmittedVersionId: string;
   currentSubmittedVersionId: string | null;
   currentVersionNumber: number | null;
+}
+
+/** Mục Series Bible đổi phiên bản giữa lúc Writer gửi duyệt và Gate 1 (D2). */
+export interface ManifestBibleChangeDto {
+  bibleEntryId: string;
+  entryName: string;
+  panelId: string | null;
+  submittedRevisionId: string | null;
+  currentRevisionId: string | null;
+}
+
+/** Chi tiết đi kèm 409 SCRIPT_MANIFEST_OUTDATED (D2). */
+export interface ScriptManifestOutdatedDetails {
+  scriptVersionId?: string | null;
+  changes?: ManifestBibleChangeDto[] | null;
 }
 
 export interface StartChapterProductionResultDto {
@@ -269,6 +308,8 @@ export interface ScriptVersionRow {
   text: string;
   refs?: ScriptVersionRowRef[] | null;
   castRevisions?: ScriptVersionRowCast[] | null;
+  entityId?: string | null;
+  boundingBox?: string | null;
 }
 
 /** Lưu = commit, gửi duyệt = push (`submittedAt`). */
@@ -811,6 +852,106 @@ export const chapterService = {
       throw new Error(
         extractError(error, translate('errors.services.chapter.getScriptWorkingCopyFailed')),
       );
+    }
+  },
+
+  /**
+   * D9c (SCR-42): GET /api/chapters/{chapterId}/script/working-copy — lấy bản nháp tự lưu của chương (204 = null).
+   */
+  getScriptWorkingCopyDraft: async (
+    chapterId: string,
+  ): Promise<ScriptWorkingCopyDraftDto | null> => {
+    try {
+      const response = await axiosClient.get<ScriptWorkingCopyDraftDto>(
+        `/chapters/${chapterId}/script/working-copy`,
+      );
+      if (response.status === 204 || !response.data) return null;
+      return response.data;
+    } catch (error: any) {
+      const err: any = new Error(
+        extractError(error, translate('errors.services.chapter.getScriptWorkingCopyDraftFailed')),
+      );
+      err.status = error.response?.status;
+      err.code = error.response?.data?.code;
+      err.details = error.response?.data?.details;
+      err.response = error.response;
+      throw err;
+    }
+  },
+
+  /**
+   * D9c (SCR-42): PUT /api/chapters/{chapterId}/script/working-copy — tự động lưu nháp (không tạo ScriptVersion).
+   * 409 = baseVersionId cũ hơn phiên bản mới nhất hoặc Writer khác đang giữ nháp còn hiệu lực.
+   */
+  saveScriptWorkingCopy: async (
+    chapterId: string,
+    body: ScriptWorkingCopyBody,
+  ): Promise<ScriptWorkingCopySummaryDto> => {
+    try {
+      const response = await axiosClient.put<ScriptWorkingCopySummaryDto>(
+        `/chapters/${chapterId}/script/working-copy`,
+        body,
+      );
+      return response.data;
+    } catch (error: any) {
+      const err: any = new Error(
+        extractError(error, translate('errors.services.chapter.saveScriptWorkingCopyFailed')),
+      );
+      err.status = error.response?.status;
+      err.code =
+        error.response?.data?.code || (error.response?.status === 409 ? 'CONFLICT' : undefined);
+      err.details = error.response?.data?.details;
+      err.response = error.response;
+      throw err;
+    }
+  },
+
+  /**
+   * D9c (SCR-42): DELETE /api/chapters/{chapterId}/script/working-copy — Writer bỏ bản nháp tự lưu.
+   */
+  discardScriptWorkingCopy: async (chapterId: string): Promise<boolean> => {
+    try {
+      const response = await axiosClient.delete<boolean>(
+        `/chapters/${chapterId}/script/working-copy`,
+      );
+      return Boolean(response.data);
+    } catch (error: any) {
+      const err: any = new Error(
+        extractError(error, translate('errors.services.chapter.discardScriptWorkingCopyFailed')),
+      );
+      err.status = error.response?.status;
+      err.code = error.response?.data?.code;
+      err.details = error.response?.data?.details;
+      err.response = error.response;
+      throw err;
+    }
+  },
+
+  /**
+   * SCR-23: POST /api/chapters/{chapterId}/script-versions/{versionId}/restore — Writer khôi phục cả kịch bản theo ScriptVersion.
+   * Tạo phiên bản mới ở đầu lịch sử (BR-08); 409 = lệch expectedRevisionId (BR-11) hoặc kịch bản Frozen.
+   */
+  restoreScriptVersion: async (
+    chapterId: string,
+    versionId: string,
+    expectedRevisionId: string | null = null,
+  ): Promise<SaveChapterScriptResult> => {
+    try {
+      const response = await axiosClient.post<SaveChapterScriptResult>(
+        `/chapters/${chapterId}/script-versions/${versionId}/restore`,
+        { expectedRevisionId },
+      );
+      return response.data;
+    } catch (error: any) {
+      const err: any = new Error(
+        extractError(error, translate('errors.services.chapter.restoreScriptVersionFailed')),
+      );
+      err.status = error.response?.status;
+      err.code =
+        error.response?.data?.code || (error.response?.status === 409 ? 'CONFLICT' : undefined);
+      err.details = error.response?.data?.details;
+      err.response = error.response;
+      throw err;
     }
   },
 

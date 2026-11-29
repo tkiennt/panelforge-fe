@@ -307,7 +307,7 @@ export const CommentPanelContent: React.FC<CommentPanelContentProps> = ({
                             {t('seriesReader.comments.resolveBtn')}
                           </Button>
 
-                          {isProducer && (
+                          {canModerate && (
                             <Button
                               variant='secondary'
                               size='sm'
@@ -315,7 +315,9 @@ export const CommentPanelContent: React.FC<CommentPanelContentProps> = ({
                               disabled={isBusy || !isInProduction}
                               title={
                                 !isInProduction
-                                  ? t('seriesReader.comments.reopenChapterFirst')
+                                  ? isProducer
+                                    ? t('seriesReader.comments.reopenChapterFirst')
+                                    : t('seriesReader.comments.needProducerReopenChapter')
                                   : undefined
                               }
                               data-testid={`convert-rework-btn-${comment.id}`}
@@ -326,18 +328,24 @@ export const CommentPanelContent: React.FC<CommentPanelContentProps> = ({
                           )}
                         </div>
 
-                        {isProducer && !isInProduction && chapter && (
+                        {canModerate && !isInProduction && chapter && (
                           <div className='flex items-center justify-between gap-2 rounded-lg bg-amber-50 border border-amber-200 px-2.5 py-1.5 text-xs text-amber-900'>
-                            <span>{t('seriesReader.comments.reopenChapterFirst')}</span>
-                            <Button
-                              variant='ghost'
-                              size='sm'
-                              leadingIcon={<Unlock aria-hidden='true' />}
-                              onClick={() => onRequestReopenChapter(chapter)}
-                              data-testid={`reopen-chapter-btn-${chapter.id}`}
-                            >
-                              {t('seriesReader.comments.reopenChapterBtn')}
-                            </Button>
+                            <span>
+                              {isProducer
+                                ? t('seriesReader.comments.reopenChapterFirst')
+                                : t('seriesReader.comments.needProducerReopenChapter')}
+                            </span>
+                            {isProducer && (
+                              <Button
+                                variant='ghost'
+                                size='sm'
+                                leadingIcon={<Unlock aria-hidden='true' />}
+                                onClick={() => onRequestReopenChapter(chapter)}
+                                data-testid={`reopen-chapter-btn-${chapter.id}`}
+                              >
+                                {t('seriesReader.comments.reopenChapterBtn')}
+                              </Button>
+                            )}
                           </div>
                         )}
                       </div>

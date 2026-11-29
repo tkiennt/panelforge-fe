@@ -376,6 +376,25 @@
       "keepEditingBtn": "Keep to merge",
       "deleteBlocked": "Could not delete page"
     },
+    "autosave": {
+      "saving": "Autosaving draft...",
+      "savedAt": "Autosaved at {time}",
+      "pausedConflict": "Autosave paused",
+      "conflictFallback": "The script was updated elsewhere or another Writer holds an active draft. Reload to continue.",
+      "draftBannerTitle": "An autosaved draft has not been saved as a version yet",
+      "draftBannerMeta": "Autosaved at {time} · {count} lines",
+      "draftOutdatedWarning": "Warning: This draft was based on an older script version than the latest version.",
+      "restoreDraftBtn": "Restore draft",
+      "discardDraftBtn": "Discard",
+      "discardingDraftBtn": "Discarding...",
+      "restoredTitle": "Draft restored",
+      "restoredDesc": "Press Save (Ctrl+S) to save it as an official version.",
+      "discardedTitle": "Autosaved draft discarded",
+      "discardFailedTitle": "Could not discard draft",
+      "unsavedDraftSubmitTitle": "Save draft before submitting",
+      "unsavedDraftSubmitError": "There is an unsaved autosave draft. Press Save (Ctrl+S) first, then submit for review again.",
+      "saveNowBtn": "Save now (Ctrl+S)"
+    },
     "cast": {
       "referenceTitle": "Reference Series Bible",
       "searchPlaceholder": "Search by name...",
@@ -556,7 +575,10 @@
       "currentBadge": "CURRENT",
       "restoredToastTitle": "Script restored",
       "restoredToastBody": "Restored to v{from}; created new revision v{to}.",
-      "restoreConflict": "Script modified. Reloaded latest data; review before restoring."
+      "restoreConflict": "Script modified. Reloaded latest data; review before restoring.",
+      "restoreConflictHint": "Reload the script to view the latest version or check if the script is frozen before restoring.",
+      "reloadBtn": "Reload",
+      "restoreWarningsTitle": "Restore warnings"
     },
     "chapters": {
       "title": "Chapters"
@@ -703,6 +725,19 @@
       "markCrowdQuickBtn": "Mark as Crowd",
       "versionOutdatedTitle": "The Writer submitted a newer script (v{version}).",
       "versionOutdatedDesc": "The version you are viewing is outdated. Review the changes below, then confirm starting production again.",
+      "manifestOutdatedTitle": "The chapter's Series Bible changed after the Writer submitted.",
+      "manifestOutdatedDesc": "The Writer needs to submit the script for review again so the Editor reviews the current Bible designs before production starts.",
+      "manifestOutdatedUnknownEntry": "Series Bible entry",
+      "manifestOutdatedChapterScope": "Chapter-level",
+      "manifestOutdatedPagePanel": "Page {page} · Panel {panel}",
+      "manifestOutdatedPanelOnly": "Panel {panel}",
+      "manifestOutdatedPanelVariant": "Panel variant",
+      "manifestOutdatedVersionChanged": "Version changed",
+      "manifestOutdatedChangedTo": "Changed to {version}",
+      "manifestOutdatedAdded": "Added",
+      "manifestOutdatedAddedVersion": "Added ({version})",
+      "manifestOutdatedRemoved": "Removed",
+      "manifestOutdatedRemovedVersion": "Removed ({version})",
       "crowdMarkedTitle": "Marked as Crowd",
       "crowdMarkFailed": "Failed to mark as Crowd",
       "firstStageOnlyLabel": "Assign first stage only",

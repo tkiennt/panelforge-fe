@@ -455,6 +455,9 @@ export interface NotificationDto {
   message: string;
   assignmentId?: string | null;
   chapterId?: string | null;
+  /** Tuỳ chọn: định danh trang/công đoạn khi thông báo gắn thẳng ô duyệt (TASK-390). */
+  pageId?: string | null;
+  stageId?: string | null;
   readAt?: string | null;
   createdAt: string;
 }
@@ -803,6 +806,8 @@ export interface StageTaskDto {
   isStartable: boolean;
   startedAt?: string | null;
   rowVersion: number;
+  /** Panel cần xem/sửa lại của lần gắn cờ hiện tại; rỗng = cả trang (Q27/REV-09). */
+  flaggedPanelIds?: string[] | null;
 }
 
 export interface StageTaskLotDto {
@@ -935,6 +940,8 @@ export interface UnassignStageTasksRequest {
 
 export interface ReopenStageTaskRequest {
   reason: string;
+  /** Chỉ các Panel lỗi của trang cần sửa; bỏ trống = cả trang (Q27/REV-09). */
+  panelIds?: string[] | null;
 }
 
 export interface ResolveStageTaskImpactRequest {
@@ -1053,6 +1060,8 @@ export interface MyTaskCellDto {
   lastDecisionComment?: string | null;
   reopenReason?: string | null;
   attemptCount?: number;
+  /** Panel cần xem/sửa lại của lần gắn cờ hiện tại; rỗng = cả trang. */
+  flaggedPanelIds?: string[] | null;
 }
 
 /** Một lô công việc của người gọi xuyên chương (thay my-assignments V2). */

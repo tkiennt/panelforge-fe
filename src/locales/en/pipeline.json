@@ -469,7 +469,7 @@
     "requestChangesBtn": "Request changes",
     "releaseReviewTooltip": "Release review lock to return cell to Submitted queue",
     "forceReleaseReviewTooltip": "Producer force-releases review lock held by another Editor",
-    "reopenTooltip": "Reopen approved cell (Producer)",
+    "reopenTooltip": "Reopen approved cell (Editor / Producer)",
     "reopenBtn": "Reopen",
     "reassignOutdatedTooltip": "Outdated input — Impact Review must be resolved before reassigning",
     "reassignTooltip": "Reassign unsubmitted cell (reassign: true)",

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { ClipboardList } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { assignmentService } from '@/services/assignment.service';
+import { panelService } from '@/services/panel.service';
 import type { MyWorkStudioDto } from '@/types/pipeline';
 import { flattenMyWork, type WorkBucket } from './myWorkItems';
 import { Badge, Card, EmptyState, PageHeader } from '@/shared/ui';
@@ -20,6 +21,7 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ currentUser, onLog
   const [bucket, setBucket] = useState<WorkBucket>('inProgress');
   const [studioFilter, setStudioFilter] = useState('');
   const [roleFilter, setRoleFilter] = useState('');
+  const [panelNumberById, setPanelNumberById] = useState<Record<string, number>>({});
 
   useEffect(() => {
     let active = true;
@@ -33,6 +35,31 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ currentUser, onLog
   }, []);
 
   const items = useMemo(() => flattenMyWork(studios ?? []), [studios]);
+  useEffect(() => {
+    if (typeof panelService?.getPanelsByPage !== 'function') return;
+    const pageIds = Array.from(
+      new Set(items.flatMap((i) => i.flaggedTargets.map((ft) => ft.pageId))),
+    );
+    if (pageIds.length === 0) return;
+    let alive = true;
+    Promise.all(pageIds.map((pid) => panelService.getPanelsByPage(pid).catch(() => []))).then(
+      (lists) => {
+        if (!alive) return;
+        const map: Record<string, number> = {};
+        for (const panels of lists) {
+          panels.forEach((p, idx) => {
+            if (p?.id) map[p.id] = p.panelNumber || p.readingOrder || idx + 1;
+          });
+        }
+        if (Object.keys(map).length > 0) {
+          setPanelNumberById((prev) => ({ ...prev, ...map }));
+        }
+      },
+    );
+    return () => {
+      alive = false;
+    };
+  }, [items]);
   const roles = useMemo(() => [...new Set(items.map((i) => i.role))].sort(), [items]);
   const visible = items.filter(
     (i) =>
@@ -148,6 +175,26 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ currentUser, onLog
                         : ''}
                     </p>
                   </div>
+                  {item.flaggedTargets.length > 0 &&
+                    (() => {
+                      const flaggedIds = item.flaggedTargets.flatMap((ft) => ft.panelIds);
+                      const nums = Array.from(
+                        new Set(
+                          flaggedIds
+                            .map((pid) => panelNumberById[pid])
+                            .filter((n): n is number => Number.isFinite(n)),
+                        ),
+                      ).sort((a, b) => a - b);
+                      return (
+                        <Badge tone='danger' data-testid={`my-work-flagged-panels-${item.key}`}>
+                          {nums.length > 0
+                            ? t('workspace.myWorkHub.flaggedPanels', { panels: nums.join(', ') })
+                            : t('workspace.myWorkHub.flaggedPanelsCount', {
+                                count: flaggedIds.length,
+                              })}
+                        </Badge>
+                      );
+                    })()}
                   <Badge tone='neutral'>{item.role}</Badge>
                   {item.isOverdue ? (
                     <Badge tone='danger'>{t('workspace.myWorkHub.overdue')}</Badge>

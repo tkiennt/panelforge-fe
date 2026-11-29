@@ -73,6 +73,7 @@ import { ArtistCanvasViewport, type PageSketch } from '../components/desk/Artist
 import { PanelFrameOverlay, type PanelArtworkData } from '../components/desk/PanelFrameOverlay';
 import { ChangeRequestRegionOverlay } from '../components/desk/ChangeRequestRegionOverlay';
 import { SplitPanelStrip } from '../components/desk/SplitPanelStrip';
+import { ArtworkVersionStrip } from '../components/desk/ArtworkVersionStrip';
 import { LetteringBalloonOverlay } from '../components/desk/LetteringBalloonOverlay';
 import { KeepOutZoneOverlay } from '../components/desk/KeepOutZoneOverlay';
 import { ArtworkPreviewDialog } from '../components/desk/ArtistDeskDialogs';
@@ -261,6 +262,9 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   const [savedLayoutByPageId, setSavedLayoutByPageId] = useState<Record<string, boolean>>({});
   const [panelArtworksByPageId, setPanelArtworksByPageId] = useState<
     Record<string, Record<string, PanelArtworkData>>
+  >({});
+  const [stageArtworksByPageId, setStageArtworksByPageId] = useState<
+    Record<string, AssetReferenceDto[]>
   >({});
   const [fullPageSketchesByPageId, setFullPageSketchesByPageId] = useState<
     Record<string, PageSketch>
@@ -544,13 +548,30 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
         const pageArtworkResults = await Promise.all(
           pageList.map(async (pg) => {
             if (!pg.id || pg.id.startsWith('default-page-') || pg.id.startsWith('page-default-')) {
-              return { pageId: pg.id, artworks: [] as AssetReferenceDto[] };
+              return {
+                pageId: pg.id,
+                artworks: [] as AssetReferenceDto[],
+                stageArtworks: [] as AssetReferenceDto[],
+              };
             }
             try {
-              const artworks = await artworkService.getArtworks(chapId, pg.id, stageId);
-              return { pageId: pg.id, artworks: Array.isArray(artworks) ? artworks : [] };
+              const stageRaw = await artworkService.getArtworks(chapId, pg.id, stageId);
+              const stageArtworks = Array.isArray(stageRaw) ? stageRaw : [];
+              let artworks = stageArtworks;
+              // Công đoạn đang xem chưa có tranh -> dùng tranh mới nhất của các công đoạn trước
+              // (vd tranh nạp ở Thumbnail khi đang xem Pencil), để Artist vẽ tiếp trên bản cũ.
+              if (stageId && artworks.length === 0) {
+                const fallbackRaw = await artworkService.getArtworks(chapId, pg.id);
+                artworks = Array.isArray(fallbackRaw) ? fallbackRaw : [];
+              }
+              return { pageId: pg.id, artworks, stageArtworks };
+
             } catch {
-              return { pageId: pg.id, artworks: [] as AssetReferenceDto[] };
+              return {
+                pageId: pg.id,
+                artworks: [] as AssetReferenceDto[],
+                stageArtworks: [] as AssetReferenceDto[],
+              };
             }
           }),
         );
@@ -632,6 +653,14 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
             }
           }),
         );
+
+        setStageArtworksByPageId((prev) => {
+          const next = { ...prev };
+          pageArtworkResults.forEach(({ pageId, stageArtworks }) => {
+            next[pageId] = stageArtworks;
+          });
+          return next;
+        });
 
         setPanelArtworksByPageId((prev) => {
           const next = { ...prev };
@@ -2461,6 +2490,64 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     return reworkCell ? resolveReworkReasonDisplay(reworkCell) : null;
   }, [gridTasks, selectedPage, currentStage?.id]);
 
+  // Q27/REV-09: Panel cần xem/sửa lại theo StageTaskDto.flaggedPanelIds (rỗng = cả trang)
+  const { flaggedPanelIdSet, flaggedPanelNumbers, activeFlaggedCell, isCurrentStageCellApproved } =
+    useMemo(() => {
+      if (!selectedPage || gridTasks.length === 0) {
+        return {
+          flaggedPanelIdSet: new Set<string>(),
+          flaggedPanelNumbers: [] as number[],
+          activeFlaggedCell: null as StageTaskDto | null,
+          isCurrentStageCellApproved: false,
+        };
+      }
+      const me = getStoredCurrentUserId();
+      const pageCells = gridTasks.filter(
+        (cell) => cell.status !== 'Cancelled' && (!cell.pageId || cell.pageId === selectedPage.id),
+      );
+      const lettererStageId = isLettererRole
+        ? gridStages.find((s) => String(s.allowedRole || '').toUpperCase() === 'LETTERER')?.id
+        : undefined;
+      const targetStageId = lettererStageId ?? currentStage?.id;
+      const hasStageMatch = Boolean(
+        targetStageId && pageCells.some((cell) => cell.pipelineStageId === targetStageId),
+      );
+      const stagePageCells = hasStageMatch
+        ? pageCells.filter((cell) => cell.pipelineStageId === targetStageId)
+        : pageCells;
+
+      const approved = stagePageCells.some((cell) => cell.status === 'Approved');
+      const flaggedCells = stagePageCells.filter(
+        (cell) =>
+          (cell.status === 'ReworkRequired' || cell.isInputOutdated) &&
+          (!me || !cell.assigneeUserId || cell.assigneeUserId === me),
+      );
+      const idSet = new Set<string>();
+      for (const cell of flaggedCells) {
+        for (const pid of cell.flaggedPanelIds ?? []) {
+          if (pid) idSet.add(pid);
+        }
+      }
+      const nums = Array.from(
+        new Set(
+          currentPagePanels
+            .filter((p) => idSet.has(p.id))
+            .map((p, idx) => p.panelNumber || idx + 1),
+        ),
+      ).sort((a, b) => a - b);
+      return {
+        flaggedPanelIdSet: idSet,
+        flaggedPanelNumbers: nums,
+        activeFlaggedCell: flaggedCells[0] ?? null,
+        isCurrentStageCellApproved: approved,
+      };
+    }, [selectedPage, gridTasks, gridStages, isLettererRole, currentStage?.id, currentPagePanels]);
+
+  const currentPageStageArtworks = useMemo(
+    () => (selectedPage ? stageArtworksByPageId[selectedPage.id] || [] : []),
+    [selectedPage, stageArtworksByPageId],
+  );
+
   const validateArtworkFile = useCallback(
     (file: File) => {
       if (
@@ -2744,7 +2831,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
         try {
           const currentStg = artistStages[currentStageIndex];
           const stageId = currentStg?.id && isGuid(currentStg.id) ? currentStg.id : undefined;
-          await artworkService.uploadArtwork(
+          const uploadedRef = await artworkService.uploadArtwork(
             currentChapterId!,
             selectedPage.id,
             file,
@@ -2753,6 +2840,13 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
             undefined,
             panelId,
           );
+          if (uploadedRef?.id) {
+            setStageArtworksByPageId((prev) => {
+              const existing = prev[selectedPage.id] || [];
+              if (existing.some((item) => item.id === uploadedRef.id)) return prev;
+              return { ...prev, [selectedPage.id]: [...existing, uploadedRef] };
+            });
+          }
         } catch (err: any) {
           const errorMsg =
             err?.response?.data?.error ||
@@ -3745,27 +3839,60 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
         <div
           data-testid='artist-rework-banner'
           role='status'
-          className='shrink-0 border-b border-rose-200 bg-rose-50 px-4 py-2 text-xs text-rose-900 whitespace-pre-line break-words'
+          className='shrink-0 border-b border-rose-200 bg-rose-50 px-4 py-2 text-xs text-rose-900 whitespace-pre-line break-words flex flex-wrap items-center gap-2'
         >
-          {activeReworkDisplay.kind === 'reopen' ? (
-            <>
-              🔄{' '}
-              <span className='font-semibold'>
-                {t('taskGridV3.reopenReasonPrefix', 'Producer mở lại:')}
-              </span>{' '}
-              <span>{activeReworkDisplay.text}</span>
-            </>
-          ) : (
-            <>
-              💬{' '}
-              <span className='font-semibold'>
-                {t('taskGridV3.lastDecisionLabel', 'Nhận xét lần duyệt gần nhất')}:
-              </span>{' '}
-              <span>{activeReworkDisplay.text}</span>
-            </>
+          <span>
+            {activeReworkDisplay.kind === 'reopen' ? (
+              <>
+                🔄{' '}
+                <span className='font-semibold'>
+                  {t('taskGridV3.reopenReasonPrefix', 'Producer mở lại:')}
+                </span>{' '}
+                <span>{activeReworkDisplay.text}</span>
+              </>
+            ) : (
+              <>
+                💬{' '}
+                <span className='font-semibold'>
+                  {t('taskGridV3.lastDecisionLabel', 'Nhận xét lần duyệt gần nhất')}:
+                </span>{' '}
+                <span>{activeReworkDisplay.text}</span>
+              </>
+            )}
+          </span>
+          {flaggedPanelNumbers.length > 0 && (
+            <span
+              data-testid='artist-flagged-panels-summary'
+              className='inline-flex items-center rounded-full bg-rose-600 px-2 py-0.5 text-xs font-bold text-white'
+            >
+              {t('artist.artworkVersions.flaggedPanelsSummary', {
+                panels: flaggedPanelNumbers.join(', '),
+              })}
+            </span>
           )}
         </div>
       )}
+
+      {!activeReworkDisplay &&
+        flaggedPanelNumbers.length > 0 &&
+        (activeFlaggedCell?.status === 'ReworkRequired' || activeFlaggedCell?.isInputOutdated) && (
+          <div
+            data-testid='artist-flagged-panels-banner'
+            role='status'
+            className='shrink-0 border-b border-rose-200 bg-rose-50 px-4 py-2 text-xs text-rose-900 flex flex-wrap items-center gap-2'
+          >
+            <AlertTriangle className='w-4 h-4 text-rose-600 shrink-0' aria-hidden='true' />
+            <span
+              data-testid='artist-flagged-panels-summary'
+              className='inline-flex items-center rounded-full bg-rose-600 px-2 py-0.5 text-xs font-bold text-white'
+            >
+              {t('artist.artworkVersions.flaggedPanelsSummary', {
+                panels: flaggedPanelNumbers.join(', '),
+              })}
+            </span>
+            {activeFlaggedCell.outdatedReason && <span>{activeFlaggedCell.outdatedReason}</span>}
+          </div>
+        )}
 
       <div className='flex-1 min-h-0 w-full flex flex-row overflow-hidden relative'>
         {/* 1. SIDEBAR CÔNG CỤ HỌA SĨ (Kịch bản tham chiếu + Hồ sơ truyện) */}
@@ -4047,6 +4174,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
                   }
                   canSelectPanel={artworkUploadMode === 'panel' && !isPageReadOnly}
                   selectedPanelId={selectedPanelId}
+                  flaggedPanelIds={flaggedPanelIdSet}
                   onSelectPanel={handleSelectPanelById}
                   onUploadArtwork={handleUploadPanelArtwork}
                   onRemoveArtwork={handleRemovePanelArtwork}
@@ -4119,6 +4247,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
                       : 'artist.layoutToolbar.saveLayout',
                   )}
                   selectedPanelId={selectedPanelId}
+                  flaggedPanelIds={flaggedPanelIdSet}
                   onSelectPanel={handleSelectPanelById}
                   onPreviewArtwork={setPreviewArtwork}
                   onRemoveArtwork={handleRemovePanelArtwork}
@@ -4165,6 +4294,29 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
               />
             )}
           </div>
+
+          {currentChapterId &&
+            selectedPage &&
+            !isLettererRole &&
+            currentPageStageArtworks.length > 0 && (
+              <ArtworkVersionStrip
+                chapterId={currentChapterId}
+                versions={currentPageStageArtworks}
+                selectedPanelId={selectedPanelId}
+                panels={currentPagePanels}
+                canRestore={canUploadCurrentPageArtwork}
+                isApprovedCell={isCurrentStageCellApproved}
+                onRestored={async () => {
+                  await loadPageArtworks(currentChapterId, [selectedPage], currentStageId, {
+                    [selectedPage.id]: currentPagePanels,
+                  });
+                }}
+                onPreviewArtwork={setPreviewArtwork}
+                onToast={(kind, title, desc) =>
+                  kind === 'success' ? toast.success(title, desc) : toast.error(title, desc)
+                }
+              />
+            )}
 
           {aiPanel &&
             seriesId &&

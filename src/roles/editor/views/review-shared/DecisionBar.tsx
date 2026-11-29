@@ -1,5 +1,5 @@
 import React from 'react';
-import { AlertTriangle, CheckCircle2, CornerUpLeft } from 'lucide-react';
+import { AlertTriangle, ArrowDown, CheckCircle2, CornerUpLeft } from 'lucide-react';
 
 /**
  * Hai quyết định của cổng duyệt (CF3 bước 6–7): trả bài kèm nhận xét chung bắt buộc (BR-06) hoặc duyệt.
@@ -14,6 +14,7 @@ export const DecisionBar: React.FC<{
     summaryRequired: string;
     returnAction: string;
     approve: string;
+    approveAndNext?: string;
   };
   warning?: string | null;
   returnBlocker?: string | null;
@@ -21,6 +22,7 @@ export const DecisionBar: React.FC<{
   busy: 'return' | 'approve' | null;
   onReturn: () => void;
   onApprove: () => void;
+  onApproveAndNext?: () => void;
 }> = ({
   summary,
   onSummaryChange,
@@ -31,6 +33,7 @@ export const DecisionBar: React.FC<{
   busy,
   onReturn,
   onApprove,
+  onApproveAndNext,
 }) => (
   <div className='shrink-0 space-y-3 border-t border-stone-200 bg-[#FAF9F5] p-4'>
     <label className='block text-sm font-semibold text-stone-800'>
@@ -71,6 +74,19 @@ export const DecisionBar: React.FC<{
         <CheckCircle2 className='h-4 w-4' aria-hidden='true' />
         {labels.approve}
       </button>
+      {onApproveAndNext && labels.approveAndNext && (
+        <button
+          type='button'
+          data-testid='decision-approve-next-btn'
+          onClick={onApproveAndNext}
+          disabled={!!approveBlocker || busy === 'approve'}
+          className='inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-full border border-emerald-600 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50'
+        >
+          <CheckCircle2 className='h-3.5 w-3.5' aria-hidden='true' />
+          <span>{labels.approveAndNext}</span>
+          <ArrowDown className='h-3.5 w-3.5' aria-hidden='true' />
+        </button>
+      )}
     </div>
   </div>
 );

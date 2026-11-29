@@ -4,7 +4,6 @@ import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
-  Gauge,
   Check,
   CheckCircle2,
   ChevronRight,
@@ -24,7 +23,6 @@ import {
   Kanban,
   Users,
   MessageSquare,
-  ListTodo,
 } from 'lucide-react';
 import { BrandMark } from '@/shared/components/BrandMark';
 import { MangaProject } from '@/types';
@@ -763,43 +761,23 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
     if (effectiveRole === 'EDITOR') {
       return [
         {
-          section: '',
-          items: [
-            {
-              icon: Layers,
-              label: t('navigation.menu.myWork', 'Việc của tôi'),
-              href: `/workspaces/${workspaceId}/series/${seriesId}/my-work`,
-            },
-          ],
-        },
-        {
           section: t('navigation.sidebar.chapterProduction', 'SẢN XUẤT CHƯƠNG'),
           items: [
             {
-              icon: ListTodo,
-              label: t('navigation.menu.workBoard', 'Việc đang làm'),
-              href: `/workspaces/${workspaceId}/series/${seriesId}/work`,
-            },
-            {
-              icon: Gauge,
-              label: t('navigation.menu.reviewOverview', 'Tổng quan duyệt'),
-              href: `/workspaces/${workspaceId}/series/${seriesId}/editor/dashboard`,
-            },
-            {
               icon: ShieldCheck,
-              label: t('navigation.menu.editorReviewDesk', 'Kiểm tra & Hiệu đính'),
+              label: t('navigation.menu.reviewDesk', 'Bàn duyệt'),
               href: `/workspaces/${workspaceId}/series/${seriesId}/editor/desk`,
-            },
-            {
-              icon: FileText,
-              label: t('navigation.menu.script', 'Kịch bản'),
-              href: `/workspaces/${workspaceId}/series/${seriesId}/script`,
             },
           ],
         },
         {
           section: t('navigation.sections.seriesManagement', 'QUẢN LÝ SERIES'),
           items: [
+            {
+              icon: BookOpen,
+              label: t('navigation.menu.readSeries', 'Đọc bộ truyện'),
+              href: `/workspaces/${workspaceId}/series/${seriesId}/read`,
+            },
             {
               icon: BookMarked,
               label: t('navigation.menu.bible', 'Series Bible'),

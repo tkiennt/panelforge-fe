@@ -30,6 +30,7 @@
   "NO_SCRIPT": "Phân cảnh chưa có kịch bản để xử lý.",
   "SCENE_HAS_PAGES": "Phân cảnh này đã được phân trang/khung trước đó.",
   "SCRIPT_FROZEN": "Kịch bản của chương đã đóng băng.",
+  "UNSAVED_SCRIPT_DRAFT": "Còn bản nháp tự lưu chưa lưu thành phiên bản. Hãy bấm Lưu (Ctrl+S) trước rồi gửi duyệt lại.",
   "SCENE_LINES_LINKED": "Phân cảnh có dòng đã gắn khung tranh; không thể thay cả kịch bản bằng AI.",
   "NO_LAYOUT": "Chưa có bố cục phân khung cho công đoạn này.",
   "NO_PANELS": "Chưa có khung tranh nào được tạo trên trang.",
@@ -111,6 +112,10 @@
       "getScriptVersionsFailed": "Không tải được danh sách phiên bản.",
       "getScriptVersionFailed": "Không tải được phiên bản.",
       "getScriptWorkingCopyFailed": "Không tải được kịch bản hiện tại.",
+      "getScriptWorkingCopyDraftFailed": "Không tải được bản nháp tự lưu.",
+      "saveScriptWorkingCopyFailed": "Không tự lưu được bản nháp kịch bản.",
+      "discardScriptWorkingCopyFailed": "Không bỏ được bản nháp tự lưu.",
+      "restoreScriptVersionFailed": "Không thể khôi phục phiên bản kịch bản.",
       "saveScriptFailed": "Không thể lưu kịch bản.",
       "submitScriptFailed": "Không thể gửi duyệt kịch bản.",
       "recallScriptFailed": "Không thể rút kịch bản về sửa.",
@@ -370,7 +375,8 @@
       "getPublicChapterFailed": "Không thể tải nội dung chương truyện. Chương có thể chưa được xuất bản hoặc chưa tới giờ phát hành."
     },
     "artwork": {
-      "uploadFailed": "Không thể tải artwork lên."
+      "uploadFailed": "Không thể tải artwork lên.",
+      "restoreFailed": "Không thể khôi phục phiên bản artwork cũ."
     }
   }
 }

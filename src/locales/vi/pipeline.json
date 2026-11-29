@@ -469,7 +469,7 @@
     "requestChangesBtn": "Yêu cầu sửa",
     "releaseReviewTooltip": "Nhả khoá duyệt để trả ô về hàng đợi Chờ duyệt",
     "forceReleaseReviewTooltip": "Producer gỡ khoá duyệt đang giữ bởi Editor khác",
-    "reopenTooltip": "Mở lại ô đã duyệt (Producer)",
+    "reopenTooltip": "Mở lại ô đã duyệt (Editor / Producer)",
     "reopenBtn": "Mở lại",
     "reassignOutdatedTooltip": "Đầu vào lỗi thời — cần xử lý Impact Review trước khi đổi người",
     "reassignTooltip": "Đổi người nhận cho ô chưa nộp (reassign: true)",

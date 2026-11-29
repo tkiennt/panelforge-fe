@@ -16,7 +16,7 @@ export interface ReworkFromCommentModalProps {
   onSubmit: (stageTaskId: string, reason: string) => Promise<void>;
 }
 
-const ELIGIBLE_STATUSES = new Set(['Approved', 'Submitted', 'UnderReview']);
+const ELIGIBLE_STATUSES = new Set(['Approved', 'Submitted', 'UnderReview', 'ReworkRequired']);
 
 export const ReworkFromCommentModal: React.FC<ReworkFromCommentModalProps> = ({
   isOpen,
@@ -85,6 +85,13 @@ export const ReworkFromCommentModal: React.FC<ReworkFromCommentModalProps> = ({
         </Badge>
       );
     }
+    if (st === 'ReworkRequired') {
+      return (
+        <Badge tone='danger' icon={<Wrench aria-hidden='true' />}>
+          {t('seriesReader.reworkModal.statusReworkRequired')}
+        </Badge>
+      );
+    }
     return <Badge tone='neutral'>{st}</Badge>;
   };
 
@@ -128,6 +135,12 @@ export const ReworkFromCommentModal: React.FC<ReworkFromCommentModalProps> = ({
           <Alert tone='danger' icon={<AlertCircle aria-hidden='true' />}>
             {errorMessage}
           </Alert>
+        )}
+
+        {comment?.panelNumber != null && (
+          <div className='rounded-lg border border-orange-200 bg-orange-50 px-2.5 py-1.5 text-xs text-orange-900'>
+            {t('seriesReader.reworkModal.pinnedPanelNote', { panel: comment.panelNumber })}
+          </div>
         )}
 
         <div className='space-y-2'>

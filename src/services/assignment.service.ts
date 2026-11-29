@@ -1210,16 +1210,18 @@ export const assignmentService = {
     }
   },
 
-  /** Mở lại một ô StageTask đã Approved (POST /api/chapters/{chapterId}/task-grid/tasks/{taskId}/reopen) — chỉ Producer */
+  /** Mở lại một ô StageTask đã Approved (POST /api/chapters/{chapterId}/task-grid/tasks/{taskId}/reopen) — Editor/Producer (REV-09) */
   reopenStageTask: async (
     chapterId: string,
     taskId: string,
     reason: string,
+    panelIds?: string[] | null,
   ): Promise<ReopenStageTaskResultDto> => {
     try {
+      const payload = panelIds && panelIds.length > 0 ? { reason, panelIds } : { reason };
       const response = await axiosClient.post(
         `/chapters/${chapterId}/task-grid/tasks/${taskId}/reopen`,
-        { reason },
+        payload,
       );
       return response.data;
     } catch (error: any) {

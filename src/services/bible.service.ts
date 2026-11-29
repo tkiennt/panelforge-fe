@@ -215,6 +215,26 @@ export const bibleService = {
     }
   },
 
+  /**
+   * GET /api/series/{seriesId}/bible/at-chapter/{chapterNumber}
+   * Lấy snapshot Series Bible có hiệu lực tại một chương cụ thể (BR-15).
+   */
+  async getBibleAtChapter(
+    seriesId: string,
+    chapterNumber: number,
+    canonOnly = false,
+  ): Promise<BibleEntryDto[]> {
+    try {
+      const response = await axiosClient.get<BibleEntryDto[]>(
+        `/series/${seriesId}/bible/at-chapter/${chapterNumber}`,
+        { params: canonOnly ? { canonOnly: true } : undefined },
+      );
+      return response.data ?? [];
+    } catch (error) {
+      throw extractError(error, translate('errors.services.bible.getFailed'));
+    }
+  },
+
   async deleteRevision(seriesId: string, entryId: string, revisionId: string): Promise<void> {
     try {
       await axiosClient.delete(

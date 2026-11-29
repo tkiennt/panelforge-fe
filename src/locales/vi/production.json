@@ -376,6 +376,25 @@
       "keepEditingBtn": "Giữ để tự gộp",
       "deleteBlocked": "Không xoá được trang"
     },
+    "autosave": {
+      "saving": "Đang tự lưu nháp...",
+      "savedAt": "Đã tự lưu lúc {time}",
+      "pausedConflict": "Đã tạm dừng tự lưu",
+      "conflictFallback": "Kịch bản vừa thay đổi ở nơi khác hoặc có Writer khác đang giữ bản nháp. Hãy tải lại để tiếp tục.",
+      "draftBannerTitle": "Có bản nháp tự lưu chưa được lưu thành phiên bản",
+      "draftBannerMeta": "Tự lưu lúc {time} · {count} dòng",
+      "draftOutdatedWarning": "Cảnh báo: Bản nháp này được dựng trên phiên bản kịch bản cũ hơn bản mới nhất hiện tại.",
+      "restoreDraftBtn": "Khôi phục bản nháp",
+      "discardDraftBtn": "Bỏ",
+      "discardingDraftBtn": "Đang bỏ...",
+      "restoredTitle": "Đã khôi phục bản nháp",
+      "restoredDesc": "Bấm Lưu (Ctrl+S) để lưu thành phiên bản chính thức.",
+      "discardedTitle": "Đã bỏ bản nháp tự lưu",
+      "discardFailedTitle": "Không bỏ được bản nháp",
+      "unsavedDraftSubmitTitle": "Cần lưu bản nháp trước khi gửi duyệt",
+      "unsavedDraftSubmitError": "Còn bản nháp tự lưu chưa lưu thành phiên bản. Hãy bấm Lưu (Ctrl+S) trước rồi gửi duyệt lại.",
+      "saveNowBtn": "Lưu ngay (Ctrl+S)"
+    },
     "cast": {
       "referenceTitle": "Tham chiếu Series Bible",
       "searchPlaceholder": "Tìm theo tên...",
@@ -556,7 +575,10 @@
       "currentBadge": "HIỆN TẠI",
       "restoredToastTitle": "Đã khôi phục kịch bản",
       "restoredToastBody": "Đã khôi phục về v{from}; tạo phiên bản mới v{to}.",
-      "restoreConflict": "Kịch bản đã thay đổi. Đã tải lại dữ liệu mới nhất, kiểm tra trước khi khôi phục."
+      "restoreConflict": "Kịch bản đã thay đổi. Đã tải lại dữ liệu mới nhất, kiểm tra trước khi khôi phục.",
+      "restoreConflictHint": "Hãy tải lại kịch bản để xem bản mới nhất hoặc kiểm tra trạng thái đóng băng trước khi khôi phục.",
+      "reloadBtn": "Tải lại",
+      "restoreWarningsTitle": "Lưu ý khi khôi phục"
     },
     "chapters": {
       "title": "Danh Sách Chương"
@@ -703,6 +725,19 @@
       "markCrowdQuickBtn": "Đánh dấu Quần chúng",
       "versionOutdatedTitle": "Writer đã nộp kịch bản mới (v{version}).",
       "versionOutdatedDesc": "Bản bạn đang xem đã cũ. Xem thay đổi bên dưới rồi xác nhận bắt đầu sản xuất lại.",
+      "manifestOutdatedTitle": "Series Bible của chương đã đổi sau khi Writer gửi duyệt.",
+      "manifestOutdatedDesc": "Writer cần gửi duyệt lại kịch bản để Editor đọc và duyệt đúng bản thiết kế đang dùng trước khi bắt đầu sản xuất.",
+      "manifestOutdatedUnknownEntry": "Mục Series Bible",
+      "manifestOutdatedChapterScope": "Cấp chương",
+      "manifestOutdatedPagePanel": "Trang {page} · Panel {panel}",
+      "manifestOutdatedPanelOnly": "Panel {panel}",
+      "manifestOutdatedPanelVariant": "Biến thể theo Panel",
+      "manifestOutdatedVersionChanged": "Đã đổi phiên bản",
+      "manifestOutdatedChangedTo": "Đổi sang {version}",
+      "manifestOutdatedAdded": "Mới thêm",
+      "manifestOutdatedAddedVersion": "Mới thêm ({version})",
+      "manifestOutdatedRemoved": "Đã gỡ",
+      "manifestOutdatedRemovedVersion": "Đã gỡ ({version})",
       "crowdMarkedTitle": "Đã đánh dấu Quần chúng",
       "crowdMarkFailed": "Không thể đánh dấu Quần chúng",
       "firstStageOnlyLabel": "Chỉ giao công đoạn đầu",

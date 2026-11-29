@@ -1921,7 +1921,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
   });
 
   describe('Lưới V3 — Phân quyền Editor, Đổi người ô đang làm và Chia đều dãy trang liên tiếp', () => {
-    it('Editor không thấy Sinh/Đồng bộ, Bỏ gán, Mở lại, Impact Review và Đổi người nhưng vẫn thấy Giao tự động, giao thủ công ô trống, sửa lô và duyệt bài', async () => {
+    it('Editor không thấy Sinh/Đồng bộ, Bỏ gán, Impact Review và Đổi người nhưng thấy Giao tự động, giao thủ công ô trống, sửa lô, duyệt bài và Mở lại ô đã duyệt (REV-09)', async () => {
       const gridForEditor = {
         ...mockGrid,
         tasks: [
@@ -1963,12 +1963,16 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
         screen.queryByRole('button', { name: /Sinh \/ Đồng bộ ô việc/i }),
       ).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /^Bỏ gán$/i })).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: /^Mở lại$/i })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /Giữ kết quả/i })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /Làm lại/i })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /Gợi ý xử lý/i })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /Đổi người/i })).not.toBeInTheDocument();
       expect(screen.queryByLabelText(/Chọn bỏ gán ô/i)).not.toBeInTheDocument();
+
+      // REV-09: Editor mở chi tiết ô đã duyệt thì thấy nút Mở lại
+      fireEvent.click(screen.getByTestId('task-cell-stg-pencil-page-3'));
+      expect(await screen.findByRole('button', { name: /^Mở lại$/i })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: /^Đóng$/i }));
 
       // Vẫn thấy Giao tự động, chọn giao thủ công ô Unassigned, sửa lô và duyệt bài
       expect(screen.getByRole('button', { name: /Giao tự động/i })).toBeInTheDocument();

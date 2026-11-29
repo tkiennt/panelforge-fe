@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import type { NotificationDto, NotificationListDto } from '@/types';
 import { notificationService } from '@/services/notification.service';
+import { assignmentService } from '@/services/assignment.service';
 import { chapterService } from '@/services/chapter.service';
 import { seriesService } from '@/services/series.service';
 import { workspaceService } from '@/services/workspace.service';
@@ -23,6 +24,12 @@ vi.mock('@/services/notification.service', () => ({
 vi.mock('@/services/chapter.service', () => ({
   chapterService: {
     getChapterById: vi.fn(),
+  },
+}));
+
+vi.mock('@/services/assignment.service', () => ({
+  assignmentService: {
+    getTaskGrid: vi.fn(),
   },
 }));
 
@@ -246,7 +253,6 @@ describe('NotificationBell', () => {
   });
 
   it.each([
-    'AssignmentSubmitted',
     'AssignmentAssigned',
     'AssignmentApproved',
     'AssignmentChangesRequested',
@@ -281,11 +287,50 @@ describe('NotificationBell', () => {
     },
   );
 
-  it('VIỆC 2: Editor đứng ngoài màn Series (seriesId trống) bấm thông báo AssignmentSubmitted vẫn tự tra seriesId từ chapterId và mở lưới V3', async () => {
+  it('TASK-390 (D): bấm thông báo AssignmentSubmitted mở thẳng màn cuộn dọc đúng chương + công đoạn + trang', async () => {
     vi.mocked(chapterService.getChapterById).mockResolvedValueOnce({
       id: 'chap-99',
       seriesId: 'se-resolved',
     } as any);
+    vi.mocked(assignmentService.getTaskGrid).mockResolvedValueOnce({
+      chapterId: 'chap-99',
+      stages: [
+        {
+          id: 'stg-pencil',
+          name: 'Pencil',
+          stageOrder: 1,
+          isApprovalGate: true,
+          granularity: 'Page',
+          isEnabled: true,
+          prerequisiteStageIds: [],
+        },
+        {
+          id: 'stg-letter',
+          name: 'Letter',
+          stageOrder: 4,
+          isApprovalGate: true,
+          granularity: 'Page',
+          isEnabled: true,
+          prerequisiteStageIds: ['stg-pencil'],
+        },
+      ],
+      pages: [
+        { id: 'page-1', pageNumber: 1 },
+        { id: 'page-3', pageNumber: 3 },
+      ],
+      tasks: [
+        {
+          id: 'tk-p3',
+          pipelineStageId: 'stg-pencil',
+          pageId: 'page-3',
+          status: 'Submitted',
+          isInputOutdated: false,
+          isStartable: true,
+          rowVersion: 1,
+        },
+      ],
+      lots: [],
+    });
     vi.mocked(notificationService.getNotifications).mockResolvedValue(
       list([
         notification({
@@ -304,10 +349,50 @@ describe('NotificationBell', () => {
 
     await waitFor(() => {
       expect(chapterService.getChapterById).toHaveBeenCalledWith('chap-99');
+      expect(screen.getByTestId('location')).toHaveTextContent(
+        '/workspaces/ws-1/series/se-resolved/chapters/chap-99/review/scroll?stageId=stg-pencil&pageId=page-3',
+      );
     });
-    expect(screen.getByTestId('location')).toHaveTextContent(
-      '/workspaces/ws-1/series/se-resolved/workspace?chapterId=chap-99&board=grid-v3',
+  });
+
+  it('TASK-390 (D): thông báo AssignmentSubmitted có sẵn pageId/stageId mở thẳng màn cuộn dọc, thiếu thì mở Bàn duyệt', async () => {
+    vi.mocked(assignmentService.getTaskGrid).mockResolvedValueOnce(null as any);
+    vi.mocked(notificationService.getNotifications).mockResolvedValue(
+      list([
+        notification({
+          id: 'n-sub-direct',
+          type: 'AssignmentSubmitted',
+          assignmentId: null,
+          chapterId: 'chap-42',
+          stageId: 'stg-letter',
+          pageId: 'page-7',
+        }),
+        notification({
+          id: 'n-sub-fallback',
+          type: 'AssignmentSubmitted',
+          assignmentId: null,
+          chapterId: 'chap-42',
+        }),
+      ]),
     );
+    const user = userEvent.setup();
+    renderBell({ workspaceId: 'ws-1', seriesId: 'se-1' });
+
+    await user.click(await screen.findByTestId('notification-bell'));
+    await user.click(await screen.findByTestId('notification-n-sub-direct'));
+    await waitFor(() => {
+      expect(screen.getByTestId('location')).toHaveTextContent(
+        '/workspaces/ws-1/series/se-1/chapters/chap-42/review/scroll?stageId=stg-letter&pageId=page-7',
+      );
+    });
+
+    await user.click(await screen.findByTestId('notification-bell'));
+    await user.click(await screen.findByTestId('notification-n-sub-fallback'));
+    await waitFor(() => {
+      expect(screen.getByTestId('location')).toHaveTextContent(
+        '/workspaces/ws-1/series/se-1/editor/desk?chapterId=chap-42',
+      );
+    });
   });
 
   it('TASK-362: thông báo "Chương X sẵn sàng chốt", "có ô bị ngâm" và "Lô việc trễ hạn quá N giờ" mở đúng chương / lưới giao việc của chương đó (kể cả khi đang xem bộ truyện khác)', async () => {

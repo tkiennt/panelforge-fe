@@ -60,12 +60,39 @@ export const buildEditorDeskUrl = (
   seriesId: string,
   params?: {
     chapterId?: string;
+    stageId?: string;
+    phase?: 'preprod' | 'production' | 'acceptance';
   },
 ): string => {
   const query = new URLSearchParams();
+  if (params?.phase) query.set('phase', params.phase);
   if (params?.chapterId) query.set('chapterId', params.chapterId);
+  if (params?.stageId) query.set('stageId', params.stageId);
   const qStr = query.toString();
   return buildSeriesPath(workspaceId, seriesId, `editor/desk${qStr ? `?${qStr}` : ''}`);
+};
+
+/** Bản thử cũ (giữ alias redirect về editor/desk). */
+export const buildEditorScrollDeskUrl = (workspaceId: string, seriesId: string): string =>
+  buildSeriesPath(workspaceId, seriesId, 'editor/desk');
+
+/** Màn duyệt tranh cả chương dạng cuộn dọc (TASK-385/387/390), lọc tuỳ chọn theo stageId và nhảy tới pageId. */
+export const buildChapterScrollReviewUrl = (
+  workspaceId: string,
+  seriesId: string,
+  chapterId: string,
+  stageId?: string | null,
+  pageId?: string | null,
+): string => {
+  const params = new URLSearchParams();
+  if (stageId) params.set('stageId', stageId);
+  if (pageId) params.set('pageId', pageId);
+  const qStr = params.toString();
+  return buildSeriesPath(
+    workspaceId,
+    seriesId,
+    `chapters/${encodeURIComponent(chapterId)}/review/scroll${qStr ? `?${qStr}` : ''}`,
+  );
 };
 
 /** Tổng quan duyệt của Editor: cấp Series (không có chapterId) hoặc cấp chương (?chapter=<id>). */

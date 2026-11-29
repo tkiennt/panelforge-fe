@@ -122,6 +122,39 @@ export const artworkService = {
   },
 
   /**
+   * ART-16: Dùng lại một bản artwork cũ mà không tải lại file
+   * (POST /api/chapters/{chapterId}/artwork/{assetReferenceId}/restore).
+   * Tạo phiên bản mới (max + 1) trỏ cùng Asset (BR-01). 409 = bản đang mới nhất / ô đã duyệt; 403 = không giữ việc.
+   */
+  restoreArtworkVersion: async (
+    chapterId: string,
+    assetReferenceId: string,
+  ): Promise<AssetReferenceDto> => {
+    try {
+      const res = await axiosClient.post<AssetReferenceDto>(
+        `/chapters/${chapterId}/artwork/${assetReferenceId}/restore`,
+      );
+      return res.data;
+    } catch (error: any) {
+      const data = error?.response?.data;
+      const serverMsg = (data?.error || data?.message || '').trim();
+      const err: any = new Error(
+        serverMsg || error?.message || translate('errors.services.artwork.restoreFailed'),
+      );
+      err.status = error?.response?.status;
+      err.code =
+        data?.code ||
+        (error?.response?.status === 403
+          ? 'FORBIDDEN'
+          : error?.response?.status === 409
+            ? 'CONFLICT'
+            : undefined);
+      err.response = error?.response;
+      throw err;
+    }
+  },
+
+  /**
    * Xin link tải artwork ngắn hạn (POST /api/chapters/{chapterId}/artwork/{assetReferenceId}/access-link)
    * Link có hiệu lực 5 phút, dùng thẳng trong thẻ <img> không cần Bearer header
    */

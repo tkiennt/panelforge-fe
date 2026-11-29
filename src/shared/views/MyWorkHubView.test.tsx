@@ -4,8 +4,12 @@ import { MemoryRouter } from 'react-router-dom';
 import { MyWorkHubView } from './MyWorkHubView';
 import { flattenMyWork, lotHref } from './myWorkItems';
 import { assignmentService } from '@/services/assignment.service';
+import { panelService } from '@/services/panel.service';
 
 vi.mock('@/services/assignment.service', () => ({ assignmentService: { getMyWork: vi.fn() } }));
+vi.mock('@/services/panel.service', () => ({
+  panelService: { getPanelsByPage: vi.fn().mockResolvedValue([]) },
+}));
 
 const lot = (id: string, role: string, statuses: string[]) =>
   ({
@@ -101,5 +105,53 @@ describe('MyWorkHubView', () => {
 
     fireEvent.click(screen.getByTestId('my-work-bucket-toReview'));
     expect(screen.queryByTestId('my-work-item-review-rv1')).toBeNull(); // đang lọc Studio Moonlight
+  });
+
+  it('TASK-381.4: ghi số Panel cần sửa (vd Panel 2, 4) khi ô có flaggedPanelIds', async () => {
+    vi.mocked(panelService.getPanelsByPage).mockResolvedValueOnce([
+      { id: 'pnl-2', pageId: 'page-1', panelNumber: 2, readingOrder: 2 },
+      { id: 'pnl-4', pageId: 'page-1', panelNumber: 4, readingOrder: 4 },
+    ] as any);
+    vi.mocked(assignmentService.getMyWork).mockResolvedValueOnce([
+      {
+        workspaceId: 'w1',
+        workspaceName: 'GG',
+        lots: [
+          {
+            id: 'lot-flagged',
+            seriesId: 's1',
+            seriesTitle: 'Brainrot',
+            chapterId: 'c1',
+            chapterNumber: 2,
+            stageName: 'Pencil',
+            assignedRole: 'ARTIST',
+            isOverdue: false,
+            tasks: [
+              {
+                id: 'cell-1',
+                pageId: 'page-1',
+                pageNumber: 1,
+                status: 'ReworkRequired',
+                isStartable: true,
+                isInputOutdated: false,
+                flaggedPanelIds: ['pnl-4', 'pnl-2'],
+              },
+            ],
+          },
+        ],
+        reviewQueue: [],
+      },
+    ] as any);
+
+    render(
+      <MemoryRouter>
+        <MyWorkHubView />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(await screen.findByTestId('my-work-bucket-rework'));
+    expect(await screen.findByTestId('my-work-flagged-panels-lot-lot-flagged')).toHaveTextContent(
+      'Panel 2, 4',
+    );
   });
 });

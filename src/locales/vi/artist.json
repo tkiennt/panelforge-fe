@@ -807,7 +807,9 @@
     "removeAria": "Gỡ tranh khung {panelNum}",
     "uploadPanel": "+ Tải ảnh khung #{panelNum} lên",
     "dropOrClick": "Kéo thả hoặc nhấn để chọn",
-    "balloonCheckTitle": "Kiểm tra lại bóng thoại (tranh vừa đổi)"
+    "balloonCheckTitle": "Kiểm tra lại bóng thoại (tranh vừa đổi)",
+    "flaggedBadge": "Cần sửa",
+    "flaggedTitle": "Panel này được đánh dấu cần xem/sửa lại"
   },
   "inkBar": {
     "stageBadgeTitle": "Công đoạn Ink: Upload Line-art",
@@ -990,6 +992,23 @@
     "empty": "Chưa có ảnh khung",
     "downloadTitle": "Tải ảnh xuống",
     "downloadAria": "Tải ảnh khung {panelNum}"
+  },
+  "artworkVersions": {
+    "title": "Phiên bản ảnh",
+    "scopePage": "Cả trang",
+    "scopePanel": "Khung #{panelNum}",
+    "latestBadge": "Mới nhất",
+    "reuseBtn": "Dùng lại bản này",
+    "restoring": "Đang khôi phục…",
+    "previewAria": "Xem phóng to phiên bản v{version}",
+    "restoredTitle": "Đã khôi phục phiên bản ảnh",
+    "restoredDesc": "Đã dùng lại v{from} thành phiên bản mới v{to}.",
+    "restoreErrorTitle": "Không thể khôi phục ảnh",
+    "restoreFailed": "Không thể khôi phục phiên bản ảnh cũ.",
+    "conflictError": "Không thể khôi phục: bản này đang mới nhất hoặc trang đã được duyệt (cần Editor mở lại).",
+    "forbiddenError": "Bạn không giữ ô công việc này nên không thể khôi phục ảnh.",
+    "approvedLockedHint": "Trang đã duyệt — cần Editor mở lại để khôi phục ảnh cũ",
+    "flaggedPanelsSummary": "Panel cần sửa: Panel {panels}"
   },
   "changeRegion": {
     "markAria": "Vùng sửa {num}: {text}"
