@@ -22,6 +22,7 @@ import {
   type ProducerChapterInfo,
 } from '../lib/chapterProduction';
 import { CreateChapterModal } from '../modals/CreateChapterModal';
+import { ProductionStageStepper } from './chapter-production/ProductionStageStepper';
 import { PreProductionTab } from './chapter-production/PreProductionTab';
 import { ScriptTab } from './chapter-production/ScriptTab';
 import { PipelineTab } from './chapter-production/PipelineTab';
@@ -331,9 +332,6 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
 
   // Stepper logic
   const currentPhase = selectedChapter?.phase || 'preProduction';
-  const isPublishedChapter = currentPhase === 'published';
-  const phaseStepIndex =
-    currentPhase === 'preProduction' ? 0 : currentPhase === 'production' ? 1 : 2;
 
   return (
     <div className='p-6 max-w-7xl mx-auto space-y-4'>
@@ -381,7 +379,7 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
               }}
               className={`rounded-[10px] p-[10px_12px] border transition-colors cursor-pointer select-none text-left flex flex-col justify-between ${
                 isSelected
-                  ? 'border-[#F97316] bg-orange-50/50 dark:bg-orange-950/20 ring-1 ring-[#F97316]'
+                  ? 'border-[var(--studio-accent)] bg-orange-50/50 dark:bg-orange-950/20 ring-1 ring-[var(--studio-accent)]'
                   : 'bg-white dark:bg-stone-900 border-stone-200 dark:border-stone-800 hover:border-stone-400 dark:hover:border-stone-600'
               }`}
             >
@@ -419,7 +417,7 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
           <div
             className={`rounded-[10px] p-[10px_12px] border transition-colors flex flex-col justify-between ${
               selectedChapter?.phase === 'published'
-                ? 'border-[#F97316] bg-orange-50/50 dark:bg-orange-950/20 ring-1 ring-[#F97316]'
+                ? 'border-[var(--studio-accent)] bg-orange-50/50 dark:bg-orange-950/20 ring-1 ring-[var(--studio-accent)]'
                 : 'bg-white dark:bg-stone-900 border-stone-200 dark:border-stone-800'
             }`}
           >
@@ -427,7 +425,7 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
               <span className='font-semibold text-xs text-stone-900 dark:text-stone-100'>
                 {t('production.chapterProduction.publishedCardTitle', 'Đã phát hành')}
               </span>
-              <span className='px-1.5 py-0.5 rounded text-[11px] font-medium bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-300'>
+              <span className='px-1.5 py-0.5 rounded text-xs font-medium bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-300'>
                 {publishedChapters.length}
               </span>
             </div>
@@ -505,100 +503,10 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
           </div>
 
           {/* Thanh 3 giai đoạn (Stage Stepper Bar) */}
-          <div className='grid grid-cols-3 border border-stone-200 dark:border-stone-800 rounded-[10px] overflow-hidden mb-3.5 bg-stone-50/50 dark:bg-stone-900/50 divide-x divide-stone-200 dark:divide-stone-800'>
-            {/* Bước 1: Tiền sản xuất */}
-            <div
-              className={`p-2.5 sm:p-3 flex items-center gap-2.5 transition-colors ${
-                !isPublishedChapter && phaseStepIndex === 0
-                  ? 'bg-orange-50/80 dark:bg-orange-950/30 border-y sm:border border-[#F97316] text-[#F97316]'
-                  : isPublishedChapter || phaseStepIndex > 0
-                    ? 'text-emerald-700 dark:text-emerald-400'
-                    : 'text-stone-400 dark:text-stone-500'
-              }`}
-            >
-              <span
-                className={`size-5.5 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
-                  !isPublishedChapter && phaseStepIndex === 0
-                    ? 'bg-[#F97316] text-white'
-                    : isPublishedChapter || phaseStepIndex > 0
-                      ? 'bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400'
-                      : 'bg-stone-100 dark:bg-stone-800 text-stone-400 dark:text-stone-500'
-                }`}
-              >
-                {isPublishedChapter || phaseStepIndex > 0 ? '✓' : '1'}
-              </span>
-              <div className='min-w-0'>
-                <p className='font-semibold text-xs truncate leading-tight'>
-                  {t('production.productionStepper.pre', 'Tiền sản xuất')}
-                </p>
-                <p className='text-[11px] text-stone-500 dark:text-stone-400 truncate max-[900px]:hidden mt-0.5'>
-                  {t('production.productionStepper.preSub', 'Kịch bản · Bible · phân công')}
-                </p>
-              </div>
-            </div>
-
-            {/* Bước 2: Sản xuất */}
-            <div
-              className={`p-2.5 sm:p-3 flex items-center gap-2.5 transition-colors ${
-                !isPublishedChapter && phaseStepIndex === 1
-                  ? 'bg-orange-50/80 dark:bg-orange-950/30 border-y sm:border border-[#F97316] text-[#F97316]'
-                  : isPublishedChapter || phaseStepIndex > 1
-                    ? 'text-emerald-700 dark:text-emerald-400'
-                    : 'text-stone-400 dark:text-stone-500'
-              }`}
-            >
-              <span
-                className={`size-5.5 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
-                  !isPublishedChapter && phaseStepIndex === 1
-                    ? 'bg-[#F97316] text-white'
-                    : isPublishedChapter || phaseStepIndex > 1
-                      ? 'bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400'
-                      : 'bg-stone-100 dark:bg-stone-800 text-stone-400 dark:text-stone-500'
-                }`}
-              >
-                {isPublishedChapter || phaseStepIndex > 1 ? '✓' : '2'}
-              </span>
-              <div className='min-w-0'>
-                <p className='font-semibold text-xs truncate leading-tight'>
-                  {t('production.productionStepper.in', 'Sản xuất')}
-                </p>
-                <p className='text-[11px] text-stone-500 dark:text-stone-400 truncate max-[900px]:hidden mt-0.5'>
-                  {productionStagesText}
-                </p>
-              </div>
-            </div>
-
-            {/* Bước 3: Hậu kỳ */}
-            <div
-              className={`p-2.5 sm:p-3 flex items-center gap-2.5 transition-colors ${
-                !isPublishedChapter && phaseStepIndex === 2
-                  ? 'bg-orange-50/80 dark:bg-orange-950/30 border-y sm:border border-[#F97316] text-[#F97316]'
-                  : isPublishedChapter
-                    ? 'text-emerald-700 dark:text-emerald-400'
-                    : 'text-stone-400 dark:text-stone-500'
-              }`}
-            >
-              <span
-                className={`size-5.5 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
-                  !isPublishedChapter && phaseStepIndex === 2
-                    ? 'bg-[#F97316] text-white'
-                    : isPublishedChapter
-                      ? 'bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400'
-                      : 'bg-stone-100 dark:bg-stone-800 text-stone-400 dark:text-stone-500'
-                }`}
-              >
-                {isPublishedChapter ? '✓' : '3'}
-              </span>
-              <div className='min-w-0'>
-                <p className='font-semibold text-xs truncate leading-tight'>
-                  {t('production.productionStepper.post', 'Hậu kỳ')}
-                </p>
-                <p className='text-[11px] text-stone-500 dark:text-stone-400 truncate max-[900px]:hidden mt-0.5'>
-                  {t('production.productionStepper.postSub', 'Chốt · bàn giao · bản dịch')}
-                </p>
-              </div>
-            </div>
-          </div>
+          <ProductionStageStepper
+            phase={currentPhase}
+            productionStagesText={productionStagesText}
+          />
 
           {/* Tab content */}
           <div className='mt-3.5'>
