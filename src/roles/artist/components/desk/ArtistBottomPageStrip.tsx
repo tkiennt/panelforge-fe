@@ -249,7 +249,7 @@ export const ArtistBottomPageStrip: React.FC<ArtistBottomPageStripProps> = ({
 
           <button
             type='button'
-            onClick={() => onZoomChange(Math.min(2.0, Math.round((zoomScale + 0.1) * 100) / 100))}
+            onClick={() => onZoomChange(Math.min(4.0, Math.round((zoomScale + 0.1) * 100) / 100))}
             className='w-5 h-5 flex items-center justify-center rounded text-stone-700 hover:bg-white transition-colors font-bold text-xs cursor-pointer'
             title={t('bottomPageStrip.zoomInTitle')}
             aria-label={t('bottomPageStrip.zoomInTitle')}

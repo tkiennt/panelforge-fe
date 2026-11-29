@@ -313,6 +313,55 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   const [isFullscreen, setIsFullscreen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
+  // Phím tắt phóng to thu nhỏ (+, -, 0) và Ctrl+Wheel
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Bỏ qua khi đang gõ vào ô nhập liệu
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
+      ) {
+        return;
+      }
+
+      if (e.key === '=' || e.key === '+') {
+        e.preventDefault();
+        setZoomScale((prev) => Math.min(4.0, Math.round((prev + 0.1) * 10) / 10));
+      } else if (e.key === '-' || e.key === '_') {
+        e.preventDefault();
+        setZoomScale((prev) => Math.max(0.3, Math.round((prev - 0.1) * 10) / 10));
+      } else if (e.key === '0') {
+        e.preventDefault();
+        setZoomScale(1.0);
+      }
+    };
+
+    const handleWheel = (e: WheelEvent) => {
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+        const delta = e.deltaY < 0 ? 0.1 : -0.1;
+        setZoomScale((prev) => {
+          const next = Math.round((prev + delta) * 10) / 10;
+          return Math.min(4.0, Math.max(0.3, next));
+        });
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    const container = containerRef.current;
+    if (container) {
+      container.addEventListener('wheel', handleWheel, { passive: false });
+    }
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      if (container) {
+        container.removeEventListener('wheel', handleWheel);
+      }
+    };
+  }, []);
+
   // Đồng bộ chapterId khi URL thay đổi từ bên ngoài
   useEffect(() => {
     if (chapterIdFromUrl && chapterIdFromUrl !== currentChapterId) {
