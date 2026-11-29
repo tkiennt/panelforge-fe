@@ -4,6 +4,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { ChapterScrollReviewView } from './ChapterScrollReviewView';
 import { assignmentService } from '@/services/assignment.service';
+import { bibleService } from '@/services/bible.service';
 import { chapterService } from '@/services/chapter.service';
 import { pageService } from '@/services/page.service';
 import { pipelineService } from '@/services/pipeline.service';
@@ -15,11 +16,19 @@ const buildMockArt = (assignment: { id: string; targetEntityId: string } | null)
   panels: assignment
     ? [
         {
-          id: `panel-${assignment.targetEntityId}`,
+          id: `panel-${assignment.targetEntityId}-1`,
           pageId: assignment.targetEntityId,
           panelNumber: 1,
           readingOrder: 1,
-          boundingBox: '{"x":0,"y":0,"w":1,"h":1}',
+          boundingBox: '{"x":0,"y":0,"w":1,"h":0.48}',
+          createdAt: '2026-11-28T00:00:00Z',
+        },
+        {
+          id: `panel-${assignment.targetEntityId}-2`,
+          pageId: assignment.targetEntityId,
+          panelNumber: 2,
+          readingOrder: 2,
+          boundingBox: '{"x":0,"y":0.52,"w":1,"h":0.48}',
           createdAt: '2026-11-28T00:00:00Z',
         },
       ]
@@ -236,6 +245,152 @@ describe('ChapterScrollReviewView (TASK-387: stage tab filter & 4 page states)',
     vi.spyOn(assignmentService, 'getStageTaskSubmissions').mockResolvedValue([]);
     vi.spyOn(assignmentService, 'getTaskGridReviewQueue').mockResolvedValue([]);
     vi.spyOn(workspaceService, 'getMembers').mockResolvedValue([]);
+    vi.spyOn(chapterService, 'getChapterReadiness').mockResolvedValue({
+      chapterId: 'ch-3',
+      seriesId: 'ser-1',
+      chapterNumber: 3,
+      chapterTitle: 'Chương 3 mẫu',
+      chapterStatus: 'InProduction',
+      isHandedOff: false,
+      status: 'STARTED',
+      canStartProduction: false,
+      checks: [],
+      blockers: [],
+      warnings: [],
+      summary: { required: 1, passed: 1, remaining: 0 },
+      script: {
+        productionVersionId: 'sv-prod-1',
+        productionVersionNumber: 3,
+        scriptStatus: 'Frozen',
+        isScriptFrozen: true,
+        hasUnpushedDraftChanges: false,
+        sceneCount: 1,
+        pageCount: 4,
+        panelCount: 4,
+        lineCount: 4,
+        unresolvedCommentsCount: 0,
+        openFindingsCount: 0,
+      },
+      bible: {
+        requiredTotal: 2,
+        readyCount: 2,
+        missingDefinitionCount: 0,
+        missingArtCount: 0,
+        pendingApprovalCount: 0,
+        reworkCount: 0,
+        crowdOptionalCount: 0,
+        nonVisualReadyCount: 0,
+        byCategory: [],
+      },
+      production: {
+        totalTasks: 4,
+        approvedTasks: 1,
+        submittedTasks: 1,
+        inProgressTasks: 1,
+        reworkTasks: 1,
+        unassignedTasks: 0,
+        overdueTasks: 0,
+        taskProgressPercent: 25,
+        totalPages: 4,
+        completedPages: 0,
+        pageProgressPercent: 0,
+        totalPanels: 4,
+        approvedPanels: 0,
+        panelProgressPercent: 0,
+        stages: [],
+      },
+      evaluatedAt: '2026-11-29T00:00:00Z',
+    });
+    vi.spyOn(chapterService, 'getScriptVersion').mockResolvedValue({
+      version: {
+        id: 'sv-prod-1',
+        versionNumber: 3,
+        message: 'Bản sản xuất',
+        authorUserId: 'writer-1',
+        createdAt: '2026-11-25T00:00:00Z',
+        lineCount: 3,
+        contentHash: 'abc123',
+      },
+      rows: [
+        { key: 'page:1', type: 'page', page: 1, panel: 0, text: '', entityId: 'p1' },
+        {
+          key: 'panel:1.1',
+          type: 'panel',
+          page: 1,
+          panel: 1,
+          text: 'Mở cảnh sân thượng',
+          entityId: 'panel-p1-1',
+        },
+        {
+          key: 'line:1',
+          type: 'Dialogue',
+          page: 1,
+          panel: 1,
+          label: 'Kai',
+          text: 'Bắt đầu thôi!',
+          refs: [{ entryId: 'entry-kai', surfaceText: 'Kai' }],
+        },
+        {
+          key: 'panel:1.2',
+          type: 'panel',
+          page: 1,
+          panel: 2,
+          text: 'Cận cảnh thanh kiếm',
+          entityId: 'panel-p1-2',
+        },
+        { key: 'page:2', type: 'page', page: 2, panel: 0, text: '', entityId: 'p2' },
+        {
+          key: 'panel:2.1',
+          type: 'panel',
+          page: 2,
+          panel: 1,
+          text: 'Con hẻm tối',
+          entityId: 'panel-p2-1',
+          castRevisions: [{ entryId: 'entry-alley', revisionId: 'rev-alley' }],
+        },
+        {
+          key: 'line:2',
+          type: 'Dialogue',
+          page: 2,
+          panel: 1,
+          label: 'Lina',
+          text: 'Cẩn thận phía sau!',
+          refs: [{ entryId: 'entry-lina', surfaceText: 'Lina' }],
+        },
+      ],
+    });
+    vi.spyOn(bibleService, 'getBibleAtChapter').mockResolvedValue([
+      {
+        id: 'entry-kai',
+        seriesBibleId: 'bible-1',
+        category: 'Character',
+        code: 'CHR-01',
+        name: 'Kai',
+        description: 'Kiếm sĩ trẻ',
+        detailsJson: '{}',
+        createdAt: '2026-11-20T00:00:00Z',
+      },
+      {
+        id: 'entry-lina',
+        seriesBibleId: 'bible-1',
+        category: 'Character',
+        code: 'CHR-02',
+        name: 'Lina',
+        description: 'Trinh sát',
+        detailsJson: '{}',
+        createdAt: '2026-11-20T00:00:00Z',
+      },
+      {
+        id: 'entry-alley',
+        seriesBibleId: 'bible-1',
+        category: 'Location',
+        code: 'LOC-01',
+        name: 'Hẻm sương mù',
+        description: 'Khu phố cũ',
+        detailsJson: '{}',
+        createdAt: '2026-11-20T00:00:00Z',
+      },
+    ]);
   });
 
   it('renders approved, rework (+ feedback), pending (Approve + Comment), and not_submitted (empty, no buttons) states', async () => {
@@ -409,5 +564,58 @@ describe('ChapterScrollReviewView (TASK-387: stage tab filter & 4 page states)',
     await waitFor(() => {
       expect(approveSpy).toHaveBeenCalledWith('ch-3', 't-p3-pencil');
     });
+  });
+
+  it('renders 3 columns (Kịch bản | Bản vẽ | Series Bible & Nhận xét), syncs active page across columns, and highlights clicked panel via PanelFrameOverlay (TASK-394)', async () => {
+    const getScriptSpy = vi.spyOn(chapterService, 'getScriptVersion');
+    const getBibleSpy = vi.spyOn(bibleService, 'getBibleAtChapter');
+
+    renderScrollView(
+      '/workspaces/ws-1/series/ser-1/chapters/ch-3/review/scroll?stageId=stg-pencil&pageId=p1',
+    );
+
+    // 3 cột cùng hiện diện và tải đúng productionVersionId + bible/at-chapter/3
+    const scriptCol = await screen.findByTestId('scroll-script-column');
+    expect(screen.getByTestId('scroll-artwork-column')).toBeInTheDocument();
+    expect(screen.getByTestId('scroll-inspector-column')).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(getScriptSpy).toHaveBeenCalledWith('ch-3', 'sv-prod-1');
+      expect(getBibleSpy).toHaveBeenCalledWith('ser-1', 3);
+    });
+
+    // Cột Kịch bản dựng cây Trang → Panel → 'NHÂN VẬT: thoại' và tô sáng Trang 1
+    expect(within(scriptCol).getByTestId('script-tree-page-1')).toHaveAttribute(
+      'data-active',
+      'true',
+    );
+    expect(within(scriptCol).getByText(/Bắt đầu thôi!/i)).toBeInTheDocument();
+
+    // Bấm tab 'Series Bible' ở cột phải → chỉ hiện thực thể gắn ở Trang 1 (Kai), KHÔNG hiện Lina/Hẻm sương mù
+    fireEvent.click(screen.getByTestId('scroll-right-tab-bible'));
+    expect(screen.getByTestId('scroll-bible-entry-entry-kai')).toBeInTheDocument();
+    expect(screen.queryByTestId('scroll-bible-entry-entry-lina')).not.toBeInTheDocument();
+
+    // Bấm Panel 2 ở cột Kịch bản → tô viền panel bằng PanelFrameOverlay trên Trang 1
+    fireEvent.click(within(scriptCol).getByTestId('script-tree-panel-1-2'));
+    const p1Card = screen.getByTestId('scroll-page-card-1');
+    expect(within(p1Card).getByTestId('canvas-panel-frame-2')).toHaveAttribute(
+      'data-panel-selected',
+      'true',
+    );
+
+    // Chuyển sang Trang 2 (phím J) → cột Kịch bản tô sáng Trang 2 & tab Series Bible đổi sang Lina + Hẻm sương mù
+    fireEvent.keyDown(window, { key: 'j' });
+    expect(within(scriptCol).getByTestId('script-tree-page-2')).toHaveAttribute(
+      'data-active',
+      'true',
+    );
+    expect(screen.queryByTestId('scroll-bible-entry-entry-kai')).not.toBeInTheDocument();
+    expect(screen.getByTestId('scroll-bible-entry-entry-lina')).toBeInTheDocument();
+    expect(screen.getByTestId('scroll-bible-entry-entry-alley')).toBeInTheDocument();
+
+    // Bấm nút mở ngăn kéo (dưới 1280px / 768px) mở được Drawer
+    fireEvent.click(screen.getByTestId('open-script-drawer-btn'));
+    expect(screen.getByTestId('scroll-script-drawer')).toBeInTheDocument();
   });
 });

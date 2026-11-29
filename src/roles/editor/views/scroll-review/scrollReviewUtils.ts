@@ -10,10 +10,20 @@ import type {
   TaskGridReviewItemDto,
 } from '@/types';
 import { parseStageTaskCanvasVersions, parseStageTaskPanelLayout } from '@/types/pipeline';
-import type { ChapterDto } from '@/services/chapter.service';
+import type { BibleEntryDto } from '@/services/bible.service';
+import type {
+  ChapterDto,
+  ChapterReadinessDto,
+  ScriptVersionRow,
+  ScriptVersionRowCast,
+} from '@/services/chapter.service';
 import type { PipelineStageDto } from '@/services/pipeline.service';
 
 export type ScrollReviewMode = 'pencil' | 'final';
+
+export type EditorDeskPhase = 'preprod' | 'production' | 'acceptance';
+
+export type AcceptanceSubStatus = 'waiting_producer' | 'approved_waiting_handoff' | 'handed_off';
 
 export interface ScrollStageInfo {
   id: string;
@@ -76,6 +86,15 @@ export interface UnifiedChapterCardSummary {
   chapterNumber: number;
   chapterTitle: string | null;
   chapterStatus: string | null;
+  phase: EditorDeskPhase;
+  acceptanceStatus: AcceptanceSubStatus | null;
+  scriptStatus: string;
+  scriptSubmittedAt: string | null;
+  bibleRequiredTotal: number;
+  bibleReadyCount: number;
+  bibleRemainingCount: number;
+  firstGateName: string | null;
+  firstGateApprovedPages: number;
   gateSummaries: GatePendingSummary[];
   totalPendingCount: number;
   totalReworkCount: number;
@@ -88,6 +107,23 @@ export interface UnifiedChapterCardSummary {
   defaultStageName: string | null;
   resolvedChangeRequests: number;
   openFindings: number;
+}
+
+export interface ScrollScriptPanelNode {
+  key: string;
+  pageNumber: number;
+  panelNumber: number;
+  panelId: string | null;
+  direction: string;
+  boundingBox: string | null;
+  castRevisions: ScriptVersionRowCast[];
+  lines: ScriptVersionRow[];
+}
+
+export interface ScrollScriptPageNode {
+  pageNumber: number;
+  pageId: string | null;
+  panels: ScrollScriptPanelNode[];
 }
 
 const PENCIL_PATTERN = /pencil|sketch|rough|thumbnail|phac|phác/i;
@@ -293,9 +329,47 @@ export function pickDefaultChapterGateStage(
 }
 
 /**
- * TASK-390 (A.3): Gom thẻ chương hợp nhất cho Bàn duyệt (không chia tab Pencil/Letter).
- * Mỗi thẻ mang số chờ từng cổng duyệt động, tiến độ đã xong x/y trang (theo cổng cuối),
- * bài chờ lâu nhất, và công đoạn mặc định khi mở màn cuộn dọc.
+ * TASK-394 (A): Phân loại chương vào 3 tab Tiền kỳ / Sản xuất / Nghiệm thu
+ * dựa trên `chapterStatus` + `production.completedPages/totalPages` của `/readiness`.
+ */
+export function classifyChapterDeskPhase(input: {
+  chapterStatus?: string | null;
+  completedPages: number;
+  totalPages: number;
+  isHandedOff?: boolean;
+}): { phase: EditorDeskPhase; acceptanceStatus: AcceptanceSubStatus | null } {
+  const status = String(input.chapterStatus ?? 'PreProduction');
+  if (status === 'HandedOffAndPublished' || input.isHandedOff) {
+    return { phase: 'acceptance', acceptanceStatus: 'handed_off' };
+  }
+  if (status === 'ChapterApproved') {
+    return { phase: 'acceptance', acceptanceStatus: 'approved_waiting_handoff' };
+  }
+  if (status === 'InProduction') {
+    if (input.totalPages > 0 && input.completedPages >= input.totalPages) {
+      return { phase: 'acceptance', acceptanceStatus: 'waiting_producer' };
+    }
+    return { phase: 'production', acceptanceStatus: null };
+  }
+  return { phase: 'preprod', acceptanceStatus: null };
+}
+
+/**
+ * TASK-394 (A): Chọn tab mặc định cho Bàn duyệt Editor:
+ * tab đầu tiên có việc chờ Editor (Tiền kỳ → Sản xuất); không có việc chờ thì Sản xuất.
+ */
+export function pickDefaultDeskPhase(input: {
+  preprodWaitingCount: number;
+  productionWaitingCount: number;
+}): EditorDeskPhase {
+  if (input.preprodWaitingCount > 0) return 'preprod';
+  if (input.productionWaitingCount > 0) return 'production';
+  return 'production';
+}
+
+/**
+ * TASK-390 (A.3) / TASK-394 (A): Gom thẻ chương kèm dữ liệu `/readiness` (giai đoạn, kịch bản, Bible,
+ * tiến độ cổng duyệt đầu tiên & tiến độ xong hết, số chờ từng cổng, bài chờ lâu nhất).
  */
 export function buildUnifiedChapterCards(
   chapters: ChapterDto[],
@@ -303,6 +377,7 @@ export function buildUnifiedChapterCards(
   queueItems: TaskGridReviewItemDto[],
   gateStages: ScrollStageInfo[],
   statsChapters: ChapterReviewStatsDto[] = [],
+  readinessByChapter: ReadonlyMap<string, ChapterReadinessDto> = new Map(),
 ): UnifiedChapterCardSummary[] {
   const sortedGates = [...gateStages].sort((a, b) => a.stageOrder - b.stageOrder);
   const gateIds = new Set(sortedGates.map((g) => g.id));
@@ -321,6 +396,7 @@ export function buildUnifiedChapterCards(
     ...chapters.map((c) => c.id),
     ...gridsByChapter.keys(),
     ...gateQueueByChapter.keys(),
+    ...readinessByChapter.keys(),
   ]);
 
   const cards: UnifiedChapterCardSummary[] = [];
@@ -330,16 +406,21 @@ export function buildUnifiedChapterCards(
     const grid = gridsByChapter.get(chapterId);
     const qItems = gateQueueByChapter.get(chapterId) ?? [];
     const statsRow = statsByChapter.get(chapterId);
+    const readiness = readinessByChapter.get(chapterId);
 
     const pendingByStage = new Map<string, number>();
     const gateSummaries: GatePendingSummary[] = sortedGates.map((gate) => {
       const stageTasks = (grid?.tasks ?? []).filter(
         (tk) => tk.pageId && tk.pipelineStageId === gate.id && tk.status !== 'Cancelled',
       );
+      const readinessStage = readiness?.production?.stages?.find((s) => s.stageId === gate.id);
       let pendingCount = 0;
       let approvedCount = 0;
       let reworkCount = 0;
-      const totalPages = stageTasks.length > 0 ? stageTasks.length : (grid?.pages?.length ?? 0);
+      const totalPages =
+        stageTasks.length > 0
+          ? stageTasks.length
+          : (readiness?.production?.totalPages ?? grid?.pages?.length ?? 0);
 
       if (stageTasks.length > 0) {
         for (const tk of stageTasks) {
@@ -349,7 +430,12 @@ export function buildUnifiedChapterCards(
           else if (st === 'ReworkRequired') reworkCount += 1;
         }
       } else {
-        pendingCount = qItems.filter((item) => item.pipelineStageId === gate.id).length;
+        pendingCount =
+          qItems.filter((item) => item.pipelineStageId === gate.id).length ||
+          readinessStage?.submittedTasks ||
+          0;
+        approvedCount = readinessStage?.approvedTasks ?? 0;
+        reworkCount = readinessStage?.reworkTasks ?? 0;
       }
 
       pendingByStage.set(gate.id, pendingCount);
@@ -368,9 +454,40 @@ export function buildUnifiedChapterCards(
 
     const finalGateSummary = gateSummaries[gateSummaries.length - 1] ?? null;
     const totalPages =
+      readiness?.production?.totalPages ??
       grid?.pages?.length ??
       Math.max(ch?.pagesCount ?? 0, ...gateSummaries.map((g) => g.totalPages));
-    const completedPages = finalGateSummary?.approvedCount ?? 0;
+    const completedPages =
+      readiness?.production?.completedPages ?? finalGateSummary?.approvedCount ?? 0;
+
+    // Cổng duyệt đầu tiên (động từ isApprovalGate, không hard-code tên)
+    const firstGate = sortedGates[0] ?? null;
+    const firstGateBreakdown = firstGate
+      ? readiness?.production?.stages?.find((s) => s.stageId === firstGate.id)
+      : [...(readiness?.production?.stages ?? [])].sort((a, b) => a.stageOrder - b.stageOrder)[0];
+    const firstGateName = firstGate?.name ?? firstGateBreakdown?.stageName ?? null;
+    const firstGateApprovedPages =
+      firstGateBreakdown?.approvedTasks ?? gateSummaries[0]?.approvedCount ?? 0;
+
+    const chapterStatus =
+      readiness?.chapterStatus != null
+        ? String(readiness.chapterStatus)
+        : ch?.status
+          ? String(ch.status)
+          : (statsRow?.status ?? null);
+    const { phase, acceptanceStatus } = classifyChapterDeskPhase({
+      chapterStatus,
+      completedPages,
+      totalPages,
+      isHandedOff: Boolean(readiness?.isHandedOff ?? ch?.isHandedOff),
+    });
+
+    const scriptStatus = String(
+      readiness?.script?.scriptStatus ?? ch?.scriptStatus ?? statsRow?.scriptStatus ?? 'Draft',
+    );
+    const bibleRequiredTotal = readiness?.bible?.requiredTotal ?? 0;
+    const bibleReadyCount = readiness?.bible?.readyCount ?? 0;
+    const bibleRemainingCount = Math.max(0, bibleRequiredTotal - bibleReadyCount);
 
     let oldestTime = Number.POSITIVE_INFINITY;
     let oldestSubmittedAt: string | null = null;
@@ -392,9 +509,24 @@ export function buildUnifiedChapterCards(
 
     cards.push({
       chapterId,
-      chapterNumber: ch?.chapterNumber ?? qItems[0]?.chapterNumber ?? statsRow?.chapterNumber ?? 0,
-      chapterTitle: ch?.title ?? qItems[0]?.chapterTitle ?? statsRow?.title ?? null,
-      chapterStatus: ch?.status ? String(ch.status) : (statsRow?.status ?? null),
+      chapterNumber:
+        readiness?.chapterNumber ??
+        ch?.chapterNumber ??
+        qItems[0]?.chapterNumber ??
+        statsRow?.chapterNumber ??
+        0,
+      chapterTitle:
+        readiness?.chapterTitle ?? ch?.title ?? qItems[0]?.chapterTitle ?? statsRow?.title ?? null,
+      chapterStatus,
+      phase,
+      acceptanceStatus,
+      scriptStatus,
+      scriptSubmittedAt: ch?.scriptSubmittedAt ?? null,
+      bibleRequiredTotal,
+      bibleReadyCount,
+      bibleRemainingCount,
+      firstGateName,
+      firstGateApprovedPages,
       gateSummaries,
       totalPendingCount,
       totalReworkCount,
@@ -707,4 +839,149 @@ export function formatWaitDuration(
   }
   const diffDays = Math.floor(diffHours / 24);
   return lang === 'vi' ? `${diffDays} ngày` : `${diffDays}d`;
+}
+
+/**
+ * TASK-394 (B): Gom các hàng kịch bản bản sản xuất thành cây Trang → Panel → Dòng
+ * phục vụ cột trái 'Kịch bản' đồng bộ cuộn với cột Bản vẽ.
+ */
+export function groupScriptRowsByPage(rows: ScriptVersionRow[]): ScrollScriptPageNode[] {
+  const pagesMap = new Map<
+    number,
+    { pageNumber: number; pageId: string | null; panels: Map<number, ScrollScriptPanelNode> }
+  >();
+
+  const ensurePage = (pageNumber: number, pageId?: string | null) => {
+    let pageNode = pagesMap.get(pageNumber);
+    if (!pageNode) {
+      pageNode = { pageNumber, pageId: pageId ?? null, panels: new Map() };
+      pagesMap.set(pageNumber, pageNode);
+    } else if (pageId && !pageNode.pageId) {
+      pageNode.pageId = pageId;
+    }
+    return pageNode;
+  };
+
+  const ensurePanel = (
+    pageNode: { pageNumber: number; panels: Map<number, ScrollScriptPanelNode> },
+    panelNumber: number,
+    row?: ScriptVersionRow,
+  ) => {
+    const normalizedPanel = panelNumber > 0 ? panelNumber : 1;
+    let panelNode = pageNode.panels.get(normalizedPanel);
+    if (!panelNode) {
+      panelNode = {
+        key: row?.key || `panel:${pageNode.pageNumber}.${normalizedPanel}`,
+        pageNumber: pageNode.pageNumber,
+        panelNumber: normalizedPanel,
+        panelId: row?.entityId ?? null,
+        direction: row?.type === 'panel' ? (row.text ?? '').trim() : '',
+        boundingBox: row?.boundingBox ?? null,
+        castRevisions: row?.castRevisions ? [...row.castRevisions] : [],
+        lines: [],
+      };
+      pageNode.panels.set(normalizedPanel, panelNode);
+    } else if (row?.type === 'panel') {
+      if (row.entityId && !panelNode.panelId) panelNode.panelId = row.entityId;
+      if (row.text && !panelNode.direction) panelNode.direction = row.text.trim();
+      if (row.boundingBox && !panelNode.boundingBox) panelNode.boundingBox = row.boundingBox;
+      if (row.castRevisions && row.castRevisions.length > 0) {
+        panelNode.castRevisions = [...row.castRevisions];
+      }
+    }
+    return panelNode;
+  };
+
+  for (const row of rows) {
+    if (row.page <= 0) continue;
+    if (row.type === 'page') {
+      ensurePage(row.page, row.entityId);
+    } else if (row.type === 'panel') {
+      const pageNode = ensurePage(row.page);
+      ensurePanel(pageNode, row.panel, row);
+    } else {
+      const pageNode = ensurePage(row.page);
+      const panelNode = ensurePanel(pageNode, row.panel);
+      panelNode.lines.push(row);
+    }
+  }
+
+  return [...pagesMap.values()]
+    .sort((a, b) => a.pageNumber - b.pageNumber)
+    .map((p) => ({
+      pageNumber: p.pageNumber,
+      pageId: p.pageId,
+      panels: [...p.panels.values()].sort((a, b) => a.panelNumber - b.panelNumber),
+    }));
+}
+
+const VISUAL_BIBLE_CATEGORY_ORDER: Record<string, number> = {
+  character: 0,
+  '0': 0,
+  location: 1,
+  '1': 1,
+  prop: 2,
+  '2': 2,
+};
+
+const normalizeEntityText = (value?: string | null) =>
+  (value ?? '').trim().toLowerCase().replace(/:+$/, '');
+
+/**
+ * TASK-394 (B): Lọc thực thể Series Bible (Nhân vật / Bối cảnh / Đạo cụ) xuất hiện ở trang đang xem
+ * dựa theo thực thể được gắn trong kịch bản trang đó (`refs`, `castRevisions`, và tên người nói).
+ */
+export function filterBibleEntriesForPage(
+  bibleEntries: BibleEntryDto[],
+  scriptRows: ScriptVersionRow[],
+  pageNumber: number | null | undefined,
+): BibleEntryDto[] {
+  if (!pageNumber || bibleEntries.length === 0 || scriptRows.length === 0) return [];
+
+  const attachedIds = new Set<string>();
+  const speakerNames = new Set<string>();
+
+  for (const row of scriptRows) {
+    if (row.page !== pageNumber) continue;
+    for (const ref of row.refs ?? []) {
+      if (ref.entryId) attachedIds.add(ref.entryId);
+    }
+    for (const cast of row.castRevisions ?? []) {
+      if (cast.entryId) attachedIds.add(cast.entryId);
+    }
+    if ((row.type === 'Dialogue' || row.type === 'Thought') && row.label) {
+      const norm = normalizeEntityText(row.label);
+      if (norm) speakerNames.add(norm);
+    }
+  }
+
+  if (attachedIds.size === 0 && speakerNames.size === 0) return [];
+
+  const matched: BibleEntryDto[] = [];
+  const seen = new Set<string>();
+
+  for (const entry of bibleEntries) {
+    if (seen.has(entry.id)) continue;
+    const catKey = String(entry.category).toLowerCase();
+    if (!(catKey in VISUAL_BIBLE_CATEGORY_ORDER)) continue;
+
+    const byId = attachedIds.has(entry.id);
+    const bySpeaker =
+      speakerNames.size > 0 &&
+      (speakerNames.has(normalizeEntityText(entry.name)) ||
+        (entry.code ? speakerNames.has(normalizeEntityText(entry.code)) : false) ||
+        (entry.aliases ?? []).some((alias) => speakerNames.has(normalizeEntityText(alias))));
+
+    if (byId || bySpeaker) {
+      seen.add(entry.id);
+      matched.push(entry);
+    }
+  }
+
+  return matched.sort((a, b) => {
+    const catA = VISUAL_BIBLE_CATEGORY_ORDER[String(a.category).toLowerCase()] ?? 99;
+    const catB = VISUAL_BIBLE_CATEGORY_ORDER[String(b.category).toLowerCase()] ?? 99;
+    if (catA !== catB) return catA - catB;
+    return a.name.localeCompare(b.name);
+  });
 }

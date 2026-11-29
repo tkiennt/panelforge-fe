@@ -1149,6 +1149,38 @@
       "oldestMetaChapter": "{stage}",
       "openChapter": "Mở duyệt cuộn",
       "openScroll": "Duyệt chương",
+      "openReviewBoard": "Mở bảng duyệt",
+      "phaseTab": {
+        "tablistAria": "Giai đoạn duyệt chương",
+        "preprod": "Tiền kỳ",
+        "production": "Sản xuất",
+        "acceptance": "Nghiệm thu"
+      },
+      "phaseEmpty": {
+        "preprod": "Chưa có chương nào ở Tiền kỳ",
+        "production": "Chưa có chương nào đang sản xuất",
+        "acceptance": "Chưa có chương nào ở Nghiệm thu"
+      },
+      "preprod": {
+        "scriptLabel": "Kịch bản",
+        "scriptDraft": "Đang viết",
+        "scriptInReview": "Đã nộp, chờ duyệt",
+        "scriptFrozen": "Đã chốt",
+        "bibleLabel": "Series Bible",
+        "bibleReady": "Đã đủ",
+        "bibleRemaining": "Còn {count} cần chốt",
+        "submittedAt": "Gửi duyệt lúc {date}"
+      },
+      "production": {
+        "firstGateProgress": "Trang xong {stage} {done}/{total}",
+        "allDoneProgress": "Trang xong hết {done}/{total}"
+      },
+      "acceptance": {
+        "waitingProducer": "Đang chờ Producer chốt",
+        "approvedWaitingHandoff": "Producer đã chốt, chờ bàn giao",
+        "handedOff": "Đã bàn giao",
+        "readChapter": "Đọc chương"
+      },
       "approvedProgress": "Đã duyệt {approved}/{total} trang",
       "pendingAtStage": "{count} trang chờ duyệt",
       "reworkCount": "{count} đang sửa",
@@ -1190,7 +1222,25 @@
       "allReviewed": "Đã duyệt hết",
       "pendingSummary": "{pending} chờ · {approved}/{total} đạt",
       "letteringOverlayOn": "Kèm lớp chữ",
-      "shortcutsHint": "Phím tắt: J/K đổi trang · A duyệt · C góp ý"
+      "shortcutsHint": "Phím tắt: J/K đổi trang · A duyệt · C góp ý",
+      "openInspectorDrawer": "Bible & Nhận xét"
+    },
+    "script": {
+      "title": "Kịch bản",
+      "panelLabel": "Panel {number}",
+      "emptyPage": "Chưa có nội dung kịch bản cho trang này.",
+      "narrationPrefix": "DẪN TRUYỆN:"
+    },
+    "rightTabs": {
+      "ariaLabel": "Series Bible và Nhận xét",
+      "bible": "Series Bible",
+      "notes": "Nhận xét"
+    },
+    "bible": {
+      "loading": "Đang tải Series Bible...",
+      "emptyPage": "Không có nhân vật, bối cảnh hay đạo cụ nào được gắn ở Trang {number}.",
+      "emptyNoPage": "Chọn một trang để xem thực thể Series Bible xuất hiện.",
+      "artistNotesLabel": "Ghi chú vẽ:"
     },
     "rail": {
       "title": "Trang ({count})",

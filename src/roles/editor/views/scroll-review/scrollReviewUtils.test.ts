@@ -1,12 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import type { ChapterDto } from '@/services/chapter.service';
+import type { BibleEntryDto } from '@/services/bible.service';
+import type { ChapterDto, ScriptVersionRow } from '@/services/chapter.service';
 import type { PipelineStageDto } from '@/services/pipeline.service';
 import type { StageTaskDto, TaskGridDto, TaskGridReviewItemDto } from '@/types';
 import {
   buildStageChapterCards,
   buildUnifiedChapterCards,
+  classifyChapterDeskPhase,
   classifyScrollPageState,
+  filterBibleEntriesForPage,
+  groupScriptRowsByPage,
   pickDefaultChapterGateStage,
+  pickDefaultDeskPhase,
   resolveApprovalGateStages,
 } from './scrollReviewUtils';
 
@@ -412,5 +417,156 @@ describe('scrollReviewUtils (TASK-387)', () => {
       totalPages: 2,
       defaultStageId: 'stg-letter',
     });
+  });
+
+  it('classifies chapters into preprod, production, and acceptance phases per readiness (TASK-394)', () => {
+    expect(
+      classifyChapterDeskPhase({
+        chapterStatus: 'PreProduction',
+        completedPages: 0,
+        totalPages: 0,
+      }),
+    ).toEqual({ phase: 'preprod', acceptanceStatus: null });
+
+    expect(
+      classifyChapterDeskPhase({
+        chapterStatus: 'InProduction',
+        completedPages: 2,
+        totalPages: 5,
+      }),
+    ).toEqual({ phase: 'production', acceptanceStatus: null });
+
+    expect(
+      classifyChapterDeskPhase({
+        chapterStatus: 'InProduction',
+        completedPages: 5,
+        totalPages: 5,
+      }),
+    ).toEqual({ phase: 'acceptance', acceptanceStatus: 'waiting_producer' });
+
+    expect(
+      classifyChapterDeskPhase({
+        chapterStatus: 'ChapterApproved',
+        completedPages: 5,
+        totalPages: 5,
+      }),
+    ).toEqual({ phase: 'acceptance', acceptanceStatus: 'approved_waiting_handoff' });
+
+    expect(
+      classifyChapterDeskPhase({
+        chapterStatus: 'HandedOffAndPublished',
+        completedPages: 5,
+        totalPages: 5,
+      }),
+    ).toEqual({ phase: 'acceptance', acceptanceStatus: 'handed_off' });
+
+    // Tab mặc định: Tiền kỳ nếu có việc chờ, không có thì Sản xuất
+    expect(pickDefaultDeskPhase({ preprodWaitingCount: 1, productionWaitingCount: 3 })).toBe(
+      'preprod',
+    );
+    expect(pickDefaultDeskPhase({ preprodWaitingCount: 0, productionWaitingCount: 2 })).toBe(
+      'production',
+    );
+    expect(pickDefaultDeskPhase({ preprodWaitingCount: 0, productionWaitingCount: 0 })).toBe(
+      'production',
+    );
+  });
+
+  it('groups production script rows by page/panel and filters Series Bible entries per active page (TASK-394)', () => {
+    const scriptRows: ScriptVersionRow[] = [
+      { key: 'page:1', type: 'page', page: 1, panel: 0, text: '', entityId: 'p1' },
+      {
+        key: 'panel:1.1',
+        type: 'panel',
+        page: 1,
+        panel: 1,
+        text: 'Toàn cảnh phố đêm',
+        entityId: 'pnl-1',
+        castRevisions: [{ entryId: 'loc-city', revisionId: 'rev-loc' }],
+      },
+      {
+        key: 'line:1',
+        type: 'Dialogue',
+        page: 1,
+        panel: 1,
+        label: 'Kai',
+        text: 'Tiến lên!',
+        refs: [{ entryId: 'char-kai', surfaceText: 'Kai' }],
+      },
+      { key: 'page:2', type: 'page', page: 2, panel: 0, text: '', entityId: 'p2' },
+      { key: 'panel:2.1', type: 'panel', page: 2, panel: 1, text: 'Cận cảnh thanh kiếm' },
+      {
+        key: 'line:2',
+        type: 'Action',
+        page: 2,
+        panel: 1,
+        text: 'Lina rút kiếm.',
+        refs: [
+          { entryId: 'prop-sword', surfaceText: 'kiếm' },
+          { entryId: 'term-magic', surfaceText: 'Ma pháp' },
+        ],
+      },
+    ];
+
+    const tree = groupScriptRowsByPage(scriptRows);
+    expect(tree).toHaveLength(2);
+    expect(tree[0].panels[0]).toMatchObject({
+      pageNumber: 1,
+      panelNumber: 1,
+      panelId: 'pnl-1',
+      direction: 'Toàn cảnh phố đêm',
+    });
+    expect(tree[0].panels[0].lines).toHaveLength(1);
+
+    const bibleEntries: BibleEntryDto[] = [
+      {
+        id: 'char-kai',
+        seriesBibleId: 'b1',
+        category: 'Character',
+        code: 'CHR-01',
+        name: 'Kai',
+        description: 'Nhân vật chính',
+        detailsJson: '{}',
+        createdAt: '2026-11-20T00:00:00Z',
+      },
+      {
+        id: 'loc-city',
+        seriesBibleId: 'b1',
+        category: 'Location',
+        code: 'LOC-01',
+        name: 'Phố đêm',
+        description: 'Khu chợ',
+        detailsJson: '{}',
+        createdAt: '2026-11-20T00:00:00Z',
+      },
+      {
+        id: 'prop-sword',
+        seriesBibleId: 'b1',
+        category: 'Prop',
+        code: 'PRP-01',
+        name: 'Thanh kiếm cổ',
+        description: 'Đạo cụ',
+        detailsJson: '{}',
+        createdAt: '2026-11-20T00:00:00Z',
+      },
+      {
+        id: 'term-magic',
+        seriesBibleId: 'b1',
+        category: 'Terminology',
+        code: 'TRM-01',
+        name: 'Ma pháp',
+        description: 'Thuật ngữ (không thuộc nhân vật/bối cảnh/đạo cụ)',
+        detailsJson: '{}',
+        createdAt: '2026-11-20T00:00:00Z',
+      },
+    ];
+
+    expect(filterBibleEntriesForPage(bibleEntries, scriptRows, 1).map((e) => e.id)).toEqual([
+      'char-kai',
+      'loc-city',
+    ]);
+    expect(filterBibleEntriesForPage(bibleEntries, scriptRows, 2).map((e) => e.id)).toEqual([
+      'prop-sword',
+    ]);
   });
 });

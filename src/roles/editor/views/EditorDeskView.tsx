@@ -4,6 +4,7 @@ import {
   ArrowRight,
   BarChart3,
   BookOpen,
+  CheckCircle2,
   ChevronDown,
   ChevronRight,
   Clock,
@@ -18,7 +19,11 @@ import {
 import { useTranslation } from '@/lib/i18n';
 import { assignmentService } from '@/services/assignment.service';
 import { bibleService } from '@/services/bible.service';
-import { chapterService, type ChapterDto } from '@/services/chapter.service';
+import {
+  chapterService,
+  type ChapterDto,
+  type ChapterReadinessDto,
+} from '@/services/chapter.service';
 import { pipelineService, type PipelineStageDto } from '@/services/pipeline.service';
 import { seriesService, type SeriesDetailDto } from '@/services/series.service';
 import type {
@@ -31,6 +36,7 @@ import {
   buildChapterScrollReviewUrl,
   buildScriptReviewUrl,
   buildSeriesPath,
+  buildSeriesReaderUrl,
 } from '@/app/routePaths';
 import {
   Alert,
@@ -45,6 +51,8 @@ import {
   ProgressBar,
   Skeleton,
   StatusBadge,
+  Tabs,
+  type TabItem,
 } from '@/shared/ui';
 import { StatLineChart, type StatLinePoint } from '@/shared/ui/charts/StatLineChart';
 import { ReviewKpiStrip, type ReviewKpiKey } from './dashboard/ReviewKpiStrip';
@@ -52,8 +60,11 @@ import { sumReviewStats, type ReviewTotals } from './dashboard/reviewStats';
 import {
   buildUnifiedChapterCards,
   formatWaitDuration,
+  pickDefaultDeskPhase,
   resolveApprovalGateStages,
+  type EditorDeskPhase,
   type ScrollStageInfo,
+  type UnifiedChapterCardSummary,
 } from './scroll-review/scrollReviewUtils';
 
 export interface EditorDeskViewProps {
@@ -64,13 +75,17 @@ export interface EditorDeskViewProps {
 
 type ChapterKpiFilter = 'queue' | 'verify' | 'findings';
 
+const isValidDeskPhase = (raw: string | null): raw is EditorDeskPhase =>
+  raw === 'preprod' || raw === 'production' || raw === 'acceptance';
+
 /**
- * Bàn duyệt Editor hợp nhất (TASK-390):
- * 1. Dải 5 số KPI (từ GET /api/series/{seriesId}/editor/review-stats) — bấm lọc/nhảy ngay trên màn.
- * 2. 'Trước sản xuất': kịch bản chờ duyệt (Gate 1) + concept Bible chờ xác nhận.
- * 3. Danh sách chương hợp nhất (bỏ tab Pencil/Letter): ghi số chờ từng cổng duyệt động + đã xong x/y trang + chờ lâu nhất;
- *    bấm thẻ mở màn cuộn dọc tại cổng duyệt sớm nhất có bài chờ (không có thì cổng cuối).
- * 4. Khối 'Thống kê' thu gọn mặc định ở cuối (% sản xuất, duyệt lần đầu, TB giờ/lượt, biểu đồ 30 ngày).
+ * Bàn duyệt Editor (TASK-394):
+ * 1. Dải 5 KPI ở trên (GET /api/series/{seriesId}/editor/review-stats) — bấm chuyển đúng tab & lọc.
+ * 2. 3 tab giai đoạn (?phase=preprod|production|acceptance) dùng GET /api/chapters/{chapterId}/readiness:
+ *    - Tiền kỳ: concept Bible chờ xác nhận + thẻ chương PreProduction (trạng thái kịch bản, Bible, Mở bảng duyệt).
+ *    - Sản xuất: thẻ chương InProduction còn trang chưa xong (2 thanh tiến độ + số chờ từng cổng + Mở bảng duyệt).
+ *    - Nghiệm thu (chỉ xem): chờ Producer chốt / chờ bàn giao / đã bàn giao + link Đọc chương.
+ * 3. Khối Thống kê thu gọn mặc định ở cuối.
  */
 export const EditorDeskView: React.FC<EditorDeskViewProps> = () => {
   const { t, lang } = useTranslation('review');
@@ -95,15 +110,16 @@ export const EditorDeskView: React.FC<EditorDeskViewProps> = () => {
   const [pipelineStages, setPipelineStages] = useState<PipelineStageDto[]>([]);
   const [queueItems, setQueueItems] = useState<TaskGridReviewItemDto[]>([]);
   const [gridsByChapter, setGridsByChapter] = useState<Map<string, TaskGridDto>>(() => new Map());
+  const [readinessByChapter, setReadinessByChapter] = useState<Map<string, ChapterReadinessDto>>(
+    () => new Map(),
+  );
   const [reviewStats, setReviewStats] = useState<SeriesReviewStatsDto | null>(null);
   const [pendingBibleConcepts, setPendingBibleConcepts] = useState(0);
-  const [scriptsInReview, setScriptsInReview] = useState<ChapterDto[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [kpiFilter, setKpiFilter] = useState<ChapterKpiFilter | null>(null);
   const [statsExpanded, setStatsExpanded] = useState(false);
 
-  const preProductionRef = useRef<HTMLElement | null>(null);
-  const chaptersRef = useRef<HTMLElement | null>(null);
+  const phasesSectionRef = useRef<HTMLElement | null>(null);
 
   const loadData = useCallback(async () => {
     if (!seriesId) return;
@@ -148,11 +164,6 @@ export const EditorDeskView: React.FC<EditorDeskViewProps> = () => {
       setReviewStats(statsRes);
       if (series) setSeriesInfo(series);
 
-      setScriptsInReview(
-        chapters
-          .filter((c) => c.scriptStatus === 'InReview')
-          .sort((a, b) => a.chapterNumber - b.chapterNumber),
-      );
       setPendingBibleConcepts(
         (bible?.entries ?? []).filter((e) => {
           const r = e.pendingReviewRevision ?? e.effectiveRevision;
@@ -162,38 +173,50 @@ export const EditorDeskView: React.FC<EditorDeskViewProps> = () => {
         }).length,
       );
 
-      // Nạp lưới V3 cho các chương đang sản xuất / có bài chờ để tính chính xác từng cổng
+      // Nạp /readiness cho tất cả chương (nguồn chuẩn cho 3 tab) và lưới V3 cho các chương sản xuất / có bài chờ
       const queueChapterIds = new Set((queueRes ?? []).map((q) => q.chapterId));
-      const chaptersToFetchGrid = chapters
-        .filter(
-          (c) =>
-            queueChapterIds.has(c.id) ||
-            String(c.status) === 'InProduction' ||
-            String(c.status) === 'ChapterApproved' ||
-            String(c.status) === 'HandedOffAndPublished',
-        )
-        .slice(0, 30);
-
-      const missingQueueIds = [...queueChapterIds].filter(
-        (id) => !chaptersToFetchGrid.some((c) => c.id === id),
+      const allTargetIds = [...new Set([...chapters.map((c) => c.id), ...queueChapterIds])].slice(
+        0,
+        30,
       );
-      const gridTargetIds = [...chaptersToFetchGrid.map((c) => c.id), ...missingQueueIds];
 
-      if (gridTargetIds.length > 0 && typeof assignmentService.getTaskGrid === 'function') {
-        const gridEntries = await Promise.all(
-          gridTargetIds.map(async (cid) => {
-            const grid = await assignmentService.getTaskGrid(cid).catch(() => null);
-            return [cid, grid] as const;
-          }),
-        );
-        const nextMap = new Map<string, TaskGridDto>();
-        for (const [cid, grid] of gridEntries) {
-          if (grid) nextMap.set(cid, grid);
-        }
-        setGridsByChapter(nextMap);
-      } else {
-        setGridsByChapter(new Map());
+      const gridTargetIds = allTargetIds.filter((cid) => {
+        if (queueChapterIds.has(cid)) return true;
+        const ch = chapters.find((c) => c.id === cid);
+        const st = String(ch?.status ?? '');
+        return st === 'InProduction' || st === 'ChapterApproved' || st === 'HandedOffAndPublished';
+      });
+
+      const [readinessEntries, gridEntries] = await Promise.all([
+        allTargetIds.length > 0 && typeof chapterService.getChapterReadiness === 'function'
+          ? Promise.all(
+              allTargetIds.map(async (cid) => {
+                const readiness = await chapterService.getChapterReadiness(cid).catch(() => null);
+                return [cid, readiness] as const;
+              }),
+            )
+          : Promise.resolve([] as Array<readonly [string, ChapterReadinessDto | null]>),
+        gridTargetIds.length > 0 && typeof assignmentService.getTaskGrid === 'function'
+          ? Promise.all(
+              gridTargetIds.map(async (cid) => {
+                const grid = await assignmentService.getTaskGrid(cid).catch(() => null);
+                return [cid, grid] as const;
+              }),
+            )
+          : Promise.resolve([] as Array<readonly [string, TaskGridDto | null]>),
+      ]);
+
+      const nextReadiness = new Map<string, ChapterReadinessDto>();
+      for (const [cid, r] of readinessEntries) {
+        if (r) nextReadiness.set(cid, r);
       }
+      setReadinessByChapter(nextReadiness);
+
+      const nextGrids = new Map<string, TaskGridDto>();
+      for (const [cid, grid] of gridEntries) {
+        if (grid) nextGrids.set(cid, grid);
+      }
+      setGridsByChapter(nextGrids);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : t('desk.errors.loadQueue');
       setError(msg || t('desk.errors.loadQueue'));
@@ -212,7 +235,7 @@ export const EditorDeskView: React.FC<EditorDeskViewProps> = () => {
     [pipelineStages, gridsByChapter],
   );
 
-  // Danh sách thẻ chương hợp nhất (không tách tab Pencil/Letter)
+  // Gom toàn bộ thẻ chương kèm dữ liệu /readiness
   const allChapterCards = useMemo(
     () =>
       buildUnifiedChapterCards(
@@ -221,15 +244,49 @@ export const EditorDeskView: React.FC<EditorDeskViewProps> = () => {
         queueItems,
         gateStages,
         reviewStats?.chapters ?? [],
+        readinessByChapter,
       ),
-    [chaptersList, gridsByChapter, queueItems, gateStages, reviewStats],
+    [chaptersList, gridsByChapter, queueItems, gateStages, reviewStats, readinessByChapter],
   );
+
+  const preprodCards = useMemo(
+    () =>
+      allChapterCards
+        .filter((c) => c.phase === 'preprod')
+        .sort((a, b) => {
+          const aWait = a.scriptStatus === 'InReview' ? 0 : 1;
+          const bWait = b.scriptStatus === 'InReview' ? 0 : 1;
+          if (aWait !== bWait) return aWait - bWait;
+          return a.chapterNumber - b.chapterNumber;
+        }),
+    [allChapterCards],
+  );
+
+  const productionCards = useMemo(
+    () => allChapterCards.filter((c) => c.phase === 'production'),
+    [allChapterCards],
+  );
+
+  const acceptanceCards = useMemo(
+    () =>
+      allChapterCards
+        .filter((c) => c.phase === 'acceptance')
+        .sort((a, b) => a.chapterNumber - b.chapterNumber),
+    [allChapterCards],
+  );
+
+  const scriptsInReviewCount = useMemo(
+    () => preprodCards.filter((c) => c.scriptStatus === 'InReview').length,
+    [preprodCards],
+  );
+
+  const effectiveBiblePending = reviewStats?.bible?.conceptSubmitted ?? pendingBibleConcepts;
 
   const reviewTotals: ReviewTotals = useMemo(() => {
     if (reviewStats?.chapters) {
       return sumReviewStats(reviewStats.chapters);
     }
-    const pendingTotal = allChapterCards.reduce((sum, c) => sum + c.totalPendingCount, 0);
+    const pendingTotal = productionCards.reduce((sum, c) => sum + c.totalPendingCount, 0);
     return {
       queue: pendingTotal,
       waitingReview: pendingTotal,
@@ -249,23 +306,65 @@ export const EditorDeskView: React.FC<EditorDeskViewProps> = () => {
       tasksRework: 0,
       tasksOverdue: 0,
       productionPercent: null,
-      scriptsInReview: scriptsInReview.length,
+      scriptsInReview: scriptsInReviewCount,
     };
-  }, [reviewStats, allChapterCards, scriptsInReview.length]);
+  }, [reviewStats, productionCards, scriptsInReviewCount]);
 
-  const effectiveBiblePending = reviewStats?.bible?.conceptSubmitted ?? pendingBibleConcepts;
+  // Tab mặc định: tab đầu tiên có việc chờ Editor (Tiền kỳ → Sản xuất), không có thì Sản xuất
+  const defaultPhase: EditorDeskPhase = useMemo(() => {
+    if (paramChapterId) {
+      const target = allChapterCards.find((c) => c.chapterId === paramChapterId);
+      if (target) return target.phase;
+    }
+    const preprodWaitingCount = scriptsInReviewCount + effectiveBiblePending;
+    const productionWaitingCount = productionCards.reduce((sum, c) => sum + c.totalPendingCount, 0);
+    return pickDefaultDeskPhase({ preprodWaitingCount, productionWaitingCount });
+  }, [
+    paramChapterId,
+    allChapterCards,
+    scriptsInReviewCount,
+    effectiveBiblePending,
+    productionCards,
+  ]);
 
-  const filteredCards = useMemo(() => {
-    let list = allChapterCards;
+  const rawPhase = searchParams.get('phase');
+  const activePhase: EditorDeskPhase = isValidDeskPhase(rawPhase) ? rawPhase : defaultPhase;
+
+  const handleSelectPhase = useCallback(
+    (phase: EditorDeskPhase) => {
+      if (phase !== 'production') setKpiFilter(null);
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          next.set('phase', phase);
+          return next;
+        },
+        { replace: true },
+      );
+    },
+    [setSearchParams],
+  );
+
+  const phaseCards = useMemo(() => {
+    const base =
+      activePhase === 'preprod'
+        ? preprodCards
+        : activePhase === 'production'
+          ? productionCards
+          : acceptanceCards;
+
+    let list = base;
     if (paramChapterId) {
       list = list.filter((c) => c.chapterId === paramChapterId);
     }
-    if (kpiFilter === 'queue') {
-      list = list.filter((c) => c.totalPendingCount > 0);
-    } else if (kpiFilter === 'verify') {
-      list = list.filter((c) => c.resolvedChangeRequests > 0);
-    } else if (kpiFilter === 'findings') {
-      list = list.filter((c) => c.openFindings > 0);
+    if (activePhase === 'production' && kpiFilter) {
+      if (kpiFilter === 'queue') {
+        list = list.filter((c) => c.totalPendingCount > 0);
+      } else if (kpiFilter === 'verify') {
+        list = list.filter((c) => c.resolvedChangeRequests > 0);
+      } else if (kpiFilter === 'findings') {
+        list = list.filter((c) => c.openFindings > 0);
+      }
     }
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase().trim();
@@ -275,7 +374,15 @@ export const EditorDeskView: React.FC<EditorDeskViewProps> = () => {
       );
     }
     return list;
-  }, [allChapterCards, paramChapterId, kpiFilter, searchQuery]);
+  }, [
+    activePhase,
+    preprodCards,
+    productionCards,
+    acceptanceCards,
+    paramChapterId,
+    kpiFilter,
+    searchQuery,
+  ]);
 
   const handleClearChapterFilter = () => {
     setSearchParams((prev) => {
@@ -285,28 +392,50 @@ export const EditorDeskView: React.FC<EditorDeskViewProps> = () => {
     });
   };
 
+  // Bấm KPI → chuyển sang tab tương ứng (Kịch bản/Concept → Tiền kỳ; Trang chờ duyệt/Yêu cầu sửa/Nhất quán → Sản xuất)
   const handleSelectKpi = (kpi: ReviewKpiKey) => {
-    if (kpi === 'scripts') {
-      setKpiFilter(null);
-      if (scriptsInReview.length > 0 && preProductionRef.current) {
-        preProductionRef.current.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
-      } else {
-        navigate(buildSeriesPath(workspaceId, seriesId, 'script'));
-      }
+    if (kpi === 'scripts' || kpi === 'bible') {
+      handleSelectPhase('preprod');
+      phasesSectionRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
       return;
     }
-    if (kpi === 'bible') {
-      setKpiFilter(null);
-      if (effectiveBiblePending > 0 && preProductionRef.current) {
-        preProductionRef.current.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
-      } else {
-        navigate(buildSeriesPath(workspaceId, seriesId, 'bible?tab=review'));
-      }
-      return;
-    }
-    setKpiFilter((prev) => (prev === kpi ? null : kpi));
-    chaptersRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+    const nextFilter: ChapterKpiFilter | null =
+      activePhase === 'production' && kpiFilter === kpi ? null : kpi;
+    setKpiFilter(nextFilter);
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.set('phase', 'production');
+        return next;
+      },
+      { replace: true },
+    );
+    phasesSectionRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
   };
+
+  const phaseTabItems: TabItem[] = useMemo(
+    () => [
+      {
+        id: 'preprod',
+        label: t('scrollReview.desk.phaseTab.preprod'),
+        count: preprodCards.length,
+        testId: 'editor-desk-phase-preprod',
+      },
+      {
+        id: 'production',
+        label: t('scrollReview.desk.phaseTab.production'),
+        count: productionCards.length,
+        testId: 'editor-desk-phase-production',
+      },
+      {
+        id: 'acceptance',
+        label: t('scrollReview.desk.phaseTab.acceptance'),
+        count: acceptanceCards.length,
+        testId: 'editor-desk-phase-acceptance',
+      },
+    ],
+    [t, preprodCards.length, productionCards.length, acceptanceCards.length],
+  );
 
   const filteredChapterNumber = useMemo(() => {
     if (!paramChapterId) return null;
@@ -363,6 +492,338 @@ export const EditorDeskView: React.FC<EditorDeskViewProps> = () => {
           ? t('dashboard.kpi.findings')
           : null;
 
+  const renderPreprodCard = (card: UnifiedChapterCardSummary) => {
+    const scriptUrl = buildScriptReviewUrl(workspaceId, seriesId, card.chapterId);
+    const scriptTone: 'warning' | 'success' | 'neutral' =
+      card.scriptStatus === 'InReview'
+        ? 'warning'
+        : card.scriptStatus === 'Frozen'
+          ? 'success'
+          : 'neutral';
+    const scriptLabel =
+      card.scriptStatus === 'InReview'
+        ? t('scrollReview.desk.preprod.scriptInReview')
+        : card.scriptStatus === 'Frozen'
+          ? t('scrollReview.desk.preprod.scriptFrozen')
+          : t('scrollReview.desk.preprod.scriptDraft');
+
+    return (
+      <Card
+        key={card.chapterId}
+        tone={card.scriptStatus === 'InReview' ? 'warning' : 'neutral'}
+        data-testid={`editor-chapter-card-${card.chapterId}`}
+        onClick={(e) => {
+          if ((e.target as HTMLElement).closest('a, button')) return;
+          navigate(scriptUrl);
+        }}
+        className='flex h-full cursor-pointer flex-col justify-between transition-shadow hover:shadow-md'
+      >
+        <div>
+          <CardHeader
+            icon={<FileText className='h-4 w-4' aria-hidden='true' />}
+            title={t('scriptReview.header.title', { number: card.chapterNumber })}
+            subtitle={card.chapterTitle || undefined}
+            actions={
+              card.chapterStatus ? (
+                <StatusBadge kind='chapter' status={card.chapterStatus} />
+              ) : undefined
+            }
+          />
+          <CardBody className='space-y-3'>
+            <div className='flex items-center justify-between gap-2 text-xs'>
+              <span className='font-medium text-stone-600'>
+                {t('scrollReview.desk.preprod.scriptLabel')}
+              </span>
+              <Badge tone={scriptTone}>{scriptLabel}</Badge>
+            </div>
+            <div className='flex items-center justify-between gap-2 text-xs'>
+              <span className='font-medium text-stone-600'>
+                {t('scrollReview.desk.preprod.bibleLabel')}
+              </span>
+              <Badge tone={card.bibleRemainingCount === 0 ? 'success' : 'warning'}>
+                {card.bibleRemainingCount === 0
+                  ? t('scrollReview.desk.preprod.bibleReady')
+                  : t('scrollReview.desk.preprod.bibleRemaining', {
+                      count: card.bibleRemainingCount,
+                    })}
+              </Badge>
+            </div>
+            {card.scriptSubmittedAt && card.scriptStatus === 'InReview' && (
+              <p className='text-xs text-stone-500'>
+                {t('scrollReview.desk.preprod.submittedAt', {
+                  date: formatDate(card.scriptSubmittedAt),
+                })}
+              </p>
+            )}
+          </CardBody>
+        </div>
+
+        <div className='flex items-center justify-end border-t border-stone-100 px-4 py-3'>
+          <Link
+            to={scriptUrl}
+            data-testid={`open-script-review-${card.chapterId}`}
+            onClick={(e) => e.stopPropagation()}
+            className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all active:scale-[0.98] ${
+              card.scriptStatus === 'InReview'
+                ? 'bg-[#EA580C] text-white hover:bg-[#C2410C]'
+                : 'border border-stone-300 bg-white text-stone-700 hover:bg-stone-100'
+            }`}
+          >
+            <span>{t('scrollReview.desk.openReviewBoard')}</span>
+            <ArrowRight className='h-3.5 w-3.5' aria-hidden='true' />
+          </Link>
+        </div>
+      </Card>
+    );
+  };
+
+  const renderProductionCard = (card: UnifiedChapterCardSummary) => {
+    const waitDuration = formatWaitDuration(card.oldestSubmittedAt, lang === 'en' ? 'en' : 'vi');
+    const scrollUrl = buildChapterScrollReviewUrl(
+      workspaceId,
+      seriesId,
+      card.chapterId,
+      card.defaultStageId,
+    );
+
+    return (
+      <Card
+        key={card.chapterId}
+        tone={card.totalPendingCount > 0 ? 'warning' : 'neutral'}
+        data-testid={`editor-chapter-card-${card.chapterId}`}
+        onClick={(e) => {
+          if ((e.target as HTMLElement).closest('a, button')) return;
+          navigate(scrollUrl);
+        }}
+        className='flex h-full cursor-pointer flex-col justify-between transition-shadow hover:shadow-md'
+      >
+        <div>
+          <CardHeader
+            icon={<Layers className='h-4 w-4' aria-hidden='true' />}
+            title={t('scriptReview.header.title', { number: card.chapterNumber })}
+            subtitle={card.chapterTitle || undefined}
+            actions={
+              <div className='flex items-center gap-1.5'>
+                {card.chapterStatus && <StatusBadge kind='chapter' status={card.chapterStatus} />}
+                {card.totalPendingCount > 0 && <CountChip>{card.totalPendingCount}</CountChip>}
+              </div>
+            }
+          />
+          <CardBody className='space-y-3'>
+            {/* 2 thanh tiến độ: cổng duyệt đầu tiên (động) + xong hết */}
+            <div className='space-y-2.5'>
+              {card.firstGateName && (
+                <div className='space-y-1'>
+                  <div className='flex items-center justify-between text-xs'>
+                    <span className='font-medium text-stone-600'>
+                      {t('scrollReview.desk.production.firstGateProgress', {
+                        stage: card.firstGateName,
+                        done: card.firstGateApprovedPages,
+                        total: card.totalPages,
+                      })}
+                    </span>
+                    <span className='font-mono text-xs font-semibold text-stone-700'>
+                      {card.firstGateApprovedPages}/{card.totalPages}
+                    </span>
+                  </div>
+                  <ProgressBar
+                    label={t('scrollReview.desk.production.firstGateProgress', {
+                      stage: card.firstGateName,
+                      done: card.firstGateApprovedPages,
+                      total: card.totalPages,
+                    })}
+                    value={card.firstGateApprovedPages}
+                    max={card.totalPages}
+                    tone={
+                      card.totalPages > 0 && card.firstGateApprovedPages >= card.totalPages
+                        ? 'success'
+                        : 'brand'
+                    }
+                  />
+                </div>
+              )}
+
+              <div className='space-y-1'>
+                <div className='flex items-center justify-between text-xs'>
+                  <span className='font-medium text-stone-600'>
+                    {t('scrollReview.desk.production.allDoneProgress', {
+                      done: card.completedPages,
+                      total: card.totalPages,
+                    })}
+                  </span>
+                  <span className='font-mono text-xs font-semibold text-stone-700'>
+                    {card.completedPages}/{card.totalPages}
+                  </span>
+                </div>
+                <ProgressBar
+                  label={t('scrollReview.desk.production.allDoneProgress', {
+                    done: card.completedPages,
+                    total: card.totalPages,
+                  })}
+                  value={card.completedPages}
+                  max={card.totalPages}
+                  tone={
+                    card.totalPages > 0 && card.completedPages >= card.totalPages
+                      ? 'success'
+                      : 'brand'
+                  }
+                />
+              </div>
+            </div>
+
+            {/* Số chờ của từng cổng duyệt động ('Pencil: 1 chờ · Letter: 2 chờ') */}
+            {card.gateSummaries.length > 0 && (
+              <p
+                data-testid={`chapter-gate-summary-${card.chapterId}`}
+                className='flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-stone-600'
+              >
+                {card.gateSummaries.map((gate, idx) => (
+                  <React.Fragment key={gate.stageId}>
+                    {idx > 0 && (
+                      <span className='text-stone-400' aria-hidden='true'>
+                        ·
+                      </span>
+                    )}
+                    <span
+                      className={
+                        gate.pendingCount > 0 ? 'font-semibold text-amber-900' : 'text-stone-500'
+                      }
+                    >
+                      {t('scrollReview.desk.gatePendingSegment', {
+                        stage: gate.stageName,
+                        count: gate.pendingCount,
+                      })}
+                    </span>
+                  </React.Fragment>
+                ))}
+              </p>
+            )}
+
+            {/* Nhãn phụ: đang sửa / chờ xác minh / lỗi nhất quán */}
+            {(card.totalReworkCount > 0 ||
+              card.resolvedChangeRequests > 0 ||
+              card.openFindings > 0) && (
+              <div className='flex flex-wrap items-center gap-1.5'>
+                {card.totalReworkCount > 0 && (
+                  <Badge tone='danger'>
+                    {t('scrollReview.desk.reworkCount', { count: card.totalReworkCount })}
+                  </Badge>
+                )}
+                {card.resolvedChangeRequests > 0 && (
+                  <Badge tone='warning'>
+                    {t('scrollReview.desk.verifyBadgeCount', {
+                      count: card.resolvedChangeRequests,
+                    })}
+                  </Badge>
+                )}
+                {card.openFindings > 0 && (
+                  <Badge tone='danger'>
+                    {t('scrollReview.desk.findingsBadgeCount', { count: card.openFindings })}
+                  </Badge>
+                )}
+              </div>
+            )}
+
+            {/* Bài chờ lâu nhất */}
+            {waitDuration && (
+              <div className='flex items-start gap-2 rounded-lg border border-stone-200/80 bg-[#FAF9F5] px-3 py-2 text-xs text-stone-700'>
+                <Clock className='mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700' aria-hidden='true' />
+                <div className='min-w-0'>
+                  <p className='font-semibold text-stone-900'>
+                    {t('scrollReview.desk.oldestWaiting', { duration: waitDuration })}
+                  </p>
+                  <p className='truncate text-xs text-stone-500'>
+                    {card.oldestStageName ? `${card.oldestStageName} · ` : ''}
+                    {card.oldestPageNumber != null
+                      ? `${t('scrollReview.desk.oldestPage', { page: card.oldestPageNumber })} · `
+                      : ''}
+                    {formatDate(card.oldestSubmittedAt)}
+                  </p>
+                </div>
+              </div>
+            )}
+          </CardBody>
+        </div>
+
+        <div className='flex items-center justify-between border-t border-stone-100 px-4 py-3'>
+          <span className='text-xs font-semibold text-stone-600'>
+            {card.defaultStageName ?? ''}
+          </span>
+          <Link
+            to={scrollUrl}
+            data-testid={`open-chapter-scroll-${card.chapterId}`}
+            onClick={(e) => e.stopPropagation()}
+            className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all active:scale-[0.98] ${
+              card.totalPendingCount > 0
+                ? 'bg-[#EA580C] text-white hover:bg-[#C2410C]'
+                : 'border border-stone-300 bg-white text-stone-700 hover:bg-stone-100'
+            }`}
+          >
+            <span>{t('scrollReview.desk.openReviewBoard')}</span>
+            <ArrowRight className='h-3.5 w-3.5' aria-hidden='true' />
+          </Link>
+        </div>
+      </Card>
+    );
+  };
+
+  const renderAcceptanceCard = (card: UnifiedChapterCardSummary) => {
+    const readerUrl = buildSeriesReaderUrl(workspaceId, seriesId, { chapterId: card.chapterId });
+    const statusText =
+      card.acceptanceStatus === 'handed_off'
+        ? t('scrollReview.desk.acceptance.handedOff')
+        : card.acceptanceStatus === 'approved_waiting_handoff'
+          ? t('scrollReview.desk.acceptance.approvedWaitingHandoff')
+          : t('scrollReview.desk.acceptance.waitingProducer');
+    const statusTone: 'success' | 'info' | 'warning' =
+      card.acceptanceStatus === 'handed_off'
+        ? 'success'
+        : card.acceptanceStatus === 'approved_waiting_handoff'
+          ? 'info'
+          : 'warning';
+
+    return (
+      <Card
+        key={card.chapterId}
+        tone='neutral'
+        data-testid={`editor-chapter-card-${card.chapterId}`}
+        className='flex h-full flex-col justify-between'
+      >
+        <div>
+          <CardHeader
+            icon={<CheckCircle2 className='h-4 w-4 text-emerald-700' aria-hidden='true' />}
+            title={t('scriptReview.header.title', { number: card.chapterNumber })}
+            subtitle={card.chapterTitle || undefined}
+          />
+          <CardBody className='space-y-3'>
+            <div>
+              <Badge tone={statusTone}>{statusText}</Badge>
+            </div>
+            {card.totalPages > 0 && (
+              <p className='text-xs text-stone-600'>
+                {t('scrollReview.desk.production.allDoneProgress', {
+                  done: card.completedPages,
+                  total: card.totalPages,
+                })}
+              </p>
+            )}
+          </CardBody>
+        </div>
+
+        <div className='flex items-center justify-end border-t border-stone-100 px-4 py-3'>
+          <Link
+            to={readerUrl}
+            data-testid={`read-chapter-${card.chapterId}`}
+            className='inline-flex items-center gap-1.5 rounded-full border border-stone-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-stone-700 transition-colors hover:bg-stone-100 hover:text-stone-900'
+          >
+            <BookOpen className='h-3.5 w-3.5 text-accent-dark' aria-hidden='true' />
+            <span>{t('scrollReview.desk.acceptance.readChapter')}</span>
+          </Link>
+        </div>
+      </Card>
+    );
+  };
+
   return (
     <div className='flex min-h-full flex-col bg-[#FAF9F5] font-sans text-stone-900'>
       {/* Header Bàn duyệt */}
@@ -382,7 +843,7 @@ export const EditorDeskView: React.FC<EditorDeskViewProps> = () => {
                   className='inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-stone-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-stone-700 transition-colors hover:bg-stone-100 hover:text-stone-900'
                 >
                   <FileText className='h-3.5 w-3.5 text-accent-dark' aria-hidden='true' />
-                  <span>{t('desk.scriptsReview', { count: scriptsInReview.length })}</span>
+                  <span>{t('desk.scriptsReview', { count: scriptsInReviewCount })}</span>
                 </button>
                 <button
                   type='button'
@@ -446,7 +907,7 @@ export const EditorDeskView: React.FC<EditorDeskViewProps> = () => {
 
         {!loading && !error && (
           <>
-            {/* A.1: Dải 5 số KPI (từ GET /api/series/{seriesId}/editor/review-stats) */}
+            {/* Dải 5 KPI */}
             <ReviewKpiStrip
               totals={reviewTotals}
               bibleConcepts={effectiveBiblePending}
@@ -456,98 +917,25 @@ export const EditorDeskView: React.FC<EditorDeskViewProps> = () => {
               activeKpi={kpiFilter}
             />
 
-            {/* A.2: 'Trước sản xuất' — kịch bản chờ duyệt (Gate 1) + concept Bible chờ xác nhận */}
-            {(scriptsInReview.length > 0 || effectiveBiblePending > 0) && (
-              <section
-                id='desk-pre-production'
-                ref={preProductionRef}
-                data-testid='desk-pre-production'
-                className='space-y-3'
-              >
-                <h2 className='text-xs font-bold uppercase tracking-wider text-stone-600'>
-                  {t('scrollReview.desk.preProductionTitle')}
-                </h2>
+            {/* 3 tab giai đoạn: Tiền kỳ / Sản xuất / Nghiệm thu */}
+            <section
+              id='desk-phases'
+              ref={phasesSectionRef}
+              data-testid='editor-desk-phases'
+              className='space-y-4'
+            >
+              <div className='flex flex-col justify-between gap-3 sm:flex-row sm:items-end'>
+                <Tabs
+                  aria-label={t('scrollReview.desk.phaseTab.tablistAria')}
+                  items={phaseTabItems}
+                  value={activePhase}
+                  onChange={(id) => {
+                    if (isValidDeskPhase(id)) handleSelectPhase(id);
+                  }}
+                />
 
-                {scriptsInReview.length > 0 && (
-                  <div
-                    data-testid='scripts-in-review'
-                    className='rounded-xl border border-amber-200 bg-white p-3.5 shadow-xs'
-                  >
-                    <div className='mb-2 flex items-center gap-2'>
-                      <FileText className='h-4 w-4 text-amber-700' aria-hidden='true' />
-                      <h3 className='text-xs font-bold uppercase tracking-wide text-stone-800'>
-                        {t('scrollReview.desk.gate1Label')}
-                      </h3>
-                      <CountChip>{scriptsInReview.length}</CountChip>
-                    </div>
-                    <ul className='flex flex-wrap gap-2'>
-                      {scriptsInReview
-                        .filter((c) => !paramChapterId || c.id === paramChapterId)
-                        .map((c) => (
-                          <li
-                            key={c.id}
-                            className='inline-flex items-center gap-2.5 rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-1.5'
-                          >
-                            <div className='min-w-0'>
-                              <span className='text-xs font-semibold text-stone-900'>
-                                {t('scriptReview.header.title', { number: c.chapterNumber })}
-                                {c.title ? `: ${c.title}` : ''}
-                              </span>
-                              {c.scriptSubmittedAt && (
-                                <span className='ml-2 text-xs text-stone-500'>
-                                  {formatDate(c.scriptSubmittedAt)}
-                                </span>
-                              )}
-                            </div>
-                            <button
-                              type='button'
-                              onClick={() =>
-                                navigate(buildScriptReviewUrl(workspaceId, seriesId, c.id))
-                              }
-                              className='cursor-pointer rounded-full bg-[#EA580C] px-3 py-1 text-xs font-semibold text-white transition-colors hover:bg-[#C2410C]'
-                            >
-                              {t('scriptReview.desk.openComments')}
-                            </button>
-                          </li>
-                        ))}
-                    </ul>
-                  </div>
-                )}
-
-                {effectiveBiblePending > 0 && (
-                  <div
-                    data-testid='concept-bible-pending-row'
-                    className='flex flex-wrap items-center justify-between gap-3 rounded-xl border border-stone-200/80 bg-white px-4 py-3 shadow-xs'
-                  >
-                    <div className='flex items-center gap-2.5'>
-                      <Palette className='h-4 w-4 shrink-0 text-accent-dark' aria-hidden='true' />
-                      <span className='text-sm font-semibold text-stone-900'>
-                        {t('desk.conceptBiblePending', { count: effectiveBiblePending })}
-                      </span>
-                    </div>
-                    <button
-                      type='button'
-                      onClick={() =>
-                        navigate(buildSeriesPath(workspaceId, seriesId, 'bible?tab=review'))
-                      }
-                      className='cursor-pointer rounded-full border border-stone-300 bg-white px-3.5 py-1 text-xs font-semibold text-stone-700 transition-colors hover:bg-stone-100'
-                    >
-                      {t('desk.viewBible')}
-                    </button>
-                  </div>
-                )}
-              </section>
-            )}
-
-            {/* A.3: Danh sách chương hợp nhất (không chia tab Pencil/Letter) */}
-            <section id='desk-chapters' ref={chaptersRef} className='space-y-4'>
-              <div className='flex flex-col justify-between gap-3 sm:flex-row sm:items-center'>
                 <div className='flex flex-wrap items-center gap-2'>
-                  <h2 className='text-xs font-bold uppercase tracking-wider text-stone-600'>
-                    {t('scrollReview.desk.chaptersSectionTitle', { count: filteredCards.length })}
-                  </h2>
-
-                  {kpiFilterLabel && (
+                  {kpiFilterLabel && activePhase === 'production' && (
                     <span
                       data-testid='editor-kpi-filter-chip'
                       className='inline-flex shrink-0 items-center gap-1 rounded-full bg-orange-100 px-2.5 py-0.5 text-xs font-semibold text-orange-900'
@@ -584,33 +972,58 @@ export const EditorDeskView: React.FC<EditorDeskViewProps> = () => {
                       </button>
                     </span>
                   )}
-                </div>
 
-                <div className='relative w-full sm:w-64'>
-                  <Search
-                    className='absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-stone-500'
-                    aria-hidden='true'
-                  />
-                  <input
-                    type='text'
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder={t('desk.searchPlaceholder')}
-                    className='w-full rounded-lg border border-stone-200 bg-white py-1.5 pl-9 pr-3 text-xs text-stone-900 placeholder-stone-500 focus:border-orange-500 focus:outline-none'
-                  />
+                  <div className='relative w-full sm:w-64'>
+                    <Search
+                      className='absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-stone-500'
+                      aria-hidden='true'
+                    />
+                    <input
+                      type='text'
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder={t('desk.searchPlaceholder')}
+                      className='w-full rounded-lg border border-stone-200 bg-white py-1.5 pl-9 pr-3 text-xs text-stone-900 placeholder-stone-500 focus:border-orange-500 focus:outline-none'
+                    />
+                  </div>
                 </div>
               </div>
 
-              {filteredCards.length === 0 ? (
+              {/* Đầu tab Tiền kỳ: khối concept Bible chờ xác nhận */}
+              {activePhase === 'preprod' && effectiveBiblePending > 0 && (
+                <div
+                  data-testid='concept-bible-pending-row'
+                  className='flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-white px-4 py-3 shadow-xs'
+                >
+                  <div className='flex items-center gap-2.5'>
+                    <Palette className='h-4 w-4 shrink-0 text-accent-dark' aria-hidden='true' />
+                    <span className='text-sm font-semibold text-stone-900'>
+                      {t('desk.conceptBiblePending', { count: effectiveBiblePending })}
+                    </span>
+                  </div>
+                  <button
+                    type='button'
+                    onClick={() =>
+                      navigate(buildSeriesPath(workspaceId, seriesId, 'bible?tab=review'))
+                    }
+                    className='cursor-pointer rounded-full border border-stone-300 bg-white px-3.5 py-1 text-xs font-semibold text-stone-700 transition-colors hover:bg-stone-100'
+                  >
+                    {t('desk.viewBible')}
+                  </button>
+                </div>
+              )}
+
+              {/* Danh sách thẻ chương trong tab đang mở */}
+              {phaseCards.length === 0 ? (
                 <EmptyState
                   icon={<BookOpen className='h-6 w-6' aria-hidden='true' />}
                   title={
-                    kpiFilter
+                    kpiFilter && activePhase === 'production'
                       ? t('scrollReview.desk.emptyFilteredTitle')
-                      : t('scrollReview.desk.emptyAllTitle')
+                      : t(`scrollReview.desk.phaseEmpty.${activePhase}`)
                   }
                   action={
-                    kpiFilter ? (
+                    kpiFilter && activePhase === 'production' ? (
                       <button
                         type='button'
                         onClick={() => setKpiFilter(null)}
@@ -624,187 +1037,21 @@ export const EditorDeskView: React.FC<EditorDeskViewProps> = () => {
               ) : (
                 <div
                   data-testid='editor-chapter-cards'
+                  data-active-phase={activePhase}
                   className='grid grid-cols-1 items-stretch gap-5 md:grid-cols-2 xl:grid-cols-3'
                 >
-                  {filteredCards.map((card) => {
-                    const waitDuration = formatWaitDuration(
-                      card.oldestSubmittedAt,
-                      lang === 'en' ? 'en' : 'vi',
-                    );
-                    const scrollUrl = buildChapterScrollReviewUrl(
-                      workspaceId,
-                      seriesId,
-                      card.chapterId,
-                      card.defaultStageId,
-                    );
-
-                    return (
-                      <Card
-                        key={card.chapterId}
-                        tone={card.totalPendingCount > 0 ? 'warning' : 'neutral'}
-                        data-testid={`editor-chapter-card-${card.chapterId}`}
-                        onClick={(e) => {
-                          if ((e.target as HTMLElement).closest('a, button')) return;
-                          navigate(scrollUrl);
-                        }}
-                        className='flex h-full cursor-pointer flex-col justify-between transition-shadow hover:shadow-md'
-                      >
-                        <div>
-                          <CardHeader
-                            icon={<Layers className='h-4 w-4' aria-hidden='true' />}
-                            title={t('scriptReview.header.title', { number: card.chapterNumber })}
-                            subtitle={card.chapterTitle || undefined}
-                            actions={
-                              <div className='flex items-center gap-1.5'>
-                                {card.chapterStatus && (
-                                  <StatusBadge kind='chapter' status={card.chapterStatus} />
-                                )}
-                                {card.totalPendingCount > 0 && (
-                                  <CountChip>{card.totalPendingCount}</CountChip>
-                                )}
-                              </div>
-                            }
-                          />
-                          <CardBody className='space-y-3'>
-                            {/* Số chờ của từng cổng duyệt động ('Pencil: 1 chờ · Letter: 0 chờ') */}
-                            {card.gateSummaries.length > 0 && (
-                              <p
-                                data-testid={`chapter-gate-summary-${card.chapterId}`}
-                                className='flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-stone-600'
-                              >
-                                {card.gateSummaries.map((gate, idx) => (
-                                  <React.Fragment key={gate.stageId}>
-                                    {idx > 0 && (
-                                      <span className='text-stone-400' aria-hidden='true'>
-                                        ·
-                                      </span>
-                                    )}
-                                    <span
-                                      className={
-                                        gate.pendingCount > 0
-                                          ? 'font-semibold text-amber-900'
-                                          : 'text-stone-500'
-                                      }
-                                    >
-                                      {t('scrollReview.desk.gatePendingSegment', {
-                                        stage: gate.stageName,
-                                        count: gate.pendingCount,
-                                      })}
-                                    </span>
-                                  </React.Fragment>
-                                ))}
-                              </p>
-                            )}
-
-                            {/* Nhãn phụ: đang sửa / chờ xác minh / lỗi nhất quán */}
-                            {(card.totalReworkCount > 0 ||
-                              card.resolvedChangeRequests > 0 ||
-                              card.openFindings > 0) && (
-                              <div className='flex flex-wrap items-center gap-1.5'>
-                                {card.totalReworkCount > 0 && (
-                                  <Badge tone='danger'>
-                                    {t('scrollReview.desk.reworkCount', {
-                                      count: card.totalReworkCount,
-                                    })}
-                                  </Badge>
-                                )}
-                                {card.resolvedChangeRequests > 0 && (
-                                  <Badge tone='warning'>
-                                    {t('scrollReview.desk.verifyBadgeCount', {
-                                      count: card.resolvedChangeRequests,
-                                    })}
-                                  </Badge>
-                                )}
-                                {card.openFindings > 0 && (
-                                  <Badge tone='danger'>
-                                    {t('scrollReview.desk.findingsBadgeCount', {
-                                      count: card.openFindings,
-                                    })}
-                                  </Badge>
-                                )}
-                              </div>
-                            )}
-
-                            {/* Tiến độ đã xong x/y trang */}
-                            <div className='space-y-1.5'>
-                              <div className='flex items-center justify-between text-xs'>
-                                <span className='font-medium text-stone-600'>
-                                  {t('scrollReview.desk.donePagesProgress', {
-                                    done: card.completedPages,
-                                    total: card.totalPages,
-                                  })}
-                                </span>
-                                <span className='font-mono text-xs font-semibold text-stone-700'>
-                                  {card.completedPages}/{card.totalPages}
-                                </span>
-                              </div>
-                              <ProgressBar
-                                label={t('scrollReview.desk.donePagesProgress', {
-                                  done: card.completedPages,
-                                  total: card.totalPages,
-                                })}
-                                value={card.completedPages}
-                                max={card.totalPages}
-                                tone={
-                                  card.totalPages > 0 && card.completedPages >= card.totalPages
-                                    ? 'success'
-                                    : 'brand'
-                                }
-                              />
-                            </div>
-
-                            {/* Bài chờ lâu nhất */}
-                            {waitDuration && (
-                              <div className='flex items-start gap-2 rounded-lg border border-stone-200/80 bg-[#FAF9F5] px-3 py-2 text-xs text-stone-700'>
-                                <Clock
-                                  className='mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700'
-                                  aria-hidden='true'
-                                />
-                                <div className='min-w-0'>
-                                  <p className='font-semibold text-stone-900'>
-                                    {t('scrollReview.desk.oldestWaiting', {
-                                      duration: waitDuration,
-                                    })}
-                                  </p>
-                                  <p className='truncate text-xs text-stone-500'>
-                                    {card.oldestStageName ? `${card.oldestStageName} · ` : ''}
-                                    {card.oldestPageNumber != null
-                                      ? `${t('scrollReview.desk.oldestPage', { page: card.oldestPageNumber })} · `
-                                      : ''}
-                                    {formatDate(card.oldestSubmittedAt)}
-                                  </p>
-                                </div>
-                              </div>
-                            )}
-                          </CardBody>
-                        </div>
-
-                        <div className='flex items-center justify-between border-t border-stone-100 px-4 py-3'>
-                          <span className='text-xs font-semibold text-stone-600'>
-                            {card.defaultStageName ?? ''}
-                          </span>
-                          <Link
-                            to={scrollUrl}
-                            data-testid={`open-chapter-scroll-${card.chapterId}`}
-                            onClick={(e) => e.stopPropagation()}
-                            className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all active:scale-[0.98] ${
-                              card.totalPendingCount > 0
-                                ? 'bg-[#EA580C] text-white hover:bg-[#C2410C]'
-                                : 'border border-stone-300 bg-white text-stone-700 hover:bg-stone-100'
-                            }`}
-                          >
-                            <span>{t('scrollReview.desk.openScroll')}</span>
-                            <ArrowRight className='h-3.5 w-3.5' aria-hidden='true' />
-                          </Link>
-                        </div>
-                      </Card>
-                    );
-                  })}
+                  {phaseCards.map((card) =>
+                    activePhase === 'preprod'
+                      ? renderPreprodCard(card)
+                      : activePhase === 'production'
+                        ? renderProductionCard(card)
+                        : renderAcceptanceCard(card),
+                  )}
                 </div>
               )}
             </section>
 
-            {/* A.4: Khối 'Thống kê' thu gọn mặc định ở cuối */}
+            {/* Khối 'Thống kê' thu gọn mặc định ở cuối */}
             <Card as='section' data-testid='editor-desk-stats-section'>
               <button
                 type='button'

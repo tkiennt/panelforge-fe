@@ -6,20 +6,32 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronRight,
+  FileText,
   GitCompare,
   Minus,
+  PanelRight,
   Plus,
   RotateCcw,
   Trash2,
 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { assignmentService } from '@/services/assignment.service';
-import { chapterService, type ChapterDto } from '@/services/chapter.service';
+import { bibleService, type BibleEntryDto } from '@/services/bible.service';
+import { chapterService, type ChapterDto, type ScriptVersionRow } from '@/services/chapter.service';
 import { pageService, type PageDto } from '@/services/page.service';
 import { pipelineService, type PipelineStageDto } from '@/services/pipeline.service';
 import { workspaceService, type WorkspaceMemberDto } from '@/services/workspace.service';
 import { buildEditorDeskUrl } from '@/app/routePaths';
-import { Alert, Button, PageHeader, Skeleton, StatusBadge } from '@/shared/ui';
+import {
+  Alert,
+  Button,
+  Drawer,
+  PageHeader,
+  Skeleton,
+  StatusBadge,
+  Tabs,
+  type TabItem,
+} from '@/shared/ui';
 import { ReasonForm } from '@/shared/components/ReasonForm';
 import { errorMessage } from '@/shared/features/collaboration/collaborationRules';
 import { crStatus } from '@/shared/features/script-review/reviewModel';
@@ -42,11 +54,15 @@ import {
   type PageCardLoadedMeta,
   type ScrollDraftItem,
 } from './ScrollReviewPageCard';
+import { ScrollBiblePanel } from './ScrollBiblePanel';
+import { ScrollScriptSidebar, type ScriptRailPageMeta } from './ScrollScriptSidebar';
 import { SubmissionCompareModal } from './SubmissionCompareModal';
 import { canCompareSubmissions } from './submissionCompareUtils';
 import {
   classifyScrollPageState,
+  filterBibleEntriesForPage,
   filterChangeRequestsForTask,
+  groupScriptRowsByPage,
   isLetteringStage,
   resolveApprovalGateStages,
   toSyntheticAssignment,
@@ -104,15 +120,31 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
   const [chapter, setChapter] = useState<ChapterDto | null>(null);
   const [taskGrid, setTaskGrid] = useState<TaskGridDto | null>(null);
   const [pipelineStages, setPipelineStages] = useState<PipelineStageDto[]>([]);
-  const [pages, setPages] = useState<Array<Pick<PageDto, 'id' | 'pageNumber'>>>([]);
+  const [pages, setPages] = useState<
+    Array<{ id: string; pageNumber: number; widthPx: number; heightPx: number }>
+  >([]);
   const [changeRequests, setChangeRequests] = useState<ChangeRequestDto[]>([]);
   const [members, setMembers] = useState<WorkspaceMemberDto[]>([]);
   const [queueByTaskId, setQueueByTaskId] = useState<Map<string, TaskGridReviewItemDto>>(
     () => new Map(),
   );
 
-  // Trang & vùng đang chọn
+  // Kịch bản bản sản xuất + Series Bible tại chương (TASK-394 B)
+  const [scriptRows, setScriptRows] = useState<ScriptVersionRow[]>([]);
+  const [scriptVersionNumber, setScriptVersionNumber] = useState<number | null>(null);
+  const [bibleAtChapter, setBibleAtChapter] = useState<BibleEntryDto[]>([]);
+  const [bibleLoading, setBibleLoading] = useState(false);
+
+  // Trang, panel & tab cột phải đang chọn + ngăn kéo responsive (<1280px, <768px)
   const [activePageId, setActivePageId] = useState<string>('');
+  const [highlightedPanel, setHighlightedPanel] = useState<{
+    pageId: string;
+    panelNumber: number;
+    panelId: string | null;
+  } | null>(null);
+  const [rightTab, setRightTab] = useState<'bible' | 'notes'>('notes');
+  const [scriptDrawerOpen, setScriptDrawerOpen] = useState(false);
+  const [inspectorDrawerOpen, setInspectorDrawerOpen] = useState(false);
   const [commentingPageId, setCommentingPageId] = useState<string | null>(null);
   const [activeRegionId, setActiveRegionId] = useState<string | null>(null);
   const [zoomIndex, setZoomIndex] = useState(1);
@@ -148,33 +180,54 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
     setLoading(true);
     setLoadError(null);
     try {
-      const [chapterRes, gridRes, pipelineRes, pagesRes, crsRes, membersRes, queueRes] =
-        await Promise.all([
-          chapterService.getChapterById(chapterId).catch(() => null),
-          assignmentService.getTaskGrid(chapterId).catch(() => null),
-          seriesId
-            ? pipelineService.getSeriesPipeline(seriesId).catch(() => null)
-            : Promise.resolve(null),
-          pageService.getPagesByChapter(chapterId).catch(() => [] as PageDto[]),
-          assignmentService.getChangeRequests(chapterId).catch(() => [] as ChangeRequestDto[]),
-          workspaceId
-            ? workspaceService.getMembers(workspaceId).catch(() => [] as WorkspaceMemberDto[])
-            : Promise.resolve([] as WorkspaceMemberDto[]),
-          workspaceId
-            ? assignmentService
-                .getTaskGridReviewQueue(workspaceId, seriesId ? { seriesId } : undefined)
-                .catch(() => [] as TaskGridReviewItemDto[])
-            : Promise.resolve([] as TaskGridReviewItemDto[]),
-        ]);
+      const [
+        chapterRes,
+        readinessRes,
+        gridRes,
+        pipelineRes,
+        pagesRes,
+        crsRes,
+        membersRes,
+        queueRes,
+      ] = await Promise.all([
+        chapterService.getChapterById(chapterId).catch(() => null),
+        typeof chapterService.getChapterReadiness === 'function'
+          ? chapterService.getChapterReadiness(chapterId).catch(() => null)
+          : Promise.resolve(null),
+        assignmentService.getTaskGrid(chapterId).catch(() => null),
+        seriesId
+          ? pipelineService.getSeriesPipeline(seriesId).catch(() => null)
+          : Promise.resolve(null),
+        pageService.getPagesByChapter(chapterId).catch(() => [] as PageDto[]),
+        assignmentService.getChangeRequests(chapterId).catch(() => [] as ChangeRequestDto[]),
+        workspaceId
+          ? workspaceService.getMembers(workspaceId).catch(() => [] as WorkspaceMemberDto[])
+          : Promise.resolve([] as WorkspaceMemberDto[]),
+        workspaceId
+          ? assignmentService
+              .getTaskGridReviewQueue(workspaceId, seriesId ? { seriesId } : undefined)
+              .catch(() => [] as TaskGridReviewItemDto[])
+          : Promise.resolve([] as TaskGridReviewItemDto[]),
+      ]);
 
-      const resolvedPages: Array<Pick<PageDto, 'id' | 'pageNumber'>> =
+      const resolvedPages =
         pagesRes.length > 0
           ? [...pagesRes]
               .sort((a, b) => a.pageNumber - b.pageNumber)
-              .map((p) => ({ id: p.id, pageNumber: p.pageNumber }))
+              .map((p) => ({
+                id: p.id,
+                pageNumber: p.pageNumber,
+                widthPx: p.widthPx || 1200,
+                heightPx: p.heightPx || 1800,
+              }))
           : [...(gridRes?.pages ?? [])]
               .sort((a, b) => a.pageNumber - b.pageNumber)
-              .map((p) => ({ id: p.id, pageNumber: p.pageNumber }));
+              .map((p) => ({
+                id: p.id,
+                pageNumber: p.pageNumber,
+                widthPx: 1200,
+                heightPx: 1800,
+              }));
 
       setChapter(chapterRes);
       setTaskGrid(gridRes);
@@ -191,7 +244,54 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
           return resolvedPages[0].id;
         });
       }
+
+      // Nạp song song kịch bản bản sản xuất (readiness.script.productionVersionId) và Series Bible tại chương
+      const targetScriptVersionId =
+        readinessRes?.script?.productionVersionId ??
+        chapterRes?.frozenScriptVersionId ??
+        readinessRes?.script?.approvedVersionId ??
+        chapterRes?.lastSubmittedVersionId ??
+        readinessRes?.script?.latestVersionId ??
+        null;
+      const resolvedChapterNumber =
+        readinessRes?.chapterNumber ?? chapterRes?.chapterNumber ?? null;
+
+      setBibleLoading(true);
+      const [scriptResult, bibleResult] = await Promise.all([
+        (async () => {
+          if (targetScriptVersionId && typeof chapterService.getScriptVersion === 'function') {
+            const detail = await chapterService
+              .getScriptVersion(chapterId, targetScriptVersionId)
+              .catch(() => null);
+            if (detail?.rows) {
+              return {
+                rows: detail.rows,
+                versionNumber:
+                  detail.version?.versionNumber ??
+                  readinessRes?.script?.productionVersionNumber ??
+                  null,
+              };
+            }
+          }
+          if (typeof chapterService.getScriptWorkingCopy === 'function') {
+            const wc = await chapterService.getScriptWorkingCopy(chapterId).catch(() => null);
+            if (wc?.rows) return { rows: wc.rows, versionNumber: null };
+          }
+          return { rows: [] as ScriptVersionRow[], versionNumber: null };
+        })(),
+        seriesId &&
+        resolvedChapterNumber != null &&
+        typeof bibleService.getBibleAtChapter === 'function'
+          ? bibleService.getBibleAtChapter(seriesId, resolvedChapterNumber).catch(() => [])
+          : Promise.resolve([] as BibleEntryDto[]),
+      ]);
+
+      setScriptRows(scriptResult.rows);
+      setScriptVersionNumber(scriptResult.versionNumber);
+      setBibleAtChapter(bibleResult);
+      setBibleLoading(false);
     } catch (err) {
+      setBibleLoading(false);
       setLoadError(errorMessage(err, t('scrollReview.inspector.loadError')));
     } finally {
       setLoading(false);
@@ -226,6 +326,7 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
   const handleSelectGateStage = (stageId: string) => {
     setCommentingPageId(null);
     setActiveRegionId(null);
+    setHighlightedPanel(null);
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
@@ -470,6 +571,67 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
   const reviewCheck = canReviewCell(activeTask);
   const isLetterTab = isLetteringStage(activeStage);
 
+  const scriptPages = useMemo(() => groupScriptRowsByPage(scriptRows), [scriptRows]);
+  const scriptPanelsByPageNumber = useMemo(
+    () => new Map(scriptPages.map((sp) => [sp.pageNumber, sp.panels])),
+    [scriptPages],
+  );
+  const activePageBibleEntries = useMemo(
+    () => filterBibleEntriesForPage(bibleAtChapter, scriptRows, activePage?.pageNumber),
+    [bibleAtChapter, scriptRows, activePage?.pageNumber],
+  );
+  const activeNotesCount = activeResolvedCrs.length + activeDrafts.length + activeOpenCrs.length;
+
+  const scriptRailPages: ScriptRailPageMeta[] = useMemo(
+    () =>
+      pages.map((p) => {
+        const tk = selectedTaskByPage.get(p.id) ?? null;
+        const pageCrs = filterChangeRequestsForTask(changeRequests, p.id, tk);
+        const resolvedCount = pageCrs.filter((c) => crStatus(c.status) === 'Resolved').length;
+        const draftCount = tk ? (draftsByTask[tk.id]?.length ?? 0) : 0;
+        const dotClass = tk
+          ? (RAIL_DOT_CLASS[String(tk.status)] ?? 'bg-stone-400')
+          : 'bg-stone-300';
+        return { id: p.id, pageNumber: p.pageNumber, dotClass, resolvedCount, draftCount };
+      }),
+    [pages, selectedTaskByPage, changeRequests, draftsByTask],
+  );
+
+  const rightTabItems: TabItem[] = useMemo(
+    () => [
+      {
+        id: 'bible',
+        label: t('scrollReview.rightTabs.bible'),
+        count: activePageBibleEntries.length,
+        testId: 'scroll-right-tab-bible',
+      },
+      {
+        id: 'notes',
+        label: t('scrollReview.rightTabs.notes'),
+        count: activeNotesCount,
+        testId: 'scroll-right-tab-notes',
+      },
+    ],
+    [t, activePageBibleEntries.length, activeNotesCount],
+  );
+
+  const handleSelectScriptPage = useCallback(
+    (pageId: string) => {
+      scrollToPage(pageId);
+      setScriptDrawerOpen(false);
+    },
+    [scrollToPage],
+  );
+
+  const handleSelectScriptPanel = useCallback(
+    (pageId: string, panelNumber: number, panelId: string | null) => {
+      setHighlightedPanel({ pageId, panelNumber, panelId });
+      scrollToPage(pageId);
+      setScriptDrawerOpen(false);
+    },
+    [scrollToPage],
+  );
+
   const handleDrawnOnPage = (
     pageId: string,
     task: StageTaskDto | null,
@@ -490,6 +652,7 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
     setActivePageId(pageId);
     setCommentingPageId(pageId);
     setActiveRegionId(draft.id);
+    setRightTab('notes');
     setDraftsByTask((prev) => ({
       ...prev,
       [task.id]: [...(prev[task.id] ?? []), draft],
@@ -499,6 +662,10 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
   const handleStartCommentOnPage = useCallback((pageId: string) => {
     setActivePageId(pageId);
     setCommentingPageId(pageId);
+    setRightTab('notes');
+    if (typeof window !== 'undefined' && window.innerWidth < 768) {
+      setInspectorDrawerOpen(true);
+    }
     window.setTimeout(() => {
       const textarea = inspectorRef.current?.querySelector('textarea');
       if (textarea instanceof HTMLTextAreaElement) textarea.focus();
@@ -675,7 +842,7 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.isComposing || e.keyCode === 229) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (compareTarget) return;
+      if (compareTarget || scriptDrawerOpen) return;
 
       const target = e.target instanceof HTMLElement ? e.target : null;
       if (
@@ -730,6 +897,7 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [
     compareTarget,
+    scriptDrawerOpen,
     pages,
     activePage,
     activeTask,
@@ -775,13 +943,352 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
     );
   }
 
+  const scriptSidebarContent = (
+    <ScrollScriptSidebar
+      pages={scriptRailPages}
+      scriptPages={scriptPages}
+      scriptVersionNumber={scriptVersionNumber}
+      activePageId={activePage?.id ?? null}
+      highlightedPanel={highlightedPanel}
+      onSelectPage={handleSelectScriptPage}
+      onSelectPanel={handleSelectScriptPanel}
+      shortcutsHint={t('scrollReview.toolbar.shortcutsHint')}
+    />
+  );
+
+  const inspectorBodyContent = (
+    <div className='flex h-full min-h-0 flex-col bg-white'>
+      <div className='border-b border-head-line bg-head-wash px-4 py-3'>
+        <div className='flex items-center justify-between gap-2'>
+          <h2 className='text-sm font-bold text-stone-900'>
+            {activePage
+              ? `${t('scrollReview.page.pageNumber', { number: activePage.pageNumber })}${activeStage ? ` · ${activeStage.name}` : ''}`
+              : t('scrollReview.inspector.title')}
+          </h2>
+          {activeTask && <StatusBadge kind='stageTask' status={activeTask.status} />}
+        </div>
+        {activePage &&
+          activeTask &&
+          canCompareSubmissions(submissionsByTask[activeTask.id] ?? []) && (
+            <button
+              type='button'
+              data-testid='inspector-compare-submissions-btn'
+              onClick={() => {
+                const subs = submissionsByTask[activeTask.id] ?? [];
+                const pageLabel = t('scrollReview.page.pageNumber', {
+                  number: activePage.pageNumber,
+                });
+                const lot = activeTask.lotId ? lotsById.get(activeTask.lotId) : undefined;
+                setCompareTarget({
+                  pageLabel,
+                  stageName: activeStage?.name ?? '',
+                  assignment: toSyntheticAssignment(
+                    seriesId,
+                    chapterId,
+                    activeTask,
+                    activeStage ?? undefined,
+                    lot,
+                    pageLabel,
+                  ),
+                  submissions: subs,
+                  changeRequests: activeCrs,
+                });
+              }}
+              className='mt-2 inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-orange-200 bg-orange-50 px-3 py-1 text-xs font-semibold text-orange-800 hover:bg-orange-100'
+            >
+              <GitCompare className='h-3.5 w-3.5' aria-hidden='true' />
+              <span>
+                {t('scrollReview.compare.openBtn', {
+                  count: (submissionsByTask[activeTask.id] ?? []).length,
+                })}
+              </span>
+            </button>
+          )}
+      </div>
+
+      {/* 2 tab cột phải: Series Bible (thực thể trang đang xem) | Nhận xét */}
+      <Tabs
+        aria-label={t('scrollReview.rightTabs.ariaLabel')}
+        items={rightTabItems}
+        value={rightTab}
+        onChange={(id) => {
+          if (id === 'bible' || id === 'notes') setRightTab(id);
+        }}
+        className='shrink-0 bg-white px-2'
+      />
+
+      <div className='min-h-0 flex-1 space-y-4 overflow-y-auto p-4'>
+        {!activePage ? (
+          <p className='text-xs text-stone-500'>{t('scrollReview.inspector.noActivePage')}</p>
+        ) : rightTab === 'bible' ? (
+          <ScrollBiblePanel
+            entries={activePageBibleEntries}
+            pageNumber={activePage.pageNumber}
+            loading={bibleLoading}
+          />
+        ) : (
+          <>
+            {/* 1. Yêu cầu sửa chờ xác minh (Resolved) */}
+            {activeResolvedCrs.length > 0 && (
+              <section className='space-y-2'>
+                <h3 className='text-xs font-bold uppercase tracking-wide text-amber-800'>
+                  {t('scrollReview.verify.sectionTitle', { count: activeResolvedCrs.length })}
+                </h3>
+                <ul className='space-y-2'>
+                  {activeResolvedCrs.map((cr, idx) => (
+                    <li
+                      key={cr.id}
+                      className={`rounded-lg border bg-amber-50/50 p-3 text-xs ${
+                        activeRegionId === cr.id ? 'border-orange-400' : 'border-amber-200'
+                      }`}
+                    >
+                      <button
+                        type='button'
+                        onClick={() => setActiveRegionId(cr.id)}
+                        className='cursor-pointer text-left font-mono text-xs font-bold text-amber-900 hover:underline'
+                      >
+                        R{idx + 1}
+                      </button>
+                      <p className='mt-1 text-sm text-stone-800'>{cr.description}</p>
+                      {cr.resolutionNote && (
+                        <p className='mt-1 text-xs text-stone-600'>
+                          <strong>{t('scrollReview.verify.artistNote')}</strong> {cr.resolutionNote}
+                        </p>
+                      )}
+                      {inspectorReopenId === cr.id ? (
+                        <ReasonForm
+                          label={t('scrollReview.verify.reopenReasonLabel')}
+                          confirmLabel={t('scrollReview.verify.reopenConfirm')}
+                          busy={verifyBusyId === cr.id}
+                          onCancel={() => setInspectorReopenId(null)}
+                          onConfirm={(reason) => {
+                            void handleReopenCr(cr, reason).then(() => setInspectorReopenId(null));
+                          }}
+                        />
+                      ) : (
+                        <div className='mt-2 flex gap-2'>
+                          <button
+                            type='button'
+                            disabled={verifyBusyId === cr.id}
+                            onClick={() => void handleVerifyCr(cr)}
+                            className='inline-flex cursor-pointer items-center gap-1 rounded-full bg-emerald-600 px-3 py-1 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50'
+                          >
+                            <CheckCircle2 className='h-3.5 w-3.5' aria-hidden='true' />
+                            <span>{t('scrollReview.verify.passBtn')}</span>
+                          </button>
+                          <button
+                            type='button'
+                            disabled={verifyBusyId === cr.id}
+                            onClick={() => setInspectorReopenId(cr.id)}
+                            className='inline-flex cursor-pointer items-center gap-1 rounded-full border border-rose-300 bg-white px-3 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50'
+                          >
+                            <RotateCcw className='h-3.5 w-3.5' aria-hidden='true' />
+                            <span>{t('scrollReview.verify.failBtn')}</span>
+                          </button>
+                        </div>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            {/* 2. Góp ý nháp vừa khoanh trên trang */}
+            {activeTask && activeDrafts.length > 0 && (
+              <section className='space-y-2'>
+                <h3 className='text-xs font-bold uppercase tracking-wide text-stone-700'>
+                  {t('scrollReview.inspector.draftsTitle', { count: activeDrafts.length })}
+                </h3>
+                <ul className='space-y-2'>
+                  {activeDrafts.map((d, idx) => {
+                    const panelNums = d.panelIds
+                      .map((pid) => activePanels.find((pnl) => pnl.id === pid)?.panelNumber)
+                      .filter((n): n is number => n != null);
+                    return (
+                      <li
+                        key={d.id}
+                        className={`rounded-lg border border-l-2 border-l-orange-500 bg-white p-3 ${
+                          activeRegionId === d.id ? 'border-orange-300' : 'border-stone-200'
+                        }`}
+                      >
+                        <div className='flex items-center justify-between gap-2'>
+                          <button
+                            type='button'
+                            onClick={() => setActiveRegionId(d.id)}
+                            className='cursor-pointer font-mono text-xs font-bold text-orange-700 hover:underline'
+                          >
+                            M{idx + 1}
+                            {panelNums.length > 0
+                              ? ` · ${panelNums
+                                  .map((n) => t('scrollReview.inspector.panelTag', { number: n }))
+                                  .join(', ')}`
+                              : ''}
+                          </button>
+                          <button
+                            type='button'
+                            onClick={() => removeDraft(activeTask.id, d.id)}
+                            aria-label={t('scrollReview.inspector.deleteDraft')}
+                            className='cursor-pointer rounded p-1 text-stone-500 hover:bg-rose-50 hover:text-rose-700'
+                          >
+                            <Trash2 className='h-3.5 w-3.5' aria-hidden='true' />
+                          </button>
+                        </div>
+                        <textarea
+                          value={d.text}
+                          onChange={(e) =>
+                            updateDraft(activeTask.id, d.id, { text: e.target.value })
+                          }
+                          rows={2}
+                          placeholder={t('scrollReview.inspector.draftPlaceholder')}
+                          className='mt-1.5 w-full resize-y rounded-md border border-stone-200 bg-[#FAF9F5] px-2 py-1.5 text-sm text-stone-800 focus:border-orange-500 focus:outline-none'
+                        />
+                        {/* Tab Letter cho chọn lớp Tranh / Chữ; tab Pencil mặc định lớp Tranh */}
+                        {isLetterTab && (
+                          <div className='mt-2 flex gap-3 text-xs text-stone-700'>
+                            {(['Artwork', 'Lettering'] as const).map((layer) => (
+                              <label key={layer} className='inline-flex items-center gap-1.5'>
+                                <input
+                                  type='radio'
+                                  name={`scroll-draft-layer-${d.id}`}
+                                  checked={d.layer === layer}
+                                  onChange={() => updateDraft(activeTask.id, d.id, { layer })}
+                                />
+                                <span>
+                                  {layer === 'Artwork'
+                                    ? t('scrollReview.inspector.layerArtwork')
+                                    : t('scrollReview.inspector.layerLettering')}
+                                </span>
+                              </label>
+                            ))}
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            )}
+
+            {/* 3. Yêu cầu sửa đang mở (Open) */}
+            {activeOpenCrs.length > 0 && (
+              <section className='space-y-2'>
+                <h3 className='text-xs font-bold uppercase tracking-wide text-rose-700'>
+                  {t('scrollReview.inspector.openCrsTitle', { count: activeOpenCrs.length })}
+                </h3>
+                <ul className='space-y-2'>
+                  {activeOpenCrs.map((cr, idx) => (
+                    <li
+                      key={cr.id}
+                      className='rounded-lg border border-rose-200 bg-rose-50/40 p-2.5 text-xs'
+                    >
+                      <button
+                        type='button'
+                        onClick={() => setActiveRegionId(cr.id)}
+                        className='cursor-pointer font-mono text-xs font-bold text-rose-700 hover:underline'
+                      >
+                        O{idx + 1}
+                      </button>
+                      <p className='mt-0.5 text-sm text-stone-800'>{cr.description}</p>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            {/* 4. Yêu cầu đã đóng (Verified / Rejected) */}
+            {activeClosedCrs.length > 0 && (
+              <section>
+                <button
+                  type='button'
+                  onClick={() => setShowClosedCrs((v) => !v)}
+                  aria-expanded={showClosedCrs}
+                  className='inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-stone-600 hover:text-stone-900'
+                >
+                  {showClosedCrs ? (
+                    <ChevronDown className='h-3.5 w-3.5' aria-hidden='true' />
+                  ) : (
+                    <ChevronRight className='h-3.5 w-3.5' aria-hidden='true' />
+                  )}
+                  <span>
+                    {t('scrollReview.inspector.closedCrsTitle', {
+                      count: activeClosedCrs.length,
+                    })}
+                  </span>
+                </button>
+                {showClosedCrs && (
+                  <ul className='mt-2 space-y-1.5'>
+                    {activeClosedCrs.map((cr) => (
+                      <li
+                        key={cr.id}
+                        className='rounded-lg border border-stone-200 bg-[#FAF9F5] p-2.5 text-xs text-stone-700'
+                      >
+                        <div className='flex items-center justify-between gap-2'>
+                          <StatusBadge kind='changeRequest' status={cr.status} />
+                        </div>
+                        <p className='mt-1'>{cr.description}</p>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            )}
+
+            {activeResolvedCrs.length === 0 &&
+              activeDrafts.length === 0 &&
+              activeOpenCrs.length === 0 &&
+              activeClosedCrs.length === 0 && (
+                <p className='rounded-lg border border-dashed border-stone-300 p-4 text-center text-xs text-stone-500'>
+                  {t('scrollReview.inspector.emptyNotes')}
+                </p>
+              )}
+          </>
+        )}
+      </div>
+
+      {/* Chỉ hiện DecisionBar khi trang đang ở trạng thái đã nộp chờ duyệt */}
+      {activeTask && activePage && activeVisualState === 'pending' && (
+        <DecisionBar
+          summary={activeSummary}
+          onSummaryChange={(v) => setSummaryByTask((prev) => ({ ...prev, [activeTask.id]: v }))}
+          labels={{
+            summary: t('artworkReview.decision.summaryLabel'),
+            summaryPlaceholder: t('scriptReview.decision.summaryPlaceholder'),
+            summaryRequired: t('scriptReview.decision.summaryRequired'),
+            returnAction:
+              activeDrafts.length > 0
+                ? t('scriptReview.decision.returnWithNotes', { count: activeDrafts.length })
+                : t('artworkReview.decision.return'),
+            approve: t('artworkReview.decision.approve'),
+            approveAndNext: t('scrollReview.page.approveAndNextBtn'),
+          }}
+          warning={
+            activeResolvedCrs.length > 0 && !approveBlocker
+              ? t('scrollReview.inspector.verifyWarning', { count: activeResolvedCrs.length })
+              : null
+          }
+          returnBlocker={returnBlocker}
+          approveBlocker={approveBlocker}
+          busy={decisionBusy}
+          onReturn={() => void handleReturnActive()}
+          onApprove={() => void handleApproveTask(activePage.id, activePage.pageNumber, activeTask)}
+          onApproveAndNext={() =>
+            void handleApproveTask(activePage.id, activePage.pageNumber, activeTask, true)
+          }
+        />
+      )}
+    </div>
+  );
+
   return (
     <div className='flex h-[calc(100vh-4rem)] flex-col overflow-hidden bg-[#FAF9F5] font-sans text-stone-900'>
       {/* Thanh công cụ dính đầu trang (DESIGN_RULES 4.8.2 toolbar) */}
       <PageHeader variant='toolbar' className='shrink-0 flex-wrap gap-3'>
         <div className='flex min-w-0 items-center gap-3'>
           <Link
-            to={buildEditorDeskUrl(workspaceId, seriesId, { stageId: activeStage?.id })}
+            to={buildEditorDeskUrl(workspaceId, seriesId, {
+              phase: 'production',
+              stageId: activeStage?.id,
+            })}
             aria-label={t('scrollReview.toolbar.backToChapters')}
             className='inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-100 hover:text-stone-900'
           >
@@ -834,8 +1341,28 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
           </div>
         )}
 
-        {/* Nhảy trang chờ tiếp + Zoom */}
+        {/* Nút mở ngăn kéo (<1280px: Kịch bản; <768px: Bible/Nhận xét) + Nhảy trang chờ tiếp + Zoom */}
         <div className='flex flex-wrap items-center gap-2'>
+          <button
+            type='button'
+            data-testid='open-script-drawer-btn'
+            onClick={() => setScriptDrawerOpen(true)}
+            className='inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-stone-300 bg-white px-3 py-1 text-xs font-semibold text-stone-700 hover:bg-stone-100 xl:hidden'
+          >
+            <FileText className='h-3.5 w-3.5 text-accent-dark' aria-hidden='true' />
+            <span>{t('scrollReview.script.title')}</span>
+          </button>
+
+          <button
+            type='button'
+            data-testid='open-inspector-drawer-btn'
+            onClick={() => setInspectorDrawerOpen(true)}
+            className='inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-stone-300 bg-white px-3 py-1 text-xs font-semibold text-stone-700 hover:bg-stone-100 md:hidden'
+          >
+            <PanelRight className='h-3.5 w-3.5 text-accent-dark' aria-hidden='true' />
+            <span>{t('scrollReview.toolbar.openInspectorDrawer')}</span>
+          </button>
+
           <button
             type='button'
             disabled={stageSummary.pending === 0}
@@ -880,74 +1407,22 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
         </div>
       </PageHeader>
 
-      {/* Bố cục 3 cột chuẩn Studio Workbench (DESIGN_RULES §3.4) */}
+      {/* Bố cục 3 cột chuẩn Studio Workbench (TASK-394 B): Kịch bản | Bản vẽ | Series Bible & Nhận xét */}
       <div className='flex min-h-0 flex-1 overflow-hidden'>
-        {/* Cột trái: dải nhảy nhanh từng trang */}
-        <aside className='hidden w-52 shrink-0 flex-col border-r border-stone-200 bg-white lg:flex'>
-          <div className='border-b border-head-line bg-head-wash px-3.5 py-2.5 text-xs font-bold uppercase tracking-wide text-kraft-ink'>
-            {t('scrollReview.rail.title', { count: pages.length })}
-          </div>
-          <nav
-            className='flex-1 space-y-1 overflow-y-auto p-2'
-            aria-label={t('scrollReview.rail.title', { count: pages.length })}
-          >
-            {pages.map((p) => {
-              const tk = selectedTaskByPage.get(p.id) ?? null;
-              const pageCrs = filterChangeRequestsForTask(changeRequests, p.id, tk);
-              const resolvedCount = pageCrs.filter((c) => crStatus(c.status) === 'Resolved').length;
-              const draftCount = tk ? (draftsByTask[tk.id]?.length ?? 0) : 0;
-              const isSelected = activePage?.id === p.id;
-              const dotClass = tk
-                ? (RAIL_DOT_CLASS[String(tk.status)] ?? 'bg-stone-400')
-                : 'bg-stone-300';
-
-              return (
-                <button
-                  key={p.id}
-                  type='button'
-                  onClick={() => scrollToPage(p.id)}
-                  aria-current={isSelected ? 'true' : undefined}
-                  className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition-colors ${
-                    isSelected
-                      ? 'border-l-4 border-orange-500 bg-orange-50 font-semibold text-orange-800'
-                      : 'text-stone-700 hover:bg-stone-100'
-                  }`}
-                >
-                  <div className='flex min-w-0 items-center gap-2'>
-                    <span
-                      className={`h-2 w-2 shrink-0 rounded-full ${dotClass}`}
-                      aria-hidden='true'
-                    />
-                    <span className='truncate font-semibold'>
-                      {t('scrollReview.rail.pageLabel', { number: p.pageNumber })}
-                    </span>
-                  </div>
-                  <div className='flex shrink-0 items-center gap-1'>
-                    {resolvedCount > 0 && (
-                      <span
-                        title={t('scrollReview.rail.verifyBadge', { count: resolvedCount })}
-                        className='rounded-full bg-amber-100 px-1.5 py-0.5 font-mono text-xs font-bold text-amber-800'
-                      >
-                        R{resolvedCount}
-                      </span>
-                    )}
-                    {draftCount > 0 && (
-                      <span className='rounded-full bg-orange-100 px-1.5 py-0.5 font-mono text-xs font-bold text-orange-800'>
-                        M{draftCount}
-                      </span>
-                    )}
-                  </div>
-                </button>
-              );
-            })}
-          </nav>
-          <div className='border-t border-stone-200 bg-[#FAF9F5] px-3 py-2 text-xs text-stone-500'>
-            {t('scrollReview.toolbar.shortcutsHint')}
-          </div>
+        {/* Cột trái (>=1280px inline; <1280px mở bằng ngăn kéo) */}
+        <aside
+          data-testid='scroll-script-column'
+          className='hidden w-72 shrink-0 flex-col border-r border-stone-200 bg-white xl:flex'
+        >
+          {scriptSidebarContent}
         </aside>
 
         {/* Cột giữa: mọi trang xếp dọc cuộn liền mạch như đọc truyện */}
-        <main ref={scrollContainerRef} className='min-w-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6'>
+        <main
+          ref={scrollContainerRef}
+          data-testid='scroll-artwork-column'
+          className='min-w-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6'
+        >
           <div className='mx-auto max-w-4xl space-y-6'>
             {pages.map((p) => {
               const pageTasks = tasksByPage.get(p.id) ?? [];
@@ -956,6 +1431,13 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
               const pageDrafts = selectedTask ? (draftsByTask[selectedTask.id] ?? []) : [];
               const cellCheck = canReviewCell(selectedTask);
               const pageApproveBlocker = approveBlockerForPage(p.id, selectedTask);
+              const pageHighlight =
+                highlightedPanel && highlightedPanel.pageId === p.id
+                  ? {
+                      panelNumber: highlightedPanel.panelNumber,
+                      panelId: highlightedPanel.panelId,
+                    }
+                  : null;
 
               return (
                 <ScrollReviewPageCard
@@ -964,6 +1446,10 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
                   seriesId={seriesId}
                   pageId={p.id}
                   pageNumber={p.pageNumber}
+                  pageWidth={p.widthPx}
+                  pageHeight={p.heightPx}
+                  highlightedPanel={pageHighlight}
+                  scriptPanels={scriptPanelsByPageNumber.get(p.pageNumber) ?? []}
                   activeStage={activeStage}
                   pipelineStages={pipelineStages}
                   pageTasks={pageTasks}
@@ -1028,321 +1514,41 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
           </div>
         </main>
 
-        {/* Cột phải: nhận xét & quyết định duyệt/trả bài cho trang đang xem */}
+        {/* Cột phải (>=768px inline; <768px mở bằng ngăn kéo) */}
         <aside
           ref={inspectorRef}
-          className='flex w-80 shrink-0 flex-col border-l border-stone-200 bg-white xl:w-96'
+          data-testid='scroll-inspector-column'
+          className='hidden w-80 shrink-0 flex-col border-l border-stone-200 bg-white md:flex xl:w-96'
         >
-          <div className='border-b border-head-line bg-head-wash px-4 py-3'>
-            <div className='flex items-center justify-between gap-2'>
-              <h2 className='text-sm font-bold text-stone-900'>
-                {activePage
-                  ? `${t('scrollReview.page.pageNumber', { number: activePage.pageNumber })}${activeStage ? ` · ${activeStage.name}` : ''}`
-                  : t('scrollReview.inspector.title')}
-              </h2>
-              {activeTask && <StatusBadge kind='stageTask' status={activeTask.status} />}
-            </div>
-            {activePage &&
-              activeTask &&
-              canCompareSubmissions(submissionsByTask[activeTask.id] ?? []) && (
-                <button
-                  type='button'
-                  data-testid='inspector-compare-submissions-btn'
-                  onClick={() => {
-                    const subs = submissionsByTask[activeTask.id] ?? [];
-                    const pageLabel = t('scrollReview.page.pageNumber', {
-                      number: activePage.pageNumber,
-                    });
-                    const lot = activeTask.lotId ? lotsById.get(activeTask.lotId) : undefined;
-                    setCompareTarget({
-                      pageLabel,
-                      stageName: activeStage?.name ?? '',
-                      assignment: toSyntheticAssignment(
-                        seriesId,
-                        chapterId,
-                        activeTask,
-                        activeStage ?? undefined,
-                        lot,
-                        pageLabel,
-                      ),
-                      submissions: subs,
-                      changeRequests: activeCrs,
-                    });
-                  }}
-                  className='mt-2 inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-orange-200 bg-orange-50 px-3 py-1 text-xs font-semibold text-orange-800 hover:bg-orange-100'
-                >
-                  <GitCompare className='h-3.5 w-3.5' aria-hidden='true' />
-                  <span>
-                    {t('scrollReview.compare.openBtn', {
-                      count: (submissionsByTask[activeTask.id] ?? []).length,
-                    })}
-                  </span>
-                </button>
-              )}
-          </div>
-
-          <div className='min-h-0 flex-1 space-y-4 overflow-y-auto p-4'>
-            {!activePage ? (
-              <p className='text-xs text-stone-500'>{t('scrollReview.inspector.noActivePage')}</p>
-            ) : (
-              <>
-                {/* 1. Yêu cầu sửa chờ xác minh (Resolved) */}
-                {activeResolvedCrs.length > 0 && (
-                  <section className='space-y-2'>
-                    <h3 className='text-xs font-bold uppercase tracking-wide text-amber-800'>
-                      {t('scrollReview.verify.sectionTitle', { count: activeResolvedCrs.length })}
-                    </h3>
-                    <ul className='space-y-2'>
-                      {activeResolvedCrs.map((cr, idx) => (
-                        <li
-                          key={cr.id}
-                          className={`rounded-lg border bg-amber-50/50 p-3 text-xs ${
-                            activeRegionId === cr.id ? 'border-orange-400' : 'border-amber-200'
-                          }`}
-                        >
-                          <button
-                            type='button'
-                            onClick={() => setActiveRegionId(cr.id)}
-                            className='cursor-pointer text-left font-mono text-xs font-bold text-amber-900 hover:underline'
-                          >
-                            R{idx + 1}
-                          </button>
-                          <p className='mt-1 text-sm text-stone-800'>{cr.description}</p>
-                          {cr.resolutionNote && (
-                            <p className='mt-1 text-xs text-stone-600'>
-                              <strong>{t('scrollReview.verify.artistNote')}</strong>{' '}
-                              {cr.resolutionNote}
-                            </p>
-                          )}
-                          {inspectorReopenId === cr.id ? (
-                            <ReasonForm
-                              label={t('scrollReview.verify.reopenReasonLabel')}
-                              confirmLabel={t('scrollReview.verify.reopenConfirm')}
-                              busy={verifyBusyId === cr.id}
-                              onCancel={() => setInspectorReopenId(null)}
-                              onConfirm={(reason) => {
-                                void handleReopenCr(cr, reason).then(() =>
-                                  setInspectorReopenId(null),
-                                );
-                              }}
-                            />
-                          ) : (
-                            <div className='mt-2 flex gap-2'>
-                              <button
-                                type='button'
-                                disabled={verifyBusyId === cr.id}
-                                onClick={() => void handleVerifyCr(cr)}
-                                className='inline-flex cursor-pointer items-center gap-1 rounded-full bg-emerald-600 px-3 py-1 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50'
-                              >
-                                <CheckCircle2 className='h-3.5 w-3.5' aria-hidden='true' />
-                                <span>{t('scrollReview.verify.passBtn')}</span>
-                              </button>
-                              <button
-                                type='button'
-                                disabled={verifyBusyId === cr.id}
-                                onClick={() => setInspectorReopenId(cr.id)}
-                                className='inline-flex cursor-pointer items-center gap-1 rounded-full border border-rose-300 bg-white px-3 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50'
-                              >
-                                <RotateCcw className='h-3.5 w-3.5' aria-hidden='true' />
-                                <span>{t('scrollReview.verify.failBtn')}</span>
-                              </button>
-                            </div>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                )}
-
-                {/* 2. Góp ý nháp vừa khoanh trên trang */}
-                {activeTask && activeDrafts.length > 0 && (
-                  <section className='space-y-2'>
-                    <h3 className='text-xs font-bold uppercase tracking-wide text-stone-700'>
-                      {t('scrollReview.inspector.draftsTitle', { count: activeDrafts.length })}
-                    </h3>
-                    <ul className='space-y-2'>
-                      {activeDrafts.map((d, idx) => {
-                        const panelNums = d.panelIds
-                          .map((pid) => activePanels.find((pnl) => pnl.id === pid)?.panelNumber)
-                          .filter((n): n is number => n != null);
-                        return (
-                          <li
-                            key={d.id}
-                            className={`rounded-lg border border-l-2 border-l-orange-500 bg-white p-3 ${
-                              activeRegionId === d.id ? 'border-orange-300' : 'border-stone-200'
-                            }`}
-                          >
-                            <div className='flex items-center justify-between gap-2'>
-                              <button
-                                type='button'
-                                onClick={() => setActiveRegionId(d.id)}
-                                className='cursor-pointer font-mono text-xs font-bold text-orange-700 hover:underline'
-                              >
-                                M{idx + 1}
-                                {panelNums.length > 0
-                                  ? ` · ${panelNums
-                                      .map((n) =>
-                                        t('scrollReview.inspector.panelTag', { number: n }),
-                                      )
-                                      .join(', ')}`
-                                  : ''}
-                              </button>
-                              <button
-                                type='button'
-                                onClick={() => removeDraft(activeTask.id, d.id)}
-                                aria-label={t('scrollReview.inspector.deleteDraft')}
-                                className='cursor-pointer rounded p-1 text-stone-500 hover:bg-rose-50 hover:text-rose-700'
-                              >
-                                <Trash2 className='h-3.5 w-3.5' aria-hidden='true' />
-                              </button>
-                            </div>
-                            <textarea
-                              value={d.text}
-                              onChange={(e) =>
-                                updateDraft(activeTask.id, d.id, { text: e.target.value })
-                              }
-                              rows={2}
-                              placeholder={t('scrollReview.inspector.draftPlaceholder')}
-                              className='mt-1.5 w-full resize-y rounded-md border border-stone-200 bg-[#FAF9F5] px-2 py-1.5 text-sm text-stone-800 focus:border-orange-500 focus:outline-none'
-                            />
-                            {/* Tab Letter cho chọn lớp Tranh / Chữ; tab Pencil mặc định lớp Tranh */}
-                            {isLetterTab && (
-                              <div className='mt-2 flex gap-3 text-xs text-stone-700'>
-                                {(['Artwork', 'Lettering'] as const).map((layer) => (
-                                  <label key={layer} className='inline-flex items-center gap-1.5'>
-                                    <input
-                                      type='radio'
-                                      name={`scroll-draft-layer-${d.id}`}
-                                      checked={d.layer === layer}
-                                      onChange={() => updateDraft(activeTask.id, d.id, { layer })}
-                                    />
-                                    <span>
-                                      {layer === 'Artwork'
-                                        ? t('scrollReview.inspector.layerArtwork')
-                                        : t('scrollReview.inspector.layerLettering')}
-                                    </span>
-                                  </label>
-                                ))}
-                              </div>
-                            )}
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </section>
-                )}
-
-                {/* 3. Yêu cầu sửa đang mở (Open) */}
-                {activeOpenCrs.length > 0 && (
-                  <section className='space-y-2'>
-                    <h3 className='text-xs font-bold uppercase tracking-wide text-rose-700'>
-                      {t('scrollReview.inspector.openCrsTitle', { count: activeOpenCrs.length })}
-                    </h3>
-                    <ul className='space-y-2'>
-                      {activeOpenCrs.map((cr, idx) => (
-                        <li
-                          key={cr.id}
-                          className='rounded-lg border border-rose-200 bg-rose-50/40 p-2.5 text-xs'
-                        >
-                          <button
-                            type='button'
-                            onClick={() => setActiveRegionId(cr.id)}
-                            className='cursor-pointer font-mono text-xs font-bold text-rose-700 hover:underline'
-                          >
-                            O{idx + 1}
-                          </button>
-                          <p className='mt-0.5 text-sm text-stone-800'>{cr.description}</p>
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                )}
-
-                {/* 4. Yêu cầu đã đóng (Verified / Rejected) */}
-                {activeClosedCrs.length > 0 && (
-                  <section>
-                    <button
-                      type='button'
-                      onClick={() => setShowClosedCrs((v) => !v)}
-                      aria-expanded={showClosedCrs}
-                      className='inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-stone-600 hover:text-stone-900'
-                    >
-                      {showClosedCrs ? (
-                        <ChevronDown className='h-3.5 w-3.5' aria-hidden='true' />
-                      ) : (
-                        <ChevronRight className='h-3.5 w-3.5' aria-hidden='true' />
-                      )}
-                      <span>
-                        {t('scrollReview.inspector.closedCrsTitle', {
-                          count: activeClosedCrs.length,
-                        })}
-                      </span>
-                    </button>
-                    {showClosedCrs && (
-                      <ul className='mt-2 space-y-1.5'>
-                        {activeClosedCrs.map((cr) => (
-                          <li
-                            key={cr.id}
-                            className='rounded-lg border border-stone-200 bg-[#FAF9F5] p-2.5 text-xs text-stone-700'
-                          >
-                            <div className='flex items-center justify-between gap-2'>
-                              <StatusBadge kind='changeRequest' status={cr.status} />
-                            </div>
-                            <p className='mt-1'>{cr.description}</p>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </section>
-                )}
-
-                {activeResolvedCrs.length === 0 &&
-                  activeDrafts.length === 0 &&
-                  activeOpenCrs.length === 0 &&
-                  activeClosedCrs.length === 0 && (
-                    <p className='rounded-lg border border-dashed border-stone-300 p-4 text-center text-xs text-stone-500'>
-                      {t('scrollReview.inspector.emptyNotes')}
-                    </p>
-                  )}
-              </>
-            )}
-          </div>
-
-          {/* Chỉ hiện DecisionBar khi trang đang ở trạng thái đã nộp chờ duyệt (Mục 4 & 5) */}
-          {activeTask && activePage && activeVisualState === 'pending' && (
-            <DecisionBar
-              summary={activeSummary}
-              onSummaryChange={(v) => setSummaryByTask((prev) => ({ ...prev, [activeTask.id]: v }))}
-              labels={{
-                summary: t('artworkReview.decision.summaryLabel'),
-                summaryPlaceholder: t('scriptReview.decision.summaryPlaceholder'),
-                summaryRequired: t('scriptReview.decision.summaryRequired'),
-                returnAction:
-                  activeDrafts.length > 0
-                    ? t('scriptReview.decision.returnWithNotes', { count: activeDrafts.length })
-                    : t('artworkReview.decision.return'),
-                approve: t('artworkReview.decision.approve'),
-                approveAndNext: t('scrollReview.page.approveAndNextBtn'),
-              }}
-              warning={
-                activeResolvedCrs.length > 0 && !approveBlocker
-                  ? t('scrollReview.inspector.verifyWarning', { count: activeResolvedCrs.length })
-                  : null
-              }
-              returnBlocker={returnBlocker}
-              approveBlocker={approveBlocker}
-              busy={decisionBusy}
-              onReturn={() => void handleReturnActive()}
-              onApprove={() =>
-                void handleApproveTask(activePage.id, activePage.pageNumber, activeTask)
-              }
-              onApproveAndNext={() =>
-                void handleApproveTask(activePage.id, activePage.pageNumber, activeTask, true)
-              }
-            />
-          )}
+          {inspectorBodyContent}
         </aside>
       </div>
+
+      {/* Ngăn kéo Kịch bản khi màn hình < 1280px */}
+      <Drawer
+        isOpen={scriptDrawerOpen}
+        onClose={() => setScriptDrawerOpen(false)}
+        placement='left'
+        size='sm'
+        title={t('scrollReview.script.title')}
+        closeLabel={t('scrollReview.verify.closePopover')}
+        data-testid='scroll-script-drawer'
+      >
+        {scriptSidebarContent}
+      </Drawer>
+
+      {/* Ngăn kéo Series Bible / Nhận xét khi màn hình < 768px */}
+      <Drawer
+        isOpen={inspectorDrawerOpen}
+        onClose={() => setInspectorDrawerOpen(false)}
+        placement='right'
+        size='md'
+        title={t('scrollReview.toolbar.openInspectorDrawer')}
+        closeLabel={t('scrollReview.verify.closePopover')}
+        data-testid='scroll-inspector-drawer'
+      >
+        {inspectorBodyContent}
+      </Drawer>
 
       {compareTarget && (
         <SubmissionCompareModal

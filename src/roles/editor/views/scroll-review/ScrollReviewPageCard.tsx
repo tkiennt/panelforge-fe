@@ -21,6 +21,7 @@ import { Badge } from '@/shared/ui';
 import { ArtworkCanvas } from '../artwork-review/ArtworkCanvas';
 import { parseRegion, type Box, type CanvasRegion } from '../artwork-review/artworkModel';
 import { useSubmissionArtworks } from '../artwork-review/useSubmissionArtworks';
+import { PanelFrameOverlay } from '@/shared/components/PanelFrameOverlay';
 import { crStatus } from '@/shared/features/script-review/reviewModel';
 import type {
   ChangeRequestDto,
@@ -34,6 +35,7 @@ import {
   isLetteringStage,
   toSubmissionDtos,
   toSyntheticAssignment,
+  type ScrollScriptPanelNode,
   type ScrollStageInfo,
 } from './scrollReviewUtils';
 
@@ -59,6 +61,10 @@ export interface ScrollReviewPageCardProps {
   seriesId: string;
   pageId: string;
   pageNumber: number;
+  pageWidth?: number;
+  pageHeight?: number;
+  highlightedPanel?: { panelNumber: number; panelId: string | null } | null;
+  scriptPanels?: ScrollScriptPanelNode[];
   activeStage: ScrollStageInfo | null;
   pipelineStages: PipelineStageDto[];
   pageTasks: StageTaskDto[];
@@ -98,6 +104,10 @@ export const ScrollReviewPageCard: React.FC<ScrollReviewPageCardProps> = ({
   seriesId,
   pageId,
   pageNumber,
+  pageWidth = 1200,
+  pageHeight = 1800,
+  highlightedPanel = null,
+  scriptPanels = [],
   activeStage,
   pipelineStages,
   pageTasks,
@@ -386,6 +396,33 @@ export const ScrollReviewPageCard: React.FC<ScrollReviewPageCardProps> = ({
   const assigneeId = selectedTask?.assigneeUserId || selectedLot?.assigneeUserId || null;
   const assigneeName = assigneeId ? memberNames.get(assigneeId) || assigneeId.slice(0, 8) : null;
 
+  // Tái dùng PanelFrameOverlay (mode='highlight') để tô viền đúng panel khi bấm từ cột Kịch bản (TASK-394 B)
+  const highlightedPanelDto = useMemo((): PanelDto | null => {
+    if (!highlightedPanel) return null;
+    const fromArts = arts.panels.find(
+      (p) =>
+        (highlightedPanel.panelId && p.id === highlightedPanel.panelId) ||
+        p.panelNumber === highlightedPanel.panelNumber,
+    );
+    if (fromArts) return fromArts;
+    const fromScript = scriptPanels.find(
+      (sp) =>
+        (highlightedPanel.panelId && sp.panelId === highlightedPanel.panelId) ||
+        sp.panelNumber === highlightedPanel.panelNumber,
+    );
+    if (fromScript?.boundingBox) {
+      return {
+        id: fromScript.panelId ?? `script-panel-${pageId}-${fromScript.panelNumber}`,
+        pageId,
+        panelNumber: fromScript.panelNumber,
+        readingOrder: fromScript.panelNumber,
+        boundingBox: fromScript.boundingBox,
+        createdAt: '',
+      };
+    }
+    return null;
+  }, [highlightedPanel, arts.panels, scriptPanels, pageId]);
+
   // Mục 5: Trang CHƯA NỘP ở công đoạn này → khung trống gọn có số trang + trạng thái, KHÔNG có nút
   if (visualState === 'not_submitted') {
     const isWorking = selectedTask && String(selectedTask.status) === 'InProgress';
@@ -435,6 +472,18 @@ export const ScrollReviewPageCard: React.FC<ScrollReviewPageCardProps> = ({
 
   const effectiveApproveBlocker =
     approveBlocker ?? (balloonCheckCount > 0 ? t('scrollReview.page.balloonCheckBlocker') : null);
+
+  const panelHighlightOverlay = highlightedPanelDto ? (
+    <PanelFrameOverlay
+      mode='highlight'
+      panels={[highlightedPanelDto]}
+      selectedPanelId={highlightedPanelDto.id}
+      pageWidth={pageWidth}
+      pageHeight={pageHeight}
+      artworks={{}}
+      isLayoutSaved
+    />
+  ) : null;
 
   const verifyPopover =
     visualState === 'pending' && activeVerifyTarget ? (
@@ -738,7 +787,12 @@ export const ScrollReviewPageCard: React.FC<ScrollReviewPageCardProps> = ({
               onDrawn(box, arts.panels, currentAssetId);
             }}
             emptyText={t('scrollReview.page.noArtwork')}
-            overlay={verifyPopover}
+            overlay={
+              <>
+                {panelHighlightOverlay}
+                {verifyPopover}
+              </>
+            }
           />
         )}
       </div>

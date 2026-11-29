@@ -61,9 +61,11 @@ export const buildEditorDeskUrl = (
   params?: {
     chapterId?: string;
     stageId?: string;
+    phase?: 'preprod' | 'production' | 'acceptance';
   },
 ): string => {
   const query = new URLSearchParams();
+  if (params?.phase) query.set('phase', params.phase);
   if (params?.chapterId) query.set('chapterId', params.chapterId);
   if (params?.stageId) query.set('stageId', params.stageId);
   const qStr = query.toString();

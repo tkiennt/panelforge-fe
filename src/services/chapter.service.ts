@@ -308,6 +308,8 @@ export interface ScriptVersionRow {
   text: string;
   refs?: ScriptVersionRowRef[] | null;
   castRevisions?: ScriptVersionRowCast[] | null;
+  entityId?: string | null;
+  boundingBox?: string | null;
 }
 
 /** Lưu = commit, gửi duyệt = push (`submittedAt`). */

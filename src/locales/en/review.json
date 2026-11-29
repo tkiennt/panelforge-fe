@@ -1149,6 +1149,38 @@
       "oldestMetaChapter": "{stage}",
       "openChapter": "Open scroll review",
       "openScroll": "Review chapter",
+      "openReviewBoard": "Open review board",
+      "phaseTab": {
+        "tablistAria": "Chapter review phases",
+        "preprod": "Pre-production",
+        "production": "Production",
+        "acceptance": "Acceptance"
+      },
+      "phaseEmpty": {
+        "preprod": "No chapters in pre-production",
+        "production": "No chapters in production",
+        "acceptance": "No chapters in acceptance"
+      },
+      "preprod": {
+        "scriptLabel": "Script",
+        "scriptDraft": "Writing",
+        "scriptInReview": "Submitted, pending review",
+        "scriptFrozen": "Approved",
+        "bibleLabel": "Series Bible",
+        "bibleReady": "Ready",
+        "bibleRemaining": "{count} remaining to lock",
+        "submittedAt": "Submitted {date}"
+      },
+      "production": {
+        "firstGateProgress": "{stage} done {done}/{total} pages",
+        "allDoneProgress": "All stages done {done}/{total} pages"
+      },
+      "acceptance": {
+        "waitingProducer": "Waiting for Producer approval",
+        "approvedWaitingHandoff": "Producer approved, awaiting handoff",
+        "handedOff": "Handed off",
+        "readChapter": "Read chapter"
+      },
       "approvedProgress": "{approved}/{total} pages approved",
       "pendingAtStage": "{count} pages pending",
       "reworkCount": "{count} in rework",
@@ -1190,7 +1222,25 @@
       "allReviewed": "All reviewed",
       "pendingSummary": "{pending} pending · {approved}/{total} approved",
       "letteringOverlayOn": "With lettering",
-      "shortcutsHint": "Shortcuts: J/K page · A approve · C comment"
+      "shortcutsHint": "Shortcuts: J/K page · A approve · C comment",
+      "openInspectorDrawer": "Bible & Notes"
+    },
+    "script": {
+      "title": "Script",
+      "panelLabel": "Panel {number}",
+      "emptyPage": "No script content for this page.",
+      "narrationPrefix": "NARRATION:"
+    },
+    "rightTabs": {
+      "ariaLabel": "Series Bible and Notes",
+      "bible": "Series Bible",
+      "notes": "Notes"
+    },
+    "bible": {
+      "loading": "Loading Series Bible...",
+      "emptyPage": "No characters, locations, or props tagged on Page {number}.",
+      "emptyNoPage": "Select a page to view Series Bible entities.",
+      "artistNotesLabel": "Artist notes:"
     },
     "rail": {
       "title": "Pages ({count})",
