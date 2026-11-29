@@ -30,7 +30,6 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ currentUser, onLog
   const [panelNumberById, setPanelNumberById] = useState<Record<string, number>>({});
   const [editionTasks, setEditionTasks] = useState<EditionTaskDto[]>([]);
 
-
   useEffect(() => {
     let active = true;
     assignmentService
