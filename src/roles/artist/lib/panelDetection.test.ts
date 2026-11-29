@@ -217,6 +217,31 @@ describe('detectPanelsFromLuminance', () => {
     expect(boxes[0].x).toBeGreaterThan(boxes[1].x);
   });
 
+  it('does not split borderless panel with a narrow object like a lamp post', () => {
+    const lum = makePage(W, H, [], {
+      extras: [
+        { x: 40, y: 40, w: 520, h: 200 },
+        { x: 290, y: 240, w: 20, h: 400 },
+        { x: 40, y: 640, w: 520, h: 160 },
+      ],
+    });
+    const boxes = detectPanelsFromLuminance(lum, W, H).map(px);
+    expect(boxes).toHaveLength(1);
+  });
+
+  it('does not split borderless column with a tree trunk into extra panels', () => {
+    const lum = makePage(W, H, [], {
+      extras: [
+        { x: 40, y: 40, w: 250, h: 100 },
+        { x: 150, y: 140, w: 30, h: 400 },
+        { x: 40, y: 540, w: 250, h: 260 },
+        { x: 320, y: 40, w: 240, h: 760 },
+      ],
+    });
+    const boxes = detectPanelsFromLuminance(lum, W, H).map(px);
+    expect(boxes).toHaveLength(2);
+  });
+
   /** Trang có các khung đa giác (viền dày 2px) và một chấm nội dung trong mỗi khung. */
   const polygonPage = (polys: Array<Array<[number, number]>>) => {
     const lum = new Uint8Array(W * H).fill(245);

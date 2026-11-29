@@ -68,7 +68,7 @@ const STRICT_GUTTER_NOISE = 0.0015;
 const LOOSE_GUTTER_NOISE = 0.03;
 /** Vật thể vắt qua rãnh (bóng thoại): chiếm tối đa tỉ lệ này của chiều dài hàng. */
 const GUTTER_OBSTACLE_MAX_RATIO = 0.25;
-/** Dải ở hai đầu hàng/cột dùng để kiểm tra viền khung dọc/ngang. */
+/** Dải ở hai đầu hàng/cột dùng để kiểm tra viền khung (cần 0.08 để nhận diện viền khi bóng thoại đè lẹm mép khung ~15px). */
 const EDGE_BAND_RATIO = 0.08;
 /** Một cạnh vùng là viền khung khi hàng/cột ở cạnh đó phủ mực ≥ tỉ lệ này. */
 const BOX_LINE_RATIO = 0.75;
@@ -359,11 +359,50 @@ function findSegments(
     } else if (i === 0 || j === len) {
       // giữ nguyên trong đoạn hiện tại
     } else if (j - i >= minGutter && i > segStart) {
+      if (hasObstacle) {
+        // Chỉ cho dùng quy tắc vật cản khi dải rãnh nằm giữa hai viền khung thật:
+        // trong khoảng nhỏ (<= 3 * minGutter hàng/cột) ngay trước dải và ngay sau dải,
+        // mỗi bên phải có một viền khung thật (hàng có mực >= 75% chiều dài, nhưng không
+        // phải khối tranh đặc kéo dài).
+        const borderReach = Math.max(1, 3 * minGutter);
+        const lineThreshold = cross * BOX_LINE_RATIO;
+
+        const hasRealBorder = (start: number, end: number, step: -1 | 1): boolean => {
+          let foundLine = false;
+          let consecutiveHigh = 0;
+          let k = start;
+          while (step === 1 ? k < end : k >= end) {
+            if (counts[k] >= lineThreshold) {
+              foundLine = true;
+              consecutiveHigh++;
+              if (consecutiveHigh > borderReach) {
+                // Khối đặc kéo dài quá 3 * minGutter -> không phải viền khung
+                return false;
+              }
+            } else if (foundLine) {
+              // Đã qua nét viền và mực giảm xuống trong lòng khung
+              break;
+            }
+            k += step;
+          }
+          return foundLine && consecutiveHigh <= borderReach;
+        };
+
+        const hasBorderBefore = hasRealBorder(i - 1, Math.max(0, i - 1 - 2 * borderReach), -1);
+        const hasBorderAfter = hasRealBorder(j, Math.min(len, j + 2 * borderReach), 1);
+
+        if (!hasBorderBefore || !hasBorderAfter) {
+          // Không có viền hai bên -> không dùng quy tắc vật cản.
+          i = j;
+          continue;
+        }
+      }
       segments.push([segStart, i]);
       segStart = j;
       if (hasObstacle) loose = true;
       for (let k = i; k < j && !loose; k++) if (counts[k] > strictTol) loose = true;
     }
+
     i = j;
   }
   if (segStart < len) segments.push([segStart, len]);
