@@ -952,6 +952,8 @@
     "empty": "Không có việc nào trong nhóm này.",
     "chapter": "Chương {n}",
     "pages": "Trang {pages}",
+    "flaggedPanels": "Panel {panels}",
+    "flaggedPanelsCount": "{count} Panel cần sửa",
     "overdue": "Quá hạn",
     "due": "Hạn {date}",
     "openMyWork": "Việc của tôi"

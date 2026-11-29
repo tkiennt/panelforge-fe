@@ -8,7 +8,7 @@ import { workspaceService } from '@/services/workspace.service';
 import { chapterService } from '@/services/chapter.service';
 import { elementService } from '@/services/element.service';
 import { buildPageComposite } from '@/shared/utils/compositePageRenderer';
-import { parseStageTaskCanvasVersions, parseStageTaskPanelLayout } from '@/types';
+import { parseStageTaskCanvasVersions, parseStageTaskPanelLayout, type TaskGridDto } from '@/types';
 import { aiAgentsService, AiApiError } from '@/services/aiAgents.service';
 import { ConfirmProvider } from '@/shared/context/ConfirmContext';
 
@@ -1921,7 +1921,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
   });
 
   describe('Lưới V3 — Phân quyền Editor, Đổi người ô đang làm và Chia đều dãy trang liên tiếp', () => {
-    it('Editor không thấy Sinh/Đồng bộ, Bỏ gán, Mở lại, Impact Review và Đổi người nhưng vẫn thấy Giao tự động, giao thủ công ô trống, sửa lô và duyệt bài', async () => {
+    it('Editor không thấy Sinh/Đồng bộ, Bỏ gán, Impact Review và Đổi người nhưng thấy Giao tự động, giao thủ công ô trống, sửa lô, duyệt bài và Mở lại ô đã duyệt (REV-09)', async () => {
       const gridForEditor = {
         ...mockGrid,
         tasks: [
@@ -1963,12 +1963,16 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
         screen.queryByRole('button', { name: /Sinh \/ Đồng bộ ô việc/i }),
       ).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /^Bỏ gán$/i })).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: /^Mở lại$/i })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /Giữ kết quả/i })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /Làm lại/i })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /Gợi ý xử lý/i })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /Đổi người/i })).not.toBeInTheDocument();
       expect(screen.queryByLabelText(/Chọn bỏ gán ô/i)).not.toBeInTheDocument();
+
+      // REV-09: Editor mở chi tiết ô đã duyệt thì thấy nút Mở lại
+      fireEvent.click(screen.getByTestId('task-cell-stg-pencil-page-3'));
+      expect(await screen.findByRole('button', { name: /^Mở lại$/i })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: /^Đóng$/i }));
 
       // Vẫn thấy Giao tự động, chọn giao thủ công ô Unassigned, sửa lô và duyệt bài
       expect(screen.getByRole('button', { name: /Giao tự động/i })).toBeInTheDocument();
@@ -2830,6 +2834,36 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
 
       expect(screen.queryByTestId('task-grid-automation-chip')).not.toBeInTheDocument();
       expect(screen.queryByTestId('task-grid-error')).not.toBeInTheDocument();
+    });
+
+    it('hiển thị badge vòng sửa V3+ cho Producer khi task có reworkRound >= 3 (BR-41)', async () => {
+      const gridWithRework: TaskGridDto = {
+        ...mockGrid,
+        tasks: [
+          {
+            ...mockGrid.tasks[0],
+            reworkRound: 3,
+            status: 'ReworkRequired',
+          },
+          ...mockGrid.tasks.slice(1),
+        ],
+      };
+      vi.mocked(assignmentService.getTaskGrid).mockResolvedValue(gridWithRework as any);
+
+      render(
+        <TaskGridBoard
+          chapterId='chap-1'
+          seriesId='se-1'
+          workspaceId='ws-1'
+          currentUserId='user-producer'
+          currentUserRole='Producer'
+          isProducer={true}
+        />,
+      );
+
+      await screen.findByText('1. Pencil');
+      const badge = await screen.findByTestId(`task-rework-round-badge-${mockGrid.tasks[0].id}`);
+      expect(badge).toHaveTextContent('V3');
     });
   });
 });

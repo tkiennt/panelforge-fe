@@ -114,7 +114,7 @@ describe('AppShell Component', () => {
     expect(screen.queryByText('Chèn chữ & Bóng thoại')).not.toBeInTheDocument();
   });
 
-  it('hiển thị đầy đủ Bàn kiểm tra & hiệu đính, Kịch bản, Series Bible cho vai trò EDITOR trong ngữ cảnh Series', () => {
+  it('hiển thị sidebar gọn 3 mục cho vai trò EDITOR trong ngữ cảnh Series (TASK-390)', () => {
     const editorUser: CurrentUser = {
       name: 'Vũ Biên Tập',
       role: 'USER',
@@ -123,12 +123,22 @@ describe('AppShell Component', () => {
       avatarInitials: 'VB',
     };
 
-    renderInRouter(editorUser, '/workspaces/ws-1/series/ser-1/my-work');
+    renderInRouter(editorUser, '/workspaces/ws-1/series/ser-1/editor/desk');
 
-    expect(screen.getByText('Kiểm tra & Hiệu đính')).toBeInTheDocument();
-    expect(screen.getByText('Kịch bản (Script)')).toBeInTheDocument();
-    expect(screen.getByText('Việc của tôi')).toBeInTheDocument();
-    expect(screen.getByText('Series Bible')).toBeInTheDocument();
+    const sidebar = screen.getByTestId('app-shell-sidebar');
+    expect(within(sidebar).getByText('SẢN XUẤT CHƯƠNG')).toBeInTheDocument();
+    expect(within(sidebar).getByText('QUẢN LÝ SERIES')).toBeInTheDocument();
+    expect(within(sidebar).getByText('Bàn duyệt')).toBeInTheDocument();
+    expect(within(sidebar).getByText('Đọc bộ truyện')).toBeInTheDocument();
+    expect(within(sidebar).getByText('Series Bible')).toBeInTheDocument();
+
+    // Các mục trùng đã bỏ khỏi sidebar Editor (TASK-389 + TASK-390)
+    expect(within(sidebar).queryByText('Kiểm tra & Hiệu đính')).not.toBeInTheDocument();
+    expect(within(sidebar).queryByText('Tổng quan series')).not.toBeInTheDocument();
+    expect(within(sidebar).queryByText('Việc đang làm')).not.toBeInTheDocument();
+    expect(within(sidebar).queryByText('Việc của tôi')).not.toBeInTheDocument();
+    expect(within(sidebar).queryByText(/Kịch bản/i)).not.toBeInTheDocument();
+
     expect(screen.queryByText('Bàn vẽ Khung tranh')).not.toBeInTheDocument();
     expect(screen.queryByText('Chèn chữ & Bóng thoại')).not.toBeInTheDocument();
     expect(screen.queryByText('Cổng Duyệt Xuất Bản')).not.toBeInTheDocument();
@@ -143,7 +153,7 @@ describe('AppShell Component', () => {
       avatarInitials: 'PN',
     };
 
-    renderInRouter(producerUser, '/workspaces/ws-1/series/ser-1/dashboard');
+    renderInRouter(producerUser, '/workspaces/ws-1/series/ser-1/chapters?chapterId=chap-1');
 
     expect(screen.getByText('Tổng quan series')).toBeInTheDocument();
     expect(screen.getByText('Tổng quan chương')).toBeInTheDocument();
@@ -349,7 +359,7 @@ describe('AppShell Component', () => {
       avatarInitials: 'PN',
     };
 
-    renderInRouter(producerUser, '/workspaces/ws-1/series/ser-1/workspace');
+    renderInRouter(producerUser, '/workspaces/ws-1/series/ser-1/workspace?chapterId=chap-1');
 
     const activeLink = screen.getByRole('link', { name: /^Sản xuất$/i });
     expect(activeLink).toBeInTheDocument();
@@ -707,5 +717,39 @@ describe('AppShell Component', () => {
         }
       }
     });
+  });
+
+  it('vai trò lạ (vd MEMBER) không hiện mục nào trỏ tới /calendar hay /specs', () => {
+    const memberUser: CurrentUser = {
+      name: 'Nguyễn Văn Thành Viên',
+      role: 'USER',
+      workspaceRole: 'MEMBER' as any,
+      activeRoles: ['MEMBER'],
+      avatarInitials: 'TV',
+    };
+
+    renderInRouter(memberUser, '/dashboard');
+
+    const sidebar = screen.getByTestId('app-shell-sidebar');
+    expect(within(sidebar).queryByRole('link', { name: /calendar/i })).not.toBeInTheDocument();
+    expect(within(sidebar).queryByRole('link', { name: /specs/i })).not.toBeInTheDocument();
+    expect(within(sidebar).queryByText(/B5 Pre-Press Specs/i)).not.toBeInTheDocument();
+    expect(within(sidebar).queryByText(/SHA-256 Provenance/i)).not.toBeInTheDocument();
+  });
+  it('series không chọn chương → cấp chương chỉ có 1 mục (Tổng quan chương)', () => {
+    const producerUser: CurrentUser = {
+      name: 'Phạm Nhà Sản Xuất',
+      role: 'USER',
+      workspaceRole: 'PRODUCER' as any,
+      activeRoles: ['PRODUCER'],
+      avatarInitials: 'PN',
+    };
+
+    renderInRouter(producerUser, '/workspaces/ws-1/series/ser-1/dashboard');
+
+    expect(screen.getByText('Tổng quan chương')).toBeInTheDocument();
+    expect(screen.queryByText('Tiền sản xuất')).not.toBeInTheDocument();
+    expect(screen.queryByText('Sản xuất')).not.toBeInTheDocument();
+    expect(screen.queryByText('Kiểm duyệt & Bàn giao')).not.toBeInTheDocument();
   });
 });

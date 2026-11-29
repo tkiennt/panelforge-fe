@@ -64,6 +64,7 @@ export interface BibleEntryRevisionDto {
   supersedesRevisionId?: string | null;
   currentConceptEventId?: string | null;
   currentConceptVersionNumber?: number | null;
+  reworkRound?: number;
   writerEndorsement?: WriterEndorsementDto | null;
 }
 
@@ -209,6 +210,26 @@ export const bibleService = {
     try {
       const response = await axiosClient.get(`/series/${seriesId}/bible`);
       return response.data;
+    } catch (error) {
+      throw extractError(error, translate('errors.services.bible.getFailed'));
+    }
+  },
+
+  /**
+   * GET /api/series/{seriesId}/bible/at-chapter/{chapterNumber}
+   * Lấy snapshot Series Bible có hiệu lực tại một chương cụ thể (BR-15).
+   */
+  async getBibleAtChapter(
+    seriesId: string,
+    chapterNumber: number,
+    canonOnly = false,
+  ): Promise<BibleEntryDto[]> {
+    try {
+      const response = await axiosClient.get<BibleEntryDto[]>(
+        `/series/${seriesId}/bible/at-chapter/${chapterNumber}`,
+        { params: canonOnly ? { canonOnly: true } : undefined },
+      );
+      return response.data ?? [];
     } catch (error) {
       throw extractError(error, translate('errors.services.bible.getFailed'));
     }

@@ -1,8 +1,15 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ClipboardList } from 'lucide-react';
+import { ClipboardList, Languages } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { assignmentService } from '@/services/assignment.service';
+import { panelService } from '@/services/panel.service';
+import { chapterEditionService, type EditionTaskDto } from '@/services/chapter-edition.service';
+import {
+  EDITION_STEP_TONE,
+  buildTranslationDeskUrl,
+} from '@/shared/features/language-edition/editionFlow';
+
 import type { MyWorkStudioDto } from '@/types/pipeline';
 import { flattenMyWork, type WorkBucket } from './myWorkItems';
 import { Badge, Card, EmptyState, PageHeader } from '@/shared/ui';
@@ -20,6 +27,9 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ currentUser, onLog
   const [bucket, setBucket] = useState<WorkBucket>('inProgress');
   const [studioFilter, setStudioFilter] = useState('');
   const [roleFilter, setRoleFilter] = useState('');
+  const [panelNumberById, setPanelNumberById] = useState<Record<string, number>>({});
+  const [editionTasks, setEditionTasks] = useState<EditionTaskDto[]>([]);
+
 
   useEffect(() => {
     let active = true;
@@ -27,12 +37,42 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ currentUser, onLog
       .getMyWork()
       .then((data) => active && setStudios(data))
       .catch((err: Error) => active && setError(err.message));
+    // BR-34: việc dịch ấn bản không nằm trên lưới, nên lấy riêng; lỗi thì chỉ ẩn khối này
+    chapterEditionService
+      .getMyEditionTasks()
+      .then((data) => active && setEditionTasks(data))
+      .catch(() => active && setEditionTasks([]));
     return () => {
       active = false;
     };
   }, []);
 
   const items = useMemo(() => flattenMyWork(studios ?? []), [studios]);
+  useEffect(() => {
+    if (typeof panelService?.getPanelsByPage !== 'function') return;
+    const pageIds = Array.from(
+      new Set(items.flatMap((i) => i.flaggedTargets.map((ft) => ft.pageId))),
+    );
+    if (pageIds.length === 0) return;
+    let alive = true;
+    Promise.all(pageIds.map((pid) => panelService.getPanelsByPage(pid).catch(() => []))).then(
+      (lists) => {
+        if (!alive) return;
+        const map: Record<string, number> = {};
+        for (const panels of lists) {
+          panels.forEach((p, idx) => {
+            if (p?.id) map[p.id] = p.panelNumber || p.readingOrder || idx + 1;
+          });
+        }
+        if (Object.keys(map).length > 0) {
+          setPanelNumberById((prev) => ({ ...prev, ...map }));
+        }
+      },
+    );
+    return () => {
+      alive = false;
+    };
+  }, [items]);
   const roles = useMemo(() => [...new Set(items.map((i) => i.role))].sort(), [items]);
   const visible = items.filter(
     (i) =>
@@ -67,6 +107,64 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ currentUser, onLog
           title={t('workspace.myWorkHub.title')}
           description={t('workspace.myWorkHub.description')}
         />
+
+        {editionTasks.length > 0 && (
+          <section className='space-y-2' data-testid='my-translation-tasks'>
+            <h2 className='flex items-center gap-1.5 text-sm font-bold text-stone-900'>
+              <Languages className='h-4 w-4 text-stone-500' aria-hidden='true' />
+              {t('production.translationEdition.myTasksTitle')}
+            </h2>
+            <ul className='space-y-2'>
+              {editionTasks.map((task) => {
+                const href = buildTranslationDeskUrl(
+                  task.workspaceId,
+                  task.seriesId,
+                  task.chapterId,
+                  task.languageCode,
+                );
+                return (
+                  <li key={task.editionId}>
+                    <Card
+                      as='article'
+                      interactive
+                      role='link'
+                      tabIndex={0}
+                      onClick={() => navigate(href)}
+                      onKeyDown={(e) => e.key === 'Enter' && navigate(href)}
+                      className='flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 cursor-pointer'
+                      data-testid={`my-translation-task-${task.editionId}`}
+                    >
+                      <div className='min-w-0 flex-1'>
+                        <p className='truncate text-sm font-bold text-stone-900'>
+                          {task.seriesTitle} ·{' '}
+                          {t('workspace.myWorkHub.chapter', { n: task.chapterNumber })}
+                          {task.chapterTitle ? `: ${task.chapterTitle}` : ''}
+                        </p>
+                        <p className='text-xs text-stone-500'>
+                          {task.originalLanguage.toUpperCase()} → {task.languageCode.toUpperCase()}{' '}
+                          · {t('production.translationEdition.pageCount', { n: task.pageCount })}
+                          {task.lastReviewComment && task.status === 'Draft'
+                            ? ` · ${t('production.translationEdition.lastReview', {
+                                comment: task.lastReviewComment,
+                              })}`
+                            : ''}
+                        </p>
+                      </div>
+                      {task.isSourceOutdated && (
+                        <Badge tone='warning'>
+                          {t('production.translationEdition.sourceOutdatedShort')}
+                        </Badge>
+                      )}
+                      <Badge tone={EDITION_STEP_TONE[task.status]}>
+                        {t(`production.translationEdition.step.${task.status}`)}
+                      </Badge>
+                    </Card>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
 
         <div className='flex flex-wrap items-center gap-2'>
           {(['inProgress', 'rework', 'toReview'] as WorkBucket[]).map((b) => (
@@ -148,6 +246,26 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ currentUser, onLog
                         : ''}
                     </p>
                   </div>
+                  {item.flaggedTargets.length > 0 &&
+                    (() => {
+                      const flaggedIds = item.flaggedTargets.flatMap((ft) => ft.panelIds);
+                      const nums = Array.from(
+                        new Set(
+                          flaggedIds
+                            .map((pid) => panelNumberById[pid])
+                            .filter((n): n is number => Number.isFinite(n)),
+                        ),
+                      ).sort((a, b) => a - b);
+                      return (
+                        <Badge tone='danger' data-testid={`my-work-flagged-panels-${item.key}`}>
+                          {nums.length > 0
+                            ? t('workspace.myWorkHub.flaggedPanels', { panels: nums.join(', ') })
+                            : t('workspace.myWorkHub.flaggedPanelsCount', {
+                                count: flaggedIds.length,
+                              })}
+                        </Badge>
+                      );
+                    })()}
                   <Badge tone='neutral'>{item.role}</Badge>
                   {item.isOverdue ? (
                     <Badge tone='danger'>{t('workspace.myWorkHub.overdue')}</Badge>

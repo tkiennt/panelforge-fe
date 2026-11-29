@@ -19,7 +19,11 @@ import {
   type SeriesDetailDto,
   type SeriesProgressDto,
 } from '@/services/series.service';
-import { buildChapterManagementUrl, buildProductionWorkspaceUrl } from '@/app/routePaths';
+import {
+  buildChapterManagementUrl,
+  buildProductionWorkspaceUrl,
+  buildSeriesWorkBoardUrl,
+} from '@/app/routePaths';
 import { StatBarChart, type StatBarDatum } from '@/shared/ui/charts/StatBarChart';
 import { StatLineChart, type StatLinePoint } from '@/shared/ui/charts/StatLineChart';
 import { hasAnyValue } from '@/shared/ui/charts/chartData';
@@ -98,6 +102,14 @@ export const SeriesDashboardView: React.FC = () => {
         eyebrow={t('seriesDashboard.eyebrow', { title: series?.title ?? '' })}
         title={t('seriesDashboard.title')}
         description={t('seriesDashboard.subtitle')}
+        actions={
+          <Link
+            to={buildSeriesWorkBoardUrl(workspaceId, seriesId)}
+            className='focus-ring text-xs text-stone-600 hover:text-stone-900 px-2.5 py-1.5 rounded-lg border border-stone-200 bg-white hover:bg-stone-50 transition-colors'
+          >
+            {t('seriesDashboard.workBoard', 'Việc đang làm')}
+          </Link>
+        }
       />
 
       {loading && (

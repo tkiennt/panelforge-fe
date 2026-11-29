@@ -10,6 +10,8 @@ import {
   PanelLeft,
   Lock,
   AlertTriangle,
+  Clock,
+  Undo2,
 } from 'lucide-react';
 import { ChapterCastDto, chapterCastService } from '@/services/chapterCast.service';
 import {
@@ -25,7 +27,6 @@ import {
   ScriptLineKind,
   SCRIPT_WORKING_COPY_CHANGED_EVENT,
   type ScriptWorkingCopyChangedDetail,
-  type RestoreScriptRevisionResult,
 } from '@/services/scriptLine.service';
 import {
   chapterService,
@@ -33,8 +34,11 @@ import {
   CreateChapterRequest,
   ScriptStatus,
   ScriptCommentDto,
+  type ScriptCommentResolution,
   ScriptVersionDetailDto,
+  type SaveChapterScriptResult,
   type ScriptWorkingCopyDto,
+  type ScriptWorkingCopyDraftDto,
 } from '@/services/chapter.service';
 import {
   aiAgentsService,
@@ -97,6 +101,16 @@ interface ScriptEditorViewProps {
 }
 
 import { formatChapterOption } from '../utils/chapterFormat';
+
+/** D9c: chờ 4 giây (trong khoảng 3–5s) sau lần sửa cuối mới tự lưu bản nháp. */
+const SCRIPT_AUTOSAVE_DEBOUNCE_MS = 4000;
+
+function formatAutosaveTime(iso?: string | null): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
 
 /**
  * Trả về tên kèm nhãn biến thể hoặc phụ đề để phân biệt các phiên bản nhân vật.
@@ -405,7 +419,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
 
   // D12: góp ý theo dòng của Editor / Producer — Writer đọc để tự quyết định có hủy gửi duyệt hay không
   const [scriptComments, setScriptComments] = useState<ScriptCommentDto[]>([]);
-  const openScriptComments = scriptComments.filter((c) => !c.resolvedAt);
+  const openScriptComments = scriptComments.filter((c) => !c.resolvedAt && !c.withdrawnAt);
   useEffect(() => {
     const id = currentChapter?.id;
     if (!id) {
@@ -462,6 +476,83 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
 
   // SCR-11 & BIB-16: canEditScript must not fail open when role is unknown; only Writer edits.
   const canEditScript = effectiveRole === 'WRITER';
+
+  // D9c (SCR-42): tự động lưu bản nháp (debounce) & khôi phục bản nháp khi mở lại trình soạn thảo
+  const [pendingDraft, setPendingDraft] = useState<ScriptWorkingCopyDraftDto | null>(null);
+  const pendingDraftRef = useRef<ScriptWorkingCopyDraftDto | null>(null);
+  const [discardingDraft, setDiscardingDraft] = useState(false);
+  const [autosaveStatus, setAutosaveStatus] = useState<{
+    kind: 'idle' | 'saving' | 'saved' | 'conflict';
+    updatedAt?: string | null;
+  }>({ kind: 'idle' });
+  const [unsavedDraftSubmitError, setUnsavedDraftSubmitError] = useState<string | null>(null);
+  const autosaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const autosaveGenRef = useRef(0);
+  const autosavePausedByConflictRef = useRef(false);
+  const manualSaveInFlightRef = useRef(false);
+  const submittingToEditorRef = useRef(false);
+  const lastAutosavedPagesJsonRef = useRef<string | null>(null);
+  const editorLoadDraftRef = useRef<((pages: ScriptTreePage[]) => void) | null>(null);
+
+  const registerEditorLoadDraft = useCallback(
+    (loadDraft: ((pages: ScriptTreePage[]) => void) | null) => {
+      editorLoadDraftRef.current = loadDraft;
+    },
+    [],
+  );
+
+  const clearAutosaveTimer = useCallback(() => {
+    if (autosaveTimerRef.current) {
+      clearTimeout(autosaveTimerRef.current);
+      autosaveTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    clearAutosaveTimer();
+    autosaveGenRef.current += 1;
+    autosavePausedByConflictRef.current = false;
+    lastAutosavedPagesJsonRef.current = null;
+    setAutosaveStatus({ kind: 'idle' });
+    setPendingDraft(null);
+    pendingDraftRef.current = null;
+    setUnsavedDraftSubmitError(null);
+    return () => {
+      clearAutosaveTimer();
+      autosaveGenRef.current += 1;
+    };
+  }, [currentChapter?.id, clearAutosaveTimer]);
+
+  useEffect(() => {
+    const chapId = currentChapter?.id;
+    if (!chapId || !canEditScript || isChapterLocked) {
+      setPendingDraft(null);
+      pendingDraftRef.current = null;
+      return;
+    }
+    if (typeof chapterService.getScriptWorkingCopyDraft !== 'function') return;
+    let cancelled = false;
+    Promise.resolve(chapterService.getScriptWorkingCopyDraft(chapId))
+      .then((draft) => {
+        if (cancelled) return;
+        if (draft && Array.isArray(draft.pages)) {
+          setPendingDraft(draft);
+          pendingDraftRef.current = draft;
+        } else {
+          setPendingDraft(null);
+          pendingDraftRef.current = null;
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setPendingDraft(null);
+          pendingDraftRef.current = null;
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [currentChapter?.id, canEditScript, isChapterLocked]);
 
   // BIB-16: Thực thể chương (Chapter Cast) & Giai đoạn Panel
   const [chapterCast, setChapterCast] = useState<ChapterCastDto | null>(null);
@@ -855,10 +946,20 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
               : buildFallbackScriptTree()));
       body.expectedRevisionId = expectedRevisionIdRef.current;
 
+      clearAutosaveTimer();
+      autosaveGenRef.current += 1;
+      manualSaveInFlightRef.current = true;
+
       try {
         const res = await chapterService.saveChapterScript(chapterId, body);
         setConcurrencyError(null);
         setDeleteBlockedError(null);
+        autosavePausedByConflictRef.current = false;
+        lastAutosavedPagesJsonRef.current = null;
+        setAutosaveStatus({ kind: 'idle' });
+        setPendingDraft(null);
+        pendingDraftRef.current = null;
+        setUnsavedDraftSubmitError(null);
         setExpectedRevisionId(res.revisionId);
         expectedRevisionIdRef.current = res.revisionId;
 
@@ -940,10 +1041,13 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
         }
         notify(t('scriptStudio.gn.saveFailed', 'Chưa lưu được kịch bản'), err?.message ?? '');
         throw err;
+      } finally {
+        manualSaveInFlightRef.current = false;
       }
     },
     [
       chapterPages,
+      clearAutosaveTimer,
       fetchPagesAndPanels,
       fetchScenesAndDetails,
       currentChapter,
@@ -956,23 +1060,143 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
     ],
   );
 
+  const triggerManualSave = useCallback(() => {
+    if (!canEditScript || isChapterLocked) return;
+    if (editorSaveRef.current) {
+      void editorSaveRef.current();
+    } else {
+      void handleSaveScript(
+        editorGetPayloadRef.current ? editorGetPayloadRef.current() : buildFallbackScriptTree(),
+      );
+    }
+  }, [canEditScript, isChapterLocked, handleSaveScript, buildFallbackScriptTree]);
+
+  // D9c: lên lịch tự lưu bản nháp 4s sau lần sửa cuối (không chạy khi không đổi gì hoặc đang tạm dừng vì 409)
+  const scheduleAutosave = useCallback(() => {
+    const chapId = currentChapter?.id;
+    if (
+      !chapId ||
+      !canEditScript ||
+      isChapterLocked ||
+      autosavePausedByConflictRef.current ||
+      pendingDraftRef.current !== null ||
+      manualSaveInFlightRef.current ||
+      submittingToEditorRef.current ||
+      typeof chapterService.saveScriptWorkingCopy !== 'function'
+    ) {
+      return;
+    }
+    clearAutosaveTimer();
+    const gen = autosaveGenRef.current;
+    autosaveTimerRef.current = setTimeout(async () => {
+      autosaveTimerRef.current = null;
+      if (
+        gen !== autosaveGenRef.current ||
+        !flowDirtyRef.current ||
+        autosavePausedByConflictRef.current ||
+        pendingDraftRef.current !== null ||
+        manualSaveInFlightRef.current ||
+        submittingToEditorRef.current
+      ) {
+        return;
+      }
+      const payload = editorGetPayloadRef.current
+        ? editorGetPayloadRef.current()
+        : buildFallbackScriptTree();
+      const pages = payload.pages ?? [];
+      const serialized = JSON.stringify(pages);
+      if (serialized === lastAutosavedPagesJsonRef.current) return;
+
+      setAutosaveStatus((prev) => ({ kind: 'saving', updatedAt: prev.updatedAt }));
+      try {
+        const res = await chapterService.saveScriptWorkingCopy(chapId, {
+          baseVersionId: expectedRevisionIdRef.current,
+          pages,
+        });
+        if (gen !== autosaveGenRef.current) return;
+        lastAutosavedPagesJsonRef.current = serialized;
+        setAutosaveStatus({ kind: 'saved', updatedAt: res.updatedAt });
+      } catch (err: any) {
+        if (gen !== autosaveGenRef.current) return;
+        if (err?.status === 409 || err?.code === 'CONFLICT' || err?.message?.includes('409')) {
+          autosavePausedByConflictRef.current = true;
+          clearAutosaveTimer();
+          setAutosaveStatus({ kind: 'conflict' });
+          setConcurrencyError(err?.message || t('scriptStudio.autosave.conflictFallback'));
+          return;
+        }
+        if (err?.status === 403 || err?.code === 'FORBIDDEN') {
+          autosavePausedByConflictRef.current = true;
+          clearAutosaveTimer();
+        }
+        setAutosaveStatus((prev) =>
+          prev.updatedAt ? { kind: 'saved', updatedAt: prev.updatedAt } : { kind: 'idle' },
+        );
+      }
+    }, SCRIPT_AUTOSAVE_DEBOUNCE_MS);
+  }, [
+    currentChapter?.id,
+    canEditScript,
+    isChapterLocked,
+    clearAutosaveTimer,
+    buildFallbackScriptTree,
+    t,
+  ]);
+
+  const handleRestorePendingDraft = useCallback(() => {
+    const draft = pendingDraftRef.current;
+    if (!draft || !editorLoadDraftRef.current) return;
+    clearAutosaveTimer();
+    autosaveGenRef.current += 1;
+    autosavePausedByConflictRef.current = false;
+    editorLoadDraftRef.current(draft.pages);
+    lastAutosavedPagesJsonRef.current = JSON.stringify(draft.pages ?? []);
+    setPendingDraft(null);
+    pendingDraftRef.current = null;
+    setAutosaveStatus({ kind: 'saved', updatedAt: draft.updatedAt });
+    notify(
+      t('scriptStudio.autosave.restoredTitle', 'Đã khôi phục bản nháp'),
+      t(
+        'scriptStudio.autosave.restoredDesc',
+        'Bấm Lưu (Ctrl+S) để lưu thành phiên bản chính thức.',
+      ),
+    );
+  }, [clearAutosaveTimer, notify, t]);
+
+  const handleDiscardPendingDraft = useCallback(async () => {
+    if (!currentChapter?.id) return;
+    setDiscardingDraft(true);
+    try {
+      await chapterService.discardScriptWorkingCopy(currentChapter.id);
+      clearAutosaveTimer();
+      autosaveGenRef.current += 1;
+      autosavePausedByConflictRef.current = false;
+      lastAutosavedPagesJsonRef.current = null;
+      setPendingDraft(null);
+      pendingDraftRef.current = null;
+      setAutosaveStatus({ kind: 'idle' });
+      setUnsavedDraftSubmitError(null);
+      notify(t('scriptStudio.autosave.discardedTitle', 'Đã bỏ bản nháp tự lưu'), '');
+    } catch (err: any) {
+      notify(
+        t('scriptStudio.autosave.discardFailedTitle', 'Không bỏ được bản nháp'),
+        err?.message ?? '',
+      );
+    } finally {
+      setDiscardingDraft(false);
+    }
+  }, [currentChapter?.id, clearAutosaveTimer, notify, t]);
+
   useEffect(() => {
     const handleSaveKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
         e.preventDefault();
-        if (!canEditScript || isChapterLocked) return;
-        if (editorSaveRef.current) {
-          void editorSaveRef.current();
-        } else {
-          void handleSaveScript(
-            editorGetPayloadRef.current ? editorGetPayloadRef.current() : buildFallbackScriptTree(),
-          );
-        }
+        triggerManualSave();
       }
     };
     window.addEventListener('keydown', handleSaveKeyDown);
     return () => window.removeEventListener('keydown', handleSaveKeyDown);
-  }, [canEditScript, isChapterLocked, handleSaveScript, buildFallbackScriptTree]);
+  }, [triggerManualSave]);
 
   // Xử lý Xoá Phân Cảnh (Delete Scene - Lucian #269 TypeToConfirmModal)
   const handleConfirmDeleteScene = async () => {
@@ -1451,9 +1675,19 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
       : buildFallbackScriptTree();
     body.expectedRevisionId = expectedRevisionIdRef.current;
 
+    clearAutosaveTimer();
+    autosaveGenRef.current += 1;
+    submittingToEditorRef.current = true;
+    setUnsavedDraftSubmitError(null);
     setSubmittingToEditor(true);
     try {
       const res = await chapterService.submitChapterScript(currentChapter.id, body);
+      autosavePausedByConflictRef.current = false;
+      lastAutosavedPagesJsonRef.current = null;
+      setAutosaveStatus({ kind: 'idle' });
+      setPendingDraft(null);
+      pendingDraftRef.current = null;
+      setUnsavedDraftSubmitError(null);
       setExpectedRevisionId(res.revisionId);
       expectedRevisionIdRef.current = res.revisionId;
 
@@ -1503,6 +1737,21 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
         notify(t('scriptStudio.save.deleteBlocked', 'Không xóa được trang đang sản xuất'), msg);
         return;
       }
+      if (err?.code === 'UNSAVED_SCRIPT_DRAFT') {
+        const msg = t(
+          'scriptStudio.autosave.unsavedDraftSubmitError',
+          'Còn bản nháp tự lưu chưa lưu thành phiên bản. Hãy bấm Lưu (Ctrl+S) trước rồi gửi duyệt lại.',
+        );
+        setUnsavedDraftSubmitError(msg);
+        notify(
+          t(
+            'scriptStudio.autosave.unsavedDraftSubmitTitle',
+            'Cần lưu bản nháp trước khi gửi duyệt',
+          ),
+          msg,
+        );
+        return;
+      }
       if (
         err?.status === 409 ||
         err?.code === 'CONFLICT' ||
@@ -1516,21 +1765,73 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
       }
       notify(t('scriptStudio.lifecycle.submitFailed'), err?.message ?? '');
     } finally {
+      submittingToEditorRef.current = false;
       setSubmittingToEditor(false);
     }
   };
 
-  const handleResolveComment = useCallback(
-    async (commentId: string) => {
+  const [isRecalling, setIsRecalling] = useState(false);
+
+  const handleRecallScript = useCallback(async () => {
+    if (!currentChapter?.id || isRecalling) return;
+    try {
+      setIsRecalling(true);
+      await chapterService.recallScript(currentChapter.id);
+      notify(
+        t('scriptStudio.recall.successTitle', 'Đã rút kịch bản về bản thảo'),
+        t('scriptStudio.recall.successDesc', 'Kịch bản đã chuyển về trạng thái Bản thảo.'),
+      );
+      const updated = await chapterService.getChapterById(currentChapter.id);
+      if (updated) {
+        setCurrentChapter(updated);
+      }
+    } catch (err: any) {
+      notify(t('scriptStudio.recall.errorTitle', 'Không thể rút kịch bản'), err?.message ?? '');
+    } finally {
+      setIsRecalling(false);
+    }
+  }, [currentChapter?.id, isRecalling, notify, t]);
+
+  const handleCloseComment = useCallback(
+    async (commentId: string, resolution: ScriptCommentResolution, reply?: string) => {
       if (!currentChapter?.id) return;
       try {
-        const updated = await chapterService.resolveScriptComment(currentChapter.id, commentId);
+        const updated = await chapterService.closeScriptComment(currentChapter.id, commentId, {
+          resolution,
+          reply: reply?.trim() || undefined,
+        });
         setScriptComments((list) => list.map((x) => (x.id === updated.id ? updated : x)));
       } catch (err: any) {
-        notify(t('scriptStudio.comments.resolveFailed'), err?.message ?? '');
+        notify(
+          t('scriptStudio.comments.resolveFailed', 'Không thể đóng góp ý'),
+          err?.message ?? '',
+        );
       }
     },
     [currentChapter?.id, notify, t],
+  );
+
+  const handleWithdrawComment = useCallback(
+    async (commentId: string) => {
+      if (!currentChapter?.id) return;
+      try {
+        const updated = await chapterService.withdrawScriptComment(currentChapter.id, commentId);
+        setScriptComments((list) => list.map((x) => (x.id === updated.id ? updated : x)));
+      } catch (err: any) {
+        notify(
+          t('scriptStudio.comments.withdrawFailed', 'Không thể rút góp ý'),
+          err?.message ?? '',
+        );
+      }
+    },
+    [currentChapter?.id, notify, t],
+  );
+
+  const handleResolveComment = useCallback(
+    async (commentId: string) => {
+      await handleCloseComment(commentId, 'Fixed');
+    },
+    [handleCloseComment],
   );
 
   const reloadScriptWorkingCopy = useCallback(
@@ -1572,6 +1873,12 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
         if (!shouldSync) return;
 
         setConcurrencyError(null);
+        clearAutosaveTimer();
+        autosaveGenRef.current += 1;
+        autosavePausedByConflictRef.current = false;
+        lastAutosavedPagesJsonRef.current = null;
+        setAutosaveStatus({ kind: 'idle' });
+        setUnsavedDraftSubmitError(null);
 
         let loadedPages: PageDto[] = [];
         let loadedPanels: PanelDto[] = [];
@@ -1682,6 +1989,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
       return run;
     },
     [
+      clearAutosaveTimer,
       currentChapter?.status,
       currentChapter?.lastSubmittedVersionId,
       refreshChapterDetail,
@@ -1719,16 +2027,17 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
   }, [currentChapter?.id, selectedScene?.id, reloadAfterExternalChange]);
 
   const handleScriptRestored = useCallback(
-    async (res: RestoreScriptRevisionResult) => {
+    async (res: SaveChapterScriptResult, fromVersionNumber: number) => {
       if (!currentChapter?.id) return;
-      setCurrentChapter((prev) => (prev ? { ...prev, versionVector: res.chapterVersion } : null));
       await reloadAfterExternalChange(currentChapter.id, selectedScene?.id);
+      const warningSuffix =
+        res.warnings && res.warnings.length > 0 ? ` (${res.warnings.join(' · ')})` : '';
       notify(
         t('scriptStudio.versions.restoredToastTitle'),
-        t('scriptStudio.versions.restoredToastBody', {
-          from: res.restoredFromVersionNumber,
+        `${t('scriptStudio.versions.restoredToastBody', {
+          from: fromVersionNumber,
           to: res.versionNumber,
-        }),
+        })}${warningSuffix}`,
       );
     },
     [currentChapter?.id, selectedScene?.id, reloadAfterExternalChange, notify, t],
@@ -2062,6 +2371,10 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
         scriptAction === 'resubmit'
           ? t('scriptStudio.submit.resubmit', 'Gửi lại kịch bản')
           : t('scriptStudio.submit.writer', 'Gửi duyệt kịch bản'),
+      showWithdrawButton: isWriterRole && isScriptInReview && !isScriptFrozen,
+      onWithdrawStage: () => void handleRecallScript(),
+      withdrawButtonLabel: t('scriptStudio.recall.button', 'Rút về bản thảo'),
+      isWithdrawingStage: isRecalling,
       readerUrl:
         workspaceId && seriesId && currentChapter.id
           ? buildRoleChapterReaderUrl('writer', workspaceId, seriesId, currentChapter.id)
@@ -2078,6 +2391,10 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
     submittingToEditor,
     canSubmitScript,
     scriptAction,
+    isWriterRole,
+    isScriptInReview,
+    isRecalling,
+    handleRecallScript,
     t,
   ]);
 
@@ -2163,6 +2480,134 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
               ✕
             </button>
           </div>
+        </div>
+      )}
+
+      {unsavedDraftSubmitError && (
+        <div
+          data-testid='unsaved-draft-submit-banner'
+          role='alert'
+          className='w-full bg-amber-50 border-b border-amber-200 px-4 py-2 flex items-center justify-between gap-3 text-xs text-amber-950 shrink-0'
+        >
+          <span className='flex items-center gap-2 font-medium'>
+            <AlertTriangle className='w-3.5 h-3.5 text-amber-600 shrink-0' aria-hidden='true' />
+            <span>{unsavedDraftSubmitError}</span>
+          </span>
+          <div className='flex items-center gap-2 shrink-0'>
+            {canEditScript && !isChapterLocked && (
+              <button
+                type='button'
+                data-testid='save-before-submit-btn'
+                onClick={triggerManualSave}
+                className='px-2.5 py-1 rounded bg-[#EA580C] hover:bg-[#C2410C] text-white font-semibold cursor-pointer'
+              >
+                {t('scriptStudio.autosave.saveNowBtn', 'Lưu ngay (Ctrl+S)')}
+              </button>
+            )}
+            <button
+              type='button'
+              onClick={() => setUnsavedDraftSubmitError(null)}
+              className='text-amber-700 hover:text-amber-950 cursor-pointer'
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+      )}
+
+      {pendingDraft && canEditScript && !isChapterLocked && (
+        <div
+          data-testid='script-draft-recovery-banner'
+          role={pendingDraft.isBaseOutdated ? 'alert' : 'status'}
+          className={`w-full border-b px-4 py-2 flex flex-wrap items-center justify-between gap-3 text-xs shrink-0 ${
+            pendingDraft.isBaseOutdated
+              ? 'bg-amber-50 border-amber-300 text-amber-950'
+              : 'bg-sky-50 border-sky-200 text-sky-950'
+          }`}
+        >
+          <div className='flex items-start gap-2 min-w-0'>
+            <AlertTriangle
+              className={`w-3.5 h-3.5 mt-0.5 shrink-0 ${
+                pendingDraft.isBaseOutdated ? 'text-amber-600' : 'text-sky-600'
+              }`}
+              aria-hidden='true'
+            />
+            <div className='space-y-0.5 min-w-0'>
+              <div className='font-semibold'>
+                {t(
+                  'scriptStudio.autosave.draftBannerTitle',
+                  'Có bản nháp tự lưu chưa được lưu thành phiên bản',
+                )}
+                <span className='ml-2 font-normal opacity-80'>
+                  {t('scriptStudio.autosave.draftBannerMeta', {
+                    time: formatAutosaveTime(pendingDraft.updatedAt),
+                    count: pendingDraft.lineCount,
+                    defaultValue: `Tự lưu lúc ${formatAutosaveTime(pendingDraft.updatedAt)} · ${pendingDraft.lineCount} dòng`,
+                  })}
+                </span>
+              </div>
+              {pendingDraft.isBaseOutdated && (
+                <p
+                  data-testid='script-draft-outdated-warning'
+                  className='text-amber-900 font-medium'
+                >
+                  {t(
+                    'scriptStudio.autosave.draftOutdatedWarning',
+                    'Cảnh báo: Bản nháp này được dựng trên phiên bản kịch bản cũ hơn bản mới nhất hiện tại.',
+                  )}
+                </p>
+              )}
+            </div>
+          </div>
+          <div className='flex items-center gap-2 shrink-0'>
+            <button
+              type='button'
+              data-testid='restore-script-draft-btn'
+              disabled={
+                discardingDraft ||
+                (loadingScenes && chapterScenesDetail.length === 0 && !selectedScene)
+              }
+              onClick={handleRestorePendingDraft}
+              className='px-2.5 py-1 rounded bg-[#EA580C] hover:bg-[#C2410C] text-white font-semibold cursor-pointer disabled:opacity-50'
+            >
+              {t('scriptStudio.autosave.restoreDraftBtn', 'Khôi phục bản nháp')}
+            </button>
+            <button
+              type='button'
+              data-testid='discard-script-draft-btn'
+              disabled={discardingDraft}
+              onClick={() => void handleDiscardPendingDraft()}
+              className='px-2.5 py-1 rounded border border-stone-300 bg-white hover:bg-stone-50 text-stone-700 font-semibold cursor-pointer disabled:opacity-50'
+            >
+              {discardingDraft
+                ? t('scriptStudio.autosave.discardingDraftBtn', 'Đang bỏ...')
+                : t('scriptStudio.autosave.discardDraftBtn', 'Bỏ')}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {isScriptInReview && isWriterRole && !isScriptFrozen && (
+        <div
+          data-testid='script-in-review-banner'
+          className='w-full bg-blue-50 border-b border-blue-200 px-4 py-1.5 flex items-center justify-between gap-3 text-xs text-blue-900 shrink-0'
+        >
+          <span className='flex items-center gap-2'>
+            <Clock className='w-3.5 h-3.5 text-blue-600 shrink-0' aria-hidden='true' />
+            <span>
+              {t('scriptStudio.recall.bannerText', 'Kịch bản đang được biên tập viên thẩm định.')}
+            </span>
+          </span>
+          <button
+            type='button'
+            data-testid='recall-script-btn'
+            disabled={isRecalling}
+            onClick={() => void handleRecallScript()}
+            className='inline-flex items-center gap-1 px-2.5 py-1 rounded bg-white border border-blue-300 text-blue-800 hover:bg-blue-100 font-medium cursor-pointer disabled:opacity-50'
+          >
+            <Undo2 className='w-3 h-3' aria-hidden='true' />
+            <span>{t('scriptStudio.recall.button', 'Rút về bản thảo')}</span>
+          </button>
         </div>
       )}
 
@@ -2458,10 +2903,35 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
               onDirtyChange={(dirty) => {
                 flowDirtyRef.current = dirty;
               }}
+              onContentChange={scheduleAutosave}
+              autosaveStatusNode={
+                canEditScript && !isChapterLocked && autosaveStatus.kind !== 'idle' ? (
+                  <span
+                    data-testid='script-autosave-status'
+                    className={`px-2 py-0.5 rounded-full border text-xs font-medium ${
+                      autosaveStatus.kind === 'conflict'
+                        ? 'bg-amber-50 text-amber-800 border-amber-200'
+                        : autosaveStatus.kind === 'saving'
+                          ? 'bg-stone-100 text-stone-600 border-stone-200'
+                          : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                    }`}
+                  >
+                    {autosaveStatus.kind === 'saving'
+                      ? t('scriptStudio.autosave.saving', 'Đang tự lưu nháp...')
+                      : autosaveStatus.kind === 'conflict'
+                        ? t('scriptStudio.autosave.pausedConflict', 'Đã tạm dừng tự lưu')
+                        : t('scriptStudio.autosave.savedAt', {
+                            time: formatAutosaveTime(autosaveStatus.updatedAt),
+                            defaultValue: `Đã tự lưu lúc ${formatAutosaveTime(autosaveStatus.updatedAt)}`,
+                          })}
+                  </span>
+                ) : null
+              }
               registerSave={registerEditorSave}
               registerGetPayload={(fn) => {
                 editorGetPayloadRef.current = fn;
               }}
+              registerLoadDraft={registerEditorLoadDraft}
               onShowToast={onShowToast}
               manuscriptTitle={formatChapterOption(
                 currentChapter.chapterNumber,
@@ -2519,8 +2989,12 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
             comments={scriptComments}
             pushedVersion={pushedVersion}
             activeLineId={activeCommentLineId}
+            currentUserId={effectiveUserId || undefined}
+            isWriter={isWriterRole}
             canResolve={isWriterRole}
             onResolveComment={handleResolveComment}
+            onCloseComment={handleCloseComment}
+            onWithdrawComment={handleWithdrawComment}
             onSelectComment={(c) => {
               if (c.scriptLineId) {
                 setActiveCommentLineId(c.scriptLineId);
@@ -2534,9 +3008,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
         {activeRightDrawer === 'versions' && currentChapter?.id && (
           <ScriptVersionsDrawer
             chapterId={currentChapter.id}
-            seriesId={seriesId || currentChapter.seriesId}
-            sceneId={selectedScene?.id}
-            chapterVersion={currentChapter.versionVector}
+            expectedRevisionId={expectedRevisionId}
             canRestore={canEditScript && !isChapterLocked}
             pushedVersionId={currentChapter.lastSubmittedVersionId}
             refreshKey={versionsTick + drawerRefreshTick}

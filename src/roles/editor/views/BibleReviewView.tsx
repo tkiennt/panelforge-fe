@@ -130,7 +130,18 @@ export const BibleReviewView: React.FC<BibleReviewViewProps> = ({ workspaceRole,
       onShowToast?.(title, selected?.name ?? '');
       setReworking(false);
       await load();
-    } catch (err) {
+    } catch (err: any) {
+      if (err?.status === 409 || err?.response?.status === 409) {
+        onShowToast?.(
+          t('bibleReview.toast.conflictTitle', 'Bản vẽ đã đổi'),
+          t(
+            'bibleReview.toast.conflictDesc',
+            'Bản vẽ Concept đã được cập nhật phiên bản mới. Đang tải lại...',
+          ),
+        );
+        await load();
+        return;
+      }
       onShowToast?.(
         t('bibleReview.toast.failed'),
         errorMessage(err, t('scriptReview.errors.generic')),
@@ -144,7 +155,10 @@ export const BibleReviewView: React.FC<BibleReviewViewProps> = ({ workspaceRole,
     selected &&
     rev &&
     decide(
-      () => bibleService.confirmRevision(seriesId, selected.id, rev.id),
+      () =>
+        bibleService.confirmRevision(seriesId, selected.id, rev.id, {
+          conceptEventId: rev.currentConceptEventId || undefined,
+        }),
       t('bibleReview.toast.canonLocked'),
     );
 
@@ -193,8 +207,18 @@ export const BibleReviewView: React.FC<BibleReviewViewProps> = ({ workspaceRole,
                   }`}
                 >
                   <span className='min-w-0'>
-                    <span className='block truncate text-sm font-medium text-stone-900'>
-                      {e.name}
+                    <span className='flex items-center gap-1.5'>
+                      <span className='block truncate text-sm font-medium text-stone-900'>
+                        {e.name}
+                      </span>
+                      {isProducer && (itemRev?.reworkRound ?? 0) >= 3 && (
+                        <span
+                          data-testid='item-rework-round-badge'
+                          className='rounded bg-amber-100 text-amber-800 px-1.5 py-0.2 text-[10px] font-semibold shrink-0'
+                        >
+                          V{itemRev?.reworkRound}
+                        </span>
+                      )}
                     </span>
                     <span className='block font-mono text-xs text-stone-500'>
                       {e.code}
@@ -313,13 +337,23 @@ export const BibleReviewView: React.FC<BibleReviewViewProps> = ({ workspaceRole,
             <aside className='flex max-h-[50vh] w-full shrink-0 flex-col border-t border-stone-200 bg-white md:max-h-none md:w-96 md:border-l md:border-t-0'>
               <div className='min-h-0 flex-1 space-y-4 overflow-y-auto p-4'>
                 <div>
-                  <p className='font-mono text-xs text-stone-500'>
-                    {selected.code} ·{' '}
-                    {t(
-                      `bibleReview.category.${String(selected.category)}`,
-                      String(selected.category),
+                  <div className='flex items-center justify-between gap-2'>
+                    <p className='font-mono text-xs text-stone-500'>
+                      {selected.code} ·{' '}
+                      {t(
+                        `bibleReview.category.${String(selected.category)}`,
+                        String(selected.category),
+                      )}
+                    </p>
+                    {isProducer && (rev.reworkRound ?? 0) >= 3 && (
+                      <span
+                        data-testid='rework-round-badge'
+                        className='rounded-full bg-amber-100 text-amber-800 px-2 py-0.5 text-xs font-semibold shrink-0'
+                      >
+                        Vòng {rev.reworkRound}
+                      </span>
                     )}
-                  </p>
+                  </div>
                   <h2 className='mt-0.5 text-base font-bold text-stone-900'>{selected.name}</h2>
                   <p className='mt-1 text-xs text-stone-600'>
                     {[rev.stageName, t('bibleReview.version', { version: rev.versionNumber })]
@@ -383,6 +417,15 @@ export const BibleReviewView: React.FC<BibleReviewViewProps> = ({ workspaceRole,
               </div>
 
               <div className='shrink-0 space-y-2 border-t border-stone-200 bg-[#FAF9F5] p-4'>
+                {isProducer && (rev?.reworkRound ?? 0) >= 3 && (
+                  <div
+                    data-testid='rework-round-warning'
+                    className='rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900 flex items-center gap-2'
+                  >
+                    <AlertTriangle className='w-4 h-4 text-amber-600 shrink-0' aria-hidden='true' />
+                    <span>Mục này đã qua {rev?.reworkRound} vòng trả sửa concept.</span>
+                  </div>
+                )}
                 {status === 'ConceptSubmitted' && !canRequestRework && (
                   <p className='text-xs text-stone-600'>{t('bibleReview.notReviewer')}</p>
                 )}

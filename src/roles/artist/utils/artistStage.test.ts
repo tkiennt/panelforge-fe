@@ -7,6 +7,7 @@ import {
   isArtistLetteringStage,
   isArtistPencilStage,
   MAX_ARTWORK_IMAGE_BYTES,
+  resolveArtistStageFromGrid,
 } from './artistStage';
 
 describe('getArtistStageKind', () => {
@@ -62,6 +63,73 @@ describe('generateSafeId', () => {
     expect(id1).toBeTruthy();
     expect(id2).toBeTruthy();
     expect(id1).not.toBe(id2);
+  });
+});
+
+describe('resolveArtistStageFromGrid', () => {
+  const mockStages = [
+    { id: 'stage-pencil', slug: 'pencil', label: 'Pencil' },
+    { id: 'stage-ink', slug: 'ink', label: 'Ink' },
+    { id: 'stage-color', slug: 'color', label: 'Color' },
+  ];
+
+  it('ưu tiên ô InProgress / ReworkRequired trên công đoạn', () => {
+    const tasks = [
+      { id: 't1', pipelineStageId: 'stage-pencil', status: 'Submitted', assigneeUserId: 'user-1' },
+      { id: 't2', pipelineStageId: 'stage-ink', status: 'InProgress', assigneeUserId: 'user-1' },
+      {
+        id: 't3',
+        pipelineStageId: 'stage-color',
+        status: 'Assigned',
+        isStartable: true,
+        assigneeUserId: 'user-1',
+      },
+    ];
+
+    const result = resolveArtistStageFromGrid(tasks, mockStages, 'user-1');
+    expect(result).toEqual({ index: 1, completed: false });
+  });
+
+  it('chuyển sang công đoạn tiếp theo khi công đoạn trước đã nộp hết và công đoạn sau isStartable', () => {
+    const tasks = [
+      { id: 't1', pipelineStageId: 'stage-pencil', status: 'Submitted', assigneeUserId: 'user-1' },
+      {
+        id: 't2',
+        pipelineStageId: 'stage-ink',
+        status: 'Assigned',
+        isStartable: true,
+        assigneeUserId: 'user-1',
+      },
+    ];
+
+    const result = resolveArtistStageFromGrid(tasks, mockStages, 'user-1');
+    expect(result).toEqual({ index: 1, completed: false });
+  });
+
+  it('đánh dấu completed: true khi tất cả các ô được giao đều đã nộp/duyệt', () => {
+    const tasks = [
+      { id: 't1', pipelineStageId: 'stage-pencil', status: 'Submitted', assigneeUserId: 'user-1' },
+      { id: 't2', pipelineStageId: 'stage-ink', status: 'Approved', assigneeUserId: 'user-1' },
+      { id: 't3', pipelineStageId: 'stage-color', status: 'UnderReview', assigneeUserId: 'user-1' },
+    ];
+
+    const result = resolveArtistStageFromGrid(tasks, mockStages, 'user-1');
+    expect(result).toEqual({ index: 2, completed: true });
+  });
+
+  it('chỉ xét task của currentUserId nếu được truyền vào', () => {
+    const tasks = [
+      {
+        id: 't1',
+        pipelineStageId: 'stage-pencil',
+        status: 'InProgress',
+        assigneeUserId: 'other-user',
+      },
+      { id: 't2', pipelineStageId: 'stage-ink', status: 'InProgress', assigneeUserId: 'user-1' },
+    ];
+
+    const result = resolveArtistStageFromGrid(tasks, mockStages, 'user-1');
+    expect(result).toEqual({ index: 1, completed: false });
   });
 });
 

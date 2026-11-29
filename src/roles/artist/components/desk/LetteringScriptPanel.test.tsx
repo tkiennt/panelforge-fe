@@ -74,7 +74,7 @@ describe('LetteringScriptPanel – Script truyện & Liên kết thoại (BR-05)
     expect(screen.getByTestId('lettering-script-total')).toHaveTextContent('Tổng: 3 dòng');
     expect(screen.getByTestId('lettering-script-line-l-sfx')).toHaveTextContent('3');
     expect(screen.getByTestId('lettering-script-kind-l-sfx')).toHaveTextContent('SFX');
-    expect(screen.getByTestId('lettering-script-kind-l-sfx')).toHaveTextContent('Khung 1');
+    expect(screen.getAllByText(/Khung 1/).length).toBeGreaterThan(0);
 
     // Chuyển lại về phạm vi 'page'
     fireEvent.click(screen.getByTestId('lettering-scope-page'));
@@ -88,7 +88,9 @@ describe('LetteringScriptPanel – Script truyện & Liên kết thoại (BR-05)
     expect(screen.queryByTestId('lettering-script-line-l-dir')).not.toBeInTheDocument();
     expect(screen.queryByTestId('lettering-script-line-l-sfx')).not.toBeInTheDocument();
     expect(screen.getByTestId('lettering-script-line-l-narr')).toHaveTextContent('2');
-    expect(screen.getByText('Thoại trang 1')).toBeInTheDocument();
+    // Tối giản: không tiêu đề chương/trang thừa, không avatar nhân vật
+    expect(screen.queryByText('Chương 1 - Khởi đầu hành trình')).not.toBeInTheDocument();
+    expect(screen.queryByTestId(/lettering-speaker-avatar-/)).not.toBeInTheDocument();
   });
 
   it('bấm dòng tạo bóng đúng loại, gắn dòng kịch bản', () => {
@@ -128,30 +130,14 @@ describe('LetteringScriptPanel – Script truyện & Liên kết thoại (BR-05)
     expect(screen.queryByTestId('lettering-script-line-l-narr')).not.toBeInTheDocument();
   });
 
-  it('Liên kết thoại trên trang: hiển thị tên nhân vật, trích đoạn, loại bóng và trạng thái chưa liên kết (A5)', () => {
-    const onSelect = vi.fn();
+  it('không hiện mục Liên kết thoại trên trang; dòng của bóng đang chọn được đánh dấu', () => {
     renderPanel({
       elements: [balloon(), balloon({ elementId: 'el-2', readingOrder: 2, scriptLineId: null })],
       selectedElementId: 'el-1',
-      onSelectElementId: onSelect,
     });
-    const item1 = screen.getByTestId('lettering-item-el-1');
-    expect(item1).toHaveTextContent('Thoại 1');
-    expect(item1).toHaveTextContent('Thoại');
-    expect(item1).toHaveTextContent('Luffy');
-    expect(item1).toHaveTextContent('Thêm tiêu đề!');
-    expect(screen.getByTestId('lettering-item-el-2')).toHaveTextContent('Chưa liên kết');
+    expect(screen.queryByTestId('lettering-item-el-1')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('lettering-item-el-2')).not.toBeInTheDocument();
     expect(screen.getByTestId('lettering-script-line-l-speech')).toHaveAttribute('data-selected');
-
-    fireEvent.click(screen.getByTestId('lettering-item-el-2'));
-    expect(onSelect).toHaveBeenCalledWith('el-2');
-  });
-
-  it('bóng chờ server lưu hiện "Đang lưu…", không hiện "Đã liên kết"', () => {
-    renderPanel({ elements: [balloon()], pendingElementIds: new Set(['el-1']) });
-    const item = screen.getByTestId('lettering-item-el-1');
-    expect(item).toHaveTextContent('Đang lưu…');
-    expect(item).not.toHaveTextContent('Đã liên kết');
   });
 
   it('đếm bóng thiếu bản dịch khi soạn ngôn ngữ dịch', () => {

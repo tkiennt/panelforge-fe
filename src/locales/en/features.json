@@ -485,7 +485,7 @@
       "draftFallback": "Draft",
       "restrictedTitle": "Restricted area",
       "restrictedDesc": "No production access. Return to the series catalog to read published releases.",
-      "goToCatalog": "Go to Public Catalog",
+      "goToCatalog": "Back to series list",
       "breadcrumbAria": "Breadcrumb navigation",
       "chapterFallback": "Chapter",
       "chapterNumber": "Chapter {number}",
@@ -561,7 +561,15 @@
       "submit": "Comment",
       "editorFallback": "Editor",
       "resolved": "Resolved",
-      "resolve": "Resolve"
+      "resolve": "Resolve",
+      "fixed": "Fixed",
+      "kept": "Kept",
+      "withdraw": "Withdraw",
+      "withdrawn": "Withdrawn",
+      "lineDeleted": "Line deleted",
+      "replyPlaceholder": "Short reply (optional)...",
+      "confirmClose": "Confirm",
+      "replyPrefix": "Reply"
     }
   },
   "scriptVersions": {

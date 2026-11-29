@@ -32,8 +32,15 @@ import { parseBoundingBox } from '../utils/panelBoundingBox';
 import { useToast } from '@/shared/context/ToastContext';
 import { Button } from '@/shared/ui/Button';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
+import { Modal } from '@/shared/ui/Modal';
+import { Badge } from '@/shared/ui/Badge';
 import { useConfirm } from '@/shared/context/ConfirmContext';
 import { detectPanelsFromSketchImage, cropImagesByBoundingBoxes } from '../lib/panelDetection';
+import {
+  canApplyDetectedPanels,
+  hasPanelCountChanged,
+  isAspectRatioMismatched,
+} from './artistDeskSplit';
 import {
   carryArtworksByReadingOrder,
   mergeResplitArtworks,
@@ -45,6 +52,7 @@ import {
   ALLOWED_ARTWORK_IMAGE_TYPES,
   getArtistStageKind,
   MAX_ARTWORK_IMAGE_BYTES,
+  resolveArtistStageFromGrid,
 } from '../utils/artistStage';
 import { FocusStudioHeaderBar } from '@/app/FocusWorkspaceLayout';
 import { type FocusStageItem, useFocusHeaderContext } from '@/app/focusHeaderContext';
@@ -65,9 +73,11 @@ import { ArtistCanvasViewport, type PageSketch } from '../components/desk/Artist
 import { PanelFrameOverlay, type PanelArtworkData } from '../components/desk/PanelFrameOverlay';
 import { ChangeRequestRegionOverlay } from '../components/desk/ChangeRequestRegionOverlay';
 import { SplitPanelStrip } from '../components/desk/SplitPanelStrip';
+import { ArtworkVersionStrip } from '../components/desk/ArtworkVersionStrip';
 import { LetteringBalloonOverlay } from '../components/desk/LetteringBalloonOverlay';
 import { KeepOutZoneOverlay } from '../components/desk/KeepOutZoneOverlay';
 import { ArtworkPreviewDialog } from '../components/desk/ArtistDeskDialogs';
+import { scriptPanelCounts } from '../lib/scriptPanelCounts';
 import { useLetteringBalloons, type BalloonType } from '../hooks/useLetteringBalloons';
 import { useKeepOutZones } from '../hooks/useKeepOutZones';
 import {
@@ -76,7 +86,6 @@ import {
   suggestBalloonPosition,
   type Rect,
 } from '@/shared/lib/lettering/keepOutZones';
-import { LanguageSelector } from '@/shared/components/LanguageSelector';
 import { suggestBalloonType } from '../utils/letteringScript';
 import { LetteringPropertyPanel } from '../components/desk/LetteringPropertyPanel';
 import { PanelAiTools } from '@/shared/features/ai-agents/PanelAiTools';
@@ -207,8 +216,12 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   // Tiến độ công đoạn (Stage progression trên Header)
   const [artistStages, setArtistStages] = useState<FocusStageItem[]>(DEFAULT_ARTIST_STAGES);
   const [currentStageIndex, setCurrentStageIndex] = useState<number>(0);
+  const [viewStageIndex, setViewStageIndex] = useState<number | null>(null);
   const [isStageFlowCompleted, setIsStageFlowCompleted] = useState<boolean>(false);
   const [isSubmittingStage, setIsSubmittingStage] = useState<boolean>(false);
+  const [isBatchSubmitModalOpen, setIsBatchSubmitModalOpen] = useState<boolean>(false);
+  const [batchCandidateTasks, setBatchCandidateTasks] = useState<StageTaskDto[]>([]);
+  const [selectedBatchTaskIds, setSelectedBatchTaskIds] = useState<string[]>([]);
   const [isWithdrawingStage, setIsWithdrawingStage] = useState<boolean>(false);
   const [chapterAssignments, setChapterAssignments] = useState<AssignmentDto[]>([]);
   const [gridTasks, setGridTasks] = useState<StageTaskDto[]>([]);
@@ -220,6 +233,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   const [rawScriptLines, setRawScriptLines] = useState<ScriptLineItem[] | undefined>(
     initialScriptLines,
   );
+  const [expectedPanelCounts, setExpectedPanelCounts] = useState<Record<number, number>>({});
   const [hasLoadedRealScript, setHasLoadedRealScript] = useState(false);
   const [panelsByPageId, setPanelsByPageId] = useState<Record<string, PanelDto[]>>({});
   const [persistedPanelsByPageId, setPersistedPanelsByPageId] = useState<
@@ -247,6 +261,9 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   const [savedLayoutByPageId, setSavedLayoutByPageId] = useState<Record<string, boolean>>({});
   const [panelArtworksByPageId, setPanelArtworksByPageId] = useState<
     Record<string, Record<string, PanelArtworkData>>
+  >({});
+  const [stageArtworksByPageId, setStageArtworksByPageId] = useState<
+    Record<string, AssetReferenceDto[]>
   >({});
   const [fullPageSketchesByPageId, setFullPageSketchesByPageId] = useState<
     Record<string, PageSketch>
@@ -303,6 +320,55 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   const [zoomScale, setZoomScale] = useState(1.0);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+
+  // Phím tắt phóng to thu nhỏ (+, -, 0) và Ctrl+Wheel
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Bỏ qua khi đang gõ vào ô nhập liệu
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
+      ) {
+        return;
+      }
+
+      if (e.key === '=' || e.key === '+') {
+        e.preventDefault();
+        setZoomScale((prev) => Math.min(4.0, Math.round((prev + 0.1) * 10) / 10));
+      } else if (e.key === '-' || e.key === '_') {
+        e.preventDefault();
+        setZoomScale((prev) => Math.max(0.3, Math.round((prev - 0.1) * 10) / 10));
+      } else if (e.key === '0') {
+        e.preventDefault();
+        setZoomScale(1.0);
+      }
+    };
+
+    const handleWheel = (e: WheelEvent) => {
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+        const delta = e.deltaY < 0 ? 0.1 : -0.1;
+        setZoomScale((prev) => {
+          const next = Math.round((prev + delta) * 10) / 10;
+          return Math.min(4.0, Math.max(0.3, next));
+        });
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    const container = containerRef.current;
+    if (container) {
+      container.addEventListener('wheel', handleWheel, { passive: false });
+    }
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      if (container) {
+        container.removeEventListener('wheel', handleWheel);
+      }
+    };
+  }, []);
 
   // Đồng bộ chapterId khi URL thay đổi từ bên ngoài
   useEffect(() => {
@@ -375,45 +441,11 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
             }
 
             const stageIds = new Set(artistStages.map((s) => s.id));
-            // Chỉ lấy ô giao cho chính người đang mở Desk (Artist và Letterer dùng chung màn này, BR-31).
             const me = getStoredCurrentUserId();
-            const assignedCells = fetchedGridTasks.filter(
-              (t) =>
-                stageIds.has(t.pipelineStageId) &&
-                t.status !== 'Unassigned' &&
-                (!me || !t.assigneeUserId || t.assigneeUserId === me),
-            );
-            if (assignedCells.length === 0) return;
-
-            // Ưu tiên ô đang làm/đang sửa, rồi ô đã đến lượt bắt đầu, rồi ô đã giao; cùng hạng thì theo thứ tự công đoạn.
-            // (Artist có thể giữ cả Pencil, Ink và Lettering của cùng trang — BR-31.)
-            const cellRank = (t: (typeof assignedCells)[number]) =>
-              t.status === 'InProgress' || t.status === 'ReworkRequired'
-                ? 0
-                : t.status === 'Assigned' && t.isStartable
-                  ? 1
-                  : t.status === 'Assigned'
-                    ? 2
-                    : 9;
-            const stageOrder = (t: (typeof assignedCells)[number]) =>
-              artistStages.findIndex((s) => s.id === t.pipelineStageId);
-            const activeCell = [...assignedCells]
-              .filter((t) => cellRank(t) < 9)
-              .sort((a, b) => cellRank(a) - cellRank(b) || stageOrder(a) - stageOrder(b))[0];
-            if (activeCell) {
-              const idx = artistStages.findIndex((s) => s.id === activeCell.pipelineStageId);
-              if (idx >= 0) {
-                setCurrentStageIndex(idx);
-                setIsStageFlowCompleted(false);
-              }
-            } else if (
-              assignedCells.every(
-                (t) =>
-                  t.status === 'Submitted' || t.status === 'UnderReview' || t.status === 'Approved',
-              )
-            ) {
-              setCurrentStageIndex(Math.max(0, artistStages.length - 1));
-              setIsStageFlowCompleted(true);
+            const resolved = resolveArtistStageFromGrid(fetchedGridTasks, artistStages, me);
+            if (resolved) {
+              setCurrentStageIndex(resolved.index);
+              setIsStageFlowCompleted(resolved.completed);
             }
             return;
           }
@@ -515,18 +547,30 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
         const pageArtworkResults = await Promise.all(
           pageList.map(async (pg) => {
             if (!pg.id || pg.id.startsWith('default-page-') || pg.id.startsWith('page-default-')) {
-              return { pageId: pg.id, artworks: [] as AssetReferenceDto[] };
+              return {
+                pageId: pg.id,
+                artworks: [] as AssetReferenceDto[],
+                stageArtworks: [] as AssetReferenceDto[],
+              };
             }
             try {
-              let artworks = await artworkService.getArtworks(chapId, pg.id, stageId);
+              const stageRaw = await artworkService.getArtworks(chapId, pg.id, stageId);
+              const stageArtworks = Array.isArray(stageRaw) ? stageRaw : [];
+              let artworks = stageArtworks;
               // Công đoạn đang xem chưa có tranh -> dùng tranh mới nhất của các công đoạn trước
               // (vd tranh nạp ở Thumbnail khi đang xem Pencil), để Artist vẽ tiếp trên bản cũ.
-              if (stageId && (!Array.isArray(artworks) || artworks.length === 0)) {
-                artworks = await artworkService.getArtworks(chapId, pg.id);
+              if (stageId && artworks.length === 0) {
+                const fallbackRaw = await artworkService.getArtworks(chapId, pg.id);
+                artworks = Array.isArray(fallbackRaw) ? fallbackRaw : [];
               }
-              return { pageId: pg.id, artworks: Array.isArray(artworks) ? artworks : [] };
+              return { pageId: pg.id, artworks, stageArtworks };
+
             } catch {
-              return { pageId: pg.id, artworks: [] as AssetReferenceDto[] };
+              return {
+                pageId: pg.id,
+                artworks: [] as AssetReferenceDto[],
+                stageArtworks: [] as AssetReferenceDto[],
+              };
             }
           }),
         );
@@ -608,6 +652,14 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
             }
           }),
         );
+
+        setStageArtworksByPageId((prev) => {
+          const next = { ...prev };
+          pageArtworkResults.forEach(({ pageId, stageArtworks }) => {
+            next[pageId] = stageArtworks;
+          });
+          return next;
+        });
 
         setPanelArtworksByPageId((prev) => {
           const next = { ...prev };
@@ -974,6 +1026,36 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     };
   }, [seriesId, setSearchParams]);
 
+  useEffect(() => {
+    const chapter = chapters.find((c) => c.id === currentChapterId);
+    const frozenVersionId = chapter?.frozenScriptVersionId;
+    if (!currentChapterId || !frozenVersionId) {
+      setExpectedPanelCounts({});
+      return;
+    }
+    let alive = true;
+    chapterService
+      .getScriptVersion(currentChapterId, frozenVersionId)
+      .then((ver) => {
+        if (!alive) return;
+        setExpectedPanelCounts(scriptPanelCounts(ver));
+      })
+      .catch(() => {
+        if (alive) setExpectedPanelCounts({});
+      });
+    return () => {
+      alive = false;
+    };
+  }, [currentChapterId, chapters]);
+
+  const panelCountsByPageId = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const [pageId, panels] of Object.entries(panelsByPageId)) {
+      counts[pageId] = panels.length;
+    }
+    return counts;
+  }, [panelsByPageId]);
+
   const pagesRef = useRef(pages);
   pagesRef.current = pages;
   const panelsByPageIdRef = useRef(panelsByPageId);
@@ -990,7 +1072,9 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     }
   }, [currentChapterId, loadPages, loadScriptLines, loadChangeRequests, loadChapterEditions]);
 
-  const currentStage = artistStages[currentStageIndex];
+  const activeStageIndex = viewStageIndex !== null ? viewStageIndex : currentStageIndex;
+  const isViewingPreviousStage = viewStageIndex !== null && viewStageIndex !== currentStageIndex;
+  const currentStage = artistStages[activeStageIndex];
   const currentStageId =
     currentStage?.id && !isFallbackStageId(currentStage.id) ? currentStage.id : undefined;
 
@@ -1021,9 +1105,9 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   // Tìm trang hiện tại đang được chọn
   const selectedPage = pages.find((p) => p.id === selectedPageId) || pages[0] || null;
 
-  const lastStageKeyRef = useRef<string | undefined>(`${currentStageIndex}:${currentStageId}`);
+  const lastStageKeyRef = useRef<string | undefined>(`${activeStageIndex}:${currentStageId}`);
   useEffect(() => {
-    const key = `${currentStageIndex}:${currentStageId}`;
+    const key = `${activeStageIndex}:${currentStageId}`;
     if (currentChapterId && pagesRef.current.length > 0) {
       if (lastStageKeyRef.current !== key) {
         lastStageKeyRef.current = key;
@@ -1037,7 +1121,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     } else {
       lastStageKeyRef.current = key;
     }
-  }, [currentChapterId, currentStageIndex, currentStageId, loadPageArtworks]);
+  }, [currentChapterId, activeStageIndex, currentStageId, loadPageArtworks]);
 
   useEffect(() => {
     if (selectedPageId) {
@@ -1148,6 +1232,25 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       return;
     }
 
+    if (currentStage.key === 'pencil' || currentStage.label?.toLowerCase() === 'pencil') {
+      const targetPage = pages.find((p) => p.id === selectedPageId) || selectedPage;
+      if (targetPage) {
+        const expected = expectedPanelCounts[targetPage.pageNumber];
+        const actual = panelsByPageId[targetPage.id]?.length ?? 0;
+        if (expected !== undefined && actual !== expected) {
+          toast.warning(
+            t('artist.deskView.submitPencilPanelMismatchTitle'),
+            t('artist.deskView.submitPencilPanelMismatchDesc', {
+              page: targetPage.pageNumber,
+              actual,
+              expected,
+            }),
+          );
+          return;
+        }
+      }
+    }
+
     // Công đoạn Letter: kiểm tra đủ chữ trước khi nộp (mọi dòng thoại đã có bóng, không bóng trống)
     if (currentStage.label === 'Letter' && letteringCheckRef.current) {
       const problem = await letteringCheckRef.current();
@@ -1176,6 +1279,25 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           handledViaGrid = true;
           setGridTasks(latestGridTasks);
           const me = getStoredCurrentUserId();
+
+          // Kiểm tra xem người dùng có từ 2 trang trở lên đủ điều kiện nộp trong cùng công đoạn không
+          const userSubmittableCells = latestGridTasks.filter(
+            (t) =>
+              t.pipelineStageId === currentStage.id &&
+              Boolean(t.pageId) &&
+              (!me || !t.assigneeUserId || t.assigneeUserId === me) &&
+              (t.status === 'Assigned' ||
+                t.status === 'InProgress' ||
+                t.status === 'ReworkRequired'),
+          );
+
+          if (userSubmittableCells.length >= 2) {
+            setBatchCandidateTasks(userSubmittableCells);
+            setSelectedBatchTaskIds(userSubmittableCells.map((c) => c.id));
+            setIsBatchSubmitModalOpen(true);
+            return;
+          }
+
           const targetCell =
             latestGridTasks.find(
               (t) =>
@@ -1386,6 +1508,22 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           }),
           t('artist.deskView.submitPageSuccessDesc'),
         );
+
+        if (typeof assignmentService?.getTaskGrid === 'function') {
+          const refreshedGrid = await assignmentService
+            .getTaskGrid(currentChapterId)
+            .catch(() => null);
+          if (refreshedGrid?.tasks) {
+            const filteredTasks = refreshedGrid.tasks.filter((t) => t.status !== 'Cancelled');
+            setGridTasks(filteredTasks);
+            const me = getStoredCurrentUserId();
+            const resolved = resolveArtistStageFromGrid(filteredTasks, artistStages, me);
+            if (resolved) {
+              setCurrentStageIndex(resolved.index);
+              setIsStageFlowCompleted(resolved.completed);
+            }
+          }
+        }
         return;
       }
 
@@ -1422,6 +1560,73 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     panelsByPageId,
     panelArtworksByPageId,
     selectedPage,
+    pages,
+    expectedPanelCounts,
+    toast,
+    t,
+  ]);
+
+  const handleExecuteBatchSubmit = useCallback(async () => {
+    if (!currentChapterId || selectedBatchTaskIds.length === 0 || isSubmittingStage) return;
+
+    setIsSubmittingStage(true);
+    try {
+      const tasksToSubmit = batchCandidateTasks.filter((t) => selectedBatchTaskIds.includes(t.id));
+      for (const task of tasksToSubmit) {
+        if (
+          (task.status === 'Assigned' || task.status === 'ReworkRequired') &&
+          task.isStartable &&
+          typeof assignmentService.startStageTask === 'function'
+        ) {
+          await assignmentService.startStageTask(currentChapterId, task.id).catch(() => null);
+        }
+      }
+
+      if (typeof assignmentService.submitStageTasks === 'function') {
+        await assignmentService.submitStageTasks(currentChapterId, selectedBatchTaskIds);
+      }
+
+      toast.success(
+        t('artist.deskView.batchSubmitSuccessTitle', { count: selectedBatchTaskIds.length }),
+        t('artist.deskView.batchSubmitSuccessDesc'),
+      );
+      setIsBatchSubmitModalOpen(false);
+
+      if (typeof assignmentService.getTaskGrid === 'function') {
+        const refreshedGrid = await assignmentService
+          .getTaskGrid(currentChapterId)
+          .catch(() => null);
+        if (refreshedGrid?.tasks) {
+          const filteredTasks = refreshedGrid.tasks.filter((t) => t.status !== 'Cancelled');
+          setGridTasks(filteredTasks);
+          const me = getStoredCurrentUserId();
+          const resolved = resolveArtistStageFromGrid(filteredTasks, artistStages, me);
+          if (resolved) {
+            setCurrentStageIndex(resolved.index);
+            setIsStageFlowCompleted(resolved.completed);
+          }
+        }
+      }
+    } catch (err: any) {
+      const backendMsg =
+        err?.response?.data?.message ||
+        err?.response?.data?.error ||
+        err?.data?.message ||
+        err?.data?.error ||
+        err?.message;
+      toast.error(
+        t('artist.deskView.submitStageErrorTitle'),
+        backendMsg || t('artist.deskView.retryLater'),
+      );
+    } finally {
+      setIsSubmittingStage(false);
+    }
+  }, [
+    currentChapterId,
+    selectedBatchTaskIds,
+    isSubmittingStage,
+    batchCandidateTasks,
+    artistStages,
     toast,
     t,
   ]);
@@ -2169,6 +2374,11 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
 
   // Kiểm tra quyền chỉnh sửa trang và tải artwork trên chương dùng Lưới V3 (mục B & C)
   const { isPageReadOnly, canUploadCurrentPageArtwork } = useMemo(() => {
+    // Nếu đang chủ động xem công đoạn cũ -> luôn ở chế độ chỉ đọc
+    if (isViewingPreviousStage) {
+      return { isPageReadOnly: true, canUploadCurrentPageArtwork: false };
+    }
+
     // 0. Khóa quyền tạo/sửa layout ở giai đoạn PreProduction để Writer giữ quyền SSOT tuyệt đối
     const currentChapter = chapters.find((c) => c.id === currentChapterId);
     const isPreProduction =
@@ -2210,7 +2420,15 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       isPageReadOnly: !holdsOpenPageCell && !isProducerOnUnassignedStage,
       canUploadCurrentPageArtwork: holdsOpenStageCell || isProducerOnUnassignedStage,
     };
-  }, [chapters, currentChapterId, gridTasks, selectedPage, workspaceRole, currentStage?.id]);
+  }, [
+    isViewingPreviousStage,
+    chapters,
+    currentChapterId,
+    gridTasks,
+    selectedPage,
+    workspaceRole,
+    currentStage?.id,
+  ]);
 
   // Ô của công đoạn hiện tại trên trang này đã giao cho mình và đến lượt làm nhưng chưa bấm Bắt đầu
   const startableCurrentCell = useMemo(() => {
@@ -2228,19 +2446,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     );
   }, [isPageReadOnly, selectedPage, currentStage?.id, gridTasks]);
   const [isStartingCell, setIsStartingCell] = useState(false);
-
-  const hasVisualScriptImpact = useMemo(() => {
-    if (!selectedPage) return false;
-    const gridImpact = gridTasks.some(
-      (task) => task.hasScriptImpact === true && (!task.pageId || task.pageId === selectedPage.id),
-    );
-    const legacyImpact = chapterAssignments.some((assignment) => {
-      if (assignment.hasScriptImpact !== true) return false;
-      if (assignment.pageId) return assignment.pageId === selectedPage.id;
-      return panelPageMap[assignment.targetEntityId]?.pageId === selectedPage.id;
-    });
-    return gridImpact || legacyImpact;
-  }, [selectedPage, gridTasks, chapterAssignments, panelPageMap]);
 
   const handleStartCurrentCell = async () => {
     if (!startableCurrentCell || !currentChapterId || isStartingCell) return;
@@ -2284,10 +2489,62 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     return reworkCell ? resolveReworkReasonDisplay(reworkCell) : null;
   }, [gridTasks, selectedPage, currentStage?.id]);
 
-  const isScriptUnfrozenInProduction = Boolean(
-    activeChapter &&
-    activeChapter.status === 'InProduction' &&
-    activeChapter.isScriptFrozen === false,
+  // Q27/REV-09: Panel cần xem/sửa lại theo StageTaskDto.flaggedPanelIds (rỗng = cả trang)
+  const { flaggedPanelIdSet, flaggedPanelNumbers, activeFlaggedCell, isCurrentStageCellApproved } =
+    useMemo(() => {
+      if (!selectedPage || gridTasks.length === 0) {
+        return {
+          flaggedPanelIdSet: new Set<string>(),
+          flaggedPanelNumbers: [] as number[],
+          activeFlaggedCell: null as StageTaskDto | null,
+          isCurrentStageCellApproved: false,
+        };
+      }
+      const me = getStoredCurrentUserId();
+      const pageCells = gridTasks.filter(
+        (cell) => cell.status !== 'Cancelled' && (!cell.pageId || cell.pageId === selectedPage.id),
+      );
+      const lettererStageId = isLettererRole
+        ? gridStages.find((s) => String(s.allowedRole || '').toUpperCase() === 'LETTERER')?.id
+        : undefined;
+      const targetStageId = lettererStageId ?? currentStage?.id;
+      const hasStageMatch = Boolean(
+        targetStageId && pageCells.some((cell) => cell.pipelineStageId === targetStageId),
+      );
+      const stagePageCells = hasStageMatch
+        ? pageCells.filter((cell) => cell.pipelineStageId === targetStageId)
+        : pageCells;
+
+      const approved = stagePageCells.some((cell) => cell.status === 'Approved');
+      const flaggedCells = stagePageCells.filter(
+        (cell) =>
+          (cell.status === 'ReworkRequired' || cell.isInputOutdated) &&
+          (!me || !cell.assigneeUserId || cell.assigneeUserId === me),
+      );
+      const idSet = new Set<string>();
+      for (const cell of flaggedCells) {
+        for (const pid of cell.flaggedPanelIds ?? []) {
+          if (pid) idSet.add(pid);
+        }
+      }
+      const nums = Array.from(
+        new Set(
+          currentPagePanels
+            .filter((p) => idSet.has(p.id))
+            .map((p, idx) => p.panelNumber || idx + 1),
+        ),
+      ).sort((a, b) => a - b);
+      return {
+        flaggedPanelIdSet: idSet,
+        flaggedPanelNumbers: nums,
+        activeFlaggedCell: flaggedCells[0] ?? null,
+        isCurrentStageCellApproved: approved,
+      };
+    }, [selectedPage, gridTasks, gridStages, isLettererRole, currentStage?.id, currentPagePanels]);
+
+  const currentPageStageArtworks = useMemo(
+    () => (selectedPage ? stageArtworksByPageId[selectedPage.id] || [] : []),
+    [selectedPage, stageArtworksByPageId],
   );
 
   const validateArtworkFile = useCallback(
@@ -2573,7 +2830,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
         try {
           const currentStg = artistStages[currentStageIndex];
           const stageId = currentStg?.id && isGuid(currentStg.id) ? currentStg.id : undefined;
-          await artworkService.uploadArtwork(
+          const uploadedRef = await artworkService.uploadArtwork(
             currentChapterId!,
             selectedPage.id,
             file,
@@ -2582,6 +2839,13 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
             undefined,
             panelId,
           );
+          if (uploadedRef?.id) {
+            setStageArtworksByPageId((prev) => {
+              const existing = prev[selectedPage.id] || [];
+              if (existing.some((item) => item.id === uploadedRef.id)) return prev;
+              return { ...prev, [selectedPage.id]: [...existing, uploadedRef] };
+            });
+          }
         } catch (err: any) {
           const errorMsg =
             err?.response?.data?.error ||
@@ -2898,9 +3162,34 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     const targetPage = selectedPage;
 
     if (isInkOrColorStage) {
-      if (currentPagePanels.length === 0) return;
+      if (currentPagePanels.length === 0) {
+        toast.warning(t('artist.deskView.noPencilPanelsTitle'), '');
+        return;
+      }
       setIsDetectingPanels(true);
       try {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        await new Promise<void>((resolve) => {
+          img.onload = () => resolve();
+          img.onerror = () => resolve();
+          img.src = currentSketch.imageUrl;
+        });
+        const naturalW = img.naturalWidth || img.width;
+        const naturalH = img.naturalHeight || img.height;
+        if (
+          naturalW &&
+          naturalH &&
+          isAspectRatioMismatched(
+            naturalW,
+            naturalH,
+            targetPage.widthPx || 1200,
+            targetPage.heightPx || 1800,
+          )
+        ) {
+          toast.warning(t('artist.deskView.aspectRatioMismatchTitle'), '');
+        }
+
         const boxes = currentPagePanels.map((panel) => {
           const box = parseBoundingBox(
             panel.boundingBox,
@@ -2977,8 +3266,9 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       const detection = await detectPanelsFromSketchImage(currentSketch.imageUrl, {
         readingDirection: isRTL ? 'rtl' : 'ltr',
       });
-      if (detection.panels.length === 0) {
-        throw new Error('No panels detected');
+      if (!canApplyDetectedPanels(detection.panels)) {
+        toast.error(t('artist.deskView.noPanelsFoundTitle'), '');
+        return;
       }
 
       const nowIso = new Date().toISOString();
@@ -3054,6 +3344,15 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       );
 
       toast.success(t('artist.deskView.panelsSplitSuccess'), '');
+      if (hasPanelCountChanged(currentPagePanels.length, detectedPanels.length)) {
+        toast.warning(
+          t('artist.deskView.panelCountChangedTitle', {
+            old: currentPagePanels.length,
+            new: detectedPanels.length,
+          }),
+          '',
+        );
+      }
       if (carried.orphans.length > 0) {
         toast.warning(
           t('artist.deskView.unassignedArtworksWarning', { count: carried.orphans.length }),
@@ -3102,11 +3401,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   const selectedBalloon =
     balloons.pageElements.find((el) => el.elementId === balloons.selectedElementId) ?? null;
 
-  useEffect(() => {
-    if (selectedBalloon && activeSidebarTab === 'lettering') {
-      setIsSidebarDrawerOpen(false);
-    }
-  }, [selectedBalloon, activeSidebarTab]);
   const selectedKeepOutCollision = useMemo(() => {
     if (!selectedBalloon || keepOut.zones.length === 0) return null;
     return findKeepOutCollision(
@@ -3440,6 +3734,14 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
             onSelectChapter: handleSelectChapter,
             stages: artistStages,
             currentStageIndex,
+            viewStageIndex,
+            onSelectStage: (idx: number) => {
+              if (idx === currentStageIndex) {
+                setViewStageIndex(null);
+              } else {
+                setViewStageIndex(idx);
+              }
+            },
             isStageFlowCompleted,
             isSubmittingStage,
             onSubmitStage: handleSubmitStage,
@@ -3466,33 +3768,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
         />
       )}
 
-      {isScriptUnfrozenInProduction && (
-        <div
-          data-testid='script-unfrozen-banner'
-          role='status'
-          className='shrink-0 border-b border-amber-300 bg-amber-50 px-4 py-2 text-xs font-medium text-amber-950 flex items-center gap-2'
-        >
-          <AlertTriangle className='w-4 h-4 text-[#D97706] shrink-0' aria-hidden='true' />
-          <span>{t('artist.deskView.scriptUnfrozenBanner')}</span>
-        </div>
-      )}
-
-      {hasVisualScriptImpact && (
-        <div
-          data-testid='visual-impact-badge'
-          role='status'
-          className='shrink-0 border-b border-red-200 bg-red-50 px-4 py-2 text-xs font-medium text-red-700 flex items-center gap-2'
-        >
-          <span className='inline-flex items-center gap-1 rounded-full border border-red-200 bg-red-50 px-2 py-1 text-xs font-medium text-red-700 shrink-0'>
-            <Flag className='w-3 h-3' aria-hidden='true' />
-            {t('artist.deskView.scriptChangedBadge')}
-          </span>
-          <span>
-            {currentVisualImpactCell.outdatedReason || t('artist.deskView.visualImpactFallback')}
-          </span>
-        </div>
-      )}
-
       {balloonCheckCount > 0 && (
         <div
           data-testid='balloon-check-banner'
@@ -3514,7 +3789,31 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
         </div>
       )}
 
-      {isPageReadOnly && (
+      {isViewingPreviousStage && (
+        <div
+          data-testid='artist-viewing-previous-stage-banner'
+          role='status'
+          className='shrink-0 border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs font-semibold text-amber-900 flex items-center justify-between'
+        >
+          <span>
+            {t('artist.deskView.viewingPreviousStageNotice', {
+              stage: currentStage?.label ?? '',
+            })}
+          </span>
+          <Button
+            size='sm'
+            variant='secondary'
+            onClick={() => setViewStageIndex(null)}
+            className='h-7 text-xs'
+          >
+            {t('artist.deskView.backToCurrentStage', {
+              current: artistStages[currentStageIndex]?.label ?? '',
+            })}
+          </Button>
+        </div>
+      )}
+
+      {isPageReadOnly && !isViewingPreviousStage && (
         <div
           data-testid='artist-page-readonly-banner'
           role='status'
@@ -3539,27 +3838,60 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
         <div
           data-testid='artist-rework-banner'
           role='status'
-          className='shrink-0 border-b border-rose-200 bg-rose-50 px-4 py-2 text-xs text-rose-900 whitespace-pre-line break-words'
+          className='shrink-0 border-b border-rose-200 bg-rose-50 px-4 py-2 text-xs text-rose-900 whitespace-pre-line break-words flex flex-wrap items-center gap-2'
         >
-          {activeReworkDisplay.kind === 'reopen' ? (
-            <>
-              🔄{' '}
-              <span className='font-semibold'>
-                {t('taskGridV3.reopenReasonPrefix', 'Producer mở lại:')}
-              </span>{' '}
-              <span>{activeReworkDisplay.text}</span>
-            </>
-          ) : (
-            <>
-              💬{' '}
-              <span className='font-semibold'>
-                {t('taskGridV3.lastDecisionLabel', 'Nhận xét lần duyệt gần nhất')}:
-              </span>{' '}
-              <span>{activeReworkDisplay.text}</span>
-            </>
+          <span>
+            {activeReworkDisplay.kind === 'reopen' ? (
+              <>
+                🔄{' '}
+                <span className='font-semibold'>
+                  {t('taskGridV3.reopenReasonPrefix', 'Producer mở lại:')}
+                </span>{' '}
+                <span>{activeReworkDisplay.text}</span>
+              </>
+            ) : (
+              <>
+                💬{' '}
+                <span className='font-semibold'>
+                  {t('taskGridV3.lastDecisionLabel', 'Nhận xét lần duyệt gần nhất')}:
+                </span>{' '}
+                <span>{activeReworkDisplay.text}</span>
+              </>
+            )}
+          </span>
+          {flaggedPanelNumbers.length > 0 && (
+            <span
+              data-testid='artist-flagged-panels-summary'
+              className='inline-flex items-center rounded-full bg-rose-600 px-2 py-0.5 text-xs font-bold text-white'
+            >
+              {t('artist.artworkVersions.flaggedPanelsSummary', {
+                panels: flaggedPanelNumbers.join(', '),
+              })}
+            </span>
           )}
         </div>
       )}
+
+      {!activeReworkDisplay &&
+        flaggedPanelNumbers.length > 0 &&
+        (activeFlaggedCell?.status === 'ReworkRequired' || activeFlaggedCell?.isInputOutdated) && (
+          <div
+            data-testid='artist-flagged-panels-banner'
+            role='status'
+            className='shrink-0 border-b border-rose-200 bg-rose-50 px-4 py-2 text-xs text-rose-900 flex flex-wrap items-center gap-2'
+          >
+            <AlertTriangle className='w-4 h-4 text-rose-600 shrink-0' aria-hidden='true' />
+            <span
+              data-testid='artist-flagged-panels-summary'
+              className='inline-flex items-center rounded-full bg-rose-600 px-2 py-0.5 text-xs font-bold text-white'
+            >
+              {t('artist.artworkVersions.flaggedPanelsSummary', {
+                panels: flaggedPanelNumbers.join(', '),
+              })}
+            </span>
+            {activeFlaggedCell.outdatedReason && <span>{activeFlaggedCell.outdatedReason}</span>}
+          </div>
+        )}
 
       <div className='flex-1 min-h-0 w-full flex flex-row overflow-hidden relative'>
         {/* 1. SIDEBAR CÔNG CỤ HỌA SĨ (Kịch bản tham chiếu + Hồ sơ truyện) */}
@@ -3583,6 +3915,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           onMovePage={() => {}}
           onToggleVisibility={() => {}}
           hidePagesTab={false}
+          hideScriptTab={isLettererRole}
           scriptLines={resolvedScriptLines}
           chapterPanels={allChapterPanels}
           sceneTitle={firstSceneMeta.title}
@@ -3656,8 +3989,8 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           linkedScriptLineIds={linkedScriptLineIds}
           letteringHeaderSlot={
             <div className='w-full flex flex-col gap-2'>
-              <div className='flex items-center justify-between gap-2 flex-wrap'>
-                <div className='flex items-center gap-1.5 flex-wrap'>
+              <div className='flex flex-wrap items-center justify-between gap-2'>
+                <div className='flex items-center gap-1.5'>
                   <button
                     type='button'
                     data-testid='tool-keepout'
@@ -3704,7 +4037,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
                     onClick={toggleBalloonOrder}
                     aria-pressed={showBalloonOrder}
                     title={t('artist.lettering.readingOrder')}
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                       showBalloonOrder
                         ? 'bg-orange-600 text-white border-orange-700 shadow-2xs'
                         : 'bg-white text-stone-700 border-stone-200 hover:bg-stone-50 hover:text-stone-900 hover:border-stone-300'
@@ -3713,15 +4046,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
                     <ListOrdered className='w-3.5 h-3.5 shrink-0' aria-hidden='true' />
                     <span>{t('artist.lettering.readingOrder')}</span>
                   </button>
-                </div>
-                <div className='shrink-0'>
-                  <LanguageSelector
-                    languages={seriesLanguages}
-                    activeLang={activeLang}
-                    onChange={setActiveLang}
-                    originalLang={originalLang}
-                    counts={untranslatedCounts}
-                  />
                 </div>
               </div>
               {keepOut.conflictMessage && (
@@ -3849,6 +4173,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
                   }
                   canSelectPanel={artworkUploadMode === 'panel' && !isPageReadOnly}
                   selectedPanelId={selectedPanelId}
+                  flaggedPanelIds={flaggedPanelIdSet}
                   onSelectPanel={handleSelectPanelById}
                   onUploadArtwork={handleUploadPanelArtwork}
                   onRemoveArtwork={handleRemovePanelArtwork}
@@ -3921,6 +4246,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
                       : 'artist.layoutToolbar.saveLayout',
                   )}
                   selectedPanelId={selectedPanelId}
+                  flaggedPanelIds={flaggedPanelIdSet}
                   onSelectPanel={handleSelectPanelById}
                   onPreviewArtwork={setPreviewArtwork}
                   onRemoveArtwork={handleRemovePanelArtwork}
@@ -3968,6 +4294,29 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
             )}
           </div>
 
+          {currentChapterId &&
+            selectedPage &&
+            !isLettererRole &&
+            currentPageStageArtworks.length > 0 && (
+              <ArtworkVersionStrip
+                chapterId={currentChapterId}
+                versions={currentPageStageArtworks}
+                selectedPanelId={selectedPanelId}
+                panels={currentPagePanels}
+                canRestore={canUploadCurrentPageArtwork}
+                isApprovedCell={isCurrentStageCellApproved}
+                onRestored={async () => {
+                  await loadPageArtworks(currentChapterId, [selectedPage], currentStageId, {
+                    [selectedPage.id]: currentPagePanels,
+                  });
+                }}
+                onPreviewArtwork={setPreviewArtwork}
+                onToast={(kind, title, desc) =>
+                  kind === 'success' ? toast.success(title, desc) : toast.error(title, desc)
+                }
+              />
+            )}
+
           {aiPanel &&
             seriesId &&
             currentChapterId &&
@@ -4004,6 +4353,8 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
             onToggleFullscreen={handleToggleFullscreen}
             canEdit={!isPageReadOnly && !isLetterStage}
             dirtyPageIds={dirtyArtworkPageIds}
+            expectedPanelCounts={expectedPanelCounts}
+            panelCountsByPageId={panelCountsByPageId}
             onOpenReader={
               workspaceId && seriesId && currentChapterId
                 ? () =>
@@ -4015,6 +4366,77 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           />
         </div>
       </div>
+
+      <Modal
+        isOpen={isBatchSubmitModalOpen}
+        onClose={() => setIsBatchSubmitModalOpen(false)}
+        closeLabel={t('common.actions.close', 'Đóng')}
+        title={t('artist.deskView.batchSubmitModalTitle', 'Nộp các trang hoàn tất')}
+        footer={
+          <div className='flex items-center justify-end gap-2'>
+            <Button variant='secondary' size='sm' onClick={() => setIsBatchSubmitModalOpen(false)}>
+              {t('common.actions.cancel', 'Hủy')}
+            </Button>
+            <Button
+              variant='primary'
+              size='sm'
+              disabled={selectedBatchTaskIds.length === 0 || isSubmittingStage}
+              loading={isSubmittingStage}
+              onClick={() => void handleExecuteBatchSubmit()}
+            >
+              {t('artist.deskView.batchSubmitActionBtn', { count: selectedBatchTaskIds.length })}
+            </Button>
+          </div>
+        }
+      >
+        <div className='space-y-3 py-1'>
+          <p className='text-xs text-stone-600'>
+            {t('artist.deskView.batchSubmitModalDesc', { stage: currentStage?.label ?? '' })}
+          </p>
+          <div className='max-h-60 overflow-y-auto divide-y divide-stone-100 rounded-lg border border-stone-200'>
+            {batchCandidateTasks.map((task) => {
+              const matchedPage = pages.find((p) => p.id === task.pageId);
+              const pageNum = matchedPage?.pageNumber ?? 1;
+              const isChecked = selectedBatchTaskIds.includes(task.id);
+              return (
+                <label
+                  key={task.id}
+                  className='flex items-center justify-between gap-3 px-3 py-2 text-xs hover:bg-stone-50 cursor-pointer select-none'
+                >
+                  <div className='flex items-center gap-2.5'>
+                    <input
+                      type='checkbox'
+                      checked={isChecked}
+                      onChange={(e) => {
+                        if (e.target.checked) {
+                          setSelectedBatchTaskIds((prev) => [...prev, task.id]);
+                        } else {
+                          setSelectedBatchTaskIds((prev) => prev.filter((id) => id !== task.id));
+                        }
+                      }}
+                      className='rounded border-stone-300 text-[#EA580C] focus:ring-[#EA580C]'
+                    />
+                    <span className='font-medium text-stone-800'>
+                      {t('artist.deskView.pageItemLabel', { page: pageNum })}
+                    </span>
+                  </div>
+                  <Badge
+                    tone={
+                      task.status === 'InProgress'
+                        ? 'brand'
+                        : task.status === 'ReworkRequired'
+                          ? 'danger'
+                          : 'neutral'
+                    }
+                  >
+                    {task.status}
+                  </Badge>
+                </label>
+              );
+            })}
+          </div>
+        </div>
+      </Modal>
 
       <ConfirmDialog
         isOpen={isRollbackDialogOpen}

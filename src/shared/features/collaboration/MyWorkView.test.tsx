@@ -9,6 +9,7 @@ import { pipelineService } from '@/services/pipeline.service';
 import { workspaceService } from '@/services/workspace.service';
 import { scriptLineService } from '@/services/scriptLine.service';
 import { pageService } from '@/services/page.service';
+import { panelService } from '@/services/panel.service';
 import { bibleService } from '@/services/bible.service';
 import { seriesService } from '@/services/series.service';
 
@@ -66,6 +67,12 @@ vi.mock('@/services/scriptLine.service', () => ({
 vi.mock('@/services/page.service', () => ({
   pageService: {
     getPagesByChapter: vi.fn().mockResolvedValue([]),
+  },
+}));
+
+vi.mock('@/services/panel.service', () => ({
+  panelService: {
+    getPanelsByPage: vi.fn().mockResolvedValue([]),
   },
 }));
 
@@ -557,5 +564,58 @@ describe('MyWorkView – Lát cắt 4 (Clean Cutover)', () => {
       );
       expect(assignmentService.getTaskGridReviewQueue).toHaveBeenCalledTimes(2);
     });
+  });
+
+  it('TASK-381.4: hiển thị số Panel cần sửa (Panel 2, 4) trên thẻ ô ReworkRequired có flaggedPanelIds và giữ nguyên khi rỗng', async () => {
+    vi.mocked(panelService.getPanelsByPage).mockResolvedValue([
+      { id: 'panel-1', pageId: 'p-1', panelNumber: 1, readingOrder: 1 },
+      { id: 'panel-2', pageId: 'p-1', panelNumber: 2, readingOrder: 2 },
+      { id: 'panel-4', pageId: 'p-1', panelNumber: 4, readingOrder: 4 },
+    ] as any);
+    vi.mocked(assignmentService.getMyTaskLots).mockResolvedValue([
+      {
+        id: 'lot-rework',
+        seriesId: 'se-1',
+        seriesTitle: 'Đốm Lửa Trường Sinh',
+        chapterId: 'chap-1',
+        chapterNumber: 1,
+        chapterTitle: 'Chương mở đầu',
+        pipelineStageId: 'stg-pencil',
+        stageName: 'Pencil',
+        stageOrder: 1,
+        assignedRole: 'Artist',
+        status: 'Active',
+        isOverdue: false,
+        tasks: [
+          {
+            id: 'cell-flagged',
+            pageId: 'p-1',
+            pageNumber: 1,
+            status: 'ReworkRequired',
+            isStartable: true,
+            isInputOutdated: false,
+            flaggedPanelIds: ['panel-4', 'panel-2'],
+          },
+          {
+            id: 'cell-whole-page',
+            pageId: 'p-2',
+            pageNumber: 2,
+            status: 'ReworkRequired',
+            isStartable: true,
+            isInputOutdated: false,
+            flaggedPanelIds: [],
+          },
+        ],
+      },
+    ]);
+
+    renderMyWork();
+
+    await waitFor(() => {
+      expect(screen.getByTestId('lot-cell-flagged-panels-cell-flagged')).toHaveTextContent(
+        'Panel 2, 4',
+      );
+    });
+    expect(screen.queryByTestId('lot-cell-flagged-panels-cell-whole-page')).not.toBeInTheDocument();
   });
 });

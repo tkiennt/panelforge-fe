@@ -124,6 +124,9 @@ const AdminDashboard = lazy(() =>
 const ArtistDeskView = lazy(() =>
   import('@/roles/artist/views/ArtistDeskView').then((m) => ({ default: m.ArtistDeskView })),
 );
+const TranslationDeskView = lazy(
+  () => import('@/shared/features/language-edition/TranslationDeskView'),
+);
 const ArtistChapterSelectionView = lazy(() =>
   import('@/roles/artist/views/ArtistChapterSelectionView').then((m) => ({
     default: m.ArtistChapterSelectionView,
@@ -141,6 +144,12 @@ const EditorChapterDashboardView = lazy(
 const EditorDeskView = lazy(() =>
   import('@/roles/editor/views/EditorDeskView').then((m) => ({ default: m.EditorDeskView })),
 );
+const ChapterScrollReviewView = lazy(() =>
+  import('@/roles/editor/views/scroll-review/ChapterScrollReviewView').then((m) => ({
+    default: m.ChapterScrollReviewView,
+  })),
+);
+const SeriesWorkBoardView = lazy(() => import('@/shared/features/work-board/SeriesWorkBoardView'));
 const ScriptReviewView = lazy(() =>
   import('@/roles/editor/views/ScriptReviewView').then((m) => ({ default: m.ScriptReviewView })),
 );
@@ -558,8 +567,8 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
           >
             <Route path='workspaces/:workspaceId'>
               <Route index element={<StudioOverviewView />} />
-              <Route path='overview' element={<StudioOverviewView />} />
-              <Route path='series' element={<StudioOverviewView />} />
+              <Route path='overview' element={<Navigate to='..' replace />} />
+              <Route path='series' element={<Navigate to='..' replace />} />
               <Route
                 path='reader-stats'
                 element={
@@ -753,6 +762,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                 />
 
                 {/* Review workspace stays in AppShell for Editor and Producer fallback (BR-06 / Gate 2). */}
+                {/* TASK-390: Editor chỉ còn 1 màn Bàn duyệt (editor/desk); Producer giữ nguyên màn Tổng quan. */}
                 <Route
                   path='editor/dashboard'
                   element={
@@ -762,11 +772,19 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                       currentRole={currentRole}
                       activeRoles={activeProjectRoles}
                     >
-                      <EditorSeriesDashboardView />
+                      {resolveCurrentWorkspaceRole(
+                        currentWorkspaceRole,
+                        activeProjectRoles,
+                        currentRole,
+                      ) === 'EDITOR' ? (
+                        <Navigate to='../editor/desk' replace />
+                      ) : (
+                        <EditorSeriesDashboardView />
+                      )}
                     </RequireWorkspaceRole>
                   }
                 />
-                {/* Legacy route redirects to editor/dashboard?chapter=:chapterId (AG-12) */}
+                {/* Legacy route redirects to editor/dashboard?chapter=:chapterId (AG-12); Editor về editor/desk */}
                 <Route
                   path='editor/dashboard/:chapterId'
                   element={
@@ -776,7 +794,28 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                       currentRole={currentRole}
                       activeRoles={activeProjectRoles}
                     >
-                      <EditorChapterDashboardView />
+                      {resolveCurrentWorkspaceRole(
+                        currentWorkspaceRole,
+                        activeProjectRoles,
+                        currentRole,
+                      ) === 'EDITOR' ? (
+                        <Navigate to='../../editor/desk' replace />
+                      ) : (
+                        <EditorChapterDashboardView />
+                      )}
+                    </RequireWorkspaceRole>
+                  }
+                />
+                <Route
+                  path='work'
+                  element={
+                    <RequireWorkspaceRole
+                      allowedRoles={['PRODUCER', 'EDITOR', 'ADMINISTRATOR']}
+                      currentWorkspaceRole={currentWorkspaceRole}
+                      currentRole={currentRole}
+                      activeRoles={activeProjectRoles}
+                    >
+                      <SeriesWorkBoardView workspaceRole={currentWorkspaceRole} />
                     </RequireWorkspaceRole>
                   }
                 />
@@ -792,6 +831,26 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                       <EditorDeskView
                         currentUserId={currentUserInfo?.id}
                         workspaceRole={currentWorkspaceRole}
+                        onShowToast={showToast}
+                      />
+                    </RequireWorkspaceRole>
+                  }
+                />
+                <Route
+                  path='editor/review-scroll'
+                  element={<Navigate to='../editor/desk' replace />}
+                />
+                <Route
+                  path='chapters/:chapterId/review/scroll'
+                  element={
+                    <RequireWorkspaceRole
+                      allowedRoles={['EDITOR', 'PRODUCER', 'ADMINISTRATOR']}
+                      currentWorkspaceRole={currentWorkspaceRole}
+                      currentRole={currentRole}
+                      activeRoles={activeProjectRoles}
+                    >
+                      <ChapterScrollReviewView
+                        currentUserId={currentUserInfo?.id}
                         onShowToast={showToast}
                       />
                     </RequireWorkspaceRole>
@@ -1064,6 +1123,36 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                 <Route
                   path='artist/desk'
                   element={<ArtistDeskView workspaceRole={currentWorkspaceRole} />}
+                />
+              </Route>
+
+              {/* BR-34: màn dịch ấn bản rẽ nhánh — quyền ghi do BE kiểm (người được giao / Producer) */}
+              <Route
+                element={
+                  <RequireWorkspaceRole
+                    allowedRoles={[
+                      'PRODUCER',
+                      'WRITER',
+                      'ARTIST',
+                      'LETTERER',
+                      'EDITOR',
+                      'ADMINISTRATOR',
+                    ]}
+                    currentWorkspaceRole={currentWorkspaceRole}
+                    currentRole={currentRole}
+                    activeRoles={activeProjectRoles}
+                  />
+                }
+              >
+                <Route
+                  path='chapters/:chapterId/translate/:lang'
+                  element={
+                    <TranslationDeskView
+                      workspaceRole={currentWorkspaceRole}
+                      userRoles={activeProjectRoles}
+                      onShowToast={showToast}
+                    />
+                  }
                 />
               </Route>
 

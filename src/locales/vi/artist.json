@@ -60,7 +60,8 @@
     "panelSuffix": "Khung {n}",
     "scopePage": "Trang này",
     "scopeChapter": "Cả chương",
-    "scopeAriaLabel": "Phạm vi danh sách"
+    "scopeAriaLabel": "Phạm vi danh sách",
+    "noPage": "Chưa gán trang"
   },
   "pipelineHeader": {
     "regionAriaLabel": "Tiến độ công đoạn và bàn giao",
@@ -424,6 +425,8 @@
     "restoreErrorTitle": "Không thể khôi phục phiên bản",
     "submitPencilBlockedTitle": "Chưa thể nộp Pencil",
     "submitPencilBlockedDesc": "Mới ánh xạ {covered}/{total} dòng thoại vào khung. Cần đạt 100% Script Coverage trước khi nộp.",
+    "submitPencilPanelMismatchTitle": "Số khung không khớp",
+    "submitPencilPanelMismatchDesc": "Trang {page}: {actual}/{expected} khung",
     "submitLetterBlockedTitle": "Chưa đủ chữ để nộp",
     "cannotSubmitStageTitle": "Không thể nộp công đoạn",
     "noAssignmentForStageDesc": "Bạn chưa có phân công phù hợp cho công đoạn \"{stage}\" trong chương này.",
@@ -439,6 +442,14 @@
     "stageCompleteDesc": "Đã nộp \"{stage}\" để chờ kiểm duyệt.",
     "stageLockedTitle": "Công đoạn chưa mở khóa",
     "stageLockedDesc": "Hãy nộp \"{stage}\" trước khi chuyển tiếp.",
+    "batchSubmitSuccessTitle": "Đã nộp {count} trang",
+    "batchSubmitSuccessDesc": "Các trang đã được nộp thành công lên hệ thống để chờ kiểm duyệt.",
+    "batchSubmitModalTitle": "Nộp các trang hoàn tất",
+    "batchSubmitModalDesc": "Chọn các trang bạn muốn nộp duyệt cho công đoạn {stage}:",
+    "batchSubmitActionBtn": "Nộp {count} trang",
+    "pageItemLabel": "Trang #{page}",
+    "viewingPreviousStageNotice": "Đang xem công đoạn {stage} (chỉ đọc)",
+    "backToCurrentStage": "Về {current}",
     "currentStageFallback": "công đoạn hiện tại",
     "withdrawSuccessTitle": "Đã rút bài",
     "withdrawSuccessDesc": "Ô công việc đã trở về trạng thái Đang làm để bạn tiếp tục chỉnh sửa.",
@@ -489,6 +500,10 @@
     "panelsSplitSuccess": "Đã tách khung",
     "panelsSplitErrorTitle": "Không thể tách khung",
     "panelsSplitErrorDesc": "Kiểm tra lại ảnh phác thảo.",
+    "noPanelsFoundTitle": "Không tìm thấy khung",
+    "noPencilPanelsTitle": "Chưa có khung Pencil",
+    "aspectRatioMismatchTitle": "Ảnh khác tỉ lệ trang",
+    "panelCountChangedTitle": "Số khung đổi: {old} → {new}",
     "unplacedLinesIssue": "{count} dòng thoại chưa đặt bóng",
     "emptyBalloonsIssue": "{count} bóng chưa có chữ",
     "letteringCheckHint": "{issues}. Lọc \"Chưa gắn\" ở tab Letter để xem.",
@@ -677,7 +692,8 @@
     "fullscreen": "Toàn màn hình",
     "readChapterLabel": "Đọc demo",
     "readChapterTooltip": "Đọc thử toàn bộ chương",
-    "unsavedChanges": "Có thay đổi chưa lưu"
+    "unsavedChanges": "Có thay đổi chưa lưu",
+    "panelMismatchTitle": "Trang {page}: có {actual}/{expected} khung theo kịch bản"
   },
   "canvasViewport": {
     "trimLineTitle": "Đường xén thành phẩm (Trim Line - 3mm Bleed)",
@@ -791,7 +807,9 @@
     "removeAria": "Gỡ tranh khung {panelNum}",
     "uploadPanel": "+ Tải ảnh khung #{panelNum} lên",
     "dropOrClick": "Kéo thả hoặc nhấn để chọn",
-    "balloonCheckTitle": "Kiểm tra lại bóng thoại (tranh vừa đổi)"
+    "balloonCheckTitle": "Kiểm tra lại bóng thoại (tranh vừa đổi)",
+    "flaggedBadge": "Cần sửa",
+    "flaggedTitle": "Panel này được đánh dấu cần xem/sửa lại"
   },
   "inkBar": {
     "stageBadgeTitle": "Công đoạn Ink: Upload Line-art",
@@ -974,6 +992,23 @@
     "empty": "Chưa có ảnh khung",
     "downloadTitle": "Tải ảnh xuống",
     "downloadAria": "Tải ảnh khung {panelNum}"
+  },
+  "artworkVersions": {
+    "title": "Phiên bản ảnh",
+    "scopePage": "Cả trang",
+    "scopePanel": "Khung #{panelNum}",
+    "latestBadge": "Mới nhất",
+    "reuseBtn": "Dùng lại bản này",
+    "restoring": "Đang khôi phục…",
+    "previewAria": "Xem phóng to phiên bản v{version}",
+    "restoredTitle": "Đã khôi phục phiên bản ảnh",
+    "restoredDesc": "Đã dùng lại v{from} thành phiên bản mới v{to}.",
+    "restoreErrorTitle": "Không thể khôi phục ảnh",
+    "restoreFailed": "Không thể khôi phục phiên bản ảnh cũ.",
+    "conflictError": "Không thể khôi phục: bản này đang mới nhất hoặc trang đã được duyệt (cần Editor mở lại).",
+    "forbiddenError": "Bạn không giữ ô công việc này nên không thể khôi phục ảnh.",
+    "approvedLockedHint": "Trang đã duyệt — cần Editor mở lại để khôi phục ảnh cũ",
+    "flaggedPanelsSummary": "Panel cần sửa: Panel {panels}"
   },
   "changeRegion": {
     "markAria": "Vùng sửa {num}: {text}"

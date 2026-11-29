@@ -30,6 +30,7 @@
   "NO_SCRIPT": "Phân cảnh chưa có kịch bản để xử lý.",
   "SCENE_HAS_PAGES": "Phân cảnh này đã được phân trang/khung trước đó.",
   "SCRIPT_FROZEN": "Kịch bản của chương đã đóng băng.",
+  "UNSAVED_SCRIPT_DRAFT": "Còn bản nháp tự lưu chưa lưu thành phiên bản. Hãy bấm Lưu (Ctrl+S) trước rồi gửi duyệt lại.",
   "SCENE_LINES_LINKED": "Phân cảnh có dòng đã gắn khung tranh; không thể thay cả kịch bản bằng AI.",
   "NO_LAYOUT": "Chưa có bố cục phân khung cho công đoạn này.",
   "NO_PANELS": "Chưa có khung tranh nào được tạo trên trang.",
@@ -58,6 +59,7 @@
       "verifyChangeRequestFailed": "Không thể xác minh yêu cầu",
       "reopenChangeRequestFailed": "Không thể mở lại yêu cầu",
       "rejectChangeRequestFailed": "Không thể từ chối yêu cầu",
+      "objectChangeRequestFailed": "Không thể phản đối yêu cầu sửa",
       "returnWorkFailed": "Không thể trả việc từ bước duyệt chương",
       "runConsistencyCheckFailed": "Không thể chạy kiểm tra nhất quán",
       "triageFindingFailed": "Không thể phân loại lỗi nhất quán",
@@ -110,13 +112,16 @@
       "getScriptVersionsFailed": "Không tải được danh sách phiên bản.",
       "getScriptVersionFailed": "Không tải được phiên bản.",
       "getScriptWorkingCopyFailed": "Không tải được kịch bản hiện tại.",
+      "getScriptWorkingCopyDraftFailed": "Không tải được bản nháp tự lưu.",
+      "saveScriptWorkingCopyFailed": "Không tự lưu được bản nháp kịch bản.",
+      "discardScriptWorkingCopyFailed": "Không bỏ được bản nháp tự lưu.",
+      "restoreScriptVersionFailed": "Không thể khôi phục phiên bản kịch bản.",
       "saveScriptFailed": "Không thể lưu kịch bản.",
       "submitScriptFailed": "Không thể gửi duyệt kịch bản.",
       "recallScriptFailed": "Không thể rút kịch bản về sửa.",
       "startProductionFailed": "Không thể bắt đầu sản xuất chương.",
-      "unfreezeScriptFailed": "Không thể mở lại kịch bản.",
-      "refreezePreviewFailed": "Không thể tải dữ liệu xem trước chốt lại kịch bản.",
-      "refreezeScriptFailed": "Không thể khóa lại kịch bản."
+      "closeScriptCommentFailed": "Không thể đóng góp ý kịch bản.",
+      "withdrawScriptCommentFailed": "Không thể rút góp ý kịch bản."
     },
     "element": {
       "layerBackground": "Bối cảnh (Background)",
@@ -339,7 +344,11 @@
       "reviewFailed": "Thẩm định ấn bản dịch thất bại.",
       "approveFailed": "Nghiệm thu ấn bản dịch thất bại.",
       "publishFailed": "Phát hành ấn bản dịch thất bại.",
-      "reopenFailed": "Mở lại ấn bản dịch thất bại."
+      "reopenFailed": "Mở lại ấn bản dịch thất bại.",
+      "openFailed": "Mở ấn bản dịch thất bại.",
+      "assignFailed": "Đổi người làm bản dịch thất bại.",
+      "workspaceFailed": "Không tải được dữ liệu màn dịch.",
+      "tasksFailed": "Không tải được việc dịch của bạn."
     },
     "user": {
       "getProfileFailed": "Không thể tải thông tin hồ sơ người dùng.",
@@ -370,7 +379,8 @@
       "getPublicChapterFailed": "Không thể tải nội dung chương truyện. Chương có thể chưa được xuất bản hoặc chưa tới giờ phát hành."
     },
     "artwork": {
-      "uploadFailed": "Không thể tải artwork lên."
+      "uploadFailed": "Không thể tải artwork lên.",
+      "restoreFailed": "Không thể khôi phục phiên bản artwork cũ."
     }
   }
 }

@@ -72,6 +72,7 @@ import {
   pickLatestDecisionComment,
   resolveReworkDecisionComments,
   SeriesReviewStatsDto,
+  SeriesActiveTaskDto,
 } from '@/types';
 
 export {
@@ -717,6 +718,33 @@ export const assignmentService = {
   },
 
   /**
+   * B4 / BR-40: Người chịu trách nhiệm phản đối Change Request (POST /api/chapters/{chapterId}/change-requests/{changeRequestId}/object)
+   */
+  objectChangeRequest: async (
+    chapterId: string,
+    changeRequestId: string,
+    reason: string,
+  ): Promise<ChangeRequestDto> => {
+    try {
+      const response = await axiosClient.post(
+        `/chapters/${chapterId}/change-requests/${changeRequestId}/object`,
+        { reason },
+      );
+      return response.data;
+    } catch (error: any) {
+      throw new Error(
+        extractError(
+          error,
+          translate(
+            'errors.services.assignment.objectChangeRequestFailed',
+            'Không thể gửi phản đối yêu cầu sửa.',
+          ),
+        ),
+      );
+    }
+  },
+
+  /**
    * CF3: Màn duyệt cả chương (7. Review): trả việc của một trang/khung về người làm
    * (POST /api/chapters/{chapterId}/assignments/{reviewAssignmentId}/return-work)
    */
@@ -1108,13 +1136,46 @@ export const assignmentService = {
   requestStageTaskChanges: async (
     chapterId: string,
     taskId: string,
-    comment: string,
+    commentOrRequest: string | RequestStageTaskChangesRequest,
     changes?: ChangeRequestItemRequest[],
   ): Promise<StageTaskDto> => {
     try {
+      const payload: RequestStageTaskChangesRequest =
+        typeof commentOrRequest === 'string'
+          ? changes?.length
+            ? { comment: commentOrRequest, changes }
+            : { comment: commentOrRequest }
+          : { ...commentOrRequest };
+
+      if (!payload.items || payload.items.length === 0) {
+        try {
+          const gridRes = await axiosClient.get(`/chapters/${chapterId}/task-grid`);
+          const task = gridRes?.data?.tasks?.find((t: any) => t.id === taskId);
+          if (task?.pageId) {
+            const panelsRes = await axiosClient.get(`/pages/${task.pageId}/panels`);
+            const panels = panelsRes?.data || [];
+            if (panels.length > 0) {
+              const stages = gridRes?.data?.stages || [];
+              const st = stages.find((s: any) => s.id === task.pipelineStageId);
+              const isLettering =
+                st?.allowedRole === 'Letterer' || st?.slug === 'letter' || st?.slug === 'lettering';
+              const layer = isLettering ? 'Lettering' : 'Artwork';
+              const commentText = payload.comment || 'Yêu cầu sửa';
+              payload.items = panels.map((p: any) => ({
+                panelId: p.id,
+                layer,
+                comment: commentText,
+              }));
+            }
+          }
+        } catch {
+          // Bỏ qua nếu không tự động lấy được panel
+        }
+      }
+
       const response = await axiosClient.post(
         `/chapters/${chapterId}/task-grid/tasks/${taskId}/request-changes`,
-        changes?.length ? { comment, changes } : { comment },
+        payload,
       );
       return response.data;
     } catch (error: any) {
@@ -1149,16 +1210,18 @@ export const assignmentService = {
     }
   },
 
-  /** Mở lại một ô StageTask đã Approved (POST /api/chapters/{chapterId}/task-grid/tasks/{taskId}/reopen) — chỉ Producer */
+  /** Mở lại một ô StageTask đã Approved (POST /api/chapters/{chapterId}/task-grid/tasks/{taskId}/reopen) — Editor/Producer (REV-09) */
   reopenStageTask: async (
     chapterId: string,
     taskId: string,
     reason: string,
+    panelIds?: string[] | null,
   ): Promise<ReopenStageTaskResultDto> => {
     try {
+      const payload = panelIds && panelIds.length > 0 ? { reason, panelIds } : { reason };
       const response = await axiosClient.post(
         `/chapters/${chapterId}/task-grid/tasks/${taskId}/reopen`,
-        { reason },
+        payload,
       );
       return response.data;
     } catch (error: any) {
@@ -1300,6 +1363,28 @@ export const assignmentService = {
     } catch (error: any) {
       const err: any = new Error(
         extractError(error, translate('errors.services.assignment.migrateAssignmentsFailed')),
+      );
+      err.status = error?.response?.status;
+      err.code = error?.response?.data?.code;
+      err.data = error?.response?.data;
+      throw err;
+    }
+  },
+
+  /** AG-16: Lấy các ô việc đang hoạt động trong series ở các chương InProduction (GET /api/series/{seriesId}/task-grid/active) — Producer/Editor */
+  getSeriesActiveTasks: async (seriesId: string): Promise<SeriesActiveTaskDto[]> => {
+    try {
+      const response = await axiosClient.get(`/series/${seriesId}/task-grid/active`);
+      return response.data || [];
+    } catch (error: any) {
+      const err: any = new Error(
+        extractError(
+          error,
+          translate(
+            'errors.services.assignment.getSeriesActiveTasksFailed',
+            'Không thể tải danh sách việc đang làm.',
+          ),
+        ),
       );
       err.status = error?.response?.status;
       err.code = error?.response?.data?.code;

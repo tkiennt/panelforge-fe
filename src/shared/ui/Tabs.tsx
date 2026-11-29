@@ -7,6 +7,7 @@ export interface TabItem {
   label: React.ReactNode;
   icon?: React.ReactNode;
   count?: React.ReactNode;
+  testId?: string;
 }
 export interface TabsProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'onChange'> {
   items: TabItem[];
@@ -46,6 +47,7 @@ export const Tabs = forwardRef<HTMLDivElement, TabsProps>(function Tabs(
             type='button'
             role='tab'
             id={`${generatedId}-tab-${item.id}`}
+            data-testid={item.testId}
             aria-selected={selected}
             aria-controls={`${generatedId}-panel-${item.id}`}
             tabIndex={selected ? 0 : -1}

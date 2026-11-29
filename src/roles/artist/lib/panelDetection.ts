@@ -8,9 +8,11 @@ import { translate } from '@/lib/i18n';
  * 2. Ngưỡng mực cục bộ: điểm tối hơn nền giấy xung quanh là "mực", nhờ vậy nét chì nhạt,
  *    giấy ngả màu, giấy tối dần ở mép và nền xám quanh trang vẫn xử lý được.
  * 3. Bỏ hạt bụi đơn lẻ, rồi với mỗi vùng: cắt sát vùng có mực (lề trang không bao giờ là rãnh),
- *    tìm rãnh đủ dày (sạch hẳn, hoặc có ít nét vắt qua nhưng hai đầu không chạm viền khung)
- *    theo chiều ngang trước, chiều dọc sau, chia vùng
- *    thành bao nhiêu mảnh cũng được và đệ quy vào từng mảnh.
+ *    tìm rãnh đủ dày theo chiều ngang trước, chiều dọc sau: rãnh sạch hoàn toàn, rãnh ít nét vắt qua
+ *    (LOOSE_GUTTER_NOISE), hoặc rãnh bị bóng thoại/nét đè nhưng đoạn mực co cụm (≤ 25% chiều dài hàng,
+ *    hai đầu không chạm viền khung và các hàng trong dải chồng lấn vị trí cản trở).
+ *    Giữ lại các khung nhỏ (ngưỡng 2.5% trang) nếu có viền khung khép kín (như khung "đôi mắt").
+ *    Ảnh xoay nghiêng luôn trả toạ độ đỉnh polygon (corners) để cắt clip chính xác, tránh dính mép khung lân cận.
  *    Vùng không có rãnh mà là một khung bao nhiều khung con thì bóc viền rồi tách bên trong.
  *    Trước đó ước lượng góc nghiêng (ảnh scan/chụp lệch tới ±4°) và xoay thẳng mặt nạ.
  * 4. Thứ tự đọc theo cây cắt: trên → dưới; trong một hàng thì phải → trái (RTL) hoặc trái → phải.
@@ -33,8 +35,7 @@ export interface DetectedPanelBox {
 export interface PanelDetectionResult {
   panels: DetectedPanelBox[];
   detectedCount: number;
-  confidence: number;
-  method: 'gutter-analysis' | 'adaptive-heuristic';
+  method: 'gutter-analysis';
   /** Kích thước thật của ảnh nguồn (px), khi tải được ảnh. */
   imageWidth?: number;
   imageHeight?: number;
@@ -60,13 +61,15 @@ const MAX_SAMPLE_SIDE = 1200;
 /** Rãnh phải dày ít nhất tỉ lệ này của cạnh ngắn (≈5px ở ảnh mẫu 1200×850). */
 const MIN_GUTTER_RATIO = 0.006;
 /** Mảnh nhỏ hơn tỉ lệ này của trang (theo chiều cắt) coi là nhiễu: số trang, chữ ký, vết bẩn. */
-const MIN_PANEL_RATIO = 0.05;
+const MIN_PANEL_RATIO = 0.025;
 /** Rãnh "sạch": số điểm mực mỗi hàng ≤ tỉ lệ này của chiều dài hàng. */
 const STRICT_GUTTER_NOISE = 0.0015;
 /** Rãnh có nét vắt qua: cho phép tới tỉ lệ này, miễn hai đầu hàng không chạm viền khung. */
 const LOOSE_GUTTER_NOISE = 0.03;
-/** Dải ở hai đầu hàng/cột dùng để kiểm tra viền khung dọc/ngang. */
-const EDGE_BAND_RATIO = 0.02;
+/** Vật thể vắt qua rãnh (bóng thoại): chiếm tối đa tỉ lệ này của chiều dài hàng. */
+const GUTTER_OBSTACLE_MAX_RATIO = 0.25;
+/** Dải ở hai đầu hàng/cột dùng để kiểm tra viền khung (cần 0.08 để nhận diện viền khi bóng thoại đè lẹm mép khung ~15px). */
+const EDGE_BAND_RATIO = 0.08;
 /** Một cạnh vùng là viền khung khi hàng/cột ở cạnh đó phủ mực ≥ tỉ lệ này. */
 const BOX_LINE_RATIO = 0.75;
 /** Viền bao có thể nằm lùi vào trong mép vùng (bóng đổ, mép giấy) tối đa tỉ lệ này. */
@@ -260,8 +263,12 @@ function trimRegion(mask: Uint8Array, width: number, r: Region): Region | null {
 
 /**
  * Chia vùng theo một trục thành các đoạn có mực, ngăn cách bởi rãnh đủ dày. Một hàng thuộc
- * rãnh khi gần như sạch, hoặc chỉ có ít nét vắt qua mà hai đầu không chạm viền khung (để phần
- * trống bên trong một khung không bị coi là rãnh). Đoạn quá ngắn (nhiễu) bị bỏ.
+ * rãnh khi:
+ * 1. Sạch hẳn (counts <= strictTol);
+ * 2. Nét vắt qua nhỏ (counts <= looseTol) và hai đầu hàng không chạm viền khung;
+ * 3. Nét/bóng thoại chiếm một đoạn liền <= 25% chiều dài hàng, phần còn lại sạch, và hai đầu
+ *    không chạm viền khung. Các đoạn bị chặn trong dải rãnh phải chồng lên nhau.
+ * Đoạn quá ngắn (nhiễu) bị bỏ.
  * Trả về toạ độ tương đối [start, end).
  */
 function findSegments(
@@ -279,19 +286,63 @@ function findSegments(
   const cross = axis === 'rows' ? r.x1 - r.x0 : r.y1 - r.y0;
   const strictTol = Math.floor(cross * STRICT_GUTTER_NOISE);
   const looseTol = Math.max(1, Math.floor(cross * LOOSE_GUTTER_NOISE));
-  const isClear = (i: number) =>
-    counts[i] <= strictTol || (allowLoose && counts[i] <= looseTol && !framed[i]);
+  const maxObstacleSpan = Math.floor(cross * GUTTER_OBSTACLE_MAX_RATIO);
+
+  type Span = { first: number; last: number };
+  const obstacleSpans: Array<Span | null> = new Array(len).fill(null);
+
+  if (allowLoose) {
+    for (let k = 0; k < len; k++) {
+      if (counts[k] <= strictTol || framed[k]) continue;
+      let first = -1;
+      let last = -1;
+      for (let c = 0; c < cross; c++) {
+        const x = axis === 'rows' ? r.x0 + c : r.x0 + k;
+        const y = axis === 'rows' ? r.y0 + k : r.y0 + c;
+        if (mask[y * width + x]) {
+          if (first === -1) first = c;
+          last = c;
+        }
+      }
+      if (first !== -1 && last - first + 1 <= maxObstacleSpan) {
+        obstacleSpans[k] = { first, last };
+      }
+    }
+  }
+
+  const canBeGutterLine = (k: number) =>
+    counts[k] <= strictTol ||
+    (allowLoose && !framed[k] && (counts[k] <= looseTol || obstacleSpans[k] !== null));
+
   const segments: Array<[number, number]> = [];
   let loose = false;
   let segStart = 0;
   let i = 0;
   while (i < len) {
-    if (!isClear(i)) {
+    if (!canBeGutterLine(i)) {
       i++;
       continue;
     }
     let j = i;
-    while (j < len && isClear(j)) j++;
+    let runMaxFirst = -Infinity;
+    let runMinLast = Infinity;
+    let hasObstacle = false;
+
+    while (j < len && canBeGutterLine(j)) {
+      const span = obstacleSpans[j];
+      if (span && counts[j] > looseTol) {
+        const newMaxFirst = Math.max(runMaxFirst, span.first);
+        const newMinLast = Math.min(runMinLast, span.last);
+        if (hasObstacle && newMaxFirst > newMinLast) {
+          break;
+        }
+        runMaxFirst = newMaxFirst;
+        runMinLast = newMinLast;
+        hasObstacle = true;
+      }
+      j++;
+    }
+
     // Dải ở đầu/cuối vùng chỉ bỏ khi có một đoạn sạch hẳn ngăn cách (như khoảng trống trước số
     // trang); dải chỉ có nét viền liền (đáy khung cắt xéo) là một phần của khung, giữ lại.
     let cleanRun = 0;
@@ -308,14 +359,62 @@ function findSegments(
     } else if (i === 0 || j === len) {
       // giữ nguyên trong đoạn hiện tại
     } else if (j - i >= minGutter && i > segStart) {
+      if (hasObstacle) {
+        // Chỉ cho dùng quy tắc vật cản khi dải rãnh nằm giữa hai viền khung thật:
+        // trong khoảng nhỏ (<= 3 * minGutter hàng/cột) ngay trước dải và ngay sau dải,
+        // mỗi bên phải có một viền khung thật (hàng có mực >= 75% chiều dài, nhưng không
+        // phải khối tranh đặc kéo dài).
+        const borderReach = Math.max(1, 3 * minGutter);
+        const lineThreshold = cross * BOX_LINE_RATIO;
+
+        const hasRealBorder = (start: number, end: number, step: -1 | 1): boolean => {
+          let foundLine = false;
+          let consecutiveHigh = 0;
+          let k = start;
+          while (step === 1 ? k < end : k >= end) {
+            if (counts[k] >= lineThreshold) {
+              foundLine = true;
+              consecutiveHigh++;
+              if (consecutiveHigh > borderReach) {
+                // Khối đặc kéo dài quá 3 * minGutter -> không phải viền khung
+                return false;
+              }
+            } else if (foundLine) {
+              // Đã qua nét viền và mực giảm xuống trong lòng khung
+              break;
+            }
+            k += step;
+          }
+          return foundLine && consecutiveHigh <= borderReach;
+        };
+
+        const hasBorderBefore = hasRealBorder(i - 1, Math.max(0, i - 1 - 2 * borderReach), -1);
+        const hasBorderAfter = hasRealBorder(j, Math.min(len, j + 2 * borderReach), 1);
+
+        if (!hasBorderBefore || !hasBorderAfter) {
+          // Không có viền hai bên -> không dùng quy tắc vật cản.
+          i = j;
+          continue;
+        }
+      }
       segments.push([segStart, i]);
       segStart = j;
+      if (hasObstacle) loose = true;
       for (let k = i; k < j && !loose; k++) if (counts[k] > strictTol) loose = true;
     }
+
     i = j;
   }
   if (segStart < len) segments.push([segStart, len]);
-  return { segments: segments.filter(([s, e]) => e - s >= minSegment), loose };
+  const isSegmentValid = ([s, e]: [number, number]) => {
+    if (e - s >= minSegment) return true;
+    const subRegion: Region =
+      axis === 'rows' ? { ...r, y0: r.y0 + s, y1: r.y0 + e } : { ...r, x0: r.x0 + s, x1: r.x0 + e };
+    const trimmed = trimRegion(mask, width, subRegion);
+    if (!trimmed) return false;
+    return innerOfBox(mask, width, trimmed) !== null;
+  };
+  return { segments: segments.filter(isSegmentValid), loose };
 }
 
 /**
@@ -504,7 +603,8 @@ export function detectPanelsFromLuminance(
   const visit = (region: Region, depth: number, m: Uint8Array, poly: Pt[] | null) => {
     const r = trimRegion(m, width, region);
     if (!r) return;
-    if (r.x1 - r.x0 < minPanelW || r.y1 - r.y0 < minPanelH) return; // mảnh nhiễu
+    const isSmall = r.x1 - r.x0 < minPanelW || r.y1 - r.y0 < minPanelH;
+    if (isSmall && innerOfBox(m, width, r) === null) return; // mảnh nhiễu
 
     if (depth < MAX_DEPTH) {
       const slantSplit = (axis: Axis, cut: { a: Pt; b: Pt }) => {
@@ -611,7 +711,7 @@ export function detectPanelsFromLuminance(
       w: round4((x1 - x0) / width),
       h: round4((y1 - y0) / height),
     };
-    if (poly && x1 > x0 && y1 > y0) {
+    if ((poly || angle !== 0) && x1 > x0 && y1 > y0) {
       const corners = pts.map((p) => ({
         x: round4(Math.min(1, Math.max(0, (p.x - x0) / (x1 - x0)))),
         y: round4(Math.min(1, Math.max(0, (p.y - y0) / (y1 - y0)))),
@@ -663,7 +763,9 @@ export async function detectPanelsFromSketchImage(
     const img = await loadImage(imageUrl);
     const naturalW = img.naturalWidth || img.width;
     const naturalH = img.naturalHeight || img.height;
-    if (!naturalW || !naturalH) return fallbackHeuristicPanels(3);
+    if (!naturalW || !naturalH) {
+      throw new Error(translate('artist.panelDetection.canvasContextError'));
+    }
 
     // Lấy mẫu giữ nguyên tỉ lệ ảnh, không phóng to ảnh nhỏ.
     const scale = Math.min(1, MAX_SAMPLE_SIDE / Math.max(naturalW, naturalH));
@@ -675,7 +777,7 @@ export async function detectPanelsFromSketchImage(
 
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
     if (!ctx) {
-      return { ...fallbackHeuristicPanels(3), imageWidth: naturalW, imageHeight: naturalH };
+      throw new Error(translate('artist.panelDetection.canvasContextError'));
     }
 
     // Nền trắng để vùng trong suốt của PNG không bị coi là mực đen.
@@ -689,89 +791,24 @@ export async function detectPanelsFromSketchImage(
       readingDirection: options.readingDirection,
     });
 
-    if (boxes.length >= 2) {
-      const panels: DetectedPanelBox[] = boxes.map((b, idx) => ({
-        panelNumber: idx + 1,
-        readingOrder: idx + 1,
-        ...b,
-        borderless: false,
-      }));
-      return {
-        panels,
-        detectedCount: panels.length,
-        confidence: 0.88,
-        method: 'gutter-analysis',
-        imageWidth: naturalW,
-        imageHeight: naturalH,
-      };
-    }
-
-    // Fallback: ảnh không có rãnh rõ (nét thô, vẽ tự do hoặc chỉ một khung)
-    return { ...fallbackHeuristicPanels(4), imageWidth: naturalW, imageHeight: naturalH };
-  } catch (err) {
-    console.warn('Lỗi khi phân tích rãnh ảnh phác thảo, chuyển sang mẫu tối ưu thích ứng:', err);
-    return fallbackHeuristicPanels(3);
+    const panels: DetectedPanelBox[] = boxes.map((b, idx) => ({
+      panelNumber: idx + 1,
+      readingOrder: idx + 1,
+      ...b,
+      borderless: false,
+    }));
+    return {
+      panels,
+      detectedCount: panels.length,
+      method: 'gutter-analysis',
+      imageWidth: naturalW,
+      imageHeight: naturalH,
+    };
   } finally {
     if (objectUrl) {
       URL.revokeObjectURL(objectUrl);
     }
   }
-}
-
-/**
- * Mẫu khung thông minh thích ứng theo chuẩn Manga RTL khi ảnh nét thô
- */
-function fallbackHeuristicPanels(panelCount: number = 4): PanelDetectionResult {
-  if (panelCount === 3) {
-    // 3 Tầng Manga kinh điển
-    return {
-      panels: [
-        {
-          panelNumber: 1,
-          readingOrder: 1,
-          x: 0.028,
-          y: 0.028,
-          w: 0.944,
-          h: 0.28,
-          borderless: false,
-        },
-        {
-          panelNumber: 2,
-          readingOrder: 2,
-          x: 0.505,
-          y: 0.33,
-          w: 0.467,
-          h: 0.32,
-          borderless: false,
-        },
-        {
-          panelNumber: 3,
-          readingOrder: 3,
-          x: 0.028,
-          y: 0.33,
-          w: 0.467,
-          h: 0.32,
-          borderless: false,
-        },
-      ],
-      detectedCount: 3,
-      confidence: 0.75,
-      method: 'adaptive-heuristic',
-    };
-  }
-
-  // 4 Khung Shonen kịch tính (Mở đầu + 2 dồn dập RTL + 1 kết)
-  return {
-    panels: [
-      { panelNumber: 1, readingOrder: 1, x: 0.028, y: 0.028, w: 0.944, h: 0.28, borderless: false },
-      { panelNumber: 2, readingOrder: 2, x: 0.505, y: 0.33, w: 0.467, h: 0.32, borderless: false },
-      { panelNumber: 3, readingOrder: 3, x: 0.028, y: 0.33, w: 0.467, h: 0.32, borderless: false },
-      { panelNumber: 4, readingOrder: 4, x: 0.028, y: 0.672, w: 0.944, h: 0.3, borderless: false },
-    ],
-    detectedCount: 4,
-    confidence: 0.75,
-    method: 'adaptive-heuristic',
-  };
 }
 
 type NormalizedBox = {

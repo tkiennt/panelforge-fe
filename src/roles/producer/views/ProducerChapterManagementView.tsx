@@ -38,9 +38,8 @@ import { seriesService, type SeriesDetailDto } from '@/services/series.service';
 import { pipelineService, type PipelineStageDto } from '@/services/pipeline.service';
 import { pageService, type PageDto } from '@/services/page.service';
 import { StartProductionModal } from '@/shared/modals/StartProductionModal';
-import { RefreezeScriptModal } from '@/shared/modals/RefreezeScriptModal';
 import { ChapterAssignmentsModal } from '../modals/ChapterAssignmentsModal';
-import { ChapterEditionsModal } from '../modals/ChapterEditionsModal';
+import { ChapterLanguageEditions } from '@/shared/features/language-edition/ChapterLanguageEditions';
 import { PreviewLinksModal } from '../modals/PreviewLinksModal';
 import { ChapterProvenanceModal } from '@/shared/features/provenance/ChapterProvenanceModal';
 import { PublisherMetadataModal } from '@/shared/features/ai-agents/PublisherMetadataModal';
@@ -119,12 +118,10 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
   const [toolsMenuOpen, setToolsMenuOpen] = useState(false);
   const [gateExpanded, setGateExpanded] = useState(false);
   const [startProductionOpen, setStartProductionOpen] = useState(false);
-  const [showUnfreezeDialog, setShowUnfreezeDialog] = useState(false);
-  const [unfreezeBusy, setUnfreezeBusy] = useState(false);
   const [createChapterOpen, setCreateChapterOpen] = useState(false);
   const [editChapterOpen, setEditChapterOpen] = useState(false);
   const [assignmentsOpen, setAssignmentsOpen] = useState(false);
-  const [editionsOpen, setEditionsOpen] = useState(false);
+  const editionLang = searchParams.get('lang');
   const [provenanceOpen, setProvenanceOpen] = useState(false);
   const [metadataOpen, setMetadataOpen] = useState(false);
   const [previewLinksOpen, setPreviewLinksOpen] = useState(false);
@@ -512,24 +509,6 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
     }
   };
 
-  const handleUnfreezeScript = async (reason: string) => {
-    if (!chapter || unfreezeBusy) return;
-    try {
-      setUnfreezeBusy(true);
-      await chapterService.unfreezeScript(chapter.id, reason);
-      setShowUnfreezeDialog(false);
-      onShowToast?.(
-        'Đã mở khóa kịch bản',
-        'Writer có thể chỉnh sửa kịch bản; cần Refreeze sau khi xong.',
-      );
-      await refreshAll();
-    } catch (err: any) {
-      onShowToast?.('Lỗi mở khóa kịch bản', err?.message || 'Không thể mở khóa kịch bản.');
-    } finally {
-      setUnfreezeBusy(false);
-    }
-  };
-
   // Single lifecycle-driven Primary CTA for the Shared Chapter Header
   const headerPrimaryAction = useMemo(() => {
     if (!chapter || !workspaceId || !seriesId) return null;
@@ -563,19 +542,6 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
     }
 
     if (isInProduction) {
-      if (!readiness?.script?.isScriptFrozen && isProducer) {
-        return (
-          <button
-            type='button'
-            data-testid='hub-primary-action'
-            onClick={() => setStartProductionOpen(true)}
-            className='px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold transition-colors shadow-xs inline-flex items-center gap-1.5 cursor-pointer'
-          >
-            <Lock className='w-3.5 h-3.5' />
-            <span>Khóa lại kịch bản (Refreeze)</span>
-          </button>
-        );
-      }
       return (
         <button
           type='button'
@@ -1106,30 +1072,6 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
                       <Edit2 className='w-3.5 h-3.5 text-stone-500' />
                       <span>Sửa thông tin chương</span>
                     </button>
-                    {isInProduction && readiness?.script?.isScriptFrozen && (
-                      <button
-                        type='button'
-                        onClick={() => {
-                          setToolsMenuOpen(false);
-                          setShowUnfreezeDialog(true);
-                        }}
-                        className='w-full px-3.5 py-2 text-left hover:bg-amber-50 flex items-center gap-2 text-amber-800 cursor-pointer'
-                      >
-                        <Unlock className='w-3.5 h-3.5' />
-                        <span>Mở khóa kịch bản (Unfreeze)</span>
-                      </button>
-                    )}
-                    <button
-                      type='button'
-                      onClick={() => {
-                        setToolsMenuOpen(false);
-                        setEditionsOpen(true);
-                      }}
-                      className='w-full px-3.5 py-2 text-left hover:bg-stone-50 flex items-center gap-2 text-stone-700 cursor-pointer'
-                    >
-                      <Globe className='w-3.5 h-3.5 text-stone-500' />
-                      <span>Ấn bản ngôn ngữ</span>
-                    </button>
                     <button
                       type='button'
                       onClick={() => {
@@ -1186,148 +1128,136 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
 
       {/* MAIN FULL-WIDTH DESKTOP OVERVIEW BODY */}
       <div className='max-w-[1640px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 space-y-4'>
-        {/* 2. COMPACT LIFECYCLE STEPPER (trực tiếp trên nền giấy, không bọc card lớn) */}
-        <section
-          data-testid='overview-lifecycle-tracker'
-          aria-label={t('producer.chapterManagement.overview.lifecycleAria')}
-          className='flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-head-line'
-        >
-          <ol className='flex items-center gap-1.5 overflow-x-auto py-0.5 min-w-0'>
-            {lifecycleSteps.map((step, idx) => (
-              <React.Fragment key={step.id}>
-                {idx > 0 && (
-                  <ChevronRight
-                    className='w-3.5 h-3.5 text-stone-300 shrink-0'
+        {/* BR-34: tab ngôn ngữ — tab dịch thay toàn bộ trang sản xuất bằng luồng ấn bản rẽ nhánh */}
+        {chapter && (
+          <ChapterLanguageEditions
+            workspaceId={workspaceId}
+            seriesId={seriesId}
+            chapter={chapter}
+            originalLanguage={series?.originalLanguage || 'vi'}
+            selectedLang={editionLang}
+            onSelectLang={(next) =>
+              setSearchParams(
+                next
+                  ? { chapterId: selectedChapterId, lang: next }
+                  : { chapterId: selectedChapterId },
+                { replace: true },
+              )
+            }
+            isProducer={isProducer}
+            onShowToast={onShowToast}
+          />
+        )}
+        {!editionLang && (
+          <>
+            {/* 2. COMPACT LIFECYCLE STEPPER (trực tiếp trên nền giấy, không bọc card lớn) */}
+            <section
+              data-testid='overview-lifecycle-tracker'
+              aria-label={t('producer.chapterManagement.overview.lifecycleAria')}
+              className='flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-head-line'
+            >
+              <ol className='flex items-center gap-1.5 overflow-x-auto py-0.5 min-w-0'>
+                {lifecycleSteps.map((step, idx) => (
+                  <React.Fragment key={step.id}>
+                    {idx > 0 && (
+                      <ChevronRight
+                        className='w-3.5 h-3.5 text-stone-300 shrink-0'
+                        aria-hidden='true'
+                      />
+                    )}
+                    <li
+                      data-testid={`lifecycle-step-${step.id}`}
+                      data-step-state={step.state}
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold whitespace-nowrap ${
+                        step.state === 'current'
+                          ? 'bg-accent text-white shadow-2xs'
+                          : step.state === 'completed'
+                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                            : 'bg-stone-100 text-stone-500'
+                      }`}
+                    >
+                      {step.state === 'completed' && (
+                        <CheckCircle2 className='w-3.5 h-3.5 shrink-0' />
+                      )}
+                      <span>{step.label}</span>
+                    </li>
+                  </React.Fragment>
+                ))}
+              </ol>
+              <Button
+                variant='ghost'
+                size='sm'
+                onClick={() => void refreshAll()}
+                disabled={loadingReadiness}
+                leadingIcon={
+                  <RefreshCw
+                    className={loadingReadiness ? 'animate-spin' : ''}
                     aria-hidden='true'
                   />
-                )}
-                <li
-                  data-testid={`lifecycle-step-${step.id}`}
-                  data-step-state={step.state}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold whitespace-nowrap ${
-                    step.state === 'current'
-                      ? 'bg-accent text-white shadow-2xs'
-                      : step.state === 'completed'
-                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                        : 'bg-stone-100 text-stone-500'
-                  }`}
-                >
-                  {step.state === 'completed' && <CheckCircle2 className='w-3.5 h-3.5 shrink-0' />}
-                  <span>{step.label}</span>
-                </li>
-              </React.Fragment>
-            ))}
-          </ol>
-          <Button
-            variant='ghost'
-            size='sm'
-            onClick={() => void refreshAll()}
-            disabled={loadingReadiness}
-            leadingIcon={
-              <RefreshCw className={loadingReadiness ? 'animate-spin' : ''} aria-hidden='true' />
-            }
-          >
-            {t('producer.chapterManagement.overview.refreshBtn')}
-          </Button>
-        </section>
+                }
+              >
+                {t('producer.chapterManagement.overview.refreshBtn')}
+              </Button>
+            </section>
 
-        {/* 3. ADAPTIVE PRIMARY ZONE: Pre-production prioritizes Readiness; InProduction prioritizes Progress */}
-        {isPreProduction ? (
-          <>
-            {readinessCenterSection}
-            {actionCenterSection}
-          </>
-        ) : (
-          <>
-            {productionProgressSection}
-            {actionCenterSection}
+            {/* 3. ADAPTIVE PRIMARY ZONE: Pre-production prioritizes Readiness; InProduction prioritizes Progress */}
+            {isPreProduction ? (
+              <>
+                {readinessCenterSection}
+                {actionCenterSection}
+              </>
+            ) : (
+              <>
+                {productionProgressSection}
+                {actionCenterSection}
+              </>
+            )}
+
+            {/* 4. TWO-COLUMN SUMMARY: SCRIPT SUMMARY + CHAPTER REFERENCES */}
+            <div className='grid grid-cols-1 lg:grid-cols-2 gap-4 items-start'>
+              <ScriptSummaryCard
+                chapter={chapter}
+                readiness={readiness}
+                workspaceId={workspaceId}
+                seriesId={seriesId}
+              />
+              <BibleSummaryCard
+                chapter={chapter}
+                readiness={readiness}
+                missingBibleEntities={missingBibleEntities}
+                workspaceId={workspaceId}
+                seriesId={seriesId}
+              />
+            </div>
+
+            {/* 5. SECONDARY ZONE: Production Scope (when PreProduction) or Gate Summary (when InProduction) */}
+            {isPreProduction ? productionProgressSection : readinessCenterSection}
+
+            {/* 6. RECENT ACTIVITY */}
+            <RecentActivityCard reviews={reviews} />
           </>
         )}
-
-        {/* 4. TWO-COLUMN SUMMARY: SCRIPT SUMMARY + CHAPTER REFERENCES */}
-        <div className='grid grid-cols-1 lg:grid-cols-2 gap-4 items-start'>
-          <ScriptSummaryCard
-            chapter={chapter}
-            readiness={readiness}
-            workspaceId={workspaceId}
-            seriesId={seriesId}
-          />
-          <BibleSummaryCard
-            chapter={chapter}
-            readiness={readiness}
-            missingBibleEntities={missingBibleEntities}
-            workspaceId={workspaceId}
-            seriesId={seriesId}
-          />
-        </div>
-
-        {/* 5. SECONDARY ZONE: Production Scope (when PreProduction) or Gate Summary (when InProduction) */}
-        {isPreProduction ? productionProgressSection : readinessCenterSection}
-
-        {/* 6. RECENT ACTIVITY */}
-        <RecentActivityCard reviews={reviews} />
       </div>
 
       {/* ── MODALS ── */}
-      {startProductionOpen &&
-        chapter &&
-        (isPreProduction ? (
-          <StartProductionModal
-            isOpen
-            workspaceId={workspaceId}
-            seriesId={seriesId}
-            chapterId={chapter.id}
-            chapterNumber={chapter.chapterNumber}
-            chapterTitle={chapter.title || undefined}
-            expectedSubmittedVersionId={chapter.lastSubmittedVersionId}
-            onClose={() => setStartProductionOpen(false)}
-            onSuccess={() => {
-              setStartProductionOpen(false);
-              onShowToast?.(
-                'Đã bắt đầu sản xuất',
-                'Kịch bản đã khóa và bảng công việc đã khởi tạo.',
-              );
-              void refreshAll();
-            }}
-            onShowToast={onShowToast}
-            onVersionOutdated={() => void refreshAll()}
-          />
-        ) : (
-          <RefreezeScriptModal
-            isOpen
-            workspaceId={workspaceId}
-            seriesId={seriesId}
-            chapterId={chapter.id}
-            chapterNumber={chapter.chapterNumber}
-            chapterTitle={chapter.title || undefined}
-            onClose={() => setStartProductionOpen(false)}
-            onSuccess={() => {
-              setStartProductionOpen(false);
-              onShowToast?.(
-                'Đã khóa lại kịch bản',
-                'Bản kịch bản mới đã được đồng bộ vào sản xuất.',
-              );
-              void refreshAll();
-            }}
-            onShowToast={onShowToast}
-          />
-        ))}
-
-      {showUnfreezeDialog && (
-        <Modal
-          isOpen={showUnfreezeDialog}
-          onClose={() => setShowUnfreezeDialog(false)}
-          title='Mở khóa kịch bản (Unfreeze)'
-          closeLabel='Đóng'
-        >
-          <ReasonForm
-            label='Lý do mở khóa kịch bản'
-            confirmLabel='Xác nhận mở khóa'
-            busy={unfreezeBusy}
-            onConfirm={(reason) => void handleUnfreezeScript(reason)}
-            onCancel={() => setShowUnfreezeDialog(false)}
-          />
-        </Modal>
+      {startProductionOpen && chapter && isPreProduction && (
+        <StartProductionModal
+          isOpen
+          workspaceId={workspaceId}
+          seriesId={seriesId}
+          chapterId={chapter.id}
+          chapterNumber={chapter.chapterNumber}
+          chapterTitle={chapter.title || undefined}
+          expectedSubmittedVersionId={chapter.lastSubmittedVersionId}
+          onClose={() => setStartProductionOpen(false)}
+          onSuccess={() => {
+            setStartProductionOpen(false);
+            onShowToast?.(t('producer.chapterManagement.productionStartedToastTitle', 'Đã bắt đầu sản xuất'), t('producer.chapterManagement.productionStartedToastDesc', 'Kịch bản đã khóa và bảng công việc đã khởi tạo.'));
+            void refreshAll();
+          }}
+          onShowToast={onShowToast}
+          onVersionOutdated={() => void refreshAll()}
+        />
       )}
 
       {createChapterModal}
@@ -1391,14 +1321,6 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
               seriesId={seriesId}
               workspaceId={workspaceId}
               onClose={() => setAssignmentsOpen(false)}
-              onShowToast={onShowToast}
-            />
-          )}
-          {editionsOpen && (
-            <ChapterEditionsModal
-              isOpen
-              chapter={chapter}
-              onClose={() => setEditionsOpen(false)}
               onShowToast={onShowToast}
             />
           )}

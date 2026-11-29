@@ -9,6 +9,7 @@ import {
   pickLatestDecisionComment,
   type AssignmentDto,
   type ChangeRequestDto,
+  type StageTaskChangeItemRequest,
   type SubmissionDto,
   type VisualConsistencyReportDto,
   type VisualDeviationDto,
@@ -32,6 +33,10 @@ import { useSubmissionArtworks } from './artwork-review/useSubmissionArtworks';
 import { buildRoleChapterReaderUrl } from '@/app/routePaths';
 import { DecisionBar } from './review-shared/DecisionBar';
 import { ReasonForm } from '@/shared/components/ReasonForm';
+import {
+  ReopenStageTaskForm,
+  isReopenConflictError,
+} from '@/shared/features/collaboration/ReopenStageTaskForm';
 import {
   OPEN_FINDING_STATUSES,
   crStatus,
@@ -83,12 +88,16 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [assignment, setAssignment] = useState<AssignmentDto | null>(null);
+  const [reopenOpen, setReopenOpen] = useState(false);
+  const [reopenError, setReopenError] = useState<string | null>(null);
+  const [reopenGate3Conflict, setReopenGate3Conflict] = useState(false);
   const [isGridTask, setIsGridTask] = useState(false);
   const [gridIsInputOutdated, setGridIsInputOutdated] = useState(false);
   const [gridLatestComment, setGridLatestComment] = useState<string | null>(null);
   const [gridReopenReason, setGridReopenReason] = useState<string | null>(null);
   const [gridReviewerUserId, setGridReviewerUserId] = useState<string | null>(null);
   const [gridReviewerName, setGridReviewerName] = useState<string | null>(null);
+  const [gridAwaitingStageName, setGridAwaitingStageName] = useState<string | null>(null);
   const [submissions, setSubmissions] = useState<SubmissionDto[]>([]);
   const [changeRequests, setChangeRequests] = useState<ChangeRequestDto[]>([]);
   const [visualReport, setVisualReport] = useState<VisualConsistencyReportDto | null>(null);
@@ -151,6 +160,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
           setGridReopenReason(null);
           setGridReviewerUserId(null);
           setGridReviewerName(null);
+          setGridAwaitingStageName(null);
           heldReviewLockRef.current = false;
           setAssignment(null);
           return;
@@ -209,20 +219,21 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
         }
 
         let resolvedReviewerName: string | null = null;
-        if (
-          cell.status === 'UnderReview' &&
-          cell.reviewerUserId &&
-          cell.reviewerUserId !== currentUserId
-        ) {
-          if (effectiveWsId && typeof assignmentService.getTaskGridReviewQueue === 'function') {
-            const queue = await assignmentService
-              .getTaskGridReviewQueue(effectiveWsId, seriesId ? { seriesId } : undefined)
-              .catch(() => []);
-            resolvedReviewerName =
-              queue.find((q) => q.taskId === cell!.id)?.reviewerName || cell.reviewerUserId;
+        let resolvedAwaitingStage: string | null = null;
+        const targetWsId = effectiveWsId || (chapter as any)?.workspaceId;
+        if (typeof assignmentService.getTaskGridReviewQueue === 'function') {
+          const queue = await assignmentService
+            .getTaskGridReviewQueue(targetWsId || '', seriesId ? { seriesId } : undefined)
+            .catch(() => []);
+          const queueItem = queue.find((q) => q.taskId === cell!.id);
+          if (queueItem) {
+            resolvedReviewerName = queueItem.reviewerName || cell.reviewerUserId || null;
+            resolvedAwaitingStage = queueItem.awaitingStageName ?? null;
           } else {
-            resolvedReviewerName = cell.reviewerUserId;
+            resolvedReviewerName = cell.reviewerUserId ?? null;
           }
+        } else {
+          resolvedReviewerName = cell.reviewerUserId ?? null;
         }
 
         const rawSubs =
@@ -249,6 +260,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
         setGridIsInputOutdated(Boolean(cell.isInputOutdated));
         setGridReviewerUserId(cell.reviewerUserId ?? null);
         setGridReviewerName(resolvedReviewerName);
+        setGridAwaitingStageName(resolvedAwaitingStage);
         setGridLatestComment(
           cell.lastDecisionComment?.trim() || pickLatestDecisionComment(rawSubs) || null,
         );
@@ -273,7 +285,6 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
           impactReviewReason: cell.isInputOutdated
             ? cell.outdatedReason || t('artworkReview.impact.inputOutdatedFallback')
             : null,
-          hasScriptImpact: cell.hasScriptImpact === true,
           createdAt: cell.startedAt ?? new Date().toISOString(),
         });
         setChangeRequests([]);
@@ -296,6 +307,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
       setGridReopenReason(null);
       setGridReviewerUserId(null);
       setGridReviewerName(null);
+      setGridAwaitingStageName(null);
       heldReviewLockRef.current = false;
       setAssignment(v2Assign);
       setChangeRequests(crs);
@@ -388,6 +400,14 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
       work?.isReviewer &&
       !assignment?.impactReviewReason,
     );
+  const canReopenGridCell = Boolean(
+    isGridTask &&
+    !langParam &&
+    assignment &&
+    String(assignment.status) === 'Approved' &&
+    !gridIsInputOutdated &&
+    work?.isReviewer,
+  );
 
   // ── Vùng khoanh: yêu cầu sửa nằm trên đúng phiên bản đã khoanh (ảnh thật hoặc ảnh ghép của lần nộp) ──
   const isOnArtwork = useCallback(
@@ -565,6 +585,27 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
             comment: summary.trim(),
           });
         } else if (isGridTask) {
+          const items: StageTaskChangeItemRequest[] = drafts.flatMap((d) => {
+            const panelIds =
+              d.panelIds.length > 0
+                ? d.panelIds
+                : arts.panels.length > 0
+                  ? [arts.panels[0].id]
+                  : [];
+            return panelIds.map((panelId) => ({
+              panelId,
+              layer: d.layer,
+              comment: d.text.trim() || summary.trim(),
+              region: d.box
+                ? {
+                    x: Math.round(d.box.x * 100) / 100,
+                    y: Math.round(d.box.y * 100) / 100,
+                    w: Math.round(d.box.w * 100) / 100,
+                    h: Math.round(d.box.h * 100) / 100,
+                  }
+                : null,
+            }));
+          });
           const commentParts = [
             summary.trim(),
             ...drafts
@@ -572,12 +613,10 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
               .filter(Boolean),
           ].filter(Boolean);
           const commentText = commentParts.join('\n');
-          const updated = await assignmentService.requestStageTaskChanges(
-            chapterId,
-            taskId,
-            commentText,
-            draftChanges,
-          );
+          const updated = await assignmentService.requestStageTaskChanges(chapterId, taskId, {
+            items,
+            comment: summary.trim() || undefined,
+          });
           decisionMadeRef.current = true;
           heldReviewLockRef.current = false;
           autoOpenedTaskRef.current = taskId;
@@ -712,7 +751,6 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
                   impactReviewReason: updated?.isInputOutdated
                     ? updated.outdatedReason || prev.impactReviewReason
                     : null,
-                  hasScriptImpact: updated?.hasScriptImpact === true,
                 }
               : prev,
           );
@@ -728,6 +766,40 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
       },
       t('artworkReview.toast.impactFailed'),
     );
+
+  const handleReopenGridCell = async (reason: string, panelIds: string[]) => {
+    setBusy('reopen');
+    setReopenError(null);
+    setReopenGate3Conflict(false);
+    try {
+      const res =
+        panelIds.length > 0
+          ? await assignmentService.reopenStageTask(chapterId, taskId, reason, panelIds)
+          : await assignmentService.reopenStageTask(chapterId, taskId, reason);
+      setReopenOpen(false);
+      setGridReopenReason(res?.task?.reopenReason?.trim() || reason);
+      setAssignment((prev) =>
+        prev ? { ...prev, status: (res?.task?.status ?? 'ReworkRequired') as any } : prev,
+      );
+      onShowToast?.(
+        t('chapterReview.toast.cellReopenedTitle'),
+        t('chapterReview.toast.cellReopenedDesc'),
+      );
+      await loadData();
+    } catch (err) {
+      const isConflict = isReopenConflictError(err);
+      const rawMsg = errorMessage(err, t('scriptReview.errors.generic'));
+      setReopenError(rawMsg);
+      setReopenGate3Conflict(isConflict);
+      const toastMsg =
+        isConflict && !/producer/i.test(rawMsg)
+          ? `${rawMsg} — ${t('reopenForm.gate3Conflict')}`
+          : rawMsg;
+      onShowToast?.(t('chapterReview.toast.returnErrorTitle'), toastMsg);
+    } finally {
+      setBusy(null);
+    }
+  };
 
   const backToDesk = () =>
     effectiveWsId && seriesId
@@ -821,11 +893,16 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
     : null;
   const approveBlocker = lockedByOtherText
     ? lockedByOtherText
-    : drafts.length > 0
-      ? t('scriptReview.decision.blockedByDrafts', { count: drafts.length })
-      : unclosed > 0
-        ? t('scriptReview.decision.blockedByUnclosed', { count: unclosed })
-        : null;
+    : gridAwaitingStageName
+      ? t('chapterReview.awaitingStageBadge', {
+          stage: gridAwaitingStageName,
+          defaultValue: `Chờ bước ${gridAwaitingStageName}`,
+        })
+      : drafts.length > 0
+        ? t('scriptReview.decision.blockedByDrafts', { count: drafts.length })
+        : unclosed > 0
+          ? t('scriptReview.decision.blockedByUnclosed', { count: unclosed })
+          : null;
   const pageDeviations = (visualReport?.deviations ?? []).filter(
     (d) =>
       d.isDeviation &&
@@ -984,13 +1061,6 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
 
       <div className='flex min-h-0 flex-1 flex-col lg:flex-row'>
         <main className='flex min-h-0 min-w-0 flex-1 flex-col'>
-          {assignment.hasScriptImpact === true && (
-            <div className='mx-4 mt-4' data-testid='review-script-impact-badge'>
-              <span className='inline-flex rounded-full border border-red-200 bg-red-50 px-2 py-1 text-xs font-medium text-red-700'>
-                ⚑ Kịch bản thay đổi
-              </span>
-            </div>
-          )}
           {assignment.impactReviewReason && (
             <div className='mx-4 mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3'>
               <p className='text-xs font-semibold text-amber-900'>
@@ -1187,6 +1257,8 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
                 onSelect={selectNote}
                 canDecide={canDecide}
                 busyId={busy}
+                currentUserId={currentUserId}
+                isProducer={isProducer}
                 onDraftText={(id, text) =>
                   updateDrafts(drafts.map((d) => (d.id === id ? { ...d, text } : d)))
                 }
@@ -1242,15 +1314,53 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
               returnBlocker={
                 lockedByOtherText
                   ? lockedByOtherText
-                  : emptyDrafts > 0
-                    ? t('artworkReview.decision.emptyDrafts', { count: emptyDrafts })
-                    : null
+                  : isGridTask && drafts.length === 0
+                    ? t('artworkReview.decision.needAtLeastOneDraft')
+                    : isGridTask && arts.panels.length === 0
+                      ? t('artworkReview.decision.noPanelsOnPage')
+                      : emptyDrafts > 0
+                        ? t('artworkReview.decision.emptyDrafts', { count: emptyDrafts })
+                        : null
               }
               approveBlocker={approveBlocker}
               busy={busy === 'return' || busy === 'approve' ? busy : null}
               onReturn={handleReturn}
               onApprove={handleApprove}
             />
+          )}
+
+          {canReopenGridCell && (
+            <div className='shrink-0 border-t border-stone-200 bg-[#FCFBF8] p-3'>
+              {!reopenOpen ? (
+                <button
+                  type='button'
+                  data-testid='review-reopen-toggle-btn'
+                  onClick={() => {
+                    setReopenOpen(true);
+                    setReopenError(null);
+                    setReopenGate3Conflict(false);
+                  }}
+                  className='inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900 hover:bg-amber-100'
+                >
+                  <RotateCcw className='h-3.5 w-3.5' aria-hidden='true' />
+                  <span>{t('reopenForm.openBtn')}</span>
+                </button>
+              ) : (
+                <ReopenStageTaskForm
+                  panels={arts.panels}
+                  busy={busy === 'reopen'}
+                  errorMessage={reopenError}
+                  isGate3Conflict={reopenGate3Conflict}
+                  testIdPrefix='review-reopen'
+                  onCancel={() => {
+                    setReopenOpen(false);
+                    setReopenError(null);
+                    setReopenGate3Conflict(false);
+                  }}
+                  onConfirm={(reason, panelIds) => void handleReopenGridCell(reason, panelIds)}
+                />
+              )}
+            </div>
           )}
         </aside>
       </div>

@@ -46,6 +46,7 @@ const conceptEntry = {
     variantLabel: 'Mặc định',
     reviewStatus: 'ConceptSubmitted' as const,
     conceptImageUrl: '/concept.png',
+    currentConceptEventId: 'evt-1',
   },
 };
 
@@ -82,7 +83,9 @@ describe('BibleReviewView lifecycle permissions', () => {
     fireEvent.click(lockButton);
 
     await waitFor(() =>
-      expect(bibleService.confirmRevision).toHaveBeenCalledWith('series-1', 'entry-1', 'rev-1'),
+      expect(bibleService.confirmRevision).toHaveBeenCalledWith('series-1', 'entry-1', 'rev-1', {
+        conceptEventId: 'evt-1',
+      }),
     );
     expect(screen.queryByText(/Chờ Producer/i)).toBeNull();
   });

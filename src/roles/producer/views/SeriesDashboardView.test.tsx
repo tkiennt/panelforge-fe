@@ -4,9 +4,14 @@ import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { SeriesDashboardView } from './SeriesDashboardView';
 import { seriesService } from '@/services/series.service';
+import { assignmentService } from '@/services/assignment.service';
 
 vi.mock('@/services/series.service', () => ({
   seriesService: { getSeriesProgress: vi.fn(), getSeriesById: vi.fn() },
+}));
+
+vi.mock('@/services/assignment.service', () => ({
+  assignmentService: { getSeriesReviewStats: vi.fn() },
 }));
 
 const chapter = (n: number, status: string, percent: number, overdue = 0) => ({
@@ -37,6 +42,12 @@ const renderView = () =>
 
 describe('SeriesDashboardView (UC-16)', () => {
   beforeEach(() => {
+    vi.mocked(assignmentService.getSeriesReviewStats).mockResolvedValue({
+      seriesId: 's1',
+      generatedAt: '2026-11-28T00:00:00Z',
+      chapters: [],
+      decisions: [],
+    });
     vi.mocked(seriesService.getSeriesById).mockResolvedValue({ id: 's1', title: 'Alpha' } as never);
     vi.mocked(seriesService.getSeriesProgress).mockResolvedValue({
       seriesId: 's1',
@@ -256,5 +267,11 @@ describe('SeriesDashboardView (UC-16)', () => {
     renderView();
     await screen.findByTestId('series-dashboard-open-chapter-c1');
     expect(screen.queryByText('Tải việc ê-kíp')).toBeNull();
+  });
+
+  it('renders a link to series work board in header actions', async () => {
+    renderView();
+    const workBoardLink = await screen.findByRole('link', { name: /Việc đang làm/i });
+    expect(workBoardLink).toHaveAttribute('href', '/workspaces/w1/series/s1/work');
   });
 });

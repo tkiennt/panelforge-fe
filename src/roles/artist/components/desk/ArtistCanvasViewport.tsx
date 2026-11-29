@@ -93,12 +93,19 @@ export const ArtistCanvasViewport: React.FC<ArtistCanvasViewportProps> = ({
           <span className='truncate text-stone-400'>{sketch.fileName}</span>
         </div>
       )}
-      <div className='flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-stone-200/80 p-2 sm:p-3 md:p-4'>
+      <div
+        className={`flex min-h-0 flex-1 items-center justify-center bg-stone-200/80 p-2 sm:p-3 md:p-4 ${
+          zoomScale > 1 ? 'overflow-auto' : 'overflow-hidden'
+        }`}
+      >
         <div
-          className='m-auto flex h-full w-full origin-center items-center justify-center transition-transform duration-200 ease-out'
-          style={{ transform: `scale(${zoomScale})` }}
+          className='m-auto flex shrink-0 items-center justify-center transition-transform duration-200 ease-out'
+          style={{
+            transform: `scale(${zoomScale})`,
+            transformOrigin: 'center center',
+          }}
         >
-          <div className='relative flex h-full w-auto max-h-full max-w-full aspect-[1/1.414] shrink-0 items-center justify-center'>
+          <div className='relative flex aspect-[1/1.414] h-[80vh] max-h-[1132px] w-auto shrink-0 items-center justify-center'>
             <div
               key={pageKey}
               data-testid='artist-blank-sheet'

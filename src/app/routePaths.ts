@@ -60,12 +60,39 @@ export const buildEditorDeskUrl = (
   seriesId: string,
   params?: {
     chapterId?: string;
+    stageId?: string;
+    phase?: 'preprod' | 'production' | 'acceptance';
   },
 ): string => {
   const query = new URLSearchParams();
+  if (params?.phase) query.set('phase', params.phase);
   if (params?.chapterId) query.set('chapterId', params.chapterId);
+  if (params?.stageId) query.set('stageId', params.stageId);
   const qStr = query.toString();
   return buildSeriesPath(workspaceId, seriesId, `editor/desk${qStr ? `?${qStr}` : ''}`);
+};
+
+/** Bản thử cũ (giữ alias redirect về editor/desk). */
+export const buildEditorScrollDeskUrl = (workspaceId: string, seriesId: string): string =>
+  buildSeriesPath(workspaceId, seriesId, 'editor/desk');
+
+/** Màn duyệt tranh cả chương dạng cuộn dọc (TASK-385/387/390), lọc tuỳ chọn theo stageId và nhảy tới pageId. */
+export const buildChapterScrollReviewUrl = (
+  workspaceId: string,
+  seriesId: string,
+  chapterId: string,
+  stageId?: string | null,
+  pageId?: string | null,
+): string => {
+  const params = new URLSearchParams();
+  if (stageId) params.set('stageId', stageId);
+  if (pageId) params.set('pageId', pageId);
+  const qStr = params.toString();
+  return buildSeriesPath(
+    workspaceId,
+    seriesId,
+    `chapters/${encodeURIComponent(chapterId)}/review/scroll${qStr ? `?${qStr}` : ''}`,
+  );
 };
 
 /** Tổng quan duyệt của Editor: cấp Series (không có chapterId) hoặc cấp chương (?chapter=<id>). */
@@ -79,6 +106,24 @@ export const buildEditorDashboardUrl = (
     seriesId,
     chapterId ? `editor/dashboard?chapter=${encodeURIComponent(chapterId)}` : 'editor/dashboard',
   );
+
+/** AG-16: Màn hình "Việc đang làm" dùng chung Producer + Editor. */
+export const buildWorkBoardUrl = (
+  workspaceId: string,
+  seriesId: string,
+  params?: {
+    phase?: 'pre' | 'in' | 'post';
+    chapterId?: string;
+  },
+): string => {
+  const query = new URLSearchParams();
+  if (params?.phase) query.set('phase', params.phase);
+  if (params?.chapterId) query.set('chapterId', params.chapterId);
+  const qStr = query.toString();
+  return buildSeriesPath(workspaceId, seriesId, `work${qStr ? `?${qStr}` : ''}`);
+};
+
+export const buildSeriesWorkBoardUrl = buildWorkBoardUrl;
 
 export const buildProductionWorkspaceUrl = (
   workspaceId: string,
@@ -182,14 +227,6 @@ export const buildChapterManagementUrl = (
 ): string => {
   const query = chapterId ? `?chapterId=${encodeURIComponent(chapterId)}` : '';
   return buildSeriesPath(workspaceId, seriesId, `chapters${query}`);
-};
-
-export const buildExportUrl = (workspaceId: string, seriesId: string): string => {
-  return buildSeriesPath(workspaceId, seriesId, 'export');
-};
-
-export const buildPublishingUrl = (workspaceId: string, seriesId: string): string => {
-  return buildSeriesPath(workspaceId, seriesId, 'publishing');
 };
 
 export const buildBibleUrl = (workspaceId: string, seriesId: string, search?: string): string => {

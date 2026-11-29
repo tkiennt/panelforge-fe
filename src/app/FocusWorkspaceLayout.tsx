@@ -4,7 +4,6 @@ import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
-  Gauge,
   Check,
   CheckCircle2,
   ChevronRight,
@@ -150,6 +149,8 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
 
   const stages = headerConfig?.stages ?? [];
   const currentStageIndex = headerConfig?.currentStageIndex ?? 0;
+  const viewStageIndex = headerConfig?.viewStageIndex ?? null;
+  const onSelectStage = headerConfig?.onSelectStage;
   const isStageFlowCompleted = Boolean(headerConfig?.isStageFlowCompleted);
   const isSubmittingStage = Boolean(headerConfig?.isSubmittingStage);
   const isLastStage = stages.length > 0 && currentStageIndex >= stages.length - 1;
@@ -239,58 +240,92 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
 
       {/* Ở giữa: Hiển thị các công đoạn thực hiện (Stage Stepper) - chuẩn Stitch pill */}
       {stages.length > 0 && (
-        <div className='flex items-center justify-center min-w-0'>
+        <div className='flex items-center justify-center min-w-0 overflow-hidden'>
           <div
             data-testid='focus-stage-stepper'
             role='list'
             aria-label={t('navigation.focus.stageProgressAria')}
-            className='hidden md:flex items-center gap-1 px-2 py-1 rounded-full bg-[#FAF9F5] border border-[#E7E5E4] text-xs shrink-0'
+            className='hidden xl:flex items-center gap-1 px-2 py-1 rounded-full bg-[#FAF9F5] border border-[#E7E5E4] text-xs shrink-0'
           >
             {stages.map((stage, idx) => {
               const isCompleted = isStageFlowCompleted || idx < currentStageIndex;
               const isCurrent = !isStageFlowCompleted && idx === currentStageIndex;
+              const isViewing = viewStageIndex !== null && viewStageIndex === idx;
+              const isClickable = Boolean(onSelectStage && (isCompleted || isCurrent));
               const stepState = isCompleted ? 'completed' : isCurrent ? 'current' : 'upcoming';
+
+              const content = (
+                <>
+                  {isCompleted ? (
+                    <CheckCircle2
+                      className='w-3.5 h-3.5 text-emerald-600 shrink-0'
+                      aria-hidden='true'
+                    />
+                  ) : isCurrent ? (
+                    <span
+                      className='w-1.5 h-1.5 rounded-full bg-white shrink-0'
+                      aria-hidden='true'
+                    />
+                  ) : (
+                    <span
+                      className='w-1.5 h-1.5 rounded-full bg-stone-300 shrink-0'
+                      aria-hidden='true'
+                    />
+                  )}
+                  <span>
+                    {idx + 1}. {stage.label}
+                    {isCurrent ? ` (${t('navigation.focus.inProgressTag', 'đang làm')})` : ''}
+                    {isViewing && !isCurrent
+                      ? ` (${t('navigation.focus.viewingTag', 'đang xem')})`
+                      : ''}
+                  </span>
+                </>
+              );
 
               return (
                 <React.Fragment key={stage.id}>
                   {idx > 0 && (
                     <ChevronRight className='w-3 h-3 text-stone-400 shrink-0' aria-hidden='true' />
                   )}
-                  <div
-                    role='listitem'
-                    data-testid={`focus-stage-step-${idx}`}
-                    data-stage-id={stage.id}
-                    data-stage-state={stepState}
-                    aria-current={isCurrent ? 'step' : undefined}
-                    className={`flex items-center gap-1 transition-all whitespace-nowrap select-none ${
-                      isCurrent
-                        ? 'bg-[#EA580C] text-white px-2 py-0.5 rounded-full font-semibold shadow-2xs'
-                        : isCompleted
-                          ? 'text-emerald-600 font-medium px-0.5'
-                          : 'text-stone-400 font-medium px-0.5'
-                    }`}
-                  >
-                    {isCompleted ? (
-                      <CheckCircle2
-                        className='w-3.5 h-3.5 text-emerald-600 shrink-0'
-                        aria-hidden='true'
-                      />
-                    ) : isCurrent ? (
-                      <span
-                        className='w-1.5 h-1.5 rounded-full bg-white shrink-0'
-                        aria-hidden='true'
-                      />
-                    ) : (
-                      <span
-                        className='w-1.5 h-1.5 rounded-full bg-stone-300 shrink-0'
-                        aria-hidden='true'
-                      />
-                    )}
-                    <span>
-                      {idx + 1}. {stage.label}
-                      {isCurrent ? ` (${t('navigation.focus.inProgressTag', 'đang làm')})` : ''}
-                    </span>
-                  </div>
+                  {isClickable ? (
+                    <button
+                      type='button'
+                      onClick={() => onSelectStage(idx)}
+                      role='listitem'
+                      data-testid={`focus-stage-step-${idx}`}
+                      data-stage-id={stage.id}
+                      data-stage-state={stepState}
+                      aria-current={isViewing ? 'step' : isCurrent ? 'step' : undefined}
+                      className={`flex items-center gap-1 transition-all whitespace-nowrap select-none cursor-pointer rounded-full ${
+                        isViewing && !isCurrent
+                          ? 'bg-amber-100 text-amber-900 ring-1 ring-amber-400 px-2 py-0.5 font-semibold shadow-2xs'
+                          : isCurrent
+                            ? 'bg-[#EA580C] text-white px-2 py-0.5 font-semibold shadow-2xs'
+                            : isCompleted
+                              ? 'text-emerald-600 hover:bg-stone-200/60 font-medium px-1.5 py-0.5'
+                              : 'text-stone-400 font-medium px-0.5 cursor-not-allowed'
+                      }`}
+                    >
+                      {content}
+                    </button>
+                  ) : (
+                    <div
+                      role='listitem'
+                      data-testid={`focus-stage-step-${idx}`}
+                      data-stage-id={stage.id}
+                      data-stage-state={stepState}
+                      aria-current={isCurrent ? 'step' : undefined}
+                      className={`flex items-center gap-1 transition-all whitespace-nowrap select-none ${
+                        isCurrent
+                          ? 'bg-[#EA580C] text-white px-2 py-0.5 rounded-full font-semibold shadow-2xs'
+                          : isCompleted
+                            ? 'text-emerald-600 font-medium px-0.5'
+                            : 'text-stone-400 font-medium px-0.5'
+                      }`}
+                    >
+                      {content}
+                    </div>
+                  )}
                 </React.Fragment>
               );
             })}
@@ -726,38 +761,23 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
     if (effectiveRole === 'EDITOR') {
       return [
         {
-          section: '',
-          items: [
-            {
-              icon: Layers,
-              label: t('navigation.menu.myWork', 'Việc của tôi'),
-              href: `/workspaces/${workspaceId}/series/${seriesId}/my-work`,
-            },
-          ],
-        },
-        {
           section: t('navigation.sidebar.chapterProduction', 'SẢN XUẤT CHƯƠNG'),
           items: [
             {
-              icon: Gauge,
-              label: t('navigation.menu.reviewOverview', 'Tổng quan duyệt'),
-              href: `/workspaces/${workspaceId}/series/${seriesId}/editor/dashboard`,
-            },
-            {
               icon: ShieldCheck,
-              label: t('navigation.menu.editorReviewDesk', 'Kiểm tra & Hiệu đính'),
+              label: t('navigation.menu.reviewDesk', 'Bàn duyệt'),
               href: `/workspaces/${workspaceId}/series/${seriesId}/editor/desk`,
-            },
-            {
-              icon: FileText,
-              label: t('navigation.menu.script', 'Kịch bản'),
-              href: `/workspaces/${workspaceId}/series/${seriesId}/script`,
             },
           ],
         },
         {
           section: t('navigation.sections.seriesManagement', 'QUẢN LÝ SERIES'),
           items: [
+            {
+              icon: BookOpen,
+              label: t('navigation.menu.readSeries', 'Đọc bộ truyện'),
+              href: `/workspaces/${workspaceId}/series/${seriesId}/read`,
+            },
             {
               icon: BookMarked,
               label: t('navigation.menu.bible', 'Series Bible'),

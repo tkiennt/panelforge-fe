@@ -952,6 +952,8 @@
     "empty": "Nothing in this group.",
     "chapter": "Chapter {n}",
     "pages": "Pages {pages}",
+    "flaggedPanels": "Panel {panels}",
+    "flaggedPanelsCount": "{count} panel(s) to fix",
     "overdue": "Overdue",
     "due": "Due {date}",
     "openMyWork": "My work"

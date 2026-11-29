@@ -287,6 +287,7 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
                     lastDecisionComment: t.lastDecisionComment ?? null,
                     reopenReason: t.reopenReason ?? null,
                     attemptCount: t.attemptCount ?? 0,
+                    flaggedPanelIds: t.flaggedPanelIds ?? [],
                   }))
                   .sort((a, b) => (a.pageNumber ?? -1) - (b.pageNumber ?? -1));
 
@@ -455,6 +456,10 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
                       patch.reopenReason !== undefined ? patch.reopenReason : cell.reopenReason,
                     attemptCount:
                       patch.attemptCount !== undefined ? patch.attemptCount : cell.attemptCount,
+                    flaggedPanelIds:
+                      patch.flaggedPanelIds !== undefined
+                        ? patch.flaggedPanelIds
+                        : cell.flaggedPanelIds,
                   };
                 }),
               },

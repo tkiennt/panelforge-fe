@@ -3,6 +3,7 @@ import { useParams, useSearchParams } from 'react-router-dom';
 import {
   BookOpen,
   ImageOff,
+  Layers,
   Loader2,
   MapPin,
   MessageSquare,
@@ -29,8 +30,13 @@ import {
   Drawer,
   EmptyState,
   StatusBadge,
+  Tabs,
 } from '@/shared/ui';
-import { useChapterPagesLoader, type LoadedReaderPage } from './useChapterPagesLoader';
+import {
+  getReadablePageStages,
+  useChapterPagesLoader,
+  type LoadedReaderPage,
+} from './useChapterPagesLoader';
 import {
   CommentPanelContent,
   type CommentScopeFilter,
@@ -45,6 +51,7 @@ export interface SeriesReaderViewProps {
 
 /** Khớp breakpoint `xl` của Tailwind: từ đây cột góp ý bên phải luôn hiện. */
 const WIDE_QUERY = '(min-width: 1280px)';
+const LATEST_STAGE_TAB_ID = '__latest__';
 
 const PIN_COLOR_CLASS: Record<PageCommentStatus, string> = {
   Open: 'bg-orange-500 text-white border-white',
@@ -108,6 +115,8 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
   // Active viewport / selection
   const initialChapterParam = searchParams.get('chapterId');
   const initialPageParam = searchParams.get('pageId');
+  const rawStageParam = searchParams.get('stage');
+  const selectedStageId = rawStageParam && rawStageParam.trim() ? rawStageParam.trim() : null;
   const [activeChapterId, setActiveChapterId] = useState<string | null>(initialChapterParam);
   const [activePageId, setActivePageId] = useState<string | null>(initialPageParam);
   const [selectedCommentId, setSelectedCommentId] = useState<string | null>(null);
@@ -129,7 +138,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
   const [reopenChapterReason, setReopenChapterReason] = useState('');
   const [reopenChapterBusy, setReopenChapterBusy] = useState(false);
 
-  const { chapterDataMap, loadChapter, refreshTaskGrid } = useChapterPagesLoader();
+  const { chapterDataMap, loadChapter, refreshTaskGrid } = useChapterPagesLoader(selectedStageId);
 
   const sectionRefs = useRef<Record<string, HTMLElement | null>>({});
   const pageRefs = useRef<Record<string, HTMLDivElement | null>>({});
@@ -141,6 +150,10 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
   tRef.current = t;
   const initialChapterParamRef = useRef(initialChapterParam);
   const initialPageParamRef = useRef(initialPageParam);
+  const searchParamsRef = useRef(searchParams);
+  searchParamsRef.current = searchParams;
+  const setSearchParamsRef = useRef(setSearchParams);
+  setSearchParamsRef.current = setSearchParams;
 
   // Initial load: series, chapters, comments, workspace members
   const loadInitialData = useCallback(async () => {
@@ -256,6 +269,58 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
     });
   }, [chapters, showEmptyChapters, chapterStatusFilter]);
 
+  const availableStages = useMemo(() => {
+    const preferredGrid = activeChapterId ? chapterDataMap[activeChapterId]?.taskGrid : null;
+    const grid =
+      (preferredGrid?.stages?.length ? preferredGrid : null) ??
+      Object.values(chapterDataMap).find((d) => (d.taskGrid?.stages?.length ?? 0) > 0)?.taskGrid ??
+      null;
+    return getReadablePageStages(grid?.stages);
+  }, [activeChapterId, chapterDataMap]);
+
+  const selectedStage = useMemo(
+    () =>
+      selectedStageId ? (availableStages.find((s) => s.id === selectedStageId) ?? null) : null,
+    [availableStages, selectedStageId],
+  );
+
+  const stageTabItems = useMemo(
+    () => [
+      { id: LATEST_STAGE_TAB_ID, label: t('seriesReader.stageSelector.latest') },
+      ...availableStages.map((stage) => ({ id: stage.id, label: stage.name })),
+    ],
+    [availableStages, t],
+  );
+
+  const handleSelectStage = useCallback(
+    (nextStageId: string | null) => {
+      if (nextStageId === selectedStageId) return;
+      const next = new URLSearchParams(searchParamsRef.current);
+      if (nextStageId) next.set('stage', nextStageId);
+      else next.delete('stage');
+      searchParamsRef.current = next;
+      setSearchParamsRef.current(next, { replace: true });
+    },
+    [selectedStageId],
+  );
+
+  // Nếu query ?stage= trỏ tới công đoạn không tồn tại hoặc đã tắt, quay về 'Mới nhất'
+  useEffect(() => {
+    if (selectedStageId && availableStages.length > 0 && !selectedStage) {
+      const next = new URLSearchParams(searchParamsRef.current);
+      next.delete('stage');
+      searchParamsRef.current = next;
+      setSearchParamsRef.current(next, { replace: true });
+    }
+  }, [selectedStageId, availableStages, selectedStage]);
+
+  // Nạp chương đang xem khi đổi công đoạn (đảm bảo hoạt động cả khi không có IntersectionObserver)
+  useEffect(() => {
+    if (activeChapterId) {
+      void loadChapter(activeChapterId, false, selectedStageId);
+    }
+  }, [activeChapterId, selectedStageId, loadChapter]);
+
   // Lazy-load chapter sections when approaching viewport
   useEffect(() => {
     if (typeof IntersectionObserver === 'undefined') return;
@@ -264,7 +329,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
         for (const entry of entries) {
           if (!entry.isIntersecting) continue;
           const chapId = (entry.target as HTMLElement).dataset.chapterId;
-          if (chapId) void loadChapter(chapId);
+          if (chapId) void loadChapter(chapId, false, selectedStageId);
         }
       },
       { rootMargin: '600px 0px', threshold: 0.01 },
@@ -276,7 +341,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
     }
 
     return () => observer.disconnect();
-  }, [visibleChapters, loadChapter]);
+  }, [visibleChapters, loadChapter, selectedStageId]);
 
   // Track visible page in viewport & sync URL params (chapterId, pageId)
   useEffect(() => {
@@ -293,15 +358,16 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
         if (nextChapId && nextPageId) {
           setActiveChapterId(nextChapId);
           setActivePageId(nextPageId);
-          setSearchParams(
-            (prev) => {
-              const next = new URLSearchParams(prev);
-              next.set('chapterId', nextChapId);
-              next.set('pageId', nextPageId);
-              return next;
-            },
-            { replace: true },
-          );
+          if (
+            searchParamsRef.current.get('chapterId') !== nextChapId ||
+            searchParamsRef.current.get('pageId') !== nextPageId
+          ) {
+            const next = new URLSearchParams(searchParamsRef.current);
+            next.set('chapterId', nextChapId);
+            next.set('pageId', nextPageId);
+            searchParamsRef.current = next;
+            setSearchParamsRef.current(next, { replace: true });
+          }
         }
       },
       { threshold: 0.35 },
@@ -312,7 +378,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
     }
 
     return () => observer.disconnect();
-  }, [chapterDataMap, setSearchParams]);
+  }, [chapterDataMap]);
 
   // Initial scroll to URL chapterId / pageId once available
   useEffect(() => {
@@ -342,15 +408,11 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
     });
     void loadChapter(chap.id);
     sectionRefs.current[chap.id]?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
-    setSearchParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        next.set('chapterId', chap.id);
-        next.delete('pageId');
-        return next;
-      },
-      { replace: true },
-    );
+    const next = new URLSearchParams(searchParamsRef.current);
+    next.set('chapterId', chap.id);
+    next.delete('pageId');
+    searchParamsRef.current = next;
+    setSearchParamsRef.current(next, { replace: true });
   };
 
   const handlePageImageClick = (
@@ -481,7 +543,12 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
         t('seriesReader.toast.reworkSuccessDesc'),
       );
     } catch (err) {
-      const msg = err instanceof Error ? err.message : t('seriesReader.toast.actionFailed');
+      const status = (err as { status?: number })?.status;
+      const rawMsg = err instanceof Error ? err.message : t('seriesReader.toast.actionFailed');
+      const msg =
+        status === 409 && !/producer/i.test(rawMsg)
+          ? `${rawMsg} — ${t('reopenForm.gate3Conflict')}`
+          : rawMsg;
       setReworkError(msg);
       onShowToast(t('seriesReader.toast.actionFailedTitle'), msg);
     } finally {
@@ -560,7 +627,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
 
   return (
     <div
-      className='w-full min-h-screen bg-[#FAF9F5] font-sans text-stone-900 flex flex-col'
+      className='w-full h-screen overflow-hidden bg-[#FAF9F5] font-sans text-stone-900 flex flex-col'
       data-testid='series-reader-view'
     >
       <ProducerSharedHeader
@@ -597,6 +664,27 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
         }
       />
 
+      {!loading && !loadError && availableStages.length > 0 && (
+        <div
+          data-testid='series-reader-stage-bar'
+          className='w-full bg-white border-b border-stone-200 px-4 sm:px-6 lg:px-8 shrink-0'
+        >
+          <div className='max-w-[1640px] mx-auto flex items-center gap-3'>
+            <span className='inline-flex items-center gap-1.5 text-xs font-semibold text-stone-500 shrink-0'>
+              <Layers className='w-3.5 h-3.5' aria-hidden='true' />
+              <span>{t('seriesReader.stageSelector.label')}</span>
+            </span>
+            <Tabs
+              aria-label={t('seriesReader.stageSelector.ariaLabel')}
+              className='border-b-0'
+              value={selectedStage ? selectedStage.id : LATEST_STAGE_TAB_ID}
+              onChange={(id) => handleSelectStage(id === LATEST_STAGE_TAB_ID ? null : id)}
+              items={stageTabItems}
+            />
+          </div>
+        </div>
+      )}
+
       {loading ? (
         <div className='flex flex-1 items-center justify-center py-24 text-stone-500'>
           <Loader2 className='w-6 h-6 animate-spin' aria-hidden='true' />
@@ -606,7 +694,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
           <Alert tone='danger'>{loadError}</Alert>
         </div>
       ) : (
-        <div className='flex flex-1 min-h-0 h-[calc(100vh-4.25rem)] overflow-hidden'>
+        <div className='flex flex-1 min-h-0 overflow-hidden'>
           {/* Left Column: Table of Contents (~240px, collapsible) */}
           <aside
             data-testid='series-reader-toc'
@@ -807,7 +895,9 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                                 </span>
                                 <div className='flex items-center gap-2'>
                                   {currentStageName && (
-                                    <Badge tone='info'>{currentStageName}</Badge>
+                                    <Badge tone='info' data-testid={`reader-page-stage-${page.id}`}>
+                                      {currentStageName}
+                                    </Badge>
                                   )}
                                   <button
                                     type='button'
@@ -861,12 +951,16 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                                       aria-hidden='true'
                                     />
                                     <p className='text-xs font-semibold text-stone-700'>
-                                      {t('seriesReader.noArtworkPlaceholder')}
+                                      {selectedStage
+                                        ? t('seriesReader.noStageArtworkPlaceholder', {
+                                            stage: selectedStage.name,
+                                          })
+                                        : t('seriesReader.noArtworkPlaceholder')}
                                     </p>
-                                    {currentStageName && (
+                                    {loadedPage.progressStageName && (
                                       <p className='text-xs text-stone-500'>
                                         {t('seriesReader.currentStageLabel', {
-                                          stage: currentStageName,
+                                          stage: loadedPage.progressStageName,
                                         })}
                                       </p>
                                     )}

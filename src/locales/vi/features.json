@@ -485,7 +485,7 @@
       "draftFallback": "Bản thảo",
       "restrictedTitle": "Khu vực giới hạn",
       "restrictedDesc": "Không có quyền truy cập sản xuất. Quay lại danh mục truyện để đọc bản phát hành.",
-      "goToCatalog": "Đến Public Catalog",
+      "goToCatalog": "Về danh sách series",
       "breadcrumbAria": "Đường dẫn ngữ cảnh",
       "chapterFallback": "Chương",
       "chapterNumber": "Chương {number}",
@@ -561,7 +561,15 @@
       "submit": "Nhận xét",
       "editorFallback": "Biên tập viên",
       "resolved": "Đã giải quyết",
-      "resolve": "Giải quyết"
+      "resolve": "Giải quyết",
+      "fixed": "Đã sửa",
+      "kept": "Giữ nguyên",
+      "withdraw": "Rút góp ý",
+      "withdrawn": "Đã rút",
+      "lineDeleted": "Dòng đã xóa",
+      "replyPlaceholder": "Phản hồi ngắn (tùy chọn)...",
+      "confirmClose": "Xác nhận",
+      "replyPrefix": "Phản hồi"
     }
   },
   "scriptVersions": {

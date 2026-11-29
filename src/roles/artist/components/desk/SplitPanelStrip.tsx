@@ -12,6 +12,7 @@ interface SplitPanelStripProps {
   isSaving?: boolean;
   saveLabel?: string;
   selectedPanelId?: string | null;
+  flaggedPanelIds?: ReadonlySet<string>;
   onSelectPanel: (panelId: string | null) => void;
   onPreviewArtwork: (preview: { imageUrl: string; title: string }) => void;
   onRemoveArtwork: (panelId: string, panelNumber: number) => void;
@@ -30,6 +31,7 @@ export const SplitPanelStrip: React.FC<SplitPanelStripProps> = ({
   isSaving = false,
   saveLabel,
   selectedPanelId = null,
+  flaggedPanelIds,
   onSelectPanel,
   onPreviewArtwork,
   onRemoveArtwork,
@@ -65,14 +67,18 @@ export const SplitPanelStrip: React.FC<SplitPanelStripProps> = ({
           const panelNum = panel.panelNumber || idx + 1;
           const artwork = artworks[panel.id];
           const isSelected = selectedPanelId === panel.id;
+          const isFlagged = Boolean(flaggedPanelIds?.has(panel.id));
           return (
             <li
               key={panel.id}
               data-testid={`split-strip-item-${panelNum}`}
+              data-panel-flagged={isFlagged ? 'true' : undefined}
               className={`rounded-lg border p-1.5 transition-colors ${
-                isSelected
-                  ? 'border-orange-500 bg-orange-50/60 ring-1 ring-orange-500'
-                  : 'border-stone-200 bg-stone-50'
+                isFlagged
+                  ? 'border-rose-500 bg-rose-50/50 ring-1 ring-rose-500'
+                  : isSelected
+                    ? 'border-orange-500 bg-orange-50/60 ring-1 ring-orange-500'
+                    : 'border-stone-200 bg-stone-50'
               }`}
             >
               <div className='flex gap-2'>
@@ -98,7 +104,11 @@ export const SplitPanelStrip: React.FC<SplitPanelStripProps> = ({
                       {t('splitStrip.empty')}
                     </span>
                   )}
-                  <span className='pointer-events-none absolute left-1 top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-stone-900/85 px-1 text-xs font-bold text-white'>
+                  <span
+                    className={`pointer-events-none absolute left-1 top-1 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs font-bold text-white ${
+                      isFlagged ? 'bg-rose-600' : 'bg-stone-900/85'
+                    }`}
+                  >
                     {panelNum}
                   </span>
                 </button>
@@ -111,6 +121,14 @@ export const SplitPanelStrip: React.FC<SplitPanelStripProps> = ({
                     <p className='mt-0.5 truncate text-xs text-stone-500'>
                       {artwork?.fileName || t('splitStrip.empty')}
                     </p>
+                    {isFlagged && (
+                      <span
+                        data-testid={`split-strip-flagged-${panelNum}`}
+                        className='mt-1 inline-block rounded-full bg-rose-600 px-1.5 py-0.5 text-xs font-bold text-white'
+                      >
+                        {t('panelFrame.flaggedBadge')}
+                      </span>
+                    )}
                   </div>
                   {artwork && (
                     <div className='flex items-center gap-1'>

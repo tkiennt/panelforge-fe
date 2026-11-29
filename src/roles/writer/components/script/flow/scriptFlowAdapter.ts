@@ -319,6 +319,44 @@ export function scriptToDoc(
   return { type: 'doc', content };
 }
 
+/**
+ * D9c: Dựng tài liệu editor trực tiếp từ cây `ScriptTreePage[]` (bản nháp tự lưu GET /script/working-copy).
+ */
+export function scriptTreeToDoc(pages: ScriptTreePage[] | null | undefined): JSONContent {
+  const content: JSONContent[] = [];
+  const sortedPages = [...(pages ?? [])].sort((a, b) => a.number - b.number);
+  for (const page of sortedPages) {
+    content.push(line('page', '', page.id ?? null));
+    const sortedPanels = [...(page.panels ?? [])].sort((a, b) => a.number - b.number);
+    for (const panel of sortedPanels) {
+      const castRevisions =
+        panel.castRevisions && panel.castRevisions.length > 0
+          ? panel.castRevisions.map((c) => ({
+              bibleEntryId: c.entryId,
+              revisionId: c.revisionId,
+            }))
+          : null;
+      content.push(line('panel', panel.direction ?? '', panel.id ?? null, null, castRevisions));
+      const serverLines: ServerLine[] = (panel.lines ?? [])
+        .map((l, idx) => ({
+          id: l.id ?? '',
+          lineOrder: idx + 1,
+          kind: toKind(l.kind, null, l.speakerLabel),
+          speakerLabel: l.speakerLabel ?? null,
+          text: (l.text ?? '').trim(),
+          panelId: panel.id ?? null,
+          refs: l.refs ?? null,
+        }))
+        .filter((l) => l.text.length > 0);
+      content.push(...linesToNodes(serverLines));
+    }
+  }
+  if (content.length === 0) {
+    content.push(line('page'), line('panel'));
+  }
+  return { type: 'doc', content };
+}
+
 // ───────────────────────── editor → máy chủ ─────────────────────────
 
 const BLOCK_TYPE: Record<'action' | 'caption' | 'sfx' | 'dialogue' | 'thought', MangaBlockType> = {

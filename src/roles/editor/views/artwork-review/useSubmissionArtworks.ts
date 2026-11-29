@@ -242,6 +242,7 @@ export function useSubmissionArtworks(
     pageId,
     orphans,
     currentId,
+    setCurrentId,
     previousId,
     setPreviousId,
     urls,

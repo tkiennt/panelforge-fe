@@ -19,7 +19,6 @@ vi.mock('@/services/chapter.service', () => ({
     updateChapter: vi.fn(),
     deleteChapter: vi.fn(),
     getChapterLockGate: vi.fn(),
-    unfreezeScript: vi.fn(),
   },
 }));
 
@@ -58,20 +57,11 @@ vi.mock('@/shared/modals/StartProductionModal', () => ({
     ) : null,
 }));
 
-vi.mock('@/shared/modals/RefreezeScriptModal', () => ({
-  RefreezeScriptModal: ({ isOpen, onClose }: any) =>
-    isOpen ? (
-      <div data-testid='refreeze-script-modal'>
-        <button onClick={onClose}>Đóng</button>
-      </div>
-    ) : null,
-}));
-
 vi.mock('../modals/ChapterAssignmentsModal', () => ({
   ChapterAssignmentsModal: () => null,
 }));
-vi.mock('../modals/ChapterEditionsModal', () => ({
-  ChapterEditionsModal: () => null,
+vi.mock('@/shared/features/language-edition/ChapterLanguageEditions', () => ({
+  ChapterLanguageEditions: () => null,
 }));
 vi.mock('../modals/PreviewLinksModal', () => ({
   PreviewLinksModal: () => null,

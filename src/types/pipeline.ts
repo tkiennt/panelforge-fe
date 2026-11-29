@@ -116,9 +116,6 @@ export interface AssignmentDto {
   updatedAt?: string | null;
   /** "Cần kiểm tra ảnh hưởng": đầu vào bị mở lại; chặn nộp/duyệt tới khi Editor/Producer quyết giữ hay làm lại. */
   impactReviewReason?: string | null;
-  /** Chỉ bật cho thay đổi hình ảnh/cấu trúc; sửa lời thoại thuần túy không bật cờ này. */
-  hasScriptImpact?: boolean;
-  impactedScriptLineId?: string | null;
 }
 
 /** POST .../assignments/{id}/transfer — chuyển giao trang/khung của việc cả chương (Artist/Letterer). */
@@ -359,6 +356,8 @@ export interface ChangeRequestDto {
   pipelineStageId?: string | null;
   groupId?: string | null;
   layer?: ChangeRequestLayer;
+  objectionReason?: string | null;
+  objectedAt?: string | null;
 }
 
 export interface ChangeRequestItemRequest {
@@ -456,6 +455,9 @@ export interface NotificationDto {
   message: string;
   assignmentId?: string | null;
   chapterId?: string | null;
+  /** Tuỳ chọn: định danh trang/công đoạn khi thông báo gắn thẳng ô duyệt (TASK-390). */
+  pageId?: string | null;
+  stageId?: string | null;
   readAt?: string | null;
   createdAt: string;
 }
@@ -690,6 +692,10 @@ export interface ChapterReviewStatsDto {
   tasksInProgress?: number;
   tasksRework?: number;
   tasksOverdue?: number;
+  /** Ấn bản ngôn ngữ chờ Editor duyệt bản dịch (InReview). */
+  editionsInReview?: number;
+  /** Ấn bản Editor đã duyệt, chờ Producer cho phép phát hành (EditorApproved). */
+  editionsEditorApproved?: number;
 }
 
 /** Trạng thái thiết kế Series Bible theo revision mới nhất của mỗi mục (BE BibleReviewSummaryDto). */
@@ -791,16 +797,17 @@ export interface StageTaskDto {
   lotId?: string | null;
   assigneeUserId?: string | null;
   isInputOutdated: boolean;
-  /** Alias phân biệt cờ kịch bản trực quan với các loại đầu vào lỗi thời khác. */
-  hasScriptImpact?: boolean;
   outdatedReason?: string | null;
   lastDecisionComment?: string | null;
   reopenReason?: string | null;
   attemptCount?: number;
+  reworkRound?: number;
   reviewerUserId?: string | null;
   isStartable: boolean;
   startedAt?: string | null;
   rowVersion: number;
+  /** Panel cần xem/sửa lại của lần gắn cờ hiện tại; rỗng = cả trang (Q27/REV-09). */
+  flaggedPanelIds?: string[] | null;
 }
 
 export interface StageTaskLotDto {
@@ -831,6 +838,34 @@ export interface GenerateStageTasksResultDto {
   created: number;
   cancelled: number;
   total: number;
+}
+
+/** AG-16: Ô việc đang hoạt động của series ở các chương InProduction (Producer + Editor) */
+export interface SeriesActiveTaskDto {
+  taskId: string;
+  chapterId: string;
+  chapterNumber: number;
+  chapterTitle?: string | null;
+  pageId?: string | null;
+  pageNumber?: number | null;
+  pipelineStageId: string;
+  stageName: string;
+  stageOrder: number;
+  isApprovalGate: boolean;
+  status: StageTaskStatus | string;
+  assigneeUserId?: string | null;
+  assigneeName?: string | null;
+  assignedRole?: WorkspaceRole | string | null;
+  dueDate?: string | null;
+  isOverdue: boolean;
+  startedAt?: string | null;
+  readyAt?: string | null;
+  submittedAt?: string | null;
+  reviewerUserId?: string | null;
+  reviewerName?: string | null;
+  openChangeRequests: number;
+  isInputOutdated: boolean;
+  awaitingStageName?: string | null;
 }
 
 export interface StageTaskLotRequest {
@@ -905,6 +940,8 @@ export interface UnassignStageTasksRequest {
 
 export interface ReopenStageTaskRequest {
   reason: string;
+  /** Chỉ các Panel lỗi của trang cần sửa; bỏ trống = cả trang (Q27/REV-09). */
+  panelIds?: string[] | null;
 }
 
 export interface ResolveStageTaskImpactRequest {
@@ -916,8 +953,24 @@ export interface ReopenStageTaskResultDto {
   outdatedTaskIds: string[];
 }
 
-export interface RequestStageTaskChangesRequest {
+export interface RegionCoordinateDto {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export interface StageTaskChangeItemRequest {
+  panelId: string;
+  layer: ChangeRequestLayer;
   comment: string;
+  region?: RegionCoordinateDto | null;
+}
+
+export interface RequestStageTaskChangesRequest {
+  items?: StageTaskChangeItemRequest[];
+  comment?: string | null;
+  changes?: ChangeRequestItemRequest[];
 }
 
 export type StageTaskSubmissionStatus = 'Pending' | 'Approved' | 'Rejected' | 'Superseded';
@@ -1007,6 +1060,8 @@ export interface MyTaskCellDto {
   lastDecisionComment?: string | null;
   reopenReason?: string | null;
   attemptCount?: number;
+  /** Panel cần xem/sửa lại của lần gắn cờ hiện tại; rỗng = cả trang. */
+  flaggedPanelIds?: string[] | null;
 }
 
 /** Một lô công việc của người gọi xuyên chương (thay my-assignments V2). */

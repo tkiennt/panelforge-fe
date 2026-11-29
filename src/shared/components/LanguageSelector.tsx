@@ -55,7 +55,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
     >
       <div className='flex items-center gap-1 px-1.5 text-stone-600'>
         <Globe className='w-3.5 h-3.5 text-orange-600 shrink-0' />
-        <span className='text-xs font-medium font-mono text-stone-500 hidden sm:inline'>
+        <span className='text-xs font-medium font-mono text-stone-500 whitespace-nowrap hidden sm:inline'>
           {t('production.lettering.languageLabel', 'Ngôn ngữ')}:
         </span>
       </div>
@@ -74,7 +74,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
               disabled={disabled}
               onClick={() => onChange(lang)}
               title={`${fullName} (${lang.toUpperCase()})`}
-              className={`relative flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+              className={`relative flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
                 isActive
                   ? 'bg-stone-900 text-white font-bold shadow-xs'
                   : 'text-stone-700 hover:bg-[#E7E2D7] hover:text-stone-900'

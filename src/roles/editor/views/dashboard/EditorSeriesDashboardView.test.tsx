@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { EditorSeriesDashboardView } from './EditorSeriesDashboardView';
 import { sumReviewStats } from './reviewStats';
@@ -141,7 +141,7 @@ describe('EditorSeriesDashboardView', () => {
     expect(screen.getByTestId('current-search').textContent).toBe('?chapter=c1');
   });
 
-  it('shows production progress chart when chapters have tasks', async () => {
+  it('renders a link to series work board in header actions', async () => {
     render(
       <MemoryRouter initialEntries={['/workspaces/w1/series/s1/editor/dashboard']}>
         <Routes>
@@ -153,30 +153,8 @@ describe('EditorSeriesDashboardView', () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByText('Tiến độ sản xuất theo chương')).toBeTruthy();
-  });
-
-  it('hides production progress chart when no chapter has tasks', async () => {
-    vi.mocked(assignmentService.getSeriesReviewStats).mockResolvedValueOnce({
-      seriesId: 's1',
-      generatedAt: '2026-11-28T00:00:00Z',
-      chapters: [row(1, { tasksTotal: 0 }), row(2, { tasksTotal: 0 })],
-      decisions: [],
-      avgReviewHours: null,
-    });
-    render(
-      <MemoryRouter initialEntries={['/workspaces/w1/series/s1/editor/dashboard']}>
-        <Routes>
-          <Route
-            path='/workspaces/:workspaceId/series/:seriesId/editor/dashboard'
-            element={<EditorSeriesDashboardView />}
-          />
-        </Routes>
-      </MemoryRouter>,
-    );
-
-    await screen.findByTestId('editor-series-dashboard');
-    expect(screen.queryByText('Tiến độ sản xuất theo chương')).toBeNull();
+    const workBoardLink = await screen.findByRole('link', { name: /Việc đang làm/i });
+    expect(workBoardLink).toHaveAttribute('href', '/workspaces/w1/series/s1/work');
   });
 
   it('displays series status summary and KPI strip items', async () => {

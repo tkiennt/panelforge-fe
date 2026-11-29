@@ -15,9 +15,12 @@ import {
 } from '@/shared/ui';
 import { assignmentService } from '@/services/assignment.service';
 import { seriesService, type SeriesDetailDto } from '@/services/series.service';
-import { buildEditorDeskUrl, buildScriptReviewUrl } from '@/app/routePaths';
+import {
+  buildEditorDeskUrl,
+  buildScriptReviewUrl,
+  buildSeriesWorkBoardUrl,
+} from '@/app/routePaths';
 import type { ChapterReviewStatsDto, SeriesReviewStatsDto } from '@/types';
-import { StatBarChart, type StatBarDatum } from '@/shared/ui/charts/StatBarChart';
 import { ReviewKpiStrip } from './ReviewKpiStrip';
 import { sumReviewStats } from './reviewStats';
 import { EditorChapterDetail } from './EditorChapterDetail';
@@ -67,18 +70,6 @@ export const EditorSeriesDashboardView: React.FC = () => {
     (a, b) => a.chapterNumber - b.chapterNumber,
   );
   const totals = sumReviewStats(chapters);
-
-  const hasProductionTasks = chapters.some((c) => (c.tasksTotal ?? 0) > 0);
-  const productionProgressData: StatBarDatum[] = chapters.map((c) => {
-    const total = c.tasksTotal ?? 0;
-    const approved = c.tasksApproved ?? 0;
-    const pct = total > 0 ? Math.round((100 * approved) / total) : 0;
-    return {
-      key: c.chapterId,
-      label: t('dashboard.chart.chapterTick', { number: c.chapterNumber }),
-      value: pct,
-    };
-  });
 
   const scriptLabel = (status: string) => {
     const key = `dashboard.scriptStatus.${status}`;
@@ -169,12 +160,20 @@ export const EditorSeriesDashboardView: React.FC = () => {
         eyebrow={series?.title}
         title={t('dashboard.series.title')}
         actions={
-          <Link
-            to={buildEditorDeskUrl(workspaceId, seriesId)}
-            className='focus-ring btn-cta-primary text-sm px-3 py-1.5 rounded-lg'
-          >
-            {t('dashboard.openDesk')}
-          </Link>
+          <div className='flex items-center gap-2'>
+            <Link
+              to={buildSeriesWorkBoardUrl(workspaceId, seriesId)}
+              className='focus-ring text-xs text-stone-600 hover:text-stone-900 px-2.5 py-1.5 rounded-lg border border-stone-200 bg-white hover:bg-stone-50 transition-colors'
+            >
+              {t('dashboard.workBoard', 'Việc đang làm')}
+            </Link>
+            <Link
+              to={buildEditorDeskUrl(workspaceId, seriesId)}
+              className='focus-ring btn-cta-primary text-sm px-3 py-1.5 rounded-lg'
+            >
+              {t('dashboard.openDesk')}
+            </Link>
+          </div>
         }
       />
 
@@ -201,21 +200,6 @@ export const EditorSeriesDashboardView: React.FC = () => {
               </p>
             )}
           </div>
-
-          {hasProductionTasks && (
-            <Card>
-              <CardHeader title={t('dashboard.chart.productionProgress')} />
-              <CardBody>
-                <StatBarChart
-                  variant='sequence'
-                  data={productionProgressData}
-                  valueLabel={t('dashboard.chart.productionProgress')}
-                  formatValue={(v) => `${n.format(v)}%`}
-                  ariaLabel={t('dashboard.chart.productionProgress')}
-                />
-              </CardBody>
-            </Card>
-          )}
 
           <Card>
             <CardHeader

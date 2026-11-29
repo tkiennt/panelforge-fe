@@ -36,7 +36,6 @@ import {
 } from '@/services/series.service';
 import { bibleService, BibleEntryDto } from '@/services/bible.service';
 import { StartProductionModal } from '@/shared/modals/StartProductionModal';
-import { RefreezeScriptModal } from '@/shared/modals/RefreezeScriptModal';
 import { Badge, Button, Card, CardHeader, ProgressBar } from '@/shared/ui';
 import { SeriesMembersModal } from '@/roles/producer/modals/SeriesMembersModal';
 import { formatDate } from '@/lib/format';
@@ -286,11 +285,6 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
     currentChapterId || null,
   );
 
-  const canRefreezeScript = useMemo(() => {
-    if (!currentChapter) return false;
-    return currentChapter.status === 'InProduction' && currentChapter.scriptStatus === 'InReview';
-  }, [currentChapter]);
-
   // Readers access barrier
   if (isReaderMode || isReaderOnly) {
     return (
@@ -306,7 +300,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
         </p>
         <button
           type='button'
-          onClick={() => navigate('/catalog')}
+          onClick={() => navigate(workspaceId ? `/workspaces/${workspaceId}` : '/workspaces')}
           className='px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer shadow-xs'
         >
           {tf('productionWorkspace.workspace.goToCatalog')}
@@ -463,17 +457,8 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
               <RefreshCw className='h-3.5 w-3.5 text-stone-500' aria-hidden='true' />
             </button>
 
-            {/* Contextual Action: Refreeze if unfrozen in production, else Overview if still PreProduction */}
-            {canRefreezeScript && isProducer ? (
-              <button
-                type='button'
-                onClick={() => setStartProductionOpen(true)}
-                className='px-3.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold transition-colors shadow-xs flex items-center gap-1.5 cursor-pointer'
-              >
-                <Rocket className='w-3.5 h-3.5' aria-hidden='true' />
-                <span>Khóa lại kịch bản</span>
-              </button>
-            ) : currentChapter?.status === 'PreProduction' && workspaceId && seriesId ? (
+            {/* Contextual Action: Overview if still PreProduction */}
+            {currentChapter?.status === 'PreProduction' && workspaceId && seriesId ? (
               <button
                 type='button'
                 onClick={() =>
@@ -1369,24 +1354,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
         />
       )}
 
-      {/* Start Production / Refreeze Modal */}
-      {startProductionOpen && currentChapter?.status === 'InProduction' && (
-        <RefreezeScriptModal
-          isOpen={startProductionOpen}
-          onClose={() => setStartProductionOpen(false)}
-          chapterId={currentChapterId}
-          chapterNumber={currentChapter?.chapterNumber || 0}
-          chapterTitle={currentChapter?.title || ''}
-          seriesId={seriesId || ''}
-          workspaceId={workspaceId || ''}
-          onSuccess={() => {
-            setStartProductionOpen(false);
-            loadChapters();
-            setRefreshKey((k) => k + 1);
-          }}
-          onShowToast={onShowToast}
-        />
-      )}
+      {/* Start Production Modal */}
       {startProductionOpen && currentChapter?.status !== 'InProduction' && (
         <StartProductionModal
           isOpen={startProductionOpen}
