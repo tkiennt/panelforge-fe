@@ -1,5 +1,6 @@
 import React, { forwardRef } from 'react';
 import { cn } from '@/lib/utils';
+import { phaseTokens } from './statusTokens';
 
 export interface PhaseBarProps extends React.HTMLAttributes<HTMLDivElement> {
   /**
@@ -31,17 +32,17 @@ export const PhaseBar = forwardRef<HTMLDivElement, PhaseBarProps>(function Phase
         aria-label='Tiến độ 3 giai đoạn'
       >
         <div
-          className='h-full bg-violet-500 dark:bg-violet-400 transition-all duration-300'
+          className={cn('h-full transition-all duration-300', phaseTokens.preProduction.dot)}
           style={{ width: `${widths[0]}%` }}
           title={`Tiền sản xuất: ${Math.round(values[0])}%`}
         />
         <div
-          className='h-full bg-blue-500 dark:bg-blue-400 transition-all duration-300'
+          className={cn('h-full transition-all duration-300', phaseTokens.production.dot)}
           style={{ width: `${widths[1]}%` }}
           title={`Sản xuất: ${Math.round(values[1])}%`}
         />
         <div
-          className='h-full bg-emerald-500 dark:bg-emerald-400 transition-all duration-300'
+          className={cn('h-full transition-all duration-300', phaseTokens.postProduction.dot)}
           style={{ width: `${widths[2]}%` }}
           title={`Hậu kỳ: ${Math.round(values[2])}%`}
         />

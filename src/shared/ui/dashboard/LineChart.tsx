@@ -1,5 +1,13 @@
 import React, { forwardRef, useState } from 'react';
 import { cn } from '@/lib/utils';
+import {
+  getStatusFillClass,
+  getStatusStrokeClass,
+  toneTokens,
+  type DashboardTone,
+  type TaskStatus,
+  type ProductionPhaseKey,
+} from './statusTokens';
 
 export interface LineChartDatum {
   label: string;
@@ -11,10 +19,12 @@ export interface LineChartProps extends React.HTMLAttributes<HTMLDivElement> {
   unit?: string;
   formatValue?: (v: number) => string;
   height?: number;
+  tone?: DashboardTone | TaskStatus | ProductionPhaseKey;
+  lineClassName?: string;
 }
 
 export const LineChart = forwardRef<HTMLDivElement, LineChartProps>(function LineChart(
-  { data, unit = '', formatValue, height = 140, className, ...props },
+  { data, unit = '', formatValue, height = 140, tone, lineClassName, className, ...props },
   ref,
 ) {
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
@@ -68,6 +78,10 @@ export const LineChart = forwardRef<HTMLDivElement, LineChartProps>(function Lin
   const lastPoint = points[points.length - 1];
   const lastDisplayVal = formatValue ? formatValue(lastPoint.value) : `${lastPoint.value}${unit}`;
 
+  const strokeClass =
+    lineClassName || (tone ? getStatusStrokeClass(tone) : toneTokens.brand.stroke);
+  const fillClass = lineClassName || (tone ? getStatusFillClass(tone) : toneTokens.brand.fill);
+
   return (
     <div
       ref={ref}
@@ -94,10 +108,10 @@ export const LineChart = forwardRef<HTMLDivElement, LineChartProps>(function Lin
         <path
           d={pathD}
           fill='none'
-          stroke='var(--studio-accent, #f97316)'
           strokeWidth='2'
           strokeLinecap='round'
           strokeLinejoin='round'
+          className={strokeClass}
         />
 
         {/* Hover zones and points */}
@@ -127,9 +141,11 @@ export const LineChart = forwardRef<HTMLDivElement, LineChartProps>(function Lin
                 cx={p.x}
                 cy={p.y}
                 r={isLast ? 5 : 4}
-                fill='var(--studio-accent, #f97316)'
-                className='stroke-white dark:stroke-stone-900 transition-all duration-200'
                 strokeWidth='2'
+                className={cn(
+                  'stroke-white dark:stroke-stone-900 transition-all duration-200',
+                  fillClass,
+                )}
               />
 
               {/* Label for last point or hovered point */}

@@ -1,10 +1,18 @@
 import React, { forwardRef, useState } from 'react';
 import { cn } from '@/lib/utils';
+import {
+  getStatusFillClass,
+  toneTokens,
+  type DashboardTone,
+  type TaskStatus,
+  type ProductionPhaseKey,
+} from './statusTokens';
 
 export interface StackedBarSeries {
   key: string;
   label: string;
-  color: string;
+  tone?: DashboardTone | TaskStatus | ProductionPhaseKey;
+  className?: string;
 }
 
 export interface StackedBarDatum {
@@ -115,6 +123,8 @@ export const StackedBarChart = forwardRef<HTMLDivElement, StackedBarChartProps>(
                   currentY = segY;
 
                   const isTopSegment = sIdx === series.length - 1;
+                  const fillClass =
+                    s.className || (s.tone ? getStatusFillClass(s.tone) : toneTokens.doing.fill);
 
                   return (
                     <rect
@@ -125,8 +135,7 @@ export const StackedBarChart = forwardRef<HTMLDivElement, StackedBarChartProps>(
                       height={segH}
                       rx={isTopSegment ? 4 : 0}
                       ry={isTopSegment ? 4 : 0}
-                      fill={s.color}
-                      className='transition-all duration-200'
+                      className={cn('transition-all duration-200', fillClass)}
                     >
                       <title>{`${s.label}: ${val}`}</title>
                     </rect>

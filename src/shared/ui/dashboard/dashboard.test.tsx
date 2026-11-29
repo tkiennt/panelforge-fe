@@ -184,7 +184,7 @@ describe('AvatarInitials', () => {
 
     expect(color1).toBe(color2);
     expect(typeof color1).toBe('string');
-    expect(color1.startsWith('#')).toBe(true);
+    expect(color1.startsWith('bg-')).toBe(true);
     expect(typeof color3).toBe('string');
   });
 
@@ -422,8 +422,8 @@ describe('Charts: BarChart, StackedBarChart, LineChart, HBarList', () => {
       { label: 'T2', values: { a: 15, b: 25 } },
     ];
     const series = [
-      { key: 'a', label: 'Chuỗi A', color: '#f97316' },
-      { key: 'b', label: 'Chuỗi B', color: '#3b82f6' },
+      { key: 'a', label: 'Chuỗi A', tone: 'brand' as const },
+      { key: 'b', label: 'Chuỗi B', tone: 'doing' as const },
     ];
     render(<StackedBarChart data={data} series={series} />);
     expect(screen.getByText('30')).toBeDefined();

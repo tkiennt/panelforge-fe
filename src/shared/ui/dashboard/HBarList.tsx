@@ -1,5 +1,11 @@
 import React, { forwardRef } from 'react';
 import { cn } from '@/lib/utils';
+import {
+  getStatusBgClass,
+  type DashboardTone,
+  type TaskStatus,
+  type ProductionPhaseKey,
+} from './statusTokens';
 
 export interface HBarItem {
   label: string;
@@ -7,6 +13,8 @@ export interface HBarItem {
   max?: number;
   countText?: string;
   tooltip?: string;
+  tone?: DashboardTone | TaskStatus | ProductionPhaseKey;
+  className?: string;
   onClick?: () => void;
 }
 
@@ -41,6 +49,8 @@ export const HBarList = forwardRef<HTMLDivElement, HBarListProps>(function HBarL
         const tooltipText = item.tooltip ?? `${item.label}\n${item.value} yêu cầu`;
         const displayCount =
           item.countText ?? (formatValue ? formatValue(item.value) : String(item.value));
+        const bgClass =
+          item.className || (item.tone ? getStatusBgClass(item.tone) : 'bg-[var(--studio-accent)]');
 
         return (
           <div
@@ -61,7 +71,10 @@ export const HBarList = forwardRef<HTMLDivElement, HBarListProps>(function HBarL
 
             <div className='h-2.5 w-full rounded-full bg-stone-100 dark:bg-stone-800 overflow-hidden'>
               <div
-                className='h-full rounded-full bg-orange-500 dark:bg-orange-600 transition-all duration-300 group-hover:brightness-105'
+                className={cn(
+                  'h-full rounded-full transition-all duration-300 group-hover:brightness-105',
+                  bgClass,
+                )}
                 style={{ width: `${widthPct}%` }}
               />
             </div>

@@ -1,10 +1,18 @@
 import React, { forwardRef, useState } from 'react';
 import { cn } from '@/lib/utils';
+import {
+  getStatusFillClass,
+  toneTokens,
+  type DashboardTone,
+  type TaskStatus,
+  type ProductionPhaseKey,
+} from './statusTokens';
 
 export interface BarChartDatum {
   label: string;
   value: number;
-  color?: string;
+  tone?: DashboardTone | TaskStatus | ProductionPhaseKey;
+  className?: string;
   tooltip?: string;
 }
 
@@ -109,8 +117,9 @@ export const BarChart = forwardRef<HTMLDivElement, BarChartProps>(function BarCh
           const barH = item.value > 0 ? Math.max(3, (item.value / yMax) * plotHeight) : 0;
           const barY = baseY - barH;
 
-          const defaultColor = isLast ? 'var(--studio-accent, #f97316)' : '#3b82f6';
-          const fillColor = item.color || defaultColor;
+          const defaultFill = isLast ? toneTokens.brand.fill : toneTokens.doing.fill;
+          const fillClass =
+            item.className || (item.tone ? getStatusFillClass(item.tone) : defaultFill);
 
           const displayVal = formatValue ? formatValue(item.value) : String(item.value);
 
@@ -139,8 +148,7 @@ export const BarChart = forwardRef<HTMLDivElement, BarChartProps>(function BarCh
                   height={barH}
                   rx={4}
                   ry={4}
-                  fill={fillColor}
-                  className='transition-all duration-200 hover:opacity-90'
+                  className={cn('transition-all duration-200 hover:opacity-90', fillClass)}
                 />
               )}
 

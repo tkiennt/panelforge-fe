@@ -14,16 +14,16 @@ export function extractInitials(name: string): string {
 }
 
 const AVATAR_PALETTE = [
-  '#ea580c', // orange-600
-  '#0284c7', // sky-600
-  '#059669', // emerald-600
-  '#7c3aed', // violet-600
-  '#db2777', // pink-600
-  '#0891b2', // cyan-600
-  '#d97706', // amber-600
-  '#4f46e5', // indigo-600
-  '#e11d48', // rose-600
-  '#475569', // slate-600
+  'bg-orange-600',
+  'bg-sky-600',
+  'bg-emerald-600',
+  'bg-violet-600',
+  'bg-pink-600',
+  'bg-cyan-600',
+  'bg-amber-600',
+  'bg-indigo-600',
+  'bg-rose-600',
+  'bg-stone-600',
 ];
 
 export function getAvatarColor(key: string | number): string {
@@ -46,7 +46,7 @@ export interface AvatarInitialsProps extends Omit<React.HTMLAttributes<HTMLSpanE
 export const AvatarInitials = forwardRef<HTMLSpanElement, AvatarInitialsProps>(
   function AvatarInitials({ id, name, src, size = 26, className, style, ...props }, ref) {
     const initials = extractInitials(name);
-    const bgColor = getAvatarColor(id ?? name);
+    const bgClass = getAvatarColor(id ?? name);
 
     return (
       <span
@@ -55,13 +55,13 @@ export const AvatarInitials = forwardRef<HTMLSpanElement, AvatarInitialsProps>(
         aria-label={name}
         className={cn(
           'inline-grid shrink-0 place-items-center overflow-hidden rounded-full font-semibold text-white select-none',
+          !src && bgClass,
           className,
         )}
         style={{
           width: size,
           height: size,
           fontSize: 12,
-          backgroundColor: src ? 'transparent' : bgColor,
           ...style,
         }}
         {...props}
