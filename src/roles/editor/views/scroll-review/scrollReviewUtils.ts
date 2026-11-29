@@ -46,9 +46,25 @@ export interface ChapterReviewGroup {
   oldestPageNumber: number | null;
 }
 
+export type ScrollPageVisualState = 'pending' | 'approved' | 'rework' | 'not_submitted';
+
+export interface StageChapterCardSummary {
+  chapterId: string;
+  chapterNumber: number;
+  chapterTitle: string | null;
+  chapterStatus: string | null;
+  pendingCount: number;
+  approvedCount: number;
+  reworkCount: number;
+  totalPages: number;
+  oldestSubmittedAt: string | null;
+  oldestPageNumber: number | null;
+}
+
 const PENCIL_PATTERN = /pencil|sketch|rough|thumbnail|phac|phác/i;
 const LETTER_PATTERN = /letter|chữ|thoại|balloon/i;
 const SCRIPT_PATTERN = /^script$|kịch bản/i;
+const CHAPTER_REVIEW_PATTERN = /^review$/i;
 
 export function isLetteringStage(
   stage?: Pick<ScrollStageInfo, 'name' | 'slug' | 'allowedRole' | 'track'> | null,
@@ -64,6 +80,173 @@ export function isPencilStage(
 ): boolean {
   if (!stage || isLetteringStage(stage)) return false;
   return PENCIL_PATTERN.test(stage.slug) || PENCIL_PATTERN.test(stage.name);
+}
+
+/**
+ * TASK-387: Lấy danh sách tab cổng duyệt động từ pipeline của Series (hoặc task-grid).
+ * Chỉ lấy các công đoạn cấp trang đang bật có `isApprovalGate === true` (không ghi cứng tên).
+ * Series mặc định sau BE 4fe4def7 tự ra đúng 2 tab: Pencil và Letter.
+ */
+export function resolveApprovalGateStages(
+  pipelineStages: PipelineStageDto[],
+  grids: Array<TaskGridDto | null | undefined> = [],
+): ScrollStageInfo[] {
+  const pipeById = new Map(pipelineStages.map((s) => [s.id, s]));
+  const firstGrid = grids.find((g) => g && (g.stages?.length ?? 0) > 0) ?? null;
+
+  const isNonPageStage = (slug: string, name: string, isTerminal?: boolean) =>
+    Boolean(isTerminal) ||
+    SCRIPT_PATTERN.test(slug) ||
+    SCRIPT_PATTERN.test(name) ||
+    CHAPTER_REVIEW_PATTERN.test(slug) ||
+    CHAPTER_REVIEW_PATTERN.test(name);
+
+  const raw: ScrollStageInfo[] =
+    pipelineStages.length > 0
+      ? pipelineStages
+          .filter(
+            (s) => s.isEnabled !== false && !isNonPageStage(s.slug ?? '', s.name, s.isTerminal),
+          )
+          .map((s) => ({
+            id: s.id,
+            name: s.name,
+            slug: s.slug ?? s.name.toLowerCase(),
+            stageOrder: s.stageOrder,
+            allowedRole: s.allowedRole ?? null,
+            track: s.track ?? null,
+            isApprovalGate: Boolean(s.isApprovalGate),
+            isEnabled: s.isEnabled,
+          }))
+      : (firstGrid?.stages ?? [])
+          .filter((s) => {
+            const base = pipeById.get(s.id);
+            const slug = base?.slug ?? s.name.toLowerCase();
+            return s.isEnabled !== false && !isNonPageStage(slug, s.name, base?.isTerminal);
+          })
+          .map((s) => {
+            const base = pipeById.get(s.id);
+            return {
+              id: s.id,
+              name: s.name,
+              slug: base?.slug ?? s.name.toLowerCase(),
+              stageOrder: s.stageOrder,
+              allowedRole: s.allowedRole ?? base?.allowedRole ?? null,
+              track: base?.track ?? null,
+              isApprovalGate: Boolean(s.isApprovalGate),
+              isEnabled: s.isEnabled,
+            };
+          });
+
+  const sorted = [...raw].sort((a, b) => a.stageOrder - b.stageOrder);
+  const gates = sorted.filter((s) => s.isApprovalGate);
+  return gates.length > 0 ? gates : sorted;
+}
+
+/** Phân loại trạng thái hiển thị của 1 trang ở công đoạn đang xem (TASK-387 mục 4–6). */
+export function classifyScrollPageState(task: StageTaskDto | null): ScrollPageVisualState {
+  if (!task) return 'not_submitted';
+  const st = String(task.status);
+  if (st === 'Submitted' || st === 'UnderReview') return 'pending';
+  if (st === 'Approved') return 'approved';
+  if (st === 'ReworkRequired') return 'rework';
+  return 'not_submitted';
+}
+
+/**
+ * Gom danh sách thẻ chương cho 1 tab cổng duyệt cụ thể (TASK-387 mục 2):
+ * số trang chờ duyệt ở công đoạn của tab, số trang đã duyệt / tổng, bài chờ lâu nhất.
+ */
+export function buildStageChapterCards(
+  chapters: ChapterDto[],
+  gridsByChapter: Map<string, TaskGridDto>,
+  queueItems: TaskGridReviewItemDto[],
+  stageId: string,
+): StageChapterCardSummary[] {
+  const chapterById = new Map(chapters.map((c) => [c.id, c]));
+  const stageQueueByChapter = new Map<string, TaskGridReviewItemDto[]>();
+
+  for (const item of queueItems) {
+    if (item.pipelineStageId !== stageId) continue;
+    const list = stageQueueByChapter.get(item.chapterId) ?? [];
+    list.push(item);
+    stageQueueByChapter.set(item.chapterId, list);
+  }
+
+  const allChapterIds = new Set<string>([
+    ...chapters.map((c) => c.id),
+    ...gridsByChapter.keys(),
+    ...stageQueueByChapter.keys(),
+  ]);
+
+  const cards: StageChapterCardSummary[] = [];
+
+  for (const chapterId of allChapterIds) {
+    const ch = chapterById.get(chapterId);
+    const grid = gridsByChapter.get(chapterId);
+    const qItems = stageQueueByChapter.get(chapterId) ?? [];
+
+    const stageTasks = (grid?.tasks ?? []).filter(
+      (tk) => tk.pageId && tk.pipelineStageId === stageId && tk.status !== 'Cancelled',
+    );
+
+    let pendingCount = 0;
+    let approvedCount = 0;
+    let reworkCount = 0;
+    const totalPages = stageTasks.length > 0 ? stageTasks.length : (grid?.pages?.length ?? 0);
+
+    if (stageTasks.length > 0) {
+      for (const tk of stageTasks) {
+        const st = String(tk.status);
+        if (st === 'Submitted' || st === 'UnderReview') pendingCount += 1;
+        else if (st === 'Approved') approvedCount += 1;
+        else if (st === 'ReworkRequired') reworkCount += 1;
+      }
+    } else {
+      pendingCount = qItems.length;
+    }
+
+    let oldestTime = Number.POSITIVE_INFINITY;
+    let oldestSubmittedAt: string | null = null;
+    let oldestPageNumber: number | null = null;
+
+    for (const item of qItems) {
+      if (!item.submittedAt) continue;
+      const ts = new Date(item.submittedAt).getTime();
+      if (!Number.isNaN(ts) && ts < oldestTime) {
+        oldestTime = ts;
+        oldestSubmittedAt = item.submittedAt;
+        oldestPageNumber = item.pageNumber ?? null;
+      }
+    }
+
+    cards.push({
+      chapterId,
+      chapterNumber: ch?.chapterNumber ?? qItems[0]?.chapterNumber ?? 0,
+      chapterTitle: ch?.title ?? qItems[0]?.chapterTitle ?? null,
+      chapterStatus: ch?.status ? String(ch.status) : null,
+      pendingCount,
+      approvedCount,
+      reworkCount,
+      totalPages,
+      oldestSubmittedAt,
+      oldestPageNumber,
+    });
+  }
+
+  return cards.sort((a, b) => {
+    if (a.pendingCount > 0 && b.pendingCount === 0) return -1;
+    if (a.pendingCount === 0 && b.pendingCount > 0) return 1;
+    if (a.pendingCount > 0 && b.pendingCount > 0) {
+      const ta = a.oldestSubmittedAt
+        ? new Date(a.oldestSubmittedAt).getTime()
+        : Number.POSITIVE_INFINITY;
+      const tb = b.oldestSubmittedAt
+        ? new Date(b.oldestSubmittedAt).getTime()
+        : Number.POSITIVE_INFINITY;
+      if (ta !== tb) return ta - tb;
+    }
+    return a.chapterNumber - b.chapterNumber;
+  });
 }
 
 export function resolveGridStages(

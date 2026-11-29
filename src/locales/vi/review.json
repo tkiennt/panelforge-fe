@@ -1141,6 +1141,13 @@
       "oldestMeta": "{stage} · Trang {page}",
       "oldestMetaChapter": "{stage}",
       "openChapter": "Mở duyệt cuộn",
+      "openScroll": "Duyệt chương",
+      "approvedProgress": "Đã duyệt {approved}/{total} trang",
+      "pendingAtStage": "{count} trang chờ duyệt",
+      "reworkCount": "{count} đang sửa",
+      "oldestPage": "Trang {page}",
+      "gate1Label": "Kịch bản chờ duyệt (Gate 1)",
+      "noGateStages": "Series chưa bật cổng duyệt công đoạn nào.",
       "emptyPendingTitle": "Chưa có chương chờ duyệt",
       "emptyPendingAction": "Xem tất cả chương",
       "emptyAllTitle": "Chưa có chương nào",
@@ -1176,7 +1183,22 @@
       "inputOutdated": "Đầu vào đã đổi",
       "reworkRound": "Vòng sửa {round}",
       "finalCompositeCaption": "Bản ghép sau cùng (kèm chữ)",
-      "pencilCaption": "Pencil · Lần #{attempt}"
+      "pencilCaption": "Pencil · Lần #{attempt}",
+      "approveBtn": "Duyệt",
+      "commentBtn": "Góp ý",
+      "notStarted": "Chưa bắt đầu",
+      "inProgress": "Đang làm",
+      "inRework": "Đang sửa",
+      "approvedBadge": "Đã duyệt",
+      "reworkFeedbackTitle": "Góp ý đang cần sửa",
+      "balloonCheckWarning": "{count} khung đang chờ kiểm tra bóng thoại (Check Balloon Fit)",
+      "balloonCheckBlocker": "Đang chờ kiểm tra bóng thoại (Check Balloon Fit), chưa thể duyệt.",
+      "stageNotAssigned": "Chưa nộp bài ở công đoạn {stage}"
+    },
+    "gateTab": {
+      "label": "Duyệt {stage}",
+      "finalLabel": "Duyệt {stage} (cuối)",
+      "tablistAria": "Cổng duyệt công đoạn"
     },
     "verify": {
       "sectionTitle": "Chờ xác minh sửa ({count})",

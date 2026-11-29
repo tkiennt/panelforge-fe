@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowDown,
   ArrowLeft,
@@ -18,8 +18,8 @@ import { chapterService, type ChapterDto } from '@/services/chapter.service';
 import { pageService, type PageDto } from '@/services/page.service';
 import { pipelineService, type PipelineStageDto } from '@/services/pipeline.service';
 import { workspaceService, type WorkspaceMemberDto } from '@/services/workspace.service';
-import { buildEditorDeskUrl, buildEditorScrollDeskUrl, buildTaskReviewUrl } from '@/app/routePaths';
-import { Alert, Badge, Button, PageHeader, Skeleton, StatusBadge } from '@/shared/ui';
+import { buildEditorDeskUrl } from '@/app/routePaths';
+import { Alert, Button, PageHeader, Skeleton, StatusBadge } from '@/shared/ui';
 import { ReasonForm } from '@/shared/components/ReasonForm';
 import { errorMessage } from '@/shared/features/collaboration/collaborationRules';
 import { crStatus } from '@/shared/features/script-review/reviewModel';
@@ -45,14 +45,12 @@ import {
 import { SubmissionCompareModal } from './SubmissionCompareModal';
 import { canCompareSubmissions } from './submissionCompareUtils';
 import {
+  classifyScrollPageState,
   filterChangeRequestsForTask,
   isLetteringStage,
-  pickDefaultTaskForPage,
-  pickFinalStages,
-  pickPencilStage,
-  resolveGridStages,
+  resolveApprovalGateStages,
   toSyntheticAssignment,
-  type ScrollReviewMode,
+  type ScrollStageInfo,
 } from './scrollReviewUtils';
 
 export interface ChapterScrollReviewViewProps {
@@ -76,10 +74,12 @@ const RAIL_DOT_CLASS: Record<string, string> = {
 };
 
 /**
- * Bản thử (TASK-385 Ý 2 & 3): Duyệt tranh cả chương dạng cuộn dọc liền mạch.
- * - Công tắc 2 chế độ: 'Duyệt Pencil' và 'Duyệt sau cùng' (ảnh cuối + lớp chữ).
- * - Mỗi trang × công đoạn là một quyết định độc lập (duyệt / trả bài theo lưới V3).
- * - Xác minh yêu cầu sửa tại chỗ (vùng khoanh Resolved đè lên ảnh mới + Đạt / Chưa đạt).
+ * Màn duyệt tranh cả chương dạng cuộn dọc (TASK-385 / TASK-386 / TASK-387):
+ * - Các tab lọc công đoạn lấy động từ các stage `isApprovalGate && isEnabled` của Series (mặc định: Duyệt Pencil / Duyệt Letter (cuối)).
+ * - Mọi trang của chương xếp dọc như đọc truyện:
+ *   + Đã nộp: ảnh + 2 nút Duyệt / Góp ý (+ So sánh lần nộp nếu >= 2 lần, + xác minh Resolved tại chỗ).
+ *   + Chưa nộp: khung trống có số trang + trạng thái, không có nút.
+ *   + Đã duyệt: nhãn Đã duyệt; Bị trả: Đang sửa + danh sách góp ý.
  */
 export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = ({
   currentUserId,
@@ -94,6 +94,8 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
     seriesId: string;
     chapterId: string;
   }>();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const paramStageId = searchParams.get('stageId') || undefined;
   const { t } = useTranslation('review');
 
   const [loading, setLoading] = useState(true);
@@ -108,11 +110,9 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
     () => new Map(),
   );
 
-  // Chế độ xem & trạng thái trang đang chọn
-  const [mode, setMode] = useState<ScrollReviewMode>('pencil');
-  const modeInitializedRef = useRef(false);
-  const [selectedStageByPage, setSelectedStageByPage] = useState<Record<string, string>>({});
+  // Trang & vùng đang chọn
   const [activePageId, setActivePageId] = useState<string>('');
+  const [commentingPageId, setCommentingPageId] = useState<string | null>(null);
   const [activeRegionId, setActiveRegionId] = useState<string | null>(null);
   const [zoomIndex, setZoomIndex] = useState(1);
 
@@ -124,6 +124,7 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
 
   // Trạng thái thao tác
   const [decisionBusy, setDecisionBusy] = useState<'return' | 'approve' | null>(null);
+  const [approvingTaskId, setApprovingTaskId] = useState<string | null>(null);
   const [verifyBusyId, setVerifyBusyId] = useState<string | null>(null);
   const [inspectorReopenId, setInspectorReopenId] = useState<string | null>(null);
   const [showClosedCrs, setShowClosedCrs] = useState(false);
@@ -136,6 +137,7 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
   } | null>(null);
 
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const inspectorRef = useRef<HTMLElement | null>(null);
   const cardRefs = useRef<Map<string, HTMLElement>>(new Map());
   const programmaticScrollUntilRef = useRef<number>(0);
 
@@ -185,28 +187,6 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
           prev && resolvedPages.some((p) => p.id === prev) ? prev : resolvedPages[0].id,
         );
       }
-
-      // Chọn chế độ mặc định lần đầu dựa theo bài đang chờ duyệt
-      if (!modeInitializedRef.current && gridRes) {
-        modeInitializedRef.current = true;
-        const resolvedStages = resolveGridStages(gridRes, pipelineRes?.stages ?? []);
-        const pencilStage = pickPencilStage(resolvedStages);
-        const pendingPencil = gridRes.tasks.some(
-          (tk) =>
-            tk.pageId &&
-            tk.pipelineStageId === pencilStage?.id &&
-            isPendingStatus(String(tk.status)),
-        );
-        const pendingFinal = gridRes.tasks.some(
-          (tk) =>
-            tk.pageId &&
-            tk.pipelineStageId !== pencilStage?.id &&
-            isPendingStatus(String(tk.status)),
-        );
-        if (!pendingPencil && pendingFinal) {
-          setMode('final');
-        }
-      }
     } catch (err) {
       setLoadError(errorMessage(err, t('scrollReview.inspector.loadError')));
     } finally {
@@ -218,17 +198,39 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
     void loadData();
   }, [loadData]);
 
-  const stages = useMemo(
-    () => resolveGridStages(taskGrid, pipelineStages),
-    [taskGrid, pipelineStages],
+  // Danh sách cổng duyệt động (isApprovalGate=true & isEnabled)
+  const gateStages: ScrollStageInfo[] = useMemo(
+    () => resolveApprovalGateStages(pipelineStages, [taskGrid]),
+    [pipelineStages, taskGrid],
   );
-  const stageById = useMemo(() => new Map(stages.map((s) => [s.id, s])), [stages]);
-  const pencilStage = useMemo(() => pickPencilStage(stages), [stages]);
-  const finalStages = useMemo(() => pickFinalStages(stages), [stages]);
-  const modeStages = useMemo(
-    () => (mode === 'pencil' ? (pencilStage ? [pencilStage] : stages.slice(0, 1)) : finalStages),
-    [mode, pencilStage, finalStages, stages],
-  );
+
+  // Chọn tab công đoạn hiện tại từ ?stageId= hoặc tự chọn cổng có bài chờ duyệt
+  const activeStage: ScrollStageInfo | null = useMemo(() => {
+    if (gateStages.length === 0) return null;
+    if (paramStageId) {
+      const found = gateStages.find((s) => s.id === paramStageId);
+      if (found) return found;
+    }
+    const pendingGate = gateStages.find((s) =>
+      (taskGrid?.tasks ?? []).some(
+        (tk) => tk.pageId && tk.pipelineStageId === s.id && isPendingStatus(String(tk.status)),
+      ),
+    );
+    return pendingGate ?? gateStages[0];
+  }, [gateStages, paramStageId, taskGrid]);
+
+  const handleSelectGateStage = (stageId: string) => {
+    setCommentingPageId(null);
+    setActiveRegionId(null);
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.set('stageId', stageId);
+        return next;
+      },
+      { replace: true },
+    );
+  };
 
   const lotsById = useMemo(
     () => new Map<string, StageTaskLotDto>((taskGrid?.lots ?? []).map((l) => [l.id, l])),
@@ -257,14 +259,13 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
     const map = new Map<string, StageTaskDto | null>();
     for (const p of pages) {
       const pageTasks = tasksByPage.get(p.id) ?? [];
-      const overrideStageId = mode === 'final' ? selectedStageByPage[p.id] : undefined;
-      const overrideTask = overrideStageId
-        ? pageTasks.find((tk) => tk.pipelineStageId === overrideStageId)
-        : undefined;
-      map.set(p.id, overrideTask ?? pickDefaultTaskForPage(pageTasks, stages, mode));
+      const match = activeStage
+        ? (pageTasks.find((tk) => tk.pipelineStageId === activeStage.id) ?? null)
+        : null;
+      map.set(p.id, match);
     }
     return map;
-  }, [pages, tasksByPage, mode, selectedStageByPage, stages]);
+  }, [pages, tasksByPage, activeStage]);
 
   // Theo dõi trang đang ở giữa khung nhìn khi cuộn dọc
   useEffect(() => {
@@ -288,7 +289,7 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
       io.observe(el);
     }
     return () => io.disconnect();
-  }, [pages, mode]);
+  }, [pages, activeStage?.id]);
 
   const scrollToPage = useCallback((pageId: string) => {
     setActivePageId(pageId);
@@ -298,12 +299,34 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
   }, []);
 
   const handleLoadedMeta = useCallback((meta: PageCardLoadedMeta) => {
-    setPanelsByPage((prev) =>
-      prev[meta.pageId] === meta.panels ? prev : { ...prev, [meta.pageId]: meta.panels },
-    );
-    setSubmissionsByTask((prev) =>
-      prev[meta.taskId] === meta.submissions ? prev : { ...prev, [meta.taskId]: meta.submissions },
-    );
+    setPanelsByPage((prev) => {
+      const cur = prev[meta.pageId];
+      if (
+        cur &&
+        cur.length === meta.panels.length &&
+        cur.every(
+          (p, i) =>
+            p.id === meta.panels[i]?.id &&
+            Boolean(p.balloonCheckRequired) === Boolean(meta.panels[i]?.balloonCheckRequired),
+        )
+      ) {
+        return prev;
+      }
+      return { ...prev, [meta.pageId]: meta.panels };
+    });
+    setSubmissionsByTask((prev) => {
+      const cur = prev[meta.taskId];
+      if (
+        cur &&
+        cur.length === meta.submissions.length &&
+        cur.every(
+          (s, i) => s.id === meta.submissions[i]?.id && s.status === meta.submissions[i]?.status,
+        )
+      ) {
+        return prev;
+      }
+      return { ...prev, [meta.taskId]: meta.submissions };
+    });
   }, []);
 
   const canReviewCell = useCallback(
@@ -356,8 +379,31 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
     [currentUserId, lotsById, memberNames, queueByTaskId, submissionsByTask, t],
   );
 
-  // Thống kê tiến độ chế độ đang xem
-  const modeSummary = useMemo(() => {
+  const approveBlockerForPage = useCallback(
+    (pageId: string, task: StageTaskDto | null): string | null => {
+      const check = canReviewCell(task);
+      if (!check.ok) return check.blocker;
+      if (!task) return t('scrollReview.page.noSubmission');
+      const drafts = draftsByTask[task.id] ?? [];
+      if (drafts.length > 0) {
+        return t('scrollReview.inspector.draftsBlockApprove', { count: drafts.length });
+      }
+      const pageCrs = filterChangeRequestsForTask(changeRequests, pageId, task);
+      const openCount = pageCrs.filter((c) => crStatus(c.status) === 'Open').length;
+      if (openCount > 0) {
+        return t('scrollReview.inspector.openCrsBlocker', { count: openCount });
+      }
+      const pagePanels = panelsByPage[pageId] ?? [];
+      if (pagePanels.some((pnl) => Boolean(pnl.balloonCheckRequired))) {
+        return t('scrollReview.page.balloonCheckBlocker');
+      }
+      return null;
+    },
+    [canReviewCell, draftsByTask, changeRequests, panelsByPage, t],
+  );
+
+  // Thống kê tiến độ của cổng duyệt đang xem
+  const stageSummary = useMemo(() => {
     let pending = 0;
     let approved = 0;
     let total = 0;
@@ -377,7 +423,7 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
   }, [pages, selectedTaskByPage]);
 
   const jumpToNextPending = () => {
-    const ids = modeSummary.pendingPageIds;
+    const ids = stageSummary.pendingPageIds;
     if (ids.length === 0) return;
     const curIdx = ids.indexOf(activePageId);
     const nextId = curIdx >= 0 ? ids[(curIdx + 1) % ids.length] : ids[0];
@@ -387,7 +433,7 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
   // Dữ liệu của trang & ô đang chọn ở cột phải
   const activePage = pages.find((p) => p.id === activePageId) ?? pages[0] ?? null;
   const activeTask = activePage ? (selectedTaskByPage.get(activePage.id) ?? null) : null;
-  const activeStage = activeTask ? stageById.get(activeTask.pipelineStageId) : undefined;
+  const activeVisualState = classifyScrollPageState(activeTask);
   const activeCrs = useMemo(
     () =>
       activePage ? filterChangeRequestsForTask(changeRequests, activePage.id, activeTask) : [],
@@ -410,6 +456,7 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
   const activeSummary = activeTask ? (summaryByTask[activeTask.id] ?? '') : '';
   const activePanels = activePage ? (panelsByPage[activePage.id] ?? []) : [];
   const reviewCheck = canReviewCell(activeTask);
+  const isLetterTab = isLetteringStage(activeStage);
 
   const handleDrawnOnPage = (
     pageId: string,
@@ -419,7 +466,6 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
     currentAssetId: string | null,
   ) => {
     if (!task) return;
-    const stage = stageById.get(task.pipelineStageId);
     const panelIds = findIntersectingPanelIds(box, panels);
     const draft: ScrollDraftItem = {
       id: newDraftId(),
@@ -427,14 +473,24 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
       text: '',
       assetReferenceId: currentAssetId ?? undefined,
       panelIds,
-      layer: isLetteringStage(stage) ? 'Lettering' : 'Artwork',
+      layer: isLetteringStage(activeStage) ? 'Lettering' : 'Artwork',
     };
     setActivePageId(pageId);
+    setCommentingPageId(pageId);
     setActiveRegionId(draft.id);
     setDraftsByTask((prev) => ({
       ...prev,
       [task.id]: [...(prev[task.id] ?? []), draft],
     }));
+  };
+
+  const handleStartCommentOnPage = (pageId: string) => {
+    setActivePageId(pageId);
+    setCommentingPageId(pageId);
+    window.setTimeout(() => {
+      const textarea = inspectorRef.current?.querySelector('textarea');
+      if (textarea instanceof HTMLTextAreaElement) textarea.focus();
+    }, 0);
   };
 
   const updateDraft = (taskId: string, draftId: string, patch: Partial<ScrollDraftItem>) => {
@@ -489,14 +545,14 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
     [chapterId, onShowToast, t],
   );
 
-  const handleApproveActive = async () => {
-    if (!activeTask || !activePage) return;
+  const handleApproveTask = async (pageNumber: number, task: StageTaskDto) => {
     setDecisionBusy('approve');
+    setApprovingTaskId(task.id);
     try {
-      await assignmentService.approveStageTask(chapterId, activeTask.id);
+      await assignmentService.approveStageTask(chapterId, task.id);
       onShowToast?.(
         t('scrollReview.inspector.approvedToast'),
-        `${t('scrollReview.page.pageNumber', { number: activePage.pageNumber })} · ${activeStage?.name ?? ''}`,
+        `${t('scrollReview.page.pageNumber', { number: pageNumber })} · ${activeStage?.name ?? ''}`,
       );
       await loadData();
     } catch (err) {
@@ -506,6 +562,7 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
       );
     } finally {
       setDecisionBusy(null);
+      setApprovingTaskId(null);
     }
   };
 
@@ -544,6 +601,7 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
 
       setDraftsByTask((prev) => ({ ...prev, [activeTask.id]: [] }));
       setSummaryByTask((prev) => ({ ...prev, [activeTask.id]: '' }));
+      setCommentingPageId(null);
       onShowToast?.(
         t('scrollReview.inspector.returnedToast'),
         `${t('scrollReview.page.pageNumber', { number: activePage.pageNumber })} · ${activeStage?.name ?? ''}`,
@@ -566,15 +624,13 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
       ? t('scrollReview.inspector.emptyDraftsBlocker', { count: emptyDraftsCount })
       : null;
 
-  const approveBlocker = !reviewCheck.ok
-    ? reviewCheck.blocker
-    : activeDrafts.length > 0
-      ? t('scrollReview.inspector.draftsBlockApprove', { count: activeDrafts.length })
-      : activeOpenCrs.length > 0
-        ? t('scrollReview.inspector.openCrsBlocker', { count: activeOpenCrs.length })
-        : null;
-
+  const approveBlocker = activePage ? approveBlockerForPage(activePage.id, activeTask) : null;
   const zoom = ZOOM_STEPS[zoomIndex];
+
+  const getTabLabel = (stage: ScrollStageInfo, idx: number) =>
+    gateStages.length >= 2 && idx === gateStages.length - 1
+      ? t('scrollReview.gateTab.finalLabel', { stage: stage.name })
+      : t('scrollReview.gateTab.label', { stage: stage.name });
 
   if (loading && pages.length === 0) {
     return (
@@ -611,7 +667,7 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
       <PageHeader variant='toolbar' className='shrink-0 flex-wrap gap-3'>
         <div className='flex min-w-0 items-center gap-3'>
           <Link
-            to={buildEditorScrollDeskUrl(workspaceId, seriesId)}
+            to={buildEditorDeskUrl(workspaceId, seriesId, { stageId: activeStage?.id })}
             aria-label={t('scrollReview.toolbar.backToChapters')}
             className='inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-100 hover:text-stone-900'
           >
@@ -619,72 +675,63 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
             <span className='hidden sm:inline'>{t('scrollReview.toolbar.backToChapters')}</span>
           </Link>
           <div className='min-w-0'>
-            <div className='flex items-center gap-2'>
-              <h1 className='truncate font-serif text-base font-bold text-stone-900'>
-                {chapter
-                  ? `${t('scriptReview.header.title', { number: chapter.chapterNumber })}${chapter.title ? ` · ${chapter.title}` : ''}`
-                  : t('scrollReview.desk.title')}
-              </h1>
-              <Badge tone='brand'>{t('scrollReview.prototypeBadge')}</Badge>
-            </div>
+            <h1 className='truncate font-serif text-base font-bold text-stone-900'>
+              {chapter
+                ? `${t('scriptReview.header.title', { number: chapter.chapterNumber })}${chapter.title ? ` · ${chapter.title}` : ''}`
+                : t('desk.title')}
+            </h1>
             <p className='text-xs text-stone-500'>
               {t('scrollReview.toolbar.pendingSummary', {
-                pending: modeSummary.pending,
-                approved: modeSummary.approved,
-                total: modeSummary.total,
+                pending: stageSummary.pending,
+                approved: stageSummary.approved,
+                total: stageSummary.total,
               })}
             </p>
           </div>
         </div>
 
-        {/* Công tắc 2 chế độ: Duyệt Pencil / Duyệt sau cùng */}
-        <div
-          role='tablist'
-          aria-label={t('scrollReview.toolbar.modeLabel')}
-          className='inline-flex items-center gap-1 rounded-full border border-stone-200 bg-stone-100 p-1'
-        >
-          <button
-            type='button'
-            role='tab'
-            data-testid='scroll-mode-pencil'
-            aria-selected={mode === 'pencil'}
-            onClick={() => setMode('pencil')}
-            className={`cursor-pointer rounded-full px-3.5 py-1 text-xs font-semibold transition-colors ${
-              mode === 'pencil'
-                ? 'bg-[#EA580C] text-white shadow-xs'
-                : 'text-stone-700 hover:text-stone-900'
-            }`}
+        {/* Bộ chuyển tab cổng duyệt động theo Series (mặc định: Duyệt Pencil / Duyệt Letter (cuối)) */}
+        {gateStages.length > 0 && (
+          <div
+            role='tablist'
+            aria-label={t('scrollReview.gateTab.tablistAria')}
+            className='inline-flex items-center gap-1 rounded-full border border-stone-200 bg-stone-100 p-1'
           >
-            {t('scrollReview.toolbar.modePencil')}
-          </button>
-          <button
-            type='button'
-            role='tab'
-            data-testid='scroll-mode-final'
-            aria-selected={mode === 'final'}
-            onClick={() => setMode('final')}
-            className={`cursor-pointer rounded-full px-3.5 py-1 text-xs font-semibold transition-colors ${
-              mode === 'final'
-                ? 'bg-[#EA580C] text-white shadow-xs'
-                : 'text-stone-700 hover:text-stone-900'
-            }`}
-          >
-            {t('scrollReview.toolbar.modeFinal')}
-          </button>
-        </div>
+            {gateStages.map((stg, idx) => {
+              const selected = activeStage?.id === stg.id;
+              return (
+                <button
+                  key={stg.id}
+                  type='button'
+                  role='tab'
+                  data-testid={`scroll-stage-tab-${stg.slug || stg.id}`}
+                  aria-selected={selected}
+                  onClick={() => handleSelectGateStage(stg.id)}
+                  className={`cursor-pointer rounded-full px-3.5 py-1 text-xs font-semibold transition-colors ${
+                    selected
+                      ? 'bg-[#EA580C] text-white shadow-xs'
+                      : 'text-stone-700 hover:text-stone-900'
+                  }`}
+                >
+                  {getTabLabel(stg, idx)}
+                </button>
+              );
+            })}
+          </div>
+        )}
 
-        {/* Công cụ nhảy trang chờ + zoom + về bàn duyệt cũ */}
+        {/* Nhảy trang chờ tiếp + Zoom */}
         <div className='flex flex-wrap items-center gap-2'>
           <button
             type='button'
-            disabled={modeSummary.pending === 0}
+            disabled={stageSummary.pending === 0}
             onClick={jumpToNextPending}
             className='inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-50'
           >
             <ArrowDown className='h-3.5 w-3.5' aria-hidden='true' />
             <span>
-              {modeSummary.pending > 0
-                ? t('scrollReview.toolbar.nextPending', { count: modeSummary.pending })
+              {stageSummary.pending > 0
+                ? t('scrollReview.toolbar.nextPending', { count: stageSummary.pending })
                 : t('scrollReview.toolbar.allReviewed')}
             </span>
           </button>
@@ -716,13 +763,6 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
               <Plus className='h-3.5 w-3.5' aria-hidden='true' />
             </button>
           </div>
-
-          <Link
-            to={buildEditorDeskUrl(workspaceId, seriesId, { chapterId })}
-            className='hidden rounded-full border border-stone-200 bg-white px-3 py-1 text-xs font-semibold text-stone-600 hover:bg-stone-100 hover:text-stone-900 xl:inline-flex'
-          >
-            {t('scrollReview.toolbar.classicDesk')}
-          </Link>
         </div>
       </PageHeader>
 
@@ -739,7 +779,6 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
           >
             {pages.map((p) => {
               const tk = selectedTaskByPage.get(p.id) ?? null;
-              const stg = tk ? stageById.get(tk.pipelineStageId) : undefined;
               const pageCrs = filterChangeRequestsForTask(changeRequests, p.id, tk);
               const resolvedCount = pageCrs.filter((c) => crStatus(c.status) === 'Resolved').length;
               const draftCount = tk ? (draftsByTask[tk.id]?.length ?? 0) : 0;
@@ -765,12 +804,9 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
                       className={`h-2 w-2 shrink-0 rounded-full ${dotClass}`}
                       aria-hidden='true'
                     />
-                    <div className='min-w-0'>
-                      <p className='truncate font-semibold'>
-                        {t('scrollReview.rail.pageLabel', { number: p.pageNumber })}
-                      </p>
-                      {stg && <p className='truncate text-xs text-stone-500'>{stg.name}</p>}
-                    </div>
+                    <span className='truncate font-semibold'>
+                      {t('scrollReview.rail.pageLabel', { number: p.pageNumber })}
+                    </span>
                   </div>
                   <div className='flex shrink-0 items-center gap-1'>
                     {resolvedCount > 0 && (
@@ -793,7 +829,7 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
           </nav>
         </aside>
 
-        {/* Cột giữa: mọi trang xếp dọc cuộn liền mạch */}
+        {/* Cột giữa: mọi trang xếp dọc cuộn liền mạch như đọc truyện */}
         <main ref={scrollContainerRef} className='min-w-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6'>
           <div className='mx-auto max-w-4xl space-y-6'>
             {pages.map((p) => {
@@ -802,21 +838,17 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
               const pageCrs = filterChangeRequestsForTask(changeRequests, p.id, selectedTask);
               const pageDrafts = selectedTask ? (draftsByTask[selectedTask.id] ?? []) : [];
               const cellCheck = canReviewCell(selectedTask);
-              const classicUrl =
-                selectedTask && workspaceId && seriesId
-                  ? buildTaskReviewUrl(workspaceId, seriesId, selectedTask.id, chapterId)
-                  : null;
+              const pageApproveBlocker = approveBlockerForPage(p.id, selectedTask);
 
               return (
                 <ScrollReviewPageCard
-                  key={`${p.id}-${mode}`}
+                  key={`${p.id}-${activeStage?.id ?? 'none'}`}
                   chapterId={chapterId}
                   seriesId={seriesId}
                   pageId={p.id}
                   pageNumber={p.pageNumber}
-                  mode={mode}
-                  stages={stages}
-                  modeStages={modeStages}
+                  activeStage={activeStage}
+                  pipelineStages={pipelineStages}
                   pageTasks={pageTasks}
                   selectedTask={selectedTask}
                   lotsById={lotsById}
@@ -825,14 +857,17 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
                   drafts={pageDrafts}
                   zoom={zoom}
                   isActive={activePage?.id === p.id}
+                  isCommenting={commentingPageId === p.id}
                   activeRegionId={activeRegionId}
                   canDraw={cellCheck.ok}
+                  approveBlocker={pageApproveBlocker}
+                  approving={Boolean(selectedTask && approvingTaskId === selectedTask.id)}
                   verifyBusyId={verifyBusyId}
-                  classicReviewUrl={classicUrl}
                   onActivate={() => setActivePageId(p.id)}
-                  onSelectStage={(stageId) =>
-                    setSelectedStageByPage((prev) => ({ ...prev, [p.id]: stageId }))
-                  }
+                  onApprove={() => {
+                    if (selectedTask) void handleApproveTask(p.pageNumber, selectedTask);
+                  }}
+                  onStartComment={() => handleStartCommentOnPage(p.id)}
                   onSelectRegion={setActiveRegionId}
                   onDrawn={(box, pagePanels, currentAssetId) =>
                     handleDrawnOnPage(p.id, selectedTask, box, pagePanels, currentAssetId)
@@ -872,8 +907,11 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
           </div>
         </main>
 
-        {/* Cột phải: nhận xét & quyết định duyệt/trả bài cho đúng ô (trang × công đoạn) đang xem */}
-        <aside className='flex w-80 shrink-0 flex-col border-l border-stone-200 bg-white xl:w-96'>
+        {/* Cột phải: nhận xét & quyết định duyệt/trả bài cho trang đang xem */}
+        <aside
+          ref={inspectorRef}
+          className='flex w-80 shrink-0 flex-col border-l border-stone-200 bg-white xl:w-96'
+        >
           <div className='border-b border-head-line bg-head-wash px-4 py-3'>
             <div className='flex items-center justify-between gap-2'>
               <h2 className='text-sm font-bold text-stone-900'>
@@ -902,7 +940,7 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
                         seriesId,
                         chapterId,
                         activeTask,
-                        activeStage,
+                        activeStage ?? undefined,
                         lot,
                         pageLabel,
                       ),
@@ -1046,23 +1084,26 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
                               placeholder={t('scrollReview.inspector.draftPlaceholder')}
                               className='mt-1.5 w-full resize-y rounded-md border border-stone-200 bg-[#FAF9F5] px-2 py-1.5 text-sm text-stone-800 focus:border-orange-500 focus:outline-none'
                             />
-                            <div className='mt-2 flex gap-3 text-xs text-stone-700'>
-                              {(['Artwork', 'Lettering'] as const).map((layer) => (
-                                <label key={layer} className='inline-flex items-center gap-1.5'>
-                                  <input
-                                    type='radio'
-                                    name={`scroll-draft-layer-${d.id}`}
-                                    checked={d.layer === layer}
-                                    onChange={() => updateDraft(activeTask.id, d.id, { layer })}
-                                  />
-                                  <span>
-                                    {layer === 'Artwork'
-                                      ? t('scrollReview.inspector.layerArtwork')
-                                      : t('scrollReview.inspector.layerLettering')}
-                                  </span>
-                                </label>
-                              ))}
-                            </div>
+                            {/* Tab Letter cho chọn lớp Tranh / Chữ; tab Pencil mặc định lớp Tranh */}
+                            {isLetterTab && (
+                              <div className='mt-2 flex gap-3 text-xs text-stone-700'>
+                                {(['Artwork', 'Lettering'] as const).map((layer) => (
+                                  <label key={layer} className='inline-flex items-center gap-1.5'>
+                                    <input
+                                      type='radio'
+                                      name={`scroll-draft-layer-${d.id}`}
+                                      checked={d.layer === layer}
+                                      onChange={() => updateDraft(activeTask.id, d.id, { layer })}
+                                    />
+                                    <span>
+                                      {layer === 'Artwork'
+                                        ? t('scrollReview.inspector.layerArtwork')
+                                        : t('scrollReview.inspector.layerLettering')}
+                                    </span>
+                                  </label>
+                                ))}
+                              </div>
+                            )}
                           </li>
                         );
                       })}
@@ -1146,8 +1187,8 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
             )}
           </div>
 
-          {/* Thanh quyết định tái dùng DecisionBar cho đúng ô (trang × công đoạn) đang chọn */}
-          {activeTask && (
+          {/* Chỉ hiện DecisionBar khi trang đang ở trạng thái đã nộp chờ duyệt (Mục 4 & 5) */}
+          {activeTask && activePage && activeVisualState === 'pending' && (
             <DecisionBar
               summary={activeSummary}
               onSummaryChange={(v) => setSummaryByTask((prev) => ({ ...prev, [activeTask.id]: v }))}
@@ -1170,7 +1211,7 @@ export const ChapterScrollReviewView: React.FC<ChapterScrollReviewViewProps> = (
               approveBlocker={approveBlocker}
               busy={decisionBusy}
               onReturn={() => void handleReturnActive()}
-              onApprove={() => void handleApproveActive()}
+              onApprove={() => void handleApproveTask(activePage.pageNumber, activeTask)}
             />
           )}
         </aside>

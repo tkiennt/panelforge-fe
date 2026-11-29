@@ -141,11 +141,6 @@ const EditorChapterDashboardView = lazy(
 const EditorDeskView = lazy(() =>
   import('@/roles/editor/views/EditorDeskView').then((m) => ({ default: m.EditorDeskView })),
 );
-const EditorScrollDeskView = lazy(() =>
-  import('@/roles/editor/views/scroll-review/EditorScrollDeskView').then((m) => ({
-    default: m.EditorScrollDeskView,
-  })),
-);
 const ChapterScrollReviewView = lazy(() =>
   import('@/roles/editor/views/scroll-review/ChapterScrollReviewView').then((m) => ({
     default: m.ChapterScrollReviewView,
@@ -823,16 +818,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                 />
                 <Route
                   path='editor/review-scroll'
-                  element={
-                    <RequireWorkspaceRole
-                      allowedRoles={['EDITOR', 'PRODUCER', 'ADMINISTRATOR']}
-                      currentWorkspaceRole={currentWorkspaceRole}
-                      currentRole={currentRole}
-                      activeRoles={activeProjectRoles}
-                    >
-                      <EditorScrollDeskView onShowToast={showToast} />
-                    </RequireWorkspaceRole>
-                  }
+                  element={<Navigate to='../editor/desk' replace />}
                 />
                 <Route
                   path='chapters/:chapterId/review/scroll'

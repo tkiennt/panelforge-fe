@@ -1,42 +1,49 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { useTranslation } from '@/lib/i18n';
 import {
-  ShieldCheck,
-  Eye,
+  ArrowRight,
+  BookOpen,
   Clock,
-  Lock,
+  FileText,
+  Layers,
+  Palette,
   RotateCcw,
   Search,
-  CheckCircle2,
-  AlertCircle,
-  User,
-  ShieldAlert,
-  Palette,
+  ShieldCheck,
   X,
 } from 'lucide-react';
-import {
-  ChapterReviewStatsDto,
-  EditorReviewQueueItemDto,
-  normalizeWorkspaceRole,
-  SeriesReviewStatsDto,
-  TaskGridReviewItemDto,
-  WorkspaceRole,
-} from '@/types';
+import { useTranslation } from '@/lib/i18n';
 import { assignmentService } from '@/services/assignment.service';
 import { bibleService } from '@/services/bible.service';
-import { chapterService, ChapterDto } from '@/services/chapter.service';
-import { seriesService, SeriesDetailDto } from '@/services/series.service';
-import { workspaceService } from '@/services/workspace.service';
+import { chapterService, type ChapterDto } from '@/services/chapter.service';
+import { pipelineService, type PipelineStageDto } from '@/services/pipeline.service';
+import { seriesService, type SeriesDetailDto } from '@/services/series.service';
+import type { TaskGridDto, TaskGridReviewItemDto, WorkspaceRole } from '@/types';
 import {
+  buildChapterScrollReviewUrl,
   buildEditorDashboardUrl,
-  buildEditorScrollDeskUrl,
   buildScriptReviewUrl,
   buildSeriesPath,
-  buildTaskReviewUrl,
 } from '@/app/routePaths';
-import { Alert, Badge, Card, CardBody, CardHeader, EmptyState, PageHeader } from '@/shared/ui';
-import { isReadyForChapterApproval } from '@/shared/lib/productionPhase';
+import {
+  Alert,
+  Badge,
+  Card,
+  CardBody,
+  CardHeader,
+  CountChip,
+  EmptyState,
+  PageHeader,
+  ProgressBar,
+  Skeleton,
+  StatusBadge,
+} from '@/shared/ui';
+import {
+  buildStageChapterCards,
+  formatWaitDuration,
+  resolveApprovalGateStages,
+  type ScrollStageInfo,
+} from './scroll-review/scrollReviewUtils';
 
 export interface EditorDeskViewProps {
   currentUserId?: string | null;
@@ -44,28 +51,19 @@ export interface EditorDeskViewProps {
   onShowToast?: (title: string, desc: string) => void;
 }
 
-type DeskQueueItem = Omit<EditorReviewQueueItemDto, 'gate'> & {
-  isGridItem?: boolean;
-  taskId?: string;
-  reviewerUserId?: string | null;
-  reviewerName?: string | null;
-  isInputOutdated?: boolean;
-  awaitingStageName?: string | null;
-  priority?: any;
-};
-
-export const EditorDeskView: React.FC<EditorDeskViewProps> = ({
-  currentUserId,
-  workspaceRole,
-  onShowToast,
-}) => {
+/**
+ * Bàn duyệt Editor (TASK-387):
+ * - Lối vào duyệt kịch bản (Gate 1) và thiết kế Bible chờ duyệt ở đầu trang.
+ * - Các tab cổng duyệt sinh động từ stage `isApprovalGate && isEnabled` của Series (mặc định: Duyệt Pencil & Duyệt Letter (cuối)).
+ * - Trong mỗi tab: danh sách thẻ CHƯƠNG (chờ duyệt, đã duyệt/tổng, bài chờ lâu nhất); bấm chương mở màn cuộn dọc lọc đúng công đoạn.
+ */
+export const EditorDeskView: React.FC<EditorDeskViewProps> = () => {
   const { t, lang } = useTranslation('review');
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const isProducer = normalizeWorkspaceRole(workspaceRole) === 'PRODUCER';
   const {
-    workspaceId,
-    seriesId,
+    workspaceId = '',
+    seriesId = '',
     chapterId: routeChapterId,
   } = useParams<{
     workspaceId: string;
@@ -74,425 +72,150 @@ export const EditorDeskView: React.FC<EditorDeskViewProps> = ({
   }>();
 
   const paramChapterId = searchParams.get('chapterId') || routeChapterId || undefined;
+  const paramStageId = searchParams.get('stageId') || undefined;
 
-  // State
-  const [queueItems, setQueueItems] = useState<DeskQueueItem[]>([]);
-  const [seriesInfo, setSeriesInfo] = useState<SeriesDetailDto | null>(null);
-  const [chaptersList, setChaptersList] = useState<ChapterDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [reviewStats, setReviewStats] = useState<SeriesReviewStatsDto | null>(null);
-  const [statusFilter, setStatusFilter] = useState<'all' | 'Submitted' | 'UnderReview'>('all');
-  const [scopeFilter, setScopeFilter] = useState<'all' | 'mine'>('all');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [openingReviewId, setOpeningReviewId] = useState<string | null>(null);
-  const [gridBusyTaskId, setGridBusyTaskId] = useState<string | null>(null);
-  const [rejectingGridTaskId, setRejectingGridTaskId] = useState<string | null>(null);
-  const [rejectComment, setRejectComment] = useState('');
-
-  // Load Queue & Series Detail
+  const [seriesInfo, setSeriesInfo] = useState<SeriesDetailDto | null>(null);
+  const [chaptersList, setChaptersList] = useState<ChapterDto[]>([]);
+  const [pipelineStages, setPipelineStages] = useState<PipelineStageDto[]>([]);
+  const [queueItems, setQueueItems] = useState<TaskGridReviewItemDto[]>([]);
+  const [gridsByChapter, setGridsByChapter] = useState<Map<string, TaskGridDto>>(() => new Map());
   const [pendingBibleConcepts, setPendingBibleConcepts] = useState(0);
-  /** D12: chương có kịch bản đang chờ duyệt (không đi qua Assignment). */
   const [scriptsInReview, setScriptsInReview] = useState<ChapterDto[]>([]);
+  const [searchQuery, setSearchQuery] = useState('');
 
   const loadData = useCallback(async () => {
     if (!seriesId) return;
+    setLoading(true);
+    setError(null);
     try {
-      setLoading(true);
-      setError(null);
+      let queueFailed = false;
+      let chaptersFailed = false;
 
-      let gridFailed = false;
-      let legacyFailed = false;
+      const [queueRes, chapterPage, pipelineRes, series, bible] = await Promise.all([
+        workspaceId && typeof assignmentService.getTaskGridReviewQueue === 'function'
+          ? assignmentService.getTaskGridReviewQueue(workspaceId, { seriesId }).catch((err) => {
+              console.error('Task grid review queue failed:', err);
+              queueFailed = true;
+              return [] as TaskGridReviewItemDto[];
+            })
+          : Promise.resolve([] as TaskGridReviewItemDto[]),
+        chapterService.getChaptersBySeries(seriesId, 1, 100).catch((err) => {
+          console.error('Chapters load failed:', err);
+          chaptersFailed = true;
+          return null;
+        }),
+        typeof pipelineService.getSeriesPipeline === 'function'
+          ? pipelineService.getSeriesPipeline(seriesId).catch(() => null)
+          : Promise.resolve(null),
+        seriesService.getSeriesById(seriesId).catch(() => null),
+        bibleService.getSeriesBible(seriesId).catch(() => null),
+      ]);
 
-      const [gridItems, legacyItems, series, bible, chapterPage, reviewStatsData] =
-        await Promise.all([
-          workspaceId && typeof assignmentService.getTaskGridReviewQueue === 'function'
-            ? assignmentService.getTaskGridReviewQueue(workspaceId, { seriesId }).catch((err) => {
-                console.error('Task grid review queue failed:', err);
-                gridFailed = true;
-                return [] as TaskGridReviewItemDto[];
-              })
-            : Promise.resolve([] as TaskGridReviewItemDto[]),
-          typeof assignmentService.getEditorReviewQueue === 'function'
-            ? assignmentService
-                .getEditorReviewQueue(seriesId, {
-                  status: statusFilter !== 'all' ? statusFilter : undefined,
-                })
-                .catch((err) => {
-                  console.error('Editor review queue failed:', err);
-                  legacyFailed = true;
-                  return [] as EditorReviewQueueItemDto[];
-                })
-            : Promise.resolve([] as EditorReviewQueueItemDto[]),
-          seriesService.getSeriesById(seriesId).catch(() => null),
-          bibleService.getSeriesBible(seriesId).catch(() => null),
-          chapterService.getChaptersBySeries(seriesId, 1, 100).catch(() => null),
-          // Chỉ tab Hậu kỳ dùng số liệu này: lỗi thì tab đó trống, không chặn hàng đợi duyệt.
-          assignmentService.getSeriesReviewStats(seriesId).catch(() => null),
-        ]);
-
-      if (gridFailed && legacyFailed) {
+      if (queueFailed && chaptersFailed) {
         setError(t('desk.errors.loadQueue'));
         return;
       }
 
-      const memberList =
-        workspaceId && (gridItems || []).some((g) => Boolean(g.assigneeUserId))
-          ? await workspaceService.getMembers(workspaceId).catch(() => [])
-          : [];
+      const chapters = chapterPage?.items ?? [];
+      setChaptersList(chapters);
+      setQueueItems(queueRes ?? []);
+      setPipelineStages(pipelineRes?.stages ?? []);
+      if (series) setSeriesInfo(series);
 
-      const mappedGridItems: DeskQueueItem[] = (gridItems || []).map((g) => {
-        const m = (memberList || []).find((x) => x.userId === g.assigneeUserId);
-        const reviewerName =
-          g.reviewerName || (g.reviewerUserId ? g.reviewerUserId.slice(0, 8) : null);
-        return {
-          isGridItem: true,
-          taskId: g.taskId,
-          assignmentId: g.taskId,
-          reviewerUserId: g.reviewerUserId ?? null,
-          reviewerName,
-          isInputOutdated: Boolean(g.isInputOutdated),
-          awaitingStageName: g.awaitingStageName ?? null,
-          chapterId: g.chapterId,
-          chapterNumber: g.chapterNumber,
-          chapterTitle: g.chapterTitle ?? null,
-          seriesId: g.seriesId,
-          seriesTitle: g.seriesTitle,
-          pipelineStageId: g.pipelineStageId,
-          stageName: g.stageName,
-          stageSlug: g.stageName.toLowerCase(),
-          stageOrder: 0,
-          stageColorCode: null as any,
-          status: g.status === 'UnderReview' ? 'UnderReview' : 'Submitted',
-          entityType: g.pageId ? 'Page' : 'Chapter',
-          targetEntityId: g.pageId ?? g.chapterId,
-          scopeLabel:
-            g.pageNumber != null
-              ? t('artworkReview.header.page', { number: g.pageNumber })
-              : t('chapterReview.wholeChapter'),
-          assigneeUserId: g.assigneeUserId ?? '',
-          assigneeName: m
-            ? m.fullName || m.email.split('@')[0]
-            : g.assigneeUserId
-              ? g.assigneeUserId.slice(0, 8)
-              : t('desk.unknownArtist'),
-          assigneeAvatarUrl: m?.avatarUrl ?? null,
-          latestSubmissionId: null,
-          submissionAttempt: g.attemptNumber ?? 1,
-          submittedAt: g.submittedAt ?? null,
-          isSelfSubmission: Boolean(currentUserId && g.assigneeUserId === currentUserId),
-          openChangeRequestsCount: 0,
-          dueDate: null,
-          priority: null,
-          createdAt: g.submittedAt ?? new Date().toISOString(),
-          artworkReferenceIds: [],
-        };
-      });
-
-      const filteredGrid = mappedGridItems.filter((item) => {
-        if (statusFilter !== 'all' && item.status !== statusFilter) return false;
-        return true;
-      });
-
-      // D12: duyệt kịch bản không còn đi qua Assignment — bỏ việc kịch bản cũ khỏi hàng đợi
-      const filteredLegacy = (legacyItems || []).filter((i) => i.stageSlug !== 'script');
-      setQueueItems([...filteredGrid, ...filteredLegacy]);
-      setChaptersList(chapterPage?.items ?? []);
       setScriptsInReview(
-        (chapterPage?.items ?? [])
+        chapters
           .filter((c) => c.scriptStatus === 'InReview')
           .sort((a, b) => a.chapterNumber - b.chapterNumber),
       );
       setPendingBibleConcepts(
         (bible?.entries ?? []).filter((e) => {
-          const r = e.effectiveRevision;
+          const r = e.pendingReviewRevision ?? e.effectiveRevision;
           return (
             !!r && !r.isLocked && (r.reviewStatus === 'ConceptSubmitted' || r.reviewStatus === 2)
           );
         }).length,
       );
-      setReviewStats(reviewStatsData);
-      if (series) setSeriesInfo(series);
-    } catch (err: any) {
-      console.error('Failed to load Editor review queue:', err);
-      setError(err.message || t('desk.errors.loadQueue'));
+
+      // Nạp lưới V3 cho các chương đang sản xuất / có bài chờ để tính chính xác đã duyệt / tổng theo từng cổng
+      const queueChapterIds = new Set((queueRes ?? []).map((q) => q.chapterId));
+      const chaptersToFetchGrid = chapters
+        .filter(
+          (c) =>
+            queueChapterIds.has(c.id) ||
+            String(c.status) === 'InProduction' ||
+            String(c.status) === 'ChapterApproved' ||
+            String(c.status) === 'HandedOffAndPublished',
+        )
+        .slice(0, 30);
+
+      const missingQueueIds = [...queueChapterIds].filter(
+        (id) => !chaptersToFetchGrid.some((c) => c.id === id),
+      );
+      const gridTargetIds = [...chaptersToFetchGrid.map((c) => c.id), ...missingQueueIds];
+
+      if (gridTargetIds.length > 0 && typeof assignmentService.getTaskGrid === 'function') {
+        const gridEntries = await Promise.all(
+          gridTargetIds.map(async (cid) => {
+            const grid = await assignmentService.getTaskGrid(cid).catch(() => null);
+            return [cid, grid] as const;
+          }),
+        );
+        const nextMap = new Map<string, TaskGridDto>();
+        for (const [cid, grid] of gridEntries) {
+          if (grid) nextMap.set(cid, grid);
+        }
+        setGridsByChapter(nextMap);
+      } else {
+        setGridsByChapter(new Map());
+      }
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : t('desk.errors.loadQueue');
+      setError(msg || t('desk.errors.loadQueue'));
     } finally {
       setLoading(false);
     }
-  }, [seriesId, workspaceId, statusFilter, currentUserId, t]);
+  }, [seriesId, workspaceId, t]);
 
   useEffect(() => {
-    loadData();
+    void loadData();
   }, [loadData]);
 
-  // Helper to determine destination review URL
-  const getReviewUrl = (item: DeskQueueItem) => {
-    if (!workspaceId || !seriesId) return '/workspaces';
-    return item.stageSlug === 'script'
-      ? buildScriptReviewUrl(workspaceId, seriesId, item.chapterId)
-      : buildTaskReviewUrl(workspaceId, seriesId, item.assignmentId, item.chapterId);
-  };
+  // Danh sách tab cổng duyệt động (isApprovalGate=true & isEnabled)
+  const gateStages: ScrollStageInfo[] = useMemo(
+    () => resolveApprovalGateStages(pipelineStages, [...gridsByChapter.values()]),
+    [pipelineStages, gridsByChapter],
+  );
 
-  // Handle Open Review
-  const handleOpenReview = async (item: DeskQueueItem) => {
-    if (!workspaceId || !seriesId) return;
-    if (item.isSelfSubmission) {
-      onShowToast?.(t('desk.toast.fourEyesTitle'), t('desk.toast.fourEyesDesc'));
-      return;
+  // Đếm tổng ô chờ duyệt của từng tab cổng
+  const pendingCountByStage = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const stg of gateStages) {
+      const cards = buildStageChapterCards(chaptersList, gridsByChapter, queueItems, stg.id);
+      const total = cards.reduce((sum, c) => sum + c.pendingCount, 0);
+      map.set(stg.id, total);
     }
+    return map;
+  }, [gateStages, chaptersList, gridsByChapter, queueItems]);
 
-    try {
-      setOpeningReviewId(item.assignmentId);
-      if (item.status === 'Submitted') {
-        await assignmentService.openReview(item.chapterId, item.assignmentId);
-        onShowToast?.(
-          t('desk.toast.startReviewTitle'),
-          t('desk.toast.startReviewDesc', { scope: item.scopeLabel }),
-        );
-      }
-      navigate(getReviewUrl(item));
-    } catch (err: any) {
-      console.error('Failed to open review session:', err);
-      onShowToast?.(t('desk.toast.openErrorTitle'), err.message || t('desk.toast.openErrorDesc'));
-    } finally {
-      setOpeningReviewId(null);
+  const activeStage: ScrollStageInfo | null = useMemo(() => {
+    if (gateStages.length === 0) return null;
+    if (paramStageId) {
+      const match = gateStages.find((s) => s.id === paramStageId);
+      if (match) return match;
     }
-  };
+    const firstWithPending = gateStages.find((s) => (pendingCountByStage.get(s.id) ?? 0) > 0);
+    return firstWithPending ?? gateStages[0];
+  }, [gateStages, paramStageId, pendingCountByStage]);
 
-  const handleContinueReview = (item: DeskQueueItem) => {
-    if (!workspaceId || !seriesId) return;
-    navigate(getReviewUrl(item));
-  };
-
-  const handleOpenGridReview = async (item: DeskQueueItem) => {
-    if (!workspaceId || !seriesId || item.isSelfSubmission) return;
-    const taskId = item.taskId || item.assignmentId;
-    setGridBusyTaskId(`open:${taskId}`);
-    try {
-      if (
-        item.status === 'Submitted' &&
-        typeof assignmentService.openStageTaskReview === 'function'
-      ) {
-        await assignmentService.openStageTaskReview(item.chapterId, taskId);
-      }
-      navigate(getReviewUrl(item));
-    } catch (err: any) {
-      onShowToast?.(
-        t('desk.toast.openErrorTitle'),
-        err?.message || t('desk.toast.openGridErrorDesc'),
-      );
-      if (err?.status === 409) await loadData();
-    } finally {
-      setGridBusyTaskId(null);
-    }
-  };
-
-  const handleReleaseGridReview = async (item: DeskQueueItem) => {
-    const taskId = item.taskId || item.assignmentId;
-    setGridBusyTaskId(`release:${taskId}`);
-    try {
-      const released = await assignmentService.releaseStageTaskReview(item.chapterId, taskId);
-      onShowToast?.(
-        t('chapterReview.releaseReviewToast'),
-        t('desk.gridItemSummary', {
-          chapter: item.chapterNumber,
-          stage: item.stageName,
-          scope: item.scopeLabel,
-        }),
-      );
-      setQueueItems((prev) =>
-        prev
-          .map((q) =>
-            q.assignmentId === item.assignmentId
-              ? {
-                  ...q,
-                  status: (released?.status === 'UnderReview' ? 'UnderReview' : 'Submitted') as any,
-                  reviewerUserId: released?.reviewerUserId ?? null,
-                  reviewerName: null,
-                  submissionAttempt: released?.attemptCount || q.submissionAttempt,
-                  isInputOutdated: released?.isInputOutdated ?? q.isInputOutdated,
-                }
-              : q,
-          )
-          .filter((q) => statusFilter === 'all' || q.status === statusFilter),
-      );
-    } catch (err: any) {
-      onShowToast?.(
-        t('desk.toast.releaseErrorTitle'),
-        err?.message || t('desk.toast.releaseErrorDesc'),
-      );
-      if (err?.status === 409) await loadData();
-    } finally {
-      setGridBusyTaskId(null);
-    }
-  };
-
-  const handleApproveGridItem = async (item: DeskQueueItem) => {
-    const taskId = item.taskId || item.assignmentId;
-    if (item.isSelfSubmission) return;
-    setGridBusyTaskId(`approve:${taskId}`);
-    try {
-      await assignmentService.approveStageTask(item.chapterId, taskId);
-      onShowToast?.(
-        t('desk.toast.gridApprovedTitle'),
-        t('desk.gridItemSummary', {
-          chapter: item.chapterNumber,
-          stage: item.stageName,
-          scope: item.scopeLabel,
-        }),
-      );
-      await loadData();
-    } catch (err: any) {
-      onShowToast?.(
-        t('desk.toast.gridApproveErrorTitle'),
-        err?.message || t('desk.toast.gridApproveErrorDesc'),
-      );
-      if (err?.status === 409) await loadData();
-    } finally {
-      setGridBusyTaskId(null);
-    }
-  };
-
-  const handleRejectGridItem = async (item: DeskQueueItem) => {
-    const taskId = item.taskId || item.assignmentId;
-    const trimmed = rejectComment.trim();
-    if (item.isSelfSubmission || !trimmed) return;
-    setGridBusyTaskId(`reject:${taskId}`);
-    try {
-      await assignmentService.requestStageTaskChanges(item.chapterId, taskId, trimmed);
-      setRejectingGridTaskId(null);
-      setRejectComment('');
-      onShowToast?.(
-        t('desk.toast.gridRejectedTitle'),
-        t('desk.gridItemSummary', {
-          chapter: item.chapterNumber,
-          stage: item.stageName,
-          scope: item.scopeLabel,
-        }),
-      );
-      await loadData();
-    } catch (err: any) {
-      onShowToast?.(
-        t('desk.toast.gridRejectErrorTitle'),
-        err?.message || t('desk.toast.gridRejectErrorDesc'),
-      );
-      if (err?.status === 409) await loadData();
-    } finally {
-      setGridBusyTaskId(null);
-    }
-  };
-
-  // Counts & Phase Selection
-  const preCount = useMemo(() => {
-    return scriptsInReview.length + pendingBibleConcepts;
-  }, [scriptsInReview.length, pendingBibleConcepts]);
-
-  const inCount = queueItems.length;
-
-  const postCount = useMemo(() => {
-    return (reviewStats?.chapters ?? []).reduce((sum, c) => sum + (c.editionsInReview ?? 0), 0);
-  }, [reviewStats]);
-
-  const defaultPhase = useMemo((): 'pre' | 'in' | 'post' => {
-    if (inCount > 0) return 'in';
-    if (preCount > 0) return 'pre';
-    if (postCount > 0) return 'post';
-    return 'in';
-  }, [inCount, preCount, postCount]);
-
-  const rawPhase = searchParams.get('phase');
-  const activePhase: 'pre' | 'in' | 'post' =
-    rawPhase === 'pre' || rawPhase === 'in' || rawPhase === 'post' ? rawPhase : defaultPhase;
-
-  const handleSelectPhase = (phase: 'pre' | 'in' | 'post') => {
+  const handleSelectStage = (stageId: string) => {
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
-      next.set('phase', phase);
+      next.set('stageId', stageId);
       return next;
     });
   };
-
-  const postProductionChapters = useMemo(() => {
-    if (!reviewStats?.chapters) return [];
-    return reviewStats.chapters.filter((c) => !paramChapterId || c.chapterId === paramChapterId);
-  }, [reviewStats, paramChapterId]);
-
-  const chaptersWithEditionsInReview = useMemo(() => {
-    return postProductionChapters.filter((c) => (c.editionsInReview ?? 0) > 0);
-  }, [postProductionChapters]);
-
-  const chaptersReadyOrApproved = useMemo(() => {
-    return postProductionChapters.filter(
-      (c) => isReadyForChapterApproval(c) || c.status === 'ChapterApproved',
-    );
-  }, [postProductionChapters]);
-
-  const isPostEmpty =
-    chaptersWithEditionsInReview.length === 0 && chaptersReadyOrApproved.length === 0;
-
-  // Filtered Items (Client-side search and optional chapter filter)
-  const filteredItems = useMemo(() => {
-    let result = queueItems;
-
-    if (paramChapterId) {
-      result = result.filter((i) => i.chapterId === paramChapterId);
-    }
-
-    if (scopeFilter === 'mine') {
-      result = result.filter((i) =>
-        Boolean(currentUserId && i.reviewerUserId && i.reviewerUserId === currentUserId),
-      );
-    }
-
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase().trim();
-      result = result.filter(
-        (i) =>
-          i.chapterTitle?.toLowerCase().includes(q) ||
-          i.chapterNumber.toString().includes(q) ||
-          i.assigneeName?.toLowerCase().includes(q) ||
-          i.scopeLabel?.toLowerCase().includes(q) ||
-          i.stageName?.toLowerCase().includes(q),
-      );
-    }
-
-    return result;
-  }, [queueItems, paramChapterId, scopeFilter, currentUserId, searchQuery]);
-
-  // Date formatter using Intl (D3 & D8)
-  const dateTimeFormatter = useMemo(
-    () =>
-      new Intl.DateTimeFormat(lang, {
-        day: 'numeric',
-        month: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      }),
-    [lang],
-  );
-
-  const formatDate = (isoString?: string | null) => {
-    if (!isoString) return '—';
-    try {
-      const d = new Date(isoString);
-      if (Number.isNaN(d.getTime())) return '—';
-      return dateTimeFormatter.format(d);
-    } catch {
-      return '—';
-    }
-  };
-
-  // Chapter filter chip label
-  const filteredChapterNumber = useMemo(() => {
-    if (!paramChapterId) return null;
-    const fromQueue = queueItems.find((i) => i.chapterId === paramChapterId)?.chapterNumber;
-    if (fromQueue != null) return fromQueue;
-    const fromScripts = scriptsInReview.find((c) => c.id === paramChapterId)?.chapterNumber;
-    if (fromScripts != null) return fromScripts;
-    const fromList = chaptersList.find((c) => c.id === paramChapterId)?.chapterNumber;
-    if (fromList != null) return fromList;
-    return null;
-  }, [paramChapterId, queueItems, scriptsInReview, chaptersList]);
 
   const handleClearChapterFilter = () => {
     setSearchParams((prev) => {
@@ -502,28 +225,66 @@ export const EditorDeskView: React.FC<EditorDeskViewProps> = ({
     });
   };
 
+  const stageCards = useMemo(() => {
+    if (!activeStage) return [];
+    let list = buildStageChapterCards(chaptersList, gridsByChapter, queueItems, activeStage.id);
+    if (paramChapterId) {
+      list = list.filter((c) => c.chapterId === paramChapterId);
+    }
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase().trim();
+      list = list.filter(
+        (c) =>
+          (c.chapterTitle ?? '').toLowerCase().includes(q) || String(c.chapterNumber).includes(q),
+      );
+    }
+    return list;
+  }, [activeStage, chaptersList, gridsByChapter, queueItems, paramChapterId, searchQuery]);
+
+  const filteredChapterNumber = useMemo(() => {
+    if (!paramChapterId) return null;
+    return chaptersList.find((c) => c.id === paramChapterId)?.chapterNumber ?? null;
+  }, [paramChapterId, chaptersList]);
+
+  const dateTimeFormatter = useMemo(
+    () =>
+      new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'vi-VN', {
+        day: '2-digit',
+        month: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+      }),
+    [lang],
+  );
+
+  const formatDate = (isoString?: string | null) => {
+    if (!isoString) return '—';
+    const d = new Date(isoString);
+    return Number.isNaN(d.getTime()) ? '—' : dateTimeFormatter.format(d);
+  };
+
+  const getTabLabel = (stage: ScrollStageInfo, index: number) => {
+    const isFinalGate = gateStages.length >= 2 && index === gateStages.length - 1;
+    return isFinalGate
+      ? t('scrollReview.gateTab.finalLabel', { stage: stage.name })
+      : t('scrollReview.gateTab.label', { stage: stage.name });
+  };
+
   return (
-    <div className='flex flex-col min-h-full bg-stone-50 text-stone-900 font-sans'>
-      {/* Studio Workbench Header (PageHeader) */}
-      <div className='px-4 sm:px-6 lg:px-8 pt-4 pb-2 border-b border-stone-200 bg-white shadow-2xs'>
-        <div className='max-w-7xl mx-auto'>
+    <div className='flex min-h-full flex-col bg-[#FAF9F5] font-sans text-stone-900'>
+      {/* Header Bàn duyệt */}
+      <div className='border-b border-head-line bg-white px-4 pb-3 pt-4 sm:px-6 lg:px-8'>
+        <div className='mx-auto max-w-7xl'>
           <PageHeader
-            icon={<ShieldCheck className='w-5 h-5 text-orange-600' aria-hidden='true' />}
+            icon={<ShieldCheck className='h-5 w-5 text-accent-dark' aria-hidden='true' />}
             eyebrow={seriesInfo?.title || t('desk.defaultSeriesTitle')}
             title={t('desk.title')}
             description={t('desk.subtitle')}
             actions={
-              <div className='flex items-center gap-2 self-start sm:self-auto flex-wrap'>
+              <div className='flex flex-wrap items-center gap-2 self-start sm:self-auto'>
                 <Link
-                  to={buildEditorScrollDeskUrl(workspaceId || '', seriesId || '')}
-                  data-testid='open-scroll-review-prototype'
-                  className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-orange-800 hover:bg-orange-100 border border-orange-200 bg-orange-50 shadow-2xs transition-colors'
-                >
-                  <span>{t('scrollReview.openPrototypeBtn')}</span>
-                </Link>
-                <Link
-                  to={buildEditorDashboardUrl(workspaceId || '', seriesId || '')}
-                  className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-stone-600 hover:text-stone-900 hover:bg-stone-100 border border-stone-300 bg-white shadow-2xs transition-colors'
+                  to={buildEditorDashboardUrl(workspaceId, seriesId)}
+                  className='inline-flex items-center gap-1.5 rounded-full border border-stone-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-stone-700 transition-colors hover:bg-stone-100 hover:text-stone-900'
                 >
                   <span>{t('desk.seriesOverview')}</span>
                 </Link>
@@ -532,20 +293,21 @@ export const EditorDeskView: React.FC<EditorDeskViewProps> = ({
                   onClick={() =>
                     navigate(buildSeriesPath(workspaceId, seriesId, 'bible?tab=review'))
                   }
-                  className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-stone-600 hover:text-stone-900 hover:bg-stone-100 border border-stone-300 bg-white shadow-2xs transition-colors cursor-pointer'
+                  className='inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-stone-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-stone-700 transition-colors hover:bg-stone-100 hover:text-stone-900'
                 >
-                  <Palette className='w-3.5 h-3.5 text-orange-600' />
+                  <Palette className='h-3.5 w-3.5 text-accent-dark' aria-hidden='true' />
                   <span>{t('desk.bibleReview', { count: pendingBibleConcepts })}</span>
                 </button>
                 <button
                   type='button'
-                  onClick={loadData}
+                  onClick={() => void loadData()}
                   disabled={loading}
-                  className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-stone-600 hover:text-stone-900 hover:bg-stone-100 border border-stone-300 bg-white shadow-2xs transition-colors cursor-pointer disabled:opacity-50'
                   title={t('desk.refreshQueueTitle')}
+                  className='inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-stone-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-stone-700 transition-colors hover:bg-stone-100 hover:text-stone-900 disabled:opacity-50'
                 >
                   <RotateCcw
-                    className={`w-3.5 h-3.5 text-orange-600 ${loading ? 'animate-spin' : ''}`}
+                    className={`h-3.5 w-3.5 text-accent-dark ${loading ? 'animate-spin' : ''}`}
+                    aria-hidden='true'
                   />
                   <span>{t('desk.refresh')}</span>
                 </button>
@@ -555,113 +317,123 @@ export const EditorDeskView: React.FC<EditorDeskViewProps> = ({
         </div>
       </div>
 
-      {/* Main Container */}
-      <main className='flex-1 max-w-7xl mx-auto w-full p-4 sm:p-6 lg:p-8 space-y-5'>
-        {/* Filter & Search Bar */}
-        <div className='flex flex-col md:flex-row md:items-center justify-between gap-3 bg-white p-2.5 rounded-xl border border-stone-300 shadow-2xs'>
-          {/* Segmented Phase Switcher */}
+      <main className='mx-auto w-full max-w-7xl flex-1 space-y-5 p-4 sm:p-6 lg:p-8'>
+        {/* Mục 7: Giữ lối vào duyệt kịch bản (Gate 1) và Thiết kế Bible chờ duyệt ở đầu trang */}
+        {!loading && !error && (scriptsInReview.length > 0 || pendingBibleConcepts > 0) && (
+          <section className='space-y-3'>
+            {scriptsInReview.length > 0 && (
+              <div
+                data-testid='scripts-in-review'
+                className='rounded-xl border border-amber-200 bg-white p-3.5 shadow-xs'
+              >
+                <div className='mb-2 flex items-center gap-2'>
+                  <FileText className='h-4 w-4 text-amber-700' aria-hidden='true' />
+                  <h2 className='text-xs font-bold uppercase tracking-wide text-stone-800'>
+                    {t('scrollReview.desk.gate1Label')}
+                  </h2>
+                  <CountChip>{scriptsInReview.length}</CountChip>
+                </div>
+                <ul className='flex flex-wrap gap-2'>
+                  {scriptsInReview
+                    .filter((c) => !paramChapterId || c.id === paramChapterId)
+                    .map((c) => (
+                      <li
+                        key={c.id}
+                        className='inline-flex items-center gap-2.5 rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-1.5'
+                      >
+                        <div className='min-w-0'>
+                          <span className='text-xs font-semibold text-stone-900'>
+                            {t('scriptReview.header.title', { number: c.chapterNumber })}
+                            {c.title ? `: ${c.title}` : ''}
+                          </span>
+                          {c.scriptSubmittedAt && (
+                            <span className='ml-2 text-xs text-stone-500'>
+                              {formatDate(c.scriptSubmittedAt)}
+                            </span>
+                          )}
+                        </div>
+                        <button
+                          type='button'
+                          onClick={() =>
+                            navigate(buildScriptReviewUrl(workspaceId, seriesId, c.id))
+                          }
+                          className='cursor-pointer rounded-full bg-[#EA580C] px-3 py-1 text-xs font-semibold text-white transition-colors hover:bg-[#C2410C]'
+                        >
+                          {t('scriptReview.desk.openComments')}
+                        </button>
+                      </li>
+                    ))}
+                </ul>
+              </div>
+            )}
+
+            {pendingBibleConcepts > 0 && (
+              <div
+                data-testid='concept-bible-pending-row'
+                className='flex flex-wrap items-center justify-between gap-3 rounded-xl border border-stone-200/80 bg-white px-4 py-3 shadow-xs'
+              >
+                <div className='flex items-center gap-2.5'>
+                  <Palette className='h-4 w-4 shrink-0 text-accent-dark' aria-hidden='true' />
+                  <span className='text-sm font-semibold text-stone-900'>
+                    {t('desk.conceptBiblePending', { count: pendingBibleConcepts })}
+                  </span>
+                </div>
+                <button
+                  type='button'
+                  onClick={() =>
+                    navigate(buildSeriesPath(workspaceId, seriesId, 'bible?tab=review'))
+                  }
+                  className='cursor-pointer rounded-full border border-stone-300 bg-white px-3.5 py-1 text-xs font-semibold text-stone-700 transition-colors hover:bg-stone-100'
+                >
+                  {t('desk.viewBible')}
+                </button>
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* Mục 1: Các tab cổng duyệt động (isApprovalGate=true & isEnabled) + lọc tìm chương */}
+        <div className='flex flex-col justify-between gap-3 rounded-xl border border-stone-200/80 bg-white p-2.5 shadow-xs md:flex-row md:items-center'>
           <div
             role='tablist'
-            aria-label={t('desk.phasesTablistAria')}
-            className='flex items-center gap-1 p-1 bg-stone-100 rounded-lg border border-stone-200 overflow-x-auto'
+            aria-label={t('scrollReview.gateTab.tablistAria')}
+            className='flex items-center gap-1 overflow-x-auto rounded-lg border border-stone-200 bg-stone-100 p-1'
           >
-            <button
-              type='button'
-              role='tab'
-              data-testid='editor-phase-pre'
-              aria-selected={activePhase === 'pre'}
-              onClick={() => handleSelectPhase('pre')}
-              className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all whitespace-nowrap cursor-pointer ${
-                activePhase === 'pre'
-                  ? 'bg-white text-stone-900 shadow-xs font-bold'
-                  : 'text-stone-600 hover:text-stone-900'
-              }`}
-            >
-              {t('desk.phasePre', { count: preCount })}
-            </button>
-            <button
-              type='button'
-              role='tab'
-              data-testid='editor-phase-in'
-              aria-selected={activePhase === 'in'}
-              onClick={() => handleSelectPhase('in')}
-              className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all whitespace-nowrap cursor-pointer ${
-                activePhase === 'in'
-                  ? 'bg-white text-stone-900 shadow-xs font-bold'
-                  : 'text-stone-600 hover:text-stone-900'
-              }`}
-            >
-              {t('desk.phaseIn', { count: inCount })}
-            </button>
-            <button
-              type='button'
-              role='tab'
-              data-testid='editor-phase-post'
-              aria-selected={activePhase === 'post'}
-              onClick={() => handleSelectPhase('post')}
-              className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all whitespace-nowrap cursor-pointer ${
-                activePhase === 'post'
-                  ? 'bg-white text-stone-900 shadow-xs font-bold'
-                  : 'text-stone-600 hover:text-stone-900'
-              }`}
-            >
-              {t('desk.phasePost', { count: postCount })}
-            </button>
+            {gateStages.map((stage, idx) => {
+              const isSelected = activeStage?.id === stage.id;
+              const pending = pendingCountByStage.get(stage.id) ?? 0;
+              return (
+                <button
+                  key={stage.id}
+                  type='button'
+                  role='tab'
+                  data-testid={`editor-gate-tab-${stage.slug || stage.id}`}
+                  aria-selected={isSelected}
+                  onClick={() => handleSelectStage(stage.id)}
+                  className={`inline-flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-md px-3.5 py-1.5 text-xs font-semibold transition-all ${
+                    isSelected
+                      ? 'bg-white font-bold text-stone-900 shadow-xs'
+                      : 'text-stone-600 hover:text-stone-900'
+                  }`}
+                >
+                  <span>{getTabLabel(stage, idx)}</span>
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 font-mono text-xs font-bold ${
+                      pending > 0 ? 'bg-amber-100 text-amber-900' : 'bg-stone-200/80 text-stone-600'
+                    }`}
+                  >
+                    {pending}
+                  </span>
+                </button>
+              );
+            })}
           </div>
 
-          {/* Search & Status Filter */}
-          <div className='flex items-center gap-2.5 flex-wrap md:flex-nowrap'>
-            {/* Scope Filter: Tất cả / Của tôi */}
-            <div
-              role='group'
-              aria-label={t('desk.scopeFilterAria')}
-              className='inline-flex items-center gap-1 p-1 bg-stone-100 rounded-lg border border-stone-200'
-            >
-              <button
-                type='button'
-                data-testid='editor-scope-all'
-                aria-pressed={scopeFilter === 'all'}
-                onClick={() => setScopeFilter('all')}
-                className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-all whitespace-nowrap cursor-pointer ${
-                  scopeFilter === 'all'
-                    ? 'bg-white text-stone-900 shadow-xs font-bold'
-                    : 'text-stone-600 hover:text-stone-900'
-                }`}
-              >
-                {t('desk.scopeAll')}
-              </button>
-              <button
-                type='button'
-                data-testid='editor-scope-mine'
-                aria-pressed={scopeFilter === 'mine'}
-                onClick={() => setScopeFilter('mine')}
-                className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-all whitespace-nowrap cursor-pointer ${
-                  scopeFilter === 'mine'
-                    ? 'bg-white text-stone-900 shadow-xs font-bold'
-                    : 'text-stone-600 hover:text-stone-900'
-                }`}
-              >
-                {t('desk.scopeMine')}
-              </button>
-            </div>
-
-            {/* Status Select */}
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value as any)}
-              aria-label={t('desk.filterStatusAria')}
-              className='px-3 py-1.5 bg-stone-100 border border-stone-200 rounded-lg text-xs font-medium text-stone-900 focus:outline-none focus:border-orange-600 cursor-pointer'
-            >
-              <option value='all'>{t('desk.filterStatusAll')}</option>
-              <option value='Submitted'>{t('desk.filterStatusSubmitted')}</option>
-              <option value='UnderReview'>{t('desk.filterStatusUnderReview')}</option>
-            </select>
-
-            {/* Chapter filter chip (D4) */}
+          <div className='flex flex-wrap items-center gap-2'>
             {paramChapterId && (
               <span
                 data-testid='editor-chapter-filter-chip'
-                className='inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold bg-stone-200 text-stone-800 shrink-0'
+                className='inline-flex shrink-0 items-center gap-1 rounded-full bg-stone-200 px-2.5 py-1 text-xs font-semibold text-stone-800'
               >
                 <span>
                   {filteredChapterNumber != null
@@ -671,37 +443,39 @@ export const EditorDeskView: React.FC<EditorDeskViewProps> = ({
                 <button
                   type='button'
                   onClick={handleClearChapterFilter}
-                  className='hover:text-stone-950 cursor-pointer p-0.5 rounded-full hover:bg-stone-300 inline-flex items-center justify-center'
                   aria-label={t('desk.clearChapterFilter')}
+                  className='inline-flex cursor-pointer items-center justify-center rounded-full p-0.5 hover:bg-stone-300 hover:text-stone-950'
                 >
-                  <X className='w-3 h-3' />
+                  <X className='h-3 w-3' aria-hidden='true' />
                 </button>
               </span>
             )}
 
-            {/* Search Input */}
             <div className='relative flex-1 md:w-64'>
-              <Search className='w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-stone-500' />
+              <Search
+                className='absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-stone-500'
+                aria-hidden='true'
+              />
               <input
                 type='text'
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={t('desk.searchPlaceholder')}
-                className='w-full pl-9 pr-3 py-1.5 bg-stone-100 border border-stone-200 rounded-lg text-xs text-stone-900 placeholder-stone-500 focus:outline-none focus:border-orange-600'
+                className='w-full rounded-lg border border-stone-200 bg-stone-100 py-1.5 pl-9 pr-3 text-xs text-stone-900 placeholder-stone-500 focus:border-orange-500 focus:outline-none'
               />
             </div>
           </div>
         </div>
 
-        {/* Error Alert (D9) */}
+        {/* Lỗi tải dữ liệu */}
         {error && (
           <Alert
             tone='danger'
             action={
               <button
                 type='button'
-                onClick={loadData}
-                className='px-2.5 py-1 bg-white border border-rose-300 rounded-md font-semibold text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer text-xs'
+                onClick={() => void loadData()}
+                className='cursor-pointer rounded-md border border-rose-300 bg-white px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-50'
               >
                 {t('desk.retry')}
               </button>
@@ -711,551 +485,154 @@ export const EditorDeskView: React.FC<EditorDeskViewProps> = ({
           </Alert>
         )}
 
-        {/* Loading Spinner */}
+        {/* Trạng thái đang tải */}
         {loading && (
-          <div className='p-12 text-center bg-white border border-stone-300 rounded-2xl shadow-2xs'>
-            <RotateCcw className='w-7 h-7 text-orange-600 animate-spin mx-auto mb-2.5' />
-            <p className='text-xs font-semibold text-stone-600'>{t('desk.loadingQueue')}</p>
+          <div className='grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3' aria-busy='true'>
+            {[0, 1, 2].map((idx) => (
+              <Skeleton key={idx} className='h-56 rounded-xl' />
+            ))}
           </div>
         )}
 
-        {/* Phase: Tiền kỳ */}
-        {!loading && !error && activePhase === 'pre' && (
-          <div className='space-y-4' data-testid='editor-phase-pre-content'>
-            {preCount === 0 ? (
-              <EmptyState
-                icon={<CheckCircle2 className='w-5 h-5 text-emerald-600' />}
-                title={t('desk.emptyPreTitle')}
-                description={t('desk.emptyPreDesc')}
-              />
-            ) : (
-              <>
-                {/* D12: Kịch bản chờ duyệt — Editor mở để góp ý theo dòng */}
-                {scriptsInReview.length > 0 && (
-                  <Card data-testid='scripts-in-review'>
-                    <CardHeader
-                      title={t('scriptReview.desk.scriptsInReview', {
-                        count: scriptsInReview.length,
-                      })}
-                    />
-                    <CardBody>
-                      <ul className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3'>
-                        {scriptsInReview
-                          .filter((c) => !paramChapterId || c.id === paramChapterId)
-                          .map((c) => (
-                            <li
-                              key={c.id}
-                              className='flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/60 px-4 py-3'
-                            >
-                              <div className='min-w-0'>
-                                <p className='truncate text-sm font-semibold text-stone-900'>
-                                  {t('scriptReview.header.title', { number: c.chapterNumber })}
-                                  {c.title ? `: ${c.title}` : ''}
-                                </p>
-                                <p className='text-xs text-stone-500'>
-                                  {formatDate(c.scriptSubmittedAt)}
-                                </p>
-                              </div>
-                              <button
-                                type='button'
-                                onClick={() =>
-                                  navigate(buildScriptReviewUrl(workspaceId, seriesId, c.id))
-                                }
-                                className='shrink-0 rounded-full bg-orange-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-orange-700 transition-colors cursor-pointer'
-                              >
-                                {t('scriptReview.desk.openComments')}
-                              </button>
-                            </li>
-                          ))}
-                      </ul>
-                    </CardBody>
-                  </Card>
-                )}
+        {/* Mục 2: Danh sách thẻ CHƯƠNG theo tab cổng duyệt đang chọn */}
+        {!loading && !error && gateStages.length === 0 && (
+          <EmptyState
+            icon={<Layers className='h-6 w-6' aria-hidden='true' />}
+            title={t('scrollReview.desk.noGateStages')}
+          />
+        )}
 
-                {/* Concept Bible chờ xác nhận */}
-                <div
-                  data-testid='concept-bible-pending-row'
-                  className='flex items-center justify-between gap-3 rounded-xl border border-stone-200 bg-white p-4 shadow-2xs'
+        {!loading && !error && activeStage && stageCards.length === 0 && (
+          <EmptyState
+            icon={<BookOpen className='h-6 w-6' aria-hidden='true' />}
+            title={t('scrollReview.desk.emptyAllTitle')}
+          />
+        )}
+
+        {!loading && !error && activeStage && stageCards.length > 0 && (
+          <div
+            data-testid='editor-chapter-cards'
+            className='grid grid-cols-1 items-stretch gap-5 md:grid-cols-2 xl:grid-cols-3'
+          >
+            {stageCards.map((card) => {
+              const waitDuration = formatWaitDuration(
+                card.oldestSubmittedAt,
+                lang === 'en' ? 'en' : 'vi',
+              );
+              const scrollUrl = buildChapterScrollReviewUrl(
+                workspaceId,
+                seriesId,
+                card.chapterId,
+                activeStage.id,
+              );
+
+              return (
+                <Card
+                  key={card.chapterId}
+                  tone={card.pendingCount > 0 ? 'warning' : 'neutral'}
+                  data-testid={`editor-chapter-card-${card.chapterId}`}
+                  className='flex h-full flex-col justify-between transition-shadow hover:shadow-md'
                 >
-                  <div className='flex items-center gap-2.5 min-w-0'>
-                    <Palette className='w-4 h-4 text-orange-600 shrink-0' />
-                    <span className='text-sm font-semibold text-stone-900'>
-                      {t('desk.conceptBiblePending', { count: pendingBibleConcepts })}
-                    </span>
-                  </div>
-                  <button
-                    type='button'
-                    onClick={() =>
-                      navigate(buildSeriesPath(workspaceId, seriesId, 'bible?tab=review'))
-                    }
-                    className='shrink-0 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-50 transition-colors cursor-pointer'
-                  >
-                    {t('desk.viewBible')}
-                  </button>
-                </div>
-              </>
-            )}
-          </div>
-        )}
+                  <div>
+                    <CardHeader
+                      icon={<Layers className='h-4 w-4' aria-hidden='true' />}
+                      title={t('scriptReview.header.title', { number: card.chapterNumber })}
+                      subtitle={card.chapterTitle || undefined}
+                      actions={
+                        <div className='flex items-center gap-1.5'>
+                          {card.chapterStatus && (
+                            <StatusBadge kind='chapter' status={card.chapterStatus} />
+                          )}
+                          {card.pendingCount > 0 && <CountChip>{card.pendingCount}</CountChip>}
+                        </div>
+                      }
+                    />
+                    <CardBody className='space-y-3'>
+                      {/* Số trang chờ duyệt & đang sửa tại công đoạn của tab */}
+                      <div className='flex flex-wrap items-center gap-2'>
+                        {card.pendingCount > 0 ? (
+                          <Badge tone='warning'>
+                            {t('scrollReview.desk.pendingAtStage', { count: card.pendingCount })}
+                          </Badge>
+                        ) : (
+                          <Badge tone='neutral'>{t('scrollReview.desk.noPending')}</Badge>
+                        )}
+                        {card.reworkCount > 0 && (
+                          <Badge tone='danger'>
+                            {t('scrollReview.desk.reworkCount', { count: card.reworkCount })}
+                          </Badge>
+                        )}
+                      </div>
 
-        {/* Phase: Sản xuất */}
-        {!loading && !error && activePhase === 'in' && (
-          <div className='space-y-4' data-testid='editor-phase-in-content'>
-            {filteredItems.length === 0 ? (
-              <EmptyState
-                icon={<CheckCircle2 className='w-5 h-5 text-emerald-600' />}
-                title={t('desk.emptyTitle')}
-                description={t('desk.emptyDesc')}
-              />
-            ) : (
-              <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4'>
-                {filteredItems.map((item) => {
-                  const isUnderReview = item.status === 'UnderReview';
-                  const isOpening = openingReviewId === item.assignmentId;
-                  const isLockedByOther = Boolean(
-                    item.isGridItem &&
-                    isUnderReview &&
-                    item.reviewerUserId &&
-                    item.reviewerUserId !== currentUserId,
-                  );
-                  const isLockedBySelf = Boolean(
-                    item.isGridItem &&
-                    isUnderReview &&
-                    currentUserId &&
-                    item.reviewerUserId === currentUserId,
-                  );
-                  const isSuggestedForSelf = Boolean(
-                    item.isGridItem &&
-                    item.status === 'Submitted' &&
-                    currentUserId &&
-                    item.reviewerUserId === currentUserId,
-                  );
-
-                  return (
-                    <div
-                      key={item.assignmentId}
-                      className={`relative flex flex-col justify-between bg-white border rounded-xl p-4 sm:p-5 shadow-xs transition-all hover:shadow-md ${
-                        item.isSelfSubmission
-                          ? 'border-rose-300 bg-rose-50/20'
-                          : 'border-stone-300 hover:border-orange-500'
-                      }`}
-                    >
-                      {/* Top: Metadata & Title */}
-                      <div>
-                        {/* Stage & Status Row */}
-                        <div className='flex items-center justify-between text-xs mb-2 pt-1'>
-                          <Badge tone='neutral'>{item.stageName}</Badge>
-
-                          <span className='flex items-center gap-1 text-stone-600 font-medium'>
-                            <span
-                              className={`w-1.5 h-1.5 rounded-full ${
-                                isUnderReview ? 'bg-sky-500' : 'bg-amber-500 animate-pulse'
-                              }`}
-                            />
-                            {isUnderReview
-                              ? t('desk.statusUnderReview')
-                              : t('desk.statusSubmitted')}
+                      {/* Tiến độ đã duyệt / tổng trang của công đoạn này */}
+                      <div className='space-y-1.5'>
+                        <div className='flex items-center justify-between text-xs'>
+                          <span className='font-medium text-stone-600'>
+                            {t('scrollReview.desk.approvedProgress', {
+                              approved: card.approvedCount,
+                              total: card.totalPages,
+                            })}
+                          </span>
+                          <span className='font-mono text-xs font-semibold text-stone-700'>
+                            {card.approvedCount}/{card.totalPages}
                           </span>
                         </div>
-
-                        {/* Main Title: Chapter & Scope */}
-                        <div className='mb-2'>
-                          <div className='flex items-center justify-between gap-2 flex-wrap'>
-                            <h3 className='text-sm font-bold text-stone-900 leading-snug'>
-                              {t('scriptReview.header.title', { number: item.chapterNumber })} ·{' '}
-                              <span className='text-orange-700'>{item.scopeLabel}</span>
-                            </h3>
-                            <div className='flex items-center gap-1.5 flex-wrap'>
-                              {isSuggestedForSelf && (
-                                <span
-                                  data-testid={`editor-assigned-to-you-${item.assignmentId}`}
-                                  className='inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-orange-50 border border-orange-200 text-orange-700 text-xs font-semibold'
-                                >
-                                  <User className='w-3 h-3 text-orange-600 shrink-0' />
-                                  <span>{t('desk.assignedToYouChip')}</span>
-                                </span>
-                              )}
-                              {item.isInputOutdated && (
-                                <span
-                                  data-testid={`editor-input-outdated-${item.assignmentId}`}
-                                  className='inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100 border border-amber-300 text-amber-900 text-xs font-semibold'
-                                >
-                                  <AlertCircle className='w-3 h-3 text-amber-700 shrink-0' />
-                                  <span>{t('chapterReview.inputOutdatedBadge')}</span>
-                                </span>
-                              )}
-                              {item.awaitingStageName && (
-                                <Badge
-                                  tone='warning'
-                                  icon={
-                                    <Clock
-                                      className='w-3 h-3 text-amber-700 shrink-0'
-                                      aria-hidden='true'
-                                    />
-                                  }
-                                  data-testid={`editor-awaiting-stage-${item.assignmentId}`}
-                                >
-                                  {t('chapterReview.awaitingStageBadge', {
-                                    stage: item.awaitingStageName,
-                                  })}
-                                </Badge>
-                              )}
-                            </div>
-                          </div>
-                          <p className='text-xs text-stone-600 mt-0.5 truncate'>
-                            {item.chapterTitle || t('desk.untitledChapter')} ·{' '}
-                            <span className='font-medium text-stone-900'>{item.stageName}</span>
-                          </p>
-                        </div>
-
-                        {/* Artist & Submission Context */}
-                        <div className='pt-2.5 pb-2 border-t border-stone-200 text-xs text-stone-600 space-y-1.5'>
-                          <div className='flex items-center justify-between'>
-                            <div className='flex items-center gap-1.5 truncate font-medium text-stone-900'>
-                              {item.assigneeAvatarUrl ? (
-                                <img
-                                  src={item.assigneeAvatarUrl}
-                                  alt={item.assigneeName || 'Avatar'}
-                                  className='w-4 h-4 rounded-full object-cover shrink-0'
-                                />
-                              ) : (
-                                <span className='w-4 h-4 rounded-full bg-stone-200 text-stone-700 flex items-center justify-center font-bold text-xs shrink-0'>
-                                  {item.assigneeName
-                                    ? item.assigneeName.charAt(0).toUpperCase()
-                                    : 'A'}
-                                </span>
-                              )}
-                              <span className='truncate'>
-                                {item.assigneeName || t('desk.unknownArtist')}
-                              </span>
-                            </div>
-                            <span className='text-stone-500 font-mono'>
-                              {t('desk.attemptLabel', { attempt: item.submissionAttempt })}
-                            </span>
-                          </div>
-
-                          <div className='flex items-center justify-between text-stone-500'>
-                            <span>
-                              {item.submittedAt
-                                ? t('desk.submittedAt', { date: formatDate(item.submittedAt) })
-                                : '—'}
-                            </span>
-                            {item.priority &&
-                            (item.priority === 'Urgent' || (item.priority as any) === 4) ? (
-                              <span className='text-rose-700 font-semibold'>
-                                {t('desk.priorityUrgent')}
-                              </span>
-                            ) : null}
-                          </div>
-
-                          {item.openChangeRequestsCount > 0 && (
-                            <div className='pt-1 text-amber-800 flex items-center gap-1 font-medium'>
-                              <span className='w-1.5 h-1.5 rounded-full bg-amber-500' />
-                              <span>
-                                {t('desk.openChangeRequests', {
-                                  count: item.openChangeRequestsCount,
-                                })}
-                              </span>
-                            </div>
-                          )}
-                        </div>
-
-                        {/* Anti-Self-Approval Note (Rule BR-26) */}
-                        {item.isSelfSubmission && (
-                          <div className='mt-1 mb-2 p-2 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start gap-1.5 leading-relaxed'>
-                            <ShieldAlert className='w-3.5 h-3.5 text-rose-600 shrink-0 mt-0.5' />
-                            <div>
-                              <span className='font-bold'>{t('desk.toast.fourEyesTitle')}:</span>{' '}
-                              {t('desk.selfSubmissionNotice')}
-                            </div>
-                          </div>
-                        )}
-
-                        {isLockedByOther && (
-                          <div
-                            data-testid={`editor-locked-by-other-${item.assignmentId}`}
-                            className='mt-1 mb-2 p-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-center gap-1.5 font-medium'
-                          >
-                            <Lock className='w-3.5 h-3.5 text-amber-600 shrink-0' />
-                            <span>
-                              {t('chapterReview.underReviewBy', {
-                                name: item.reviewerName || item.reviewerUserId || '',
-                              })}
-                            </span>
-                          </div>
-                        )}
-
-                        {isLockedBySelf && (
-                          <div className='mt-1 mb-2 p-2 rounded-lg bg-sky-50 border border-sky-200 text-sky-900 text-xs flex items-center gap-1.5 font-medium'>
-                            <Eye className='w-3.5 h-3.5 text-sky-600 shrink-0' />
-                            <span>{t('chapterReview.underReviewByYou')}</span>
-                          </div>
-                        )}
+                        <ProgressBar
+                          label={t('scrollReview.desk.approvedProgress', {
+                            approved: card.approvedCount,
+                            total: card.totalPages,
+                          })}
+                          value={card.approvedCount}
+                          max={card.totalPages}
+                          tone={
+                            card.totalPages > 0 && card.approvedCount >= card.totalPages
+                              ? 'success'
+                              : 'brand'
+                          }
+                        />
                       </div>
 
-                      {/* Footer & Action Button (D5) */}
-                      <div className='pt-2.5 mt-2 border-t border-stone-200 space-y-2'>
-                        <div className='flex flex-wrap items-center justify-end gap-2'>
-                          {item.isSelfSubmission ? (
-                            <button
-                              type='button'
-                              disabled
-                              className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-stone-400 bg-stone-100 border border-stone-200 cursor-not-allowed'
-                              title={t('desk.lockedSelfTitle')}
-                            >
-                              <Lock className='w-3 h-3' />
-                              <span>{t('desk.lockedSelfAction')}</span>
-                            </button>
-                          ) : item.isGridItem ? (
-                            <>
-                              {isProducer && isLockedByOther && (
-                                <button
-                                  type='button'
-                                  data-testid={`editor-force-release-${item.assignmentId}`}
-                                  disabled={gridBusyTaskId !== null}
-                                  onClick={() => void handleReleaseGridReview(item)}
-                                  className='inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-amber-900 bg-amber-100 hover:bg-amber-200 border border-amber-300 transition-colors cursor-pointer disabled:opacity-50'
-                                >
-                                  <RotateCcw className='w-3.5 h-3.5' />
-                                  <span>{t('chapterReview.forceReleaseReviewBtn')}</span>
-                                </button>
-                              )}
-                              {isLockedBySelf && (
-                                <button
-                                  type='button'
-                                  data-testid={`editor-release-own-${item.assignmentId}`}
-                                  disabled={gridBusyTaskId !== null}
-                                  onClick={() => void handleReleaseGridReview(item)}
-                                  className='inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-stone-700 bg-white hover:bg-stone-100 border border-stone-300 transition-colors cursor-pointer disabled:opacity-50'
-                                >
-                                  <RotateCcw className='w-3.5 h-3.5' />
-                                  <span>{t('chapterReview.releaseReviewBtn')}</span>
-                                </button>
-                              )}
-                              <button
-                                type='button'
-                                data-testid={`editor-open-grid-review-${item.assignmentId}`}
-                                disabled={isLockedByOther || gridBusyTaskId !== null}
-                                onClick={() => void handleOpenGridReview(item)}
-                                className='inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-white bg-stone-900 hover:bg-stone-800 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
-                              >
-                                <Eye className='w-3.5 h-3.5 text-orange-500' />
-                                <span>
-                                  {gridBusyTaskId === `open:${item.assignmentId}`
-                                    ? t('desk.opening')
-                                    : t('chapterReview.openDetailReview')}
-                                </span>
-                              </button>
-                              <button
-                                type='button'
-                                onClick={() =>
-                                  navigate(
-                                    `/workspaces/${workspaceId}/series/${seriesId}/workspace?chapterId=${encodeURIComponent(item.chapterId)}&board=grid-v3`,
-                                  )
-                                }
-                                className='inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-stone-900 bg-stone-100 hover:bg-stone-200 border border-stone-300 transition-colors cursor-pointer'
-                              >
-                                <Eye className='w-3.5 h-3.5 text-orange-600' />
-                                <span>{t('desk.openGridV3')}</span>
-                              </button>
-                              {/* D5: Nút Duyệt và Trả nhanh chỉ hiện khi isLockedBySelf */}
-                              {isLockedBySelf && (
-                                <>
-                                  <button
-                                    type='button'
-                                    data-testid={`editor-reject-toggle-${item.assignmentId}`}
-                                    disabled={gridBusyTaskId !== null}
-                                    onClick={() => {
-                                      setRejectingGridTaskId((prev) =>
-                                        prev === item.assignmentId ? null : item.assignmentId,
-                                      );
-                                      setRejectComment('');
-                                    }}
-                                    className='inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-rose-800 bg-rose-50 hover:bg-rose-100 border border-rose-300 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
-                                  >
-                                    <RotateCcw className='w-3.5 h-3.5' />
-                                    <span>{t('chapterReview.gate2GridRequestChanges')}</span>
-                                  </button>
-                                  <button
-                                    type='button'
-                                    data-testid={`editor-approve-grid-${item.assignmentId}`}
-                                    disabled={
-                                      Boolean(item.isInputOutdated) ||
-                                      Boolean(item.awaitingStageName) ||
-                                      gridBusyTaskId !== null
-                                    }
-                                    onClick={() => void handleApproveGridItem(item)}
-                                    className='inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
-                                  >
-                                    <CheckCircle2 className='w-3.5 h-3.5' />
-                                    <span>
-                                      {gridBusyTaskId === `approve:${item.assignmentId}`
-                                        ? t('desk.approving')
-                                        : t('desk.approveShort')}
-                                    </span>
-                                  </button>
-                                </>
-                              )}
-                            </>
-                          ) : isUnderReview ? (
-                            <button
-                              type='button'
-                              onClick={() => handleContinueReview(item)}
-                              className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-stone-900 hover:bg-stone-800 active:bg-stone-950 shadow-xs transition-colors cursor-pointer'
-                            >
-                              <Eye className='w-3.5 h-3.5' />
-                              <span>{t('desk.continueReviewAction')}</span>
-                            </button>
-                          ) : (
-                            <button
-                              type='button'
-                              onClick={() => handleOpenReview(item)}
-                              disabled={isOpening}
-                              className='inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold text-white bg-orange-600 hover:bg-orange-700 active:bg-orange-800 shadow-xs transition-colors cursor-pointer disabled:opacity-50'
-                            >
-                              <Eye className={`w-3.5 h-3.5 ${isOpening ? 'animate-spin' : ''}`} />
-                              <span>
-                                {isOpening ? t('desk.opening') : t('desk.openReviewAction')}
-                              </span>
-                            </button>
-                          )}
+                      {/* Bài chờ lâu nhất ở công đoạn của tab */}
+                      {waitDuration && (
+                        <div className='flex items-start gap-2 rounded-lg border border-stone-200/80 bg-[#FAF9F5] px-3 py-2 text-xs text-stone-700'>
+                          <Clock
+                            className='mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700'
+                            aria-hidden='true'
+                          />
+                          <div className='min-w-0'>
+                            <p className='font-semibold text-stone-900'>
+                              {t('scrollReview.desk.oldestWaiting', { duration: waitDuration })}
+                            </p>
+                            <p className='truncate text-xs text-stone-500'>
+                              {card.oldestPageNumber != null
+                                ? `${t('scrollReview.desk.oldestPage', { page: card.oldestPageNumber })} · `
+                                : ''}
+                              {formatDate(card.oldestSubmittedAt)}
+                            </p>
+                          </div>
                         </div>
-
-                        {item.isGridItem &&
-                          !item.isSelfSubmission &&
-                          isLockedBySelf &&
-                          rejectingGridTaskId === item.assignmentId && (
-                            <div className='rounded-lg border border-rose-200 bg-rose-50/70 p-2.5 space-y-2'>
-                              <textarea
-                                rows={2}
-                                value={rejectComment}
-                                onChange={(e) => setRejectComment(e.target.value)}
-                                placeholder={t('chapterReview.gate2GridCommentPlaceholder')}
-                                aria-label={t('desk.rejectCommentAria')}
-                                className='w-full rounded border border-rose-300 bg-white px-2.5 py-1.5 text-xs text-stone-900'
-                              />
-                              <div className='flex items-center justify-end gap-1.5'>
-                                <button
-                                  type='button'
-                                  onClick={() => {
-                                    setRejectingGridTaskId(null);
-                                    setRejectComment('');
-                                  }}
-                                  className='px-2.5 py-1 rounded border border-stone-300 bg-white text-xs font-semibold text-stone-700 cursor-pointer'
-                                >
-                                  {t('desk.cancel')}
-                                </button>
-                                <button
-                                  type='button'
-                                  data-testid={`editor-confirm-reject-${item.assignmentId}`}
-                                  disabled={gridBusyTaskId !== null || !rejectComment.trim()}
-                                  onClick={() => void handleRejectGridItem(item)}
-                                  className='px-3 py-1 rounded bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer disabled:opacity-50'
-                                >
-                                  {gridBusyTaskId === `reject:${item.assignmentId}`
-                                    ? t('desk.sending')
-                                    : t('chapterReview.gate2GridConfirmReturn')}
-                                </button>
-                              </div>
-                            </div>
-                          )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Phase: Hậu kỳ */}
-        {!loading && !error && activePhase === 'post' && (
-          <div className='space-y-4' data-testid='editor-phase-post-content'>
-            {isPostEmpty ? (
-              <EmptyState
-                icon={<CheckCircle2 className='w-5 h-5 text-emerald-600' />}
-                title={t('desk.emptyPostTitle')}
-                description={t('desk.emptyPostDesc')}
-              />
-            ) : (
-              <>
-                {/* (a) Bản dịch chờ duyệt */}
-                {chaptersWithEditionsInReview.length > 0 && (
-                  <Card data-testid='editions-in-review'>
-                    <CardHeader
-                      title={t('desk.editionsInReviewTitle', {
-                        count: chaptersWithEditionsInReview.length,
-                      })}
-                    />
-                    <CardBody>
-                      <ul className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3'>
-                        {chaptersWithEditionsInReview.map((c) => (
-                          <li
-                            key={c.chapterId}
-                            data-testid={`edition-review-chapter-${c.chapterId}`}
-                            className='flex items-center justify-between gap-3 rounded-xl border border-sky-200 bg-sky-50/60 px-4 py-3'
-                          >
-                            <div className='min-w-0'>
-                              <p className='truncate text-sm font-semibold text-stone-900'>
-                                {t('desk.chapterEditionsInReview', {
-                                  number: c.chapterNumber,
-                                  count: c.editionsInReview,
-                                })}
-                              </p>
-                              {c.title && (
-                                <p className='text-xs text-stone-500 truncate'>{c.title}</p>
-                              )}
-                            </div>
-                            <Badge tone='info'>{t('desk.statusUnderReview')}</Badge>
-                          </li>
-                        ))}
-                      </ul>
+                      )}
                     </CardBody>
-                  </Card>
-                )}
+                  </div>
 
-                {/* (b) Trạng thái chốt chương */}
-                {chaptersReadyOrApproved.length > 0 && (
-                  <Card data-testid='chapter-close-status-card'>
-                    <CardHeader title={t('desk.chapterCloseStatusTitle')} />
-                    <CardBody>
-                      <ul className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3'>
-                        {chaptersReadyOrApproved.map((c) => {
-                          const isReady = isReadyForChapterApproval(c);
-                          const label = isReady
-                            ? t('desk.waitingProducerClose')
-                            : t('desk.chapterApprovedWaitingHandoff');
-                          return (
-                            <li
-                              key={c.chapterId}
-                              data-testid={`chapter-close-status-${c.chapterId}`}
-                              className='flex items-center justify-between gap-3 rounded-xl border border-stone-200 bg-stone-50/60 px-4 py-3'
-                            >
-                              <div className='min-w-0'>
-                                <p className='truncate text-sm font-semibold text-stone-900'>
-                                  {t('scriptReview.header.title', { number: c.chapterNumber })}
-                                  {c.title ? `: ${c.title}` : ''}
-                                </p>
-                              </div>
-                              <span
-                                data-testid={`chapter-close-badge-${c.chapterId}`}
-                                className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold ${
-                                  isReady
-                                    ? 'bg-amber-100 text-amber-800 border border-amber-200'
-                                    : 'bg-emerald-100 text-emerald-800 border border-emerald-200'
-                                }`}
-                              >
-                                {label}
-                              </span>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    </CardBody>
-                  </Card>
-                )}
-              </>
-            )}
+                  <div className='flex items-center justify-between border-t border-stone-100 px-4 py-3'>
+                    <span className='text-xs font-semibold text-stone-600'>{activeStage.name}</span>
+                    <Link
+                      to={scrollUrl}
+                      data-testid={`open-chapter-scroll-${card.chapterId}`}
+                      className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all active:scale-[0.98] ${
+                        card.pendingCount > 0
+                          ? 'bg-[#EA580C] text-white hover:bg-[#C2410C]'
+                          : 'border border-stone-300 bg-white text-stone-700 hover:bg-stone-100'
+                      }`}
+                    >
+                      <span>{t('scrollReview.desk.openScroll')}</span>
+                      <ArrowRight className='h-3.5 w-3.5' aria-hidden='true' />
+                    </Link>
+                  </div>
+                </Card>
+              );
+            })}
           </div>
         )}
       </main>

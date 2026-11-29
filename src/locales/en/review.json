@@ -1141,6 +1141,13 @@
       "oldestMeta": "{stage} · Page {page}",
       "oldestMetaChapter": "{stage}",
       "openChapter": "Open scroll review",
+      "openScroll": "Review chapter",
+      "approvedProgress": "{approved}/{total} pages approved",
+      "pendingAtStage": "{count} pages pending",
+      "reworkCount": "{count} in rework",
+      "oldestPage": "Page {page}",
+      "gate1Label": "Scripts in review (Gate 1)",
+      "noGateStages": "No stage approval gates enabled for this series.",
       "emptyPendingTitle": "No chapters pending",
       "emptyPendingAction": "Show all chapters",
       "emptyAllTitle": "No chapters yet",
@@ -1176,7 +1183,22 @@
       "inputOutdated": "Input outdated",
       "reworkRound": "Round {round}",
       "finalCompositeCaption": "Final composite (with lettering)",
-      "pencilCaption": "Pencil · Attempt #{attempt}"
+      "pencilCaption": "Pencil · Attempt #{attempt}",
+      "approveBtn": "Approve",
+      "commentBtn": "Comment",
+      "notStarted": "Not started",
+      "inProgress": "In progress",
+      "inRework": "Reworking",
+      "approvedBadge": "Approved",
+      "reworkFeedbackTitle": "Requested fixes",
+      "balloonCheckWarning": "{count} panel(s) awaiting Balloon Fit check",
+      "balloonCheckBlocker": "Awaiting Balloon Fit check before approval.",
+      "stageNotAssigned": "Not submitted for {stage}"
+    },
+    "gateTab": {
+      "label": "{stage} review",
+      "finalLabel": "{stage} review (final)",
+      "tablistAria": "Stage review gates"
     },
     "verify": {
       "sectionTitle": "Pending verification ({count})",
