@@ -283,6 +283,22 @@ describe('detectPanelsFromLuminance', () => {
     expect(ltr[0].x).toBeLessThan(ltr[1].x);
   });
 
+  it('detects a narrow 3% panel with border (eyes panel) between two regular tiers', () => {
+    // 3 tầng: tầng trên (h=340), tầng giữa "đôi mắt" (h=26 ≈ 3.05% H), tầng dưới (h=340)
+    const frames = [
+      { x: 40, y: 40, w: 520, h: 340 },
+      { x: 40, y: 410, w: 520, h: 26 },
+      { x: 40, y: 466, w: 520, h: 340 },
+    ];
+    const lum = makePage(W, H, frames);
+    const boxes = detectPanelsFromLuminance(lum, W, H).map(px);
+    expect(boxes).toHaveLength(3);
+    expect(Math.abs(boxes[0].y - 40)).toBeLessThanOrEqual(2);
+    expect(Math.abs(boxes[1].y - 410)).toBeLessThanOrEqual(2);
+    expect(Math.abs(boxes[1].h - 26)).toBeLessThanOrEqual(3);
+    expect(Math.abs(boxes[2].y - 466)).toBeLessThanOrEqual(2);
+  });
+
   it('detects a single panel with border and covers almost the whole panel', () => {
     const frames = [{ x: 50, y: 60, w: 500, h: 730 }];
     const boxes = detectPanelsFromLuminance(makePage(W, H, frames), W, H);

@@ -59,7 +59,7 @@ const MAX_SAMPLE_SIDE = 1200;
 /** Rãnh phải dày ít nhất tỉ lệ này của cạnh ngắn (≈5px ở ảnh mẫu 1200×850). */
 const MIN_GUTTER_RATIO = 0.006;
 /** Mảnh nhỏ hơn tỉ lệ này của trang (theo chiều cắt) coi là nhiễu: số trang, chữ ký, vết bẩn. */
-const MIN_PANEL_RATIO = 0.05;
+const MIN_PANEL_RATIO = 0.025;
 /** Rãnh "sạch": số điểm mực mỗi hàng ≤ tỉ lệ này của chiều dài hàng. */
 const STRICT_GUTTER_NOISE = 0.0015;
 /** Rãnh có nét vắt qua: cho phép tới tỉ lệ này, miễn hai đầu hàng không chạm viền khung. */
@@ -365,7 +365,15 @@ function findSegments(
     i = j;
   }
   if (segStart < len) segments.push([segStart, len]);
-  return { segments: segments.filter(([s, e]) => e - s >= minSegment), loose };
+  const isSegmentValid = ([s, e]: [number, number]) => {
+    if (e - s >= minSegment) return true;
+    const subRegion: Region =
+      axis === 'rows' ? { ...r, y0: r.y0 + s, y1: r.y0 + e } : { ...r, x0: r.x0 + s, x1: r.x0 + e };
+    const trimmed = trimRegion(mask, width, subRegion);
+    if (!trimmed) return false;
+    return innerOfBox(mask, width, trimmed) !== null;
+  };
+  return { segments: segments.filter(isSegmentValid), loose };
 }
 
 /**
@@ -554,7 +562,8 @@ export function detectPanelsFromLuminance(
   const visit = (region: Region, depth: number, m: Uint8Array, poly: Pt[] | null) => {
     const r = trimRegion(m, width, region);
     if (!r) return;
-    if (r.x1 - r.x0 < minPanelW || r.y1 - r.y0 < minPanelH) return; // mảnh nhiễu
+    const isSmall = r.x1 - r.x0 < minPanelW || r.y1 - r.y0 < minPanelH;
+    if (isSmall && innerOfBox(m, width, r) === null) return; // mảnh nhiễu
 
     if (depth < MAX_DEPTH) {
       const slantSplit = (axis: Axis, cut: { a: Pt; b: Pt }) => {
