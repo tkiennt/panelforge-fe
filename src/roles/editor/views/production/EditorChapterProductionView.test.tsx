@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation, type Location } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { EditorChapterProductionView } from './EditorChapterProductionView';
@@ -519,6 +519,31 @@ describe('EditorChapterProductionView', () => {
     const img = await screen.findByRole('img', { name: 'Bản vẽ trang 1' });
     expect(img).toHaveAttribute('src', 'https://cdn.example.com/ch2-page1.jpg');
     expect(screen.queryByTestId('page-artwork-error')).not.toBeInTheDocument();
+  });
+
+  it('lưới lỗi thì không hiện "Chưa làm" hoặc "không có yêu cầu sửa" và có nút thử lại', async () => {
+    vi.mocked(assignmentService.getTaskGrid).mockRejectedValueOnce(
+      new Error('Lỗi nạp lưới sản xuất'),
+    );
+
+    renderView('/workspaces/ws-1/series/ser-1/production?chapter=ch-2&tab=review&page=1');
+
+    await screen.findByText('Sản xuất chương');
+
+    // Cảnh báo lỗi lưới hiển thị kèm nút thử lại
+    const alertBox = await screen.findByTestId('taskgrid-error');
+    expect(alertBox).toBeInTheDocument();
+    expect(within(alertBox).getByRole('button', { name: 'Thử lại' })).toBeInTheDocument();
+
+    // Không hiện "Chưa làm"
+    expect(screen.queryByText('Chưa làm')).not.toBeInTheDocument();
+
+    // Không hiện "không có yêu cầu sửa"
+    expect(screen.queryByTestId('no-crs')).not.toBeInTheDocument();
+    expect(screen.queryByText('Không có yêu cầu sửa cho trang này.')).not.toBeInTheDocument();
+
+    // Chip trạng thái hiển thị "Chưa rõ"
+    expect(screen.getAllByText('Chưa rõ').length).toBeGreaterThan(0);
   });
 
   it('lưới về trễ thì hàm lấy ảnh chưa được gọi; khi lưới về, hàm nhận đúng stageOrder và ảnh hiện ra', async () => {

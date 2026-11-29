@@ -119,6 +119,11 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
   const currentPhase = resolveChapterPhase(chapter.status);
   const isPostProdOrPublished = currentPhase === 'postProduction' || currentPhase === 'published';
 
+  // Lỗi lưới và lỗi phiếu dùng chung biến trạng thái
+  const isReviewDataLoading = isTaskGridLoading || isCrLoading;
+  const isReviewDataError = isTaskGridError || isCrError;
+  const isReviewDataPending = isReviewDataLoading || isReviewDataError;
+
   const effectiveStages = useMemo<StageOrderInfo[]>(() => {
     if (taskGrid?.stages && taskGrid.stages.length > 0) return taskGrid.stages;
     return pipelineStages || [];
@@ -353,9 +358,9 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
     );
   }, [currentPageObj, realPages, pagesStatusList, activePage]);
 
-  // Trang chờ duyệt tiếp theo (khi phiếu đang tải hoặc lỗi: không hiện nút "Trang chờ duyệt tiếp")
+  // Trang chờ duyệt tiếp theo (khi lưới hoặc phiếu đang tải/lỗi: không hiện nút "Trang chờ duyệt tiếp")
   const nextReviewPage = useMemo(() => {
-    if (isCrLoading || isCrError || !currentPageObj) return undefined;
+    if (isReviewDataPending || !currentPageObj) return undefined;
     const match = realPages.find((p) => {
       if (p.id === currentPageObj.id || p.pageNumber === currentPageObj.pageNumber) return false;
       const idx = realPages.findIndex((rp) => rp.id === p.id);
@@ -363,7 +368,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
       return st?.status === 'review';
     });
     return match?.pageNumber;
-  }, [realPages, currentPageObj, pagesStatusList, isCrLoading, isCrError]);
+  }, [realPages, currentPageObj, pagesStatusList, isReviewDataPending]);
 
   // Lấy kịch bản của đúng trang hiện tại
   const currentPageScriptRows = useMemo(() => {
@@ -507,9 +512,9 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
           const isSelected = pNum === currentPageObj?.pageNumber;
           const token = getStatusToken(stInfo.status, stInfo.isGate1Review);
 
-          const isCrPending = isCrLoading || isCrError;
+          const isDataPending = isReviewDataPending;
           const crText =
-            !isCrPending && stInfo.openCrCount > 0
+            !isDataPending && stInfo.openCrCount > 0
               ? t(
                   'production.review.pageStripCr',
                   { count: stInfo.openCrCount },
@@ -517,9 +522,9 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
                 )
               : '';
 
-          const statusText = isCrLoading
+          const statusText = isReviewDataLoading
             ? t('production.loading', 'Đang tải...')
-            : isCrError
+            : isReviewDataError
               ? t('production.review.unknownStatus', 'Chưa rõ')
               : stInfo.isGate1Review
                 ? t('production.review.gate1ReviewLabel', 'Chờ duyệt bố cục')
@@ -551,7 +556,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
             >
               <span>{pNum}</span>
               <span
-                className={cn('h-1 w-full rounded-full', isCrPending ? 'bg-stone-300' : token.dot)}
+                className={cn('h-1 w-full rounded-full', isDataPending ? 'bg-stone-300' : token.dot)}
                 aria-hidden='true'
               />
             </button>
@@ -579,9 +584,9 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
             )}
           </span>
 
-          {isCrLoading ? (
+          {isReviewDataLoading ? (
             <Skeleton className='h-5 w-16 rounded-full' />
-          ) : isCrError ? (
+          ) : isReviewDataError ? (
             <span className='px-2 py-0.5 rounded-full text-xs font-medium border bg-stone-100 text-stone-600 border-stone-200 dark:bg-stone-800 dark:text-stone-300 dark:border-stone-700'>
               {t('production.review.unknownStatus', 'Chưa rõ')}
             </span>
@@ -623,6 +628,34 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
           </Button>
         )}
       </div>
+
+      {/* Cảnh báo lỗi lưới sản xuất kèm nút thử lại */}
+      {isTaskGridError && (
+        <div data-testid='taskgrid-error'>
+          <Alert
+            tone='danger'
+            title={t('production.review.taskGridErrorTitle', 'Không thể tải lưới sản xuất')}
+            action={
+              <button
+                type='button'
+                onClick={onRetryTaskGrid}
+                className='text-xs font-bold underline hover:no-underline'
+              >
+                {t('production.retry', 'Thử lại')}
+              </button>
+            }
+          >
+            {taskGridError instanceof Error
+              ? taskGridError.message
+              : typeof taskGridError === 'string'
+                ? taskGridError
+                : t(
+                    'production.review.taskGridErrorDesc',
+                    'Lỗi tải dữ liệu lưới công việc. Vui lòng thử lại.',
+                  )}
+          </Alert>
+        </div>
+      )}
 
       {/* Lưới 2 cột E10 */}
       <div className='grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-4 items-start'>
@@ -775,11 +808,11 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
           <div className='flex items-center justify-between pb-2.5 border-b border-stone-200'>
             <h3 className='text-sm font-bold text-stone-900 flex items-center gap-1.5'>
               <span>{t('production.review.changeRequestsTitle', 'Yêu cầu sửa')}</span>
-              {isCrLoading ? (
+              {isReviewDataLoading ? (
                 <small className='text-xs font-normal text-stone-500'>
                   · {t('production.loading', 'Đang tải...')}
                 </small>
-              ) : isCrError ? (
+              ) : isReviewDataError ? (
                 <small className='text-xs font-normal text-rose-500'>
                   · {t('production.error', 'Lỗi')}
                 </small>
@@ -796,8 +829,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
             </h3>
           </div>
 
-          {!isCrLoading &&
-            !isCrError &&
+          {!isReviewDataPending &&
             currentPageStatus.isGate1Review &&
             currentPhase === 'production' && (
               <div className='p-2.5 rounded-lg border-l-4 border-l-orange-500 bg-orange-50/50 border border-orange-200 text-xs'>
@@ -839,7 +871,31 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
 
           {!isCrLoading && !isCrError && (
             <div className='space-y-2 max-h-[40vh] overflow-y-auto' data-testid='cr-list'>
-              {currentPageCrs.length === 0 && currentPageV3ReworkTasks.length === 0 ? (
+              {isTaskGridError && (
+                <div
+                  className='p-2 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-800'
+                  data-testid='grid-error-cr-notice'
+                >
+                  {t(
+                    'production.review.crIncompleteDueToGrid',
+                    'Danh sách yêu cầu sửa chưa đầy đủ do thiếu dữ liệu lưới công việc.',
+                  )}
+                </div>
+              )}
+
+              {isTaskGridError && currentPageCrs.length === 0 ? (
+                <div
+                  className='text-xs text-stone-500 py-1 italic'
+                  data-testid='cr-grid-error-placeholder'
+                >
+                  {t(
+                    'production.review.crGridErrorPlaceholder',
+                    'Chưa thể xác định đầy đủ yêu cầu sửa.',
+                  )}
+                </div>
+              ) : !isTaskGridError &&
+                currentPageCrs.length === 0 &&
+                currentPageV3ReworkTasks.length === 0 ? (
                 <div className='text-xs text-stone-500 py-1' data-testid='no-crs'>
                   {t('production.review.noCrForPage', 'Không có yêu cầu sửa cho trang này.')}
                 </div>
