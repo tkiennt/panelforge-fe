@@ -10,6 +10,8 @@ import {
   getDefaultTabForPhase,
   resolveProductionSelection,
   isValidProductionTab,
+  mapGridTaskStatus,
+  buildPipelineSummary,
   type ProducerChapterInfo,
 } from './chapterProduction';
 
@@ -274,6 +276,273 @@ describe('chapterProduction lib (§3.11.1 & P01 §3)', () => {
       });
       expect(res2.chapter?.chapter.id).toBe('pub1');
       expect(res2.tab).toBe('read');
+    });
+  });
+
+  describe('mapGridTaskStatus (P13 / prod-03 & prod-04)', () => {
+    it('ánh xạ đúng các trạng thái StageTaskStatus sang TaskStatus', () => {
+      expect(mapGridTaskStatus('Approved')).toBe('done');
+      expect(mapGridTaskStatus('Submitted')).toBe('review');
+      expect(mapGridTaskStatus('UnderReview')).toBe('review');
+      expect(mapGridTaskStatus('InProgress')).toBe('doing');
+      expect(mapGridTaskStatus('ReworkRequired')).toBe('fix');
+      expect(mapGridTaskStatus('Unassigned')).toBe('todo');
+      expect(mapGridTaskStatus('Assigned')).toBe('todo');
+      expect(mapGridTaskStatus('Cancelled')).toBe('todo');
+      expect(mapGridTaskStatus(null)).toBe('todo');
+      expect(mapGridTaskStatus(undefined)).toBe('todo');
+    });
+  });
+
+  describe('buildPipelineSummary (P13)', () => {
+    const mockStages: any = [
+      { id: 'stg-1', name: 'Phác thảo', stageOrder: 1 },
+      { id: 'stg-2', name: 'Đi nét', stageOrder: 2 },
+      { id: 'stg-3', name: 'Tô màu', stageOrder: 3 },
+      { id: 'stg-4', name: 'Chữ', stageOrder: 4 },
+    ];
+
+    const mockPages = [
+      { id: 'p-1', pageNumber: 1 },
+      { id: 'p-2', pageNumber: 2 },
+      { id: 'p-3', pageNumber: 3 },
+    ];
+
+    it('đếm đúng các trạng thái done, review, doing, fix, todo theo công đoạn', () => {
+      const grid = {
+        chapterId: 'chap-1',
+        stages: mockStages,
+        pages: mockPages,
+        lots: [],
+        tasks: [
+          // stg-1: 1 done, 1 review, 1 doing
+          {
+            id: 't1',
+            pipelineStageId: 'stg-1',
+            pageId: 'p-1',
+            status: 'Approved' as const,
+            rowVersion: 1,
+            isInputOutdated: false,
+            isStartable: true,
+          },
+          {
+            id: 't2',
+            pipelineStageId: 'stg-1',
+            pageId: 'p-2',
+            status: 'Submitted' as const,
+            rowVersion: 1,
+            isInputOutdated: false,
+            isStartable: true,
+          },
+          {
+            id: 't3',
+            pipelineStageId: 'stg-1',
+            pageId: 'p-3',
+            status: 'InProgress' as const,
+            rowVersion: 1,
+            isInputOutdated: false,
+            isStartable: true,
+          },
+          // stg-2: 1 fix, 1 unassigned, 1 thiếu task
+          {
+            id: 't4',
+            pipelineStageId: 'stg-2',
+            pageId: 'p-1',
+            status: 'ReworkRequired' as const,
+            rowVersion: 1,
+            isInputOutdated: false,
+            isStartable: true,
+          },
+          {
+            id: 't5',
+            pipelineStageId: 'stg-2',
+            pageId: 'p-2',
+            status: 'Unassigned' as const,
+            rowVersion: 1,
+            isInputOutdated: false,
+            isStartable: true,
+          },
+        ],
+      };
+
+      const summary = buildPipelineSummary(grid, mockStages, 'production', false);
+      expect(summary.totalPages).toBe(3);
+
+      const stg1 = summary.stage1;
+      expect(stg1).toBeDefined();
+      expect(stg1?.done).toBe(1);
+      expect(stg1?.review).toBe(1);
+      expect(stg1?.doing).toBe(1);
+      expect(stg1?.fix).toBe(0);
+      expect(stg1?.todo).toBe(0);
+
+      const stg2 = summary.remainingStages[0];
+      expect(stg2).toBeDefined();
+      expect(stg2.fix).toBe(1);
+      expect(stg2.todo).toBe(2); // 1 unassigned + 1 missing
+    });
+
+    it('cổng bố cục: tính approvedCount, waitingReviewCount và viền accent khi k > 0', () => {
+      const grid = {
+        chapterId: 'chap-1',
+        stages: mockStages,
+        pages: mockPages,
+        lots: [],
+        tasks: [
+          {
+            id: 't1',
+            pipelineStageId: 'stg-1',
+            pageId: 'p-1',
+            status: 'Approved' as const,
+            rowVersion: 1,
+            isInputOutdated: false,
+            isStartable: true,
+          },
+          {
+            id: 't2',
+            pipelineStageId: 'stg-1',
+            pageId: 'p-2',
+            status: 'UnderReview' as const,
+            rowVersion: 1,
+            isInputOutdated: false,
+            isStartable: true,
+          },
+          {
+            id: 't3',
+            pipelineStageId: 'stg-1',
+            pageId: 'p-3',
+            status: 'InProgress' as const,
+            rowVersion: 1,
+            isInputOutdated: false,
+            isStartable: true,
+          },
+        ],
+      };
+
+      const summary = buildPipelineSummary(grid, mockStages, 'production', false);
+      const gate = summary.layoutGate;
+
+      expect(gate).toBeDefined();
+      expect(gate?.name).toBe('Editor duyệt bố cục');
+      expect(gate?.subTitle).toBe('Cổng trước Đi nét');
+      expect(gate?.approvedCount).toBe(1);
+      expect(gate?.waitingReviewCount).toBe(1);
+      expect(gate?.hasAccentBorder).toBe(true);
+    });
+
+    it('viền accent đúng thẻ: công đoạn đầu tiên chưa xong hết', () => {
+      // Stage 1 xong hết, Stage 2 chưa xong -> Stage 2 có viền accent
+      const grid = {
+        chapterId: 'chap-1',
+        stages: mockStages,
+        pages: mockPages,
+        lots: [],
+        tasks: [
+          {
+            id: 't1',
+            pipelineStageId: 'stg-1',
+            pageId: 'p-1',
+            status: 'Approved' as const,
+            rowVersion: 1,
+            isInputOutdated: false,
+            isStartable: true,
+          },
+          {
+            id: 't2',
+            pipelineStageId: 'stg-1',
+            pageId: 'p-2',
+            status: 'Approved' as const,
+            rowVersion: 1,
+            isInputOutdated: false,
+            isStartable: true,
+          },
+          {
+            id: 't3',
+            pipelineStageId: 'stg-1',
+            pageId: 'p-3',
+            status: 'Approved' as const,
+            rowVersion: 1,
+            isInputOutdated: false,
+            isStartable: true,
+          },
+          {
+            id: 't4',
+            pipelineStageId: 'stg-2',
+            pageId: 'p-1',
+            status: 'InProgress' as const,
+            rowVersion: 1,
+            isInputOutdated: false,
+            isStartable: true,
+          },
+        ],
+      };
+
+      const summary = buildPipelineSummary(grid, mockStages, 'production', false);
+      expect(summary.stage1?.hasAccentBorder).toBe(false);
+      expect(summary.remainingStages[0].hasAccentBorder).toBe(true);
+      expect(summary.remainingStages[1].hasAccentBorder).toBe(false);
+    });
+
+    it('viền accent Editor duyệt trang cuối: khi mọi công đoạn xong và chương ở Sản xuất', () => {
+      const allApprovedTasks = mockStages.flatMap((s) =>
+        mockPages.map((p, idx) => ({
+          id: `t-${s.id}-${p.id}`,
+          pipelineStageId: s.id,
+          pageId: p.id,
+          status: 'Approved' as const,
+          rowVersion: 1,
+          isInputOutdated: false,
+          isStartable: true,
+        })),
+      );
+
+      const grid = {
+        chapterId: 'chap-1',
+        stages: mockStages,
+        pages: mockPages,
+        lots: [],
+        tasks: allApprovedTasks,
+      };
+
+      const summary = buildPipelineSummary(grid, mockStages, 'production', false);
+      expect(summary.finalReview.approvedCount).toBe(3);
+      expect(summary.finalReview.hasAccentBorder).toBe(true);
+      expect(summary.producerSignOff.hasAccentBorder).toBe(false);
+    });
+
+    it('Hậu kỳ: Producer chốt có viền accent, nút Chốt chương (chưa chốt) và Bàn giao (đã chốt)', () => {
+      const grid = {
+        chapterId: 'chap-1',
+        stages: mockStages,
+        pages: mockPages,
+        lots: [],
+        tasks: [],
+      };
+
+      // Chưa chốt
+      const unconfirmed = buildPipelineSummary(grid, mockStages, 'postProduction', false);
+      expect(unconfirmed.producerSignOff.state).toBe('pending_signoff');
+      expect(unconfirmed.producerSignOff.hasAccentBorder).toBe(true);
+      expect(unconfirmed.finalReview.approvedCount).toBe(3);
+
+      // Đã chốt
+      const confirmed = buildPipelineSummary(grid, mockStages, 'postProduction', true);
+      expect(confirmed.producerSignOff.state).toBe('signed_off');
+      expect(confirmed.producerSignOff.hasAccentBorder).toBe(true);
+    });
+
+    it('Đã phát hành: Producer chốt ở trạng thái handed_off và không có viền accent', () => {
+      const grid = {
+        chapterId: 'chap-1',
+        stages: mockStages,
+        pages: mockPages,
+        lots: [],
+        tasks: [],
+      };
+
+      const summary = buildPipelineSummary(grid, mockStages, 'published', true);
+      expect(summary.producerSignOff.state).toBe('handed_off');
+      expect(summary.producerSignOff.hasAccentBorder).toBe(false);
     });
   });
 });

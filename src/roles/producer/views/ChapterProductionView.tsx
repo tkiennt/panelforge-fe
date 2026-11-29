@@ -202,13 +202,13 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
 
   // Handler: Switch tab
   const handleTabChange = useCallback(
-    (nextTabId: string) => {
+    (nextTabId: string, stageId?: string) => {
       const url = buildChapterProductionUrl(workspaceId, seriesId, {
         chapterId: selectedChapter?.chapter.id,
         tab: nextTabId as ProductionTab,
         page: urlPage || undefined,
         lang: urlLang || undefined,
-        stage: urlStage || undefined,
+        stage: stageId || (nextTabId === 'grid' ? stageId : urlStage) || undefined,
       });
       navigate(url);
     },
@@ -511,7 +511,13 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
           {/* Tab content */}
           <div className='mt-3.5'>
             {activeTab === 'pre' && (
-              <PreProductionTab chapterInfo={selectedChapter} onNavigateTab={handleTabChange} />
+              <PreProductionTab
+                chapterInfo={selectedChapter}
+                workspaceId={workspaceId}
+                seriesId={seriesId}
+                onNavigateTab={handleTabChange}
+                onShowToast={onShowToast}
+              />
             )}
             {activeTab === 'script' && (
               <ScriptTab chapterInfo={selectedChapter} onNavigateTab={handleTabChange} />
