@@ -179,4 +179,34 @@ export const artworkService = {
     });
     return request;
   },
+
+  /**
+   * Lấy URL ảnh trang không nuốt lỗi: tải danh sách artwork của page, chọn bản mới nhất, lấy access link.
+   */
+  fetchPageArtUrl: async (
+    chapterId: string,
+    pageId: string,
+    stageId?: string,
+  ): Promise<string | null> => {
+    const res = await axiosClient.get<AssetReferenceDto[]>(
+      `/chapters/${chapterId}/pages/${pageId}/artwork`,
+      {
+        params: stageId ? { stageId } : undefined,
+      },
+    );
+    const artworks = res.data || [];
+    if (artworks.length === 0) return null;
+    const scoped = stageId ? artworks.filter((a) => a.pipelineStageId === stageId) : artworks;
+    if (scoped.length === 0) return null;
+    const fullPage = scoped.filter((a) => !a.panelId);
+    const pool = fullPage.length > 0 ? fullPage : scoped;
+    const latest = [...pool].sort((a, b) => {
+      const vDiff = (b.versionNumber ?? 0) - (a.versionNumber ?? 0);
+      if (vDiff !== 0) return vDiff;
+      return Date.parse(b.createdAt || '') - Date.parse(a.createdAt || '');
+    })[0];
+    if (!latest) return null;
+    const access = await artworkService.getArtworkAccessLink(chapterId, latest.id);
+    return access?.url ? resolveArtworkUrl(access.url) : null;
+  },
 };
