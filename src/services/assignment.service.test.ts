@@ -833,4 +833,28 @@ describe('assignmentService', () => {
       status: 400,
     });
   });
+
+  describe('fetchChangeRequests', () => {
+    it('gọi đúng endpoint và trả về dữ liệu khi thành công', async () => {
+      const mockCrs = [
+        { id: 'cr-1', chapterId: 'chap-1', status: 'Open', description: 'Sửa mắt nhân vật' },
+      ];
+      vi.mocked(axiosClient.get).mockResolvedValueOnce({ data: mockCrs });
+
+      const result = await assignmentService.fetchChangeRequests('chap-1', { status: 'Open' });
+      expect(axiosClient.get).toHaveBeenCalledWith('/chapters/chap-1/change-requests', {
+        params: { status: 'Open' },
+      });
+      expect(result).toEqual(mockCrs);
+    });
+
+    it('ném lỗi ra ngoài khi API gặp lỗi (không nuốt lỗi thành mảng rỗng)', async () => {
+      const error = new Error('Network error 500');
+      vi.mocked(axiosClient.get).mockRejectedValueOnce(error);
+
+      await expect(assignmentService.fetchChangeRequests('chap-1')).rejects.toThrow(
+        'Network error 500',
+      );
+    });
+  });
 });

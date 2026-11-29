@@ -627,6 +627,22 @@ export const assignmentService = {
   },
 
   /**
+   * Tải danh sách yêu cầu sửa đổi mà không nuốt lỗi (strict mode cho ReadTab).
+   * Lỗi từ API sẽ được ném ra ngoài để caller hiển thị error state + nút thử lại.
+   */
+  fetchChangeRequests: async (
+    chapterId: string,
+    params?: {
+      assignmentId?: string;
+      status?: ChangeRequestStatus;
+      responsibleUserId?: string;
+    },
+  ): Promise<ChangeRequestDto[]> => {
+    const response = await axiosClient.get(`/chapters/${chapterId}/change-requests`, { params });
+    return response.data || [];
+  },
+
+  /**
    * Đánh dấu đã sửa yêu cầu (POST /api/chapters/{chapterId}/change-requests/{changeRequestId}/resolve)
    * Chỉ người chịu trách nhiệm (assignee) mới có quyền gọi
    */

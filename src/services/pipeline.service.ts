@@ -123,6 +123,14 @@ export const pipelineService = {
   },
 
   /**
+   * Lấy danh sách công đoạn trong Pipeline mà không nuốt lỗi (strict mode cho ReadTab).
+   */
+  fetchPipelineStages: async (seriesId: string): Promise<PipelineStageDto[]> => {
+    const response = await axiosClient.get(`/series/${seriesId}/pipeline`);
+    return response.data?.stages || [];
+  },
+
+  /**
    * Thêm stage mới vào Pipeline (POST /api/series/{seriesId}/pipeline/stages)
    */
   addStage: async (seriesId: string, data: AddPipelineStageRequest): Promise<SeriesPipelineDto> => {

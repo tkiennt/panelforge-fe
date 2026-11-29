@@ -130,6 +130,15 @@ export const pageService = {
     }
   },
 
+  /**
+   * Tải danh sách trang theo Chapter mà không nuốt lỗi (strict mode cho ReadTab).
+   */
+  fetchPagesByChapter: async (chapterId: string): Promise<PageDto[]> => {
+    const validChapterId = toValidChapterGuid(chapterId);
+    const response = await axiosClient.get(`/chapters/${validChapterId}/pages`);
+    return response.data;
+  },
+
   getPageById: async (pageId: string): Promise<PageDetailDto> => {
     const validPageId = toValidPageGuid(pageId);
     try {
