@@ -64,8 +64,10 @@ const MIN_PANEL_RATIO = 0.05;
 const STRICT_GUTTER_NOISE = 0.0015;
 /** Rãnh có nét vắt qua: cho phép tới tỉ lệ này, miễn hai đầu hàng không chạm viền khung. */
 const LOOSE_GUTTER_NOISE = 0.03;
+/** Vật thể vắt qua rãnh (bóng thoại): chiếm tối đa tỉ lệ này của chiều dài hàng. */
+const GUTTER_OBSTACLE_MAX_RATIO = 0.25;
 /** Dải ở hai đầu hàng/cột dùng để kiểm tra viền khung dọc/ngang. */
-const EDGE_BAND_RATIO = 0.02;
+const EDGE_BAND_RATIO = 0.08;
 /** Một cạnh vùng là viền khung khi hàng/cột ở cạnh đó phủ mực ≥ tỉ lệ này. */
 const BOX_LINE_RATIO = 0.75;
 /** Viền bao có thể nằm lùi vào trong mép vùng (bóng đổ, mép giấy) tối đa tỉ lệ này. */
@@ -259,8 +261,12 @@ function trimRegion(mask: Uint8Array, width: number, r: Region): Region | null {
 
 /**
  * Chia vùng theo một trục thành các đoạn có mực, ngăn cách bởi rãnh đủ dày. Một hàng thuộc
- * rãnh khi gần như sạch, hoặc chỉ có ít nét vắt qua mà hai đầu không chạm viền khung (để phần
- * trống bên trong một khung không bị coi là rãnh). Đoạn quá ngắn (nhiễu) bị bỏ.
+ * rãnh khi:
+ * 1. Sạch hẳn (counts <= strictTol);
+ * 2. Nét vắt qua nhỏ (counts <= looseTol) và hai đầu hàng không chạm viền khung;
+ * 3. Nét/bóng thoại chiếm một đoạn liền <= 25% chiều dài hàng, phần còn lại sạch, và hai đầu
+ *    không chạm viền khung. Các đoạn bị chặn trong dải rãnh phải chồng lên nhau.
+ * Đoạn quá ngắn (nhiễu) bị bỏ.
  * Trả về toạ độ tương đối [start, end).
  */
 function findSegments(
@@ -278,19 +284,63 @@ function findSegments(
   const cross = axis === 'rows' ? r.x1 - r.x0 : r.y1 - r.y0;
   const strictTol = Math.floor(cross * STRICT_GUTTER_NOISE);
   const looseTol = Math.max(1, Math.floor(cross * LOOSE_GUTTER_NOISE));
-  const isClear = (i: number) =>
-    counts[i] <= strictTol || (allowLoose && counts[i] <= looseTol && !framed[i]);
+  const maxObstacleSpan = Math.floor(cross * GUTTER_OBSTACLE_MAX_RATIO);
+
+  type Span = { first: number; last: number };
+  const obstacleSpans: Array<Span | null> = new Array(len).fill(null);
+
+  if (allowLoose) {
+    for (let k = 0; k < len; k++) {
+      if (counts[k] <= strictTol || framed[k]) continue;
+      let first = -1;
+      let last = -1;
+      for (let c = 0; c < cross; c++) {
+        const x = axis === 'rows' ? r.x0 + c : r.x0 + k;
+        const y = axis === 'rows' ? r.y0 + k : r.y0 + c;
+        if (mask[y * width + x]) {
+          if (first === -1) first = c;
+          last = c;
+        }
+      }
+      if (first !== -1 && last - first + 1 <= maxObstacleSpan) {
+        obstacleSpans[k] = { first, last };
+      }
+    }
+  }
+
+  const canBeGutterLine = (k: number) =>
+    counts[k] <= strictTol ||
+    (allowLoose && !framed[k] && (counts[k] <= looseTol || obstacleSpans[k] !== null));
+
   const segments: Array<[number, number]> = [];
   let loose = false;
   let segStart = 0;
   let i = 0;
   while (i < len) {
-    if (!isClear(i)) {
+    if (!canBeGutterLine(i)) {
       i++;
       continue;
     }
     let j = i;
-    while (j < len && isClear(j)) j++;
+    let runMaxFirst = -Infinity;
+    let runMinLast = Infinity;
+    let hasObstacle = false;
+
+    while (j < len && canBeGutterLine(j)) {
+      const span = obstacleSpans[j];
+      if (span && counts[j] > looseTol) {
+        const newMaxFirst = Math.max(runMaxFirst, span.first);
+        const newMinLast = Math.min(runMinLast, span.last);
+        if (hasObstacle && newMaxFirst > newMinLast) {
+          break;
+        }
+        runMaxFirst = newMaxFirst;
+        runMinLast = newMinLast;
+        hasObstacle = true;
+      }
+      j++;
+    }
+
     // Dải ở đầu/cuối vùng chỉ bỏ khi có một đoạn sạch hẳn ngăn cách (như khoảng trống trước số
     // trang); dải chỉ có nét viền liền (đáy khung cắt xéo) là một phần của khung, giữ lại.
     let cleanRun = 0;
@@ -309,6 +359,7 @@ function findSegments(
     } else if (j - i >= minGutter && i > segStart) {
       segments.push([segStart, i]);
       segStart = j;
+      if (hasObstacle) loose = true;
       for (let k = i; k < j && !loose; k++) if (counts[k] > strictTol) loose = true;
     }
     i = j;

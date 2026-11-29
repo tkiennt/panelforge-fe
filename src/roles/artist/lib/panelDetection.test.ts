@@ -135,6 +135,78 @@ describe('detectPanelsFromLuminance', () => {
     expect(boxes[2].x).toBeGreaterThan(boxes[3].x);
   });
 
+  it('splits two tiers when a speech bubble overlaps the horizontal gutter between them', () => {
+    const frames = [
+      // Tầng 1: 2 khung
+      { x: 40, y: 40, w: 240, h: 330 },
+      { x: 320, y: 40, w: 240, h: 330 },
+      // Tầng 2: 2 khung
+      { x: 40, y: 410, w: 240, h: 390 },
+      { x: 320, y: 410, w: 240, h: 390 },
+    ];
+    const lum = makePage(W, H, frames);
+    // Bóng thoại hình elip đặc (viền đen nền trắng có chữ) rộng ~15% trang (rx=45 -> 90px/600px = 15%)
+    // đè lên rãnh ngang y=370..410 giữa 2 tầng
+    const cx = 200;
+    const cy = 390;
+    const rx = 45;
+    const ry = 30;
+    for (let y = cy - ry; y <= cy + ry; y++) {
+      for (let x = cx - rx; x <= cx + rx; x++) {
+        const d = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2;
+        if (d <= 1) {
+          const innerD = ((x - cx) / (rx - 2)) ** 2 + ((y - cy) / (ry - 2)) ** 2;
+          lum[y * W + x] = innerD >= 1 ? 40 : 245;
+        }
+      }
+    }
+    // Nét chữ bên trong bóng thoại
+    for (let dy = -6; dy <= 6; dy += 4) {
+      for (let dx = -15; dx <= 15; dx++) {
+        lum[(cy + dy) * W + (cx + dx)] = 40;
+      }
+    }
+
+    const boxes = detectPanelsFromLuminance(lum, W, H).map(px);
+    expect(boxes).toHaveLength(4);
+    // RTL order: trên-phải (0), trên-trái (1), dưới-phải (2), dưới-trái (3)
+    expect(boxes[0].x).toBeGreaterThan(boxes[1].x);
+    expect(boxes[2].y).toBeGreaterThan(boxes[0].y);
+    expect(boxes[2].x).toBeGreaterThan(boxes[3].x);
+  });
+
+  it('splits panels when a speech bubble overlaps the vertical gutter within a tier', () => {
+    const frames = [
+      { x: 40, y: 40, w: 240, h: 760 },
+      { x: 320, y: 40, w: 240, h: 760 },
+    ];
+    const lum = makePage(W, H, frames);
+    // Bóng thoại hình elip đè lên rãnh dọc x=280..320
+    const cx = 300;
+    const cy = 350;
+    const rx = 35;
+    const ry = 50;
+    for (let y = cy - ry; y <= cy + ry; y++) {
+      for (let x = cx - rx; x <= cx + rx; x++) {
+        const d = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2;
+        if (d <= 1) {
+          const innerD = ((x - cx) / (rx - 2)) ** 2 + ((y - cy) / (ry - 2)) ** 2;
+          lum[y * W + x] = innerD >= 1 ? 40 : 245;
+        }
+      }
+    }
+    for (let dy = -10; dy <= 10; dy += 4) {
+      for (let dx = -10; dx <= 10; dx++) {
+        lum[(cy + dy) * W + (cx + dx)] = 40;
+      }
+    }
+
+    const boxes = detectPanelsFromLuminance(lum, W, H).map(px);
+    expect(boxes).toHaveLength(2);
+    // RTL order: phải (0), trái (1)
+    expect(boxes[0].x).toBeGreaterThan(boxes[1].x);
+  });
+
   /** Trang có các khung đa giác (viền dày 2px) và một chấm nội dung trong mỗi khung. */
   const polygonPage = (polys: Array<Array<[number, number]>>) => {
     const lum = new Uint8Array(W * H).fill(245);
