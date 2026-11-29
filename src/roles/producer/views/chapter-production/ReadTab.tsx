@@ -200,19 +200,15 @@ export const ReadTab: React.FC<ReadTabProps> = ({
 
   // 8. Page art (dùng fetchPageArtBlob để cache Blob trong query, tạo và thu hồi URL trong effect)
   const {
-    data: artData,
+    data: artBlob,
     isLoading: isLoadingArt,
     isError: isErrorArt,
     refetch: refetchArt,
-  } = useQuery({
+  } = useQuery<Blob | null>({
     queryKey: ['chapters', chapter.id, 'pageArt', currentPageObj?.id, 'strict'],
     queryFn: async () => {
       if (!currentPageObj) return null;
-      if (chapterEditionService.fetchPageArtBlob) {
-        const res = await chapterEditionService.fetchPageArtBlob(chapter.id, currentPageObj.id);
-        if (res !== undefined) return res;
-      }
-      return chapterEditionService.fetchPageArtUrl(chapter.id, currentPageObj.id);
+      return chapterEditionService.fetchPageArtBlob(chapter.id, currentPageObj.id);
     },
     enabled: Boolean(chapter.id && currentPageObj?.id),
   });
@@ -220,20 +216,16 @@ export const ReadTab: React.FC<ReadTabProps> = ({
   const [objectUrl, setObjectUrl] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!artData) {
+    if (!artBlob) {
       setObjectUrl(null);
       return;
     }
-    if (typeof artData === 'string') {
-      setObjectUrl(artData);
-      return;
-    }
-    const url = URL.createObjectURL(artData);
+    const url = URL.createObjectURL(artBlob);
     setObjectUrl(url);
     return () => {
       URL.revokeObjectURL(url);
     };
-  }, [artData]);
+  }, [artBlob]);
 
   // Trạng thái từng trang trong dải trang (nếu lỗi taskGrid thì không tô 'todo')
   const pageStatuses = useMemo(() => {

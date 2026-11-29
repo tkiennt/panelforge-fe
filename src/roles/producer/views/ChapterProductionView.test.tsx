@@ -62,7 +62,7 @@ vi.mock('@/services/panel.service', () => ({
 vi.mock('@/services/chapter-edition.service', () => ({
   chapterEditionService: {
     getPageArtUrl: vi.fn(),
-    fetchPageArtUrl: vi.fn(),
+    fetchPageArtBlob: vi.fn(),
   },
 }));
 
@@ -262,8 +262,8 @@ describe('ChapterProductionView (§3.11.1 & prod-02)', () => {
     vi.mocked(pageService.fetchPagesByChapter).mockResolvedValue(mockPagesChap12 as any);
     vi.mocked(panelService.getPanelsByPage).mockResolvedValue([]);
     vi.mocked(chapterEditionService.getPageArtUrl).mockResolvedValue('https://example.com/art.png');
-    vi.mocked(chapterEditionService.fetchPageArtUrl).mockResolvedValue(
-      'https://example.com/art.png',
+    vi.mocked(chapterEditionService.fetchPageArtBlob).mockResolvedValue(
+      new Blob(['mock-art'], { type: 'image/png' }),
     );
     vi.mocked(pageCommentService.listBySeries).mockResolvedValue([]);
   });

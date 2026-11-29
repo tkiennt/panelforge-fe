@@ -141,13 +141,13 @@ export function hasValidBoundingBox(boundingBox: unknown): boolean {
     return false;
   }
 
-  // 1. Dạng normalized: p.normalized = { x, y, w/width, h/height }
+  // 1. Dạng normalized: p.normalized = { x, y, w, h }
   if (p.normalized && typeof p.normalized === 'object') {
     const norm = p.normalized;
     const nx = norm.x;
     const ny = norm.y;
-    const nw = norm.w ?? norm.width;
-    const nh = norm.h ?? norm.height;
+    const nw = norm.w;
+    const nh = norm.h;
     if (
       isFiniteNumber(nx) &&
       isFiniteNumber(ny) &&

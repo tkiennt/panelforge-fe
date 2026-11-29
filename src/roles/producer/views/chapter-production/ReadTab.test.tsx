@@ -42,7 +42,6 @@ vi.mock('@/services/chapter.service', () => ({
 vi.mock('@/services/chapter-edition.service', () => ({
   chapterEditionService: {
     getPageArtUrl: vi.fn(),
-    fetchPageArtUrl: vi.fn(),
     fetchPageArtBlob: vi.fn(),
   },
 }));
@@ -135,11 +134,8 @@ describe('ReadTab Component', () => {
     vi.mocked(assignmentService.fetchChangeRequests).mockResolvedValue([]);
     vi.mocked(assignmentService.getChangeRequests).mockResolvedValue([]);
     vi.mocked(chapterService.getScriptWorkingCopy).mockResolvedValue(mockScriptCopy as any);
-    vi.mocked(chapterEditionService.fetchPageArtUrl).mockResolvedValue(
-      'https://example.com/art1.png',
-    );
     vi.mocked(chapterEditionService.fetchPageArtBlob).mockResolvedValue(
-      'https://example.com/art1.png' as any,
+      new Blob(['mock-art'], { type: 'image/png' }),
     );
     vi.mocked(chapterEditionService.getPageArtUrl).mockResolvedValue(
       'https://example.com/art1.png',
@@ -776,7 +772,6 @@ describe('ReadTab Component', () => {
 
   it('Lỗi tải ảnh: hiện lỗi riêng, có nút thử lại, không hiện ảnh trống', async () => {
     vi.mocked(chapterEditionService.fetchPageArtBlob).mockRejectedValue(new Error('Lỗi tải ảnh'));
-    vi.mocked(chapterEditionService.fetchPageArtUrl).mockRejectedValue(new Error('Lỗi tải ảnh'));
 
     renderWithClient(
       <ReadTab chapterInfo={mockChapterInfo} currentPage={1} onNavigateTab={vi.fn()} />,
@@ -791,8 +786,7 @@ describe('ReadTab Component', () => {
     const retryBtn = screen.getByRole('button', { name: /Thử lại/i });
     fireEvent.click(retryBtn);
     expect(
-      (chapterEditionService.fetchPageArtBlob as any).mock.calls.length +
-        (chapterEditionService.fetchPageArtUrl as any).mock.calls.length,
+      (chapterEditionService.fetchPageArtBlob as any).mock.calls.length,
     ).toBeGreaterThanOrEqual(2);
   });
 

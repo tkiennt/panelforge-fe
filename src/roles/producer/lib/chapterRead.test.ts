@@ -391,10 +391,10 @@ describe('hasValidBoundingBox', () => {
     expect(hasValidBoundingBox({ x: 0.1, y: 0.1, width: 0.8, height: 0.35 })).toBe(true);
     expect(hasValidBoundingBox({ x: 0.1, y: 0.1, w: 0.8, h: 0.35 })).toBe(true);
 
-    // 3. normalized
+    // 3. normalized (chỉ nhận w/h giống parseBoundingBox)
     expect(hasValidBoundingBox({ normalized: { x: 0.1, y: 0.1, w: 0.8, h: 0.35 } })).toBe(true);
     expect(hasValidBoundingBox({ normalized: { x: 0.1, y: 0.1, width: 0.8, height: 0.35 } })).toBe(
-      true,
+      false,
     );
     // normalized với w <= 0 -> false
     expect(hasValidBoundingBox({ normalized: { x: 0.1, y: 0.1, w: 0, h: 0.35 } })).toBe(false);
