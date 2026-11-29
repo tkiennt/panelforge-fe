@@ -39,6 +39,7 @@ import {
   UserCircle,
   Eye,
   Layers,
+  Grid,
   LogOut,
   KeyRound,
   Send,
@@ -451,6 +452,11 @@ export function AppShell({
                 label: t('navigation.menu.myWork', 'Việc của tôi'),
                 href: `/workspaces/${workspaceId}/series/${seriesId}/my-work`,
               },
+              {
+                icon: Grid,
+                label: t('navigation.menu.taskGrid', 'Lưới việc'),
+                href: `/workspaces/${workspaceId}/series/${seriesId}/workspace?tab=progress`,
+              },
             ],
           },
           {
@@ -590,6 +596,11 @@ export function AppShell({
                 label: t('navigation.menu.artistMyWork', 'Công việc của tôi'),
                 href: `/workspaces/${workspaceId}/series/${seriesId}/my-work`,
               },
+              {
+                icon: Grid,
+                label: t('navigation.menu.taskGrid', 'Lưới việc'),
+                href: `/workspaces/${workspaceId}/series/${seriesId}/workspace?tab=progress`,
+              },
             ],
           },
           {
@@ -649,6 +660,11 @@ export function AppShell({
                 icon: Layers,
                 label: t('navigation.menu.myWork', 'Việc của tôi'),
                 href: `/workspaces/${workspaceId}/series/${seriesId}/my-work`,
+              },
+              {
+                icon: Grid,
+                label: t('navigation.menu.taskGrid', 'Lưới việc'),
+                href: `/workspaces/${workspaceId}/series/${seriesId}/workspace?tab=progress`,
               },
             ],
           },
