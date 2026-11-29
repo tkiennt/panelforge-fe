@@ -6,6 +6,9 @@ import { flattenMyWork, lotHref } from './myWorkItems';
 import { assignmentService } from '@/services/assignment.service';
 
 vi.mock('@/services/assignment.service', () => ({ assignmentService: { getMyWork: vi.fn() } }));
+vi.mock('@/services/chapter-edition.service', () => ({
+  chapterEditionService: { getMyEditionTasks: vi.fn().mockResolvedValue([]) },
+}));
 
 const lot = (id: string, role: string, statuses: string[]) =>
   ({

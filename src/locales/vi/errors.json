@@ -339,7 +339,11 @@
       "reviewFailed": "Thẩm định ấn bản dịch thất bại.",
       "approveFailed": "Nghiệm thu ấn bản dịch thất bại.",
       "publishFailed": "Phát hành ấn bản dịch thất bại.",
-      "reopenFailed": "Mở lại ấn bản dịch thất bại."
+      "reopenFailed": "Mở lại ấn bản dịch thất bại.",
+      "openFailed": "Mở ấn bản dịch thất bại.",
+      "assignFailed": "Đổi người làm bản dịch thất bại.",
+      "workspaceFailed": "Không tải được dữ liệu màn dịch.",
+      "tasksFailed": "Không tải được việc dịch của bạn."
     },
     "user": {
       "getProfileFailed": "Không thể tải thông tin hồ sơ người dùng.",

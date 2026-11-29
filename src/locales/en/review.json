@@ -160,7 +160,8 @@
       "gridRejectedTitle": "Changes requested",
       "gridRejectErrorTitle": "Failed to request changes",
       "gridRejectErrorDesc": "Could not send change request."
-    }
+    },
+    "openEditionReview": "Review"
   },
   "scriptReview": {
     "common": {

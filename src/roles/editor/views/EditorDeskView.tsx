@@ -1198,7 +1198,13 @@ export const EditorDeskView: React.FC<EditorDeskViewProps> = ({
                                 <p className='text-xs text-stone-500 truncate'>{c.title}</p>
                               )}
                             </div>
-                            <Badge tone='info'>{t('desk.statusUnderReview')}</Badge>
+                            <Link
+                              to={`/workspaces/${workspaceId}/series/${seriesId}/chapters?chapterId=${c.chapterId}`}
+                              data-testid={`edition-review-link-${c.chapterId}`}
+                              className='inline-flex items-center rounded-md bg-orange-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-orange-700'
+                            >
+                              {t('desk.openEditionReview')}
+                            </Link>
                           </li>
                         ))}
                       </ul>

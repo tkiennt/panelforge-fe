@@ -1,0 +1,43 @@
+import type { ChapterEditionDto, EditionStatus } from '@/services/chapter-edition.service';
+import type { SurfaceTone } from '@/shared/ui';
+
+/** BR-34: 6 bước của ấn bản dịch rẽ nhánh. "notOpened" = Producer chưa mở. */
+export type EditionStep = 'notOpened' | EditionStatus;
+
+export const EDITION_STEPS: EditionStep[] = [
+  'notOpened',
+  'Draft',
+  'InReview',
+  'EditorApproved',
+  'Approved',
+  'Published',
+];
+
+export const editionStep = (edition?: ChapterEditionDto | null): EditionStep =>
+  !edition || (edition.isOpened === false && edition.status === 'Draft')
+    ? 'notOpened'
+    : edition.status;
+
+export const EDITION_STEP_TONE: Record<EditionStep, SurfaceTone> = {
+  notOpened: 'neutral',
+  Draft: 'info',
+  InReview: 'warning',
+  EditorApproved: 'warning',
+  Approved: 'success',
+  Published: 'success',
+};
+
+/** Chương gốc đã duyệt khóa thì Producer mới mở được ấn bản dịch. */
+export const canOpenEditionFor = (chapterStatus?: string | null) =>
+  chapterStatus === 'ChapterApproved' || chapterStatus === 'HandedOffAndPublished';
+
+export const buildTranslationDeskUrl = (
+  workspaceId: string,
+  seriesId: string,
+  chapterId: string,
+  lang: string,
+) => `/workspaces/${workspaceId}/series/${seriesId}/chapters/${chapterId}/translate/${lang}`;
+
+/** Vai trò Series được nhận làm bản dịch (Letterer, Writer hoặc Artist). */
+export const isTranslationAssigneeRole = (role?: string | null) =>
+  ['letterer', 'writer', 'artist'].includes((role ?? '').toLowerCase());
