@@ -1,20 +1,23 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { chapterService, type ChapterDto } from '@/services/chapter.service';
-import { seriesService, type ChapterProgressDto } from '@/services/series.service';
+import { seriesService } from '@/services/series.service';
 import { assignmentService } from '@/services/assignment.service';
+import { pipelineService } from '@/services/pipeline.service';
 import { useEditorQueue } from '@/roles/editor/hooks/useEditorQueue';
+import { resolveApprovalGateStages } from '@/roles/editor/views/scroll-review/scrollReviewUtils';
 import { PhasePill } from '@/shared/ui/dashboard/PhasePill';
-import { PhaseBar } from '@/shared/ui/dashboard/PhaseBar';
 import { SegTabs, type SegTabItem } from '@/shared/ui/dashboard/SegTabs';
-import { FilterChips } from '@/shared/ui/dashboard/FilterChips';
 import { EmptyState } from '@/shared/ui/EmptyState';
-import { Drawer } from '@/shared/ui/Drawer';
-import { PageHistoryPanel } from '@/shared/features/provenance/PageHistoryPanel';
-import { chapterStatusToPhase, type ProductionPhaseKey } from '@/shared/ui/dashboard/statusTokens';
-import { resolvePageReviewStatus } from './pageReviewStatus';
-import { buildEditorOverviewUrl, buildScriptReviewUrl, buildTaskReviewUrl } from '@/app/routePaths';
+import { Alert } from '@/shared/ui/Alert';
+import { Skeleton } from '@/shared/ui/Skeleton';
+import { ChapterCardList } from './ChapterCardList';
+import { resolveChapterPhase } from './chapterPhaseUtils';
+import { ChapterReviewTab } from './ChapterReviewTab';
+import { ChapterHistoryDrawer } from './ChapterHistoryDrawer';
+import { buildScriptReviewUrl, buildTaskReviewUrl } from '@/app/routePaths';
+import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 const THREE_PHASES = [
@@ -23,55 +26,8 @@ const THREE_PHASES = [
   { name: 'Hậu kỳ', subtitle: 'Producer chốt · bản dịch' },
 ];
 
-const PANEL_LAYOUTS = [
-  { x: 10, y: 10, w: 280, h: 120, b: [200, 30] },
-  { x: 10, y: 140, w: 135, h: 130, b: [30, 160] },
-  { x: 155, y: 140, w: 135, h: 130 },
-  { x: 10, y: 280, w: 180, h: 130, b: [30, 300] },
-  { x: 200, y: 280, w: 90, h: 130 },
-];
-
-function resolveChapterPhase(status?: string | null): ProductionPhaseKey {
-  if (status === 'Published' || status === 'HandedOffAndPublished') return 'published';
-  if (status === 'ChapterApproved') return 'postProduction';
-  if (status === 'InProduction') return 'production';
-  return chapterStatusToPhase(status);
-}
-
-function formatDueDate(isoString?: string | null): string {
-  if (!isoString) return '--/--';
-  try {
-    const d = new Date(isoString);
-    if (isNaN(d.getTime())) return isoString;
-    const day = String(d.getDate()).padStart(2, '0');
-    const month = String(d.getMonth() + 1).padStart(2, '0');
-    return `${day}/${month}`;
-  } catch {
-    return isoString;
-  }
-}
-
-function computePhaseProgress(
-  phase: ProductionPhaseKey,
-  progressItem?: ChapterProgressDto,
-): [number, number, number] {
-  if (phase === 'published') {
-    return [100, 100, 100];
-  }
-  if (phase === 'postProduction') {
-    return [
-      100,
-      100,
-      progressItem ? Math.min(100, Math.max(20, progressItem.percentComplete)) : 80,
-    ];
-  }
-  if (phase === 'production') {
-    const pct = progressItem ? Math.min(100, Math.max(10, progressItem.percentComplete)) : 40;
-    return [100, pct, 0];
-  }
-  const pct = progressItem ? Math.min(100, Math.max(10, progressItem.percentComplete)) : 30;
-  return [pct, 0, 0];
-}
+const VALID_TABS = ['script', 'pipeline', 'review', 'translations'] as const;
+type ProductionTabId = (typeof VALID_TABS)[number];
 
 export const EditorChapterProductionView: React.FC = () => {
   const { workspaceId = '', seriesId = '' } = useParams<{
@@ -79,23 +35,38 @@ export const EditorChapterProductionView: React.FC = () => {
     seriesId: string;
   }>();
 
+  const { t, lang } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
-
-  // State Drawer lịch sử chương và lịch sử trang
   const [isChapterHistoryOpen, setIsChapterHistoryOpen] = useState(false);
-  const [isPageHistoryOpen, setIsPageHistoryOpen] = useState(false);
-  const [historyFilter, setHistoryFilter] = useState('all');
-  const [reviewFilterView, setReviewFilterView] = useState<'all' | 'art' | 'prev'>('all');
 
-  // Lấy dữ liệu series
-  const { data: series } = useQuery({
+  // 1. Dữ liệu Series
+  const {
+    data: series,
+    isLoading: isSeriesLoading,
+    isError: isSeriesError,
+    error: seriesError,
+    refetch: refetchSeries,
+  } = useQuery({
     queryKey: ['series', seriesId],
     queryFn: () => seriesService.getSeriesById(seriesId),
     enabled: Boolean(seriesId),
   });
 
-  // Lấy danh sách chapters của series
-  const { data: chaptersData, isLoading: isChaptersLoading } = useQuery({
+  // 2. Dữ liệu Pipeline để xác định Gate 1 thật
+  const { data: seriesPipeline } = useQuery({
+    queryKey: ['series-pipeline', seriesId],
+    queryFn: () => pipelineService.getSeriesPipeline(seriesId),
+    enabled: Boolean(seriesId),
+  });
+
+  // 3. Dữ liệu Chapters của series
+  const {
+    data: chaptersData,
+    isLoading: isChaptersLoading,
+    isError: isChaptersError,
+    error: chaptersError,
+    refetch: refetchChapters,
+  } = useQuery({
     queryKey: ['chapters', seriesId],
     queryFn: () => chapterService.getChaptersBySeries(seriesId, 1, 100),
     enabled: Boolean(seriesId),
@@ -104,18 +75,18 @@ export const EditorChapterProductionView: React.FC = () => {
   const chapters: ChapterDto[] = useMemo(() => {
     if (!chaptersData) return [];
     if (Array.isArray(chaptersData)) return chaptersData;
-    return (chaptersData as any).items || [];
+    return (chaptersData as { items?: ChapterDto[] }).items || [];
   }, [chaptersData]);
 
-  // Lấy tiến độ của series
+  // 4. Tiến độ series
   const { data: seriesProgress } = useQuery({
     queryKey: ['series-progress', seriesId],
     queryFn: () => seriesService.getSeriesProgress(seriesId),
     enabled: Boolean(seriesId),
   });
 
-  // Lấy số lượng mục chờ theo chapter từ editor queue
-  const { countsByChapter } = useEditorQueue(workspaceId);
+  // 5. Hàng đợi editor
+  const { countsByChapter, queue } = useEditorQueue(workspaceId);
 
   // Phân chia chương chưa phát hành và đã phát hành
   const { activeChapters, publishedChapters } = useMemo(() => {
@@ -132,6 +103,16 @@ export const EditorChapterProductionView: React.FC = () => {
     return { activeChapters: act, publishedChapters: rel };
   }, [chapters]);
 
+  // Tính chương mặc định theo đúng brief gốc:
+  // 1. Chương đang Sản xuất đầu tiên -> 2. Chương đang làm đầu tiên -> 3. Chương đã phát hành mới nhất
+  const defaultChapter = useMemo(() => {
+    const inProd = activeChapters.find((c) => resolveChapterPhase(c.status) === 'production');
+    if (inProd) return inProd;
+    if (activeChapters.length > 0) return activeChapters[0];
+    if (publishedChapters.length > 0) return publishedChapters[publishedChapters.length - 1];
+    return chapters[0] || null;
+  }, [activeChapters, publishedChapters, chapters]);
+
   // Phân giải chương đang chọn từ searchParams hoặc mặc định
   const chapterQueryParam = searchParams.get('chapter');
   const selectedChapter = useMemo(() => {
@@ -141,58 +122,136 @@ export const EditorChapterProductionView: React.FC = () => {
       );
       if (match) return match;
     }
-    // Mặc định: chương sản xuất đầu tiên, hoặc chương active đầu tiên, hoặc chương đầu tiên
-    return (
-      activeChapters.find((c) => resolveChapterPhase(c.status) === 'production') ||
-      activeChapters[0] ||
-      publishedChapters[0] ||
-      chapters[0] ||
-      null
-    );
-  }, [chapters, chapterQueryParam, activeChapters, publishedChapters]);
+    return defaultChapter;
+  }, [chapters, chapterQueryParam, defaultChapter]);
 
-  // Giai đoạn của chương đang chọn
-  const currentChapterPhase: ProductionPhaseKey = useMemo(() => {
+  // Giai đoạn chương đang chọn
+  const currentChapterPhase = useMemo(() => {
     if (!selectedChapter) return 'preProduction';
     return resolveChapterPhase(selectedChapter.status);
   }, [selectedChapter]);
 
   const isCurrentChapterPublished = currentChapterPhase === 'published';
 
-  // Tab mặc định theo giai đoạn
-  const defaultTab = useMemo(() => {
+  // Tab mặc định theo giai đoạn: Tiền SX -> script, còn lại -> review
+  const defaultTab: ProductionTabId = useMemo(() => {
     return currentChapterPhase === 'preProduction' ? 'script' : 'review';
   }, [currentChapterPhase]);
 
-  const activeTab = searchParams.get('tab') || defaultTab;
-  const activePage = Math.max(1, parseInt(searchParams.get('page') || '1', 10));
+  // Xác thực tab hợp lệ
+  const rawTabParam = searchParams.get('tab');
+  const activeTab: ProductionTabId = useMemo(() => {
+    if (rawTabParam && (VALID_TABS as readonly string[]).includes(rawTabParam)) {
+      return rawTabParam as ProductionTabId;
+    }
+    return defaultTab;
+  }, [rawTabParam, defaultTab]);
 
-  // Lấy TaskGrid của chương đang chọn
-  const { data: taskGrid } = useQuery({
+  // 6. Dữ liệu TaskGrid của chương đang chọn
+  const {
+    data: taskGrid = null,
+    isLoading: isTaskGridLoading,
+    isError: isTaskGridError,
+    error: taskGridError,
+    refetch: refetchTaskGrid,
+  } = useQuery({
     queryKey: ['task-grid', selectedChapter?.id],
     queryFn: () => (selectedChapter ? assignmentService.getTaskGrid(selectedChapter.id) : null),
     enabled: Boolean(selectedChapter?.id),
   });
 
-  const totalPages = selectedChapter?.pagesCount || taskGrid?.pages?.length || 24;
-  const currentPage = Math.min(activePage, totalPages);
+  // 7. Dữ liệu ChangeRequests của chương đang chọn
+  const {
+    data: changeRequests = [],
+    isLoading: isCrLoading,
+    isError: isCrError,
+    error: crError,
+    refetch: refetchCr,
+  } = useQuery({
+    queryKey: ['change-requests', selectedChapter?.id],
+    queryFn: () => (selectedChapter ? assignmentService.getChangeRequests(selectedChapter.id) : []),
+    enabled: Boolean(selectedChapter?.id),
+  });
+
+  // 8. Dữ liệu Kịch bản của chương đang chọn
+  const {
+    data: scriptWorkingCopy = null,
+    isLoading: isScriptLoading,
+    isError: isScriptError,
+    error: scriptError,
+    refetch: refetchScript,
+  } = useQuery({
+    queryKey: ['script-working-copy', selectedChapter?.id],
+    queryFn: () =>
+      selectedChapter ? chapterService.getScriptWorkingCopy(selectedChapter.id) : null,
+    enabled: Boolean(selectedChapter?.id && activeTab === 'review'),
+  });
+
+  // Số trang thật
+  const totalPages = taskGrid?.pages?.length ?? selectedChapter?.pagesCount ?? 0;
+
+  // Xác thực page hợp lệ
+  const rawPageParam = searchParams.get('page');
+  const parsedPage = parseInt(rawPageParam || '1', 10);
+  const activePage = useMemo(() => {
+    if (totalPages === 0) return 1;
+    if (isNaN(parsedPage) || parsedPage < 1) return 1;
+    if (parsedPage > totalPages) return totalPages;
+    return parsedPage;
+  }, [parsedPage, totalPages]);
+
+  // Đồng bộ URL với replace khi query param thiếu hoặc không hợp lệ
+  useEffect(() => {
+    if (!selectedChapter) return;
+    const currentChapterQuery = searchParams.get('chapter');
+    const currentTabQuery = searchParams.get('tab');
+    const currentPageQuery = searchParams.get('page');
+
+    const shouldSetChapter = currentChapterQuery !== selectedChapter.id;
+    const shouldSetTab =
+      !currentTabQuery || !(VALID_TABS as readonly string[]).includes(currentTabQuery);
+    const shouldSetPage = !currentPageQuery || parseInt(currentPageQuery, 10) !== activePage;
+
+    if (shouldSetChapter || shouldSetTab || shouldSetPage) {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          next.set('chapter', selectedChapter.id);
+          next.set('tab', shouldSetTab ? defaultTab : (currentTabQuery as string));
+          next.set('page', String(activePage));
+          return next;
+        },
+        { replace: true },
+      );
+    }
+  }, [selectedChapter, defaultTab, activePage, searchParams, setSearchParams]);
+
+  // Xác định Gate 1 stage ID thật từ pipeline
+  const gate1StageId = useMemo(() => {
+    if (!seriesPipeline?.stages || seriesPipeline.stages.length === 0) return null;
+    const gateStages = resolveApprovalGateStages(seriesPipeline.stages, [taskGrid]);
+    return gateStages[0]?.id || null;
+  }, [seriesPipeline?.stages, taskGrid]);
 
   // Chuyển chọn chương
   const handleSelectChapter = (ch: ChapterDto) => {
     const ph = resolveChapterPhase(ch.status);
     const isRel = ph === 'published';
-    setSearchParams((prev) => {
-      const next = new URLSearchParams(prev);
-      next.set('chapter', ch.id);
-      next.set('page', '1');
-      const curTab = next.get('tab') || (ph === 'preProduction' ? 'script' : 'review');
-      if (isRel && curTab === 'script') {
-        next.set('tab', 'review');
-      } else {
-        next.set('tab', curTab);
-      }
-      return next;
-    });
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.set('chapter', ch.id);
+        next.set('page', '1');
+        const curTab = next.get('tab') || (ph === 'preProduction' ? 'script' : 'review');
+        if (isRel && curTab === 'script') {
+          next.set('tab', 'review');
+        } else {
+          next.set('tab', curTab);
+        }
+        return next;
+      },
+      { replace: false },
+    );
   };
 
   // Chọn chương đã phát hành từ dropdown
@@ -201,16 +260,19 @@ export const EditorChapterProductionView: React.FC = () => {
       (c) => c.id === chapterId || String(c.chapterNumber) === chapterId,
     );
     if (!ch) return;
-    setSearchParams((prev) => {
-      const next = new URLSearchParams(prev);
-      next.set('chapter', ch.id);
-      next.set('page', '1');
-      const curTab = next.get('tab') || 'review';
-      if (curTab === 'script') {
-        next.set('tab', 'review');
-      }
-      return next;
-    });
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.set('chapter', ch.id);
+        next.set('page', '1');
+        const curTab = next.get('tab') || 'review';
+        if (curTab === 'script') {
+          next.set('tab', 'review');
+        }
+        return next;
+      },
+      { replace: false },
+    );
   };
 
   const handleTabChange = (tabId: string) => {
@@ -230,49 +292,19 @@ export const EditorChapterProductionView: React.FC = () => {
   };
 
   const tabItems: SegTabItem[] = [
-    { id: 'script', label: 'Kịch bản' },
-    { id: 'pipeline', label: 'Pipeline' },
-    { id: 'review', label: 'Duyệt trang' },
-    { id: 'translations', label: 'Bản dịch' },
+    { id: 'script', label: t('production.tabs.script', 'Kịch bản') },
+    { id: 'pipeline', label: t('production.tabs.pipeline', 'Pipeline') },
+    { id: 'review', label: t('production.tabs.review', 'Duyệt trang') },
+    { id: 'translations', label: t('production.tabs.translations', 'Bản dịch') },
   ];
 
-  // Tính trạng thái từng trang trong dải số trang
-  const pagesStatusList = useMemo(() => {
-    return Array.from({ length: totalPages }, (_, idx) => {
-      const pageNum = idx + 1;
-      const tasks =
-        taskGrid?.tasks?.filter((t) => {
-          const pg = taskGrid.pages?.find((p) => p.id === t.pageId);
-          return pg ? pg.pageNumber === pageNum : false;
-        }) || [];
+  // Tìm mục chờ duyệt đầu tiên của chương trong editor queue
+  const firstPendingQueueItem = useMemo(() => {
+    if (!selectedChapter) return null;
+    return queue.find((q) => q.chapterId === selectedChapter.id) || null;
+  }, [queue, selectedChapter]);
 
-      return resolvePageReviewStatus({
-        pageNumber: pageNum,
-        tasks,
-        chapterPhase: currentChapterPhase,
-      });
-    });
-  }, [totalPages, taskGrid, currentChapterPhase]);
-
-  const currentPageStatus = pagesStatusList[currentPage - 1] || {
-    status: 'todo',
-    isGate1Review: false,
-    label: 'Chưa làm',
-    tooltip: `Trang ${currentPage} · Chưa làm`,
-    dotColorClass: 'bg-stone-300',
-    chipClass: 'bg-stone-50 text-stone-600 border-stone-200',
-  };
-
-  // Tìm trang chờ duyệt tiếp theo (nếu có)
-  const nextReviewPage = useMemo(() => {
-    return Array.from({ length: totalPages }, (_, idx) => idx + 1).find((pNum) => {
-      if (pNum === currentPage) return false;
-      const st = pagesStatusList[pNum - 1];
-      return st?.status === 'review';
-    });
-  }, [totalPages, currentPage, pagesStatusList]);
-
-  // Tiến độ 3 giai đoạn của chương hiện tại
+  // Tiến độ 3 giai đoạn
   const stepIdx = useMemo(() => {
     if (currentChapterPhase === 'preProduction') return 0;
     if (currentChapterPhase === 'production') return 1;
@@ -282,131 +314,100 @@ export const EditorChapterProductionView: React.FC = () => {
 
   const seriesTitle = series?.title || 'Series';
 
-  if (isChaptersLoading) {
+  const formatDueDate = (isoString?: string | null): string => {
+    if (!isoString) return '—';
+    try {
+      const d = new Date(isoString);
+      if (isNaN(d.getTime())) return isoString;
+      return new Intl.DateTimeFormat(lang === 'en' ? 'en-US' : 'vi-VN', {
+        day: '2-digit',
+        month: '2-digit',
+      }).format(d);
+    } catch {
+      return isoString;
+    }
+  };
+
+  if (isChaptersLoading || isSeriesLoading) {
     return (
-      <div className='p-6 text-stone-500 font-sans text-sm'>
-        Đang tải thông tin sản xuất chương...
+      <div className='min-h-0 flex-1 p-6 space-y-4' data-testid='production-view-loading'>
+        <Skeleton className='h-8 w-48 rounded-lg' />
+        <Skeleton className='h-4 w-72 rounded-lg' />
+        <div className='grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 pt-2'>
+          <Skeleton className='h-28 rounded-xl' />
+          <Skeleton className='h-28 rounded-xl' />
+          <Skeleton className='h-28 rounded-xl' />
+          <Skeleton className='h-28 rounded-xl' />
+        </div>
+      </div>
+    );
+  }
+
+  if (isChaptersError || isSeriesError) {
+    return (
+      <div className='min-h-0 flex-1 p-6' data-testid='production-view-error'>
+        <Alert
+          tone='danger'
+          title='Không thể tải thông tin sản xuất'
+          action={
+            <button
+              type='button'
+              onClick={() => {
+                refetchChapters();
+                refetchSeries();
+              }}
+              className='text-xs font-bold underline hover:no-underline'
+            >
+              Thử lại
+            </button>
+          }
+        >
+          {(chaptersError as Error)?.message ||
+            (seriesError as Error)?.message ||
+            'Đã có lỗi xảy ra khi nạp danh sách chương.'}
+        </Alert>
       </div>
     );
   }
 
   if (chapters.length === 0) {
     return (
-      <div className='p-6'>
-        <div className='rounded-xl border border-stone-200 bg-white p-8 text-center text-stone-500'>
-          Series chưa có chương nào.
-        </div>
+      <div className='min-h-0 flex-1 p-6'>
+        <EmptyState
+          title='Series chưa có chương nào'
+          description='Chưa có chương nào được tạo trong series này.'
+        />
       </div>
     );
   }
 
   return (
-    <div className='min-h-0 flex-1 bg-[#FAF9F5] font-sans text-stone-900 p-6 space-y-5 overflow-y-auto'>
+    <div className='min-h-0 flex-1 bg-stone-50/50 font-sans text-stone-900 p-4 sm:p-6 space-y-5 overflow-y-auto'>
       {/* 1. Page Header */}
-      <header>
+      <header className='space-y-0.5'>
         <h1 className='text-xl font-bold font-serif tracking-tight text-stone-900'>
-          Sản xuất chương
+          {t('production.title', 'Sản xuất chương')}
         </h1>
-        <p className='text-xs text-stone-500 mt-0.5'>
-          {seriesTitle} · chọn chương để duyệt kịch bản, trang hoặc bản dịch
+        <p className='text-xs text-stone-500'>
+          {seriesTitle} ·{' '}
+          {t('production.subtitle', 'chọn chương để duyệt kịch bản, trang hoặc bản dịch')}
         </p>
       </header>
 
       {/* 2. Hàng thẻ chương (role="radiogroup") */}
-      <div
-        role='radiogroup'
-        aria-label='Chọn chương'
-        className='grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3'
-      >
-        {activeChapters.map((ch) => {
-          const isSelected = ch.id === selectedChapter?.id;
-          const phase = resolveChapterPhase(ch.status);
-          const progressItem = seriesProgress?.chapters?.find((p) => p.chapterId === ch.id);
-          const phaseBarValues = computePhaseProgress(phase, progressItem);
-          const pendingCount = countsByChapter[ch.id] || 0;
-
-          return (
-            <button
-              key={ch.id}
-              type='button'
-              role='radio'
-              aria-checked={isSelected}
-              onClick={() => handleSelectChapter(ch)}
-              className={cn(
-                'text-left p-3 rounded-xl border transition-all cursor-pointer flex flex-col justify-between gap-2.5',
-                isSelected
-                  ? 'border-orange-500 bg-orange-50/50 shadow-xs ring-1 ring-orange-400/50'
-                  : 'border-stone-200/90 bg-white hover:border-stone-300 hover:bg-stone-50/50',
-              )}
-            >
-              <div className='flex items-center justify-between gap-1'>
-                <span className='font-bold text-xs text-stone-900 truncate' title={ch.title || ''}>
-                  Ch.{ch.chapterNumber} · {ch.title || `Chương ${ch.chapterNumber}`}
-                </span>
-                <PhasePill chapterStatus={ch.status} variant='short' />
-              </div>
-
-              <div>
-                <PhaseBar phases={phaseBarValues} />
-              </div>
-
-              <div className='flex items-center justify-between text-xs text-stone-500'>
-                <span>
-                  {pendingCount > 0 ? (
-                    <strong className='text-amber-600 font-bold'>Chờ bạn {pendingCount}</strong>
-                  ) : (
-                    `${ch.pagesCount || 24} trang`
-                  )}
-                </span>
-                <span>Hạn {formatDueDate(ch.targetReleaseDate)}</span>
-              </div>
-            </button>
-          );
-        })}
-
-        {/* Thẻ "Đã phát hành" có select */}
-        {publishedChapters.length > 0 && (
-          <div
-            className={cn(
-              'p-3 rounded-xl border flex flex-col justify-between gap-2.5 transition-all',
-              isCurrentChapterPublished
-                ? 'border-orange-500 bg-orange-50/50 shadow-xs ring-1 ring-orange-400/50'
-                : 'border-stone-200/90 bg-white',
-            )}
-          >
-            <div className='flex items-center justify-between'>
-              <span className='font-bold text-xs text-stone-900'>Đã phát hành</span>
-              <span className='px-2 py-0.5 text-xs font-semibold rounded-full bg-stone-100 text-stone-600 border border-stone-200'>
-                {publishedChapters.length}
-              </span>
-            </div>
-
-            <div className='mt-1'>
-              <select
-                aria-label='Chọn chương đã phát hành'
-                value={isCurrentChapterPublished ? selectedChapter?.id : ''}
-                onChange={(e) => handleSelectPublished(e.target.value)}
-                className='w-full text-xs bg-stone-50 border border-stone-300 rounded-lg p-1.5 font-medium text-stone-800 focus:outline-none focus:ring-1 focus:ring-orange-500'
-              >
-                <option value='' disabled>
-                  Chọn chương…
-                </option>
-                {publishedChapters.map((ch) => (
-                  <option key={ch.id} value={ch.id}>
-                    Ch.{ch.chapterNumber} · {ch.title || `Chương ${ch.chapterNumber}`}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className='text-xs text-stone-400'>Lưu trữ tham khảo</div>
-          </div>
-        )}
-      </div>
+      <ChapterCardList
+        activeChapters={activeChapters}
+        publishedChapters={publishedChapters}
+        selectedChapter={selectedChapter}
+        seriesProgressChapters={seriesProgress?.chapters}
+        countsByChapter={countsByChapter}
+        onSelectChapter={handleSelectChapter}
+        onSelectPublishedChapter={handleSelectPublished}
+      />
 
       {/* 3. Panel chương */}
       {selectedChapter && (
-        <div className='bg-white rounded-2xl border border-stone-200/90 p-5 shadow-xs space-y-4'>
+        <div className='bg-white rounded-2xl border border-stone-200/90 p-4 sm:p-5 shadow-xs space-y-4'>
           {/* Hàng thông tin chương + Nút lịch sử + Tabs */}
           <div className='flex flex-wrap items-center justify-between gap-3'>
             <div className='flex flex-wrap items-center gap-2.5'>
@@ -416,7 +417,7 @@ export const EditorChapterProductionView: React.FC = () => {
               </h2>
               <PhasePill chapterStatus={selectedChapter.status} />
               <span className='text-xs text-stone-500'>
-                {selectedChapter.pagesCount || 24} trang ·{' '}
+                {totalPages} trang ·{' '}
                 {isCurrentChapterPublished
                   ? `Phát hành ${formatDueDate(selectedChapter.publishedAt)}`
                   : `Hạn ${formatDueDate(selectedChapter.targetReleaseDate)}`}
@@ -472,7 +473,7 @@ export const EditorChapterProductionView: React.FC = () => {
                   </span>
                   <div className='min-w-0'>
                     <div className='text-xs font-bold text-stone-900'>{p.name}</div>
-                    <div className='text-[11px] text-stone-500 truncate'>{p.subtitle}</div>
+                    <div className='text-xs text-stone-500 truncate'>{p.subtitle}</div>
                   </div>
                 </div>
               );
@@ -500,14 +501,6 @@ export const EditorChapterProductionView: React.FC = () => {
               <EmptyState
                 title='Pipeline sản xuất'
                 description='Theo dõi tiến độ các công đoạn phác thảo, đi nét, tô màu và chữ của chương.'
-                action={
-                  <Link
-                    to={buildEditorOverviewUrl(workspaceId)}
-                    className='px-4 py-2 text-xs font-semibold rounded-lg border border-stone-300 hover:bg-stone-50 text-stone-700'
-                  >
-                    Xem tổng quan tiến độ
-                  </Link>
-                }
               />
             )}
 
@@ -519,238 +512,49 @@ export const EditorChapterProductionView: React.FC = () => {
             )}
 
             {activeTab === 'review' && (
-              <div className='space-y-4'>
-                {/* Dải số trang (pstrip) */}
-                <div
-                  className='flex items-center gap-1.5 overflow-x-auto pb-2 pstrip'
-                  role='region'
-                  aria-label='Dải số trang'
-                >
-                  {pagesStatusList.map((stInfo, idx) => {
-                    const pNum = idx + 1;
-                    const isSelected = pNum === currentPage;
-                    return (
-                      <button
-                        key={pNum}
-                        type='button'
-                        onClick={() => handlePageChange(pNum)}
-                        aria-label={`Trang ${pNum} ${stInfo.label}`}
-                        title={stInfo.tooltip}
-                        className={cn(
-                          'flex flex-col items-center justify-between size-9 rounded-lg border text-xs font-bold shrink-0 transition-all cursor-pointer p-1',
-                          isSelected
-                            ? 'border-orange-500 bg-white ring-2 ring-orange-200/60 text-stone-900 shadow-xs'
-                            : 'border-stone-200 bg-stone-50/60 hover:bg-white text-stone-600',
-                        )}
-                      >
-                        <span>{pNum}</span>
-                        <span
-                          className={cn('h-1 w-full rounded-full', stInfo.dotColorClass)}
-                          aria-hidden='true'
-                        />
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* Hàng điều hướng */}
-                <div className='flex flex-wrap items-center justify-between gap-2.5 pt-1'>
-                  <div className='flex items-center gap-2'>
-                    <button
-                      type='button'
-                      disabled={currentPage <= 1}
-                      onClick={() => handlePageChange(currentPage - 1)}
-                      className='px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-stone-300 hover:bg-stone-50 text-stone-700 disabled:opacity-40 disabled:cursor-not-allowed'
-                    >
-                      ‹ Trang trước
-                    </button>
-                    <span className='text-xs font-bold text-stone-900'>Trang {currentPage}</span>
-                    <span
-                      className={cn(
-                        'px-2 py-0.5 rounded-full text-xs font-medium border',
-                        currentPageStatus.chipClass,
-                      )}
-                    >
-                      {currentPageStatus.label}
+              <div className='space-y-3'>
+                {/* Nếu chương đang sản xuất còn mục duyệt được thì có nút mở đúng mục chờ */}
+                {firstPendingQueueItem?.target?.taskId && currentChapterPhase === 'production' && (
+                  <div className='flex items-center justify-between p-3 rounded-xl bg-orange-50 border border-orange-200 text-xs text-orange-900'>
+                    <span>
+                      Chương có mục chờ bạn duyệt: <strong>{firstPendingQueueItem.title}</strong>
                     </span>
-                    <button
-                      type='button'
-                      disabled={currentPage >= totalPages}
-                      onClick={() => handlePageChange(currentPage + 1)}
-                      className='px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-stone-300 hover:bg-stone-50 text-stone-700 disabled:opacity-40 disabled:cursor-not-allowed'
-                    >
-                      Trang sau ›
-                    </button>
-                  </div>
-
-                  {nextReviewPage && (
-                    <button
-                      type='button'
-                      onClick={() => handlePageChange(nextReviewPage)}
-                      className='px-3 py-1.5 text-xs font-semibold rounded-lg bg-orange-50 text-orange-700 border border-orange-200 hover:bg-orange-100 transition-colors'
-                    >
-                      Trang chờ duyệt tiếp: Tr.{nextReviewPage} ›
-                    </button>
-                  )}
-                </div>
-
-                {/* Lưới 2 cột E10 */}
-                <div className='grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-4 items-start'>
-                  {/* Cột trái: Artwork + Panels + Details Kịch bản */}
-                  <div className='bg-[#FAF9F5] border border-stone-200/90 rounded-xl p-4 space-y-4'>
-                    <div className='flex items-center justify-between'>
-                      <FilterChips
-                        options={[
-                          { id: 'all', label: 'Tranh + chữ' },
-                          { id: 'art', label: 'Chỉ tranh' },
-                          { id: 'prev', label: 'So với phác thảo' },
-                        ]}
-                        value={reviewFilterView}
-                        onChange={(val) => setReviewFilterView(val as any)}
-                        aria-label='Chế độ xem trang'
-                      />
-                    </div>
-
-                    {/* Khung tranh / SVG Panel */}
-                    <div className='flex justify-center p-2'>
-                      <svg
-                        viewBox='0 0 300 420'
-                        className='w-full h-auto max-w-[400px] border border-stone-200 rounded-lg bg-white shadow-xs'
-                        role='group'
-                        aria-label={`Trang ${currentPage}`}
-                      >
-                        <rect width='300' height='420' fill='#ffffff' stroke='#e7e5e4' />
-                        {PANEL_LAYOUTS.map((q, idx) => {
-                          const panelNum = idx + 1;
-                          return (
-                            <g key={panelNum}>
-                              <rect
-                                x={q.x}
-                                y={q.y}
-                                width={q.w}
-                                height={q.h}
-                                fill={reviewFilterView === 'prev' ? '#f5f3ff' : '#fafaf9'}
-                                stroke='#44403c'
-                                strokeWidth='2'
-                              />
-                              <path
-                                d={`M${q.x + 10} ${q.y + q.h - 12} q${q.w / 3} -${q.h / 2} ${q.w / 2} -${q.h / 4} t${q.w / 3} -${q.h / 5}`}
-                                fill='none'
-                                stroke='#a8a29e'
-                                strokeWidth='1.5'
-                                opacity='0.6'
-                              />
-                              {q.b && reviewFilterView === 'all' && (
-                                <g>
-                                  <ellipse
-                                    cx={q.b[0] + 30}
-                                    cy={q.b[1] + 14}
-                                    rx='34'
-                                    ry='16'
-                                    fill='#ffffff'
-                                    stroke='#44403c'
-                                    strokeWidth='1'
-                                  />
-                                  <text
-                                    x={q.b[0] + 30}
-                                    y={q.b[1] + 18}
-                                    textAnchor='middle'
-                                    fontSize='10'
-                                    fill='#1c1917'
-                                  >
-                                    …
-                                  </text>
-                                </g>
-                              )}
-                              <circle cx={q.x + 16} cy={q.y + 16} r='10' fill='#1c1917' />
-                              <text
-                                x={q.x + 16}
-                                y={q.y + 20}
-                                textAnchor='middle'
-                                fontSize='12'
-                                fontWeight='700'
-                                fill='#ffffff'
-                              >
-                                {panelNum}
-                              </text>
-                            </g>
-                          );
-                        })}
-                      </svg>
-                    </div>
-
-                    {/* Kịch bản trang N */}
-                    <details className='mt-3 pt-3 border-t border-stone-200 text-xs'>
-                      <summary className='font-semibold text-stone-700 cursor-pointer hover:text-stone-900'>
-                        Kịch bản trang {currentPage}
-                      </summary>
-                      <div className='mt-2 space-y-1.5 pl-2 text-stone-600'>
-                        <div className='flex gap-2'>
-                          <span className='text-stone-400 font-mono'>K1</span>
-                          <span className='italic'>Toàn cảnh khu phố cổ trong đêm mưa gió.</span>
-                        </div>
-                        <div className='flex gap-2'>
-                          <span className='text-stone-400 font-mono'>K2</span>
-                          <span>
-                            <strong className='text-stone-900'>Kai:</strong> Chúng ta không còn
-                            nhiều thời gian nữa!
-                          </span>
-                        </div>
-                        <div className='flex gap-2'>
-                          <span className='text-stone-400 font-mono'>K3</span>
-                          <span>
-                            <strong className='text-stone-900'>Linh:</strong> Em hiểu rồi, đi thôi!
-                          </span>
-                        </div>
-                      </div>
-                    </details>
-                  </div>
-
-                  {/* Cột phải: Panel yêu cầu sửa (chỉ xem) */}
-                  <div className='bg-white border border-stone-200/90 rounded-xl p-4 sticky top-4 space-y-3.5 shadow-xs'>
-                    <div className='flex items-center justify-between pb-2.5 border-b border-stone-200'>
-                      <h3 className='text-sm font-bold text-stone-900 flex items-center gap-1.5'>
-                        <span>Yêu cầu sửa</span>
-                        <small className='text-xs font-normal text-stone-500'>· 0 đang mở</small>
-                      </h3>
-                    </div>
-
-                    {currentPageStatus.isGate1Review && currentChapterPhase === 'production' && (
-                      <div className='p-2.5 rounded-lg border-l-4 border-l-orange-500 bg-orange-50/50 border border-orange-200 text-xs'>
-                        <b className='text-orange-900'>Duyệt bố cục (phác thảo)</b>
-                        <p className='text-orange-800 text-[11px] mt-1'>
-                          Phác thảo quyết định bố cục khung. Đi nét, Tô màu, Chữ của trang này chỉ
-                          bắt đầu sau khi bạn duyệt.
-                        </p>
-                      </div>
-                    )}
-
-                    {/* Danh sách CR lịch sử của trang (chỉ xem) */}
-                    <div className='text-xs text-stone-500 py-1'>
-                      Không có yêu cầu sửa cho trang này.
-                    </div>
-
-                    {/* Dòng trạng thái E10 */}
-                    <div className='pt-2 border-t border-stone-200 text-xs text-stone-500'>
-                      {currentChapterPhase === 'postProduction' ? (
-                        <p>Chương đã qua duyệt — chờ Producer chốt.</p>
-                      ) : isCurrentChapterPublished ? (
-                        <p>Chương đã phát hành — chỉ xem.</p>
-                      ) : (
-                        <p>Chế độ xem lại — chỉ xem.</p>
+                    <Link
+                      to={buildTaskReviewUrl(
+                        workspaceId,
+                        seriesId,
+                        firstPendingQueueItem.target.taskId,
+                        selectedChapter.id,
                       )}
-                    </div>
-
-                    {/* Nút Lịch sử trang N */}
-                    <button
-                      type='button'
-                      onClick={() => setIsPageHistoryOpen(true)}
-                      className='w-full px-3 py-2 text-xs font-semibold rounded-lg border border-stone-300 hover:bg-stone-50 text-stone-700 transition-colors'
+                      className='px-3 py-1.5 font-bold rounded-lg bg-orange-600 text-white hover:bg-orange-700 transition-colors shrink-0'
                     >
-                      Lịch sử trang {currentPage}
-                    </button>
+                      Mở duyệt bài chờ
+                    </Link>
                   </div>
-                </div>
+                )}
+
+                {/* Chế độ xem duyệt E10 */}
+                <ChapterReviewTab
+                  chapter={selectedChapter}
+                  taskGrid={taskGrid}
+                  isTaskGridLoading={isTaskGridLoading}
+                  isTaskGridError={isTaskGridError}
+                  taskGridError={taskGridError}
+                  onRetryTaskGrid={refetchTaskGrid}
+                  gate1StageId={gate1StageId}
+                  changeRequests={changeRequests}
+                  isCrLoading={isCrLoading}
+                  isCrError={isCrError}
+                  crError={crError}
+                  onRetryCr={refetchCr}
+                  scriptWorkingCopy={scriptWorkingCopy}
+                  isScriptLoading={isScriptLoading}
+                  isScriptError={isScriptError}
+                  scriptError={scriptError}
+                  onRetryScript={refetchScript}
+                  activePage={activePage}
+                  onPageChange={handlePageChange}
+                />
               </div>
             )}
           </div>
@@ -759,69 +563,12 @@ export const EditorChapterProductionView: React.FC = () => {
 
       {/* Drawer Lịch sử chương */}
       {selectedChapter && (
-        <Drawer
+        <ChapterHistoryDrawer
           isOpen={isChapterHistoryOpen}
           onClose={() => setIsChapterHistoryOpen(false)}
-          title={`Lịch sử · Ch.${selectedChapter.chapterNumber}`}
-          closeLabel='Đóng'
-          size='lg'
-        >
-          <div className='space-y-4'>
-            <div className='text-xs text-stone-500'>
-              {selectedChapter.title
-                ? `Chương ${selectedChapter.chapterNumber} · ${selectedChapter.title}`
-                : `Chương ${selectedChapter.chapterNumber}`}
-            </div>
-
-            <FilterChips
-              options={[
-                { id: 'all', label: 'Tất cả' },
-                { id: 'cr', label: 'Yêu cầu sửa' },
-                { id: 'submit', label: 'Nộp' },
-                { id: 'approve', label: 'Duyệt' },
-                { id: 'assign', label: 'Phân công' },
-                { id: 'phase', label: 'Giai đoạn' },
-                { id: 'ai', label: 'AI' },
-                { id: 'translation', label: 'Bản dịch' },
-              ]}
-              value={historyFilter}
-              onChange={(val) => setHistoryFilter(val)}
-              aria-label='Lọc sự kiện lịch sử'
-            />
-
-            <div className='space-y-2.5 pt-2'>
-              <div className='flex items-start gap-3 p-3 rounded-lg border border-stone-200 bg-stone-50/50 text-xs'>
-                <span className='size-2 rounded-full bg-emerald-500 mt-1.5 shrink-0' />
-                <div className='flex-1 min-w-0'>
-                  <div className='flex items-center justify-between font-semibold text-stone-900'>
-                    <span>Khởi tạo chương</span>
-                    <span className='text-stone-400 font-normal'>Hệ thống</span>
-                  </div>
-                  <p className='text-stone-500 mt-0.5'>
-                    Tạo bản ghi chương Ch.{selectedChapter.chapterNumber}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className='pt-4 border-t border-stone-200 text-[11px] text-stone-400 italic'>
-              Lịch sử chỉ ghi thêm — không sửa hay xoá được.
-            </div>
-          </div>
-        </Drawer>
-      )}
-
-      {/* Drawer Lịch sử trang N */}
-      {selectedChapter && (
-        <Drawer
-          isOpen={isPageHistoryOpen}
-          onClose={() => setIsPageHistoryOpen(false)}
-          title={`Lịch sử trang ${currentPage}`}
-          closeLabel='Đóng'
-          size='lg'
-        >
-          <PageHistoryPanel chapterId={selectedChapter.id} viewerRole='EDITOR' />
-        </Drawer>
+          seriesId={seriesId}
+          chapter={selectedChapter}
+        />
       )}
     </div>
   );
