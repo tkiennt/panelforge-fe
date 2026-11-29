@@ -2458,5 +2458,4 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
     });
   });
 
-  describe('Letterer translation edition submission, untranslated counts, and read-only rules (BR-34)', () => {
 });
