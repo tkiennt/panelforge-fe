@@ -55,6 +55,8 @@ describe('canonical Producer and Editor routes', () => {
         lang: 'en',
         sub: 'script',
       }),
-    ).toBe('/workspaces/ws-1/series/ser-1/production?chapter=ch-12&tab=review&page=7&lang=en&sub=script');
+    ).toBe(
+      '/workspaces/ws-1/series/ser-1/production?chapter=ch-12&tab=review&page=7&lang=en&sub=script',
+    );
   });
 });

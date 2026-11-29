@@ -3,7 +3,7 @@ import type { ChapterDto } from '@/services/chapter.service';
 import type { ChapterProgressDto } from '@/services/series.service';
 import { PhasePill } from '@/shared/ui/dashboard/PhasePill';
 import { PhaseBar } from '@/shared/ui/dashboard/PhaseBar';
-import { chapterStatusToPhase, type ProductionPhaseKey } from '@/shared/ui/dashboard/statusTokens';
+import { formatDate } from '@/shared/ui/dashboard/format';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { resolveChapterPhase, computePhaseProgress } from './chapterPhaseUtils';
@@ -27,22 +27,8 @@ export const ChapterCardList: React.FC<ChapterCardListProps> = ({
   onSelectChapter,
   onSelectPublishedChapter,
 }) => {
-  const { t, lang } = useTranslation();
+  const { t } = useTranslation();
   const radioRefs = useRef<Array<HTMLButtonElement | null>>([]);
-
-  const formatDueDate = (isoString?: string | null): string => {
-    if (!isoString) return '—';
-    try {
-      const d = new Date(isoString);
-      if (isNaN(d.getTime())) return isoString;
-      return new Intl.DateTimeFormat(lang === 'en' ? 'en-US' : 'vi-VN', {
-        day: '2-digit',
-        month: '2-digit',
-      }).format(d);
-    } catch {
-      return isoString;
-    }
-  };
 
   const handleKeyDown = (e: React.KeyboardEvent, index: number) => {
     if (activeChapters.length <= 1) return;
@@ -70,7 +56,7 @@ export const ChapterCardList: React.FC<ChapterCardListProps> = ({
   return (
     <div
       role='radiogroup'
-      aria-label='Chọn chương'
+      aria-label={t('production.chapterCards.selectChapterAria', 'Chọn chương')}
       className='grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3'
     >
       {activeChapters.map((ch, idx) => {
@@ -79,7 +65,15 @@ export const ChapterCardList: React.FC<ChapterCardListProps> = ({
         const progressItem = seriesProgressChapters.find((p) => p.chapterId === ch.id);
         const phaseBarValues = computePhaseProgress(phase, progressItem);
         const pendingCount = countsByChapter[ch.id] || 0;
-        const pageCountText = `${ch.pagesCount || 0} trang`;
+        const defaultTitle = t('production.chapterCards.defaultChapterTitle', {
+          number: ch.chapterNumber,
+          defaultValue: `Chương ${ch.chapterNumber}`,
+        });
+        const pageCountText = t('production.chapterCards.pageCount', {
+          count: ch.pagesCount || 0,
+          defaultValue: `${ch.pagesCount || 0} trang`,
+        });
+        const formattedDate = ch.targetReleaseDate ? formatDate(ch.targetReleaseDate) : '';
 
         return (
           <button
@@ -102,7 +96,7 @@ export const ChapterCardList: React.FC<ChapterCardListProps> = ({
           >
             <div className='flex items-center justify-between gap-1'>
               <span className='font-bold text-xs text-stone-900 truncate' title={ch.title || ''}>
-                Ch.{ch.chapterNumber} · {ch.title || `Chương ${ch.chapterNumber}`}
+                Ch.{ch.chapterNumber} · {ch.title || defaultTitle}
               </span>
               <PhasePill chapterStatus={ch.status} variant='short' />
             </div>
@@ -114,12 +108,24 @@ export const ChapterCardList: React.FC<ChapterCardListProps> = ({
             <div className='flex items-center justify-between text-xs text-stone-500'>
               <span>
                 {pendingCount > 0 ? (
-                  <strong className='text-amber-600 font-bold'>Chờ bạn {pendingCount}</strong>
+                  <strong className='text-amber-600 font-bold'>
+                    {t('production.chapterCards.waitingCount', {
+                      count: pendingCount,
+                      defaultValue: `Chờ bạn ${pendingCount}`,
+                    })}
+                  </strong>
                 ) : (
                   pageCountText
                 )}
               </span>
-              <span>Hạn {formatDueDate(ch.targetReleaseDate)}</span>
+              <span>
+                {formattedDate
+                  ? t('production.chapterCards.dueDate', {
+                      date: formattedDate,
+                      defaultValue: `Hạn ${formattedDate}`,
+                    })
+                  : '—'}
+              </span>
             </div>
           </button>
         );
@@ -135,7 +141,9 @@ export const ChapterCardList: React.FC<ChapterCardListProps> = ({
           )}
         >
           <div className='flex items-center justify-between'>
-            <span className='font-bold text-xs text-stone-900'>Đã phát hành</span>
+            <span className='font-bold text-xs text-stone-900'>
+              {t('production.chapterCards.published', 'Đã phát hành')}
+            </span>
             <span className='px-2 py-0.5 text-xs font-semibold rounded-full bg-stone-100 text-stone-600 border border-stone-200'>
               {publishedChapters.length}
             </span>
@@ -143,23 +151,34 @@ export const ChapterCardList: React.FC<ChapterCardListProps> = ({
 
           <div className='mt-1'>
             <select
-              aria-label='Chọn chương đã phát hành'
+              aria-label={t(
+                'production.chapterCards.selectPublishedAria',
+                'Chọn chương đã phát hành',
+              )}
               value={isCurrentChapterPublished ? selectedChapter?.id : ''}
               onChange={(e) => onSelectPublishedChapter(e.target.value)}
               className='w-full text-xs bg-stone-50 border border-stone-300 rounded-lg p-1.5 font-medium text-stone-800 focus:outline-hidden focus:ring-1 focus:ring-orange-500'
             >
               <option value='' disabled>
-                Chọn chương…
+                {t('production.chapterCards.selectPrompt', 'Chọn chương…')}
               </option>
-              {publishedChapters.map((ch) => (
-                <option key={ch.id} value={ch.id}>
-                  Ch.{ch.chapterNumber} · {ch.title || `Chương ${ch.chapterNumber}`}
-                </option>
-              ))}
+              {publishedChapters.map((ch) => {
+                const defaultTitle = t('production.chapterCards.defaultChapterTitle', {
+                  number: ch.chapterNumber,
+                  defaultValue: `Chương ${ch.chapterNumber}`,
+                });
+                return (
+                  <option key={ch.id} value={ch.id}>
+                    Ch.{ch.chapterNumber} · {ch.title || defaultTitle}
+                  </option>
+                );
+              })}
             </select>
           </div>
 
-          <div className='text-xs text-stone-400'>Lưu trữ tham khảo</div>
+          <div className='text-xs text-stone-400'>
+            {t('production.chapterCards.archiveReference', 'Lưu trữ tham khảo')}
+          </div>
         </div>
       )}
     </div>
