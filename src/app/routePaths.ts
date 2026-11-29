@@ -68,6 +68,18 @@ export const buildEditorDeskUrl = (
   return buildSeriesPath(workspaceId, seriesId, `editor/desk${qStr ? `?${qStr}` : ''}`);
 };
 
+/** Bản thử bàn duyệt xếp theo chương của Editor (TASK-385). */
+export const buildEditorScrollDeskUrl = (workspaceId: string, seriesId: string): string =>
+  buildSeriesPath(workspaceId, seriesId, 'editor/review-scroll');
+
+/** Bản thử duyệt tranh cả chương dạng cuộn dọc (TASK-385). */
+export const buildChapterScrollReviewUrl = (
+  workspaceId: string,
+  seriesId: string,
+  chapterId: string,
+): string =>
+  buildSeriesPath(workspaceId, seriesId, `chapters/${encodeURIComponent(chapterId)}/review/scroll`);
+
 /** Tổng quan duyệt của Editor: cấp Series (không có chapterId) hoặc cấp chương (?chapter=<id>). */
 export const buildEditorDashboardUrl = (
   workspaceId: string,

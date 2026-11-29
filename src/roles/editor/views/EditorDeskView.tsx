@@ -30,6 +30,7 @@ import { seriesService, SeriesDetailDto } from '@/services/series.service';
 import { workspaceService } from '@/services/workspace.service';
 import {
   buildEditorDashboardUrl,
+  buildEditorScrollDeskUrl,
   buildScriptReviewUrl,
   buildSeriesPath,
   buildTaskReviewUrl,
@@ -513,6 +514,13 @@ export const EditorDeskView: React.FC<EditorDeskViewProps> = ({
             description={t('desk.subtitle')}
             actions={
               <div className='flex items-center gap-2 self-start sm:self-auto flex-wrap'>
+                <Link
+                  to={buildEditorScrollDeskUrl(workspaceId || '', seriesId || '')}
+                  data-testid='open-scroll-review-prototype'
+                  className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-orange-800 hover:bg-orange-100 border border-orange-200 bg-orange-50 shadow-2xs transition-colors'
+                >
+                  <span>{t('scrollReview.openPrototypeBtn')}</span>
+                </Link>
                 <Link
                   to={buildEditorDashboardUrl(workspaceId || '', seriesId || '')}
                   className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-stone-600 hover:text-stone-900 hover:bg-stone-100 border border-stone-300 bg-white shadow-2xs transition-colors'

@@ -78,6 +78,8 @@ export const ArtworkCanvas: React.FC<{
   onSelectRegion: (id: string) => void;
   onDrawn: (box: Box) => void;
   emptyText: string;
+  /** Lớp phủ bổ sung đặt trong khung ảnh hiện tại (vd: thẻ xác minh yêu cầu sửa tại chỗ). */
+  overlay?: React.ReactNode;
 }> = ({
   currentUrl,
   currentCaption,
@@ -91,6 +93,7 @@ export const ArtworkCanvas: React.FC<{
   onSelectRegion,
   onDrawn,
   emptyText,
+  overlay,
 }) => {
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const startRef = useRef<{ x: number; y: number } | null>(null);
@@ -213,6 +216,7 @@ export const ArtworkCanvas: React.FC<{
             style={pct(drawing)}
           />
         )}
+        {overlay}
       </Frame>
     </div>
   );

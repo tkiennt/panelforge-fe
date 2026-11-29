@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -64,6 +64,7 @@ import {
   isReopenConflictError,
 } from '@/shared/features/collaboration/ReopenStageTaskForm';
 import { Modal, PageHeader } from '@/shared/ui';
+import { buildChapterScrollReviewUrl } from '@/app/routePaths';
 import {
   Box,
   CHECKLIST_ITEMS,
@@ -1533,6 +1534,16 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                 {totalOpenCrs}
               </span>
             </button>
+
+            {effectiveWsId && seriesId && chapterId && (
+              <Link
+                to={buildChapterScrollReviewUrl(effectiveWsId, seriesId, chapterId)}
+                data-testid='open-chapter-scroll-review'
+                className='px-3 py-1.5 flex items-center gap-1.5 border border-orange-200 bg-orange-50 hover:bg-orange-100 text-orange-800 text-xs font-semibold rounded-full shadow-xs transition-colors shrink-0'
+              >
+                <span>{t('scrollReview.openPrototypeBtn')}</span>
+              </Link>
+            )}
 
             <button
               type='button'

@@ -141,6 +141,16 @@ const EditorChapterDashboardView = lazy(
 const EditorDeskView = lazy(() =>
   import('@/roles/editor/views/EditorDeskView').then((m) => ({ default: m.EditorDeskView })),
 );
+const EditorScrollDeskView = lazy(() =>
+  import('@/roles/editor/views/scroll-review/EditorScrollDeskView').then((m) => ({
+    default: m.EditorScrollDeskView,
+  })),
+);
+const ChapterScrollReviewView = lazy(() =>
+  import('@/roles/editor/views/scroll-review/ChapterScrollReviewView').then((m) => ({
+    default: m.ChapterScrollReviewView,
+  })),
+);
 const SeriesWorkBoardView = lazy(() => import('@/shared/features/work-board/SeriesWorkBoardView'));
 const ScriptReviewView = lazy(() =>
   import('@/roles/editor/views/ScriptReviewView').then((m) => ({ default: m.ScriptReviewView })),
@@ -806,6 +816,35 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                       <EditorDeskView
                         currentUserId={currentUserInfo?.id}
                         workspaceRole={currentWorkspaceRole}
+                        onShowToast={showToast}
+                      />
+                    </RequireWorkspaceRole>
+                  }
+                />
+                <Route
+                  path='editor/review-scroll'
+                  element={
+                    <RequireWorkspaceRole
+                      allowedRoles={['EDITOR', 'PRODUCER', 'ADMINISTRATOR']}
+                      currentWorkspaceRole={currentWorkspaceRole}
+                      currentRole={currentRole}
+                      activeRoles={activeProjectRoles}
+                    >
+                      <EditorScrollDeskView onShowToast={showToast} />
+                    </RequireWorkspaceRole>
+                  }
+                />
+                <Route
+                  path='chapters/:chapterId/review/scroll'
+                  element={
+                    <RequireWorkspaceRole
+                      allowedRoles={['EDITOR', 'PRODUCER', 'ADMINISTRATOR']}
+                      currentWorkspaceRole={currentWorkspaceRole}
+                      currentRole={currentRole}
+                      activeRoles={activeProjectRoles}
+                    >
+                      <ChapterScrollReviewView
+                        currentUserId={currentUserInfo?.id}
                         onShowToast={showToast}
                       />
                     </RequireWorkspaceRole>
