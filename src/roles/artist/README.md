@@ -20,7 +20,8 @@ Họa sĩ (Artist) chịu trách nhiệm phác thảo bố cục (Thumbnail/Stor
 
 - `ArtworkCanvas.tsx`: Trình hiển thị và kéo thả bản vẽ trong Task Editor đa vai trò.
 - `PanelLayoutControls.tsx`: Bộ điều khiển bố cục khung tranh tương tác (thanh công cụ bố cục chỉ hiện khi "Sửa bố cục" với slot `leading`/`trailing`, căn chỉnh lề, lưới gióng guides, handles co giãn) và `PanelReadout` (vị trí/kích thước/lề khung, hiện trong Chi tiết → Khung).
-- `PageArtworkWorkflow.tsx`: Luồng "Tải cả trang" 3 bước (Tải ảnh → Rà soát vùng → Xác nhận). Chọn / kéo thả / dán ảnh chỉ tạo bản xem trước; bấm "Tải lên" mới gọi upload artwork (SHA-256, điều kiện assignment giữ nguyên). Khi đã có artwork: "Tải phiên bản mới" và "Nhận diện panel & bóng thoại" (`POST /pages/{id}/split-artwork`, chỉ gợi ý). Dialog rà soát: chọn hướng đọc (mặc định theo Series), zoom/vừa khung/pan, kéo & đổi cỡ, thêm/xoá vùng, đổi thứ tự panel, gắn bóng ↔ panel, ẩn/hiện lớp gợi ý. Bản nháp tính theo pixel ảnh gốc (`utils/splitDraft.ts`); chỉ khi bấm "Xác nhận & lưu" mới tạo Panel mới (đánh số tiếp theo, không xoá panel cũ) và element `SPEECH_BALLOON` trống cho Letterer qua API sẵn có.
+- `PageArtworkWorkflow.tsx`: Hiện không được gắn vào màn nào (unmounted component). Luồng "Tải cả trang" và tách khung ở bàn làm việc Họa sĩ (`ArtistDeskView.tsx`) sử dụng trực tiếp thuật toán nhận diện trên trình duyệt tại `src/roles/artist/lib/panelDetection.ts` (không gọi API backend `/split-artwork`).
+
 
 ## 4. Modals nghiệp vụ
 

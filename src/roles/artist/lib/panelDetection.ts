@@ -8,9 +8,11 @@ import { translate } from '@/lib/i18n';
  * 2. Ngưỡng mực cục bộ: điểm tối hơn nền giấy xung quanh là "mực", nhờ vậy nét chì nhạt,
  *    giấy ngả màu, giấy tối dần ở mép và nền xám quanh trang vẫn xử lý được.
  * 3. Bỏ hạt bụi đơn lẻ, rồi với mỗi vùng: cắt sát vùng có mực (lề trang không bao giờ là rãnh),
- *    tìm rãnh đủ dày (sạch hẳn, hoặc có ít nét vắt qua nhưng hai đầu không chạm viền khung)
- *    theo chiều ngang trước, chiều dọc sau, chia vùng
- *    thành bao nhiêu mảnh cũng được và đệ quy vào từng mảnh.
+ *    tìm rãnh đủ dày theo chiều ngang trước, chiều dọc sau: rãnh sạch hoàn toàn, rãnh ít nét vắt qua
+ *    (LOOSE_GUTTER_NOISE), hoặc rãnh bị bóng thoại/nét đè nhưng đoạn mực co cụm (≤ 25% chiều dài hàng,
+ *    hai đầu không chạm viền khung và các hàng trong dải chồng lấn vị trí cản trở).
+ *    Giữ lại các khung nhỏ (ngưỡng 2.5% trang) nếu có viền khung khép kín (như khung "đôi mắt").
+ *    Ảnh xoay nghiêng luôn trả toạ độ đỉnh polygon (corners) để cắt clip chính xác, tránh dính mép khung lân cận.
  *    Vùng không có rãnh mà là một khung bao nhiều khung con thì bóc viền rồi tách bên trong.
  *    Trước đó ước lượng góc nghiêng (ảnh scan/chụp lệch tới ±4°) và xoay thẳng mặt nạ.
  * 4. Thứ tự đọc theo cây cắt: trên → dưới; trong một hàng thì phải → trái (RTL) hoặc trái → phải.
