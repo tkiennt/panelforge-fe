@@ -708,4 +708,22 @@ describe('AppShell Component', () => {
       }
     });
   });
+
+  it('vai trò lạ (vd MEMBER) không hiện mục nào trỏ tới /calendar hay /specs', () => {
+    const memberUser: CurrentUser = {
+      name: 'Nguyễn Văn Thành Viên',
+      role: 'USER',
+      workspaceRole: 'MEMBER' as any,
+      activeRoles: ['MEMBER'],
+      avatarInitials: 'TV',
+    };
+
+    renderInRouter(memberUser, '/dashboard');
+
+    const sidebar = screen.getByTestId('app-shell-sidebar');
+    expect(within(sidebar).queryByRole('link', { name: /calendar/i })).not.toBeInTheDocument();
+    expect(within(sidebar).queryByRole('link', { name: /specs/i })).not.toBeInTheDocument();
+    expect(within(sidebar).queryByText(/B5 Pre-Press Specs/i)).not.toBeInTheDocument();
+    expect(within(sidebar).queryByText(/SHA-256 Provenance/i)).not.toBeInTheDocument();
+  });
 });

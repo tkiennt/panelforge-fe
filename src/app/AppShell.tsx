@@ -131,43 +131,6 @@ const getRoleNavConfig = (
       ],
     },
   ],
-  PRODUCER: [
-    {
-      section: t('navigation.sections.workspace'),
-      items: [
-        { icon: LayoutDashboard, label: t('navigation.menu.dashboard'), href: '/dashboard' },
-        { icon: Briefcase, label: t('navigation.menu.studioWorkspaces'), href: '/producer' },
-        {
-          icon: Kanban,
-          label: t('navigation.menu.production'),
-          href: '/workspace',
-          badge: { type: 'text', text: 'Ch. 5', color: 'bg-[#F97316]/10 text-[#F97316]' },
-        },
-        {
-          icon: BookMarked,
-          label: t('navigation.menu.bible'),
-          href: '/bible',
-          badge: { type: 'dot', color: 'bg-[#8B5CF6]' },
-        },
-        { icon: Calendar, label: t('navigation.menu.releaseCalendar'), href: '/calendar' },
-        { icon: History, label: t('navigation.menu.provenance'), href: '/provenance' },
-        {
-          icon: Eye,
-          label: t('navigation.menu.readerStats'),
-          href: '/reader-stats',
-        },
-      ],
-    },
-    {
-      section: t('navigation.sections.publishing'),
-      items: [
-        { icon: FileText, label: 'B5 Pre-Press Specs', href: '/specs' },
-        { icon: ShieldCheck, label: 'SHA-256 Provenance', href: '/sha' },
-        { icon: Send, label: t('navigation.menu.publishingGate'), href: '/publishing' },
-        { icon: Download, label: t('navigation.menu.exportHandoff'), href: '/export' },
-      ],
-    },
-  ],
   WRITER: [
     {
       section: t('navigation.sections.desk'),
@@ -732,7 +695,7 @@ export function AppShell({
       }
     }
 
-    const base = roleNavConfig[effectiveRole] || roleNavConfig['PRODUCER'] || [];
+    const base = roleNavConfig[effectiveRole] || [];
     return base;
   };
 
