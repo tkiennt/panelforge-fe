@@ -19,58 +19,193 @@ const mockReport = {
   edges: [],
   nodes: [
     {
-      id: 'node-1',
-      nodeType: 'Step',
+      id: 'node-art',
+      nodeType: 'Revision',
       timestamp: '2026-11-28T14:20:00Z',
-      summary: 'Tr.13–14 · Đi nét',
-      details: { pageNumber: 13, author: 'Quốc Bảo' },
+      summary: 'v1 [Artwork] Artwork Đi nét — Trang 13: page13.png',
+      details: {
+        kind: 'Artwork',
+        role: 'Artist',
+        versionNumber: 1,
+        origin: 'Human',
+        createdBy: 'Quốc Bảo',
+        createdByUserId: 'u1',
+        production: {
+          pageId: 'pg-13',
+          pageNumber: 13,
+          stage: 'Đi nét',
+          fileName: 'page13.png',
+        },
+      },
     },
     {
-      id: 'node-2',
-      nodeType: 'Decision',
+      id: 'node-submit',
+      nodeType: 'Revision',
+      timestamp: '2026-11-28T14:25:00Z',
+      summary: 'v1 [Review] Nộp lần 1 — việc: Đi nét',
+      details: {
+        kind: 'Review',
+        role: 'Artist',
+        versionNumber: 1,
+        origin: 'Human',
+        createdBy: 'Quốc Bảo',
+        createdByUserId: 'u1',
+        production: {
+          assignmentId: 'asg-1',
+          stage: 'Đi nét',
+          attemptNumber: 1,
+          pageNumber: 13,
+        },
+      },
+    },
+    {
+      id: 'node-cr',
+      nodeType: 'Revision',
       timestamp: '2026-11-28T10:05:00Z',
-      summary: 'Tr.7 · Phản đối yêu cầu sửa',
-      details: { pageNumber: 7, decision: 'reject', decidedBy: 'Minh Anh' },
+      summary: 'v1 [Review] Nộp lần 1 — việc: trả về',
+      details: {
+        kind: 'Review',
+        role: 'Editor',
+        versionNumber: 1,
+        origin: 'Human',
+        createdBy: 'Minh Anh',
+        createdByUserId: 'u2',
+        production: {
+          assignmentId: 'asg-1',
+          status: 'Rejected',
+          attemptNumber: 1,
+          pageNumber: 7,
+        },
+      },
     },
     {
-      id: 'node-3',
-      nodeType: 'Decision',
+      id: 'node-approve',
+      nodeType: 'Revision',
       timestamp: '2026-11-27T09:12:00Z',
-      summary: 'Tr.10–12 · Đi nét',
-      details: { pageNumber: 10, decision: 'accept', decidedBy: 'Lan Chi' },
+      summary: 'v1 [Review] Nộp lần 1 — việc: đã duyệt',
+      details: {
+        kind: 'Review',
+        role: 'Editor',
+        versionNumber: 1,
+        origin: 'Human',
+        createdBy: 'Minh Anh',
+        createdByUserId: 'u2',
+        production: {
+          assignmentId: 'asg-2',
+          status: 'Approved',
+          attemptNumber: 1,
+          pageNumber: 10,
+        },
+      },
     },
     {
-      id: 'node-4',
+      id: 'node-ai-accept',
+      nodeType: 'Decision',
+      timestamp: '2026-11-26T08:00:00Z',
+      summary: 'Accepted bởi Lan Chi',
+      details: {
+        decision: 'Accepted',
+        decidedBy: 'Lan Chi',
+        decidedByUserId: 'u3',
+      },
+    },
+    {
+      id: 'node-ai-reject',
+      nodeType: 'Decision',
+      timestamp: '2026-11-26T07:00:00Z',
+      summary: 'Rejected bởi Lan Chi',
+      details: {
+        decision: 'Rejected',
+        decidedBy: 'Lan Chi',
+        decidedByUserId: 'u3',
+      },
+    },
+    {
+      id: 'node-snapshot',
+      nodeType: 'Snapshot',
+      timestamp: '2026-11-25T16:00:00Z',
+      summary: 'Bản duyệt #1',
+      details: {
+        snapshotNumber: 1,
+        chapterVersion: 1,
+        approvedBy: 'Producer Nam',
+      },
+    },
+    {
+      id: 'node-step',
       nodeType: 'Step',
       timestamp: '2026-11-22T09:40:00Z',
-      summary: 'AI tách khung tự động',
-      details: { pages: [1, 2, 3], requestedBy: 'Minh Anh' },
+      summary: 'Agent FrameSplitter — Completed',
+      details: {
+        agent: 'FrameSplitter',
+        model: 'gemini-1.5-pro',
+        requestedBy: 'Minh Anh',
+      },
+    },
+    {
+      id: 'node-summary-only-trang7',
+      nodeType: 'Revision',
+      timestamp: '2026-11-21T09:00:00Z',
+      summary: 'Trang 7 không có thông tin trang trong details',
+      details: {
+        production: {},
+      },
     },
   ],
   timeline: [
     {
-      entityId: 'node-1',
+      entityId: 'node-art',
       eventType: 'ArtworkUploaded' as const,
       timestamp: '2026-11-28T14:20:00Z',
-      summary: 'Tr.13–14 · Đi nét',
+      summary: 'Quốc Bảo (Artist): Artwork Đi nét — Trang 13: page13.png',
     },
     {
-      entityId: 'node-2',
-      eventType: 'DecisionMade' as const,
+      entityId: 'node-submit',
+      eventType: 'WorkSubmitted' as const,
+      timestamp: '2026-11-28T14:25:00Z',
+      summary: 'Quốc Bảo (Artist): Nộp lần 1 — việc: Đi nét',
+    },
+    {
+      entityId: 'node-cr',
+      eventType: 'ReviewDecided' as const,
       timestamp: '2026-11-28T10:05:00Z',
-      summary: 'Tr.7 · Phản đối yêu cầu sửa',
+      summary: 'Minh Anh (Editor): Nộp lần 1 — việc: trả về',
     },
     {
-      entityId: 'node-3',
-      eventType: 'DecisionMade' as const,
+      entityId: 'node-approve',
+      eventType: 'ReviewDecided' as const,
       timestamp: '2026-11-27T09:12:00Z',
-      summary: 'Tr.10–12 · Đi nét',
+      summary: 'Minh Anh (Editor): Nộp lần 1 — việc: đã duyệt',
     },
     {
-      entityId: 'node-4',
+      entityId: 'node-ai-accept',
+      eventType: 'DecisionMade' as const,
+      timestamp: '2026-11-26T08:00:00Z',
+      summary: 'Lan Chi quyết định Accepted',
+    },
+    {
+      entityId: 'node-ai-reject',
+      eventType: 'DecisionMade' as const,
+      timestamp: '2026-11-26T07:00:00Z',
+      summary: 'Lan Chi quyết định Rejected',
+    },
+    {
+      entityId: 'node-snapshot',
+      eventType: 'SnapshotCreated' as const,
+      timestamp: '2026-11-25T16:00:00Z',
+      summary: 'Producer Nam duyệt chương, tạo bản #1',
+    },
+    {
+      entityId: 'node-step',
       eventType: 'StepCompleted' as const,
       timestamp: '2026-11-22T09:40:00Z',
-      summary: 'AI tách khung tự động',
+      summary: 'Agent FrameSplitter — Completed',
+    },
+    {
+      entityId: 'node-summary-only-trang7',
+      eventType: 'RevisionCreated' as const,
+      timestamp: '2026-11-21T09:00:00Z',
+      summary: 'Trang 7 không có thông tin trang trong details',
     },
   ],
 };
@@ -128,38 +263,117 @@ describe('ChapterHistoryDrawer', () => {
     }
   });
 
-  it('lọc sự kiện theo loại (FilterChips)', async () => {
+  it('phân loại đúng sự kiện backend: ReviewDecided Approved -> Duyệt, Rejected -> Yêu cầu sửa, WorkSubmitted -> Nộp, DecisionMade -> AI, SnapshotCreated -> Giai đoạn, ArtworkUploaded -> chỉ ở Tất cả', async () => {
     renderDrawer();
 
     await waitFor(() => {
-      expect(screen.getByText('AI tách khung tự động')).toBeInTheDocument();
-      expect(screen.getByText(/Tr\.13–14 · Đi nét/i)).toBeInTheDocument();
+      expect(screen.getByText(/Quốc Bảo \(Artist\): Artwork Đi nét/i)).toBeInTheDocument();
     });
 
-    // Bấm chip "AI" -> chỉ hiện sự kiện AI
+    // 1. Duyệt (ReviewDecided Approved)
+    const approveChip = screen.getByRole('button', { name: /^Duyệt$/i });
+    fireEvent.click(approveChip);
+    expect(
+      screen.getByText(/Minh Anh \(Editor\): Nộp lần 1 — việc: đã duyệt/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/Minh Anh \(Editor\): Nộp lần 1 — việc: trả về/i),
+    ).not.toBeInTheDocument();
+
+    // 2. Yêu cầu sửa (ReviewDecided Rejected)
+    const crChip = screen.getByRole('button', { name: /^Yêu cầu sửa$/i });
+    fireEvent.click(crChip);
+    expect(screen.getByText(/Minh Anh \(Editor\): Nộp lần 1 — việc: trả về/i)).toBeInTheDocument();
+    expect(
+      screen.queryByText(/Minh Anh \(Editor\): Nộp lần 1 — việc: đã duyệt/i),
+    ).not.toBeInTheDocument();
+
+    // 3. Nộp (WorkSubmitted)
+    const submitChip = screen.getByRole('button', { name: /^Nộp$/i });
+    fireEvent.click(submitChip);
+    expect(screen.getByText(/Quốc Bảo \(Artist\): Nộp lần 1 — việc: Đi nét/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Quốc Bảo \(Artist\): Artwork Đi nét/i)).not.toBeInTheDocument();
+
+    // 4. AI (DecisionMade và StepCompleted)
     const aiChip = screen.getByRole('button', { name: /^AI$/i });
     fireEvent.click(aiChip);
+    expect(screen.getByText(/Lan Chi quyết định Accepted/i)).toBeInTheDocument();
+    expect(screen.getByText(/Lan Chi quyết định Rejected/i)).toBeInTheDocument();
+    expect(screen.getByText(/Agent FrameSplitter — Completed/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Quốc Bảo \(Artist\): Artwork Đi nét/i)).not.toBeInTheDocument();
 
-    expect(screen.getByText('AI tách khung tự động')).toBeInTheDocument();
-    expect(screen.queryByText(/Tr\.13–14 · Đi nét/i)).not.toBeInTheDocument();
-
-    // Bấm chip "Phân công" (chưa có sự kiện) -> hiện "Không có sự kiện."
-    const assignChip = screen.getByRole('button', { name: /^Phân công$/i });
-    fireEvent.click(assignChip);
-
-    expect(screen.getByText('Không có sự kiện.')).toBeInTheDocument();
+    // 5. Giai đoạn (SnapshotCreated)
+    const phaseChip = screen.getByRole('button', { name: /^Giai đoạn$/i });
+    fireEvent.click(phaseChip);
+    expect(screen.getByText(/Producer Nam duyệt chương, tạo bản #1/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Quốc Bảo \(Artist\): Artwork Đi nét/i)).not.toBeInTheDocument();
   });
 
-  it('lọc sự kiện theo trang', async () => {
+  it('"(chấp nhận)" chỉ hiện với quyết định chấp nhận; không lặp tên nếu summary đã có tên', async () => {
+    renderDrawer();
+
+    await waitFor(() => {
+      expect(screen.getByText(/Lan Chi quyết định Accepted/i)).toBeInTheDocument();
+    });
+
+    // Sự kiện Accepted: summary đã có "Lan Chi", chỉ hiển thị thêm "(chấp nhận)", không lặp "Lan Chi"
+    expect(screen.getByText('(chấp nhận)')).toBeInTheDocument();
+
+    // Sự kiện Rejected: không có chữ "(chấp nhận)"
+    const allAcceptedTexts = screen.getAllByText(/\(chấp nhận\)/i);
+    expect(allAcceptedTexts).toHaveLength(1);
+  });
+
+  it('lọc trang theo production.pageNumber; chữ "Trang 7" trong summary nhưng không có trong details sẽ không khớp', async () => {
     renderDrawer({ initialPageNumber: 7 });
 
     await waitFor(() => {
-      expect(screen.getByText(/Tr\.7 · Phản đối yêu cầu sửa/i)).toBeInTheDocument();
+      // Có node-cr với production.pageNumber = 7
+      expect(
+        screen.getByText(/Minh Anh \(Editor\): Nộp lần 1 — việc: trả về/i),
+      ).toBeInTheDocument();
     });
 
-    // Trang 7 chỉ có sự kiện "Tr.7 · Phản đối yêu cầu sửa"
-    expect(screen.queryByText(/Tr\.13–14 · Đi nét/i)).not.toBeInTheDocument();
-    expect(screen.queryByText('AI tách khung tự động')).not.toBeInTheDocument();
+    // node-summary-only-trang7 không có trang trong details -> KHÔNG được hiện
+    expect(
+      screen.queryByText(/Trang 7 không có thông tin trang trong details/i),
+    ).not.toBeInTheDocument();
+  });
+
+  it('đổi chương khi drawer đang mở: reset bộ lọc loại về "Tất cả" và reset bộ lọc trang về null', async () => {
+    const { rerender } = renderDrawer({ initialPageNumber: 7 });
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/Minh Anh \(Editor\): Nộp lần 1 — việc: trả về/i),
+      ).toBeInTheDocument();
+    });
+
+    // Chọn bộ lọc loại "Yêu cầu sửa"
+    const crChip = screen.getByRole('button', { name: /^Yêu cầu sửa$/i });
+    fireEvent.click(crChip);
+    expect(crChip).toHaveAttribute('aria-pressed', 'true');
+
+    // Đổi chương sang chap-2
+    rerender(
+      <QueryClientProvider client={new QueryClient()}>
+        <ChapterHistoryDrawer
+          isOpen={true}
+          onClose={vi.fn()}
+          seriesId='series-1'
+          chapterId='chap-2'
+          chapterNumber={2}
+          chapterTitle='Hồi 2'
+        />
+      </QueryClientProvider>,
+    );
+
+    // Bộ lọc "Tất cả" được kích hoạt trở lại
+    const allChip = screen.getByRole('button', { name: /^Tất cả$/i });
+    expect(allChip).toHaveAttribute('aria-pressed', 'true');
+
+    // Nút "Xem cả chương" không còn hiện vì trang đã reset về null
+    expect(screen.queryByText(/Xem cả chương/i)).not.toBeInTheDocument();
   });
 
   it('nút "Xem cả chương" bỏ lọc trang nhưng giữ nguyên bộ lọc loại', async () => {
@@ -203,7 +417,7 @@ describe('ChapterHistoryDrawer', () => {
     fireEvent.click(retryBtn);
 
     await waitFor(() => {
-      expect(screen.getByText('AI tách khung tự động')).toBeInTheDocument();
+      expect(screen.getByText(/Agent FrameSplitter — Completed/i)).toBeInTheDocument();
     });
   });
 

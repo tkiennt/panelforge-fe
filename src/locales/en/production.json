@@ -2575,10 +2575,19 @@
     "reworkDoing": "In progress",
     "reworkResolved": "Resubmitted",
     "reworkVerified": "Verified",
+    "reworkRejected": "Rejected",
     "commentLabel": "Note",
     "pageCommentHeader": "Page note",
     "loadError": "Failed to load data",
     "retryBtn": "Retry",
+    "panelsLoadError": "Could not load panels",
+    "gridPipelineError": "Could not load stage progress",
+    "stageLoadError": "Error loading stage progress",
+    "crLoadError": "Could not load change requests",
+    "commentsLoadError": "Could not load page comments",
+    "noPages": "No pages in this chapter yet.",
+    "panelUnknown": "Panel",
+    "errorLabel": "Error",
     "editorRole": "Editor"
   },
   "historyDrawer": {
@@ -2597,6 +2606,7 @@
     "appendOnlyNotice": "History is append-only — cannot be edited or deleted.",
     "fullProvenanceBtn": "Full provenance",
     "closeAria": "Close",
+    "accepted": "accepted",
     "loadError": "Failed to load history",
     "retryBtn": "Retry"
   },

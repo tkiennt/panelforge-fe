@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
 import { RefreshCw, Loader2 } from 'lucide-react';
@@ -18,6 +18,7 @@ import { EVENT_LABEL, detail, formatDateTime } from '@/shared/features/provenanc
 import {
   classifyProvenanceEvent,
   eventMatchesPage,
+  getFieldCaseInsensitive,
   type HistoryFilterKind,
   type ClassifiedHistoryKind,
 } from '../../lib/chapterRead';
@@ -43,7 +44,6 @@ interface HistoryDisplayEvent {
   kind: ClassifiedHistoryKind | null;
   summary: string;
   details?: Record<string, unknown> | null;
-  pg?: number[];
 }
 
 export const ChapterHistoryDrawer: React.FC<ChapterHistoryDrawerProps> = ({
@@ -60,6 +60,15 @@ export const ChapterHistoryDrawer: React.FC<ChapterHistoryDrawerProps> = ({
   const { t } = useTranslation('production');
   const [selectedKind, setSelectedKind] = useState<HistoryFilterKind>('all');
   const [filteredPage, setFilteredPage] = useState<number | null>(initialPageNumber ?? null);
+
+  const prevChapterIdRef = useRef(chapterId);
+  useEffect(() => {
+    if (prevChapterIdRef.current !== chapterId) {
+      prevChapterIdRef.current = chapterId;
+      setSelectedKind('all');
+      setFilteredPage(null);
+    }
+  }, [chapterId]);
 
   // Sync initialPageNumber when drawer opens or initialPageNumber changes
   useEffect(() => {
@@ -98,7 +107,7 @@ export const ChapterHistoryDrawer: React.FC<ChapterHistoryDrawerProps> = ({
     if (report.timeline && report.timeline.length > 0) {
       rawList = report.timeline.map((entry, index) => {
         const node = nodesById.get(entry.entityId);
-        const details = node?.details ?? null;
+        const details = (node?.details as Record<string, unknown> | undefined) ?? null;
         const kind = classifyProvenanceEvent({
           eventType: entry.eventType,
           summary: entry.summary,
@@ -106,13 +115,44 @@ export const ChapterHistoryDrawer: React.FC<ChapterHistoryDrawerProps> = ({
         });
 
         const actLabel = EVENT_LABEL[entry.eventType] || entry.eventType;
-        const whoRaw =
-          detail(node, 'decidedBy') ?? detail(node, 'requestedBy') ?? detail(node, 'author');
-        const whoStr = typeof whoRaw === 'string' ? whoRaw : undefined;
-        const who =
-          kind === 'ai' && whoStr
-            ? `${whoStr} (${t('features.provenance.accepted', 'chấp nhận')})`
-            : whoStr;
+
+        const createdBy = getFieldCaseInsensitive(details, 'createdBy');
+        const decidedBy = getFieldCaseInsensitive(details, 'decidedBy');
+        const requestedBy = getFieldCaseInsensitive(details, 'requestedBy');
+        const approvedBy = getFieldCaseInsensitive(details, 'approvedBy');
+
+        const rawPerformer =
+          (typeof createdBy === 'string' && createdBy.trim()) ||
+          (typeof decidedBy === 'string' && decidedBy.trim()) ||
+          (typeof requestedBy === 'string' && requestedBy.trim()) ||
+          (typeof approvedBy === 'string' && approvedBy.trim()) ||
+          undefined;
+
+        const decValue = String(getFieldCaseInsensitive(details, 'decision') ?? '')
+          .trim()
+          .toLowerCase();
+        const isAcceptedDecision =
+          entry.eventType === 'DecisionMade' && (decValue === 'accepted' || decValue === 'accept');
+
+        const summaryIncludesName = Boolean(
+          rawPerformer &&
+          entry.summary &&
+          entry.summary.toLowerCase().includes(rawPerformer.toLowerCase()),
+        );
+
+        let who: string | undefined;
+        if (isAcceptedDecision) {
+          const acceptedLabel = t('production.historyDrawer.accepted', 'chấp nhận');
+          if (summaryIncludesName) {
+            who = `(${acceptedLabel})`;
+          } else if (rawPerformer) {
+            who = `${rawPerformer} (${acceptedLabel})`;
+          } else {
+            who = `(${acceptedLabel})`;
+          }
+        } else if (rawPerformer && !summaryIncludesName) {
+          who = rawPerformer;
+        }
 
         return {
           id: `${entry.entityId}-${entry.eventType}-${index}`,
@@ -122,30 +162,6 @@ export const ChapterHistoryDrawer: React.FC<ChapterHistoryDrawerProps> = ({
           who,
           kind,
           summary: entry.summary,
-          details,
-        };
-      });
-    } else if (report.nodes && report.nodes.length > 0) {
-      // Fallback nếu timeline rỗng
-      rawList = report.nodes.map((node) => {
-        const details = node.details ?? null;
-        const kind = classifyProvenanceEvent({
-          eventType: node.nodeType,
-          summary: node.summary,
-          details,
-        });
-        const whoRaw =
-          detail(node, 'decidedBy') ?? detail(node, 'requestedBy') ?? detail(node, 'author');
-        const who = typeof whoRaw === 'string' ? whoRaw : undefined;
-
-        return {
-          id: node.id,
-          timestamp: node.timestamp,
-          act: node.summary,
-          what: undefined,
-          who,
-          kind,
-          summary: node.summary,
           details,
         };
       });

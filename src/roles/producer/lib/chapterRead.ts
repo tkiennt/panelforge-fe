@@ -84,11 +84,7 @@ export function getLastDoneStageForPage(
  * Phiếu đã nộp lại (Resolved), đã xác nhận (Verified) hoặc bị bác (Rejected) không coi là đang mở.
  */
 export function isOpenChangeRequest(cr: ChangeRequestDto): boolean {
-  const statusStr = String(cr.status ?? '');
-  if (statusStr === 'Open' || cr.status === 0) {
-    return true;
-  }
-  return false;
+  return cr.status === 'Open';
 }
 
 /**
@@ -119,6 +115,40 @@ export function filterChangeRequestsForPage(
 }
 
 /**
+ * Tìm trang hợp lệ gần nhất với targetPage (dành cho danh sách trang không liên tục).
+ */
+export function findClosestPage<T extends { pageNumber: number }>(
+  pages: T[],
+  targetPage: number,
+): T | null {
+  if (!pages || pages.length === 0) return null;
+  let closest = pages[0];
+  let minDiff = Math.abs(pages[0].pageNumber - targetPage);
+  for (let i = 1; i < pages.length; i++) {
+    const diff = Math.abs(pages[i].pageNumber - targetPage);
+    if (diff < minDiff) {
+      minDiff = diff;
+      closest = pages[i];
+    }
+  }
+  return closest;
+}
+
+/**
+ * Đọc thuộc tính case-insensitive trong object
+ */
+export function getFieldCaseInsensitive(obj: unknown, key: string): unknown {
+  if (!obj || typeof obj !== 'object') return undefined;
+  const record = obj as Record<string, unknown>;
+  if (key in record) return record[key];
+  const lower = key.toLowerCase();
+  for (const k of Object.keys(record)) {
+    if (k.toLowerCase() === lower) return record[k];
+  }
+  return undefined;
+}
+
+/**
  * 8 loại sự kiện theo §4.5
  */
 export type HistoryFilterKind =
@@ -130,8 +160,6 @@ export interface HistoryEventInput {
   eventType?: ProvenanceEventType | string;
   summary?: string;
   details?: Record<string, unknown> | null;
-  kind?: string;
-  pg?: number[];
 }
 
 /**
@@ -139,16 +167,9 @@ export interface HistoryEventInput {
  * Chỉ dùng loại sự kiện và `details` có thật. Sự kiện không thuộc loại nào chỉ hiện ở "Tất cả" (trả về null), không đoán.
  */
 export function classifyProvenanceEvent(event: HistoryEventInput): ClassifiedHistoryKind | null {
-  // Nếu sự kiện đã mang sẵn loại hợp lệ
-  if (
-    event.kind &&
-    ['cr', 'submit', 'approve', 'assign', 'phase', 'ai', 'loc'].includes(event.kind)
-  ) {
-    return event.kind as ClassifiedHistoryKind;
-  }
-
   const evType = event.eventType;
-  const d = event.details ?? {};
+  const d = event.details;
+  const prod = getFieldCaseInsensitive(d, 'production') ?? d;
 
   switch (evType) {
     case 'RunStarted':
@@ -156,48 +177,30 @@ export function classifyProvenanceEvent(event: HistoryEventInput): ClassifiedHis
     case 'RunFailed':
     case 'StepCompleted':
     case 'SuggestionCreated':
+    case 'DecisionMade':
       return 'ai';
 
-    case 'ArtworkUploaded':
-    case 'LetteringChanged':
     case 'WorkSubmitted':
       return 'submit';
 
-    case 'DecisionMade': {
-      const dec = String(d.decision ?? d.Decision ?? '').toLowerCase();
-      if (dec === 'accept' || dec === 'approved') {
-        return 'approve';
-      }
-      if (
-        dec === 'reject' ||
-        dec === 'rejected' ||
-        dec === 'request-changes' ||
-        dec === 'reworkrequired'
-      ) {
-        return 'cr';
-      }
-      return null;
-    }
-
     case 'ReviewDecided': {
-      const dec = String(d.decision ?? d.Decision ?? d.status ?? d.Status ?? '').toLowerCase();
-      if (dec === 'approved' || dec === 'accept') {
+      const status = String(getFieldCaseInsensitive(prod, 'status') ?? '')
+        .trim()
+        .toLowerCase();
+      if (status === 'approved') {
         return 'approve';
       }
-      if (dec === 'reworkrequired' || dec === 'reject' || dec === 'rejected') {
+      if (status === 'rejected') {
         return 'cr';
       }
       return null;
     }
 
-    case 'SnapshotCreated': {
-      const snapType = String(d.snapshotType ?? d.SnapshotType ?? '').toLowerCase();
-      if (snapType.includes('phase') || snapType.includes('lock')) {
-        return 'phase';
-      }
-      return 'approve';
-    }
+    case 'SnapshotCreated':
+      return 'phase';
 
+    case 'ArtworkUploaded':
+    case 'LetteringChanged':
     default:
       return null;
   }
@@ -205,49 +208,28 @@ export function classifyProvenanceEvent(event: HistoryEventInput): ClassifiedHis
 
 /**
  * Kiểm tra xem sự kiện có thuộc về trang cụ thể hay không.
- * Chỉ giữ sự kiện có thông tin trang thật. Không gán sự kiện cấp chương cho mọi trang.
+ * Chỉ dùng production.pageId / production.pageNumber.
+ * Không dùng regex từ summary, không dùng trường tự đặt.
  */
 export function eventMatchesPage(
   event: HistoryEventInput,
   pageNumber: number,
   pageId?: string,
 ): boolean {
-  if (Array.isArray(event.pg)) {
-    return event.pg.includes(pageNumber);
-  }
-
   const d = event.details;
-  if (d) {
-    if (pageId && (d.pageId === pageId || d.PageId === pageId)) {
-      return true;
-    }
-    const p = d.pageNumber ?? d.PageNumber ?? d.page ?? d.Page;
-    if (typeof p === 'number' && p === pageNumber) {
-      return true;
-    }
-    if (Array.isArray(p) && p.includes(pageNumber)) {
-      return true;
-    }
-    const pages = d.pages ?? d.Pages ?? d.pageNumbers ?? d.PageNumbers;
-    if (Array.isArray(pages) && pages.includes(pageNumber)) {
+  if (!d) return false;
+  const prod = getFieldCaseInsensitive(d, 'production') ?? d;
+
+  if (pageId) {
+    const pId = getFieldCaseInsensitive(prod, 'pageId');
+    if (typeof pId === 'string' && pId === pageId) {
       return true;
     }
   }
 
-  if (event.summary) {
-    const rangeMatch = event.summary.match(/(?:Tr\.|Trang\s*)(\d+)\s*[–-]\s*(\d+)/i);
-    if (rangeMatch) {
-      const start = parseInt(rangeMatch[1], 10);
-      const end = parseInt(rangeMatch[2], 10);
-      if (pageNumber >= start && pageNumber <= end) {
-        return true;
-      }
-    } else {
-      const singleMatch = event.summary.match(/(?:Tr\.|Trang\s*)(\d+)/i);
-      if (singleMatch && parseInt(singleMatch[1], 10) === pageNumber) {
-        return true;
-      }
-    }
+  const pNum = getFieldCaseInsensitive(prod, 'pageNumber');
+  if (typeof pNum === 'number' && pNum === pageNumber) {
+    return true;
   }
 
   return false;

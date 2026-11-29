@@ -6,6 +6,7 @@ import {
   isOpenChangeRequest,
   isPanelBorderRed,
   filterChangeRequestsForPage,
+  findClosestPage,
   classifyProvenanceEvent,
   eventMatchesPage,
 } from './chapterRead';
@@ -152,7 +153,6 @@ describe('Phiếu sửa và khung viền đỏ', () => {
 
   it('khung viền đỏ khi còn phiếu đang mở; phiếu đã nộp lại, đã xác nhận hoặc bị bác không tô đỏ', () => {
     expect(isOpenChangeRequest(mockCr({ status: 'Open' }))).toBe(true);
-    expect(isOpenChangeRequest(mockCr({ status: 0 }))).toBe(true);
     expect(isOpenChangeRequest(mockCr({ status: 'Resolved' }))).toBe(false);
     expect(isOpenChangeRequest(mockCr({ status: 'Verified' }))).toBe(false);
     expect(isOpenChangeRequest(mockCr({ status: 'Rejected' }))).toBe(false);
@@ -173,74 +173,166 @@ describe('Phiếu sửa và khung viền đỏ', () => {
 });
 
 describe('classifyProvenanceEvent (§4.5)', () => {
-  it('chuyển các sự kiện chuẩn thành loại tương ứng', () => {
-    expect(classifyProvenanceEvent({ eventType: 'RunStarted' })).toBe('ai');
-    expect(classifyProvenanceEvent({ eventType: 'StepCompleted' })).toBe('ai');
-    expect(classifyProvenanceEvent({ eventType: 'ArtworkUploaded' })).toBe('submit');
+  it('WorkSubmitted vào "submit", ArtworkUploaded và LetteringChanged chỉ ở "Tất cả"', () => {
     expect(classifyProvenanceEvent({ eventType: 'WorkSubmitted' })).toBe('submit');
-    expect(classifyProvenanceEvent({ eventType: 'LetteringChanged' })).toBe('submit');
+    expect(classifyProvenanceEvent({ eventType: 'ArtworkUploaded' })).toBeNull();
+    expect(classifyProvenanceEvent({ eventType: 'LetteringChanged' })).toBeNull();
+  });
 
-    // DecisionMade với decision accept -> approve; reject -> cr
+  it('DecisionMade là đề xuất AI -> luôn vào "ai"', () => {
     expect(
       classifyProvenanceEvent({
         eventType: 'DecisionMade',
-        details: { decision: 'accept' },
+        details: { decision: 'Accepted' },
       }),
-    ).toBe('approve');
+    ).toBe('ai');
     expect(
       classifyProvenanceEvent({
         eventType: 'DecisionMade',
-        details: { decision: 'reject' },
+        details: { decision: 'Rejected' },
       }),
-    ).toBe('cr');
+    ).toBe('ai');
+  });
 
-    // ReviewDecided
+  it('ReviewDecided phân loại theo production.status (Approved -> approve, Rejected -> cr)', () => {
     expect(
       classifyProvenanceEvent({
         eventType: 'ReviewDecided',
-        details: { status: 'Approved' },
+        details: {
+          production: { status: 'Approved' },
+        },
       }),
     ).toBe('approve');
+
+    // Hỗ trợ PascalCase và camelCase
     expect(
       classifyProvenanceEvent({
         eventType: 'ReviewDecided',
-        details: { status: 'ReworkRequired' },
+        details: {
+          Production: { Status: 'Approved' },
+        },
+      }),
+    ).toBe('approve');
+
+    expect(
+      classifyProvenanceEvent({
+        eventType: 'ReviewDecided',
+        details: {
+          production: { status: 'Rejected' },
+        },
       }),
     ).toBe('cr');
 
-    // SnapshotCreated
-    expect(classifyProvenanceEvent({ eventType: 'SnapshotCreated' })).toBe('approve');
+    // Status khác (vd Superseded, UnderReview) -> null (chỉ hiện ở "Tất cả")
+    expect(
+      classifyProvenanceEvent({
+        eventType: 'ReviewDecided',
+        details: {
+          production: { status: 'Superseded' },
+        },
+      }),
+    ).toBeNull();
+  });
+
+  it('SnapshotCreated là lúc Producer duyệt chương -> "phase"', () => {
+    expect(classifyProvenanceEvent({ eventType: 'SnapshotCreated' })).toBe('phase');
+  });
+
+  it('RunStarted, StepCompleted, SuggestionCreated -> "ai"', () => {
+    expect(classifyProvenanceEvent({ eventType: 'RunStarted' })).toBe('ai');
+    expect(classifyProvenanceEvent({ eventType: 'RunCompleted' })).toBe('ai');
+    expect(classifyProvenanceEvent({ eventType: 'RunFailed' })).toBe('ai');
+    expect(classifyProvenanceEvent({ eventType: 'StepCompleted' })).toBe('ai');
+    expect(classifyProvenanceEvent({ eventType: 'SuggestionCreated' })).toBe('ai');
   });
 
   it('sự kiện không thuộc loại nào chỉ trả về null (hiển thị ở "Tất cả", không đoán)', () => {
     expect(classifyProvenanceEvent({ eventType: 'RevisionCreated' })).toBeNull();
     expect(classifyProvenanceEvent({ eventType: 'UnknownCustomEvent' })).toBeNull();
-    expect(
-      classifyProvenanceEvent({
-        eventType: 'DecisionMade',
-        details: {}, // Không có decision
-      }),
-    ).toBeNull();
   });
 });
 
 describe('eventMatchesPage', () => {
-  it('chỉ giữ sự kiện có thông tin trang thật, không gán sự kiện cấp chương', () => {
-    // Sự kiện cấp chương không có thông tin trang
-    expect(eventMatchesPage({ summary: 'Bắt đầu sản xuất chương 1' }, 5)).toBe(false);
+  it('chỉ lọc theo production.pageNumber / production.pageId, hỗ trợ cả PascalCase và camelCase', () => {
+    // production camelCase
+    expect(
+      eventMatchesPage(
+        {
+          details: {
+            production: { pageNumber: 5, pageId: 'pg-5' },
+          },
+        },
+        5,
+      ),
+    ).toBe(true);
 
-    // Sự kiện có thông tin trang trong pg array
-    expect(eventMatchesPage({ pg: [5, 6] }, 5)).toBe(true);
-    expect(eventMatchesPage({ pg: [1, 2] }, 5)).toBe(false);
+    // production PascalCase (như LetteringDetails C#)
+    expect(
+      eventMatchesPage(
+        {
+          details: {
+            Production: { PageNumber: 5, PageId: 'pg-5' },
+          },
+        },
+        5,
+      ),
+    ).toBe(true);
 
-    // Sự kiện có thông tin trang trong details
-    expect(eventMatchesPage({ details: { pageNumber: 5 } }, 5)).toBe(true);
-    expect(eventMatchesPage({ details: { pageId: 'pg-5' } }, 5, 'pg-5')).toBe(true);
-    expect(eventMatchesPage({ details: { pages: [3, 4, 5] } }, 5)).toBe(true);
+    expect(
+      eventMatchesPage(
+        {
+          details: {
+            production: { pageNumber: 3 },
+          },
+        },
+        5,
+      ),
+    ).toBe(false);
+  });
 
-    // Sự kiện có thông tin trang trong summary
-    expect(eventMatchesPage({ summary: 'Tr.5 K2 · Kiếm sai bên tay' }, 5)).toBe(true);
-    expect(eventMatchesPage({ summary: 'Tr.13–15 Đi nét' }, 14)).toBe(true);
-    expect(eventMatchesPage({ summary: 'Tr.13–15 Đi nét' }, 5)).toBe(false);
+  it('sự kiện có chữ "Trang 7" trong summary nhưng không có trang trong details -> không khớp', () => {
+    expect(
+      eventMatchesPage(
+        {
+          summary: 'Trang 7 · Phản đối yêu cầu sửa',
+          details: null,
+        },
+        7,
+      ),
+    ).toBe(false);
+
+    expect(
+      eventMatchesPage(
+        {
+          summary: 'Trang 7 · Phản đối yêu cầu sửa',
+          details: { production: {} },
+        },
+        7,
+      ),
+    ).toBe(false);
+  });
+});
+
+describe('findClosestPage', () => {
+  it('tìm trang có pageNumber khớp hoặc gần nhất khi số trang không liên tục (1, 3, 5)', () => {
+    const pages = [{ pageNumber: 1 }, { pageNumber: 3 }, { pageNumber: 5 }];
+    expect(findClosestPage(pages, 1)).toEqual({ pageNumber: 1 });
+    expect(findClosestPage(pages, 3)).toEqual({ pageNumber: 3 });
+    expect(findClosestPage(pages, 5)).toEqual({ pageNumber: 5 });
+
+    // Khi truyền 2 (ở giữa 1 và 3)
+    expect(findClosestPage(pages, 2)?.pageNumber).toBe(1);
+
+    // Khi truyền 4 (ở giữa 3 và 5)
+    expect(findClosestPage(pages, 4)?.pageNumber).toBe(3);
+
+    // Khi truyền số nhỏ hơn min
+    expect(findClosestPage(pages, -1)?.pageNumber).toBe(1);
+
+    // Khi truyền số lớn hơn max
+    expect(findClosestPage(pages, 99)?.pageNumber).toBe(5);
+
+    // Danh sách rỗng
+    expect(findClosestPage([], 1)).toBeNull();
   });
 });
