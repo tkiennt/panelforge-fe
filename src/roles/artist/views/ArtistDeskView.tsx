@@ -34,6 +34,7 @@ import { Button } from '@/shared/ui/Button';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import { useConfirm } from '@/shared/context/ConfirmContext';
 import { detectPanelsFromSketchImage, cropImagesByBoundingBoxes } from '../lib/panelDetection';
+import { canApplyDetectedPanels } from './artistDeskSplit';
 import {
   carryArtworksByReadingOrder,
   mergeResplitArtworks,
@@ -2958,8 +2959,9 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       const detection = await detectPanelsFromSketchImage(currentSketch.imageUrl, {
         readingDirection: isRTL ? 'rtl' : 'ltr',
       });
-      if (detection.panels.length === 0) {
-        throw new Error('No panels detected');
+      if (!canApplyDetectedPanels(detection.panels)) {
+        toast.error(t('artist.deskView.noPanelsFoundTitle'), '');
+        return;
       }
 
       const nowIso = new Date().toISOString();

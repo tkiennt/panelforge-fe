@@ -33,8 +33,7 @@ export interface DetectedPanelBox {
 export interface PanelDetectionResult {
   panels: DetectedPanelBox[];
   detectedCount: number;
-  confidence: number;
-  method: 'gutter-analysis' | 'adaptive-heuristic';
+  method: 'gutter-analysis';
   /** Kích thước thật của ảnh nguồn (px), khi tải được ảnh. */
   imageWidth?: number;
   imageHeight?: number;
@@ -663,7 +662,9 @@ export async function detectPanelsFromSketchImage(
     const img = await loadImage(imageUrl);
     const naturalW = img.naturalWidth || img.width;
     const naturalH = img.naturalHeight || img.height;
-    if (!naturalW || !naturalH) return fallbackHeuristicPanels(3);
+    if (!naturalW || !naturalH) {
+      throw new Error(translate('artist.panelDetection.canvasContextError'));
+    }
 
     // Lấy mẫu giữ nguyên tỉ lệ ảnh, không phóng to ảnh nhỏ.
     const scale = Math.min(1, MAX_SAMPLE_SIDE / Math.max(naturalW, naturalH));
@@ -675,7 +676,7 @@ export async function detectPanelsFromSketchImage(
 
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
     if (!ctx) {
-      return { ...fallbackHeuristicPanels(3), imageWidth: naturalW, imageHeight: naturalH };
+      throw new Error(translate('artist.panelDetection.canvasContextError'));
     }
 
     // Nền trắng để vùng trong suốt của PNG không bị coi là mực đen.
@@ -689,89 +690,24 @@ export async function detectPanelsFromSketchImage(
       readingDirection: options.readingDirection,
     });
 
-    if (boxes.length >= 2) {
-      const panels: DetectedPanelBox[] = boxes.map((b, idx) => ({
-        panelNumber: idx + 1,
-        readingOrder: idx + 1,
-        ...b,
-        borderless: false,
-      }));
-      return {
-        panels,
-        detectedCount: panels.length,
-        confidence: 0.88,
-        method: 'gutter-analysis',
-        imageWidth: naturalW,
-        imageHeight: naturalH,
-      };
-    }
-
-    // Fallback: ảnh không có rãnh rõ (nét thô, vẽ tự do hoặc chỉ một khung)
-    return { ...fallbackHeuristicPanels(4), imageWidth: naturalW, imageHeight: naturalH };
-  } catch (err) {
-    console.warn('Lỗi khi phân tích rãnh ảnh phác thảo, chuyển sang mẫu tối ưu thích ứng:', err);
-    return fallbackHeuristicPanels(3);
+    const panels: DetectedPanelBox[] = boxes.map((b, idx) => ({
+      panelNumber: idx + 1,
+      readingOrder: idx + 1,
+      ...b,
+      borderless: false,
+    }));
+    return {
+      panels,
+      detectedCount: panels.length,
+      method: 'gutter-analysis',
+      imageWidth: naturalW,
+      imageHeight: naturalH,
+    };
   } finally {
     if (objectUrl) {
       URL.revokeObjectURL(objectUrl);
     }
   }
-}
-
-/**
- * Mẫu khung thông minh thích ứng theo chuẩn Manga RTL khi ảnh nét thô
- */
-function fallbackHeuristicPanels(panelCount: number = 4): PanelDetectionResult {
-  if (panelCount === 3) {
-    // 3 Tầng Manga kinh điển
-    return {
-      panels: [
-        {
-          panelNumber: 1,
-          readingOrder: 1,
-          x: 0.028,
-          y: 0.028,
-          w: 0.944,
-          h: 0.28,
-          borderless: false,
-        },
-        {
-          panelNumber: 2,
-          readingOrder: 2,
-          x: 0.505,
-          y: 0.33,
-          w: 0.467,
-          h: 0.32,
-          borderless: false,
-        },
-        {
-          panelNumber: 3,
-          readingOrder: 3,
-          x: 0.028,
-          y: 0.33,
-          w: 0.467,
-          h: 0.32,
-          borderless: false,
-        },
-      ],
-      detectedCount: 3,
-      confidence: 0.75,
-      method: 'adaptive-heuristic',
-    };
-  }
-
-  // 4 Khung Shonen kịch tính (Mở đầu + 2 dồn dập RTL + 1 kết)
-  return {
-    panels: [
-      { panelNumber: 1, readingOrder: 1, x: 0.028, y: 0.028, w: 0.944, h: 0.28, borderless: false },
-      { panelNumber: 2, readingOrder: 2, x: 0.505, y: 0.33, w: 0.467, h: 0.32, borderless: false },
-      { panelNumber: 3, readingOrder: 3, x: 0.028, y: 0.33, w: 0.467, h: 0.32, borderless: false },
-      { panelNumber: 4, readingOrder: 4, x: 0.028, y: 0.672, w: 0.944, h: 0.3, borderless: false },
-    ],
-    detectedCount: 4,
-    confidence: 0.75,
-    method: 'adaptive-heuristic',
-  };
 }
 
 type NormalizedBox = {

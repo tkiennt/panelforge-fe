@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { detectPanelsFromLuminance } from './panelDetection';
+import { describe, expect, it, vi } from 'vitest';
+import { detectPanelsFromLuminance, detectPanelsFromSketchImage } from './panelDetection';
 
 type Rect = { x: number; y: number; w: number; h: number };
 
@@ -211,8 +211,87 @@ describe('detectPanelsFromLuminance', () => {
     expect(ltr[0].x).toBeLessThan(ltr[1].x);
   });
 
+  it('detects a single panel with border and covers almost the whole panel', () => {
+    const frames = [{ x: 50, y: 60, w: 500, h: 730 }];
+    const boxes = detectPanelsFromLuminance(makePage(W, H, frames), W, H);
+    expect(boxes).toHaveLength(1);
+    const p = px(boxes[0]);
+    expect(Math.abs(p.x - 50)).toBeLessThanOrEqual(2);
+    expect(Math.abs(p.y - 60)).toBeLessThanOrEqual(2);
+    expect(Math.abs(p.w - 500)).toBeLessThanOrEqual(3);
+    expect(Math.abs(p.h - 730)).toBeLessThanOrEqual(3);
+  });
+
   it('returns nothing for a blank or dark image', () => {
     expect(detectPanelsFromLuminance(new Uint8Array(W * H).fill(250), W, H)).toEqual([]);
     expect(detectPanelsFromLuminance(new Uint8Array(W * H).fill(10), W, H)).toEqual([]);
+  });
+
+  it('detectPanelsFromSketchImage returns empty panels for blank image without fake heuristics', async () => {
+    const originalImage = window.Image;
+    const originalCreateElement = document.createElement.bind(document);
+
+    class MockImage {
+      naturalWidth = 600;
+      naturalHeight = 850;
+      onload: (() => void) | null = null;
+      onerror: ((err: any) => void) | null = null;
+      crossOrigin = '';
+      set src(_val: string) {
+        setTimeout(() => this.onload?.(), 0);
+      }
+    }
+    (window as any).Image = MockImage;
+
+    const mockCtx = {
+      fillStyle: '',
+      fillRect: vi.fn(),
+      drawImage: vi.fn(),
+      getImageData: vi.fn(() => ({
+        data: new Uint8ClampedArray(600 * 850 * 4).fill(255),
+      })),
+    };
+
+    vi.spyOn(document, 'createElement').mockImplementation((tagName: string) => {
+      if (tagName === 'canvas') {
+        return {
+          width: 0,
+          height: 0,
+          getContext: vi.fn().mockReturnValue(mockCtx),
+        } as unknown as HTMLCanvasElement;
+      }
+      return originalCreateElement(tagName);
+    });
+
+    try {
+      const result = await detectPanelsFromSketchImage('mock-blank-url');
+      expect(result.panels).toEqual([]);
+      expect(result.detectedCount).toBe(0);
+      expect(result.method).toBe('gutter-analysis');
+    } finally {
+      window.Image = originalImage;
+      vi.restoreAllMocks();
+    }
+  });
+
+  it('detectPanelsFromSketchImage throws error when image fails to load', async () => {
+    const originalImage = window.Image;
+    class MockErrorImage {
+      naturalWidth = 0;
+      naturalHeight = 0;
+      onload: (() => void) | null = null;
+      onerror: ((err: any) => void) | null = null;
+      crossOrigin = '';
+      set src(_val: string) {
+        setTimeout(() => this.onerror?.(new Error('Network error')), 0);
+      }
+    }
+    (window as any).Image = MockErrorImage;
+
+    try {
+      await expect(detectPanelsFromSketchImage('mock-broken-url')).rejects.toThrow();
+    } finally {
+      window.Image = originalImage;
+    }
   });
 });

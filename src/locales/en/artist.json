@@ -490,6 +490,7 @@
     "panelsSplitSuccess": "Panels split",
     "panelsSplitErrorTitle": "Could not split panels",
     "panelsSplitErrorDesc": "Please check the sketch image.",
+    "noPanelsFoundTitle": "No panels found",
     "unplacedLinesIssue": "{count} dialogue line(s) not placed in balloons",
     "emptyBalloonsIssue": "{count} empty balloon(s)",
     "letteringCheckHint": "{issues}. Filter \"Unlinked\" in the Letter tab to inspect.",
