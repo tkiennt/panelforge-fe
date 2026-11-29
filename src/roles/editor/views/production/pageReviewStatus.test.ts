@@ -1,13 +1,13 @@
 import { describe, it, expect } from 'vitest';
-import { resolvePageReviewStatus } from './pageReviewStatus';
+import { resolvePageReviewStatus, isGate1Task } from './pageReviewStatus';
 
 describe('pageReviewStatus', () => {
-  it('trả về todo khi không có task nào', () => {
+  it('trả về status "todo" khi không có task nào', () => {
     const res = resolvePageReviewStatus({ pageNumber: 1 });
     expect(res.status).toBe('todo');
-    expect(res.label).toBe('Chưa làm');
     expect(res.isGate1Review).toBe(false);
-    expect(res.tooltip).toBe('Trang 1 · Chưa làm');
+    expect(res.openCrCount).toBe(0);
+    expect(res.pageNumber).toBe(1);
   });
 
   it('ưu tiên rework khi có openCrCount > 0', () => {
@@ -17,8 +17,7 @@ describe('pageReviewStatus', () => {
       tasks: [{ status: 'Approved' }],
     });
     expect(res.status).toBe('rework');
-    expect(res.label).toBe('Cần sửa');
-    expect(res.tooltip).toBe('Trang 2 · Cần sửa · 2 yêu cầu sửa');
+    expect(res.openCrCount).toBe(2);
   });
 
   it('ưu tiên rework khi có ô ReworkRequired', () => {
@@ -27,8 +26,16 @@ describe('pageReviewStatus', () => {
       tasks: [{ status: 'ReworkRequired' }, { status: 'Approved' }],
     });
     expect(res.status).toBe('rework');
-    expect(res.label).toBe('Cần sửa');
-    expect(res.tooltip).toBe('Trang 3 · Cần sửa');
+  });
+
+  it('bỏ qua trạng thái Rejected vì StageTaskStatus không có', () => {
+    // Nếu có status 'Rejected' giả định, không coi là rework trừ phi là ReworkRequired
+    const res = resolvePageReviewStatus({
+      pageNumber: 3,
+      tasks: [{ status: 'Rejected' }, { status: 'Approved' }],
+    });
+    // Vì 'Rejected' không phải ReworkRequired, review, hay InProgress, nó không biến thành rework
+    expect(res.status).toBe('todo');
   });
 
   it('nhận diện Gate 1 layout review khi stageOrder=1 và isApprovalGate=true', () => {
@@ -45,8 +52,33 @@ describe('pageReviewStatus', () => {
     });
     expect(res.status).toBe('review');
     expect(res.isGate1Review).toBe(true);
-    expect(res.label).toBe('Chờ duyệt bố cục');
-    expect(res.tooltip).toBe('Trang 4 · Chờ duyệt bố cục');
+  });
+
+  it('nhận diện Gate 1 layout review theo gate1StageId từ pipeline thật', () => {
+    const res = resolvePageReviewStatus({
+      pageNumber: 4,
+      gate1StageId: 'stage-pencil-gate',
+      tasks: [
+        {
+          pipelineStageId: 'stage-pencil-gate',
+          status: 'UnderReview',
+        },
+      ],
+    });
+    expect(res.status).toBe('review');
+    expect(res.isGate1Review).toBe(true);
+  });
+
+  it('không đoán Gate 1 theo tên hoặc slug tự do', () => {
+    const task = {
+      pipelineStageId: 'some-stage',
+      stageSlug: 'layout-draft',
+      status: 'Submitted',
+      isApprovalGate: false,
+      stageOrder: 2,
+    };
+    // Không truyền matcher hoặc gate1StageId khớp
+    expect(isGate1Task(task)).toBe(false);
   });
 
   it('nhận diện review thông thường khi không phải Gate 1', () => {
@@ -63,8 +95,6 @@ describe('pageReviewStatus', () => {
     });
     expect(res.status).toBe('review');
     expect(res.isGate1Review).toBe(false);
-    expect(res.label).toBe('Chờ duyệt');
-    expect(res.tooltip).toBe('Trang 5 · Chờ duyệt');
   });
 
   it('nhận diện inProgress khi có ô InProgress', () => {
@@ -73,31 +103,37 @@ describe('pageReviewStatus', () => {
       tasks: [{ status: 'InProgress' }, { status: 'NotStarted' }],
     });
     expect(res.status).toBe('inProgress');
-    expect(res.label).toBe('Đang làm');
-    expect(res.tooltip).toBe('Trang 6 · Đang làm');
   });
 
-  it('nhận diện done khi mọi ô đều Approved', () => {
+  it('nhận diện done khi mọi ô hợp lệ đều Approved', () => {
     const res = resolvePageReviewStatus({
       pageNumber: 7,
       tasks: [{ status: 'Approved' }, { status: 'Approved' }],
     });
     expect(res.status).toBe('done');
-    expect(res.label).toBe('Xong');
-    expect(res.tooltip).toBe('Trang 7 · Xong');
   });
 
-  it('nhận diện done cho chương Hậu kỳ hoặc Đã phát hành dù chưa có task', () => {
-    const resPublished = resolvePageReviewStatus({
+  it('bỏ qua ô Cancelled; trang chỉ có ô Cancelled thì KHÔNG phải Xong (trả về todo)', () => {
+    const res = resolvePageReviewStatus({
       pageNumber: 8,
-      chapterPhase: 'published',
+      tasks: [{ status: 'Cancelled' }, { status: 'Cancelled' }],
     });
-    expect(resPublished.status).toBe('done');
+    expect(res.status).toBe('todo');
+  });
 
-    const resPost = resolvePageReviewStatus({
+  it('trang có cả Approved và Cancelled thì đạt done (vì mọi ô hợp lệ đều Approved)', () => {
+    const res = resolvePageReviewStatus({
       pageNumber: 9,
-      chapterPhase: 'postProduction',
+      tasks: [{ status: 'Approved' }, { status: 'Cancelled' }],
     });
-    expect(resPost.status).toBe('done');
+    expect(res.status).toBe('done');
+  });
+
+  it('không tự động biến thành done nếu tasks rỗng hoặc chưa tải', () => {
+    const resEmpty = resolvePageReviewStatus({
+      pageNumber: 10,
+      tasks: [],
+    });
+    expect(resEmpty.status).toBe('todo');
   });
 });

@@ -19,7 +19,12 @@
     "studioManagement": "QUẢN LÝ STUDIO",
     "publisherDesk": "BÀN PHÁT HÀNH",
     "productionUtilities": "TIỆN ÍCH SẢN XUẤT",
-    "qualityReview": "KIỂM DUYỆT"
+    "qualityReview": "KIỂM DUYỆT",
+    "seriesResources": "TÀI NGUYÊN SERIES",
+    "production": "SẢN XUẤT"
+  },
+  "badges": {
+    "pendingReview": "chờ duyệt"
   },
   "writerSections": {
     "overview": "TỔNG QUAN",
@@ -66,6 +71,7 @@
     "readerStats": "Lượt đọc",
     "revenue": "Doanh thu",
     "chapterManagement": "Quản lý chương",
+    "chapterProduction": "Sản xuất chương",
     "publisherManagement": "Quản lý Xuất bản",
     "publisherDesk": "Bàn Làm Việc Publisher",
     "progressAndTasks": "Tiến độ & Giao việc",
@@ -140,6 +146,8 @@
     },
     "publisherSubtitle": "Hệ thống xuất bản",
     "backToStudio": "Về Sảnh Studio",
+    "backToOverview": "Tổng quan studio",
+    "switchSeries": "Đổi series",
     "activeSeriesLabel": "BỘ TRUYỆN ĐANG MỞ",
     "activeWorkspaceLabel": "WORKSPACE HIỆN TẠI",
     "chapterProduction": "SẢN XUẤT CHƯƠNG",

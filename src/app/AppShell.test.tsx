@@ -5,6 +5,7 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AppShell, CurrentUser } from './AppShell';
 import { I18nProvider } from '@/lib/i18n';
+import { seriesService } from '@/services/series.service';
 
 vi.mock('@/shared/features/collaboration/NotificationBell', () => ({
   NotificationBell: () => <div data-testid='notification-bell' />,
@@ -162,6 +163,84 @@ describe('AppShell Component', () => {
     expect(screen.queryByText('Bàn vẽ Khung tranh')).not.toBeInTheDocument();
     expect(screen.queryByText('Chèn chữ & Bóng thoại')).not.toBeInTheDocument();
     expect(screen.queryByText('Cổng Duyệt Xuất Bản')).not.toBeInTheDocument();
+  });
+
+  it('breadcrumb Editor không ghép id chương dạng UUID thành Ch.<uuid>', () => {
+    const editorUser: CurrentUser = {
+      name: 'Vũ Biên Tập',
+      role: 'USER',
+      workspaceRole: 'EDITOR' as any,
+      activeRoles: ['EDITOR'],
+      avatarInitials: 'VB',
+    };
+
+    renderInRouter(
+      editorUser,
+      '/workspaces/ws-1/series/ser-1/production?chapter=7b640827-e4ee-48c0-8280-5a3d76b1fca8&tab=review',
+    );
+
+    const crumb = screen.getByTestId('header-chapter-breadcrumb');
+    // Không được chứa UUID
+    expect(crumb).not.toHaveTextContent('7b640827-e4ee-48c0-8280-5a3d76b1fca8');
+    // Phải hiển thị tên tab Duyệt trang
+    expect(crumb).toHaveTextContent('Duyệt trang');
+  });
+
+  it('đổi series qua select loại bỏ chapter, page, lang, sub của series cũ', async () => {
+    vi.spyOn(seriesService, 'getSeriesList').mockResolvedValue([
+      { id: 'ser-1', title: 'Series 1' } as any,
+      { id: 'ser-2', title: 'Series 2' } as any,
+    ]);
+
+    const editorUser: CurrentUser = {
+      name: 'Vũ Biên Tập',
+      role: 'USER',
+      workspaceRole: 'EDITOR' as any,
+      activeRoles: ['EDITOR'],
+      avatarInitials: 'VB',
+    };
+
+    const mockNavigate = vi.fn();
+    render(
+      <AppShell
+        currentUser={editorUser}
+        activeWorkspace={{ id: 'ws-1', name: 'Studio Test' }}
+        activeSeries={{ title: 'Series 1', subtitle: '' }}
+        onNavigate={mockNavigate}
+      />,
+      {
+        wrapper: ({ children }) => (
+          <QueryClientProvider
+            client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+          >
+            <MemoryRouter
+              initialEntries={[
+                '/workspaces/ws-1/series/ser-1/production?chapter=ch-1&page=3&lang=vi&sub=script&tab=review',
+              ]}
+            >
+              <Routes>
+                <Route
+                  path='/workspaces/:workspaceId/series/:seriesId/production'
+                  element={children}
+                />
+              </Routes>
+            </MemoryRouter>
+          </QueryClientProvider>
+        ),
+      },
+    );
+
+    const select = await screen.findByRole('combobox', { name: 'Đổi series' });
+    fireEvent.change(select, { target: { value: 'ser-2' } });
+
+    expect(mockNavigate).toHaveBeenCalled();
+    const navigatedUrl = mockNavigate.mock.calls[0][0];
+    expect(navigatedUrl).toContain('/workspaces/ws-1/series/ser-2/production');
+    expect(navigatedUrl).not.toContain('chapter=');
+    expect(navigatedUrl).not.toContain('page=');
+    expect(navigatedUrl).not.toContain('lang=');
+    expect(navigatedUrl).not.toContain('sub=');
+    expect(navigatedUrl).toContain('tab=review');
   });
 
   it('vai trò PRODUCER trong Series thấy chính xác các menu quản lý và sản xuất theo Stitch', () => {

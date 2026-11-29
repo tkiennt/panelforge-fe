@@ -1,4 +1,10 @@
 {
+  "tabs": {
+    "script": "Kịch bản",
+    "pipeline": "Pipeline",
+    "review": "Duyệt trang",
+    "translations": "Bản dịch"
+  },
   "canvas": {
     "title": "Bố Cục Khung Tranh (Panels)",
     "pageInfo": "Khổ: {width} x {height} px ({dpi} DPI)",

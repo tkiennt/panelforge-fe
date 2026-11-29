@@ -1,4 +1,4 @@
-import React, { useState, useEffect, Suspense } from 'react';
+import React, { useState, useEffect, useMemo, Suspense } from 'react';
 import { BrandMark } from '@/shared/components/BrandMark';
 import { Outlet, useNavigate, useLocation, useParams } from 'react-router-dom';
 import { MangaProject, SystemRole, WorkspaceRole } from '@/types';
@@ -68,6 +68,8 @@ import { StudioSwitcher } from '@/shared/components/StudioSwitcher';
 import { useQuery } from '@tanstack/react-query';
 import { seriesService } from '@/services/series.service';
 import { bibleService } from '@/services/bible.service';
+import { chapterService, type ChapterDto } from '@/services/chapter.service';
+import { chapterStatusToPhase } from '@/shared/ui/dashboard/statusTokens';
 import { useEditorQueue, filterEditorSeries } from '@/roles/editor/hooks';
 import { EditorBreadcrumb } from './editorBreadcrumb';
 import { getAvatarColor } from '@/shared/ui/dashboard';
@@ -240,11 +242,6 @@ export function AppShell({
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
   const searchParams = new URLSearchParams(location.search);
-  const chapterId = params.chapterId || searchParams.get('chapterId') || searchParams.get('chapter');
-  const chapterQuery = chapterId ? `?chapterId=${encodeURIComponent(chapterId)}` : '';
-  const rawChapterNumber = chapterId?.replace(/^chapter-?/i, '').replace(/^chap-?/i, '') ?? '';
-  const chapterNumberLabel = /^\d+$/.test(rawChapterNumber) ? rawChapterNumber : null;
-
   const isReader =
     currentUser.activeRoles?.includes('READER') ||
     currentUser.role === 'READER' ||
@@ -259,6 +256,14 @@ export function AppShell({
     : currentUser.activeRoles && currentUser.activeRoles.length > 0
       ? String(currentUser.activeRoles[0]).toUpperCase()
       : 'PRODUCER';
+
+  const isEditor = effectiveRole === 'EDITOR';
+  const isEditorProductionRoute = isEditor && location.pathname.includes('/production');
+  const chapterId =
+    params.chapterId ||
+    searchParams.get('chapterId') ||
+    (isEditorProductionRoute ? searchParams.get('chapter') : null);
+  const chapterQuery = chapterId ? `?chapterId=${encodeURIComponent(chapterId)}` : '';
 
   const isSeriesContext = !!seriesId;
   // Studio level (Context 1) is a top-bar-only layout: the series sidebar belongs to Context 2.
@@ -283,7 +288,6 @@ export function AppShell({
     ? activeSeries
     : { title: activeWorkspace?.name || 'Studio Workspace', subtitle: 'Overview' };
 
-  const isEditor = effectiveRole === 'EDITOR';
   const editorQueue = useEditorQueue(isEditor && workspaceId ? workspaceId : '', {
     currentUserId: currentUser?.id,
     workspaceRole: currentUser?.workspaceRole,
@@ -309,13 +313,51 @@ export function AppShell({
     );
   }, [allWorkspaceSeries, currentUser, isEditor]);
 
+  const { data: sidebarChaptersData } = useQuery({
+    queryKey: ['chapters', seriesId],
+    queryFn: () => (seriesId ? chapterService.getChaptersBySeries(seriesId, 1, 100) : null),
+    enabled: Boolean(isEditor && isSeriesContext && seriesId),
+  });
+
+  const sidebarChapters: ChapterDto[] = useMemo(() => {
+    if (!sidebarChaptersData) return [];
+    if (Array.isArray(sidebarChaptersData)) return sidebarChaptersData;
+    return (sidebarChaptersData as { items?: ChapterDto[] }).items || [];
+  }, [sidebarChaptersData]);
+
+  const defaultProductionChapter = useMemo(() => {
+    if (sidebarChapters.length === 0) return null;
+    const sorted = [...sidebarChapters].sort((a, b) => a.chapterNumber - b.chapterNumber);
+    const inProd = sorted.find((c) => chapterStatusToPhase(c.status) === 'production');
+    if (inProd) return inProd;
+    const inActive = sorted.find((c) => chapterStatusToPhase(c.status) !== 'published');
+    if (inActive) return inActive;
+    const published = sorted.filter((c) => chapterStatusToPhase(c.status) === 'published');
+    if (published.length > 0) return published[published.length - 1];
+    return sorted[0];
+  }, [sidebarChapters]);
+
+  const rawChapterNumber = chapterId?.replace(/^chapter-?/i, '').replace(/^chap-?/i, '') ?? '';
+  let chapterNumberLabel = /^\d+$/.test(rawChapterNumber) ? rawChapterNumber : null;
+  if (!chapterNumberLabel && chapterId && sidebarChapters.length > 0) {
+    const matched = sidebarChapters.find((c) => c.id === chapterId);
+    if (matched) {
+      chapterNumberLabel = String(matched.chapterNumber);
+    }
+  }
+
+  const currentChapter = sidebarChapters.find((c) => c.id === chapterId);
+  const currentChapterPhase = currentChapter ? chapterStatusToPhase(currentChapter.status) : null;
+
   const { data: bibleDesignQueue = [] } = useQuery({
     queryKey: ['bible-design-queue', seriesId],
     queryFn: () => bibleService.getBibleDesignQueue(seriesId!),
     enabled: Boolean(isEditor && isSeriesContext && seriesId),
     staleTime: 30 * 1000,
   });
-  const hasPendingBibleItems = (bibleDesignQueue?.length ?? 0) > 0;
+  const hasPendingBibleItems = (bibleDesignQueue ?? []).some(
+    (b) => b.reviewStatus === 'ConceptSubmitted' || (b.reviewStatus as unknown) === 2,
+  );
 
   // Dynamic configuration based on context
   const getNavSections = () => {
@@ -487,7 +529,9 @@ export function AppShell({
     if (effectiveRole === 'EDITOR') {
       if (isSeriesContext) {
         const seriesPendingCount = seriesId ? (editorQueue.countsBySeries[seriesId] ?? 0) : 0;
-        const productionHref = buildEditorProductionUrl(workspaceId!, seriesId!);
+        const productionHref = buildEditorProductionUrl(workspaceId!, seriesId!, {
+          chapterId: defaultProductionChapter?.id,
+        });
 
         return [
           {
@@ -1027,6 +1071,7 @@ export function AppShell({
             isReader={isReader}
             navSections={navSections}
             handleNavClick={handleNavClick}
+            onNavigate={onNavigate}
             renderBadge={renderBadge}
             unreadNotificationCount={unreadNotifications}
             onOpenNotifications={handleOpenNotifications}
@@ -1060,6 +1105,7 @@ export function AppShell({
           isReader={isReader}
           navSections={navSections}
           handleNavClick={handleNavClick}
+          onNavigate={onNavigate}
           renderBadge={renderBadge}
           onLogout={onLogout}
           onSelectSeries={onSelectSeries}
@@ -1147,6 +1193,7 @@ export function AppShell({
                 seriesId={seriesId}
                 chapterId={chapterId}
                 chapterNumberLabel={chapterNumberLabel}
+                chapterPhase={currentChapterPhase}
                 location={location}
                 isStudioHome={isStudioHome}
                 onSelectStudio={(ws) => {

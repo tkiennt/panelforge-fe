@@ -1,4 +1,10 @@
 {
+  "tabs": {
+    "script": "Script",
+    "pipeline": "Pipeline",
+    "review": "Page Review",
+    "translations": "Translations"
+  },
   "canvas": {
     "title": "Panel Layout",
     "pageInfo": "Dimensions: {width} x {height} px ({dpi} DPI)",

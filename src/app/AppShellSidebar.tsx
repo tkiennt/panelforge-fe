@@ -1,7 +1,7 @@
 /* Adapted for PanelForge Editorial AI Studio Design System from Stitch Complete UI */
 
 import React, { useState, useEffect, useRef, useId } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
   BookOpen,
@@ -75,6 +75,7 @@ export interface AppShellSidebarProps {
     items: SidebarNavItem[];
   }>;
   handleNavClick: (e: React.MouseEvent, href: string) => void;
+  onNavigate?: (href: string) => void;
   renderBadge: (badge: any) => React.ReactNode;
   unreadNotificationCount?: number;
   onOpenNotifications?: () => void;
@@ -172,6 +173,7 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
   isReader,
   navSections,
   handleNavClick,
+  onNavigate,
   renderBadge,
   onLogout,
   onSelectSeries,
@@ -188,6 +190,7 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
 }) => {
   const { t } = useTranslation();
   const location = useLocation();
+  const navigate = useNavigate();
   const uid = useId();
   const seriesTriggerId = `pf-sb-series-trigger-${uid}`;
   const seriesMenuId = `pf-sb-series-menu-${uid}`;
@@ -544,8 +547,12 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
   const profileSettingsLabel = t('navigation.sidebar.profileAndSettings', 'Hồ sơ & cài đặt');
   const logoutLabel = t('navigation.menu.logout', 'Đăng xuất');
   const backToStudioHref = isEditor
-    ? (workspaceId ? `/workspaces/${workspaceId}/overview` : '/workspaces')
-    : (workspaceId ? `/workspaces/${workspaceId}/series` : '/workspaces');
+    ? workspaceId
+      ? `/workspaces/${workspaceId}/overview`
+      : '/workspaces'
+    : workspaceId
+      ? `/workspaces/${workspaceId}/series`
+      : '/workspaces';
 
   const seriesPopoverEl = (
     <div
@@ -831,11 +838,25 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
                     if (newSid && newSid !== seriesId) {
                       onSelectSeries?.(newSid);
                       const currentPath = location.pathname;
-                      const newPath = currentPath.replace(
+                      let newPath = currentPath.replace(
                         `/series/${encodeURIComponent(seriesId || '')}`,
                         `/series/${encodeURIComponent(newSid)}`,
                       );
-                      handleNavClick(e as any, newPath);
+                      if (!newPath.includes(`/series/${encodeURIComponent(newSid)}`)) {
+                        newPath = `/workspaces/${encodeURIComponent(workspaceId || '')}/series/${encodeURIComponent(newSid)}/production`;
+                      }
+                      const nextParams = new URLSearchParams(location.search);
+                      nextParams.delete('chapter');
+                      nextParams.delete('page');
+                      nextParams.delete('lang');
+                      nextParams.delete('sub');
+                      const searchStr = nextParams.toString();
+                      const targetUrl = `${newPath}${searchStr ? `?${searchStr}` : ''}`;
+                      if (onNavigate) {
+                        onNavigate(targetUrl);
+                      } else {
+                        navigate(targetUrl);
+                      }
                     }
                   }}
                   className='w-full px-2.5 py-2 text-xs font-semibold rounded-lg border border-[var(--sb-border)] bg-[var(--sb-surface)] text-[var(--sb-text)] focus:outline-hidden focus:ring-1 focus:ring-[var(--sb-accent)] cursor-pointer truncate'
@@ -867,47 +888,48 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
                   title={seriesLabel}
                   aria-label={seriesLabel}
                 >
-                <span className='w-10 h-[52px] shrink-0 overflow-hidden rounded-md bg-orange-50 border border-orange-200/70 text-[#C2410C] flex items-center justify-center font-serif text-sm font-bold'>
-                  {seriesId && matchedSeries?.avatarUrl ? (
-                    <AuthenticatedImage
-                      src={matchedSeries.avatarUrl}
-                      alt=''
-                      className='w-full h-full object-cover'
-                      fallback={<span aria-hidden='true'>{seriesInitials}</span>}
-                    />
-                  ) : (
-                    <span aria-hidden='true'>{seriesInitials}</span>
-                  )}
-                </span>
-                <span className='min-w-0 flex-1'>
-                  <span className='line-clamp-2 pf-sb-text text-[15px] font-bold leading-snug group-hover:text-[var(--sb-accent)] transition-colors'>
-                    {seriesTitle}
-                  </span>
-                  <span className='mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs pf-sb-muted'>
-                    {displayChapterNum && (
-                      <span className='whitespace-nowrap font-semibold tabular-nums text-[var(--sb-accent)]'>
-                        {`${t('navigation.breadcrumbs.chapters')} ${displayChapterNum}`}
-                      </span>
+                  <span className='w-10 h-[52px] shrink-0 overflow-hidden rounded-md bg-orange-50 border border-orange-200/70 text-[#C2410C] flex items-center justify-center font-serif text-sm font-bold'>
+                    {seriesId && matchedSeries?.avatarUrl ? (
+                      <AuthenticatedImage
+                        src={matchedSeries.avatarUrl}
+                        alt=''
+                        className='w-full h-full object-cover'
+                        fallback={<span aria-hidden='true'>{seriesInitials}</span>}
+                      />
+                    ) : (
+                      <span aria-hidden='true'>{seriesInitials}</span>
                     )}
-                    <span
-                      data-testid='sidebar-series-status-badge'
-                      className='inline-flex items-center gap-1.5 whitespace-nowrap'
-                    >
-                      {seriesStatusMeta.dotClass && (
-                        <span
-                          className={`w-1.5 h-1.5 rounded-full shrink-0 ${seriesStatusMeta.dotClass}`}
-                          aria-hidden='true'
-                        />
+                  </span>
+                  <span className='min-w-0 flex-1'>
+                    <span className='line-clamp-2 pf-sb-text text-[15px] font-bold leading-snug group-hover:text-[var(--sb-accent)] transition-colors'>
+                      {seriesTitle}
+                    </span>
+                    <span className='mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs pf-sb-muted'>
+                      {displayChapterNum && (
+                        <span className='whitespace-nowrap font-semibold tabular-nums text-[var(--sb-accent)]'>
+                          {`${t('navigation.breadcrumbs.chapters')} ${displayChapterNum}`}
+                        </span>
                       )}
-                      {seriesStatusMeta.label}
+                      <span
+                        data-testid='sidebar-series-status-badge'
+                        className='inline-flex items-center gap-1.5 whitespace-nowrap'
+                      >
+                        {seriesStatusMeta.dotClass && (
+                          <span
+                            className={`w-1.5 h-1.5 rounded-full shrink-0 ${seriesStatusMeta.dotClass}`}
+                            aria-hidden='true'
+                          />
+                        )}
+                        {seriesStatusMeta.label}
+                      </span>
                     </span>
                   </span>
-                </span>
-                <ChevronsUpDown className='pf-sb-muted w-3.5 h-3.5 group-hover:text-[var(--sb-text)] transition-colors shrink-0' />
-              </button>
-              {seriesPopoverEl}
-            </div>
-          )) : (
+                  <ChevronsUpDown className='pf-sb-muted w-3.5 h-3.5 group-hover:text-[var(--sb-text)] transition-colors shrink-0' />
+                </button>
+                {seriesPopoverEl}
+              </div>
+            )
+          ) : (
             <>
               <button
                 ref={seriesBtnRef}

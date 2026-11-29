@@ -99,6 +99,32 @@ describe('PageHistoryPanel (CF4 4.3)', () => {
     expect(pageService.getPageHistory).toHaveBeenCalledTimes(2);
   });
 
+  it('chọn đúng trang initialPageId khi được truyền vào', async () => {
+    vi.mocked(pageService.getPagesByChapter).mockResolvedValue([
+      { id: 'p1', chapterId: 'c1', pageNumber: 1 } as any,
+      { id: 'p2', chapterId: 'c1', pageNumber: 2 } as any,
+    ]);
+
+    render(<PageHistoryPanel chapterId='c1' viewerRole='Editor' initialPageId='p2' />);
+
+    await waitFor(() => {
+      expect(pageService.getPageHistory).toHaveBeenCalledWith('p2', 1, 100);
+    });
+  });
+
+  it('mặc định chọn trang đầu nếu không truyền initialPageId', async () => {
+    vi.mocked(pageService.getPagesByChapter).mockResolvedValue([
+      { id: 'p1', chapterId: 'c1', pageNumber: 1 } as any,
+      { id: 'p2', chapterId: 'c1', pageNumber: 2 } as any,
+    ]);
+
+    render(<PageHistoryPanel chapterId='c1' viewerRole='Editor' />);
+
+    await waitFor(() => {
+      expect(pageService.getPageHistory).toHaveBeenCalledWith('p1', 1, 100);
+    });
+  });
+
   it('on 409 CONFLICT shows a reload message instead of re-sending', async () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true);
     vi.mocked(pageService.restorePageVersion).mockRejectedValue(

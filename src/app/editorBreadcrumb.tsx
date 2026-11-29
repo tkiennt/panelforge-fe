@@ -12,6 +12,7 @@ export interface EditorBreadcrumbProps {
   seriesId?: string;
   chapterId?: string;
   chapterNumberLabel?: string | null;
+  chapterPhase?: string | null;
   location: Location;
   isStudioHome?: boolean;
   onSelectStudio?: (ws: { id: string }) => void;
@@ -26,6 +27,7 @@ export const EditorBreadcrumb: React.FC<EditorBreadcrumbProps> = ({
   seriesId,
   chapterId,
   chapterNumberLabel,
+  chapterPhase,
   location,
   isStudioHome = false,
   onSelectStudio,
@@ -38,10 +40,13 @@ export const EditorBreadcrumb: React.FC<EditorBreadcrumbProps> = ({
   const isBible = location.pathname.includes('/bible');
 
   const searchParams = new URLSearchParams(location.search);
-  const tabParam = searchParams.get('tab') || 'review';
-  const chapterParam = searchParams.get('chapter') || chapterNumberLabel || chapterId;
-  const rawNum = chapterParam?.replace(/^chapter-?/i, '').replace(/^chap-?/i, '') || '';
-  const chapterDisplay = rawNum ? `Ch.${rawNum}` : chapterParam ? `Ch.${chapterParam}` : '';
+  const defaultTab = chapterPhase === 'preProduction' ? 'script' : 'review';
+  const tabParam = searchParams.get('tab') || defaultTab;
+
+  const chapterCandidate = chapterNumberLabel || searchParams.get('chapter') || chapterId;
+  const rawNum = chapterCandidate?.replace(/^chapter-?/i, '').replace(/^chap-?/i, '') || '';
+  const isNumeric = /^\d+$/.test(rawNum);
+  const chapterDisplay = isNumeric ? `Ch.${rawNum}` : '';
 
   const tabLabels: Record<string, string> = {
     script: t('production.tabs.script', 'Kịch bản'),
@@ -85,7 +90,9 @@ export const EditorBreadcrumb: React.FC<EditorBreadcrumbProps> = ({
             type='button'
             onClick={onNavigateSeries}
             className={`font-semibold min-w-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg hover:bg-stone-100 transition-colors cursor-pointer ${
-              isProduction || isBible || chapterId ? 'text-stone-600 hover:text-stone-900' : 'text-stone-900'
+              isProduction || isBible || chapterId
+                ? 'text-stone-600 hover:text-stone-900'
+                : 'text-stone-900'
             }`}
             title={t('navigation.header.goToSeries', 'Chuyển đến Series Workspace')}
           >
