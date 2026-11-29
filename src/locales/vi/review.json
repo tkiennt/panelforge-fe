@@ -902,8 +902,14 @@
     "commentOnPageBtn": "Góp ý trang này",
     "pageAlt": "Chương {chapter} - Trang {page}",
     "noArtworkPlaceholder": "Chưa có bản vẽ",
+    "noStageArtworkPlaceholder": "Chưa có bản {stage}",
     "currentStageLabel": "Công đoạn hiện tại: {stage}",
     "pinAriaLabel": "Ghim #{index} của {author}",
+    "stageSelector": {
+      "label": "Công đoạn:",
+      "ariaLabel": "Chọn công đoạn hiển thị",
+      "latest": "Mới nhất"
+    },
     "toolbar": {
       "addCommentMode": "Thêm góp ý (C)",
       "pinModeActive": "Đang ghim góp ý (C)",

@@ -902,8 +902,14 @@
     "commentOnPageBtn": "Comment on page",
     "pageAlt": "Chapter {chapter} - Page {page}",
     "noArtworkPlaceholder": "No artwork yet",
+    "noStageArtworkPlaceholder": "No {stage} version yet",
     "currentStageLabel": "Current stage: {stage}",
     "pinAriaLabel": "Pin #{index} by {author}",
+    "stageSelector": {
+      "label": "Stage:",
+      "ariaLabel": "Select stage to view",
+      "latest": "Latest"
+    },
     "toolbar": {
       "addCommentMode": "Add comment (C)",
       "pinModeActive": "Pinning comment (C)",
