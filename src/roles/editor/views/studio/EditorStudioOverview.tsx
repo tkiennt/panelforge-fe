@@ -4,7 +4,14 @@ import { useQuery, useQueries } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { getStoredCurrentUserId } from '@/types/workspace';
-import { seriesService } from '@/services/series.service';
+import { seriesService, type SeriesProgressDto } from '@/services/series.service';
+import {
+  pickCurrentChapter,
+  stageCountsOf,
+  phasePercents,
+  isUnpublished,
+} from '@/roles/editor/utils/chapterProgress';
+import { formatDate } from '@/shared/ui/dashboard/format';
 import { useEditorQueue, filterEditorSeries, describeQueueItem } from '@/roles/editor/hooks';
 import { targetToHref } from '@/roles/editor/utils/targetToHref';
 import { getChangeRequestReasons } from '@/services/pending/editorDashboard.adapter';
@@ -53,22 +60,6 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
     if (propUserId !== undefined) return propUserId;
     return getStoredCurrentUserId();
   }, [propUserId]);
-
-  const resolvedUserName = useMemo(() => {
-    if (propUserName) return propUserName;
-    if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
-      try {
-        const raw = localStorage.getItem('user');
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed?.name) return parsed.name;
-        }
-      } catch {
-        // ignore
-      }
-    }
-    return 'Bạn';
-  }, [propUserName]);
 
   // Nguồn hàng đợi duyệt của Editor (C1 editor-dashboard)
   const editorQueue = useEditorQueue(workspaceId, {
@@ -125,7 +116,7 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
 
   // Map progress theo seriesId
   const progressBySeriesId = useMemo(() => {
-    const map = new Map<string, any>();
+    const map = new Map<string, SeriesProgressDto>();
     assignedSeries.forEach((s, idx) => {
       const q = progressQueries[idx];
       if (q?.data) {
@@ -137,15 +128,10 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
 
   // Breakdown các loại mục chờ duyệt cho dòng phụ KPI 1
   const kindSummary = useMemo(() => {
-    const parts: string[] = [];
     const cb = editorQueue.countsByKind;
-    if (cb.bible > 0) parts.push(`${cb.bible} Bible`);
-    if (cb.script > 0) parts.push(`${cb.script} kịch bản`);
-    if (cb.layout > 0) parts.push(`${cb.layout} bố cục`);
-    if (cb.page > 0) parts.push(`${cb.page} đợt trang`);
-    if (cb.resubmitted > 0) parts.push(`${cb.resubmitted} nộp lại`);
-    if (cb.dispute > 0) parts.push(`${cb.dispute} tranh luận`);
-    if (cb.translation > 0) parts.push(`${cb.translation} bản dịch`);
+    const parts = (Object.keys(cb) as Array<keyof typeof cb>)
+      .filter((kind) => cb[kind] > 0)
+      .map((kind) => t(`editorOverview.kindCount.${kind}`, { count: cb[kind] }));
 
     if (parts.length === 0) {
       return t('editorOverview.allHandled', 'Đã xử lý hết');
@@ -155,17 +141,11 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
 
   // Format dữ liệu biểu đồ xử lý theo ngày (7 ngày)
   const chartData: StackedBarDatum[] = useMemo(() => {
-    const localeStr = lang === 'vi' ? 'vi-VN' : 'en-US';
+    const weekday = new Intl.DateTimeFormat(lang, { weekday: 'short' });
     return editorQueue.processedByDay.map((d) => {
-      let label = d.date;
-      try {
-        const dateObj = new Date(d.date);
-        label = new Intl.DateTimeFormat(localeStr, { weekday: 'short' }).format(dateObj);
-      } catch {
-        // fallback
-      }
+      const date = new Date(`${d.date}T00:00:00`);
       return {
-        label,
+        label: Number.isNaN(date.getTime()) ? d.date : weekday.format(date),
         values: {
           approved: d.approved,
           changesRequested: d.changesRequested,
@@ -208,6 +188,10 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
     return changeRequestReasons.reduce((acc, r) => acc + (r.value || 0), 0);
   }, [changeRequestReasons]);
 
+  const disputed = editorQueue.disputedCount;
+  const avgHours = editorQueue.avgReviewHours;
+  const prevHours = editorQueue.avgReviewHoursPrevWeek;
+
   // Nút mở hàng chờ duyệt
   const reviewQueueHref = `/workspaces/${encodeURIComponent(workspaceId)}/review-queue`;
 
@@ -218,7 +202,11 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
     >
       {/* 1. Header chào mừng & hành động */}
       <PageHeader
-        title={t('editorOverview.greeting', { name: resolvedUserName }, 'Chào {name}')}
+        title={
+          propUserName
+            ? t('editorOverview.greeting', { name: propUserName }, 'Chào {name}')
+            : t('editorOverview.greetingNoName', 'Chào bạn')
+        }
         description={
           <span>
             {t(
@@ -231,7 +219,7 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
         actions={
           <Link
             to={reviewQueueHref}
-            className='inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-colors bg-[#EA580C] text-white shadow-soft-sm hover:bg-[#C2410C] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-[#EA580C] min-h-9 px-4 py-1.5 text-sm cursor-pointer'
+            className='focus-ring btn-cta-primary rounded-lg px-3 py-1.5 text-sm'
             data-testid='open-review-queue-btn'
           >
             {t('editorOverview.openQueue', 'Mở hàng chờ duyệt')}
@@ -286,49 +274,47 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
             data-testid='kpi-open-cr'
           />
 
-          {/* KPI 3: Đang tranh luận (Ẩn khi null - chưa có C2b) */}
-          {editorQueue.disputedCount !== null && (
-            <KpiCard
-              label={t('editorOverview.kpi.disputed', 'Đang tranh luận')}
-              value={editorQueue.disputedCount}
-              subLine={
-                editorQueue.disputedCount > 0
-                  ? t('editorOverview.kpi.needDecision', 'Cần bạn quyết định')
-                  : t('editorOverview.kpi.none', 'Không có')
-              }
-              subLineTone={editorQueue.disputedCount > 0 ? 'bad' : 'muted'}
-              data-testid='kpi-disputed'
-            />
-          )}
+          <KpiCard
+            label={t('editorOverview.kpi.disputed', 'Đang tranh luận')}
+            value={disputed ?? '—'}
+            subLine={
+              disputed && disputed > 0
+                ? t('editorOverview.kpi.needDecision', 'Cần bạn quyết định')
+                : t('editorOverview.kpi.none', 'Không có')
+            }
+            subLineTone={disputed && disputed > 0 ? 'bad' : 'muted'}
+            data-testid='kpi-disputed'
+          />
 
-          {/* KPI 4: Thời gian duyệt TB (Ẩn khi null) */}
-          {editorQueue.avgReviewHours !== null && (
-            <KpiCard
-              label={t('editorOverview.kpi.avgReviewHours', 'Thời gian duyệt TB')}
-              value={`${new Intl.NumberFormat(lang === 'vi' ? 'vi-VN' : 'en-US', {
-                maximumFractionDigits: 1,
-              }).format(editorQueue.avgReviewHours)} giờ`}
-              subLine={
-                editorQueue.avgReviewHoursPrevWeek !== null
-                  ? editorQueue.avgReviewHours < editorQueue.avgReviewHoursPrevWeek
-                    ? t('editorOverview.kpi.fasterThanLastWeek', 'Nhanh hơn tuần trước')
-                    : editorQueue.avgReviewHours > editorQueue.avgReviewHoursPrevWeek
-                      ? t('editorOverview.kpi.slowerThanLastWeek', 'Chậm hơn tuần trước')
-                      : t('editorOverview.kpi.sameAsLastWeek', 'Bằng tuần trước')
-                  : t('editorOverview.kpi.sevenDaysAvg', '7 ngày qua')
-              }
-              subLineTone={
-                editorQueue.avgReviewHoursPrevWeek !== null
-                  ? editorQueue.avgReviewHours < editorQueue.avgReviewHoursPrevWeek
-                    ? 'ok'
-                    : editorQueue.avgReviewHours > editorQueue.avgReviewHoursPrevWeek
-                      ? 'bad'
-                      : 'muted'
-                  : 'muted'
-              }
-              data-testid='kpi-avg-hours'
-            />
-          )}
+          <KpiCard
+            label={t('editorOverview.kpi.avgReviewHours', 'Thời gian duyệt TB')}
+            value={
+              avgHours === null
+                ? '—'
+                : t('editorOverview.kpi.hours', {
+                    value: new Intl.NumberFormat(lang, { maximumFractionDigits: 1 }).format(
+                      avgHours,
+                    ),
+                  })
+            }
+            subLine={
+              avgHours === null || prevHours === null
+                ? t('editorOverview.kpi.sevenDaysAvg', '7 ngày qua')
+                : avgHours < prevHours
+                  ? t('editorOverview.kpi.fasterThanLastWeek', 'Nhanh hơn tuần trước')
+                  : avgHours > prevHours
+                    ? t('editorOverview.kpi.slowerThanLastWeek', 'Chậm hơn tuần trước')
+                    : t('editorOverview.kpi.sameAsLastWeek', 'Bằng tuần trước')
+            }
+            subLineTone={
+              avgHours === null || prevHours === null || avgHours === prevHours
+                ? 'muted'
+                : avgHours < prevHours
+                  ? 'ok'
+                  : 'bad'
+            }
+            data-testid='kpi-avg-hours'
+          />
         </KpiRow>
       )}
 
@@ -354,7 +340,7 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
             <div className='space-y-2' data-testid='do-now-list'>
               {editorQueue.queue.slice(0, 6).map((item, idx) => {
                 const kindToken = editorQueueKindTokens[item.kind] ?? editorQueueKindTokens.Page;
-                const desc = describeQueueItem(item, t as any);
+                const desc = describeQueueItem(item, t);
                 const targetHref = targetToHref(item.target, workspaceId, item.seriesId);
 
                 return (
@@ -382,11 +368,21 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
                         </div>
                       </div>
                     </div>
-                    <WaitChip
-                      since={item.waitingSince || new Date().toISOString()}
-                      href={targetHref}
-                      data-testid={`wait-chip-${idx}`}
-                    />
+                    {item.waitingSince ? (
+                      <WaitChip
+                        since={item.waitingSince}
+                        href={targetHref}
+                        data-testid={`wait-chip-${idx}`}
+                      />
+                    ) : (
+                      <Link
+                        to={targetHref}
+                        className='focus-ring shrink-0 rounded-full px-2 py-0.5 text-xs text-stone-500 hover:bg-stone-100'
+                        data-testid={`wait-chip-${idx}`}
+                      >
+                        ›
+                      </Link>
+                    )}
                   </div>
                 );
               })}
@@ -427,31 +423,13 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
           ) : (
             <div className='space-y-2.5'>
               {assignedSeries.map((s) => {
-                const prog = progressBySeriesId.get(s.id);
-                const chapters: any[] = prog?.chapters || [];
-                // Lấy chương đang sản xuất hoặc chương active đầu tiên
-                const prodChap =
-                  chapters.find((c) => c.status === 'Production' || c.status === 'InReview') ||
-                  chapters[0];
-
-                const stages: any[] = prodChap?.stages || [];
-                const stageCounts: StageCounts = {
-                  done: stages.reduce((acc, st) => acc + (st.approved || 0), 0),
-                  review: stages.reduce(
-                    (acc, st) => acc + (st.inReview || 0) + (st.submitted || 0),
-                    0,
-                  ),
-                  doing: stages.reduce((acc, st) => acc + (st.inProgress || 0), 0),
-                  fix: stages.reduce((acc, st) => acc + (st.changesRequested || 0), 0),
-                  todo: stages.reduce((acc, st) => acc + (st.notStarted || 0), 0),
-                };
-
-                const totalStages =
-                  (stageCounts.done || 0) +
-                  (stageCounts.review || 0) +
-                  (stageCounts.doing || 0) +
-                  (stageCounts.fix || 0) +
-                  (stageCounts.todo || 0);
+                const stageCounts = stageCountsOf(
+                  pickCurrentChapter(progressBySeriesId.get(s.id)?.chapters),
+                );
+                const totalStages = Object.values(stageCounts).reduce(
+                  (sum, n) => sum + (n ?? 0),
+                  0,
+                );
 
                 if (totalStages === 0) {
                   return (
@@ -484,57 +462,57 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
       </div>
 
       {/* 5. Lưới 2 cột: Bạn đã xử lý theo ngày (7 ngày) & Lý do yêu cầu sửa (tháng này) */}
-      {(totalProcessed7Days > 0 || totalReasonCount > 0) && (
-        <div className='grid grid-cols-2 max-lg:grid-cols-1 gap-3.5 mt-3.5'>
-          {/* Panel Xử lý theo ngày (Ẩn nếu tổng 7 ngày = 0) */}
-          {totalProcessed7Days > 0 && (
-            <Panel
-              title={t('editorOverview.processedByDay', 'Bạn đã xử lý theo ngày')}
-              note={t('editorOverview.processedByDaySubtitle', '7 ngày')}
-              className={totalReasonCount === 0 ? 'col-span-2 max-lg:col-span-1' : ''}
-              data-testid='panel-processed-by-day'
-            >
-              <StackedBarChart
-                data={chartData}
-                series={chartSeries}
-                height={160}
-                data-testid='processed-by-day-chart'
-              />
-            </Panel>
+      <div className='grid grid-cols-2 max-lg:grid-cols-1 gap-3.5 mt-3.5'>
+        <Panel
+          title={t('editorOverview.processedByDay', 'Bạn đã xử lý theo ngày')}
+          note={t('editorOverview.processedByDaySubtitle', '7 ngày')}
+          data-testid='panel-processed-by-day'
+        >
+          {totalProcessed7Days > 0 ? (
+            <StackedBarChart
+              data={chartData}
+              series={chartSeries}
+              height={160}
+              data-testid='processed-by-day-chart'
+            />
+          ) : (
+            <div className='py-8 text-center text-xs text-stone-400'>
+              {t('editorOverview.noData', 'Chưa có dữ liệu')}
+            </div>
           )}
+        </Panel>
 
-          {/* Panel Lý do yêu cầu sửa (Ẩn nếu chưa có C2a hoặc rỗng) */}
-          {totalReasonCount > 0 && (
-            <Panel
-              title={t('editorOverview.reasons', 'Lý do yêu cầu sửa')}
-              note={t('editorOverview.reasonsSubtitle', 'tháng này')}
-              className={totalProcessed7Days === 0 ? 'col-span-2 max-lg:col-span-1' : ''}
-              data-testid='panel-reasons'
+        <Panel
+          title={t('editorOverview.reasons', 'Lý do yêu cầu sửa')}
+          note={t('editorOverview.reasonsSubtitle', 'tháng này')}
+          data-testid='panel-reasons'
+        >
+          {isLoadingReasons ? (
+            <div className='space-y-2 py-2'>
+              <Skeleton className='h-6 w-full rounded' />
+              <Skeleton className='h-6 w-full rounded' />
+            </div>
+          ) : isReasonsError ? (
+            <Alert
+              tone='warning'
+              title={t('editorOverview.loadReasonsErrorTitle', 'Lỗi tải lý do')}
+              action={
+                <Button size='sm' variant='secondary' onClick={() => refetchReasons()}>
+                  {t('common.retry', 'Thử lại')}
+                </Button>
+              }
             >
-              {isLoadingReasons ? (
-                <div className='space-y-2 py-2'>
-                  <Skeleton className='h-6 w-full rounded' />
-                  <Skeleton className='h-6 w-full rounded' />
-                </div>
-              ) : isReasonsError ? (
-                <Alert
-                  tone='warning'
-                  title={t('editorOverview.loadReasonsErrorTitle', 'Lỗi tải lý do')}
-                  action={
-                    <Button size='sm' variant='secondary' onClick={() => refetchReasons()}>
-                      {t('common.retry', 'Thử lại')}
-                    </Button>
-                  }
-                >
-                  {t('editorOverview.loadReasonsErrorDesc', 'Không thể nạp thống kê lý do.')}
-                </Alert>
-              ) : (
-                <HBarList items={reasonItems} data-testid='reasons-bar-list' />
-              )}
-            </Panel>
+              {t('editorOverview.loadReasonsErrorDesc', 'Không thể nạp thống kê lý do.')}
+            </Alert>
+          ) : totalReasonCount > 0 ? (
+            <HBarList items={reasonItems} data-testid='reasons-bar-list' />
+          ) : (
+            <div className='py-8 text-center text-xs text-stone-400'>
+              {t('editorOverview.noChangeRequests', 'Chưa có yêu cầu sửa.')}
+            </div>
           )}
-        </div>
-      )}
+        </Panel>
+      </div>
 
       {/* 6. Danh sách Series phụ trách duyệt */}
       <div className='mt-6 pt-2'>
@@ -566,19 +544,13 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
           >
             {assignedSeries.map((s) => {
               const waitingCount = editorQueue.countsBySeries[s.id] ?? 0;
-              const prog = progressBySeriesId.get(s.id);
-              const chapters: any[] = prog?.chapters || [];
-              const activeChapters = chapters.filter(
-                (c) => c.status !== 'Published' && c.status !== 'Completed',
-              );
-              // Chương đang sản xuất đầu tiên
-              const currentChap =
-                activeChapters.find((c) => c.status === 'Production' || c.status === 'InReview') ||
-                activeChapters[0];
-
-              const seriesColor = (s as any).color || '#ea580c';
+              const chapters = progressBySeriesId.get(s.id)?.chapters ?? [];
+              const activeChapters = chapters
+                .filter(isUnpublished)
+                .sort((x, y) => x.chapterNumber - y.chapterNumber);
+              const currentChap = pickCurrentChapter(chapters);
               const seriesOverviewUrl = `/workspaces/${encodeURIComponent(workspaceId)}/series/${encodeURIComponent(s.id)}`;
-              const coverUrl = s.coverUrl || (s as any).coverImageUrl;
+              const coverUrl = s.coverUrl;
 
               return (
                 <Link
@@ -597,13 +569,7 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
                       />
                     </div>
                   ) : (
-                    <div
-                      className='h-20 w-full rounded-lg mb-3 flex items-center justify-center font-bold text-sm tracking-wide'
-                      style={{
-                        background: `linear-gradient(135deg, ${seriesColor}22, ${seriesColor}44)`,
-                        color: seriesColor,
-                      }}
-                    >
+                    <div className='h-20 w-full rounded-lg mb-3 flex items-center justify-center bg-stone-100 px-3 text-center font-bold text-sm text-stone-600'>
                       {s.title}
                     </div>
                   )}
@@ -626,12 +592,13 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
                   {activeChapters.length > 0 && (
                     <div className='flex flex-wrap gap-1.5 mt-2.5'>
                       {activeChapters.slice(0, 3).map((c) => (
-                        <PhasePill
+                        <span
                           key={c.chapterId}
-                          chapterStatus={c.status}
-                          variant='short'
-                          className='text-xs'
-                        />
+                          className='inline-flex items-center gap-1 text-xs text-stone-600'
+                        >
+                          {t('editorOverview.chapterShort', { number: c.chapterNumber })}
+                          <PhasePill chapterStatus={c.status} variant='short' />
+                        </span>
                       ))}
                     </div>
                   )}
@@ -639,31 +606,17 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
                   {/* Thanh 3 giai đoạn của chương đang SX */}
                   {currentChap && (
                     <div className='mt-3 pt-2.5 border-t border-stone-100'>
-                      <PhaseBar
-                        phases={[
-                          currentChap.status === 'Draft' || currentChap.status === 'ScriptInReview'
-                            ? Math.min(100, (currentChap.percentComplete || 0) * 2)
-                            : 100,
-                          currentChap.status === 'Production'
-                            ? currentChap.percentComplete || 40
-                            : currentChap.status === 'PostProduction' ||
-                                currentChap.status === 'Completed'
-                              ? 100
-                              : 0,
-                          currentChap.status === 'PostProduction'
-                            ? currentChap.percentComplete || 30
-                            : 0,
-                        ]}
-                      />
+                      <PhaseBar phases={phasePercents(currentChap)} />
                       <div className='flex items-center justify-between text-xs text-stone-500 mt-1.5'>
-                        <span>{`Ch.${currentChap.chapterNumber || ''}`}</span>
+                        <span className='truncate'>
+                          {t('editorOverview.chapterShort', { number: currentChap.chapterNumber })}
+                          {currentChap.title ? ` · ${currentChap.title}` : ''}
+                        </span>
                         {currentChap.targetReleaseDate && (
-                          <span>
-                            {t(
-                              'editorOverview.due',
-                              { date: currentChap.targetReleaseDate },
-                              'Hạn {date}',
-                            )}
+                          <span className='shrink-0'>
+                            {t('editorOverview.due', {
+                              date: formatDate(currentChap.targetReleaseDate),
+                            })}
                           </span>
                         )}
                       </div>

@@ -156,7 +156,7 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
     );
   };
 
-  const localeStr = lang === 'vi' ? 'vi-VN' : 'en-US';
+  const localeStr = lang;
 
   return (
     <div
@@ -259,7 +259,7 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
                     phaseItems.map((item, idx) => {
                       const kindToken =
                         editorQueueKindTokens[item.kind] ?? editorQueueKindTokens.Page;
-                      const desc = describeQueueItem(item, t as any);
+                      const desc = describeQueueItem(item, t);
                       const displayTitle = item.title || desc.title;
                       const displaySubtitle = item.subtitle || desc.subtitle;
                       const targetHref = targetToHref(item.target, workspaceId, item.seriesId);
@@ -344,7 +344,7 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
 
                     <div className='space-y-2 mt-2'>
                       {waitingOthers.map((item, idx) => {
-                        const desc = describeQueueItem(item, t as any);
+                        const desc = describeQueueItem(item, t);
                         const displayTitle = item.title || desc.title;
                         const displaySubtitle = item.subtitle || desc.subtitle;
                         const targetHref = targetToHref(item.target, workspaceId, item.seriesId);
@@ -363,7 +363,7 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
                               {displaySubtitle}
                             </div>
                             {item.seriesTitle && (
-                              <div className='text-[11px] text-stone-400 mt-1 truncate'>
+                              <div className='text-xs text-stone-500 mt-1 truncate'>
                                 {item.seriesTitle}
                               </div>
                             )}

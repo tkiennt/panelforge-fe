@@ -158,9 +158,7 @@ describe('ScriptReviewView', () => {
     await screen.findByText(/Không mở được kịch bản/i);
     fireEvent.click(screen.getByRole('button', { name: /Về bàn thẩm định/i }));
 
-    expect(mockNavigate).toHaveBeenCalledWith(
-      '/workspaces/ws-1/review-queue?series=series-001',
-    );
+    expect(mockNavigate).toHaveBeenCalledWith('/workspaces/ws-1/series/series-001/editor/desk');
   });
 
   it('can open comment composer and submit a comment using modern composer card', async () => {

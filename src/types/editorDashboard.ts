@@ -18,6 +18,10 @@ export interface EditorQueueTarget {
   entryId?: string;
   revisionId?: string;
   taskId?: string;
+  /** Ô lưới V3 mở màn duyệt cuộn dọc lọc theo công đoạn; assignment V2 mở màn duyệt theo assignment. */
+  source?: 'grid' | 'assignment';
+  stageId?: string | null;
+  assignmentId?: string;
 }
 
 export interface EditorQueueItem {

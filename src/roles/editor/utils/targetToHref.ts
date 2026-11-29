@@ -1,10 +1,11 @@
 import type { EditorQueueTarget } from '@/types/editorDashboard';
+import { buildChapterScrollReviewUrl } from '@/app/routePaths';
 
 /**
  * Chuyển đổi EditorQueueTarget thành URL điều hướng theo spec §1.2:
  * - E05 (Bible): /workspaces/:wid/series/:sid/bible (?entry=&rev=)
  * - E08 (Script): /workspaces/:wid/series/:sid/chapters/:cid/script/review
- * - E11 (Layout/Page/Resubmitted/Dispute): /workspaces/:wid/series/:sid/chapters/:cid/review/:taskId (hoặc scroll)
+ * - E11: ô lưới V3 → màn duyệt cuộn dọc (lọc stageId); assignment V2 → chapters/:cid/review/:assignmentId
  * - E12 (Translation): /workspaces/:wid/series/:sid/chapters/:cid/reader (?lang=)
  */
 export function targetToHref(
@@ -39,14 +40,11 @@ export function targetToHref(
     }
 
     case 'E11': {
-      if (target.chapterId && target.taskId) {
-        return `${baseSeries}/chapters/${encodeURIComponent(target.chapterId)}/review/${encodeURIComponent(target.taskId)}`;
+      if (!target.chapterId) return baseSeries;
+      if (target.source === 'assignment' && target.assignmentId) {
+        return `${baseSeries}/chapters/${encodeURIComponent(target.chapterId)}/review/${encodeURIComponent(target.assignmentId)}`;
       }
-      if (target.chapterId) {
-        const qStr = target.page ? `?pageId=${encodeURIComponent(String(target.page))}` : '';
-        return `${baseSeries}/chapters/${encodeURIComponent(target.chapterId)}/review/scroll${qStr}`;
-      }
-      return baseSeries;
+      return buildChapterScrollReviewUrl(wid, sid, target.chapterId, target.stageId ?? null);
     }
 
     case 'E12': {

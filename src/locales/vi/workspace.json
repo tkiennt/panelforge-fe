@@ -976,7 +976,8 @@
       "fasterThanLastWeek": "Nhanh hơn tuần trước",
       "slowerThanLastWeek": "Chậm hơn tuần trước",
       "sameAsLastWeek": "Bằng tuần trước",
-      "sevenDaysAvg": "7 ngày qua"
+      "sevenDaysAvg": "7 ngày qua",
+      "hours": "{value} giờ"
     },
     "doNow": "Làm ngay",
     "doNowSubtitle": "chờ lâu nhất trước",
@@ -998,7 +999,20 @@
     "seriesSectionTitle": "Series bạn phụ trách duyệt",
     "seriesSectionSubtitle": "chọn để mở tài nguyên và sản xuất chương",
     "waitingYou": "Chờ bạn {count}",
-    "due": "Hạn {date}"
+    "due": "Hạn {date}",
+    "greetingNoName": "Chào bạn",
+    "noData": "Chưa có dữ liệu",
+    "noChangeRequests": "Chưa có yêu cầu sửa.",
+    "chapterShort": "Ch.{number}",
+    "kindCount": {
+      "bible": "{count} Bible",
+      "script": "{count} kịch bản",
+      "layout": "{count} bố cục",
+      "page": "{count} đợt trang",
+      "resubmitted": "{count} nộp lại",
+      "dispute": "{count} tranh luận",
+      "translation": "{count} bản dịch"
+    }
   },
   "editorReviewQueue": {
     "subtitle": "Nhóm theo giai đoạn · chờ lâu nhất trước",

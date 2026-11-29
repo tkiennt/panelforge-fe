@@ -803,7 +803,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
 
   const backToDesk = () =>
     effectiveWsId && seriesId
-      ? navigate(`/workspaces/${effectiveWsId}/review-queue?series=${seriesId}`)
+      ? navigate(`/workspaces/${effectiveWsId}/series/${seriesId}/editor/desk`)
       : navigate('/workspaces');
 
   const handleCloseWithoutDecision = async () => {

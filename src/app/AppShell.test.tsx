@@ -455,7 +455,9 @@ describe('AppShell Component', () => {
     );
 
     rerender(
-      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
         <I18nProvider>
           <MemoryRouter initialEntries={['/workspaces/ws-1/series/ser-1/my-work']}>
             <Routes>
@@ -585,7 +587,9 @@ describe('AppShell Component', () => {
   describe('Studio Hub header & sub-navigation tab bar (TASK-369 / BR-07)', () => {
     const renderStudioRoute = (user: CurrentUser, route = '/workspaces/ws-1/series') =>
       render(
-        <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <QueryClientProvider
+          client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+        >
           <I18nProvider>
             <MemoryRouter initialEntries={[route]}>
               <Routes>

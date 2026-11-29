@@ -8,7 +8,6 @@ import {
   buildSeriesExportUrl,
   buildEditorOverviewUrl,
   buildEditorReviewQueueUrl,
-  buildEditorDeskUrl,
 } from './routePaths';
 
 describe('canonical Producer and Editor routes', () => {
@@ -45,9 +44,6 @@ describe('canonical Producer and Editor routes', () => {
     expect(buildEditorOverviewUrl('ws-1')).toBe('/workspaces/ws-1/overview');
     expect(buildEditorReviewQueueUrl('ws-1')).toBe('/workspaces/ws-1/review-queue');
     expect(buildEditorReviewQueueUrl('ws-1', 'ser-1')).toBe(
-      '/workspaces/ws-1/review-queue?series=ser-1',
-    );
-    expect(buildEditorDeskUrl('ws-1', 'ser-1')).toBe(
       '/workspaces/ws-1/review-queue?series=ser-1',
     );
   });

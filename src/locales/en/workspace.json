@@ -976,7 +976,8 @@
       "fasterThanLastWeek": "Faster than last week",
       "slowerThanLastWeek": "Slower than last week",
       "sameAsLastWeek": "Same as last week",
-      "sevenDaysAvg": "Last 7 days"
+      "sevenDaysAvg": "Last 7 days",
+      "hours": "{value} h"
     },
     "doNow": "Do now",
     "doNowSubtitle": "longest waiting first",
@@ -998,7 +999,20 @@
     "seriesSectionTitle": "Series you supervise",
     "seriesSectionSubtitle": "select to open series resources and chapter production",
     "waitingYou": "{count} waiting",
-    "due": "Due {date}"
+    "due": "Due {date}",
+    "greetingNoName": "Hello",
+    "noData": "No data yet",
+    "noChangeRequests": "No change requests yet.",
+    "chapterShort": "Ch.{number}",
+    "kindCount": {
+      "bible": "{count} Bible",
+      "script": "{count} scripts",
+      "layout": "{count} layouts",
+      "page": "{count} page batches",
+      "resubmitted": "{count} resubmitted",
+      "dispute": "{count} disputes",
+      "translation": "{count} translations"
+    }
   },
   "editorReviewQueue": {
     "subtitle": "Grouped by phase · longest waiting first",

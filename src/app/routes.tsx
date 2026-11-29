@@ -172,6 +172,9 @@ const EditorReviewQueueView = lazy(() =>
     default: m.EditorReviewQueueView,
   })),
 );
+const EditorDeskView = lazy(() =>
+  import('@/roles/editor/views/EditorDeskView').then((m) => ({ default: m.EditorDeskView })),
+);
 const ChapterScrollReviewView = lazy(() =>
   import('@/roles/editor/views/scroll-review/ChapterScrollReviewView').then((m) => ({
     default: m.ChapterScrollReviewView,
@@ -618,7 +621,11 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                       currentRole={currentRole}
                       activeRoles={activeProjectRoles}
                     >
-                      <EditorStudioOverview />
+                      <EditorStudioOverview
+                        currentUserId={currentUserInfo?.id}
+                        currentUserName={currentUserInfo?.name}
+                        workspaceRole={currentWorkspaceRole}
+                      />
                     </RequireWorkspaceRole>
                   ) : (
                     <Navigate to='..' replace />
@@ -634,7 +641,10 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                     currentRole={currentRole}
                     activeRoles={activeProjectRoles}
                   >
-                    <EditorReviewQueueView />
+                    <EditorReviewQueueView
+                      currentUserId={currentUserInfo?.id}
+                      workspaceRole={currentWorkspaceRole}
+                    />
                   </RequireWorkspaceRole>
                 }
               />
@@ -889,7 +899,31 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                     </RequireWorkspaceRole>
                   }
                 />
-                <Route path='editor/desk' element={<SeriesEditorDeskRedirect />} />
+                <Route
+                  path='editor/desk'
+                  element={
+                    <RequireWorkspaceRole
+                      allowedRoles={['EDITOR', 'PRODUCER', 'ADMINISTRATOR']}
+                      currentWorkspaceRole={currentWorkspaceRole}
+                      currentRole={currentRole}
+                      activeRoles={activeProjectRoles}
+                    >
+                      {resolveCurrentWorkspaceRole(
+                        currentWorkspaceRole,
+                        activeProjectRoles,
+                        currentRole,
+                      ) === 'EDITOR' ? (
+                        <SeriesEditorDeskRedirect />
+                      ) : (
+                        <EditorDeskView
+                          currentUserId={currentUserInfo?.id}
+                          workspaceRole={currentWorkspaceRole}
+                          onShowToast={showToast}
+                        />
+                      )}
+                    </RequireWorkspaceRole>
+                  }
+                />
                 <Route path='editor/review-scroll' element={<SeriesEditorDeskRedirect />} />
                 <Route
                   path='chapters/:chapterId/review/scroll'

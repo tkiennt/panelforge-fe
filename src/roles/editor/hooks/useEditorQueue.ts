@@ -289,6 +289,8 @@ export async function fetchEditorDashboard(
         chapterId: acc.chapterId,
         page: acc.pages[0] ?? undefined,
         taskId: acc.firstTaskId,
+        source: 'grid',
+        stageId: acc.pipelineStageId ?? null,
       },
     });
   }
@@ -428,6 +430,8 @@ export async function fetchEditorDashboard(
             target: {
               screen: 'E11',
               chapterId: item.chapterId,
+              source: 'assignment',
+              assignmentId: item.assignmentId,
             },
           });
         }

@@ -208,22 +208,19 @@ describe('E01 · EditorStudioOverview', () => {
     expect(await screen.findByTestId('editor-series-card-ser-ksg')).toBeInTheDocument();
   });
 
-  it('ẩn KPI tranh luận và panel lý do khi endpoint chưa có (null hoặc rỗng)', () => {
+  it('vẫn dựng KPI tranh luận và panel lý do khi endpoint chưa có, hiện trạng thái rỗng', async () => {
     vi.mocked(pendingAdapter.getChangeRequestReasons).mockResolvedValue([]);
 
     renderView({
-      disputedCount: null, // Chưa có C2b
+      disputedCount: null,
+      avgReviewHours: null,
     });
 
-    // KPI tranh luận không xuất hiện
-    expect(screen.queryByTestId('kpi-disputed')).not.toBeInTheDocument();
-
-    // Panel lý do không xuất hiện khi rỗng
-    expect(screen.queryByTestId('panel-reasons')).not.toBeInTheDocument();
-
-    // KpiRow tự dồn 3 cột
-    const kpiRow = screen.getByTestId('overview-kpi-row');
-    expect(kpiRow.className).toContain('grid-cols-3');
+    expect(screen.getByTestId('kpi-disputed')).toHaveTextContent('—');
+    expect(screen.getByTestId('kpi-avg-hours')).toHaveTextContent('—');
+    expect(screen.getByTestId('panel-processed-by-day')).toBeInTheDocument();
+    expect(await screen.findByTestId('panel-reasons')).toBeInTheDocument();
+    expect(screen.queryByTestId('reasons-bar-list')).not.toBeInTheDocument();
   });
 
   it('sắp xếp "Làm ngay" theo chờ lâu nhất trước và link WaitChip trỏ đúng target', () => {

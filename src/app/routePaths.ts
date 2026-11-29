@@ -64,20 +64,27 @@ export const buildEditorReviewQueueUrl = (workspaceId: string, seriesId?: string
     seriesId ? `review-queue?series=${encodeURIComponent(seriesId)}` : 'review-queue',
   );
 
-/** Điều hướng bàn duyệt cũ của Editor: trỏ thẳng về review-queue */
+/** Bàn duyệt cấp Series (Producer). Editor mở đường dẫn này sẽ được route chuyển sang review-queue. */
 export const buildEditorDeskUrl = (
   workspaceId: string,
   seriesId: string,
-  _params?: {
+  params?: {
     chapterId?: string;
     stageId?: string;
     phase?: 'preprod' | 'production' | 'acceptance';
   },
-): string => buildEditorReviewQueueUrl(workspaceId, seriesId);
+): string => {
+  const query = new URLSearchParams();
+  if (params?.phase) query.set('phase', params.phase);
+  if (params?.chapterId) query.set('chapterId', params.chapterId);
+  if (params?.stageId) query.set('stageId', params.stageId);
+  const qStr = query.toString();
+  return buildSeriesPath(workspaceId, seriesId, `editor/desk${qStr ? `?${qStr}` : ''}`);
+};
 
-/** Bản thử cũ (giữ alias redirect về review-queue). */
+/** Bản thử cũ (giữ alias redirect về editor/desk). */
 export const buildEditorScrollDeskUrl = (workspaceId: string, seriesId: string): string =>
-  buildEditorReviewQueueUrl(workspaceId, seriesId);
+  buildSeriesPath(workspaceId, seriesId, 'editor/desk');
 
 /** Màn duyệt tranh cả chương dạng cuộn dọc (TASK-385/387/390), lọc tuỳ chọn theo stageId và nhảy tới pageId. */
 export const buildChapterScrollReviewUrl = (
@@ -98,12 +105,17 @@ export const buildChapterScrollReviewUrl = (
   );
 };
 
-/** Tổng quan duyệt của Editor: trỏ thẳng về review-queue theo series */
+/** Tổng quan duyệt cấp Series/chương (Producer; Editor bị chuyển về review-queue ở route). */
 export const buildEditorDashboardUrl = (
   workspaceId: string,
   seriesId: string,
-  _chapterId?: string,
-): string => buildEditorReviewQueueUrl(workspaceId, seriesId);
+  chapterId?: string,
+): string =>
+  buildSeriesPath(
+    workspaceId,
+    seriesId,
+    chapterId ? `editor/dashboard?chapter=${encodeURIComponent(chapterId)}` : 'editor/dashboard',
+  );
 
 /** AG-16: Màn hình "Việc đang làm" dùng chung Producer + Editor. */
 export const buildWorkBoardUrl = (

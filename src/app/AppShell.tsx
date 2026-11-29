@@ -69,6 +69,7 @@ import { useQuery } from '@tanstack/react-query';
 import { seriesService } from '@/services/series.service';
 import { useEditorQueue, filterEditorSeries } from '@/roles/editor/hooks';
 import { EditorBreadcrumb } from './editorBreadcrumb';
+import { getAvatarColor } from '@/shared/ui/dashboard';
 import {
   buildChapterManagementUrl,
   buildChapterReaderUrl,
@@ -284,8 +285,6 @@ export function AppShell({
   const editorQueue = useEditorQueue(isEditor && workspaceId ? workspaceId : '', {
     currentUserId: currentUser?.id,
     workspaceRole: currentUser?.workspaceRole,
-    activeProjectRoles: currentUser?.activeRoles,
-    seriesRoles: (currentUser as any)?.seriesRoles,
   });
 
   const { data: allWorkspaceSeries = [] } = useQuery({
@@ -304,8 +303,6 @@ export function AppShell({
       {
         currentUserId: currentUser?.id,
         workspaceRole: currentUser?.workspaceRole,
-        activeProjectRoles: currentUser?.activeRoles,
-        seriesRoles: (currentUser as any)?.seriesRoles,
       },
     );
   }, [allWorkspaceSeries, currentUser, isEditor]);
@@ -534,8 +531,7 @@ export function AppShell({
           return {
             icon: () => (
               <span
-                className='w-2 h-2 rounded-[2px] shrink-0'
-                style={{ backgroundColor: (s as any).color || 'var(--sb-accent, #ea580c)' }}
+                className={`w-2 h-2 rounded-[2px] shrink-0 ${getAvatarColor(s.id)}`}
                 aria-hidden='true'
               />
             ),
