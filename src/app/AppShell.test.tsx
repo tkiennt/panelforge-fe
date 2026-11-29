@@ -143,7 +143,7 @@ describe('AppShell Component', () => {
       avatarInitials: 'PN',
     };
 
-    renderInRouter(producerUser, '/workspaces/ws-1/series/ser-1/dashboard');
+    renderInRouter(producerUser, '/workspaces/ws-1/series/ser-1/chapters?chapterId=chap-1');
 
     expect(screen.getByText('Tổng quan series')).toBeInTheDocument();
     expect(screen.getByText('Tổng quan chương')).toBeInTheDocument();
@@ -349,7 +349,7 @@ describe('AppShell Component', () => {
       avatarInitials: 'PN',
     };
 
-    renderInRouter(producerUser, '/workspaces/ws-1/series/ser-1/workspace');
+    renderInRouter(producerUser, '/workspaces/ws-1/series/ser-1/workspace?chapterId=chap-1');
 
     const activeLink = screen.getByRole('link', { name: /^Sản xuất$/i });
     expect(activeLink).toBeInTheDocument();
@@ -725,5 +725,21 @@ describe('AppShell Component', () => {
     expect(within(sidebar).queryByRole('link', { name: /specs/i })).not.toBeInTheDocument();
     expect(within(sidebar).queryByText(/B5 Pre-Press Specs/i)).not.toBeInTheDocument();
     expect(within(sidebar).queryByText(/SHA-256 Provenance/i)).not.toBeInTheDocument();
+  });
+  it('series không chọn chương → cấp chương chỉ có 1 mục (Tổng quan chương)', () => {
+    const producerUser: CurrentUser = {
+      name: 'Phạm Nhà Sản Xuất',
+      role: 'USER',
+      workspaceRole: 'PRODUCER' as any,
+      activeRoles: ['PRODUCER'],
+      avatarInitials: 'PN',
+    };
+
+    renderInRouter(producerUser, '/workspaces/ws-1/series/ser-1/dashboard');
+
+    expect(screen.getByText('Tổng quan chương')).toBeInTheDocument();
+    expect(screen.queryByText('Tiền sản xuất')).not.toBeInTheDocument();
+    expect(screen.queryByText('Sản xuất')).not.toBeInTheDocument();
+    expect(screen.queryByText('Kiểm duyệt & Bàn giao')).not.toBeInTheDocument();
   });
 });

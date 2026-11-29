@@ -389,29 +389,33 @@ export function AppShell({
                     }
                   : undefined,
               },
-              {
-                icon: FileCheck,
-                label: t('navigation.menu.preProduction', 'Tiền sản xuất'),
-                href: chapterId
-                  ? buildScriptReviewUrl(workspaceId!, seriesId!, chapterId)
-                  : buildChapterManagementUrl(workspaceId!, seriesId!),
-                isActive: location.pathname.includes('/script'),
-              },
-              {
-                icon: Kanban,
-                label: t('navigation.menu.chapterProductionBoard', 'Sản xuất'),
-                href: buildProductionWorkspaceUrl(workspaceId!, seriesId!, {
-                  chapterId: chapterId ?? undefined,
-                  tab: 'progress',
-                }),
-                isActive: isWorkspacePath,
-              },
-              {
-                icon: ShieldCheck,
-                label: t('navigation.menu.reviewAndDelivery', 'Kiểm duyệt & Bàn giao'),
-                href: buildSeriesExportUrl(workspaceId!, seriesId!, chapterId ?? undefined),
-                isActive: isReviewOrDeliveryPath,
-              },
+              ...(chapterId
+                ? [
+                    {
+                      icon: FileCheck,
+                      label: t('navigation.menu.preProduction', 'Tiền sản xuất'),
+                      href: buildScriptReviewUrl(workspaceId!, seriesId!, chapterId),
+                      isActive:
+                        location.pathname ===
+                        buildScriptReviewUrl(workspaceId!, seriesId!, chapterId),
+                    },
+                    {
+                      icon: Kanban,
+                      label: t('navigation.menu.chapterProductionBoard', 'Sản xuất'),
+                      href: buildProductionWorkspaceUrl(workspaceId!, seriesId!, {
+                        chapterId,
+                        tab: 'progress',
+                      }),
+                      isActive: isWorkspacePath,
+                    },
+                    {
+                      icon: ShieldCheck,
+                      label: t('navigation.menu.reviewAndDelivery', 'Kiểm duyệt & Bàn giao'),
+                      href: buildSeriesExportUrl(workspaceId!, seriesId!, chapterId),
+                      isActive: isReviewOrDeliveryPath,
+                    },
+                  ]
+                : []),
             ],
           },
         ];
