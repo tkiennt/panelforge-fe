@@ -300,7 +300,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
         </p>
         <button
           type='button'
-          onClick={() => navigate('/catalog')}
+          onClick={() => navigate(workspaceId ? `/workspaces/${workspaceId}` : '/workspaces')}
           className='px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer shadow-xs'
         >
           {tf('productionWorkspace.workspace.goToCatalog')}

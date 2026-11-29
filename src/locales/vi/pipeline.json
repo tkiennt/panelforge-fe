@@ -315,6 +315,8 @@
     "reworkRoundWarning": "Ô này đã qua {count} vòng trả sửa",
     "reworkRoundBanner": "Vòng sửa {count}",
     "boardTitle": "Lưới Giao Việc",
+    "filterAll": "Tất cả",
+    "filterMine": "Của tôi",
     "automationChip": {
       "on": "⚡ Tự động: Bật",
       "off": "⚡ Tự động: Tắt",

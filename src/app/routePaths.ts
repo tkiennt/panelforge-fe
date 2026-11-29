@@ -202,14 +202,6 @@ export const buildChapterManagementUrl = (
   return buildSeriesPath(workspaceId, seriesId, `chapters${query}`);
 };
 
-export const buildExportUrl = (workspaceId: string, seriesId: string): string => {
-  return buildSeriesPath(workspaceId, seriesId, 'export');
-};
-
-export const buildPublishingUrl = (workspaceId: string, seriesId: string): string => {
-  return buildSeriesPath(workspaceId, seriesId, 'publishing');
-};
-
 export const buildBibleUrl = (workspaceId: string, seriesId: string, search?: string): string => {
   return buildSeriesPath(
     workspaceId,

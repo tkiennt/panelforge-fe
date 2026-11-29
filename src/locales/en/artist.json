@@ -425,6 +425,8 @@
     "restoreErrorTitle": "Could not restore version",
     "submitPencilBlockedTitle": "Cannot submit Pencil yet",
     "submitPencilBlockedDesc": "Only {covered}/{total} dialogue lines mapped to panels. 100% Script Coverage is required before submitting.",
+    "submitPencilPanelMismatchTitle": "Panel count mismatch",
+    "submitPencilPanelMismatchDesc": "Page {page}: {actual}/{expected} panels",
     "submitLetterBlockedTitle": "Not enough text to submit",
     "cannotSubmitStageTitle": "Cannot submit stage",
     "noAssignmentForStageDesc": "You do not have a matching assignment for stage \"{stage}\" in this chapter.",
@@ -440,6 +442,14 @@
     "stageCompleteDesc": "Submitted \"{stage}\" for review.",
     "stageLockedTitle": "Stage locked",
     "stageLockedDesc": "Please submit \"{stage}\" before proceeding.",
+    "batchSubmitSuccessTitle": "Submitted {count} pages",
+    "batchSubmitSuccessDesc": "Selected pages have been submitted successfully for review.",
+    "batchSubmitModalTitle": "Submit completed pages",
+    "batchSubmitModalDesc": "Select the pages you want to submit for stage {stage}:",
+    "batchSubmitActionBtn": "Submit {count} pages",
+    "pageItemLabel": "Page #{page}",
+    "viewingPreviousStageNotice": "Viewing stage {stage} (read-only)",
+    "backToCurrentStage": "Back to {current}",
     "currentStageFallback": "current stage",
     "withdrawSuccessTitle": "Submission withdrawn",
     "withdrawSuccessDesc": "Task slot returned to In Progress so you can keep editing.",
@@ -682,7 +692,8 @@
     "fullscreen": "Fullscreen",
     "readChapterLabel": "Read demo",
     "readChapterTooltip": "Read full chapter demo",
-    "unsavedChanges": "Has unsaved changes"
+    "unsavedChanges": "Has unsaved changes",
+    "panelMismatchTitle": "Page {page}: {actual}/{expected} panels per script"
   },
   "canvasViewport": {
     "trimLineTitle": "Trim Line (3mm Bleed)",

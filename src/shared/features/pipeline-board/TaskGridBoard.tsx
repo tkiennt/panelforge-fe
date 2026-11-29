@@ -87,6 +87,8 @@ export interface TaskGridBoardProps {
   onShowToast?: (title: string, desc: string) => void;
   /** Chương đã qua Gate 3 (khoá): ẩn mọi thao tác sửa lưới, Backend cũng trả 409 */
   isChapterLocked?: boolean;
+  /** Bộ lọc người làm: 'all' (tất cả) hoặc 'mine' (của tôi) */
+  assigneeFilter?: 'all' | 'mine';
 }
 
 const STATUS_STYLE: Record<StageTaskStatus, { labelKey: string; cls: string }> = {
@@ -153,8 +155,28 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
   refreshKey = 0,
   onShowToast,
   isChapterLocked = false,
+  assigneeFilter: initialAssigneeFilter,
 }) => {
   const { t, lang } = useTranslation('pipeline');
+  const [assigneeFilter, setAssigneeFilter] = useState<'all' | 'mine'>(() => {
+    if (initialAssigneeFilter) return initialAssigneeFilter;
+    try {
+      const saved = localStorage.getItem('pf.taskGrid.assigneeFilter');
+      if (saved === 'mine' || saved === 'all') return saved;
+    } catch {
+      // ignore
+    }
+    return 'all';
+  });
+
+  const handleAssigneeFilterChange = useCallback((filter: 'all' | 'mine') => {
+    setAssigneeFilter(filter);
+    try {
+      localStorage.setItem('pf.taskGrid.assigneeFilter', filter);
+    } catch {
+      // ignore
+    }
+  }, []);
   const inRouter = useInRouterContext();
   const confirm = useConfirm();
   const [grid, setGrid] = useState<TaskGridDto | null>(null);
@@ -437,8 +459,17 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
 
   const sortedPages = useMemo(() => {
     if (!grid) return [];
-    return [...grid.pages].sort((a, b) => a.pageNumber - b.pageNumber);
-  }, [grid]);
+    const allSorted = [...grid.pages].sort((a, b) => a.pageNumber - b.pageNumber);
+    if (assigneeFilter === 'mine' && currentUserId) {
+      const myPageIds = new Set(
+        grid.tasks
+          .filter((t) => t.assigneeUserId === currentUserId && t.pageId)
+          .map((t) => t.pageId!),
+      );
+      return allSorted.filter((p) => myPageIds.has(p.id));
+    }
+    return allSorted;
+  }, [grid, assigneeFilter, currentUserId]);
 
   // Map (stageId, pageId ?? '__CHAPTER__') -> StageTaskDto
   const taskMap = useMemo(() => {
@@ -1845,6 +1876,33 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
             <Grid className='h-4 w-4 text-accent-dark shrink-0' />
             <span className='font-bold text-sm text-stone-900'>{t('taskGridV3.boardTitle')}</span>
           </div>
+
+          {currentUserId && (
+            <div className='inline-flex rounded-lg border border-stone-200 bg-white p-0.5 text-xs font-medium'>
+              <button
+                type='button'
+                onClick={() => handleAssigneeFilterChange('all')}
+                className={`rounded-md px-2.5 py-1 transition-colors cursor-pointer ${
+                  assigneeFilter === 'all'
+                    ? 'bg-stone-100 font-semibold text-stone-900'
+                    : 'text-stone-600 hover:text-stone-900'
+                }`}
+              >
+                {t('taskGridV3.filterAll', 'Tất cả')}
+              </button>
+              <button
+                type='button'
+                onClick={() => handleAssigneeFilterChange('mine')}
+                className={`rounded-md px-2.5 py-1 transition-colors cursor-pointer ${
+                  assigneeFilter === 'mine'
+                    ? 'bg-orange-50 font-semibold text-orange-700'
+                    : 'text-stone-600 hover:text-stone-900'
+                }`}
+              >
+                {t('taskGridV3.filterMine', 'Của tôi')}
+              </button>
+            </div>
+          )}
           {grid && (
             <div className='flex flex-wrap items-center gap-1.5 text-xs'>
               <span className='rounded-full bg-kraft px-2.5 py-0.5 font-mono font-semibold text-kraft-ink tabular-nums'>

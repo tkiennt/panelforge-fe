@@ -172,7 +172,7 @@ export async function resolveNotificationTargetPath(
   }
 
   if (!resolvedWsId || !resolvedSeriesId) {
-    return resolvedWsId ? `/workspaces/${resolvedWsId}/overview` : null;
+    return resolvedWsId ? `/workspaces/${resolvedWsId}` : null;
   }
 
   if (
@@ -181,6 +181,10 @@ export async function resolveNotificationTargetPath(
     n.type === 'ChapterPublished'
   ) {
     return `/workspaces/${resolvedWsId}/series/${resolvedSeriesId}/publishing`;
+  }
+
+  if (n.type === 'AssignmentApproved') {
+    return `/workspaces/${resolvedWsId}/series/${resolvedSeriesId}/artist?chapterId=${encodeURIComponent(n.chapterId)}`;
   }
 
   if (!n.assignmentId) {

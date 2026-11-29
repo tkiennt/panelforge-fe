@@ -39,6 +39,7 @@ import {
   UserCircle,
   Eye,
   Layers,
+  Grid,
   LogOut,
   KeyRound,
   Send,
@@ -128,43 +129,6 @@ const getRoleNavConfig = (
       items: [
         { icon: List, label: t('admin.nav.items.audit'), href: '/admin?tab=audit' },
         { icon: Eye, label: t('admin.nav.items.analytics'), href: '/admin?tab=analytics' },
-      ],
-    },
-  ],
-  PRODUCER: [
-    {
-      section: t('navigation.sections.workspace'),
-      items: [
-        { icon: LayoutDashboard, label: t('navigation.menu.dashboard'), href: '/dashboard' },
-        { icon: Briefcase, label: t('navigation.menu.studioWorkspaces'), href: '/producer' },
-        {
-          icon: Kanban,
-          label: t('navigation.menu.production'),
-          href: '/workspace',
-          badge: { type: 'text', text: 'Ch. 5', color: 'bg-[#F97316]/10 text-[#F97316]' },
-        },
-        {
-          icon: BookMarked,
-          label: t('navigation.menu.bible'),
-          href: '/bible',
-          badge: { type: 'dot', color: 'bg-[#8B5CF6]' },
-        },
-        { icon: Calendar, label: t('navigation.menu.releaseCalendar'), href: '/calendar' },
-        { icon: History, label: t('navigation.menu.provenance'), href: '/provenance' },
-        {
-          icon: Eye,
-          label: t('navigation.menu.readerStats'),
-          href: '/reader-stats',
-        },
-      ],
-    },
-    {
-      section: t('navigation.sections.publishing'),
-      items: [
-        { icon: FileText, label: 'B5 Pre-Press Specs', href: '/specs' },
-        { icon: ShieldCheck, label: 'SHA-256 Provenance', href: '/sha' },
-        { icon: Send, label: t('navigation.menu.publishingGate'), href: '/publishing' },
-        { icon: Download, label: t('navigation.menu.exportHandoff'), href: '/export' },
       ],
     },
   ],
@@ -426,29 +390,33 @@ export function AppShell({
                     }
                   : undefined,
               },
-              {
-                icon: FileCheck,
-                label: t('navigation.menu.preProduction', 'Tiền sản xuất'),
-                href: chapterId
-                  ? buildScriptReviewUrl(workspaceId!, seriesId!, chapterId)
-                  : buildChapterManagementUrl(workspaceId!, seriesId!),
-                isActive: location.pathname.includes('/script'),
-              },
-              {
-                icon: Kanban,
-                label: t('navigation.menu.chapterProductionBoard', 'Sản xuất'),
-                href: buildProductionWorkspaceUrl(workspaceId!, seriesId!, {
-                  chapterId: chapterId ?? undefined,
-                  tab: 'progress',
-                }),
-                isActive: isWorkspacePath,
-              },
-              {
-                icon: ShieldCheck,
-                label: t('navigation.menu.reviewAndDelivery', 'Kiểm duyệt & Bàn giao'),
-                href: buildSeriesExportUrl(workspaceId!, seriesId!, chapterId ?? undefined),
-                isActive: isReviewOrDeliveryPath,
-              },
+              ...(chapterId
+                ? [
+                    {
+                      icon: FileCheck,
+                      label: t('navigation.menu.preProduction', 'Tiền sản xuất'),
+                      href: buildScriptReviewUrl(workspaceId!, seriesId!, chapterId),
+                      isActive:
+                        location.pathname ===
+                        buildScriptReviewUrl(workspaceId!, seriesId!, chapterId),
+                    },
+                    {
+                      icon: Kanban,
+                      label: t('navigation.menu.chapterProductionBoard', 'Sản xuất'),
+                      href: buildProductionWorkspaceUrl(workspaceId!, seriesId!, {
+                        chapterId,
+                        tab: 'progress',
+                      }),
+                      isActive: isWorkspacePath,
+                    },
+                    {
+                      icon: ShieldCheck,
+                      label: t('navigation.menu.reviewAndDelivery', 'Kiểm duyệt & Bàn giao'),
+                      href: buildSeriesExportUrl(workspaceId!, seriesId!, chapterId),
+                      isActive: isReviewOrDeliveryPath,
+                    },
+                  ]
+                : []),
             ],
           },
         ];
@@ -483,6 +451,11 @@ export function AppShell({
                 icon: Layers,
                 label: t('navigation.menu.myWork', 'Việc của tôi'),
                 href: `/workspaces/${workspaceId}/series/${seriesId}/my-work`,
+              },
+              {
+                icon: Grid,
+                label: t('navigation.menu.taskGrid', 'Lưới việc'),
+                href: `/workspaces/${workspaceId}/series/${seriesId}/workspace?tab=progress`,
               },
             ],
           },
@@ -623,6 +596,11 @@ export function AppShell({
                 label: t('navigation.menu.artistMyWork', 'Công việc của tôi'),
                 href: `/workspaces/${workspaceId}/series/${seriesId}/my-work`,
               },
+              {
+                icon: Grid,
+                label: t('navigation.menu.taskGrid', 'Lưới việc'),
+                href: `/workspaces/${workspaceId}/series/${seriesId}/workspace?tab=progress`,
+              },
             ],
           },
           {
@@ -683,6 +661,11 @@ export function AppShell({
                 label: t('navigation.menu.myWork', 'Việc của tôi'),
                 href: `/workspaces/${workspaceId}/series/${seriesId}/my-work`,
               },
+              {
+                icon: Grid,
+                label: t('navigation.menu.taskGrid', 'Lưới việc'),
+                href: `/workspaces/${workspaceId}/series/${seriesId}/workspace?tab=progress`,
+              },
             ],
           },
           {
@@ -732,7 +715,7 @@ export function AppShell({
       }
     }
 
-    const base = roleNavConfig[effectiveRole] || roleNavConfig['PRODUCER'] || [];
+    const base = roleNavConfig[effectiveRole] || [];
     return base;
   };
 
@@ -802,7 +785,7 @@ export function AppShell({
     if (onOpenActivityHistory) {
       onOpenActivityHistory();
     } else if (workspaceId) {
-      navigate(`/workspaces/${workspaceId}/overview`);
+      navigate(`/workspaces/${workspaceId}`);
     }
   };
 

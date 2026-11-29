@@ -315,6 +315,8 @@
     "reworkRoundWarning": "This task has undergone {count} rework rounds",
     "reworkRoundBanner": "Rework Round {count}",
     "boardTitle": "Task Grid",
+    "filterAll": "All",
+    "filterMine": "Mine",
     "automationChip": {
       "on": "⚡ Auto: On",
       "off": "⚡ Auto: Off",
