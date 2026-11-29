@@ -34,6 +34,22 @@ export const EditorBreadcrumb: React.FC<EditorBreadcrumbProps> = ({
 }) => {
   const { t } = useTranslation();
   const isSeriesContext = Boolean(workspaceId && seriesId);
+  const isProduction = location.pathname.includes('/production');
+  const isBible = location.pathname.includes('/bible');
+
+  const searchParams = new URLSearchParams(location.search);
+  const tabParam = searchParams.get('tab') || 'review';
+  const chapterParam = searchParams.get('chapter') || chapterNumberLabel || chapterId;
+  const rawNum = chapterParam?.replace(/^chapter-?/i, '').replace(/^chap-?/i, '') || '';
+  const chapterDisplay = rawNum ? `Ch.${rawNum}` : chapterParam ? `Ch.${chapterParam}` : '';
+
+  const tabLabels: Record<string, string> = {
+    script: t('production.tabs.script', 'Kịch bản'),
+    pipeline: t('production.tabs.pipeline', 'Pipeline'),
+    review: t('production.tabs.review', 'Duyệt trang'),
+    translations: t('production.tabs.translations', 'Bản dịch'),
+  };
+  const tabLabel = tabLabels[tabParam] || tabLabels.review;
 
   let studioSubpageLabel = t('navigation.menu.overview', 'Tổng quan');
   if (location.pathname.includes('/review-queue')) {
@@ -69,14 +85,62 @@ export const EditorBreadcrumb: React.FC<EditorBreadcrumbProps> = ({
             type='button'
             onClick={onNavigateSeries}
             className={`font-semibold min-w-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg hover:bg-stone-100 transition-colors cursor-pointer ${
-              chapterId ? 'text-stone-600 hover:text-stone-900' : 'text-stone-900'
+              isProduction || isBible || chapterId ? 'text-stone-600 hover:text-stone-900' : 'text-stone-900'
             }`}
             title={t('navigation.header.goToSeries', 'Chuyển đến Series Workspace')}
           >
             <BookOpen className='w-4 h-4 text-orange-600 shrink-0' />
             <span className='truncate'>{activeSeries?.title || 'Active Series'}</span>
           </button>
-          {chapterNumberLabel && (
+          {isProduction ? (
+            <>
+              <span
+                className='mx-1.5 text-stone-300 font-bold select-none shrink-0'
+                aria-hidden='true'
+              >
+                ›
+              </span>
+              <span className='text-stone-500 font-medium shrink-0'>
+                {t('navigation.menu.chapterProduction', 'Sản xuất chương')}
+              </span>
+              <span
+                className='mx-1.5 text-stone-300 font-bold select-none shrink-0'
+                aria-hidden='true'
+              >
+                ›
+              </span>
+              <div
+                className='flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-orange-700 truncate bg-orange-50 rounded border border-orange-200/80 shrink-0'
+                data-testid='header-chapter-breadcrumb'
+              >
+                <FileText className='w-3.5 h-3.5 text-orange-600' />
+                <span className='truncate'>
+                  {chapterDisplay ? `${chapterDisplay} · ${tabLabel}` : tabLabel}
+                </span>
+              </div>
+            </>
+          ) : isBible ? (
+            <>
+              <span
+                className='mx-1.5 text-stone-300 font-bold select-none shrink-0'
+                aria-hidden='true'
+              >
+                ›
+              </span>
+              <span className='text-stone-500 font-medium shrink-0'>
+                {t('navigation.sections.seriesResources', 'Tài nguyên')}
+              </span>
+              <span
+                className='mx-1.5 text-stone-300 font-bold select-none shrink-0'
+                aria-hidden='true'
+              >
+                ›
+              </span>
+              <span className='font-bold text-stone-900 truncate'>
+                {t('navigation.menu.bible', 'Series Bible')}
+              </span>
+            </>
+          ) : chapterNumberLabel ? (
             <>
               <span
                 className='mx-1.5 text-stone-300 font-bold select-none shrink-0'
@@ -93,7 +157,7 @@ export const EditorBreadcrumb: React.FC<EditorBreadcrumbProps> = ({
                 <span className='truncate'>{`Chapter ${chapterNumberLabel}`}</span>
               </div>
             </>
-          )}
+          ) : null}
         </>
       ) : (
         <>

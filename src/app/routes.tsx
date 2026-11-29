@@ -73,6 +73,22 @@ const SeriesEditorDeskRedirect: React.FC = () => {
   return <Navigate to={`../../review-queue?series=${encodeURIComponent(seriesId)}`} replace />;
 };
 
+const ProductionRoleRouter: React.FC<SeriesIndexRedirectProps> = ({
+  currentWorkspaceRole,
+  activeProjectRoles,
+  currentRole,
+}) => {
+  const effectiveRole = resolveCurrentWorkspaceRole(
+    currentWorkspaceRole,
+    activeProjectRoles,
+    currentRole,
+  );
+  if (effectiveRole === 'EDITOR') {
+    return <EditorChapterProductionView />;
+  }
+  return <Navigate to='../overview' replace />;
+};
+
 interface ChapterReaderRoleBoundaryProps extends SeriesIndexRedirectProps {
   expectedRole?: StudioReaderRole;
   children?: React.ReactNode;
@@ -178,6 +194,11 @@ const EditorDeskView = lazy(() =>
 const ChapterScrollReviewView = lazy(() =>
   import('@/roles/editor/views/scroll-review/ChapterScrollReviewView').then((m) => ({
     default: m.ChapterScrollReviewView,
+  })),
+);
+const EditorChapterProductionView = lazy(() =>
+  import('@/roles/editor/views/production/EditorChapterProductionView').then((m) => ({
+    default: m.EditorChapterProductionView,
   })),
 );
 const SeriesWorkBoardView = lazy(() => import('@/shared/features/work-board/SeriesWorkBoardView'));
@@ -719,6 +740,23 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                         userRoles={activeProjectRoles}
                         currentUserId={currentUserInfo?.id}
                         onShowToast={showToast}
+                      />
+                    </RequireWorkspaceRole>
+                  }
+                />
+                <Route
+                  path='production'
+                  element={
+                    <RequireWorkspaceRole
+                      allowedRoles={['EDITOR']}
+                      currentWorkspaceRole={currentWorkspaceRole}
+                      currentRole={currentRole}
+                      activeRoles={activeProjectRoles}
+                    >
+                      <ProductionRoleRouter
+                        currentWorkspaceRole={currentWorkspaceRole}
+                        activeProjectRoles={activeProjectRoles}
+                        currentRole={currentRole}
                       />
                     </RequireWorkspaceRole>
                   }

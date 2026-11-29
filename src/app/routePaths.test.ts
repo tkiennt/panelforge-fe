@@ -8,6 +8,7 @@ import {
   buildSeriesExportUrl,
   buildEditorOverviewUrl,
   buildEditorReviewQueueUrl,
+  buildEditorProductionUrl,
 } from './routePaths';
 
 describe('canonical Producer and Editor routes', () => {
@@ -46,5 +47,14 @@ describe('canonical Producer and Editor routes', () => {
     expect(buildEditorReviewQueueUrl('ws-1', 'ser-1')).toBe(
       '/workspaces/ws-1/review-queue?series=ser-1',
     );
+    expect(
+      buildEditorProductionUrl('ws-1', 'ser-1', {
+        chapterId: 'ch-12',
+        tab: 'review',
+        page: 7,
+        lang: 'en',
+        sub: 'script',
+      }),
+    ).toBe('/workspaces/ws-1/series/ser-1/production?chapter=ch-12&tab=review&page=7&lang=en&sub=script');
   });
 });

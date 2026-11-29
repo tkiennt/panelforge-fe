@@ -64,6 +64,31 @@ export const buildEditorReviewQueueUrl = (workspaceId: string, seriesId?: string
     seriesId ? `review-queue?series=${encodeURIComponent(seriesId)}` : 'review-queue',
   );
 
+/**
+ * Route sản xuất chương của Editor (E07-E12).
+ * Query: chapter, tab, page, lang, sub
+ */
+export const buildEditorProductionUrl = (
+  workspaceId: string,
+  seriesId: string,
+  params?: {
+    chapterId?: string;
+    tab?: 'script' | 'pipeline' | 'review' | 'translations' | string;
+    page?: number | string;
+    lang?: string;
+    sub?: string;
+  },
+): string => {
+  const query = new URLSearchParams();
+  if (params?.chapterId) query.set('chapter', params.chapterId);
+  if (params?.tab) query.set('tab', params.tab);
+  if (params?.page !== undefined && params?.page !== null) query.set('page', String(params.page));
+  if (params?.lang) query.set('lang', params.lang);
+  if (params?.sub) query.set('sub', params.sub);
+  const qStr = query.toString();
+  return buildSeriesPath(workspaceId, seriesId, `production${qStr ? `?${qStr}` : ''}`);
+};
+
 /** Bàn duyệt cấp Series (Producer). Editor mở đường dẫn này sẽ được route chuyển sang review-queue. */
 export const buildEditorDeskUrl = (
   workspaceId: string,

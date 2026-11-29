@@ -125,7 +125,7 @@ describe('AppShell Component', () => {
     expect(screen.queryByText('Chèn chữ & Bóng thoại')).not.toBeInTheDocument();
   });
 
-  it('hiển thị sidebar gọn 3 mục cho vai trò EDITOR trong ngữ cảnh Series (TASK-390)', () => {
+  it('hiển thị sidebar cho vai trò EDITOR trong ngữ cảnh Series theo chuẩn E07-E12', () => {
     const editorUser: CurrentUser = {
       name: 'Vũ Biên Tập',
       role: 'USER',
@@ -134,16 +134,25 @@ describe('AppShell Component', () => {
       avatarInitials: 'VB',
     };
 
-    renderInRouter(editorUser, '/workspaces/ws-1/series/ser-1/editor/desk');
+    renderInRouter(editorUser, '/workspaces/ws-1/series/ser-1/production');
 
     const sidebar = screen.getByTestId('app-shell-sidebar');
-    expect(within(sidebar).getByText('SẢN XUẤT CHƯƠNG')).toBeInTheDocument();
-    expect(within(sidebar).getByText('QUẢN LÝ SERIES')).toBeInTheDocument();
-    expect(within(sidebar).getByText('Bàn duyệt')).toBeInTheDocument();
-    expect(within(sidebar).getByText('Đọc bộ truyện')).toBeInTheDocument();
+    expect(within(sidebar).getByText('SẢN XUẤT')).toBeInTheDocument();
+    expect(within(sidebar).getByText('Sản xuất chương')).toBeInTheDocument();
+    expect(within(sidebar).getByText('TÀI NGUYÊN SERIES')).toBeInTheDocument();
     expect(within(sidebar).getByText('Series Bible')).toBeInTheDocument();
 
-    // Các mục trùng đã bỏ khỏi sidebar Editor (TASK-389 + TASK-390)
+    // Select đổi series
+    expect(within(sidebar).getByRole('combobox', { name: 'Đổi series' })).toBeInTheDocument();
+
+    // Nút quay lại tổng quan studio
+    expect(within(sidebar).getByText('Tổng quan studio')).toBeInTheDocument();
+
+    // Các mục cũ đã bỏ khỏi sidebar Editor
+    expect(within(sidebar).queryByText('Bàn duyệt')).not.toBeInTheDocument();
+    expect(within(sidebar).queryByText('Đọc bộ truyện')).not.toBeInTheDocument();
+    expect(within(sidebar).queryByText('SẢN XUẤT CHƯƠNG')).not.toBeInTheDocument();
+    expect(within(sidebar).queryByText('QUẢN LÝ SERIES')).not.toBeInTheDocument();
     expect(within(sidebar).queryByText('Kiểm tra & Hiệu đính')).not.toBeInTheDocument();
     expect(within(sidebar).queryByText('Tổng quan series')).not.toBeInTheDocument();
     expect(within(sidebar).queryByText('Việc đang làm')).not.toBeInTheDocument();

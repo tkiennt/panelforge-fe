@@ -67,12 +67,14 @@ import { RouteFallback } from '@/shared/components/RouteFallback';
 import { StudioSwitcher } from '@/shared/components/StudioSwitcher';
 import { useQuery } from '@tanstack/react-query';
 import { seriesService } from '@/services/series.service';
+import { bibleService } from '@/services/bible.service';
 import { useEditorQueue, filterEditorSeries } from '@/roles/editor/hooks';
 import { EditorBreadcrumb } from './editorBreadcrumb';
 import { getAvatarColor } from '@/shared/ui/dashboard';
 import {
   buildChapterManagementUrl,
   buildChapterReaderUrl,
+  buildEditorProductionUrl,
   buildEditorReviewQueueUrl,
   buildProductionWorkspaceUrl,
   buildScriptReviewUrl,
@@ -238,7 +240,7 @@ export function AppShell({
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
   const searchParams = new URLSearchParams(location.search);
-  const chapterId = params.chapterId || searchParams.get('chapterId');
+  const chapterId = params.chapterId || searchParams.get('chapterId') || searchParams.get('chapter');
   const chapterQuery = chapterId ? `?chapterId=${encodeURIComponent(chapterId)}` : '';
   const rawChapterNumber = chapterId?.replace(/^chapter-?/i, '').replace(/^chap-?/i, '') ?? '';
   const chapterNumberLabel = /^\d+$/.test(rawChapterNumber) ? rawChapterNumber : null;
@@ -306,6 +308,14 @@ export function AppShell({
       },
     );
   }, [allWorkspaceSeries, currentUser, isEditor]);
+
+  const { data: bibleDesignQueue = [] } = useQuery({
+    queryKey: ['bible-design-queue', seriesId],
+    queryFn: () => bibleService.getBibleDesignQueue(seriesId!),
+    enabled: Boolean(isEditor && isSeriesContext && seriesId),
+    staleTime: 30 * 1000,
+  });
+  const hasPendingBibleItems = (bibleDesignQueue?.length ?? 0) > 0;
 
   // Dynamic configuration based on context
   const getNavSections = () => {
@@ -476,30 +486,43 @@ export function AppShell({
 
     if (effectiveRole === 'EDITOR') {
       if (isSeriesContext) {
+        const seriesPendingCount = seriesId ? (editorQueue.countsBySeries[seriesId] ?? 0) : 0;
+        const productionHref = buildEditorProductionUrl(workspaceId!, seriesId!);
+
         return [
           {
-            section: t('navigation.sidebar.chapterProduction', 'SẢN XUẤT CHƯƠNG'),
+            section: t('navigation.sections.seriesResources', 'TÀI NGUYÊN SERIES'),
             items: [
-              {
-                icon: ShieldCheck,
-                label: t('navigation.menu.reviewDesk', 'Bàn duyệt'),
-                href: buildEditorReviewQueueUrl(workspaceId!, seriesId!),
-              },
-            ],
-          },
-          {
-            section: t('navigation.sections.seriesManagement', 'QUẢN LÝ SERIES'),
-            items: [
-              {
-                icon: BookOpen,
-                label: t('navigation.menu.readSeries', 'Đọc bộ truyện'),
-                href: `/workspaces/${workspaceId}/series/${seriesId}/read`,
-              },
               {
                 icon: BookMarked,
                 label: t('navigation.menu.bible', 'Series Bible'),
                 href: `/workspaces/${workspaceId}/series/${seriesId}/bible`,
-                badge: { type: 'text', text: 'VAULT', color: 'bg-stone-100 text-stone-600' },
+                badge: hasPendingBibleItems
+                  ? {
+                      type: 'text',
+                      text: t('navigation.badges.pendingReview', 'chờ duyệt'),
+                      color: 'bg-amber-100 text-amber-800',
+                    }
+                  : undefined,
+              },
+            ],
+          },
+          {
+            section: t('navigation.sections.production', 'SẢN XUẤT'),
+            items: [
+              {
+                icon: Kanban,
+                label: t('navigation.menu.chapterProduction', 'Sản xuất chương'),
+                href: productionHref,
+                isActive: location.pathname.includes('/production'),
+                badge:
+                  seriesPendingCount > 0
+                    ? {
+                        type: 'count',
+                        count: seriesPendingCount,
+                        color: 'bg-rose-500 text-white',
+                      }
+                    : undefined,
               },
             ],
           },
