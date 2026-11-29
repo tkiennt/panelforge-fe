@@ -148,14 +148,6 @@ export const paymentService = {
     );
     return res.data;
   },
-
-  /** GET /workspaces/{workspaceId}/reader-stats (Producer, endpoint không swallow lỗi) */
-  async getReaderStats(workspaceId: string): Promise<WorkspaceReaderStatsDto> {
-    const res = await axiosClient.get<WorkspaceReaderStatsDto>(
-      `/workspaces/${workspaceId}/reader-stats`,
-    );
-    return res.data;
-  },
 };
 
 export const POPULAR_VIETNAM_BANKS = [

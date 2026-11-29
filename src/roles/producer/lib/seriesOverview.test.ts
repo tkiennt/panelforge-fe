@@ -43,13 +43,51 @@ const createMockChapterInfo = (
 
 describe('seriesOverview.ts', () => {
   describe('isChapterTrulyPublished', () => {
-    it('chương đã bàn giao nhưng chưa phát hành không được tính là đã phát hành', () => {
+    const now = new Date('2026-06-01T12:00:00Z');
+
+    it('chương có status HandedOffAndPublished và publishedAt ở quá khứ: được tính là đã phát hành', () => {
       const chapter: ChapterDto = {
         id: 'chap-1',
         seriesId: 'ser-1',
         chapterNumber: 1,
         title: 'Chương 1',
-        status: 'ChapterApproved',
+        status: 'HandedOffAndPublished',
+        isHandedOff: true,
+        publishedAt: '2026-05-01T00:00:00Z',
+        createdAt: '2026-01-01T00:00:00Z',
+        scenesCount: 0,
+        pagesCount: 20,
+        versionVector: 1,
+      };
+
+      expect(isChapterTrulyPublished(chapter, now)).toBe(true);
+    });
+
+    it('chương có status HandedOffAndPublished nhưng publishedAt ở tương lai: không được tính là đã phát hành', () => {
+      const chapter: ChapterDto = {
+        id: 'chap-2',
+        seriesId: 'ser-1',
+        chapterNumber: 2,
+        title: 'Chương 2',
+        status: 'HandedOffAndPublished',
+        isHandedOff: true,
+        publishedAt: '2026-07-01T00:00:00Z',
+        createdAt: '2026-01-01T00:00:00Z',
+        scenesCount: 0,
+        pagesCount: 20,
+        versionVector: 1,
+      };
+
+      expect(isChapterTrulyPublished(chapter, now)).toBe(false);
+    });
+
+    it('chương thiếu publishedAt: không được tính là đã phát hành', () => {
+      const chapter: ChapterDto = {
+        id: 'chap-3',
+        seriesId: 'ser-1',
+        chapterNumber: 3,
+        title: 'Chương 3',
+        status: 'HandedOffAndPublished',
         isHandedOff: true,
         publishedAt: null,
         createdAt: '2026-01-01T00:00:00Z',
@@ -58,41 +96,25 @@ describe('seriesOverview.ts', () => {
         versionVector: 1,
       };
 
-      expect(isChapterTrulyPublished(chapter)).toBe(false);
+      expect(isChapterTrulyPublished(chapter, now)).toBe(false);
     });
 
-    it('chương có status HandedOffAndPublished được tính là đã phát hành', () => {
+    it('chương không phải status HandedOffAndPublished: không được tính là đã phát hành', () => {
       const chapter: ChapterDto = {
-        id: 'chap-2',
+        id: 'chap-4',
         seriesId: 'ser-1',
-        chapterNumber: 2,
-        title: 'Chương 2',
-        status: 'HandedOffAndPublished',
-        isHandedOff: true,
-        createdAt: '2026-01-01T00:00:00Z',
-        scenesCount: 0,
-        pagesCount: 20,
-        versionVector: 1,
-      };
-
-      expect(isChapterTrulyPublished(chapter)).toBe(true);
-    });
-
-    it('chương có publishedAt được tính là đã phát hành', () => {
-      const chapter: ChapterDto = {
-        id: 'chap-3',
-        seriesId: 'ser-1',
-        chapterNumber: 3,
-        title: 'Chương 3',
+        chapterNumber: 4,
+        title: 'Chương 4',
         status: 'ChapterApproved',
-        publishedAt: '2026-01-10T00:00:00Z',
+        isHandedOff: true,
+        publishedAt: '2026-05-01T00:00:00Z',
         createdAt: '2026-01-01T00:00:00Z',
         scenesCount: 0,
         pagesCount: 20,
         versionVector: 1,
       };
 
-      expect(isChapterTrulyPublished(chapter)).toBe(true);
+      expect(isChapterTrulyPublished(chapter, now)).toBe(false);
     });
   });
 
@@ -418,23 +440,26 @@ describe('seriesOverview.ts', () => {
   });
 
   describe('formatReadingDirection', () => {
-    it('nhận RightToLeft hoặc 1 và trả về key dịch', () => {
+    it('nhận RightToLeft hoặc 0 và trả về key dịch (0 = RightToLeft)', () => {
       expect(formatReadingDirection('RightToLeft')).toBe(
         'producerOverview.readingDirection.rightToLeft',
       );
-      expect(formatReadingDirection(1)).toBe('producerOverview.readingDirection.rightToLeft');
+      expect(formatReadingDirection(0)).toBe('producerOverview.readingDirection.rightToLeft');
+      expect(formatReadingDirection('0')).toBe('producerOverview.readingDirection.rightToLeft');
     });
 
-    it('nhận LeftToRight hoặc 0 và trả về key dịch', () => {
+    it('nhận LeftToRight hoặc 1 và trả về key dịch (1 = LeftToRight)', () => {
       expect(formatReadingDirection('LeftToRight')).toBe(
         'producerOverview.readingDirection.leftToRight',
       );
-      expect(formatReadingDirection(0)).toBe('producerOverview.readingDirection.leftToRight');
+      expect(formatReadingDirection(1)).toBe('producerOverview.readingDirection.leftToRight');
+      expect(formatReadingDirection('1')).toBe('producerOverview.readingDirection.leftToRight');
     });
 
-    it('nhận Vertical hoặc 2 và trả về key dịch', () => {
+    it('nhận Vertical hoặc 2 và trả về key dịch (2 = Vertical)', () => {
       expect(formatReadingDirection('Vertical')).toBe('producerOverview.readingDirection.vertical');
       expect(formatReadingDirection(2)).toBe('producerOverview.readingDirection.vertical');
+      expect(formatReadingDirection('2')).toBe('producerOverview.readingDirection.vertical');
     });
 
     it('trả về null khi không xác định', () => {

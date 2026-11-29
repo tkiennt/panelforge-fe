@@ -19,7 +19,7 @@ import { buildSeriesWorkBoardUrl } from '@/app/routePaths';
 import { seriesService } from '@/services/series.service';
 import { chapterService, type ChapterDto } from '@/services/chapter.service';
 import { assignmentService } from '@/services/assignment.service';
-import { paymentService } from '@/services/payment.service';
+import { monetizationService } from '@/services/payment.service';
 import { pipelineService } from '@/services/pipeline.service';
 import { seriesOverviewPendingAdapter } from '@/services/pending/seriesOverviewPending.adapter';
 import {
@@ -221,7 +221,7 @@ export const SeriesOverviewView: React.FC = () => {
     refetch: refetchReaderStats,
   } = useQuery({
     queryKey: ['workspace', workspaceId, 'series', seriesId, 'readerStats'],
-    queryFn: () => paymentService.getReaderStats(workspaceId),
+    queryFn: () => monetizationService.getReaderStats(workspaceId),
     enabled: Boolean(workspaceId && seriesId),
   });
 
@@ -541,7 +541,29 @@ export const SeriesOverviewView: React.FC = () => {
               : t('producerOverview.kpi.pagesDoneNoChapter', 'Trang xong')
           }
           value={
-            isPendingChapters ? (
+            isErrorChapters ? (
+              <span className='text-xs font-normal text-rose-600 flex items-center gap-1'>
+                <AlertCircle className='size-3.5' />
+                <button
+                  type='button'
+                  onClick={() => void refetchChapters()}
+                  className='underline hover:text-rose-800 cursor-pointer'
+                >
+                  {t('producerOverview.errors.retry', 'Thử lại')}
+                </button>
+              </span>
+            ) : isErrorReviewStats ? (
+              <span className='text-xs font-normal text-rose-600 flex items-center gap-1'>
+                <AlertCircle className='size-3.5' />
+                <button
+                  type='button'
+                  onClick={() => void refetchReviewStats()}
+                  className='underline hover:text-rose-800 cursor-pointer'
+                >
+                  {t('producerOverview.errors.retry', 'Thử lại')}
+                </button>
+              </span>
+            ) : isPendingChapters || isPendingReviewStats ? (
               '…'
             ) : !targetChapter ? (
               '—'
@@ -570,7 +592,11 @@ export const SeriesOverviewView: React.FC = () => {
               : undefined
           }
           subLine={
-            !isPendingChapters && !targetChapter
+            !isPendingChapters &&
+            !isErrorChapters &&
+            !isPendingReviewStats &&
+            !isErrorReviewStats &&
+            !targetChapter
               ? t('producerOverview.kpi.noChapterInProd', 'Chưa có chương đang sản xuất')
               : undefined
           }
@@ -1007,6 +1033,19 @@ export const SeriesOverviewView: React.FC = () => {
           </div>
         ) : (
           <div className='overflow-x-auto min-w-0 max-w-full'>
+            {isErrorReviewStats && (
+              <div
+                data-testid='table-review-stats-error'
+                className='mb-3 p-2.5 rounded-lg border border-rose-200 dark:border-rose-900/50 bg-rose-50/50 dark:bg-rose-950/20 text-xs text-rose-700 dark:text-rose-300 flex items-center justify-between'
+              >
+                <span>
+                  {t('producerOverview.errors.loadReviewStatsFailed', 'Không thể tải thống kê duyệt')}
+                </span>
+                <Button variant='danger' size='sm' onClick={() => void refetchReviewStats()}>
+                  {t('producerOverview.errors.retry', 'Thử lại')}
+                </Button>
+              </div>
+            )}
             <table className='w-full text-left text-xs'>
               <thead>
                 <tr className='border-b border-stone-200 dark:border-stone-800 text-stone-500 font-medium'>
@@ -1029,9 +1068,21 @@ export const SeriesOverviewView: React.FC = () => {
               </thead>
               <tbody className='divide-y divide-stone-100 dark:divide-stone-800'>
                 {inProgressChapters.map((c) => {
+                  const isPhaseUncertain =
+                    c.chapter.status === 'InProduction' && !c.chapter.isHandedOff;
+
                   let waitText = '—';
                   if (c.phase === 'postProduction') {
-                    if (c.chapter.isHandedOff && !isChapterTrulyPublished(c.chapter)) {
+                    if (
+                      c.chapter.publishedAt &&
+                      new Date(c.chapter.publishedAt).getTime() > Date.now()
+                    ) {
+                      waitText = t(
+                        'producerOverview.table.waitScheduledRelease',
+                        { date: formatDate(c.chapter.publishedAt) },
+                        `Hẹn phát hành ${formatDate(c.chapter.publishedAt)}`,
+                      );
+                    } else if (c.chapter.isHandedOff || c.chapter.status === 'HandedOffAndPublished') {
                       waitText = t(
                         'producerOverview.table.waitHandedOffPending',
                         'Đã bàn giao · chờ phát hành',
@@ -1099,11 +1150,23 @@ export const SeriesOverviewView: React.FC = () => {
                         </div>
                       </td>
                       <td className='py-2.5 px-3'>
-                        <PhasePill phase={c.phase} />
+                        {isPhaseUncertain && isPendingReviewStats ? (
+                          <span className='text-stone-400'>…</span>
+                        ) : isPhaseUncertain && isErrorReviewStats ? (
+                          <span className='text-stone-500 dark:text-stone-400 font-medium'>
+                            {t('producerOverview.table.phaseUncertain', 'Chưa rõ')}
+                          </span>
+                        ) : (
+                          <PhasePill phase={c.phase} />
+                        )}
                       </td>
                       <td className='py-2.5 px-3'>
                         <div className='w-full min-w-[120px] max-w-[200px]'>
-                          {c.phase === 'production' && isErrorProgress ? (
+                          {isPhaseUncertain && isPendingReviewStats ? (
+                            <span className='text-stone-400'>…</span>
+                          ) : isPhaseUncertain && isErrorReviewStats ? (
+                            <span className='text-stone-400'>—</span>
+                          ) : c.phase === 'production' && isErrorProgress ? (
                             <span className='text-xs text-rose-600 flex items-center gap-1'>
                               <span>—</span>
                               <button
@@ -1119,6 +1182,8 @@ export const SeriesOverviewView: React.FC = () => {
                             </span>
                           ) : c.phase === 'production' && isPendingProgress ? (
                             <span className='text-stone-400'>…</span>
+                          ) : c.phase === 'production' && !c.progress ? (
+                            <span className='text-stone-400'>—</span>
                           ) : (
                             <PhaseBar phases={c.prog} />
                           )}
@@ -1142,11 +1207,15 @@ export const SeriesOverviewView: React.FC = () => {
             className='text-stone-500 hover:text-stone-800 dark:hover:text-stone-200 cursor-pointer font-medium select-none'
             data-testid='details-published-summary'
           >
-            {t(
-              'producerOverview.panels.publishedChaptersCount',
-              { count: publishedChapters.length },
-              `${publishedChapters.length} chương đã phát hành`,
-            )}
+            {isPendingChapters
+              ? '…'
+              : isErrorChapters
+                ? t('producerOverview.panels.publishedChaptersHeader', 'Chương đã phát hành')
+                : t(
+                    'producerOverview.panels.publishedChaptersCount',
+                    { count: publishedChapters.length },
+                    `${publishedChapters.length} chương đã phát hành`,
+                  )}
           </summary>
           {isErrorChapters ? (
             <div className='py-2 text-rose-600 flex items-center gap-2'>

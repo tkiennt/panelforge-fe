@@ -2740,7 +2740,7 @@
     "publishedChapters": "{count} published chapters",
     "inProgressChapters": "{count} in progress",
     "formats": {
-      "manga": "Manga B5",
+      "manga": "Manga",
       "webtoon": "Webtoon",
       "comic": "Comic"
     },
@@ -2787,6 +2787,7 @@
       "inProgressChapters": "Chapters in Progress",
       "inProgressChaptersNote": "click to open chapter",
       "noInProgressChapters": "No chapters currently in progress.",
+      "publishedChaptersHeader": "Published chapters",
       "publishedChaptersCount": "{count} published chapters",
       "noPublishedChapters": "No chapters published yet."
     },
@@ -2802,9 +2803,11 @@
       "waitPreRemaining": "{count} conditions remaining before production",
       "waitPreReady": "Ready to begin production",
       "waitProdReview": "{cr} change requests · {review} tasks awaiting review",
+      "waitScheduledRelease": "Scheduled for release {date}",
       "waitHandedOffPending": "Handed off · pending release",
       "waitPostApproved": "Signed off · ready for handoff",
       "waitPostPending": "Awaiting your sign-off",
+      "phaseUncertain": "Uncertain",
       "overdueCount": "{count} overdue tasks"
     },
     "tooltips": {
@@ -2815,6 +2818,7 @@
     "errors": {
       "loadSeriesFailed": "Failed to load series information",
       "loadProgressFailed": "Failed to load progress data",
+      "loadReviewStatsFailed": "Failed to load review statistics",
       "loadReaderStatsFailed": "Failed to load reader statistics",
       "retry": "Retry"
     }

@@ -7,7 +7,7 @@ import { SeriesOverviewView } from './SeriesOverviewView';
 import { seriesService } from '@/services/series.service';
 import { chapterService } from '@/services/chapter.service';
 import { assignmentService } from '@/services/assignment.service';
-import { paymentService } from '@/services/payment.service';
+import { monetizationService } from '@/services/payment.service';
 import { pipelineService } from '@/services/pipeline.service';
 import { seriesOverviewPendingAdapter } from '@/services/pending/seriesOverviewPending.adapter';
 
@@ -33,7 +33,7 @@ vi.mock('@/services/assignment.service', () => ({
 }));
 
 vi.mock('@/services/payment.service', () => ({
-  paymentService: {
+  monetizationService: {
     getReaderStats: vi.fn(),
   },
 }));
@@ -191,7 +191,7 @@ describe('SeriesOverviewView.test.tsx', () => {
     vi.mocked(chapterService.getChaptersBySeries).mockResolvedValue(mockChapters as any);
     vi.mocked(seriesService.getSeriesProgress).mockResolvedValue(mockProgress as any);
     vi.mocked(assignmentService.getSeriesReviewStats).mockResolvedValue(mockReviewStats as any);
-    vi.mocked(paymentService.getReaderStats).mockResolvedValue(mockReaderStats as any);
+    vi.mocked(monetizationService.getReaderStats).mockResolvedValue(mockReaderStats as any);
     vi.mocked(pipelineService.fetchPipelineStages).mockResolvedValue([]);
     vi.mocked(assignmentService.getTaskGrid).mockResolvedValue({
       chapterId: 'chap-2',
@@ -263,9 +263,13 @@ describe('SeriesOverviewView.test.tsx', () => {
     expect(inProgressPanel).toHaveTextContent('Không thể tải tiến độ');
 
     // Phụ đề không chứa số chương đã phát hành hay số đang làm
-    const headerDesc = screen.getByText(/Manga B5/);
+    const headerDesc = screen.getByText(/Manga/);
     expect(headerDesc.textContent).not.toContain('chương đã phát hành');
     expect(headerDesc.textContent).not.toContain('đang làm');
+
+    // Mục gập không hiện "0 chương đã phát hành"
+    const publishedDetails = screen.getByTestId('details-published-summary');
+    expect(publishedDetails.textContent).not.toContain('0 chương đã phát hành');
   });
 
   it('tiến độ lỗi nhưng KPI và bảng vẫn hiện', async () => {
@@ -296,7 +300,7 @@ describe('SeriesOverviewView.test.tsx', () => {
     expect(chap2Row).toHaveTextContent('Thử lại');
   });
 
-  it('thống kê duyệt lỗi: KPI yêu cầu sửa hiện lỗi', async () => {
+  it('thống kê duyệt lỗi: KPI yêu cầu sửa hiện lỗi và không hiện "Chưa có chương đang sản xuất"', async () => {
     vi.mocked(assignmentService.getSeriesReviewStats).mockRejectedValue(
       new Error('Lỗi tải thống kê duyệt'),
     );
@@ -311,6 +315,14 @@ describe('SeriesOverviewView.test.tsx', () => {
     const openCrKpi = screen.getByTestId('kpi-open-cr');
     expect(openCrKpi).toHaveTextContent('Thử lại');
     expect(openCrKpi.querySelector('.tabular-nums')).toBeNull();
+
+    // KPI Trang xong không hiện "Chưa có chương đang sản xuất"
+    const pagesDoneKpi = screen.getByTestId('kpi-pages-done');
+    expect(pagesDoneKpi.textContent).not.toContain('Chưa có chương đang sản xuất');
+    expect(pagesDoneKpi).toHaveTextContent('Thử lại');
+
+    // Bảng có nút thử lại
+    expect(screen.getByTestId('table-review-stats-error')).toBeInTheDocument();
   });
 
   it('chưa có API lý do: hiện "Chưa có số liệu"', async () => {
@@ -347,6 +359,36 @@ describe('SeriesOverviewView.test.tsx', () => {
 
     // Ngày phát hành lấy từ publishedAt: '2026-01-05T00:00:00Z'
     expect(screen.getByText(/Phát hành 05\/01/)).toBeInTheDocument();
+  });
+
+  it('chương hẹn giờ nằm trong bảng ở nhóm Hậu kỳ và ghi Hẹn phát hành {date}', async () => {
+    const chaptersWithScheduled = [
+      ...mockChapters,
+      {
+        id: 'chap-4',
+        seriesId: 'ser-1',
+        chapterNumber: 4,
+        title: 'Trận chiến tương lai',
+        status: 'HandedOffAndPublished',
+        isHandedOff: true,
+        publishedAt: '2099-12-31T00:00:00Z',
+        pagesCount: 30,
+        scenesCount: 0,
+        versionVector: 1,
+        createdAt: '2026-01-04T00:00:00Z',
+      },
+    ];
+    vi.mocked(chapterService.getChaptersBySeries).mockResolvedValue(chaptersWithScheduled as any);
+
+    renderView();
+
+    await waitFor(() => {
+      expect(screen.getByText('Thần Thoại Kiếm Khách')).toBeInTheDocument();
+    });
+
+    const chap4Row = screen.getByTestId('chapter-row-chap-4');
+    expect(chap4Row).toBeInTheDocument();
+    expect(chap4Row).toHaveTextContent(/Hẹn phát hành/);
   });
 
   it('bấm chương mở đúng URL', async () => {

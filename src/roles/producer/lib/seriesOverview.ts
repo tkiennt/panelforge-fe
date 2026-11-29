@@ -2,8 +2,15 @@ import type { ChapterDto } from '@/services/chapter.service';
 import type { TaskGridDto } from '@/types/pipeline';
 import type { ProducerChapterInfo } from './chapterProduction';
 
-export function isChapterTrulyPublished(chapter: ChapterDto): boolean {
-  return chapter.status === 'HandedOffAndPublished' || Boolean(chapter.publishedAt);
+export function isChapterTrulyPublished(
+  chapter: ChapterDto,
+  now: Date = new Date(),
+): boolean {
+  if (chapter.status !== 'HandedOffAndPublished') return false;
+  if (!chapter.publishedAt) return false;
+  const pubDate = new Date(chapter.publishedAt);
+  if (isNaN(pubDate.getTime())) return false;
+  return pubDate.getTime() <= now.getTime();
 }
 
 export interface InProgressKpiResult {
@@ -244,10 +251,10 @@ export function formatReadingDirection(direction?: string | number | null): stri
   if (direction == null) return null;
 
   const dirStr = String(direction).trim().toLowerCase();
-  if (dirStr === 'righttoleft' || dirStr === '1') {
+  if (dirStr === 'righttoleft' || dirStr === '0') {
     return 'producerOverview.readingDirection.rightToLeft';
   }
-  if (dirStr === 'lefttoright' || dirStr === '0') {
+  if (dirStr === 'lefttoright' || dirStr === '1') {
     return 'producerOverview.readingDirection.leftToRight';
   }
   if (dirStr === 'vertical' || dirStr === '2') {

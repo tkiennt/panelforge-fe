@@ -2740,7 +2740,7 @@
     "publishedChapters": "{count} chương đã phát hành",
     "inProgressChapters": "{count} đang làm",
     "formats": {
-      "manga": "Manga B5",
+      "manga": "Manga",
       "webtoon": "Webtoon",
       "comic": "Comic"
     },
@@ -2787,6 +2787,7 @@
       "inProgressChapters": "Các chương đang làm",
       "inProgressChaptersNote": "bấm để mở chương",
       "noInProgressChapters": "Không có chương đang làm.",
+      "publishedChaptersHeader": "Chương đã phát hành",
       "publishedChaptersCount": "{count} chương đã phát hành",
       "noPublishedChapters": "Chưa có chương đã phát hành."
     },
@@ -2802,9 +2803,11 @@
       "waitPreRemaining": "Còn {count} điều kiện trước khi sản xuất",
       "waitPreReady": "Sẵn sàng bắt đầu sản xuất",
       "waitProdReview": "{cr} yêu cầu sửa · {review} việc chờ duyệt",
+      "waitScheduledRelease": "Hẹn phát hành {date}",
       "waitHandedOffPending": "Đã bàn giao · chờ phát hành",
       "waitPostApproved": "Đã chốt · chờ bàn giao",
       "waitPostPending": "Chờ bạn chốt",
+      "phaseUncertain": "Chưa rõ",
       "overdueCount": "{count} việc trễ"
     },
     "tooltips": {
@@ -2815,6 +2818,7 @@
     "errors": {
       "loadSeriesFailed": "Không thể tải thông tin series",
       "loadProgressFailed": "Không thể tải tiến độ",
+      "loadReviewStatsFailed": "Không thể tải thống kê duyệt",
       "loadReaderStatsFailed": "Không thể tải số liệu độc giả",
       "retry": "Thử lại"
     }
