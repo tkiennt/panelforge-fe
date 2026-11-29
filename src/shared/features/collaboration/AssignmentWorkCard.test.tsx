@@ -390,7 +390,7 @@ describe('AssignmentWorkCard: Editor/Producer duyệt', () => {
       }),
     );
 
-    await user.click(await screen.findByRole('button', { name: 'Chấp nhận phản đối' }));
+    await user.click(await screen.findByRole('button', { name: 'Từ chối yêu cầu' }));
     await user.type(
       screen.getByRole('textbox', { name: /Lý do chấp nhận phản đối/ }),
       'Giữ nguyên bố cục',
