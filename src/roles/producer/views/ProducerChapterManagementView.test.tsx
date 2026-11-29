@@ -60,8 +60,8 @@ vi.mock('@/shared/modals/StartProductionModal', () => ({
 vi.mock('../modals/ChapterAssignmentsModal', () => ({
   ChapterAssignmentsModal: () => null,
 }));
-vi.mock('../modals/ChapterEditionsModal', () => ({
-  ChapterEditionsModal: () => null,
+vi.mock('@/shared/features/language-edition/ChapterLanguageEditions', () => ({
+  ChapterLanguageEditions: () => null,
 }));
 vi.mock('../modals/PreviewLinksModal', () => ({
   PreviewLinksModal: () => null,

@@ -1082,6 +1082,7 @@ export const EditorDeskView: React.FC<EditorDeskViewProps> = () => {
                 </div>
               </button>
 
+
               {statsExpanded && (
                 <CardBody
                   data-testid='editor-desk-stats-body'

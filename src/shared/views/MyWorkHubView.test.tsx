@@ -10,6 +10,10 @@ vi.mock('@/services/assignment.service', () => ({ assignmentService: { getMyWork
 vi.mock('@/services/panel.service', () => ({
   panelService: { getPanelsByPage: vi.fn().mockResolvedValue([]) },
 }));
+vi.mock('@/services/chapter-edition.service', () => ({
+  chapterEditionService: { getMyEditionTasks: vi.fn().mockResolvedValue([]) },
+}));
+}));
 
 const lot = (id: string, role: string, statuses: string[]) =>
   ({

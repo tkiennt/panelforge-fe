@@ -31,5 +31,5 @@ Giám đốc Sản xuất (Producer) chịu trách nhiệm vận hành Studio Wo
 - `SeriesPipelineModal.tsx`: Cấu hình các giai đoạn sản xuất (stages), cổng kiểm duyệt (approval gates) và luồng chuyển tiếp.
 - `SeriesPresetsModal.tsx`: Thiết lập quy chuẩn font chữ (Typography Presets) và thông số kỹ thuật.
 - `ChapterAssignmentsModal.tsx`: Quản lý và phân bổ nhiệm vụ thực hiện theo từng chương.
-- `ChapterEditionsModal.tsx`: Quản lý danh sách ấn bản phát hành của chương.
+- Ấn bản ngôn ngữ: dải tab trên trang chương (`shared/features/language-edition/ChapterLanguageEditions.tsx`), màn dịch `TranslationDeskView` (BR-34).
 - `PreviewLinksModal.tsx`: Tạo và quản lý liên kết xem trước bảo mật cho bản thảo chương.

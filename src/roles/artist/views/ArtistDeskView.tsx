@@ -86,7 +86,6 @@ import {
   suggestBalloonPosition,
   type Rect,
 } from '@/shared/lib/lettering/keepOutZones';
-import { LanguageSelector } from '@/shared/components/LanguageSelector';
 import { suggestBalloonType } from '../utils/letteringScript';
 import { LetteringPropertyPanel } from '../components/desk/LetteringPropertyPanel';
 import { PanelAiTools } from '@/shared/features/ai-agents/PanelAiTools';
@@ -4038,15 +4037,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
                     <ListOrdered className='w-3.5 h-3.5 shrink-0' aria-hidden='true' />
                     <span>{t('artist.lettering.readingOrder')}</span>
                   </button>
-                </div>
-                <div className='shrink-0'>
-                  <LanguageSelector
-                    languages={seriesLanguages}
-                    activeLang={activeLang}
-                    onChange={setActiveLang}
-                    originalLang={originalLang}
-                    counts={untranslatedCounts}
-                  />
                 </div>
               </div>
               {keepOut.conflictMessage && (

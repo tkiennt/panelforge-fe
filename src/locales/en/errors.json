@@ -344,7 +344,11 @@
       "reviewFailed": "Failed to review translated edition.",
       "approveFailed": "Failed to approve translated edition.",
       "publishFailed": "Failed to publish translated edition.",
-      "reopenFailed": "Failed to reopen translated edition."
+      "reopenFailed": "Failed to reopen translated edition.",
+      "openFailed": "Failed to open the translated edition.",
+      "assignFailed": "Failed to change the translation assignee.",
+      "workspaceFailed": "Could not load the translation desk.",
+      "tasksFailed": "Could not load your translation work."
     },
     "user": {
       "getProfileFailed": "Failed to load user profile.",

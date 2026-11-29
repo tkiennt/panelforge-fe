@@ -161,7 +161,8 @@
       "gridRejectedTitle": "Đã yêu cầu sửa lại",
       "gridRejectErrorTitle": "Lỗi yêu cầu sửa",
       "gridRejectErrorDesc": "Không thể gửi yêu cầu sửa lại."
-    }
+    },
+    "openEditionReview": "Thẩm định"
   },
   "scriptReview": {
     "common": {

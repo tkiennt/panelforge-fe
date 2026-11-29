@@ -1,0 +1,762 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import {
+  ArrowLeft,
+  CheckCircle2,
+  Eye,
+  Languages,
+  Plus,
+  Send,
+  Trash2,
+  TriangleAlert,
+} from 'lucide-react';
+import { useTranslation } from '@/lib/i18n';
+import { Badge, Button, EmptyState } from '@/shared/ui';
+import {
+  chapterEditionService,
+  type TranslationElementDto,
+  type TranslationSourceElementDto,
+  type TranslationWorkspaceDto,
+  type TranslationWorkspacePageDto,
+} from '@/services/chapter-edition.service';
+import { isAutoTranslateSupportedPair, translateText } from '@/services/translation.service';
+import { formatContentLanguageName } from '@/shared/lib/multilingual';
+import { EDITION_STEP_TONE, editionStep } from './editionFlow';
+
+const TEXT_OVERFLOW = 'TEXT_OVERFLOW';
+const NEW_BALLOON = { elementType: 'SPEECH_BALLOON', width: 320, height: 160 };
+
+type Box = Pick<TranslationElementDto, 'x' | 'y' | 'width' | 'height'>;
+
+interface StageBalloon extends Box {
+  id: string;
+  text?: string | null;
+  rotation: number;
+  zIndex: number;
+  fontPx?: number;
+}
+
+const toBalloon = (e: TranslationElementDto | TranslationSourceElementDto): StageBalloon => ({
+  id: e.elementId,
+  x: e.x,
+  y: e.y,
+  width: e.width,
+  height: e.height,
+  rotation: e.rotation,
+  zIndex: e.zIndex,
+  text: e.text,
+  fontPx: typeof e.style?.fontSize === 'number' ? (e.style.fontSize as number) : undefined,
+});
+
+interface PageStageProps {
+  page: TranslationWorkspacePageDto;
+  artUrl?: string | null;
+  balloons: StageBalloon[];
+  ghost?: StageBalloon[];
+  selectedId?: string | null;
+  editable?: boolean;
+  onSelect?: (id: string) => void;
+  /** Kéo/đổi cỡ xong (thả chuột) — lưu một lần, không lưu từng bước di chuyển. */
+  onCommitBox?: (id: string, box: Box) => void;
+  label?: string;
+}
+
+/** Trang = tranh trần + bóng đặt theo toạ độ px của trang (cqw để chữ co theo bề rộng khung). */
+const PageStage: React.FC<PageStageProps> = ({
+  page,
+  artUrl,
+  balloons,
+  ghost = [],
+  selectedId,
+  editable,
+  onSelect,
+  onCommitBox,
+  label,
+}) => {
+  const frameRef = useRef<HTMLDivElement>(null);
+  const [drag, setDrag] = useState<{ id: string; box: Box } | null>(null);
+  const W = page.widthPx || 1200;
+  const H = page.heightPx || 1800;
+
+  const startDrag = (e: React.PointerEvent, b: StageBalloon, mode: 'move' | 'resize') => {
+    if (!editable) return;
+    e.stopPropagation();
+    onSelect?.(b.id);
+    const rect = frameRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const scale = W / rect.width;
+    const origin = { px: e.clientX, py: e.clientY };
+    const start: Box = { x: b.x, y: b.y, width: b.width, height: b.height };
+    let latest = start;
+    const move = (ev: PointerEvent) => {
+      const dx = (ev.clientX - origin.px) * scale;
+      const dy = (ev.clientY - origin.py) * scale;
+      latest =
+        mode === 'move'
+          ? { ...start, x: Math.round(start.x + dx), y: Math.round(start.y + dy) }
+          : {
+              ...start,
+              width: Math.max(40, Math.round(start.width + dx)),
+              height: Math.max(30, Math.round(start.height + dy)),
+            };
+      setDrag({ id: b.id, box: latest });
+    };
+    const up = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      setDrag(null);
+      if (latest !== start) onCommitBox?.(b.id, latest);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  };
+
+  const pct = (v: number, total: number) => `${(v / total) * 100}%`;
+  const place = (b: Box & { rotation?: number }) => ({
+    left: pct(b.x, W),
+    top: pct(b.y, H),
+    width: pct(b.width, W),
+    height: pct(b.height, H),
+    transform: b.rotation ? `rotate(${b.rotation}deg)` : undefined,
+  });
+
+  return (
+    <figure className='m-0 space-y-1'>
+      {label && <figcaption className='text-xs font-semibold text-stone-600'>{label}</figcaption>}
+      <div
+        ref={frameRef}
+        data-testid='translation-page-stage'
+        className='relative w-full overflow-hidden rounded-lg border border-stone-200 bg-white shadow-xs'
+        style={{ aspectRatio: `${W} / ${H}`, containerType: 'inline-size' }}
+      >
+        {artUrl && (
+          <img
+            src={artUrl}
+            alt=''
+            width={W}
+            height={H}
+            className='absolute inset-0 h-full w-full object-fill select-none'
+            draggable={false}
+          />
+        )}
+        {ghost.map((b) => (
+          <div
+            key={`ghost-${b.id}`}
+            aria-hidden='true'
+            className='absolute rounded-[40%] border border-dashed border-stone-400 bg-white/40'
+            style={place(b)}
+          />
+        ))}
+        {balloons.map((b) => {
+          const box = drag?.id === b.id ? { ...b, ...drag.box } : b;
+          const selected = selectedId === b.id;
+          return (
+            <div
+              key={b.id}
+              role={editable ? 'button' : undefined}
+              tabIndex={editable ? 0 : undefined}
+              data-testid={`translation-balloon-${b.id}`}
+              onPointerDown={(e) => startDrag(e, b, 'move')}
+              onClick={() => onSelect?.(b.id)}
+              className={`absolute flex items-center justify-center overflow-hidden rounded-[40%] border bg-white px-[4%] text-center font-comic leading-tight text-stone-900 ${
+                selected ? 'border-orange-500 ring-2 ring-orange-400' : 'border-stone-800'
+              } ${editable ? 'cursor-move touch-none' : ''}`}
+              style={{
+                ...place(box),
+                zIndex: b.zIndex + 1,
+                fontSize: `${((b.fontPx ?? 26) / W) * 100}cqw`,
+              }}
+            >
+              <span className='whitespace-pre-wrap break-words'>{b.text}</span>
+              {editable && selected && (
+                <span
+                  aria-hidden='true'
+                  onPointerDown={(e) => startDrag(e, b, 'resize')}
+                  className='absolute bottom-0 right-0 h-3 w-3 cursor-se-resize rounded-sm bg-orange-500'
+                />
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </figure>
+  );
+};
+
+export interface TranslationDeskViewProps {
+  workspaceRole?: string | null;
+  userRoles?: string[];
+  onShowToast?: (title: string, desc: string) => void;
+}
+
+/**
+ * BR-34 (TASK-392/393): màn dịch tối giản của một ấn bản rẽ nhánh. Chỉ có tranh đã duyệt (khóa), lớp bóng của ngôn ngữ
+ * và Bảng dịch. Người được giao sửa khi Draft; Editor thẩm định song song gốc ↔ dịch khi InReview; Producer nghiệm thu.
+ */
+export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
+  workspaceRole,
+  userRoles = [],
+  onShowToast,
+}) => {
+  const { t, lang: uiLang } = useTranslation('production');
+  const {
+    workspaceId = '',
+    seriesId = '',
+    chapterId = '',
+    lang = '',
+  } = useParams<{ workspaceId: string; seriesId: string; chapterId: string; lang: string }>();
+  const [ws, setWs] = useState<TranslationWorkspaceDto | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [pageIdx, setPageIdx] = useState(0);
+  const [artUrls, setArtUrls] = useState<Record<string, string | null>>({});
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [showOriginal, setShowOriginal] = useState(false);
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [ackDrafts, setAckDrafts] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+  const [reviewComment, setReviewComment] = useState('');
+  const artRef = useRef(artUrls);
+  artRef.current = artUrls;
+
+  const roles = new Set([workspaceRole ?? '', ...userRoles].map((r) => r.toUpperCase()));
+  const isEditor = roles.has('EDITOR');
+  const isProducer = roles.has('PRODUCER') || roles.has('ADMINISTRATOR');
+
+  const load = useCallback(async () => {
+    try {
+      setWs(await chapterEditionService.getTranslationWorkspace(chapterId, lang));
+      setError(null);
+    } catch (err: any) {
+      setError(err.message);
+    }
+  }, [chapterId, lang]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  useEffect(
+    () => () => Object.values(artRef.current).forEach((u) => u && URL.revokeObjectURL(u)),
+    [],
+  );
+
+  const page = ws?.pages[pageIdx];
+  useEffect(() => {
+    if (!page || page.pageId in artUrls) return;
+    void chapterEditionService
+      .getPageArtUrl(chapterId, page.pageId)
+      .then((url) => setArtUrls((prev) => ({ ...prev, [page.pageId]: url })));
+  }, [page, artUrls, chapterId]);
+
+  const step = editionStep(ws?.edition);
+  const canEdit = Boolean(ws?.canEdit);
+  const reviewing = step === 'InReview' && isEditor;
+  const langName = formatContentLanguageName(lang, uiLang);
+  const autoTranslate = ws ? isAutoTranslateSupportedPair(ws.originalLanguage, lang) : false;
+
+  const totals = useMemo(() => {
+    const all = ws?.pages ?? [];
+    return {
+      balloons: all.reduce((n, p) => n + p.elements.length, 0),
+      filled: all.reduce((n, p) => n + p.elements.filter((e) => e.text?.trim()).length, 0),
+      overflow: all.reduce(
+        (n, p) => n + p.warnings.filter((w) => w.code === TEXT_OVERFLOW && !w.acknowledged).length,
+        0,
+      ),
+    };
+  }, [ws]);
+
+  const saveElement = async (
+    el: TranslationElementDto | null,
+    patch: Partial<TranslationElementDto> & { overflowAckReason?: string | null },
+  ) => {
+    if (!page) return;
+    const base = el ?? {
+      elementType: NEW_BALLOON.elementType,
+      x: Math.round((page.widthPx - NEW_BALLOON.width) / 2),
+      y: Math.round((page.heightPx - NEW_BALLOON.height) / 2),
+      width: NEW_BALLOON.width,
+      height: NEW_BALLOON.height,
+      rotation: 0,
+      zIndex: page.elements.length + 1,
+      text: '',
+      style: null,
+      overflowAckReason: null,
+      version: undefined,
+    };
+    const next = { ...base, ...patch };
+    setBusy(true);
+    try {
+      const saved = await chapterEditionService.saveTranslationElement(
+        page.pageId,
+        lang,
+        el?.elementId ?? null,
+        {
+          elementType: next.elementType,
+          x: next.x,
+          y: next.y,
+          width: next.width,
+          height: next.height,
+          rotation: next.rotation,
+          zIndex: next.zIndex,
+          text: next.text ?? null,
+          style: next.style ?? null,
+          overflowAckReason: patch.overflowAckReason ?? null,
+          expectedVersion: el?.version ?? null,
+        },
+      );
+      setSelectedId(saved.elementId);
+      setDrafts((d) => {
+        const { [saved.elementId]: _drop, ...rest } = d;
+        return rest;
+      });
+    } catch (err: any) {
+      const conflict = err?.response?.status === 409;
+      onShowToast?.(
+        conflict ? t('translationEdition.desk.conflict') : t('translationEdition.actionError'),
+        err?.response?.data?.error ?? err.message,
+      );
+    } finally {
+      setBusy(false);
+      await load(); // cập nhật version + cảnh báo tràn chữ từ server
+    }
+  };
+
+  const removeElement = async (el: TranslationElementDto) => {
+    if (!page) return;
+    setBusy(true);
+    try {
+      await chapterEditionService.removeTranslationElement(
+        page.pageId,
+        lang,
+        el.elementId,
+        el.version,
+      );
+      setSelectedId(null);
+    } catch (err: any) {
+      onShowToast?.(t('translationEdition.actionError'), err?.response?.data?.error ?? err.message);
+    } finally {
+      setBusy(false);
+      await load();
+    }
+  };
+
+  const machineTranslate = async (el: TranslationElementDto) => {
+    if (!ws || !el.sourceText?.trim()) return;
+    try {
+      const res = await translateText(el.sourceText, ws.originalLanguage, lang);
+      if (res.isFallback) onShowToast?.(t('translationEdition.desk.mtUnavailable'), langName);
+      else setDrafts((d) => ({ ...d, [el.elementId]: res.text }));
+    } catch (err: any) {
+      onShowToast?.(t('translationEdition.desk.mtUnavailable'), err.message);
+    }
+  };
+
+  const runEditionAction = async (action: () => Promise<unknown>, doneTitle: string) => {
+    setBusy(true);
+    try {
+      await action();
+      onShowToast?.(doneTitle, langName);
+      await load();
+    } catch (err: any) {
+      onShowToast?.(t('translationEdition.actionError'), err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (error)
+    return (
+      <div className='p-8'>
+        <EmptyState title={t('translationEdition.loadError')} description={error} />
+      </div>
+    );
+  if (!ws) return <p className='p-8 text-xs text-stone-500'>{t('translationEdition.loading')}</p>;
+
+  const backUrl = `/workspaces/${workspaceId}/series/${seriesId}/chapters?chapterId=${chapterId}&lang=${lang}`;
+  const sourceById = new Map(page?.sourceElements.map((s) => [s.elementId, s]) ?? []);
+  const warningsFor = (id: string) => page?.warnings.filter((w) => w.elementId === id) ?? [];
+
+  return (
+    <div className='flex h-full min-h-0 flex-col bg-[#FAF9F5]' data-testid='translation-desk'>
+      <header className='flex flex-wrap items-center gap-3 border-b border-stone-200 bg-white px-4 py-2'>
+        <Link
+          to={backUrl}
+          className='inline-flex items-center gap-1 text-xs font-semibold text-stone-600 hover:text-stone-900'
+        >
+          <ArrowLeft className='h-3.5 w-3.5' aria-hidden='true' />
+          {t('translationEdition.desk.back')}
+        </Link>
+        <h1 className='text-sm font-bold text-stone-900'>
+          {t('translationEdition.desk.title', {
+            from: ws.originalLanguage.toUpperCase(),
+            to: lang.toUpperCase(),
+          })}
+        </h1>
+        <Badge tone={EDITION_STEP_TONE[step]}>{t(`translationEdition.step.${step}`)}</Badge>
+        <span className='text-xs text-stone-600' data-testid='translation-progress'>
+          {t('translationEdition.desk.progress', { done: totals.filled, total: totals.balloons })}
+        </span>
+        {totals.overflow > 0 && (
+          <Badge tone='warning'>
+            {t('translationEdition.desk.overflowCount', { count: totals.overflow })}
+          </Badge>
+        )}
+        <span className='ml-auto flex flex-wrap items-center gap-2'>
+          {canEdit && (
+            <Button
+              variant='primary'
+              size='sm'
+              disabled={busy || totals.filled < totals.balloons || totals.overflow > 0}
+              data-testid='translation-submit-btn'
+              onClick={() =>
+                void runEditionAction(
+                  () => chapterEditionService.submitEditionTranslation(chapterId, lang),
+                  t('translationEdition.submittedToast'),
+                )
+              }
+              leadingIcon={<Send aria-hidden='true' />}
+            >
+              {t('translationEdition.desk.submit')}
+            </Button>
+          )}
+          {isProducer && step === 'EditorApproved' && (
+            <Button
+              variant='success'
+              size='sm'
+              disabled={busy}
+              data-testid='translation-approve-btn'
+              onClick={() =>
+                void runEditionAction(
+                  () => chapterEditionService.approveEdition(chapterId, lang),
+                  t('translationEdition.approvedToast'),
+                )
+              }
+              leadingIcon={<CheckCircle2 aria-hidden='true' />}
+            >
+              {t('translationEdition.approveBtn')}
+            </Button>
+          )}
+        </span>
+      </header>
+
+      {(ws.edition.isSourceOutdated || (step === 'Draft' && ws.edition.lastReviewComment)) && (
+        <div className='space-y-1 px-4 pt-2 text-xs'>
+          {ws.edition.isSourceOutdated && (
+            <p className='rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-amber-900'>
+              {t('translationEdition.sourceOutdated')}
+            </p>
+          )}
+          {step === 'Draft' && ws.edition.lastReviewComment && (
+            <p className='rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-rose-900'>
+              {t('translationEdition.lastReview', { comment: ws.edition.lastReviewComment })}
+            </p>
+          )}
+        </div>
+      )}
+
+      {ws.pages.length === 0 || !page ? (
+        <div className='p-8'>
+          <EmptyState title={t('translationEdition.desk.noPages')} />
+        </div>
+      ) : (
+        <div className='grid min-h-0 flex-1 grid-cols-[88px_minmax(0,1fr)_minmax(300px,380px)] gap-3 p-3'>
+          <nav
+            aria-label={t('translationEdition.desk.pages')}
+            className='space-y-1 overflow-y-auto'
+          >
+            {ws.pages.map((p, i) => {
+              const done = p.elements.every((e) => e.text?.trim());
+              return (
+                <button
+                  key={p.pageId}
+                  type='button'
+                  aria-current={i === pageIdx ? 'page' : undefined}
+                  onClick={() => {
+                    setPageIdx(i);
+                    setSelectedId(null);
+                  }}
+                  className={`flex w-full items-center justify-between rounded-lg border px-2 py-1.5 text-xs font-semibold cursor-pointer ${
+                    i === pageIdx
+                      ? 'border-orange-500 bg-orange-50 text-orange-800'
+                      : 'border-stone-200 bg-white text-stone-700'
+                  }`}
+                >
+                  {t('translationEdition.desk.page', { n: p.pageNumber })}
+                  {done ? (
+                    <CheckCircle2 className='h-3.5 w-3.5 text-emerald-600' aria-label='✓' />
+                  ) : (
+                    <span className='h-2 w-2 rounded-full bg-amber-500' aria-hidden='true' />
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+
+          <section className='min-h-0 space-y-2 overflow-y-auto'>
+            {canEdit && (
+              <div className='flex flex-wrap items-center gap-2'>
+                <Button
+                  size='sm'
+                  disabled={busy}
+                  data-testid='translation-add-balloon'
+                  onClick={() => void saveElement(null, {})}
+                  leadingIcon={<Plus aria-hidden='true' />}
+                >
+                  {t('translationEdition.desk.addBalloon')}
+                </Button>
+                <label className='inline-flex items-center gap-1.5 text-xs text-stone-700'>
+                  <input
+                    type='checkbox'
+                    checked={showOriginal}
+                    onChange={(e) => setShowOriginal(e.target.checked)}
+                  />
+                  <Eye className='h-3.5 w-3.5' aria-hidden='true' />
+                  {t('translationEdition.desk.showOriginal')}
+                </label>
+              </div>
+            )}
+            {reviewing || !canEdit ? (
+              <div className='grid grid-cols-2 gap-3' data-testid='translation-side-by-side'>
+                <PageStage
+                  page={page}
+                  artUrl={artUrls[page.pageId]}
+                  balloons={page.sourceElements.map(toBalloon)}
+                  label={formatContentLanguageName(ws.originalLanguage, uiLang)}
+                />
+                <PageStage
+                  page={page}
+                  artUrl={artUrls[page.pageId]}
+                  balloons={page.elements.map(toBalloon)}
+                  selectedId={selectedId}
+                  onSelect={setSelectedId}
+                  label={langName}
+                />
+              </div>
+            ) : (
+              <div className='mx-auto max-w-[760px]'>
+                <PageStage
+                  page={page}
+                  artUrl={artUrls[page.pageId]}
+                  balloons={page.elements.map((e) => ({
+                    ...toBalloon(e),
+                    text: drafts[e.elementId] ?? e.text,
+                  }))}
+                  ghost={showOriginal ? page.sourceElements.map(toBalloon) : []}
+                  selectedId={selectedId}
+                  editable
+                  onSelect={setSelectedId}
+                  onCommitBox={(id, box) => {
+                    const el = page.elements.find((e) => e.elementId === id);
+                    if (el) void saveElement(el, { ...box, text: drafts[id] ?? el.text });
+                  }}
+                />
+              </div>
+            )}
+          </section>
+
+          <aside
+            aria-label={t('translationEdition.desk.sheet')}
+            className='min-h-0 space-y-2 overflow-y-auto'
+            data-testid='translation-sheet'
+          >
+            <h2 className='text-xs font-bold uppercase tracking-wide text-stone-500'>
+              {t('translationEdition.desk.sheet')}
+            </h2>
+            {page.elements.length === 0 && (
+              <p className='text-xs text-stone-500'>{t('translationEdition.desk.emptyPage')}</p>
+            )}
+            {page.elements.map((el) => {
+              const overflow = warningsFor(el.elementId).find(
+                (w) => w.code === TEXT_OVERFLOW && !w.acknowledged,
+              );
+              const draft = drafts[el.elementId];
+              const value = draft ?? el.text ?? '';
+              const currentSource = el.sourceElementId
+                ? sourceById.get(el.sourceElementId)?.text
+                : null;
+              return (
+                <div
+                  key={el.elementId}
+                  data-testid={`translation-row-${el.elementId}`}
+                  onClick={() => setSelectedId(el.elementId)}
+                  className={`space-y-1.5 rounded-xl border bg-white p-2.5 ${
+                    selectedId === el.elementId ? 'border-orange-400' : 'border-stone-200'
+                  }`}
+                >
+                  <p className='text-xs text-stone-600'>
+                    {el.sourceText ?? t('translationEdition.desk.newBalloon')}
+                  </p>
+                  {el.isSourceChanged && (
+                    <p className='text-xs text-amber-800'>
+                      {t('translationEdition.desk.sourceChanged', { text: currentSource ?? '—' })}
+                    </p>
+                  )}
+                  <textarea
+                    aria-label={t('translationEdition.desk.translationFor', {
+                      text: el.sourceText ?? '',
+                    })}
+                    value={value}
+                    readOnly={!canEdit}
+                    rows={2}
+                    onChange={(e) => setDrafts((d) => ({ ...d, [el.elementId]: e.target.value }))}
+                    onBlur={() => {
+                      if (canEdit && draft !== undefined && draft !== (el.text ?? ''))
+                        void saveElement(el, { text: draft });
+                    }}
+                    className='w-full rounded-lg border border-stone-200 p-2 text-sm'
+                  />
+                  {overflow && (
+                    <div className='space-y-1 rounded-lg bg-amber-50 p-2 text-xs text-amber-900'>
+                      <p className='flex items-start gap-1'>
+                        <TriangleAlert className='mt-0.5 h-3.5 w-3.5 shrink-0' aria-hidden='true' />
+                        {overflow.message}
+                      </p>
+                      {canEdit && (
+                        <div className='flex gap-1'>
+                          <input
+                            aria-label={t('translationEdition.desk.ackReason')}
+                            placeholder={t('translationEdition.desk.ackReason')}
+                            value={ackDrafts[el.elementId] ?? ''}
+                            onChange={(e) =>
+                              setAckDrafts((d) => ({ ...d, [el.elementId]: e.target.value }))
+                            }
+                            className='min-w-0 flex-1 rounded border border-amber-300 bg-white px-2 py-1'
+                          />
+                          <Button
+                            size='sm'
+                            variant='warning'
+                            disabled={busy || !ackDrafts[el.elementId]?.trim()}
+                            onClick={() =>
+                              void saveElement(el, {
+                                overflowAckReason: ackDrafts[el.elementId].trim(),
+                              })
+                            }
+                          >
+                            {t('translationEdition.desk.ack')}
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                  {canEdit && (
+                    <div className='flex items-center gap-1'>
+                      {autoTranslate && el.sourceText && (
+                        <Button
+                          size='sm'
+                          variant='ghost'
+                          onClick={() => void machineTranslate(el)}
+                          leadingIcon={<Languages aria-hidden='true' />}
+                        >
+                          {t('translationEdition.desk.machineTranslate')}
+                        </Button>
+                      )}
+                      <Button
+                        size='sm'
+                        variant='ghost'
+                        className='ml-auto'
+                        disabled={busy}
+                        aria-label={t('translationEdition.desk.remove')}
+                        onClick={() => void removeElement(el)}
+                        leadingIcon={<Trash2 aria-hidden='true' />}
+                      />
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+
+            {canEdit && page.untranslatedSourceElementIds.length > 0 && (
+              <div className='space-y-1 rounded-xl border border-dashed border-stone-300 p-2.5 text-xs'>
+                <p className='font-semibold text-stone-700'>
+                  {t('translationEdition.desk.uncovered')}
+                </p>
+                {page.untranslatedSourceElementIds.map((id) => {
+                  const src = sourceById.get(id);
+                  if (!src) return null;
+                  return (
+                    <button
+                      key={id}
+                      type='button'
+                      onClick={() =>
+                        void saveElement(null, {
+                          elementType: src.elementType,
+                          x: src.x,
+                          y: src.y,
+                          width: src.width,
+                          height: src.height,
+                          rotation: src.rotation,
+                          zIndex: src.zIndex,
+                          style: src.style ?? null,
+                        })
+                      }
+                      className='block w-full truncate rounded border border-stone-200 bg-white px-2 py-1 text-left hover:border-orange-300 cursor-pointer'
+                    >
+                      + {src.text}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {reviewing && (
+              <div
+                className='space-y-2 rounded-xl border border-blue-200 bg-blue-50/60 p-2.5'
+                data-testid='translation-review-box'
+              >
+                <textarea
+                  aria-label={t('translationEdition.desk.reviewComment')}
+                  placeholder={t('translationEdition.desk.reviewComment')}
+                  value={reviewComment}
+                  onChange={(e) => setReviewComment(e.target.value)}
+                  rows={3}
+                  className='w-full rounded-lg border border-stone-200 p-2 text-sm'
+                />
+                <div className='flex gap-2'>
+                  <Button
+                    size='sm'
+                    variant='success'
+                    disabled={busy}
+                    data-testid='translation-review-approve'
+                    onClick={() =>
+                      void runEditionAction(
+                        () =>
+                          chapterEditionService.reviewEdition(chapterId, lang, {
+                            action: 'Approve',
+                            comment: reviewComment.trim() || undefined,
+                          }),
+                        t('translationEdition.reviewApprovedToast'),
+                      )
+                    }
+                  >
+                    {t('translationEdition.desk.reviewApprove')}
+                  </Button>
+                  <Button
+                    size='sm'
+                    variant='danger'
+                    disabled={busy || !reviewComment.trim()}
+                    data-testid='translation-review-request-change'
+                    onClick={() =>
+                      void runEditionAction(
+                        () =>
+                          chapterEditionService.reviewEdition(chapterId, lang, {
+                            action: 'RequestChange',
+                            comment: reviewComment.trim(),
+                          }),
+                        t('translationEdition.reviewReturnedToast'),
+                      )
+                    }
+                  >
+                    {t('translationEdition.desk.reviewRequestChange')}
+                  </Button>
+                </div>
+              </div>
+            )}
+          </aside>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default TranslationDeskView;

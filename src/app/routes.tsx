@@ -124,6 +124,9 @@ const AdminDashboard = lazy(() =>
 const ArtistDeskView = lazy(() =>
   import('@/roles/artist/views/ArtistDeskView').then((m) => ({ default: m.ArtistDeskView })),
 );
+const TranslationDeskView = lazy(
+  () => import('@/shared/features/language-edition/TranslationDeskView'),
+);
 const ArtistChapterSelectionView = lazy(() =>
   import('@/roles/artist/views/ArtistChapterSelectionView').then((m) => ({
     default: m.ArtistChapterSelectionView,
@@ -1120,6 +1123,36 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                 <Route
                   path='artist/desk'
                   element={<ArtistDeskView workspaceRole={currentWorkspaceRole} />}
+                />
+              </Route>
+
+              {/* BR-34: màn dịch ấn bản rẽ nhánh — quyền ghi do BE kiểm (người được giao / Producer) */}
+              <Route
+                element={
+                  <RequireWorkspaceRole
+                    allowedRoles={[
+                      'PRODUCER',
+                      'WRITER',
+                      'ARTIST',
+                      'LETTERER',
+                      'EDITOR',
+                      'ADMINISTRATOR',
+                    ]}
+                    currentWorkspaceRole={currentWorkspaceRole}
+                    currentRole={currentRole}
+                    activeRoles={activeProjectRoles}
+                  />
+                }
+              >
+                <Route
+                  path='chapters/:chapterId/translate/:lang'
+                  element={
+                    <TranslationDeskView
+                      workspaceRole={currentWorkspaceRole}
+                      userRoles={activeProjectRoles}
+                      onShowToast={showToast}
+                    />
+                  }
                 />
               </Route>
 

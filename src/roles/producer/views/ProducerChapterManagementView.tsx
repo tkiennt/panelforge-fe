@@ -39,7 +39,7 @@ import { pipelineService, type PipelineStageDto } from '@/services/pipeline.serv
 import { pageService, type PageDto } from '@/services/page.service';
 import { StartProductionModal } from '@/shared/modals/StartProductionModal';
 import { ChapterAssignmentsModal } from '../modals/ChapterAssignmentsModal';
-import { ChapterEditionsModal } from '../modals/ChapterEditionsModal';
+import { ChapterLanguageEditions } from '@/shared/features/language-edition/ChapterLanguageEditions';
 import { PreviewLinksModal } from '../modals/PreviewLinksModal';
 import { ChapterProvenanceModal } from '@/shared/features/provenance/ChapterProvenanceModal';
 import { PublisherMetadataModal } from '@/shared/features/ai-agents/PublisherMetadataModal';
@@ -121,7 +121,7 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
   const [createChapterOpen, setCreateChapterOpen] = useState(false);
   const [editChapterOpen, setEditChapterOpen] = useState(false);
   const [assignmentsOpen, setAssignmentsOpen] = useState(false);
-  const [editionsOpen, setEditionsOpen] = useState(false);
+  const editionLang = searchParams.get('lang');
   const [provenanceOpen, setProvenanceOpen] = useState(false);
   const [metadataOpen, setMetadataOpen] = useState(false);
   const [previewLinksOpen, setPreviewLinksOpen] = useState(false);
@@ -172,7 +172,7 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
         setSelectedChapterId('');
       }
     } catch (err: any) {
-      setError(err?.message || t('producer.chapterManagement.loadListError'));
+      setError(err?.message || 'Không thể tải danh sách chương.');
     } finally {
       setLoading(false);
     }
@@ -258,7 +258,7 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
       blockers.push({
         code: 'SCRIPT_NOT_SUBMITTED',
         severity: 'BLOCKING',
-        message: t('producer.chapterManagement.scriptDraftNotSubmitted'),
+        message: 'Kịch bản đang ở trạng thái Draft, chưa được Writer gửi duyệt.',
         resourceType: 'script',
         resourceId: chapter.id,
         resolutionTarget: {
@@ -290,12 +290,10 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
       {
         code: 'SCRIPT_SUBMITTED',
         group: 'SCRIPT',
-        label: t('producer.chapterManagement.scriptSubmittedLabel'),
+        label: 'Kịch bản đã gửi duyệt',
         passed: scriptSubmitted,
         mandatory: true,
-        statusText: scriptSubmitted
-          ? t('producer.chapterManagement.scriptStatusSubmitted')
-          : t('producer.chapterManagement.scriptStatusDraft'),
+        statusText: scriptSubmitted ? 'Đã gửi duyệt' : 'Đang soạn (Draft)',
         resolutionTarget: {
           workspace: 'pre-production',
           section: 'script',
@@ -305,7 +303,7 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
       {
         code: 'BIBLE_CANON_LOCKED',
         group: 'BIBLE',
-        label: t('producer.chapterManagement.bibleCanonLockedLabel'),
+        label: 'Tài liệu tham khảo bắt buộc đã khóa chuẩn',
         passed: bibleReady,
         mandatory: true,
         statusText:
@@ -321,12 +319,10 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
       {
         code: 'CHAPTER_PAGES_READY',
         group: 'SETUP',
-        label: t('producer.chapterManagement.chapterPagesReadyLabel'),
+        label: 'Cấu trúc trang của chương',
         passed: hasPages,
         mandatory: true,
-        statusText: t('producer.chapterManagement.pagesCountText', {
-          count: pages.length || chapter.pagesCount || 0,
-        }),
+        statusText: `${pages.length || chapter.pagesCount || 0} trang`,
         resolutionTarget: {
           workspace: 'pre-production',
           section: 'script',
@@ -466,17 +462,11 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
       };
       const created = await chapterService.createChapter(seriesId, payload);
       setCreateChapterOpen(false);
-      onShowToast?.(
-        t('producer.chapterManagement.chapterCreatedToastTitle'),
-        t('producer.chapterManagement.chapterReadyToastDesc', { number: created.chapterNumber }),
-      );
+      onShowToast?.('Đã tạo chương mới', `Chương ${created.chapterNumber} đã sẵn sàng.`);
       await loadSeriesAndChapters();
       handleSelectChapter(created.id);
     } catch (err: any) {
-      onShowToast?.(
-        t('producer.chapterManagement.createChapterErrorTitle'),
-        err?.message || t('producer.chapterManagement.createChapterErrorDesc'),
-      );
+      onShowToast?.('Lỗi tạo chương', err?.message || 'Không thể tạo chương.');
     } finally {
       setActionBusy(false);
     }
@@ -495,16 +485,10 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
       };
       await chapterService.updateChapter(chapter.id, payload);
       setEditChapterOpen(false);
-      onShowToast?.(
-        t('producer.chapterManagement.chapterUpdatedToastTitle'),
-        t('producer.chapterManagement.chapterUpdatedToastDesc'),
-      );
+      onShowToast?.('Đã cập nhật chương', 'Thông tin chương đã được lưu.');
       await refreshAll();
     } catch (err: any) {
-      onShowToast?.(
-        t('producer.chapterManagement.updateChapterErrorTitle'),
-        err?.message || t('producer.chapterManagement.updateChapterErrorDesc'),
-      );
+      onShowToast?.('Lỗi cập nhật', err?.message || 'Không thể cập nhật chương.');
     } finally {
       setActionBusy(false);
     }
@@ -516,18 +500,10 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
       setIsDeleting(true);
       await chapterService.deleteChapter(deleteTargetChapter.id);
       setDeleteTargetChapter(null);
-      onShowToast?.(
-        t('producer.chapterManagement.chapterDeletedToastTitle'),
-        t('producer.chapterManagement.chapterDeletedToastDesc', {
-          number: deleteTargetChapter.chapterNumber,
-        }),
-      );
+      onShowToast?.('Đã xóa chương', `Chương ${deleteTargetChapter.chapterNumber} đã được xóa.`);
       await loadSeriesAndChapters();
     } catch (err: any) {
-      onShowToast?.(
-        t('producer.chapterManagement.deleteChapterErrorTitle'),
-        err?.message || t('producer.chapterManagement.deleteChapterErrorDesc'),
-      );
+      onShowToast?.('Lỗi xóa chương', err?.message || 'Không thể xóa chương.');
     } finally {
       setIsDeleting(false);
     }
@@ -622,7 +598,7 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
         <span>
           {firstBlocker
             ? `Xử lý ${readiness?.blockers.length} điểm chặn`
-            : t('producer.chapterManagement.continuePreProduction')}
+            : 'Tiếp tục Tiền sản xuất'}
         </span>
       </button>
     );
@@ -678,7 +654,7 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
       isOpen={createChapterOpen}
       onClose={() => setCreateChapterOpen(false)}
       title={t('chapterManagement.createTitle', 'Tạo chương mới')}
-      closeLabel={t('producer.chapterManagement.closeModal')}
+      closeLabel='Đóng'
     >
       <form onSubmit={handleCreateChapter} className='space-y-3 text-xs'>
         <div>
@@ -693,14 +669,12 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
           />
         </div>
         <div>
-          <label className='block font-semibold text-stone-700 mb-1'>
-            {t('producer.chapterManagement.chapterTitleLabel')}
-          </label>
+          <label className='block font-semibold text-stone-700 mb-1'>Tên chương</label>
           <input
             type='text'
             value={formTitle}
             onChange={(e) => setFormTitle(e.target.value)}
-            placeholder={t('producer.chapterManagement.placeholderTitle')}
+            placeholder='VD: Khởi đầu mới'
             className='w-full px-3 py-2 rounded-lg border border-stone-200'
           />
         </div>
@@ -726,9 +700,7 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
             disabled={actionBusy}
             className='px-4 py-1.5 rounded-lg bg-orange-600 text-white font-semibold cursor-pointer disabled:opacity-50'
           >
-            {actionBusy
-              ? t('producer.chapterManagement.creatingChapter')
-              : t('producer.chapterManagement.createChapterSubmit')}
+            {actionBusy ? 'Đang tạo...' : 'Tạo chương'}
           </button>
         </div>
       </form>
@@ -1068,7 +1040,7 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
                   type='button'
                   data-testid='chapter-tools-menu-btn'
                   onClick={() => setToolsMenuOpen((v) => !v)}
-                  aria-label={t('producer.chapterManagement.chapterActionsAria')}
+                  aria-label='Tác vụ chương'
                   className='p-2 rounded-lg bg-white border border-stone-200 hover:bg-stone-50 text-stone-700 cursor-pointer'
                 >
                   <MoreHorizontal className='w-4 h-4' />
@@ -1099,17 +1071,6 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
                     >
                       <Edit2 className='w-3.5 h-3.5 text-stone-500' />
                       <span>Sửa thông tin chương</span>
-                    </button>
-                    <button
-                      type='button'
-                      onClick={() => {
-                        setToolsMenuOpen(false);
-                        setEditionsOpen(true);
-                      }}
-                      className='w-full px-3.5 py-2 text-left hover:bg-stone-50 flex items-center gap-2 text-stone-700 cursor-pointer'
-                    >
-                      <Globe className='w-3.5 h-3.5 text-stone-500' />
-                      <span>Ấn bản ngôn ngữ</span>
                     </button>
                     <button
                       type='button'
@@ -1167,86 +1128,115 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
 
       {/* MAIN FULL-WIDTH DESKTOP OVERVIEW BODY */}
       <div className='max-w-[1640px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 space-y-4'>
-        {/* 2. COMPACT LIFECYCLE STEPPER (trực tiếp trên nền giấy, không bọc card lớn) */}
-        <section
-          data-testid='overview-lifecycle-tracker'
-          aria-label={t('producer.chapterManagement.overview.lifecycleAria')}
-          className='flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-head-line'
-        >
-          <ol className='flex items-center gap-1.5 overflow-x-auto py-0.5 min-w-0'>
-            {lifecycleSteps.map((step, idx) => (
-              <React.Fragment key={step.id}>
-                {idx > 0 && (
-                  <ChevronRight
-                    className='w-3.5 h-3.5 text-stone-300 shrink-0'
+        {/* BR-34: tab ngôn ngữ — tab dịch thay toàn bộ trang sản xuất bằng luồng ấn bản rẽ nhánh */}
+        {chapter && (
+          <ChapterLanguageEditions
+            workspaceId={workspaceId}
+            seriesId={seriesId}
+            chapter={chapter}
+            originalLanguage={series?.originalLanguage || 'vi'}
+            selectedLang={editionLang}
+            onSelectLang={(next) =>
+              setSearchParams(
+                next
+                  ? { chapterId: selectedChapterId, lang: next }
+                  : { chapterId: selectedChapterId },
+                { replace: true },
+              )
+            }
+            isProducer={isProducer}
+            onShowToast={onShowToast}
+          />
+        )}
+        {!editionLang && (
+          <>
+            {/* 2. COMPACT LIFECYCLE STEPPER (trực tiếp trên nền giấy, không bọc card lớn) */}
+            <section
+              data-testid='overview-lifecycle-tracker'
+              aria-label={t('producer.chapterManagement.overview.lifecycleAria')}
+              className='flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-head-line'
+            >
+              <ol className='flex items-center gap-1.5 overflow-x-auto py-0.5 min-w-0'>
+                {lifecycleSteps.map((step, idx) => (
+                  <React.Fragment key={step.id}>
+                    {idx > 0 && (
+                      <ChevronRight
+                        className='w-3.5 h-3.5 text-stone-300 shrink-0'
+                        aria-hidden='true'
+                      />
+                    )}
+                    <li
+                      data-testid={`lifecycle-step-${step.id}`}
+                      data-step-state={step.state}
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold whitespace-nowrap ${
+                        step.state === 'current'
+                          ? 'bg-accent text-white shadow-2xs'
+                          : step.state === 'completed'
+                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                            : 'bg-stone-100 text-stone-500'
+                      }`}
+                    >
+                      {step.state === 'completed' && (
+                        <CheckCircle2 className='w-3.5 h-3.5 shrink-0' />
+                      )}
+                      <span>{step.label}</span>
+                    </li>
+                  </React.Fragment>
+                ))}
+              </ol>
+              <Button
+                variant='ghost'
+                size='sm'
+                onClick={() => void refreshAll()}
+                disabled={loadingReadiness}
+                leadingIcon={
+                  <RefreshCw
+                    className={loadingReadiness ? 'animate-spin' : ''}
                     aria-hidden='true'
                   />
-                )}
-                <li
-                  data-testid={`lifecycle-step-${step.id}`}
-                  data-step-state={step.state}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold whitespace-nowrap ${
-                    step.state === 'current'
-                      ? 'bg-accent text-white shadow-2xs'
-                      : step.state === 'completed'
-                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                        : 'bg-stone-100 text-stone-500'
-                  }`}
-                >
-                  {step.state === 'completed' && <CheckCircle2 className='w-3.5 h-3.5 shrink-0' />}
-                  <span>{step.label}</span>
-                </li>
-              </React.Fragment>
-            ))}
-          </ol>
-          <Button
-            variant='ghost'
-            size='sm'
-            onClick={() => void refreshAll()}
-            disabled={loadingReadiness}
-            leadingIcon={
-              <RefreshCw className={loadingReadiness ? 'animate-spin' : ''} aria-hidden='true' />
-            }
-          >
-            {t('producer.chapterManagement.overview.refreshBtn')}
-          </Button>
-        </section>
+                }
+              >
+                {t('producer.chapterManagement.overview.refreshBtn')}
+              </Button>
+            </section>
 
-        {/* 3. ADAPTIVE PRIMARY ZONE: Pre-production prioritizes Readiness; InProduction prioritizes Progress */}
-        {isPreProduction ? (
-          <>
-            {readinessCenterSection}
-            {actionCenterSection}
-          </>
-        ) : (
-          <>
-            {productionProgressSection}
-            {actionCenterSection}
+            {/* 3. ADAPTIVE PRIMARY ZONE: Pre-production prioritizes Readiness; InProduction prioritizes Progress */}
+            {isPreProduction ? (
+              <>
+                {readinessCenterSection}
+                {actionCenterSection}
+              </>
+            ) : (
+              <>
+                {productionProgressSection}
+                {actionCenterSection}
+              </>
+            )}
+
+            {/* 4. TWO-COLUMN SUMMARY: SCRIPT SUMMARY + CHAPTER REFERENCES */}
+            <div className='grid grid-cols-1 lg:grid-cols-2 gap-4 items-start'>
+              <ScriptSummaryCard
+                chapter={chapter}
+                readiness={readiness}
+                workspaceId={workspaceId}
+                seriesId={seriesId}
+              />
+              <BibleSummaryCard
+                chapter={chapter}
+                readiness={readiness}
+                missingBibleEntities={missingBibleEntities}
+                workspaceId={workspaceId}
+                seriesId={seriesId}
+              />
+            </div>
+
+            {/* 5. SECONDARY ZONE: Production Scope (when PreProduction) or Gate Summary (when InProduction) */}
+            {isPreProduction ? productionProgressSection : readinessCenterSection}
+
+            {/* 6. RECENT ACTIVITY */}
+            <RecentActivityCard reviews={reviews} />
           </>
         )}
-
-        {/* 4. TWO-COLUMN SUMMARY: SCRIPT SUMMARY + CHAPTER REFERENCES */}
-        <div className='grid grid-cols-1 lg:grid-cols-2 gap-4 items-start'>
-          <ScriptSummaryCard
-            chapter={chapter}
-            readiness={readiness}
-            workspaceId={workspaceId}
-            seriesId={seriesId}
-          />
-          <BibleSummaryCard
-            chapter={chapter}
-            readiness={readiness}
-            missingBibleEntities={missingBibleEntities}
-            workspaceId={workspaceId}
-            seriesId={seriesId}
-          />
-        </div>
-
-        {/* 5. SECONDARY ZONE: Production Scope (when PreProduction) or Gate Summary (when InProduction) */}
-        {isPreProduction ? productionProgressSection : readinessCenterSection}
-
-        {/* 6. RECENT ACTIVITY */}
-        <RecentActivityCard reviews={reviews} />
       </div>
 
       {/* ── MODALS ── */}
@@ -1262,10 +1252,7 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
           onClose={() => setStartProductionOpen(false)}
           onSuccess={() => {
             setStartProductionOpen(false);
-            onShowToast?.(
-              t('producer.chapterManagement.productionStartedToastTitle'),
-              t('producer.chapterManagement.productionStartedToastDesc'),
-            );
+            onShowToast?.('Đã bắt đầu sản xuất', 'Kịch bản đã khóa và bảng công việc đã khởi tạo.');
             void refreshAll();
           }}
           onShowToast={onShowToast}
@@ -1279,14 +1266,12 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
         <Modal
           isOpen={editChapterOpen}
           onClose={() => setEditChapterOpen(false)}
-          title={t('producer.chapterManagement.updateChapterModalTitle')}
-          closeLabel={t('producer.chapterManagement.closeModal')}
+          title='Cập nhật thông tin chương'
+          closeLabel='Đóng'
         >
           <form onSubmit={handleUpdateChapter} className='space-y-3 text-xs'>
             <div>
-              <label className='block font-semibold text-stone-700 mb-1'>
-                {t('producer.chapterManagement.chapterTitleLabel')}
-              </label>
+              <label className='block font-semibold text-stone-700 mb-1'>Tên chương</label>
               <input
                 type='text'
                 value={formTitle}
@@ -1296,7 +1281,7 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
             </div>
             <div>
               <label className='block font-semibold text-stone-700 mb-1'>
-                {t('producer.chapterManagement.targetReleaseDateLabel')}
+                Hạn phát hành dự kiến
               </label>
               <input
                 type='date'
@@ -1311,16 +1296,14 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
                 onClick={() => setEditChapterOpen(false)}
                 className='px-3 py-1.5 rounded-lg border border-stone-200 text-stone-700 cursor-pointer'
               >
-                {t('producer.chapterManagement.cancelModal')}
+                Hủy
               </button>
               <button
                 type='submit'
                 disabled={actionBusy}
                 className='px-4 py-1.5 rounded-lg bg-orange-600 text-white font-semibold cursor-pointer disabled:opacity-50'
               >
-                {actionBusy
-                  ? t('producer.chapterManagement.savingChapter')
-                  : t('producer.chapterManagement.saveChangesSubmit')}
+                {actionBusy ? 'Đang lưu...' : 'Lưu thay đổi'}
               </button>
             </div>
           </form>
@@ -1338,14 +1321,6 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
               seriesId={seriesId}
               workspaceId={workspaceId}
               onClose={() => setAssignmentsOpen(false)}
-              onShowToast={onShowToast}
-            />
-          )}
-          {editionsOpen && (
-            <ChapterEditionsModal
-              isOpen
-              chapter={chapter}
-              onClose={() => setEditionsOpen(false)}
               onShowToast={onShowToast}
             />
           )}
@@ -1392,12 +1367,10 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
           isOpen
           onCancel={() => setDeleteTargetChapter(null)}
           onConfirm={handleDeleteChapter}
-          title={t('producer.chapterManagement.deleteChapterModalTitle')}
-          description={t('producer.chapterManagement.deleteChapterConfirmDesc', {
-            number: deleteTargetChapter.chapterNumber,
-          })}
+          title='Xóa chương'
+          description={`Nhập "DELETE" để xác nhận xóa Chương ${deleteTargetChapter.chapterNumber}.`}
           targetName='DELETE'
-          confirmButtonText={t('producer.chapterManagement.deleteConfirmButtonText')}
+          confirmButtonText='Xác nhận xóa'
           isDeleting={isDeleting}
         />
       )}
