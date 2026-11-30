@@ -378,24 +378,6 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
 
   const queryClient = useQueryClient();
 
-  const { data: chaptersResult } = useQuery({
-    queryKey: ['series', effectiveSeries?.id, 'chapters'],
-    queryFn: () =>
-      effectiveSeries?.id
-        ? chapterService.getChaptersBySeries(effectiveSeries.id)
-        : Promise.resolve({ items: [], totalCount: 0, pageIndex: 1, pageSize: 20, totalPages: 1 }),
-    enabled: Boolean(effectiveSeries?.id),
-  });
-  const chaptersList = chaptersResult?.items || [];
-
-  // Revision History Modal State
-  const [historyModalOpen, setHistoryModalOpen] = useState(false);
-  const [historyRevisions, setHistoryRevisions] = useState<BibleEntryRevisionDto[]>([]);
-  const [historyEntity, setHistoryEntity] = useState<BibleEntity | null>(null);
-  const [historyEntityName, setHistoryEntityName] = useState('');
-  const [loadingHistory, setLoadingHistory] = useState(false);
-  const [lockingRevisionId, setLockingRevisionId] = useState<string | null>(null);
-
   // User & Role checks
   const currentUserRole = useMemo(() => {
     try {
@@ -419,6 +401,24 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
       return false;
     }
   }, [currentUserRole]);
+
+  const { data: chaptersResult } = useQuery({
+    queryKey: ['series', effectiveSeries?.id, 'chapters'],
+    queryFn: () =>
+      effectiveSeries?.id
+        ? chapterService.getChaptersBySeries(effectiveSeries.id, 1, 100)
+        : Promise.resolve({ items: [], totalCount: 0, pageIndex: 1, pageSize: 100, totalPages: 1 }),
+    enabled: Boolean(effectiveSeries?.id) && isProducer,
+  });
+  const chaptersList = chaptersResult?.items || [];
+
+  // Revision History Modal State
+  const [historyModalOpen, setHistoryModalOpen] = useState(false);
+  const [historyRevisions, setHistoryRevisions] = useState<BibleEntryRevisionDto[]>([]);
+  const [historyEntity, setHistoryEntity] = useState<BibleEntity | null>(null);
+  const [historyEntityName, setHistoryEntityName] = useState('');
+  const [loadingHistory, setLoadingHistory] = useState(false);
+  const [lockingRevisionId, setLockingRevisionId] = useState<string | null>(null);
 
   const isArtist = currentUserRole === 'ARTIST';
   const isEditor = currentUserRole === 'EDITOR';

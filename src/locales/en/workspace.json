@@ -1155,7 +1155,9 @@
       "ruleAiDesc": "Always enabled, cannot be disabled",
       "lockedBadge": "Locked",
       "auditLogTitle": "Activity Log",
-      "ownerLabel": "Owner:"
+      "ownerLabel": "Owner:",
+      "loadError": "Could not load studio information",
+      "auditError": "Could not load activity log"
     }
   },
   "charts": {

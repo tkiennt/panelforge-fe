@@ -114,11 +114,23 @@ export const StudioRevenueView: React.FC = () => {
 
   const [expandedSeries, setExpandedSeries] = useState<Record<string, boolean>>({});
 
-  // Item 12 & 13: Bỏ T11/T10 cứng và .replace('T', ''); dùng số tháng / format.ts
+  // Item 11: Nhãn tháng theo Intl/i18n hiện hành; nhãn so sánh lấy từ tháng thật của dữ liệu, không từ now
   const currentMonthIdx = (monthlyData?.months.length ?? 0) - 1;
-  const currentMonthNumber = now.getMonth() + 1;
-  const prevMonthNumber = now.getMonth() === 0 ? 12 : now.getMonth();
-  const prevMonthLabel = formatMonth(prevMonthNumber);
+  const rawCurrentMonth = currentMonthIdx >= 0 ? monthlyData?.months[currentMonthIdx] : undefined;
+  const rawPrevMonth = currentMonthIdx > 0 ? monthlyData?.months[currentMonthIdx - 1] : undefined;
+
+  const currentMonthNumber = rawCurrentMonth
+    ? parseInt(String(rawCurrentMonth).replace(/\D/g, ''), 10) || now.getMonth() + 1
+    : now.getMonth() + 1;
+
+  const prevMonthNumber = rawPrevMonth
+    ? parseInt(String(rawPrevMonth).replace(/\D/g, ''), 10) ||
+      (now.getMonth() === 0 ? 12 : now.getMonth())
+    : now.getMonth() === 0
+      ? 12
+      : now.getMonth();
+
+  const prevMonthLabel = formatMonth(prevMonthNumber, locale);
 
   const monthlyColumns = useMemo(() => {
     if (!monthlyData) return [];
@@ -131,12 +143,12 @@ export const StudioRevenueView: React.FC = () => {
         totalAmount += amt;
       });
       return {
-        label: month,
+        label: formatMonth(month, locale),
         seriesAmounts,
         totalAmount,
       };
     });
-  }, [monthlyData]);
+  }, [monthlyData, locale]);
 
   // Tổng doanh thu tháng hiện tại & tháng trước
   const currentMonthTotal = useMemo(() => {
@@ -349,7 +361,9 @@ export const StudioRevenueView: React.FC = () => {
             leadingSeries && leadingSeries.percent > 0 ? (
               <span className='text-xs text-stone-400'>
                 {leadingSeries.percent}%{' '}
-                {t('producer.revenue.shareOfMonth', { month: formatMonth(currentMonthNumber) })}
+                {t('producer.revenue.shareOfMonth', {
+                  month: formatMonth(currentMonthNumber, locale),
+                })}
               </span>
             ) : undefined
           }

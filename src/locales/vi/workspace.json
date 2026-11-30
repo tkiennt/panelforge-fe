@@ -1155,7 +1155,9 @@
       "ruleAiDesc": "Luôn bật, không tắt được",
       "lockedBadge": "Khoá",
       "auditLogTitle": "Nhật ký hoạt động",
-      "ownerLabel": "Chủ sở hữu:"
+      "ownerLabel": "Chủ sở hữu:",
+      "loadError": "Không thể tải thông tin studio",
+      "auditError": "Không thể tải nhật ký hoạt động"
     }
   },
   "charts": {

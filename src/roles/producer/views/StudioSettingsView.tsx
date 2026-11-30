@@ -80,13 +80,8 @@ export const StudioSettingsView: React.FC<StudioSettingsViewProps> = ({ onWorksp
     return [];
   }, [auditData]);
 
-  // Item 17: Bỏ maxSeats = max(..., 50) và 100 GB; chỉ hiện số đếm, quota từ usage, không có thì "—"
+  // Item 17: Bỏ maxSeats = max(..., 50) và 100 GB; chỉ hiện số đếm, không có mẫu số/thanh % thành viên bịa
   const totalMembersCount = members.length;
-  const seatQuota = usage?.activeMemberCount ?? null;
-  const memberPct =
-    seatQuota !== null && seatQuota > 0
-      ? Math.min(100, Math.round((totalMembersCount / seatQuota) * 100))
-      : null;
 
   const usedBytes = usage?.storage?.used ?? workspace?.usedStorageBytes ?? null;
   const quotaBytes = usage?.storage?.quota ?? workspace?.storageQuotaBytes ?? null;
@@ -116,12 +111,8 @@ export const StudioSettingsView: React.FC<StudioSettingsViewProps> = ({ onWorksp
       });
     },
     onError: (err: unknown) => {
+      const isConflict = (err as { status?: number })?.status === 409;
       const errMsg = err instanceof Error ? err.message : '';
-      const isConflict =
-        (err as { status?: number })?.status === 409 ||
-        errMsg.includes('409') ||
-        errMsg.toLowerCase().includes('conflict') ||
-        errMsg.toLowerCase().includes('xung đột');
 
       if (isConflict) {
         refetchWorkspace();
@@ -249,24 +240,13 @@ export const StudioSettingsView: React.FC<StudioSettingsViewProps> = ({ onWorksp
                 className='p-4 space-y-3.5'
               >
                 {/* Hàng 1: Thành viên */}
-                <div className='space-y-1.5'>
-                  <div className='flex items-center justify-between text-xs'>
-                    <span className='text-stone-700 dark:text-stone-300 font-medium'>
-                      {t('producer.settings.membersLabel', 'Thành viên (kể cả lời mời)')}
-                    </span>
-                    <span className='font-bold text-stone-900 dark:text-stone-100 font-mono'>
-                      {totalMembersCount}
-                      {seatQuota !== null ? ` / ${seatQuota}` : ''}
-                    </span>
-                  </div>
-                  {memberPct !== null && (
-                    <div className='w-full h-2 bg-stone-100 dark:bg-stone-800 rounded-full overflow-hidden'>
-                      <div
-                        className='h-full bg-blue-600 rounded-full transition-all'
-                        style={{ width: `${memberPct}%` }}
-                      />
-                    </div>
-                  )}
+                <div className='flex items-center justify-between text-xs'>
+                  <span className='text-stone-700 dark:text-stone-300 font-medium'>
+                    {t('producer.settings.membersLabel', 'Thành viên (kể cả lời mời)')}
+                  </span>
+                  <span className='font-bold text-stone-900 dark:text-stone-100 font-mono'>
+                    {totalMembersCount}
+                  </span>
                 </div>
 
                 {/* Hàng 2: Lưu trữ */}

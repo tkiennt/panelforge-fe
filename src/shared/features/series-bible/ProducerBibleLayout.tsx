@@ -209,7 +209,14 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
   const selectedRaw = selectedItem ? rawEntries[selectedItem.id] : null;
 
   // For character, extract eras without any `as any`
-  const characterEras = useMemo(() => {
+  const characterEras: Array<{
+    index: number;
+    name: string;
+    range: string;
+    revision: BibleEntryRevisionDto | null;
+    status?: string;
+    imageUrl?: string | null;
+  }> = useMemo(() => {
     if (!selectedItem || activeCat !== 'char') return [];
 
     const list: Array<{
@@ -217,25 +224,11 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
       name: string;
       range: string;
       revision: BibleEntryRevisionDto | null;
-      status: string;
+      status?: string;
       imageUrl?: string | null;
     }> = [];
 
-    if (selectedItem.revisions && selectedItem.revisions.length > 0) {
-      selectedItem.revisions.forEach((r, idx) => {
-        const details = parseDetails(r.details);
-        const stage = r.stageName || details.stageName || `v${r.version || idx + 1}`;
-        const range = details.chapterRange || t('producer.bible.allSeries', 'Toàn series');
-        list.push({
-          index: idx,
-          name: stage,
-          range,
-          revision: null,
-          status: r.isActive ? 'CanonLocked' : 'ConceptSubmitted',
-          imageUrl: selectedItem.imageUrl,
-        });
-      });
-    } else if (selectedRaw?.effectiveRevision || selectedRaw?.pendingReviewRevision) {
+    if (selectedRaw?.effectiveRevision || selectedRaw?.pendingReviewRevision) {
       if (selectedRaw.effectiveRevision) {
         const eff = selectedRaw.effectiveRevision;
         const details = parseDetails(eff.snapshotJson);
@@ -246,12 +239,8 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
           name: stage,
           range,
           revision: eff,
-          status: eff.reviewStatus || (eff.isLocked ? 'CanonLocked' : 'ConceptSubmitted'),
-          imageUrl:
-            eff.conceptImageUrl ||
-            eff.referenceImageUrl ||
-            selectedRaw.referenceImageUrl ||
-            selectedItem.imageUrl,
+          status: eff.reviewStatus,
+          imageUrl: eff.conceptImageUrl || eff.referenceImageUrl || null,
         });
       }
       if (
@@ -267,14 +256,23 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
           name: stage,
           range,
           revision: pnd,
-          status: pnd.reviewStatus || 'ConceptSubmitted',
-          imageUrl:
-            pnd.conceptImageUrl ||
-            pnd.referenceImageUrl ||
-            selectedRaw.referenceImageUrl ||
-            selectedItem.imageUrl,
+          status: pnd.reviewStatus,
+          imageUrl: pnd.conceptImageUrl || pnd.referenceImageUrl || null,
         });
       }
+    } else if (selectedItem.revisions && selectedItem.revisions.length > 0) {
+      selectedItem.revisions.forEach((r, idx) => {
+        const details = parseDetails(r.details);
+        const stage = r.stageName || details.stageName || `v${r.version || idx + 1}`;
+        const range = details.chapterRange || t('producer.bible.allSeries', 'Toàn series');
+        list.push({
+          index: idx,
+          name: stage,
+          range,
+          revision: null,
+          imageUrl: null,
+        });
+      });
     }
 
     if (list.length === 0) {
@@ -284,7 +282,6 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
           name: t('producer.bible.priorityStandard', 'Chuẩn'),
           range: t('producer.bible.allSeries', 'Toàn series'),
           revision: null,
-          status: 'CanonLocked',
           imageUrl: selectedRaw?.referenceImageUrl || selectedItem.imageUrl,
         },
       ];
@@ -326,10 +323,7 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
     currentEra?.imageUrl ||
     currentEra?.revision?.conceptImageUrl ||
     currentEra?.revision?.referenceImageUrl ||
-    selectedRaw?.effectiveRevision?.conceptImageUrl ||
-    selectedRaw?.effectiveRevision?.referenceImageUrl ||
-    selectedRaw?.referenceImageUrl ||
-    selectedItem?.imageUrl;
+    (characterEras.length <= 1 ? selectedRaw?.referenceImageUrl || selectedItem?.imageUrl : null);
 
   const nonCharRefImage =
     selectedRaw?.effectiveRevision?.referenceImageUrl ||
@@ -450,7 +444,7 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                 <button
                   type='button'
                   onClick={onAddEntity}
-                  aria-label='+ Thêm mục'
+                  aria-label={t('producer.bible.addEntityAria', '+ Thêm mục')}
                   className='w-full py-1.5 px-3 rounded-lg border border-dashed border-stone-300 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 text-xs font-semibold text-stone-700 dark:text-stone-300 flex items-center justify-center gap-1.5 cursor-pointer transition-colors'
                 >
                   <Plus className='w-3.5 h-3.5' />
@@ -517,7 +511,7 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                 <button
                   type='button'
                   onClick={onAddEntity}
-                  aria-label='+ Thêm mục'
+                  aria-label={t('producer.bible.addEntityAria', '+ Thêm mục')}
                   className='w-full py-1.5 px-3 rounded-lg border border-dashed border-stone-300 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 text-xs font-semibold text-stone-700 dark:text-stone-300 flex items-center justify-center gap-1.5 cursor-pointer transition-colors'
                 >
                   <Plus className='w-3.5 h-3.5' />
@@ -621,9 +615,14 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                     ) : (
                       <div className='flex flex-col items-center justify-center p-4 text-center text-stone-400 gap-1.5'>
                         <ImageIcon className='w-8 h-8 opacity-40' />
-                        <span className='text-xs font-medium'>Concept {selectedItem.name}</span>
+                        <span className='text-xs font-medium'>
+                          {t('producer.bible.noConcept', 'Chưa có concept')}
+                        </span>
                         <span className='text-xs opacity-60'>
-                          {currentEra?.name} · v{currentEra?.revision?.versionNumber || 1}
+                          {currentEra?.name}
+                          {currentEra?.revision?.versionNumber
+                            ? ` · v${currentEra.revision.versionNumber}`
+                            : ''}
                         </span>
                       </div>
                     )}
@@ -663,25 +662,40 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                               t('producer.bible.personalityEmpty', 'Chưa có đặc tả tính cách.')}
                           </td>
                         </tr>
-                        <tr>
-                          <td className='py-2.5 pr-3 font-medium text-stone-400'>
-                            {t('producer.bible.status', 'Trạng thái')}
-                          </td>
-                          <td className='py-2.5'>
-                            <div className='flex items-center gap-2'>
-                              <Badge
-                                tone={currentEra?.status === 'CanonLocked' ? 'success' : 'warning'}
-                              >
-                                {currentEra?.status === 'CanonLocked'
-                                  ? t('producer.bible.statusCanonLocked', 'Canon đã khóa')
-                                  : t('producer.bible.statusPendingEditor', 'Chờ Editor xác nhận')}
-                              </Badge>
-                              <span className='text-stone-400 font-mono text-xs'>
-                                v{currentEra?.revision?.versionNumber || 1}
-                              </span>
-                            </div>
-                          </td>
-                        </tr>
+                        {currentEra?.status ? (
+                          <tr>
+                            <td className='py-2.5 pr-3 font-medium text-stone-400'>
+                              {t('producer.bible.status', 'Trạng thái')}
+                            </td>
+                            <td className='py-2.5'>
+                              <div className='flex items-center gap-2'>
+                                <Badge
+                                  tone={
+                                    currentEra.status === 'CanonLocked'
+                                      ? 'success'
+                                      : currentEra.status === 'ReworkRequired'
+                                        ? 'danger'
+                                        : 'warning'
+                                  }
+                                >
+                                  {currentEra.status === 'CanonLocked'
+                                    ? t('producer.bible.statusCanonLocked', 'Canon đã khóa')
+                                    : currentEra.status === 'ReworkRequired'
+                                      ? t('producer.bible.statusReworkRequired', 'Yêu cầu vẽ lại')
+                                      : t(
+                                          'producer.bible.statusPendingEditor',
+                                          'Chờ Editor xác nhận',
+                                        )}
+                                </Badge>
+                                {currentEra.revision?.versionNumber && (
+                                  <span className='text-stone-400 font-mono text-xs'>
+                                    v{currentEra.revision.versionNumber}
+                                  </span>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        ) : null}
                       </tbody>
                     </table>
                   </div>
