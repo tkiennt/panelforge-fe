@@ -578,7 +578,12 @@
       "restoreConflict": "Script modified. Reloaded latest data; review before restoring.",
       "restoreConflictHint": "Reload the script to view the latest version or check if the script is frozen before restoring.",
       "reloadBtn": "Reload",
-      "restoreWarningsTitle": "Restore warnings"
+      "restoreWarningsTitle": "Restore warnings",
+      "unchangedGap": "⋯ unchanged lines ⋯",
+      "addedLine": "Added line:",
+      "removedLine": "Removed line:",
+      "addedCount": "+{count} lines",
+      "removedCount": "−{count} lines"
     },
     "chapters": {
       "title": "Chapters"

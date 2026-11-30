@@ -578,7 +578,12 @@
       "restoreConflict": "Kịch bản đã thay đổi. Đã tải lại dữ liệu mới nhất, kiểm tra trước khi khôi phục.",
       "restoreConflictHint": "Hãy tải lại kịch bản để xem bản mới nhất hoặc kiểm tra trạng thái đóng băng trước khi khôi phục.",
       "reloadBtn": "Tải lại",
-      "restoreWarningsTitle": "Lưu ý khi khôi phục"
+      "restoreWarningsTitle": "Lưu ý khi khôi phục",
+      "unchangedGap": "⋯ các dòng không đổi ⋯",
+      "addedLine": "Dòng thêm:",
+      "removedLine": "Dòng bỏ:",
+      "addedCount": "+{count} dòng",
+      "removedCount": "−{count} dòng"
     },
     "chapters": {
       "title": "Danh Sách Chương"

@@ -187,7 +187,9 @@
       "notes": "Notes ({count})",
       "checks": "Checks",
       "changes": "Changes",
-      "entities": "Entities"
+      "entities": "Entities",
+      "references": "References",
+      "versions": "Versions"
     },
     "sidePanel": {
       "expand": "Expand reference panel",
@@ -401,7 +403,8 @@
       "none": "The Writer has not submitted a version of this chapter yet.",
       "firstSubmit": "First submission: compared with an empty script.",
       "sincePrevious": "Compared with the previous submission.",
-      "workingCopyDraft": "Writing draft"
+      "workingCopyDraft": "Writing draft",
+      "firstSubmitVsSaved": "First submission: compared with the previous saved version."
     },
     "entities": {
       "title": "Entities in Script",
@@ -1338,6 +1341,5 @@
       "loadingImage": "Loading submission image...",
       "noImage": "No image for this attempt"
     }
-
   }
 }

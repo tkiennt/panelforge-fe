@@ -187,7 +187,9 @@
       "notes": "Nhận xét ({count})",
       "checks": "Kiểm tra",
       "changes": "Thay đổi",
-      "entities": "Thực thể"
+      "entities": "Thực thể",
+      "references": "Tài liệu tham chiếu",
+      "versions": "Phiên bản"
     },
     "sidePanel": {
       "expand": "Mở bảng tham chiếu",
@@ -401,7 +403,8 @@
       "none": "Writer chưa gửi duyệt bản nào cho chương này.",
       "firstSubmit": "Lần gửi duyệt đầu tiên: so với bản trống.",
       "sincePrevious": "So với lần gửi duyệt trước.",
-      "workingCopyDraft": "Bản thảo đang viết"
+      "workingCopyDraft": "Bản thảo đang viết",
+      "firstSubmitVsSaved": "Lần gửi duyệt đầu tiên: so với bản đã lưu trước đó."
     },
     "entities": {
       "title": "Thực thể trong kịch bản",
@@ -1338,6 +1341,5 @@
       "loadingImage": "Đang tải ảnh lần nộp...",
       "noImage": "Chưa có ảnh cho lần nộp này"
     }
-
   }
 }

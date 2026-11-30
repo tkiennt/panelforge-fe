@@ -1,7 +1,7 @@
 // src/shared/features/script-versions/ScriptVersionDiff.tsx
 /**
- * So sánh hai phiên bản kịch bản từng dòng kiểu GitHub. Lưu = commit, gửi duyệt = push:
- * mỗi phiên bản ghi rõ đã gửi duyệt hay mới lưu; có thể so với "bản đang viết" (chưa commit).
+ * So sánh hai phiên bản kịch bản theo từng dòng: dòng thêm viền xanh, dòng bỏ viền đỏ gạch ngang,
+ * phần không đổi được ẩn. Mỗi phiên bản ghi rõ đã gửi duyệt hay mới lưu; có thể so với "bản đang viết".
  */
 import React, { useEffect, useMemo, useState } from 'react';
 import { Loader2 } from 'lucide-react';
@@ -171,62 +171,63 @@ export const ScriptVersionDiff: React.FC<ScriptVersionDiffProps> = ({
           </select>
         </label>
         {stats && (
-          <span className='shrink-0 font-mono'>
-            <span className='text-emerald-700'>+{stats.added}</span>{' '}
-            <span className='text-rose-700'>−{stats.removed}</span>
+          <span className='shrink-0 tabular-nums'>
+            <span className='text-emerald-700'>
+              {t('scriptStudio.versions.addedCount', { count: stats.added })}
+            </span>
+            {' · '}
+            <span className='text-rose-700'>
+              {t('scriptStudio.versions.removedCount', { count: stats.removed })}
+            </span>
           </span>
         )}
       </div>
 
-      <div className='min-h-0 flex-1 overflow-auto font-mono text-[12px] leading-5'>
+      <div className='min-h-0 flex-1 overflow-auto text-xs leading-5'>
         {!diff ? (
           <div className='flex items-center gap-2 p-4 text-xs text-stone-500'>
             <Loader2 className='h-4 w-4 animate-spin' /> {t('scriptStudio.versions.loading')}
           </div>
         ) : hunks.length === 0 ? (
-          <p className='p-4 font-sans text-xs text-stone-500'>
-            {t('scriptStudio.versions.noChanges')}
-          </p>
+          <p className='p-4 text-xs text-stone-500'>{t('scriptStudio.versions.noChanges')}</p>
         ) : (
           hunks.map((h, hi) => (
-            <table key={hi} className='w-full border-collapse'>
-              <tbody>
-                <tr className='bg-sky-50 text-sky-800'>
-                  <td colSpan={4} className='px-2 py-0.5'>
-                    @@ −{h.oldStart},{h.oldCount} +{h.newStart},{h.newCount} @@
-                  </td>
-                </tr>
+            <div key={hi}>
+              {hi > 0 && (
+                <div className='border-y border-dashed border-stone-200 bg-stone-50 px-3 py-0.5 text-center text-stone-400'>
+                  {t('scriptStudio.versions.unchangedGap')}
+                </div>
+              )}
+              <ul>
                 {h.lines.map((l, li) => {
-                  const bg =
-                    l.kind === 'add' ? 'bg-emerald-50' : l.kind === 'del' ? 'bg-rose-50' : '';
-                  const sign = l.kind === 'add' ? '+' : l.kind === 'del' ? '−' : ' ';
+                  const tone =
+                    l.kind === 'add'
+                      ? 'border-l-emerald-500 bg-emerald-50'
+                      : l.kind === 'del'
+                        ? 'border-l-rose-500 bg-rose-50 text-stone-500 line-through decoration-rose-300'
+                        : 'border-l-transparent';
                   return (
-                    <tr key={li} className={bg}>
-                      <td className='w-10 select-none border-r border-stone-200 px-1 text-right text-stone-400'>
-                        {l.oldNo ?? ''}
-                      </td>
-                      <td className='w-10 select-none border-r border-stone-200 px-1 text-right text-stone-400'>
-                        {l.newNo ?? ''}
-                      </td>
-                      <td
-                        className={`w-4 select-none px-1 ${l.kind === 'add' ? 'text-emerald-700' : 'text-rose-700'}`}
-                      >
-                        {sign}
-                      </td>
-                      <td
-                        className={`whitespace-pre-wrap break-words px-1 ${
-                          l.rowType === 'page' || l.rowType === 'panel'
-                            ? 'font-bold text-stone-900'
-                            : 'text-stone-800'
-                        }`}
-                      >
-                        {l.text}
-                      </td>
-                    </tr>
+                    <li
+                      key={li}
+                      className={`whitespace-pre-wrap break-words border-l-4 px-3 py-0.5 ${tone} ${
+                        l.rowType === 'page' || l.rowType === 'panel'
+                          ? 'font-bold text-stone-900'
+                          : 'text-stone-800'
+                      }`}
+                    >
+                      {l.kind !== 'context' && (
+                        <span className='sr-only'>
+                          {l.kind === 'add'
+                            ? t('scriptStudio.versions.addedLine')
+                            : t('scriptStudio.versions.removedLine')}
+                        </span>
+                      )}
+                      {l.text}
+                    </li>
                   );
                 })}
-              </tbody>
-            </table>
+              </ul>
+            </div>
           ))
         )}
       </div>

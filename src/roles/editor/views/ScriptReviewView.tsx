@@ -42,7 +42,6 @@ import {
 import { ChecksTab, type FindingDecision } from './script-review/ChecksTab';
 import { ScriptVersionDiff } from '@/shared/features/script-versions/ScriptVersionDiff';
 import {
-  EMPTY_BASE,
   renderRow,
   rowLineId,
   shortHash,
@@ -62,7 +61,7 @@ interface ScriptReviewViewProps {
 const errorMessage = (err: unknown, fallback: string) =>
   err instanceof Error && err.message ? err.message : fallback;
 
-type Tab = 'entities' | 'comments' | 'changes' | 'checks';
+type Tab = 'entities' | 'comments' | 'changes';
 type Staleness = 'changed' | 'removed' | null;
 
 /**
@@ -98,12 +97,7 @@ export const ScriptReviewView: React.FC<ScriptReviewViewProps> = ({
   const initialTabParam = searchParams.get('tab');
   const highlightedEntityId = searchParams.get('entityId') || '';
   const initialTab: Tab =
-    initialTabParam === 'comments' ||
-    initialTabParam === 'changes' ||
-    initialTabParam === 'checks' ||
-    initialTabParam === 'entities'
-      ? initialTabParam
-      : 'entities';
+    initialTabParam === 'comments' || initialTabParam === 'changes' ? initialTabParam : 'entities';
 
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -120,13 +114,10 @@ export const ScriptReviewView: React.FC<ScriptReviewViewProps> = ({
 
   useEffect(() => {
     const nextTab = searchParams.get('tab');
-    if (
-      nextTab === 'comments' ||
-      nextTab === 'changes' ||
-      nextTab === 'checks' ||
-      nextTab === 'entities'
-    ) {
+    if (nextTab === 'comments' || nextTab === 'changes' || nextTab === 'entities') {
       setTab(nextTab);
+    } else if (nextTab === 'checks') {
+      setTab('entities');
     }
   }, [searchParams]);
   const [busy, setBusy] = useState<string | null>(null);
@@ -400,7 +391,7 @@ export const ScriptReviewView: React.FC<ScriptReviewViewProps> = ({
         const res = await assignmentService.runConsistencyCheck(chapterId);
         setFindings(res.findings ?? []);
         setCheckedAt(res.checkedAt);
-        setTab('checks');
+        setTab('entities');
       },
       t('scriptReview.toast.checkFailed'),
     );
@@ -471,12 +462,10 @@ export const ScriptReviewView: React.FC<ScriptReviewViewProps> = ({
 
   const tabLabel = (key: Tab) =>
     key === 'entities'
-      ? `${t('scriptReview.tabs.entities', 'Thực thể')} (${entities.length})`
+      ? `${t('scriptReview.tabs.references')} (${entities.length})`
       : key === 'comments'
         ? t('scriptReview.comments.tab', { count: openComments })
-        : key === 'changes'
-          ? t('scriptReview.tabs.changes')
-          : t('scriptReview.tabs.checks');
+        : t('scriptReview.tabs.versions');
 
   return (
     <div className='flex min-h-0 flex-1 flex-col bg-[#FAF9F5] font-sans text-stone-900'>
@@ -605,7 +594,7 @@ export const ScriptReviewView: React.FC<ScriptReviewViewProps> = ({
               role='tablist'
               className='flex shrink-0 border-b border-head-line bg-head-wash px-2 overflow-x-auto'
             >
-              {(['entities', 'comments', 'changes', 'checks'] as const).map((key) => (
+              {(['entities', 'comments', 'changes'] as const).map((key) => (
                 <button
                   key={key}
                   type='button'
@@ -625,208 +614,274 @@ export const ScriptReviewView: React.FC<ScriptReviewViewProps> = ({
 
             <div className='flex min-h-0 flex-1 flex-col overflow-y-auto'>
               {tab === 'entities' ? (
-                <div className='p-4 space-y-4'>
-                  <div className='flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-stone-200'>
-                    <div>
-                      <h3 className='text-xs font-bold text-stone-900'>
-                        {t('scriptReview.entities.title', 'Thực thể trong kịch bản')} (
-                        {entities.length})
-                      </h3>
-                      <p className='text-xs text-stone-500'>
-                        {t(
-                          'scriptReview.entities.subtitle',
-                          'Kiểm tra tính sẵn sàng của bản vẽ & hồ sơ nhân vật',
-                        )}
-                      </p>
-                    </div>
-                    <div className='inline-flex p-0.5 rounded-lg bg-stone-100 border border-stone-200 text-xs shrink-0'>
-                      <button
-                        type='button'
-                        onClick={() => setEntityFilter('main')}
-                        className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
-                          entityFilter === 'main'
-                            ? 'bg-white text-stone-900 shadow-2xs'
-                            : 'text-stone-600 hover:text-stone-900'
-                        }`}
+                <>
+                  <section
+                    aria-label={t('scriptReview.tabs.checks')}
+                    className='border-b border-stone-200'
+                  >
+                    {canAiReview && (
+                      <div
+                        data-testid='editor-ai-review'
+                        className='space-y-2 border-b border-stone-200 p-4'
                       >
-                        {t('scriptReview.entities.filterMain', 'Chính')} ({mainEntities.length})
-                      </button>
-                      <button
-                        type='button'
-                        onClick={() => setEntityFilter('crowd')}
-                        className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
-                          entityFilter === 'crowd'
-                            ? 'bg-white text-stone-900 shadow-2xs'
-                            : 'text-stone-600 hover:text-stone-900'
-                        }`}
-                      >
-                        {t('scriptReview.entities.filterCrowd', 'Quần chúng')} (
-                        {crowdEntities.length})
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className='space-y-2.5'>
-                    {filteredEntities.length === 0 ? (
-                      <p className='py-6 text-center text-xs text-stone-400'>
-                        {t('scriptReview.entities.empty', 'Không có thực thể nào phù hợp')}
-                      </p>
-                    ) : (
-                      filteredEntities.map((item) => {
-                        const isCrowd = item.isCrowd;
-                        const isLocked =
-                          !isCrowd &&
-                          (Boolean(item.isCanonLocked) ||
-                            Boolean(item.boundRevision?.isCanonLocked) ||
-                            item.boundRevision?.status === 'CanonLocked' ||
-                            item.bibleStatus === 'CanonLocked');
-                        const isPendingConfirm =
-                          !isCrowd &&
-                          !isLocked &&
-                          (item.boundRevision?.status === 'ConceptSubmitted' ||
-                            item.bibleStatus === 'WaitingForConfirmation');
-                        const isRework =
-                          !isCrowd &&
-                          !isLocked &&
-                          (item.boundRevision?.status === 'ReworkRequired' ||
-                            item.bibleStatus === 'ReworkRequired');
-                        const isHighlighted = highlightedEntityId === item.bibleEntryId;
-
-                        const initials =
-                          item.name
-                            .split(' ')
-                            .map((w) => w[0])
-                            .slice(0, 2)
-                            .join('')
-                            .toUpperCase() || 'ID';
-
-                        return (
-                          <div
-                            key={item.bibleEntryId}
-                            data-testid={`script-entity-card-${item.bibleEntryId}`}
-                            className={`p-3 rounded-xl border flex items-center justify-between gap-2 transition-colors ${
-                              isHighlighted
-                                ? 'ring-2 ring-orange-500 bg-orange-50/50 border-orange-300'
-                                : !isLocked && !isCrowd
-                                  ? 'bg-amber-50/50 border-amber-200'
-                                  : 'bg-stone-50/70 border-stone-200 hover:bg-stone-50'
-                            }`}
-                          >
-                            <div className='flex items-center gap-2.5 min-w-0'>
-                              <div
-                                className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
-                                  item.category === 'Location'
-                                    ? 'bg-rose-100 text-rose-700'
-                                    : isCrowd
-                                      ? 'bg-stone-200 text-stone-700'
-                                      : 'bg-stone-900 text-white'
-                                }`}
+                        {aiScenes.length > 0 ? (
+                          <div className='flex flex-wrap items-end gap-2'>
+                            <label className='flex min-w-0 flex-1 flex-col gap-1 text-xs font-medium text-stone-700'>
+                              {tf('aiAgents.editorReview.sceneLabel')}
+                              <select
+                                data-testid='editor-ai-review-scene'
+                                value={aiSceneId}
+                                onChange={(e) => setAiSceneId(e.target.value)}
+                                className='rounded-lg border border-stone-200 bg-white px-2 py-1.5 text-xs'
                               >
-                                {item.category === 'Location' ? (
-                                  <MapPin className='w-3.5 h-3.5' />
-                                ) : isCrowd ? (
-                                  <Users className='w-3.5 h-3.5' />
-                                ) : (
-                                  initials
-                                )}
-                              </div>
-                              <div className='min-w-0'>
-                                <div className='text-xs font-bold text-stone-900 truncate'>
-                                  {item.name}
-                                </div>
-                                <div className='text-xs text-stone-500 flex items-center gap-1'>
-                                  <span>
-                                    {item.boundRevision?.variantLabel
-                                      ? `[${item.boundRevision.variantLabel}]`
-                                      : item.category === 'Character'
-                                        ? `[${t('scriptReview.defaultVariant')}]`
-                                        : item.category}
-                                  </span>
-                                  {item.boundRevision?.versionNumber && (
-                                    <span className='font-mono text-xs text-stone-500'>
-                                      v{item.boundRevision.versionNumber}
-                                    </span>
-                                  )}
-                                </div>
-                              </div>
-                            </div>
-
-                            <div className='flex items-center gap-1.5 shrink-0'>
-                              {isCrowd ? (
-                                <Badge tone='neutral'>
-                                  {t('scriptReview.entities.statusExempt', 'Miễn trừ')}
-                                </Badge>
-                              ) : isLocked ? (
-                                <Badge tone='success'>
-                                  {t('scriptReview.entities.statusLocked', 'Đã chốt thiết kế')}
-                                </Badge>
-                              ) : isPendingConfirm ? (
-                                <Badge tone='warning'>
-                                  {t('scriptReview.entities.statusInReview', 'Chờ duyệt vẽ')}
-                                </Badge>
-                              ) : isRework ? (
-                                <Badge tone='danger'>
-                                  {t('scriptReview.entities.statusRework', 'Cần vẽ lại')}
-                                </Badge>
-                              ) : (
-                                <Badge tone='danger'>
-                                  {t('scriptReview.entities.statusMissing', 'Chưa có bản vẽ')}
-                                </Badge>
-                              )}
-                              {workspaceId && seriesId && (
-                                <button
-                                  type='button'
-                                  onClick={() =>
-                                    navigate(
-                                      buildBibleUrl(workspaceId, seriesId, item.bibleEntryId),
-                                    )
-                                  }
-                                  title={t(
-                                    'scriptReview.entities.openDesignSheet',
-                                    'Mở hồ sơ thiết kế',
-                                  )}
-                                  aria-label={t(
-                                    'scriptReview.entities.openDesignSheet',
-                                    'Mở hồ sơ thiết kế',
-                                  )}
-                                  className='p-1 rounded-md text-stone-500 hover:text-stone-900 hover:bg-stone-200/70 transition-colors cursor-pointer'
-                                >
-                                  <ExternalLink className='w-3.5 h-3.5' aria-hidden='true' />
-                                </button>
-                              )}
-                            </div>
+                                {aiScenes.map((s) => (
+                                  <option key={s.id} value={s.id}>
+                                    {`#${s.sceneNumber}${s.heading ? ` · ${s.heading}` : ''}`}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                            <button
+                              type='button'
+                              data-testid='editor-ai-review-open'
+                              disabled={!aiSceneId || !chapter}
+                              onClick={() => setAiReviewOpen(true)}
+                              className='inline-flex items-center gap-1 rounded-full bg-violet-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-700 disabled:opacity-50'
+                            >
+                              <Sparkles className='h-3.5 w-3.5' aria-hidden='true' />
+                              {tf('aiAgents.editorReview.button')}
+                            </button>
                           </div>
-                        );
-                      })
+                        ) : (
+                          <p className='text-xs text-stone-500'>
+                            {tf('aiAgents.editorReview.noScenes')}
+                          </p>
+                        )}
+                        <p className='text-xs text-stone-500'>{tf('aiAgents.editorReview.hint')}</p>
+                      </div>
                     )}
-                  </div>
-
-                  {cast?.gate?.canStart === false && (
-                    <div className='p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 flex items-start gap-2'>
-                      <AlertTriangle className='w-4 h-4 text-amber-600 shrink-0 mt-0.5' />
+                    <ChecksTab
+                      chapter={chapter}
+                      cast={cast}
+                      findings={findings}
+                      locateLabel={locateLabel}
+                      onSelectAnchor={selectAnchor}
+                      canTriage={isEditor || isProducer}
+                      canComment={canComment}
+                      isProducer={isProducer}
+                      busy={busy}
+                      onRunCheck={handleRunCheck}
+                      checkedAt={checkedAt}
+                      onTriage={handleTriage}
+                      onFindingToComment={handleFindingToComment}
+                      openComments={openComments}
+                      onOpenEntities={() => setTab('entities')}
+                      onFreeze={handleStartProduction}
+                    />
+                  </section>
+                  <div className='p-4 space-y-4'>
+                    <div className='flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-stone-200'>
                       <div>
-                        <p className='font-semibold'>
+                        <h3 className='text-xs font-bold text-stone-900'>
+                          {t('scriptReview.entities.title', 'Thực thể trong kịch bản')} (
+                          {entities.length})
+                        </h3>
+                        <p className='text-xs text-stone-500'>
                           {t(
-                            'scriptReview.entities.blockerTitle',
-                            'Kịch bản đang bị chặn duyệt sản xuất:',
+                            'scriptReview.entities.subtitle',
+                            'Kiểm tra tính sẵn sàng của bản vẽ & hồ sơ nhân vật',
                           )}
                         </p>
-                        <ul className='list-disc pl-4 mt-1 space-y-0.5 text-stone-700'>
-                          {cast.gate.blockers.map((b, idx) => (
-                            <li key={idx}>
-                              {typeof b === 'string'
-                                ? b
-                                : (b as any).message ||
-                                  (b as any).reason ||
-                                  (b as any).code ||
-                                  String(b)}
-                            </li>
-                          ))}
-                        </ul>
+                      </div>
+                      <div className='inline-flex p-0.5 rounded-lg bg-stone-100 border border-stone-200 text-xs shrink-0'>
+                        <button
+                          type='button'
+                          onClick={() => setEntityFilter('main')}
+                          className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                            entityFilter === 'main'
+                              ? 'bg-white text-stone-900 shadow-2xs'
+                              : 'text-stone-600 hover:text-stone-900'
+                          }`}
+                        >
+                          {t('scriptReview.entities.filterMain', 'Chính')} ({mainEntities.length})
+                        </button>
+                        <button
+                          type='button'
+                          onClick={() => setEntityFilter('crowd')}
+                          className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                            entityFilter === 'crowd'
+                              ? 'bg-white text-stone-900 shadow-2xs'
+                              : 'text-stone-600 hover:text-stone-900'
+                          }`}
+                        >
+                          {t('scriptReview.entities.filterCrowd', 'Quần chúng')} (
+                          {crowdEntities.length})
+                        </button>
                       </div>
                     </div>
-                  )}
-                </div>
+
+                    <div className='space-y-2.5'>
+                      {filteredEntities.length === 0 ? (
+                        <p className='py-6 text-center text-xs text-stone-400'>
+                          {t('scriptReview.entities.empty', 'Không có thực thể nào phù hợp')}
+                        </p>
+                      ) : (
+                        filteredEntities.map((item) => {
+                          const isCrowd = item.isCrowd;
+                          const isLocked =
+                            !isCrowd &&
+                            (Boolean(item.isCanonLocked) ||
+                              Boolean(item.boundRevision?.isCanonLocked) ||
+                              item.boundRevision?.status === 'CanonLocked' ||
+                              item.bibleStatus === 'CanonLocked');
+                          const isPendingConfirm =
+                            !isCrowd &&
+                            !isLocked &&
+                            (item.boundRevision?.status === 'ConceptSubmitted' ||
+                              item.bibleStatus === 'WaitingForConfirmation');
+                          const isRework =
+                            !isCrowd &&
+                            !isLocked &&
+                            (item.boundRevision?.status === 'ReworkRequired' ||
+                              item.bibleStatus === 'ReworkRequired');
+                          const isHighlighted = highlightedEntityId === item.bibleEntryId;
+
+                          const initials =
+                            item.name
+                              .split(' ')
+                              .map((w) => w[0])
+                              .slice(0, 2)
+                              .join('')
+                              .toUpperCase() || 'ID';
+
+                          return (
+                            <div
+                              key={item.bibleEntryId}
+                              data-testid={`script-entity-card-${item.bibleEntryId}`}
+                              className={`p-3 rounded-xl border flex items-center justify-between gap-2 transition-colors ${
+                                isHighlighted
+                                  ? 'ring-2 ring-orange-500 bg-orange-50/50 border-orange-300'
+                                  : !isLocked && !isCrowd
+                                    ? 'bg-amber-50/50 border-amber-200'
+                                    : 'bg-stone-50/70 border-stone-200 hover:bg-stone-50'
+                              }`}
+                            >
+                              <div className='flex items-center gap-2.5 min-w-0'>
+                                <div
+                                  className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
+                                    item.category === 'Location'
+                                      ? 'bg-rose-100 text-rose-700'
+                                      : isCrowd
+                                        ? 'bg-stone-200 text-stone-700'
+                                        : 'bg-stone-900 text-white'
+                                  }`}
+                                >
+                                  {item.category === 'Location' ? (
+                                    <MapPin className='w-3.5 h-3.5' />
+                                  ) : isCrowd ? (
+                                    <Users className='w-3.5 h-3.5' />
+                                  ) : (
+                                    initials
+                                  )}
+                                </div>
+                                <div className='min-w-0'>
+                                  <div className='text-xs font-bold text-stone-900 truncate'>
+                                    {item.name}
+                                  </div>
+                                  <div className='text-xs text-stone-500 flex items-center gap-1'>
+                                    <span>
+                                      {item.boundRevision?.variantLabel
+                                        ? `[${item.boundRevision.variantLabel}]`
+                                        : item.category === 'Character'
+                                          ? `[${t('scriptReview.defaultVariant')}]`
+                                          : item.category}
+                                    </span>
+                                    {item.boundRevision?.versionNumber && (
+                                      <span className='font-mono text-xs text-stone-500'>
+                                        v{item.boundRevision.versionNumber}
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+
+                              <div className='flex items-center gap-1.5 shrink-0'>
+                                {isCrowd ? (
+                                  <Badge tone='neutral'>
+                                    {t('scriptReview.entities.statusExempt', 'Miễn trừ')}
+                                  </Badge>
+                                ) : isLocked ? (
+                                  <Badge tone='success'>
+                                    {t('scriptReview.entities.statusLocked', 'Đã chốt thiết kế')}
+                                  </Badge>
+                                ) : isPendingConfirm ? (
+                                  <Badge tone='warning'>
+                                    {t('scriptReview.entities.statusInReview', 'Chờ duyệt vẽ')}
+                                  </Badge>
+                                ) : isRework ? (
+                                  <Badge tone='danger'>
+                                    {t('scriptReview.entities.statusRework', 'Cần vẽ lại')}
+                                  </Badge>
+                                ) : (
+                                  <Badge tone='danger'>
+                                    {t('scriptReview.entities.statusMissing', 'Chưa có bản vẽ')}
+                                  </Badge>
+                                )}
+                                {workspaceId && seriesId && (
+                                  <button
+                                    type='button'
+                                    onClick={() =>
+                                      navigate(
+                                        buildBibleUrl(workspaceId, seriesId, item.bibleEntryId),
+                                      )
+                                    }
+                                    title={t(
+                                      'scriptReview.entities.openDesignSheet',
+                                      'Mở hồ sơ thiết kế',
+                                    )}
+                                    aria-label={t(
+                                      'scriptReview.entities.openDesignSheet',
+                                      'Mở hồ sơ thiết kế',
+                                    )}
+                                    className='p-1 rounded-md text-stone-500 hover:text-stone-900 hover:bg-stone-200/70 transition-colors cursor-pointer'
+                                  >
+                                    <ExternalLink className='w-3.5 h-3.5' aria-hidden='true' />
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+
+                    {cast?.gate?.canStart === false && (
+                      <div className='p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 flex items-start gap-2'>
+                        <AlertTriangle className='w-4 h-4 text-amber-600 shrink-0 mt-0.5' />
+                        <div>
+                          <p className='font-semibold'>
+                            {t(
+                              'scriptReview.entities.blockerTitle',
+                              'Kịch bản đang bị chặn duyệt sản xuất:',
+                            )}
+                          </p>
+                          <ul className='list-disc pl-4 mt-1 space-y-0.5 text-stone-700'>
+                            {cast.gate.blockers.map((b, idx) => (
+                              <li key={idx}>
+                                {typeof b === 'string'
+                                  ? b
+                                  : (b as any).message ||
+                                    (b as any).reason ||
+                                    (b as any).code ||
+                                    String(b)}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </>
               ) : tab === 'comments' ? (
                 comments.length === 0 ? (
                   <p className='p-4 text-xs text-stone-500'>{t('scriptReview.comments.empty')}</p>
@@ -867,81 +922,19 @@ export const ScriptReviewView: React.FC<ScriptReviewViewProps> = ({
                     <p className='border-b border-stone-200 px-3 py-2 text-xs text-stone-500'>
                       {chapter.previousSubmittedVersionId
                         ? t('scriptReview.pushed.sincePrevious')
-                        : t('scriptReview.pushed.firstSubmit')}
+                        : t('scriptReview.pushed.firstSubmitVsSaved')}
                     </p>
                     <ScriptVersionDiff
-                      key={`${chapter.previousSubmittedVersionId ?? EMPTY_BASE}>${pushed.version.id}`}
+                      key={`${chapter.previousSubmittedVersionId ?? 'prev'}>${pushed.version.id}`}
                       chapterId={chapterId}
-                      defaultFromId={chapter.previousSubmittedVersionId ?? EMPTY_BASE}
+                      defaultFromId={chapter.previousSubmittedVersionId ?? null}
                       defaultToId={pushed.version.id}
                     />
                   </>
                 ) : (
                   <p className='p-4 text-xs text-stone-500'>{t('scriptReview.pushed.none')}</p>
                 )
-              ) : (
-                <>
-                  {canAiReview && (
-                    <div
-                      data-testid='editor-ai-review'
-                      className='space-y-2 border-b border-stone-200 p-4'
-                    >
-                      {aiScenes.length > 0 ? (
-                        <div className='flex flex-wrap items-end gap-2'>
-                          <label className='flex min-w-0 flex-1 flex-col gap-1 text-xs font-medium text-stone-700'>
-                            {tf('aiAgents.editorReview.sceneLabel')}
-                            <select
-                              data-testid='editor-ai-review-scene'
-                              value={aiSceneId}
-                              onChange={(e) => setAiSceneId(e.target.value)}
-                              className='rounded-lg border border-stone-200 bg-white px-2 py-1.5 text-xs'
-                            >
-                              {aiScenes.map((s) => (
-                                <option key={s.id} value={s.id}>
-                                  {`#${s.sceneNumber}${s.heading ? ` · ${s.heading}` : ''}`}
-                                </option>
-                              ))}
-                            </select>
-                          </label>
-                          <button
-                            type='button'
-                            data-testid='editor-ai-review-open'
-                            disabled={!aiSceneId || !chapter}
-                            onClick={() => setAiReviewOpen(true)}
-                            className='inline-flex items-center gap-1 rounded-full bg-violet-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-700 disabled:opacity-50'
-                          >
-                            <Sparkles className='h-3.5 w-3.5' aria-hidden='true' />
-                            {tf('aiAgents.editorReview.button')}
-                          </button>
-                        </div>
-                      ) : (
-                        <p className='text-xs text-stone-500'>
-                          {tf('aiAgents.editorReview.noScenes')}
-                        </p>
-                      )}
-                      <p className='text-xs text-stone-500'>{tf('aiAgents.editorReview.hint')}</p>
-                    </div>
-                  )}
-                  <ChecksTab
-                    chapter={chapter}
-                    cast={cast}
-                    findings={findings}
-                    locateLabel={locateLabel}
-                    onSelectAnchor={selectAnchor}
-                    canTriage={isEditor || isProducer}
-                    canComment={canComment}
-                    isProducer={isProducer}
-                    busy={busy}
-                    onRunCheck={handleRunCheck}
-                    checkedAt={checkedAt}
-                    onTriage={handleTriage}
-                    onFindingToComment={handleFindingToComment}
-                    openComments={openComments}
-                    onOpenEntities={() => setTab('entities')}
-                    onFreeze={handleStartProduction}
-                  />
-                </>
-              )}
+              ) : null}
             </div>
           </aside>
         )}
