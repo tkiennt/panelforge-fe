@@ -67,6 +67,8 @@ interface SubmittedScriptPaneProps {
   writerName?: string | null;
   cast?: ChapterCastDto | null;
   bibleEntries?: BibleEntryDto[] | null;
+  /** Bấm tên nhân vật (đã có trong Bible) để mở mục đó; không truyền thì tên chỉ để xem. */
+  onSelectEntity?: (entryId: string) => void;
 }
 
 // Một màu = một nghĩa: cam = có góp ý, tím = phát hiện AI, hổ phách = phát hiện nhất quán khác
@@ -93,6 +95,7 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
   writerName,
   cast,
   bibleEntries,
+  onSelectEntity,
 }) => {
   const { t } = useTranslation('review');
 
@@ -270,8 +273,19 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
                                       matchedEntry?.effectiveRevision?.conceptImageUrl ||
                                       matchedEntry?.effectiveRevision?.referenceImageUrl ||
                                       null;
+                                    const ChipTag =
+                                      onSelectEntity && matchedEntry ? 'button' : 'span';
                                     return (
-                                      <span
+                                      <ChipTag
+                                        {...(ChipTag === 'button'
+                                          ? {
+                                              type: 'button' as const,
+                                              onClick: (e: React.MouseEvent) => {
+                                                e.stopPropagation();
+                                                if (matchedEntry) onSelectEntity?.(matchedEntry.id);
+                                              },
+                                            }
+                                          : {})}
                                         className={`inline-flex items-center gap-1.5 font-semibold px-2 py-0.5 rounded mr-2 text-xs align-middle ${style.bg} ${style.text} border ${style.border}`}
                                         title={`${row.label} — ${style.label}`}
                                       >
@@ -295,7 +309,7 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
                                             ({t('scriptReview.manuscript.thoughtTag', 'nghĩ')})
                                           </span>
                                         )}
-                                      </span>
+                                      </ChipTag>
                                     );
                                   })()}
                                 {renderQuotedHighlight(

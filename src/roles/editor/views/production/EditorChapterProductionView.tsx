@@ -20,6 +20,8 @@ import { buildScriptReviewUrl, buildTaskReviewUrl } from '@/app/routePaths';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { ChapterCardList } from './ChapterCardList';
+import { ScriptTab } from './ScriptTab';
+import { PipelineTab } from './PipelineTab';
 import { ChapterReviewTab } from './ChapterReviewTab';
 import { ChapterHistoryDrawer } from './ChapterHistoryDrawer';
 import { resolveChapterPhase } from './chapterPhaseUtils';
@@ -358,6 +360,8 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
     );
   };
 
+  const isEditorRole = ['EDITOR', '4'].includes(String(workspaceRole ?? '').toUpperCase());
+
   const handleTabChange = (tabId: string) => {
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
@@ -599,30 +603,30 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
           {/* 4. Nội dung tab */}
           <div className='pt-2'>
             {activeTab === 'script' && (
-              <EmptyState
-                title={t('production.scriptTabTitle', 'Kịch bản chương')}
-                description={t(
-                  'production.scriptTabDesc',
-                  'Duyệt kịch bản và Series Bible của chương này.',
-                )}
-                action={
-                  <Link
-                    to={buildScriptReviewUrl(workspaceId, seriesId, selectedChapter.id)}
-                    className='btn-cta-primary px-4 py-2 text-xs font-semibold rounded-lg'
-                  >
-                    {t('production.openScriptButton', 'Mở kịch bản')}
-                  </Link>
-                }
+              <ScriptTab
+                chapter={selectedChapter}
+                workspaceId={workspaceId}
+                seriesId={seriesId}
+                currentUserId={me?.id}
+                isEditor={isEditorRole}
               />
             )}
 
             {activeTab === 'pipeline' && (
-              <EmptyState
-                title={t('production.pipelineTabTitle', 'Pipeline sản xuất')}
-                description={t(
-                  'production.pipelineTabDesc',
-                  'Theo dõi tiến độ các công đoạn phác thảo, đi nét, tô màu và chữ của chương.',
-                )}
+              <PipelineTab
+                chapterNumber={selectedChapter.chapterNumber}
+                phase={currentChapterPhase}
+                stages={seriesPipeline?.stages ?? []}
+                isStagesLoading={isPipelineLoading}
+                stagesError={isPipelineError ? pipelineError : null}
+                onRetryStages={() => void refetchPipeline()}
+                taskGrid={taskGrid}
+                isTaskGridLoading={isTaskGridLoading}
+                taskGridError={isTaskGridError ? taskGridError : null}
+                onRetryTaskGrid={() => void refetchTaskGrid()}
+                gate1StageId={gate1StageId}
+                onOpenReview={() => handleTabChange('review')}
+                onOpenScript={() => handleTabChange('script')}
               />
             )}
 
@@ -638,30 +642,6 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
 
             {activeTab === 'review' && (
               <div className='space-y-3'>
-                {/* Nếu chương đang sản xuất còn mục duyệt được thì có nút mở đúng mục chờ */}
-                {firstPendingQueueItem?.target?.taskId && currentChapterPhase === 'production' && (
-                  <div className='flex items-center justify-between p-3 rounded-xl bg-orange-50 border border-orange-200 text-xs text-orange-900'>
-                    <span>
-                      {t(
-                        'production.hasPendingReview',
-                        { title: firstPendingQueueItem.title },
-                        `Chương có mục chờ bạn duyệt: ${firstPendingQueueItem.title}`,
-                      )}
-                    </span>
-                    <Link
-                      to={buildTaskReviewUrl(
-                        workspaceId,
-                        seriesId,
-                        firstPendingQueueItem.target.taskId,
-                        selectedChapter.id,
-                      )}
-                      className='px-3 py-1.5 font-bold rounded-lg bg-orange-600 text-white hover:bg-orange-700 transition-colors shrink-0'
-                    >
-                      {t('production.openPendingReview', 'Mở duyệt bài chờ')}
-                    </Link>
-                  </div>
-                )}
-
                 {/* Chế độ xem duyệt E10 */}
                 <ChapterReviewTab
                   chapter={selectedChapter}
