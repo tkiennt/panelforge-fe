@@ -470,9 +470,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
           inline ? 'my-10' : ''
         }`}
       >
-        <p className='text-xs font-semibold uppercase tracking-wider text-orange-400'>
-          {data.seriesTitle}
-        </p>
+        <p className='text-xs font-semibold text-studio-accent'>{data.seriesTitle}</p>
         <h2 className='mt-1 font-serif text-2xl font-bold text-white'>
           {t('workspace.reader.readerPage.endTitle', { number: data.chapterNumber })}
         </h2>
@@ -520,7 +518,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
     );
 
   const iconBtn =
-    'grid size-9 shrink-0 place-items-center rounded-lg text-neutral-300 transition-colors hover:bg-white/10 hover:text-white disabled:pointer-events-none disabled:opacity-30';
+    'grid size-9 shrink-0 place-items-center rounded-lg text-neutral-300 transition-colors hover:bg-white/10 hover:text-white active:scale-95 focus-visible:outline-2 focus-visible:outline-studio-accent focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-30';
   const chapterSelect = chapters.length > 0 && (
     <label className='relative min-w-0'>
       <span className='sr-only'>{t('workspace.reader.readerPage.chapterSelect')}</span>
@@ -586,7 +584,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
   ];
 
   return (
-    <div className='fixed inset-0 z-0 select-none bg-[#0B0B0D] text-white'>
+    <div className='fixed inset-0 z-0 select-none bg-canvas-deep text-paper-canvas'>
       {/* Thanh tiến độ đọc luôn hiển thị */}
       <div
         className='fixed inset-x-0 top-0 z-50 h-0.5 bg-white/10'
@@ -597,14 +595,14 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
         aria-valuenow={Math.round(progressPercent)}
       >
         <div
-          className={`h-full bg-[#F97316] transition-[width] duration-300 ${isRTL ? 'ml-auto' : ''}`}
-          style={{ width: `${ready ? progressPercent : 0}%` }}
+          className={`h-full w-full bg-studio-accent transition-transform duration-300 motion-reduce:transition-none ${isRTL ? 'origin-right' : 'origin-left'}`}
+          style={{ transform: `scaleX(${ready ? progressPercent / 100 : 0})` }}
         />
       </div>
 
       {/* Header */}
       <header
-        className={`fixed inset-x-0 top-0 z-40 border-b border-white/5 bg-black/80 backdrop-blur-md transition-all duration-200 ${chromeClass} ${
+        className={`fixed inset-x-0 top-0 z-40 border-b border-white/10 bg-canvas-deep/95 transition-[transform,opacity] duration-200 motion-reduce:transition-none ${chromeClass} ${
           chromeVisible ? '' : '-translate-y-full'
         }`}
       >
@@ -653,7 +651,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
                 <select
                   value={activeLang}
                   onChange={(e) => changeLanguage(e.target.value)}
-                  className='h-9 cursor-pointer rounded-lg border border-white/10 bg-white/5 px-2 text-xs uppercase text-white hover:bg-white/10 focus:border-orange-500 focus:outline-none'
+                  className='h-9 cursor-pointer rounded-lg border border-white/10 bg-white/5 px-2 text-xs text-paper-canvas hover:bg-white/10 focus:border-studio-accent focus:outline-none focus-visible:outline-2 focus-visible:outline-studio-accent focus-visible:outline-offset-2'
                 >
                   {languageList.map((l) => (
                     <option key={l.language} value={l.language} className='bg-neutral-900'>
@@ -903,7 +901,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
 
             {showEnd && (
               <div
-                className='fixed inset-0 z-30 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm'
+                className='fixed inset-0 z-30 flex items-center justify-center bg-black/80 p-4'
                 onClick={(e) => e.target === e.currentTarget && setShowEnd(false)}
               >
                 {endCard(false)}
@@ -951,7 +949,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
       {/* Footer: thanh trang + chuyển chương */}
       {ready && (
         <footer
-          className={`fixed inset-x-0 bottom-0 z-40 border-t border-white/5 bg-black/80 backdrop-blur-md transition-all duration-200 ${chromeClass} ${
+          className={`fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-canvas-deep/95 transition-[transform,opacity] duration-200 motion-reduce:transition-none ${chromeClass} ${
             chromeVisible ? '' : 'translate-y-full'
           }`}
         >
@@ -975,7 +973,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
               dir={isRTL ? 'rtl' : 'ltr'}
               onChange={(e) => goToPage(Number(e.target.value))}
               aria-label={t('workspace.reader.readerPage.pageSlider')}
-              className='h-1.5 min-w-0 flex-1 cursor-pointer accent-[#F97316]'
+              className='h-1.5 min-w-0 flex-1 cursor-pointer accent-studio-accent'
             />
             <span className='shrink-0 font-mono text-xs tabular-nums text-neutral-300'>
               {currentPageIndex + 1} / {totalPages}

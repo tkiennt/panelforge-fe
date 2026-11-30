@@ -35,6 +35,7 @@ import { EmptyState, Skeleton } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 import { useReaderContext } from '../layout/readerContext';
 import { catalogReadPath } from '../readerPaths';
+import '../components/catalog-banner.css';
 
 type ChapterOrder = 'newest' | 'oldest';
 
@@ -270,17 +271,17 @@ export const SeriesDetailView: React.FC = () => {
 
   return (
     <main className='w-full flex-1'>
-      {/* Hero: ảnh bìa làm nền mờ */}
-      <section className='relative isolate overflow-hidden bg-stone-900 text-white'>
+      {/* Banner toàn chiều ngang dùng chung ngôn ngữ hiển thị với CatalogHero */}
+      <section className='pf-banner-stage'>
         {series.coverUrl && (
           <img
             src={resolveCatalogImageUrl(series.coverUrl)}
             alt=''
             aria-hidden='true'
-            className='absolute inset-0 -z-10 h-full w-full scale-110 object-cover opacity-40 blur-2xl'
+            className='pf-banner-backdrop'
           />
         )}
-        <div className='absolute inset-0 -z-10 bg-gradient-to-b from-stone-900/40 via-stone-900/70 to-stone-900' />
+        <div className='pf-banner-scrim' aria-hidden='true' />
         <div className='mx-auto max-w-6xl px-4 pb-8 pt-4 sm:px-6 sm:pb-10'>
           {backLink}
           <div className='mt-4 flex flex-col gap-6 sm:flex-row sm:items-end'>
@@ -431,7 +432,7 @@ export const SeriesDetailView: React.FC = () => {
               <button
                 type='button'
                 onClick={() => setSynopsisOpen((v) => !v)}
-                className='text-xs font-semibold text-[#EA580C] hover:underline'
+                className='rounded text-xs font-semibold text-studio-accent-hover hover:underline active:translate-y-px focus-visible:outline-2 focus-visible:outline-studio-accent focus-visible:outline-offset-2'
               >
                 {synopsisOpen
                   ? t('workspace.reader.seriesPage.showLess')
@@ -447,15 +448,17 @@ export const SeriesDetailView: React.FC = () => {
           )}
 
           <section aria-labelledby='series-chapters-title' className='space-y-3'>
-            <div className='flex flex-wrap items-center justify-between gap-2 border-b border-stone-200/80 pb-2'>
+            <div className='flex flex-wrap items-center justify-between gap-2 border-b border-studio-line-soft pb-2'>
               <h2
                 id='series-chapters-title'
-                className='flex items-center gap-2 font-serif text-xl font-bold text-stone-900'
+                className='flex items-center gap-2 font-serif text-xl font-bold text-studio-ink'
               >
                 {t('workspace.reader.catalog.publishedChaptersHeading', {
                   count: series.chapters.length,
                 })}
-                {loading && <RefreshCw className='w-4 h-4 animate-spin text-[#EA580C]' />}
+                {loading && (
+                  <RefreshCw className='w-4 h-4 motion-safe:animate-spin text-studio-accent-hover' />
+                )}
               </h2>
               {series.chapters.length > 1 && (
                 <div className='flex items-center gap-2'>
@@ -513,8 +516,8 @@ export const SeriesDetailView: React.FC = () => {
                     <li key={chap.id}>
                       <Link
                         to={readPath(chap.id, isCurrent ? progress.lastPageNumber : undefined)}
-                        className={`group flex w-full items-center gap-3 px-3 py-3 text-left hover:bg-[#FAF9F5] ${
-                          isCurrent ? 'bg-orange-50/60' : ''
+                        className={`group flex w-full items-center gap-3 px-3 py-3 text-left transition-colors hover:bg-studio-paper-warm focus-visible:outline-2 focus-visible:outline-studio-accent focus-visible:outline-offset-[-2px] ${
+                          isCurrent ? 'bg-studio-accent-soft/60' : ''
                         }`}
                       >
                         {chap.coverUrl ? (
@@ -524,23 +527,23 @@ export const SeriesDetailView: React.FC = () => {
                             width={48}
                             height={64}
                             loading='lazy'
-                            className='h-16 w-12 shrink-0 rounded border border-stone-200/80 bg-stone-100 object-cover'
+                            className='h-16 w-12 shrink-0 rounded border border-studio-line-soft bg-studio-paper object-cover'
                           />
                         ) : (
-                          <div className='flex h-16 w-12 shrink-0 items-center justify-center rounded border border-stone-200/80 bg-[#F3F0E9] font-mono text-sm font-bold text-[#EA580C]'>
+                          <div className='flex h-16 w-12 shrink-0 items-center justify-center rounded border border-studio-line-soft bg-studio-paper font-mono text-sm font-bold text-studio-accent-hover'>
                             {chap.chapterNumber}
                           </div>
                         )}
                         <div className='min-w-0 flex-1'>
-                          <div className='truncate text-sm font-semibold text-stone-900 group-hover:text-[#EA580C]'>
+                          <div className='truncate text-sm font-semibold text-studio-ink group-hover:text-studio-accent-hover'>
                             {t('workspace.reader.catalog.chapterLabel', {
                               number: chap.chapterNumber,
                             })}{' '}
-                            <span className='font-normal text-stone-700'>
+                            <span className='font-normal text-studio-ink-muted'>
                               {chap.title || t('workspace.reader.catalog.untitled')}
                             </span>
                           </div>
-                          <div className='mt-1 flex flex-wrap items-center gap-1.5 text-xs text-stone-500'>
+                          <div className='mt-1 flex flex-wrap items-center gap-1.5 text-xs text-studio-ink-subtle'>
                             {accessBadge(chap)}
                             {chap.publishedAt && (
                               <time dateTime={chap.publishedAt}>
@@ -548,11 +551,11 @@ export const SeriesDetailView: React.FC = () => {
                               </time>
                             )}
                             {isCurrent && (
-                              <span className='inline-flex items-center gap-1.5 font-medium text-[#C2410C]'>
-                                · {t('workspace.reader.seriesPage.readingNow')}
-                                <span className='inline-block h-1 w-12 overflow-hidden rounded-full bg-orange-100'>
+                              <span className='inline-flex items-center gap-1.5 font-medium text-studio-accent-dark'>
+                                {t('workspace.reader.seriesPage.readingNow')}
+                                <span className='inline-block h-1 w-12 overflow-hidden rounded-full bg-studio-accent-soft'>
                                   <span
-                                    className='block h-full bg-[#F97316]'
+                                    className='block h-full bg-studio-accent'
                                     style={{ width: `${percent}%` }}
                                   />
                                 </span>
@@ -560,7 +563,7 @@ export const SeriesDetailView: React.FC = () => {
                             )}
                           </div>
                         </div>
-                        <span className='shrink-0 text-xs font-semibold text-[#EA580C]'>
+                        <span className='shrink-0 text-xs font-semibold text-studio-accent-hover'>
                           {isCurrent
                             ? t('workspace.reader.catalog.continueAction')
                             : t('workspace.reader.catalog.readBtn')}
@@ -577,8 +580,8 @@ export const SeriesDetailView: React.FC = () => {
         <aside className='space-y-4 lg:sticky lg:top-20 lg:self-start'>
           {publishedLanguages.length > 1 && (
             <div className='rounded-2xl border border-stone-200/80 bg-white p-4 shadow-xs'>
-              <p className='mb-2 inline-flex items-center gap-1.5 text-xs font-semibold text-stone-700'>
-                <Globe className='w-3.5 h-3.5 text-[#EA580C]' aria-hidden='true' />
+              <p className='mb-2 inline-flex items-center gap-1.5 text-xs font-semibold text-studio-ink-muted'>
+                <Globe className='w-3.5 h-3.5 text-studio-accent-hover' aria-hidden='true' />
                 {t('workspace.reader.catalog.contentLanguage')}
               </p>
               <div className='flex flex-wrap gap-1.5'>

@@ -25,8 +25,10 @@ interface ReaderLayoutProps {
 }
 
 const navClass = ({ isActive }: { isActive: boolean }) =>
-  `inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold transition-colors sm:px-3 ${
-    isActive ? 'bg-stone-900 text-white' : 'text-stone-600 hover:bg-stone-100 hover:text-stone-900'
+  `inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold transition-colors active:translate-y-px focus-visible:outline-2 focus-visible:outline-studio-accent focus-visible:outline-offset-2 disabled:opacity-45 sm:px-3 ${
+    isActive
+      ? 'bg-studio-accent-hover text-paper-canvas'
+      : 'text-stone-300 hover:bg-white/10 hover:text-paper-canvas'
   }`;
 
 /** Khung marketplace của độc giả: mọi trang dưới `/catalog`, không có thành phần Studio. */
@@ -55,14 +57,14 @@ export const ReaderLayout: React.FC<ReaderLayoutProps> = ({
   const shownInviteCount = userName ? inviteCount : 0;
 
   return (
-    <div className='flex min-h-screen flex-col bg-[#FAF9F5] text-stone-900'>
-      <header className='sticky top-0 z-30 h-14 border-b border-stone-200/80 bg-white'>
+    <div className='flex min-h-screen flex-col bg-studio-paper-warm text-studio-ink'>
+      <header className='sticky top-0 z-30 h-14 border-b border-white/10 bg-ink-black text-paper-canvas'>
         <div className='mx-auto flex h-full max-w-7xl items-center gap-1.5 px-4 sm:gap-2 sm:px-6'>
           {onBackToStudio && (
             <button
               type='button'
               onClick={onBackToStudio}
-              className='inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border border-stone-200 px-3 text-xs font-semibold text-stone-600 hover:bg-stone-50 hover:text-stone-900'
+              className='inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border border-white/15 px-3 text-xs font-semibold text-stone-200 transition-colors hover:bg-white/10 hover:text-paper-canvas active:translate-y-px focus-visible:outline-2 focus-visible:outline-studio-accent focus-visible:outline-offset-2 disabled:opacity-45'
             >
               <ArrowLeft className='w-4 h-4' aria-hidden='true' />
               <span className='max-sm:sr-only'>{t('workspace.reader.layout.backToStudio')}</span>
@@ -70,13 +72,13 @@ export const ReaderLayout: React.FC<ReaderLayoutProps> = ({
           )}
           <Link
             to='/catalog'
-            className='flex shrink-0 items-center gap-2'
+            className='flex shrink-0 items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-studio-accent focus-visible:outline-offset-2'
             aria-label={t('workspace.reader.layout.homeLink')}
           >
-            <span className='grid size-8 place-items-center rounded-lg bg-stone-900 text-white'>
+            <span className='grid size-8 place-items-center rounded-lg bg-studio-accent-hover text-paper-canvas'>
               <BookOpen className='w-4 h-4' aria-hidden='true' />
             </span>
-            <span className='hidden font-serif text-lg font-bold tracking-tight sm:inline'>
+            <span className='hidden font-serif text-lg font-bold tracking-tight text-paper-canvas sm:inline'>
               PanelForge
             </span>
           </Link>
@@ -110,7 +112,7 @@ export const ReaderLayout: React.FC<ReaderLayoutProps> = ({
                   </span>
                   {shownInviteCount > 0 && (
                     <span
-                      className='rounded-full bg-[#EA580C] px-1.5 font-mono text-xs font-bold text-white tabular-nums'
+                      className='rounded-full bg-studio-accent-hover px-1.5 font-mono text-xs font-bold text-paper-canvas tabular-nums'
                       aria-label={t('workspace.reader.layout.pendingInvites', {
                         count: shownInviteCount,
                       })}
@@ -132,7 +134,7 @@ export const ReaderLayout: React.FC<ReaderLayoutProps> = ({
                 <button
                   type='button'
                   onClick={onLogout}
-                  className='grid size-9 shrink-0 place-items-center rounded-full border border-stone-200 text-stone-600 hover:bg-stone-50'
+                  className='grid size-9 shrink-0 place-items-center rounded-full border border-white/15 text-stone-300 transition-colors hover:bg-white/10 hover:text-paper-canvas active:translate-y-px focus-visible:outline-2 focus-visible:outline-studio-accent focus-visible:outline-offset-2 disabled:opacity-45'
                   title={t('workspace.reader.layout.logout')}
                   aria-label={t('workspace.reader.layout.logout')}
                 >
@@ -143,7 +145,7 @@ export const ReaderLayout: React.FC<ReaderLayoutProps> = ({
                 <button
                   type='button'
                   onClick={onLogin}
-                  className='btn-cta-primary shrink-0 rounded-full px-4 py-2 text-xs font-semibold'
+                  className='btn-cta-primary shrink-0 rounded-full px-4 py-2 text-xs font-semibold active:translate-y-px focus-visible:outline-2 focus-visible:outline-studio-accent focus-visible:outline-offset-2 disabled:opacity-45'
                 >
                   {t('workspace.reader.layout.login')}
                 </button>

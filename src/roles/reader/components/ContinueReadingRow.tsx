@@ -13,7 +13,7 @@ interface ContinueReadingRowProps {
 
 const MAX_ITEMS = 4;
 
-/** "Đọc tiếp": chương đọc dở gần nhất của độc giả đã đăng nhập (lịch sử đồng bộ với app mobile). */
+/** "Đọc tiếp": dải gọn gàng các chương đang đọc dở (không tạo khoảng trống thừa khi chỉ có 1-2 truyện). */
 export const ContinueReadingRow: React.FC<ContinueReadingRowProps> = ({
   history,
   seriesById,
@@ -27,35 +27,38 @@ export const ContinueReadingRow: React.FC<ContinueReadingRowProps> = ({
   if (items.length === 0) return null;
 
   return (
-    <section aria-labelledby='continue-reading-title'>
+    <section
+      aria-labelledby='continue-reading-title'
+      className='flex flex-col gap-3 rounded-xl border border-studio-line-soft bg-paper-canvas p-3.5 shadow-xs sm:flex-row sm:items-center sm:gap-4'
+    >
       <h2
         id='continue-reading-title'
-        className='mb-4 border-b border-stone-200/80 pb-3 font-serif text-xl font-bold text-stone-900'
+        className='shrink-0 font-serif text-base font-bold text-studio-ink sm:border-r sm:border-studio-line-soft sm:pr-4'
       >
         {t('workspace.reader.catalog.continueReading')}
       </h2>
-      <ul className='grid gap-3 sm:grid-cols-2 lg:grid-cols-4'>
+      <ul className='flex min-w-0 flex-1 flex-wrap gap-2.5'>
         {items.map((h) => {
           const series = seriesById.get(h.seriesId)!;
           const total = Math.max(1, h.totalPages);
           const percent = Math.min(100, Math.round((h.lastPageNumber / total) * 100));
           return (
-            <li key={h.seriesId}>
+            <li key={h.seriesId} className='min-w-0 flex-1 basis-56 max-w-sm'>
               <button
                 type='button'
                 onClick={() => onContinue(h)}
-                className='group flex w-full items-center gap-3 rounded-xl border border-stone-200/80 bg-white p-3 text-left shadow-xs hover:border-orange-300'
+                className='group flex w-full items-center gap-2.5 rounded-lg border border-studio-line-soft bg-studio-paper-warm p-2 text-left transition-colors hover:border-studio-accent-border active:translate-y-px focus-visible:outline-2 focus-visible:outline-studio-accent focus-visible:outline-offset-2 disabled:opacity-45'
               >
                 <SeriesCover
                   title={series.title}
                   coverUrl={series.coverUrl}
-                  className='w-14 shrink-0'
+                  className='w-10 shrink-0'
                 />
                 <span className='min-w-0 flex-1'>
-                  <span className='block truncate text-sm font-semibold text-stone-900'>
+                  <span className='block truncate text-xs font-semibold text-studio-ink'>
                     {series.title}
                   </span>
-                  <span className='mt-0.5 block text-xs text-stone-500'>
+                  <span className='mt-0.5 block text-xs text-studio-ink-muted'>
                     {t('workspace.reader.catalog.continueProgress', {
                       chapter: h.chapterNumber,
                       page: h.lastPageNumber,
@@ -63,7 +66,7 @@ export const ContinueReadingRow: React.FC<ContinueReadingRowProps> = ({
                     })}
                   </span>
                   <span
-                    className='mt-2 block h-1.5 overflow-hidden rounded-full bg-stone-100'
+                    className='mt-1.5 block h-1 overflow-hidden rounded-full bg-studio-paper'
                     role='progressbar'
                     aria-valuemin={0}
                     aria-valuemax={100}
@@ -71,13 +74,13 @@ export const ContinueReadingRow: React.FC<ContinueReadingRowProps> = ({
                     aria-label={series.title}
                   >
                     <span
-                      className='block h-full rounded-full bg-[#F97316]'
+                      className='block h-full rounded-full bg-studio-accent'
                       style={{ width: `${percent}%` }}
                     />
                   </span>
                 </span>
-                <span className='grid size-8 shrink-0 place-items-center rounded-full bg-orange-50 text-[#EA580C] group-hover:bg-[#F97316] group-hover:text-white'>
-                  <Play className='w-3.5 h-3.5' aria-hidden='true' />
+                <span className='grid size-7 shrink-0 place-items-center rounded-full bg-studio-accent-soft text-studio-accent-hover transition-colors group-hover:bg-studio-accent group-hover:text-paper-canvas'>
+                  <Play className='w-3 h-3' aria-hidden='true' />
                   <span className='sr-only'>{t('workspace.reader.catalog.continueAction')}</span>
                 </span>
               </button>
