@@ -1,0 +1,864 @@
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Columns2, Eye, Keyboard, Minus, Plus, Redo2, RefreshCw, Send, Undo2 } from 'lucide-react';
+import { useTranslation } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
+import { buildSeriesPath } from '@/app/routePaths';
+import { useToast } from '@/shared/context/ToastContext';
+import { Alert } from '@/shared/ui/Alert';
+import { Button } from '@/shared/ui/Button';
+import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
+import { EmptyState } from '@/shared/ui/EmptyState';
+import type { SegTabItem } from '@/shared/ui/dashboard/SegTabs';
+import {
+  getLanguageName,
+  toneTokens,
+  type DashboardTone,
+} from '@/shared/ui/dashboard/statusTokens';
+import { ChapterHistoryDrawer } from '@/shared/features/production/ChapterHistoryDrawer';
+import { shouldIgnoreCanvasKey } from '@/shared/features/lettering/keyboard';
+import { buildCharacterLookup } from '@/shared/features/lettering/deskScript';
+import { bibleService } from '@/services/bible.service';
+import {
+  chapterEditionService,
+  type PageTranslationStatus,
+  type TranslationSourceElementDto,
+} from '@/services/chapter-edition.service';
+import { isAutoTranslateSupportedPair } from '@/services/translation.service';
+import { clampFontSize } from '@/shared/lib/lettering/textStyle';
+import { useLettererDeskFrame } from '@/roles/letterer/hooks/useLettererDeskFrame';
+import { useTranslationDesk } from '@/roles/letterer/hooks/useTranslationDesk';
+import {
+  buildCells,
+  buildChapterMemory,
+  fitCellFontSize,
+  measureCell,
+  pageTerminology,
+  TEXT_OVERFLOW,
+  type CellFit,
+  type TranslationCell,
+} from '@/roles/letterer/lib/translationCells';
+import {
+  LettererDeskShell,
+  type LettererDeskPageItem,
+} from '@/roles/letterer/components/LettererDeskShell';
+import { TranslationDeskCanvas } from '@/roles/letterer/components/TranslationDeskCanvas';
+import {
+  TranslationCellList,
+  TranslationLoadAlert,
+  type ChapterSearchHit,
+} from '@/roles/letterer/components/TranslationCellList';
+
+const ZOOM_STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2];
+const LETTER_MODE = 'letter';
+
+const PAGE_STATE_TONE: Record<PageTranslationStatus, DashboardTone> = {
+  Approved: 'ok',
+  Submitted: 'warn',
+  ReworkRequired: 'bad',
+  InProgress: 'doing',
+  NotStarted: 'todo',
+};
+
+const errorText = (err: unknown) => (err instanceof Error ? err.message : undefined);
+
+const isUnfinished = (cell: TranslationCell, text: string, fit: CellFit | undefined) =>
+  !text.trim() || Boolean(fit?.overflow) || cell.element.isSourceChanged;
+
+/** L12 · Bàn dịch của Letterer: vỏ bàn chữ chung, lớp bản dịch theo trang, nộp từng trang (QĐ 9). */
+export default function LettererTranslationDeskView() {
+  const { t, lang: uiLang } = useTranslation();
+  const navigate = useNavigate();
+  const toast = useToast();
+  const queryClient = useQueryClient();
+  const shortcutsId = useId();
+  const {
+    workspaceId = '',
+    seriesId = '',
+    chapterId = '',
+    lang = '',
+  } = useParams<{ workspaceId: string; seriesId: string; chapterId: string; lang: string }>();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const pageParam = Number(searchParams.get('page'));
+  const pageNumber = Number.isInteger(pageParam) && pageParam > 0 ? pageParam : null;
+
+  const [zoom, setZoom] = useState(1);
+  const [sideBySide, setSideBySide] = useState(false);
+  const [showSourceText, setShowSourceText] = useState(false);
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const [hoveredKey, setHoveredKey] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
+  const [searchScope, setSearchScope] = useState<'page' | 'chapter'>('page');
+  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
+  const [fontForAll, setFontForAll] = useState<TranslationCell | null>(null);
+  const [focusRequest, setFocusRequest] = useState<{
+    pageNumber: number;
+    key: string | null;
+  } | null>(null);
+  const [pageAction, setPageAction] = useState<'submit' | 'recall' | null>(null);
+  const inputs = useRef(new Map<string, HTMLTextAreaElement>());
+
+  const frame = useLettererDeskFrame(workspaceId, seriesId, chapterId);
+  const myEdition = frame.chapterEditions.find(
+    (ed) => ed.languageCode.toLowerCase() === lang.toLowerCase(),
+  );
+  /** `GET /me/edition-tasks` chỉ trả ấn bản giao cho tôi: có ấn bản ở đây = người được giao. */
+  const isAssignee = Boolean(myEdition);
+  const desk = useTranslationDesk({
+    chapterId,
+    lang,
+    pageNumber,
+    enabled: !frame.isFrameLoading && isAssignee,
+    canWrite: isAssignee,
+  });
+  const { ws, page, cells, drafts } = desk;
+  const readOnly = desk.readOnly;
+  const langName = getLanguageName(lang, uiLang);
+
+  const bibleQuery = useQuery({
+    queryKey: ['series-bible', seriesId],
+    queryFn: () => bibleService.getSeriesBible(seriesId),
+    enabled: Boolean(seriesId),
+  });
+  const bibleEntries = useMemo(() => bibleQuery.data?.entries ?? [], [bibleQuery.data]);
+  const characterById = useMemo(() => buildCharacterLookup(bibleEntries), [bibleEntries]);
+
+  const fits = useMemo(
+    () =>
+      new Map(
+        cells.map((c) => [c.key, measureCell(drafts[c.key] ?? c.element.text ?? '', c.element)]),
+      ),
+    [cells, drafts],
+  );
+  const memory = useMemo(() => buildChapterMemory(ws), [ws]);
+  const terminology = useMemo(
+    () =>
+      page
+        ? pageTerminology(
+            bibleEntries,
+            page.sourceElements.map((s) => s.text ?? ''),
+          )
+        : [],
+    [bibleEntries, page],
+  );
+
+  const textOf = useCallback(
+    (cell: TranslationCell) => drafts[cell.key] ?? cell.element.text ?? '',
+    [drafts],
+  );
+
+  const goToPage = async (target: number, focusKey: string | null = null, focus = false) => {
+    if (!desk.pages.some((p) => p.pageNumber === target)) return;
+    await desk.flushAll();
+    setSelectedKey(focusKey);
+    if (focus) setFocusRequest({ pageNumber: target, key: focusKey });
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.set('page', String(target));
+        return next;
+      },
+      { replace: true },
+    );
+  };
+
+  const stepPage = (delta: number) => {
+    if (!page) return;
+    const idx = desk.pages.findIndex((p) => p.pageId === page.pageId);
+    const target = desk.pages[idx + delta];
+    if (target) void goToPage(target.pageNumber, null, true);
+  };
+
+  useEffect(() => {
+    if (!focusRequest || !page || page.pageNumber !== focusRequest.pageNumber) return;
+    const key = focusRequest.key ?? cells[0]?.key ?? null;
+    setFocusRequest(null);
+    if (!key) return;
+    setSelectedKey(key);
+    inputs.current.get(key)?.focus();
+  }, [focusRequest, page, cells]);
+
+  const focusCell = (key: string) => {
+    setSelectedKey(key);
+    const input = inputs.current.get(key);
+    input?.scrollIntoView({ block: 'nearest' });
+    input?.focus({ preventScroll: true });
+  };
+
+  const moveCell = (cell: TranslationCell | null, delta: number, wrapPages: boolean) => {
+    const idx = cell ? cells.findIndex((c) => c.key === cell.key) : -1;
+    const target = cells[idx + delta];
+    if (target) {
+      focusCell(target.key);
+      return;
+    }
+    if (wrapPages && delta > 0) stepPage(1);
+  };
+
+  const gotoNextUnfinished = (cell: TranslationCell) => {
+    const idx = cells.findIndex((c) => c.key === cell.key);
+    const here = cells.slice(idx + 1).find((c) => isUnfinished(c, textOf(c), fits.get(c.key)));
+    if (here) {
+      focusCell(here.key);
+      return;
+    }
+    const pageIdx = desk.pages.findIndex((p) => p.pageId === page?.pageId);
+    for (const next of desk.pages.slice(pageIdx + 1)) {
+      const hit = buildCells(next).find((c) => {
+        const text = c.element.text ?? '';
+        return isUnfinished(c, text, measureCell(text, c.element));
+      });
+      if (hit) {
+        void goToPage(next.pageNumber, hit.key, true);
+        return;
+      }
+    }
+    toast.info(t('production.lettererTranslate.allDone'));
+  };
+
+  const onCellKeyDown = (cell: TranslationCell, e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      desk.revertText(cell);
+      return;
+    }
+    if (e.key === 'Enter' && !e.shiftKey && !e.altKey) {
+      e.preventDefault();
+      void desk.flushCell(cell.key);
+      if (e.ctrlKey || e.metaKey) gotoNextUnfinished(cell);
+      else moveCell(cell, 1, true);
+      return;
+    }
+    if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+      e.preventDefault();
+      moveCell(cell, e.key === 'ArrowUp' ? -1 : 1, false);
+      return;
+    }
+    if (e.altKey && (e.key === 'PageUp' || e.key === 'PageDown')) {
+      e.preventDefault();
+      stepPage(e.key === 'PageUp' ? -1 : 1);
+    }
+  };
+
+  const keyHandlerRef = useRef<(e: KeyboardEvent) => void>(() => undefined);
+  keyHandlerRef.current = (e: KeyboardEvent) => {
+    if (shouldIgnoreCanvasKey(e) || document.querySelector('dialog[open]')) return;
+    const mod = e.ctrlKey || e.metaKey;
+    if (mod && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+      e.preventDefault();
+      desk.undo();
+    } else if (
+      mod &&
+      (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey))
+    ) {
+      e.preventDefault();
+      desk.redo();
+    } else if (e.altKey && (e.key === 'PageUp' || e.key === 'PageDown')) {
+      e.preventDefault();
+      stepPage(e.key === 'PageUp' ? -1 : 1);
+    } else if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+      e.preventDefault();
+      const current = cells.find((c) => c.key === selectedKey) ?? null;
+      moveCell(current, e.key === 'ArrowUp' ? -1 : 1, false);
+    } else if (!mod && !e.altKey && e.key === '\\') {
+      e.preventDefault();
+      setShowSourceText((v) => !v);
+    } else if (!mod && !e.altKey && e.key === '?') {
+      e.preventDefault();
+      document.getElementById(shortcutsId)?.showPopover();
+    } else if (e.key === 'Escape') {
+      setSelectedKey(null);
+    }
+  };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => keyHandlerRef.current(e);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  const pageStateLabel: Record<PageTranslationStatus, string> = {
+    Approved: t('production.lettererLoc.pageState.approved'),
+    Submitted: t('production.lettererLoc.pageState.submitted'),
+    ReworkRequired: t('production.lettererLoc.pageState.rework'),
+    InProgress: t('production.lettererLoc.pageState.inProgress'),
+    NotStarted: t('production.lettererLoc.pageState.notStarted'),
+  };
+
+  const pageItems: LettererDeskPageItem[] = desk.pages.map((p) => {
+    const status = desk.statusByPageId.get(p.pageId);
+    const total = status?.totalBalloons ?? p.elements.length;
+    const done = status?.translatedBalloons ?? p.elements.filter((e) => e.text?.trim()).length;
+    const overflowing =
+      status?.hasHardOverflow && status.status !== 'Approved' && status.status !== 'Submitted';
+    return {
+      id: p.pageId,
+      pageNumber: p.pageNumber,
+      detail: t('production.lettererTranslate.pageDetail', { done, total }),
+      status: overflowing
+        ? { label: t('production.lettererTranslate.pageOverflow'), tone: 'bad' }
+        : status
+          ? { label: pageStateLabel[status.status], tone: PAGE_STATE_TONE[status.status] }
+          : undefined,
+    };
+  });
+
+  const modes: SegTabItem[] = useMemo(
+    () => [
+      { id: LETTER_MODE, label: t('production.lettererDesk.modeLetter') },
+      ...frame.chapterEditions.map((ed) => ({
+        id: ed.languageCode,
+        label: t('production.lettererDesk.modeTranslate', {
+          lang: getLanguageName(ed.languageCode, uiLang),
+        }),
+      })),
+    ],
+    [frame.chapterEditions, uiLang, t],
+  );
+
+  const pageQuery = page ? `page=${page.pageNumber}` : '';
+  const selectMode = (mode: string) => {
+    if (mode === lang) return;
+    void desk
+      .flushAll()
+      .then(() =>
+        navigate(
+          mode === LETTER_MODE
+            ? buildSeriesPath(
+                workspaceId,
+                seriesId,
+                `letterer/desk?chapter=${chapterId}${pageQuery ? `&${pageQuery}` : ''}`,
+              )
+            : buildSeriesPath(
+                workspaceId,
+                seriesId,
+                `chapters/${chapterId}/translate/${mode}${pageQuery ? `?${pageQuery}` : ''}`,
+              ),
+        ),
+      );
+  };
+  const selectChapter = (id: string) =>
+    void desk
+      .flushAll()
+      .then(() => navigate(buildSeriesPath(workspaceId, seriesId, `letterer/desk?chapter=${id}`)));
+  const exit = () =>
+    void desk
+      .flushAll()
+      .then(() =>
+        navigate(buildSeriesPath(workspaceId, seriesId, `production?chapter=${chapterId}&tab=loc`)),
+      );
+
+  const untranslatedCount = cells.filter((c) => !textOf(c).trim()).length;
+  const overflowCount = cells.filter(
+    (c) =>
+      fits.get(c.key)?.hardOverflow ||
+      page?.warnings.some(
+        (w) => w.elementId === c.element.elementId && w.code === TEXT_OVERFLOW && !w.acknowledged,
+      ),
+  ).length;
+  const staleCount = cells.filter((c) => c.element.isSourceChanged).length;
+  const submitBlockedReason =
+    untranslatedCount > 0
+      ? t('production.lettererLoc.blockUntranslated', { n: untranslatedCount })
+      : overflowCount > 0
+        ? t('production.lettererLoc.blockOverflow')
+        : staleCount > 0
+          ? t('production.lettererLoc.blockStale')
+          : null;
+
+  const runPageAction = async (action: 'submit' | 'recall') => {
+    if (!page) return;
+    setPageAction(action);
+    try {
+      if (action === 'submit') {
+        await desk.flushAll();
+        await chapterEditionService.submitEditionPage(chapterId, lang, page.pageId);
+        toast.success(t('production.lettererLoc.submitted', { page: page.pageNumber }));
+      } else {
+        await chapterEditionService.recallEditionPage(chapterId, lang, page.pageId);
+        toast.success(t('production.lettererLoc.recalled', { page: page.pageNumber }));
+      }
+    } catch (err) {
+      toast.danger(t('production.lettererLoc.actionFailed'), errorText(err));
+    } finally {
+      setPageAction(null);
+      await Promise.all([
+        desk.reload(),
+        queryClient.invalidateQueries({ queryKey: ['letterer-edition-tasks'] }),
+        queryClient.invalidateQueries({ queryKey: ['chapter-editions', chapterId] }),
+      ]);
+    }
+  };
+
+  const pageStatus = desk.pageStatus;
+  const approvedPages = (desk.pageStatuses ?? []).filter((s) => s.status === 'Approved').length;
+  const saveState = desk.saveState;
+  const headerActions =
+    ws && page ? (
+      <div className='flex flex-wrap items-center gap-2 text-xs'>
+        {desk.pageStatuses && (
+          <span
+            className='font-semibold text-stone-600'
+            title={t('production.lettererTranslate.editionProgressTitle', { lang: langName })}
+          >
+            {t('production.lettererTranslate.approvedPages', {
+              done: approvedPages,
+              total: desk.pages.length,
+            })}
+          </span>
+        )}
+        {pageStatus && (
+          <span
+            className={cn(
+              'rounded-full border px-2 py-0.5',
+              toneTokens[PAGE_STATE_TONE[pageStatus.status]].chip,
+            )}
+          >
+            {pageStateLabel[pageStatus.status]}
+          </span>
+        )}
+        <span aria-live='polite' className='text-stone-500'>
+          {saveState.kind === 'saving' && t('production.lettererTranslate.saving')}
+          {saveState.kind === 'saved' && t('production.lettererTranslate.saved')}
+        </span>
+        {saveState.kind === 'error' && (
+          <span
+            className={cn('flex items-center gap-1', toneTokens.bad.text)}
+            title={saveState.message}
+          >
+            {t('production.lettererTranslate.saveFailed')}
+            <Button size='sm' variant='ghost' onClick={saveState.retry}>
+              {t('production.retry')}
+            </Button>
+          </span>
+        )}
+        {isAssignee && ws.canEdit && !desk.forbidden && pageStatus?.status === 'Submitted' && (
+          <Button
+            size='sm'
+            variant='secondary'
+            disabled={pageAction !== null}
+            onClick={() => void runPageAction('recall')}
+          >
+            {t('production.lettererDesk.withdraw')}
+          </Button>
+        )}
+        {isAssignee &&
+          ws.canEdit &&
+          !desk.forbidden &&
+          pageStatus &&
+          pageStatus.status !== 'Submitted' &&
+          pageStatus.status !== 'Approved' && (
+            <>
+              {submitBlockedReason && (
+                <span className={toneTokens.warn.text}>{submitBlockedReason}</span>
+              )}
+              <Button
+                size='sm'
+                variant='primary'
+                data-testid='translation-submit-page'
+                disabled={
+                  pageAction !== null || Boolean(submitBlockedReason) || saveState.kind === 'saving'
+                }
+                leadingIcon={<Send className='h-3.5 w-3.5' aria-hidden='true' />}
+                onClick={() => void runPageAction('submit')}
+              >
+                {t('production.lettererLoc.submitPage', { page: page.pageNumber })}
+              </Button>
+            </>
+          )}
+      </div>
+    ) : null;
+
+  const zoomIndex = ZOOM_STEPS.indexOf(zoom);
+  const toolbar = page ? (
+    <>
+      <div className='flex items-center gap-1'>
+        <Button
+          size='sm'
+          variant='ghost'
+          aria-label={t('production.lettererDesk.zoomOut')}
+          disabled={zoomIndex <= 0}
+          onClick={() => setZoom(ZOOM_STEPS[zoomIndex - 1])}
+        >
+          <Minus className='h-4 w-4' aria-hidden='true' />
+        </Button>
+        <span className='w-12 text-center text-xs font-semibold text-stone-700'>
+          {Math.round(zoom * 100)}%
+        </span>
+        <Button
+          size='sm'
+          variant='ghost'
+          aria-label={t('production.lettererDesk.zoomIn')}
+          disabled={zoomIndex >= ZOOM_STEPS.length - 1}
+          onClick={() => setZoom(ZOOM_STEPS[zoomIndex + 1])}
+        >
+          <Plus className='h-4 w-4' aria-hidden='true' />
+        </Button>
+      </div>
+      <Button
+        size='sm'
+        variant={sideBySide ? 'primary' : 'secondary'}
+        aria-pressed={sideBySide}
+        leadingIcon={<Columns2 className='h-3.5 w-3.5' aria-hidden='true' />}
+        onClick={() => setSideBySide((v) => !v)}
+      >
+        {t('production.lettererTranslate.sideBySide')}
+      </Button>
+      <Button
+        size='sm'
+        variant={showSourceText ? 'primary' : 'secondary'}
+        aria-pressed={showSourceText}
+        leadingIcon={<Eye className='h-3.5 w-3.5' aria-hidden='true' />}
+        onClick={() => setShowSourceText((v) => !v)}
+      >
+        {t('production.lettererTranslate.sourceLayer')}
+      </Button>
+      {!readOnly && (
+        <>
+          <Button
+            size='sm'
+            variant='ghost'
+            aria-label={t('production.lettererTranslate.undo')}
+            disabled={!desk.canUndo}
+            onClick={desk.undo}
+          >
+            <Undo2 className='h-4 w-4' aria-hidden='true' />
+          </Button>
+          <Button
+            size='sm'
+            variant='ghost'
+            aria-label={t('production.lettererTranslate.redo')}
+            disabled={!desk.canRedo}
+            onClick={desk.redo}
+          >
+            <Redo2 className='h-4 w-4' aria-hidden='true' />
+          </Button>
+          <Button
+            size='sm'
+            variant='secondary'
+            leadingIcon={<Plus className='h-3.5 w-3.5' aria-hidden='true' />}
+            onClick={() => desk.addBalloon()}
+          >
+            {t('production.lettererTranslate.addBalloon')}
+          </Button>
+        </>
+      )}
+      <span className='ml-auto text-xs text-stone-500'>
+        {readOnly ? t('production.lettererDesk.viewOnly') : t('production.lettererTranslate.hint')}
+      </span>
+      <Button
+        size='sm'
+        variant='ghost'
+        aria-label={t('production.lettererTranslate.shortcutsTitle')}
+        popoverTarget={shortcutsId}
+      >
+        <Keyboard className='h-4 w-4' aria-hidden='true' />
+      </Button>
+      <div
+        id={shortcutsId}
+        popover='auto'
+        className='m-auto w-72 rounded-lg border border-stone-200/80 bg-white p-3 text-xs text-stone-700 shadow-lg'
+      >
+        <p className='mb-1.5 font-semibold text-stone-900'>
+          {t('production.lettererTranslate.shortcutsTitle')}
+        </p>
+        <ul className='space-y-1'>
+          {(
+            [
+              'enter',
+              'shiftEnter',
+              'ctrlEnter',
+              'esc',
+              'altArrow',
+              'altPage',
+              'backslash',
+              'undo',
+              'help',
+            ] as const
+          ).map((k) => (
+            <li key={k}>{t(`production.lettererTranslate.shortcuts.${k}`)}</li>
+          ))}
+        </ul>
+      </div>
+    </>
+  ) : null;
+
+  const scaleBox = (cell: TranslationCell, factor: number | null) => {
+    const el = cell.element;
+    if (factor === null) {
+      if (!cell.source) return;
+      const { x, y, width, height } = cell.source;
+      desk.editCell(cell, 'box', { box: { x, y, width, height } });
+      return;
+    }
+    const width = Math.max(40, Math.round(el.width * factor));
+    const height = Math.max(30, Math.round(el.height * factor));
+    desk.editCell(cell, 'box', {
+      box: {
+        x: Math.round(el.x - (width - el.width) / 2),
+        y: Math.round(el.y - (height - el.height) / 2),
+        width,
+        height,
+      },
+    });
+  };
+
+  const acceptAllSuggestions = () => {
+    let skipped = 0;
+    for (const cell of cells) {
+      const text = desk.suggestions[cell.key];
+      if (text === undefined) continue;
+      if (!text.trim() || measureCell(text, cell.element).overflow) {
+        skipped += 1;
+        continue;
+      }
+      desk.acceptSuggestion(cell);
+    }
+    if (skipped > 0)
+      toast.warning(t('production.lettererTranslate.skippedSuggestions', { count: skipped }));
+  };
+
+  const chapterHits: ChapterSearchHit[] = useMemo(() => {
+    const needle = search.trim().toLocaleLowerCase();
+    if (!needle || searchScope !== 'chapter') return [];
+    return desk.pages.flatMap((p) =>
+      buildCells(p)
+        .map((c) => ({ c, text: drafts[c.key] ?? c.element.text ?? '' }))
+        .filter(({ c, text }) =>
+          [text, c.element.sourceText ?? ''].some((s) => s.toLocaleLowerCase().includes(needle)),
+        )
+        .map(({ c, text }) => ({
+          pageNumber: p.pageNumber,
+          key: c.key,
+          order: c.order,
+          snippet: text || c.element.sourceText || '',
+        })),
+    );
+  }, [search, searchScope, desk.pages, drafts]);
+
+  const reviewNote =
+    pageStatus?.status === 'ReworkRequired'
+      ? pageStatus.reviewNote
+      : ws?.edition.status === 'Draft'
+        ? ws.edition.lastReviewComment
+        : null;
+
+  const notices = ws ? (
+    <>
+      {ws.edition.isSourceOutdated && (
+        <Alert tone='warning' title={t('production.translationEdition.sourceOutdated')} />
+      )}
+      {desk.forbidden && (
+        <Alert tone='warning' title={t('production.lettererTranslate.forbidden')}>
+          {desk.forbidden}
+        </Alert>
+      )}
+      {desk.isSubmitted && (
+        <Alert tone='info' title={t('production.lettererTranslate.submittedLocked')} />
+      )}
+      {desk.pageStatusError && (
+        <Alert
+          tone='warning'
+          title={t('production.lettererLoc.pagesError')}
+          action={
+            <Button
+              size='sm'
+              variant='secondary'
+              leadingIcon={<RefreshCw className='h-3.5 w-3.5' aria-hidden='true' />}
+              onClick={desk.retryPageStatus}
+            >
+              {t('production.retry')}
+            </Button>
+          }
+        >
+          {errorText(desk.pageStatusError)}
+        </Alert>
+      )}
+    </>
+  ) : null;
+
+  const notMine = !frame.isFrameLoading && !frame.frameError && !myEdition;
+  const canvas = frame.frameError ? (
+    <TranslationLoadAlert
+      title={t('production.errorLoadingTitle')}
+      message={errorText(frame.frameError)}
+      onRetry={frame.retryFrame}
+    />
+  ) : notMine ? (
+    <EmptyState title={t('production.lettererTranslate.notAssigned')} />
+  ) : desk.error ? (
+    <TranslationLoadAlert
+      title={t('production.lettererTranslate.loadError')}
+      message={errorText(desk.error)}
+      onRetry={desk.retry}
+    />
+  ) : !page ? (
+    <EmptyState title={t('production.lettererDesk.noPages')} />
+  ) : (
+    <div className='flex w-full flex-col items-center gap-3'>
+      <div className='w-full max-w-3xl space-y-2'>{notices}</div>
+      <TranslationDeskCanvas
+        page={page}
+        cells={cells}
+        drafts={drafts}
+        fits={fits}
+        artUrl={desk.artUrl}
+        zoom={zoom}
+        selectedKey={selectedKey}
+        hoveredKey={hoveredKey}
+        readOnly={readOnly}
+        showSourceText={showSourceText}
+        sideBySide={sideBySide}
+        originalLabel={t('production.lettererTranslate.originalCaption', {
+          lang: getLanguageName(ws?.originalLanguage ?? '', uiLang),
+        })}
+        translationLabel={t('production.lettererTranslate.translationCaption', { lang: langName })}
+        onSelect={(key) => (key ? focusCell(key) : setSelectedKey(null))}
+        onCommitBox={(cell, box) => desk.editCell(cell, 'box', { box })}
+      />
+    </div>
+  );
+
+  const isLoading = frame.isFrameLoading || (Boolean(myEdition) && desk.isLoading);
+  const speakerName = (cell: TranslationCell) =>
+    cell.speakerId ? (characterById.get(cell.speakerId)?.name ?? null) : null;
+
+  return (
+    <>
+      <LettererDeskShell
+        onExit={exit}
+        seriesTitle={frame.seriesTitle}
+        chapters={frame.myChapters}
+        chapterId={chapterId}
+        onSelectChapter={selectChapter}
+        modes={modes}
+        mode={lang}
+        onSelectMode={selectMode}
+        headerActions={headerActions}
+        onOpenHistory={() => setIsHistoryOpen(true)}
+        pages={pageItems}
+        selectedPageId={page?.pageId ?? null}
+        onSelectPage={(id) => {
+          const target = desk.pages.find((p) => p.pageId === id);
+          if (target) void goToPage(target.pageNumber);
+        }}
+        toolbar={toolbar}
+        canvas={canvas}
+        isLoading={isLoading}
+        aside={
+          page && ws && !isLoading && !desk.error ? (
+            <TranslationCellList
+              page={page}
+              cells={cells}
+              drafts={drafts}
+              fits={fits}
+              selectedKey={selectedKey}
+              readOnly={readOnly}
+              langName={langName}
+              speakerName={speakerName}
+              memoryFor={(cell) => memory.lookup(cell.element.sourceText, page.pageId)}
+              terminology={terminology}
+              reviewNote={reviewNote}
+              canSuggest={isAutoTranslateSupportedPair(ws.originalLanguage, lang)}
+              suggestions={desk.suggestions}
+              suggesting={desk.suggesting}
+              search={search}
+              onSearchChange={setSearch}
+              searchScope={searchScope}
+              onSearchScopeChange={setSearchScope}
+              chapterHits={chapterHits}
+              onJump={(n, key) =>
+                n === page.pageNumber ? focusCell(key) : void goToPage(n, key, true)
+              }
+              onSelect={setSelectedKey}
+              onHover={setHoveredKey}
+              registerInput={(key, el) => {
+                if (el) inputs.current.set(key, el);
+                else inputs.current.delete(key);
+              }}
+              onType={desk.typeText}
+              onBlurCell={(cell) => void desk.flushCell(cell.key)}
+              onCellKeyDown={onCellKeyDown}
+              onSuggest={(cell) => void desk.requestSuggestion(cell)}
+              onAcceptSuggestion={(cell, focusAfter) => {
+                desk.acceptSuggestion(cell);
+                if (focusAfter) focusCell(cell.key);
+              }}
+              onDropSuggestion={desk.dropSuggestion}
+              onAcceptAllSuggestions={acceptAllSuggestions}
+              onDropAllSuggestions={() => cells.forEach((c) => desk.dropSuggestion(c.key))}
+              onUseMemory={(cell, text) => desk.editCell(cell, 'text', { text })}
+              onFontSize={(cell, size) =>
+                desk.editCell(cell, 'fontSize', { fontSize: clampFontSize(size) })
+              }
+              onFit={(cell) =>
+                desk.editCell(cell, 'fontSize', {
+                  fontSize: fitCellFontSize(textOf(cell), cell.element),
+                })
+              }
+              onApplyFontToSameType={setFontForAll}
+              onScaleBox={scaleBox}
+              onAcknowledgeOverflow={desk.acknowledgeOverflow}
+              onRemove={desk.removeBalloon}
+              onAddFromSource={(src: TranslationSourceElementDto) => desk.addBalloon(src)}
+            />
+          ) : undefined
+        }
+      />
+      <ConfirmDialog
+        isOpen={desk.pendingConsent}
+        title={t('production.lettererTranslate.approvedEditTitle')}
+        description={t('production.lettererTranslate.approvedEditDesc')}
+        confirmLabel={t('production.lettererTranslate.approvedEditConfirm')}
+        cancelLabel={t('production.translationEdition.cancel')}
+        closeLabel={t('production.translationEdition.cancel')}
+        onConfirm={desk.confirmConsent}
+        onCancel={desk.cancelConsent}
+      />
+      <ConfirmDialog
+        isOpen={fontForAll !== null}
+        title={t('production.lettererTranslate.applyFontAllTitle')}
+        description={
+          fontForAll
+            ? t('production.lettererTranslate.applyFontAllDesc', {
+                size: fits.get(fontForAll.key)?.fontSize ?? 0,
+                count: cells.filter(
+                  (c) =>
+                    c.key !== fontForAll.key &&
+                    c.element.elementType === fontForAll.element.elementType,
+                ).length,
+              })
+            : undefined
+        }
+        confirmLabel={t('production.lettererTranslate.applyFontAll')}
+        cancelLabel={t('production.translationEdition.cancel')}
+        closeLabel={t('production.translationEdition.cancel')}
+        onConfirm={() => {
+          if (fontForAll) {
+            const size = fits.get(fontForAll.key)?.fontSize;
+            if (size)
+              cells
+                .filter(
+                  (c) =>
+                    c.key !== fontForAll.key &&
+                    c.element.elementType === fontForAll.element.elementType &&
+                    fits.get(c.key)?.fontSize !== size,
+                )
+                .forEach((c) => desk.editCell(c, 'fontSize', { fontSize: size }));
+          }
+          setFontForAll(null);
+        }}
+        onCancel={() => setFontForAll(null)}
+      />
+      {frame.chapter && (
+        <ChapterHistoryDrawer
+          isOpen={isHistoryOpen}
+          onClose={() => setIsHistoryOpen(false)}
+          seriesId={seriesId}
+          chapter={frame.chapter}
+        />
+      )}
+    </>
+  );
+}

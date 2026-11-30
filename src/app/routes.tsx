@@ -259,6 +259,9 @@ const ArtistDeskView = lazy(() =>
   import('@/roles/artist/views/ArtistDeskView').then((m) => ({ default: m.ArtistDeskView })),
 );
 const LettererDeskView = lazy(() => import('@/roles/letterer/views/LettererDeskView'));
+const LettererTranslationDeskView = lazy(
+  () => import('@/roles/letterer/views/LettererTranslationDeskView'),
+);
 const TranslationDeskView = lazy(
   () => import('@/shared/features/language-edition/TranslationDeskView'),
 );
@@ -1668,11 +1671,19 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                 <Route
                   path='chapters/:chapterId/translate/:lang'
                   element={
-                    <TranslationDeskView
-                      workspaceRole={currentWorkspaceRole}
-                      userRoles={activeProjectRoles}
-                      onShowToast={showToast}
-                    />
+                    resolveCurrentWorkspaceRole(
+                      currentWorkspaceRole,
+                      activeProjectRoles,
+                      currentRole,
+                    ) === 'LETTERER' ? (
+                      <LettererTranslationDeskView />
+                    ) : (
+                      <TranslationDeskView
+                        workspaceRole={currentWorkspaceRole}
+                        userRoles={activeProjectRoles}
+                        onShowToast={showToast}
+                      />
+                    )
                   }
                 />
               </Route>
