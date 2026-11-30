@@ -3060,7 +3060,10 @@
     "noAttention": "Không có chương nào sắp tới hạn",
     "due": "Hạn {date}",
     "nothingForYou": "Không có mục chờ bạn",
-    "waitingForYou": "{n} mục chờ bạn"
+    "waitingForYou": "{n} mục chờ bạn",
+    "allSeries": "Tất cả series",
+    "filterSeriesAria": "Lọc lịch hạn theo series",
+    "chapterShort": "Ch.{number}"
   },
   "chapterProduction": {
     "title": "Sản xuất chương",

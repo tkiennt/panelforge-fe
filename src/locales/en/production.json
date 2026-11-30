@@ -3060,7 +3060,10 @@
     "noAttention": "No chapters due soon",
     "due": "Due {date}",
     "nothingForYou": "Nothing waiting for you",
-    "waitingForYou": "{n} items waiting for you"
+    "waitingForYou": "{n} items waiting for you",
+    "allSeries": "All series",
+    "filterSeriesAria": "Filter schedule by series",
+    "chapterShort": "Ch.{number}"
   },
   "chapterProduction": {
     "title": "Chapter Production",
