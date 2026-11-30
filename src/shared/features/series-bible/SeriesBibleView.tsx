@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect, useCallback, useId, useRef } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 import {
   BookOpen,
   Search,
@@ -38,6 +38,7 @@ import {
   PanelRightOpen,
   Lightbulb,
   MoreHorizontal,
+  Languages,
 } from 'lucide-react';
 import { BibleEntity, MangaProject, normalizeWorkspaceRole } from '@/types';
 import {
@@ -71,6 +72,7 @@ import {
 import { AddRevisionModal } from './AddRevisionModal';
 import { ReworkModal } from './ReworkModal';
 import { ArtistBibleOverview } from './ArtistBibleOverview';
+import { BibleGlossaryPanel } from './BibleGlossaryPanel';
 
 interface SeriesBibleViewProps {
   activeProject?: MangaProject;
@@ -201,6 +203,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
 }) => {
   const confirm = useConfirm();
   const { t } = useTranslation();
+  const { seriesId: routeSeriesId } = useParams<{ seriesId?: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const [localEntities, setLocalEntities] = useState<BibleEntity[]>(entities);
   const [rawEntries, setRawEntries] = useState<Record<string, BibleEntryDto>>({});
@@ -211,7 +214,10 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
   const [activeTab, setActiveTab] = useState<string>(() => {
     const tabParam = searchParams.get('tab');
     if (tabParam === 'review') return 'review';
-    if (tabParam && ['characters', 'locations', 'terminology', 'style', 'all'].includes(tabParam)) {
+    if (
+      tabParam &&
+      ['characters', 'locations', 'terminology', 'style', 'glossary', 'all'].includes(tabParam)
+    ) {
       return tabParam;
     }
     return 'all';
@@ -281,7 +287,12 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
 
   // Dynamic Series resolution
   const [availableSeries, setAvailableSeries] = useState<MangaProject[]>([]);
-  const [selectedSeriesId, setSelectedSeriesId] = useState<string>(activeProject?.id || '');
+  const [seriesLangMap, setSeriesLangMap] = useState<
+    Record<string, { originalLanguage?: string; releaseLanguages?: string[] }>
+  >({});
+  const [selectedSeriesId, setSelectedSeriesId] = useState<string>(
+    routeSeriesId || activeProject?.id || '',
+  );
 
   useEffect(() => {
     const loadSeries = async () => {
@@ -291,6 +302,17 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
         const targetWsId = workspaceId || ws?.id;
         if (targetWsId) {
           const list = await seriesService.getSeriesList(targetWsId);
+          setSeriesLangMap(
+            Object.fromEntries(
+              list.map((s) => [
+                s.id,
+                {
+                  originalLanguage: s.originalLanguage,
+                  releaseLanguages: s.releaseLanguages,
+                },
+              ]),
+            ),
+          );
           const mapped: MangaProject[] = list.map((s) => ({
             id: s.id,
             title: s.title,
@@ -311,7 +333,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
             lastUpdated: s.updatedAt || s.createdAt || t('bible.view.timeJustNow', 'Vừa xong'),
           }));
           setAvailableSeries(mapped);
-          if (!activeProject?.id && mapped.length > 0) {
+          if (!routeSeriesId && !activeProject?.id && mapped.length > 0) {
             setSelectedSeriesId(mapped[0].id);
             if (onSelectSeries) onSelectSeries(mapped[0]);
           }
@@ -321,13 +343,14 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
       }
     };
     loadSeries();
-  }, [workspaceId, activeProject?.id, onSelectSeries, t]);
+  }, [workspaceId, routeSeriesId, activeProject?.id, onSelectSeries, t]);
 
   useEffect(() => {
-    if (activeProject?.id) {
-      setSelectedSeriesId(activeProject.id);
+    const nextSeriesId = routeSeriesId || activeProject?.id;
+    if (nextSeriesId) {
+      setSelectedSeriesId(nextSeriesId);
     }
-  }, [activeProject?.id]);
+  }, [routeSeriesId, activeProject?.id]);
 
   // Sync search query from URL parameter
   const urlSearchParam = searchParams.get('search');
@@ -352,11 +375,11 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
       setActiveTab('review');
     } else if (
       tabParam &&
-      ['all', 'characters', 'locations', 'terminology', 'style'].includes(tabParam)
+      ['all', 'characters', 'locations', 'terminology', 'style', 'glossary'].includes(tabParam)
     ) {
       setActiveTab(tabParam);
     }
-    const entityId = searchParams.get('entityId');
+    const entityId = searchParams.get('entityId') || searchParams.get('bibleEntryId');
     if (entityId && localEntities.length > 0) {
       const found = localEntities.find((e) => e.id === entityId);
       if (found) {
@@ -1466,9 +1489,25 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                     {t('bible.view.tabRules', 'Quy tắc')} ({categoryCounts.style})
                   </span>
                 </button>
+                <button
+                  type='button'
+                  onClick={() => setActiveTab('glossary')}
+                  className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
+                    activeTab === 'glossary'
+                      ? 'bg-white font-semibold text-stone-900 shadow-xs'
+                      : 'text-stone-600 hover:text-stone-900'
+                  }`}
+                  data-testid='tab-category-glossary'
+                >
+                  <Languages
+                    className={`w-3.5 h-3.5 ${activeTab === 'glossary' ? 'text-orange-600' : 'text-stone-500'}`}
+                  />
+                  <span>{t('bible.glossary.tabLabel', 'Thuật ngữ dịch')}</span>
+                </button>
               </div>
 
               {/* Search, Filter & View Controls */}
+              {activeTab !== 'glossary' && (
               <div className='flex items-center gap-2.5 flex-1 md:max-w-md'>
                 <div className='relative flex-1'>
                   <Search className='w-3.5 h-3.5 absolute left-2.5 top-2.5 text-stone-400' />
@@ -1530,11 +1569,22 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                   </button>
                 </div>
               </div>
+              )}
             </div>
           </div>
 
+          {activeTab === 'glossary' && effectiveSeries?.id && (
+            <BibleGlossaryPanel
+              seriesId={effectiveSeries.id}
+              originalLanguage={seriesLangMap[effectiveSeries.id]?.originalLanguage}
+              releaseLanguages={seriesLangMap[effectiveSeries.id]?.releaseLanguages}
+              canEdit={canRequestRework}
+              onShowToast={onShowToast}
+            />
+          )}
+
           {/* DRAWING QUEUE BANNER IF ACTIVE */}
-          {!isArtist && !isWriter && designQueue.length > 0 && (
+          {activeTab !== 'glossary' && !isArtist && !isWriter && designQueue.length > 0 && (
             <div className='rounded-xl border border-amber-200/80 bg-amber-50/40 p-4 space-y-3'>
               <div className='flex items-center justify-between'>
                 <div className='flex items-center gap-2'>
@@ -1643,7 +1693,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
           )}
 
           {/* UIQ-11o: Editor dùng chung màn tổng quan Series Bible với Writer/Artist */}
-          {(isArtist || isWriter || isEditor) && (
+          {activeTab !== 'glossary' && (isArtist || isWriter || isEditor) && (
             <ArtistBibleOverview
               role={isWriter ? 'writer' : isEditor ? 'editor' : 'artist'}
               entities={localEntities}
@@ -1660,7 +1710,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
           )}
 
           {/* VIEW PANEL: TWO-COLUMN MANGA PAPER & INK WORKSPACE */}
-          {!isArtist && !isWriter && !isEditor && (
+          {activeTab !== 'glossary' && !isArtist && !isWriter && !isEditor && (
             <div className='grid grid-cols-1 lg:grid-cols-12 gap-5 items-start font-sans'>
               {/* CỘT TRÁI (35% - lg:col-span-4): Danh sách thực thể */}
               <div className='lg:col-span-4 space-y-2.5'>
@@ -2494,6 +2544,12 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
           onClose={() => {
             setWorkbenchOpen(false);
             setWorkbenchRevisionId(undefined);
+            if (searchParams.has('entityId') || searchParams.has('bibleEntryId')) {
+              const next = new URLSearchParams(searchParams);
+              next.delete('entityId');
+              next.delete('bibleEntryId');
+              setSearchParams(next, { replace: true });
+            }
           }}
           onOpenHistory={(e) => {
             void handleOpenHistory(e);

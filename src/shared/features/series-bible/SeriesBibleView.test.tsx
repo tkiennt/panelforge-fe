@@ -32,6 +32,9 @@ vi.mock('@/services/bible.service', () => ({
     getEntryHistory: vi.fn().mockResolvedValue([]),
     getEntryUsages: vi.fn().mockResolvedValue([]),
     setBibleEntryCrowd: vi.fn().mockResolvedValue({}),
+    getGlossary: vi.fn().mockResolvedValue([]),
+    upsertGlossaryTerm: vi.fn().mockResolvedValue({}),
+    deleteGlossaryTerm: vi.fn().mockResolvedValue(undefined),
   },
 }));
 
@@ -1164,6 +1167,42 @@ describe('SeriesBibleView UX/UI improvements', () => {
         'src',
         'https://cdn.example.com/canon-v1.png',
       );
+    });
+  });
+
+  describe('Translation Glossary tab (TASK-407)', () => {
+    it('switches to Glossary tab for Writer (editable) and Artist (read-only)', async () => {
+      (bibleService.getGlossary as any).mockResolvedValue([
+        {
+          entryId: 'entry-loc-1',
+          entryName: 'Tàn Lão Thôn',
+          category: 'Location',
+          languageCode: 'en',
+          term: null,
+          updatedAt: null,
+        },
+      ]);
+
+      const { unmount } = render(
+        <SeriesBibleView activeProject={mockSeries as any} onShowToast={vi.fn()} />,
+      );
+
+      fireEvent.click(await screen.findByTestId('tab-category-glossary'));
+      expect(await screen.findByTestId('bible-glossary-panel')).toBeInTheDocument();
+      expect(bibleService.getGlossary).toHaveBeenCalledWith('series-123', 'en');
+      expect(await screen.findByTestId('glossary-save-entry-loc-1')).toBeInTheDocument();
+
+      unmount();
+
+      localStorage.setItem(
+        'activeWorkspace',
+        JSON.stringify({ id: 'ws-1', currentUserRole: 'ARTIST', isOwner: false }),
+      );
+      render(<SeriesBibleView activeProject={mockSeries as any} onShowToast={vi.fn()} />);
+
+      fireEvent.click(await screen.findByTestId('tab-category-glossary'));
+      expect(await screen.findByTestId('glossary-row-entry-loc-1')).toBeInTheDocument();
+      expect(screen.queryByTestId('glossary-save-entry-loc-1')).not.toBeInTheDocument();
     });
   });
 });

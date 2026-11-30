@@ -217,7 +217,10 @@
       "createConceptCommentFailed": "Failed to post concept comment.",
       "replyConceptCommentFailed": "Failed to post reply.",
       "resolveConceptCommentFailed": "Failed to update comment resolution status.",
-      "requestReworkFailed": "Failed to request design rework."
+      "requestReworkFailed": "Failed to request design rework.",
+      "getGlossaryFailed": "Failed to load translation glossary.",
+      "saveGlossaryTermFailed": "Failed to save glossary term.",
+      "deleteGlossaryTermFailed": "Failed to remove glossary term."
     },
     "workspace": {
       "unauthorized": "Authentication required (401 Unauthorized).",

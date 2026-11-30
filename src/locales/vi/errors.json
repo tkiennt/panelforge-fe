@@ -217,7 +217,10 @@
       "createConceptCommentFailed": "Không thể gửi góp ý concept.",
       "replyConceptCommentFailed": "Không thể gửi câu trả lời góp ý.",
       "resolveConceptCommentFailed": "Không thể cập nhật trạng thái xử lý góp ý.",
-      "requestReworkFailed": "Không thể gửi yêu cầu vẽ lại thiết kế."
+      "requestReworkFailed": "Không thể gửi yêu cầu vẽ lại thiết kế.",
+      "getGlossaryFailed": "Không thể tải bảng thuật ngữ dịch.",
+      "saveGlossaryTermFailed": "Không thể lưu thuật ngữ dịch.",
+      "deleteGlossaryTermFailed": "Không thể xóa thuật ngữ dịch."
     },
     "workspace": {
       "unauthorized": "Chưa xác thực danh tính (401 Unauthorized).",
