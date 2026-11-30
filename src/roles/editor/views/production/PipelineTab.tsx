@@ -54,7 +54,7 @@ export interface PipelineTabProps {
 }
 
 const StackBar: React.FC<{ counts: Counts; total: number }> = ({ counts, total }) => (
-  <div className='flex h-2.5 w-full gap-0.5 overflow-hidden rounded bg-stone-100'>
+  <div className='flex h-2.5 w-full gap-0.5 overflow-hidden rounded bg-stone-100 dark:bg-stone-800'>
     {total > 0 &&
       STATUS_ORDER.filter((s) => counts[s] > 0).map((s) => (
         <span
@@ -174,10 +174,10 @@ export const PipelineTab: React.FC<PipelineTabProps> = ({
 
   return (
     <section
-      className='rounded-xl border border-stone-200/80 bg-white p-4'
+      className='rounded-xl border border-stone-200/80 dark:border-stone-800 bg-white dark:bg-stone-900 p-4'
       data-testid='editor-pipeline-tab'
     >
-      <h3 className='mb-3 text-sm font-bold text-stone-900'>
+      <h3 className='mb-3 text-sm font-bold text-stone-900 dark:text-stone-100'>
         {t(
           'production.pipelineTab.title',
           { pages: pageCount },
@@ -193,7 +193,7 @@ export const PipelineTab: React.FC<PipelineTabProps> = ({
             <React.Fragment key={st.id}>
               {idx > 0 && (
                 <ArrowRight
-                  className='h-4 w-4 shrink-0 self-center text-stone-400'
+                  className='h-4 w-4 shrink-0 self-center text-stone-400 dark:text-stone-500'
                   aria-hidden='true'
                 />
               )}
@@ -201,13 +201,17 @@ export const PipelineTab: React.FC<PipelineTabProps> = ({
                 type='button'
                 onClick={onOpenReview}
                 className={cn(
-                  'w-44 shrink-0 space-y-2 rounded-lg border bg-white p-3 text-left hover:bg-stone-50',
-                  st.id === currentStageId ? 'border-2 border-orange-500' : 'border-stone-200',
+                  'w-44 shrink-0 space-y-2 rounded-lg border bg-white dark:bg-stone-900 p-3 text-left hover:bg-stone-50 dark:hover:bg-stone-800/60',
+                  st.id === currentStageId
+                    ? 'border-2 border-orange-500'
+                    : 'border-stone-200 dark:border-stone-800',
                 )}
               >
-                <div className='truncate text-xs font-bold text-stone-900'>{st.name}</div>
+                <div className='truncate text-xs font-bold text-stone-900 dark:text-stone-100'>
+                  {st.name}
+                </div>
                 <StackBar counts={counts} total={total} />
-                <div className='flex flex-wrap items-center gap-1 text-xs text-stone-600'>
+                <div className='flex flex-wrap items-center gap-1 text-xs text-stone-600 dark:text-stone-400'>
                   <span>
                     {t(
                       'production.pipelineTab.done',
@@ -236,14 +240,14 @@ export const PipelineTab: React.FC<PipelineTabProps> = ({
               {isGate1 && idx < orderedStages.length - 1 && (
                 <>
                   <ArrowRight
-                    className='h-4 w-4 shrink-0 self-center text-stone-400'
+                    className='h-4 w-4 shrink-0 self-center text-stone-400 dark:text-stone-500'
                     aria-hidden='true'
                   />
-                  <div className='w-40 shrink-0 space-y-2 rounded-lg border border-dashed border-emerald-400 bg-emerald-50/40 p-3'>
-                    <div className='text-xs font-bold text-emerald-800'>
+                  <div className='w-40 shrink-0 space-y-2 rounded-lg border border-dashed border-emerald-400 dark:border-emerald-800 bg-emerald-50/40 dark:bg-emerald-950/20 p-3'>
+                    <div className='text-xs font-bold text-emerald-800 dark:text-emerald-300'>
                       {t('production.pipelineTab.layoutGate', 'Editor duyệt bố cục')}
                     </div>
-                    <div className='text-xs text-stone-500'>
+                    <div className='text-xs text-stone-500 dark:text-stone-400'>
                       {t(
                         'production.pipelineTab.gateBefore',
                         { stage: orderedStages[idx + 1].name },
@@ -271,12 +275,15 @@ export const PipelineTab: React.FC<PipelineTabProps> = ({
             </React.Fragment>
           );
         })}
-        <ArrowRight className='h-4 w-4 shrink-0 self-center text-stone-400' aria-hidden='true' />
-        <div className='w-40 shrink-0 space-y-2 rounded-lg border border-dashed border-emerald-400 bg-emerald-50/40 p-3'>
-          <div className='text-xs font-bold text-emerald-800'>
+        <ArrowRight
+          className='h-4 w-4 shrink-0 self-center text-stone-400 dark:text-stone-500'
+          aria-hidden='true'
+        />
+        <div className='w-40 shrink-0 space-y-2 rounded-lg border border-dashed border-emerald-400 dark:border-emerald-800 bg-emerald-50/40 dark:bg-emerald-950/20 p-3'>
+          <div className='text-xs font-bold text-emerald-800 dark:text-emerald-300'>
             {t('production.pipelineTab.finalGate', 'Editor duyệt trang cuối')}
           </div>
-          <div className='text-xs text-stone-600'>
+          <div className='text-xs text-stone-600 dark:text-stone-400'>
             {t(
               'production.pipelineTab.done',
               { done: fullyApprovedPages, total: pageCount },
@@ -284,12 +291,15 @@ export const PipelineTab: React.FC<PipelineTabProps> = ({
             )}
           </div>
         </div>
-        <ArrowRight className='h-4 w-4 shrink-0 self-center text-stone-400' aria-hidden='true' />
-        <div className='w-36 shrink-0 space-y-2 rounded-lg border border-stone-200 bg-stone-50 p-3'>
-          <div className='text-xs font-bold text-stone-900'>
+        <ArrowRight
+          className='h-4 w-4 shrink-0 self-center text-stone-400 dark:text-stone-500'
+          aria-hidden='true'
+        />
+        <div className='w-36 shrink-0 space-y-2 rounded-lg border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-800/50 p-3'>
+          <div className='text-xs font-bold text-stone-900 dark:text-stone-100'>
             {t('production.pipelineTab.producerSignOff', 'Producer chốt')}
           </div>
-          <span className='inline-block rounded-full border border-stone-200 bg-white px-1.5 text-xs text-stone-600'>
+          <span className='inline-block rounded-full border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 px-1.5 text-xs text-stone-600 dark:text-stone-300'>
             {producerChip}
           </span>
         </div>

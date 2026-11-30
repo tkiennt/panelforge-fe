@@ -972,8 +972,8 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
               className={cn(
                 'relative flex flex-col items-center justify-between size-9 rounded-lg border text-xs font-bold shrink-0 transition-all cursor-pointer p-1',
                 isSelected
-                  ? 'border-orange-500 bg-white ring-2 ring-orange-200/60 text-stone-900 shadow-xs'
-                  : 'border-stone-200 bg-stone-50/60 hover:bg-white text-stone-600',
+                  ? 'border-orange-500 bg-white dark:bg-stone-900 ring-2 ring-orange-200/60 dark:ring-orange-950/60 text-stone-900 dark:text-stone-100 shadow-xs'
+                  : 'border-stone-200 dark:border-stone-800 bg-stone-50/60 dark:bg-stone-800/60 hover:bg-white dark:hover:bg-stone-900 text-stone-600 dark:text-stone-400',
               )}
             >
               <span>{pNum}</span>
@@ -989,7 +989,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
               <span
                 className={cn(
                   'h-1 w-full rounded-full',
-                  isDataPending ? 'bg-stone-300' : token.dot,
+                  isDataPending ? 'bg-stone-300 dark:bg-stone-700' : token.dot,
                 )}
                 aria-hidden='true'
               />
@@ -1017,7 +1017,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
             </kbd>
           </Button>
 
-          <span className='text-xs font-bold text-stone-900'>
+          <span className='text-xs font-bold text-stone-900 dark:text-stone-100'>
             {t(
               'production.review.pageIndicator',
               { page: currentPageObj?.pageNumber },
@@ -1032,7 +1032,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
               {t('production.review.unknownStatus', 'Chưa rõ')}
             </span>
           ) : isV2Chapter ? (
-            <span className='px-2 py-0.5 rounded-full text-xs font-medium border bg-stone-100 text-stone-600 border-stone-200'>
+            <span className='px-2 py-0.5 rounded-full text-xs font-medium border bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 border-stone-200 dark:border-stone-700'>
               {t('production.review.legacyVersion', 'Phân công cũ')}
             </span>
           ) : (
@@ -1086,7 +1086,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
             size='sm'
             onClick={() => onPageChange(nextReviewPage)}
             aria-keyshortcuts='N'
-            className='bg-orange-50 text-orange-700 border-orange-200 hover:bg-orange-100 transition-colors'
+            className='bg-orange-50 dark:bg-orange-950/30 text-orange-700 dark:text-orange-300 border-orange-200 dark:border-orange-800 hover:bg-orange-100 dark:hover:bg-orange-900/40 transition-colors'
           >
             {t(
               'production.review.nextReviewPage',
@@ -1134,7 +1134,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
       {/* Lưới 2 cột E10 */}
       <div className='grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-4 items-start'>
         {/* Cột trái: Ảnh trang thật + Kịch bản thật */}
-        <div className='bg-[#FAF9F5] border border-stone-200/90 rounded-xl p-4 space-y-4'>
+        <div className='bg-[#FAF9F5] dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 rounded-xl p-4 space-y-4'>
           {/* Vùng hiển thị ảnh trang thật */}
           {canUseProductionModes && (
             <div className='flex flex-wrap items-center justify-between gap-2'>
@@ -1145,7 +1145,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
                 aria-label={t('production.review.viewMode.label', 'Chế độ xem')}
               />
               {canMarkRegion && (
-                <span className='text-xs text-stone-500'>
+                <span className='text-xs text-stone-500 dark:text-stone-400'>
                   {t('production.review.markHint', 'Bấm khung hoặc kéo để khoanh vùng')}
                 </span>
               )}
@@ -1161,7 +1161,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
                 data-testid='page-artwork-loading'
               >
                 <Skeleton className='h-72 w-full max-w-[360px] rounded-xl' />
-                <p className='text-xs text-stone-400 mt-3'>
+                <p className='text-xs text-stone-400 dark:text-stone-500 mt-3'>
                   {t('production.review.loadingArtwork', 'Đang tải ảnh trang...')}
                 </p>
               </div>
@@ -1193,7 +1193,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
 
             {!isDisplayedArtLoading && !isArtError && !displayedArtUrl && (
               <div
-                className='w-full max-w-[440px] py-12 px-4 border border-dashed border-stone-300 rounded-lg bg-white text-center flex flex-col items-center justify-center'
+                className='w-full max-w-[440px] py-12 px-4 border border-dashed border-stone-300 dark:border-stone-700 rounded-lg bg-white dark:bg-stone-900 text-center flex flex-col items-center justify-center'
                 data-testid='page-artwork-empty'
               >
                 <EmptyState
@@ -1255,7 +1255,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
                           key={r.id}
                           type='button'
                           onClick={() => stageReview.onRemoveRegion(r.id)}
-                          className='rounded-full border border-orange-300 bg-orange-50 px-2 py-0.5 text-xs text-orange-700 hover:bg-orange-100'
+                          className='rounded-full border border-orange-300 dark:border-orange-800 bg-orange-50 dark:bg-orange-950/30 px-2 py-0.5 text-xs text-orange-700 dark:text-orange-300 hover:bg-orange-100 dark:hover:bg-orange-900/40'
                           aria-label={t(
                             'production.review.removeRegion',
                             { panel: num },
@@ -1274,10 +1274,10 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
 
           {/* Kịch bản trang thật */}
           <details
-            className='mt-3 pt-3 border-t border-stone-200 text-xs'
+            className='mt-3 pt-3 border-t border-stone-200 dark:border-stone-800 text-xs'
             data-testid='page-script-details'
           >
-            <summary className='font-semibold text-stone-700 cursor-pointer hover:text-stone-900'>
+            <summary className='font-semibold text-stone-700 dark:text-stone-300 cursor-pointer hover:text-stone-900 dark:hover:text-stone-100'>
               {t(
                 'production.review.scriptPageTitle',
                 { page: currentPageObj?.pageNumber },
@@ -1295,7 +1295,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
 
               {isScriptError && (
                 <div
-                  className='py-2 text-rose-600 text-xs flex items-center justify-between'
+                  className='py-2 text-rose-600 dark:text-rose-400 text-xs flex items-center justify-between'
                   data-testid='script-error'
                 >
                   <span>
@@ -1315,23 +1315,35 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
               {!isScriptLoading && !isScriptError && (
                 <>
                   {currentPageScriptRows.length === 0 ? (
-                    <p className='text-stone-400 italic py-1' data-testid='no-script-rows'>
+                    <p
+                      className='text-stone-400 dark:text-stone-500 italic py-1'
+                      data-testid='no-script-rows'
+                    >
                       {t('production.review.noScript', 'Chưa có kịch bản cho trang này.')}
                     </p>
                   ) : (
-                    <div className='space-y-1.5 text-stone-600' data-testid='script-rows-list'>
+                    <div
+                      className='space-y-1.5 text-stone-600 dark:text-stone-400'
+                      data-testid='script-rows-list'
+                    >
                       {currentPageScriptRows.map((r, i) => (
                         <div key={r.key || i} className='flex gap-2 items-baseline'>
                           {r.panel != null && r.panel > 0 && (
-                            <span className='text-stone-400 font-mono text-xs shrink-0'>
+                            <span className='text-stone-400 dark:text-stone-500 font-mono text-xs shrink-0'>
                               K{r.panel}
                             </span>
                           )}
                           <div className='min-w-0'>
                             {r.label && (
-                              <strong className='text-stone-900 mr-1.5'>{r.label}:</strong>
+                              <strong className='text-stone-900 dark:text-stone-100 mr-1.5'>
+                                {r.label}:
+                              </strong>
                             )}
-                            <span className={cn(r.type === 'Action' && 'italic text-stone-500')}>
+                            <span
+                              className={cn(
+                                r.type === 'Action' && 'italic text-stone-500 dark:text-stone-400',
+                              )}
+                            >
                               {r.text}
                             </span>
                           </div>

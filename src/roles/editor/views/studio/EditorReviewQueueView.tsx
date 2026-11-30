@@ -222,7 +222,7 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
 
   return (
     <div
-      className='space-y-4 max-w-7xl mx-auto px-4 py-5 text-stone-900'
+      className='space-y-4 max-w-7xl mx-auto px-4 py-5 text-stone-900 dark:text-stone-100'
       data-testid='editor-review-queue-view'
     >
       {/* 1. Header */}
@@ -272,7 +272,7 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
           {Array.from({ length: 3 }).map((_, i) => (
             <div
               key={i}
-              className='space-y-3 bg-stone-50/60 rounded-xl p-3 border border-stone-200/80'
+              className='space-y-3 bg-stone-50/60 dark:bg-stone-900/60 rounded-xl p-3 border border-stone-200/80 dark:border-stone-800'
             >
               <Skeleton className='h-8 w-2/3 rounded-lg' />
               <Skeleton className='h-24 w-full rounded-lg' />
@@ -296,11 +296,11 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
             return (
               <div
                 key={phase.key}
-                className='flex flex-col bg-stone-50/70 rounded-xl p-3 border border-stone-200/80 min-h-[360px]'
+                className='flex flex-col bg-stone-50/70 dark:bg-stone-900/60 rounded-xl p-3 border border-stone-200/80 dark:border-stone-800 min-h-[360px]'
                 data-testid={`queue-column-${phase.key}`}
               >
                 {/* Header cột */}
-                <div className='flex items-center justify-between pb-3 border-b border-stone-200/60 mb-3'>
+                <div className='flex items-center justify-between pb-3 border-b border-stone-200/60 dark:border-stone-800/60 mb-3'>
                   <div className='flex items-center gap-2'>
                     <span
                       className={cn(
@@ -311,7 +311,7 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
                       {t(phase.labelKey, phase.defaultLabel)}
                     </span>
                     <span
-                      className='text-xs font-semibold text-stone-500'
+                      className='text-xs font-semibold text-stone-500 dark:text-stone-400'
                       data-testid={`column-count-${phase.key}`}
                     >
                       {phaseItems.length}
@@ -323,7 +323,7 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
                 <div className='space-y-2.5 flex-1'>
                   {cards.length === 0 ? (
                     <div
-                      className='py-10 text-center text-xs text-stone-400'
+                      className='py-10 text-center text-xs text-stone-400 dark:text-stone-500'
                       data-testid={`column-empty-${phase.key}`}
                     >
                       {t('editorReviewQueue.emptyColumn', 'Không có mục nào chờ bạn')}
@@ -378,24 +378,24 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
                                 </span>
                               )}
                             </span>
-                            <span className='text-stone-400 text-xs truncate'>
+                            <span className='text-stone-400 dark:text-stone-500 text-xs truncate'>
                               {waitStr ? waitStr : ''}
                             </span>
                           </div>
 
                           {/* Dòng 2: Tiêu đề */}
-                          <div className='text-xs font-bold text-stone-900 mt-2 line-clamp-1 group-hover:text-orange-700 transition-colors'>
+                          <div className='text-xs font-bold text-stone-900 dark:text-stone-100 mt-2 line-clamp-1 group-hover:text-orange-700 dark:group-hover:text-orange-400 transition-colors'>
                             {displayTitle}
                           </div>
 
                           {/* Dòng 3: Phụ đề */}
-                          <div className='text-xs text-stone-500 mt-0.5 line-clamp-2'>
+                          <div className='text-xs text-stone-500 dark:text-stone-400 mt-0.5 line-clamp-2'>
                             {displaySubtitle}
                           </div>
 
                           {/* Chân thẻ: Tên series bên trái, avatar + người nộp bên phải */}
-                          <div className='flex items-center justify-between text-xs text-stone-600 mt-2.5 pt-2 border-t border-stone-100'>
-                            <span className='font-medium truncate max-w-[140px] text-stone-600'>
+                          <div className='flex items-center justify-between text-xs text-stone-600 dark:text-stone-400 mt-2.5 pt-2 border-t border-stone-100 dark:border-stone-800/60'>
+                            <span className='font-medium truncate max-w-[140px] text-stone-600 dark:text-stone-400'>
                               {item.seriesTitle || '—'}
                             </span>
                             <div className='flex items-center gap-1.5 shrink-0'>
@@ -406,7 +406,7 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
                                     id={item.fromUserId ?? item.fromUserName}
                                     size={20}
                                   />
-                                  <span className='text-stone-700 text-xs truncate max-w-[90px]'>
+                                  <span className='text-stone-700 dark:text-stone-300 text-xs truncate max-w-[90px]'>
                                     {item.fromUserName}
                                   </span>
                                 </>
@@ -434,10 +434,10 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
                 {/* Mục gập: Đang chờ người khác · k */}
                 {waitingOthers.length > 0 && (
                   <details
-                    className='mt-3 pt-2.5 border-t border-stone-200/60 group/wait'
+                    className='mt-3 pt-2.5 border-t border-stone-200/60 dark:border-stone-800/60 group/wait'
                     data-testid={`waiting-others-${phase.key}`}
                   >
-                    <summary className='text-xs text-stone-500 cursor-pointer select-none py-1 hover:text-stone-800 font-medium list-none flex items-center justify-between'>
+                    <summary className='text-xs text-stone-500 dark:text-stone-400 cursor-pointer select-none py-1 hover:text-stone-800 dark:hover:text-stone-200 font-medium list-none flex items-center justify-between'>
                       <span>
                         {t(
                           'editorReviewQueue.waitingOnOthers',
@@ -445,7 +445,7 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
                           'Đang chờ người khác · {count}',
                         )}
                       </span>
-                      <span className='text-stone-400 group-open/wait:rotate-180 transition-transform'>
+                      <span className='text-stone-400 dark:text-stone-500 group-open/wait:rotate-180 transition-transform'>
                         ▾
                       </span>
                     </summary>
@@ -461,17 +461,17 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
                           <Link
                             key={item.id ?? `wait-other-${idx}`}
                             to={targetHref}
-                            className='block p-2.5 rounded-lg border border-stone-200/70 bg-stone-100/60 opacity-85 hover:opacity-100 hover:border-stone-300 transition-all text-stone-800'
+                            className='block p-2.5 rounded-lg border border-stone-200/70 dark:border-stone-800 bg-stone-100/60 dark:bg-stone-800/60 opacity-85 hover:opacity-100 hover:border-stone-300 dark:hover:border-stone-700 transition-all text-stone-800 dark:text-stone-200'
                             data-testid={`waiting-other-card-${idx}`}
                           >
-                            <div className='text-xs font-semibold text-stone-900 truncate'>
+                            <div className='text-xs font-semibold text-stone-900 dark:text-stone-100 truncate'>
                               {displayTitle}
                             </div>
-                            <div className='text-xs text-stone-500 mt-0.5 line-clamp-1'>
+                            <div className='text-xs text-stone-500 dark:text-stone-400 mt-0.5 line-clamp-1'>
                               {displaySubtitle}
                             </div>
                             {item.seriesTitle && (
-                              <div className='text-xs text-stone-500 mt-1 truncate'>
+                              <div className='text-xs text-stone-500 dark:text-stone-400 mt-1 truncate'>
                                 {item.seriesTitle}
                               </div>
                             )}
