@@ -567,7 +567,13 @@
     "trackBadge": "Nhánh {track}",
     "selectColumnBtn": "Chọn cột ({count} ô trống)",
     "pageRowLabel": "Trang {number}",
-    "chapterScopeCell": "Theo chương"
+    "chapterScopeCell": "Theo chương",
+    "latestPreviewTitle": "Bài nộp mới nhất (lần #{count})",
+    "latestPreviewTitleShort": "Bài nộp mới nhất",
+    "latestPreviewLoading": "Đang dựng ảnh xem trước…",
+    "latestPreviewEmpty": "Bài nộp này chưa có ảnh để xem trước.",
+    "latestPreviewOpenAria": "Mở ảnh bài nộp mới nhất toàn màn hình",
+    "latestPreviewPageCount": "{count} trang"
   },
   "boardColumns": {
     "Assigned": {

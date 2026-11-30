@@ -18,6 +18,7 @@ import {
   Pencil,
   Play,
   RefreshCw,
+  Grid3X3,
   RotateCcw,
   Send,
   Shield,
@@ -227,6 +228,10 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
   // Task Detail Drawer (mở chi tiết công việc & bài nộp mà không làm phình ô Task Grid)
   const [drawerTaskId, setDrawerTaskId] = useState<string | null>(null);
   const [lotsExpanded, setLotsExpanded] = useState(false);
+  // Ảnh xem trước bài nộp mới nhất trong Drawer: key = submission id, null = không dựng được ảnh
+  const [latestPreviewBySubId, setLatestPreviewBySubId] = useState<
+    Record<string, ImageViewerSlide[] | null>
+  >({});
 
   useEffect(() => {
     setScriptVersionMap({});
@@ -1274,97 +1279,102 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
     await loadSubmissions(task);
   };
 
+  const buildSubmissionSlides = async (
+    task: StageTaskDto,
+    sub: StageTaskSubmissionDto,
+  ): Promise<ImageViewerSlide[]> => {
+    const panelLayout = parseStageTaskPanelLayout(sub.panelLayoutJson);
+    const canvasVersions = parseStageTaskCanvasVersions(sub.canvasVersionsJson);
+    const targetPageIds = task.pageId
+      ? [task.pageId]
+      : sortedPages.length > 0
+        ? sortedPages.map((p) => p.id)
+        : Object.keys(canvasVersions);
+
+    let effectiveSeriesId = seriesId || '';
+    if (!effectiveSeriesId && (!sub.artworkReferenceIds || sub.artworkReferenceIds.length === 0)) {
+      const chap = await chapterService.getChapterById(chapterId).catch(() => null);
+      effectiveSeriesId = chap?.seriesId || '';
+    }
+
+    const accessUrl = async (assetReferenceId: string) => {
+      const link = await artworkService.getArtworkAccessLink(chapterId, assetReferenceId);
+      return resolveArtworkUrl(link.url);
+    };
+
+    const slides: ImageViewerSlide[] = [];
+    for (const pid of targetPageIds) {
+      const pageNum = sortedPages.find((p) => p.id === pid)?.pageNumber;
+      const title = pageNum
+        ? t('taskGridV3.replaySlideTitleWithPage', {
+            attempt: sub.attemptNumber,
+            page: pageNum,
+          })
+        : t('taskGridV3.replaySlideTitle', { attempt: sub.attemptNumber });
+      const arts = await artworkService
+        .getArtworks(chapterId, pid, task.pipelineStageId)
+        .catch(() => []);
+      const pageLayout = panelLayout.filter((p) => p.pageId === pid);
+      const panelsForPage =
+        pageLayout.length > 0
+          ? pageLayout
+          : await panelService.getPanelsByPage(pid).catch(() => []);
+      const version = canvasVersions[pid];
+
+      if (sub.artworkReferenceIds && sub.artworkReferenceIds.length > 0) {
+        const wholePage = arts.find((a) => !a.panelId && sub.artworkReferenceIds.includes(a.id));
+        const panelArts = arts.filter(
+          (a) => Boolean(a.panelId) && sub.artworkReferenceIds.includes(a.id),
+        );
+        if (wholePage && (version === undefined || version <= 0)) {
+          const src = await accessUrl(wholePage.id).catch(() => '');
+          if (src) slides.push({ src, title });
+        } else if (wholePage || panelArts.length > 0) {
+          const snapshot =
+            version !== undefined && version > 0
+              ? await elementService.getPageSnapshot(pid, false, version).catch(() => null)
+              : null;
+          const { dataUrl } = await buildPageComposite({
+            panels: panelsForPage,
+            artworks: wholePage ? [wholePage, ...panelArts] : panelArts,
+            elements: snapshot?.elements ?? [],
+            drawText: Boolean(snapshot?.elements?.length),
+            getAccessUrl: accessUrl,
+          });
+          if (dataUrl) slides.push({ src: dataUrl, title });
+        }
+      } else {
+        const baseArts = effectiveSeriesId
+          ? await loadPreviousStageArtworks(
+              chapterId,
+              effectiveSeriesId,
+              pid,
+              task.pipelineStageId,
+            ).catch(() => [])
+          : [];
+        const snapshot = await elementService
+          .getPageSnapshot(pid, false, version !== undefined && version > 0 ? version : undefined)
+          .catch(() => null);
+        if (snapshot || baseArts.length > 0) {
+          const { dataUrl } = await buildPageComposite({
+            panels: panelsForPage,
+            artworks: baseArts,
+            elements: snapshot?.elements ?? [],
+            drawText: true,
+            getAccessUrl: accessUrl,
+          });
+          if (dataUrl) slides.push({ src: dataUrl, title });
+        }
+      }
+    }
+
+    return slides;
+  };
+
   const handleReplaySubmission = async (task: StageTaskDto, sub: StageTaskSubmissionDto) => {
     setReplayingSubmissionId(sub.id);
     try {
-      const panelLayout = parseStageTaskPanelLayout(sub.panelLayoutJson);
-      const canvasVersions = parseStageTaskCanvasVersions(sub.canvasVersionsJson);
-      const targetPageIds = task.pageId
-        ? [task.pageId]
-        : sortedPages.length > 0
-          ? sortedPages.map((p) => p.id)
-          : Object.keys(canvasVersions);
-
-      let effectiveSeriesId = seriesId || '';
-      if (
-        !effectiveSeriesId &&
-        (!sub.artworkReferenceIds || sub.artworkReferenceIds.length === 0)
-      ) {
-        const chap = await chapterService.getChapterById(chapterId).catch(() => null);
-        effectiveSeriesId = chap?.seriesId || '';
-      }
-
-      const accessUrl = async (assetReferenceId: string) => {
-        const link = await artworkService.getArtworkAccessLink(chapterId, assetReferenceId);
-        return resolveArtworkUrl(link.url);
-      };
-
-      const slides: ImageViewerSlide[] = [];
-      for (const pid of targetPageIds) {
-        const pageNum = sortedPages.find((p) => p.id === pid)?.pageNumber;
-        const title = pageNum
-          ? t('taskGridV3.replaySlideTitleWithPage', {
-              attempt: sub.attemptNumber,
-              page: pageNum,
-            })
-          : t('taskGridV3.replaySlideTitle', { attempt: sub.attemptNumber });
-        const arts = await artworkService
-          .getArtworks(chapterId, pid, task.pipelineStageId)
-          .catch(() => []);
-        const pageLayout = panelLayout.filter((p) => p.pageId === pid);
-        const panelsForPage =
-          pageLayout.length > 0
-            ? pageLayout
-            : await panelService.getPanelsByPage(pid).catch(() => []);
-        const version = canvasVersions[pid];
-
-        if (sub.artworkReferenceIds && sub.artworkReferenceIds.length > 0) {
-          const wholePage = arts.find((a) => !a.panelId && sub.artworkReferenceIds.includes(a.id));
-          const panelArts = arts.filter(
-            (a) => Boolean(a.panelId) && sub.artworkReferenceIds.includes(a.id),
-          );
-          if (wholePage && (version === undefined || version <= 0)) {
-            const src = await accessUrl(wholePage.id).catch(() => '');
-            if (src) slides.push({ src, title });
-          } else if (wholePage || panelArts.length > 0) {
-            const snapshot =
-              version !== undefined && version > 0
-                ? await elementService.getPageSnapshot(pid, false, version).catch(() => null)
-                : null;
-            const { dataUrl } = await buildPageComposite({
-              panels: panelsForPage,
-              artworks: wholePage ? [wholePage, ...panelArts] : panelArts,
-              elements: snapshot?.elements ?? [],
-              drawText: Boolean(snapshot?.elements?.length),
-              getAccessUrl: accessUrl,
-            });
-            if (dataUrl) slides.push({ src: dataUrl, title });
-          }
-        } else {
-          const baseArts = effectiveSeriesId
-            ? await loadPreviousStageArtworks(
-                chapterId,
-                effectiveSeriesId,
-                pid,
-                task.pipelineStageId,
-              ).catch(() => [])
-            : [];
-          const snapshot = await elementService
-            .getPageSnapshot(pid, false, version !== undefined && version > 0 ? version : undefined)
-            .catch(() => null);
-          if (snapshot || baseArts.length > 0) {
-            const { dataUrl } = await buildPageComposite({
-              panels: panelsForPage,
-              artworks: baseArts,
-              elements: snapshot?.elements ?? [],
-              drawText: true,
-              getAccessUrl: accessUrl,
-            });
-            if (dataUrl) slides.push({ src: dataUrl, title });
-          }
-        }
-      }
-
+      const slides = await buildSubmissionSlides(task, sub);
       if (slides.length > 0) {
         setReplaySlides(slides);
         setReplayOpen(true);
@@ -1880,6 +1890,40 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
         : null,
     [drawerTask, grid],
   );
+  const drawerLatestSubmission = useMemo(() => {
+    if (!drawerTask) return null;
+    const list = submissionsByTaskId[drawerTask.id];
+    if (!list || list.length === 0) return null;
+    return list.reduce((a, b) => (b.attemptNumber > a.attemptNumber ? b : a));
+  }, [drawerTask, submissionsByTaskId]);
+
+  // Mở Drawer của ô đã từng nộp → tự nạp lịch sử nộp để hiện ảnh bài nộp mới nhất.
+  const drawerHasSubmissions = (drawerTask?.attemptCount ?? 0) > 0;
+  useEffect(() => {
+    if (!drawerTask || !drawerHasSubmissions) return;
+    if (submissionsByTaskId[drawerTask.id]) return;
+    void loadSubmissions(drawerTask);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [drawerTask?.id, drawerHasSubmissions]);
+
+  const previewBuildingRef = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    if (!drawerTask || !drawerLatestSubmission) return;
+    const subId = drawerLatestSubmission.id;
+    if (subId in latestPreviewBySubId || previewBuildingRef.current.has(subId)) return;
+    previewBuildingRef.current.add(subId);
+    buildSubmissionSlides(drawerTask, drawerLatestSubmission)
+      .catch(() => [] as ImageViewerSlide[])
+      .then((slides) => {
+        setLatestPreviewBySubId((prev) => ({
+          ...prev,
+          [subId]: slides.length > 0 ? slides : null,
+        }));
+      })
+      .finally(() => previewBuildingRef.current.delete(subId));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [drawerTask?.id, drawerLatestSubmission?.id]);
+
   const selectedApprovableIds = useMemo(() => {
     if (!effectiveIsReviewer || isChapterLocked || selectedApproveIds.size === 0) return [];
     return activeTasks
@@ -2093,12 +2137,16 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
               type='button'
               disabled={actionLoading === 'generate'}
               onClick={handleGenerate}
-              className='inline-flex items-center gap-1.5 rounded-lg bg-[#F97316] hover:bg-[#EA580C] text-white px-3 py-1.5 text-xs font-semibold cursor-pointer shadow-xs disabled:opacity-50'
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer shadow-xs disabled:opacity-50 ${
+                activeTasks.length === 0
+                  ? 'bg-[#F97316] hover:bg-[#EA580C] text-white'
+                  : 'border border-stone-300 bg-white hover:bg-stone-50 text-stone-700'
+              }`}
             >
               {actionLoading === 'generate' ? (
                 <Loader2 className='h-3.5 w-3.5 animate-spin' />
               ) : (
-                <Sparkles className='h-3.5 w-3.5' />
+                <Grid3X3 className='h-3.5 w-3.5' aria-hidden='true' />
               )}
               <span>{t('taskGridV3.generateBtn')}</span>
             </button>
@@ -2806,6 +2854,64 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                       <span>{t('taskGridV3.inputOutdatedTitle')}</span>
                     </div>
                     {drawerTask.outdatedReason && <p>{drawerTask.outdatedReason}</p>}
+                  </div>
+                )}
+
+                {/* Ảnh bài nộp mới nhất */}
+                {drawerHasSubmissions && (
+                  <div data-testid={`task-latest-preview-${drawerTask.id}`} className='space-y-1.5'>
+                    <div className='text-xs font-bold text-stone-700'>
+                      {drawerLatestSubmission
+                        ? t('taskGridV3.latestPreviewTitle', {
+                            count: drawerLatestSubmission.attemptNumber,
+                          })
+                        : t('taskGridV3.latestPreviewTitleShort')}
+                    </div>
+                    {(() => {
+                      const slides = drawerLatestSubmission
+                        ? latestPreviewBySubId[drawerLatestSubmission.id]
+                        : undefined;
+                      if (slides === undefined) {
+                        return (
+                          <div className='flex h-40 items-center justify-center gap-1.5 rounded-lg border border-stone-200 bg-stone-50 text-stone-500'>
+                            <Loader2 className='h-3.5 w-3.5 animate-spin' aria-hidden='true' />
+                            <span>{t('taskGridV3.latestPreviewLoading')}</span>
+                          </div>
+                        );
+                      }
+                      if (slides === null) {
+                        return (
+                          <p className='rounded-lg border border-dashed border-stone-200 bg-stone-50 px-3 py-4 text-center text-stone-500'>
+                            {t('taskGridV3.latestPreviewEmpty')}
+                          </p>
+                        );
+                      }
+                      return (
+                        <button
+                          type='button'
+                          onClick={() => {
+                            setReplaySlides(slides);
+                            setReplayOpen(true);
+                          }}
+                          aria-label={t('taskGridV3.latestPreviewOpenAria')}
+                          className='group relative block w-full overflow-hidden rounded-lg border border-stone-200 bg-stone-100 cursor-zoom-in focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F97316]'
+                        >
+                          <img
+                            src={slides[0].src}
+                            alt={slides[0].title ?? ''}
+                            width={400}
+                            height={600}
+                            loading='lazy'
+                            className='mx-auto max-h-72 w-auto object-contain'
+                          />
+                          {slides.length > 1 && (
+                            <span className='absolute bottom-2 right-2 rounded bg-stone-900/80 px-1.5 py-0.5 text-xs font-semibold text-white'>
+                              {t('taskGridV3.latestPreviewPageCount', { count: slides.length })}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })()}
                   </div>
                 )}
 

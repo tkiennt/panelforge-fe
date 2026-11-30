@@ -567,7 +567,13 @@
     "trackBadge": "Track {track}",
     "selectColumnBtn": "Select column ({count} empty)",
     "pageRowLabel": "Page {number}",
-    "chapterScopeCell": "Chapter-level"
+    "chapterScopeCell": "Chapter-level",
+    "latestPreviewTitle": "Latest submission (attempt #{count})",
+    "latestPreviewTitleShort": "Latest submission",
+    "latestPreviewLoading": "Rendering preview…",
+    "latestPreviewEmpty": "This submission has no images to preview.",
+    "latestPreviewOpenAria": "Open the latest submission full screen",
+    "latestPreviewPageCount": "{count} pages"
   },
   "boardColumns": {
     "Assigned": {
