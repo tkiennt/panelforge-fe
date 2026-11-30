@@ -104,7 +104,9 @@ export const LandingNav: React.FC<LandingNavProps> = ({ searchQuery, onSearch })
 
         <div className='ml-auto flex items-center gap-2'>
           {searchForm('relative hidden w-64 md:block xl:w-72', 'landing-search')}
-          <LanguageSwitcher className='hidden xl:inline-flex' />
+          <span className='hidden xl:inline-flex'>
+            <LanguageSwitcher />
+          </span>
           <button
             type='button'
             onClick={() => openAuth('login')}
@@ -116,7 +118,7 @@ export const LandingNav: React.FC<LandingNavProps> = ({ searchQuery, onSearch })
             type='button'
             onClick={openStudio}
             data-testid='nav-open-studio'
-            className='inline-flex h-9 items-center rounded-full bg-[#F97316] px-4 text-sm font-semibold text-white hover:bg-orange-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F97316]'
+            className='inline-flex h-9 items-center whitespace-nowrap rounded-full bg-[#F97316] px-4 text-sm font-semibold text-white hover:bg-orange-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F97316]'
           >
             {t('portal.nav.openStudio')}
           </button>
