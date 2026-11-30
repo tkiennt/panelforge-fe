@@ -1259,27 +1259,45 @@
   "letterer": {
     "overview": {
       "greeting": "Hello {name}",
+      "defaultUser": "you",
+      "pendingPrefix": "You have",
+      "pendingSuffix": "tasks waiting for you",
+      "noPendingTasks": "No tasks waiting for you.",
       "waitingCount": "You have <bold>{count}</bold> tasks waiting for you",
       "noWaiting": "No tasks waiting for you.",
-      "kpiReady": "Ready pages",
-      "kpiReadySub": "layout approved",
-      "kpiRework": "Needs rework",
-      "kpiReworkSubActive": "Editor requested changes",
-      "kpiReworkSubNone": "None",
-      "kpiReview": "Awaiting review",
-      "kpiEditions": "Editions in progress",
-      "myTodosTitle": "Action items",
-      "myTodosNote": "closest deadline first",
+      "todosTitle": "Action items",
+      "todosNote": "closest deadline first",
+      "allTasksDone": "No tasks waiting for you.",
       "emptyTodos": "No tasks waiting for you.",
-      "myEditionsTitle": "Your editions",
+      "editionsTitle": "Your editions",
+      "noEditions": "No editions assigned yet.",
       "emptyEditions": "No editions assigned yet.",
-      "mySeriesTitle": "Your series",
+      "yourSeriesTitle": "Your series",
       "emptySeries": "You have no active series.",
+      "noSeriesWork": "You have no tasks in any series.",
+      "seriesFallback": "Series",
+      "seriesTasksRemaining": "{count} tasks remaining",
+      "seriesNoTasks": "No pending tasks",
       "seriesPendingJobs": "{count} tasks",
       "seriesNoJobs": "No pending tasks",
       "noActiveChapters": "No active chapters",
+      "chapter": "Chapter",
+      "actionEnterSeries": "Enter series",
       "loadError": "Failed to load tasks",
+      "seriesError": "Failed to load series",
+      "editionsError": "Failed to load editions",
       "retry": "Retry"
+    },
+    "kpis": {
+      "readyLabel": "Ready pages",
+      "readySubLine": "layout approved",
+      "reworkLabel": "Needs rework",
+      "reworkSubLine": "Editor requested changes",
+      "reviewLabel": "Awaiting review",
+      "reviewSubLine": "Submitted, awaiting feedback",
+      "draftEditionsLabel": "Editions in progress",
+      "draftEditionsSubLine": "Editions you are handling",
+      "none": "None"
     },
     "schedule": {
       "title": "Schedule",
@@ -1305,6 +1323,10 @@
       "actionContinue": "Continue",
       "actionStart": "Start",
       "actionOpenTranslation": "Open translation desk",
+      "chipRework": "Needs rework",
+      "chipDoing": "In progress",
+      "chipReady": "Ready",
+      "pages": "pages",
       "overdueDays": "{days} days overdue",
       "dueToday": "Due today",
       "dueTomorrow": "Due tomorrow",
@@ -1318,11 +1340,13 @@
       "groupNoDue": "No deadline"
     },
     "editions": {
+      "translatedBalloons": "Translated {translated}/{total} balloons",
       "statusDraft": "Translating",
       "statusRework": "Editor requested changes",
       "statusInReview": "Awaiting review",
       "statusApproved": "Approved · awaiting release",
-      "statusPublished": "Published"
+      "statusPublished": "Published",
+      "actionContinue": "Continue"
     }
   }
 }

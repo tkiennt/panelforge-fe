@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
 import { assignmentService, type MyTaskLotDto } from '@/services/assignment.service';
 import { chapterEditionService, type EditionTaskDto } from '@/services/chapter-edition.service';
-import { formatPageRanges } from '@/shared/lib/pageRanges';
+import { formatPageRange } from '@/shared/ui/dashboard/format';
 
 export interface DueInfo {
   days: number;
@@ -55,6 +55,12 @@ export interface UseLettererTodosResult {
   isLoading: boolean;
   isError: boolean;
   refetch: () => void;
+  isLotsLoading: boolean;
+  isLotsError: boolean;
+  refetchLots: () => void;
+  isEditionsLoading: boolean;
+  isEditionsError: boolean;
+  refetchEditions: () => void;
 }
 
 export const getLanguageDisplayName = (code: string, lang = 'vi'): string => {
@@ -98,7 +104,10 @@ export function computeDueInfo(
   let groupKey: DueInfo['groupKey'] = 'groupNoDue';
   let label = '';
 
-  const tFn = t || ((k: string, opts?: any) => opts?.defaultValue || k);
+  const tFn =
+    t ||
+    ((k: string, opts?: any) =>
+      opts && typeof opts === 'object' && opts.defaultValue ? opts.defaultValue : k);
 
   if (diffDays < 0) {
     level = 'bad';
@@ -132,31 +141,29 @@ export function computeDueInfo(
 export function useLettererTodos(workspaceId: string): UseLettererTodosResult {
   const { t, lang } = useTranslation('workspace');
 
-  const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ['letterer-todos', workspaceId],
-    queryFn: async () => {
-      const [lots, editions] = await Promise.all([
-        assignmentService.getMyTaskLots(workspaceId, { includeCompleted: false }).catch(() => []),
-        chapterEditionService.getMyEditionTasks().catch(() => []),
-      ]);
-      return { lots, editions };
-    },
+  const lotsQuery = useQuery({
+    queryKey: ['letterer-task-lots', workspaceId],
+    queryFn: () => assignmentService.getMyTaskLots(workspaceId, { includeCompleted: false }),
     enabled: Boolean(workspaceId),
     staleTime: 30 * 1000,
   });
 
-  const result = useMemo(() => {
-    const lots = data?.lots ?? [];
-    const editions = data?.editions ?? [];
+  const editionsQuery = useQuery({
+    queryKey: ['letterer-edition-tasks'],
+    queryFn: () => chapterEditionService.getMyEditionTasks(),
+    staleTime: 30 * 1000,
+  });
 
-    // 1. Lọc lô công đoạn Chữ (Letterer)
+  const result = useMemo(() => {
+    const lots = lotsQuery.data ?? [];
+    const editions = editionsQuery.data ?? [];
+
     const lettererLots = lots.filter((lot) => {
       const role = String(lot.assignedRole || '').toUpperCase();
       const stage = (lot.stageName || '').toLowerCase();
       return role === 'LETTERER' || stage.includes('chữ') || stage.includes('letter');
     });
 
-    // 2. Lọc edition theo workspace hiện tại
     const wsEditions = editions.filter((ed) => ed.workspaceId === workspaceId);
 
     const todos: LettererTodo[] = [];
@@ -168,7 +175,6 @@ export function useLettererTodos(workspaceId: string): UseLettererTodosResult {
     const seriesIdsWithWork = new Set<string>();
     const seriesTodoCounts: Record<string, number> = {};
 
-    // 3. Xử lý các lô công đoạn Chữ
     for (const lot of lettererLots) {
       seriesIdsWithWork.add(lot.seriesId);
 
@@ -178,18 +184,19 @@ export function useLettererTodos(workspaceId: string): UseLettererTodosResult {
       const readyPages: number[] = [];
 
       for (const cell of tasks) {
-        const pageNum = cell.pageNumber ?? 0;
-        const st = String(cell.status);
+        if (cell.pageNumber == null || cell.pageNumber <= 0) continue;
+        const pageNum = cell.pageNumber;
+        const st = cell.status;
 
-        if (st === 'ReworkRequired' || st === 'ChangesRequested') {
+        if (st === 'ReworkRequired') {
           reworkPages.push(pageNum);
           reworkCount++;
         } else if (st === 'InProgress') {
           inProgressPages.push(pageNum);
           readyCount++;
-        } else if (st === 'Submitted' || st === 'UnderReview' || st === 'InReview') {
+        } else if (st === 'Submitted' || st === 'UnderReview') {
           reviewCount++;
-        } else if (cell.isStartable || st === 'Ready') {
+        } else if (cell.isStartable || st === 'Assigned') {
           readyPages.push(pageNum);
           readyCount++;
         }
@@ -197,7 +204,6 @@ export function useLettererTodos(workspaceId: string): UseLettererTodosResult {
 
       const dueInfo = computeDueInfo(lot.dueDate, t);
 
-      // Thêm dòng Bad: Sửa chữ theo yêu cầu của Editor
       if (reworkPages.length > 0) {
         const firstPage = reworkPages[0];
         const todo: LettererTodo = {
@@ -209,7 +215,7 @@ export function useLettererTodos(workspaceId: string): UseLettererTodosResult {
           chipLabel: t('letterer.todos.chipRework', 'Cần sửa'),
           chipTone: 'danger',
           title: t('letterer.todos.reworkLettering', 'Sửa chữ theo yêu cầu của Editor'),
-          description: `Ch.${lot.chapterNumber} · Tr.${formatPageRanges(reworkPages)}`,
+          description: `Ch.${lot.chapterNumber} · ${formatPageRange(reworkPages, lang)}`,
           seriesId: lot.seriesId,
           seriesTitle: lot.seriesTitle,
           chapterId: lot.chapterId,
@@ -218,7 +224,7 @@ export function useLettererTodos(workspaceId: string): UseLettererTodosResult {
           pageNumber: firstPage,
           dueDate: lot.dueDate,
           dueInfo,
-          actionLabel: t('letterer.todos.actionOpenCanvas', 'Mở bàn vẽ'),
+          actionLabel: t('letterer.todos.actionOpen', 'Mở'),
           targetUrl: `/workspaces/${workspaceId}/series/${lot.seriesId}/letterer?chapter=${lot.chapterId}&lot=${lot.id}`,
           isEditorReviewRequested: true,
         };
@@ -226,7 +232,6 @@ export function useLettererTodos(workspaceId: string): UseLettererTodosResult {
         seriesTodoCounts[lot.seriesId] = (seriesTodoCounts[lot.seriesId] || 0) + 1;
       }
 
-      // Thêm dòng Warn: Đặt chữ đang làm
       if (inProgressPages.length > 0) {
         const firstPage = inProgressPages[0];
         const todo: LettererTodo = {
@@ -238,7 +243,7 @@ export function useLettererTodos(workspaceId: string): UseLettererTodosResult {
           chipLabel: t('letterer.todos.chipDoing', 'Đang làm'),
           chipTone: 'info',
           title: t('letterer.todos.inProgressLettering', 'Đặt chữ đang làm'),
-          description: `Ch.${lot.chapterNumber} · Tr.${formatPageRanges(inProgressPages)}`,
+          description: `Ch.${lot.chapterNumber} · ${formatPageRange(inProgressPages, lang)}`,
           seriesId: lot.seriesId,
           seriesTitle: lot.seriesTitle,
           chapterId: lot.chapterId,
@@ -247,14 +252,13 @@ export function useLettererTodos(workspaceId: string): UseLettererTodosResult {
           pageNumber: firstPage,
           dueDate: lot.dueDate,
           dueInfo,
-          actionLabel: t('letterer.todos.actionOpenCanvas', 'Mở bàn vẽ'),
+          actionLabel: t('letterer.todos.actionContinue', 'Làm tiếp'),
           targetUrl: `/workspaces/${workspaceId}/series/${lot.seriesId}/letterer?chapter=${lot.chapterId}&lot=${lot.id}`,
         };
         todos.push(todo);
         seriesTodoCounts[lot.seriesId] = (seriesTodoCounts[lot.seriesId] || 0) + 1;
       }
 
-      // Thêm dòng Todo: Trang đã duyệt bố cục — có thể đặt chữ
       if (readyPages.length > 0) {
         const firstPage = readyPages[0];
         const todo: LettererTodo = {
@@ -266,7 +270,7 @@ export function useLettererTodos(workspaceId: string): UseLettererTodosResult {
           chipLabel: t('letterer.todos.chipReady', 'Sẵn sàng'),
           chipTone: 'success',
           title: t('letterer.todos.readyLettering', 'Trang đã duyệt bố cục — có thể đặt chữ'),
-          description: `Ch.${lot.chapterNumber} · Tr.${formatPageRanges(readyPages)}`,
+          description: `Ch.${lot.chapterNumber} · ${formatPageRange(readyPages, lang)}`,
           seriesId: lot.seriesId,
           seriesTitle: lot.seriesTitle,
           chapterId: lot.chapterId,
@@ -275,7 +279,7 @@ export function useLettererTodos(workspaceId: string): UseLettererTodosResult {
           pageNumber: firstPage,
           dueDate: lot.dueDate,
           dueInfo,
-          actionLabel: t('letterer.todos.actionOpenCanvas', 'Mở bàn vẽ'),
+          actionLabel: t('letterer.todos.actionStart', 'Bắt đầu'),
           targetUrl: `/workspaces/${workspaceId}/series/${lot.seriesId}/letterer?chapter=${lot.chapterId}&lot=${lot.id}`,
         };
         todos.push(todo);
@@ -283,17 +287,15 @@ export function useLettererTodos(workspaceId: string): UseLettererTodosResult {
       }
     }
 
-    // 4. Xử lý các edition được giao
     for (const ed of wsEditions) {
       seriesIdsWithWork.add(ed.seriesId);
       const langName = getLanguageDisplayName(ed.languageCode, lang);
 
       if (ed.status === 'Draft') {
         draftEditionsCount++;
-        const targetUrl = `/workspaces/${workspaceId}/series/${ed.seriesId}/chapters/${ed.chapterId}/translations/${ed.languageCode}`;
+        const targetUrl = `/workspaces/${workspaceId}/series/${ed.seriesId}/chapters/${ed.chapterId}/translate/${ed.languageCode}`;
 
         if (ed.lastReviewComment) {
-          // Bị trả về / cần sửa
           const todo: LettererTodo = {
             id: `ed-${ed.editionId}-rework`,
             kind: 'edition',
@@ -306,13 +308,13 @@ export function useLettererTodos(workspaceId: string): UseLettererTodosResult {
               lang: langName,
               defaultValue: `Sửa bản dịch ${langName} theo Editor`,
             }),
-            description: `Ch.${ed.chapterNumber} · ${ed.pageCount} trang`,
+            description: `Ch.${ed.chapterNumber} · ${ed.pageCount} ${t('letterer.todos.pages', 'trang')}`,
             seriesId: ed.seriesId,
             seriesTitle: ed.seriesTitle,
             chapterId: ed.chapterId,
             chapterNumber: ed.chapterNumber,
             chapterTitle: ed.chapterTitle,
-            actionLabel: t('letterer.todos.actionOpenTranslation', 'Mở bản dịch'),
+            actionLabel: t('letterer.todos.actionOpenTranslation', 'Mở bàn dịch'),
             targetUrl,
             isEditorReviewRequested: true,
             dueDate: null,
@@ -321,26 +323,25 @@ export function useLettererTodos(workspaceId: string): UseLettererTodosResult {
           todos.push(todo);
           seriesTodoCounts[ed.seriesId] = (seriesTodoCounts[ed.seriesId] || 0) + 1;
         } else {
-          // Đang dịch
           const todo: LettererTodo = {
             id: `ed-${ed.editionId}-draft`,
             kind: 'edition',
             editionId: ed.editionId,
             languageCode: ed.languageCode,
             level: 'warn',
-            chipLabel: t('letterer.todos.chipDoing', 'Đang dịch'),
+            chipLabel: t('letterer.todos.chipDoing', 'Đang làm'),
             chipTone: 'info',
             title: t('letterer.todos.translateEdition', {
               lang: langName,
               defaultValue: `Dịch ${langName}`,
             }),
-            description: `Ch.${ed.chapterNumber} · ${ed.pageCount} trang`,
+            description: `Ch.${ed.chapterNumber} · ${ed.pageCount} ${t('letterer.todos.pages', 'trang')}`,
             seriesId: ed.seriesId,
             seriesTitle: ed.seriesTitle,
             chapterId: ed.chapterId,
             chapterNumber: ed.chapterNumber,
             chapterTitle: ed.chapterTitle,
-            actionLabel: t('letterer.todos.actionOpenTranslation', 'Mở bản dịch'),
+            actionLabel: t('letterer.todos.actionOpenTranslation', 'Mở bàn dịch'),
             targetUrl,
             dueDate: null,
             dueInfo: null,
@@ -351,7 +352,6 @@ export function useLettererTodos(workspaceId: string): UseLettererTodosResult {
       }
     }
 
-    // 5. Sắp xếp: hạn gần nhất trước, không có hạn xếp cuối, cùng hạn thì bad < warn < todo
     const levelOrder: Record<string, number> = { bad: 0, warn: 1, todo: 2 };
     todos.sort((a, b) => {
       const aDays = a.dueInfo ? a.dueInfo.days : 999999;
@@ -375,12 +375,25 @@ export function useLettererTodos(workspaceId: string): UseLettererTodosResult {
       seriesIdsWithWork,
       seriesTodoCounts,
     };
-  }, [data, workspaceId, t, lang]);
+  }, [lotsQuery.data, editionsQuery.data, workspaceId, t, lang]);
 
   return {
     ...result,
-    isLoading,
-    isError,
-    refetch,
+    isLoading: lotsQuery.isLoading || editionsQuery.isLoading,
+    isError: lotsQuery.isError || editionsQuery.isError,
+    refetch: () => {
+      void lotsQuery.refetch();
+      void editionsQuery.refetch();
+    },
+    isLotsLoading: lotsQuery.isLoading,
+    isLotsError: lotsQuery.isError,
+    refetchLots: () => {
+      void lotsQuery.refetch();
+    },
+    isEditionsLoading: editionsQuery.isLoading,
+    isEditionsError: editionsQuery.isError,
+    refetchEditions: () => {
+      void editionsQuery.refetch();
+    },
   };
 }
