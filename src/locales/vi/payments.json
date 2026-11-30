@@ -222,7 +222,8 @@
     "empty": "Bộ truyện chưa có chương nào.",
     "loadError": "Không tải được dashboard bộ truyện.",
     "transactions": "Giao dịch & VietQR",
-    "previewPages": "Trang xem trước"
+    "previewPages": "Trang xem trước",
+    "readerDashboard": "Bảng độc giả 360°"
   },
   "manage": {
     "sidebarGeneral": "General",

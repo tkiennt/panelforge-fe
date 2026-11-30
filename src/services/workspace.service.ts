@@ -512,7 +512,7 @@ export const workspaceService = {
     return response.data;
   },
 
-  /** GET /api/workspaces/{id}/readership-dashboard (Producer, Admin giám sát) — Owner 360° Dashboard (RDR-06, BR-32). */
+  /** GET /api/workspaces/{id}/readership-dashboard (Producer; Publisher, Admin chỉ xem) — Owner 360° Dashboard (RDR-06, BR-32). */
   getReadershipDashboard: async (
     workspaceId: string,
     params: ReadershipDashboardParams = {},

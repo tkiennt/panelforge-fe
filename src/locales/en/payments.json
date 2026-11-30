@@ -222,7 +222,8 @@
     "empty": "This series has no chapters yet.",
     "loadError": "Could not load the series dashboard.",
     "transactions": "Transactions & VietQR",
-    "previewPages": "Preview pages"
+    "previewPages": "Preview pages",
+    "readerDashboard": "Reader dashboard 360°"
   },
   "manage": {
     "sidebarGeneral": "General",

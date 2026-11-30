@@ -178,6 +178,16 @@ export const PublisherRevenueView: React.FC = () => {
             </option>
           ))}
         </select>
+        {workspaceId && (
+          <button
+            type='button'
+            onClick={() => navigate(`/publisher/revenue/workspaces/${workspaceId}/dashboard`)}
+            className='inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-stone-800 text-xs font-semibold cursor-pointer'
+          >
+            <span>{t('insights.readerDashboard')}</span>
+            <ChevronRight className='w-3.5 h-3.5' />
+          </button>
+        )}
         <button
           type='button'
           onClick={() =>
