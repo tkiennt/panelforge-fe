@@ -125,7 +125,7 @@ describe('SeriesSettingsView (P10)', () => {
     renderComponent();
 
     expect(await screen.findByTestId('series-settings-view')).toBeInTheDocument();
-    expect(screen.getByText('Phác thảo')).toBeInTheDocument();
+    expect(await screen.findByText('Phác thảo')).toBeInTheDocument();
     expect(screen.getByText('Đi nét')).toBeInTheDocument();
     expect(screen.getByText('45 GB')).toBeInTheDocument();
     expect(screen.getByText('Ổn')).toBeInTheDocument();
@@ -139,8 +139,7 @@ describe('SeriesSettingsView (P10)', () => {
 
     renderComponent();
 
-    // Find Japanese checkbox (Tiếng Nhật)
-    const jaCheckbox = await screen.findByRole('checkbox', { name: /Tiếng Nhật/i });
+    const jaCheckbox = await screen.findByRole('checkbox', { name: /日本語/ });
     expect(jaCheckbox).not.toBeChecked();
 
     fireEvent.click(jaCheckbox);
@@ -152,7 +151,7 @@ describe('SeriesSettingsView (P10)', () => {
         expect.arrayContaining(['en', 'ja']),
       );
       expect(mockShowToast).toHaveBeenCalledWith(
-        expect.stringMatching(/Đã thêm ngôn ngữ Tiếng Nhật/i),
+        'Đã thêm 日本語',
         undefined,
         expect.objectContaining({ tone: 'success' }),
       );

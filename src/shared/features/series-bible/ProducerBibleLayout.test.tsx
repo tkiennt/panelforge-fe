@@ -3,8 +3,9 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { ProducerBibleLayout } from './ProducerBibleLayout';
+import { BibleEntityDetailModal } from './BibleEntityDetailModal';
 import type { BibleEntity } from '@/types';
-import type { BibleEntryDto } from '@/services/bible.service';
+import type { BibleEntryDto, BibleEntryRevisionDto } from '@/services/bible.service';
 
 vi.mock('@/shared/components/AuthenticatedImage', () => ({
   AuthenticatedImage: ({ alt, className }: { alt?: string; className?: string }) => (
@@ -175,12 +176,12 @@ describe('ProducerBibleLayout (P07)', () => {
     renderComponent();
 
     // Verify 6 tabs
-    expect(screen.getByRole('button', { name: /Nhân vật/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Bối cảnh/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Đạo cụ/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Thuật ngữ/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Quy tắc phong cách/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Sự kiện cốt truyện/i })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /Nhân vật/i })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /Bối cảnh/i })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /Đạo cụ/i })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /Thuật ngữ/i })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /Quy tắc phong cách/i })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /Sự kiện cốt truyện/i })).toBeInTheDocument();
 
     // Verify pending badge for Character tab (1 pending)
     expect(screen.getByText('1 chờ')).toBeInTheDocument();
@@ -189,14 +190,14 @@ describe('ProducerBibleLayout (P07)', () => {
   it('renders character eras and detail view without confirm canon or rework buttons', () => {
     renderComponent('/workspaces/ws-1/series/ser-1/bible?cat=char&entry=char-1');
 
-    // Item name and description
-    expect(screen.getByText('Kaito')).toBeInTheDocument();
+    // Tên mục ở tiêu đề chi tiết (h2); danh sách bên trái cũng có tên nên không dùng getByText
+    expect(screen.getByRole('heading', { level: 2, name: 'Kaito' })).toBeInTheDocument();
     expect(screen.getByText('Tóc đen mắt xanh')).toBeInTheDocument();
     expect(screen.getByText('Dũng cảm')).toBeInTheDocument();
 
     // Era tabs
-    expect(screen.getByText('Thơ ấu (Ch.1 - Ch.10)')).toBeInTheDocument();
-    expect(screen.getByText('Trưởng thành (Ch.11+)')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Thơ ấu \(Ch\.1 - Ch\.10\)/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Trưởng thành \(Ch\.11\+\)/ })).toBeInTheDocument();
 
     // Check canon/rework actions: MUST NOT EXIST for Producer
     expect(screen.queryByRole('button', { name: /Xác nhận canon/i })).not.toBeInTheDocument();
@@ -207,11 +208,13 @@ describe('ProducerBibleLayout (P07)', () => {
   it('switches category when clicking another category tab', () => {
     renderComponent();
 
-    const locTab = screen.getByRole('button', { name: /Bối cảnh/i });
+    const locTab = screen.getByRole('tab', { name: /Bối cảnh/i });
     fireEvent.click(locTab);
 
-    // Should display location items
-    expect(screen.getByText('Đảo Phượng Hoàng')).toBeInTheDocument();
+    expect(locTab).toHaveAttribute('aria-selected', 'true');
+    // Danh sách + tiêu đề chi tiết đều hiện mục bối cảnh
+    expect(screen.getByRole('heading', { level: 2, name: 'Đảo Phượng Hoàng' })).toBeInTheDocument();
+    expect(screen.getByText(/Canon đã kh(oá|óa)/)).toBeInTheDocument();
   });
 
   it('calls onAddEntity when clicking "+ Thêm mục"', () => {
@@ -221,5 +224,70 @@ describe('ProducerBibleLayout (P07)', () => {
     fireEvent.click(addBtn);
 
     expect(mockOnAddEntity).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('P07 · Workbench chi tiết (BibleEntityDetailModal) khi Producer mở', () => {
+  const entity: BibleEntity = {
+    id: 'char-9',
+    code: 'CH-09',
+    name: 'Rin',
+    category: 'characters',
+    description: 'Nhân vật phụ',
+    imageUrl: 'https://example.com/rin.png',
+  };
+
+  const pendingRev: BibleEntryRevisionDto = {
+    id: 'rev-rin-2',
+    bibleEntryId: 'char-9',
+    versionNumber: 2,
+    summary: 'Concept mới',
+    snapshotJson: '{}',
+    contentHash: 'hash-rin-2',
+    stageName: 'Mặc định',
+    isInitialVersion: false,
+    createdAt: '2026-11-20T00:00:00Z',
+    reviewStatus: 'ConceptSubmitted',
+    isLocked: false,
+    referenceImageUrl: 'https://example.com/rin-concept.png',
+  };
+
+  const rawEntry: BibleEntryDto = {
+    id: 'char-9',
+    seriesBibleId: 'sb-1',
+    category: 'Character',
+    code: 'CH-09',
+    name: 'Rin',
+    description: 'Nhân vật phụ',
+    detailsJson: '{}',
+    createdAt: '2026-11-01T00:00:00Z',
+    effectiveRevision: pendingRev,
+  };
+
+  it('Producer không thấy nút "Xác nhận & khoá Canon" hay "Yêu cầu vẽ lại" với concept đang chờ Editor', () => {
+    // Đúng bộ quyền SeriesBibleView truyền cho Producer:
+    // canEndorse = isEditor (false); canRequestRework = isWriter || isEditor || isProducer (true).
+    render(
+      <BibleEntityDetailModal
+        entity={entity}
+        rawEntry={rawEntry}
+        latestSavedRevision={pendingRev}
+        isProducer={true}
+        isEditor={false}
+        canEndorse={false}
+        canRequestRework={true}
+        onClose={vi.fn()}
+        onOpenHistory={vi.fn()}
+        onOpenAddRevision={vi.fn()}
+        onShowToast={vi.fn()}
+        onZoomImage={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByTestId('bible-entity-workbench')).toBeInTheDocument();
+    expect(screen.queryByTestId('detail-confirm-btn')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('detail-lock-btn')).not.toBeInTheDocument();
+    // Spec P07 / PLAN §5.5: "Yêu cầu làm lại" chỉ dành cho Editor.
+    expect(screen.queryByTestId('detail-rework-btn')).not.toBeInTheDocument();
   });
 });

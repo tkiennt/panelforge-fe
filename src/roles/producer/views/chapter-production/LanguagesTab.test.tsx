@@ -127,7 +127,7 @@ describe('LanguagesTab (P17/P18)', () => {
     expect(onRetrySeries).toHaveBeenCalledTimes(1);
   });
 
-  it('series một ngôn ngữ khi không lỗi và không tải: hiện thông báo hướng dẫn (nút Cài đặt Series ẩn vì chưa có màn)', () => {
+  it('series một ngôn ngữ khi không lỗi và không tải: hiện hướng dẫn + nút sang Cài đặt series (P10)', () => {
     renderComponent({
       originalLanguage: 'vi',
       releaseLanguages: ['vi'], // Chỉ có tiếng Việt trùng ngôn ngữ gốc
@@ -139,9 +139,8 @@ describe('LanguagesTab (P17/P18)', () => {
         /Cần thêm ngôn ngữ phát hành trong phần Cài đặt Series để bật tính năng dịch đa ngôn ngữ\./i,
       ),
     ).toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: /Thêm ngôn ngữ phát hành/i }),
-    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Thêm ngôn ngữ phát hành/i }));
+    expect(mockNavigate).toHaveBeenCalledWith('/workspaces/ws-1/series/series-1/settings');
   });
 
   it('Hậu kỳ chưa chốt: hiện nút Đi tới Hậu kỳ', () => {

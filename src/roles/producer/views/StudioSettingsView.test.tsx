@@ -114,9 +114,14 @@ describe('StudioSettingsView (P05)', () => {
   });
 
   it('handles 409 conflict: shows conflict toast and refetches workspace', async () => {
-    vi.mocked(workspaceService.updateWorkspace).mockRejectedValueOnce(
-      new Error('Conflict error: 409 Conflict'),
-    );
+    // Đúng dạng lỗi workspaceService.updateWorkspace ném ra: message đã dịch (không chứa "409"),
+    // mã HTTP gắn ở thuộc tính `status`.
+    const conflictError = Object.assign(new Error('Không thể cập nhật studio'), { status: 409 });
+    vi.mocked(workspaceService.updateWorkspace).mockRejectedValueOnce(conflictError);
+    // Người khác đã đổi tên trên server -> lần tải lại trả tên mới
+    vi.mocked(workspaceService.getWorkspaceById)
+      .mockResolvedValueOnce(mockWorkspace)
+      .mockResolvedValueOnce({ ...mockWorkspace, name: 'Studio Do Người Khác Sửa' });
 
     renderComponent();
 
@@ -135,6 +140,35 @@ describe('StudioSettingsView (P05)', () => {
       // Workspace should be refetched
       expect(workspaceService.getWorkspaceById).toHaveBeenCalledTimes(2);
     });
+    // Tải lại xong thì ô tên hiện giá trị mới trên server
+    await waitFor(() => {
+      expect(screen.getByLabelText(/Tên studio \*/i)).toHaveValue('Studio Do Người Khác Sửa');
+    });
+  });
+
+  it('lỗi không phải 409: báo lỗi lưu, không tải lại workspace', async () => {
+    const serverError = Object.assign(new Error('Không thể cập nhật studio'), { status: 500 });
+    vi.mocked(workspaceService.updateWorkspace).mockRejectedValueOnce(serverError);
+
+    renderComponent();
+
+    const input = await screen.findByLabelText(/Tên studio \*/i);
+    fireEvent.change(input, { target: { value: 'New Studio Name' } });
+    fireEvent.click(screen.getByRole('button', { name: /Lưu cài đặt/i }));
+
+    await waitFor(() => {
+      expect(mockShowToast).toHaveBeenCalledWith(
+        expect.any(String),
+        expect.anything(),
+        expect.objectContaining({ tone: 'danger' }),
+      );
+    });
+    expect(mockShowToast).not.toHaveBeenCalledWith(
+      expect.stringMatching(/đang tải lại/i),
+      expect.anything(),
+      expect.anything(),
+    );
+    expect(workspaceService.getWorkspaceById).toHaveBeenCalledTimes(1);
   });
 
   it('saves successfully when valid name is entered', async () => {

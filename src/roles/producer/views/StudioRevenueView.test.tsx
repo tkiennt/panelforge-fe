@@ -6,7 +6,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StudioRevenueView } from './StudioRevenueView';
 import { seriesService, SeriesDto } from '@/services/series.service';
 import { monetizationService, WorkspaceReaderStatsDto } from '@/services/payment.service';
-import { revenuePendingAdapter } from '@/services/pending/revenuePending.adapter';
+import {
+  revenuePendingAdapter,
+  type StudioLanguageRevenueDto,
+  type StudioMonthlyRevenueDto,
+} from '@/services/pending/revenuePending.adapter';
+import { workspaceService } from '@/services/workspace.service';
 
 vi.mock('@/services/series.service', () => ({
   seriesService: {
@@ -17,6 +22,12 @@ vi.mock('@/services/series.service', () => ({
 vi.mock('@/services/payment.service', () => ({
   monetizationService: {
     getReaderStats: vi.fn(),
+  },
+}));
+
+vi.mock('@/services/workspace.service', () => ({
+  workspaceService: {
+    getReaderTimeseries: vi.fn(),
   },
 }));
 
@@ -55,7 +66,7 @@ describe('StudioRevenueView (P04)', () => {
     },
   ];
 
-  const mockMonthlyData = {
+  const mockMonthlyData: StudioMonthlyRevenueDto = {
     months: ['T6', 'T7', 'T8', 'T9', 'T10', 'T11'],
     seriesBreakdown: [
       {
@@ -71,8 +82,7 @@ describe('StudioRevenueView (P04)', () => {
     ],
   };
 
-  const mockLanguageData = {
-    workspaceId: 'ws-1',
+  const mockLanguageData: StudioLanguageRevenueDto = {
     languages: [
       {
         code: 'vi',
@@ -140,6 +150,12 @@ describe('StudioRevenueView (P04)', () => {
     vi.mocked(revenuePendingAdapter.getStudioRevenueMonthly).mockResolvedValue(mockMonthlyData);
     vi.mocked(revenuePendingAdapter.getStudioRevenueLanguages).mockResolvedValue(mockLanguageData);
     vi.mocked(monetizationService.getReaderStats).mockResolvedValue(mockReaderStats);
+    vi.mocked(workspaceService.getReaderTimeseries).mockResolvedValue({
+      from: '2026-10-31',
+      to: '2026-11-30',
+      granularity: 'Day',
+      points: [],
+    });
   });
 
   const renderComponent = (initialEntries = ['/workspaces/ws-1/revenue']) => {
@@ -166,20 +182,21 @@ describe('StudioRevenueView (P04)', () => {
     expect(select).toHaveValue('6');
 
     // Verify KPI cards content appears
-    await waitFor(() => {
-      // 5M + 2.5M = 7.5M
-      expect(screen.getByText('7.5 tr')).toBeInTheDocument();
-    });
+    // Tháng hiện tại = 5tr + 2,5tr (định dạng vi-VN dùng dấu phẩy thập phân)
+    expect((await screen.findAllByText('7,5 tr')).length).toBeGreaterThan(0);
   });
 
-  it('allows changing period to 12 months', async () => {
+  it('đổi kỳ sang "Năm hiện tại" gọi API với số tháng từ đầu năm', async () => {
     renderComponent();
 
     const select = await screen.findByLabelText(/Chọn kỳ doanh thu/i);
     fireEvent.change(select, { target: { value: '12' } });
 
     await waitFor(() => {
-      expect(revenuePendingAdapter.getStudioRevenueMonthly).toHaveBeenCalledWith('ws-1', 12);
+      expect(revenuePendingAdapter.getStudioRevenueMonthly).toHaveBeenCalledWith(
+        'ws-1',
+        new Date().getMonth() + 1,
+      );
     });
   });
 
@@ -191,10 +208,10 @@ describe('StudioRevenueView (P04)', () => {
     renderComponent();
 
     // Error alert shows up
-    expect(await screen.findByText(/Không thể tải số liệu doanh thu/i)).toBeInTheDocument();
+    // Lỗi monthly hiện ở cả panel "Theo tháng" và "Tỷ trọng theo series"
+    expect((await screen.findAllByText(/Không thể tải số liệu doanh thu/i)).length).toBe(2);
 
-    const retryBtn = screen.getByRole('button', { name: /Thử lại/i });
-    expect(retryBtn).toBeInTheDocument();
+    const retryBtn = screen.getAllByRole('button', { name: /Thử lại/i })[0];
 
     // Now mock resolves next call
     vi.mocked(revenuePendingAdapter.getStudioRevenueMonthly).mockResolvedValue(mockMonthlyData);
@@ -204,5 +221,23 @@ describe('StudioRevenueView (P04)', () => {
     await waitFor(() => {
       expect(revenuePendingAdapter.getStudioRevenueMonthly).toHaveBeenCalledTimes(2);
     });
+  });
+
+  it('lỗi riêng API ngôn ngữ chỉ làm hỏng panel "Theo ngôn ngữ", panel tháng vẫn hiện', async () => {
+    vi.mocked(revenuePendingAdapter.getStudioRevenueLanguages).mockRejectedValue(
+      new Error('Network error'),
+    );
+
+    renderComponent();
+
+    // Đúng 1 thông báo lỗi (panel ngôn ngữ); KPI tháng vẫn có số
+    expect((await screen.findAllByText(/Không thể tải số liệu doanh thu/i)).length).toBe(1);
+    expect((await screen.findAllByText('7,5 tr')).length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole('button', { name: /Thử lại/i }));
+    await waitFor(() => {
+      expect(revenuePendingAdapter.getStudioRevenueLanguages).toHaveBeenCalledTimes(2);
+    });
+    expect(revenuePendingAdapter.getStudioRevenueMonthly).toHaveBeenCalledTimes(1);
   });
 });
