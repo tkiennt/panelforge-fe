@@ -2938,7 +2938,9 @@
     "viewCompare": "So với bản nộp trước",
     "versionsError": "Không tải được danh sách phiên bản",
     "oldVersionNotice": "Đang xem bản nộp cũ · chỉ góp ý trên bản nộp mới nhất.",
-    "checksTitle": "Kiểm tra nhất quán · {count} đang mở"
+    "checksTitle": "Kiểm tra nhất quán · {count} đang mở",
+    "checksTitlePlain": "Kiểm tra nhất quán",
+    "findingsError": "Không tải được kết quả kiểm tra"
   },
   "scriptBible": {
     "castError": "Không tải được nhân vật của chương",

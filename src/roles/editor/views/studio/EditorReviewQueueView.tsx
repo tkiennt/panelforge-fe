@@ -339,7 +339,7 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
                       const waitStr = formatRelativeWait(item.waitingSince, undefined, localeStr);
                       const heldByOther =
                         item.heldByUserId && item.heldByUserId !== resolvedUserId
-                          ? item.heldByName || null
+                          ? item.heldByName || t('editorReviewQueue.otherEditor', 'Editor khác')
                           : null;
 
                       return (

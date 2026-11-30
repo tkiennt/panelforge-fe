@@ -270,7 +270,12 @@ export async function fetchEditorDashboard(
           fromUserId: item.assigneeUserId ?? null,
           fromUserName,
           heldByUserId,
-          heldByName: item.reviewerName ?? null,
+          heldByName:
+            item.reviewerName ??
+            (heldByUserId
+              ? memberMap.get(heldByUserId)?.fullName || memberMap.get(heldByUserId)?.name
+              : null) ??
+            null,
           earliestSubmittedAt: submittedAt,
           firstTaskId: item.taskId,
           taskIds: [item.taskId],

@@ -29,7 +29,7 @@ import type { AssignmentDto, StageTaskDto, TaskGridDto } from '@/types/pipeline'
 import { WorkspaceRole } from '@/types';
 import { useConfirm } from '@/shared/context/ConfirmContext';
 import { useTranslation } from '@/lib/i18n';
-import { Modal } from '@/shared/ui';
+import { Alert, Button, Modal } from '@/shared/ui';
 
 export interface PreviewLinksModalProps {
   isOpen: boolean;
@@ -65,6 +65,7 @@ export const PreviewLinksModal: React.FC<PreviewLinksModalProps> = ({
   // Tab 1: Quản lý Link
   const [links, setLinks] = useState<PreviewLinkDto[]>([]);
   const [loadingLinks, setLoadingLinks] = useState(false);
+  const [linksError, setLinksError] = useState<string | null>(null);
   const [recipientEmail, setRecipientEmail] = useState('');
   const [expiresInHours, setExpiresInHours] = useState(72);
   const [creatingLink, setCreatingLink] = useState(false);
@@ -75,6 +76,7 @@ export const PreviewLinksModal: React.FC<PreviewLinksModalProps> = ({
   // Tab 2: Phản hồi & Triage
   const [feedbacks, setFeedbacks] = useState<PreviewFeedbackDto[]>([]);
   const [loadingFeedback, setLoadingFeedback] = useState(false);
+  const [feedbackError, setFeedbackError] = useState<string | null>(null);
   const [filterStatus, setFilterStatus] = useState<'ALL' | PreviewFeedbackStatus>('ALL');
   const [triageNotes, setTriageNotes] = useState<Record<string, string>>({});
   const [triagingId, setTriagingId] = useState<string | null>(null);
@@ -90,11 +92,12 @@ export const PreviewLinksModal: React.FC<PreviewLinksModalProps> = ({
   const fetchLinks = useCallback(async () => {
     if (!chapterId) return;
     setLoadingLinks(true);
+    setLinksError(null);
     try {
       const data = await previewLinkService.getPreviewLinks(chapterId);
       setLinks(data || []);
-    } catch {
-      // ignore
+    } catch (err) {
+      setLinksError(err instanceof Error && err.message ? err.message : '');
     } finally {
       setLoadingLinks(false);
     }
@@ -103,12 +106,13 @@ export const PreviewLinksModal: React.FC<PreviewLinksModalProps> = ({
   const fetchFeedback = useCallback(async () => {
     if (!chapterId) return;
     setLoadingFeedback(true);
+    setFeedbackError(null);
     try {
       const statusParam = filterStatus === 'ALL' ? undefined : filterStatus;
       const data = await previewLinkService.getPreviewFeedback(chapterId, statusParam);
       setFeedbacks(data || []);
-    } catch {
-      // ignore
+    } catch (err) {
+      setFeedbackError(err instanceof Error && err.message ? err.message : '');
     } finally {
       setLoadingFeedback(false);
     }
@@ -538,6 +542,23 @@ export const PreviewLinksModal: React.FC<PreviewLinksModalProps> = ({
                 </div>
               )}
 
+              {linksError !== null && (
+                <Alert
+                  tone='danger'
+                  title={t(
+                    'common.modals.previewLinks.linksLoadError',
+                    'Không tải được danh sách link',
+                  )}
+                  action={
+                    <Button size='sm' variant='secondary' onClick={() => void fetchLinks()}>
+                      {t('common.retry', 'Thử lại')}
+                    </Button>
+                  }
+                >
+                  {linksError}
+                </Alert>
+              )}
+
               {/* Bảng danh sách liên kết đã tạo */}
               <div className='border border-[#E7E7E7] rounded-xl overflow-hidden'>
                 <div className='p-3 bg-[#FAF8F5] border-b border-[#E7E7E7] flex items-center justify-between'>
@@ -697,6 +718,23 @@ export const PreviewLinksModal: React.FC<PreviewLinksModalProps> = ({
                   />
                 </button>
               </div>
+
+              {feedbackError !== null && (
+                <Alert
+                  tone='danger'
+                  title={t(
+                    'common.modals.previewLinks.feedbackLoadError',
+                    'Không tải được phản hồi',
+                  )}
+                  action={
+                    <Button size='sm' variant='secondary' onClick={() => void fetchFeedback()}>
+                      {t('common.retry', 'Thử lại')}
+                    </Button>
+                  }
+                >
+                  {feedbackError}
+                </Alert>
+              )}
 
               {/* Feedback List */}
               {loadingFeedback ? (

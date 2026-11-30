@@ -2938,7 +2938,9 @@
     "viewCompare": "Compare with previous submission",
     "versionsError": "Could not load script versions",
     "oldVersionNotice": "Viewing an older submission · comments only on the latest one.",
-    "checksTitle": "Consistency check · {count} open"
+    "checksTitle": "Consistency check · {count} open",
+    "checksTitlePlain": "Consistency check",
+    "findingsError": "Could not load check results"
   },
   "scriptBible": {
     "castError": "Could not load the chapter cast",

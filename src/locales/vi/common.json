@@ -500,7 +500,9 @@
       "stageFallback": "Công đoạn",
       "gridPrefix": "[Lưới V3]",
       "approvedReopen": "Đã duyệt → mở lại",
-      "createCrBtn": "Tạo yêu cầu sửa"
+      "createCrBtn": "Tạo yêu cầu sửa",
+      "linksLoadError": "Không tải được danh sách link",
+      "feedbackLoadError": "Không tải được phản hồi"
     }
   },
   "components": {

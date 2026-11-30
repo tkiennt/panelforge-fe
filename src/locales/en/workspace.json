@@ -1331,7 +1331,8 @@
       "preProduction": "Pre-production",
       "production": "Production",
       "translation": "Translation"
-    }
+    },
+    "otherEditor": "Another editor"
   },
   "producerStudioOverview": {
     "header": {

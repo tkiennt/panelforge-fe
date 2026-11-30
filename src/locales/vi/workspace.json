@@ -1331,7 +1331,8 @@
       "preProduction": "Tiền sản xuất",
       "production": "Sản xuất",
       "translation": "Bản dịch"
-    }
+    },
+    "otherEditor": "Editor khác"
   },
   "producerStudioOverview": {
     "header": {

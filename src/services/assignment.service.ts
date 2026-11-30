@@ -821,6 +821,12 @@ export const assignmentService = {
     }
   },
 
+  /** CF3: như getConsistencyFindings nhưng để lỗi nổi lên (màn cần Alert + thử lại). */
+  fetchConsistencyFindings: async (chapterId: string): Promise<ConsistencyFindingDto[]> => {
+    const response = await axiosClient.get(`/chapters/${chapterId}/consistency-findings`);
+    return response.data || [];
+  },
+
   /** CF3: finding của chương (GET /api/chapters/{chapterId}/consistency-findings) */
   getConsistencyFindings: async (chapterId: string): Promise<ConsistencyFindingDto[]> => {
     try {

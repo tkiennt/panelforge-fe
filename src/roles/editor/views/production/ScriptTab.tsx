@@ -133,7 +133,7 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({
   });
   const findingsQuery = useQuery({
     queryKey: ['consistency-findings', chapter.id],
-    queryFn: () => assignmentService.getConsistencyFindings(chapter.id),
+    queryFn: () => assignmentService.fetchConsistencyFindings(chapter.id),
     enabled: hasSubmission,
     staleTime: 30 * 1000,
   });
@@ -288,7 +288,7 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({
   };
 
   const handleSaveComment = async (text: string) => {
-    if (!composer || isSaving) return;
+    if (!canComment || !composer || isSaving) return;
     setIsSaving(true);
     try {
       await chapterService.addScriptComment(chapter.id, {
@@ -430,9 +430,11 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({
                   <select
                     aria-label={t('production.scriptTab.versionLabel', 'Phiên bản')}
                     value={selectedVersionId ?? ''}
-                    onChange={(e) =>
-                      setPickedVersion({ chapterId: chapter.id, versionId: e.target.value })
-                    }
+                    onChange={(e) => {
+                      setPickedVersion({ chapterId: chapter.id, versionId: e.target.value });
+                      setComposer(null);
+                      setActiveLineId(null);
+                    }}
                     className='rounded-md border border-stone-200 bg-white px-2 py-1 text-xs text-stone-800 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200'
                   >
                     {submittedVersions.map((v) => (
@@ -492,6 +494,8 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({
                   chapterId={chapter.id}
                   defaultFromId={compareFromId}
                   defaultToId={selectedVersionId}
+                  allowWorkingCopy={false}
+                  hideSelectors
                 />
               </div>
             ) : pushedQuery.isLoading ? (
@@ -523,7 +527,7 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({
                 canComment={canComment}
                 activeLineId={activeLineId}
                 onSelectLine={setActiveLineId}
-                composer={composer}
+                composer={canComment ? composer : null}
                 onStartComment={setComposer}
                 onSaveComment={(text) => void handleSaveComment(text)}
                 onCancelComment={() => setComposer(null)}
@@ -603,15 +607,34 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({
                   className='h-4 w-4 text-stone-500 transition-transform group-open:rotate-90'
                   aria-hidden='true'
                 />
-                {t(
-                  'production.scriptTab.checksTitle',
-                  { count: openFindingCount },
-                  `Kiểm tra nhất quán · ${openFindingCount} đang mở`,
-                )}
+                {findingsQuery.isSuccess
+                  ? t(
+                      'production.scriptTab.checksTitle',
+                      { count: openFindingCount },
+                      `Kiểm tra nhất quán · ${openFindingCount} đang mở`,
+                    )
+                  : t('production.scriptTab.checksTitlePlain', 'Kiểm tra nhất quán')}
               </summary>
               {findingsQuery.isLoading ? (
                 <div className='px-4 pb-4'>
                   <Skeleton className='h-16 w-full' />
+                </div>
+              ) : findingsQuery.isError ? (
+                <div className='px-4 pb-4'>
+                  <Alert
+                    tone='danger'
+                    title={t(
+                      'production.scriptTab.findingsError',
+                      'Không tải được kết quả kiểm tra',
+                    )}
+                    action={
+                      <Button size='sm' variant='secondary' onClick={() => findingsQuery.refetch()}>
+                        {t('production.retry', 'Thử lại')}
+                      </Button>
+                    }
+                  >
+                    {errorText(findingsQuery.error, '')}
+                  </Alert>
                 </div>
               ) : (
                 <ChecksTab
