@@ -16,6 +16,7 @@ import { assignmentService } from '@/services/assignment.service';
 import { chapterService, type ScriptVersionRow } from '@/services/chapter.service';
 import { chapterEditionService } from '@/services/chapter-edition.service';
 import { pageCommentService } from '@/services/pageComment.service';
+import { PageCommentList } from '@/shared/features/page-comments/PageCommentList';
 import { pipelineService, type PipelineStageDto } from '@/services/pipeline.service';
 import type { ProducerChapterInfo } from '../../lib/chapterProduction';
 import {
@@ -818,112 +819,12 @@ export const ReadTab: React.FC<ReadTabProps> = ({
             </div>
           ) : (
             <div className='space-y-3'>
-              {/* Danh sách phiếu sửa + ghi chú */}
-              {totalFeedbackCount === 0 && !isErrorCr && !isErrorComments && !isErrorPanels ? (
-                <p className='text-xs text-stone-500 dark:text-stone-400 italic m-0 py-2'>
-                  {t('production.readTab.noComments', 'Chưa có nhận xét cho trang này.')}
-                </p>
-              ) : (
-                <div className='space-y-2 max-h-[380px] overflow-y-auto pr-1'>
-                  {/* Phiếu sửa Change Requests */}
-                  {pageChangeRequests.map((cr) => {
-                    const panelObj = panels.find((p) => p.id === cr.panelId);
-                    const panelCode = cr.panelId
-                      ? panelObj
-                        ? `K${panelObj.panelNumber}`
-                        : t('production.readTab.panelUnknown', 'Khung')
-                      : t('production.readTab.pageCommentHeader', 'Trang');
-
-                    let layerLabel: string | null = null;
-                    if (cr.layer === 'Lettering') {
-                      layerLabel = t('production.readTab.letteringLayer', 'Chữ');
-                    } else if (cr.layer === 'Artwork') {
-                      layerLabel = t('production.readTab.artworkLayer', 'Tranh');
-                    }
-
-                    const headerText = layerLabel ? `${panelCode} · ${layerLabel}` : panelCode;
-
-                    let chipText = t('production.readTab.commentLabel', 'Ghi chú');
-                    let chipClass = toneTokens.todo.chip;
-
-                    if (cr.status === 'Open' && cr.objectionReason) {
-                      chipText = t('production.readTab.disputeSimple', 'Phản đối');
-                      chipClass = toneTokens.bad.chip;
-                    } else if (cr.status === 'Open') {
-                      chipText = t('production.readTab.reworkDoing', 'Đang sửa');
-                      chipClass = toneTokens.doing.chip;
-                    } else if (cr.status === 'Resolved') {
-                      chipText = t('production.readTab.reworkResolved', 'Đã nộp lại');
-                      chipClass = toneTokens.warn.chip;
-                    } else if (cr.status === 'Verified') {
-                      chipText = t('production.readTab.reworkVerified', 'Đã xác nhận');
-                      chipClass = toneTokens.ok.chip;
-                    } else if (cr.status === 'Rejected') {
-                      chipText = t('production.readTab.reworkRejected', 'Đã bác');
-                      chipClass = toneTokens.todo.chip;
-                    }
-
-                    return (
-                      <div
-                        key={cr.id}
-                        className='p-2.5 rounded-lg border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 shadow-2xs text-xs'
-                      >
-                        <div className='flex items-center justify-between gap-2 mb-1'>
-                          <span className='font-bold text-stone-900 dark:text-stone-100'>
-                            {headerText}
-                          </span>
-                          <span
-                            className={cn(
-                              'font-medium text-xs rounded-full px-2 py-0.5 border whitespace-nowrap',
-                              chipClass,
-                            )}
-                          >
-                            {chipText}
-                          </span>
-                        </div>
-                        <div className='text-xs text-stone-800 dark:text-stone-200 my-1 leading-relaxed'>
-                          {cr.description}
-                        </div>
-                        {cr.objectionReason && (
-                          <div className='text-xs text-stone-600 dark:text-stone-300 mt-1.5 pl-2 border-l-2 border-rose-500 bg-rose-50/40 dark:bg-rose-950/20 py-0.5 rounded-r'>
-                            {cr.objectionReason}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-
-                  {/* Ghi chú trang (Page Comments) */}
-                  {filteredPageComments.map((comment) => (
-                    <div
-                      key={comment.id}
-                      className='p-2.5 rounded-lg border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 shadow-2xs text-xs'
-                    >
-                      <div className='flex items-center justify-between gap-2 mb-1'>
-                        <span className='font-bold text-stone-900 dark:text-stone-100'>
-                          {comment.panelNumber
-                            ? `K${comment.panelNumber} · ${t('production.readTab.commentLabel', 'Ghi chú')}`
-                            : t('production.readTab.pageCommentHeader', 'Ghi chú trang')}
-                        </span>
-                        <span
-                          className={cn(
-                            'font-medium text-xs rounded-full px-2 py-0.5 border whitespace-nowrap',
-                            toneTokens.todo.chip,
-                          )}
-                        >
-                          {t('production.readTab.commentLabel', 'Ghi chú')}
-                        </span>
-                      </div>
-                      <div className='text-xs text-stone-800 dark:text-stone-200 my-1 leading-relaxed'>
-                        {comment.message}
-                      </div>
-                      {comment.authorName && (
-                        <div className='text-xs text-stone-400'>{comment.authorName}</div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
+              <PageCommentList
+                changeRequests={pageChangeRequests}
+                comments={filteredPageComments}
+                panels={panels}
+                showEmpty={!isErrorCr && !isErrorComments && !isErrorPanels}
+              />
             </div>
           )}
 
