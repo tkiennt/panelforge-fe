@@ -76,7 +76,8 @@
     "superseded": "Superseded",
     "expired": "Expired",
     "revoked": "Revoked",
-    "unknown": "Unknown"
+    "unknown": "Unknown",
+    "handedOffPublished": "Handed off & published"
   },
   "messages": {
     "loading": "Loading data...",

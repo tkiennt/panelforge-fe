@@ -1190,7 +1190,7 @@
       "readyToHandOff": "Ready for handoff",
       "notEligibleHandoff": "Not eligible",
       "previewBtn": "Preview",
-      "prodBoardShortBtn": "Board",
+      "prodBoardShortBtn": "Production board",
       "inProgressChaptersTitle": "Chapters in progress ({count})",
       "openOverviewBtn": "Open Overview",
       "openProdBoardBtn": "Open Production Board",
@@ -1200,7 +1200,13 @@
       "notEligibleInProduction": "This chapter is still In Production. Complete all tasks and pass Chapter Approval (Gate 3) before packaging.",
       "notEligibleGeneric": "This chapter is currently {status}. Only Approved (Gate 3) or Published chapters can be packaged.",
       "readinessProductionDetail": "Current progress: {approved}/{total} tasks approved · {submitted} pending review · {rework} rework required.",
-      "createPackageDisabledHint": "Create package is disabled until the chapter is Approved."
+      "createPackageDisabledHint": "Create package is disabled until the chapter is Approved.",
+      "pagesTitle": "Chapter pages ({count})",
+      "pagesMissingArt": "{count} pages have no artwork yet",
+      "pagesLoading": "Loading pages…",
+      "pagesEmpty": "This chapter has no pages yet.",
+      "pageOpenAria": "Preview page {number}",
+      "pageLabel": "Page {number}"
     },
     "chapterEditionsModal": {
       "status": {

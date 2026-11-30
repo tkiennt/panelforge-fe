@@ -76,7 +76,8 @@
     "superseded": "Đã thay thế",
     "expired": "Đã hết hạn",
     "revoked": "Đã thu hồi",
-    "unknown": "Không xác định"
+    "unknown": "Không xác định",
+    "handedOffPublished": "Đã bàn giao & phát hành"
   },
   "messages": {
     "loading": "Đang tải dữ liệu...",

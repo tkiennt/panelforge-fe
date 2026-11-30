@@ -29,6 +29,7 @@ import {
 } from '@/app/routePaths';
 import { Alert, Badge, Button, Card, CardBody, CardHeader, StatusBadge, Tabs } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
+import { HandoffPagesStrip } from '../components/HandoffPagesStrip';
 
 interface ExportViewProps {
   onShowToast: (title: string, desc: string) => void;
@@ -554,6 +555,23 @@ export const ExportView: React.FC<ExportViewProps> = ({ onShowToast }) => {
                   </div>
                 </div>
               </div>
+
+              {selectedChapter && (
+                <HandoffPagesStrip
+                  chapterId={selectedChapter.id}
+                  onOpenPage={
+                    workspaceId && seriesId
+                      ? (pageId) =>
+                          navigate(
+                            buildSeriesReaderUrl(workspaceId, seriesId, {
+                              chapterId: selectedChapter.id,
+                              pageId,
+                            }),
+                          )
+                      : undefined
+                  }
+                />
+              )}
 
               {/* Main Work Area */}
               {!seriesId ? (

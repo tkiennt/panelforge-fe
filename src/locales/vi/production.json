@@ -1190,7 +1190,7 @@
       "readyToHandOff": "Sẵn sàng bàn giao",
       "notEligibleHandoff": "Chưa đủ điều kiện",
       "previewBtn": "Đọc thử",
-      "prodBoardShortBtn": "Bảng SX",
+      "prodBoardShortBtn": "Bảng sản xuất",
       "inProgressChaptersTitle": "Các chương đang xử lý ({count})",
       "openOverviewBtn": "Mở Tổng quan",
       "openProdBoardBtn": "Mở Bảng sản xuất",
@@ -1200,7 +1200,13 @@
       "notEligibleInProduction": "Chương đang trong quá trình sản xuất, cần hoàn tất và duyệt chương (Gate 3) trước khi đóng gói bàn giao.",
       "notEligibleGeneric": "Chương đang ở trạng thái {status}, chỉ chương đã duyệt (Gate 3) hoặc đã phát hành mới có thể đóng gói.",
       "readinessProductionDetail": "Tiến độ hiện tại: {approved}/{total} công việc đã duyệt · {submitted} chờ duyệt · {rework} cần sửa.",
-      "createPackageDisabledHint": "Nút Tạo gói gửi được vô hiệu cho tới khi chương đạt trạng thái Đã duyệt."
+      "createPackageDisabledHint": "Nút Tạo gói gửi được vô hiệu cho tới khi chương đạt trạng thái Đã duyệt.",
+      "pagesTitle": "Trang của chương ({count})",
+      "pagesMissingArt": "{count} trang chưa có bản vẽ",
+      "pagesLoading": "Đang tải danh sách trang…",
+      "pagesEmpty": "Chương chưa có trang nào.",
+      "pageOpenAria": "Đọc thử trang {number}",
+      "pageLabel": "Trang {number}"
     },
     "chapterEditionsModal": {
       "status": {
