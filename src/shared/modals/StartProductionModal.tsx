@@ -1266,12 +1266,12 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
                             {change.panelId ? (
                               <span
                                 data-testid='gate1-manifest-change-panel'
-                                className='px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-200 font-medium text-[11px]'
+                                className='px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-200 font-medium text-xs'
                               >
                                 {formatManifestPanelScope(change.panelId)}
                               </span>
                             ) : (
-                              <span className='text-[11px] text-stone-500'>
+                              <span className='text-xs text-stone-500'>
                                 {t(
                                   'seriesChaptersModal.startProductionModal.manifestOutdatedChapterScope',
                                   'Cấp chương',
@@ -1279,7 +1279,7 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
                               </span>
                             )}
                           </div>
-                          <span className='font-mono text-[11px] text-amber-900 bg-amber-50 border border-amber-200/80 rounded px-1.5 py-0.5 shrink-0'>
+                          <span className='font-mono text-xs text-amber-900 bg-amber-50 border border-amber-200/80 rounded px-1.5 py-0.5 shrink-0'>
                             {formatManifestChangeVersion(change)}
                           </span>
                         </li>

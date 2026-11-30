@@ -377,7 +377,7 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                 <span>{tabItem.label}</span>
                 {tabItem.badgeCount !== undefined && tabItem.badgeCount > 0 && (
                   <span
-                    className={`px-1.5 py-0.2 rounded-full text-xs font-mono ${
+                    className={`px-1.5 py-px rounded-full text-xs font-mono ${
                       isActive
                         ? 'bg-orange-100 text-orange-800 font-bold'
                         : 'bg-stone-200/70 text-stone-600'

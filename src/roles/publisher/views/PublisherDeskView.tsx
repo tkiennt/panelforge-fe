@@ -535,7 +535,7 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({ onShowToas
                                       `/publisher/revenue/series/${chap.seriesId}/chapters/${chap.id}?section=editions&lang=${ed.languageCode.toLowerCase()}`,
                                     )
                                   }
-                                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[11px] font-semibold cursor-pointer hover:opacity-85 ${st.badgeClass}`}
+                                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-xs font-semibold cursor-pointer hover:opacity-85 ${st.badgeClass}`}
                                   title={`${formatContentLanguageName(ed.languageCode, lang)} — ${st.label}`}
                                 >
                                   <span className={`w-1.5 h-1.5 rounded-full ${st.dotClass}`} />

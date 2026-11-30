@@ -417,7 +417,7 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
                             {s.latestChapter.title || t('catalog.finalVersion')}
                           </span>
                           <span
-                            className={`px-1.5 py-0.2 rounded text-xs font-bold shrink-0 ${
+                            className={`px-1.5 py-px rounded text-xs font-bold shrink-0 ${
                               s.latestChapter.status === 'ChapterApproved'
                                 ? 'bg-orange-100 text-orange-800 border border-orange-200'
                                 : s.latestChapter.status === 'HandedOffAndPublished'

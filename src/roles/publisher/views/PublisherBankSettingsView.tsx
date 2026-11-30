@@ -576,7 +576,7 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
               >
                 {`${new Intl.NumberFormat(lang === 'en' ? 'en-US' : 'vi-VN').format(totalUnlockRevenueVnd)} VND`}
               </p>
-              <p className='text-[11px] text-[#737373] mt-0.5'>{t('kpi.unlockRevenueSub')}</p>
+              <p className='text-xs text-[#737373] mt-0.5'>{t('kpi.unlockRevenueSub')}</p>
             </div>
             {/* Q13: tiền nạp Ví thuộc nền tảng, chỉ hiện ở trang toàn nền tảng */}
             {!workspaceId && (
@@ -588,7 +588,7 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
                 >
                   {`${new Intl.NumberFormat(lang === 'en' ? 'en-US' : 'vi-VN').format(totalTopupsVnd)} VND`}
                 </p>
-                <p className='text-[11px] text-[#737373] mt-0.5'>{t('kpi.totalTopupsSub')}</p>
+                <p className='text-xs text-[#737373] mt-0.5'>{t('kpi.totalTopupsSub')}</p>
               </div>
             )}
           </div>

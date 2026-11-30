@@ -412,9 +412,7 @@ const EditionsSection: React.FC<{
             >
               {formatContentLanguageName(l, uiLang)}
               {l === originalLanguage && (
-                <span className='text-[10px] opacity-75'>
-                  {uiLang === 'en' ? '(Source)' : '(Gốc)'}
-                </span>
+                <span className='text-xs opacity-75'>{uiLang === 'en' ? '(Source)' : '(Gốc)'}</span>
               )}
               {!ed?.isMonetizationConfigured && (
                 <span
@@ -440,12 +438,12 @@ const EditionsSection: React.FC<{
                 {formatContentLanguageName(language, uiLang)}
               </span>
               <span
-                className={`px-2 py-0.5 rounded-full border text-[11px] font-semibold ${statusInfo.badgeClass}`}
+                className={`px-2 py-0.5 rounded-full border text-xs font-semibold ${statusInfo.badgeClass}`}
               >
                 {statusInfo.label}
               </span>
             </div>
-            <div className='flex items-center gap-2 text-[#7C2D12] font-mono text-[11px]'>
+            <div className='flex items-center gap-2 text-[#7C2D12] font-mono text-xs'>
               <span>{uiLang === 'en' ? 'Currency: VND' : 'Tiền tệ: VND'}</span>
               <span>·</span>
               <span>{priceInfo.label}</span>
@@ -469,7 +467,7 @@ const EditionsSection: React.FC<{
             {formatContentLanguageName(language, uiLang)}
           </span>
           <span
-            className={`px-2 py-0.5 rounded-full border text-[11px] font-semibold ${getEditionStatusDisplay(edition, uiLang).badgeClass}`}
+            className={`px-2 py-0.5 rounded-full border text-xs font-semibold ${getEditionStatusDisplay(edition, uiLang).badgeClass}`}
           >
             {getEditionStatusDisplay(edition, uiLang).label}
           </span>

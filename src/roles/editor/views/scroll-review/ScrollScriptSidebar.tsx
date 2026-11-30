@@ -209,7 +209,7 @@ export const ScrollScriptSidebar: React.FC<ScrollScriptSidebarProps> = ({
                             {t('scrollReview.script.panelLabel', { number: panel.panelNumber })}
                           </span>
                           {panel.lines.length > 0 && (
-                            <span className='font-mono text-[11px] text-stone-400'>
+                            <span className='font-mono text-xs text-stone-400'>
                               {panel.lines.length}
                             </span>
                           )}

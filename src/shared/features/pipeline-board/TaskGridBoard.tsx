@@ -1734,7 +1734,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
           {assigneeName ? (
             <>
               <span
-                className='size-5 rounded-full bg-orange-100 text-orange-800 text-[10px] font-bold inline-grid place-items-center shrink-0'
+                className='size-5 rounded-full bg-orange-100 text-orange-800 text-xs font-bold inline-grid place-items-center shrink-0'
                 aria-hidden='true'
               >
                 {getInitials(assigneeName)}
@@ -1768,7 +1768,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
             <span
               data-testid={`task-rework-round-badge-${task.id}`}
               title={t('taskGridV3.reworkRoundWarning', { count: task.reworkRound })}
-              className='px-1 py-0.2 rounded bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-mono font-bold shrink-0'
+              className='px-1 py-px rounded bg-amber-100 text-amber-800 border border-amber-300 text-xs font-mono font-bold shrink-0'
             >
               V{task.reworkRound}
             </span>
@@ -2363,13 +2363,13 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                         <span
                           data-testid={`lot-auto-badge-${lot.id}`}
                           title={lot.autoAssignReason || undefined}
-                          className='shrink-0 rounded bg-orange-50 border border-orange-200 px-1.5 py-0 text-[11px] font-semibold text-[#C2410C]'
+                          className='shrink-0 rounded bg-orange-50 border border-orange-200 px-1.5 py-0 text-xs font-semibold text-[#C2410C]'
                         >
                           {t('taskGridV3.autoAssignedBadge')}
                         </span>
                       )}
                       {isLotStageDisabled && (
-                        <span className='shrink-0 rounded bg-stone-200 px-1 py-0 text-[11px] font-mono text-stone-600'>
+                        <span className='shrink-0 rounded bg-stone-200 px-1 py-0 text-xs font-mono text-stone-600'>
                           {t('taskGridV3.stageDisabledBadge')}
                         </span>
                       )}
@@ -2548,7 +2548,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                             {stage.stageOrder}. {stage.name}
                           </span>
                           {stage.allowedRole && (
-                            <span className='shrink-0 rounded bg-stone-200/70 px-1 py-0 text-[10px] font-mono font-normal text-stone-600'>
+                            <span className='shrink-0 rounded bg-stone-200/70 px-1 py-0 text-xs font-mono font-normal text-stone-600'>
                               {stage.allowedRole}
                             </span>
                           )}
@@ -2575,7 +2575,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                         <div className='mt-1 flex items-center gap-1 flex-wrap'>
                           {stage.track && (
                             <span
-                              className={`px-1 py-0 leading-4 rounded text-[10px] font-mono font-bold border ${
+                              className={`px-1 py-0 leading-4 rounded text-xs font-mono font-bold border ${
                                 stage.track === 'A'
                                   ? 'bg-sky-50 text-sky-700 border-sky-200'
                                   : 'bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200'
@@ -2585,7 +2585,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                             </span>
                           )}
                           {stage.isApprovalGate && (
-                            <span className='inline-flex items-center gap-0.5 rounded bg-amber-50 border border-amber-200 px-1 py-0 leading-4 text-[10px] text-amber-800 font-semibold'>
+                            <span className='inline-flex items-center gap-0.5 rounded bg-amber-50 border border-amber-200 px-1 py-0 leading-4 text-xs text-amber-800 font-semibold'>
                               <Shield className='h-2.5 w-2.5' aria-hidden='true' /> Gate
                             </span>
                           )}
@@ -3311,7 +3311,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                                   {t('taskGridV3.attemptShort', { count: sub.attemptNumber })}
                                 </span>
                                 <span
-                                  className={`px-1.5 py-0.2 rounded font-semibold ${
+                                  className={`px-1.5 py-px rounded font-semibold ${
                                     sub.status === 'Approved'
                                       ? 'bg-emerald-50 text-emerald-700'
                                       : sub.status === 'Rejected'
