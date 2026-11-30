@@ -650,5 +650,10 @@
   "actions": "Hành động",
   "empty": "Không có dữ liệu",
   "untitled": "Chưa đặt tên",
-  "today": "hôm nay"
+  "today": "hôm nay",
+  "producer": {
+    "bible": {
+      "pendingReviewBadge": "chờ duyệt"
+    }
+  }
 }

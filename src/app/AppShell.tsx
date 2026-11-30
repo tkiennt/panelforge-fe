@@ -432,7 +432,7 @@ export function AppShell({
                 badge: hasPendingBible
                   ? {
                       type: 'text',
-                      text: t('producer.bible.pendingReviewBadge', 'chờ duyệt'),
+                      text: t('production.producer.bible.pendingReviewBadge', 'chờ duyệt'),
                       className:
                         'bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300',
                     }

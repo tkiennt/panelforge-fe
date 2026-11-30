@@ -70,6 +70,8 @@ import {
 } from './bibleCategory';
 import { AddRevisionModal } from './AddRevisionModal';
 import { ReworkModal } from './ReworkModal';
+import { useQueryClient, useQuery } from '@tanstack/react-query';
+import { chapterService } from '@/services/chapter.service';
 import { ArtistBibleOverview } from './ArtistBibleOverview';
 import { ProducerBibleLayout } from './ProducerBibleLayout';
 
@@ -373,6 +375,18 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
     }
     return availableSeries.find((s) => s.id === selectedSeriesId) || activeProject;
   }, [activeProject, selectedSeriesId, availableSeries]);
+
+  const queryClient = useQueryClient();
+
+  const { data: chaptersResult } = useQuery({
+    queryKey: ['series', effectiveSeries?.id, 'chapters'],
+    queryFn: () =>
+      effectiveSeries?.id
+        ? chapterService.getChaptersBySeries(effectiveSeries.id)
+        : Promise.resolve({ items: [], totalCount: 0, pageIndex: 1, pageSize: 20, totalPages: 1 }),
+    enabled: Boolean(effectiveSeries?.id),
+  });
+  const chaptersList = chaptersResult?.items || [];
 
   // Revision History Modal State
   const [historyModalOpen, setHistoryModalOpen] = useState(false);
@@ -885,6 +899,9 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
     setLoadError(null);
     try {
       const bibleData = await bibleService.getSeriesBible(effectiveSeries.id);
+      if (effectiveSeries?.id) {
+        void queryClient.invalidateQueries({ queryKey: ['series', effectiveSeries.id, 'bible'] });
+      }
 
       if (bibleData?.entries) {
         const rawMap: Record<string, BibleEntryDto> = {};
@@ -1286,6 +1303,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
             seriesTitle={effectiveSeries?.title}
             entities={localEntities}
             rawEntries={rawEntries}
+            chapters={chaptersList}
             onAddEntity={() => setAddEntityOpen(true)}
             onAddEra={(ent) => {
               void handleOpenAddRevision(ent, null, false, undefined, false, true);

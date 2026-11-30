@@ -650,5 +650,10 @@
   "actions": "Actions",
   "empty": "No data available",
   "untitled": "Untitled",
-  "today": "today"
+  "today": "today",
+  "producer": {
+    "bible": {
+      "pendingReviewBadge": "pending review"
+    }
+  }
 }
