@@ -187,15 +187,20 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
   }, [selectedChapter]);
 
   const isCurrentChapterPublished = currentChapterPhase === 'published';
-  const hasPreviewFeedback =
+  const isPreviewPhase =
     currentChapterPhase === 'postProduction' || currentChapterPhase === 'published';
+  // Chương mở lại sản xuất vẫn có phản hồi cần chuyển thành yêu cầu sửa (BE chỉ cho khi InProduction)
+  const canLoadPreviewFeedback = isPreviewPhase || currentChapterPhase === 'production';
 
   const previewFeedbackQuery = useQuery({
     queryKey: ['chapters', selectedChapter?.id, 'previewFeedback'],
     queryFn: () => previewLinkService.getPreviewFeedback(selectedChapter!.id),
-    enabled: Boolean(selectedChapter?.id) && hasPreviewFeedback,
+    enabled: Boolean(selectedChapter?.id) && canLoadPreviewFeedback,
     staleTime: 30 * 1000,
   });
+  const hasPreviewFeedback =
+    isPreviewPhase ||
+    (currentChapterPhase === 'production' && (previewFeedbackQuery.data?.length ?? 0) > 0);
   const untriagedFeedbackCount = previewFeedbackQuery.data?.filter(
     (f) => f.status === 'New',
   ).length;
@@ -284,7 +289,11 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
 
   // Xác thực page hợp lệ: tìm theo pageNumber, không theo vị trí mảng (có thể là 1, 3, 5)
   const rawPageParam = searchParams.get('page');
-  const parsedPage = rawPageParam ? parseInt(rawPageParam, 10) : 1;
+  const rawPageIdParam = searchParams.get('pageId');
+  const pageNumberFromId = rawPageIdParam
+    ? realPages.find((p) => p.id === rawPageIdParam)?.pageNumber
+    : undefined;
+  const parsedPage = pageNumberFromId ?? (rawPageParam ? parseInt(rawPageParam, 10) : 1);
   const activePage = useMemo(() => {
     if (realPages.length === 0) return 1;
     if (isNaN(parsedPage) || parsedPage < 1) return realPages[0].pageNumber;
@@ -318,8 +327,10 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
 
     // Không đổi page khi danh sách trang đang tải, bị lỗi hoặc rỗng. Chỉ sửa khi đã tải thành công và có ít nhất một trang.
     const isPagesReady = !isPagesLoading && !isPagesError && realPages.length > 0;
+    const hasPageIdQuery = searchParams.has('pageId');
     const shouldSetPage =
-      isPagesReady && (!currentPageQuery || parseInt(currentPageQuery, 10) !== activePage);
+      isPagesReady &&
+      (hasPageIdQuery || !currentPageQuery || parseInt(currentPageQuery, 10) !== activePage);
 
     if (shouldSetChapter || shouldSetTab || shouldSetPage) {
       setSearchParams(
@@ -333,6 +344,7 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
           }
           if (shouldSetPage) {
             next.set('page', String(activePage));
+            next.delete('pageId');
           }
           return next;
         },
@@ -468,6 +480,15 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
     if (!targetId) return null;
     return buildTaskReviewUrl(workspaceId, seriesId, targetId, selectedChapter?.id);
   }, [v2QueueItem, workspaceId, seriesId, selectedChapter?.id]);
+
+  // Chương V2 (assignment, không có ô lưới): không chuyển ghi chú trang thành yêu cầu sửa
+  const isV2Chapter =
+    currentChapterPhase === 'production' &&
+    Boolean(taskGrid) &&
+    !isTaskGridLoading &&
+    !isTaskGridError &&
+    (taskGrid?.tasks ?? []).every((task) => task.status === 'Cancelled') &&
+    Boolean(v2QueueItem || v2LegacyTaskUrl);
 
   // Tiến độ 3 giai đoạn
   const stepIdx = useMemo(() => {
@@ -650,7 +671,7 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
             </div>
           </div>
 
-          {previewFeedbackQuery.isError && hasPreviewFeedback && (
+          {previewFeedbackQuery.isError && canLoadPreviewFeedback && (
             <Alert
               tone='danger'
               title={t('production.previewFeedbackError', 'Không tải được phản hồi xem trước')}
@@ -747,7 +768,9 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
                   <PageNotesSection
                     {...ctx}
                     canManage={canManagePageNotes}
-                    canRework={canManagePageNotes && currentChapterPhase === 'production'}
+                    canRework={
+                      canManagePageNotes && currentChapterPhase === 'production' && !isV2Chapter
+                    }
                   />
                 )}
               />

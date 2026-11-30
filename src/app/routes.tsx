@@ -78,7 +78,10 @@ const SeriesEditorDeskRedirect: React.FC = () => {
   return <Navigate to={`../../review-queue?series=${encodeURIComponent(seriesId)}`} replace />;
 };
 
-/** Màn đọc cũ của Editor (đọc chương, đọc cuộn) gộp vào tab "Đọc chương" của Sản xuất chương. */
+/**
+ * Màn đọc / duyệt cuộn cũ của Editor gộp vào Sản xuất chương: link có stageId hoặc pageId (thông báo
+ * bài nộp) mở tab Duyệt trang, còn lại mở tab Đọc chương.
+ */
 const EditorChapterReadRedirect: React.FC = () => {
   const {
     workspaceId = '',
@@ -87,12 +90,15 @@ const EditorChapterReadRedirect: React.FC = () => {
   } = useParams<{ workspaceId: string; seriesId: string; chapterId: string }>();
   const [searchParams] = useSearchParams();
   const page = searchParams.get('page');
+  const pageId = searchParams.get('pageId');
+  const isReviewLink = Boolean(pageId || searchParams.get('stageId'));
   return (
     <Navigate
       to={buildEditorProductionUrl(workspaceId, seriesId, {
         chapterId,
-        tab: 'read',
+        tab: isReviewLink ? 'review' : 'read',
         page: page ?? undefined,
+        pageId: pageId ?? undefined,
       })}
       replace
     />
