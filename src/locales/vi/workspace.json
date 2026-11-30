@@ -1118,6 +1118,29 @@
       "colReads": "Lượt đọc",
       "colRevenue": "Doanh thu",
       "colAvgPerChapter": "TB / chương"
+    },
+    "settings": {
+      "title": "Cài đặt studio",
+      "subtitle": "Áp dụng cho mọi series của studio",
+      "studioInfoTitle": "Thông tin studio",
+      "studioNameLabel": "Tên studio *",
+      "studioNameRequired": "Tên studio không được trống",
+      "saveBtn": "Lưu cài đặt",
+      "saveSuccess": "Đã lưu cài đặt studio",
+      "saveConflict": "Dữ liệu đã bị thay đổi bởi người khác, đang tải lại...",
+      "saveError": "Không thể lưu cài đặt studio",
+      "planAndLimitsTitle": "Gói & hạn mức",
+      "membersLabel": "Thành viên (kể cả lời mời)",
+      "storageLabel": "Lưu trữ (mọi series)",
+      "pipelineRulesTitle": "Quy tắc quy trình",
+      "ruleBibleTitle": "Bible phải được xác nhận trước khi sản xuất",
+      "ruleBibleDesc": "Tắt: Producer có thể bắt đầu khi Bible còn chờ Editor",
+      "rulePageReviewTitle": "Editor duyệt từng trang",
+      "rulePageReviewDesc": "Trang chỉ tính “Xong” sau khi Editor duyệt",
+      "ruleAiTitle": "Đề xuất AI cần người chấp nhận",
+      "ruleAiDesc": "Luôn bật, không tắt được",
+      "lockedBadge": "Khoá",
+      "auditLogTitle": "Nhật ký hoạt động"
     }
   },
   "dashboard": {

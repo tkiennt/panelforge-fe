@@ -288,6 +288,11 @@ const StudioRevenueView = lazy(() =>
     default: m.StudioRevenueView,
   })),
 );
+const StudioSettingsView = lazy(() =>
+  import('@/roles/producer/views/StudioSettingsView').then((m) => ({
+    default: m.StudioSettingsView,
+  })),
+);
 const PublisherRevenueView = lazy(() =>
   import('@/roles/publisher/views/PublisherRevenueView').then((m) => ({
     default: m.PublisherRevenueView,
@@ -684,7 +689,19 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                   )
                 }
               />
-              <Route path='settings' element={<Navigate to='..?tab=audit' replace />} />
+              <Route
+                path='settings'
+                element={
+                  <RequireWorkspaceRole
+                    allowedRoles={['PRODUCER', 'ADMINISTRATOR']}
+                    currentWorkspaceRole={currentWorkspaceRole}
+                    currentRole={currentRole}
+                    activeRoles={activeProjectRoles}
+                  >
+                    <StudioSettingsView />
+                  </RequireWorkspaceRole>
+                }
+              />
               <Route
                 path='revenue'
                 element={

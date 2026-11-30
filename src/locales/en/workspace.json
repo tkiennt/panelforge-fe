@@ -1118,6 +1118,29 @@
       "colReads": "Reads",
       "colRevenue": "Revenue",
       "colAvgPerChapter": "Avg / chapter"
+    },
+    "settings": {
+      "title": "Studio Settings",
+      "subtitle": "Applies to all series in the studio",
+      "studioInfoTitle": "Studio Information",
+      "studioNameLabel": "Studio Name *",
+      "studioNameRequired": "Studio name is required",
+      "saveBtn": "Save Settings",
+      "saveSuccess": "Studio settings saved",
+      "saveConflict": "Data was modified by another user, reloading...",
+      "saveError": "Failed to save studio settings",
+      "planAndLimitsTitle": "Plan & Limits",
+      "membersLabel": "Members (including invitations)",
+      "storageLabel": "Storage (all series)",
+      "pipelineRulesTitle": "Pipeline Rules",
+      "ruleBibleTitle": "Bible must be confirmed before production",
+      "ruleBibleDesc": "Off: Producer can start while Bible is pending Editor",
+      "rulePageReviewTitle": "Editor reviews every page",
+      "rulePageReviewDesc": "Page is marked “Done” only after Editor approval",
+      "ruleAiTitle": "AI suggestions require human approval",
+      "ruleAiDesc": "Always enabled, cannot be disabled",
+      "lockedBadge": "Locked",
+      "auditLogTitle": "Activity Log"
     }
   },
   "dashboard": {
