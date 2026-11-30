@@ -80,7 +80,6 @@ export const StudioSettingsView: React.FC<StudioSettingsViewProps> = ({ onWorksp
     return [];
   }, [auditData]);
 
-  // Item 17: Bỏ maxSeats = max(..., 50) và 100 GB; chỉ hiện số đếm, không có mẫu số/thanh % thành viên bịa
   const totalMembersCount = members.length;
 
   const usedBytes = usage?.storage?.used ?? workspace?.usedStorageBytes ?? null;
@@ -102,7 +101,6 @@ export const StudioSettingsView: React.FC<StudioSettingsViewProps> = ({ onWorksp
       queryClient.invalidateQueries({ queryKey: ['workspace', workspaceId] });
       queryClient.invalidateQueries({ queryKey: ['my-workspaces'] });
 
-      // Item 15: dispatch event and callback to update switcher and App.tsx
       window.dispatchEvent(new CustomEvent('workspace-updated', { detail: updated }));
       onWorkspaceUpdated?.(updated);
 
@@ -164,7 +162,6 @@ export const StudioSettingsView: React.FC<StudioSettingsViewProps> = ({ onWorksp
           <span>{t('producer.revenue.loading', 'Đang tải dữ liệu...')}</span>
         </div>
       ) : isWsError ? (
-        // Item 18: Lỗi tải workspace phải hiện lỗi + thử lại, không dựng form tên rỗng
         <div className='p-6 text-center text-rose-600 bg-rose-50 dark:bg-rose-950/20 rounded-xl border border-rose-200 dark:border-rose-800 space-y-3'>
           <AlertCircle className='w-5 h-5 mx-auto text-rose-500' />
           <p className='text-sm font-semibold'>

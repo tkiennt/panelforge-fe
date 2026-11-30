@@ -37,7 +37,6 @@ export const StudioRevenueView: React.FC = () => {
 
   const now = new Date();
   const currentYear = now.getFullYear();
-  // Item 14: Năm hiện tại từ 01/01 -> tính số tháng từ đầu năm
   const monthsSinceYearStart = now.getMonth() + 1;
   const monthsParam = searchParams.get('months') || '6';
   const isYearPeriod = monthsParam === '12' || monthsParam === 'year';
@@ -114,7 +113,6 @@ export const StudioRevenueView: React.FC = () => {
 
   const [expandedSeries, setExpandedSeries] = useState<Record<string, boolean>>({});
 
-  // Item 11: Nhãn tháng theo Intl/i18n hiện hành; nhãn so sánh lấy từ tháng thật của dữ liệu, không từ now
   const currentMonthIdx = (monthlyData?.months.length ?? 0) - 1;
   const rawCurrentMonth = currentMonthIdx >= 0 ? monthlyData?.months[currentMonthIdx] : undefined;
   const rawPrevMonth = currentMonthIdx > 0 ? monthlyData?.months[currentMonthIdx - 1] : undefined;
