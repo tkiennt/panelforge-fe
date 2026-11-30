@@ -85,6 +85,8 @@
     "topTitle": "Top tuần",
     "topHint": "Xếp theo lượt đọc 7 ngày gần nhất.",
     "weekViews": "{count} lượt đọc/tuần",
-    "latestTitle": "Mới cập nhật"
+    "latestTitle": "Mới cập nhật",
+    "rankEmpty": "Bảng xếp hạng có khi truyện có lượt đọc trong tuần.",
+    "latestEmpty": "Chương mới phát hành sẽ hiện ở đây."
   }
 }

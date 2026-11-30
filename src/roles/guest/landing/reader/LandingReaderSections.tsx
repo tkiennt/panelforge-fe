@@ -5,7 +5,7 @@ import { HeroCarousel } from '../HeroCarousel';
 import { PreviewCatalogSection } from './PreviewCatalogSection';
 import { SeriesChapterDrawer } from './SeriesChapterDrawer';
 import { SeriesDetailPanel } from './SeriesDetailPanel';
-import { TrendingSection } from './TrendingSection';
+import { LatestRow, RankingAside } from './HeroRails';
 import type { LandingChapter, LandingGenre, LandingSeries } from './landingSeries';
 import { useLandingCatalog, useSeriesChapters } from './useLandingCatalog';
 
@@ -144,6 +144,16 @@ export const LandingReaderSections: React.FC<LandingReaderSectionsProps> = ({
         onOpenSeries={(s) => openSeries(s, true)}
         onOpenStudio={() => requireAuth({ type: 'OPEN_STUDIO' })}
         onSeePricing={() => scrollToLandingSection(LANDING_SECTION_IDS.pricing)}
+        aside={
+          <RankingAside
+            series={catalog.series}
+            loading={catalog.loading}
+            onOpenSeries={openSeries}
+          />
+        }
+        below={
+          <LatestRow series={catalog.series} loading={catalog.loading} onOpenSeries={openSeries} />
+        }
       />
       <PreviewCatalogSection
         series={catalog.series}
@@ -166,7 +176,6 @@ export const LandingReaderSections: React.FC<LandingReaderSectionsProps> = ({
           ) : undefined
         }
       />
-      {!catalog.loading && <TrendingSection series={catalog.series} onOpenSeries={openSeries} />}
       {!isDesktop && panelProps && (
         <SeriesChapterDrawer
           {...panelProps}

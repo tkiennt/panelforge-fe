@@ -85,6 +85,8 @@
     "topTitle": "Top this week",
     "topHint": "Ranked by reads in the last 7 days.",
     "weekViews": "{count} reads/week",
-    "latestTitle": "Recently updated"
+    "latestTitle": "Recently updated",
+    "rankEmpty": "The ranking appears once series have reads this week.",
+    "latestEmpty": "Newly published chapters will appear here."
   }
 }

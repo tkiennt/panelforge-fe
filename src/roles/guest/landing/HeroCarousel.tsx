@@ -42,6 +42,10 @@ interface HeroCarouselProps {
   onOpenSeries: (series: LandingSeries) => void;
   onOpenStudio: () => void;
   onSeePricing: () => void;
+  /** Cột phải cạnh dải trượt (xếp hạng). */
+  aside?: React.ReactNode;
+  /** Nội dung ngay dưới dải trượt (hàng mới cập nhật). */
+  below?: React.ReactNode;
 }
 
 /**
@@ -57,6 +61,8 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({
   onOpenSeries,
   onOpenStudio,
   onSeePricing,
+  aside,
+  below,
 }) => {
   const { t } = useTranslation('landing');
   const { t: tr, lang } = useTranslation('landingReader');
@@ -119,84 +125,44 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({
         </div>
         {count > 1 && (
           <div className='hidden gap-3 sm:flex'>
-            <button type='button' onClick={() => goTo(index - 1)} aria-label={tr('hero.prev')} className={ARROW}>
+            <button
+              type='button'
+              onClick={() => goTo(index - 1)}
+              aria-label={tr('hero.prev')}
+              className={ARROW}
+            >
               <ChevronLeft className='w-4 h-4' aria-hidden='true' />
             </button>
-            <button type='button' onClick={() => goTo(index + 1)} aria-label={tr('hero.next')} className={ARROW}>
+            <button
+              type='button'
+              onClick={() => goTo(index + 1)}
+              aria-label={tr('hero.next')}
+              className={ARROW}
+            >
               <ChevronRight className='w-4 h-4' aria-hidden='true' />
             </button>
           </div>
         )}
       </div>
 
-      <div
-        aria-roledescription='carousel'
-        aria-label={tr('hero.switcherLabel')}
-        className='mt-6'
-        onMouseEnter={() => setPaused(true)}
-        onMouseLeave={() => setPaused(false)}
-        onFocus={() => setPaused(true)}
-        onBlur={() => setPaused(false)}
-      >
-        <div
-          ref={trackRef}
-          onScroll={onScroll}
-          className='flex snap-x snap-mandatory overflow-x-auto pb-3 [scrollbar-width:none]'
-        >
-          <article
-            aria-roledescription='slide'
-            aria-label={slideLabel(0)}
-            className='w-full shrink-0 snap-start pr-3'
+      <div className='mt-6 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_300px]'>
+        <div className='min-w-0'>
+          <div
+            aria-roledescription='carousel'
+            aria-label={tr('hero.switcherLabel')}
+            onMouseEnter={() => setPaused(true)}
+            onMouseLeave={() => setPaused(false)}
+            onFocus={() => setPaused(true)}
+            onBlur={() => setPaused(false)}
           >
             <div
-              className={cn(
-                FRAME,
-                'grid gap-5 p-3 sm:p-4 lg:grid-cols-[minmax(0,11fr)_minmax(0,9fr)] lg:gap-8',
-              )}
+              ref={trackRef}
+              onScroll={onScroll}
+              className='flex snap-x snap-mandatory overflow-x-auto pb-3 [scrollbar-width:none]'
             >
-              <img
-                src={STUDIO_IMAGE}
-                alt={t('split.studio.imageAlt')}
-                width={768}
-                height={1024}
-                loading='eager'
-                fetchPriority='high'
-                decoding='async'
-                className='aspect-video w-full rounded-lg border border-studio-line-soft object-cover object-top'
-              />
-              <div className='flex min-w-0 flex-col gap-3 self-center pb-2 lg:pr-4'>
-                <p className='text-sm font-semibold text-studio-ink-subtle'>{t('split.studio.label')}</p>
-                <h2 className='font-serif text-2xl font-bold leading-snug text-studio-ink [overflow-wrap:break-word] sm:text-3xl'>
-                  {t('split.studio.title')}
-                </h2>
-                <p className='text-sm leading-relaxed text-studio-ink-muted sm:text-base'>
-                  {t('split.studio.desc')}
-                </p>
-                <div className='mt-3 flex flex-wrap items-center gap-4'>
-                  <button
-                    type='button'
-                    onClick={onOpenStudio}
-                    data-testid='hero-open-studio'
-                    className={BTN_PRIMARY}
-                  >
-                    {t('split.studio.cta')}
-                    <ChevronRight className='w-4 h-4' aria-hidden='true' />
-                  </button>
-                  <button type='button' onClick={onSeePricing} className={LINK}>
-                    {t('split.studio.pricing')}
-                  </button>
-                </div>
-              </div>
-            </div>
-          </article>
-
-          {featured.map((s, i) => {
-            const isPaid = s.source === 'api' || s.hasPaidChapters;
-            return (
               <article
-                key={s.id}
                 aria-roledescription='slide'
-                aria-label={slideLabel(i + 1)}
+                aria-label={slideLabel(0)}
                 className='w-full shrink-0 snap-start pr-3'
               >
                 <div
@@ -205,130 +171,200 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({
                     'grid gap-5 p-3 sm:p-4 lg:grid-cols-[minmax(0,11fr)_minmax(0,9fr)] lg:gap-8',
                   )}
                 >
-                  <button
-                    type='button'
-                    onClick={() => onOpenSeries(s)}
-                    aria-label={tr('catalog.openSeries', { title: s.title })}
-                    className='block w-full rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-studio-ink'
-                  >
-                    <LandingCover series={s} wide className='aspect-video rounded-lg'>
-                      <span className='absolute left-3 top-3 flex flex-wrap gap-2'>
-                        <span className='inline-flex items-center gap-1.5 rounded-full border border-studio-line-soft bg-studio-paper-pure/95 px-3 py-1 text-xs font-semibold text-studio-ink'>
-                          <BookOpen className='w-3.5 h-3.5' aria-hidden='true' />
-                          {tr(`format.${s.format}`)}
-                        </span>
-                        {s.freeChapterCount !== 0 && (
-                          <span className='rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800'>
-                            {tr('hero.freePreview')}
-                          </span>
-                        )}
-                      </span>
-                    </LandingCover>
-                  </button>
+                  <img
+                    src={STUDIO_IMAGE}
+                    alt={t('split.studio.imageAlt')}
+                    width={768}
+                    height={1024}
+                    loading='eager'
+                    fetchPriority='high'
+                    decoding='async'
+                    className='aspect-video w-full rounded-lg border border-studio-line-soft object-cover object-top'
+                  />
                   <div className='flex min-w-0 flex-col gap-3 self-center pb-2 lg:pr-4'>
                     <p className='text-sm font-semibold text-studio-ink-subtle'>
-                      {t('split.reader.label')}
-                      <span className='ml-3 font-normal'>{s.genreLabel}</span>
+                      {t('split.studio.label')}
                     </p>
                     <h2 className='font-serif text-2xl font-bold leading-snug text-studio-ink [overflow-wrap:break-word] sm:text-3xl'>
-                      {s.title}
+                      {t('split.studio.title')}
                     </h2>
-                    <p className='text-sm text-studio-ink-muted'>
-                      {tr('hero.by')} <span className='font-semibold text-studio-ink'>{s.studioName}</span>
-                      <span className='ml-3'>{tr('chapters', { count: s.chapterCount })}</span>
-                      {s.viewCount != null && (
-                        <span className='ml-3'>{tr('views', { count: compact.format(s.viewCount) })}</span>
-                      )}
+                    <p className='text-sm leading-relaxed text-studio-ink-muted sm:text-base'>
+                      {t('split.studio.desc')}
                     </p>
-                    {s.synopsis && (
-                      <p className='line-clamp-3 text-sm leading-relaxed text-studio-ink-muted sm:text-base'>
-                        {s.synopsis}
-                      </p>
-                    )}
-                    <div className='mt-3 flex flex-wrap items-center gap-3'>
-                      <button type='button' onClick={() => onReadFirst(s)} className={BTN_SECONDARY}>
-                        {tr('hero.readFirst')}
+                    <div className='mt-3 flex flex-wrap items-center gap-4'>
+                      <button
+                        type='button'
+                        onClick={onOpenStudio}
+                        data-testid='hero-open-studio'
+                        className={BTN_PRIMARY}
+                      >
+                        {t('split.studio.cta')}
+                        <ChevronRight className='w-4 h-4' aria-hidden='true' />
                       </button>
-                      {isPaid ? (
-                        <button type='button' onClick={() => onUnlockAll(s)} className={LINK}>
-                          <Lock className='mr-1 inline w-3.5 h-3.5' aria-hidden='true' />
-                          {tr('hero.unlockAll')}
-                        </button>
-                      ) : (
-                        <button type='button' onClick={() => onOpenSeries(s)} className={LINK}>
-                          {tr('hero.viewChapters')}
-                        </button>
-                      )}
+                      <button type='button' onClick={onSeePricing} className={LINK}>
+                        {t('split.studio.pricing')}
+                      </button>
                     </div>
                   </div>
                 </div>
               </article>
-            );
-          })}
 
-          {showSlot && (
-            <article
-              aria-roledescription='slide'
-              aria-label={slideLabel(1)}
-              aria-busy={loading || undefined}
-              className='w-full shrink-0 snap-start pr-3'
-            >
+              {featured.map((s, i) => {
+                const isPaid = s.source === 'api' || s.hasPaidChapters;
+                return (
+                  <article
+                    key={s.id}
+                    aria-roledescription='slide'
+                    aria-label={slideLabel(i + 1)}
+                    className='w-full shrink-0 snap-start pr-3'
+                  >
+                    <div
+                      className={cn(
+                        FRAME,
+                        'grid gap-5 p-3 sm:p-4 lg:grid-cols-[minmax(0,11fr)_minmax(0,9fr)] lg:gap-8',
+                      )}
+                    >
+                      <button
+                        type='button'
+                        onClick={() => onOpenSeries(s)}
+                        aria-label={tr('catalog.openSeries', { title: s.title })}
+                        className='block w-full rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-studio-ink'
+                      >
+                        <LandingCover series={s} wide className='aspect-video rounded-lg'>
+                          <span className='absolute left-3 top-3 flex flex-wrap gap-2'>
+                            <span className='inline-flex items-center gap-1.5 rounded-full border border-studio-line-soft bg-studio-paper-pure/95 px-3 py-1 text-xs font-semibold text-studio-ink'>
+                              <BookOpen className='w-3.5 h-3.5' aria-hidden='true' />
+                              {tr(`format.${s.format}`)}
+                            </span>
+                            {s.freeChapterCount !== 0 && (
+                              <span className='rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800'>
+                                {tr('hero.freePreview')}
+                              </span>
+                            )}
+                          </span>
+                        </LandingCover>
+                      </button>
+                      <div className='flex min-w-0 flex-col gap-3 self-center pb-2 lg:pr-4'>
+                        <p className='text-sm font-semibold text-studio-ink-subtle'>
+                          {t('split.reader.label')}
+                          <span className='ml-3 font-normal'>{s.genreLabel}</span>
+                        </p>
+                        <h2 className='font-serif text-2xl font-bold leading-snug text-studio-ink [overflow-wrap:break-word] sm:text-3xl'>
+                          {s.title}
+                        </h2>
+                        <p className='text-sm text-studio-ink-muted'>
+                          {tr('hero.by')}{' '}
+                          <span className='font-semibold text-studio-ink'>{s.studioName}</span>
+                          <span className='ml-3'>{tr('chapters', { count: s.chapterCount })}</span>
+                          {s.viewCount != null && (
+                            <span className='ml-3'>
+                              {tr('views', { count: compact.format(s.viewCount) })}
+                            </span>
+                          )}
+                        </p>
+                        {s.synopsis && (
+                          <p className='line-clamp-3 text-sm leading-relaxed text-studio-ink-muted sm:text-base'>
+                            {s.synopsis}
+                          </p>
+                        )}
+                        <div className='mt-3 flex flex-wrap items-center gap-3'>
+                          <button
+                            type='button'
+                            onClick={() => onReadFirst(s)}
+                            className={BTN_SECONDARY}
+                          >
+                            {tr('hero.readFirst')}
+                          </button>
+                          {isPaid ? (
+                            <button type='button' onClick={() => onUnlockAll(s)} className={LINK}>
+                              <Lock className='mr-1 inline w-3.5 h-3.5' aria-hidden='true' />
+                              {tr('hero.unlockAll')}
+                            </button>
+                          ) : (
+                            <button type='button' onClick={() => onOpenSeries(s)} className={LINK}>
+                              {tr('hero.viewChapters')}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+
+              {showSlot && (
+                <article
+                  aria-roledescription='slide'
+                  aria-label={slideLabel(1)}
+                  aria-busy={loading || undefined}
+                  className='w-full shrink-0 snap-start pr-3'
+                >
+                  <div
+                    className={cn(
+                      FRAME,
+                      'grid gap-5 p-3 sm:p-4 lg:grid-cols-[minmax(0,11fr)_minmax(0,9fr)] lg:gap-8',
+                    )}
+                  >
+                    <div
+                      aria-hidden='true'
+                      className={cn(
+                        'aspect-video w-full rounded-lg border-2 border-dashed border-studio-line bg-studio-paper-warm',
+                        loading && 'motion-safe:animate-pulse',
+                      )}
+                    />
+                    <div className='flex min-w-0 flex-col gap-3 self-center pb-2 lg:pr-4'>
+                      <p className='text-sm font-semibold text-studio-ink-subtle'>
+                        {t('split.reader.label')}
+                      </p>
+                      <h2 className='font-serif text-2xl font-bold leading-snug text-studio-ink sm:text-3xl'>
+                        {tr('hero.slotTitle')}
+                      </h2>
+                      <p className='text-sm leading-relaxed text-studio-ink-muted sm:text-base'>
+                        {tr('hero.slotDesc')}
+                      </p>
+                    </div>
+                  </div>
+                </article>
+              )}
+            </div>
+
+            {count > 1 && (
               <div
-                className={cn(
-                  FRAME,
-                  'grid gap-5 p-3 sm:p-4 lg:grid-cols-[minmax(0,11fr)_minmax(0,9fr)] lg:gap-8',
-                )}
+                role='group'
+                aria-label={tr('hero.switcherLabel')}
+                className='mt-3 flex justify-center gap-1'
               >
-                <div
-                  aria-hidden='true'
-                  className={cn(
-                    'aspect-video w-full rounded-lg border-2 border-dashed border-studio-line bg-studio-paper-warm',
-                    loading && 'motion-safe:animate-pulse',
-                  )}
-                />
-                <div className='flex min-w-0 flex-col gap-3 self-center pb-2 lg:pr-4'>
-                  <p className='text-sm font-semibold text-studio-ink-subtle'>{t('split.reader.label')}</p>
-                  <h2 className='font-serif text-2xl font-bold leading-snug text-studio-ink sm:text-3xl'>
-                    {tr('hero.slotTitle')}
-                  </h2>
-                  <p className='text-sm leading-relaxed text-studio-ink-muted sm:text-base'>
-                    {tr('hero.slotDesc')}
-                  </p>
-                </div>
+                {Array.from({ length: count }, (_, i) => (
+                  <button
+                    key={i}
+                    type='button'
+                    onClick={() => goTo(i)}
+                    aria-label={
+                      i === 0
+                        ? t('split.studio.label')
+                        : featured[i - 1]
+                          ? tr('hero.show', { title: featured[i - 1].title })
+                          : tr('hero.slotTitle')
+                    }
+                    aria-current={i === index ? 'true' : undefined}
+                    className='group inline-flex h-11 w-8 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-studio-ink'
+                  >
+                    <span
+                      className={cn(
+                        'block h-2 rounded-full transition-[background-color,transform] duration-200',
+                        i === index
+                          ? 'w-6 bg-studio-accent'
+                          : 'w-2 bg-studio-line group-hover:bg-studio-ink-subtle',
+                      )}
+                    />
+                  </button>
+                ))}
               </div>
-            </article>
-          )}
-        </div>
-
-        {count > 1 && (
-          <div role='group' aria-label={tr('hero.switcherLabel')} className='mt-3 flex justify-center gap-1'>
-            {Array.from({ length: count }, (_, i) => (
-              <button
-                key={i}
-                type='button'
-                onClick={() => goTo(i)}
-                aria-label={
-                  i === 0
-                    ? t('split.studio.label')
-                    : featured[i - 1]
-                      ? tr('hero.show', { title: featured[i - 1].title })
-                      : tr('hero.slotTitle')
-                }
-                aria-current={i === index ? 'true' : undefined}
-                className='group inline-flex h-11 w-8 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-studio-ink'
-              >
-                <span
-                  className={cn(
-                    'block h-2 rounded-full transition-[background-color,transform] duration-200',
-                    i === index
-                      ? 'w-6 bg-studio-accent'
-                      : 'w-2 bg-studio-line group-hover:bg-studio-ink-subtle',
-                  )}
-                />
-              </button>
-            ))}
+            )}
           </div>
-        )}
+          {below}
+        </div>
+        {aside}
       </div>
     </LandingSection>
   );
