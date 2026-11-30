@@ -46,6 +46,26 @@ vi.mock('@/roles/producer/views/ProducerReaderStatsView', () => ({
   default: () => <div data-testid='producer-revenue-view'>Producer Revenue</div>,
 }));
 
+vi.mock('@/roles/producer/views/StudioRevenueView', () => ({
+  StudioRevenueView: () => <div data-testid='studio-revenue-view'>Studio Revenue</div>,
+  default: () => <div data-testid='studio-revenue-view'>Studio Revenue</div>,
+}));
+
+vi.mock('@/roles/producer/views/SeriesRevenueView', () => ({
+  SeriesRevenueView: () => <div data-testid='series-revenue-view'>Series Revenue</div>,
+  default: () => <div data-testid='series-revenue-view'>Series Revenue</div>,
+}));
+
+vi.mock('@/roles/producer/views/StudioSettingsView', () => ({
+  StudioSettingsView: () => <div data-testid='studio-settings-view'>Studio Settings</div>,
+  default: () => <div data-testid='studio-settings-view'>Studio Settings</div>,
+}));
+
+vi.mock('@/roles/producer/views/SeriesSettingsView', () => ({
+  SeriesSettingsView: () => <div data-testid='series-settings-view'>Series Settings</div>,
+  default: () => <div data-testid='series-settings-view'>Series Settings</div>,
+}));
+
 vi.mock('@/roles/producer/views/ProducerChapterManagementView', () => {
   const MockProducerChapters = () => {
     const location = useLocation();
@@ -129,12 +149,12 @@ describe('Producer Routes & Redirects (prod-01)', () => {
 
   it('redirects reader-stats → revenue', async () => {
     renderRoutes('/workspaces/ws-1/reader-stats');
-    expect(await screen.findByTestId('producer-revenue-view')).toBeInTheDocument();
+    expect(await screen.findByTestId('studio-revenue-view')).toBeInTheDocument();
   });
 
   it('redirects payments → revenue', async () => {
     renderRoutes('/workspaces/ws-1/payments');
-    expect(await screen.findByTestId('producer-revenue-view')).toBeInTheDocument();
+    expect(await screen.findByTestId('studio-revenue-view')).toBeInTheDocument();
   });
 
   it('renders ChapterProductionView on production route for PRODUCER', async () => {
@@ -187,9 +207,18 @@ describe('Producer Routes & Redirects (prod-01)', () => {
     expect(await screen.findByTestId('series-crew-view')).toBeInTheDocument();
   });
 
-  it('redirects settings → ?tab=audit', async () => {
+  it('renders StudioSettingsView on settings route for PRODUCER', async () => {
     renderRoutes('/workspaces/ws-1/settings');
-    const el = await screen.findByTestId('studio-overview-view');
-    expect(el).toHaveTextContent('tab=audit');
+    expect(await screen.findByTestId('studio-settings-view')).toBeInTheDocument();
+  });
+
+  it('renders SeriesSettingsView on series settings route for PRODUCER', async () => {
+    renderRoutes('/workspaces/ws-1/series/ser-1/settings');
+    expect(await screen.findByTestId('series-settings-view')).toBeInTheDocument();
+  });
+
+  it('renders SeriesRevenueView on series revenue route for PRODUCER', async () => {
+    renderRoutes('/workspaces/ws-1/series/ser-1/revenue');
+    expect(await screen.findByTestId('series-revenue-view')).toBeInTheDocument();
   });
 });
