@@ -11,8 +11,6 @@ import { chapterEditionService } from '@/services/chapter-edition.service';
 import { panelService } from '@/services/panel.service';
 import { assignmentService } from '@/services/assignment.service';
 import { workspaceService } from '@/services/workspace.service';
-import { PageHistoryPanel } from '@/shared/features/provenance/PageHistoryPanel';
-import { Drawer } from '@/shared/ui/Drawer';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { Alert } from '@/shared/ui/Alert';
 import { Skeleton } from '@/shared/ui/Skeleton';
@@ -74,6 +72,7 @@ export interface ChapterReviewTabProps {
   onRetryScript: () => void;
   activePage: number;
   onPageChange: (page: number) => void;
+  onOpenPageHistory?: (pageNumber: number) => void;
   workspaceId?: string;
   seriesId?: string;
   currentUserId?: string | null;
@@ -114,6 +113,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
   onRetryScript,
   activePage,
   onPageChange,
+  onOpenPageHistory,
   workspaceId,
   seriesId,
   currentUserId,
@@ -125,7 +125,6 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
   v2LegacyTaskUrl,
 }) => {
   const { t } = useTranslation();
-  const [isPageHistoryOpen, setIsPageHistoryOpen] = useState(false);
 
   // Danh sách trang thật sắp xếp theo pageNumber (không dùng MOCK_PAGES)
   const realPages = useMemo(() => {
@@ -1246,7 +1245,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
           isPanelsError={isPanelsError}
           onRetryPanels={refetchPanels}
           panelNumberMap={panelNumberMap}
-          onOpenHistory={() => setIsPageHistoryOpen(true)}
+          onOpenHistory={() => onOpenPageHistory?.(currentPageObj?.pageNumber ?? activePage)}
           currentPhase={currentPhase}
           reviewerNotice={reviewerNotice}
           backendError={stageReview.backendError}
@@ -1265,27 +1264,6 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
           findingFrameMap={findingFrameMap}
         />
       </div>
-
-      {/* Drawer Lịch sử trang N */}
-      {currentPageObj && (
-        <Drawer
-          isOpen={isPageHistoryOpen}
-          onClose={() => setIsPageHistoryOpen(false)}
-          title={t(
-            'production.review.pageHistoryTitle',
-            { page: currentPageObj.pageNumber },
-            `Lịch sử trang ${currentPageObj.pageNumber}`,
-          )}
-          closeLabel={t('common.close', 'Đóng')}
-          size='lg'
-        >
-          <PageHistoryPanel
-            chapterId={chapter.id}
-            initialPageId={currentPageObj.id}
-            viewerRole='EDITOR'
-          />
-        </Drawer>
-      )}
     </div>
   );
 };

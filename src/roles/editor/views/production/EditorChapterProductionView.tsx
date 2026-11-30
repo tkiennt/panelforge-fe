@@ -24,7 +24,8 @@ import { ScriptTab } from './ScriptTab';
 import { PipelineTab } from './PipelineTab';
 import { ChapterReviewTab } from './ChapterReviewTab';
 import { TranslationsTab } from './TranslationsTab';
-import { ChapterHistoryDrawer } from './ChapterHistoryDrawer';
+import { ChapterHistoryDrawer } from '@/shared/features/provenance/ChapterHistoryDrawer';
+import { ChapterProvenanceModal } from '@/shared/features/provenance/ChapterProvenanceModal';
 import { resolveChapterPhase } from './chapterPhaseUtils';
 
 export type ProductionTabId = 'script' | 'pipeline' | 'review' | 'translations';
@@ -50,6 +51,13 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
   }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const [isChapterHistoryOpen, setIsChapterHistoryOpen] = useState(false);
+  const [historyPageNumber, setHistoryPageNumber] = useState<number | null>(null);
+  const [isProvenanceOpen, setIsProvenanceOpen] = useState(false);
+
+  const openChapterHistory = (pageNumber: number | null = null) => {
+    setHistoryPageNumber(pageNumber);
+    setIsChapterHistoryOpen(true);
+  };
 
   // 0. Thông tin người dùng hiện tại
   const {
@@ -550,7 +558,7 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
             </div>
 
             <div className='flex items-center gap-3'>
-              <Button variant='secondary' size='sm' onClick={() => setIsChapterHistoryOpen(true)}>
+              <Button variant='secondary' size='sm' onClick={() => openChapterHistory()}>
                 {t('production.historyButton', 'Lịch sử')}
               </Button>
 
@@ -687,6 +695,7 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
                   onRetryScript={refetchScript}
                   activePage={activePage}
                   onPageChange={handlePageChange}
+                  onOpenPageHistory={openChapterHistory}
                 />
               </div>
             )}
@@ -700,7 +709,22 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
           isOpen={isChapterHistoryOpen}
           onClose={() => setIsChapterHistoryOpen(false)}
           seriesId={seriesId}
-          chapter={selectedChapter}
+          chapterId={selectedChapter.id}
+          chapterNumber={selectedChapter.chapterNumber}
+          chapterTitle={selectedChapter.title}
+          initialPageNumber={historyPageNumber}
+          onOpenFullProvenance={() => setIsProvenanceOpen(true)}
+        />
+      )}
+
+      {isProvenanceOpen && selectedChapter && (
+        <ChapterProvenanceModal
+          seriesId={seriesId}
+          chapterId={selectedChapter.id}
+          chapterNumber={selectedChapter.chapterNumber}
+          chapterTitle={selectedChapter.title}
+          viewerRole={workspaceRole}
+          onClose={() => setIsProvenanceOpen(false)}
         />
       )}
     </div>
