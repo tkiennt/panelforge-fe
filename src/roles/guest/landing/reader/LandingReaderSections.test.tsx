@@ -1,0 +1,131 @@
+import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { LandingReaderSections } from './LandingReaderSections';
+import {
+  filterLandingSeries,
+  fromPublicChapter,
+  LANDING_MOCK_SERIES,
+  matchGenre,
+} from './landingSeries';
+
+const gate = vi.hoisted(() => ({
+  requireAuth: vi.fn(),
+  openReader: vi.fn(),
+  openAuth: vi.fn(),
+  isAuthenticated: false,
+}));
+vi.mock('../LandingGate', () => ({ useLandingGate: () => gate }));
+
+const catalog = vi.hoisted(() => ({
+  getPublicSeries: vi.fn(),
+  getPublicSeriesDetail: vi.fn(),
+}));
+vi.mock('@/services/catalog.service', () => ({
+  catalogService: catalog,
+  resolveCatalogImageUrl: (u: string) => u,
+}));
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+describe('landingSeries helpers', () => {
+  it('nhận thể loại tiếng Việt lẫn tiếng Anh', () => {
+    expect(matchGenre('Hành động')).toBe('action');
+    expect(matchGenre('Sci-Fi')).toBe('scifi');
+    expect(matchGenre('Trinh thám')).toBe('mystery');
+    expect(matchGenre('Lịch sử')).toBeNull();
+  });
+
+  it('chương miễn phí khi isFree hoặc mọi ấn bản giá 0', () => {
+    expect(fromPublicChapter({ id: 'a', chapterNumber: 1, isFree: true }).isFree).toBe(true);
+    expect(
+      fromPublicChapter({
+        id: 'b',
+        chapterNumber: 2,
+        languages: [
+          { language: 'vi', priceVnd: 5000 },
+          { language: 'en', priceVnd: 7000 },
+        ],
+      }),
+    ).toMatchObject({ isFree: false, priceVnd: 5000 });
+  });
+
+  it('lọc theo thể loại, định dạng, đọc thử và tìm không dấu', () => {
+    const base = { genre: 'all', format: 'all', previewOnly: false, query: '' } as const;
+    expect(filterLandingSeries(LANDING_MOCK_SERIES, { ...base, query: 'kiem si' })).toHaveLength(1);
+    const webtoon = filterLandingSeries(LANDING_MOCK_SERIES, { ...base, format: 'webtoon' });
+    expect(webtoon.length).toBeGreaterThan(0);
+    expect(webtoon.every((s) => s.format === 'webtoon')).toBe(true);
+    const mystery = filterLandingSeries(LANDING_MOCK_SERIES, { ...base, genre: 'mystery' });
+    expect(mystery.every((s) => s.genre === 'mystery')).toBe(true);
+  });
+});
+
+describe('LandingReaderSections', () => {
+  it('catalog lỗi thì hiện truyện mẫu; khách đọc thử không cần đăng nhập, mở khóa thì qua cổng đăng nhập', async () => {
+    catalog.getPublicSeries.mockRejectedValue(new Error('offline'));
+    render(<LandingReaderSections searchQuery='' onSearchChange={() => {}} />);
+
+    const cards = await screen.findAllByRole('button', { name: /Kiếm Sĩ Phố Cổ/ });
+    const card = cards[cards.length - 1];
+    fireEvent.click(card);
+
+    const drawer = await screen.findByRole('dialog');
+    const rows = within(drawer).getAllByRole('listitem');
+    // Ch.1 miễn phí: mở trình đọc mẫu ngay, không gọi requireAuth.
+    fireEvent.click(within(rows[0]).getByRole('button'));
+    await waitFor(() => expect(screen.getAllByRole('img').length).toBeGreaterThan(0));
+    expect(gate.requireAuth).not.toHaveBeenCalled();
+    expect(gate.openReader).not.toHaveBeenCalled();
+  });
+
+  it('chương khóa của truyện mẫu đi qua requireAuth BUY_CHAPTER', async () => {
+    catalog.getPublicSeries.mockResolvedValue({ items: [] });
+    render(<LandingReaderSections searchQuery='Kiếm Sĩ' onSearchChange={() => {}} />);
+    const cards = await screen.findAllByRole('button', { name: /Kiếm Sĩ Phố Cổ/ });
+    fireEvent.click(cards[cards.length - 1]);
+    const drawer = await screen.findByRole('dialog');
+    const rows = within(drawer).getAllByRole('listitem');
+    fireEvent.click(within(rows[2]).getByRole('button'));
+    expect(gate.requireAuth).toHaveBeenCalledWith({
+      type: 'BUY_CHAPTER',
+      seriesId: 'mock-kiem-si-pho-co',
+      chapterId: 'mock-kiem-si-pho-co-ch3',
+    });
+  });
+
+  it('truyện thật mở ChapterReaderModal qua openReader', async () => {
+    catalog.getPublicSeries.mockResolvedValue({
+      items: [
+        {
+          id: 's1',
+          title: 'Bộ Thật',
+          genre: 'Action',
+          format: 'Manga',
+          readingDirection: 'RightToLeft',
+          studioName: 'Studio A',
+          publishedChapterCount: 2,
+        },
+      ],
+    });
+    catalog.getPublicSeriesDetail.mockResolvedValue({
+      id: 's1',
+      title: 'Bộ Thật',
+      genre: 'Action',
+      format: 'Manga',
+      readingDirection: 'RightToLeft',
+      studioName: 'Studio A',
+      chapters: [
+        { id: 'c1', chapterNumber: 1, isFree: true },
+        { id: 'c2', chapterNumber: 2, priceVnd: 5000, isLocked: true },
+      ],
+    });
+    render(<LandingReaderSections searchQuery='' onSearchChange={() => {}} />);
+    const readFirst = await screen.findByRole('button', {
+      name: /Đọc thử Chương 1|Read chapter 1/,
+    });
+    fireEvent.click(readFirst);
+    await waitFor(() => expect(gate.openReader).toHaveBeenCalledWith('s1', 'c1'));
+  });
+});

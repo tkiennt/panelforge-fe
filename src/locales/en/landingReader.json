@@ -1,0 +1,76 @@
+{
+  "samplesNotice": "Showing sample series because the catalog could not be loaded.",
+  "format": {
+    "manga": "Manga RTL",
+    "webtoon": "Vertical webtoon",
+    "comic": "Comic"
+  },
+  "genres": {
+    "all": "All",
+    "action": "Action",
+    "fantasy": "Fantasy",
+    "scifi": "Sci-fi",
+    "slice": "Slice of life",
+    "mystery": "Mystery"
+  },
+  "views": "{count} reads",
+  "chapters": "{count} chapters",
+  "hero": {
+    "eyebrow": "Featured",
+    "freePreview": "Free preview",
+    "readFirst": "Read chapter 1",
+    "unlockAll": "Unlock full series",
+    "viewChapters": "See chapters",
+    "switcherLabel": "Choose a featured series",
+    "show": "Show {title}",
+    "loading": "Loading featured series"
+  },
+  "catalog": {
+    "eyebrow": "Explore",
+    "title": "Read the preview, unlock when you like it",
+    "subtitle": "Preview chapters open right away, no account needed. Sign in when you want to unlock paid chapters.",
+    "genreLabel": "Filter by genre",
+    "formatLabel": "Format",
+    "formatAll": "All formats",
+    "formatManga": "Manga",
+    "formatWebtoon": "Webtoon",
+    "previewOnly": "Has preview chapters",
+    "searchResult": "Results for “{query}”",
+    "clearSearch": "Clear search",
+    "empty": "No series match these filters.",
+    "resetFilters": "Clear filters",
+    "badgeFree": "Free",
+    "badgePreview": "Preview Ch.1–{count}",
+    "badgePreviewOne": "Preview Ch.1",
+    "badgePaid": "Paid",
+    "latest": "Ch.{number}",
+    "openSeries": "See chapters of {title}"
+  },
+  "drawer": {
+    "close": "Close chapter list",
+    "chapterList": "Chapters",
+    "freeCount": "{count} preview chapters",
+    "loading": "Loading chapters",
+    "error": "Could not load the chapter list.",
+    "retry": "Try again",
+    "empty": "This series has no released chapters yet.",
+    "chapter": "Ch.{number}",
+    "readNow": "Read now",
+    "unlock": "Unlock",
+    "unlockAll": "Unlock full series",
+    "locked": "Paid chapter",
+    "freeTag": "Free",
+    "previewPages": "Preview the first pages",
+    "loginHint": "Unlocking needs an account. After signing in you come back to this chapter."
+  },
+  "reader": {
+    "sampleTitle": "{title} · Ch.{number}",
+    "sampleNote": "Sample series for trying the reader.",
+    "close": "Close reader",
+    "prev": "Previous page",
+    "next": "Next page",
+    "page": "Page {current}/{total}",
+    "nextChapter": "Next chapter",
+    "pageAlt": "Page {page} of {title}"
+  }
+}

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight, Eye, Layers } from 'lucide-react';
 import { resolveCatalogImageUrl, type PublicSeriesDto } from '@/services/catalog.service';
 import { useTranslation } from '@/lib/i18n';
-import { SeriesCover } from './SeriesCover';
+import { SeriesCover } from '@/shared/components/SeriesCover';
 
 interface CatalogHeroProps {
   /** Truyện nổi bật theo lượt đọc tuần (đã xếp hạng sẵn), tối đa vài bộ. */

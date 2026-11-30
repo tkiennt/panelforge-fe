@@ -28,6 +28,8 @@ import viAdmin from '@/locales/vi/admin.json';
 import enAdmin from '@/locales/en/admin.json';
 import viLanding from '@/locales/vi/landing.json';
 import enLanding from '@/locales/en/landing.json';
+import viLandingReader from '@/locales/vi/landingReader.json';
+import enLandingReader from '@/locales/en/landingReader.json';
 import viMembers from '@/locales/vi/members.json';
 import enMembers from '@/locales/en/members.json';
 import viErrors from '@/locales/vi/errors.json';
@@ -60,6 +62,7 @@ export const DICTIONARIES = {
     publisher: viPublisher,
     admin: viAdmin,
     landing: viLanding,
+    landingReader: viLandingReader,
     members: viMembers,
     errors: viErrors,
     payments: viPayments,
@@ -82,6 +85,7 @@ export const DICTIONARIES = {
     publisher: enPublisher,
     admin: enAdmin,
     landing: enLanding,
+    landingReader: enLandingReader,
     members: enMembers,
     errors: enErrors,
     payments: enPayments,

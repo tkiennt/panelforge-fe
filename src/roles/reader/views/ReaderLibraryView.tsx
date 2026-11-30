@@ -9,7 +9,7 @@ import {
   type ReaderLibraryDto,
 } from '@/services/readerLibrary.service';
 import { useTranslation } from '@/lib/i18n';
-import { SeriesCover } from '../components/SeriesCover';
+import { SeriesCover } from '@/shared/components/SeriesCover';
 
 type LibraryTab = 'following' | 'read-later' | 'favorites' | 'history';
 

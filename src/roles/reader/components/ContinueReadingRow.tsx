@@ -3,7 +3,7 @@ import { Play } from 'lucide-react';
 import type { PublicSeriesDto } from '@/services/catalog.service';
 import type { ReadingProgressDto } from '@/services/readerLibrary.service';
 import { useTranslation } from '@/lib/i18n';
-import { SeriesCover } from './SeriesCover';
+import { SeriesCover } from '@/shared/components/SeriesCover';
 
 interface ContinueReadingRowProps {
   history: ReadingProgressDto[];

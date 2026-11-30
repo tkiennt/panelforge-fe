@@ -24,7 +24,7 @@ import {
 } from '@/services/readerLibrary.service';
 import { useReaderContext } from '../layout/readerContext';
 import { UnlockEditionModal, type UnlockTarget } from '../components/UnlockEditionModal';
-import { SeriesCover } from '../components/SeriesCover';
+import { SeriesCover } from '@/shared/components/SeriesCover';
 import { SeriesDetailModal } from '../components/SeriesDetailModal';
 import {
   distinctGenres,

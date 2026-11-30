@@ -22,7 +22,7 @@ import {
 import { formatContentLanguageName } from '@/shared/lib/multilingual';
 import { Modal } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
-import { SeriesCover } from './SeriesCover';
+import { SeriesCover } from '@/shared/components/SeriesCover';
 
 interface SeriesDetailModalProps {
   series: PublicSeriesDetailDto | null;
