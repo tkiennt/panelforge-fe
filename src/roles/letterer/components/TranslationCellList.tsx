@@ -56,7 +56,6 @@ export type TranslationCellHandlers = {
   onFit: (cell: TranslationCell) => void;
   onApplyFontToSameType: (cell: TranslationCell) => void;
   onScaleBox: (cell: TranslationCell, factor: number | null) => void;
-  onAcknowledgeOverflow: (cell: TranslationCell, reason: string) => void;
   onRemove: (cell: TranslationCell) => void;
   onResolveConflict: (cell: TranslationCell, choice: 'mine' | 'server') => void;
 };
@@ -256,10 +255,7 @@ export const TranslationCellList: React.FC<TranslationCellListProps> = (props) =
                   suggestion={suggestions[cell.key]}
                   isSuggesting={Boolean(suggesting[cell.key])}
                   serverOverflow={page.warnings.find(
-                    (w) =>
-                      w.elementId === cell.element.elementId &&
-                      w.code === TEXT_OVERFLOW &&
-                      !w.acknowledged,
+                    (w) => w.elementId === cell.element.elementId && w.code === TEXT_OVERFLOW,
                   )}
                   handlers={handlers}
                 />
@@ -318,12 +314,10 @@ const TranslationCellItem = memo(function TranslationCellItem({
     onFit,
     onApplyFontToSameType,
     onScaleBox,
-    onAcknowledgeOverflow,
     onRemove,
     onResolveConflict,
   } = handlers;
   const { t } = useTranslation();
-  const [ackReason, setAckReason] = useState('');
   const el = cell.element;
   const isEmpty = !value.trim();
   const source = cell.source;
@@ -506,25 +500,6 @@ const TranslationCellItem = memo(function TranslationCellItem({
             <TriangleAlert className='mt-0.5 h-3.5 w-3.5 shrink-0' aria-hidden='true' />
             {serverOverflow.message}
           </p>
-          {!readOnly && (
-            <div className='flex gap-1'>
-              <input
-                aria-label={t('production.lettererTranslate.ackReason')}
-                placeholder={t('production.lettererTranslate.ackReason')}
-                value={ackReason}
-                onChange={(e) => setAckReason(e.target.value)}
-                className='min-w-0 flex-1 rounded border border-amber-300 bg-white px-2 py-1'
-              />
-              <Button
-                size='sm'
-                variant='warning'
-                disabled={!ackReason.trim()}
-                onClick={() => onAcknowledgeOverflow(cell, ackReason.trim())}
-              >
-                {t('production.lettererTranslate.ack')}
-              </Button>
-            </div>
-          )}
         </div>
       )}
 

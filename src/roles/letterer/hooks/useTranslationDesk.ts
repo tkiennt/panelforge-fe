@@ -32,12 +32,11 @@ const NEW_BALLOON = { elementType: 'SPEECH_BALLOON', width: 320, height: 160 };
 
 export type Box = Pick<TranslationElementDto, 'x' | 'y' | 'width' | 'height'>;
 
-/** Thay đổi một ô: chữ, khung bóng, cỡ chữ, lý do chấp nhận tràn chữ. */
+/** Thay đổi một ô: chữ, khung bóng, cỡ chữ. */
 export interface CellPatch {
   text?: string;
   box?: Box;
   fontSize?: number;
-  overflowAckReason?: string;
 }
 
 interface UndoEntry {
@@ -125,6 +124,8 @@ export function useTranslationDesk({
   );
   const page = pages.find((p) => p.pageNumber === pageNumber) ?? pages[0] ?? null;
   const pageId = page?.pageId ?? null;
+  const pageIdRef = useRef(pageId);
+  pageIdRef.current = pageId;
   const cells = useMemo(() => (page ? buildCells(page) : []), [page]);
   const statusByPageId = useMemo(
     () => new Map((pageStatusQuery.data ?? []).map((s) => [s.pageId, s])),
@@ -159,15 +160,6 @@ export function useTranslationDesk({
   /** Đã ghi từ lần tải workspace gần nhất: cảnh báo tràn chữ của BE chỉ làm mới khi rời trang. */
   const wroteSinceLoad = useRef(false);
 
-  useEffect(
-    () => () => {
-      Object.values(artRef.current).forEach((u) => u && URL.revokeObjectURL(u));
-      timers.current.forEach(clearTimeout);
-      if (pageStatusTimer.current) clearTimeout(pageStatusTimer.current);
-      if (workspaceTimer.current) clearTimeout(workspaceTimer.current);
-    },
-    [],
-  );
   useEffect(() => {
     if (!chapterId || !pageId || pageId in artUrls) return;
     let cancelled = false;
@@ -336,7 +328,7 @@ export function useTranslationDesk({
       zIndex: current.zIndex,
       text: patch.text ?? current.text ?? null,
       style: toEditionStyle(style),
-      overflowAckReason: patch.overflowAckReason ?? null,
+      overflowAckReason: null,
       expectedVersion:
         current.version === 0 && current.elementId === current.sourceElementId
           ? null
@@ -411,6 +403,23 @@ export function useTranslationDesk({
     await Promise.all(keys.map((key) => flushCell(pageId, key)));
     await queue.current;
   };
+
+  useEffect(
+    () => () => {
+      Object.values(artRef.current).forEach((u) => u && URL.revokeObjectURL(u));
+      if (pageIdRef.current) {
+        for (const key of timers.current.keys()) {
+          void flushCell(pageIdRef.current, key);
+        }
+      }
+      timers.current.forEach(clearTimeout);
+      timers.current.clear();
+      if (pageStatusTimer.current) clearTimeout(pageStatusTimer.current);
+      if (workspaceTimer.current) clearTimeout(workspaceTimer.current);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
 
   /** QĐ 12: sửa trang đã duyệt đưa trang về chờ duyệt — hỏi một lần cho mỗi trang trong phiên. */
   const guardEdit = (run: () => void) => {
@@ -529,11 +538,6 @@ export function useTranslationDesk({
   /** Esc trong ô: bỏ nháp, trả về chữ đã lưu gần nhất. */
   const revertText = (cell: TranslationCell) => dropDraft(cell.key);
 
-  const acknowledgeOverflow = (cell: TranslationCell, reason: string) =>
-    guardEdit(() => {
-      if (pageId) void saveCell(pageId, cell.key, { overflowAckReason: reason });
-    });
-
   const requestSuggestion = async (cell: TranslationCell) => {
     const sourceText = cell.element.sourceText?.trim();
     if (!ws || !sourceText) return;
@@ -553,10 +557,14 @@ export function useTranslationDesk({
       const { [key]: _dropped, ...rest } = s;
       return rest;
     });
-  const acceptSuggestion = (cell: TranslationCell) => {
+  const acceptSuggestion = (cell: TranslationCell, toDraftOnly = false) => {
     const text = suggestions[cell.key];
     if (text === undefined) return;
-    editCell(cell, 'text', { text });
+    if (toDraftOnly) {
+      setDrafts((d) => ({ ...d, [cell.key]: text }));
+    } else {
+      editCell(cell, 'text', { text });
+    }
     dropSuggestion(cell.key);
   };
 
@@ -649,7 +657,6 @@ export function useTranslationDesk({
     flushCell: (key: string) => (pageId ? flushCell(pageId, key) : Promise.resolve()),
     flushAll,
     editCell,
-    acknowledgeOverflow,
     undo,
     redo,
     canUndo: undoStack.length > 0,

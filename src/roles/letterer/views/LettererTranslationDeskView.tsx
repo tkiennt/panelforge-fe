@@ -240,7 +240,16 @@ export default function LettererTranslationDeskView() {
     if (e.nativeEvent.isComposing || e.keyCode === 229) return;
     if (e.key === 'Escape') {
       e.preventDefault();
-      desk.revertText(cell);
+      const draft = drafts[cell.key];
+      const savedText = cell.element.text ?? '';
+      const hasDraftDiff = draft !== undefined && draft !== savedText;
+      if (hasDraftDiff) {
+        desk.revertText(cell);
+      } else {
+        desk.revertText(cell);
+        e.currentTarget.blur();
+        setSelectedKey(null);
+      }
       return;
     }
     if (e.key === 'Enter' && !e.shiftKey && !e.altKey) {
@@ -368,20 +377,25 @@ export default function LettererTranslationDeskView() {
         navigate(buildSeriesPath(workspaceId, seriesId, `production?chapter=${chapterId}&tab=loc`)),
       );
 
+  const saveState = desk.saveState;
   const untranslatedCount = cells.filter((c) => !textOf(c).trim()).length;
   const overflowCount = cells.filter((c) => fits.get(c.key)?.overflow).length;
   const staleCount = cells.filter((c) => c.element.isSourceChanged).length;
   const conflictCount = cells.filter((c) => desk.conflicts[c.key]).length;
   const submitBlockedReason =
-    conflictCount > 0
-      ? t('production.lettererLoc.blockConflict')
-      : untranslatedCount > 0
-        ? t('production.lettererLoc.blockUntranslated', { n: untranslatedCount })
-        : overflowCount > 0
-          ? t('production.lettererLoc.blockOverflow')
-          : staleCount > 0
-            ? t('production.lettererLoc.blockStale')
-            : null;
+    saveState.kind === 'saving'
+      ? t('production.lettererLoc.blockSaving')
+      : saveState.kind === 'error'
+        ? t('production.lettererLoc.blockSaveError')
+        : conflictCount > 0
+          ? t('production.lettererLoc.blockConflict')
+          : untranslatedCount > 0
+            ? t('production.lettererLoc.blockUntranslated', { n: untranslatedCount })
+            : overflowCount > 0
+              ? t('production.lettererLoc.blockOverflow')
+              : staleCount > 0
+                ? t('production.lettererLoc.blockStale')
+                : null;
 
   const runPageAction = async (action: 'submit' | 'recall') => {
     if (!page) return;
@@ -409,7 +423,14 @@ export default function LettererTranslationDeskView() {
 
   const pageStatus = desk.pageStatus;
   const approvedPages = (desk.pageStatuses ?? []).filter((s) => s.status === 'Approved').length;
-  const saveState = desk.saveState;
+  const totalBalloons = (desk.pageStatuses ?? []).reduce(
+    (acc, s) => acc + (s.totalBalloons ?? 0),
+    0,
+  );
+  const translatedBalloons = (desk.pageStatuses ?? []).reduce(
+    (acc, s) => acc + (s.translatedBalloons ?? 0),
+    0,
+  );
   const headerActions =
     ws && page ? (
       <div className='flex flex-wrap items-center gap-2 text-xs'>
@@ -421,6 +442,14 @@ export default function LettererTranslationDeskView() {
             {t('production.lettererTranslate.approvedPages', {
               done: approvedPages,
               total: desk.pages.length,
+            })}
+          </span>
+        )}
+        {desk.pageStatuses && !desk.isLoading && !desk.error && totalBalloons > 0 && (
+          <span className='font-semibold text-stone-600'>
+            {t('production.lettererTranslate.pageDetail', {
+              done: translatedBalloons,
+              total: totalBalloons,
             })}
           </span>
         )}
@@ -474,7 +503,10 @@ export default function LettererTranslationDeskView() {
                 variant='primary'
                 data-testid='translation-submit-page'
                 disabled={
-                  pageAction !== null || Boolean(submitBlockedReason) || saveState.kind === 'saving'
+                  pageAction !== null ||
+                  Boolean(submitBlockedReason) ||
+                  saveState.kind === 'saving' ||
+                  saveState.kind === 'error'
                 }
                 leadingIcon={<Send className='h-3.5 w-3.5' aria-hidden='true' />}
                 onClick={() => void runPageAction('submit')}
@@ -748,8 +780,12 @@ export default function LettererTranslationDeskView() {
     onCellKeyDown,
     onSuggest: (cell) => void desk.requestSuggestion(cell),
     onAcceptSuggestion: (cell, focusAfter) => {
-      desk.acceptSuggestion(cell);
-      if (focusAfter) focusCell(cell.key);
+      if (focusAfter) {
+        desk.acceptSuggestion(cell, true);
+        focusCell(cell.key);
+      } else {
+        desk.acceptSuggestion(cell, false);
+      }
     },
     onDropSuggestion: desk.dropSuggestion,
     onUseMemory: (cell, text) => desk.editCell(cell, 'text', { text }),
@@ -758,7 +794,6 @@ export default function LettererTranslationDeskView() {
       desk.editCell(cell, 'fontSize', { fontSize: fitCellFontSize(textOf(cell), cell.element) }),
     onApplyFontToSameType: setFontForAll,
     onScaleBox: scaleBox,
-    onAcknowledgeOverflow: desk.acknowledgeOverflow,
     onRemove: desk.removeBalloon,
     onResolveConflict: (cell, choice) => desk.resolveConflict(cell.key, choice),
   });

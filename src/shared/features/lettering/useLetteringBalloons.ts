@@ -417,35 +417,39 @@ export function useLetteringBalloons(
   const addElement = async (
     type: BalloonType,
     scriptLine?: ScriptLineItem,
-    options?: { at?: { x: number; y: number }; allowDuplicate?: boolean },
-  ) => {
-    if (!selectedPage) return;
+    options?: { at?: { x: number; y: number }; allowDuplicate?: boolean; suppressToast?: boolean },
+  ): Promise<{ ok: boolean; elementId?: string; error?: string }> => {
+    if (!selectedPage) return { ok: false, error: 'No selected page' };
     if (readOnly) {
-      notifyForbidden();
-      return;
+      if (!options?.suppressToast) notifyForbidden();
+      return { ok: false, error: t('lettering.balloons.forbidden') };
     }
     const pageId = selectedPage.id;
 
     // Trang giả lập (chương chưa có trang thật trên server) không lưu được bóng
     if (pageId.startsWith('page-default-')) {
-      toast.error?.(
-        t('lettering.balloons.pageNotCreated'),
-        t('lettering.balloons.pageNotCreatedDesc'),
-      );
-      return;
+      if (!options?.suppressToast) {
+        toast.error?.(
+          t('lettering.balloons.pageNotCreated'),
+          t('lettering.balloons.pageNotCreatedDesc'),
+        );
+      }
+      return { ok: false, error: t('lettering.balloons.pageNotCreated') };
     }
 
     // Chặn đặt trùng ngoài ý muốn: dòng script đã có bóng → chọn bóng đó thay vì tạo thêm
     const existing = scriptLine ? linkedByScriptLine.get(scriptLine.id) : undefined;
     if (existing && !options?.allowDuplicate) {
       if (existing.pageId === pageId) setSelectedElementId(existing.elementId);
-      toast.info(
-        t('lettering.balloons.alreadyHasBalloon'),
-        existing.pageId === pageId
-          ? t('lettering.balloons.alreadyHasBalloonSamePage')
-          : t('lettering.balloons.alreadyHasBalloonOtherPage'),
-      );
-      return;
+      if (!options?.suppressToast) {
+        toast.info(
+          t('lettering.balloons.alreadyHasBalloon'),
+          existing.pageId === pageId
+            ? t('lettering.balloons.alreadyHasBalloonSamePage')
+            : t('lettering.balloons.alreadyHasBalloonOtherPage'),
+        );
+      }
+      return { ok: false, error: t('lettering.balloons.alreadyHasBalloon') };
     }
     const panelIndex = scriptLine?.panelNumber ? Math.max(0, scriptLine.panelNumber - 1) : 0;
     const panel = pagePanels[panelIndex] || pagePanels[0];
@@ -553,7 +557,7 @@ export function useLetteringBalloons(
         panelId: panel?.id,
       });
 
-      toast.success(t('lettering.balloons.added'), '');
+      if (!options?.suppressToast) toast.success(t('lettering.balloons.added'), '');
       const savedId = res?.elementId || id;
       if (savedId !== id) {
         updateElement(id, (el) => ({ ...el, elementId: savedId, version: 1 }));
@@ -572,19 +576,21 @@ export function useLetteringBalloons(
           updateElement(savedId, (el) => ({ ...el, style: defaultStyle }));
         }
       }
+      return { ok: true, elementId: savedId };
     } catch (err: any) {
       if (isForbiddenError(err)) {
         updatePageElements((list) => list.filter((item) => item.elementId !== id));
         setSelectedElementId((cur) => (cur === id ? null : cur));
-        notifyForbidden(err);
-        return;
+        if (!options?.suppressToast) notifyForbidden(err);
+        return { ok: false, error: t('lettering.balloons.forbidden') };
       }
       updatePageElements((list) => list.filter((item) => item.elementId !== id));
       setSelectedElementId((cur) => (cur === id ? null : cur));
-      toast.error?.(
-        t('lettering.balloons.saveFailed'),
-        (err as Error)?.message || t('lettering.balloons.tryAgainLater'),
-      );
+      const msg = (err as Error)?.message || t('lettering.balloons.tryAgainLater');
+      if (!options?.suppressToast) {
+        toast.error?.(t('lettering.balloons.saveFailed'), msg);
+      }
+      return { ok: false, error: msg };
     } finally {
       markPending(id, false);
     }

@@ -124,6 +124,7 @@ export default function LettererDeskView({ workspaceRole = 'LETTERER' }: Lettere
     panelNumberById,
   });
   const [isResubmitting, setIsResubmitting] = useState(false);
+  const [pendingResubmitItem, setPendingResubmitItem] = useState<LettererCrItem | null>(null);
 
   const productionUrl = (id: string | null) =>
     buildSeriesPath(
@@ -269,6 +270,7 @@ export default function LettererDeskView({ workspaceRole = 'LETTERER' }: Lettere
   const resubmitChangeRequest = async (item: LettererCrItem) => {
     const target = data.pages.find((p) => p.pageNumber === item.pageNumber);
     if (target && target.id !== page?.id) {
+      setPendingResubmitItem(item);
       selectPage(target.id);
       return;
     }
@@ -290,6 +292,23 @@ export default function LettererDeskView({ workspaceRole = 'LETTERER' }: Lettere
       setIsResubmitting(false);
     }
   };
+
+  useEffect(() => {
+    if (!pendingResubmitItem) return;
+    const target = data.pages.find((p) => p.pageNumber === pendingResubmitItem.pageNumber);
+    if (!target) {
+      setPendingResubmitItem(null);
+      return;
+    }
+    if (page?.id !== target.id) return;
+    if (data.isDeskLoading || data.isFrameLoading) return;
+    if (pendingResubmitItem.kind === 'v3' && !myCell) return;
+
+    const item = pendingResubmitItem;
+    setPendingResubmitItem(null);
+    void resubmitChangeRequest(item);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingResubmitItem, page?.id, data.isDeskLoading, data.isFrameLoading, myCell]);
 
   const headerActions = page ? (
     <LettererCellStatus
@@ -589,7 +608,7 @@ export default function LettererDeskView({ workspaceRole = 'LETTERER' }: Lettere
               }}
               onObjectChangeRequest={changeRequests.objectChangeRequest}
               onResubmitChangeRequest={resubmitChangeRequest}
-              isResubmitting={isResubmitting || cellActions.isBusy}
+              isResubmitting={isResubmitting || cellActions.isBusy || Boolean(pendingResubmitItem)}
               tab={panelTab}
               onTabChange={setPanelTab}
               bibleEntries={data.bibleEntries}

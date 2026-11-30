@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from '@/lib/i18n';
+import { useToast } from '@/shared/context/ToastContext';
 import type { PageDto } from '@/services/page.service';
 import type { BibleEntryDto } from '@/services/bible.service';
 import { Tabs } from '@/shared/ui/Tabs';
@@ -68,6 +69,7 @@ export const LettererLetterPanels: React.FC<LettererLetterPanelsProps> = ({
   isScriptLoading = false,
 }) => {
   const { t } = useTranslation();
+  const toast = useToast();
   const { balloons, selectedBalloon } = desk;
   const deskRef = useRef(desk);
   deskRef.current = desk;
@@ -113,15 +115,37 @@ export const LettererLetterPanels: React.FC<LettererLetterPanelsProps> = ({
     const lines = unplacedSfx.map((x) => x.line);
     if (lines.length === 0) return;
     setPlacingSfx(true);
+    let successCount = 0;
+    let stopReason = '';
+    let firstLineId: string | null = null;
     try {
       for (const line of lines) {
-        await deskRef.current.balloons.addElement('SOUND_EFFECT', line);
+        const res = await deskRef.current.balloons.addElement('SOUND_EFFECT', line, {
+          suppressToast: true,
+        });
+        if (res && !res.ok) {
+          stopReason = res.error || '';
+          break;
+        }
+        if (!firstLineId) firstLineId = line.id;
+        successCount += 1;
       }
     } finally {
       setPlacingSfx(false);
     }
-    setSelectAfterPlaceLineId(lines[0].id);
-    onTabChange('props');
+    const resultMsg = t('production.lettererDesk.placedSfxResult', {
+      count: successCount,
+      total: lines.length,
+    });
+    if (stopReason) {
+      toast.warning(resultMsg, stopReason);
+    } else {
+      toast.success(resultMsg, '');
+    }
+    if (firstLineId && successCount > 0) {
+      setSelectAfterPlaceLineId(firstLineId);
+      onTabChange('props');
+    }
   };
 
   const letteringNotes = useMemo(

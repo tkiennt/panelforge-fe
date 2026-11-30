@@ -96,7 +96,7 @@ describe('useLetteringBalloons – đặt bóng từ script (BR-05)', () => {
     const { result } = renderHook(() => useLetteringBalloons(page('p1', 1), [], 1, toast));
     await waitFor(() => expect(elementService.getPageSnapshot).toHaveBeenCalled());
 
-    let pendingAdd: Promise<void> = Promise.resolve();
+    let pendingAdd: Promise<unknown> = Promise.resolve();
     act(() => {
       pendingAdd = result.current.addElement('SPEECH_BALLOON', { ...line, id: 'l-slow' });
     });
