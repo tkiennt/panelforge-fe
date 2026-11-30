@@ -38,6 +38,7 @@ import {
   Search,
   UserCircle,
   Eye,
+  Activity,
   Layers,
   Grid,
   LogOut,
@@ -114,7 +115,6 @@ interface GlobalAppShellProps {
   children?: React.ReactNode;
   onNavigate?: (href: string) => void;
   onLogout?: () => void;
-  onLeaveFeedback?: () => void;
   onOpenTwoFactor?: () => void;
   onOpenChangePassword?: () => void;
   onOpenCommandPalette?: () => void;
@@ -139,7 +139,7 @@ const getRoleNavConfig = (
       section: t('admin.nav.groups.config'),
       items: [
         { icon: Cpu, label: t('admin.nav.items.aiConfig'), href: '/admin?tab=ai-config' },
-        { icon: HardDrive, label: t('admin.nav.items.storage'), href: '/admin?tab=storage' },
+        { icon: HardDrive, label: t('admin.nav.items.resources'), href: '/admin?tab=resources' },
         {
           icon: Shield,
           label: t('admin.nav.items.sessionPolicy'),
@@ -152,6 +152,11 @@ const getRoleNavConfig = (
       items: [
         { icon: List, label: t('admin.nav.items.audit'), href: '/admin?tab=audit' },
         { icon: Eye, label: t('admin.nav.items.analytics'), href: '/admin?tab=analytics' },
+        {
+          icon: Activity,
+          label: t('admin.nav.items.systemHealth'),
+          href: '/admin?tab=system-health',
+        },
       ],
     },
   ],
@@ -228,7 +233,6 @@ export function AppShell({
   children,
   onNavigate,
   onLogout,
-  onLeaveFeedback,
   onOpenTwoFactor,
   onOpenChangePassword,
   onOpenCommandPalette,
@@ -254,10 +258,6 @@ export function AppShell({
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
   const searchParams = new URLSearchParams(location.search);
-  const isReader =
-    currentUser.activeRoles?.includes('READER') ||
-    currentUser.role === 'READER' ||
-    String(currentUser.workspaceRole).toUpperCase() === 'READER';
 
   const isPublisher =
     currentUser.role === 'PUBLISHER' || location.pathname.startsWith('/publisher');
@@ -321,7 +321,7 @@ export function AppShell({
     !!workspaceId &&
     !isSeriesContext &&
     /^\/workspaces\/[^/]+(\/(overview|series))?\/?$/.test(location.pathname);
-  const showSidebar = !isReader && (!isStudioHome || isProducer);
+  const showSidebar = !isStudioHome || isProducer;
   const canManageStudio =
     effectiveRole === 'PRODUCER' ||
     effectiveRole === 'ADMINISTRATOR' ||
@@ -1215,7 +1215,6 @@ export function AppShell({
             activeSeries={effectiveActiveSeries}
             workspaceId={workspaceId}
             seriesId={seriesId}
-            isReader={isReader}
             isProducer={isProducer}
             navSections={navSections}
             handleNavClick={handleNavClick}
@@ -1250,7 +1249,6 @@ export function AppShell({
           activeSeries={effectiveActiveSeries}
           workspaceId={workspaceId}
           seriesId={seriesId}
-          isReader={isReader}
           isProducer={isProducer}
           navSections={navSections}
           handleNavClick={handleNavClick}
@@ -1322,15 +1320,6 @@ export function AppShell({
                   </span>
                   <span className='px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 border border-orange-200 text-xs font-mono font-bold'>
                     PUBLISHER PORTAL
-                  </span>
-                </div>
-              </div>
-            ) : isReader ? (
-              <div className='flex items-center gap-3'>
-                <BrandMark size={28} className='shrink-0' />
-                <div>
-                  <span className='text-stone-900 font-serif font-medium text-sm'>
-                    {activeSeries?.title || 'PanelForge Studio'}
                   </span>
                 </div>
               </div>
@@ -1475,7 +1464,7 @@ export function AppShell({
             <LanguageSwitcher />
 
             {/* Chuông thông báo thật (UC-14): số chưa đọc và danh sách lấy từ Backend */}
-            {!isReader && <NotificationBell workspaceId={workspaceId} seriesId={seriesId} />}
+            <NotificationBell workspaceId={workspaceId} seriesId={seriesId} />
 
             {/* User Profile Dropdown Menu */}
             <div className='relative'>
@@ -1617,15 +1606,6 @@ export function AppShell({
                 </>
               )}
             </div>
-
-            {isReader && (
-              <button
-                onClick={onLeaveFeedback}
-                className='bg-stone-900 text-white px-4 py-1.5 rounded-md text-sm font-medium hover:bg-black transition-all shadow-sm'
-              >
-                Leave Feedback
-              </button>
-            )}
           </div>
         </header>
 

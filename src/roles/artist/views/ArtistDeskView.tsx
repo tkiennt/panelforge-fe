@@ -3997,11 +3997,20 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
                     onClick={keepOut.toggleDrawingMode}
                     disabled={isPageReadOnly || keepOut.isSaving}
                     aria-pressed={keepOut.isDrawingMode}
-                    title={t(
-                      'lettering.keepOut.title',
-                      'Vẽ vùng cấm chữ trên tranh (tránh mặt/tay nhân vật)',
-                    )}
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+                    title={
+                      isPageReadOnly
+                        ? t(
+                            'lettering.keepOut.disabledReadOnly',
+                            'Trang đang khoá — không thể vẽ vùng cấm',
+                          )
+                        : keepOut.isSaving
+                          ? t('lettering.keepOut.disabledSaving', 'Đang lưu...')
+                          : t(
+                              'lettering.keepOut.title',
+                              'Vẽ vùng cấm chữ trên tranh (tránh mặt/tay nhân vật)',
+                            )
+                    }
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap shrink-0 ${
                       keepOut.isDrawingMode
                         ? 'bg-red-600 text-white border-red-700 shadow-2xs'
                         : 'bg-white text-stone-700 border-stone-200 hover:bg-red-50 hover:text-red-700 hover:border-red-200'

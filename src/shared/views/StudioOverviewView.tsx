@@ -36,6 +36,8 @@ import {
   type SeriesStatusFilter,
   type SeriesViewMode,
 } from './studio-overview/SeriesFilterBar';
+import { StudioGovernanceBar } from './studio-overview/StudioGovernanceBar';
+import { QuotaIncreaseRequestModal } from './studio-overview/QuotaIncreaseRequestModal';
 import { SeriesShelf } from './studio-overview/SeriesShelf';
 import { SeriesResourceStrip } from './studio-overview/SeriesResourceStrip';
 import { MembersTabContent } from './studio-overview/MembersTabContent';
@@ -164,6 +166,8 @@ export const StudioOverviewView: React.FC = () => {
   const [workspaceUsage, setWorkspaceUsage] = useState<WorkspaceUsageDto | null>(null);
   const [isPendingUsage, setIsPendingUsage] = useState(false);
   const [isErrorUsage, setIsErrorUsage] = useState(false);
+  const [quotaRequestOpen, setQuotaRequestOpen] = useState(false);
+  const [isResourcesExpanded, setIsResourcesExpanded] = useState(false);
   const [readerStats, setReaderStats] = useState<WorkspaceReaderStatsDto | null>(null);
 
   // Workspace Audit Modal State (F8)
@@ -931,6 +935,26 @@ export const StudioOverviewView: React.FC = () => {
           onClose={() => !savingCoverId && setCoverPickerSeries(null)}
           onPickSystemCover={(img) => void handlePickSystemCover(img)}
         />
+
+        {activeTab === 'series' && activeWorkspace && (
+          <StudioGovernanceBar
+            activeWorkspace={activeWorkspace}
+            workspaceUsage={workspaceUsage}
+            isResourcesExpanded={isResourcesExpanded}
+            onToggleResourcesExpanded={() => setIsResourcesExpanded((prev) => !prev)}
+            onOpenAuditModal={() => setAuditModalOpen(true)}
+            onRequestQuotaIncrease={isProducer ? () => setQuotaRequestOpen(true) : undefined}
+          />
+        )}
+
+        {activeWorkspace && isProducer && (
+          <QuotaIncreaseRequestModal
+            isOpen={quotaRequestOpen}
+            workspaceId={activeWorkspace.id}
+            workspaceUsage={workspaceUsage}
+            onClose={() => setQuotaRequestOpen(false)}
+          />
+        )}
 
         <div className='space-y-5'>
           {/* TAB 1: Series Projects View */}

@@ -73,7 +73,6 @@ export interface AppShellSidebarProps {
   } | null;
   workspaceId?: string;
   seriesId?: string;
-  isReader?: boolean;
   isProducer?: boolean;
   navSections: Array<{
     section: string;
@@ -175,7 +174,6 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
   activeSeries,
   workspaceId,
   seriesId,
-  isReader,
   isProducer: isProducerProp,
   navSections,
   handleNavClick,
@@ -324,8 +322,6 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
         ?.focus();
     }
   }, [userMenuOpen]);
-
-  if (isReader) return null;
 
   const closeSeriesMenu = (restoreFocus = false) => {
     safeHidePopover(seriesMenuRef.current);

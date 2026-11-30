@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import axiosClient from '../api/axiosClient';
 import { workspaceService } from './workspace.service';
-import { pageService, MOCK_PAGES, DEFAULT_CHAPTER_ID } from './page.service';
-import { elementService, MOCK_ELEMENTS } from './element.service';
+import { pageService, DEFAULT_CHAPTER_ID } from './page.service';
+import { elementService } from './element.service';
 import { PageVisualContinuityDto } from '../types/pipeline';
 
 const DEFAULT_PAGE_ID = '813ad7b2-3570-4def-8321-c6603a11c450';
@@ -84,11 +84,11 @@ describe('Workspaces, Pages, and Elements Services', () => {
 
   describe('pageService', () => {
     it('lấy danh sách trang của một chapter thành công', async () => {
-      get.mockResolvedValue({ data: MOCK_PAGES });
+      get.mockResolvedValue({ data: [] });
 
       const result = await pageService.getPagesByChapter(DEFAULT_CHAPTER_ID);
 
-      expect(result.length).toBe(MOCK_PAGES.length);
+      expect(result.length).toBe(0);
       expect(get).toHaveBeenCalledWith(
         expect.stringContaining(`/chapters/${DEFAULT_CHAPTER_ID}/pages`),
       );
@@ -264,13 +264,13 @@ describe('Workspaces, Pages, and Elements Services', () => {
         pageId: DEFAULT_PAGE_ID,
         version: 2,
         pageNumber: 1,
-        elements: MOCK_ELEMENTS,
+        elements: [],
       };
       get.mockResolvedValue({ data: mockSnapshot });
 
       const result = await elementService.getPageSnapshot(DEFAULT_PAGE_ID);
 
-      expect(result.elements.length).toBe(MOCK_ELEMENTS.length);
+      expect(result.elements.length).toBe(0);
       expect(get).toHaveBeenCalledWith(
         expect.stringContaining(`/pages/${DEFAULT_PAGE_ID}/elements`),
         expect.anything(),

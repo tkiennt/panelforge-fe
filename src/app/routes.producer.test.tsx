@@ -110,6 +110,9 @@ vi.mock('@/roles/editor/views/studio/EditorStudioOverview', () => ({
 describe('Producer Routes & Redirects (prod-01)', () => {
   const defaultProps = {
     isAuthenticated: true,
+    isReader: false,
+    onReaderJoinedStudio: vi.fn().mockResolvedValue(undefined),
+    onStudioUnlocked: vi.fn().mockResolvedValue(undefined),
     defaultRedirectPath: '/workspaces',
     handleSelectWorkspace: vi.fn(),
     currentUserInfo: {

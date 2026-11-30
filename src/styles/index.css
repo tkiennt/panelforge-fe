@@ -228,6 +228,18 @@
   }
 }
 
+/* Băng truyện nổi bật khu độc giả (CatalogHero): hiện dần khi đổi truyện. */
+@keyframes reader-hero-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 @keyframes float {
   0%,
   100% {
@@ -276,6 +288,7 @@
 
 html {
   scroll-behavior: smooth;
+  overflow-x: clip;
 }
 
 body {
@@ -288,7 +301,7 @@ body {
     sans-serif;
   background: #faf8f5;
   color: #171717;
-  overflow-x: hidden;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   /* Force lining so numbers read consistently */

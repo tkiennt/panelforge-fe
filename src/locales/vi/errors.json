@@ -269,7 +269,11 @@
       "getSessionPolicyFailed": "Không thể tải chính sách phiên làm việc của Workspace.",
       "updateSessionPolicyFailed": "Không thể cập nhật chính sách phiên làm việc của Workspace.",
       "getWorkspacesFailed": "Không thể tải danh sách Studio Workspace.",
-      "updateWorkspaceQuotaFailed": "Không thể cập nhật hạn mức lưu trữ (Quota) của Workspace."
+      "updateWorkspaceQuotaFailed": "Không thể cập nhật hạn mức lưu trữ (Quota) của Workspace.",
+      "studioPackageLoadFailed": "Không tải được giá gói mở Studio.",
+      "studioPackageSaveFailed": "Không lưu được giá gói mở Studio.",
+      "studioResourcePriceLoadFailed": "Không tải được đơn giá tài nguyên Studio.",
+      "studioResourcePriceSaveFailed": "Không lưu được đơn giá tài nguyên Studio."
     },
     "auth": {
       "unauthorized": "Phiên đăng nhập đã hết hạn hoặc token không hợp lệ (401 Unauthorized). Vui lòng đăng nhập lại.",
@@ -381,6 +385,44 @@
     "artwork": {
       "uploadFailed": "Không thể tải artwork lên.",
       "restoreFailed": "Không thể khôi phục phiên bản artwork cũ."
+    },
+    "quota": {
+      "loadRequestsFailed": "Không tải được yêu cầu tăng hạn mức.",
+      "submitFailed": "Không gửi được yêu cầu tăng hạn mức.",
+      "loadPolicyFailed": "Không tải được chính sách hạn mức.",
+      "savePolicyFailed": "Không lưu được chính sách hạn mức.",
+      "reviewFailed": "Không xử lý được yêu cầu.",
+      "loadResourcesFailed": "Không tải được mức dùng của các Studio.",
+      "saveResourcesFailed": "Không cập nhật được hạn mức.",
+      "reconcileFailed": "Không đối soát được dung lượng. Thử lại sau.",
+      "deleteOrphansFailed": "Không xoá được file mồ côi. Thử lại sau."
+    },
+    "wallet": {
+      "loadFailed": "Không tải được Ví.",
+      "topupFailed": "Không tạo được đơn nạp tiền.",
+      "statusFailed": "Không kiểm tra được trạng thái giao dịch.",
+      "unlockFailed": "Không mở khóa được chương.",
+      "studioPackageLoadFailed": "Không tải được thông tin gói mở Studio.",
+      "studioPackagePurchaseFailed": "Không mua được gói mở Studio."
+    },
+    "readerLibrary": {
+      "loadFailed": "Không tải được thư viện.",
+      "updateFailed": "Không cập nhật được thư viện."
+    },
+    "adminDetail": {
+      "loadUserFailed": "Không tải được chi tiết tài khoản.",
+      "loadWorkspaceFailed": "Không tải được chi tiết Studio.",
+      "loadHealthFailed": "Không tải được tình trạng hệ thống."
+    },
+    "uploadLimits": {
+      "loadFailed": "Không tải được giới hạn kích thước file.",
+      "saveFailed": "Không lưu được giới hạn kích thước file."
+    },
+    "studioResources": {
+      "loadFailed": "Không tải được kho tài nguyên Studio.",
+      "allocateFailed": "Không lưu được phần chia tài nguyên.",
+      "purchaseFailed": "Không mua được tài nguyên Studio."
     }
-  }
+  },
+  "FILE_TOO_LARGE": "File vượt giới hạn kích thước do Quản trị viên đặt. Chọn file nhỏ hơn rồi thử lại."
 }

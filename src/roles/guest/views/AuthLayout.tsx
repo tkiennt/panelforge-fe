@@ -96,7 +96,7 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({ mode, children }) => {
         aria-hidden='true'
         tabIndex={-1}
       >
-        <LandingPageView onOpenLogin={() => {}} onOpenRegister={() => {}} />
+        <LandingPageView />
       </div>
 
       {/* ============================================================== */}

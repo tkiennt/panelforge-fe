@@ -225,8 +225,6 @@ export const toValidElementGuid = (id?: string): string => {
   return '99999999-9999-9999-9999-' + Math.floor(Math.random() * 899999999999 + 100000000000);
 };
 
-export const MOCK_ELEMENTS: ElementSnapshotDto[] = [];
-
 export const elementService = {
   /** `version`: dựng lại canvas tại version stream đó (bản Letter đã nộp); bỏ trống = hiện tại. */
   getPageSnapshot: async (
@@ -250,7 +248,7 @@ export const elementService = {
         pageId: validPageId,
         version: 1,
         pageNumber: 1,
-        elements: MOCK_ELEMENTS,
+        elements: [],
       };
     }
   },

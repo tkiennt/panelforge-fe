@@ -6,6 +6,14 @@ import { I18nProvider, useTranslation, translate, LanguageSwitcher } from '@/lib
 import { getApiErrorMessage } from '@/lib/api-error';
 import { LandingPageView } from '@/roles/guest/views/LandingPageView';
 
+// Các khối truyện / Studio gọi API; bài này chỉ kiểm tra chữ trên thanh điều hướng.
+vi.mock('@/roles/guest/landing/reader/LandingReaderSections', () => ({
+  LandingReaderSections: () => null,
+}));
+vi.mock('@/roles/guest/landing/studio/LandingStudioSections', () => ({
+  LandingStudioSections: () => null,
+}));
+
 // Mock IntersectionObserver for LandingPageView
 class MockIntersectionObserver {
   observe = vi.fn();
@@ -82,40 +90,7 @@ describe('FE i18n VI <-> EN Language Switching Verification', () => {
   });
 
   describe('2. Landing page localization in EN mode', () => {
-    it('renders English navigation, hero titles, badges, and CTAs when lang=en', () => {
-      localStorage.setItem('panelforge_lang', 'en');
-
-      render(
-        <MemoryRouter>
-          <I18nProvider>
-            <LandingPageView />
-          </I18nProvider>
-        </MemoryRouter>,
-      );
-
-      // Header navigation buttons
-      expect(screen.getAllByRole('button', { name: /Sign In/i })[0]).toBeInTheDocument();
-      expect(screen.getAllByRole('button', { name: /Sign Up/i })[0]).toBeInTheDocument();
-
-      // Hero headline & badges
-      expect(screen.getAllByText(/FROM SCRIPT TO/i)[0]).toBeInTheDocument();
-      expect(screen.getByText(/EVERY PANEL\./i)).toBeInTheDocument();
-      expect(screen.getByText(/Structured Scripts/i)).toBeInTheDocument();
-      expect(screen.getAllByText(/Version Provenance/i)[0]).toBeInTheDocument();
-
-      // CTA Buttons
-      expect(screen.getByRole('button', { name: /Create Free Account/i })).toBeInTheDocument();
-      expect(
-        screen.getByRole('link', { name: /Discover the production workflow/i }),
-      ).toBeInTheDocument();
-
-      // Feature pillars
-      expect(screen.getAllByText(/Structured Content/i)[0]).toBeInTheDocument();
-      expect(screen.getAllByText(/Version History/i)[0]).toBeInTheDocument();
-      expect(screen.getAllByText(/Series Bible/i)[0]).toBeInTheDocument();
-    });
-
-    it('verifies that no Vietnamese diacritics appear in the main hero and header in EN mode', () => {
+    it('renders English navigation and Open Studio CTA with no Vietnamese in the header', () => {
       localStorage.setItem('panelforge_lang', 'en');
 
       const { container } = render(
@@ -126,48 +101,22 @@ describe('FE i18n VI <-> EN Language Switching Verification', () => {
         </MemoryRouter>,
       );
 
-      // Grab the header section
-      const header = container.querySelector('header');
-      expect(header).not.toBeNull();
-      const headerText = header?.textContent || '';
+      expect(screen.getAllByRole('button', { name: 'Sign In' })[0]).toBeInTheDocument();
+      expect(screen.getByTestId('nav-open-studio')).toHaveTextContent('Open Studio');
+      expect(screen.getByRole('link', { name: 'Explore' })).toBeInTheDocument();
+      expect(screen.getByLabelText('Search series')).toHaveAttribute(
+        'placeholder',
+        'Search titles, authors, studios...',
+      );
+      expect(container.querySelector('#landing-menu-toggle')).toHaveAttribute(
+        'aria-label',
+        'Open navigation menu',
+      );
 
-      // Check that typical Vietnamese accented characters do NOT exist in header
+      const headerText = container.querySelector('header')?.textContent || '';
       const vietnameseRegex =
         /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
       expect(vietnameseRegex.test(headerText)).toBe(false);
-    });
-
-    it('translates margin guideline, mobile menu toggle, and hero manuscript illustration attributes in EN mode', () => {
-      localStorage.setItem('panelforge_lang', 'en');
-
-      const { container } = render(
-        <MemoryRouter>
-          <I18nProvider>
-            <LandingPageView />
-          </I18nProvider>
-        </MemoryRouter>,
-      );
-
-      // Margin guideline 01 / Start of a story
-      expect(screen.getByText('01 / Start of a story')).toBeInTheDocument();
-      expect(screen.queryByText('01 / Bắt đầu một câu chuyện')).not.toBeInTheDocument();
-
-      // Mobile nav toggle aria-label in EN
-      const navToggle = container.querySelector('#mobile-nav-toggle');
-      expect(navToggle).toHaveAttribute('aria-label', 'Open navigation menu');
-
-      // Hero manga manuscript card aria-label and image alt
-      const heroCard = container.querySelector('#hero-manuscript-card');
-      expect(heroCard).toHaveAttribute(
-        'aria-label',
-        'PanelForge manga manuscript: Monochrome and Color',
-      );
-
-      const mainImg = heroCard?.querySelector('img');
-      expect(mainImg).toHaveAttribute(
-        'alt',
-        'PanelForge comic manuscript split diagonally between monochrome and full color. Dialogue: The story continues. Artist: v3',
-      );
     });
   });
 

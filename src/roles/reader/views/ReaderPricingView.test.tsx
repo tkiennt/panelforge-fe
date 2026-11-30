@@ -1,0 +1,214 @@
+import React from 'react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter, Outlet, Route, Routes } from 'react-router-dom';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ReaderPricingView } from './ReaderPricingView';
+import {
+  walletService,
+  WalletApiError,
+  type PurchaseStudioPlanResponseDto,
+  type StudioPlanDto,
+} from '@/services/wallet.service';
+
+vi.mock('@/services/wallet.service', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/services/wallet.service')>();
+  return {
+    ...actual,
+    walletService: {
+      getMyWallet: vi.fn(),
+      getStudioPlans: vi.fn(),
+      purchaseStudioPlan: vi.fn(),
+    },
+  };
+});
+
+const GB = 1024 ** 3;
+const plan = (over: Partial<StudioPlanDto> = {}): StudioPlanDto => ({
+  id: 'plan-starter',
+  name: 'Khởi đầu',
+  description: 'Cho nhóm nhỏ',
+  priceVnd: 100_000,
+  storageBytes: 5 * GB,
+  aiTokens: 1_000_000,
+  isHighlighted: false,
+  sortOrder: 1,
+  ...over,
+});
+const PRO = plan({
+  id: 'plan-pro',
+  name: 'Chuyên nghiệp',
+  priceVnd: 300_000,
+  storageBytes: 50 * GB,
+  aiTokens: 10_000_000,
+  isHighlighted: true,
+  sortOrder: 2,
+});
+const wallet = (balanceVnd: number) => ({ balanceVnd, unlockedChapterIds: [], transactions: [] });
+const purchased = (over: Partial<PurchaseStudioPlanResponseDto> = {}) => ({
+  planId: 'plan-starter',
+  planName: 'Khởi đầu',
+  priceVnd: 100_000,
+  storageBytesAdded: 5 * GB,
+  aiTokensAdded: 1_000_000,
+  remainingBalanceVnd: 50_000,
+  orderCode: 'PF1',
+  openedStudio: true,
+  canCreateStudio: true,
+  ...over,
+});
+
+const renderView = ({
+  isSignedIn = true,
+  canCreateStudio = false,
+}: { isSignedIn?: boolean; canCreateStudio?: boolean } = {}) => {
+  const onStudioUnlocked = vi.fn<() => Promise<void> | void>();
+  const requestLogin = vi.fn();
+  render(
+    <MemoryRouter initialEntries={['/catalog/pricing']}>
+      <Routes>
+        <Route path='/catalog' element={<Outlet context={{ isSignedIn, requestLogin }} />}>
+          <Route
+            path='pricing'
+            element={
+              <ReaderPricingView
+                canCreateStudio={canCreateStudio}
+                onStudioUnlocked={onStudioUnlocked}
+              />
+            }
+          />
+          <Route path='wallet' element={<p>wallet page</p>} />
+        </Route>
+      </Routes>
+    </MemoryRouter>,
+  );
+  return { onStudioUnlocked, requestLogin };
+};
+
+const card = async (name: string) =>
+  (await screen.findByRole('heading', { name, level: 3 })).closest('li') as HTMLElement;
+
+describe('ReaderPricingView', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(walletService.getStudioPlans).mockResolvedValue([plan(), PRO]);
+  });
+
+  it('lists every plan on sale with its price and resources', async () => {
+    vi.mocked(walletService.getMyWallet).mockResolvedValue(wallet(500_000));
+    renderView();
+
+    const pro = await card('Chuyên nghiệp');
+    expect(within(pro).getByText('Phổ biến')).toBeInTheDocument();
+    expect(within(pro).getByText(/50 GB/)).toBeInTheDocument();
+    expect(within(await card('Khởi đầu')).getByText(/5 GB/)).toBeInTheDocument();
+  });
+
+  it('buys the chosen plan at the shown price, then opens studio creation', async () => {
+    vi.mocked(walletService.getMyWallet).mockResolvedValue(wallet(500_000));
+    vi.mocked(walletService.purchaseStudioPlan).mockResolvedValue(
+      purchased({ planId: 'plan-pro', priceVnd: 300_000 }),
+    );
+    const { onStudioUnlocked } = renderView();
+
+    fireEvent.click(
+      within(await card('Chuyên nghiệp')).getByRole('button', { name: 'Mua bằng Ví' }),
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Mua gói' }));
+
+    await waitFor(() =>
+      expect(walletService.purchaseStudioPlan).toHaveBeenCalledWith('plan-pro', 300_000),
+    );
+    await waitFor(() => expect(onStudioUnlocked).toHaveBeenCalled());
+  });
+
+  it('sends a short wallet to top-up with exactly the missing amount for that plan', async () => {
+    vi.mocked(walletService.getMyWallet).mockResolvedValue(wallet(120_000));
+    renderView();
+
+    expect(
+      within(await card('Khởi đầu')).getByRole('button', { name: 'Mua bằng Ví' }),
+    ).toBeInTheDocument();
+    fireEvent.click(within(await card('Chuyên nghiệp')).getByRole('button', { name: /Nạp thêm/ }));
+
+    expect(await screen.findByText('wallet page')).toBeInTheDocument();
+    expect(walletService.purchaseStudioPlan).not.toHaveBeenCalled();
+  });
+
+  it('offers to reload when the price changed before buying', async () => {
+    vi.mocked(walletService.getMyWallet).mockResolvedValue(wallet(500_000));
+    vi.mocked(walletService.purchaseStudioPlan).mockRejectedValue(
+      new WalletApiError('Giá gói đã thay đổi', 409, 'PRICE_CHANGED'),
+    );
+    const { onStudioUnlocked } = renderView();
+
+    fireEvent.click(within(await card('Khởi đầu')).getByRole('button', { name: 'Mua bằng Ví' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Mua gói' }));
+
+    expect(await screen.findByText('Giá gói đã thay đổi')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Tải lại bảng giá' }));
+    await waitFor(() => expect(walletService.getStudioPlans).toHaveBeenCalledTimes(2));
+    expect(onStudioUnlocked).not.toHaveBeenCalled();
+  });
+
+  it('says nothing is on sale when the catalog is empty', async () => {
+    vi.mocked(walletService.getStudioPlans).mockResolvedValue([]);
+    vi.mocked(walletService.getMyWallet).mockResolvedValue(wallet(150_000));
+    renderView();
+
+    expect(await screen.findByText(/Chưa có gói Studio nào/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Mua bằng Ví' })).not.toBeInTheDocument();
+  });
+
+  it('asks guests to log in instead of loading a wallet', async () => {
+    const { requestLogin } = renderView({ isSignedIn: false });
+
+    fireEvent.click(
+      within(await card('Khởi đầu')).getByRole('button', { name: 'Đăng nhập để mua' }),
+    );
+
+    expect(requestLogin).toHaveBeenCalled();
+    expect(walletService.getMyWallet).not.toHaveBeenCalled();
+  });
+
+  it('lets a producer buy more resources without reopening studio creation', async () => {
+    vi.mocked(walletService.getMyWallet).mockResolvedValue(wallet(500_000));
+    vi.mocked(walletService.purchaseStudioPlan).mockResolvedValue(
+      purchased({ openedStudio: false }),
+    );
+    const { onStudioUnlocked } = renderView({ canCreateStudio: true });
+
+    fireEvent.click(
+      within(await card('Khởi đầu')).getByRole('button', { name: 'Mua thêm tài nguyên' }),
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Mua gói' }));
+
+    expect(await screen.findByText(/Đã mua Khởi đầu/)).toBeInTheDocument();
+    expect(onStudioUnlocked).not.toHaveBeenCalled();
+  });
+
+  it('sends only one purchase when the confirm button is clicked twice', async () => {
+    vi.mocked(walletService.getMyWallet).mockResolvedValue(wallet(500_000));
+    vi.mocked(walletService.purchaseStudioPlan).mockReturnValue(new Promise(() => undefined));
+    renderView();
+
+    fireEvent.click(within(await card('Khởi đầu')).getByRole('button', { name: 'Mua bằng Ví' }));
+    const confirm = await screen.findByRole('button', { name: 'Mua gói' });
+    fireEvent.click(confirm);
+    fireEvent.click(confirm);
+
+    await waitFor(() => expect(walletService.purchaseStudioPlan).toHaveBeenCalledTimes(1));
+  });
+
+  it('does not report a failed purchase when only the redirect afterwards fails', async () => {
+    vi.mocked(walletService.getMyWallet).mockResolvedValue(wallet(500_000));
+    vi.mocked(walletService.purchaseStudioPlan).mockResolvedValue(purchased());
+    const { onStudioUnlocked } = renderView();
+    onStudioUnlocked.mockRejectedValue(new Error('navigation failed'));
+
+    fireEvent.click(within(await card('Khởi đầu')).getByRole('button', { name: 'Mua bằng Ví' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Mua gói' }));
+
+    expect(await screen.findByText(/Bạn đã mua gói nhưng chưa chuyển/)).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+});
