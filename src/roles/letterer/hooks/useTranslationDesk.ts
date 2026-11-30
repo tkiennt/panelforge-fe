@@ -8,9 +8,7 @@ import {
   EditionApiError,
   type PageTranslationStatusDto,
   type TranslationElementDto,
-  type TranslationSourceElementDto,
   type TranslationWorkspaceDto,
-  type TranslationWorkspacePageDto,
   type UpsertTranslationElementRequest,
 } from '@/services/chapter-edition.service';
 import type { TextStyleDto } from '@/services/element.service';
@@ -19,12 +17,15 @@ import {
   buildCells,
   cellKeyOf,
   cellStyle,
+  findCellElement,
   textStyleOf,
   toEditionStyle,
   type TranslationCell,
 } from '@/roles/letterer/lib/translationCells';
 
 const TEXT_SAVE_DELAY_MS = 900;
+const PAGE_STATUS_REFRESH_MS = 1200;
+const WORKSPACE_REFRESH_MS = 600;
 const UNDO_LIMIT = 20;
 const UNDO_MERGE_MS = 1500;
 const NEW_BALLOON = { elementType: 'SPEECH_BALLOON', width: 320, height: 160 };
@@ -45,6 +46,12 @@ interface UndoEntry {
   before: CellPatch;
   after: CellPatch;
   at: number;
+}
+
+/** Ô bị 409: nháp của tôi chờ người dùng chọn, không tự gửi lại (rule 9). */
+export interface CellConflict {
+  pageId: string;
+  mine: CellPatch;
 }
 
 export type SaveState =
@@ -74,9 +81,6 @@ const errorMessage = (err: unknown) => {
   return err instanceof Error ? err.message : String(err);
 };
 
-const findByKey = (page: TranslationWorkspacePageDto | undefined, key: string) =>
-  page?.elements.find((e) => cellKeyOf(e) === key) ?? null;
-
 export interface UseTranslationDeskOptions {
   chapterId: string | null;
   lang: string;
@@ -104,6 +108,7 @@ export function useTranslationDesk({
     queryKey: wsKey,
     queryFn: () => chapterEditionService.getTranslationWorkspace(chapterId ?? '', lang),
     enabled: enabled && Boolean(chapterId && lang),
+    refetchOnWindowFocus: false,
   });
   const pageStatusQuery = useQuery({
     queryKey: pagesKey,
@@ -137,6 +142,9 @@ export function useTranslationDesk({
   const [pendingConsent, setPendingConsent] = useState<{ pageId: string; run: () => void } | null>(
     null,
   );
+  const [conflicts, setConflicts] = useState<Record<string, CellConflict>>({});
+  const conflictsRef = useRef(conflicts);
+  conflictsRef.current = conflicts;
   const [undoStack, setUndoStack] = useState<UndoEntry[]>([]);
   const [redoStack, setRedoStack] = useState<UndoEntry[]>([]);
   const [artUrls, setArtUrls] = useState<Record<string, string | null>>({});
@@ -146,9 +154,18 @@ export function useTranslationDesk({
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const inFlight = useRef(0);
+  const pageStatusTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const workspaceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** Đã ghi từ lần tải workspace gần nhất: cảnh báo tràn chữ của BE chỉ làm mới khi rời trang. */
+  const wroteSinceLoad = useRef(false);
 
   useEffect(
-    () => () => Object.values(artRef.current).forEach((u) => u && URL.revokeObjectURL(u)),
+    () => () => {
+      Object.values(artRef.current).forEach((u) => u && URL.revokeObjectURL(u));
+      timers.current.forEach(clearTimeout);
+      if (pageStatusTimer.current) clearTimeout(pageStatusTimer.current);
+      if (workspaceTimer.current) clearTimeout(workspaceTimer.current);
+    },
     [],
   );
   useEffect(() => {
@@ -169,6 +186,15 @@ export function useTranslationDesk({
   useEffect(() => {
     setUndoStack([]);
     setRedoStack([]);
+    if (!wroteSinceLoad.current) return;
+    if (workspaceTimer.current) clearTimeout(workspaceTimer.current);
+    workspaceTimer.current = setTimeout(() => {
+      workspaceTimer.current = null;
+      if (inFlight.current > 0) return;
+      wroteSinceLoad.current = false;
+      void queryClient.invalidateQueries({ queryKey: wsKey });
+    }, WORKSPACE_REFRESH_MS);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pageId]);
 
   const pageStatus = pageId ? (statusByPageId.get(pageId) ?? null) : null;
@@ -184,6 +210,14 @@ export function useTranslationDesk({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [queryClient, chapterId, lang],
   );
+
+  const refreshPageStatusSoon = () => {
+    if (pageStatusTimer.current) clearTimeout(pageStatusTimer.current);
+    pageStatusTimer.current = setTimeout(() => {
+      pageStatusTimer.current = null;
+      void queryClient.invalidateQueries({ queryKey: pagesKey });
+    }, PAGE_STATUS_REFRESH_MS);
+  };
 
   const replaceInCache = (targetPageId: string, key: string, saved: TranslationElementDto) =>
     queryClient.setQueryData<TranslationWorkspaceDto>(wsKey, (prev) =>
@@ -204,25 +238,38 @@ export function useTranslationDesk({
         : prev,
     );
 
-  /** Ghi một lần (BE Upsert, gửi đủ trạng thái); chạy nối tiếp để lần ghi sau đọc version mới nhất từ cache. */
+  /**
+   * Ghi một lần (BE Upsert, gửi đủ trạng thái); chạy nối tiếp để lần ghi sau đọc version mới nhất từ cache.
+   * Không tải lại workspace sau khi ghi: lần tải về muộn sẽ đè version mới bằng version cũ và gây 409 giả.
+   * Cùng lý do, huỷ lần tải đang chạy trước khi ghi và trước khi đặt kết quả vào cache.
+   */
   const enqueue = (
     targetPageId: string,
     key: string | null,
     build: () => { elementId: string | null; req: UpsertTranslationElementRequest } | null,
+    patch?: CellPatch,
   ): Promise<TranslationElementDto | null> => {
     const run = async (): Promise<TranslationElementDto | null> => {
+      if (key && conflictsRef.current[key]) {
+        if (patch) markConflict(targetPageId, key, patch);
+        return null;
+      }
       const job = build();
       if (!job) return null;
       inFlight.current += 1;
       setSaveState({ kind: 'saving' });
       try {
+        await queryClient.cancelQueries({ queryKey: wsKey });
         const saved = await chapterEditionService.saveTranslationElement(
           targetPageId,
           lang,
           job.elementId,
           job.req,
         );
+        await queryClient.cancelQueries({ queryKey: wsKey });
         replaceInCache(targetPageId, key ?? cellKeyOf(saved), saved);
+        wroteSinceLoad.current = true;
+        refreshPageStatusSoon();
         setSaveState({ kind: 'saved' });
         return saved;
       } catch (err) {
@@ -230,7 +277,11 @@ export function useTranslationDesk({
         const message = errorMessage(err);
         if (status === 409) {
           toast.warning(t('production.lettererTranslate.conflictReloaded'), message);
+          if (key && patch) markConflict(targetPageId, key, patch);
+          setUndoStack([]);
+          setRedoStack([]);
           await reload();
+          wroteSinceLoad.current = false;
           setSaveState({ kind: 'idle' });
         } else if (status === 403) {
           setForbidden(message);
@@ -239,18 +290,31 @@ export function useTranslationDesk({
           setSaveState({
             kind: 'error',
             message,
-            retry: () => void enqueue(targetPageId, key, build),
+            retry: () => void enqueue(targetPageId, key, build, patch),
           });
         }
         return null;
       } finally {
         inFlight.current -= 1;
-        if (inFlight.current === 0) void queryClient.invalidateQueries({ queryKey: wsKey });
       }
     };
     const next = queue.current.then(run, run);
     queue.current = next;
     return next;
+  };
+
+  const markConflict = (targetPageId: string, key: string, patch: CellPatch) => {
+    conflictsRef.current = {
+      ...conflictsRef.current,
+      [key]: { pageId: targetPageId, mine: { ...conflictsRef.current[key]?.mine, ...patch } },
+    };
+    setConflicts(conflictsRef.current);
+  };
+
+  const clearConflict = (key: string) => {
+    const { [key]: _resolved, ...rest } = conflictsRef.current;
+    conflictsRef.current = rest;
+    setConflicts(rest);
   };
 
   const requestFor = (
@@ -281,7 +345,7 @@ export function useTranslationDesk({
   };
 
   const currentElement = (targetPageId: string, key: string) =>
-    findByKey(
+    findCellElement(
       queryClient
         .getQueryData<TranslationWorkspaceDto>(wsKey)
         ?.pages.find((p) => p.pageId === targetPageId),
@@ -292,10 +356,17 @@ export function useTranslationDesk({
     const draft = draftsRef.current[key];
     const withText =
       patch.text === undefined && draft !== undefined ? { ...patch, text: draft } : patch;
-    const saved = await enqueue(targetPageId, key, () => {
-      const current = currentElement(targetPageId, key);
-      return current ? { elementId: current.elementId, req: requestFor(current, withText) } : null;
-    });
+    const saved = await enqueue(
+      targetPageId,
+      key,
+      () => {
+        const current = currentElement(targetPageId, key);
+        return current
+          ? { elementId: current.elementId, req: requestFor(current, withText) }
+          : null;
+      },
+      withText,
+    );
     if (saved && withText.text !== undefined) {
       setDrafts((d) => {
         if (d[key] !== withText.text) return d;
@@ -314,6 +385,7 @@ export function useTranslationDesk({
 
   const scheduleTextSave = (targetPageId: string, key: string) => {
     cancelTimer(key);
+    if (conflictsRef.current[key]) return;
     timers.current.set(
       key,
       setTimeout(() => {
@@ -326,6 +398,7 @@ export function useTranslationDesk({
   /** Lưu ngay nháp chữ của ô (rời ô, Enter, đổi trang). */
   const flushCell = (targetPageId: string, key: string) => {
     cancelTimer(key);
+    if (conflictsRef.current[key]) return Promise.resolve();
     const draft = draftsRef.current[key];
     const current = currentElement(targetPageId, key);
     if (draft === undefined || !current || draft === (current.text ?? '')) return Promise.resolve();
@@ -374,6 +447,14 @@ export function useTranslationDesk({
 
   const applyPatch = (key: string, patch: CellPatch) => {
     if (!pageId) return;
+    if (conflictsRef.current[key]) {
+      if (patch.text !== undefined) {
+        setDrafts((d) => ({ ...d, [key]: patch.text ?? '' }));
+        draftsRef.current = { ...draftsRef.current, [key]: patch.text ?? '' };
+      }
+      markConflict(pageId, key, patch);
+      return;
+    }
     if (patch.text !== undefined) {
       setDrafts((d) => ({ ...d, [key]: patch.text ?? '' }));
       draftsRef.current = { ...draftsRef.current, [key]: patch.text ?? '' };
@@ -421,14 +502,32 @@ export function useTranslationDesk({
       if (pageId) scheduleTextSave(pageId, cell.key);
     });
 
-  /** Esc trong ô: bỏ nháp, trả về chữ đã lưu gần nhất. */
-  const revertText = (cell: TranslationCell) => {
-    cancelTimer(cell.key);
-    setDrafts((d) => {
-      const { [cell.key]: _dropped, ...rest } = d;
-      return rest;
-    });
+  const dropDraft = (key: string) => {
+    cancelTimer(key);
+    const { [key]: _dropped, ...rest } = draftsRef.current;
+    draftsRef.current = rest;
+    setDrafts(rest);
   };
+
+  /** §2.6: chỉ khi người dùng bấm mới gửi lại bản của mình (với version vừa tải), hoặc bỏ nháp để lấy bản máy chủ. */
+  const resolveConflict = (key: string, choice: 'mine' | 'server') => {
+    const conflict = conflictsRef.current[key];
+    if (!conflict) return;
+    clearConflict(key);
+    if (choice === 'server') {
+      dropDraft(key);
+      return;
+    }
+    const draft = draftsRef.current[key];
+    void saveCell(
+      conflict.pageId,
+      key,
+      draft !== undefined ? { ...conflict.mine, text: draft } : conflict.mine,
+    );
+  };
+
+  /** Esc trong ô: bỏ nháp, trả về chữ đã lưu gần nhất. */
+  const revertText = (cell: TranslationCell) => dropDraft(cell.key);
 
   const acknowledgeOverflow = (cell: TranslationCell, reason: string) =>
     guardEdit(() => {
@@ -461,33 +560,23 @@ export function useTranslationDesk({
     dropSuggestion(cell.key);
   };
 
-  const addBalloon = (source?: TranslationSourceElementDto) =>
+  /** Bóng chỉ có ở bản dịch. Bóng gốc chưa có lớp dịch đã là một ô (lớp ảo), gõ vào là Upsert theo id bóng gốc. */
+  const addBalloon = () =>
     guardEdit(() => {
       if (!page) return;
-      const base = source
-        ? source
-        : {
-            elementType: NEW_BALLOON.elementType,
-            x: Math.round((page.widthPx - NEW_BALLOON.width) / 2),
-            y: Math.round((page.heightPx - NEW_BALLOON.height) / 2),
-            width: NEW_BALLOON.width,
-            height: NEW_BALLOON.height,
-            rotation: 0,
-            zIndex: page.elements.length + 1,
-            style: null,
-          };
+      const zIndex = Math.max(0, ...cells.map((c) => c.element.zIndex)) + 1;
       void enqueue(page.pageId, null, () => ({
         elementId: null,
         req: {
-          elementType: base.elementType,
-          x: base.x,
-          y: base.y,
-          width: base.width,
-          height: base.height,
-          rotation: base.rotation,
-          zIndex: base.zIndex,
+          elementType: NEW_BALLOON.elementType,
+          x: Math.round((page.widthPx - NEW_BALLOON.width) / 2),
+          y: Math.round((page.heightPx - NEW_BALLOON.height) / 2),
+          width: NEW_BALLOON.width,
+          height: NEW_BALLOON.height,
+          rotation: 0,
+          zIndex,
           text: null,
-          style: base.style ?? null,
+          style: null,
           overflowAckReason: null,
           expectedVersion: null,
         },
@@ -503,6 +592,7 @@ export function useTranslationDesk({
         inFlight.current += 1;
         setSaveState({ kind: 'saving' });
         try {
+          await queryClient.cancelQueries({ queryKey: wsKey });
           await chapterEditionService.removeTranslationElement(
             targetPageId,
             lang,
@@ -533,6 +623,8 @@ export function useTranslationDesk({
     page,
     cells,
     drafts,
+    conflicts,
+    resolveConflict,
     readOnly,
     forbidden,
     isSubmitted,

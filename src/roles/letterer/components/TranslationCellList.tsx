@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { memo, useState } from 'react';
 import {
   Languages,
   Minus,
@@ -16,7 +16,7 @@ import { Button } from '@/shared/ui/Button';
 import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
 import { toneTokens } from '@/shared/ui/dashboard/statusTokens';
 import type {
-  TranslationSourceElementDto,
+  ElementWarningDto,
   TranslationWorkspacePageDto,
 } from '@/services/chapter-edition.service';
 import type { BibleEntryDto } from '@/services/bible.service';
@@ -28,6 +28,7 @@ import {
   type CellFit,
   type TranslationCell,
 } from '@/roles/letterer/lib/translationCells';
+import type { CellConflict } from '@/roles/letterer/hooks/useTranslationDesk';
 
 const FONT_STEP = 2;
 const BOX_STEP = 0.1;
@@ -39,11 +40,33 @@ export interface ChapterSearchHit {
   snippet: string;
 }
 
+/** Thao tác của một ô. Truyền bằng tham chiếu ổn định để ô không đổi gì thì không render lại khi gõ ô khác. */
+export type TranslationCellHandlers = {
+  onSelect: (key: string) => void;
+  onHover: (key: string | null) => void;
+  registerInput: (key: string, el: HTMLTextAreaElement | null) => void;
+  onType: (cell: TranslationCell, text: string) => void;
+  onBlurCell: (cell: TranslationCell) => void;
+  onCellKeyDown: (cell: TranslationCell, e: React.KeyboardEvent<HTMLTextAreaElement>) => void;
+  onSuggest: (cell: TranslationCell) => void;
+  onAcceptSuggestion: (cell: TranslationCell, focusAfter: boolean) => void;
+  onDropSuggestion: (key: string) => void;
+  onUseMemory: (cell: TranslationCell, text: string) => void;
+  onFontSize: (cell: TranslationCell, size: number) => void;
+  onFit: (cell: TranslationCell) => void;
+  onApplyFontToSameType: (cell: TranslationCell) => void;
+  onScaleBox: (cell: TranslationCell, factor: number | null) => void;
+  onAcknowledgeOverflow: (cell: TranslationCell, reason: string) => void;
+  onRemove: (cell: TranslationCell) => void;
+  onResolveConflict: (cell: TranslationCell, choice: 'mine' | 'server') => void;
+};
+
 export interface TranslationCellListProps {
   page: TranslationWorkspacePageDto;
   cells: TranslationCell[];
   drafts: Record<string, string>;
   fits: Map<string, CellFit>;
+  conflicts: Record<string, CellConflict>;
   selectedKey: string | null;
   readOnly: boolean;
   langName: string;
@@ -61,25 +84,9 @@ export interface TranslationCellListProps {
   onSearchScopeChange: (scope: 'page' | 'chapter') => void;
   chapterHits: ChapterSearchHit[];
   onJump: (pageNumber: number, key: string) => void;
-  onSelect: (key: string) => void;
-  onHover: (key: string | null) => void;
-  registerInput: (key: string, el: HTMLTextAreaElement | null) => void;
-  onType: (cell: TranslationCell, text: string) => void;
-  onBlurCell: (cell: TranslationCell) => void;
-  onCellKeyDown: (cell: TranslationCell, e: React.KeyboardEvent<HTMLTextAreaElement>) => void;
-  onSuggest: (cell: TranslationCell) => void;
-  onAcceptSuggestion: (cell: TranslationCell, focusAfter: boolean) => void;
-  onDropSuggestion: (key: string) => void;
   onAcceptAllSuggestions: () => void;
   onDropAllSuggestions: () => void;
-  onUseMemory: (cell: TranslationCell, text: string) => void;
-  onFontSize: (cell: TranslationCell, size: number) => void;
-  onFit: (cell: TranslationCell) => void;
-  onApplyFontToSameType: (cell: TranslationCell) => void;
-  onScaleBox: (cell: TranslationCell, factor: number | null) => void;
-  onAcknowledgeOverflow: (cell: TranslationCell, reason: string) => void;
-  onRemove: (cell: TranslationCell) => void;
-  onAddFromSource: (source: TranslationSourceElementDto) => void;
+  handlers: TranslationCellHandlers;
   /** Chỗ cho "Dịch trang bằng AI" khi BE lên (TASK-10.5/10.7). */
   pageTools?: React.ReactNode;
 }
@@ -91,15 +98,19 @@ export const TranslationCellList: React.FC<TranslationCellListProps> = (props) =
     cells,
     drafts,
     fits,
+    conflicts,
     selectedKey,
     readOnly,
     langName,
     terminology,
     reviewNote,
+    canSuggest,
     suggestions,
+    suggesting,
     search,
     searchScope,
     chapterHits,
+    handlers,
     pageTools,
   } = props;
   const { t } = useTranslation();
@@ -113,9 +124,6 @@ export const TranslationCellList: React.FC<TranslationCellListProps> = (props) =
         )
       : cells;
   const pendingSuggestions = cells.filter((c) => suggestions[c.key] !== undefined).length;
-  const uncovered = page.untranslatedSourceElementIds
-    .map((id) => page.sourceElements.find((s) => s.elementId === id))
-    .filter((s): s is TranslationSourceElementDto => Boolean(s));
 
   return (
     <div className='flex flex-col gap-3 p-3' data-testid='translation-sheet'>
@@ -231,71 +239,93 @@ export const TranslationCellList: React.FC<TranslationCellListProps> = (props) =
             <p className='text-xs text-stone-500'>{t('production.lettererTranslate.noResults')}</p>
           )}
           <ol className='space-y-2'>
-            {visible.map((cell) => (
-              <TranslationCellItem key={cell.key} cell={cell} fit={fits.get(cell.key)} {...props} />
-            ))}
+            {visible.map((cell) => {
+              const value = drafts[cell.key] ?? cell.element.text ?? '';
+              return (
+                <TranslationCellItem
+                  key={cell.key}
+                  cell={cell}
+                  value={value}
+                  fit={fits.get(cell.key)}
+                  conflict={conflicts[cell.key]}
+                  selected={selectedKey === cell.key}
+                  readOnly={readOnly}
+                  speaker={props.speakerName(cell)}
+                  memory={value.trim() ? null : props.memoryFor(cell)}
+                  canSuggest={canSuggest}
+                  suggestion={suggestions[cell.key]}
+                  isSuggesting={Boolean(suggesting[cell.key])}
+                  serverOverflow={page.warnings.find(
+                    (w) =>
+                      w.elementId === cell.element.elementId &&
+                      w.code === TEXT_OVERFLOW &&
+                      !w.acknowledged,
+                  )}
+                  handlers={handlers}
+                />
+              );
+            })}
           </ol>
-          {!readOnly && uncovered.length > 0 && (
-            <div className='space-y-1 rounded-lg border border-dashed border-stone-300 p-2 text-xs'>
-              <p className='font-semibold text-stone-700'>
-                {t('production.lettererTranslate.uncovered')}
-              </p>
-              {uncovered.map((src) => (
-                <button
-                  key={src.elementId}
-                  type='button'
-                  onClick={() => props.onAddFromSource(src)}
-                  className='block w-full truncate rounded border border-stone-200/80 bg-white px-2 py-1 text-left hover:border-orange-300'
-                >
-                  + {src.text}
-                </button>
-              ))}
-            </div>
-          )}
         </>
       )}
     </div>
   );
 };
 
-type ItemProps = TranslationCellListProps & { cell: TranslationCell; fit?: CellFit };
+interface ItemProps {
+  cell: TranslationCell;
+  value: string;
+  fit?: CellFit;
+  conflict?: CellConflict;
+  selected: boolean;
+  readOnly: boolean;
+  speaker: string | null;
+  memory: { text: string; pageNumber: number } | null;
+  canSuggest: boolean;
+  suggestion?: string;
+  isSuggesting: boolean;
+  serverOverflow?: ElementWarningDto;
+  handlers: TranslationCellHandlers;
+}
 
-const TranslationCellItem: React.FC<ItemProps> = ({
+const TranslationCellItem = memo(function TranslationCellItem({
   cell,
+  value,
   fit,
-  page,
-  drafts,
-  selectedKey,
+  conflict,
+  selected,
   readOnly,
-  speakerName,
-  memoryFor,
+  speaker,
+  memory,
   canSuggest,
-  suggestions,
-  suggesting,
-  onSelect,
-  onHover,
-  registerInput,
-  onType,
-  onBlurCell,
-  onCellKeyDown,
-  onSuggest,
-  onAcceptSuggestion,
-  onDropSuggestion,
-  onUseMemory,
-  onFontSize,
-  onFit,
-  onApplyFontToSameType,
-  onScaleBox,
-  onAcknowledgeOverflow,
-  onRemove,
-}) => {
+  suggestion,
+  isSuggesting,
+  serverOverflow,
+  handlers,
+}: ItemProps) {
+  const {
+    onSelect,
+    onHover,
+    registerInput,
+    onType,
+    onBlurCell,
+    onCellKeyDown,
+    onSuggest,
+    onAcceptSuggestion,
+    onDropSuggestion,
+    onUseMemory,
+    onFontSize,
+    onFit,
+    onApplyFontToSameType,
+    onScaleBox,
+    onAcknowledgeOverflow,
+    onRemove,
+    onResolveConflict,
+  } = handlers;
   const { t } = useTranslation();
   const [ackReason, setAckReason] = useState('');
   const el = cell.element;
-  const selected = selectedKey === cell.key;
-  const value = drafts[cell.key] ?? el.text ?? '';
   const isEmpty = !value.trim();
-  const speaker = speakerName(cell);
   const source = cell.source;
   const reshaped =
     source != null &&
@@ -304,12 +334,7 @@ const TranslationCellItem: React.FC<ItemProps> = ({
       source.width !== el.width ||
       source.height !== el.height ||
       (source.style?.fontSize ?? null) !== (el.style?.fontSize ?? null));
-  const suggestion = suggestions[cell.key];
   const suggestionFit = suggestion !== undefined ? measureCell(suggestion, el) : null;
-  const memory = isEmpty ? memoryFor(cell) : null;
-  const serverOverflow = page.warnings.find(
-    (w) => w.elementId === el.elementId && w.code === TEXT_OVERFLOW && !w.acknowledged,
-  );
   const fontSize = fit?.fontSize ?? 0;
   const label = speaker
     ? t('production.lettererTranslate.cellAria', { n: cell.order, speaker })
@@ -317,16 +342,16 @@ const TranslationCellItem: React.FC<ItemProps> = ({
 
   const meter = isEmpty
     ? { text: t('production.lettererTranslate.meterEmpty'), tone: 'todo' as const }
-    : cell.isSfx
-      ? { text: t('production.lettererTranslate.meterSfx'), tone: 'ok' as const }
-      : fit?.overflow
-        ? {
-            text: t('production.lettererTranslate.meterOverflow', {
-              lines: fit.lines,
-              capacity: fit.capacity,
-            }),
-            tone: 'bad' as const,
-          }
+    : fit?.overflow
+      ? {
+          text: t('production.lettererTranslate.meterOverflow', {
+            lines: fit.lines,
+            capacity: fit.capacity,
+          }),
+          tone: 'bad' as const,
+        }
+      : cell.isSfx
+        ? { text: t('production.lettererTranslate.meterSfx'), tone: 'ok' as const }
         : {
             text: t('production.lettererTranslate.meterFit', {
               lines: fit?.lines ?? 0,
@@ -380,6 +405,33 @@ const TranslationCellItem: React.FC<ItemProps> = ({
             {t('production.lettererTranslate.use')}
           </Button>
         </p>
+      )}
+
+      {conflict && (
+        <div
+          role='alert'
+          className='space-y-1 rounded-md border border-rose-200 bg-rose-50 p-2 text-xs text-rose-900'
+        >
+          <p className='font-semibold'>{t('production.lettererTranslate.conflictTitle')}</p>
+          <p className='whitespace-pre-wrap'>
+            {t('production.lettererTranslate.conflictServer', { text: el.text ?? '—' })}
+          </p>
+          <p className='whitespace-pre-wrap'>
+            {t('production.lettererTranslate.conflictMine', {
+              text: (conflict.mine.text ?? value) || '—',
+            })}
+          </p>
+          {!readOnly && (
+            <div className='flex flex-wrap gap-1'>
+              <Button size='sm' variant='danger' onClick={() => onResolveConflict(cell, 'mine')}>
+                {t('production.lettererTranslate.conflictUseMine')}
+              </Button>
+              <Button size='sm' variant='ghost' onClick={() => onResolveConflict(cell, 'server')}>
+                {t('production.lettererTranslate.conflictUseServer')}
+              </Button>
+            </div>
+          )}
+        </div>
       )}
 
       {suggestion !== undefined && !readOnly && (
@@ -482,7 +534,7 @@ const TranslationCellItem: React.FC<ItemProps> = ({
             <Button
               size='sm'
               variant='ghost'
-              disabled={suggesting[cell.key]}
+              disabled={isSuggesting}
               leadingIcon={<Languages className='h-3.5 w-3.5' aria-hidden='true' />}
               onClick={() => onSuggest(cell)}
             >
@@ -561,7 +613,7 @@ const TranslationCellItem: React.FC<ItemProps> = ({
       )}
     </li>
   );
-};
+});
 
 export const TranslationLoadAlert: React.FC<{
   title: string;

@@ -36,9 +36,36 @@ export const cellKeyOf = (el: TranslationElementDto) => el.sourceElementId ?? el
 
 const isSfxType = (elementType: string) => /SFX|SOUND/i.test(elementType);
 
+/** Bóng gốc chưa có trên lớp dịch (trang đã rẽ nhánh): chiếu thành lớp ảo, khoá = id bóng gốc, như BE làm với trang chưa rẽ nhánh. */
+const virtualFromSource = (src: TranslationSourceElementDto): TranslationElementDto => ({
+  elementId: src.elementId,
+  sourceElementId: src.elementId,
+  elementType: src.elementType,
+  x: src.x,
+  y: src.y,
+  width: src.width,
+  height: src.height,
+  rotation: src.rotation,
+  zIndex: src.zIndex,
+  text: null,
+  style: src.style ?? null,
+  scriptLineId: src.scriptLineId ?? null,
+  sourceText: src.text ?? null,
+  isSourceChanged: false,
+  overflowAckReason: null,
+  version: 0,
+});
+
+/** Mọi bóng gốc thành một ô theo thứ tự đọc (kể cả bóng chưa có lớp dịch); bóng thêm riêng ở bản dịch xếp theo zIndex của nó. */
 export function buildCells(page: TranslationWorkspacePageDto): TranslationCell[] {
   const sourceById = new Map(page.sourceElements.map((s) => [s.elementId, s]));
-  return [...page.elements]
+  const covered = new Set(page.elements.map(cellKeyOf));
+  const uncovered = page.untranslatedSourceElementIds
+    .filter((id) => !covered.has(id))
+    .map((id) => sourceById.get(id))
+    .filter((s): s is TranslationSourceElementDto => Boolean(s))
+    .map(virtualFromSource);
+  return [...page.elements, ...uncovered]
     .sort((a, b) => a.zIndex - b.zIndex)
     .map((element, i) => {
       const source = element.sourceElementId
@@ -56,6 +83,9 @@ export function buildCells(page: TranslationWorkspacePageDto): TranslationCell[]
     });
 }
 
+export const findCellElement = (page: TranslationWorkspacePageDto | undefined, key: string) =>
+  page ? (buildCells(page).find((c) => c.key === key)?.element ?? null) : null;
+
 /** BE trả `TextStyle` (fontFamily, fontSize…) nhưng DTO ấn bản khai báo lỏng: chỉ nhận khi đủ hai trường bắt buộc. */
 export const textStyleOf = (style: EditionTextStyleDto | null | undefined): TextStyleDto | null =>
   style && typeof style.fontFamily === 'string' && typeof style.fontSize === 'number'
@@ -71,9 +101,8 @@ export const cellStyle = (el: Pick<TranslationElementDto, 'elementType' | 'style
 export interface CellFit {
   lines: number;
   capacity: number;
+  /** QĐ 6: chữ bị cắt khỏi bóng ở cỡ chữ đã lưu. Một định nghĩa cho canvas, đồng hồ, "ô chưa xong" và chặn nộp. */
   overflow: boolean;
-  /** Đã ở cỡ nhỏ nhất cho phép mà vẫn lố. */
-  hardOverflow: boolean;
   fontSize: number;
   chars: number;
 }
@@ -86,18 +115,24 @@ export function measureCell(
   const style = cellStyle(el);
   const shape = resolveAppearance(el.elementType, appearanceFromStyle(style)).shape;
   const layout = layoutText(text, style, shape, el.width, el.height);
-  const capacity = Math.max(1, Math.floor(layout.area.h / layout.lineHeightPx));
-  const hardOverflow =
-    layout.overflow &&
-    layoutText(text, style, shape, el.width, el.height, undefined, MIN_LETTERING_FONT_PX).overflow;
   return {
     lines: layout.lines.length,
-    capacity,
+    capacity: Math.max(1, Math.floor(layout.area.h / layout.lineHeightPx)),
     overflow: layout.overflow,
-    hardOverflow,
     fontSize: style.fontSize,
     chars: Array.from(text).length,
   };
+}
+
+const lastFit = new WeakMap<object, { text: string; fit: CellFit }>();
+
+/** Như `measureCell`, nhưng giữ kết quả theo đối tượng bóng: gõ một ô không đo lại các ô khác, và `fit` giữ nguyên tham chiếu. */
+export function measureCellCached(text: string, el: TranslationElementDto): CellFit {
+  const hit = lastFit.get(el);
+  if (hit && hit.text === text) return hit.fit;
+  const fit = measureCell(text, el);
+  lastFit.set(el, { text, fit });
+  return fit;
 }
 
 /** "Vừa bóng": cỡ chữ lớn nhất còn vừa, không nhỏ hơn sàn chung của bàn chữ. */

@@ -23,7 +23,6 @@ import { bibleService } from '@/services/bible.service';
 import {
   chapterEditionService,
   type PageTranslationStatus,
-  type TranslationSourceElementDto,
 } from '@/services/chapter-edition.service';
 import { isAutoTranslateSupportedPair } from '@/services/translation.service';
 import { clampFontSize } from '@/shared/lib/lettering/textStyle';
@@ -34,8 +33,8 @@ import {
   buildChapterMemory,
   fitCellFontSize,
   measureCell,
+  measureCellCached,
   pageTerminology,
-  TEXT_OVERFLOW,
   type CellFit,
   type TranslationCell,
 } from '@/roles/letterer/lib/translationCells';
@@ -48,6 +47,7 @@ import {
   TranslationCellList,
   TranslationLoadAlert,
   type ChapterSearchHit,
+  type TranslationCellHandlers,
 } from '@/roles/letterer/components/TranslationCellList';
 
 const ZOOM_STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2];
@@ -65,6 +65,22 @@ const errorText = (err: unknown) => (err instanceof Error ? err.message : undefi
 
 const isUnfinished = (cell: TranslationCell, text: string, fit: CellFit | undefined) =>
   !text.trim() || Boolean(fit?.overflow) || cell.element.isSourceChanged;
+
+/** Hàm gọi tới bản mới nhất của `impl` nhưng giữ nguyên tham chiếu, để ô memo không render lại vì callback đổi. */
+function useStableHandlers<T extends Record<string, (...args: never[]) => unknown>>(impl: T): T {
+  const ref = useRef(impl);
+  ref.current = impl;
+  return useMemo(
+    () =>
+      Object.fromEntries(
+        Object.keys(ref.current).map((k) => [
+          k,
+          (...args: never[]) => ref.current[k as keyof T](...args),
+        ]),
+      ) as T,
+    [],
+  );
+}
 
 /** L12 · Bàn dịch của Letterer: vỏ bàn chữ chung, lớp bản dịch theo trang, nộp từng trang (QĐ 9). */
 export default function LettererTranslationDeskView() {
@@ -127,7 +143,10 @@ export default function LettererTranslationDeskView() {
   const fits = useMemo(
     () =>
       new Map(
-        cells.map((c) => [c.key, measureCell(drafts[c.key] ?? c.element.text ?? '', c.element)]),
+        cells.map((c) => [
+          c.key,
+          measureCellCached(drafts[c.key] ?? c.element.text ?? '', c.element),
+        ]),
       ),
     [cells, drafts],
   );
@@ -350,22 +369,19 @@ export default function LettererTranslationDeskView() {
       );
 
   const untranslatedCount = cells.filter((c) => !textOf(c).trim()).length;
-  const overflowCount = cells.filter(
-    (c) =>
-      fits.get(c.key)?.hardOverflow ||
-      page?.warnings.some(
-        (w) => w.elementId === c.element.elementId && w.code === TEXT_OVERFLOW && !w.acknowledged,
-      ),
-  ).length;
+  const overflowCount = cells.filter((c) => fits.get(c.key)?.overflow).length;
   const staleCount = cells.filter((c) => c.element.isSourceChanged).length;
+  const conflictCount = cells.filter((c) => desk.conflicts[c.key]).length;
   const submitBlockedReason =
-    untranslatedCount > 0
-      ? t('production.lettererLoc.blockUntranslated', { n: untranslatedCount })
-      : overflowCount > 0
-        ? t('production.lettererLoc.blockOverflow')
-        : staleCount > 0
-          ? t('production.lettererLoc.blockStale')
-          : null;
+    conflictCount > 0
+      ? t('production.lettererLoc.blockConflict')
+      : untranslatedCount > 0
+        ? t('production.lettererLoc.blockUntranslated', { n: untranslatedCount })
+        : overflowCount > 0
+          ? t('production.lettererLoc.blockOverflow')
+          : staleCount > 0
+            ? t('production.lettererLoc.blockStale')
+            : null;
 
   const runPageAction = async (action: 'submit' | 'recall') => {
     if (!page) return;
@@ -720,6 +736,33 @@ export default function LettererTranslationDeskView() {
     </div>
   );
 
+  const cellHandlers = useStableHandlers<TranslationCellHandlers>({
+    onSelect: setSelectedKey,
+    onHover: setHoveredKey,
+    registerInput: (key, el) => {
+      if (el) inputs.current.set(key, el);
+      else inputs.current.delete(key);
+    },
+    onType: desk.typeText,
+    onBlurCell: (cell) => void desk.flushCell(cell.key),
+    onCellKeyDown,
+    onSuggest: (cell) => void desk.requestSuggestion(cell),
+    onAcceptSuggestion: (cell, focusAfter) => {
+      desk.acceptSuggestion(cell);
+      if (focusAfter) focusCell(cell.key);
+    },
+    onDropSuggestion: desk.dropSuggestion,
+    onUseMemory: (cell, text) => desk.editCell(cell, 'text', { text }),
+    onFontSize: (cell, size) => desk.editCell(cell, 'fontSize', { fontSize: clampFontSize(size) }),
+    onFit: (cell) =>
+      desk.editCell(cell, 'fontSize', { fontSize: fitCellFontSize(textOf(cell), cell.element) }),
+    onApplyFontToSameType: setFontForAll,
+    onScaleBox: scaleBox,
+    onAcknowledgeOverflow: desk.acknowledgeOverflow,
+    onRemove: desk.removeBalloon,
+    onResolveConflict: (cell, choice) => desk.resolveConflict(cell.key, choice),
+  });
+
   const isLoading = frame.isFrameLoading || (Boolean(myEdition) && desk.isLoading);
   const speakerName = (cell: TranslationCell) =>
     cell.speakerId ? (characterById.get(cell.speakerId)?.name ?? null) : null;
@@ -753,6 +796,7 @@ export default function LettererTranslationDeskView() {
               cells={cells}
               drafts={drafts}
               fits={fits}
+              conflicts={desk.conflicts}
               selectedKey={selectedKey}
               readOnly={readOnly}
               langName={langName}
@@ -771,37 +815,9 @@ export default function LettererTranslationDeskView() {
               onJump={(n, key) =>
                 n === page.pageNumber ? focusCell(key) : void goToPage(n, key, true)
               }
-              onSelect={setSelectedKey}
-              onHover={setHoveredKey}
-              registerInput={(key, el) => {
-                if (el) inputs.current.set(key, el);
-                else inputs.current.delete(key);
-              }}
-              onType={desk.typeText}
-              onBlurCell={(cell) => void desk.flushCell(cell.key)}
-              onCellKeyDown={onCellKeyDown}
-              onSuggest={(cell) => void desk.requestSuggestion(cell)}
-              onAcceptSuggestion={(cell, focusAfter) => {
-                desk.acceptSuggestion(cell);
-                if (focusAfter) focusCell(cell.key);
-              }}
-              onDropSuggestion={desk.dropSuggestion}
               onAcceptAllSuggestions={acceptAllSuggestions}
               onDropAllSuggestions={() => cells.forEach((c) => desk.dropSuggestion(c.key))}
-              onUseMemory={(cell, text) => desk.editCell(cell, 'text', { text })}
-              onFontSize={(cell, size) =>
-                desk.editCell(cell, 'fontSize', { fontSize: clampFontSize(size) })
-              }
-              onFit={(cell) =>
-                desk.editCell(cell, 'fontSize', {
-                  fontSize: fitCellFontSize(textOf(cell), cell.element),
-                })
-              }
-              onApplyFontToSameType={setFontForAll}
-              onScaleBox={scaleBox}
-              onAcknowledgeOverflow={desk.acknowledgeOverflow}
-              onRemove={desk.removeBalloon}
-              onAddFromSource={(src: TranslationSourceElementDto) => desk.addBalloon(src)}
+              handlers={cellHandlers}
             />
           ) : undefined
         }
