@@ -299,9 +299,9 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
     }
   };
 
-  const decide = async (action: 'Approve' | 'Reject') => {
+  const decide = async (action: 'Approve' | 'RequestChange') => {
     if (busy) return;
-    if (action === 'Reject' && !rejectComment.trim()) {
+    if (action === 'RequestChange' && !rejectComment.trim()) {
       setRejectError(t('production.translationsTab.commentRequired', 'Cần ghi bóng nào, sửa gì'));
       return;
     }
@@ -311,7 +311,7 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
     try {
       await chapterEditionService.reviewEdition(chapter.id, selected.languageCode, {
         action,
-        comment: action === 'Reject' ? rejectComment.trim() : undefined,
+        comment: action === 'RequestChange' ? rejectComment.trim() : undefined,
       });
       setRejectComment('');
       toast.success(
@@ -633,7 +633,7 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
                     variant='danger'
                     className='w-full'
                     disabled={busy}
-                    onClick={() => void decide('Reject')}
+                    onClick={() => void decide('RequestChange')}
                   >
                     {t('production.translationsTab.sendFix', 'Gửi yêu cầu sửa')}
                   </Button>
