@@ -13,6 +13,7 @@ import { StudioPlanDto, walletService } from '@/services/wallet.service';
 import { formatBytes } from '@/services/quota.service';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import { CTA_PRIMARY, CTA_SECONDARY } from '../cta';
 import { LandingSection, Reveal } from '../LandingSection';
 
 interface StudioPricingSectionProps {
@@ -125,7 +126,7 @@ export const StudioPricingSection: React.FC<StudioPricingSectionProps> = ({
               {FREE_FEATURES.map((key) => featureItem(key, t(`portal.pricing.${key}`)))}
             </ul>
             <div className='mt-auto pt-6'>
-              <Button variant='secondary' className='w-full' onClick={onRegister}>
+              <Button variant='secondary' className={cn(CTA_SECONDARY, 'w-full')} onClick={onRegister}>
                 {t('portal.pricing.freeCta')}
               </Button>
             </div>
@@ -230,7 +231,7 @@ export const StudioPricingSection: React.FC<StudioPricingSectionProps> = ({
                     <div className='mt-auto pt-6'>
                       <Button
                         variant={plan.isHighlighted ? 'primary' : 'secondary'}
-                        className='w-full'
+                        className={cn(plan.isHighlighted ? CTA_PRIMARY : CTA_SECONDARY, 'w-full')}
                         trailingIcon={<ChevronRight className='w-4 h-4' />}
                         onClick={() => onBuyPlan(plan.id)}
                       >

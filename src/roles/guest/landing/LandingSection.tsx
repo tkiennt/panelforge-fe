@@ -1,13 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 
-/** Nhịp nền xen kẽ của trang chủ: Giấy ấm / Trắng / Xám nhạt. */
-export type LandingTone = 'paper' | 'white' | 'gray';
+/** Nhịp nền xen kẽ của trang chủ: Giấy ấm / Trắng / Xám nhạt / Mực (dải tối cục bộ, kể cả khi trang sáng). */
+export type LandingTone = 'paper' | 'white' | 'gray' | 'ink';
 
 const TONE_BG: Record<LandingTone, string> = {
   paper: 'bg-studio-paper-warm',
   white: 'bg-studio-paper-pure',
   gray: 'bg-studio-paper',
+  ink: 'pf-band-dark bg-studio-paper',
 };
 
 /** Khung nội dung chung của mọi khối (khớp với thanh điều hướng). */

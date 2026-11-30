@@ -84,8 +84,10 @@
   --studio-ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-/* Explicit opt-in Dark Mode: Only activates when root container has data-theme="dark" */
-:root[data-theme='dark'] {
+/* Explicit opt-in Dark Mode: Only activates when root container has data-theme="dark".
+   .pf-band-dark: một dải tối cục bộ (vd hero landing) dùng cùng bảng màu tối khi trang đang sáng. */
+:root[data-theme='dark'],
+.pf-band-dark {
   --studio-ink: #f4f0e8;
   --studio-ink-muted: rgba(244, 240, 232, 0.72);
   --studio-ink-subtle: rgba(244, 240, 232, 0.45);
@@ -128,6 +130,36 @@
   --studio-status-info: #60a5fa;
   --studio-status-info-soft: rgba(96, 165, 250, 0.18);
   --studio-status-info-line: rgba(96, 165, 250, 0.45);
+}
+
+/* Utility Tailwind đọc --color-studio-* đã tính ở :root; trong dải tối phải trỏ lại để nhận giá trị tối. */
+.pf-band-dark {
+  color-scheme: dark;
+  color: var(--studio-ink);
+  --color-studio-ink: var(--studio-ink);
+  --color-studio-ink-muted: var(--studio-ink-muted);
+  --color-studio-ink-subtle: var(--studio-ink-subtle);
+  --color-studio-ink-faint: var(--studio-ink-faint);
+  --color-studio-paper: var(--studio-paper);
+  --color-studio-paper-card: var(--studio-paper-card);
+  --color-studio-paper-warm: var(--studio-paper-warm);
+  --color-studio-paper-deckle: var(--studio-paper-deckle);
+  --color-studio-paper-pure: var(--studio-paper-pure);
+  --color-studio-line: var(--studio-line);
+  --color-studio-line-soft: var(--studio-line-soft);
+  --color-studio-line-strong: var(--studio-line-strong);
+  --color-studio-accent: var(--studio-accent);
+  --color-studio-accent-hover: var(--studio-accent-hover);
+  --color-studio-accent-dark: var(--studio-accent-dark);
+  --color-studio-accent-soft: var(--studio-accent-soft);
+  --color-studio-accent-border: var(--studio-accent-border);
+  --color-studio-accent-ink: var(--studio-accent-ink);
+  --color-studio-mint: var(--studio-mint);
+  --color-studio-mint-soft: var(--studio-mint-soft);
+  --color-studio-amber: var(--studio-amber);
+  --color-studio-amber-soft: var(--studio-amber-soft);
+  --color-studio-danger: var(--studio-danger);
+  --color-studio-danger-soft: var(--studio-danger-soft);
 }
 
 /* ==========================================================================

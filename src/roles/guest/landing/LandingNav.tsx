@@ -4,6 +4,8 @@ import { BrandMark } from '@/shared/components/BrandMark';
 import { Drawer } from '@/shared/ui';
 import { LanguageSwitcher, useTranslation } from '@/lib/i18n';
 import { useLandingGate } from './LandingGate';
+import { CTA_PRIMARY, CTA_SECONDARY, CTA_SMALL } from './cta';
+import { cn } from '@/lib/utils';
 import { LANDING_SECTION_IDS, scrollToLandingSection } from './sections';
 import { LANDING_GENRES, type LandingGenre } from './reader/landingSeries';
 
@@ -206,7 +208,7 @@ export const LandingNav: React.FC<LandingNavProps> = ({ searchQuery, onSearch, o
             type='button'
             onClick={openStudio}
             data-testid='nav-open-studio'
-            className='inline-flex h-9 items-center whitespace-nowrap rounded-full border border-studio-ink px-4 text-sm font-semibold text-studio-ink transition-colors hover:bg-studio-ink hover:text-studio-paper-pure active:translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-studio-ink'
+            className={cn(CTA_SECONDARY, CTA_SMALL, 'whitespace-nowrap')}
           >
             {t('portal.nav.openStudio')}
           </button>
@@ -267,7 +269,7 @@ export const LandingNav: React.FC<LandingNavProps> = ({ searchQuery, onSearch, o
           <button
             type='button'
             onClick={openStudio}
-            className='h-11 rounded-full bg-studio-accent font-semibold text-studio-accent-ink hover:bg-studio-accent-hover'
+            className={CTA_PRIMARY}
           >
             {t('portal.nav.openStudio')}
           </button>

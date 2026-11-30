@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BookOpen, ChevronLeft, ChevronRight, Lock } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import { CTA_PRIMARY, CTA_SECONDARY } from './cta';
 import { LandingSection } from './LandingSection';
 import { LandingCover } from './reader/LandingCover';
 import type { LandingSeries } from './reader/landingSeries';
@@ -9,21 +10,12 @@ import type { LandingSeries } from './reader/landingSeries';
 const ROTATE_MS = 8000;
 /** Ảnh tạm cho slide Studio; thay bằng ảnh chụp màn Studio thật khi có. */
 const STUDIO_IMAGE = '/images/auth-manga-script.jpg';
+const HERO_BACKDROP = '/images/landing/hero-collage.webp';
 
 /** Khung tranh manga: viền mực dày + bóng lệch cứng. */
 const FRAME =
   'rounded-xl border-2 border-studio-ink bg-studio-paper-pure shadow-[6px_6px_0_0_var(--color-studio-ink)]';
 
-const BTN =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-5 text-sm font-semibold transition-[background-color,color,translate] duration-150 active:translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2';
-const BTN_PRIMARY = cn(
-  BTN,
-  'bg-studio-accent text-studio-accent-ink shadow-studio-1 hover:bg-studio-accent-hover focus-visible:outline-studio-accent',
-);
-const BTN_SECONDARY = cn(
-  BTN,
-  'border border-studio-ink bg-studio-paper-pure text-studio-ink hover:bg-studio-ink hover:text-studio-paper-pure focus-visible:outline-studio-ink',
-);
 const LINK =
   'text-sm font-semibold text-studio-ink underline decoration-studio-line underline-offset-4 transition-colors hover:decoration-studio-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-studio-ink';
 const ARROW =
@@ -109,9 +101,25 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({
       tone='paper'
       flush
       aria-labelledby='landing-hero-title'
-      containerClassName='py-8 md:py-10'
+      className='pf-band-dark overflow-hidden border-b-2 border-studio-line'
+      containerClassName='py-8 md:py-12'
     >
-      <div className='flex flex-wrap items-end justify-between gap-4'>
+      {/* Nền ghép tranh manga đen trắng (ảnh đã tối sẵn), dải hero luôn tối; phủ nhẹ phía dưới để nối vào nền. */}
+      <img
+        src={HERO_BACKDROP}
+        alt=''
+        aria-hidden='true'
+        width={1671}
+        height={940}
+        decoding='async'
+        fetchPriority='low'
+        className='pointer-events-none absolute inset-0 h-full w-full object-cover'
+      />
+      <div
+        aria-hidden='true'
+        className='pointer-events-none absolute inset-0 bg-linear-to-b from-studio-paper/55 via-studio-paper/35 to-studio-paper/85'
+      />
+      <div className='relative flex flex-wrap items-end justify-between gap-4'>
         <div className='min-w-0'>
           <h1
             id='landing-hero-title'
@@ -119,7 +127,7 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({
           >
             {t('split.title')}
           </h1>
-          <p className='mt-3 max-w-2xl text-base text-studio-ink-muted sm:text-lg'>
+          <p className='mt-3 max-w-2xl text-base font-medium text-studio-ink sm:text-lg'>
             {t('split.lead')}
           </p>
         </div>
@@ -145,7 +153,7 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({
         )}
       </div>
 
-      <div className='mt-6 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_300px]'>
+      <div className='relative mt-6 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_300px]'>
         <div className='min-w-0'>
           <div
             aria-roledescription='carousel'
@@ -196,7 +204,7 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({
                         type='button'
                         onClick={onOpenStudio}
                         data-testid='hero-open-studio'
-                        className={BTN_PRIMARY}
+                        className={CTA_PRIMARY}
                       >
                         {t('split.studio.cta')}
                         <ChevronRight className='w-4 h-4' aria-hidden='true' />
@@ -271,7 +279,7 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({
                           <button
                             type='button'
                             onClick={() => onReadFirst(s)}
-                            className={BTN_SECONDARY}
+                            className={CTA_SECONDARY}
                           >
                             {tr('hero.readFirst')}
                           </button>

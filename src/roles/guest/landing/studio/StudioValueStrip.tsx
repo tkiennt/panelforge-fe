@@ -22,7 +22,7 @@ export const StudioValueStrip: React.FC<StudioValueStripProps> = ({ id = 'mo-stu
   return (
     <LandingSection
       id={id}
-      tone='paper'
+      tone='ink'
       aria-labelledby={`${id}-title`}
       className='overflow-hidden'
     >
