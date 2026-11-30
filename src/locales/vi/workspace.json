@@ -1281,6 +1281,7 @@
     "loadSeriesErrorTitle": "Lỗi tải danh sách series",
     "loadSeriesErrorDesc": "Không thể nạp tiến độ series.",
     "noAssignedSeries": "Bạn chưa được phân công làm Editor cho series nào.",
+    "progressError": "Không tải được tiến độ",
     "sortWaiting": "Chờ bạn nhiều nhất",
     "sortAz": "A-Z",
     "noSeriesMatch": "Không có series khớp",
@@ -1408,6 +1409,8 @@
       "noDueDate": "Chưa có hạn",
       "dueSoon": "≤ 7 ngày",
       "noDueDateShort": "Chưa có hạn",
+      "chapterShort": "Ch.{number}",
+      "barAria": "{chapter}: {start} đến {end}, {phase}",
       "todayLegend": "Hôm nay"
     },
     "members": {

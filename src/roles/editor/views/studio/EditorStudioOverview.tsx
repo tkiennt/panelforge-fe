@@ -4,7 +4,12 @@ import { useQuery, useQueries } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { getStoredCurrentUserId } from '@/types/workspace';
-import { seriesService, type SeriesProgressDto } from '@/services/series.service';
+import {
+  isForbiddenError,
+  retryUnlessForbidden,
+  seriesService,
+  type SeriesProgressDto,
+} from '@/services/series.service';
 import {
   pickCurrentChapter,
   stageCountsOf,
@@ -107,8 +112,14 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
       queryKey: ['editor-overview-series-progress', s.id],
       queryFn: () => seriesService.getSeriesProgress(s.id),
       staleTime: 60 * 1000,
+      retry: retryUnlessForbidden,
     })),
   });
+  const progressRows = assignedSeries.flatMap((s, idx) => {
+    const q = progressQueries[idx];
+    return q && isForbiddenError(q.error) ? [] : [{ series: s, query: q }];
+  });
+  const progressForbidden = assignedSeries.length > 0 && progressRows.length === 0;
 
   // Nguồn lý do yêu cầu sửa (C2a)
   const {
@@ -392,7 +403,12 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
       )}
 
       {/* 4. Lưới 2 cột: Làm ngay & Tình trạng việc theo series */}
-      <div className='grid grid-cols-2 max-lg:grid-cols-1 gap-3.5 mt-3.5'>
+      <div
+        className={cn(
+          'grid gap-3.5 mt-3.5',
+          progressForbidden ? 'grid-cols-1' : 'grid-cols-2 max-lg:grid-cols-1',
+        )}
+      >
         {/* Panel 1: Làm ngay */}
         <Panel
           title={t('editorOverview.doNow', 'Làm ngay')}
@@ -473,81 +489,107 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
           )}
         </Panel>
 
-        {/* Panel 2: Tình trạng việc theo series */}
-        <Panel
-          title={t('editorOverview.seriesStatus', 'Tình trạng việc theo series')}
-          note={t('editorOverview.seriesStatusSubtitle', 'trang × công đoạn đang mở')}
-          data-testid='panel-series-status'
-        >
-          {isLoadingSeries ? (
-            <div className='space-y-3 py-2'>
-              <Skeleton className='h-8 w-full rounded' />
-              <Skeleton className='h-8 w-full rounded' />
-            </div>
-          ) : isSeriesError ? (
-            <Alert
-              tone='warning'
-              title={t('editorOverview.loadSeriesErrorTitle', 'Lỗi tải danh sách series')}
-              action={
-                <Button size='sm' variant='secondary' onClick={() => refetchSeries()}>
-                  {t('common.retry', 'Thử lại')}
-                </Button>
-              }
-            >
-              {t('editorOverview.loadSeriesErrorDesc', 'Không thể nạp tiến độ series.')}
-            </Alert>
-          ) : assignedSeries.length === 0 ? (
-            <div className='py-8 text-center text-xs text-stone-400'>
-              {t(
-                'editorOverview.noAssignedSeries',
-                'Bạn chưa được phân công làm Editor cho series nào.',
-              )}
-            </div>
-          ) : (
-            <div className='space-y-2.5'>
-              {assignedSeries.map((s) => {
-                const stageCounts = stageCountsOf(
-                  pickCurrentChapter(progressBySeriesId.get(s.id)?.chapters),
-                );
-                const totalStages = Object.values(stageCounts).reduce(
-                  (sum, n) => sum + (n ?? 0),
-                  0,
-                );
-
-                if (totalStages === 0) {
-                  return (
-                    <div
-                      key={s.id}
-                      className='flex items-center justify-between py-1 text-xs text-stone-500'
-                    >
-                      <span className='font-medium text-stone-700 truncate'>{s.title}</span>
-                      <span className='text-stone-400'>
-                        {t('editorOverview.noActiveTasks', 'Chưa có việc')}
-                      </span>
-                    </div>
-                  );
+        {!progressForbidden && (
+          <Panel
+            title={t('editorOverview.seriesStatus', 'Tình trạng việc theo series')}
+            note={t('editorOverview.seriesStatusSubtitle', 'trang × công đoạn đang mở')}
+            data-testid='panel-series-status'
+          >
+            {isLoadingSeries ? (
+              <div className='space-y-3 py-2'>
+                <Skeleton className='h-8 w-full rounded' />
+                <Skeleton className='h-8 w-full rounded' />
+              </div>
+            ) : isSeriesError ? (
+              <Alert
+                tone='warning'
+                title={t('editorOverview.loadSeriesErrorTitle', 'Lỗi tải danh sách series')}
+                action={
+                  <Button size='sm' variant='secondary' onClick={() => refetchSeries()}>
+                    {t('common.retry', 'Thử lại')}
+                  </Button>
                 }
+              >
+                {t('editorOverview.loadSeriesErrorDesc', 'Không thể nạp tiến độ series.')}
+              </Alert>
+            ) : assignedSeries.length === 0 ? (
+              <div className='py-8 text-center text-xs text-stone-400'>
+                {t(
+                  'editorOverview.noAssignedSeries',
+                  'Bạn chưa được phân công làm Editor cho series nào.',
+                )}
+              </div>
+            ) : (
+              <div className='space-y-2.5'>
+                {progressRows.map(({ series: s, query }) => {
+                  if (query?.isLoading) {
+                    return <Skeleton key={s.id} className='h-8 w-full rounded' />;
+                  }
+                  if (query?.isError) {
+                    return (
+                      <div
+                        key={s.id}
+                        className='flex items-center justify-between gap-2 py-1 text-xs'
+                      >
+                        <span className='truncate font-medium text-stone-700 dark:text-stone-300'>
+                          {s.title}
+                        </span>
+                        <span className='flex shrink-0 items-center gap-2 text-rose-600 dark:text-rose-400'>
+                          {t('editorOverview.progressError', 'Không tải được tiến độ')}
+                          <Button
+                            size='sm'
+                            variant='secondary'
+                            onClick={() => void query.refetch()}
+                          >
+                            {t('common.retry', 'Thử lại')}
+                          </Button>
+                        </span>
+                      </div>
+                    );
+                  }
+                  const stageCounts = stageCountsOf(
+                    pickCurrentChapter(progressBySeriesId.get(s.id)?.chapters),
+                  );
+                  const totalStages = Object.values(stageCounts).reduce(
+                    (sum, n) => sum + (n ?? 0),
+                    0,
+                  );
 
-                return (
-                  <Link
-                    key={s.id}
-                    to={buildEditorProductionUrl(workspaceId, s.id)}
-                    className='focus-ring block rounded-md px-1 -mx-1 hover:bg-stone-50 dark:hover:bg-stone-800/60'
-                    data-testid={`series-progress-link-${s.id}`}
-                  >
-                    <StageStackBar
-                      label={s.title}
-                      stages={stageCounts}
-                      data-testid={`series-progress-${s.id}`}
-                    />
-                  </Link>
-                );
-              })}
+                  if (totalStages === 0) {
+                    return (
+                      <div
+                        key={s.id}
+                        className='flex items-center justify-between py-1 text-xs text-stone-500'
+                      >
+                        <span className='font-medium text-stone-700 truncate'>{s.title}</span>
+                        <span className='text-stone-400'>
+                          {t('editorOverview.noActiveTasks', 'Chưa có việc')}
+                        </span>
+                      </div>
+                    );
+                  }
 
-              <StageLegend showDoneHint={true} />
-            </div>
-          )}
-        </Panel>
+                  return (
+                    <Link
+                      key={s.id}
+                      to={buildEditorProductionUrl(workspaceId, s.id)}
+                      className='focus-ring block rounded-md px-1 -mx-1 hover:bg-stone-50 dark:hover:bg-stone-800/60'
+                      data-testid={`series-progress-link-${s.id}`}
+                    >
+                      <StageStackBar
+                        label={s.title}
+                        stages={stageCounts}
+                        data-testid={`series-progress-${s.id}`}
+                      />
+                    </Link>
+                  );
+                })}
+
+                <StageLegend showDoneHint={true} />
+              </div>
+            )}
+          </Panel>
+        )}
       </div>
 
       {/* 5. Lưới 2 cột: Bạn đã xử lý theo ngày (7 ngày) & Lý do yêu cầu sửa (tháng này) */}
@@ -631,6 +673,7 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
                 { value: 'az', label: t('editorOverview.sortAz', 'A-Z') },
               ]}
               showFilters={false}
+              sticky={false}
             />
           </div>
         )}

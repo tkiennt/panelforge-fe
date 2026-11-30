@@ -2980,7 +2980,8 @@
     "searchPlaceholder": "Search by name or code",
     "clearSearch": "Clear search",
     "noMatch": "No matching entries",
-    "eraCount": "{count} eras",
+    "eraCount_one": "{count} era",
+    "eraCount_other": "{count} eras",
     "erasAria": "Character eras",
     "eraPending": "pending",
     "historyTitle": "Version history",
@@ -3031,7 +3032,6 @@
       "BIBLE": "Series Bible",
       "SETUP": "Assignments"
     },
-    "throughput": "Pages finished per week · approved",
     "weeklyDecisions": "Review decisions per week · 4 weeks",
     "approved": "Approved",
     "rejected": "Returned",
@@ -3070,6 +3070,7 @@
     "emptyTitle": "This series has no members yet",
     "emptyDesc": "The producer adds members and assigns work on the series Crew screen.",
     "workloadTitle": "Workload by person",
+    "workloadNote": "whole series",
     "workloadError": "Could not load workload",
     "workloadEmpty": "No work assigned yet",
     "colRole": "Role",
@@ -3093,6 +3094,9 @@
     "waitingForYou": "{n} items waiting for you",
     "allSeries": "All series",
     "filterSeriesAria": "Filter schedule by series",
+    "unknownSeries": "This series is not one you review",
+    "noChapters": "No chapters in progress",
+    "seriesChaptersError": "Could not load chapters for {series}",
     "chapterShort": "Ch.{number}"
   },
   "chapterProduction": {

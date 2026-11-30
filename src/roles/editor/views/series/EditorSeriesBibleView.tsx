@@ -143,19 +143,18 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({ wo
         key: v.variantKey,
         label: v.variantLabel,
         isPending: Boolean(pending),
+        hasEffective: v.revisions.some((r) => r.id === selected.effectiveRevision?.id),
         revision: known.find((r) => r.id === shown.id) ?? shown,
       };
     });
   }, [selected, category, historyQuery.data]);
 
-  const rawEra = Number.parseInt(searchParams.get('era') ?? '', 10);
-  const eraIndex =
-    Number.isInteger(rawEra) && rawEra >= 0 && rawEra < eras.length
-      ? rawEra
-      : eras.some((e) => e.isPending)
-        ? eras.findIndex((e) => e.isPending)
-        : eras.length - 1;
-  const currentEra = eras[eraIndex];
+  const eraParam = searchParams.get('era');
+  const currentEra =
+    eras.find((e) => e.key === eraParam) ??
+    eras.find((e) => e.hasEffective) ??
+    eras.find((e) => e.isPending) ??
+    eras[eras.length - 1];
   const history = [...(historyQuery.data ?? [])].sort((a, b) => b.versionNumber - a.versionNumber);
 
   const setParams = (patch: Record<string, string | null>) =>
@@ -217,9 +216,11 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({ wo
                 label: t(`production.scriptBible.category.${key}`, key),
                 count: (
                   <span className='inline-flex items-center gap-1'>
-                    <span className='text-xs text-stone-500'>{items.length}</span>
+                    <span className='text-xs text-stone-500 dark:text-stone-400'>
+                      {items.length}
+                    </span>
                     {pending > 0 && (
-                      <span className='rounded-full bg-amber-100 px-1.5 text-xs font-semibold text-amber-800'>
+                      <span className='rounded-full bg-amber-100 px-1.5 text-xs font-semibold text-amber-800 dark:bg-amber-950/40 dark:text-amber-300'>
                         {pending}
                       </span>
                     )}
@@ -263,23 +264,23 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({ wo
                             className={cn(
                               'flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs',
                               active
-                                ? 'bg-orange-50 text-stone-900'
-                                : 'text-stone-700 hover:bg-stone-50',
+                                ? 'bg-orange-50 text-stone-900 dark:bg-orange-950/30 dark:text-stone-100'
+                                : 'text-stone-700 hover:bg-stone-50 dark:text-stone-300 dark:hover:bg-stone-800',
                             )}
                           >
                             <span className='min-w-0'>
                               <span className='block truncate font-semibold'>{entry.name}</span>
-                              <span className='block truncate text-stone-500'>
+                              <span className='block truncate text-stone-500 dark:text-stone-400'>
                                 {entry.subtitle || entry.code}
                               </span>
                             </span>
                             {pending ? (
-                              <span className='shrink-0 rounded-full bg-amber-100 px-1.5 text-xs font-semibold text-amber-800'>
+                              <span className='shrink-0 rounded-full bg-amber-100 px-1.5 text-xs font-semibold text-amber-800 dark:bg-amber-950/40 dark:text-amber-300'>
                                 {t('production.seriesBible.waitingYou', 'Chờ bạn xác nhận')}
                               </span>
                             ) : isCanonEntry(entry) ? (
                               <Check
-                                className='h-3.5 w-3.5 shrink-0 text-stone-400'
+                                className='h-3.5 w-3.5 shrink-0 text-stone-400 dark:text-stone-500'
                                 aria-hidden='true'
                               />
                             ) : null}
@@ -305,9 +306,7 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({ wo
                       <SegTabs
                         aria-label={t('production.seriesBible.erasAria', 'Era của nhân vật')}
                         value={currentEra.key}
-                        onChange={(key) =>
-                          setParams({ era: String(eras.findIndex((e) => e.key === key)) })
-                        }
+                        onChange={(key) => setParams({ era: key })}
                         items={eras.map((era) => ({
                           id: era.key,
                           label: era.label,

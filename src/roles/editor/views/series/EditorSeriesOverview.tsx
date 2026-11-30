@@ -5,7 +5,12 @@ import { Check } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { authService } from '@/services/auth.service';
-import { seriesService, type ChapterProgressDto } from '@/services/series.service';
+import {
+  isForbiddenError,
+  retryUnlessForbidden,
+  seriesService,
+  type ChapterProgressDto,
+} from '@/services/series.service';
 import { chapterService, type ReadinessCheckDto } from '@/services/chapter.service';
 import { getSeriesDashboard } from '@/services/pending/seriesDashboard.adapter';
 import { getChangeRequestReasons } from '@/services/pending/editorDashboard.adapter';
@@ -32,7 +37,7 @@ import {
 import { formatDate } from '@/shared/ui/dashboard/format';
 import { chapterStatusToPhase } from '@/shared/lib/productionPhase';
 import { getSeriesReviewStatsQueryKey, useEditorQueue } from '@/roles/editor/hooks';
-import { isUnpublished, phasePercents } from '@/roles/editor/utils/chapterProgress';
+import { phasePercents } from '@/roles/editor/utils/chapterProgress';
 
 const KPI_LINK_CLASS = 'focus-ring block rounded-xl';
 const KPI_CARD_LINK_CLASS = 'h-full hover:border-stone-400 dark:hover:border-stone-600';
@@ -45,6 +50,17 @@ const READINESS_GROUPS = ['SCRIPT', 'BIBLE', 'SETUP'] as const;
 
 const groupPassed = (checks: ReadinessCheckDto[], group: string) =>
   checks.filter((c) => c.group === group && c.mandatory).every((c) => c.passed);
+
+interface ChapterRow {
+  chapterId: string;
+  chapterNumber: number;
+  title: string | null;
+  status: string;
+  targetReleaseDate: string | null;
+  pageCount: number;
+  /** null khi không đọc được tiến độ series (Editor không có quyền /progress). */
+  progress: ChapterProgressDto | null;
+}
 
 const SORT_KEYS = ['number', 'due', 'waiting', 'phase'] as const;
 type SortKey = (typeof SORT_KEYS)[number];
@@ -97,7 +113,15 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
     queryFn: () => seriesService.getSeriesProgress(seriesId),
     enabled: Boolean(seriesId),
     staleTime: 30 * 1000,
+    retry: retryUnlessForbidden,
   });
+  const progressForbidden = isForbiddenError(progressQuery.error);
+  const chapterListQuery = useQuery({
+    queryKey: ['series-chapters', seriesId, 100],
+    queryFn: () => chapterService.getChaptersBySeries(seriesId, 1, 100),
+    enabled: Boolean(seriesId) && progressForbidden,
+  });
+  const chaptersSource = progressForbidden ? chapterListQuery : progressQuery;
   const dashboardQuery = useQuery({
     queryKey: ['pending-series-dashboard', seriesId],
     queryFn: () => getSeriesDashboard(seriesId),
@@ -115,17 +139,35 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
     enabled: Boolean(workspaceId && seriesId),
   });
 
-  const chapters = useMemo(
-    () =>
-      [...(progressQuery.data?.chapters ?? [])]
-        .filter(isUnpublished)
-        .sort((a, b) => a.chapterNumber - b.chapterNumber),
-    [progressQuery.data],
-  );
+  const chapters: ChapterRow[] = useMemo(() => {
+    const rows: ChapterRow[] = progressForbidden
+      ? (chapterListQuery.data?.items ?? []).map((c) => ({
+          chapterId: c.id,
+          chapterNumber: c.chapterNumber,
+          title: c.title ?? null,
+          status: c.status ?? '',
+          targetReleaseDate: c.targetReleaseDate ?? null,
+          pageCount: c.pagesCount,
+          progress: null,
+        }))
+      : (progressQuery.data?.chapters ?? []).map((c) => ({
+          chapterId: c.chapterId,
+          chapterNumber: c.chapterNumber,
+          title: c.title,
+          status: c.status,
+          targetReleaseDate: c.targetReleaseDate,
+          pageCount: c.pageCount,
+          progress: c,
+        }));
+    return rows
+      .filter((c) => chapterStatusToPhase(c.status) !== 'published')
+      .sort((a, b) => a.chapterNumber - b.chapterNumber);
+  }, [progressForbidden, chapterListQuery.data, progressQuery.data]);
   const productionChapter = chapters.find((c) => {
     const phase = chapterStatusToPhase(c.status);
     return phase === 'production' || phase === 'postProduction';
   });
+  const stageChapter = productionChapter?.progress ?? null;
   const preProductionChapters = chapters.filter(
     (c) => chapterStatusToPhase(c.status) === 'preProduction',
   );
@@ -170,10 +212,10 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
     .filter(Boolean)
     .join(' · ');
 
-  const openChapter = (chapter: ChapterProgressDto) =>
+  const openChapter = (chapter: ChapterRow) =>
     navigate(buildEditorProductionUrl(workspaceId, seriesId, { chapterId: chapter.chapterId }));
 
-  const statusText = (chapter: ChapterProgressDto) => {
+  const statusText = (chapter: ChapterRow) => {
     const items = seriesQueue.filter((q) => q.chapterId === chapter.chapterId);
     if (items.length === 0) {
       return chapterStatusToPhase(chapter.status) === 'postProduction'
@@ -231,10 +273,10 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
   ];
 
   const sortedChapters = useMemo(() => {
-    const waitingOf = (c: ChapterProgressDto) => editorQueue.countsByChapter[c.chapterId] ?? 0;
-    const dueOf = (c: ChapterProgressDto) =>
+    const waitingOf = (c: ChapterRow) => editorQueue.countsByChapter[c.chapterId] ?? 0;
+    const dueOf = (c: ChapterRow) =>
       c.targetReleaseDate ? new Date(c.targetReleaseDate).getTime() : Number.POSITIVE_INFINITY;
-    const compare: Record<SortKey, (a: ChapterProgressDto, b: ChapterProgressDto) => number> = {
+    const compare: Record<SortKey, (a: ChapterRow, b: ChapterRow) => number> = {
       number: () => 0,
       due: (a, b) => dueOf(a) - dueOf(b),
       waiting: (a, b) => waitingOf(b) - waitingOf(a),
@@ -328,116 +370,122 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
       )}
 
       <div className='grid grid-cols-1 gap-3.5 lg:grid-cols-2'>
-        <Panel
-          title={
-            productionChapter
-              ? t(
-                  'production.seriesOverview.stageProgress',
-                  { n: productionChapter.chapterNumber, pages: productionChapter.pageCount },
-                  `Tiến độ công đoạn · Ch.${productionChapter.chapterNumber} · ${productionChapter.pageCount} trang`,
-                )
-              : t(
-                  'production.seriesOverview.preProduction',
-                  'Tiền sản xuất · điều kiện để Producer bắt đầu',
-                )
-          }
-        >
-          {progressQuery.isLoading ? (
-            <Skeleton className='h-32 w-full' />
-          ) : progressQuery.isError ? (
-            <Alert
-              tone='danger'
-              title={t('production.seriesOverview.progressError', 'Không tải được tiến độ')}
-              action={
-                <Button size='sm' variant='secondary' onClick={() => void progressQuery.refetch()}>
-                  {t('production.retry', 'Thử lại')}
-                </Button>
-              }
-            />
-          ) : productionChapter ? (
-            <div className='space-y-2'>
-              {[...productionChapter.stages]
-                .sort((a, b) => a.stageOrder - b.stageOrder)
-                .map((st) => (
-                  <StageStackBar
-                    key={st.stageId}
-                    label={st.name}
-                    stages={{
-                      done: st.approved,
-                      review: st.submitted + st.inReview,
-                      doing: st.inProgress,
-                      fix: st.changesRequested,
-                      todo: st.notStarted,
-                    }}
-                  />
-                ))}
-              <StageLegend />
-            </div>
-          ) : preProductionChapters.length === 0 ? (
-            <p className='py-6 text-center text-xs text-stone-400'>
-              {t('production.seriesOverview.noActive', 'Chưa có chương đang làm')}
-            </p>
-          ) : (
-            <ul className='space-y-2'>
-              {preProductionChapters.map((c, idx) => {
-                const readiness = readinessQueries[idx];
-                const checks = readiness?.data?.checks ?? [];
-                const passed = READINESS_GROUPS.filter((g) => groupPassed(checks, g)).length;
-                return (
-                  <li key={c.chapterId}>
-                    <Link
-                      to={buildEditorProductionUrl(workspaceId, seriesId, {
-                        chapterId: c.chapterId,
-                        tab: 'script',
-                      })}
-                      className='flex items-center gap-3 rounded-lg px-2 py-1.5 text-xs hover:bg-stone-50'
-                    >
-                      <span
-                        className={cn(
-                          'h-2 w-2 rounded-full',
-                          passed === READINESS_GROUPS.length ? 'bg-emerald-500' : 'bg-amber-500',
-                        )}
-                        aria-hidden='true'
-                      />
-                      <span className='min-w-0 flex-1 truncate font-semibold text-stone-800'>
-                        {`Ch.${c.chapterNumber}${c.title ? ` · ${c.title}` : ''}`}
-                      </span>
-                      {readiness?.isLoading ? (
-                        <Skeleton className='h-4 w-24' />
-                      ) : readiness?.isError ? (
-                        <span className='text-rose-600'>
-                          {t('production.seriesOverview.readinessError', 'Lỗi tải điều kiện')}
+        {!(progressForbidden && productionChapter) && (
+          <Panel
+            title={
+              stageChapter
+                ? t(
+                    'production.seriesOverview.stageProgress',
+                    { n: stageChapter.chapterNumber, pages: stageChapter.pageCount },
+                    `Tiến độ công đoạn · Ch.${stageChapter.chapterNumber} · ${stageChapter.pageCount} trang`,
+                  )
+                : t(
+                    'production.seriesOverview.preProduction',
+                    'Tiền sản xuất · điều kiện để Producer bắt đầu',
+                  )
+            }
+          >
+            {chaptersSource.isLoading ? (
+              <Skeleton className='h-32 w-full' />
+            ) : chaptersSource.isError ? (
+              <Alert
+                tone='danger'
+                title={t('production.seriesOverview.progressError', 'Không tải được tiến độ')}
+                action={
+                  <Button
+                    size='sm'
+                    variant='secondary'
+                    onClick={() => void chaptersSource.refetch()}
+                  >
+                    {t('production.retry', 'Thử lại')}
+                  </Button>
+                }
+              />
+            ) : stageChapter ? (
+              <div className='space-y-2'>
+                {[...stageChapter.stages]
+                  .sort((a, b) => a.stageOrder - b.stageOrder)
+                  .map((st) => (
+                    <StageStackBar
+                      key={st.stageId}
+                      label={st.name}
+                      stages={{
+                        done: st.approved,
+                        review: st.submitted + st.inReview,
+                        doing: st.inProgress,
+                        fix: st.changesRequested,
+                        todo: st.notStarted,
+                      }}
+                    />
+                  ))}
+                <StageLegend />
+              </div>
+            ) : preProductionChapters.length === 0 ? (
+              <p className='py-6 text-center text-xs text-stone-400'>
+                {t('production.seriesOverview.noActive', 'Chưa có chương đang làm')}
+              </p>
+            ) : (
+              <ul className='space-y-2'>
+                {preProductionChapters.map((c, idx) => {
+                  const readiness = readinessQueries[idx];
+                  const checks = readiness?.data?.checks ?? [];
+                  const passed = READINESS_GROUPS.filter((g) => groupPassed(checks, g)).length;
+                  return (
+                    <li key={c.chapterId}>
+                      <Link
+                        to={buildEditorProductionUrl(workspaceId, seriesId, {
+                          chapterId: c.chapterId,
+                          tab: 'script',
+                        })}
+                        className='flex items-center gap-3 rounded-lg px-2 py-1.5 text-xs hover:bg-stone-50'
+                      >
+                        <span
+                          className={cn(
+                            'h-2 w-2 rounded-full',
+                            passed === READINESS_GROUPS.length ? 'bg-emerald-500' : 'bg-amber-500',
+                          )}
+                          aria-hidden='true'
+                        />
+                        <span className='min-w-0 flex-1 truncate font-semibold text-stone-800'>
+                          {`Ch.${c.chapterNumber}${c.title ? ` · ${c.title}` : ''}`}
                         </span>
-                      ) : (
-                        <>
-                          {READINESS_GROUPS.map((g) => (
-                            <span
-                              key={g}
-                              className={cn(
-                                'inline-flex items-center gap-0.5 rounded-full border px-1.5',
-                                groupPassed(checks, g)
-                                  ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                                  : 'border-amber-200 bg-amber-50 text-amber-800',
-                              )}
-                            >
-                              {groupPassed(checks, g) ? (
-                                <Check className='h-3 w-3' aria-hidden='true' />
-                              ) : (
-                                '!'
-                              )}
-                              {t(`production.seriesOverview.readiness.${g}`, g)}
-                            </span>
-                          ))}
-                          <span className='text-stone-500'>{`${passed}/${READINESS_GROUPS.length}`}</span>
-                        </>
-                      )}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </Panel>
+                        {readiness?.isLoading ? (
+                          <Skeleton className='h-4 w-24' />
+                        ) : readiness?.isError ? (
+                          <span className='text-rose-600'>
+                            {t('production.seriesOverview.readinessError', 'Lỗi tải điều kiện')}
+                          </span>
+                        ) : (
+                          <>
+                            {READINESS_GROUPS.map((g) => (
+                              <span
+                                key={g}
+                                className={cn(
+                                  'inline-flex items-center gap-0.5 rounded-full border px-1.5',
+                                  groupPassed(checks, g)
+                                    ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                                    : 'border-amber-200 bg-amber-50 text-amber-800',
+                                )}
+                              >
+                                {groupPassed(checks, g) ? (
+                                  <Check className='h-3 w-3' aria-hidden='true' />
+                                ) : (
+                                  '!'
+                                )}
+                                {t(`production.seriesOverview.readiness.${g}`, g)}
+                              </span>
+                            ))}
+                            <span className='text-stone-500'>{`${passed}/${READINESS_GROUPS.length}`}</span>
+                          </>
+                        )}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </Panel>
+        )}
 
         <Panel
           title={t('production.seriesOverview.weeklyDecisions', 'Lượt duyệt theo tuần · 4 tuần')}
@@ -447,9 +495,19 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
           {reviewStatsQuery.isPending ? (
             <Skeleton className='h-32 w-full' />
           ) : reviewStatsQuery.isError ? (
-            <p className='py-6 text-center text-xs text-rose-600 dark:text-rose-400'>
-              {t('production.seriesOverview.kpi.statsError', 'Không tải được số liệu duyệt')}
-            </p>
+            <Alert
+              tone='danger'
+              title={t('production.seriesOverview.kpi.statsError', 'Không tải được số liệu duyệt')}
+              action={
+                <Button
+                  size='sm'
+                  variant='secondary'
+                  onClick={() => void reviewStatsQuery.refetch()}
+                >
+                  {t('production.retry', 'Thử lại')}
+                </Button>
+              }
+            />
           ) : weeklyTotal === 0 ? (
             <p className='py-6 text-center text-xs text-stone-400 dark:text-stone-500'>
               {t('production.seriesOverview.noData', 'Chưa có dữ liệu')}
@@ -485,8 +543,20 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
           ) : undefined
         }
       >
-        {chapters.length === 0 ? (
-          <p className='py-6 text-center text-xs text-stone-400'>
+        {chaptersSource.isLoading ? (
+          <Skeleton className='h-32 w-full' />
+        ) : chaptersSource.isError ? (
+          <Alert
+            tone='danger'
+            title={t('production.seriesOverview.progressError', 'Không tải được tiến độ')}
+            action={
+              <Button size='sm' variant='secondary' onClick={() => void chaptersSource.refetch()}>
+                {t('production.retry', 'Thử lại')}
+              </Button>
+            }
+          />
+        ) : chapters.length === 0 ? (
+          <p className='py-6 text-center text-xs text-stone-400 dark:text-stone-500'>
             {t('production.seriesOverview.noActive', 'Chưa có chương đang làm')}
           </p>
         ) : (
@@ -545,7 +615,11 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
                         <PhasePill chapterStatus={c.status} variant='short' />
                       </td>
                       <td className='p-2'>
-                        <PhaseBar phases={phasePercents(c)} />
+                        {c.progress ? (
+                          <PhaseBar phases={phasePercents(c.progress)} />
+                        ) : (
+                          <span className='text-stone-400 dark:text-stone-500'>—</span>
+                        )}
                       </td>
                       <td className='p-2 text-xs text-stone-500'>{statusText(c)}</td>
                       <td className='p-2'>

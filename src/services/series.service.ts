@@ -267,6 +267,24 @@ function extractError(err: any, defaultMsg: string): string {
   return err.response?.data?.error || err.response?.data?.message || defaultMsg;
 }
 
+/** Lỗi gọi API series còn giữ mã HTTP để màn hình phân biệt 403 (không có quyền) với lỗi khác. */
+export class SeriesRequestError extends Error {
+  readonly status?: number;
+
+  constructor(message: string, status?: number) {
+    super(message);
+    this.status = status;
+    this.name = 'SeriesRequestError';
+  }
+}
+
+export const isForbiddenError = (error: unknown): boolean =>
+  error instanceof SeriesRequestError && error.status === 403;
+
+/** Không thử lại khi bị 403: quyền không đổi giữa các lần gọi. */
+export const retryUnlessForbidden = (failureCount: number, error: unknown): boolean =>
+  !isForbiddenError(error) && failureCount < 3;
+
 export const seriesService = {
   /** GET /workspaces/{workspaceId}/series — ném lỗi khi thất bại (dùng cho ProducerStudioOverview) */
   async fetchSeriesList(workspaceId: string, search?: string): Promise<SeriesDto[]> {
@@ -373,7 +391,10 @@ export const seriesService = {
       const res = await axiosClient.get(`/series/${seriesId}/progress`);
       return res.data;
     } catch (err: any) {
-      throw new Error(extractError(err, translate('errors.services.series.getProgressFailed')));
+      throw new SeriesRequestError(
+        extractError(err, translate('errors.services.series.getProgressFailed')),
+        err?.response?.status,
+      );
     }
   },
 

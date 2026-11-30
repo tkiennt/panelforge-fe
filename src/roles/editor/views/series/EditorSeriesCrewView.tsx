@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { AlertTriangle, Users } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { seriesService } from '@/services/series.service';
+import { isForbiddenError, retryUnlessForbidden, seriesService } from '@/services/series.service';
 import { chapterService } from '@/services/chapter.service';
 import { assignmentService } from '@/services/assignment.service';
 import { pipelineService } from '@/services/pipeline.service';
@@ -67,7 +67,9 @@ export const EditorSeriesCrewView: React.FC = () => {
     queryFn: () => seriesService.getSeriesProgress(seriesId),
     enabled: Boolean(seriesId),
     staleTime: 60 * 1000,
+    retry: retryUnlessForbidden,
   });
+  const workloadForbidden = isForbiddenError(progressQuery.error);
 
   const activeChapters = useMemo(
     () =>
@@ -296,85 +298,93 @@ export const EditorSeriesCrewView: React.FC = () => {
         )}
       </Panel>
 
-      <Panel title={t('production.seriesCrew.workloadTitle', 'Khối lượng theo người')}>
-        {progressQuery.isLoading ? (
-          <Skeleton className='h-32 w-full' />
-        ) : progressQuery.isError ? (
-          <Alert
-            tone='danger'
-            title={t('production.seriesCrew.workloadError', 'Không tải được khối lượng')}
-            action={
-              <Button size='sm' variant='secondary' onClick={() => void progressQuery.refetch()}>
-                {t('production.retry', 'Thử lại')}
-              </Button>
-            }
-          />
-        ) : workload.length === 0 ? (
-          <p className='py-4 text-center text-xs text-stone-500 dark:text-stone-400'>
-            {t('production.seriesCrew.workloadEmpty', 'Chưa có việc được giao')}
-          </p>
-        ) : (
-          <div className='overflow-x-auto'>
-            <table className='w-full min-w-[560px] text-left text-sm' data-testid='editor-workload'>
-              <thead>
-                <tr className='border-b border-stone-200 text-xs text-stone-500 dark:border-stone-800 dark:text-stone-400'>
-                  <th className='p-2 font-medium'>
-                    {t('production.seriesCrew.member', 'Thành viên')}
-                  </th>
-                  <th className='p-2 font-medium'>
-                    {t('production.seriesCrew.colRole', 'Vai trò')}
-                  </th>
-                  <th className='p-2 text-right font-medium'>
-                    {t('production.seriesCrew.openWork', 'Việc mở')}
-                  </th>
-                  <th className='p-2 text-right font-medium'>
-                    {t('production.seriesCrew.colOverdue', 'Trễ hạn')}
-                  </th>
-                  <th className='p-2 text-right font-medium'>
-                    {t('production.seriesCrew.colWaitingReview', 'Chờ duyệt')}
-                  </th>
-                  <th className='p-2 text-right font-medium'>
-                    {t('production.seriesCrew.colDone', 'Đã xong')}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {workload.map((w) => (
-                  <tr
-                    key={`${w.userId}-${w.role}`}
-                    className='border-b border-stone-100 dark:border-stone-800'
-                  >
-                    <td className='p-2 font-medium text-stone-900 dark:text-stone-100'>
-                      {w.fullName}
-                    </td>
-                    <td className='p-2 text-xs text-stone-600 dark:text-stone-400'>
-                      {roleLabel(w.role)}
-                    </td>
-                    <td className='p-2 text-right tabular-nums text-stone-700 dark:text-stone-300'>
-                      {numberFmt.format(w.open)}
-                    </td>
-                    <td
-                      className={
-                        w.overdue > 0
-                          ? 'p-2 text-right font-semibold tabular-nums text-rose-700 dark:text-rose-400'
-                          : 'p-2 text-right tabular-nums text-stone-400 dark:text-stone-500'
-                      }
-                    >
-                      {numberFmt.format(w.overdue)}
-                    </td>
-                    <td className='p-2 text-right tabular-nums text-stone-700 dark:text-stone-300'>
-                      {numberFmt.format(w.waitingReview)}
-                    </td>
-                    <td className='p-2 text-right tabular-nums text-stone-700 dark:text-stone-300'>
-                      {numberFmt.format(w.done)}
-                    </td>
+      {!workloadForbidden && (
+        <Panel
+          title={t('production.seriesCrew.workloadTitle', 'Khối lượng theo người')}
+          note={t('production.seriesCrew.workloadNote', 'toàn series')}
+        >
+          {progressQuery.isLoading ? (
+            <Skeleton className='h-32 w-full' />
+          ) : progressQuery.isError ? (
+            <Alert
+              tone='danger'
+              title={t('production.seriesCrew.workloadError', 'Không tải được khối lượng')}
+              action={
+                <Button size='sm' variant='secondary' onClick={() => void progressQuery.refetch()}>
+                  {t('production.retry', 'Thử lại')}
+                </Button>
+              }
+            />
+          ) : workload.length === 0 ? (
+            <p className='py-4 text-center text-xs text-stone-500 dark:text-stone-400'>
+              {t('production.seriesCrew.workloadEmpty', 'Chưa có việc được giao')}
+            </p>
+          ) : (
+            <div className='overflow-x-auto'>
+              <table
+                className='w-full min-w-[560px] text-left text-sm'
+                data-testid='editor-workload'
+              >
+                <thead>
+                  <tr className='border-b border-stone-200 text-xs text-stone-500 dark:border-stone-800 dark:text-stone-400'>
+                    <th className='p-2 font-medium'>
+                      {t('production.seriesCrew.member', 'Thành viên')}
+                    </th>
+                    <th className='p-2 font-medium'>
+                      {t('production.seriesCrew.colRole', 'Vai trò')}
+                    </th>
+                    <th className='p-2 text-right font-medium'>
+                      {t('production.seriesCrew.openWork', 'Việc mở')}
+                    </th>
+                    <th className='p-2 text-right font-medium'>
+                      {t('production.seriesCrew.colOverdue', 'Trễ hạn')}
+                    </th>
+                    <th className='p-2 text-right font-medium'>
+                      {t('production.seriesCrew.colWaitingReview', 'Chờ duyệt')}
+                    </th>
+                    <th className='p-2 text-right font-medium'>
+                      {t('production.seriesCrew.colDone', 'Đã xong')}
+                    </th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Panel>
+                </thead>
+                <tbody>
+                  {workload.map((w) => (
+                    <tr
+                      key={`${w.userId}-${w.role}`}
+                      className='border-b border-stone-100 dark:border-stone-800'
+                    >
+                      <td className='p-2 font-medium text-stone-900 dark:text-stone-100'>
+                        {w.fullName}
+                      </td>
+                      <td className='p-2 text-xs text-stone-600 dark:text-stone-400'>
+                        {roleLabel(w.role)}
+                      </td>
+                      <td className='p-2 text-right tabular-nums text-stone-700 dark:text-stone-300'>
+                        {numberFmt.format(w.open)}
+                      </td>
+                      <td
+                        className={
+                          w.overdue > 0
+                            ? 'p-2 text-right font-semibold tabular-nums text-rose-700 dark:text-rose-400'
+                            : 'p-2 text-right tabular-nums text-stone-400 dark:text-stone-500'
+                        }
+                      >
+                        {numberFmt.format(w.overdue)}
+                      </td>
+                      <td className='p-2 text-right tabular-nums text-stone-700 dark:text-stone-300'>
+                        {numberFmt.format(w.waitingReview)}
+                      </td>
+                      <td className='p-2 text-right tabular-nums text-stone-700 dark:text-stone-300'>
+                        {numberFmt.format(w.done)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Panel>
+      )}
     </div>
   );
 };

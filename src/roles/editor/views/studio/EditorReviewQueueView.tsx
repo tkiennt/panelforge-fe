@@ -79,16 +79,8 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
   const { t, lang } = useTranslation('workspace');
 
   const selectedSeriesId = searchParams.get('series') || 'all';
-  const rawKind = searchParams.get('kind') || '';
-  const selectedKinds = useMemo(
-    () =>
-      rawKind
-        .split(',')
-        .map((k) => k.trim())
-        .filter((k): k is EditorQueueKind => (KINDS as string[]).includes(k)),
-    [rawKind],
-  );
-  const kindFilterValue = selectedKinds.length === 0 ? 'all' : selectedKinds.join(',');
+  const rawKind = searchParams.get('kind');
+  const selectedKind = KINDS.find((k) => k === rawKind) ?? null;
 
   const resolvedUserId = useMemo(() => {
     if (propUserId !== undefined) return propUserId;
@@ -137,18 +129,18 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
   }, [sanitizedQueue, selectedSeriesId]);
 
   const filteredQueue = useMemo(() => {
-    if (selectedKinds.length === 0) return seriesQueue;
-    return seriesQueue.filter((item) => selectedKinds.some((k) => matchesKind(item, k)));
-  }, [seriesQueue, selectedKinds]);
+    if (!selectedKind) return seriesQueue;
+    return seriesQueue.filter((item) => matchesKind(item, selectedKind));
+  }, [seriesQueue, selectedKind]);
 
   const filteredWaitingOnOthers = useMemo(
     () =>
       editorQueue.waitingOnOthers.filter(
         (item) =>
           (selectedSeriesId === 'all' || item.seriesId === selectedSeriesId) &&
-          (selectedKinds.length === 0 || selectedKinds.some((k) => matchesKind(item, k))),
+          (!selectedKind || matchesKind(item, selectedKind)),
       ),
-    [editorQueue.waitingOnOthers, selectedSeriesId, selectedKinds],
+    [editorQueue.waitingOnOthers, selectedSeriesId, selectedKind],
   );
 
   const kindOptions = useMemo(
@@ -257,7 +249,7 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
         />
         <FilterChips
           options={kindOptions}
-          value={kindFilterValue}
+          value={selectedKind ?? 'all'}
           onChange={handleKindFilterChange}
           aria-label={t('editorReviewQueue.filterByKindAria', 'Lọc danh sách theo loại')}
           data-testid='review-queue-kind-filter'
@@ -331,6 +323,10 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
                       const displaySubtitle = item.subtitle || desc.subtitle;
                       const targetHref = targetToHref(item.target, workspaceId, item.seriesId);
                       const waitStr = formatRelativeWait(item.waitingSince, undefined, localeStr);
+                      const heldByOther =
+                        item.heldByUserId && item.heldByUserId !== resolvedUserId
+                          ? item.heldByName || null
+                          : null;
 
                       return (
                         <Link
@@ -338,7 +334,7 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
                           to={targetHref}
                           className={cn(
                             'block p-3 rounded-lg border border-stone-200/90 bg-white hover:border-stone-400 hover:shadow-xs transition-all focus-visible:outline-2 focus-visible:outline-orange-500 cursor-pointer text-stone-900 group dark:border-stone-800 dark:bg-stone-900 dark:text-stone-100 dark:hover:border-stone-600',
-                            item.heldByName && 'opacity-60 hover:opacity-100',
+                            heldByOther && 'opacity-60 hover:opacity-100',
                           )}
                           data-testid={`queue-card-${item.id ?? idx}`}
                         >
@@ -403,15 +399,15 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
                               )}
                             </div>
                           </div>
-                          {item.heldByName && (
+                          {heldByOther && (
                             <div
                               className='mt-2 text-xs font-medium text-amber-800 dark:text-amber-400'
                               data-testid={`held-by-${item.id ?? idx}`}
                             >
                               {t(
                                 'editorReviewQueue.heldBy',
-                                { name: item.heldByName },
-                                `${item.heldByName} đang duyệt`,
+                                { name: heldByOther },
+                                `${heldByOther} đang duyệt`,
                               )}
                             </div>
                           )}
