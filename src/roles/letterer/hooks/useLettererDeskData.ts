@@ -1,12 +1,8 @@
 import { useCallback, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
-import { authService } from '@/services/auth.service';
-import { seriesService } from '@/services/series.service';
-import { chapterService, type ChapterDto } from '@/services/chapter.service';
 import { pipelineService } from '@/services/pipeline.service';
 import { assignmentService } from '@/services/assignment.service';
-import { chapterEditionService } from '@/services/chapter-edition.service';
 import { pageService, type PageDto } from '@/services/page.service';
 import { panelService } from '@/services/panel.service';
 import { scriptLineService } from '@/services/scriptLine.service';
@@ -23,7 +19,7 @@ import {
   type PanelPageRef,
 } from '@/shared/features/lettering/deskScript';
 import { fetchPageArtworks } from '@/shared/features/lettering/pageArtworks';
-import { isLettererLot } from '@/roles/letterer/hooks/useLettererTodos';
+import { useLettererDeskFrame } from '@/roles/letterer/hooks/useLettererDeskFrame';
 import { resolveLetterStageIds } from '@/roles/letterer/lib/letterPageState';
 
 interface DeskPagesData {
@@ -52,33 +48,8 @@ export function useLettererDeskData(
   const { t } = useTranslation('pipeline');
   const queryClient = useQueryClient();
 
-  const meQuery = useQuery({
-    queryKey: ['auth', 'me'],
-    queryFn: () => authService.getMe(),
-    staleTime: 5 * 60 * 1000,
-  });
-  const seriesQuery = useQuery({
-    queryKey: ['series', seriesId],
-    queryFn: () => seriesService.getSeriesById(seriesId),
-    enabled: Boolean(seriesId),
-  });
-  const chaptersQuery = useQuery({
-    queryKey: ['chapters', seriesId],
-    queryFn: () => chapterService.getChaptersBySeries(seriesId, 1, 100),
-    enabled: Boolean(seriesId),
-  });
-  const lotsQuery = useQuery({
-    queryKey: ['letterer-series-lots', workspaceId, seriesId],
-    queryFn: () =>
-      assignmentService.getMyTaskLots(workspaceId, { seriesId, includeCompleted: true }),
-    enabled: Boolean(workspaceId && seriesId),
-    staleTime: 30 * 1000,
-  });
-  const editionsQuery = useQuery({
-    queryKey: ['letterer-edition-tasks'],
-    queryFn: () => chapterEditionService.getMyEditionTasks(),
-    staleTime: 30 * 1000,
-  });
+  const frame = useLettererDeskFrame(workspaceId, seriesId, chapterId);
+  const { meQuery } = frame;
   const pipelineQuery = useQuery({
     queryKey: ['series-pipeline', seriesId],
     queryFn: () => pipelineService.getSeriesPipeline(seriesId),
@@ -148,32 +119,6 @@ export function useLettererDeskData(
     enabled: Boolean(chapterId && selectedPage),
   });
 
-  const chapters: ChapterDto[] = useMemo(() => {
-    const data = chaptersQuery.data;
-    if (!data) return [];
-    return Array.isArray(data) ? data : (data.items ?? []);
-  }, [chaptersQuery.data]);
-
-  const myEditions = useMemo(
-    () => (editionsQuery.data ?? []).filter((ed) => ed.seriesId === seriesId),
-    [editionsQuery.data, seriesId],
-  );
-  /** Chương có việc chữ hoặc bản dịch của tôi (cho `<select>` chương trên header). */
-  const myChapters = useMemo(() => {
-    const ids = new Set<string>();
-    (lotsQuery.data ?? [])
-      .filter((lot) => lot.seriesId === seriesId && isLettererLot(lot))
-      .forEach((lot) => ids.add(lot.chapterId));
-    myEditions.forEach((ed) => ids.add(ed.chapterId));
-    return chapters
-      .filter((ch) => ids.has(ch.id))
-      .sort((a, b) => a.chapterNumber - b.chapterNumber);
-  }, [lotsQuery.data, myEditions, chapters, seriesId]);
-  const chapterEditions = useMemo(
-    () => myEditions.filter((ed) => ed.chapterId === chapterId),
-    [myEditions, chapterId],
-  );
-
   const taskGrid = taskGridQuery.data ?? null;
   const letterStageIds = useMemo(
     () => resolveLetterStageIds(pipelineQuery.data?.stages ?? [], taskGrid?.stages),
@@ -229,7 +174,7 @@ export function useLettererDeskData(
     });
   }, [scriptQuery.data, pages, panelPageMap, characterById, bibleEntries, castVariantOf, t]);
 
-  const series = seriesQuery.data;
+  const { series } = frame;
   const originalLang = series?.originalLanguage || 'vi';
   const isRTL =
     series?.readingDirection === undefined || series?.readingDirection === null
@@ -261,25 +206,18 @@ export function useLettererDeskData(
     [queryClient, chapterId],
   );
 
-  const chapter = chapters.find((ch) => ch.id === chapterId) ?? null;
-  const isFrameLoading =
-    seriesQuery.isLoading ||
-    chaptersQuery.isLoading ||
-    lotsQuery.isLoading ||
-    editionsQuery.isLoading;
-  const frameQueries = [seriesQuery, chaptersQuery, lotsQuery, editionsQuery];
   /** Chỉ trang/khung và lưới ô mới chặn canvas; nguồn phụ lỗi thì báo tại chỗ dùng. */
   const blockingQueries = [taskGridQuery, pagesQuery];
   const sourceIssue = (query: { isError: boolean; error: unknown; refetch: () => unknown }) =>
     query.isError ? { error: query.error, retry: () => void query.refetch() } : null;
 
   return {
-    me: meQuery.data ?? null,
+    me: frame.me,
     series,
-    seriesTitle: series?.title ?? '',
-    chapter,
-    myChapters,
-    chapterEditions,
+    seriesTitle: frame.seriesTitle,
+    chapter: frame.chapter,
+    myChapters: frame.myChapters,
+    chapterEditions: frame.chapterEditions,
     pages,
     panelsByPageId,
     selectedPage,
@@ -298,9 +236,9 @@ export function useLettererDeskData(
     isRTL,
     reloadPages,
     markBalloonCheckDone,
-    isFrameLoading,
-    frameError: frameQueries.find((q) => q.isError)?.error ?? null,
-    retryFrame: () => frameQueries.filter((q) => q.isError).forEach((q) => void q.refetch()),
+    isFrameLoading: frame.isFrameLoading,
+    frameError: frame.frameError,
+    retryFrame: frame.retryFrame,
     isDeskLoading: [...blockingQueries, meQuery, pipelineQuery].some((q) => q.isLoading),
     deskError: blockingQueries.find((q) => q.isError)?.error ?? null,
     retryDesk: () => blockingQueries.filter((q) => q.isError).forEach((q) => void q.refetch()),
