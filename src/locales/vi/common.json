@@ -1,4 +1,5 @@
 {
+  "notice": "Thông báo",
   "actions": {
     "save": "Lưu",
     "saving": "Đang lưu...",

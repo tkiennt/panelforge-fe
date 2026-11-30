@@ -358,6 +358,10 @@ export interface ChangeRequestDto {
   layer?: ChangeRequestLayer;
   objectionReason?: string | null;
   objectedAt?: string | null;
+  /** Số vòng phản đối; giữ nguyên khi người tạo hoặc Producer giữ yêu cầu. */
+  disputeRound?: number | null;
+  keptAt?: string | null;
+  keepReason?: string | null;
 }
 
 export interface ChangeRequestItemRequest {

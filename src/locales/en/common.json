@@ -1,4 +1,5 @@
 {
+  "notice": "Notice",
   "actions": {
     "save": "Save",
     "saving": "Saving...",

@@ -10,7 +10,8 @@ import { Skeleton } from '@/shared/ui/Skeleton';
 import { StatusPill } from '@/shared/ui/dashboard/StatusPill';
 import { ReasonForm } from '@/shared/components/ReasonForm';
 import { assignmentService, extractError } from '@/services/assignment.service';
-import { getDisputeInfo, keepChangeRequest } from '@/services/pending/changeRequestDispute.adapter';
+import { getDisputeInfo } from '@/services/pending/changeRequestDispute.adapter';
+import { features } from '@/config/features';
 import {
   EDITOR_DASHBOARD_QUERY_KEY,
   getSeriesReviewStatsQueryKey,
@@ -305,13 +306,13 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
     try {
       if (onKeepCr) {
         await onKeepCr(crId, reply);
-      } else {
-        await keepChangeRequest(chapterId || '', crId, reply);
+      } else if (chapterId) {
+        await assignmentService.keepChangeRequest(chapterId, crId, reply);
       }
+      handleActionSuccess(t('production.review.keepCrSuccess', 'Đã giữ yêu cầu sửa'));
       setActiveReasonPrompt(null);
     } catch (err) {
-      const msg = err?.message || t('production.review.keepNotSupported', 'Chưa hỗ trợ');
-      toast.warning(t('common.notice', 'Thông báo'), msg);
+      handleActionError(err, t('production.review.keepCrError', 'Không thể giữ yêu cầu sửa'));
     } finally {
       setActionBusyId(null);
     }
@@ -952,7 +953,15 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
                           data-testid='dispute-note'
                         >
                           <span className='font-bold block'>
-                            {t('production.crStatus.disputed', 'Bị phản đối')}:
+                            {t('production.crStatus.disputed', 'Bị phản đối')}
+                            {dispute.disputeRound
+                              ? ` · ${t(
+                                  'production.review.disputeRoundLabel',
+                                  { round: dispute.disputeRound },
+                                  `Vòng tranh luận ${dispute.disputeRound}`,
+                                )}`
+                              : ''}
+                            :
                           </span>
                           <p>{dispute.disputeReason}</p>
                         </div>
@@ -1010,16 +1019,28 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
                                   {t('production.review.agreeCloseDisputeBtn', 'Đồng ý, đóng')}
                                 </button>
                               )}
-                              <button
-                                type='button'
-                                disabled={isBusy}
-                                onClick={() =>
-                                  setActiveReasonPrompt({ type: 'keepCr', crId: cr.id })
-                                }
-                                className='text-xs font-semibold text-rose-600 hover:text-rose-800 cursor-pointer disabled:opacity-50'
-                              >
-                                {t('production.review.keepCrBtn', 'Giữ yêu cầu')}
-                              </button>
+                              {features.crKeep && canRejectCr(cr) ? (
+                                <button
+                                  type='button'
+                                  disabled={isBusy}
+                                  onClick={() =>
+                                    setActiveReasonPrompt({ type: 'keepCr', crId: cr.id })
+                                  }
+                                  className='text-xs font-semibold text-rose-600 hover:text-rose-800 cursor-pointer disabled:opacity-50'
+                                >
+                                  {t('production.review.keepCrBtn', 'Giữ yêu cầu')}
+                                </button>
+                              ) : (
+                                <p
+                                  className='w-full text-xs text-stone-500 dark:text-stone-400'
+                                  data-testid='keep-cr-disabled-hint'
+                                >
+                                  {t(
+                                    'production.review.keepCrDisabledHint',
+                                    'Muốn giữ yêu cầu: trả lời trong ghi chú, chờ Producer quyết định.',
+                                  )}
+                                </p>
+                              )}
                             </>
                           )}
 

@@ -733,6 +733,27 @@ export const assignmentService = {
   },
 
   /**
+   * Bác phản đối, giữ yêu cầu sửa mở (POST /api/chapters/{chapterId}/change-requests/{changeRequestId}/keep)
+   */
+  keepChangeRequest: async (
+    chapterId: string,
+    changeRequestId: string,
+    reason: string,
+  ): Promise<ChangeRequestDto> => {
+    try {
+      const response = await axiosClient.post(
+        `/chapters/${chapterId}/change-requests/${changeRequestId}/keep`,
+        { reason },
+      );
+      return response.data;
+    } catch (error: any) {
+      throw new Error(
+        extractError(error, translate('errors.services.assignment.keepChangeRequestFailed')),
+      );
+    }
+  },
+
+  /**
    * B4 / BR-40: Người chịu trách nhiệm phản đối Change Request (POST /api/chapters/{chapterId}/change-requests/{changeRequestId}/object)
    */
   objectChangeRequest: async (
