@@ -5,6 +5,9 @@ export interface FilterChipOption {
   id: string;
   label: string;
   count?: number;
+  disabled?: boolean;
+  /** Lý do khi chip bị khoá (hiện ở tooltip). */
+  title?: string;
 }
 
 export interface FilterChipsProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'onChange'> {
@@ -34,16 +37,18 @@ export const FilterChips = forwardRef<HTMLDivElement, FilterChipsProps>(function
             key={opt.id}
             type='button'
             aria-pressed={selected}
+            disabled={opt.disabled}
+            title={opt.title}
             onClick={() => onChange(opt.id)}
             onKeyDown={(e) => {
-              if (e.nativeEvent.isComposing) return;
+              if (e.nativeEvent.isComposing || opt.disabled) return;
               if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
                 onChange(opt.id);
               }
             }}
             className={cn(
-              'inline-flex items-center gap-1.5 px-2.5 py-1 text-xs rounded-full border transition-all cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-orange-500 focus-visible:outline-offset-1',
+              'inline-flex items-center gap-1.5 px-2.5 py-1 text-xs rounded-full border transition-all cursor-pointer whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-orange-500 focus-visible:outline-offset-1',
               selected
                 ? 'border-stone-800 dark:border-stone-200 bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 font-semibold shadow-xs'
                 : 'border-stone-200 dark:border-stone-700 bg-transparent text-stone-600 dark:text-stone-400 hover:border-stone-400 dark:hover:border-stone-500 font-medium',
@@ -53,7 +58,7 @@ export const FilterChips = forwardRef<HTMLDivElement, FilterChipsProps>(function
             {opt.count !== undefined && (
               <span
                 className={cn(
-                  'text-[11px] tabular-nums',
+                  'text-xs tabular-nums',
                   selected
                     ? 'text-stone-300 dark:text-stone-600 font-normal'
                     : 'text-stone-400 dark:text-stone-500',

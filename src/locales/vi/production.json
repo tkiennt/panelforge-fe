@@ -192,7 +192,20 @@
     "triageIgnorePrompt": "Lý do bỏ qua phát hiện (BR-21)",
     "triageClarifyPrompt": "Nội dung cần làm rõ / câu hỏi",
     "triageSuccess": "Đã cập nhật phân loại phát hiện",
-    "conflictReloaded": "Dữ liệu vừa thay đổi, đã tải lại"
+    "conflictReloaded": "Dữ liệu vừa thay đổi, đã tải lại",
+    "viewMode": {
+      "label": "Chế độ xem",
+      "full": "Tranh + chữ",
+      "art": "Chỉ tranh",
+      "compare": "So với phác thảo",
+      "noLettering": "Pipeline không có công đoạn chữ",
+      "noSketch": "Chưa có phác thảo đã duyệt cho trang này"
+    },
+    "markHint": "Bấm khung hoặc kéo để khoanh vùng",
+    "sketchCaption": "Phác thảo đã duyệt",
+    "regionOutsidePanel": "Vùng khoanh phải nằm trong một khung",
+    "removeRegion": "Xoá vùng ở khung {panel}",
+    "regionChip": "Vùng K{panel} ×"
   },
   "tabs": {
     "script": "Kịch bản",

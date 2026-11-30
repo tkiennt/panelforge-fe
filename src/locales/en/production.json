@@ -192,7 +192,20 @@
     "triageIgnorePrompt": "Reason to ignore finding (BR-21)",
     "triageClarifyPrompt": "Clarification details / question",
     "triageSuccess": "Finding triage updated",
-    "conflictReloaded": "Data has just changed, reloaded"
+    "conflictReloaded": "Data has just changed, reloaded",
+    "viewMode": {
+      "label": "View mode",
+      "full": "Art + text",
+      "art": "Art only",
+      "compare": "Compare with sketch",
+      "noLettering": "The pipeline has no lettering stage",
+      "noSketch": "No approved sketch for this page yet"
+    },
+    "markHint": "Click a panel or drag to mark an area",
+    "sketchCaption": "Approved sketch",
+    "regionOutsidePanel": "The marked area must be inside a panel",
+    "removeRegion": "Remove area in panel {panel}",
+    "regionChip": "Area K{panel} ×"
   },
   "tabs": {
     "script": "Script",

@@ -1,5 +1,6 @@
 import React, { useMemo, useState, useEffect, useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useSearchParams } from 'react-router-dom';
 import type { ChapterDto } from '@/services/chapter.service';
 import type { TaskGridDto, StageTaskDto, TaskGridPageDto } from '@/types';
 import type { ChangeRequestDto, ConsistencyFindingDto } from '@/types/pipeline';
@@ -17,6 +18,15 @@ import { Alert } from '@/shared/ui/Alert';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { Button } from '@/shared/ui/Button';
 import { PagePanelOverlay } from './PagePanelOverlay';
+import { ArtworkCanvas } from '@/roles/editor/views/artwork-review/ArtworkCanvas';
+import {
+  parseRegion,
+  type Box,
+  type CanvasRegion,
+} from '@/roles/editor/views/artwork-review/artworkModel';
+import { FilterChips } from '@/shared/ui/dashboard/FilterChips';
+import { parseBoundingBox } from '@/shared/utils/panelBoundingBox';
+import { isValidBoundingBox } from './pageReviewRules';
 import { PageReviewPanel } from './PageReviewPanel';
 import { useStageTaskPageReview } from '@/roles/editor/hooks/useStageTaskPageReview';
 import type { TaskGridStageDto } from '@/types';
@@ -31,6 +41,8 @@ import type { StageOrderInfo } from '@/services/selectPageArtwork';
 import { findNextReviewPage } from './pageReviewRules';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
+
+type PageViewMode = 'full' | 'art' | 'compare';
 
 export interface ChapterReviewTabProps {
   chapter: ChapterDto;
@@ -565,6 +577,168 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
     !isV2Chapter &&
     !isNoProductionTasks;
 
+  // Chế độ xem ảnh trang (?view=full|art|compare), giữ khi đổi trang
+  const [searchParams, setSearchParams] = useSearchParams();
+  const rawView = searchParams.get('view');
+  const requestedView: PageViewMode = rawView === 'art' || rawView === 'compare' ? rawView : 'full';
+
+  const letteringStageIds = useMemo(
+    () =>
+      new Set(
+        (taskGrid?.stages ?? [])
+          .filter((st) => String(st.allowedRole ?? '').toLowerCase() === 'letterer')
+          .map((st) => st.id),
+      ),
+    [taskGrid?.stages],
+  );
+  const artOnlyStages = useMemo(
+    () => effectiveStages.filter((st) => !letteringStageIds.has(st.id)),
+    [effectiveStages, letteringStageIds],
+  );
+  const sketchStage = useMemo(
+    () => effectiveStages.find((st) => st.id === gate1StageId) ?? null,
+    [effectiveStages, gate1StageId],
+  );
+  const isSketchApproved = Boolean(
+    sketchStage &&
+    currentPageTasks.some(
+      (task) => task.pipelineStageId === sketchStage.id && task.status === 'Approved',
+    ),
+  );
+  const canUseProductionModes = !isPostProdOrPublished && hasStages;
+  const viewMode: PageViewMode =
+    !canUseProductionModes ||
+    (requestedView === 'compare' && !isSketchApproved) ||
+    (requestedView === 'art' && letteringStageIds.size === 0)
+      ? 'full'
+      : requestedView;
+
+  const setViewMode = (mode: string) =>
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (mode === 'full') next.delete('view');
+        else next.set('view', mode);
+        return next;
+      },
+      { replace: true },
+    );
+
+  const { data: artOnlyUrl, isLoading: isArtOnlyLoading } = useQuery({
+    queryKey: [
+      'chapters',
+      chapter.id,
+      'pages',
+      currentPageObj?.id,
+      'prod-artwork',
+      artOnlyStages.map((st) => st.id).join(','),
+    ],
+    queryFn: () =>
+      chapter.id && currentPageObj?.id
+        ? artworkService.fetchPageArtUrl(chapter.id, currentPageObj.id, artOnlyStages)
+        : null,
+    enabled: Boolean(viewMode === 'art' && currentPageObj?.id && artOnlyStages.length > 0),
+    staleTime: 60 * 1000,
+  });
+
+  const { data: sketchUrl, isLoading: isSketchLoading } = useQuery({
+    queryKey: ['chapters', chapter.id, 'pages', currentPageObj?.id, 'sketch', sketchStage?.id],
+    queryFn: () =>
+      chapter.id && currentPageObj?.id && sketchStage
+        ? artworkService.fetchPageArtUrl(chapter.id, currentPageObj.id, [sketchStage])
+        : null,
+    enabled: Boolean(viewMode === 'compare' && currentPageObj?.id && sketchStage),
+    staleTime: 60 * 1000,
+  });
+
+  const viewModeOptions = [
+    { id: 'full', label: t('production.review.viewMode.full', 'Tranh + chữ') },
+    {
+      id: 'art',
+      label: t('production.review.viewMode.art', 'Chỉ tranh'),
+      disabled: letteringStageIds.size === 0,
+      title:
+        letteringStageIds.size === 0
+          ? t('production.review.viewMode.noLettering', 'Pipeline không có công đoạn chữ')
+          : undefined,
+    },
+    {
+      id: 'compare',
+      label: t('production.review.viewMode.compare', 'So với phác thảo'),
+      disabled: !isSketchApproved,
+      title: !isSketchApproved
+        ? t('production.review.viewMode.noSketch', 'Chưa có phác thảo đã duyệt cho trang này')
+        : undefined,
+    },
+  ];
+
+  const displayedArtUrl = viewMode === 'art' ? artOnlyUrl : artUrl;
+  const isDisplayedArtLoading =
+    isArtLoading ||
+    (viewMode === 'art' && isArtOnlyLoading) ||
+    (viewMode === 'compare' && isSketchLoading);
+  const canMarkRegion = canReview && !stageReview.isSubmitting && viewMode !== 'compare';
+
+  // Vùng khoanh: vùng nháp + vùng của phiếu đã có trên trang
+  const [activeRegionId, setActiveRegionId] = useState<string | null>(null);
+  const [regionError, setRegionError] = useState<string | null>(null);
+  const panelNumberById = useMemo(
+    () => new Map((pagePanels ?? []).map((p) => [p.id, p.panelNumber])),
+    [pagePanels],
+  );
+  const canvasRegions = useMemo<CanvasRegion[]>(() => {
+    const crRegions: CanvasRegion[] = currentPageCrs.flatMap((cr) => {
+      const box = parseRegion(cr.regionJson);
+      if (!box) return [];
+      const num = cr.panelId ? panelNumberById.get(cr.panelId) : undefined;
+      return [
+        {
+          id: `cr-${cr.id}`,
+          box,
+          label: num != null ? `K${num}` : '!',
+          kind: String(cr.status) as CanvasRegion['kind'],
+        },
+      ];
+    });
+    const draftRegions: CanvasRegion[] = stageReview.regions.map((r) => ({
+      id: r.id,
+      box: r.box,
+      label: `K${panelNumberById.get(r.panelId) ?? '?'}`,
+      kind: 'draft',
+    }));
+    return [...crRegions, ...draftRegions];
+  }, [currentPageCrs, stageReview.regions, panelNumberById]);
+
+  // Bấm khung ngay sau khi vẽ vùng không được bỏ chọn khung vừa gắn
+  const lastDrawAtRef = React.useRef(0);
+  const handleRegionDrawn = (box: Box) => {
+    lastDrawAtRef.current = Date.now();
+    const cx = (box.x + box.w / 2) * 100;
+    const cy = (box.y + box.h / 2) * 100;
+    const panel = (pagePanels ?? []).find((p) => {
+      if (!isValidBoundingBox(p.boundingBox)) return false;
+      const b = parseBoundingBox(p.boundingBox);
+      return (
+        cx >= b.percentX &&
+        cx <= b.percentX + b.percentW &&
+        cy >= b.percentY &&
+        cy <= b.percentY + b.percentH
+      );
+    });
+    if (!panel) {
+      setRegionError(
+        t('production.review.regionOutsidePanel', 'Vùng khoanh phải nằm trong một khung'),
+      );
+      return;
+    }
+    setRegionError(null);
+    stageReview.onAddRegion(panel.id, box);
+  };
+  const handleSelectPanelFromCanvas = (panelId: string) => {
+    if (Date.now() - lastDrawAtRef.current < 300) return;
+    stageReview.onSelectPanel(panelId);
+  };
+
   const reviewerNotice = useMemo(() => {
     if (!isOtherEditorReviewing) return null;
     const blockReason =
@@ -827,11 +1001,26 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
         {/* Cột trái: Ảnh trang thật + Kịch bản thật */}
         <div className='bg-[#FAF9F5] border border-stone-200/90 rounded-xl p-4 space-y-4'>
           {/* Vùng hiển thị ảnh trang thật */}
+          {canUseProductionModes && (
+            <div className='flex flex-wrap items-center justify-between gap-2'>
+              <FilterChips
+                options={viewModeOptions}
+                value={viewMode}
+                onChange={setViewMode}
+                aria-label={t('production.review.viewMode.label', 'Chế độ xem')}
+              />
+              {canMarkRegion && (
+                <span className='text-xs text-stone-500'>
+                  {t('production.review.markHint', 'Bấm khung hoặc kéo để khoanh vùng')}
+                </span>
+              )}
+            </div>
+          )}
           <div
             className='flex justify-center p-2 min-h-[300px] items-center'
             data-testid='page-artwork-container'
           >
-            {isArtLoading && (
+            {isDisplayedArtLoading && (
               <div
                 className='flex flex-col items-center justify-center p-12 min-h-[300px] w-full'
                 data-testid='page-artwork-loading'
@@ -867,7 +1056,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
               </div>
             )}
 
-            {!isArtLoading && !isArtError && !artUrl && (
+            {!isDisplayedArtLoading && !isArtError && !displayedArtUrl && (
               <div
                 className='w-full max-w-[440px] py-12 px-4 border border-dashed border-stone-300 rounded-lg bg-white text-center flex flex-col items-center justify-center'
                 data-testid='page-artwork-empty'
@@ -882,25 +1071,68 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
               </div>
             )}
 
-            {!isArtLoading && !isArtError && artUrl && (
-              <div className='relative inline-block w-full max-w-[440px]'>
-                <img
-                  src={artUrl}
-                  alt={t(
+            {!isDisplayedArtLoading && !isArtError && displayedArtUrl && (
+              <div className='w-full overflow-x-auto'>
+                <ArtworkCanvas
+                  currentUrl={displayedArtUrl}
+                  currentCaption={t(
                     'production.review.pageArtAlt',
                     { page: currentPageObj?.pageNumber },
                     `Trang ${currentPageObj?.pageNumber}`,
                   )}
-                  className='w-full h-auto max-w-[440px] border border-stone-200 rounded-lg bg-white shadow-xs'
+                  previousUrl={viewMode === 'compare' ? (sketchUrl ?? undefined) : undefined}
+                  previousCaption={
+                    viewMode === 'compare'
+                      ? t('production.review.sketchCaption', 'Phác thảo đã duyệt')
+                      : undefined
+                  }
+                  zoom={0.8}
+                  canDraw={canMarkRegion}
+                  regions={viewMode === 'compare' ? [] : canvasRegions}
+                  activeRegionId={activeRegionId}
+                  onSelectRegion={setActiveRegionId}
+                  onDrawn={handleRegionDrawn}
+                  emptyText={t('production.review.noArtworkTitle', 'Chưa có ảnh')}
+                  overlay={
+                    viewMode === 'compare' ? undefined : (
+                      <PagePanelOverlay
+                        panels={pagePanels || []}
+                        selectedPanelIds={stageReview.selectedPanelIds}
+                        onSelectPanel={handleSelectPanelFromCanvas}
+                        panelOpenCrMap={panelOpenCrMap}
+                        isReviewDataPending={isReviewDataPending}
+                        canSelect={canReview && !stageReview.isSubmitting}
+                      />
+                    )
+                  }
                 />
-                <PagePanelOverlay
-                  panels={pagePanels || []}
-                  selectedPanelIds={stageReview.selectedPanelIds}
-                  onSelectPanel={stageReview.onSelectPanel}
-                  panelOpenCrMap={panelOpenCrMap}
-                  isReviewDataPending={isReviewDataPending}
-                  canSelect={canReview && !stageReview.isSubmitting}
-                />
+                {regionError && (
+                  <p className='mt-1 text-center text-xs text-rose-600' role='alert'>
+                    {regionError}
+                  </p>
+                )}
+                {canMarkRegion && stageReview.regions.length > 0 && (
+                  <div className='mt-2 flex flex-wrap justify-center gap-1.5'>
+                    {stageReview.regions.map((r) => {
+                      const num = panelNumberById.get(r.panelId) ?? '?';
+                      return (
+                        <button
+                          key={r.id}
+                          type='button'
+                          onClick={() => stageReview.onRemoveRegion(r.id)}
+                          className='rounded-full border border-orange-300 bg-orange-50 px-2 py-0.5 text-xs text-orange-700 hover:bg-orange-100'
+                          aria-label={t(
+                            'production.review.removeRegion',
+                            { panel: num },
+                            `Xoá vùng ở khung ${num}`,
+                          )}
+                        >
+                          {t('production.review.regionChip', { panel: num }, `Vùng K${num} ×`)}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             )}
           </div>

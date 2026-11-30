@@ -23,12 +23,36 @@ import type { StageTaskDto, TaskGridDto, PanelDto, TaskGridReviewItemDto } from 
 import type { ChangeRequestDto } from '@/types/pipeline';
 import { useTranslation } from '@/lib/i18n';
 import { useToast } from '@/shared/context/ToastContext';
+import type { Box } from '@/roles/editor/views/artwork-review/artworkModel';
+import type { StageTaskChangeItemRequest } from '@/types/pipeline';
+
+/** Vùng khoanh tự do, toạ độ chuẩn hoá 0–1 theo ảnh trang, luôn gắn với một khung. */
+export interface DraftRegion {
+  id: string;
+  panelId: string;
+  box: Box;
+}
 
 export interface PageReviewDraft {
   selectedPanelIds: string[];
   layer: ReviewLayer;
   comment: string;
+  regions?: DraftRegion[];
 }
+
+interface MemoryDraft {
+  selectedPanelIds: string[];
+  comment: string;
+  regions: DraftRegion[];
+}
+
+const EMPTY_DRAFT: MemoryDraft = { selectedPanelIds: [], comment: '', regions: [] };
+
+const toMemoryDraft = (saved: PageReviewDraft): MemoryDraft => ({
+  selectedPanelIds: saved.selectedPanelIds || [],
+  comment: saved.comment || '',
+  regions: saved.regions || [],
+});
 
 export function loadPageDraft(taskId: string, submissionId: string | null): PageReviewDraft | null {
   if (!submissionId) return null;
@@ -390,9 +414,7 @@ export function useStageTaskPageReview({
 
   // Quản lý nháp trong bộ nhớ theo khoá `taskId:submissionId:lớp`
   // Không dùng effect để xoá khi đổi trang
-  const [draftsByTaskSubLayer, setDraftsByTaskSubLayer] = useState<
-    Record<string, { selectedPanelIds: string[]; comment: string }>
-  >({});
+  const [draftsByTaskSubLayer, setDraftsByTaskSubLayer] = useState<Record<string, MemoryDraft>>({});
   const draftsRef = useRef(draftsByTaskSubLayer);
   draftsRef.current = draftsByTaskSubLayer;
 
@@ -411,69 +433,52 @@ export function useStageTaskPageReview({
         if (prev[currentDraftKey]) return prev;
         return {
           ...prev,
-          [currentDraftKey]: {
-            selectedPanelIds: saved.selectedPanelIds || [],
-            comment: saved.comment || '',
-          },
+          [currentDraftKey]: toMemoryDraft(saved),
         };
       });
     }
   }, [currentDraftKey, targetTask, targetTaskSubmissionId, draftsByTaskSubLayer]);
 
   // Lấy nháp hiện tại: không biết ID bản nộp thì không có nháp
-  const currentDraft = useMemo(() => {
-    if (!currentDraftKey || !targetTask || !targetTaskSubmissionId) {
-      return { selectedPanelIds: [], comment: '' };
-    }
-    if (draftsByTaskSubLayer[currentDraftKey]) {
-      return draftsByTaskSubLayer[currentDraftKey];
-    }
+  const currentDraft = useMemo<MemoryDraft>(() => {
+    if (!currentDraftKey || !targetTask || !targetTaskSubmissionId) return EMPTY_DRAFT;
+    if (draftsByTaskSubLayer[currentDraftKey]) return draftsByTaskSubLayer[currentDraftKey];
     const saved = loadPageDraft(targetTask.id, targetTaskSubmissionId);
-    if (saved) {
-      return {
-        selectedPanelIds: saved.selectedPanelIds || [],
-        comment: saved.comment || '',
-      };
-    }
-    return { selectedPanelIds: [], comment: '' };
+    return saved ? toMemoryDraft(saved) : EMPTY_DRAFT;
   }, [currentDraftKey, targetTask, targetTaskSubmissionId, draftsByTaskSubLayer]);
 
   const rawSelectedPanelIds = currentDraft.selectedPanelIds;
   const comment = currentDraft.comment;
 
-  const handleSelectPanel = useCallback(
-    (panelId: string) => {
+  const updateDraft = useCallback(
+    (mutate: (current: MemoryDraft) => MemoryDraft) => {
       setBackendError(null);
       if (!targetTask || !targetTaskSubmissionId || !currentDraftKey) return;
-
-      const current = draftsRef.current[currentDraftKey] || currentDraft;
-      const nextIds = current.selectedPanelIds.includes(panelId)
-        ? current.selectedPanelIds.filter((id) => id !== panelId)
-        : [...current.selectedPanelIds, panelId];
-
-      const nextDraft = {
-        selectedPanelIds: nextIds,
-        comment: current.comment,
-      };
-
-      draftsRef.current = {
-        ...draftsRef.current,
-        [currentDraftKey]: nextDraft,
-      };
-
+      const nextDraft = mutate(draftsRef.current[currentDraftKey] || currentDraft);
+      draftsRef.current = { ...draftsRef.current, [currentDraftKey]: nextDraft };
       // Ghi localStorage ngoài hàm cập nhật state
-      savePageDraft(targetTask.id, targetTaskSubmissionId, {
-        selectedPanelIds: nextIds,
-        layer: selectedLayer,
-        comment: current.comment,
-      });
-
-      setDraftsByTaskSubLayer((prev) => ({
-        ...prev,
-        [currentDraftKey]: nextDraft,
-      }));
+      savePageDraft(targetTask.id, targetTaskSubmissionId, { ...nextDraft, layer: selectedLayer });
+      setDraftsByTaskSubLayer((prev) => ({ ...prev, [currentDraftKey]: nextDraft }));
     },
     [targetTask, targetTaskSubmissionId, currentDraftKey, currentDraft, selectedLayer],
+  );
+
+  const handleSelectPanel = useCallback(
+    (panelId: string) =>
+      updateDraft((current) => {
+        const isSelected = current.selectedPanelIds.includes(panelId);
+        return {
+          ...current,
+          selectedPanelIds: isSelected
+            ? current.selectedPanelIds.filter((id) => id !== panelId)
+            : [...current.selectedPanelIds, panelId],
+          // Bỏ chọn khung thì bỏ luôn vùng khoanh trong khung đó
+          regions: isSelected
+            ? current.regions.filter((r) => r.panelId !== panelId)
+            : current.regions,
+        };
+      }),
+    [updateDraft],
   );
 
   const handleLayerChange = useCallback((newLayer: ReviewLayer) => {
@@ -482,63 +487,39 @@ export function useStageTaskPageReview({
   }, []);
 
   const handleCommentChange = useCallback(
-    (text: string) => {
-      setBackendError(null);
-      if (!targetTask || !targetTaskSubmissionId || !currentDraftKey) return;
-
-      const current = draftsRef.current[currentDraftKey] || currentDraft;
-      const nextDraft = {
-        selectedPanelIds: current.selectedPanelIds,
-        comment: text,
-      };
-
-      draftsRef.current = {
-        ...draftsRef.current,
-        [currentDraftKey]: nextDraft,
-      };
-
-      // Ghi localStorage ngoài hàm cập nhật state
-      savePageDraft(targetTask.id, targetTaskSubmissionId, {
-        selectedPanelIds: current.selectedPanelIds,
-        layer: selectedLayer,
-        comment: text,
-      });
-
-      setDraftsByTaskSubLayer((prev) => ({
-        ...prev,
-        [currentDraftKey]: nextDraft,
-      }));
-    },
-    [targetTask, targetTaskSubmissionId, currentDraftKey, currentDraft, selectedLayer],
+    (text: string) => updateDraft((current) => ({ ...current, comment: text })),
+    [updateDraft],
   );
 
   const handleSetSelectedPanelIds = useCallback(
-    (ids: string[]) => {
-      setBackendError(null);
-      if (!targetTask || !targetTaskSubmissionId || !currentDraftKey) return;
-      const current = draftsRef.current[currentDraftKey] || currentDraft;
-      const nextDraft = {
+    (ids: string[]) =>
+      updateDraft((current) => ({
+        ...current,
         selectedPanelIds: ids,
-        comment: current.comment,
-      };
+        regions: current.regions.filter((r) => ids.includes(r.panelId)),
+      })),
+    [updateDraft],
+  );
 
-      draftsRef.current = {
-        ...draftsRef.current,
-        [currentDraftKey]: nextDraft,
-      };
+  const handleAddRegion = useCallback(
+    (panelId: string, box: Box) =>
+      updateDraft((current) => ({
+        ...current,
+        selectedPanelIds: current.selectedPanelIds.includes(panelId)
+          ? current.selectedPanelIds
+          : [...current.selectedPanelIds, panelId],
+        regions: [...current.regions, { id: crypto.randomUUID(), panelId, box }],
+      })),
+    [updateDraft],
+  );
 
-      savePageDraft(targetTask.id, targetTaskSubmissionId, {
-        selectedPanelIds: ids,
-        layer: selectedLayer,
-        comment: current.comment,
-      });
-
-      setDraftsByTaskSubLayer((prev) => ({
-        ...prev,
-        [currentDraftKey]: nextDraft,
-      }));
-    },
-    [targetTask, targetTaskSubmissionId, currentDraftKey, currentDraft, selectedLayer],
+  const handleRemoveRegion = useCallback(
+    (regionId: string) =>
+      updateDraft((current) => ({
+        ...current,
+        regions: current.regions.filter((r) => r.id !== regionId),
+      })),
+    [updateDraft],
   );
 
   // "Còn nháp chưa gửi" phải tính cả nháp đã lưu của lớp chưa mở sau khi tải lại trang.
@@ -865,11 +846,18 @@ export function useStageTaskPageReview({
     submittingSession?.markDecisionInFlight([targetTaskId]);
 
     try {
-      const items = validSelectedPanelIds.map((pid) => ({
-        panelId: pid,
-        layer: targetTaskResult.backendLayer,
-        comment: comment.trim(),
-      }));
+      // Mỗi vùng khoanh là một item có region; khung không có vùng là một item cả khung
+      const items: StageTaskChangeItemRequest[] = validSelectedPanelIds.flatMap((pid) => {
+        const base = {
+          panelId: pid,
+          layer: targetTaskResult.backendLayer,
+          comment: comment.trim(),
+        };
+        const panelRegions = currentDraft.regions.filter((r) => r.panelId === pid);
+        return panelRegions.length === 0
+          ? [base]
+          : panelRegions.map((r) => ({ ...base, region: r.box }));
+      });
 
       await assignmentService.requestStageTaskChanges(chapterId, targetTaskId, {
         comment: comment.trim(),
@@ -1004,6 +992,9 @@ export function useStageTaskPageReview({
     selectedPanelIds: validSelectedPanelIds,
     setSelectedPanelIds: handleSetSelectedPanelIds,
     onSelectPanel: handleSelectPanel,
+    regions: currentDraft.regions.filter((r) => validSelectedPanelIds.includes(r.panelId)),
+    onAddRegion: handleAddRegion,
+    onRemoveRegion: handleRemoveRegion,
     comment,
     setComment: handleCommentChange,
     targetTask,
