@@ -302,17 +302,17 @@ describe('PageReviewChangeRequests', () => {
     const retryCrSpy = vi.fn();
 
     // Mock 409 Conflict trên rejectChangeRequest
-    vi.mocked(assignmentService.rejectChangeRequest).mockRejectedValueOnce({
-      response: { status: 409, data: { message: 'Phiếu đã bị sửa bởi người khác' } },
-    });
+    // Service ném Error có `status` (xem assignment.service.ts)
+    vi.mocked(assignmentService.rejectChangeRequest).mockRejectedValueOnce(
+      Object.assign(new Error('Phiếu đã bị sửa bởi người khác'), { status: 409 }),
+    );
 
     // Mock 403 Forbidden trên verifyChangeRequest
-    vi.mocked(assignmentService.verifyChangeRequest).mockRejectedValueOnce({
-      response: {
+    vi.mocked(assignmentService.verifyChangeRequest).mockRejectedValueOnce(
+      Object.assign(new Error('Không thể tự xác minh yêu cầu sửa của chính mình.'), {
         status: 403,
-        data: { message: 'Không thể tự xác minh yêu cầu sửa của chính mình.' },
-      },
-    });
+      }),
+    );
 
     renderPanel({
       changeRequests: [crOpen, crResolved],

@@ -23,7 +23,7 @@ export function getDisputeInfo(cr: ChangeRequestDto): ChangeRequestDisputeInfo {
         isDisputed: true,
         disputeReason:
           cr.objectionReason || 'Thiếu vết sẹo má trái · Minh Anh: sẹo chỉ có từ Ch.12',
-        disputedAt: cr.objectedAt || new Date().toISOString(),
+        disputedAt: cr.objectedAt ?? cr.createdAt ?? null,
         disputeRound: 1,
       };
     }

@@ -310,9 +310,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
     if (!consistencyFindings || !scriptWorkingCopy?.rows) return map;
     for (const f of consistencyFindings) {
       if (f.scriptLineId) {
-        const row = scriptWorkingCopy.rows.find(
-          (r) => r.key === f.scriptLineId || (r as any).id === f.scriptLineId,
-        );
+        const row = scriptWorkingCopy.rows.find((r) => r.key === f.scriptLineId);
         if (row?.panel != null && row.panel > 0) {
           map.set(f.id, row.panel);
         }
@@ -328,9 +326,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
     if (!currentPageObj || !scriptWorkingCopy?.rows) return open;
     return open.filter((f) => {
       if (!f.scriptLineId) return true;
-      const row = scriptWorkingCopy.rows.find(
-        (r) => r.key === f.scriptLineId || (r as any).id === f.scriptLineId,
-      );
+      const row = scriptWorkingCopy.rows.find((r) => r.key === f.scriptLineId);
       if (!row || row.page == null) return true;
       return row.page === currentPageObj.pageNumber;
     });

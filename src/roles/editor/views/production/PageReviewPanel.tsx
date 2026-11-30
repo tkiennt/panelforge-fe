@@ -195,20 +195,13 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
     toast.success(t('common.success', 'Thành công'), msg);
   };
 
-  const handleActionError = (err: any, defaultMsg: string) => {
-    const is409 =
-      err?.response?.status === 409 ||
-      err?.status === 409 ||
-      err?.statusCode === 409 ||
-      err?.code === 'CONFLICT' ||
-      String(err?.message || '').includes('409');
-
-    const is403 =
-      err?.response?.status === 403 ||
-      err?.status === 403 ||
-      err?.statusCode === 403 ||
-      err?.code === 'FORBIDDEN' ||
-      String(err?.message || '').includes('403');
+  const handleActionError = (err: unknown, defaultMsg: string) => {
+    const status =
+      typeof err === 'object' && err !== null && 'status' in err
+        ? (err as { status?: number }).status
+        : undefined;
+    const is409 = status === 409;
+    const is403 = status === 403;
 
     if (is409) {
       if (chapterId) {
@@ -245,7 +238,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
       }
       handleActionSuccess(t('production.review.crRejectSuccess', 'Đã bỏ yêu cầu sửa'));
       setActiveReasonPrompt(null);
-    } catch (err: any) {
+    } catch (err) {
       handleActionError(err, t('production.review.rejectCrError', 'Không thể bỏ yêu cầu sửa'));
     } finally {
       setActionBusyId(null);
@@ -269,7 +262,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
       handleActionSuccess(
         t('production.review.crVerifySuccess', 'Đã xác nhận đạt và đóng yêu cầu'),
       );
-    } catch (err: any) {
+    } catch (err) {
       handleActionError(
         err,
         t('production.review.verifyCrError', 'Không thể xác minh yêu cầu sửa'),
@@ -291,7 +284,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
       }
       handleActionSuccess(t('production.review.crReopenSuccess', 'Đã mở lại yêu cầu sửa'));
       setActiveReasonPrompt(null);
-    } catch (err: any) {
+    } catch (err) {
       handleActionError(err, t('production.review.reopenCrError', 'Không thể mở lại yêu cầu sửa'));
     } finally {
       setActionBusyId(null);
@@ -309,7 +302,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
         await keepChangeRequest(chapterId || '', crId, reply);
       }
       setActiveReasonPrompt(null);
-    } catch (err: any) {
+    } catch (err) {
       const msg = err?.message || t('production.review.keepNotSupported', 'Chưa hỗ trợ');
       toast.warning(t('common.notice', 'Thông báo'), msg);
     } finally {
@@ -333,7 +326,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
       }
       handleActionSuccess(t('production.review.triageSuccess', 'Đã cập nhật phân loại phát hiện'));
       setActiveReasonPrompt(null);
-    } catch (err: any) {
+    } catch (err) {
       handleActionError(err, t('production.review.triageError', 'Lỗi phân loại phát hiện'));
     } finally {
       setActionBusyId(null);
@@ -421,7 +414,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
         t('production.review.roundN', { round: task.attemptCount }, `vòng ${task.attemptCount}`),
       );
     }
-    const dStr = (task as any).submittedAt || (task as any).updatedAt || task.startedAt;
+    const dStr = task.startedAt;
     if (dStr) {
       const d = new Date(dStr);
       if (!isNaN(d.getTime())) {
@@ -1222,9 +1215,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
               consistencyFindings.map((f) => {
                 const isBusy = actionBusyId === f.id;
                 const isPromptOpen = activeReasonPrompt?.findingId === f.id;
-                const frameNum =
-                  ((f as any).panelId ? panelNumberMap.get((f as any).panelId) : undefined) ??
-                  findingFrameMap.get(f.id);
+                const frameNum = findingFrameMap.get(f.id);
                 const frameStr = frameNum != null ? `K${frameNum}` : null;
 
                 return (
