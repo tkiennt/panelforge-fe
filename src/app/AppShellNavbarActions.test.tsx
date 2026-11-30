@@ -183,9 +183,12 @@ describe('AppShell Navbar/Sidebar 3 Functions: Notifications, Global Search, My 
   describe('AppShell Component integration with header actions', () => {
     it('kích hoạt onOpenCommandPalette khi nhấn tổ hợp phím ⌘K / Ctrl+K', async () => {
       const onOpenCommandPalette = vi.fn();
+      const queryClient = new QueryClient({
+        defaultOptions: { queries: { retry: false } },
+      });
 
       render(
-        <QueryClientProvider client={new QueryClient()}>
+        <QueryClientProvider client={queryClient}>
           <MemoryRouter>
             <AppShell currentUser={defaultUser} onOpenCommandPalette={onOpenCommandPalette}>
               <div>Nội dung</div>

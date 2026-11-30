@@ -1,4 +1,5 @@
 // src/services/workspace.service.ts
+import axios from 'axios';
 import axiosClient from '../api/axiosClient';
 import { translate } from '@/lib/i18n';
 
@@ -193,14 +194,16 @@ export interface AutomationActivityDto {
 }
 
 // Xử lý lỗi từ Axios
-async function parseErrorResponse(error: any, defaultMsg: string): Promise<string> {
-  if (error.response) {
-    const data = error.response.data;
+async function parseErrorResponse(error: unknown, defaultMsg: string): Promise<string> {
+  if (axios.isAxiosError(error) && error.response) {
+    const data = error.response.data as Record<string, unknown> | string | undefined;
     const status = error.response.status;
     if (typeof data === 'string' && data.trim()) return data;
-    if (data?.message) return data.message;
-    if (data?.error) return data.error;
-    if (data?.detail) return data.detail;
+    if (typeof data === 'object' && data !== null) {
+      if (typeof data.message === 'string') return data.message;
+      if (typeof data.error === 'string') return data.error;
+      if (typeof data.detail === 'string') return data.detail;
+    }
 
     if (status === 401) return translate('errors.services.workspace.unauthorized');
     if (status === 403) return translate('errors.services.workspace.forbidden');
@@ -253,10 +256,18 @@ export const workspaceService = {
     try {
       const response = await axiosClient.put(`/Workspaces/${id}`, request);
       return response.data;
-    } catch (error) {
-      throw new Error(
-        await parseErrorResponse(error, translate('errors.services.workspace.updateFailed')),
+    } catch (error: unknown) {
+      const message = await parseErrorResponse(
+        error,
+        translate('errors.services.workspace.updateFailed'),
       );
+      const err = new Error(message) as Error & { status?: number; code?: string };
+      if (axios.isAxiosError(error)) {
+        err.status = error.response?.status;
+        const resData = error.response?.data as { code?: string } | undefined;
+        err.code = resData?.code;
+      }
+      throw err;
     }
   },
 
@@ -510,15 +521,18 @@ export const workspaceService = {
         `/workspaces/${workspaceId}/automation-settings`,
       );
       return response.data;
-    } catch (error: any) {
-      const err: any = new Error(
+    } catch (error: unknown) {
+      const err = new Error(
         await parseErrorResponse(
           error,
           translate('errors.services.workspace.getAutomationSettingsFailed'),
         ),
-      );
-      err.status = error?.response?.status;
-      err.code = error?.response?.data?.code;
+      ) as Error & { status?: number; code?: string };
+      if (axios.isAxiosError(error)) {
+        err.status = error.response?.status;
+        const resData = error.response?.data as { code?: string } | undefined;
+        err.code = resData?.code;
+      }
       throw err;
     }
   },
@@ -536,15 +550,18 @@ export const workspaceService = {
         request,
       );
       return response.data;
-    } catch (error: any) {
-      const err: any = new Error(
+    } catch (error: unknown) {
+      const err = new Error(
         await parseErrorResponse(
           error,
           translate('errors.services.workspace.updateAutomationSettingsFailed'),
         ),
-      );
-      err.status = error?.response?.status;
-      err.code = error?.response?.data?.code;
+      ) as Error & { status?: number; code?: string };
+      if (axios.isAxiosError(error)) {
+        err.status = error.response?.status;
+        const resData = error.response?.data as { code?: string } | undefined;
+        err.code = resData?.code;
+      }
       throw err;
     }
   },
@@ -559,15 +576,18 @@ export const workspaceService = {
         { params: { take } },
       );
       return response.data;
-    } catch (error: any) {
-      const err: any = new Error(
+    } catch (error: unknown) {
+      const err = new Error(
         await parseErrorResponse(
           error,
           translate('errors.services.workspace.getAutomationActivityFailed'),
         ),
-      );
-      err.status = error?.response?.status;
-      err.code = error?.response?.data?.code;
+      ) as Error & { status?: number; code?: string };
+      if (axios.isAxiosError(error)) {
+        err.status = error.response?.status;
+        const resData = error.response?.data as { code?: string } | undefined;
+        err.code = resData?.code;
+      }
       throw err;
     }
   },

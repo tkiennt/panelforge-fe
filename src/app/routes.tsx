@@ -7,6 +7,7 @@ import {
   useNavigate,
   useLocation,
   useParams,
+  useSearchParams,
 } from 'react-router-dom';
 import { User } from 'firebase/auth';
 import { AppShell } from './AppShell';
@@ -158,6 +159,58 @@ const ChapterReaderRoleBoundary: React.FC<ChapterReaderRoleBoundaryProps> = ({
   return <>{children}</>;
 };
 
+/** Chuyển hướng tạm thời từ production?chapter= sang chapters?chapterId= */
+const ProductionRedirect: React.FC = () => {
+  const [searchParams] = useSearchParams();
+  const nextParams = new URLSearchParams(searchParams);
+  const chapter = nextParams.get('chapter');
+  if (chapter) {
+    nextParams.delete('chapter');
+    nextParams.set('chapterId', chapter);
+  }
+  const qStr = nextParams.toString();
+  return <Navigate to={`../chapters${qStr ? `?${qStr}` : ''}`} replace />;
+};
+
+const ChapterProductionView = lazy(() =>
+  import('@/roles/producer/views/ChapterProductionView').then((m) => ({
+    default: m.ChapterProductionView,
+  })),
+);
+
+/**
+ * Component chọn view theo vai cho route `series/:seriesId/production`:
+ * - PRODUCER / ADMINISTRATOR: ChapterProductionView
+ * - (Editor sau này có thể gắn view của mình vào đây)
+ * - Các vai khác: giữ redirect sang chapters cũ
+ */
+const ProductionRoleDispatcher: React.FC<{
+  currentWorkspaceRole?: string | null;
+  currentRole?: string | null;
+  activeRoles?: string[];
+  onShowToast?: (title: string, desc: string) => void;
+  currentUserId?: string;
+}> = ({ currentWorkspaceRole, currentRole, activeRoles = [], onShowToast, currentUserId }) => {
+  const isProducerOrAdmin =
+    currentWorkspaceRole === 'PRODUCER' ||
+    currentWorkspaceRole === 'ADMINISTRATOR' ||
+    currentRole === 'ADMINISTRATOR' ||
+    activeRoles.includes('PRODUCER') ||
+    activeRoles.includes('ADMINISTRATOR');
+
+  if (isProducerOrAdmin) {
+    return (
+      <ChapterProductionView
+        onShowToast={onShowToast}
+        currentUserId={currentUserId}
+        currentUserRole={currentWorkspaceRole || currentRole}
+      />
+    );
+  }
+
+  return <ProductionRedirect />;
+};
+
 import { seriesService } from '@/services/series.service';
 const WorkspaceView = lazy(() =>
   import('@/shared/features/production-workspace/WorkspaceView').then((m) => ({
@@ -297,14 +350,44 @@ const SeriesBibleView = lazy(() =>
 const MyWorkView = lazy(() =>
   import('@/shared/features/collaboration/MyWorkView').then((m) => ({ default: m.MyWorkView })),
 );
-const SeriesDashboardView = lazy(() =>
-  import('@/roles/producer/views/SeriesDashboardView').then((m) => ({
-    default: m.SeriesDashboardView,
+const SeriesOverviewView = lazy(() =>
+  import('@/roles/producer/views/SeriesOverviewView').then((m) => ({
+    default: m.SeriesOverviewView,
+  })),
+);
+const StudioScheduleView = lazy(() =>
+  import('@/roles/producer/views/StudioScheduleView').then((m) => ({
+    default: m.StudioScheduleView,
+  })),
+);
+const StudioMembersView = lazy(() =>
+  import('@/roles/producer/views/StudioMembersView').then((m) => ({
+    default: m.StudioMembersView,
+  })),
+);
+const SeriesCrewView = lazy(() =>
+  import('@/roles/producer/views/SeriesCrewView').then((m) => ({
+    default: m.SeriesCrewView,
   })),
 );
 const ProducerReaderStatsView = lazy(() =>
   import('@/roles/producer/views/ProducerReaderStatsView').then((m) => ({
     default: m.ProducerReaderStatsView,
+  })),
+);
+const StudioRevenueView = lazy(() =>
+  import('@/roles/producer/views/StudioRevenueView').then((m) => ({
+    default: m.StudioRevenueView,
+  })),
+);
+const StudioSettingsView = lazy(() =>
+  import('@/roles/producer/views/StudioSettingsView').then((m) => ({
+    default: m.StudioSettingsView,
+  })),
+);
+const SeriesSettingsView = lazy(() =>
+  import('@/roles/producer/views/SeriesSettingsView').then((m) => ({
+    default: m.SeriesSettingsView,
   })),
 );
 const PublisherRevenueView = lazy(() =>
@@ -689,24 +772,8 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                       />
                     </RequireWorkspaceRole>
                   ) : (
-                    <Navigate to='..' replace />
+                    <StudioOverviewView />
                   )
-                }
-              />
-              <Route
-                path='schedule'
-                element={
-                  <RequireWorkspaceRole
-                    allowedRoles={['EDITOR']}
-                    currentWorkspaceRole={currentWorkspaceRole}
-                    currentRole={currentRole}
-                    activeRoles={activeProjectRoles}
-                  >
-                    <EditorScheduleView
-                      currentUserId={currentUserInfo?.id}
-                      workspaceRole={currentWorkspaceRole}
-                    />
-                  </RequireWorkspaceRole>
                 }
               />
               <Route
@@ -727,7 +794,59 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
               />
               <Route path='series' element={<Navigate to='..' replace />} />
               <Route
-                path='reader-stats'
+                path='schedule'
+                element={
+                  resolveCurrentWorkspaceRole(
+                    currentWorkspaceRole,
+                    activeProjectRoles,
+                    currentRole,
+                  ) === 'EDITOR' ? (
+                    <RequireWorkspaceRole
+                      allowedRoles={['EDITOR']}
+                      currentWorkspaceRole={currentWorkspaceRole}
+                      currentRole={currentRole}
+                      activeRoles={activeProjectRoles}
+                    >
+                      <EditorScheduleView
+                        currentUserId={currentUserInfo?.id}
+                        workspaceRole={currentWorkspaceRole}
+                      />
+                    </RequireWorkspaceRole>
+                  ) : (
+                    <RequireWorkspaceRole
+                      allowedRoles={['PRODUCER', 'ADMINISTRATOR']}
+                      currentWorkspaceRole={currentWorkspaceRole}
+                      currentRole={currentRole}
+                      activeRoles={activeProjectRoles}
+                    >
+                      <StudioScheduleView />
+                    </RequireWorkspaceRole>
+                  )
+                }
+              />
+              <Route
+                path='members'
+                element={
+                  resolveCurrentWorkspaceRole(
+                    currentWorkspaceRole,
+                    activeProjectRoles,
+                    currentRole,
+                  ) === 'EDITOR' ? (
+                    <Navigate to='..?tab=members' replace />
+                  ) : (
+                    <RequireWorkspaceRole
+                      allowedRoles={['PRODUCER', 'ADMINISTRATOR']}
+                      currentWorkspaceRole={currentWorkspaceRole}
+                      currentRole={currentRole}
+                      activeRoles={activeProjectRoles}
+                    >
+                      <StudioMembersView />
+                    </RequireWorkspaceRole>
+                  )
+                }
+              />
+              <Route
+                path='settings'
                 element={
                   <RequireWorkspaceRole
                     allowedRoles={['PRODUCER', 'ADMINISTRATOR']}
@@ -735,11 +854,25 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                     currentRole={currentRole}
                     activeRoles={activeProjectRoles}
                   >
-                    <ProducerReaderStatsView />
+                    <StudioSettingsView />
                   </RequireWorkspaceRole>
                 }
               />
-              <Route path='payments' element={<Navigate to='../reader-stats' replace />} />
+              <Route
+                path='revenue'
+                element={
+                  <RequireWorkspaceRole
+                    allowedRoles={['PRODUCER', 'ADMINISTRATOR']}
+                    currentWorkspaceRole={currentWorkspaceRole}
+                    currentRole={currentRole}
+                    activeRoles={activeProjectRoles}
+                  >
+                    <StudioRevenueView />
+                  </RequireWorkspaceRole>
+                }
+              />
+              <Route path='reader-stats' element={<Navigate to='../revenue' replace />} />
+              <Route path='payments' element={<Navigate to='../revenue' replace />} />
 
               <Route path='series/:seriesId'>
                 <Route
@@ -753,16 +886,68 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                   }
                 />
                 <Route
-                  path='dashboard'
+                  path='overview'
                   element={
-                    <RequireWorkspaceRole
-                      allowedRoles={['PRODUCER', 'ADMINISTRATOR']}
-                      currentWorkspaceRole={currentWorkspaceRole}
-                      currentRole={currentRole}
-                      activeRoles={activeProjectRoles}
-                    >
-                      <SeriesDashboardView />
-                    </RequireWorkspaceRole>
+                    resolveCurrentWorkspaceRole(
+                      currentWorkspaceRole,
+                      activeProjectRoles,
+                      currentRole,
+                    ) === 'EDITOR' ? (
+                      <RequireWorkspaceRole
+                        allowedRoles={['EDITOR']}
+                        currentWorkspaceRole={currentWorkspaceRole}
+                        currentRole={currentRole}
+                        activeRoles={activeProjectRoles}
+                      >
+                        <EditorSeriesScreen
+                          screen='overview'
+                          currentWorkspaceRole={currentWorkspaceRole}
+                          activeProjectRoles={activeProjectRoles}
+                          currentRole={currentRole}
+                        />
+                      </RequireWorkspaceRole>
+                    ) : (
+                      <RequireWorkspaceRole
+                        allowedRoles={['PRODUCER', 'ADMINISTRATOR']}
+                        currentWorkspaceRole={currentWorkspaceRole}
+                        currentRole={currentRole}
+                        activeRoles={activeProjectRoles}
+                      >
+                        <SeriesOverviewView />
+                      </RequireWorkspaceRole>
+                    )
+                  }
+                />
+                <Route path='dashboard' element={<Navigate to='../overview' replace />} />
+                <Route
+                  path='production'
+                  element={
+                    resolveCurrentWorkspaceRole(
+                      currentWorkspaceRole,
+                      activeProjectRoles,
+                      currentRole,
+                    ) === 'EDITOR' ? (
+                      <RequireWorkspaceRole
+                        allowedRoles={['EDITOR']}
+                        currentWorkspaceRole={currentWorkspaceRole}
+                        currentRole={currentRole}
+                        activeRoles={activeProjectRoles}
+                      >
+                        <ProductionRoleRouter
+                          currentWorkspaceRole={currentWorkspaceRole}
+                          activeProjectRoles={activeProjectRoles}
+                          currentRole={currentRole}
+                        />
+                      </RequireWorkspaceRole>
+                    ) : (
+                      <ProductionRoleDispatcher
+                        currentWorkspaceRole={currentWorkspaceRole}
+                        currentRole={currentRole}
+                        activeRoles={activeProjectRoles}
+                        onShowToast={showToast}
+                        currentUserId={currentUserInfo?.id}
+                      />
+                    )
                   }
                 />
                 <Route
@@ -801,44 +986,6 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                   }
                 />
                 <Route
-                  path='production'
-                  element={
-                    <RequireWorkspaceRole
-                      allowedRoles={['EDITOR']}
-                      currentWorkspaceRole={currentWorkspaceRole}
-                      currentRole={currentRole}
-                      activeRoles={activeProjectRoles}
-                    >
-                      <ProductionRoleRouter
-                        currentWorkspaceRole={currentWorkspaceRole}
-                        activeProjectRoles={activeProjectRoles}
-                        currentRole={currentRole}
-                      />
-                    </RequireWorkspaceRole>
-                  }
-                />
-                {(['overview', 'crew'] as const).map((screen) => (
-                  <Route
-                    key={screen}
-                    path={screen}
-                    element={
-                      <RequireWorkspaceRole
-                        allowedRoles={['EDITOR']}
-                        currentWorkspaceRole={currentWorkspaceRole}
-                        currentRole={currentRole}
-                        activeRoles={activeProjectRoles}
-                      >
-                        <EditorSeriesScreen
-                          screen={screen}
-                          currentWorkspaceRole={currentWorkspaceRole}
-                          activeProjectRoles={activeProjectRoles}
-                          currentRole={currentRole}
-                        />
-                      </RequireWorkspaceRole>
-                    }
-                  />
-                ))}
-                <Route
                   path='bible'
                   element={
                     <RequireWorkspaceRole
@@ -875,6 +1022,39 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                         />
                       )}
                     </RequireWorkspaceRole>
+                  }
+                />
+                <Route
+                  path='crew'
+                  element={
+                    resolveCurrentWorkspaceRole(
+                      currentWorkspaceRole,
+                      activeProjectRoles,
+                      currentRole,
+                    ) === 'EDITOR' ? (
+                      <RequireWorkspaceRole
+                        allowedRoles={['EDITOR']}
+                        currentWorkspaceRole={currentWorkspaceRole}
+                        currentRole={currentRole}
+                        activeRoles={activeProjectRoles}
+                      >
+                        <EditorSeriesScreen
+                          screen='crew'
+                          currentWorkspaceRole={currentWorkspaceRole}
+                          activeProjectRoles={activeProjectRoles}
+                          currentRole={currentRole}
+                        />
+                      </RequireWorkspaceRole>
+                    ) : (
+                      <RequireWorkspaceRole
+                        allowedRoles={['PRODUCER', 'ADMINISTRATOR']}
+                        currentWorkspaceRole={currentWorkspaceRole}
+                        currentRole={currentRole}
+                        activeRoles={activeProjectRoles}
+                      >
+                        <SeriesCrewView />
+                      </RequireWorkspaceRole>
+                    )
                   }
                 />
                 <Route
@@ -918,6 +1098,19 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                       activeRoles={activeProjectRoles}
                     >
                       <SeriesRevenueView onShowToast={showToast} />
+                    </RequireWorkspaceRole>
+                  }
+                />
+                <Route
+                  path='settings'
+                  element={
+                    <RequireWorkspaceRole
+                      allowedRoles={['PRODUCER', 'ADMINISTRATOR']}
+                      currentWorkspaceRole={currentWorkspaceRole}
+                      currentRole={currentRole}
+                      activeRoles={activeProjectRoles}
+                    >
+                      <SeriesSettingsView onShowToast={showToast} />
                     </RequireWorkspaceRole>
                   }
                 />

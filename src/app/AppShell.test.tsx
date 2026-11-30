@@ -7,6 +7,13 @@ import { AppShell, CurrentUser } from './AppShell';
 import { I18nProvider } from '@/lib/i18n';
 import { seriesService } from '@/services/series.service';
 
+vi.mock('@/services/series.service', () => ({
+  seriesService: {
+    getSeriesList: vi.fn().mockResolvedValue([]),
+    getSeriesById: vi.fn().mockResolvedValue({ id: 'ser-1', title: 'Series 1' }),
+  },
+}));
+
 vi.mock('@/shared/features/collaboration/NotificationBell', () => ({
   NotificationBell: () => <div data-testid='notification-bell' />,
 }));
@@ -256,26 +263,29 @@ describe('AppShell Component', () => {
 
     renderInRouter(producerUser, '/workspaces/ws-1/series/ser-1/chapters?chapterId=chap-1');
 
-    expect(screen.getByText('Tổng quan series')).toBeInTheDocument();
-    expect(screen.getByText('Tổng quan chương')).toBeInTheDocument();
-    expect(screen.getByText('Tiền sản xuất')).toBeInTheDocument();
-    expect(screen.getByText('Sản xuất')).toBeInTheDocument();
-    expect(screen.getByText('Kiểm duyệt & Bàn giao')).toBeInTheDocument();
-    expect(screen.getByText('Series Bible / Thư viện')).toBeInTheDocument();
-    expect(screen.getByText('Doanh thu & Lượt đọc')).toBeInTheDocument();
+    const sidebar = screen.getByTestId('app-shell-sidebar');
+    expect(within(sidebar).getByText('Tổng quan series')).toBeInTheDocument();
+    expect(within(sidebar).getByText('Series Bible')).toBeInTheDocument();
+    expect(within(sidebar).getByText('Doanh thu')).toBeInTheDocument();
+    expect(within(sidebar).getByText('Sản xuất chương')).toBeInTheDocument();
     // Removed fragmented / old items:
-    expect(screen.queryByText('Tiến độ & Giao việc')).not.toBeInTheDocument();
-    expect(screen.queryByText('Kịch bản & Cổng duyệt')).not.toBeInTheDocument();
-    expect(screen.queryByText('Đọc duyệt tranh')).not.toBeInTheDocument();
-    expect(screen.queryByText('Đóng gói & Xuất bản')).not.toBeInTheDocument();
-    expect(screen.queryByText('Đội ngũ')).not.toBeInTheDocument();
-    expect(screen.queryByText('Quy trình sản xuất')).not.toBeInTheDocument();
-    expect(screen.queryByText('Bàn vẽ & Khung trang')).not.toBeInTheDocument();
-    expect(screen.queryByText('Chèn chữ & Bóng thoại')).not.toBeInTheDocument();
-    expect(screen.queryByText('Cổng Duyệt Xuất Bản')).not.toBeInTheDocument();
-    expect(screen.queryByText('Series Dashboard')).not.toBeInTheDocument();
-    expect(screen.queryByText('Quản lý chương')).not.toBeInTheDocument();
-    expect(screen.queryByText('AI Multi-Agent')).not.toBeInTheDocument();
+    expect(within(sidebar).queryByText('Tổng quan chương')).not.toBeInTheDocument();
+    expect(within(sidebar).queryByText('Tiền sản xuất')).not.toBeInTheDocument();
+    expect(within(sidebar).queryByText('Kiểm duyệt & Bàn giao')).not.toBeInTheDocument();
+    expect(within(sidebar).queryByText('Series Bible / Thư viện')).not.toBeInTheDocument();
+    expect(within(sidebar).queryByText('Doanh thu & Lượt đọc')).not.toBeInTheDocument();
+    expect(within(sidebar).queryByText('Tiến độ & Giao việc')).not.toBeInTheDocument();
+    expect(within(sidebar).queryByText('Kịch bản & Cổng duyệt')).not.toBeInTheDocument();
+    expect(within(sidebar).queryByText('Đọc duyệt tranh')).not.toBeInTheDocument();
+    expect(within(sidebar).queryByText('Đóng gói & Xuất bản')).not.toBeInTheDocument();
+    expect(within(sidebar).queryByText('Đội ngũ')).not.toBeInTheDocument();
+    expect(within(sidebar).queryByText('Quy trình sản xuất')).not.toBeInTheDocument();
+    expect(within(sidebar).queryByText('Bàn vẽ & Khung trang')).not.toBeInTheDocument();
+    expect(within(sidebar).queryByText('Chèn chữ & Bóng thoại')).not.toBeInTheDocument();
+    expect(within(sidebar).queryByText('Cổng Duyệt Xuất Bản')).not.toBeInTheDocument();
+    expect(within(sidebar).queryByText('Series Dashboard')).not.toBeInTheDocument();
+    expect(within(sidebar).queryByText('Quản lý chương')).not.toBeInTheDocument();
+    expect(within(sidebar).queryByText('AI Multi-Agent')).not.toBeInTheDocument();
   });
 
   it('không còn hiển thị mục AI Multi-Agent trong thanh điều hướng sau khi loại bỏ phần demo', () => {
@@ -462,7 +472,7 @@ describe('AppShell Component', () => {
 
     renderInRouter(producerUser, '/workspaces/ws-1/series/ser-1/workspace?chapterId=chap-1');
 
-    const activeLink = screen.getByRole('link', { name: /^Sản xuất$/i });
+    const activeLink = screen.getByRole('link', { name: /^Sản xuất chương$/i });
     expect(activeLink).toBeInTheDocument();
     expect(activeLink).toHaveAttribute('aria-current', 'page');
 
@@ -487,7 +497,7 @@ describe('AppShell Component', () => {
       .getAllByRole('link')
       .filter((l) => l.getAttribute('aria-current') === 'page');
     expect(current).toHaveLength(1);
-    expect(current[0].getAttribute('href')).toContain('/series/ser-1/workspace?chapterId=ch-1');
+    expect(current[0].getAttribute('href')).toContain('/series/ser-1/production');
   });
 
   it('sidebar áp dụng màu nền Dark Ink #1C1917 và viền phải #292524 chuẩn theme Lucianlab (#040)', () => {
@@ -845,7 +855,7 @@ describe('AppShell Component', () => {
     expect(within(sidebar).queryByText(/B5 Pre-Press Specs/i)).not.toBeInTheDocument();
     expect(within(sidebar).queryByText(/SHA-256 Provenance/i)).not.toBeInTheDocument();
   });
-  it('series không chọn chương → cấp chương chỉ có 1 mục (Tổng quan chương)', () => {
+  it('Producer trong Series hiển thị đúng các nhóm Tài nguyên series và Sản xuất theo §2.2', () => {
     const producerUser: CurrentUser = {
       name: 'Phạm Nhà Sản Xuất',
       role: 'USER',
@@ -854,11 +864,32 @@ describe('AppShell Component', () => {
       avatarInitials: 'PN',
     };
 
-    renderInRouter(producerUser, '/workspaces/ws-1/series/ser-1/dashboard');
+    renderInRouter(producerUser, '/workspaces/ws-1/series/ser-1/overview');
 
-    expect(screen.getByText('Tổng quan chương')).toBeInTheDocument();
+    expect(screen.getByText('Tổng quan series')).toBeInTheDocument();
+    expect(screen.getByText('Series Bible')).toBeInTheDocument();
+    expect(screen.getByText('Doanh thu')).toBeInTheDocument();
+    expect(screen.getByText('Sản xuất chương')).toBeInTheDocument();
+    expect(screen.queryByText('Tổng quan chương')).not.toBeInTheDocument();
     expect(screen.queryByText('Tiền sản xuất')).not.toBeInTheDocument();
-    expect(screen.queryByText('Sản xuất')).not.toBeInTheDocument();
     expect(screen.queryByText('Kiểm duyệt & Bàn giao')).not.toBeInTheDocument();
+  });
+
+  it('vai trò PRODUCER ngoài Series thấy chính xác thanh bên cấp studio theo §2.1', () => {
+    const producerUser: CurrentUser = {
+      name: 'Phạm Nhà Sản Xuất',
+      role: 'USER',
+      workspaceRole: 'PRODUCER' as any,
+      activeRoles: ['PRODUCER'],
+      avatarInitials: 'PN',
+    };
+
+    renderInRouter(producerUser, '/workspaces/ws-1/overview');
+
+    expect(screen.getByText('Tổng quan')).toBeInTheDocument();
+    expect(screen.getByText('Lịch hạn')).toBeInTheDocument();
+    expect(screen.getByText('Nhân sự')).toBeInTheDocument();
+    expect(screen.getByText('Doanh thu')).toBeInTheDocument();
+    expect(screen.getByText('Cài đặt studio')).toBeInTheDocument();
   });
 });

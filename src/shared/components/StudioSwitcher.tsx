@@ -67,10 +67,29 @@ export const StudioSwitcher: React.FC<StudioSwitcherProps> = ({
   }, []);
 
   useEffect(() => {
-    if (isOpen && workspaces.length === 0) {
+    if (isOpen) {
       void fetchWorkspaces();
     }
-  }, [isOpen, workspaces.length, fetchWorkspaces]);
+  }, [isOpen, fetchWorkspaces]);
+
+  // Synchronize when a workspace is updated elsewhere (e.g. StudioSettingsView)
+  useEffect(() => {
+    const handleWorkspaceUpdated = (e: Event) => {
+      const customEvent = e as CustomEvent<WorkspaceDto>;
+      if (customEvent.detail) {
+        setWorkspaces((prev) =>
+          prev.map((ws) =>
+            ws.id === customEvent.detail.id ? { ...ws, ...customEvent.detail } : ws,
+          ),
+        );
+      }
+      void fetchWorkspaces();
+    };
+    window.addEventListener('workspace-updated', handleWorkspaceUpdated);
+    return () => {
+      window.removeEventListener('workspace-updated', handleWorkspaceUpdated);
+    };
+  }, [fetchWorkspaces]);
 
   const currentWorkspace = workspaces.find((w) => w.id === activeWorkspaceId);
   const displayName = activeWorkspaceName || currentWorkspace?.name || 'Studio Workspace';
@@ -108,7 +127,7 @@ export const StudioSwitcher: React.FC<StudioSwitcherProps> = ({
         aria-haspopup='true'
         aria-expanded={isOpen}
         onClick={() => {
-          if (!isOpen && workspaces.length === 0) {
+          if (!isOpen) {
             void fetchWorkspaces();
           }
           setIsOpen(!isOpen);

@@ -83,15 +83,25 @@ export function formatWeek(date: Date | string | number): string {
 }
 
 /**
- * Định dạng tháng: formatMonth(11) -> "T11", formatMonth(new Date()) -> "T11"
+ * Định dạng tháng: formatMonth(11) -> "T11" (vi), "Nov" (en)
  */
-export function formatMonth(dateOrMonth: Date | string | number): string {
+export function formatMonth(dateOrMonth: Date | string | number, locale = 'vi-VN'): string {
+  let m = 0;
   if (typeof dateOrMonth === 'number' && dateOrMonth >= 1 && dateOrMonth <= 12) {
-    return `T${dateOrMonth}`;
+    m = dateOrMonth;
+  } else if (typeof dateOrMonth === 'string' && /^T?\d{1,2}$/i.test(dateOrMonth.trim())) {
+    m = parseInt(dateOrMonth.replace(/\D/g, ''), 10);
+  } else {
+    const d = toValidDate(dateOrMonth);
+    if (d) m = d.getMonth() + 1;
   }
-  const d = toValidDate(dateOrMonth);
-  if (!d) return 'T0';
-  return `T${d.getMonth() + 1}`;
+  if (m < 1 || m > 12) return 'T0';
+
+  if (locale.startsWith('vi')) {
+    return `T${m}`;
+  }
+  const d = new Date(2026, m - 1, 1);
+  return new Intl.DateTimeFormat(locale, { month: 'short' }).format(d);
 }
 
 /**

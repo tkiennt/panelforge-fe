@@ -160,6 +160,30 @@ export const buildWorkBoardUrl = (
 
 export const buildSeriesWorkBoardUrl = buildWorkBoardUrl;
 
+export type ProductionTab =
+  'pre' | 'script' | 'pipeline' | 'grid' | 'read' | 'postproduction' | 'languages';
+
+export const buildChapterProductionUrl = (
+  workspaceId: string,
+  seriesId: string,
+  params?: {
+    chapterId?: string;
+    tab?: ProductionTab | string;
+    page?: number | string;
+    lang?: string;
+    stage?: string;
+  },
+): string => {
+  const query = new URLSearchParams();
+  if (params?.chapterId) query.set('chapter', params.chapterId);
+  if (params?.tab) query.set('tab', params.tab);
+  if (params?.page !== undefined && params?.page !== null) query.set('page', String(params.page));
+  if (params?.lang) query.set('lang', params.lang);
+  if (params?.stage) query.set('stage', params.stage);
+  const qStr = query.toString();
+  return buildSeriesPath(workspaceId, seriesId, `production${qStr ? `?${qStr}` : ''}`);
+};
+
 export const buildProductionWorkspaceUrl = (
   workspaceId: string,
   seriesId: string,
@@ -270,4 +294,27 @@ export const buildBibleUrl = (workspaceId: string, seriesId: string, search?: st
     seriesId,
     search ? `bible?search=${encodeURIComponent(search)}` : 'bible',
   );
+};
+
+export const buildSeriesBibleEntityUrl = (
+  workspaceId: string,
+  seriesId: string,
+  params: {
+    tab?: 'all' | 'characters' | 'locations' | 'terminology' | 'style' | 'review' | string;
+    entityId?: string;
+  },
+): string => {
+  const query = new URLSearchParams();
+  if (params.tab) {
+    const validTabs = ['all', 'characters', 'locations', 'terminology', 'style', 'review'];
+    const cleanTab = params.tab.toLowerCase();
+    if (validTabs.includes(cleanTab)) {
+      query.set('tab', cleanTab);
+    }
+  }
+  if (params.entityId) {
+    query.set('entityId', params.entityId);
+  }
+  const qStr = query.toString();
+  return buildSeriesPath(workspaceId, seriesId, `bible${qStr ? `?${qStr}` : ''}`);
 };

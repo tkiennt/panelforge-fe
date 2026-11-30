@@ -1,0 +1,224 @@
+import React from 'react';
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { AppRoutes } from './routes';
+
+vi.mock('@/services/series.service', () => ({
+  seriesService: {
+    getSeriesList: vi.fn().mockResolvedValue([]),
+    getSeriesById: vi.fn().mockResolvedValue({ id: 'ser-1', title: 'Series 1' }),
+  },
+}));
+
+vi.mock('@/shared/features/collaboration/NotificationBell', () => ({
+  NotificationBell: () => <div data-testid='notification-bell' />,
+}));
+
+vi.mock('@/roles/producer/views/StudioScheduleView', () => ({
+  StudioScheduleView: () => <div data-testid='studio-schedule-view'>Studio Schedule</div>,
+  default: () => <div data-testid='studio-schedule-view'>Studio Schedule</div>,
+}));
+
+vi.mock('@/roles/producer/views/StudioMembersView', () => ({
+  StudioMembersView: () => <div data-testid='studio-members-view'>Studio Members</div>,
+  default: () => <div data-testid='studio-members-view'>Studio Members</div>,
+}));
+
+vi.mock('@/roles/producer/views/SeriesCrewView', () => ({
+  SeriesCrewView: () => <div data-testid='series-crew-view'>Series Crew</div>,
+  default: () => <div data-testid='series-crew-view'>Series Crew</div>,
+}));
+
+vi.mock('@/roles/producer/views/SeriesDashboardView', () => ({
+  SeriesDashboardView: () => <div data-testid='series-overview-view'>Series Overview</div>,
+  default: () => <div data-testid='series-overview-view'>Series Overview</div>,
+}));
+
+vi.mock('@/roles/producer/views/SeriesOverviewView', () => ({
+  SeriesOverviewView: () => <div data-testid='series-overview-view'>Series Overview</div>,
+  default: () => <div data-testid='series-overview-view'>Series Overview</div>,
+}));
+
+vi.mock('@/roles/producer/views/ProducerReaderStatsView', () => ({
+  ProducerReaderStatsView: () => <div data-testid='producer-revenue-view'>Producer Revenue</div>,
+  default: () => <div data-testid='producer-revenue-view'>Producer Revenue</div>,
+}));
+
+vi.mock('@/roles/producer/views/StudioRevenueView', () => ({
+  StudioRevenueView: () => <div data-testid='studio-revenue-view'>Studio Revenue</div>,
+  default: () => <div data-testid='studio-revenue-view'>Studio Revenue</div>,
+}));
+
+vi.mock('@/roles/producer/views/SeriesRevenueView', () => ({
+  SeriesRevenueView: () => <div data-testid='series-revenue-view'>Series Revenue</div>,
+  default: () => <div data-testid='series-revenue-view'>Series Revenue</div>,
+}));
+
+vi.mock('@/roles/producer/views/StudioSettingsView', () => ({
+  StudioSettingsView: () => <div data-testid='studio-settings-view'>Studio Settings</div>,
+  default: () => <div data-testid='studio-settings-view'>Studio Settings</div>,
+}));
+
+vi.mock('@/roles/producer/views/SeriesSettingsView', () => ({
+  SeriesSettingsView: () => <div data-testid='series-settings-view'>Series Settings</div>,
+  default: () => <div data-testid='series-settings-view'>Series Settings</div>,
+}));
+
+vi.mock('@/roles/producer/views/ProducerChapterManagementView', () => {
+  const MockProducerChapters = () => {
+    const location = useLocation();
+    return <div data-testid='producer-chapters-view'>Producer Chapters {location.search}</div>;
+  };
+  return {
+    ProducerChapterManagementView: MockProducerChapters,
+    default: MockProducerChapters,
+  };
+});
+
+vi.mock('@/roles/producer/views/ChapterProductionView', () => {
+  const MockChapterProduction = () => {
+    const location = useLocation();
+    return <div data-testid='chapter-production-view'>Chapter Production {location.search}</div>;
+  };
+  return {
+    ChapterProductionView: MockChapterProduction,
+    default: MockChapterProduction,
+  };
+});
+
+vi.mock('@/shared/views/StudioOverviewView', () => {
+  const MockStudioOverview = () => {
+    const location = useLocation();
+    return <div data-testid='studio-overview-view'>Studio Overview {location.search}</div>;
+  };
+  return {
+    StudioOverviewView: MockStudioOverview,
+    default: MockStudioOverview,
+  };
+});
+
+describe('Producer Routes & Redirects (prod-01)', () => {
+  const defaultProps = {
+    isAuthenticated: true,
+    defaultRedirectPath: '/workspaces',
+    handleSelectWorkspace: vi.fn(),
+    currentUserInfo: {
+      id: 'u1',
+      name: 'Producer User',
+      email: 'producer@test.com',
+      role: 'USER' as any,
+    },
+    firebaseUser: null,
+    currentRole: 'USER' as any,
+    currentWorkspaceRole: 'PRODUCER' as any,
+    activeProjectRoles: ['PRODUCER'],
+    activeWorkspace: { id: 'ws-1', name: 'Studio Test' } as any,
+    activeProject: null,
+    setActiveProject: vi.fn(),
+    handleLogout: vi.fn(),
+    showToast: vi.fn(),
+    setIsTwoFactorModalOpen: vi.fn(),
+    setIsChangePasswordModalOpen: vi.fn(),
+    members: [],
+    setMembers: vi.fn(),
+    handleInviteMember: vi.fn(),
+    assistants: [],
+    provenanceLogs: [],
+    handleAddEntity: vi.fn(),
+  };
+
+  const renderRoutes = (initialUrl: string, propOverrides: Partial<typeof defaultProps> = {}) => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    return render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={[initialUrl]}>
+          <AppRoutes {...defaultProps} {...propOverrides} />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+  };
+
+  it('redirects series dashboard → overview', async () => {
+    renderRoutes('/workspaces/ws-1/series/ser-1/dashboard');
+    expect(await screen.findByTestId('series-overview-view')).toBeInTheDocument();
+  });
+
+  it('redirects reader-stats → revenue', async () => {
+    renderRoutes('/workspaces/ws-1/reader-stats');
+    expect(await screen.findByTestId('studio-revenue-view')).toBeInTheDocument();
+  });
+
+  it('redirects payments → revenue', async () => {
+    renderRoutes('/workspaces/ws-1/payments');
+    expect(await screen.findByTestId('studio-revenue-view')).toBeInTheDocument();
+  });
+
+  it('renders ChapterProductionView on production route for PRODUCER', async () => {
+    renderRoutes('/workspaces/ws-1/series/ser-1/production?chapter=c1&tab=pipeline');
+    const el = await screen.findByTestId('chapter-production-view');
+    expect(el).toHaveTextContent('chapter=c1');
+    expect(el).toHaveTextContent('tab=pipeline');
+  });
+
+  it('redirects production?chapter=c1 → chapters?chapterId=c1 for non-producer', async () => {
+    renderRoutes('/workspaces/ws-1/series/ser-1/production?chapter=c1&tab=pipeline', {
+      currentWorkspaceRole: 'ARTIST' as any,
+      activeProjectRoles: ['ARTIST'],
+    });
+    const el = await screen.findByTestId('producer-chapters-view');
+    expect(el).toHaveTextContent('chapterId=c1');
+    expect(el).toHaveTextContent('tab=pipeline');
+  });
+
+  it('renders StudioScheduleView on schedule route for PRODUCER', async () => {
+    renderRoutes('/workspaces/ws-1/schedule');
+    expect(await screen.findByTestId('studio-schedule-view')).toBeInTheDocument();
+  });
+
+  it('redirects schedule → ?tab=schedule for EDITOR', async () => {
+    renderRoutes('/workspaces/ws-1/schedule', {
+      currentWorkspaceRole: 'EDITOR' as any,
+      activeProjectRoles: ['EDITOR'],
+    });
+    const el = await screen.findByTestId('studio-overview-view');
+    expect(el).toHaveTextContent('tab=schedule');
+  });
+
+  it('renders StudioMembersView on members route for PRODUCER', async () => {
+    renderRoutes('/workspaces/ws-1/members');
+    expect(await screen.findByTestId('studio-members-view')).toBeInTheDocument();
+  });
+
+  it('redirects members → ?tab=members for EDITOR', async () => {
+    renderRoutes('/workspaces/ws-1/members', {
+      currentWorkspaceRole: 'EDITOR' as any,
+      activeProjectRoles: ['EDITOR'],
+    });
+    const el = await screen.findByTestId('studio-overview-view');
+    expect(el).toHaveTextContent('tab=members');
+  });
+
+  it('renders SeriesCrewView on crew route for PRODUCER', async () => {
+    renderRoutes('/workspaces/ws-1/series/ser-1/crew');
+    expect(await screen.findByTestId('series-crew-view')).toBeInTheDocument();
+  });
+
+  it('renders StudioSettingsView on settings route for PRODUCER', async () => {
+    renderRoutes('/workspaces/ws-1/settings');
+    expect(await screen.findByTestId('studio-settings-view')).toBeInTheDocument();
+  });
+
+  it('renders SeriesSettingsView on series settings route for PRODUCER', async () => {
+    renderRoutes('/workspaces/ws-1/series/ser-1/settings');
+    expect(await screen.findByTestId('series-settings-view')).toBeInTheDocument();
+  });
+
+  it('renders SeriesRevenueView on series revenue route for PRODUCER', async () => {
+    renderRoutes('/workspaces/ws-1/series/ser-1/revenue');
+    expect(await screen.findByTestId('series-revenue-view')).toBeInTheDocument();
+  });
+});
