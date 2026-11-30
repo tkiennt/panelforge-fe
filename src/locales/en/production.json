@@ -275,7 +275,10 @@
       "confirm": "Leave anyway",
       "cancel": "Stay"
     },
-    "shortcutsHint": "Shortcuts: ←/→ or J/K change page · N next page to review · 1/2/3 view mode"
+    "shortcutsHint": "Shortcuts: ←/→ or K/J change page · N next page to review · 1/2/3 view mode",
+    "approveSuccessTitle": "Page approved",
+    "conflictNotice": "Data just changed and was reloaded",
+    "requestChangesSuccessTitle": "Change request sent"
   },
   "tabs": {
     "script": "Script",

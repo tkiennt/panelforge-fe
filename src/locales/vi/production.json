@@ -275,7 +275,10 @@
       "confirm": "Vẫn rời đi",
       "cancel": "Ở lại"
     },
-    "shortcutsHint": "Phím tắt: ←/→ hoặc J/K đổi trang · N trang chờ duyệt tiếp · 1/2/3 chế độ xem"
+    "shortcutsHint": "Phím tắt: ←/→ hoặc K/J đổi trang · N trang chờ duyệt tiếp · 1/2/3 chế độ xem",
+    "approveSuccessTitle": "Đã duyệt trang thành công",
+    "conflictNotice": "Dữ liệu vừa thay đổi, đã tải lại",
+    "requestChangesSuccessTitle": "Đã gửi yêu cầu sửa"
   },
   "tabs": {
     "script": "Kịch bản",

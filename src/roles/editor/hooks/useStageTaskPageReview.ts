@@ -1003,6 +1003,8 @@ export function useStageTaskPageReview({
     onRemoveRegion: handleRemoveRegion,
     comment,
     setComment: handleCommentChange,
+    /** Trang hiện tại còn nháp yêu cầu sửa chưa gửi (dùng để hỏi trước khi rời trang). */
+    isDirty: hasUnsubmittedDraft,
     targetTask,
     targetTaskResult,
     targetTaskSubmissionId,

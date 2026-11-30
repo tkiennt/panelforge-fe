@@ -1,4 +1,5 @@
-import React, { useMemo, useState, useEffect, useCallback } from 'react';
+import React, { useMemo, useState, useEffect, useCallback, useRef } from 'react';
+import { Keyboard } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import type { ChapterDto } from '@/services/chapter.service';
@@ -75,6 +76,8 @@ export interface ChapterReviewTabProps {
   activePage: number;
   onPageChange: (page: number) => void;
   onOpenPageHistory?: (pageNumber: number) => void;
+  /** Báo cho khung chương biết trang còn nháp yêu cầu sửa, để hỏi trước khi đổi chương hoặc trang. */
+  onDirtyChange?: (dirty: boolean) => void;
   workspaceId?: string;
   seriesId?: string;
   currentUserId?: string | null;
@@ -116,6 +119,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
   activePage,
   onPageChange,
   onOpenPageHistory,
+  onDirtyChange,
   workspaceId,
   seriesId,
   currentUserId,
@@ -706,6 +710,58 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
     (viewMode === 'compare' && isSketchLoading);
   const canMarkRegion = canReview && !stageReview.isSubmitting && viewMode !== 'compare';
 
+  const isDirty = stageReview.isDirty;
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+  }, [onDirtyChange, isDirty]);
+  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
+
+  useEffect(() => {
+    if (!isDirty) return;
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [isDirty]);
+
+  // Phím tắt: ←/K trang trước, →/J trang sau, N trang chờ duyệt tiếp, 1/2/3 chế độ xem.
+  // Đổi trang đi qua onPageChange nên vẫn hỏi khi còn nháp.
+  const shortcutHandlerRef = useRef<(e: KeyboardEvent) => void>(() => {});
+  shortcutHandlerRef.current = (e: KeyboardEvent) => {
+    if (e.isComposing || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+    const target = e.target instanceof HTMLElement ? e.target : null;
+    if (
+      target &&
+      (target.isContentEditable ||
+        target.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"]'))
+    ) {
+      return;
+    }
+    if (document.querySelector('dialog[open]')) return;
+
+    const key = e.key.toLowerCase();
+    if ((key === 'arrowleft' || key === 'k') && prevPage) {
+      e.preventDefault();
+      onPageChange(prevPage.pageNumber);
+    } else if ((key === 'arrowright' || key === 'j') && nextPage) {
+      e.preventDefault();
+      onPageChange(nextPage.pageNumber);
+    } else if (key === 'n' && nextReviewPage) {
+      e.preventDefault();
+      onPageChange(nextReviewPage);
+    } else if (canUseProductionModes && (key === '1' || key === '2' || key === '3')) {
+      const option = viewModeOptions[Number(key) - 1];
+      if (option && !option.disabled) {
+        e.preventDefault();
+        setViewMode(option.id);
+      }
+    }
+  };
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => shortcutHandlerRef.current(e);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
   // Vùng khoanh: vùng nháp + vùng của phiếu đã có trên trang
   const [activeRegionId, setActiveRegionId] = useState<string | null>(null);
   const [regionError, setRegionError] = useState<string | null>(null);
@@ -953,8 +1009,15 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
             size='sm'
             disabled={!prevPage}
             onClick={() => prevPage && onPageChange(prevPage.pageNumber)}
+            aria-keyshortcuts='ArrowLeft K'
           >
             ‹ {t('production.review.prevPage', 'Trang trước')}
+            <kbd
+              aria-hidden='true'
+              className='ml-1.5 rounded border border-stone-300 dark:border-stone-600 bg-stone-50 dark:bg-stone-800 px-1 font-mono text-xs font-normal text-stone-500 dark:text-stone-400'
+            >
+              ←
+            </kbd>
           </Button>
 
           <span className='text-xs font-bold text-stone-900'>
@@ -993,9 +1056,31 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
             size='sm'
             disabled={!nextPage}
             onClick={() => nextPage && onPageChange(nextPage.pageNumber)}
+            aria-keyshortcuts='ArrowRight J'
           >
             {t('production.review.nextPage', 'Trang sau')} ›
+            <kbd
+              aria-hidden='true'
+              className='ml-1.5 rounded border border-stone-300 dark:border-stone-600 bg-stone-50 dark:bg-stone-800 px-1 font-mono text-xs font-normal text-stone-500 dark:text-stone-400'
+            >
+              →
+            </kbd>
           </Button>
+
+          <span
+            className='inline-flex text-stone-400 dark:text-stone-500'
+            title={t(
+              'production.review.shortcutsHint',
+              'Phím tắt: ←/→ hoặc K/J đổi trang · N trang chờ duyệt tiếp · 1/2/3 chế độ xem',
+            )}
+            aria-label={t(
+              'production.review.shortcutsHint',
+              'Phím tắt: ←/→ hoặc K/J đổi trang · N trang chờ duyệt tiếp · 1/2/3 chế độ xem',
+            )}
+            role='img'
+          >
+            <Keyboard className='w-4 h-4' aria-hidden='true' />
+          </span>
         </div>
 
         {nextReviewPage && (
@@ -1003,6 +1088,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
             variant='secondary'
             size='sm'
             onClick={() => onPageChange(nextReviewPage)}
+            aria-keyshortcuts='N'
             className='bg-orange-50 text-orange-700 border-orange-200 hover:bg-orange-100 transition-colors'
           >
             {t(
@@ -1010,6 +1096,12 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
               { page: nextReviewPage },
               `Trang chờ duyệt tiếp: Tr.${nextReviewPage} ›`,
             )}
+            <kbd
+              aria-hidden='true'
+              className='ml-1.5 rounded border border-stone-300 dark:border-stone-600 bg-stone-50 dark:bg-stone-800 px-1 font-mono text-xs font-normal text-stone-500 dark:text-stone-400'
+            >
+              N
+            </kbd>
           </Button>
         )}
       </div>

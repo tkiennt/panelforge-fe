@@ -15,6 +15,7 @@ import { EmptyState } from '@/shared/ui/EmptyState';
 import { Alert } from '@/shared/ui/Alert';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { Button } from '@/shared/ui/Button';
+import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import { resolveApprovalGateStages } from '@/roles/editor/views/scroll-review/scrollReviewUtils';
 import { buildScriptReviewUrl, buildTaskReviewUrl } from '@/app/routePaths';
 import { useTranslation } from '@/lib/i18n';
@@ -328,6 +329,17 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
   }, [seriesPipeline?.stages, taskGrid]);
 
   // Chuyển chọn chương
+  // Nháp yêu cầu sửa chưa gửi ở tab Duyệt trang: hỏi trước khi đổi chương hoặc trang
+  const [isReviewDirty, setIsReviewDirty] = useState(false);
+  const [pendingNavigation, setPendingNavigation] = useState<(() => void) | null>(null);
+  const guardNavigation = (navigate: () => void) => {
+    if (isReviewDirty) {
+      setPendingNavigation(() => navigate);
+    } else {
+      navigate();
+    }
+  };
+
   const handleSelectChapter = (ch: ChapterDto) => {
     const ph = resolveChapterPhase(ch.status);
     const isRel = ph === 'published';
@@ -521,8 +533,8 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
         selectedChapter={selectedChapter}
         seriesProgressChapters={seriesProgress?.chapters}
         countsByChapter={countsByChapter}
-        onSelectChapter={handleSelectChapter}
-        onSelectPublishedChapter={handleSelectPublished}
+        onSelectChapter={(ch) => guardNavigation(() => handleSelectChapter(ch))}
+        onSelectPublishedChapter={(id) => guardNavigation(() => handleSelectPublished(id))}
       />
 
       {/* 3. Panel chương */}
@@ -694,7 +706,8 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
                   scriptError={scriptError}
                   onRetryScript={refetchScript}
                   activePage={activePage}
-                  onPageChange={handlePageChange}
+                  onPageChange={(p) => guardNavigation(() => handlePageChange(p))}
+                  onDirtyChange={setIsReviewDirty}
                   onOpenPageHistory={openChapterHistory}
                 />
               </div>
@@ -716,6 +729,25 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
           onOpenFullProvenance={() => setIsProvenanceOpen(true)}
         />
       )}
+
+      <ConfirmDialog
+        isOpen={pendingNavigation !== null}
+        variant='danger'
+        title={t('production.review.unsavedDraft.title', 'Rời trang khi còn nháp?')}
+        description={t(
+          'production.review.unsavedDraft.description',
+          'Trang này còn nháp yêu cầu sửa chưa gửi. Rời đi thì chưa ai nhận được yêu cầu này.',
+        )}
+        confirmLabel={t('production.review.unsavedDraft.confirm', 'Vẫn rời đi')}
+        cancelLabel={t('production.review.unsavedDraft.cancel', 'Ở lại')}
+        closeLabel={t('common.close', 'Đóng')}
+        onConfirm={() => {
+          const navigate = pendingNavigation;
+          setPendingNavigation(null);
+          navigate?.();
+        }}
+        onCancel={() => setPendingNavigation(null)}
+      />
 
       {isProvenanceOpen && selectedChapter && (
         <ChapterProvenanceModal
