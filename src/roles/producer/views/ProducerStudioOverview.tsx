@@ -901,7 +901,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
                   if (todo.action === 'resend-invite') {
                     void handleResendInvite(todo.memberId);
                   } else if (todo.action === 'switch-tab' && todo.targetTab) {
-                    onSwitchTab?.(todo.targetTab as any);
+                    onSwitchTab?.(todo.targetTab);
                   } else if (todo.targetUrl) {
                     navigate(todo.targetUrl);
                   }
