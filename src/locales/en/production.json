@@ -3009,7 +3009,17 @@
   "seriesBible": {
     "title": "Series Bible",
     "emptyCategory": "No entries yet",
-    "waitingYou": "Waiting for you"
+    "waitingYou": "Waiting for you",
+    "searchPlaceholder": "Search by name or code",
+    "clearSearch": "Clear search",
+    "noMatch": "No matching entries",
+    "eraCount_one": "{count} era",
+    "eraCount_other": "{count} eras",
+    "erasAria": "Character eras",
+    "eraPending": "pending",
+    "historyTitle": "Version history",
+    "historyError": "Couldn't load version history",
+    "historyEmpty": "No versions yet"
   },
   "seriesOverview": {
     "direction": {
@@ -3055,7 +3065,16 @@
       "BIBLE": "Series Bible",
       "SETUP": "Assignments"
     },
-    "throughput": "Pages finished per week · approved",
+    "weeklyDecisions": "Review decisions per week · 4 weeks",
+    "approved": "Approved",
+    "rejected": "Returned",
+    "sortAria": "Sort chapters",
+    "sort": {
+      "number": "Chapter",
+      "due": "Due",
+      "waiting": "Waiting for you",
+      "phase": "Phase"
+    },
     "noData": "No data yet",
     "reasons": "Change request reasons · this month",
     "chaptersTitle": "Chapters in progress · click to open",
@@ -3078,7 +3097,19 @@
     "openWork": "Open work",
     "lot": "{stage} · {n} cells",
     "overdue": "{n} overdue",
-    "missingSetup": "{list} not fully assigned."
+    "missingSetup": "{list} not fully assigned.",
+    "chapterShort": "Ch.{number}",
+    "lotPages": "{stage} · p.{pages}",
+    "emptyTitle": "This series has no members yet",
+    "emptyDesc": "The producer adds members and assigns work on the series Crew screen.",
+    "workloadTitle": "Workload by person",
+    "workloadNote": "whole series",
+    "workloadError": "Could not load workload",
+    "workloadEmpty": "No work assigned yet",
+    "colRole": "Role",
+    "colOverdue": "Overdue",
+    "colWaitingReview": "Awaiting review",
+    "colDone": "Done"
   },
   "schedule": {
     "title": "Schedule",
@@ -3093,7 +3124,13 @@
     "noAttention": "No chapters due soon",
     "due": "Due {date}",
     "nothingForYou": "Nothing waiting for you",
-    "waitingForYou": "{n} items waiting for you"
+    "waitingForYou": "{n} items waiting for you",
+    "allSeries": "All series",
+    "filterSeriesAria": "Filter schedule by series",
+    "unknownSeries": "This series is not one you review",
+    "noChapters": "No chapters in progress",
+    "seriesChaptersError": "Could not load chapters for {series}",
+    "chapterShort": "Ch.{number}"
   },
   "chapterProduction": {
     "title": "Chapter Production",

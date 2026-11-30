@@ -1281,6 +1281,10 @@
     "loadSeriesErrorTitle": "Failed to load series list",
     "loadSeriesErrorDesc": "Unable to load series progress.",
     "noAssignedSeries": "You are not assigned as an Editor for any series.",
+    "progressError": "Could not load progress",
+    "sortWaiting": "Most waiting for you",
+    "sortAz": "A-Z",
+    "noSeriesMatch": "No matching series",
     "noActiveTasks": "No active tasks",
     "processedByDay": "Your daily review activity",
     "processedByDaySubtitle": "7 days",
@@ -1318,6 +1322,9 @@
     "loadErrorDesc": "Unable to load review data. Please try again.",
     "allSeries": "All series",
     "filterBySeriesAria": "Filter list by series",
+    "filterByKindAria": "Filter list by type",
+    "allKinds": "All types",
+    "heldBy": "{name} is reviewing",
     "emptyColumn": "No items waiting for you",
     "waitingOnOthers": "Waiting on others · {count}",
     "phases": {
@@ -1402,6 +1409,8 @@
       "noDueDate": "No deadline",
       "dueSoon": "≤ 7 days",
       "noDueDateShort": "No due date",
+      "chapterShort": "Ch.{number}",
+      "barAria": "{chapter}: {start} to {end}, {phase}",
       "todayLegend": "Today"
     },
     "members": {

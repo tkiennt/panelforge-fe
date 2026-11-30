@@ -3009,7 +3009,17 @@
   "seriesBible": {
     "title": "Series Bible",
     "emptyCategory": "Chưa có mục nào",
-    "waitingYou": "Chờ bạn xác nhận"
+    "waitingYou": "Chờ bạn xác nhận",
+    "searchPlaceholder": "Tìm theo tên hoặc mã",
+    "clearSearch": "Xoá tìm kiếm",
+    "noMatch": "Không có mục khớp",
+    "eraCount_one": "{count} era",
+    "eraCount_other": "{count} era",
+    "erasAria": "Era của nhân vật",
+    "eraPending": "chờ duyệt",
+    "historyTitle": "Lịch sử phiên bản",
+    "historyError": "Không tải được lịch sử phiên bản",
+    "historyEmpty": "Chưa có phiên bản nào"
   },
   "seriesOverview": {
     "direction": {
@@ -3055,7 +3065,16 @@
       "BIBLE": "Series Bible",
       "SETUP": "Phân công"
     },
-    "throughput": "Trang hoàn thành theo tuần · đã qua duyệt",
+    "weeklyDecisions": "Lượt duyệt theo tuần · 4 tuần",
+    "approved": "Đạt",
+    "rejected": "Trả",
+    "sortAria": "Sắp xếp chương",
+    "sort": {
+      "number": "Chương",
+      "due": "Hạn",
+      "waiting": "Chờ bạn",
+      "phase": "Giai đoạn"
+    },
     "noData": "Chưa có dữ liệu",
     "reasons": "Lý do yêu cầu sửa · tháng này",
     "chaptersTitle": "Các chương đang làm · bấm để mở chương",
@@ -3078,7 +3097,19 @@
     "openWork": "Việc mở",
     "lot": "{stage} · {n} ô",
     "overdue": "{n} trễ",
-    "missingSetup": "{list} chưa phân công đủ."
+    "missingSetup": "{list} chưa phân công đủ.",
+    "chapterShort": "Ch.{number}",
+    "lotPages": "{stage} · Tr.{pages}",
+    "emptyTitle": "Series chưa có thành viên",
+    "emptyDesc": "Producer thêm thành viên và phân công trong màn Nhân sự của series.",
+    "workloadTitle": "Khối lượng theo người",
+    "workloadNote": "toàn series",
+    "workloadError": "Không tải được khối lượng",
+    "workloadEmpty": "Chưa có việc được giao",
+    "colRole": "Vai trò",
+    "colOverdue": "Trễ hạn",
+    "colWaitingReview": "Chờ duyệt",
+    "colDone": "Đã xong"
   },
   "schedule": {
     "title": "Lịch hạn",
@@ -3093,7 +3124,13 @@
     "noAttention": "Không có chương nào sắp tới hạn",
     "due": "Hạn {date}",
     "nothingForYou": "Không có mục chờ bạn",
-    "waitingForYou": "{n} mục chờ bạn"
+    "waitingForYou": "{n} mục chờ bạn",
+    "allSeries": "Tất cả series",
+    "filterSeriesAria": "Lọc lịch hạn theo series",
+    "unknownSeries": "Không có series này trong phần bạn duyệt",
+    "noChapters": "Chưa có chương đang làm",
+    "seriesChaptersError": "Không tải được chương của {series}",
+    "chapterShort": "Ch.{number}"
   },
   "chapterProduction": {
     "title": "Sản xuất chương",

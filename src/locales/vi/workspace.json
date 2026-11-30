@@ -1281,6 +1281,10 @@
     "loadSeriesErrorTitle": "Lỗi tải danh sách series",
     "loadSeriesErrorDesc": "Không thể nạp tiến độ series.",
     "noAssignedSeries": "Bạn chưa được phân công làm Editor cho series nào.",
+    "progressError": "Không tải được tiến độ",
+    "sortWaiting": "Chờ bạn nhiều nhất",
+    "sortAz": "A-Z",
+    "noSeriesMatch": "Không có series khớp",
     "noActiveTasks": "Chưa có việc",
     "processedByDay": "Bạn đã xử lý theo ngày",
     "processedByDaySubtitle": "7 ngày",
@@ -1318,6 +1322,9 @@
     "loadErrorDesc": "Không thể nạp dữ liệu duyệt bài. Vui lòng thử lại.",
     "allSeries": "Tất cả series",
     "filterBySeriesAria": "Lọc danh sách theo series",
+    "filterByKindAria": "Lọc danh sách theo loại",
+    "allKinds": "Tất cả loại",
+    "heldBy": "{name} đang duyệt",
     "emptyColumn": "Không có mục nào chờ bạn",
     "waitingOnOthers": "Đang chờ người khác · {count}",
     "phases": {
@@ -1402,6 +1409,8 @@
       "noDueDate": "Chưa có hạn",
       "dueSoon": "≤ 7 ngày",
       "noDueDateShort": "Chưa có hạn",
+      "chapterShort": "Ch.{number}",
+      "barAria": "{chapter}: {start} đến {end}, {phase}",
       "todayLegend": "Hôm nay"
     },
     "members": {

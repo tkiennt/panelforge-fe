@@ -49,6 +49,8 @@ export interface EditorQueueItem {
   fromUserId?: string | null;
   fromUserName?: string | null;
   heldByName?: string | null;
+  /** Người đang giữ mục để duyệt; chỉ hiện "đang duyệt" khi khác người dùng hiện tại. */
+  heldByUserId?: string | null;
   /** Mục "Đang chờ người khác": yêu cầu sửa do bạn tạo còn mở. */
   waitingReason?: 'changeRequestOpen' | null;
   /** Ô lưới V3 gộp trong mục (để đối chiếu yêu cầu sửa theo stageTaskId). */

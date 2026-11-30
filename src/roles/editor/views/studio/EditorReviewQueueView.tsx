@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { getStoredCurrentUserId } from '@/types/workspace';
-import type { EditorQueuePhase } from '@/types/editorDashboard';
+import type { EditorQueueItem, EditorQueueKind, EditorQueuePhase } from '@/types/editorDashboard';
 import { seriesService } from '@/services/series.service';
 import { useEditorQueue, filterEditorSeries, describeQueueItem } from '@/roles/editor/hooks';
 import { targetToHref } from '@/roles/editor/utils/targetToHref';
@@ -25,6 +25,19 @@ export interface EditorReviewQueueViewProps {
   activeProjectRoles?: string[];
   seriesRoles?: Record<string, string[] | string>;
 }
+
+const KINDS: EditorQueueKind[] = [
+  'Layout',
+  'Page',
+  'Script',
+  'Bible',
+  'Translation',
+  'Resubmitted',
+  'Dispute',
+];
+
+const matchesKind = (item: EditorQueueItem, kind: EditorQueueKind) =>
+  item.kind === kind || (kind === 'Resubmitted' && Boolean(item.isResubmission));
 
 const PHASES: Array<{
   key: EditorQueuePhase;
@@ -66,6 +79,8 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
   const { t, lang } = useTranslation('workspace');
 
   const selectedSeriesId = searchParams.get('series') || 'all';
+  const rawKind = searchParams.get('kind');
+  const selectedKind = KINDS.find((k) => k === rawKind) ?? null;
 
   const resolvedUserId = useMemo(() => {
     if (propUserId !== undefined) return propUserId;
@@ -108,16 +123,53 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
     });
   }, [editorQueue.queue, resolvedUserId]);
 
-  // Lọc theo series đã chọn trên URL
-  const filteredQueue = useMemo(() => {
+  const seriesQueue = useMemo(() => {
     if (selectedSeriesId === 'all') return sanitizedQueue;
     return sanitizedQueue.filter((item) => item.seriesId === selectedSeriesId);
   }, [sanitizedQueue, selectedSeriesId]);
 
-  const filteredWaitingOnOthers = useMemo(() => {
-    if (selectedSeriesId === 'all') return editorQueue.waitingOnOthers;
-    return editorQueue.waitingOnOthers.filter((item) => item.seriesId === selectedSeriesId);
-  }, [editorQueue.waitingOnOthers, selectedSeriesId]);
+  const filteredQueue = useMemo(() => {
+    if (!selectedKind) return seriesQueue;
+    return seriesQueue.filter((item) => matchesKind(item, selectedKind));
+  }, [seriesQueue, selectedKind]);
+
+  const filteredWaitingOnOthers = useMemo(
+    () =>
+      editorQueue.waitingOnOthers.filter(
+        (item) =>
+          (selectedSeriesId === 'all' || item.seriesId === selectedSeriesId) &&
+          (!selectedKind || matchesKind(item, selectedKind)),
+      ),
+    [editorQueue.waitingOnOthers, selectedSeriesId, selectedKind],
+  );
+
+  const kindOptions = useMemo(
+    () => [
+      {
+        id: 'all',
+        label: t('editorReviewQueue.allKinds', 'Tất cả loại'),
+        count: seriesQueue.length,
+      },
+      ...KINDS.map((kind) => ({
+        id: kind,
+        label: t(editorQueueKindTokens[kind].labelKey, editorQueueKindTokens[kind].defaultLabel),
+        count: seriesQueue.filter((item) => matchesKind(item, kind)).length,
+      })),
+    ],
+    [seriesQueue, t],
+  );
+
+  const handleKindFilterChange = (id: string) => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (id === 'all') next.delete('kind');
+        else next.set('kind', id);
+        return next;
+      },
+      { replace: true },
+    );
+  };
 
   // Options cho FilterChips
   const filterOptions = useMemo(() => {
@@ -188,12 +240,19 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
       )}
 
       {/* 3. Bộ lọc FilterChips (?series=) */}
-      <div className='pt-1' data-testid='review-queue-filters'>
+      <div className='space-y-2 pt-1' data-testid='review-queue-filters'>
         <FilterChips
           options={filterOptions}
           value={selectedSeriesId}
           onChange={handleSeriesFilterChange}
           aria-label={t('editorReviewQueue.filterBySeriesAria', 'Lọc danh sách theo series')}
+        />
+        <FilterChips
+          options={kindOptions}
+          value={selectedKind ?? 'all'}
+          onChange={handleKindFilterChange}
+          aria-label={t('editorReviewQueue.filterByKindAria', 'Lọc danh sách theo loại')}
+          data-testid='review-queue-kind-filter'
         />
       </div>
 
@@ -264,12 +323,19 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
                       const displaySubtitle = item.subtitle || desc.subtitle;
                       const targetHref = targetToHref(item.target, workspaceId, item.seriesId);
                       const waitStr = formatRelativeWait(item.waitingSince, undefined, localeStr);
+                      const heldByOther =
+                        item.heldByUserId && item.heldByUserId !== resolvedUserId
+                          ? item.heldByName || null
+                          : null;
 
                       return (
                         <Link
                           key={item.id ?? `queue-card-${idx}`}
                           to={targetHref}
-                          className='block p-3 rounded-lg border border-stone-200/90 bg-white hover:border-stone-400 hover:shadow-xs transition-all focus-visible:outline-2 focus-visible:outline-orange-500 cursor-pointer text-stone-900 group'
+                          className={cn(
+                            'block p-3 rounded-lg border border-stone-200/90 bg-white hover:border-stone-400 hover:shadow-xs transition-all focus-visible:outline-2 focus-visible:outline-orange-500 cursor-pointer text-stone-900 group dark:border-stone-800 dark:bg-stone-900 dark:text-stone-100 dark:hover:border-stone-600',
+                            heldByOther && 'opacity-60 hover:opacity-100',
+                          )}
                           data-testid={`queue-card-${item.id ?? idx}`}
                         >
                           {/* Dòng 1: Chip loại & Thời gian chờ */}
@@ -333,6 +399,18 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
                               )}
                             </div>
                           </div>
+                          {heldByOther && (
+                            <div
+                              className='mt-2 text-xs font-medium text-amber-800 dark:text-amber-400'
+                              data-testid={`held-by-${item.id ?? idx}`}
+                            >
+                              {t(
+                                'editorReviewQueue.heldBy',
+                                { name: heldByOther },
+                                `${heldByOther} đang duyệt`,
+                              )}
+                            </div>
+                          )}
                         </Link>
                       );
                     })
