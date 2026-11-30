@@ -283,6 +283,11 @@ const ProducerReaderStatsView = lazy(() =>
     default: m.ProducerReaderStatsView,
   })),
 );
+const StudioRevenueView = lazy(() =>
+  import('@/roles/producer/views/StudioRevenueView').then((m) => ({
+    default: m.StudioRevenueView,
+  })),
+);
 const PublisherRevenueView = lazy(() =>
   import('@/roles/publisher/views/PublisherRevenueView').then((m) => ({
     default: m.PublisherRevenueView,
@@ -689,7 +694,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                     currentRole={currentRole}
                     activeRoles={activeProjectRoles}
                   >
-                    <ProducerReaderStatsView />
+                    <StudioRevenueView />
                   </RequireWorkspaceRole>
                 }
               />
