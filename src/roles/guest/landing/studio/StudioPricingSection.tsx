@@ -21,6 +21,8 @@ interface StudioPricingSectionProps {
   onBuyPlan: (planId: string) => void;
   /** Thẻ Độc giả: mở hộp tạo tài khoản. */
   onRegister: () => void;
+  /** Gói mẫu (chỉ DEV) không mua được: đi luồng Mở Studio chung tới trang gói thật. */
+  onOpenStudio: () => void;
 }
 
 const FREE_FEATURES = ['freeRead', 'freeBuyChapter', 'freeShelf'] as const;
@@ -70,6 +72,7 @@ export const StudioPricingSection: React.FC<StudioPricingSectionProps> = ({
   id = 'bang-gia',
   onBuyPlan,
   onRegister,
+  onOpenStudio,
 }) => {
   const { t, lang } = useTranslation('landing');
   const money = useMemo(
@@ -264,9 +267,8 @@ export const StudioPricingSection: React.FC<StudioPricingSectionProps> = ({
                       <Button
                         variant={plan.isHighlighted ? 'primary' : 'secondary'}
                         className='w-full'
-                        disabled={useSamples}
                         trailingIcon={<ChevronRight className='w-4 h-4' />}
-                        onClick={() => onBuyPlan(plan.id)}
+                        onClick={() => (useSamples ? onOpenStudio() : onBuyPlan(plan.id))}
                       >
                         {t('portal.pricing.buyCta')}
                       </Button>
