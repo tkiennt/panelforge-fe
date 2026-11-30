@@ -5,6 +5,7 @@ import { LandingNav } from '../landing/LandingNav';
 import { LANDING_SECTION_IDS } from '../landing/sections';
 import { LandingReaderSections } from '../landing/reader/LandingReaderSections';
 import { LandingStudioSections } from '../landing/studio/LandingStudioSections';
+import type { LandingGenre } from '../landing/reader/landingSeries';
 
 interface LandingPageViewProps {
   /** `redirect`: trang nối tiếp việc khách đang làm dở (mở khóa chương, mua gói Studio). */
@@ -24,6 +25,8 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
 }) => {
   const { t } = useTranslation('landing');
   const [searchQuery, setSearchQuery] = useState('');
+  // Thể loại chọn từ menu trên nav; nối vào danh mục khi phần đọc truyện nhận prop selectedGenre.
+  const [, setGenre] = useState<LandingGenre | ''>('');
 
   useEffect(() => {
     const previousTitle = document.title;
@@ -47,7 +50,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
         id={LANDING_SECTION_IDS.top}
         className='min-h-screen bg-[#FAF8F5] font-sans text-[#171717] antialiased'
       >
-        <LandingNav searchQuery={searchQuery} onSearch={setSearchQuery} />
+        <LandingNav searchQuery={searchQuery} onSearch={setSearchQuery} onSelectGenre={setGenre} />
         <main>
           <LandingReaderSections searchQuery={searchQuery} onSearchChange={setSearchQuery} />
           <LandingStudioSections />

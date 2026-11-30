@@ -1,14 +1,17 @@
-import React, { useEffect, useState } from 'react';
-import { Menu, Search } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ChevronDown, Menu, Search } from 'lucide-react';
 import { BrandMark } from '@/shared/components/BrandMark';
 import { Drawer } from '@/shared/ui';
 import { LanguageSwitcher, useTranslation } from '@/lib/i18n';
 import { useLandingGate } from './LandingGate';
 import { LANDING_SECTION_IDS, scrollToLandingSection } from './sections';
+import { LANDING_GENRES, type LandingGenre } from './reader/landingSeries';
 
 interface LandingNavProps {
   searchQuery: string;
   onSearch: (query: string) => void;
+  /** Chọn thể loại từ menu "Thể loại": lọc danh mục đọc thử ('' = tất cả). */
+  onSelectGenre: (genre: LandingGenre | '') => void;
 }
 
 const LINKS = [
@@ -18,8 +21,24 @@ const LINKS = [
 ] as const;
 
 /** Thanh điều hướng dính đầu trang chủ: khám phá truyện, tìm kiếm, đăng nhập và lối vào Mở Studio. */
-export const LandingNav: React.FC<LandingNavProps> = ({ searchQuery, onSearch }) => {
+export const LandingNav: React.FC<LandingNavProps> = ({ searchQuery, onSearch, onSelectGenre }) => {
   const { t } = useTranslation('landing');
+  const genreButtonRef = useRef<HTMLButtonElement>(null);
+  const genreMenuRef = useRef<HTMLDivElement>(null);
+  const [genreMenuPos, setGenreMenuPos] = useState<{ top: number; left: number } | null>(null);
+
+  // Menu Thể loại dùng Popover API (tự đóng khi bấm ra ngoài / Esc); đặt ngay dưới nút khi mở.
+  const onGenreMenuToggle = (e: React.SyntheticEvent<HTMLDivElement>) => {
+    const open = (e.nativeEvent as ToggleEvent).newState === 'open';
+    const rect = genreButtonRef.current?.getBoundingClientRect();
+    setGenreMenuPos(open && rect ? { top: rect.bottom + 8, left: rect.left } : null);
+  };
+
+  const pickGenre = (genre: LandingGenre | '') => {
+    genreMenuRef.current?.hidePopover?.();
+    onSelectGenre(genre);
+    scrollToLandingSection(LANDING_SECTION_IDS.explore);
+  };
   const { requireAuth, openAuth } = useLandingGate();
   const [draft, setDraft] = useState(searchQuery);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -119,22 +138,57 @@ export const LandingNav: React.FC<LandingNavProps> = ({ searchQuery, onSearch })
           aria-label={t('nav.mainNavAria')}
           className='hidden items-center gap-1 whitespace-nowrap text-sm font-medium text-stone-600 lg:flex'
         >
-          {LINKS.map((link) => (
-            <a
-              key={link.id}
-              href={`#${link.id}`}
-              onClick={(e) => go(e, link.id)}
-              aria-current={activeId === link.id ? 'location' : undefined}
-              className={
-                'pill' in link
-                  ? 'ml-1 rounded-full border border-orange-200 bg-orange-50 px-3 py-1 text-[#C2410C] hover:border-[#F97316] aria-[current=location]:border-[#F97316]'
-                  : 'rounded-full px-3 py-1 underline-offset-[6px] decoration-[#171717] decoration-2 hover:text-[#171717] aria-[current=location]:text-[#171717] aria-[current=location]:underline'
-              }
-            >
-              {t(`portal.nav.${link.key}`)}
-            </a>
-          ))}
+          {LINKS.map((link) =>
+            link.key === 'genres' ? (
+              <button
+                key={link.id}
+                ref={genreButtonRef}
+                type='button'
+                popoverTarget='landing-genre-menu'
+                className='inline-flex items-center gap-1 rounded-full px-3 py-1 hover:text-[#171717]'
+              >
+                {t('portal.nav.genres')}
+                <ChevronDown className='w-3.5 h-3.5' aria-hidden='true' />
+              </button>
+            ) : (
+              <a
+                key={link.id}
+                href={`#${link.id}`}
+                onClick={(e) => go(e, link.id)}
+                aria-current={activeId === link.id ? 'location' : undefined}
+                className={
+                  'pill' in link
+                    ? 'ml-1 rounded-full border border-orange-200 bg-orange-50 px-3 py-1 text-[#C2410C] hover:border-[#F97316] aria-[current=location]:border-[#F97316]'
+                    : 'rounded-full px-3 py-1 underline-offset-[6px] decoration-[#171717] decoration-2 hover:text-[#171717] aria-[current=location]:text-[#171717] aria-[current=location]:underline'
+                }
+              >
+                {t(`portal.nav.${link.key}`)}
+              </a>
+            ),
+          )}
         </nav>
+        <div
+          id='landing-genre-menu'
+          ref={genreMenuRef}
+          popover='auto'
+          role='menu'
+          aria-label={t('portal.nav.genres')}
+          onToggle={onGenreMenuToggle}
+          style={genreMenuPos ? { top: genreMenuPos.top, left: genreMenuPos.left } : undefined}
+          className='fixed m-0 w-56 rounded-xl border border-stone-200/80 bg-white p-1.5 text-sm text-[#171717] shadow-[0_8px_24px_rgba(23,23,23,0.10)]'
+        >
+          {(['', ...LANDING_GENRES] as const).map((genre) => (
+            <button
+              key={genre || 'all'}
+              type='button'
+              role='menuitem'
+              onClick={() => pickGenre(genre)}
+              className='block w-full rounded-lg px-3 py-2 text-left hover:bg-[#FAF8F5] focus-visible:bg-[#FAF8F5] focus-visible:outline-none'
+            >
+              {t(`landingReader.genres.${genre || 'all'}`)}
+            </button>
+          ))}
+        </div>
 
         <div className='ml-auto flex items-center gap-2'>
           {searchForm('relative hidden w-48 md:block xl:w-56', 'landing-search')}

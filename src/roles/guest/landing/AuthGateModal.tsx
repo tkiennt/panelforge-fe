@@ -61,7 +61,7 @@ export const AuthGateModal: React.FC<AuthGateModalProps> = ({
     >
       <div className='-mx-6 -my-5 grid md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]'>
         <aside
-          className='relative hidden flex-col justify-between overflow-hidden border-r border-stone-200/80 bg-[#FAF8F5] p-8 md:flex'
+          className='relative hidden flex-col justify-between gap-6 overflow-hidden border-r border-stone-200/80 bg-[#FAF8F5] p-8 pb-28 md:flex'
           aria-hidden='true'
         >
           {/* Lưới chấm in mờ ở lề, gợi trang bản thảo. */}

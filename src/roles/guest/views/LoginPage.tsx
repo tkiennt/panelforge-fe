@@ -354,7 +354,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             <p className='text-sm text-[#57534E] mt-2.5'>{t('common.auth.loginSubtitle')}</p>
             {/* Doodles: empty speech bubble + pen strokes, kept in the empty top-right area */}
             <svg
-              className='pf-doodle -top-14 right-0 w-[72px] h-[52px]'
+              className={`pf-doodle -top-14 right-0 w-[72px] h-[52px] ${hideBrand ? 'hidden' : ''}`}
               viewBox='0 0 72 52'
               aria-hidden='true'
             >
