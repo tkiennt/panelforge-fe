@@ -1,8 +1,91 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { pageService, type PageDto } from '@/services/page.service';
+import { panelService } from '@/services/panel.service';
 import { assignmentService } from '@/services/assignment.service';
 import { artworkService, resolveArtworkUrl } from '@/services/artwork.service';
-import type { AssetReferenceDto, TaskGridDto, TaskGridStageDto } from '@/types';
+import type { AssetReferenceDto, PanelDto, TaskGridDto, TaskGridStageDto } from '@/types';
+import { parseBoundingBox } from '@/shared/utils/panelBoundingBox';
+
+export interface Point2D {
+  x: number;
+  y: number;
+}
+
+/**
+ * Kiểm tra điểm (x, y) có nằm trong (hoặc trên cạnh) đa giác hay không (ray-casting).
+ * Dùng cho panel cắt chéo có `corners` chuẩn hoá 0–1 trong boundingBox.
+ */
+export function pointInPolygon(x: number, y: number, polygon: ReadonlyArray<Point2D>): boolean {
+  if (polygon.length < 3) return false;
+  let inside = false;
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+    const xi = polygon[i].x;
+    const yi = polygon[i].y;
+    const xj = polygon[j].x;
+    const yj = polygon[j].y;
+
+    // Điểm nằm ngay trên cạnh đa giác được tính là nằm trong
+    const dx = xj - xi;
+    const dy = yj - yi;
+    const cross = (y - yi) * dx - (x - xi) * dy;
+    if (
+      Math.abs(cross) < 1e-6 &&
+      x >= Math.min(xi, xj) - 1e-6 &&
+      x <= Math.max(xi, xj) + 1e-6 &&
+      y >= Math.min(yi, yj) - 1e-6 &&
+      y <= Math.max(yi, yj) + 1e-6
+    ) {
+      return true;
+    }
+
+    const intersects = yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi;
+    if (intersects) inside = !inside;
+  }
+  return inside;
+}
+
+/**
+ * Tìm Panel chứa điểm chuẩn hoá (nx, ny) ∈ [0, 1] trên trang, khớp quy ước `parseBoundingBox` + `corners`.
+ * Khi các khung chồng nhau (vd khung lồng / inset), ưu tiên khung diện tích nhỏ hơn.
+ */
+export function findPanelAtPoint(
+  panels: ReadonlyArray<PanelDto>,
+  nx: number,
+  ny: number,
+  pageWidth = 1200,
+  pageHeight = 1800,
+): PanelDto | null {
+  if (!panels.length || nx < 0 || nx > 1 || ny < 0 || ny > 1) return null;
+  let best: { panel: PanelDto; area: number; order: number } | null = null;
+
+  for (let i = 0; i < panels.length; i++) {
+    const panel = panels[i];
+    const box = parseBoundingBox(panel.boundingBox, pageWidth, pageHeight);
+    const bx = box.percentX / 100;
+    const by = box.percentY / 100;
+    const bw = box.percentW / 100;
+    const bh = box.percentH / 100;
+    if (bw <= 0 || bh <= 0) continue;
+    if (nx < bx || nx > bx + bw || ny < by || ny > by + bh) continue;
+
+    if (box.corners && box.corners.length >= 3) {
+      const lx = (nx - bx) / bw;
+      const ly = (ny - by) / bh;
+      if (!pointInPolygon(lx, ly, box.corners)) continue;
+    }
+
+    const area = bw * bh;
+    if (
+      !best ||
+      area < best.area - 1e-6 ||
+      (Math.abs(area - best.area) <= 1e-6 && i > best.order)
+    ) {
+      best = { panel, area, order: i };
+    }
+  }
+
+  return best?.panel ?? null;
+}
 
 const LATEST_STAGE_KEY = '__latest__';
 /** Khớp biên tái sử dụng link tải ngắn hạn 5 phút (BR-16) trong artwork.service.ts. */
@@ -10,8 +93,15 @@ const STAGE_CACHE_TTL_MS = 240_000;
 
 export interface LoadedReaderPage {
   page: PageDto;
+  /** Danh sách Panel trên trang, xếp theo readingOrder (fallback panelNumber). */
+  panels: PanelDto[];
+  /** URL ảnh cả trang (chỉ lấy AssetReference không gắn panelId). */
   imageUrl: string | null;
   assetReferenceId: string | null;
+  /** Bản artwork mới nhất cho từng panelId (đã lọc theo công đoạn đang chọn). */
+  panelArtworks: Record<string, AssetReferenceDto>;
+  /** URL ảnh từng panel đã nạp sẵn (dùng khi trang chỉ có ảnh panel, không có ảnh cả trang). */
+  panelImageUrls: Record<string, string>;
   /** pipelineStageId của bản artwork đang hiển thị; null khi trang chưa có ảnh. */
   artworkStageId: string | null;
   /** Nhãn công đoạn của ảnh đang xem (hoặc công đoạn hiện tại ở chế độ "Mới nhất" khi chưa có ảnh). */
@@ -30,6 +120,7 @@ export interface LoadedChapterData {
 interface ChapterMeta {
   pages: PageDto[];
   taskGrid: TaskGridDto | null;
+  panelsByPageId: Record<string, PanelDto[]>;
 }
 
 interface StagePagesEntry {
@@ -49,21 +140,51 @@ export function getReadablePageStages(
     .sort((a, b) => a.stageOrder - b.stageOrder);
 }
 
-/** Chọn bản vẽ mới nhất của trang (ưu tiên ảnh cả trang), tuỳ chọn lọc theo stageId. */
+function compareArtworkRecency(
+  a: AssetReferenceDto,
+  b: AssetReferenceDto,
+  stageOrderById?: ReadonlyMap<string, number>,
+): number {
+  if (stageOrderById) {
+    const soDiff =
+      (stageOrderById.get(b.pipelineStageId) ?? -1) - (stageOrderById.get(a.pipelineStageId) ?? -1);
+    if (soDiff !== 0) return soDiff;
+  }
+  const vDiff = (b.versionNumber ?? 0) - (a.versionNumber ?? 0);
+  if (vDiff !== 0) return vDiff;
+  return Date.parse(b.createdAt || '') - Date.parse(a.createdAt || '');
+}
+
+/** Chọn bản vẽ cả trang mới nhất (`!panelId`), tuỳ chọn lọc theo stageId. Không lấy ảnh panel kéo giãn ra cả trang. */
 export function pickLatestPageArtwork(
   artworks: AssetReferenceDto[],
   stageId?: string | null,
+  stageOrderById?: ReadonlyMap<string, number>,
 ): AssetReferenceDto | null {
   if (!artworks || artworks.length === 0) return null;
   const scoped = stageId ? artworks.filter((a) => a.pipelineStageId === stageId) : artworks;
-  if (scoped.length === 0) return null;
   const fullPage = scoped.filter((a) => !a.panelId);
-  const pool = fullPage.length > 0 ? fullPage : scoped;
-  return [...pool].sort((a, b) => {
-    const vDiff = (b.versionNumber ?? 0) - (a.versionNumber ?? 0);
-    if (vDiff !== 0) return vDiff;
-    return Date.parse(b.createdAt || '') - Date.parse(a.createdAt || '');
-  })[0];
+  if (fullPage.length === 0) return null;
+  return [...fullPage].sort((a, b) => compareArtworkRecency(a, b, stageOrderById))[0];
+}
+
+/** Chọn bản vẽ mới nhất của từng panel (`panelId != null`), tuỳ chọn lọc theo stageId. */
+export function pickLatestPanelArtworks(
+  artworks: AssetReferenceDto[],
+  stageId?: string | null,
+  stageOrderById?: ReadonlyMap<string, number>,
+): Record<string, AssetReferenceDto> {
+  const result: Record<string, AssetReferenceDto> = {};
+  if (!artworks || artworks.length === 0) return result;
+  const scoped = stageId ? artworks.filter((a) => a.pipelineStageId === stageId) : artworks;
+  for (const art of scoped) {
+    if (!art.panelId) continue;
+    const prev = result[art.panelId];
+    if (!prev || compareArtworkRecency(art, prev, stageOrderById) < 0) {
+      result[art.panelId] = art;
+    }
+  }
+  return result;
 }
 
 function resolveCurrentStageName(pageId: string, grid: TaskGridDto | null): string | null {
@@ -156,13 +277,32 @@ export function useChapterPagesLoader(selectedStageId: string | null = null) {
             pageService.getPagesByChapter(chapterId).catch(() => [] as PageDto[]),
             assignmentService.getTaskGrid(chapterId).catch(() => null),
           ]);
+          const sortedPages = [...pagesRaw].sort((a, b) => a.pageNumber - b.pageNumber);
+          const panelsPerPage = await Promise.all(
+            sortedPages.map((pg) =>
+              typeof panelService?.getPanelsByPage === 'function'
+                ? panelService.getPanelsByPage(pg.id).catch(() => [] as PanelDto[])
+                : Promise.resolve([] as PanelDto[]),
+            ),
+          );
+          const panelsByPageId: Record<string, PanelDto[]> = {};
+          sortedPages.forEach((pg, idx) => {
+            panelsByPageId[pg.id] = [...panelsPerPage[idx]].sort(
+              (a, b) => a.readingOrder - b.readingOrder || a.panelNumber - b.panelNumber,
+            );
+          });
           meta = {
-            pages: [...pagesRaw].sort((a, b) => a.pageNumber - b.pageNumber),
+            pages: sortedPages,
             taskGrid: grid,
+            panelsByPageId,
           };
           metaByChapterRef.current = { ...metaByChapterRef.current, [chapterId]: meta };
           setMetaByChapter((prev) => ({ ...prev, [chapterId]: meta! }));
         }
+
+        const stageOrderById = new Map(
+          (meta.taskGrid?.stages ?? []).map((s) => [s.id, s.stageOrder]),
+        );
 
         const resolvedPages: LoadedReaderPage[] = await Promise.all(
           meta.pages.map(async (page) => {
@@ -171,21 +311,59 @@ export function useChapterPagesLoader(selectedStageId: string | null = null) {
                 ? artworkService.getArtworks(chapterId, page.id, effectiveStageId)
                 : artworkService.getArtworks(chapterId, page.id)
             ).catch(() => []);
-            const latest = pickLatestPageArtwork(artworks, effectiveStageId);
+            const panels = meta.panelsByPageId[page.id] ?? [];
+            const latestFullPage = pickLatestPageArtwork(
+              artworks,
+              effectiveStageId,
+              stageOrderById,
+            );
+            const panelArtworks = pickLatestPanelArtworks(
+              artworks,
+              effectiveStageId,
+              stageOrderById,
+            );
+
             let imageUrl: string | null = null;
-            if (latest) {
+            const panelImageUrls: Record<string, string> = {};
+
+            if (latestFullPage) {
               const access = await artworkService
-                .getArtworkAccessLink(chapterId, latest.id)
+                .getArtworkAccessLink(chapterId, latestFullPage.id)
                 .catch(() => null);
               if (access?.url) {
                 imageUrl = resolveArtworkUrl(access.url);
               }
+            } else if (panels.length > 0 && Object.keys(panelArtworks).length > 0) {
+              // Trang chỉ có ảnh panel, không có ảnh cả trang: nạp đủ ảnh panel để ghép theo boundingBox
+              await Promise.all(
+                panels.map(async (pnl) => {
+                  const art = panelArtworks[pnl.id];
+                  if (!art) return;
+                  const access = await artworkService
+                    .getArtworkAccessLink(chapterId, art.id)
+                    .catch(() => null);
+                  if (access?.url) {
+                    panelImageUrls[pnl.id] = resolveArtworkUrl(access.url);
+                  }
+                }),
+              );
             }
-            const artworkStageId = latest?.pipelineStageId ?? null;
+
+            const representativeArt =
+              latestFullPage ??
+              Object.keys(panelImageUrls)
+                .map((pid) => panelArtworks[pid])
+                .filter(Boolean)
+                .sort((a, b) => compareArtworkRecency(a, b, stageOrderById))[0] ??
+              null;
+            const artworkStageId = representativeArt?.pipelineStageId ?? null;
             return {
               page,
+              panels,
               imageUrl,
-              assetReferenceId: latest?.id ?? null,
+              assetReferenceId: representativeArt?.id ?? null,
+              panelArtworks,
+              panelImageUrls,
               artworkStageId,
               currentStageName: resolveDisplayedStageName(
                 artworkStageId,

@@ -32,7 +32,9 @@ import {
   StatusBadge,
   Tabs,
 } from '@/shared/ui';
+import { parseBoundingBox } from '@/shared/utils/panelBoundingBox';
 import {
+  findPanelAtPoint,
   getReadablePageStages,
   useChapterPagesLoader,
   type LoadedReaderPage,
@@ -138,6 +140,15 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
   const [reopenChapterReason, setReopenChapterReason] = useState('');
   const [reopenChapterBusy, setReopenChapterBusy] = useState(false);
 
+  // Selected panel (in-place highlight + comment target) & hover preview
+  const [selectedPanel, setSelectedPanel] = useState<{
+    pageId: string;
+    panelId: string;
+  } | null>(null);
+  const [hoveredPanel, setHoveredPanel] = useState<{ pageId: string; panelId: string } | null>(
+    null,
+  );
+
   const { chapterDataMap, loadChapter, refreshTaskGrid } = useChapterPagesLoader(selectedStageId);
 
   const sectionRefs = useRef<Record<string, HTMLElement | null>>({});
@@ -150,8 +161,13 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
   tRef.current = t;
   const initialChapterParamRef = useRef(initialChapterParam);
   const initialPageParamRef = useRef(initialPageParam);
-  const searchParamsRef = useRef(searchParams);
-  searchParamsRef.current = searchParams;
+  const lastRenderedSearchRef = useRef(searchParams.toString());
+  const searchParamsRef = useRef(new URLSearchParams(searchParams));
+  const currentSearchStr = searchParams.toString();
+  if (currentSearchStr !== lastRenderedSearchRef.current) {
+    lastRenderedSearchRef.current = currentSearchStr;
+    searchParamsRef.current = new URLSearchParams(searchParams);
+  }
   const setSearchParamsRef = useRef(setSearchParams);
   setSearchParamsRef.current = setSearchParams;
 
@@ -221,10 +237,27 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
     void loadInitialData();
   }, [loadInitialData]);
 
-  // Keyboard shortcut: C toggles pin mode when not typing
+  const clearSelectedPanel = useCallback(() => {
+    setSelectedPanel(null);
+    setDraftTarget((prev) =>
+      prev?.panelId != null ? { ...prev, panelId: null, panelNumber: null } : prev,
+    );
+  }, []);
+
+  // Keyboard shortcut: C toggles pin mode when not typing; Esc exits pin mode or clears selected panel
+  const hasOpenModal = Boolean(reworkComment || reopenChapterTarget);
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (hasOpenModal) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === 'Escape') {
+        if (pinMode) {
+          setPinMode(false);
+        } else if (selectedPanel) {
+          clearSelectedPanel();
+        }
+        return;
+      }
       const target = e.target as HTMLElement | null;
       if (
         target &&
@@ -238,13 +271,11 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
       if (e.key === 'c' || e.key === 'C') {
         e.preventDefault();
         setPinMode((prev) => !prev);
-      } else if (e.key === 'Escape' && pinMode) {
-        setPinMode(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [pinMode]);
+  }, [pinMode, selectedPanel, hasOpenModal, clearSelectedPanel]);
 
   const chaptersById = useMemo(
     () => Object.fromEntries(chapters.map((c) => [c.id, c])),
@@ -397,11 +428,14 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
 
   const handleJumpToChapter = (chap: ChapterDto) => {
     setActiveChapterId(chap.id);
+    setSelectedPanel(null);
     setDraftTarget({
       chapterId: chap.id,
       chapterNumber: chap.chapterNumber,
       pageId: null,
       pageNumber: null,
+      panelId: null,
+      panelNumber: null,
       assetReferenceId: null,
       pinX: null,
       pinY: null,
@@ -420,12 +454,48 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
     chap: ChapterDto,
     loadedPage: LoadedReaderPage,
   ) => {
-    if (!pinMode) return;
     const rect = e.currentTarget.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return;
-    const pinX = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
-    const pinY = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
+    const nx = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+    const ny = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
 
+    // Chế độ Thêm góp ý (phím C) luôn ưu tiên ghim góp ý; không chọn panel
+    if (pinMode) {
+      setSelectedPanel(null);
+      setActiveChapterId(chap.id);
+      setActivePageId(loadedPage.page.id);
+      setDraftTarget({
+        chapterId: chap.id,
+        chapterNumber: chap.chapterNumber,
+        pageId: loadedPage.page.id,
+        pageNumber: loadedPage.page.pageNumber,
+        panelId: null,
+        panelNumber: null,
+        assetReferenceId: loadedPage.assetReferenceId,
+        pinX: Number(nx.toFixed(4)),
+        pinY: Number(ny.toFixed(4)),
+      });
+      openCommentPanel();
+      setTimeout(() => textareaRef.current?.focus(), 60);
+      return;
+    }
+
+    const hasVisual = Boolean(
+      loadedPage.imageUrl || Object.keys(loadedPage.panelImageUrls).length > 0,
+    );
+    if (!hasVisual || loadedPage.panels.length === 0) return;
+    const pageW = loadedPage.page.widthPx > 0 ? loadedPage.page.widthPx : 1200;
+    const pageH = loadedPage.page.heightPx > 0 ? loadedPage.page.heightPx : 1800;
+    const hitPanel = findPanelAtPoint(loadedPage.panels, nx, ny, pageW, pageH);
+    if (!hitPanel) return;
+
+    // Bấm lại panel đang chọn -> bỏ chọn
+    if (selectedPanel?.pageId === loadedPage.page.id && selectedPanel.panelId === hitPanel.id) {
+      clearSelectedPanel();
+      return;
+    }
+
+    setSelectedPanel({ pageId: loadedPage.page.id, panelId: hitPanel.id });
     setActiveChapterId(chap.id);
     setActivePageId(loadedPage.page.id);
     setDraftTarget({
@@ -433,12 +503,37 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
       chapterNumber: chap.chapterNumber,
       pageId: loadedPage.page.id,
       pageNumber: loadedPage.page.pageNumber,
-      assetReferenceId: loadedPage.assetReferenceId,
-      pinX: Number(pinX.toFixed(4)),
-      pinY: Number(pinY.toFixed(4)),
+      panelId: hitPanel.id,
+      panelNumber: hitPanel.panelNumber,
+      assetReferenceId: loadedPage.panelArtworks[hitPanel.id]?.id ?? loadedPage.assetReferenceId,
+      pinX: null,
+      pinY: null,
     });
-    openCommentPanel();
-    setTimeout(() => textareaRef.current?.focus(), 60);
+  };
+
+  const handlePageImageMouseMove = (
+    e: React.MouseEvent<HTMLDivElement>,
+    loadedPage: LoadedReaderPage,
+  ) => {
+    const hasVisual = Boolean(
+      loadedPage.imageUrl || Object.keys(loadedPage.panelImageUrls).length > 0,
+    );
+    if (pinMode || !hasVisual || loadedPage.panels.length === 0) {
+      setHoveredPanel((prev) => (prev?.pageId === loadedPage.page.id ? null : prev));
+      return;
+    }
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const nx = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+    const ny = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
+    const pageW = loadedPage.page.widthPx > 0 ? loadedPage.page.widthPx : 1200;
+    const pageH = loadedPage.page.heightPx > 0 ? loadedPage.page.heightPx : 1800;
+    const hit = findPanelAtPoint(loadedPage.panels, nx, ny, pageW, pageH);
+    setHoveredPanel((prev) => {
+      if (!hit) return prev?.pageId === loadedPage.page.id ? null : prev;
+      if (prev?.pageId === loadedPage.page.id && prev.panelId === hit.id) return prev;
+      return { pageId: loadedPage.page.id, panelId: hit.id };
+    });
   };
 
   const handleSelectComment = (comment: PageCommentDto) => {
@@ -467,6 +562,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
     try {
       const created = await pageCommentService.create(draftTarget.chapterId, {
         pageId: draftTarget.pageId,
+        panelId: draftTarget.panelId ?? null,
         assetReferenceId: draftTarget.assetReferenceId,
         pinX: draftTarget.pinX,
         pinY: draftTarget.pinY,
@@ -614,7 +710,12 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
     onScopeFilterChange: setCommentScopeFilter,
     onSelectComment: handleSelectComment,
     onDraftMessageChange: setDraftMessage,
-    onClearPin: () => setDraftTarget((prev) => (prev ? { ...prev, pinX: null, pinY: null } : null)),
+    onClearPin: () => {
+      setSelectedPanel(null);
+      setDraftTarget((prev) =>
+        prev ? { ...prev, pinX: null, pinY: null, panelId: null, panelNumber: null } : null,
+      );
+    },
     onSubmitComment: handleSubmitComment,
     onResolveComment: handleResolveComment,
     onReopenComment: handleReopenComment,
@@ -870,12 +971,43 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                     ) : (
                       <div className='space-y-4'>
                         {loaded.pages.map((loadedPage) => {
-                          const { page, imageUrl, currentStageName } = loadedPage;
+                          const { page, panels, imageUrl, panelImageUrls, currentStageName } =
+                            loadedPage;
                           const pagePins = commentsByPageId[page.id] ?? [];
-                          const ratio =
-                            page.widthPx > 0 && page.heightPx > 0
-                              ? `${page.widthPx} / ${page.heightPx}`
-                              : '2 / 3';
+                          const pageW = page.widthPx > 0 ? page.widthPx : 1200;
+                          const pageH = page.heightPx > 0 ? page.heightPx : 1800;
+                          const ratio = `${pageW} / ${pageH}`;
+                          const hasPanelOnlyComposite =
+                            !imageUrl &&
+                            panels.length > 0 &&
+                            Object.keys(panelImageUrls).length > 0;
+                          const hasPageVisual = Boolean(imageUrl || hasPanelOnlyComposite);
+                          const activeSelectedPanel =
+                            hasPageVisual && selectedPanel?.pageId === page.id
+                              ? (panels.find((p) => p.id === selectedPanel.panelId) ?? null)
+                              : null;
+                          const selectedBox = activeSelectedPanel
+                            ? parseBoundingBox(activeSelectedPanel.boundingBox, pageW, pageH)
+                            : null;
+                          const selectedCorners =
+                            selectedBox?.corners && selectedBox.corners.length >= 3
+                              ? selectedBox.corners
+                              : null;
+                          const activeHoveredPanel =
+                            !pinMode && hoveredPanel?.pageId === page.id
+                              ? (panels.find((p) => p.id === hoveredPanel.panelId) ?? null)
+                              : null;
+                          const visibleHoveredPanel =
+                            activeHoveredPanel && activeHoveredPanel.id !== activeSelectedPanel?.id
+                              ? activeHoveredPanel
+                              : null;
+                          const hoveredBox = visibleHoveredPanel
+                            ? parseBoundingBox(visibleHoveredPanel.boundingBox, pageW, pageH)
+                            : null;
+                          const hoveredCorners =
+                            hoveredBox?.corners && hoveredBox.corners.length >= 3
+                              ? hoveredBox.corners
+                              : null;
 
                           return (
                             <div
@@ -902,11 +1034,14 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                                   <button
                                     type='button'
                                     onClick={() => {
+                                      setSelectedPanel(null);
                                       setDraftTarget({
                                         chapterId: chap.id,
                                         chapterNumber: chap.chapterNumber,
                                         pageId: page.id,
                                         pageNumber: page.pageNumber,
+                                        panelId: null,
+                                        panelNumber: null,
                                         assetReferenceId: loadedPage.assetReferenceId,
                                         pinX: null,
                                         pinY: null,
@@ -921,11 +1056,22 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                                 </div>
                               </div>
 
-                              {/* Page image or placeholder */}
+                              {/* Page image, panel composite, or placeholder */}
                               <div
+                                data-testid={`reader-page-surface-${page.id}`}
                                 onClick={(e) => handlePageImageClick(e, chap, loadedPage)}
+                                onMouseMove={(e) => handlePageImageMouseMove(e, loadedPage)}
+                                onMouseLeave={() =>
+                                  setHoveredPanel((prev) =>
+                                    prev?.pageId === page.id ? null : prev,
+                                  )
+                                }
                                 className={`relative w-full bg-stone-50 ${
-                                  pinMode ? 'cursor-crosshair' : ''
+                                  pinMode
+                                    ? 'cursor-crosshair'
+                                    : activeHoveredPanel
+                                      ? 'cursor-pointer'
+                                      : ''
                                 }`}
                               >
                                 {imageUrl ? (
@@ -936,11 +1082,81 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                                       page: page.pageNumber,
                                     })}
                                     loading='lazy'
-                                    width={page.widthPx || 1200}
-                                    height={page.heightPx || 1800}
+                                    width={pageW}
+                                    height={pageH}
                                     style={{ aspectRatio: ratio }}
                                     className='w-full h-auto block select-none'
                                   />
+                                ) : hasPanelOnlyComposite ? (
+                                  <div
+                                    data-testid={`reader-page-composite-${page.id}`}
+                                    style={{ aspectRatio: ratio }}
+                                    className='relative w-full bg-white select-none overflow-hidden'
+                                  >
+                                    {panels.map((pnl) => {
+                                      const box = parseBoundingBox(pnl.boundingBox, pageW, pageH);
+                                      const panelUrl = panelImageUrls[pnl.id];
+                                      const corners =
+                                        box.corners && box.corners.length >= 3 ? box.corners : null;
+                                      return (
+                                        <div
+                                          key={pnl.id}
+                                          data-testid={`reader-composite-panel-${pnl.id}`}
+                                          style={{
+                                            left: `${box.percentX}%`,
+                                            top: `${box.percentY}%`,
+                                            width: `${box.percentW}%`,
+                                            height: `${box.percentH}%`,
+                                            clipPath: corners
+                                              ? `polygon(${corners.map((c) => `${c.x * 100}% ${c.y * 100}%`).join(', ')})`
+                                              : undefined,
+                                          }}
+                                          className={`absolute overflow-hidden ${
+                                            panelUrl ? 'bg-white' : 'bg-stone-50'
+                                          } ${
+                                            corners || box.borderless
+                                              ? ''
+                                              : 'border border-stone-900'
+                                          }`}
+                                        >
+                                          {panelUrl ? (
+                                            <img
+                                              src={panelUrl}
+                                              alt={t('seriesReader.panelAlt', {
+                                                chapter: chap.chapterNumber,
+                                                page: page.pageNumber,
+                                                panel: pnl.panelNumber,
+                                              })}
+                                              loading='lazy'
+                                              className='w-full h-full object-contain block select-none'
+                                            />
+                                          ) : (
+                                            <div className='w-full h-full flex items-center justify-center text-xs font-mono text-stone-400'>
+                                              #{pnl.panelNumber}
+                                            </div>
+                                          )}
+                                          {corners && !box.borderless && (
+                                            <svg
+                                              aria-hidden='true'
+                                              viewBox='0 0 100 100'
+                                              preserveAspectRatio='none'
+                                              className='absolute inset-0 w-full h-full pointer-events-none'
+                                            >
+                                              <polygon
+                                                points={corners
+                                                  .map((c) => `${c.x * 100},${c.y * 100}`)
+                                                  .join(' ')}
+                                                fill='none'
+                                                stroke='#171717'
+                                                strokeWidth='2'
+                                                vectorEffect='non-scaling-stroke'
+                                              />
+                                            </svg>
+                                          )}
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
                                 ) : (
                                   <div
                                     style={{ aspectRatio: '16 / 9' }}
@@ -967,6 +1183,92 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                                   </div>
                                 )}
 
+                                {/* Selected panel persistent in-place highlight */}
+                                {activeSelectedPanel && selectedBox && (
+                                  <div
+                                    aria-hidden='true'
+                                    data-testid={`reader-panel-selected-${activeSelectedPanel.id}`}
+                                    data-panel-selected='true'
+                                    style={{
+                                      left: `${selectedBox.percentX}%`,
+                                      top: `${selectedBox.percentY}%`,
+                                      width: `${selectedBox.percentW}%`,
+                                      height: `${selectedBox.percentH}%`,
+                                    }}
+                                    className={`pointer-events-none absolute z-10 ${
+                                      selectedCorners
+                                        ? ''
+                                        : 'ring-[3px] ring-inset ring-orange-600 bg-orange-500/12'
+                                    }`}
+                                  >
+                                    {selectedCorners && (
+                                      <svg
+                                        viewBox='0 0 100 100'
+                                        preserveAspectRatio='none'
+                                        className='absolute inset-0 w-full h-full overflow-visible'
+                                      >
+                                        <polygon
+                                          points={selectedCorners
+                                            .map((c) => `${c.x * 100},${c.y * 100}`)
+                                            .join(' ')}
+                                          fill='rgba(234, 88, 12, 0.14)'
+                                          stroke='#ea580c'
+                                          strokeWidth='3'
+                                          vectorEffect='non-scaling-stroke'
+                                        />
+                                      </svg>
+                                    )}
+                                    <span className='absolute left-1.5 top-1.5 rounded bg-orange-600 px-1.5 py-0.5 text-[11px] font-semibold text-white shadow-xs'>
+                                      {t('seriesReader.comments.panelShort', {
+                                        number: activeSelectedPanel.panelNumber,
+                                      })}
+                                    </span>
+                                  </div>
+                                )}
+
+                                {/* Subtle panel hover highlight when not in pin mode */}
+                                {visibleHoveredPanel && hoveredBox && (
+                                  <div
+                                    aria-hidden='true'
+                                    data-testid={`reader-panel-hover-${visibleHoveredPanel.id}`}
+                                    style={{
+                                      left: `${hoveredBox.percentX}%`,
+                                      top: `${hoveredBox.percentY}%`,
+                                      width: `${hoveredBox.percentW}%`,
+                                      height: `${hoveredBox.percentH}%`,
+                                    }}
+                                    className={`pointer-events-none absolute z-10 ${
+                                      hoveredCorners
+                                        ? ''
+                                        : 'ring-2 ring-inset ring-orange-500/75 bg-orange-500/5'
+                                    }`}
+                                  >
+                                    {hoveredCorners && (
+                                      <svg
+                                        viewBox='0 0 100 100'
+                                        preserveAspectRatio='none'
+                                        className='absolute inset-0 w-full h-full overflow-visible'
+                                      >
+                                        <polygon
+                                          points={hoveredCorners
+                                            .map((c) => `${c.x * 100},${c.y * 100}`)
+                                            .join(' ')}
+                                          fill='rgba(249, 115, 22, 0.08)'
+                                          stroke='#ea580c'
+                                          strokeWidth='2'
+                                          strokeDasharray='6 4'
+                                          vectorEffect='non-scaling-stroke'
+                                        />
+                                      </svg>
+                                    )}
+                                    <span className='absolute left-1.5 top-1.5 rounded bg-stone-900/80 px-1.5 py-0.5 text-[11px] font-semibold text-white shadow-xs'>
+                                      {t('seriesReader.comments.panelShort', {
+                                        number: visibleHoveredPanel.panelNumber,
+                                      })}
+                                    </span>
+                                  </div>
+                                )}
+
                                 {/* Draft Pin Preview */}
                                 {draftTarget?.pageId === page.id &&
                                   draftTarget.pinX != null &&
@@ -976,7 +1278,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                                         left: `${draftTarget.pinX * 100}%`,
                                         top: `${draftTarget.pinY * 100}%`,
                                       }}
-                                      className='absolute -translate-x-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-orange-600 text-white border-2 border-white shadow-md flex items-center justify-center text-xs font-bold pointer-events-none ring-4 ring-orange-400/50'
+                                      className='absolute z-20 -translate-x-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-orange-600 text-white border-2 border-white shadow-md flex items-center justify-center text-xs font-bold pointer-events-none ring-4 ring-orange-400/50'
                                     >
                                       +
                                     </div>
@@ -1004,7 +1306,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                                         setCommentStatusFilter(pin.status);
                                         openCommentPanel();
                                       }}
-                                      className={`absolute -translate-x-1/2 -translate-y-1/2 w-6 h-6 rounded-full border-2 shadow-md flex items-center justify-center text-xs font-bold cursor-pointer transition-transform ${
+                                      className={`absolute z-20 -translate-x-1/2 -translate-y-1/2 w-6 h-6 rounded-full border-2 shadow-md flex items-center justify-center text-xs font-bold cursor-pointer transition-transform ${
                                         PIN_COLOR_CLASS[pin.status]
                                       } ${isSelected ? 'scale-125 ring-4 ring-orange-300' : 'hover:scale-110'} ${
                                         isFlashing ? 'animate-ping' : ''
