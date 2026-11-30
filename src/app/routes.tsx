@@ -63,7 +63,7 @@ const StudioWorkspaceIndex: React.FC<SeriesIndexRedirectProps> = ({
     activeProjectRoles,
     currentRole,
   );
-  if (effectiveRole === 'EDITOR') {
+  if (effectiveRole === 'EDITOR' || effectiveRole === 'LETTERER') {
     return <Navigate to='overview' replace />;
   }
   return <StudioOverviewView />;
@@ -440,6 +440,16 @@ const LettererChapterSelectionView = lazy(() =>
     default: m.LettererChapterSelectionView,
   })),
 );
+const LettererStudioOverview = lazy(() =>
+  import('@/roles/letterer/views/LettererStudioOverview').then((m) => ({
+    default: m.LettererStudioOverview,
+  })),
+);
+const LettererScheduleView = lazy(() =>
+  import('@/roles/letterer/views/LettererScheduleView').then((m) => ({
+    default: m.LettererScheduleView,
+  })),
+);
 import {
   SystemRole,
   WorkspaceRole,
@@ -771,6 +781,19 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                         workspaceRole={currentWorkspaceRole}
                       />
                     </RequireWorkspaceRole>
+                  ) : resolveCurrentWorkspaceRole(
+                      currentWorkspaceRole,
+                      activeProjectRoles,
+                      currentRole,
+                    ) === 'LETTERER' ? (
+                    <RequireWorkspaceRole
+                      allowedRoles={['LETTERER']}
+                      currentWorkspaceRole={currentWorkspaceRole}
+                      currentRole={currentRole}
+                      activeRoles={activeProjectRoles}
+                    >
+                      <LettererStudioOverview />
+                    </RequireWorkspaceRole>
                   ) : (
                     <StudioOverviewView />
                   )
@@ -811,6 +834,19 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                         currentUserId={currentUserInfo?.id}
                         workspaceRole={currentWorkspaceRole}
                       />
+                    </RequireWorkspaceRole>
+                  ) : resolveCurrentWorkspaceRole(
+                      currentWorkspaceRole,
+                      activeProjectRoles,
+                      currentRole,
+                    ) === 'LETTERER' ? (
+                    <RequireWorkspaceRole
+                      allowedRoles={['LETTERER']}
+                      currentWorkspaceRole={currentWorkspaceRole}
+                      currentRole={currentRole}
+                      activeRoles={activeProjectRoles}
+                    >
+                      <LettererScheduleView />
                     </RequireWorkspaceRole>
                   ) : (
                     <RequireWorkspaceRole
