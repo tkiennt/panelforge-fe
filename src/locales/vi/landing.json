@@ -414,60 +414,35 @@
   },
   "portal": {
     "studio": {
-      "title": "Không chỉ để đọc. Đây là nơi các Studio vận hành và xuất bản truyện tranh.",
-      "subtitle": "Biên kịch, họa sĩ, người đặt thoại và biên tập cùng làm trên một bộ truyện, từ kịch bản đến ngày phát hành.",
+      "title": "Không chỉ để đọc — Nơi các Studio vận hành và xuất bản truyện tranh.",
       "script": {
-        "title": "Kịch bản và dữ liệu có cấu trúc",
-        "desc": "Quản lý mạch truyện từ bộ truyện, chương, trang đến từng khung tranh."
+        "title": "Kịch bản & Dữ liệu có cấu trúc",
+        "desc": "Quản lý mạch truyện, nhân vật, bối cảnh từ Series đến từng khung tranh."
       },
       "bible": {
         "title": "Series Bible giữ chuẩn tạo hình",
-        "desc": "Kho nhân vật và bối cảnh, có AI hỗ trợ kiểm tra tính nhất quán qua các chương."
+        "desc": "Kho nhân vật, bối cảnh và phong cách, có AI hỗ trợ kiểm tra tính nhất quán qua các chương."
       },
       "board": {
         "title": "Bảng điều phối sản xuất",
-        "desc": "Theo dõi từng trang qua Phác thảo, Đi nét, Lên màu và Đặt thoại."
+        "desc": "Theo dõi từng trang qua Phác thảo, Đi nét, Lên màu, Đặt thoại và duyệt bản."
       },
       "publish": {
-        "title": "Xuất bản và chia sẻ doanh thu",
-        "desc": "Đóng gói nhiều định dạng và mở bán chương trực tiếp cho độc giả trên PanelForge."
-      },
-      "label": "Dành cho Studio",
-      "demoTag": "Minh hoạ",
-      "demo": {
-        "scriptRef": "Trang 3 · Khung 2",
-        "scriptAction": "Cận cảnh: Aiko nắm chặt tấm vé tàu.",
-        "scriptSpeaker": "Aiko",
-        "scriptLine": "Lần này mình sẽ không lỡ chuyến nữa.",
-        "bibleName": "Aiko",
-        "bibleRole": "Nhân vật chính",
-        "bibleTrait1": "Tóc ngắn",
-        "bibleTrait2": "Khăn đỏ",
-        "bibleCheck": "Khớp với Bible",
-        "page": "Tr.",
-        "sketch": "Phác thảo",
-        "ink": "Đi nét",
-        "color": "Lên màu",
-        "letter": "Đặt thoại",
-        "chapter": "Ch.3",
-        "chapterTitle": "Chuyến tàu cuối",
-        "released": "Đã phát hành",
-        "price": "5.000 ₫"
+        "title": "Xuất bản & Chia sẻ doanh thu",
+        "desc": "Đưa truyện đến độc giả ngay trên PanelForge và nhận doanh thu từ lượt mở khóa."
       }
     },
     "pricing": {
-      "title": "Bảng giá",
-      "subtitle": "Đọc truyện luôn miễn phí. Khi muốn sản xuất truyện, mua một gói Studio: trả một lần, nhận dung lượng lưu trữ và lượt AI vào kho của bạn.",
-      "freeName": "Độc giả",
+      "title": "Mở Studio của bạn",
+      "subtitle": "Đọc truyện miễn phí, hoặc mua gói một lần để vận hành Studio và xuất bản series của riêng bạn.",
+      "freeName": "Gói Độc giả",
       "freeBadge": "Miễn phí",
-      "freePrice": "0 ₫",
-      "freeNote": "Chỉ cần một tài khoản",
       "freeRead": "Đọc thử các chương miễn phí",
       "freeBuyChapter": "Mua lẻ từng chương bằng Ví",
-      "freeShelf": "Lưu tủ truyện và lịch sử đọc",
-      "freeCta": "Bắt đầu đọc",
+      "freeShelf": "Tủ truyện và tiến độ đọc",
+      "freeCta": "Đăng ký miễn phí",
       "popular": "Phổ biến nhất",
-      "oneTime": "Thanh toán một lần, không gia hạn hằng tháng",
+      "oneTime": "trả một lần",
       "studioRight": "Tạo nhiều Studio, tự chia tài nguyên cho từng Studio",
       "storage": "{amount} lưu trữ tranh",
       "aiTokens": "{amount} token AI",
@@ -475,9 +450,7 @@
       "notOnSale": "Hiện chưa có gói Studio nào đang bán. Vui lòng quay lại sau.",
       "loadFailed": "Chưa tải được danh sách gói Studio.",
       "retry": "Thử lại",
-      "notePool": "Dung lượng và token AI cộng dồn vào kho, không hết hạn theo tháng. Sau đó bạn mua thêm gói dung lượng hoặc token AI khi cần.",
       "notePay": "Thanh toán bằng Ví PanelForge, nạp Ví qua VietQR.",
-      "label": "Bảng giá",
       "placeholder": "Đang tải gói Studio…",
       "compareTitle": "Bạn nhận được gì",
       "compareBenefit": "Quyền lợi",
@@ -493,22 +466,26 @@
       "free": "Miễn phí",
       "oncePay": "Mua một lần",
       "yes": "Có",
-      "no": "Không"
+      "no": "Không",
+      "sample": "Gói mẫu",
+      "addOn": "Mua thêm dung lượng, token AI khi cần"
     },
     "footer": {
-      "desc": "Nơi đọc manga và webtoon, đồng thời là xưởng để các Studio sản xuất và xuất bản truyện tranh.",
-      "readTitle": "Đọc truyện",
-      "studioTitle": "Studio",
-      "accountTitle": "Tài khoản",
-      "explore": "Khám phá truyện",
+      "desc": "Cổng đọc manga & webtoon, kết nối độc giả, họa sĩ và các Studio sáng tạo.",
+      "groupExplore": "Khám phá truyện",
+      "groupStudio": "Mở Studio",
+      "groupPricing": "Bảng giá",
+      "groupTerms": "Điều khoản",
+      "featured": "Truyện nổi bật",
       "genres": "Thể loại",
-      "openStudio": "Mở Studio",
-      "pricing": "Bảng giá",
+      "previews": "Truyện đang đọc thử",
+      "aboutStudio": "Giới thiệu Studio",
       "login": "Đăng nhập",
       "register": "Tạo tài khoản",
-      "copyright": "© {year} PanelForge",
-      "rights": "Bảo lưu mọi quyền.",
-      "terms": "Điều khoản sử dụng"
+      "plans": "Các gói Studio",
+      "compare": "So sánh quyền lợi",
+      "terms": "Điều khoản sử dụng",
+      "copyright": "© {year} PanelForge"
     },
     "nav": {
       "explore": "Khám phá",
@@ -615,8 +592,7 @@
       }
     },
     "cta": {
-      "title": "Đọc một chương ngay, hoặc mở Studio đầu tiên của bạn.",
-      "subtitle": "Đọc thử không cần tài khoản. Mở Studio cần đăng nhập và một gói Studio.",
+      "title": "Đọc thử một chương, hoặc mở Studio đầu tiên của bạn.",
       "read": "Bắt đầu đọc",
       "studio": "Mở Studio"
     }
