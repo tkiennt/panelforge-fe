@@ -28,7 +28,7 @@ import { ScriptTab } from './chapter-production/ScriptTab';
 import { PipelineTab } from './chapter-production/PipelineTab';
 import { GridTab } from './chapter-production/GridTab';
 import { ReadTab } from './chapter-production/ReadTab';
-import { ChapterHistoryDrawer } from './chapter-production/ChapterHistoryDrawer';
+import { ChapterHistoryDrawer } from '@/shared/features/provenance/ChapterHistoryDrawer';
 import { PostProductionTab } from './chapter-production/PostProductionTab';
 import { LanguagesTab } from './chapter-production/LanguagesTab';
 
