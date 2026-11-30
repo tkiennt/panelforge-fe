@@ -1,0 +1,188 @@
+import React, { useState } from 'react';
+import { Menu, Search } from 'lucide-react';
+import { BrandMark } from '@/shared/components/BrandMark';
+import { Drawer } from '@/shared/ui';
+import { LanguageSwitcher, useTranslation } from '@/lib/i18n';
+import { useLandingGate } from './LandingGate';
+import { LANDING_SECTION_IDS, scrollToLandingSection } from './sections';
+
+interface LandingNavProps {
+  searchQuery: string;
+  onSearch: (query: string) => void;
+}
+
+const LINKS = [
+  { id: LANDING_SECTION_IDS.explore, key: 'explore' },
+  { id: LANDING_SECTION_IDS.genres, key: 'genres' },
+  { id: LANDING_SECTION_IDS.studio, key: 'studio', pill: true },
+] as const;
+
+/** Thanh điều hướng dính đầu trang chủ: khám phá truyện, tìm kiếm, đăng nhập và lối vào Mở Studio. */
+export const LandingNav: React.FC<LandingNavProps> = ({ searchQuery, onSearch }) => {
+  const { t } = useTranslation('landing');
+  const { requireAuth, openAuth } = useLandingGate();
+  const [draft, setDraft] = useState(searchQuery);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [prevQuery, setPrevQuery] = useState(searchQuery);
+  if (prevQuery !== searchQuery) {
+    setPrevQuery(searchQuery);
+    setDraft(searchQuery);
+  }
+
+  const go = (e: React.MouseEvent<HTMLAnchorElement>, id: string) => {
+    e.preventDefault();
+    setMenuOpen(false);
+    scrollToLandingSection(id);
+  };
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setMenuOpen(false);
+    onSearch(draft.trim());
+    scrollToLandingSection(LANDING_SECTION_IDS.explore);
+  };
+
+  const openStudio = () => {
+    setMenuOpen(false);
+    requireAuth({ type: 'OPEN_STUDIO' });
+  };
+
+  const searchForm = (className: string, inputId: string) => (
+    <form role='search' onSubmit={submit} className={className}>
+      <label htmlFor={inputId} className='sr-only'>
+        {t('portal.nav.searchLabel')}
+      </label>
+      <Search
+        className='pointer-events-none absolute left-3 top-1/2 w-4 h-4 -translate-y-1/2 text-stone-400'
+        aria-hidden='true'
+      />
+      <input
+        id={inputId}
+        type='search'
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        placeholder={t('portal.nav.searchPlaceholder')}
+        className='h-9 w-full rounded-full border border-stone-200/80 bg-white pl-9 pr-3 text-sm text-[#171717] placeholder:text-stone-400 focus-visible:border-[#171717] focus-visible:outline-none'
+      />
+    </form>
+  );
+
+  return (
+    <header className='sticky top-0 z-40 border-b border-stone-200/80 bg-[#FAF8F5]/95 backdrop-blur-sm'>
+      <div className='mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6'>
+        <a
+          href='/'
+          onClick={(e) => go(e, LANDING_SECTION_IDS.top)}
+          className='flex shrink-0 items-center gap-2 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#171717]'
+          aria-label={t('nav.homeAria')}
+        >
+          <BrandMark size={28} className='shrink-0' />
+          <span className='font-serif text-lg font-bold tracking-tight text-[#171717]'>
+            PanelForge
+          </span>
+        </a>
+
+        <nav
+          aria-label={t('nav.mainNavAria')}
+          className='hidden items-center gap-1 text-sm font-medium text-stone-600 lg:flex'
+        >
+          {LINKS.map((link) => (
+            <a
+              key={link.id}
+              href={`#${link.id}`}
+              onClick={(e) => go(e, link.id)}
+              className={
+                'pill' in link
+                  ? 'ml-1 rounded-full border border-orange-200 bg-orange-50 px-3 py-1 text-[#C2410C] hover:border-[#F97316]'
+                  : 'rounded-full px-3 py-1 hover:text-[#171717]'
+              }
+            >
+              {t(`portal.nav.${link.key}`)}
+            </a>
+          ))}
+        </nav>
+
+        <div className='ml-auto flex items-center gap-2'>
+          {searchForm('relative hidden w-64 md:block xl:w-72', 'landing-search')}
+          <LanguageSwitcher className='hidden xl:inline-flex' />
+          <button
+            type='button'
+            onClick={() => openAuth('login')}
+            className='hidden h-9 rounded-full border border-stone-300 px-4 text-sm font-medium text-[#171717] hover:border-[#171717] sm:inline-flex sm:items-center'
+          >
+            {t('nav.login')}
+          </button>
+          <button
+            type='button'
+            onClick={openStudio}
+            data-testid='nav-open-studio'
+            className='inline-flex h-9 items-center rounded-full bg-[#F97316] px-4 text-sm font-semibold text-white hover:bg-orange-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F97316]'
+          >
+            {t('portal.nav.openStudio')}
+          </button>
+          <button
+            id='landing-menu-toggle'
+            type='button'
+            onClick={() => setMenuOpen(true)}
+            aria-expanded={menuOpen}
+            aria-controls='landing-menu'
+            aria-label={t('nav.openMenu')}
+            className='grid size-9 place-items-center rounded-full text-stone-700 hover:bg-stone-200/60 lg:hidden'
+          >
+            <Menu className='w-4 h-4' aria-hidden='true' />
+          </button>
+        </div>
+      </div>
+
+      <Drawer
+        id='landing-menu'
+        isOpen={menuOpen}
+        placement='right'
+        size='sm'
+        title={t('nav.mobileDrawerAria')}
+        closeLabel={t('nav.closeMenu')}
+        onClose={() => {
+          setMenuOpen(false);
+          document.getElementById('landing-menu-toggle')?.focus();
+        }}
+      >
+        <div className='flex flex-col gap-5 p-5'>
+          {searchForm('relative', 'landing-search-mobile')}
+          <nav className='flex flex-col gap-1 text-base font-medium text-[#171717]'>
+            {LINKS.map((link) => (
+              <a
+                key={link.id}
+                href={`#${link.id}`}
+                onClick={(e) => go(e, link.id)}
+                className='rounded-lg px-3 py-2.5 hover:bg-stone-100'
+              >
+                {t(`portal.nav.${link.key}`)}
+              </a>
+            ))}
+          </nav>
+          <div className='flex items-center justify-between border-t border-stone-200/80 pt-4'>
+            <span className='font-mono text-xs text-stone-500'>{t('nav.languageLabel')}</span>
+            <LanguageSwitcher />
+          </div>
+          <button
+            type='button'
+            onClick={() => {
+              setMenuOpen(false);
+              openAuth('login');
+            }}
+            className='h-11 rounded-full border border-stone-300 font-medium text-[#171717] hover:border-[#171717]'
+          >
+            {t('nav.login')}
+          </button>
+          <button
+            type='button'
+            onClick={openStudio}
+            className='h-11 rounded-full bg-[#F97316] font-semibold text-white hover:bg-orange-600'
+          >
+            {t('portal.nav.openStudio')}
+          </button>
+        </div>
+      </Drawer>
+    </header>
+  );
+};

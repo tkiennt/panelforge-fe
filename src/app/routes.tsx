@@ -393,8 +393,9 @@ export interface AppRoutesProps {
   provenanceLogs: any[];
   handleAddEntity: (e: BibleEntity) => void;
   isDevMode?: boolean;
-  onApiLoginSuccess?: (authResponse: any) => void;
-  onRegisterSuccess?: (authResponse: any) => void;
+  /** `customRedirect`: trang nối tiếp việc khách đang làm dở (vd mở khóa chương ở trang chủ). */
+  onApiLoginSuccess?: (authResponse: any, customRedirect?: string) => void;
+  onRegisterSuccess?: (authResponse: any, customRedirect?: string) => void;
   /** Độc giả (User không thuộc Studio, không được tạo Studio); null khi đang kiểm tra. */
   isReader: boolean | null;
   /** Độc giả vừa nhận lời mời vào Studio. */
@@ -476,8 +477,8 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
           element={
             !isAuthenticated ? (
               <LandingPageView
-                onOpenLogin={() => navigate(`/login${location.search}`)}
-                onOpenRegister={() => navigate(`/register${location.search}`)}
+                onLoginSuccess={onApiLoginSuccess}
+                onRegisterSuccess={onRegisterSuccess}
               />
             ) : (
               <Navigate to={defaultRedirectPath} replace />
@@ -490,7 +491,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
           element={
             !isAuthenticated ? (
               <AuthLayout mode='login'>
-                <LoginPage onLoginSuccess={onApiLoginSuccess} />
+                <LoginPage onLoginSuccess={(res) => onApiLoginSuccess?.(res)} />
               </AuthLayout>
             ) : (
               <Navigate to={defaultRedirectPath} replace />
@@ -503,7 +504,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
           element={
             !isAuthenticated ? (
               <AuthLayout mode='register'>
-                <RegisterPage onRegisterSuccess={onRegisterSuccess} />
+                <RegisterPage onRegisterSuccess={(res) => onRegisterSuccess?.(res)} />
               </AuthLayout>
             ) : (
               <Navigate to={defaultRedirectPath} replace />

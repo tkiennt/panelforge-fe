@@ -1,6 +1,6 @@
 {
-  "pageTitle": "PanelForge — Manga Production Collaboration Workspace",
-  "pageMetaDesc": "PanelForge — Structured comic production collaboration platform. Synchronize scripts, artwork, reviews, and version history in one unified workspace.",
+  "pageTitle": "PanelForge — Read comics and open your own Studio",
+  "pageMetaDesc": "Preview manga and webtoons for free on PanelForge. Unlock chapters with your Wallet, or open a Studio to produce and publish your own series.",
   "nav": {
     "workflow": "Workflow",
     "features": "Features",
@@ -471,6 +471,33 @@
       "register": "Create account",
       "copyright": "© {year} PanelForge",
       "rights": "All rights reserved."
+    },
+    "nav": {
+      "explore": "Explore",
+      "genres": "Genres",
+      "studio": "Open a Studio & Pricing",
+      "openStudio": "Open Studio",
+      "searchLabel": "Search series",
+      "searchPlaceholder": "Search titles, authors, studios..."
+    },
+    "auth": {
+      "tabsAria": "Sign in or create an account",
+      "footnote": "Previews are always free, no account needed.",
+      "default": {
+        "title": "Sign in to PanelForge",
+        "lead": "Sign in to keep your library and continue reading on any device.",
+        "body": "Follow your favourite series, get new-chapter notifications and keep your reading history."
+      },
+      "chapter": {
+        "title": "Sign in to unlock this chapter",
+        "lead": "Sign in to unlock chapters and save your library.",
+        "body": "Unlocked chapters are yours for good. After signing in you return to the same chapter to pay with your Wallet."
+      },
+      "studio": {
+        "title": "Sign in to open a Studio",
+        "lead": "Sign in to activate a plan and set up your own Studio.",
+        "body": "After signing in you go straight to checkout for the plan you picked, then create your first Studio."
+      }
     }
   }
 }

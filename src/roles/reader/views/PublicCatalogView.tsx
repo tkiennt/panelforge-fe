@@ -211,6 +211,22 @@ export const PublicCatalogView: React.FC = () => {
 
   const openDetail = (seriesId: string) => setSeriesParam(seriesId);
 
+  // Trang chủ gửi độc giả sang đây sau khi đăng nhập để mở khóa đúng chương (?chapter=<id>):
+  // mở trình đọc ở chương đó, các trang ngoài phần xem trước có nút mở khóa bằng Ví.
+  const chapterParam = searchParams.get('chapter');
+  useEffect(() => {
+    if (!chapterParam) return;
+    setReadingChapterId(chapterParam);
+    setSearchParams(
+      (prev) => {
+        const params = new URLSearchParams(prev);
+        params.delete('chapter');
+        return params;
+      },
+      { replace: true },
+    );
+  }, [chapterParam, setSearchParams]);
+
   useEffect(() => {
     if (!isSignedIn) return;
     let active = true;

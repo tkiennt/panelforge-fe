@@ -1,6 +1,6 @@
 {
-  "pageTitle": "PanelForge — Không gian cộng tác sản xuất manga",
-  "pageMetaDesc": "PanelForge — Nền tảng cộng tác sản xuất truyện tranh có cấu trúc. Đồng bộ kịch bản, nét vẽ, xét duyệt và lịch sử phiên bản trong một không gian duy nhất.",
+  "pageTitle": "PanelForge — Đọc truyện tranh và mở Studio của bạn",
+  "pageMetaDesc": "Đọc thử manga và webtoon miễn phí trên PanelForge. Mở khóa chương bằng Ví, hoặc mở Studio để sản xuất và phát hành truyện của riêng bạn.",
   "nav": {
     "workflow": "Quy trình",
     "features": "Tính năng",
@@ -471,6 +471,33 @@
       "register": "Tạo tài khoản",
       "copyright": "© {year} PanelForge",
       "rights": "Bảo lưu mọi quyền."
+    },
+    "nav": {
+      "explore": "Khám phá",
+      "genres": "Thể loại",
+      "studio": "Mở Studio & Bảng giá",
+      "openStudio": "Mở Studio",
+      "searchLabel": "Tìm truyện",
+      "searchPlaceholder": "Tìm tên truyện, tác giả, studio..."
+    },
+    "auth": {
+      "tabsAria": "Đăng nhập hoặc tạo tài khoản",
+      "footnote": "Đọc thử luôn miễn phí, không cần tài khoản.",
+      "default": {
+        "title": "Đăng nhập PanelForge",
+        "lead": "Đăng nhập để lưu tủ truyện và đọc tiếp trên mọi thiết bị.",
+        "body": "Theo dõi bộ truyện yêu thích, nhận thông báo chương mới và giữ lịch sử đọc của bạn."
+      },
+      "chapter": {
+        "title": "Đăng nhập để mở khóa chương",
+        "lead": "Đăng nhập để mở khóa chương và lưu tủ truyện của bạn.",
+        "body": "Chương đã mở khóa thuộc về bạn vĩnh viễn. Đăng nhập xong, bạn quay lại đúng chương đang đọc để thanh toán bằng Ví."
+      },
+      "studio": {
+        "title": "Đăng nhập để mở Studio",
+        "lead": "Đăng nhập để kích hoạt gói và khởi tạo Studio của riêng bạn.",
+        "body": "Sau khi đăng nhập, bạn chuyển thẳng tới bước thanh toán gói đã chọn rồi tạo Studio đầu tiên."
+      }
     }
   }
 }

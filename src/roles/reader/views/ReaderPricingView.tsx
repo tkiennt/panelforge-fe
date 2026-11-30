@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowRight,
   Bot,
@@ -108,6 +108,31 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
     setPriceChanged(false);
     setSelected(plan);
   };
+
+  // Trang chủ gửi khách sang đây sau khi đăng nhập để mua đúng gói đã chọn (?plan=<id>).
+  // Đủ tiền thì mở luôn hộp xác nhận; thiếu thì cuộn tới gói đó để thấy nút nạp đúng số còn thiếu.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const planParam = searchParams.get('plan');
+  useEffect(() => {
+    if (!planParam || !plans || (isSignedIn && balance === null)) return;
+    const plan = plans.find((p) => p.id === planParam);
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete('plan');
+        return next;
+      },
+      { replace: true },
+    );
+    if (!plan) return;
+    if (isSignedIn && balance !== null && balance >= plan.priceVnd) {
+      setBuyError(null);
+      setPriceChanged(false);
+      setSelected(plan);
+    } else {
+      document.getElementById(`studio-plan-${plan.id}`)?.scrollIntoView({ block: 'center' });
+    }
+  }, [planParam, plans, balance, isSignedIn, setSearchParams]);
 
   const buy = async () => {
     if (!selected || buying) return;
@@ -275,6 +300,7 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
               {plans.map((plan) => (
                 <li
                   key={plan.id}
+                  id={`studio-plan-${plan.id}`}
                   className={cn(
                     'relative flex flex-col rounded-2xl border bg-white p-6 shadow-xs',
                     plan.isHighlighted
