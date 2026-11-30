@@ -269,7 +269,11 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
             />
           </Link>
 
-          <Link to={reviewQueueHref} className={KPI_LINK_CLASS} data-testid='kpi-link-open-cr'>
+          <Link
+            to={`${reviewQueueHref}?kind=Resubmitted`}
+            className={KPI_LINK_CLASS}
+            data-testid='kpi-link-open-cr'
+          >
             <KpiCard
               className={KPI_CARD_LINK_CLASS}
               label={t('editorOverview.kpi.openChangeRequests', 'Yêu cầu sửa đang mở')}

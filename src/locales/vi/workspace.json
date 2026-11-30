@@ -1318,6 +1318,9 @@
     "loadErrorDesc": "Không thể nạp dữ liệu duyệt bài. Vui lòng thử lại.",
     "allSeries": "Tất cả series",
     "filterBySeriesAria": "Lọc danh sách theo series",
+    "filterByKindAria": "Lọc danh sách theo loại",
+    "allKinds": "Tất cả loại",
+    "heldBy": "{name} đang duyệt",
     "emptyColumn": "Không có mục nào chờ bạn",
     "waitingOnOthers": "Đang chờ người khác · {count}",
     "phases": {

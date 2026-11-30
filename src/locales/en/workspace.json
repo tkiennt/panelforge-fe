@@ -1318,6 +1318,9 @@
     "loadErrorDesc": "Unable to load review data. Please try again.",
     "allSeries": "All series",
     "filterBySeriesAria": "Filter list by series",
+    "filterByKindAria": "Filter list by type",
+    "allKinds": "All types",
+    "heldBy": "{name} is reviewing",
     "emptyColumn": "No items waiting for you",
     "waitingOnOthers": "Waiting on others · {count}",
     "phases": {
