@@ -411,5 +411,66 @@
     "pill1": "Structured panel scripting",
     "pill2": "Complete version provenance",
     "pill3": "AI consistency checks"
+  },
+  "portal": {
+    "studio": {
+      "eyebrow": "For creators & studios",
+      "title": "Not just for reading. This is where studios run and publish their comics.",
+      "subtitle": "Writers, artists, letterers and editors work on one series together, from script to release day.",
+      "script": {
+        "title": "Structured scripts and data",
+        "desc": "Manage the story from series, chapter and page down to every panel."
+      },
+      "bible": {
+        "title": "A Series Bible that keeps designs on model",
+        "desc": "Characters and settings in one place, with AI help to check consistency across chapters."
+      },
+      "board": {
+        "title": "Production board",
+        "desc": "Track every page through Sketch, Inking, Coloring and Lettering."
+      },
+      "publish": {
+        "title": "Publish and share revenue",
+        "desc": "Package in several formats and sell chapters directly to readers on PanelForge."
+      }
+    },
+    "pricing": {
+      "eyebrow": "Open your studio",
+      "title": "Pricing",
+      "subtitle": "Reading is always free. When you want to produce comics, buy a Studio package: pay once and get storage and AI credits added to your pool.",
+      "freeName": "Reader",
+      "freeBadge": "Free",
+      "freePrice": "0 ₫",
+      "freeNote": "Just an account",
+      "freeRead": "Read free preview chapters",
+      "freeBuyChapter": "Buy single chapters with your Wallet",
+      "freeShelf": "Keep a library and reading history",
+      "freeCta": "Start reading",
+      "popular": "Most popular",
+      "oneTime": "One-time payment, no monthly renewal",
+      "studioRight": "Create many studios and split resources between them",
+      "storage": "{amount} artwork storage",
+      "aiTokens": "{amount} AI tokens",
+      "buyCta": "Buy & open Studio",
+      "notOnSale": "No Studio packages are on sale right now. Please check back later.",
+      "loadFailed": "Could not load Studio packages.",
+      "retry": "Try again",
+      "notePool": "Storage and AI tokens add up in your pool and do not expire monthly. Later, buy add-on storage or AI token packs whenever you need them.",
+      "notePay": "Pay with your PanelForge Wallet, top up via VietQR."
+    },
+    "footer": {
+      "desc": "A place to read manga and webtoons, and a workshop where studios produce and publish comics.",
+      "readTitle": "Read",
+      "studioTitle": "Studio",
+      "accountTitle": "Account",
+      "explore": "Explore comics",
+      "genres": "Genres",
+      "openStudio": "Open a studio",
+      "pricing": "Pricing",
+      "login": "Log in",
+      "register": "Create account",
+      "copyright": "© {year} PanelForge",
+      "rights": "All rights reserved."
+    }
   }
 }

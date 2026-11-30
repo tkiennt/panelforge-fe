@@ -411,5 +411,66 @@
     "pill1": "Kịch bản phân khung có cấu trúc",
     "pill2": "Lưu dấu toàn bộ lịch sử phiên bản",
     "pill3": "Đối chiếu nhất quán với AI"
+  },
+  "portal": {
+    "studio": {
+      "eyebrow": "Dành cho Tác giả & Studio",
+      "title": "Không chỉ để đọc. Đây là nơi các Studio vận hành và xuất bản truyện tranh.",
+      "subtitle": "Biên kịch, họa sĩ, người đặt thoại và biên tập cùng làm trên một bộ truyện, từ kịch bản đến ngày phát hành.",
+      "script": {
+        "title": "Kịch bản và dữ liệu có cấu trúc",
+        "desc": "Quản lý mạch truyện từ bộ truyện, chương, trang đến từng khung tranh."
+      },
+      "bible": {
+        "title": "Series Bible giữ chuẩn tạo hình",
+        "desc": "Kho nhân vật và bối cảnh, có AI hỗ trợ kiểm tra tính nhất quán qua các chương."
+      },
+      "board": {
+        "title": "Bảng điều phối sản xuất",
+        "desc": "Theo dõi từng trang qua Phác thảo, Đi nét, Lên màu và Đặt thoại."
+      },
+      "publish": {
+        "title": "Xuất bản và chia sẻ doanh thu",
+        "desc": "Đóng gói nhiều định dạng và mở bán chương trực tiếp cho độc giả trên PanelForge."
+      }
+    },
+    "pricing": {
+      "eyebrow": "Mở Studio của bạn",
+      "title": "Bảng giá",
+      "subtitle": "Đọc truyện luôn miễn phí. Khi muốn sản xuất truyện, mua một gói Studio: trả một lần, nhận dung lượng lưu trữ và lượt AI vào kho của bạn.",
+      "freeName": "Độc giả",
+      "freeBadge": "Miễn phí",
+      "freePrice": "0 ₫",
+      "freeNote": "Chỉ cần một tài khoản",
+      "freeRead": "Đọc thử các chương miễn phí",
+      "freeBuyChapter": "Mua lẻ từng chương bằng Ví",
+      "freeShelf": "Lưu tủ truyện và lịch sử đọc",
+      "freeCta": "Bắt đầu đọc",
+      "popular": "Phổ biến nhất",
+      "oneTime": "Thanh toán một lần, không gia hạn hằng tháng",
+      "studioRight": "Tạo nhiều Studio, tự chia tài nguyên cho từng Studio",
+      "storage": "{amount} lưu trữ tranh",
+      "aiTokens": "{amount} token AI",
+      "buyCta": "Mua gói & Mở Studio",
+      "notOnSale": "Hiện chưa có gói Studio nào đang bán. Vui lòng quay lại sau.",
+      "loadFailed": "Chưa tải được danh sách gói Studio.",
+      "retry": "Thử lại",
+      "notePool": "Dung lượng và token AI cộng dồn vào kho, không hết hạn theo tháng. Sau đó bạn mua thêm gói dung lượng hoặc token AI khi cần.",
+      "notePay": "Thanh toán bằng Ví PanelForge, nạp Ví qua VietQR."
+    },
+    "footer": {
+      "desc": "Nơi đọc manga và webtoon, đồng thời là xưởng để các Studio sản xuất và xuất bản truyện tranh.",
+      "readTitle": "Đọc truyện",
+      "studioTitle": "Studio",
+      "accountTitle": "Tài khoản",
+      "explore": "Khám phá truyện",
+      "genres": "Thể loại",
+      "openStudio": "Mở Studio",
+      "pricing": "Bảng giá",
+      "login": "Đăng nhập",
+      "register": "Tạo tài khoản",
+      "copyright": "© {year} PanelForge",
+      "rights": "Bảo lưu mọi quyền."
+    }
   }
 }
