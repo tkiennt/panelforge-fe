@@ -92,9 +92,9 @@ export default function LettererDeskView({ workspaceRole = 'LETTERER' }: Lettere
   });
 
   const myCell = data.selectedCell?.isMine ? data.selectedCell.task : null;
-  const checkBeforeSubmit = async () =>
+  const checkBeforeSubmit = async (pageIds?: readonly string[]) =>
     data.hasLoadedScript
-      ? desk.checkLettering()
+      ? desk.checkLettering(pageIds)
       : t(
           'production.lettererDesk.scriptNotLoaded',
           'Chưa tải được kịch bản nên chưa kiểm tra được đủ chữ',

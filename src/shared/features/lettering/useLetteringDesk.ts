@@ -284,16 +284,32 @@ export function useLetteringDesk(chapterId: string | null, options: UseLettering
     balloons.addElement(payload.type, payload.scriptLine, { at });
   };
 
-  // Kiểm tra đủ chữ trước khi nộp Letter: mọi dòng thoại (không phải chỉ dẫn) đã có bóng, không bóng trống
-  const checkLettering = async (): Promise<string | null> => {
+  // Kiểm tra đủ chữ trước khi nộp Letter: mọi dòng thoại (không phải chỉ dẫn) đã có bóng, không bóng trống.
+  // `pageIds` giới hạn phạm vi khi nộp từng trang (bàn chữ); bỏ trống thì kiểm cả chương (bàn vẽ Artist).
+  // Bóng của mọi trang vẫn được nạp để một dòng đặt ở trang khác không bị tính là chưa đặt.
+  const checkLettering = async (pageIds?: readonly string[]): Promise<string | null> => {
     const byPage = await balloons.prefetchPages(pages.map((p) => p.id));
     const all = Object.values(byPage).flat();
     const linked = new Set(all.map((el) => el.scriptLineId).filter(Boolean));
+    const scope = pageIds ? new Set(pageIds) : null;
+    const scopedPageNumbers = scope
+      ? new Set(pages.filter((p) => scope.has(p.id)).map((p) => p.pageNumber))
+      : null;
+    const inScope = (l: ScriptLineItem) =>
+      !scope ||
+      (l.pageId
+        ? scope.has(l.pageId)
+        : l.pageNumber != null && !!scopedPageNumbers?.has(l.pageNumber));
     // Chỉ đối chiếu với kịch bản thật đã nạp (không dùng dữ liệu mẫu)
     const unplaced = (hasLoadedScript ? (scriptLines ?? []) : []).filter(
-      (l) => classifyScriptLine(l).isLetterable && !linked.has(l.id),
+      (l) => inScope(l) && classifyScriptLine(l).isLetterable && !linked.has(l.id),
     );
-    const empty = all.filter((el) => !(el.content || el.renderedText || '').trim());
+    const scopedBalloons = scope
+      ? Object.entries(byPage)
+          .filter(([pageId]) => scope.has(pageId))
+          .flatMap(([, els]) => els)
+      : all;
+    const empty = scopedBalloons.filter((el) => !(el.content || el.renderedText || '').trim());
     const issues: string[] = [];
     if (unplaced.length > 0) {
       issues.push(t('artist.deskView.unplacedLinesIssue', { count: unplaced.length }));

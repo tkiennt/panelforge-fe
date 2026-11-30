@@ -17,7 +17,7 @@ import { lettererDeskKeys } from './useLettererDeskData';
 export function useLetterCellActions(
   chapterId: string | null,
   cell: StageTaskDto | null,
-  checkLettering: () => Promise<string | null>,
+  checkLettering: (pageIds?: readonly string[]) => Promise<string | null>,
   pageNumber: number | null,
 ) {
   const { t } = useTranslation();
@@ -52,7 +52,8 @@ export function useLetterCellActions(
   const submit = useMutation({
     mutationFn: async () => {
       if (!chapterId || !cell) return { blocked: null, submitted: false };
-      const problem = await checkLettering();
+      // Nộp từng trang: chỉ kiểm đủ chữ trên trang của ô đang nộp, trang khác chưa xong không chặn.
+      const problem = await checkLettering(cell.pageId ? [cell.pageId] : undefined);
       if (problem) return { blocked: problem, submitted: false };
       if (needsStartBeforeSubmit(cell)) {
         await assignmentService.startStageTask(chapterId, cell.id);
