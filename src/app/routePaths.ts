@@ -73,7 +73,7 @@ export const buildEditorProductionUrl = (
   seriesId: string,
   params?: {
     chapterId?: string;
-    tab?: 'script' | 'pipeline' | 'review' | 'translations' | string;
+    tab?: 'script' | 'pipeline' | 'review' | 'read' | 'translations' | string;
     page?: number | string;
     lang?: string;
     sub?: string;

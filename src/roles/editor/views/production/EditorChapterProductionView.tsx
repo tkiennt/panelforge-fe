@@ -26,15 +26,18 @@ import { PipelineTab } from './PipelineTab';
 import { ChapterReviewTab } from './ChapterReviewTab';
 import { TranslationsTab } from './TranslationsTab';
 import { ChapterHistoryDrawer } from './ChapterHistoryDrawer';
+import { PageNotesSection } from './PageNotesSection';
+import { ReadTab } from '@/shared/features/production/ReadTab';
 import { ChapterProvenanceModal } from '@/shared/features/provenance/ChapterProvenanceModal';
 import { resolveChapterPhase } from './chapterPhaseUtils';
 
-export type ProductionTabId = 'script' | 'pipeline' | 'review' | 'translations';
+export type ProductionTabId = 'script' | 'pipeline' | 'review' | 'read' | 'translations';
 
 const VALID_TABS: readonly ProductionTabId[] = [
   'script',
   'pipeline',
   'review',
+  'read',
   'translations',
 ] as const;
 
@@ -398,18 +401,26 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
     });
   };
 
-  const handlePageChange = (p: number) => {
-    setSearchParams((prev) => {
-      const next = new URLSearchParams(prev);
-      next.set('page', String(p));
-      return next;
-    });
+  const handlePageChange = (p: number, options?: { replace?: boolean }) => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.set('page', String(p));
+        return next;
+      },
+      { replace: options?.replace },
+    );
   };
+
+  const canManagePageNotes = ['EDITOR', '4', 'PRODUCER', '1'].includes(
+    String(workspaceRole ?? '').toUpperCase(),
+  );
 
   const tabItems: SegTabItem[] = [
     { id: 'script', label: t('production.tabs.script', 'Kịch bản') },
     { id: 'pipeline', label: t('production.tabs.pipeline', 'Pipeline') },
     { id: 'review', label: t('production.tabs.review', 'Duyệt trang') },
+    { id: 'read', label: t('production.tabs.read', 'Đọc chương') },
     { id: 'translations', label: t('production.tabs.translations', 'Bản dịch') },
   ];
 
@@ -668,6 +679,25 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
                 gate1StageId={gate1StageId}
                 onOpenReview={() => handleTabChange('review')}
                 onOpenScript={() => handleTabChange('script')}
+              />
+            )}
+
+            {activeTab === 'read' && (
+              <ReadTab
+                chapterInfo={{ chapter: selectedChapter, phase: currentChapterPhase }}
+                seriesId={seriesId}
+                currentPage={activePage}
+                role='editor'
+                onSelectPage={handlePageChange}
+                onNavigateTab={handleTabChange}
+                onOpenHistory={(pageNumber) => openChapterHistory(pageNumber ?? null)}
+                renderPageNotes={(ctx) => (
+                  <PageNotesSection
+                    {...ctx}
+                    canManage={canManagePageNotes}
+                    canRework={canManagePageNotes && currentChapterPhase === 'production'}
+                  />
+                )}
               />
             )}
 

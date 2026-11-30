@@ -284,7 +284,8 @@
     "script": "Kịch bản",
     "pipeline": "Pipeline",
     "review": "Duyệt trang",
-    "translations": "Bản dịch"
+    "translations": "Bản dịch",
+    "read": "Đọc chương"
   },
   "canvas": {
     "title": "Bố Cục Khung Tranh (Panels)",

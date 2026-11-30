@@ -19,6 +19,7 @@ import type { PendingInvitation } from '@/shared/views/WorkspaceShelfSections';
 import { ReaderLayout } from '@/roles/reader/layout/ReaderLayout';
 import { getRoleDefaultPath } from '@/roles/roles';
 import {
+  buildEditorProductionUrl,
   buildRoleChapterReaderUrl,
   buildSeriesReaderUrl,
   type StudioReaderRole,
@@ -75,6 +76,27 @@ const StudioWorkspaceIndex: React.FC<SeriesIndexRedirectProps> = ({
 const SeriesEditorDeskRedirect: React.FC = () => {
   const { seriesId = '' } = useParams<{ seriesId: string }>();
   return <Navigate to={`../../review-queue?series=${encodeURIComponent(seriesId)}`} replace />;
+};
+
+/** Màn đọc cũ của Editor (đọc chương, đọc cuộn) gộp vào tab "Đọc chương" của Sản xuất chương. */
+const EditorChapterReadRedirect: React.FC = () => {
+  const {
+    workspaceId = '',
+    seriesId = '',
+    chapterId = '',
+  } = useParams<{ workspaceId: string; seriesId: string; chapterId: string }>();
+  const [searchParams] = useSearchParams();
+  const page = searchParams.get('page');
+  return (
+    <Navigate
+      to={buildEditorProductionUrl(workspaceId, seriesId, {
+        chapterId,
+        tab: 'read',
+        page: page ?? undefined,
+      })}
+      replace
+    />
+  );
 };
 
 /** Màn cấp series riêng của Editor (E04, E06); vai trò khác về trang mặc định của series. */
@@ -302,9 +324,6 @@ const EditorChapterProductionView = lazy(() =>
 const SeriesWorkBoardView = lazy(() => import('@/shared/features/work-board/SeriesWorkBoardView'));
 const ScriptReviewView = lazy(() =>
   import('@/roles/editor/views/ScriptReviewView').then((m) => ({ default: m.ScriptReviewView })),
-);
-const EditorChapterReaderView = lazy(() =>
-  import('@/roles/editor/views/ChapterReaderView').then((m) => ({ default: m.ChapterReaderView })),
 );
 const WriterChapterReaderView = lazy(() =>
   import('@/roles/writer/views/WriterChapterReaderView').then((m) => ({
@@ -1412,10 +1431,18 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                       currentRole={currentRole}
                       activeRoles={activeProjectRoles}
                     >
-                      <ChapterScrollReviewView
-                        currentUserId={currentUserInfo?.id}
-                        onShowToast={showToast}
-                      />
+                      {resolveCurrentWorkspaceRole(
+                        currentWorkspaceRole,
+                        activeProjectRoles,
+                        currentRole,
+                      ) === 'EDITOR' ? (
+                        <EditorChapterReadRedirect />
+                      ) : (
+                        <ChapterScrollReviewView
+                          currentUserId={currentUserInfo?.id}
+                          onShowToast={showToast}
+                        />
+                      )}
                     </RequireWorkspaceRole>
                   }
                 />
@@ -1504,10 +1531,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                         currentRole={currentRole}
                         activeRoles={activeProjectRoles}
                       >
-                        <EditorChapterReaderView
-                          currentUserId={currentUserInfo?.id}
-                          onShowToast={showToast}
-                        />
+                        <EditorChapterReadRedirect />
                       </RequireWorkspaceRole>
                     </ChapterReaderRoleBoundary>
                   }

@@ -284,7 +284,8 @@
     "script": "Script",
     "pipeline": "Pipeline",
     "review": "Page Review",
-    "translations": "Translations"
+    "translations": "Translations",
+    "read": "Read chapter"
   },
   "canvas": {
     "title": "Panel Layout",

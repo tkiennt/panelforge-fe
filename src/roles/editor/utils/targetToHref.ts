@@ -1,11 +1,11 @@
 import type { EditorQueueTarget } from '@/types/editorDashboard';
-import { buildChapterScrollReviewUrl, buildEditorProductionUrl } from '@/app/routePaths';
+import { buildEditorProductionUrl } from '@/app/routePaths';
 
 /**
  * Chuyển đổi EditorQueueTarget thành URL điều hướng theo spec §1.2:
  * - E05 (Bible): /workspaces/:wid/series/:sid/bible (?entry=&rev=)
  * - E08 (Script): /workspaces/:wid/series/:sid/chapters/:cid/script/review
- * - E11: ô lưới V3 → màn duyệt cuộn dọc (lọc stageId); assignment V2 → chapters/:cid/review/:assignmentId
+ * - E11: ô lưới V3 → production?chapter=&tab=review&page=; assignment V2 → chapters/:cid/review/:assignmentId
  * - E12 (Translation): /workspaces/:wid/series/:sid/production?chapter=&tab=translations&lang=
  */
 export function targetToHref(
@@ -44,7 +44,11 @@ export function targetToHref(
       if (target.source === 'assignment' && target.assignmentId) {
         return `${baseSeries}/chapters/${encodeURIComponent(target.chapterId)}/review/${encodeURIComponent(target.assignmentId)}`;
       }
-      return buildChapterScrollReviewUrl(wid, sid, target.chapterId, target.stageId ?? null);
+      return buildEditorProductionUrl(wid, sid, {
+        chapterId: target.chapterId,
+        tab: 'review',
+        page: target.page,
+      });
     }
 
     case 'E12': {

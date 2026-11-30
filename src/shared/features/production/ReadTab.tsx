@@ -15,7 +15,7 @@ import { panelService } from '@/services/panel.service';
 import { assignmentService } from '@/services/assignment.service';
 import { chapterService, type ScriptVersionRow } from '@/services/chapter.service';
 import { chapterEditionService } from '@/services/chapter-edition.service';
-import { pageCommentService } from '@/services/pageComment.service';
+import { pageCommentService, type PageCommentDto } from '@/services/pageComment.service';
 import { PageCommentList } from '@/shared/features/page-comments/PageCommentList';
 import { pipelineService, type PipelineStageDto } from '@/services/pipeline.service';
 import type { ProducerChapterInfo } from '@/roles/producer/lib/chapterProduction';
@@ -29,9 +29,24 @@ import {
   getPanelRectCoords,
 } from '@/roles/producer/lib/chapterRead';
 import type { TaskStatus } from '@/shared/ui/dashboard/statusTokens';
+import type { StageTaskDto, TaskGridStageDto } from '@/types';
+
+export interface ReadTabPageNotesContext {
+  chapterId: string;
+  seriesId: string;
+  comments: PageCommentDto[];
+  isLoading: boolean;
+  isError: boolean;
+  onRetry: () => void;
+  pageTasks: StageTaskDto[];
+  stages: TaskGridStageDto[];
+}
 
 export interface ReadTabProps {
-  chapterInfo: ProducerChapterInfo;
+  chapterInfo: Pick<ProducerChapterInfo, 'chapter' | 'phase'>;
+  /** 'editor': không có ô gửi ghi chú cho Editor, ghi chú trang hiện qua renderPageNotes, ←/→ đổi trang. */
+  role?: 'producer' | 'editor';
+  renderPageNotes?: (ctx: ReadTabPageNotesContext) => React.ReactNode;
   seriesId?: string;
   currentPage?: number;
   onSelectPage?: (page: number, options?: { replace?: boolean }) => void;
@@ -52,10 +67,13 @@ export const ReadTab: React.FC<ReadTabProps> = ({
   chapterInfo,
   seriesId,
   currentPage = 1,
+  role = 'producer',
+  renderPageNotes,
   onSelectPage,
   onOpenHistory,
   onShowToast,
 }) => {
+  const isEditor = role === 'editor';
   const { t } = useTranslation('production');
   const queryClient = useQueryClient();
   const { chapter, phase } = chapterInfo;
@@ -305,6 +323,7 @@ export const ReadTab: React.FC<ReadTabProps> = ({
   }, [pageComments, currentPageObj]);
 
   const totalFeedbackCount = pageChangeRequests.length + filteredPageComments.length;
+  const showNotesSlot = isEditor && Boolean(renderPageNotes);
 
   // Quản lý bản nháp ghi chú
   const currentDraft = (currentPageObj ? draftsByPage[currentPageObj.id] : '') || '';
@@ -390,6 +409,42 @@ export const ReadTab: React.FC<ReadTabProps> = ({
       pageBtnRefs.current[targetPage]?.focus();
     }
   };
+
+  const prevPageNumber = currentRealIndex > 0 ? sortedPages[currentRealIndex - 1].pageNumber : null;
+  const nextPageNumber =
+    currentRealIndex >= 0 && currentRealIndex < sortedPages.length - 1
+      ? sortedPages[currentRealIndex + 1].pageNumber
+      : null;
+
+  // Editor: ←/→ đổi trang ở mọi nơi trong tab, trừ khi đang gõ hoặc có hộp thoại mở
+  const arrowHandlerRef = useRef<(e: KeyboardEvent) => void>(() => {});
+  arrowHandlerRef.current = (e: KeyboardEvent) => {
+    if (e.isComposing || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+    const target = e.target instanceof HTMLElement ? e.target : null;
+    if (
+      target &&
+      (target.isContentEditable ||
+        target.closest(
+          'input, textarea, select, [contenteditable=""], [contenteditable="true"], [role="tab"]',
+        ))
+    ) {
+      return;
+    }
+    if (document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]')) return;
+    if (e.key === 'ArrowLeft' && prevPageNumber !== null) {
+      e.preventDefault();
+      handleSelectPage(prevPageNumber);
+    } else if (e.key === 'ArrowRight' && nextPageNumber !== null) {
+      e.preventDefault();
+      handleSelectPage(nextPageNumber);
+    }
+  };
+  useEffect(() => {
+    if (!isEditor) return;
+    const handleKeyDown = (e: KeyboardEvent) => arrowHandlerRef.current(e);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isEditor]);
 
   // Loading state cho danh sách trang
   if (isLoadingPages) {
@@ -768,7 +823,7 @@ export const ReadTab: React.FC<ReadTabProps> = ({
         {/* CỘT 3: NHẬN XÉT */}
         <Panel
           title={t('production.readTab.feedbackTitle', 'Nhận xét')}
-          note={String(totalFeedbackCount)}
+          note={String(showNotesSlot ? pageChangeRequests.length : totalFeedbackCount)}
           className='min-w-0'
         >
           {/* Lỗi tải phiếu sửa */}
@@ -785,7 +840,7 @@ export const ReadTab: React.FC<ReadTabProps> = ({
           )}
 
           {/* Lỗi tải ghi chú */}
-          {isErrorComments && (
+          {isErrorComments && !showNotesSlot && (
             <Alert tone='danger' className='mb-2'>
               <div className='flex items-center justify-between'>
                 <span>{t('production.readTab.commentsLoadError', 'Không thể tải ghi chú')}</span>
@@ -812,7 +867,7 @@ export const ReadTab: React.FC<ReadTabProps> = ({
             </Alert>
           )}
 
-          {isLoadingCr || isLoadingComments || isLoadingPanels ? (
+          {isLoadingCr || (isLoadingComments && !showNotesSlot) || isLoadingPanels ? (
             <div className='space-y-2 p-2'>
               <Skeleton className='h-16 w-full rounded-lg' />
               <Skeleton className='h-16 w-full rounded-lg' />
@@ -821,50 +876,73 @@ export const ReadTab: React.FC<ReadTabProps> = ({
             <div className='space-y-3'>
               <PageCommentList
                 changeRequests={pageChangeRequests}
-                comments={filteredPageComments}
+                comments={showNotesSlot ? [] : filteredPageComments}
                 panels={panels}
-                showEmpty={!isErrorCr && !isErrorComments && !isErrorPanels}
+                showEmpty={!isErrorCr && !isErrorPanels && (showNotesSlot || !isErrorComments)}
               />
             </div>
           )}
 
+          {showNotesSlot &&
+            currentPageObj &&
+            renderPageNotes?.({
+              chapterId: chapter.id,
+              seriesId: effectiveSeriesId,
+              comments: filteredPageComments,
+              isLoading: isLoadingComments,
+              isError: isErrorComments,
+              onRetry: () => void refetchComments(),
+              pageTasks: taskGrid?.tasks.filter((task) => task.pageId === currentPageObj.id) ?? [],
+              stages: taskGrid?.stages ?? [],
+            })}
+
           {/* Ô nhập ghi chú và các nút hành động: luôn dùng được dù API tải có lỗi */}
           <div className='pt-2 mt-3 border-t border-stone-100 dark:border-stone-800 space-y-2'>
-            <textarea
-              rows={2}
-              aria-label={t('production.readTab.notePlaceholder', 'Ghi chú cho Editor (tuỳ chọn)')}
-              value={currentDraft}
-              onChange={(e) => {
-                const val = e.target.value;
-                if (currentPageObj) {
-                  setDraftsByPage((prev) => ({ ...prev, [currentPageObj.id]: val }));
-                }
-              }}
-              placeholder={t('production.readTab.notePlaceholder', 'Ghi chú cho Editor (tuỳ chọn)')}
-              className='w-full p-2 text-xs rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-1 focus:ring-orange-500 resize-none'
-            />
+            {!isEditor && (
+              <>
+                <textarea
+                  rows={2}
+                  aria-label={t(
+                    'production.readTab.notePlaceholder',
+                    'Ghi chú cho Editor (tuỳ chọn)',
+                  )}
+                  value={currentDraft}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (currentPageObj) {
+                      setDraftsByPage((prev) => ({ ...prev, [currentPageObj.id]: val }));
+                    }
+                  }}
+                  placeholder={t(
+                    'production.readTab.notePlaceholder',
+                    'Ghi chú cho Editor (tuỳ chọn)',
+                  )}
+                  className='w-full p-2 text-xs rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-1 focus:ring-orange-500 resize-none'
+                />
 
-            {currentPageObj && sendErrorsByPage[currentPageObj.id] && (
-              <p role='alert' className='text-xs text-rose-600 dark:text-rose-400 m-0'>
-                {sendErrorsByPage[currentPageObj.id]}
-              </p>
+                {currentPageObj && sendErrorsByPage[currentPageObj.id] && (
+                  <p role='alert' className='text-xs text-rose-600 dark:text-rose-400 m-0'>
+                    {sendErrorsByPage[currentPageObj.id]}
+                  </p>
+                )}
+
+                <Button
+                  variant='primary'
+                  className='w-full'
+                  disabled={!currentDraft.trim() || addCommentMutation.isPending}
+                  onClick={handleSendNote}
+                >
+                  {addCommentMutation.isPending ? (
+                    <>
+                      <Loader2 className='w-3.5 h-3.5 animate-spin mr-1.5' />
+                      <span>{t('production.readTab.sendingNote', 'Đang gửi…')}</span>
+                    </>
+                  ) : (
+                    t('production.readTab.sendNoteBtn', 'Gửi ghi chú')
+                  )}
+                </Button>
+              </>
             )}
-
-            <Button
-              variant='primary'
-              className='w-full'
-              disabled={!currentDraft.trim() || addCommentMutation.isPending}
-              onClick={handleSendNote}
-            >
-              {addCommentMutation.isPending ? (
-                <>
-                  <Loader2 className='w-3.5 h-3.5 animate-spin mr-1.5' />
-                  <span>{t('production.readTab.sendingNote', 'Đang gửi…')}</span>
-                </>
-              ) : (
-                t('production.readTab.sendNoteBtn', 'Gửi ghi chú')
-              )}
-            </Button>
 
             <Button
               variant='secondary'
