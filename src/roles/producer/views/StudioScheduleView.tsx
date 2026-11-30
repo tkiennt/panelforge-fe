@@ -24,7 +24,7 @@ import {
 export const StudioScheduleView: React.FC = () => {
   const { workspaceId = '' } = useParams<{ workspaceId: string }>();
   const navigate = useNavigate();
-  const { t } = useTranslation();
+  const { t } = useTranslation('workspace');
   const queryClient = useQueryClient();
 
   // Mốc thời gian render

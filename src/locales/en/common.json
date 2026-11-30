@@ -642,5 +642,13 @@
   "noOpenSlotForPage": "No open task slot for this page.",
   "noOpenSlotForPageStage": "No open task slot for this stage on the page.",
   "details": "Details",
-  "noResults": "No results found"
+  "noResults": "No results found",
+  "loading": "Loading data...",
+  "retry": "Retry",
+  "confirm": "Confirm",
+  "delete": "Delete",
+  "actions": "Actions",
+  "empty": "No data available",
+  "untitled": "Untitled",
+  "today": "today"
 }

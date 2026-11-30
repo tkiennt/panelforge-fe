@@ -37,7 +37,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
   onSelectChapter,
   className = '',
 }) => {
-  const { t } = useTranslation();
+  const { t } = useTranslation('workspace');
   const windowInfo = React.useMemo(() => calculateTimelineWindow(now), [now]);
   const todayPct = getTimelinePercent(windowInfo.today, windowInfo.start, windowInfo.windowDays);
 
@@ -59,7 +59,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                   className='absolute top-0 -translate-x-1/2 flex flex-col items-center'
                   style={{ left: `${pct}%` }}
                 >
-                  <span className='text-[11px] font-medium text-stone-500 dark:text-stone-400 tabular-nums'>
+                  <span className='text-xs font-medium text-stone-500 dark:text-stone-400 tabular-nums'>
                     {formatDayMonth(weekDate)}
                   </span>
                 </div>
@@ -68,7 +68,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
 
             {/* Today Label on Axis */}
             <div className='absolute top-0 -translate-x-1/2 z-20' style={{ left: `${todayPct}%` }}>
-              <span className='inline-block text-[11px] font-bold text-[var(--studio-accent,#f97316)] bg-white dark:bg-stone-900 px-1 rounded shadow-2xs whitespace-nowrap'>
+              <span className='inline-block text-xs font-bold text-[var(--studio-accent)] bg-white dark:bg-stone-900 px-1 rounded shadow-2xs whitespace-nowrap'>
                 {t('producer.schedule.today', 'Hôm nay')}
               </span>
             </div>
@@ -82,7 +82,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
             if (isLoading) {
               return (
                 <div key={series.id} className='py-3'>
-                  <div className='text-[11px] font-bold text-stone-400 dark:text-stone-500 uppercase tracking-wider mb-2'>
+                  <div className='text-xs font-bold text-stone-400 dark:text-stone-500 uppercase tracking-wider mb-2'>
                     {series.title}
                   </div>
                   <div className='flex items-center gap-2 py-2 text-xs text-stone-500 pl-4'>
@@ -97,7 +97,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
             if (isError) {
               return (
                 <div key={series.id} className='py-3' data-testid={`series-error-${series.id}`}>
-                  <div className='text-[11px] font-bold text-stone-400 dark:text-stone-500 uppercase tracking-wider mb-2'>
+                  <div className='text-xs font-bold text-stone-400 dark:text-stone-500 uppercase tracking-wider mb-2'>
                     {series.title}
                   </div>
                   <div className='flex items-center gap-2 py-2 text-xs text-rose-600 pl-4'>
@@ -132,7 +132,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
             return (
               <div key={series.id} className='py-3'>
                 {/* Series Group Header */}
-                <div className='text-[11px] font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wider mb-1 pt-1'>
+                <div className='text-xs font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wider mb-1 pt-1'>
                   {series.title}
                 </div>
 
@@ -174,20 +174,20 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                           className='flex items-center gap-1.5 py-1.5 px-1 text-left truncate cursor-pointer focus-ring rounded'
                           title={chapterTitleText}
                         >
-                          <span className='truncate text-xs font-semibold text-stone-900 dark:text-stone-100 group-hover:text-[var(--studio-accent,#f97316)] transition-colors'>
+                          <span className='truncate text-xs font-semibold text-stone-900 dark:text-stone-100 group-hover:text-[var(--studio-accent)] transition-colors'>
                             {chapterTitleText}
                           </span>
 
                           {overdue ? (
-                            <span className='shrink-0 px-1.5 py-0.2 rounded-full text-[10px] font-semibold bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-800'>
+                            <span className='shrink-0 px-1.5 py-px rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-800'>
                               {t('producer.schedule.overdue', 'Trễ')}
                             </span>
                           ) : dueSoon ? (
-                            <span className='shrink-0 px-1.5 py-0.2 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-800'>
+                            <span className='shrink-0 px-1.5 py-px rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-800'>
                               {t('producer.schedule.dueSoon', '≤ 7 ngày')}
                             </span>
                           ) : !dueDate ? (
-                            <span className='shrink-0 px-1.5 py-0.2 rounded-full text-[10px] font-normal text-stone-400 bg-stone-100 dark:bg-stone-800'>
+                            <span className='shrink-0 px-1.5 py-px rounded-full text-xs font-normal text-stone-400 bg-stone-100 dark:bg-stone-800'>
                               {t('producer.schedule.noDueDateShort', 'Chưa có hạn')}
                             </span>
                           ) : null}
@@ -213,7 +213,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
 
                           {/* Today Vertical Line */}
                           <div
-                            className='absolute top-0 bottom-0 w-[2px] bg-[var(--studio-accent,#f97316)] z-10 pointer-events-none'
+                            className='absolute top-0 bottom-0 w-[2px] bg-[var(--studio-accent)] z-10 pointer-events-none'
                             style={{ left: `${todayPct}%` }}
                           />
 
@@ -262,7 +262,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
             <span>{t('dashboard.phase.postProduction', 'Hậu kỳ')}</span>
           </span>
           <span className='inline-flex items-center gap-1.5'>
-            <span className='w-3 h-[2px] bg-[var(--studio-accent,#f97316)]' />
+            <span className='w-3 h-[2px] bg-[var(--studio-accent)]' />
             <span>
               {t('producer.schedule.todayLegend', 'Hôm nay')} {formatDayMonth(windowInfo.today)}
             </span>

@@ -38,6 +38,7 @@ vi.mock('@/services/chapter.service', () => ({
 vi.mock('@/services/assignment.service', () => ({
   assignmentService: {
     getAssignments: vi.fn(),
+    getTaskGrid: vi.fn(),
   },
 }));
 
@@ -193,6 +194,14 @@ describe('SeriesCrewView (P08)', () => {
     vi.mocked(pipelineService.getPipelineStages).mockResolvedValue(mockStages);
     vi.mocked(seriesService.getSeriesMembers).mockResolvedValue(mockMembers);
     vi.mocked(seriesService.getSeriesProgress).mockResolvedValue(mockProgress);
+    vi.mocked(assignmentService.getAssignments).mockResolvedValue([]);
+    vi.mocked(assignmentService.getTaskGrid).mockResolvedValue({
+      chapterId: '',
+      stages: [],
+      pages: [],
+      tasks: [],
+      lots: [],
+    });
   });
 
   const renderComponent = () => {
@@ -211,28 +220,39 @@ describe('SeriesCrewView (P08)', () => {
   };
 
   it('renders chapter columns with PhasePill and crew members rows', async () => {
-    // Ch.1 có phân công cho u1
-    vi.mocked(assignmentService.getAssignments).mockImplementation(async (chapterId) => {
+    // Ch.1 (InProduction) lấy từ task grid cho u1
+    vi.mocked(assignmentService.getTaskGrid).mockImplementation(async (chapterId) => {
       if (chapterId === 'c1') {
-        const a: AssignmentDto = {
-          id: 'as-1',
-          seriesId: 's1',
+        return {
           chapterId: 'c1',
-          entityType: 'Page',
-          targetEntityId: 'p1',
-          pipelineStageId: 'stg-1',
-          stageName: 'Phác thảo',
-          assigneeUserId: 'u1',
-          assignedRole: 'ARTIST',
-          brief: 'Vẽ phác thảo',
-          priority: 'Medium',
-          status: 'InProgress',
-          createdAt: '2026-11-10T00:00:00Z',
+          stages: [
+            {
+              id: 'stg-1',
+              name: 'Phác thảo',
+              stageOrder: 1,
+              isApprovalGate: false,
+              granularity: 'Page',
+              isEnabled: true,
+              prerequisiteStageIds: [],
+            },
+          ],
+          pages: [{ id: 'p1', pageNumber: 1 }],
+          tasks: [
+            {
+              id: 'task-1',
+              pipelineStageId: 'stg-1',
+              pageId: 'p1',
+              status: 'InProgress',
+              assigneeUserId: 'u1',
+              isInputOutdated: false,
+              isStartable: true,
+              rowVersion: 1,
+            },
+          ],
+          lots: [],
         };
-        Object.assign(a, { pageNumber: 1, assigneeName: 'Minh Anh' });
-        return [a];
       }
-      return [];
+      return { chapterId, stages: [], pages: [], tasks: [], lots: [] };
     });
 
     renderComponent();

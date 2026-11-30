@@ -2822,5 +2822,34 @@
       "loadReaderStatsFailed": "Failed to load reader statistics",
       "retry": "Retry"
     }
+  },
+  "producer": {
+    "crew": {
+      "title": "Crew",
+      "subtitle": "Series crew",
+      "manageMembers": "Manage Members",
+      "chapterCrewTitle": "Crew by Chapter",
+      "chapterCrewNote": "in-progress chapters",
+      "assignBtn": "+ Assign",
+      "noActiveChapters": "No chapters in production.",
+      "colMember": "Member",
+      "colOpenTasks": "Open Tasks",
+      "empty": "No crew assigned yet",
+      "lateSuffix": "overdue",
+      "missingAssignmentWarning": "missing assignments for",
+      "stageFallback": "Stage"
+    }
+  },
+  "seriesDashboard": {
+    "workBoard": "Work Board",
+    "workload": {
+      "title": "Workload by Member",
+      "colName": "Member",
+      "colRole": "Role",
+      "colOpen": "Open",
+      "colOverdue": "Overdue",
+      "colWaitingReview": "In Review",
+      "colDone": "Done"
+    }
   }
 }

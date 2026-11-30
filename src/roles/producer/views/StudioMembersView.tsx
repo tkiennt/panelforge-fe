@@ -22,7 +22,7 @@ const ROLES = ['Producer', 'Editor', 'Writer', 'Artist', 'Letterer'] as const;
 export const StudioMembersView: React.FC = () => {
   const { workspaceId = '' } = useParams<{ workspaceId: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { t } = useTranslation();
+  const { t } = useTranslation('workspace');
   const confirm = useConfirm();
   const { showToast } = useToast();
   const queryClient = useQueryClient();
@@ -262,7 +262,7 @@ export const StudioMembersView: React.FC = () => {
           <button
             type='button'
             onClick={() => setIsInviteModalOpen(true)}
-            className='inline-flex items-center gap-1.5 bg-[var(--studio-accent,#f97316)] hover:bg-orange-600 text-white px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors shadow-xs cursor-pointer'
+            className='inline-flex items-center gap-1.5 bg-[var(--studio-accent)] hover:bg-orange-600 text-white px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors shadow-xs cursor-pointer'
           >
             <UserPlus className='w-4 h-4' />
             <span>{t('producer.members.inviteBtn', '+ Mời thành viên')}</span>
@@ -471,7 +471,7 @@ export const StudioMembersView: React.FC = () => {
                           {seriesNames.map((name) => (
                             <span
                               key={name}
-                              className='inline-block px-1.5 py-0.5 rounded text-[11px] font-medium bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400'
+                              className='inline-block px-1.5 py-0.5 rounded text-xs font-medium bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400'
                             >
                               {name}
                             </span>

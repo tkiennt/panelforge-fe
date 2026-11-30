@@ -2822,5 +2822,34 @@
       "loadReaderStatsFailed": "Không thể tải số liệu độc giả",
       "retry": "Thử lại"
     }
+  },
+  "producer": {
+    "crew": {
+      "title": "Nhân sự",
+      "subtitle": "Nhân sự series",
+      "manageMembers": "Quản lý thành viên",
+      "chapterCrewTitle": "Nhân sự theo chương",
+      "chapterCrewNote": "chương đang làm",
+      "assignBtn": "+ Phân công",
+      "noActiveChapters": "Không có chương nào đang sản xuất.",
+      "colMember": "Thành viên",
+      "colOpenTasks": "Việc mở",
+      "empty": "Chưa có nhân sự được phân công",
+      "lateSuffix": "trễ",
+      "missingAssignmentWarning": "chưa phân công đủ",
+      "stageFallback": "Công đoạn"
+    }
+  },
+  "seriesDashboard": {
+    "workBoard": "Việc đang làm",
+    "workload": {
+      "title": "Khối lượng theo người",
+      "colName": "Thành viên",
+      "colRole": "Vai trò",
+      "colOpen": "Việc mở",
+      "colOverdue": "Trễ hạn",
+      "colWaitingReview": "Chờ duyệt",
+      "colDone": "Đã xong"
+    }
   }
 }

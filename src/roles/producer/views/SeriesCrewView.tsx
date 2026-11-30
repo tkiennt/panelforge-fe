@@ -23,7 +23,7 @@ export const SeriesCrewView: React.FC = () => {
     workspaceId: string;
     seriesId: string;
   }>();
-  const { t, lang } = useTranslation();
+  const { t, lang } = useTranslation('production');
   const { showToast } = useToast();
 
   const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
@@ -76,37 +76,85 @@ export const SeriesCrewView: React.FC = () => {
     enabled: Boolean(seriesId),
   });
 
-  // 6. Tải assignments của các chương đang làm
-  const assignmentsQueries = useQueries({
-    queries: activeChapters.map((chapter) => ({
-      queryKey: ['chapter', chapter.id, 'assignments'],
-      queryFn: () => assignmentService.getAssignments(chapter.id),
-      enabled: Boolean(chapter.id),
-      staleTime: 60_000,
-    })),
+  // 6. Tải assignments (chương Tiền SX) hoặc task-grid (chương Sản xuất/Hậu kỳ)
+  const chapterDataQueries = useQueries({
+    queries: activeChapters.map((chapter) => {
+      const phase = chapterStatusToPhase(chapter.status);
+      const isPre = phase === 'preProduction';
+      return {
+        queryKey: ['chapter', chapter.id, isPre ? 'assignments' : 'task-grid'],
+        queryFn: async () => {
+          if (isPre) {
+            const list = await assignmentService.getAssignments(chapter.id);
+            return { type: 'assignments' as const, list: list || [] };
+          }
+          const grid = await assignmentService.getTaskGrid(chapter.id);
+          return { type: 'grid' as const, grid };
+        },
+        enabled: Boolean(chapter.id),
+        staleTime: 60_000,
+      };
+    }),
   });
 
-  // Bản đồ assignment: Map<chapterId, Map<userId, AssignmentDto[]>>
+  // Bản đồ assignment: Map<chapterId, Map<userId, CrewAssignmentItem[]>>
   const chapterAssignmentsMap = useMemo(() => {
-    const map = new Map<string, Map<string, AssignmentDto[]>>();
+    interface CrewAssignmentItem {
+      stageId?: string;
+      stageName: string;
+      pageNumber?: number;
+      assigneeName?: string;
+    }
+    const map = new Map<string, Map<string, CrewAssignmentItem[]>>();
 
     activeChapters.forEach((chapter, idx) => {
-      const q = assignmentsQueries[idx];
-      const list = q?.data || [];
-      const userMap = new Map<string, AssignmentDto[]>();
+      const q = chapterDataQueries[idx];
+      const result = q?.data;
+      const userMap = new Map<string, CrewAssignmentItem[]>();
 
-      list.forEach((assign) => {
-        if (!assign.assigneeUserId) return;
-        const userAssigns = userMap.get(assign.assigneeUserId) || [];
-        userAssigns.push(assign);
-        userMap.set(assign.assigneeUserId, userAssigns);
-      });
+      if (result?.type === 'assignments') {
+        result.list.forEach((assign) => {
+          if (!assign.assigneeUserId) return;
+          const userAssigns = userMap.get(assign.assigneeUserId) || [];
+          const pageNum = (assign as { pageNumber?: number }).pageNumber;
+          userAssigns.push({
+            stageId: assign.pipelineStageId || (assign as { stageId?: string }).stageId,
+            stageName: assign.stageName || t('producer.crew.stageFallback', 'Công đoạn'),
+            pageNumber:
+              typeof pageNum === 'number' && Number.isFinite(pageNum) ? pageNum : undefined,
+            assigneeName:
+              (assign as { assigneeName?: string }).assigneeName || assign.brief || undefined,
+          });
+          userMap.set(assign.assigneeUserId, userAssigns);
+        });
+      } else if (result?.type === 'grid') {
+        const grid = result.grid;
+        const stageMap = new Map<string, string>();
+        grid.stages?.forEach((s) => stageMap.set(s.id, s.name));
+        const pageMap = new Map<string, number>();
+        grid.pages?.forEach((p) => pageMap.set(p.id, p.pageNumber));
+
+        grid.tasks?.forEach((task) => {
+          if (!task.assigneeUserId) return;
+          const userAssigns = userMap.get(task.assigneeUserId) || [];
+          const stageName =
+            (task.pipelineStageId ? stageMap.get(task.pipelineStageId) : undefined) ||
+            t('producer.crew.stageFallback', 'Công đoạn');
+          const pageNumber = task.pageId ? pageMap.get(task.pageId) : undefined;
+          userAssigns.push({
+            stageId: task.pipelineStageId,
+            stageName,
+            pageNumber,
+          });
+          userMap.set(task.assigneeUserId, userAssigns);
+        });
+      }
 
       map.set(chapter.id, userMap);
     });
 
     return map;
-  }, [activeChapters, assignmentsQueries]);
+  }, [activeChapters, chapterDataQueries, t]);
 
   // Hợp các người được phân công trong các chương đang làm
   const allCrewMembers = useMemo(() => {
@@ -126,10 +174,7 @@ export const SeriesCrewView: React.FC = () => {
       const userMap = chapterAssignmentsMap.get(chapter.id);
       userMap?.forEach((assigns, userId) => {
         if (!memberMap.has(userId) && assigns[0]) {
-          const fallbackName =
-            (assigns[0] as { assigneeName?: string }).assigneeName ||
-            assigns[0].brief ||
-            'Thành viên';
+          const fallbackName = assigns[0].assigneeName || 'Thành viên';
           memberMap.set(userId, {
             userId,
             name: fallbackName,
@@ -154,8 +199,7 @@ export const SeriesCrewView: React.FC = () => {
       const assignedStages = new Set<string>();
       userMap.forEach((assigns) => {
         assigns.forEach((a) => {
-          const stId = a.pipelineStageId || (a as { stageId?: string }).stageId;
-          if (stId) assignedStages.add(stId);
+          if (a.stageId) assignedStages.add(a.stageId);
           if (a.stageName) assignedStages.add(a.stageName);
         });
       });
@@ -188,11 +232,10 @@ export const SeriesCrewView: React.FC = () => {
     // Nhóm theo tên công đoạn
     const stagePageMap = new Map<string, number[]>();
     assigns.forEach((a) => {
-      const stage = a.stageName || 'Công đoạn';
+      const stage = a.stageName || t('producer.crew.stageFallback', 'Công đoạn');
       const pages = stagePageMap.get(stage) || [];
-      const pageNum = (a as { pageNumber?: number }).pageNumber;
-      if (typeof pageNum === 'number' && Number.isFinite(pageNum)) {
-        pages.push(pageNum);
+      if (typeof a.pageNumber === 'number' && Number.isFinite(a.pageNumber)) {
+        pages.push(a.pageNumber);
       }
       stagePageMap.set(stage, pages);
     });
@@ -200,7 +243,8 @@ export const SeriesCrewView: React.FC = () => {
     const parts: string[] = [];
     stagePageMap.forEach((pages, stage) => {
       if (pages.length > 0) {
-        parts.push(`${stage} · ${formatPageRanges(pages)}`);
+        const uniquePages = Array.from(new Set(pages)).sort((x, y) => x - y);
+        parts.push(`${stage} · ${formatPageRanges(uniquePages)}`);
       } else {
         parts.push(stage);
       }
@@ -257,7 +301,7 @@ export const SeriesCrewView: React.FC = () => {
             <button
               type='button'
               onClick={handleOpenAssignModal}
-              className='focus-ring inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 bg-[var(--studio-accent,#f97316)] hover:bg-orange-600 text-white rounded-lg transition-colors shadow-2xs cursor-pointer'
+              className='focus-ring inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 bg-[var(--studio-accent)] hover:bg-orange-600 text-white rounded-lg transition-colors shadow-2xs cursor-pointer'
             >
               <UserPlus className='w-3.5 h-3.5' />
               <span>{t('producer.crew.assignBtn', '+ Phân công')}</span>
@@ -361,7 +405,7 @@ export const SeriesCrewView: React.FC = () => {
                             {openTasks}
                           </span>
                           {overdueTasks > 0 && (
-                            <span className='ml-1.5 px-1.5 py-0.2 rounded-full text-[10px] font-semibold bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-800'>
+                            <span className='ml-1.5 px-1.5 py-px rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-800'>
                               {overdueTasks} {t('producer.crew.lateSuffix', 'trễ')}
                             </span>
                           )}

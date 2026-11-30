@@ -642,5 +642,13 @@
   "noOpenSlotForPage": "Chưa có công việc đang mở cho trang này.",
   "noOpenSlotForPageStage": "Chưa có công việc đang mở cho công đoạn này trên trang.",
   "details": "Chi tiết",
-  "noResults": "Không tìm thấy kết quả"
+  "noResults": "Không tìm thấy kết quả",
+  "loading": "Đang tải dữ liệu...",
+  "retry": "Thử lại",
+  "confirm": "Xác nhận",
+  "delete": "Xóa",
+  "actions": "Hành động",
+  "empty": "Không có dữ liệu",
+  "untitled": "Chưa đặt tên",
+  "today": "hôm nay"
 }
