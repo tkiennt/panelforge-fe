@@ -4,8 +4,8 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StudioRevenueView } from './StudioRevenueView';
-import { seriesService } from '@/services/series.service';
-import { monetizationService } from '@/services/payment.service';
+import { seriesService, SeriesDto } from '@/services/series.service';
+import { monetizationService, WorkspaceReaderStatsDto } from '@/services/payment.service';
 import { revenuePendingAdapter } from '@/services/pending/revenuePending.adapter';
 
 vi.mock('@/services/series.service', () => ({
@@ -30,9 +30,29 @@ vi.mock('@/services/pending/revenuePending.adapter', () => ({
 describe('StudioRevenueView (P04)', () => {
   let queryClient: QueryClient;
 
-  const mockSeries = [
-    { id: 's1', title: 'Series One', status: 'ACTIVE' },
-    { id: 's2', title: 'Series Two', status: 'ACTIVE' },
+  const mockSeries: SeriesDto[] = [
+    {
+      id: 's1',
+      workspaceId: 'ws-1',
+      title: 'Series One',
+      genre: 'Action',
+      format: 'Webtoon',
+      readingDirection: 'RTL',
+      chaptersCount: 1,
+      createdAt: '2026-01-01T00:00:00Z',
+      updatedAt: '2026-01-01T00:00:00Z',
+    },
+    {
+      id: 's2',
+      workspaceId: 'ws-1',
+      title: 'Series Two',
+      genre: 'Comedy',
+      format: 'Webtoon',
+      readingDirection: 'RTL',
+      chaptersCount: 1,
+      createdAt: '2026-01-01T00:00:00Z',
+      updatedAt: '2026-01-01T00:00:00Z',
+    },
   ];
 
   const mockMonthlyData = {
@@ -69,22 +89,41 @@ describe('StudioRevenueView (P04)', () => {
     ],
   };
 
-  const mockReaderStats = {
-    overview: { totalViews: 50000, activeSubscribers: 1200 },
+  const mockReaderStats: WorkspaceReaderStatsDto = {
+    totalViews: 50000,
+    totalUniqueReaders: 1200,
     series: [
       {
         seriesId: 's1',
-        seriesTitle: 'Series One',
+        title: 'Series One',
         views: 35000,
-        subscribers: 800,
-        chapters: [{ chapterId: 'c1', title: 'Ch 1', isPublished: true }],
+        uniqueReaders: 800,
+        chapters: [
+          {
+            chapterId: 'c1',
+            chapterNumber: 1,
+            title: 'Ch 1',
+            isPublished: true,
+            views: 35000,
+            uniqueReaders: 800,
+          },
+        ],
       },
       {
         seriesId: 's2',
-        seriesTitle: 'Series Two',
+        title: 'Series Two',
         views: 15000,
-        subscribers: 400,
-        chapters: [{ chapterId: 'c2', title: 'Ch 1', isPublished: true }],
+        uniqueReaders: 400,
+        chapters: [
+          {
+            chapterId: 'c2',
+            chapterNumber: 1,
+            title: 'Ch 1',
+            isPublished: true,
+            views: 15000,
+            uniqueReaders: 400,
+          },
+        ],
       },
     ],
   };
@@ -97,10 +136,10 @@ describe('StudioRevenueView (P04)', () => {
       },
     });
 
-    vi.mocked(seriesService.getSeriesList).mockResolvedValue(mockSeries as any);
+    vi.mocked(seriesService.getSeriesList).mockResolvedValue(mockSeries);
     vi.mocked(revenuePendingAdapter.getStudioRevenueMonthly).mockResolvedValue(mockMonthlyData);
     vi.mocked(revenuePendingAdapter.getStudioRevenueLanguages).mockResolvedValue(mockLanguageData);
-    vi.mocked(monetizationService.getReaderStats).mockResolvedValue(mockReaderStats as any);
+    vi.mocked(monetizationService.getReaderStats).mockResolvedValue(mockReaderStats);
   });
 
   const renderComponent = (initialEntries = ['/workspaces/ws-1/revenue']) => {

@@ -1,14 +1,20 @@
 import React, { useMemo, useState } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronRight, RotateCw, AlertCircle, Loader2 } from 'lucide-react';
+import { ChevronRight, ChevronDown, RotateCw, Eye, Users, BookOpen } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { PageHeader } from '@/shared/ui/Surface';
 import { KpiRow, KpiCard } from '@/shared/ui/dashboard';
 import { Panel } from '@/shared/ui/dashboard/Panel';
-import { fmt, money, mil } from '@/shared/ui/dashboard/format';
+import { fmt, money, mil, formatMonth } from '@/shared/ui/dashboard/format';
+import { Alert, EmptyState, Card, CardHeader, CardBody } from '@/shared/ui';
+import { StatBarChart, type StatBarDatum } from '@/shared/ui/charts/StatBarChart';
+import { hasAnyValue, rankWithOther } from '@/shared/ui/charts/chartData';
+import { TimeseriesPresetTabs, TrendCard } from '@/shared/ui/charts/TrendCard';
+import { rangeForPreset, type TimeseriesPreset } from '@/shared/ui/charts/timeseriesRange';
 import { seriesService } from '@/services/series.service';
 import { monetizationService } from '@/services/payment.service';
+import { workspaceService, type ReaderTimeseriesDto } from '@/services/workspace.service';
 import { revenuePendingAdapter } from '@/services/pending/revenuePending.adapter';
 import { StackedBarChart } from '../components/StackedBarChart';
 import { getSeriesToken } from '../lib/seriesTokens';
@@ -20,15 +26,22 @@ import {
   summarizeSeriesRevenue,
 } from '../lib/revenue';
 
+const TOP_SERIES = 8;
+
 export const StudioRevenueView: React.FC = () => {
   const { workspaceId = '' } = useParams<{ workspaceId: string }>();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { t } = useTranslation('workspace');
+  const { t, lang } = useTranslation('workspace');
+  const locale = lang === 'en' ? 'en' : 'vi';
 
-  const currentYear = new Date().getFullYear();
+  const now = new Date();
+  const currentYear = now.getFullYear();
+  // Item 14: Năm hiện tại từ 01/01 -> tính số tháng từ đầu năm
+  const monthsSinceYearStart = now.getMonth() + 1;
   const monthsParam = searchParams.get('months') || '6';
-  const monthsCount = monthsParam === '12' ? 12 : 6;
+  const isYearPeriod = monthsParam === '12' || monthsParam === 'year';
+  const monthsCount = isYearPeriod ? monthsSinceYearStart : 6;
 
   const handlePeriodChange = (val: string) => {
     const next = new URLSearchParams(searchParams);
@@ -84,20 +97,28 @@ export const StudioRevenueView: React.FC = () => {
     enabled: Boolean(workspaceId),
   });
 
-  const isLoading = isSeriesLoading || isMonthlyLoading || isLangLoading || isReaderLoading;
-  const isError = isSeriesError || isMonthlyError || isLangError || isReaderError;
+  // 5. Timeseries trend for ReaderStats panel
+  const [trendPreset, setTrendPreset] = useState<TimeseriesPreset>('30d');
+  const {
+    data: trendData,
+    isLoading: isTrendLoading,
+    isError: isTrendError,
+  } = useQuery<ReaderTimeseriesDto | null>({
+    queryKey: ['workspace', workspaceId, 'reader-timeseries', trendPreset],
+    queryFn: () =>
+      workspaceService.getReaderTimeseries(workspaceId, {
+        ...rangeForPreset(trendPreset),
+      }),
+    enabled: Boolean(workspaceId),
+  });
 
-  const handleRetryAll = () => {
-    refetchSeries();
-    refetchMonthly();
-    refetchLang();
-    refetchReader();
-  };
+  const [expandedSeries, setExpandedSeries] = useState<Record<string, boolean>>({});
 
-  // Tính toán dữ liệu biểu đồ và KPI
+  // Item 12 & 13: Bỏ T11/T10 cứng và .replace('T', ''); dùng số tháng / format.ts
   const currentMonthIdx = (monthlyData?.months.length ?? 0) - 1;
-  const currentMonthLabel = monthlyData?.months[currentMonthIdx] || 'T11';
-  const prevMonthLabel = monthlyData?.months[currentMonthIdx - 1] || 'T10';
+  const currentMonthNumber = now.getMonth() + 1;
+  const prevMonthNumber = now.getMonth() === 0 ? 12 : now.getMonth();
+  const prevMonthLabel = formatMonth(prevMonthNumber);
 
   const monthlyColumns = useMemo(() => {
     if (!monthlyData) return [];
@@ -213,6 +234,18 @@ export const StudioRevenueView: React.FC = () => {
 
   const orderedSeriesIds = useMemo(() => seriesList.map((s) => s.id), [seriesList]);
 
+  // ReaderStats chart data
+  const readerSeries = readerStats?.series ?? [];
+  const chartData: StatBarDatum[] = rankWithOther(
+    readerSeries.map((s) => ({ key: s.seriesId, label: s.title, value: s.views })),
+    TOP_SERIES,
+    t('charts.other', 'Khác'),
+  );
+
+  const periodLabelTranslated = isYearPeriod
+    ? t('producer.revenue.periodYear', { year: currentYear })
+    : t('producer.revenue.period6mShort', '6 tháng');
+
   return (
     <div
       className='flex flex-col gap-3.5 px-7 pt-5 pb-10 min-w-0 max-md:p-4'
@@ -228,7 +261,7 @@ export const StudioRevenueView: React.FC = () => {
               aria-label={t('producer.revenue.selectPeriodAria', 'Chọn kỳ doanh thu')}
               value={monthsParam}
               onChange={(e) => handlePeriodChange(e.target.value)}
-              className='text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-800 dark:text-stone-200 focus-ring cursor-pointer'
+              className='text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-800 dark:text-stone-200 focus-ring cursor-pointer shadow-2xs'
             >
               <option value='6'>{t('producer.revenue.period6m', '6 tháng gần nhất')}</option>
               <option value='12'>{t('producer.revenue.periodYear', { year: currentYear })}</option>
@@ -238,322 +271,585 @@ export const StudioRevenueView: React.FC = () => {
         accentRule
       />
 
-      {/* Loading state */}
-      {isLoading ? (
-        <div className='py-12 flex flex-col items-center justify-center text-sm text-stone-400 gap-2'>
-          <Loader2 className='w-5 h-5 animate-spin text-stone-400' />
-          <span>{t('producer.revenue.loading', 'Đang tải dữ liệu...')}</span>
-        </div>
-      ) : isError ? (
-        <div className='p-6 text-center text-rose-600 bg-rose-50 dark:bg-rose-950/20 rounded-xl border border-rose-200 dark:border-rose-800'>
-          <AlertCircle className='w-5 h-5 mx-auto mb-2 text-rose-500' />
-          <p className='text-sm font-semibold'>
-            {t('producer.revenue.loadError', 'Không thể tải số liệu doanh thu')}
-          </p>
-          <button
-            type='button'
-            onClick={handleRetryAll}
-            className='inline-flex items-center gap-1.5 mt-3 px-3 py-1.5 text-xs font-semibold text-stone-700 bg-white rounded-lg border border-stone-300 hover:bg-stone-50 cursor-pointer shadow-2xs'
-          >
-            <RotateCw className='w-3.5 h-3.5' />
-            <span>{t('producer.revenue.retry', 'Thử lại')}</span>
-          </button>
-        </div>
-      ) : (
-        <>
-          {/* KPI Row (4 thẻ) */}
-          <KpiRow className='mb-1'>
-            {/* 1. Tháng hiện tại */}
-            <KpiCard
-              label={t('producer.revenue.kpiCurrentMonth', {
-                month: currentMonthLabel.replace('T', ''),
-              })}
-              value={monthlyData ? mil(currentMonthTotal) : '—'}
-              subLine={
-                momGrowth ? (
-                  <span
-                    className={
-                      momGrowth.isPositive
-                        ? 'text-emerald-600 dark:text-emerald-400'
-                        : 'text-rose-600 dark:text-rose-400'
-                    }
-                  >
-                    {momGrowth.formatted}{' '}
-                    <span className='text-stone-400 font-normal'>
-                      {t('producer.revenue.growthSuffix', { month: prevMonthLabel })}
-                    </span>
-                  </span>
-                ) : undefined
-              }
-            />
-
-            {/* 2. Toàn kỳ */}
-            <KpiCard
-              label={
-                monthsCount === 12
-                  ? t('producer.revenue.periodYear', { year: currentYear })
-                  : t('producer.revenue.kpiPeriod', { period: '6 tháng' })
-              }
-              value={monthlyData ? mil(totalPeriodVnd) : '—'}
-            />
-
-            {/* 3. Lượt đọc toàn bộ */}
-            <KpiCard
-              label={t('producer.revenue.kpiTotalReads', 'Lượt đọc (toàn bộ)')}
-              value={fmt(totalReads)}
-            />
-
-            {/* 4. Series dẫn đầu */}
-            <KpiCard
-              label={t('producer.revenue.kpiLeadingSeries', 'Series dẫn đầu')}
-              value={
-                leadingSeries ? (
-                  <span className='text-lg font-bold truncate block pt-1 text-stone-900 dark:text-stone-100'>
-                    {leadingSeries.title}
-                  </span>
-                ) : (
-                  '—'
-                )
-              }
-              subLine={
-                leadingSeries && leadingSeries.percent > 0 ? (
-                  <span className='text-xs text-stone-400'>
-                    {leadingSeries.percent}%{' '}
-                    {t('producer.revenue.shareOfMonth', { month: currentMonthLabel })}
-                  </span>
-                ) : undefined
-              }
-            />
-          </KpiRow>
-
-          {/* Lưới 2 cột: Theo tháng (1.6fr) · Tỷ trọng theo series (1fr) */}
-          {monthlyData && (
-            <div className='grid grid-cols-1 lg:grid-cols-[1.6fr_1fr] gap-3.5 mt-1'>
-              {/* Panel Theo tháng */}
-              <Panel
-                title={t('producer.revenue.monthlyTitle', 'Theo tháng')}
-                note={t('producer.revenue.monthlyNote', 'triệu đồng')}
-                className='p-4'
+      {/* KPI Row (4 thẻ) */}
+      <KpiRow className='mb-1'>
+        {/* 1. Tháng hiện tại */}
+        <KpiCard
+          label={t('producer.revenue.kpiCurrentMonth', {
+            month: currentMonthNumber,
+          })}
+          value={
+            isMonthlyLoading ? (
+              <span className='text-stone-400'>…</span>
+            ) : monthlyData ? (
+              mil(currentMonthTotal, locale)
+            ) : (
+              '—'
+            )
+          }
+          subLine={
+            momGrowth ? (
+              <span
+                className={
+                  momGrowth.isPositive
+                    ? 'text-emerald-600 dark:text-emerald-400'
+                    : 'text-rose-600 dark:text-rose-400'
+                }
               >
-                <StackedBarChart
-                  columns={monthlyColumns}
-                  seriesList={monthlyData.seriesBreakdown.map((s) => ({
-                    id: s.seriesId,
-                    title: s.seriesTitle,
-                  }))}
-                  height={190}
-                />
-              </Panel>
+                {momGrowth.formatted}{' '}
+                <span className='text-stone-400 font-normal'>
+                  {t('producer.revenue.growthSuffix', { month: prevMonthLabel })}
+                </span>
+              </span>
+            ) : undefined
+          }
+        />
 
-              {/* Panel Tỷ trọng theo series */}
-              <Panel
-                title={t('producer.revenue.seriesShareTitle', 'Tỷ trọng theo series')}
-                note={t('producer.revenue.seriesShareNote', {
-                  month: currentMonthLabel.replace('T', ''),
-                })}
-                className='p-4'
+        {/* 2. Toàn kỳ */}
+        <KpiCard
+          label={t('producer.revenue.kpiPeriod', { period: periodLabelTranslated })}
+          value={
+            isMonthlyLoading ? (
+              <span className='text-stone-400'>…</span>
+            ) : monthlyData ? (
+              mil(totalPeriodVnd, locale)
+            ) : (
+              '—'
+            )
+          }
+        />
+
+        {/* 3. Lượt đọc toàn bộ */}
+        <KpiCard
+          label={t('producer.revenue.kpiTotalReads', 'Lượt đọc (toàn bộ)')}
+          value={
+            isReaderLoading ? (
+              <span className='text-stone-400'>…</span>
+            ) : readerStats?.totalViews != null ? (
+              fmt(totalReads, locale)
+            ) : (
+              '—'
+            )
+          }
+        />
+
+        {/* 4. Series dẫn đầu */}
+        <KpiCard
+          label={t('producer.revenue.kpiLeadingSeries', 'Series dẫn đầu')}
+          value={
+            leadingSeries ? (
+              <span className='text-lg font-bold truncate block pt-1 text-stone-900 dark:text-stone-100'>
+                {leadingSeries.title}
+              </span>
+            ) : (
+              '—'
+            )
+          }
+          subLine={
+            leadingSeries && leadingSeries.percent > 0 ? (
+              <span className='text-xs text-stone-400'>
+                {leadingSeries.percent}%{' '}
+                {t('producer.revenue.shareOfMonth', { month: formatMonth(currentMonthNumber) })}
+              </span>
+            ) : undefined
+          }
+        />
+      </KpiRow>
+
+      {/* Lưới 2 cột: Theo tháng (1.6fr) · Tỷ trọng theo series (1fr) */}
+      <div className='grid grid-cols-1 lg:grid-cols-[1.6fr_1fr] gap-3.5 mt-1'>
+        {/* Panel Theo tháng */}
+        <Panel
+          title={t('producer.revenue.monthlyTitle', 'Theo tháng')}
+          note={t('producer.revenue.monthlyNote', 'triệu đồng')}
+          className='p-4'
+        >
+          {isMonthlyLoading ? (
+            <div className='h-48 rounded-lg bg-stone-100 dark:bg-stone-800 animate-pulse' />
+          ) : isMonthlyError ? (
+            <div className='space-y-2 py-4'>
+              <Alert tone='danger'>
+                {t('producer.revenue.loadError', 'Không thể tải số liệu doanh thu')}
+              </Alert>
+              <button
+                type='button'
+                onClick={() => refetchMonthly()}
+                className='inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-stone-200 bg-white hover:bg-stone-50 cursor-pointer'
               >
-                <div className='space-y-3 pt-1'>
-                  {seriesShares.map((item) => {
-                    const token = getSeriesToken(item.seriesId, orderedSeriesIds);
-                    return (
-                      <div key={item.seriesId} className='space-y-1.5'>
-                        <div className='flex items-center justify-between text-xs'>
-                          <span className='font-semibold text-stone-800 dark:text-stone-200 truncate'>
-                            {item.seriesTitle}
-                          </span>
-                          <div className='flex items-center gap-2 tabular-nums'>
-                            <span className='font-bold text-stone-900 dark:text-stone-100 font-mono'>
-                              {mil(item.amountVnd)}
-                            </span>
-                            <span className='text-stone-400 font-mono w-[38px] text-right'>
-                              {item.percent}%
-                            </span>
-                          </div>
-                        </div>
-                        {/* Thanh 8px */}
-                        <div className='w-full h-2 bg-stone-100 dark:bg-stone-800 rounded-full overflow-hidden'>
-                          <div
-                            className={`h-full rounded-full transition-all ${token.bgClass}`}
-                            style={{ width: `${item.percent}%` }}
-                          />
-                        </div>
+                <RotateCw className='w-3.5 h-3.5' />
+                <span>{t('producer.revenue.retry', 'Thử lại')}</span>
+              </button>
+            </div>
+          ) : !monthlyData || monthlyData.months.length === 0 ? (
+            <EmptyState
+              title={t('producer.revenue.emptyMonthlyTitle', 'Chưa có dữ liệu theo tháng')}
+              description={t(
+                'producer.revenue.emptyMonthlyDesc',
+                'Dữ liệu doanh thu hàng tháng sẽ hiển thị khi có phát sinh giao dịch.',
+              )}
+            />
+          ) : (
+            <StackedBarChart
+              columns={monthlyColumns}
+              seriesList={monthlyData.seriesBreakdown.map((s) => ({
+                id: s.seriesId,
+                title: s.seriesTitle,
+              }))}
+              height={190}
+            />
+          )}
+        </Panel>
+
+        {/* Panel Tỷ trọng theo series */}
+        <Panel
+          title={t('producer.revenue.seriesShareTitle', 'Tỷ trọng theo series')}
+          note={t('producer.revenue.seriesShareNote', {
+            month: currentMonthNumber,
+          })}
+          className='p-4'
+        >
+          {isMonthlyLoading ? (
+            <div className='h-48 rounded-lg bg-stone-100 dark:bg-stone-800 animate-pulse' />
+          ) : isMonthlyError ? (
+            <div className='space-y-2 py-4'>
+              <Alert tone='danger'>
+                {t('producer.revenue.loadError', 'Không thể tải số liệu doanh thu')}
+              </Alert>
+              <button
+                type='button'
+                onClick={() => refetchMonthly()}
+                className='inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-stone-200 bg-white hover:bg-stone-50 cursor-pointer'
+              >
+                <RotateCw className='w-3.5 h-3.5' />
+                <span>{t('producer.revenue.retry', 'Thử lại')}</span>
+              </button>
+            </div>
+          ) : seriesShares.length === 0 ? (
+            <EmptyState
+              title={t('producer.revenue.emptyShareTitle', 'Chưa có tỷ trọng')}
+              description={t(
+                'producer.revenue.emptyShareDesc',
+                'Chưa có dữ liệu tỷ trọng doanh thu giữa các series.',
+              )}
+            />
+          ) : (
+            <div className='space-y-3 pt-1'>
+              {seriesShares.map((item) => {
+                const token = getSeriesToken(item.seriesId, orderedSeriesIds);
+                return (
+                  <div key={item.seriesId} className='space-y-1.5'>
+                    <div className='flex items-center justify-between text-xs'>
+                      <span className='font-semibold text-stone-800 dark:text-stone-200 truncate'>
+                        {item.seriesTitle}
+                      </span>
+                      <div className='flex items-center gap-2 tabular-nums'>
+                        <span className='font-bold text-stone-900 dark:text-stone-100 font-mono'>
+                          {mil(item.amountVnd, locale)}
+                        </span>
+                        <span className='text-stone-400 font-mono w-[38px] text-right'>
+                          {item.percent}%
+                        </span>
                       </div>
-                    );
-                  })}
-                </div>
-              </Panel>
+                    </div>
+                    {/* Thanh 8px */}
+                    <div className='w-full h-2 bg-stone-100 dark:bg-stone-800 rounded-full overflow-hidden'>
+                      <div
+                        className={`h-full rounded-full transition-all ${token.bgClass}`}
+                        style={{ width: `${item.percent}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           )}
+        </Panel>
+      </div>
 
-          {/* Panel Theo ngôn ngữ */}
-          {langRevenues.length > 0 && (
-            <Panel
-              title={t('producer.revenue.languageTitle', 'Theo ngôn ngữ')}
-              note={t('producer.revenue.languageNote', 'bản gốc và bản dịch đã phát hành')}
-              className='p-4 mt-1'
+      {/* Panel Theo ngôn ngữ */}
+      <Panel
+        title={t('producer.revenue.languageTitle', 'Theo ngôn ngữ')}
+        note={t('producer.revenue.languageNote', 'bản gốc và bản dịch đã phát hành')}
+        className='p-4 mt-1'
+      >
+        {isLangLoading ? (
+          <div className='h-40 rounded-lg bg-stone-100 dark:bg-stone-800 animate-pulse' />
+        ) : isLangError ? (
+          <div className='space-y-2 py-4'>
+            <Alert tone='danger'>
+              {t('producer.revenue.loadError', 'Không thể tải số liệu doanh thu')}
+            </Alert>
+            <button
+              type='button'
+              onClick={() => refetchLang()}
+              className='inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-stone-200 bg-white hover:bg-stone-50 cursor-pointer'
             >
-              {/* Thanh chồng 16px */}
-              <div className='w-full h-4 rounded-md overflow-hidden flex bg-stone-100 dark:bg-stone-800 mb-3.5'>
-                {langRevenues.map((l) => {
-                  const token = getLanguageToken(l.code);
-                  if (l.monthAmountVnd <= 0) return null;
+              <RotateCw className='w-3.5 h-3.5' />
+              <span>{t('producer.revenue.retry', 'Thử lại')}</span>
+            </button>
+          </div>
+        ) : langRevenues.length === 0 ? (
+          <EmptyState
+            title={t('producer.revenue.emptyLangTitle', 'Chưa có doanh thu theo ngôn ngữ')}
+            description={t(
+              'producer.revenue.emptyLangDesc',
+              'Dữ liệu doanh thu phân bổ theo ngôn ngữ phát hành sẽ xuất hiện tại đây.',
+            )}
+          />
+        ) : (
+          <>
+            {/* Thanh chồng 16px */}
+            <div className='w-full h-4 rounded-md overflow-hidden flex bg-stone-100 dark:bg-stone-800 mb-3.5'>
+              {langRevenues.map((l) => {
+                const token = getLanguageToken(l.code);
+                if (l.monthAmountVnd <= 0) return null;
+                return (
+                  <div
+                    key={l.code}
+                    className={`h-full transition-all ${token.bgClass}`}
+                    style={{ flex: l.monthAmountVnd }}
+                    title={`${token.label}: ${mil(l.monthAmountVnd, locale)} (${l.percent}%)`}
+                  />
+                );
+              })}
+            </div>
+
+            {/* Bảng 5 cột */}
+            <div className='overflow-x-auto'>
+              <table className='w-full text-sm text-left border-collapse min-w-[500px]'>
+                <thead className='text-xs font-medium text-stone-500 border-b border-stone-200 dark:border-stone-800'>
+                  <tr>
+                    <th scope='col' className='py-2 px-3'>
+                      {t('producer.revenue.colLanguage', 'Ngôn ngữ')}
+                    </th>
+                    <th scope='col' className='py-2 px-3 text-right font-medium'>
+                      {t('producer.revenue.kpiCurrentMonth', { month: currentMonthNumber })}
+                    </th>
+                    <th scope='col' className='py-2 px-3 text-right font-medium'>
+                      {t('producer.revenue.colShare', 'Tỷ trọng')}
+                    </th>
+                    <th scope='col' className='py-2 px-3 text-right font-medium'>
+                      {t('producer.revenue.kpiPeriod', { period: periodLabelTranslated })}
+                    </th>
+                    <th scope='col' className='py-2 px-3'>
+                      {t('producer.revenue.colPublishedSeries', 'Series phát hành')}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className='divide-y divide-stone-100 dark:divide-stone-800 text-xs'>
+                  {langRevenues.map((l) => {
+                    const token = getLanguageToken(l.code);
+                    return (
+                      <tr key={l.code} className='hover:bg-stone-50/50 dark:hover:bg-stone-800/40'>
+                        <td className='py-2.5 px-3 font-semibold text-stone-900 dark:text-stone-100 flex items-center gap-1.5'>
+                          <span className={`w-2.5 h-2.5 rounded-full ${token.bgClass}`} />
+                          <span>{token.label}</span>
+                        </td>
+                        <td className='py-2.5 px-3 text-right font-bold text-stone-900 dark:text-stone-100 tabular-nums font-mono'>
+                          {mil(l.monthAmountVnd, locale)}
+                        </td>
+                        <td className='py-2.5 px-3 text-right text-stone-500 tabular-nums font-mono'>
+                          {l.percent}%
+                        </td>
+                        <td className='py-2.5 px-3 text-right text-stone-700 dark:text-stone-300 tabular-nums font-mono'>
+                          {mil(l.totalAmountVnd, locale)}
+                        </td>
+                        <td className='py-2.5 px-3 text-stone-600 dark:text-stone-400'>
+                          {l.seriesTitles.join(', ')}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+      </Panel>
+
+      {/* Panel Theo series */}
+      <Panel
+        title={t('producer.revenue.seriesTitle', 'Theo series')}
+        note={t('producer.revenue.seriesNote', 'bấm để xem từng chương')}
+        className='p-4 mt-1'
+      >
+        {isSeriesLoading ? (
+          <div className='h-40 rounded-lg bg-stone-100 dark:bg-stone-800 animate-pulse' />
+        ) : isSeriesError ? (
+          <div className='space-y-2 py-4'>
+            <Alert tone='danger'>
+              {t('producer.revenue.loadError', 'Không thể tải số liệu series')}
+            </Alert>
+            <button
+              type='button'
+              onClick={() => refetchSeries()}
+              className='inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-stone-200 bg-white hover:bg-stone-50 cursor-pointer'
+            >
+              <RotateCw className='w-3.5 h-3.5' />
+              <span>{t('producer.revenue.retry', 'Thử lại')}</span>
+            </button>
+          </div>
+        ) : seriesSummary.length === 0 ? (
+          <p className='text-xs text-stone-400 py-4 text-center'>
+            {t('producer.revenue.emptyRevenue', 'Chưa có dữ liệu doanh thu')}
+          </p>
+        ) : (
+          <div className='overflow-x-auto'>
+            <table className='w-full text-sm text-left border-collapse min-w-[620px]'>
+              <thead className='text-xs font-medium text-stone-500 border-b border-stone-200 dark:border-stone-800'>
+                <tr>
+                  <th scope='col' className='py-2.5 px-3'>
+                    {t('producer.revenue.colSeriesName', 'Series')}
+                  </th>
+                  <th scope='col' className='py-2.5 px-3 text-right font-medium'>
+                    {t('producer.revenue.colPublishedChapters', 'Chương phát hành')}
+                  </th>
+                  <th scope='col' className='py-2.5 px-3 text-right font-medium'>
+                    {t('producer.revenue.colReads', 'Lượt đọc')}
+                  </th>
+                  <th scope='col' className='py-2.5 px-3 text-right font-medium'>
+                    {t('producer.revenue.colRevenue', 'Doanh thu')}
+                  </th>
+                  <th scope='col' className='py-2.5 px-3 text-right font-medium'>
+                    {t('producer.revenue.colAvgPerChapter', 'TB / chương')}
+                  </th>
+                  <th scope='col' className='py-2.5 px-2 w-8' />
+                </tr>
+              </thead>
+              <tbody className='divide-y divide-stone-100 dark:divide-stone-800 text-xs'>
+                {seriesSummary.map((s) => {
+                  const token = getSeriesToken(s.seriesId, orderedSeriesIds);
                   return (
-                    <div
-                      key={l.code}
-                      className={`h-full transition-all ${token.bgClass}`}
-                      style={{ flex: l.monthAmountVnd }}
-                      title={`${token.label}: ${mil(l.monthAmountVnd)} (${l.percent}%)`}
-                    />
+                    <tr
+                      key={s.seriesId}
+                      onClick={() =>
+                        navigate(`/workspaces/${workspaceId}/series/${s.seriesId}/revenue`)
+                      }
+                      className='hover:bg-stone-50/70 dark:hover:bg-stone-800/40 cursor-pointer transition-colors group'
+                      role='button'
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          navigate(`/workspaces/${workspaceId}/series/${s.seriesId}/revenue`);
+                        }
+                      }}
+                    >
+                      <td className='py-3 px-3'>
+                        <div className='flex items-center gap-2'>
+                          <span className={`w-2 h-2 rounded-full ${token.bgClass}`} />
+                          <span className='font-bold text-stone-900 dark:text-stone-100 group-hover:text-[var(--studio-accent)] transition-colors'>
+                            {s.seriesTitle}
+                          </span>
+                        </div>
+                      </td>
+                      <td className='py-3 px-3 text-right text-stone-700 dark:text-stone-300 tabular-nums font-mono'>
+                        {s.publishedChapters}
+                      </td>
+                      <td className='py-3 px-3 text-right text-stone-700 dark:text-stone-300 tabular-nums font-mono'>
+                        {fmt(s.reads, locale)}
+                      </td>
+                      <td className='py-3 px-3 text-right font-bold text-stone-900 dark:text-stone-100 tabular-nums font-mono'>
+                        {s.revenueVnd > 0 ? money(s.revenueVnd, locale) : '—'}
+                      </td>
+                      <td className='py-3 px-3 text-right text-stone-600 dark:text-stone-400 tabular-nums font-mono'>
+                        {s.averagePerChapterVnd !== null && s.averagePerChapterVnd > 0
+                          ? money(s.averagePerChapterVnd, locale)
+                          : '—'}
+                      </td>
+                      <td className='py-3 px-2 text-right text-stone-400 group-hover:text-stone-600 transition-colors'>
+                        <ChevronRight className='w-4 h-4 ml-auto' />
+                      </td>
+                    </tr>
                   );
                 })}
-              </div>
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Panel>
 
-              {/* Bảng 5 cột */}
-              <div className='overflow-x-auto'>
-                <table className='w-full text-sm text-left border-collapse min-w-[500px]'>
-                  <thead className='text-xs font-medium text-stone-500 border-b border-stone-200 dark:border-stone-800'>
+      {/* Item 9: Panel "Lượt đọc" (Khôi phục chức năng của ReaderStatsView.tsx) */}
+      <Panel
+        title={t('producer.revenue.readerPanelTitle', 'Lượt đọc')}
+        note={t(
+          'producer.revenue.readerPanelSubtitle',
+          'Độc giả riêng biệt, biểu đồ thời gian và lượt đọc từng chương',
+        )}
+        className='p-4 mt-1'
+      >
+        {isReaderLoading ? (
+          <div className='h-48 rounded-lg bg-stone-100 dark:bg-stone-800 animate-pulse' />
+        ) : isReaderError ? (
+          <div className='space-y-2 py-4'>
+            <Alert tone='danger'>
+              {t('producer.revenue.loadError', 'Không thể tải thống kê lượt đọc')}
+            </Alert>
+            <button
+              type='button'
+              onClick={() => refetchReader()}
+              className='inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-stone-200 bg-white hover:bg-stone-50 cursor-pointer'
+            >
+              <RotateCw className='w-3.5 h-3.5' />
+              <span>{t('producer.revenue.retry', 'Thử lại')}</span>
+            </button>
+          </div>
+        ) : !readerStats ? (
+          <EmptyState
+            icon={<Eye className='w-8 h-8' />}
+            title={t('readerStats.empty', 'Không có dữ liệu lượt đọc')}
+          />
+        ) : (
+          <div className='space-y-5'>
+            {/* KPI nhỏ: Tổng lượt xem · Độc giả riêng biệt */}
+            <div className='grid grid-cols-1 sm:grid-cols-2 gap-3.5'>
+              <div className='rounded-xl border border-stone-200/90 dark:border-stone-700 bg-white dark:bg-stone-800 p-3.5 shadow-2xs'>
+                <div className='flex items-center gap-1.5 text-xs font-medium text-stone-500'>
+                  <Eye className='w-4 h-4 text-emerald-600' />
+                  {t('readerStats.totalViews', 'Tổng lượt đọc')}
+                </div>
+                <div className='text-2xl font-mono font-bold text-stone-900 dark:text-stone-100 mt-1 tabular-nums'>
+                  {fmt(readerStats.totalViews, locale)}
+                </div>
+              </div>
+              <div className='rounded-xl border border-stone-200/90 dark:border-stone-700 bg-white dark:bg-stone-800 p-3.5 shadow-2xs'>
+                <div className='flex items-center gap-1.5 text-xs font-medium text-stone-500'>
+                  <Users className='w-4 h-4 text-orange-600' />
+                  {t('readerStats.uniqueReaders', 'Độc giả riêng biệt')}
+                </div>
+                <div className='text-2xl font-mono font-bold text-stone-900 dark:text-stone-100 mt-1 tabular-nums'>
+                  {fmt(readerStats.totalUniqueReaders, locale)}
+                </div>
+              </div>
+            </div>
+
+            {/* Biểu đồ lượt đọc theo thời gian */}
+            <div className='space-y-3 pt-2'>
+              <TimeseriesPresetTabs value={trendPreset} onChange={setTrendPreset} />
+              <TrendCard
+                title={t('charts.viewsOverTime', 'Lượt đọc theo thời gian')}
+                points={(trendData?.points ?? []).map((p) => ({
+                  periodStart: p.periodStart,
+                  value: p.views,
+                }))}
+                granularity={trendData?.granularity ?? rangeForPreset(trendPreset).granularity}
+                valueLabel={t('readerStats.views', 'Lượt đọc')}
+                formatValue={(n) => fmt(n, locale)}
+                loading={isTrendLoading}
+                error={isTrendError ? t('charts.trendLoadError', 'Lỗi tải biểu đồ') : null}
+              />
+            </div>
+
+            {/* Biểu đồ theo series */}
+            {hasAnyValue(chartData) && (
+              <Card>
+                <CardHeader
+                  title={t('charts.viewsBySeries', 'Lượt đọc theo bộ truyện')}
+                  subtitle={
+                    readerSeries.length > TOP_SERIES
+                      ? t('charts.topNote', { count: TOP_SERIES }, `Top ${TOP_SERIES} bộ truyện`)
+                      : undefined
+                  }
+                />
+                <CardBody>
+                  <StatBarChart
+                    data={chartData}
+                    variant='ranked'
+                    valueLabel={t('readerStats.views', 'Lượt đọc')}
+                    formatValue={(n) => fmt(n, locale)}
+                    ariaLabel={t('charts.ariaLabel', 'Biểu đồ xếp hạng lượt đọc theo bộ truyện')}
+                  />
+                </CardBody>
+              </Card>
+            )}
+
+            {/* Bảng mở rộng tới từng chương */}
+            {readerSeries.length > 0 && (
+              <div className='overflow-x-auto border border-stone-200 dark:border-stone-700 rounded-xl'>
+                <table className='w-full text-xs text-left border-collapse min-w-[560px]'>
+                  <thead className='bg-stone-50/80 dark:bg-stone-800/60 border-b border-stone-200 dark:border-stone-700 text-stone-600 dark:text-stone-300 uppercase tracking-wide font-semibold'>
                     <tr>
-                      <th scope='col' className='py-2 px-3'>
-                        {t('producer.revenue.colLanguage', 'Ngôn ngữ')}
+                      <th className='py-2.5 px-3'>{t('readerStats.series', 'Bộ truyện')}</th>
+                      <th className='py-2.5 px-3 text-right'>
+                        {t('readerStats.views', 'Lượt đọc')}
                       </th>
-                      <th scope='col' className='py-2 px-3 text-right font-medium'>
-                        {t(
-                          'producer.revenue.kpiCurrentMonth',
-                          `Tháng ${currentMonthLabel.replace('T', '')}`,
-                        )}
-                      </th>
-                      <th scope='col' className='py-2 px-3 text-right font-medium'>
-                        {t('producer.revenue.colShare', 'Tỷ trọng')}
-                      </th>
-                      <th scope='col' className='py-2 px-3 text-right font-medium'>
-                        {t('producer.revenue.kpiPeriod', `${monthsCount} tháng`)}
-                      </th>
-                      <th scope='col' className='py-2 px-3'>
-                        {t('producer.revenue.colPublishedSeries', 'Series phát hành')}
+                      <th className='py-2.5 px-3 text-right'>
+                        {t('readerStats.uniqueReaders', 'Độc giả')}
                       </th>
                     </tr>
                   </thead>
-                  <tbody className='divide-y divide-stone-100 dark:divide-stone-800 text-xs'>
-                    {langRevenues.map((l) => {
-                      const token = getLanguageToken(l.code);
+                  <tbody className='divide-y divide-stone-100 dark:divide-stone-800'>
+                    {readerSeries.map((s) => {
+                      const isOpen = Boolean(expandedSeries[s.seriesId]);
                       return (
-                        <tr
-                          key={l.code}
-                          className='hover:bg-stone-50/50 dark:hover:bg-stone-800/40'
-                        >
-                          <td className='py-2.5 px-3 font-semibold text-stone-900 dark:text-stone-100 flex items-center gap-1.5'>
-                            <span className={`w-2.5 h-2.5 rounded-full ${token.bgClass}`} />
-                            <span>{token.label}</span>
-                          </td>
-                          <td className='py-2.5 px-3 text-right font-bold text-stone-900 dark:text-stone-100 tabular-nums font-mono'>
-                            {mil(l.monthAmountVnd)}
-                          </td>
-                          <td className='py-2.5 px-3 text-right text-stone-500 tabular-nums font-mono'>
-                            {l.percent}%
-                          </td>
-                          <td className='py-2.5 px-3 text-right text-stone-700 dark:text-stone-300 tabular-nums font-mono'>
-                            {mil(l.totalAmountVnd)}
-                          </td>
-                          <td className='py-2.5 px-3 text-stone-600 dark:text-stone-400'>
-                            {l.seriesTitles.join(', ')}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </Panel>
-          )}
-
-          {/* Panel Theo series */}
-          <Panel
-            title={t('producer.revenue.seriesTitle', 'Theo series')}
-            note={t('producer.revenue.seriesNote', 'bấm để xem từng chương')}
-            className='p-4 mt-1'
-          >
-            {seriesSummary.length === 0 ? (
-              <p className='text-xs text-stone-400 py-4 text-center'>
-                {t('producer.revenue.emptyRevenue', 'Chưa có dữ liệu doanh thu')}
-              </p>
-            ) : (
-              <div className='overflow-x-auto'>
-                <table className='w-full text-sm text-left border-collapse min-w-[620px]'>
-                  <thead className='text-xs font-medium text-stone-500 border-b border-stone-200 dark:border-stone-800'>
-                    <tr>
-                      <th scope='col' className='py-2.5 px-3'>
-                        {t('producer.revenue.colSeriesName', 'Series')}
-                      </th>
-                      <th scope='col' className='py-2.5 px-3 text-right font-medium'>
-                        {t('producer.revenue.colPublishedChapters', 'Chương phát hành')}
-                      </th>
-                      <th scope='col' className='py-2.5 px-3 text-right font-medium'>
-                        {t('producer.revenue.colReads', 'Lượt đọc')}
-                      </th>
-                      <th scope='col' className='py-2.5 px-3 text-right font-medium'>
-                        {t('producer.revenue.colRevenue', 'Doanh thu')}
-                      </th>
-                      <th scope='col' className='py-2.5 px-3 text-right font-medium'>
-                        {t('producer.revenue.colAvgPerChapter', 'TB / chương')}
-                      </th>
-                      <th scope='col' className='py-2.5 px-2 w-8' />
-                    </tr>
-                  </thead>
-                  <tbody className='divide-y divide-stone-100 dark:divide-stone-800 text-xs'>
-                    {seriesSummary.map((s) => {
-                      const token = getSeriesToken(s.seriesId, orderedSeriesIds);
-                      return (
-                        <tr
-                          key={s.seriesId}
-                          onClick={() =>
-                            navigate(`/workspaces/${workspaceId}/series/${s.seriesId}/revenue`)
-                          }
-                          className='hover:bg-stone-50/70 dark:hover:bg-stone-800/40 cursor-pointer transition-colors group'
-                          role='button'
-                          tabIndex={0}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' || e.key === ' ') {
-                              e.preventDefault();
-                              navigate(`/workspaces/${workspaceId}/series/${s.seriesId}/revenue`);
-                            }
-                          }}
-                        >
-                          <td className='py-3 px-3'>
-                            <div className='flex items-center gap-2'>
-                              <span className={`w-2 h-2 rounded-full ${token.bgClass}`} />
-                              <span className='font-bold text-stone-900 dark:text-stone-100 group-hover:text-[var(--studio-accent)] transition-colors'>
-                                {s.seriesTitle}
-                              </span>
-                            </div>
-                          </td>
-                          <td className='py-3 px-3 text-right text-stone-700 dark:text-stone-300 tabular-nums font-mono'>
-                            {s.publishedChapters}
-                          </td>
-                          <td className='py-3 px-3 text-right text-stone-700 dark:text-stone-300 tabular-nums font-mono'>
-                            {fmt(s.reads)}
-                          </td>
-                          <td className='py-3 px-3 text-right font-bold text-stone-900 dark:text-stone-100 tabular-nums font-mono'>
-                            {s.revenueVnd > 0 ? money(s.revenueVnd) : '—'}
-                          </td>
-                          <td className='py-3 px-3 text-right text-stone-600 dark:text-stone-400 tabular-nums font-mono'>
-                            {s.averagePerChapterVnd !== null && s.averagePerChapterVnd > 0
-                              ? money(s.averagePerChapterVnd)
-                              : '—'}
-                          </td>
-                          <td className='py-3 px-2 text-right text-stone-400 group-hover:text-stone-600 transition-colors'>
-                            <ChevronRight className='w-4 h-4 ml-auto' />
-                          </td>
-                        </tr>
+                        <React.Fragment key={s.seriesId}>
+                          <tr className='hover:bg-stone-50/70 dark:hover:bg-stone-800/40 transition-colors'>
+                            <td className='px-3 py-2.5'>
+                              <button
+                                type='button'
+                                onClick={() =>
+                                  setExpandedSeries((prev) => ({
+                                    ...prev,
+                                    [s.seriesId]: !isOpen,
+                                  }))
+                                }
+                                aria-expanded={isOpen}
+                                className='flex items-center gap-1.5 font-semibold text-stone-900 dark:text-stone-100 hover:text-orange-600 cursor-pointer'
+                              >
+                                {isOpen ? (
+                                  <ChevronDown className='w-3.5 h-3.5 text-stone-400' />
+                                ) : (
+                                  <ChevronRight className='w-3.5 h-3.5 text-stone-400' />
+                                )}
+                                <span>{s.title}</span>
+                              </button>
+                            </td>
+                            <td className='px-3 py-2.5 text-right font-mono tabular-nums text-stone-800 dark:text-stone-200'>
+                              {fmt(s.views, locale)}
+                            </td>
+                            <td className='px-3 py-2.5 text-right font-mono tabular-nums text-stone-800 dark:text-stone-200'>
+                              {fmt(s.uniqueReaders, locale)}
+                            </td>
+                          </tr>
+                          {isOpen &&
+                            s.chapters.map((c) => (
+                              <tr
+                                key={c.chapterId}
+                                className='bg-stone-50/50 dark:bg-stone-850/40 text-stone-600 dark:text-stone-400'
+                              >
+                                <td className='pl-8 pr-3 py-1.5'>
+                                  <span className='font-medium text-stone-900 dark:text-stone-200'>
+                                    {t(
+                                      'readerStats.chapterLabel',
+                                      { number: c.chapterNumber },
+                                      `Chương ${c.chapterNumber}`,
+                                    )}
+                                  </span>
+                                  {c.title && <span> · {c.title}</span>}
+                                  {!c.isPublished && (
+                                    <span className='ml-2 px-1.5 py-0.5 rounded text-xs bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 border border-stone-200 dark:border-stone-700'>
+                                      {t('readerStats.unpublished', 'Chưa phát hành')}
+                                    </span>
+                                  )}
+                                </td>
+                                <td className='px-3 py-1.5 text-right font-mono tabular-nums'>
+                                  {fmt(c.views, locale)}
+                                </td>
+                                <td className='px-3 py-1.5 text-right font-mono tabular-nums'>
+                                  {fmt(c.uniqueReaders, locale)}
+                                </td>
+                              </tr>
+                            ))}
+                        </React.Fragment>
                       );
                     })}
                   </tbody>
                 </table>
               </div>
             )}
-          </Panel>
-        </>
-      )}
+          </div>
+        )}
+      </Panel>
     </div>
   );
 };

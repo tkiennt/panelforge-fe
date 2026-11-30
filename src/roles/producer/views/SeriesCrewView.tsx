@@ -174,7 +174,8 @@ export const SeriesCrewView: React.FC = () => {
       const userMap = chapterAssignmentsMap.get(chapter.id);
       userMap?.forEach((assigns, userId) => {
         if (!memberMap.has(userId) && assigns[0]) {
-          const fallbackName = assigns[0].assigneeName || 'Thành viên';
+          const fallbackName =
+            assigns[0].assigneeName || t('producer.crew.defaultMemberName', 'Thành viên');
           memberMap.set(userId, {
             userId,
             name: fallbackName,
@@ -185,7 +186,7 @@ export const SeriesCrewView: React.FC = () => {
     });
 
     return Array.from(memberMap.values());
-  }, [seriesMembers, activeChapters, chapterAssignmentsMap]);
+  }, [seriesMembers, activeChapters, chapterAssignmentsMap, t]);
 
   // Kiểm tra các chương chưa phân công đủ stage
   const incompleteChapters = useMemo(() => {
