@@ -14,7 +14,7 @@ import {
   parseScheduleDate,
   getChapterStartDate,
   formatDayMonth,
-} from '@/roles/producer/lib/schedule';
+} from '@/shared/lib/schedule';
 
 export interface SeriesScheduleData {
   series: SeriesDto;
@@ -44,13 +44,11 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
   return (
     <div className={`w-full overflow-x-auto ${className}`} data-testid='gantt-timeline'>
       <div className='min-w-[700px] text-sm'>
-        {/* Timeline Axis Header */}
         <div className='grid grid-cols-[230px_1fr] border-b border-stone-200 dark:border-stone-800 pb-2 mb-2'>
           <div className='text-xs font-medium text-stone-400 dark:text-stone-500 uppercase tracking-wider pl-1'>
             {t('producer.schedule.colChapter', 'Chương')}
           </div>
           <div className='relative h-6'>
-            {/* 6 Week Markers */}
             {windowInfo.weeks.map((weekDate, i) => {
               const pct = getTimelinePercent(weekDate, windowInfo.start, windowInfo.windowDays);
               return (
@@ -66,7 +64,6 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
               );
             })}
 
-            {/* Today Label on Axis */}
             <div className='absolute top-0 -translate-x-1/2 z-20' style={{ left: `${todayPct}%` }}>
               <span className='inline-block text-xs font-bold text-[var(--studio-accent)] bg-white dark:bg-stone-900 px-1 rounded shadow-2xs whitespace-nowrap'>
                 {t('producer.schedule.today', 'Hôm nay')}
@@ -75,10 +72,8 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
           </div>
         </div>
 
-        {/* Timeline Rows Grouped by Series */}
         <div className='divide-y divide-stone-100 dark:divide-stone-800/60'>
           {seriesData.map(({ series, chapters = [], isLoading, isError, onRetry }) => {
-            // Loading state for series
             if (isLoading) {
               return (
                 <div key={series.id} className='py-3'>
@@ -93,7 +88,6 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
               );
             }
 
-            // Error state for series with retry button
             if (isError) {
               return (
                 <div key={series.id} className='py-3' data-testid={`series-error-${series.id}`}>
@@ -118,25 +112,21 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
               );
             }
 
-            // Unreleased chapters
             const unreleasedChapters = chapters.filter((c) => {
               const phase = chapterStatusToPhase(c.status);
               return phase !== 'published';
             });
 
-            // Series with no active chapters are omitted from timeline
             if (unreleasedChapters.length === 0) {
               return null;
             }
 
             return (
               <div key={series.id} className='py-3'>
-                {/* Series Group Header */}
                 <div className='text-xs font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wider mb-1 pt-1'>
                   {series.title}
                 </div>
 
-                {/* Chapter Rows */}
                 <div className='space-y-1.5'>
                   {unreleasedChapters.map((chapter) => {
                     const phase = chapterStatusToPhase(chapter.status);
@@ -154,20 +144,33 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                         )
                       : null;
 
-                    const chapterTitleText = `Ch.${chapter.chapterNumber} · ${chapter.title || t('common.untitled', 'Chưa đặt tên')}`;
+                    const chapterShort = t(
+                      'producer.schedule.chapterShort',
+                      { number: chapter.chapterNumber },
+                      `Ch.${chapter.chapterNumber}`,
+                    );
+                    const chapterTitleText = `${chapterShort} · ${chapter.title || t('common.untitled', 'Chưa đặt tên')}`;
                     const tooltipText = dueDate
                       ? `${chapterTitleText}\n${formatDayMonth(startDate)} → ${formatDayMonth(dueDate)} · ${t(token.fullLabelKey, token.defaultFullLabel)}`
                       : `${chapterTitleText} · ${t('producer.schedule.noDueDate', 'Chưa có hạn')}`;
                     const ariaLabel = dueDate
-                      ? `Ch.${chapter.chapterNumber}: ${formatDayMonth(startDate)} đến ${formatDayMonth(dueDate)}, ${t(token.fullLabelKey, token.defaultFullLabel)}`
-                      : `Ch.${chapter.chapterNumber}: ${t('producer.schedule.noDueDate', 'Chưa có hạn')}`;
+                      ? t(
+                          'producer.schedule.barAria',
+                          {
+                            chapter: chapterShort,
+                            start: formatDayMonth(startDate),
+                            end: formatDayMonth(dueDate),
+                            phase: t(token.fullLabelKey, token.defaultFullLabel),
+                          },
+                          `${chapterShort}: ${formatDayMonth(startDate)} – ${formatDayMonth(dueDate)}`,
+                        )
+                      : `${chapterShort}: ${t('producer.schedule.noDueDate', 'Chưa có hạn')}`;
 
                     return (
                       <div
                         key={chapter.id}
                         className='grid grid-cols-[230px_1fr] items-center hover:bg-stone-50/70 dark:hover:bg-stone-800/40 rounded-lg group transition-colors'
                       >
-                        {/* Left Label Button */}
                         <button
                           type='button'
                           onClick={() => onSelectChapter?.(series.id, chapter, phase)}
@@ -193,9 +196,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                           ) : null}
                         </button>
 
-                        {/* Right Timeline Track */}
                         <div className='relative h-8 flex items-center'>
-                          {/* 6 Week Grid Lines */}
                           {windowInfo.weeks.map((weekDate, i) => {
                             const pct = getTimelinePercent(
                               weekDate,
@@ -211,13 +212,11 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                             );
                           })}
 
-                          {/* Today Vertical Line */}
                           <div
                             className='absolute top-0 bottom-0 w-[2px] bg-[var(--studio-accent)] z-10 pointer-events-none'
                             style={{ left: `${todayPct}%` }}
                           />
 
-                          {/* Gantt Bar (if chapter has due date) */}
                           {bounds && (
                             <button
                               type='button'
@@ -247,7 +246,6 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
           })}
         </div>
 
-        {/* Legend */}
         <div className='flex flex-wrap items-center gap-4 pt-4 mt-3 border-t border-stone-200/80 dark:border-stone-800 text-xs text-stone-500 dark:text-stone-400'>
           <span className='inline-flex items-center gap-1.5'>
             <span className='w-2.5 h-2.5 rounded-xs bg-violet-500' />

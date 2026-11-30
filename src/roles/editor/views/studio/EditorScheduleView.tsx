@@ -10,24 +10,13 @@ import { PageHeader } from '@/shared/ui/Surface';
 import { Alert } from '@/shared/ui/Alert';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { Button } from '@/shared/ui/Button';
+import { EmptyState } from '@/shared/ui/EmptyState';
 import { FilterChips, Panel, phaseTokens } from '@/shared/ui/dashboard';
 import { GanttTimeline, type SeriesScheduleData } from '@/shared/ui/dashboard/GanttTimeline';
 import { formatDate } from '@/shared/ui/dashboard/format';
 import { chapterStatusToPhase } from '@/shared/lib/productionPhase';
+import { isChapterDueSoon, isChapterOverdue, parseScheduleDate } from '@/shared/lib/schedule';
 import { filterEditorSeries, useEditorQueue } from '@/roles/editor/hooks';
-
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-const toLocalDay = (value?: string | null) => {
-  if (!value) return null;
-  const match = value.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  const d = match
-    ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
-    : new Date(value);
-  if (Number.isNaN(d.getTime())) return null;
-  d.setHours(0, 0, 0, 0);
-  return d;
-};
 
 export interface EditorScheduleViewProps {
   currentUserId?: string | null;
@@ -54,11 +43,6 @@ export const EditorScheduleView: React.FC<EditorScheduleViewProps> = ({
   const selectedSeriesId = searchParams.get('series') || 'all';
   const editorQueue = useEditorQueue(workspaceId, { currentUserId, workspaceRole });
   const [now] = React.useState(() => new Date());
-  const today = useMemo(() => {
-    const d = new Date(now);
-    d.setHours(0, 0, 0, 0);
-    return d;
-  }, [now]);
 
   const seriesQuery = useQuery({
     queryKey: ['editor-studio-overview-series', workspaceId],
@@ -111,11 +95,10 @@ export const EditorScheduleView: React.FC<EditorScheduleViewProps> = ({
     .flatMap((idx) =>
       (chapterQueries[idx]?.data?.items ?? []).flatMap((chapter) => {
         if (chapterStatusToPhase(chapter.status) === 'published') return [];
-        const due = toLocalDay(chapter.targetReleaseDate);
+        const due = parseScheduleDate(chapter.targetReleaseDate);
         if (!due) return [];
-        const daysLeft = Math.round((due.getTime() - today.getTime()) / DAY_MS);
-        const overdue = daysLeft < 0;
-        if (!overdue && daysLeft > 7) return [];
+        const overdue = isChapterOverdue(due, now);
+        if (!overdue && !isChapterDueSoon(due, now)) return [];
         return [
           {
             chapter,
@@ -138,6 +121,21 @@ export const EditorScheduleView: React.FC<EditorScheduleViewProps> = ({
       `${items.length} mục chờ bạn`,
     );
   };
+
+  const visibleQueries = visibleIndexes.map((idx) => ({
+    series: editorSeries[idx],
+    query: chapterQueries[idx],
+  }));
+  const attentionLoading = visibleQueries.some(({ query }) => query?.isLoading);
+  const failedQueries = visibleQueries.filter(({ query }) => query?.isError);
+  const unknownSeries =
+    selectedSeriesId !== 'all' && !editorSeries.some((s) => s.id === selectedSeriesId);
+  const hasNoChapters =
+    !attentionLoading &&
+    failedQueries.length === 0 &&
+    visibleQueries.every(({ query }) =>
+      (query?.data?.items ?? []).every((c) => chapterStatusToPhase(c.status) === 'published'),
+    );
 
   const seriesOptions = [
     { id: 'all', label: t('production.schedule.allSeries', 'Tất cả series') },
@@ -186,69 +184,104 @@ export const EditorScheduleView: React.FC<EditorScheduleViewProps> = ({
             />
           )}
 
-          <Panel>
-            {timelineData.length === 0 ? (
-              <p className='py-4 text-center text-xs text-stone-400 dark:text-stone-500'>
-                {t('production.schedule.noRows', 'Chưa có chương có hạn')}
-              </p>
-            ) : (
-              <GanttTimeline
-                seriesData={timelineData}
-                now={now}
-                onSelectChapter={(seriesId, chapter) =>
-                  navigate(
-                    buildEditorProductionUrl(workspaceId, seriesId, { chapterId: chapter.id }),
-                  )
-                }
-              />
-            )}
-          </Panel>
+          {unknownSeries ? (
+            <EmptyState
+              title={t(
+                'production.schedule.unknownSeries',
+                'Không có series này trong phần bạn duyệt',
+              )}
+              action={
+                <Button size='sm' variant='secondary' onClick={() => handleSeriesChange('all')}>
+                  {t('production.schedule.allSeries', 'Tất cả series')}
+                </Button>
+              }
+            />
+          ) : hasNoChapters ? (
+            <EmptyState title={t('production.schedule.noChapters', 'Chưa có chương đang làm')} />
+          ) : (
+            <>
+              <Panel>
+                <GanttTimeline
+                  seriesData={timelineData}
+                  now={now}
+                  onSelectChapter={(seriesId, chapter) =>
+                    navigate(
+                      buildEditorProductionUrl(workspaceId, seriesId, { chapterId: chapter.id }),
+                    )
+                  }
+                />
+              </Panel>
 
-          <Panel title={t('production.schedule.attention', 'Cần chú ý · trễ hoặc còn ≤ 7 ngày')}>
-            {attention.length === 0 ? (
-              <p className='py-4 text-center text-xs text-stone-400 dark:text-stone-500'>
-                {t('production.schedule.noAttention', 'Không có chương nào sắp tới hạn')}
-              </p>
-            ) : (
-              <ul className='divide-y divide-stone-100 dark:divide-stone-800'>
-                {attention.map((r) => {
-                  const phase = chapterStatusToPhase(r.chapter.status);
-                  return (
-                    <li key={r.chapter.id} className='flex items-center gap-3 py-2 text-xs'>
-                      <span
-                        className={cn(
-                          'h-2 w-2 rounded-full',
-                          r.overdue ? 'bg-rose-500' : 'bg-amber-500',
-                        )}
-                      />
-                      <span className='min-w-0 flex-1'>
-                        <span className='block font-semibold text-stone-900 dark:text-stone-100'>
-                          {`${r.seriesTitle} · ${t('production.schedule.chapterShort', { number: r.chapter.chapterNumber }, `Ch.${r.chapter.chapterNumber}`)}`}
-                        </span>
-                        <span className='block text-stone-500 dark:text-stone-400'>
-                          {`${t(phaseTokens[phase].fullLabelKey, phaseTokens[phase].defaultFullLabel)} · ${editorStatus(r.chapter.id)}`}
-                        </span>
-                      </span>
-                      <Link
-                        to={buildEditorProductionUrl(workspaceId, r.seriesId, {
-                          chapterId: r.chapter.id,
-                        })}
-                        className='rounded-lg border border-stone-200 px-2.5 py-1 font-medium text-stone-700 hover:bg-stone-50 dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800'
-                      >
-                        {r.overdue
-                          ? t('production.schedule.overdue', 'Trễ')
-                          : t(
-                              'production.schedule.due',
-                              { date: formatDate(r.due) },
-                              `Hạn ${formatDate(r.due)}`,
+              <Panel
+                title={t('production.schedule.attention', 'Cần chú ý · trễ hoặc còn ≤ 7 ngày')}
+              >
+                {failedQueries.map(({ series, query }) => (
+                  <Alert
+                    key={series.id}
+                    tone='danger'
+                    className='mb-2'
+                    title={t(
+                      'production.schedule.seriesChaptersError',
+                      { series: series.title },
+                      `Không tải được chương của ${series.title}`,
+                    )}
+                    action={
+                      <Button size='sm' variant='secondary' onClick={() => void query?.refetch()}>
+                        {t('production.retry', 'Thử lại')}
+                      </Button>
+                    }
+                  />
+                ))}
+                {attentionLoading ? (
+                  <Skeleton className='h-16 w-full rounded-lg' />
+                ) : attention.length === 0 ? (
+                  failedQueries.length === 0 && (
+                    <p className='py-4 text-center text-xs text-stone-400 dark:text-stone-500'>
+                      {t('production.schedule.noAttention', 'Không có chương nào sắp tới hạn')}
+                    </p>
+                  )
+                ) : (
+                  <ul className='divide-y divide-stone-100 dark:divide-stone-800'>
+                    {attention.map((r) => {
+                      const phase = chapterStatusToPhase(r.chapter.status);
+                      return (
+                        <li key={r.chapter.id} className='flex items-center gap-3 py-2 text-xs'>
+                          <span
+                            className={cn(
+                              'h-2 w-2 rounded-full',
+                              r.overdue ? 'bg-rose-500' : 'bg-amber-500',
                             )}
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </Panel>
+                          />
+                          <span className='min-w-0 flex-1'>
+                            <span className='block font-semibold text-stone-900 dark:text-stone-100'>
+                              {`${r.seriesTitle} · ${t('production.schedule.chapterShort', { number: r.chapter.chapterNumber }, `Ch.${r.chapter.chapterNumber}`)}`}
+                            </span>
+                            <span className='block text-stone-500 dark:text-stone-400'>
+                              {`${t(phaseTokens[phase].fullLabelKey, phaseTokens[phase].defaultFullLabel)} · ${editorStatus(r.chapter.id)}`}
+                            </span>
+                          </span>
+                          <Link
+                            to={buildEditorProductionUrl(workspaceId, r.seriesId, {
+                              chapterId: r.chapter.id,
+                            })}
+                            className='rounded-lg border border-stone-200 px-2.5 py-1 font-medium text-stone-700 hover:bg-stone-50 dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800'
+                          >
+                            {r.overdue
+                              ? t('production.schedule.overdue', 'Trễ')
+                              : t(
+                                  'production.schedule.due',
+                                  { date: formatDate(r.due) },
+                                  `Hạn ${formatDate(r.due)}`,
+                                )}
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </Panel>
+            </>
+          )}
         </>
       )}
     </div>

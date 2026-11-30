@@ -34,6 +34,8 @@ export interface SeriesFilterBarProps<S extends string = SeriesSortBy> {
   onClearFilters?: () => void;
   /** Ẩn nút "Bộ lọc" (thể loại, định dạng đọc) cho bản rút gọn. */
   showFilters?: boolean;
+  /** Dính đầu trang khi cuộn (mặc định bật). */
+  sticky?: boolean;
   viewMode?: SeriesViewMode;
   onViewModeChange?: (value: SeriesViewMode) => void;
 }
@@ -89,6 +91,7 @@ export function SeriesFilterBar<S extends string = SeriesSortBy>({
   isFiltering = false,
   onClearFilters = noop,
   showFilters = true,
+  sticky = true,
   viewMode = 'list',
   onViewModeChange,
 }: SeriesFilterBarProps<S>) {
@@ -197,10 +200,10 @@ export function SeriesFilterBar<S extends string = SeriesSortBy>({
 
   return (
     <div
-      className='sticky top-0 z-20 -mx-1 space-y-3 bg-[#FAF9F5] px-1 pt-2 font-sans'
+      className={`${sticky ? 'sticky top-0 z-20' : ''} -mx-1 space-y-3 bg-studio-paper-warm px-1 pt-2 font-sans`}
       id='series-filters-wrapper'
     >
-      <div className='flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-stone-200/80'>
+      <div className='flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-stone-200/80 dark:border-stone-800'>
         {onStatusFilterChange ? (
           <div className='-mb-px flex flex-wrap items-center gap-x-5 text-sm font-medium'>
             {statusTabs.map((tab) => {
@@ -258,7 +261,7 @@ export function SeriesFilterBar<S extends string = SeriesSortBy>({
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder={t('workspace.studioHub.series.searchPlaceholder')}
-              className='focus-ring w-full min-h-9 bg-white pl-9 pr-8 py-1.5 rounded-lg border border-stone-200 focus:border-accent text-stone-900 placeholder:text-stone-400 text-xs font-medium shadow-2xs transition-studio font-sans'
+              className='focus-ring w-full min-h-9 bg-white pl-9 pr-8 py-1.5 rounded-lg border border-stone-200 focus:border-accent text-stone-900 placeholder:text-stone-400 text-xs font-medium shadow-2xs transition-studio font-sans dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 dark:placeholder:text-stone-500'
             />
             {searchQuery && (
               <button
@@ -281,7 +284,7 @@ export function SeriesFilterBar<S extends string = SeriesSortBy>({
               if (next) onSortByChange(next.value);
               else onSortByChange(e.target.value as S);
             }}
-            className='focus-ring min-h-9 shrink-0 cursor-pointer rounded-lg border border-stone-200 bg-white py-1.5 pl-3 pr-8 text-xs font-medium text-stone-700 shadow-2xs transition-studio hover:border-head-line font-sans'
+            className='focus-ring min-h-9 shrink-0 cursor-pointer rounded-lg border border-stone-200 bg-white py-1.5 pl-3 pr-8 text-xs font-medium text-stone-700 shadow-2xs transition-studio hover:border-head-line font-sans dark:border-stone-700 dark:bg-stone-900 dark:text-stone-300'
           >
             {sortOptions ? (
               sortOptions.map((o) => (
