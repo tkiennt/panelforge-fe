@@ -536,16 +536,6 @@ export function AppShell({
 
         return [
           {
-            section: t('navigation.sections.studio', 'STUDIO'),
-            items: [
-              {
-                icon: ArrowLeft,
-                label: t('navigation.menu.backToStudio', 'Tổng quan studio'),
-                href: `/workspaces/${workspaceId}/overview`,
-              },
-            ],
-          },
-          {
             section: t('navigation.sections.seriesResources', 'TÀI NGUYÊN SERIES'),
             items: [
               {
