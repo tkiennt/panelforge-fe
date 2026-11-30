@@ -240,27 +240,23 @@ describe('ChapterHistoryDrawer', () => {
     vi.mocked(aiAgentsService.getProvenanceReport).mockResolvedValue(mockReport as any);
   });
 
-  it('hiển thị đủ 8 chip lọc theo §4.5', async () => {
+  it('chip lọc chỉ hiện loại có sự kiện + "Tất cả" + loại đang chọn và dùng aria-label chuẩn', async () => {
     renderDrawer();
 
     await waitFor(() => {
-      expect(screen.getByText('Tất cả')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /^Duyệt$/i })).toBeInTheDocument();
     });
 
-    const expectedChips = [
-      'Tất cả',
-      'Yêu cầu sửa',
-      'Nộp',
-      'Duyệt',
-      'Phân công',
-      'Giai đoạn',
-      'AI',
-      'Bản dịch',
-    ];
+    expect(screen.getByRole('group', { name: 'Lọc loại sự kiện' })).toBeInTheDocument();
 
-    for (const chip of expectedChips) {
+    const expectedPresentChips = ['Tất cả', 'Yêu cầu sửa', 'Nộp', 'Duyệt', 'Giai đoạn', 'AI'];
+
+    for (const chip of expectedPresentChips) {
       expect(screen.getByRole('button', { name: new RegExp(`^${chip}`, 'i') })).toBeInTheDocument();
     }
+
+    expect(screen.queryByRole('button', { name: /^Phân công/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Bản dịch/i })).not.toBeInTheDocument();
   });
 
   it('phân loại đúng sự kiện backend: ReviewDecided Approved -> Duyệt, Rejected -> Yêu cầu sửa, WorkSubmitted -> Nộp, DecisionMade -> AI, SnapshotCreated -> Giai đoạn, ArtworkUploaded -> chỉ ở Tất cả', async () => {
@@ -383,8 +379,8 @@ describe('ChapterHistoryDrawer', () => {
       expect(screen.getByText(/Xem cả chương/i)).toBeInTheDocument();
     });
 
-    // Chọn bộ lọc loại "Yêu cầu sửa"
-    const crChip = screen.getByRole('button', { name: /^Yêu cầu sửa$/i });
+    // Chọn bộ lọc loại "Yêu cầu sửa" (chờ cho chip xuất hiện sau khi dữ liệu tải xong)
+    const crChip = await screen.findByRole('button', { name: /^Yêu cầu sửa$/i });
     fireEvent.click(crChip);
 
     // Bấm "Xem cả chương"

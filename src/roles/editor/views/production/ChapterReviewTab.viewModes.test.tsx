@@ -66,6 +66,13 @@ vi.mock('@/services/assignment.service', async (importOriginal) => {
     },
   };
 });
+vi.mock('@/services/pageComment.service', () => ({
+  pageCommentService: {
+    listBySeries: vi.fn().mockResolvedValue([]),
+    create: vi.fn(),
+    resolve: vi.fn(),
+  },
+}));
 vi.mock('@/shared/features/provenance/PageHistoryPanel', () => ({
   PageHistoryPanel: () => <div data-testid='page-history-panel' />,
 }));

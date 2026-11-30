@@ -1,5 +1,5 @@
 import React from 'react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -106,6 +106,10 @@ describe('PageReviewChangeRequests', () => {
         queries: { retry: false },
       },
     });
+  });
+
+  afterEach(() => {
+    featureFlags.crKeep = true;
   });
 
   const renderPanel = (props: Partial<PageReviewPanelProps> = {}) => {
@@ -215,9 +219,18 @@ describe('PageReviewChangeRequests', () => {
       createdAt: '2026-11-27T10:00:00Z',
     };
 
-    vi.mocked(assignmentService.rejectChangeRequest).mockResolvedValueOnce({} as any);
-    vi.mocked(assignmentService.reopenChangeRequest).mockResolvedValueOnce({} as any);
-    vi.mocked(assignmentService.verifyChangeRequest).mockResolvedValueOnce({} as any);
+    vi.mocked(assignmentService.rejectChangeRequest).mockResolvedValueOnce({
+      ...crOpen,
+      status: 'Rejected',
+    });
+    vi.mocked(assignmentService.reopenChangeRequest).mockResolvedValueOnce({
+      ...crResolved,
+      status: 'Open',
+    });
+    vi.mocked(assignmentService.verifyChangeRequest).mockResolvedValueOnce({
+      ...crResolved,
+      status: 'Verified',
+    });
 
     renderPanel({
       changeRequests: [crOpen, crResolved],
@@ -420,7 +433,10 @@ describe('PageReviewChangeRequests', () => {
     expect(textarea.value).toBe('Đồng ý với phản đối');
 
     // Confirm "Đồng ý, đóng" gọi rejectChangeRequest
-    vi.mocked(assignmentService.rejectChangeRequest).mockResolvedValueOnce({} as any);
+    vi.mocked(assignmentService.rejectChangeRequest).mockResolvedValueOnce({
+      ...crOpen,
+      status: 'Rejected',
+    });
     const confirmAgreeBtn = within(card).getByRole('button', { name: 'Đồng ý, đóng' });
     fireEvent.click(confirmAgreeBtn);
 
@@ -437,7 +453,10 @@ describe('PageReviewChangeRequests', () => {
     });
 
     // Bấm "Giữ yêu cầu" -> mở ReasonForm, confirm gọi keepChangeRequest
-    vi.mocked(assignmentService.keepChangeRequest).mockResolvedValueOnce({} as any);
+    vi.mocked(assignmentService.keepChangeRequest).mockResolvedValueOnce({
+      ...crOpen,
+      status: 'Open',
+    });
     fireEvent.click(within(card).getByText('Giữ yêu cầu'));
     const textareaKeep = within(card).getByRole('textbox');
     fireEvent.change(textareaKeep, { target: { value: 'Vẫn yêu cầu sửa' } });
@@ -479,7 +498,6 @@ describe('PageReviewChangeRequests', () => {
     expect(within(card).queryByText('Giữ yêu cầu')).not.toBeInTheDocument();
     expect(within(card).getByTestId('keep-cr-disabled-hint')).toBeInTheDocument();
     expect(within(card).getByTestId('dispute-note')).toHaveTextContent('Vòng tranh luận 2');
-    featureFlags.crKeep = true;
   });
 
   it('6. Kiểm tra nhất quán: Bỏ qua/Cần làm rõ bắt buộc lý do, gọi đúng service', async () => {
@@ -487,17 +505,29 @@ describe('PageReviewChangeRequests', () => {
       id: 'f-1',
       chapterId: 'chapter-1',
       ruleCode: 'SPEAKER_MISSING',
-      severity: 'Warning' as any,
+      severity: 'Warning',
       message: 'Thiếu người nói ở bóng thoại',
-      status: 'Open' as any,
+      status: 'Open',
       lastDetectedAt: '2026-11-27T10:00:00Z',
       createdAt: '2026-11-27T10:00:00Z',
     };
 
-    vi.mocked(assignmentService.triageConsistencyFinding).mockResolvedValueOnce({} as any);
-    vi.mocked(assignmentService.triageConsistencyFinding).mockResolvedValueOnce({} as any);
-    vi.mocked(assignmentService.triageConsistencyFinding).mockResolvedValueOnce({} as any);
-    vi.mocked(assignmentService.triageConsistencyFinding).mockResolvedValueOnce({} as any);
+    vi.mocked(assignmentService.triageConsistencyFinding).mockResolvedValueOnce({
+      ...finding1,
+      status: 'Confirmed',
+    });
+    vi.mocked(assignmentService.triageConsistencyFinding).mockResolvedValueOnce({
+      ...finding1,
+      status: 'Rejected',
+    });
+    vi.mocked(assignmentService.triageConsistencyFinding).mockResolvedValueOnce({
+      ...finding1,
+      status: 'Ignored',
+    });
+    vi.mocked(assignmentService.triageConsistencyFinding).mockResolvedValueOnce({
+      ...finding1,
+      status: 'NeedsClarification',
+    });
 
     renderPanel({
       consistencyFindings: [finding1],
