@@ -168,7 +168,9 @@ export const LettererChangeRequestList: React.FC<LettererChangeRequestListProps>
           {item.objectionReason && (
             <div className='mt-2 border-l-4 border-amber-300 bg-amber-50/60 px-2.5 py-1.5 text-xs text-stone-700'>
               <span className='font-semibold'>
-                {t('production.lettererCr.yourObjection', 'Bạn phản đối:')}
+                {item.isMine
+                  ? t('production.lettererCr.yourObjection', 'Bạn phản đối:')
+                  : t('production.lettererCr.objection', 'Đã phản đối:')}
               </span>{' '}
               {item.objectionReason}
             </div>

@@ -248,9 +248,10 @@ const EditionCard: React.FC<EditionCardProps> = ({
             {pages.map((p) => {
               const block = submitBlockReason(p);
               const canSubmit =
-                p.status === 'NotStarted' ||
-                p.status === 'InProgress' ||
-                p.status === 'ReworkRequired';
+                status === 'Draft' &&
+                (p.status === 'NotStarted' ||
+                  p.status === 'InProgress' ||
+                  p.status === 'ReworkRequired');
               return (
                 <li
                   key={p.pageId}
@@ -301,7 +302,7 @@ const EditionCard: React.FC<EditionCardProps> = ({
                         )}
                       </Button>
                     )}
-                    {p.status === 'Submitted' && (
+                    {status === 'Draft' && p.status === 'Submitted' && (
                       <Button
                         size='sm'
                         variant='ghost'
@@ -396,41 +397,40 @@ export const LettererLocTab: React.FC<LettererLocTabProps> = ({
     );
   }
 
-  if (editionsQuery.isError) {
-    return (
-      <Alert
-        tone='danger'
-        title={t('production.lettererLoc.editionsError', 'Không tải được bản dịch của chương')}
-        action={
-          <Button size='sm' variant='secondary' onClick={() => void editionsQuery.refetch()}>
-            {t('production.retry', 'Thử lại')}
-          </Button>
-        }
-      >
-        {errorText(editionsQuery.error)}
-      </Alert>
-    );
-  }
-
   const editions = editionsQuery.data ?? [];
 
   return (
-    <div className='grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-3'>
-      {myEditionTasks.map((task) => (
-        <EditionCard
-          key={task.editionId}
-          chapter={chapter}
-          workspaceId={workspaceId}
-          seriesId={seriesId}
-          languageCode={task.languageCode}
-          edition={
-            editions.find((ed) => ed.id === task.editionId) ??
-            editions.find((ed) => ed.languageCode === task.languageCode) ??
-            null
+    <div className='space-y-3'>
+      {editionsQuery.isError && (
+        <Alert
+          tone='warning'
+          title={t('production.lettererLoc.editionsError', 'Không tải được bản dịch của chương')}
+          action={
+            <Button size='sm' variant='secondary' onClick={() => void editionsQuery.refetch()}>
+              {t('production.retry', 'Thử lại')}
+            </Button>
           }
-          task={task}
-        />
-      ))}
+        >
+          {errorText(editionsQuery.error)}
+        </Alert>
+      )}
+      <div className='grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-3'>
+        {myEditionTasks.map((task) => (
+          <EditionCard
+            key={task.editionId}
+            chapter={chapter}
+            workspaceId={workspaceId}
+            seriesId={seriesId}
+            languageCode={task.languageCode}
+            edition={
+              editions.find((ed) => ed.id === task.editionId) ??
+              editions.find((ed) => ed.languageCode === task.languageCode) ??
+              null
+            }
+            task={task}
+          />
+        ))}
+      </div>
     </div>
   );
 };

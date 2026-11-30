@@ -2984,12 +2984,12 @@
   },
   "seriesOverview": {
     "direction": {
-      "RightToLeft": "Right to left",
-      "LeftToRight": "Left to right",
-      "Vertical": "Vertical scroll",
       "0": "Right to left",
       "1": "Left to right",
-      "2": "Vertical scroll"
+      "2": "Vertical scroll",
+      "RightToLeft": "Right to left",
+      "LeftToRight": "Left to right",
+      "Vertical": "Vertical scroll"
     },
     "activeChapters": "{count} chapters in progress",
     "waitProducer": "Waiting for producer sign-off",
@@ -3446,7 +3446,9 @@
       "loc": "Translations",
       "script": "Script",
       "pipe": "Chapter progress"
-    }
+    },
+    "lotsError": "Couldn't load your lettering lots",
+    "editionsError": "Couldn't load your assigned translations"
   },
   "lettererLetter": {
     "notLetteringPhase": "Ch.{n} is past the lettering stage.",
@@ -3489,7 +3491,8 @@
       "objected": "Objected · awaiting Editor",
       "resubmitted": "Resubmitted · awaiting Editor",
       "closed": "Closed"
-    }
+    },
+    "objection": "Objected:"
   },
   "lettererLoc": {
     "emptyTitle": "You have no translation assigned in Ch.{n}.",

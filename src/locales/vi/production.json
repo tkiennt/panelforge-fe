@@ -2984,12 +2984,12 @@
   },
   "seriesOverview": {
     "direction": {
-      "RightToLeft": "Phải sang trái",
-      "LeftToRight": "Trái sang phải",
-      "Vertical": "Cuộn dọc",
       "0": "Phải sang trái",
       "1": "Trái sang phải",
-      "2": "Cuộn dọc"
+      "2": "Cuộn dọc",
+      "RightToLeft": "Phải sang trái",
+      "LeftToRight": "Trái sang phải",
+      "Vertical": "Cuộn dọc"
     },
     "activeChapters": "{count} chương đang làm",
     "waitProducer": "Chờ Producer chốt",
@@ -3446,7 +3446,9 @@
       "loc": "Bản dịch",
       "script": "Kịch bản",
       "pipe": "Tiến độ chương"
-    }
+    },
+    "lotsError": "Không tải được lô việc đặt chữ",
+    "editionsError": "Không tải được bản dịch được giao"
   },
   "lettererLetter": {
     "notLetteringPhase": "Ch.{n} không còn ở giai đoạn đặt chữ.",
@@ -3489,7 +3491,8 @@
       "objected": "Đã phản đối · chờ Editor",
       "resubmitted": "Đã nộp lại · chờ Editor",
       "closed": "Đã đóng"
-    }
+    },
+    "objection": "Đã phản đối:"
   },
   "lettererLoc": {
     "emptyTitle": "Bạn chưa được giao bản dịch nào ở Ch.{n}.",

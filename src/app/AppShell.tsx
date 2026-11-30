@@ -25,7 +25,6 @@ import {
   LayoutTemplate,
   UploadCloud,
   AlertCircle,
-  Type,
   AlertTriangle,
   Settings2,
   Columns,
@@ -173,16 +172,6 @@ const getRoleNavConfig = (
       items: [
         { icon: Layers, label: t('navigation.menu.myWork'), href: '/my-work' },
         { icon: LayoutTemplate, label: t('navigation.menu.desk'), href: '/artist' },
-        { icon: BookMarked, label: t('navigation.menu.bible'), href: '/bible' },
-      ],
-    },
-  ],
-  LETTERER: [
-    {
-      section: t('navigation.sections.desk'),
-      items: [
-        { icon: Layers, label: t('navigation.menu.myWork'), href: '/my-work' },
-        { icon: Type, label: t('navigation.menu.lettering'), href: '/letterer' },
         { icon: BookMarked, label: t('navigation.menu.bible'), href: '/bible' },
       ],
     },

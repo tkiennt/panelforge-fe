@@ -260,9 +260,33 @@ export const LettererChapterProductionView: React.FC = () => {
   const frameErrors = [
     { failed: seriesQuery.isError, error: seriesQuery.error, retry: seriesQuery.refetch },
     { failed: chaptersQuery.isError, error: chaptersQuery.error, retry: chaptersQuery.refetch },
+  ].filter((e) => e.failed);
+  const sourceErrors = [
     { failed: lotsQuery.isError, error: lotsQuery.error, retry: lotsQuery.refetch },
     { failed: editionsQuery.isError, error: editionsQuery.error, retry: editionsQuery.refetch },
   ].filter((e) => e.failed);
+
+  const renderSourceError = (
+    failed: boolean,
+    error: unknown,
+    retry: () => unknown,
+    title: string,
+    testId: string,
+  ) =>
+    failed ? (
+      <Alert
+        tone='danger'
+        title={title}
+        data-testid={testId}
+        action={
+          <Button size='sm' variant='secondary' onClick={() => void retry()}>
+            {t('production.retry', 'Thử lại')}
+          </Button>
+        }
+      >
+        {errorText(error)}
+      </Alert>
+    ) : null;
 
   const header = (
     <PageHeader
@@ -296,7 +320,14 @@ export const LettererChapterProductionView: React.FC = () => {
     );
   }
 
-  if (frameErrors.length > 0) {
+  const blockingErrors =
+    frameErrors.length > 0
+      ? frameErrors
+      : chapters.length > 0 && visibleChapters.length === 0
+        ? sourceErrors
+        : [];
+
+  if (blockingErrors.length > 0) {
     return (
       <div className='space-y-4 px-7 pb-10 pt-5 max-md:p-4' data-testid='letterer-production-error'>
         {header}
@@ -307,13 +338,13 @@ export const LettererChapterProductionView: React.FC = () => {
             <Button
               size='sm'
               variant='secondary'
-              onClick={() => frameErrors.forEach((e) => void e.retry())}
+              onClick={() => blockingErrors.forEach((e) => void e.retry())}
             >
               {t('production.retry', 'Thử lại')}
             </Button>
           }
         >
-          {errorText(frameErrors[0].error) ??
+          {errorText(blockingErrors[0].error) ??
             t('production.errorLoadingDesc', 'Đã có lỗi xảy ra khi nạp danh sách chương.')}
         </Alert>
       </div>
@@ -510,7 +541,26 @@ export const LettererChapterProductionView: React.FC = () => {
             />
           )}
 
-          <div className='pt-1'>
+          <div className='space-y-3 pt-1'>
+            {activeTab === 'letter' &&
+              renderSourceError(
+                lotsQuery.isError,
+                lotsQuery.error,
+                lotsQuery.refetch,
+                t('production.lettererProduction.lotsError', 'Không tải được lô việc đặt chữ'),
+                'letterer-lots-error',
+              )}
+            {activeTab === 'loc' &&
+              renderSourceError(
+                editionsQuery.isError,
+                editionsQuery.error,
+                editionsQuery.refetch,
+                t(
+                  'production.lettererProduction.editionsError',
+                  'Không tải được bản dịch được giao',
+                ),
+                'letterer-editions-error',
+              )}
             {activeTab === 'letter' && (
               <LettererLetterTab
                 chapter={selectedChapter}
