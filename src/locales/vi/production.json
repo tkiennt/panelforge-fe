@@ -2923,7 +2923,22 @@
     "otherErasLabel": "Era khác",
     "selectACharacter": "Chọn một nhân vật để xem chi tiết Bible.",
     "entriesUsedInChapter": "Mục dùng trong Ch.{number}",
-    "emptyOtherCategory": "Ch.{number} không dùng mục {type} nào."
+    "emptyOtherCategory": "Ch.{number} không dùng mục {type} nào.",
+    "locationGeneral": "Góp ý chung",
+    "locationRow": "Trang {page} · Panel {panel}",
+    "locationPage": "Trang {page}",
+    "versionOption": "Bản {n} · {date}",
+    "commentWithdrawn": "Đã rút góp ý",
+    "withdrawFailed": "Không rút được góp ý",
+    "checkFailed": "Không chạy được kiểm tra nhất quán",
+    "triageFailed": "Không lưu được phân loại",
+    "versionLabel": "Phiên bản",
+    "viewModeAria": "Cách xem kịch bản",
+    "viewRead": "Bản nộp",
+    "viewCompare": "So với bản nộp trước",
+    "versionsError": "Không tải được danh sách phiên bản",
+    "oldVersionNotice": "Đang xem bản nộp cũ · chỉ góp ý trên bản nộp mới nhất.",
+    "checksTitle": "Kiểm tra nhất quán · {count} đang mở"
   },
   "scriptBible": {
     "castError": "Không tải được nhân vật của chương",

@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { ChevronRight } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import {
@@ -11,12 +12,17 @@ import {
 } from '@/services/chapter.service';
 import { chapterCastService } from '@/services/chapterCast.service';
 import { bibleService } from '@/services/bible.service';
+import { assignmentService } from '@/services/assignment.service';
+import type { ConsistencyFindingDto } from '@/types/pipeline';
 import { buildScriptReviewUrl } from '@/app/routePaths';
 import {
+  EMPTY_BASE,
   renderRow,
   rowLineId,
   type RowLabels,
 } from '@/shared/features/script-versions/versionDiff';
+import { ScriptVersionDiff } from '@/shared/features/script-versions/ScriptVersionDiff';
+import { OPEN_FINDING_STATUSES } from '@/shared/features/script-review/reviewModel';
 import { ScriptCommentItemCard } from '@/shared/features/script-review/ScriptCommentCard';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { Alert } from '@/shared/ui/Alert';
@@ -30,6 +36,8 @@ import {
   type ComposerTarget,
   type LineMarks,
 } from '@/roles/editor/views/script-review/SubmittedScriptPane';
+import { ChecksTab, type FindingDecision } from '@/roles/editor/views/script-review/ChecksTab';
+import { formatDate } from '@/shared/ui/dashboard/format';
 import { ScriptBibleSubTab } from './ScriptBibleSubTab';
 
 export interface ScriptTabProps {
@@ -42,6 +50,10 @@ export interface ScriptTabProps {
 
 const errorText = (err: unknown, fallback: string) =>
   err instanceof Error && err.message ? err.message : fallback;
+
+const OPEN_FINDING = new Set<string>(OPEN_FINDING_STATUSES);
+
+type ScriptViewMode = 'read' | 'compare';
 
 export const ScriptTab: React.FC<ScriptTabProps> = ({
   chapter,
@@ -59,6 +71,13 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({
   const [activeLineId, setActiveLineId] = useState<string | null>(null);
   const [composer, setComposer] = useState<ComposerTarget | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [pickedVersion, setPickedVersion] = useState<{
+    chapterId: string;
+    versionId: string;
+  } | null>(null);
+  const [viewMode, setViewMode] = useState<ScriptViewMode>('read');
+  const [checksBusy, setChecksBusy] = useState<string | null>(null);
+  const [checkedAt, setCheckedAt] = useState<string | null>(null);
 
   const setSub = (next: string) =>
     setSearchParams(
@@ -79,11 +98,44 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({
     queryFn: () => chapterService.getChapterReadiness(chapter.id),
     staleTime: 30 * 1000,
   });
-  const pushedQuery = useQuery({
-    queryKey: ['script-version', chapter.id, chapter.lastSubmittedVersionId],
-    queryFn: () => chapterService.getScriptVersion(chapter.id, chapter.lastSubmittedVersionId!),
-    enabled: Boolean(chapter.lastSubmittedVersionId) && scriptStatus !== 'Draft',
+  const hasSubmission = Boolean(chapter.lastSubmittedVersionId) && scriptStatus !== 'Draft';
+  const versionsQuery = useQuery({
+    queryKey: ['chapter-script-versions', chapter.id],
+    queryFn: () => chapterService.getScriptVersions(chapter.id),
+    enabled: hasSubmission,
     staleTime: 60 * 1000,
+  });
+  // Editor chỉ xem các bản Writer đã nộp (bản mới lưu là nháp riêng của Writer)
+  const submittedVersions = useMemo(
+    () =>
+      (versionsQuery.data ?? [])
+        .filter((v) => v.submittedAt || v.id === chapter.lastSubmittedVersionId)
+        .sort((a, b) => b.versionNumber - a.versionNumber),
+    [versionsQuery.data, chapter.lastSubmittedVersionId],
+  );
+  const selectedVersionId =
+    pickedVersion?.chapterId === chapter.id
+      ? pickedVersion.versionId
+      : (chapter.lastSubmittedVersionId ?? null);
+  const isLatestVersion = selectedVersionId === chapter.lastSubmittedVersionId;
+  const compareFromId = useMemo(() => {
+    const idx = submittedVersions.findIndex((v) => v.id === selectedVersionId);
+    const older = idx >= 0 ? submittedVersions[idx + 1] : undefined;
+    if (older) return older.id;
+    return (isLatestVersion ? chapter.previousSubmittedVersionId : null) ?? EMPTY_BASE;
+  }, [submittedVersions, selectedVersionId, isLatestVersion, chapter.previousSubmittedVersionId]);
+
+  const pushedQuery = useQuery({
+    queryKey: ['script-version', chapter.id, selectedVersionId],
+    queryFn: () => chapterService.getScriptVersion(chapter.id, selectedVersionId!),
+    enabled: Boolean(selectedVersionId) && hasSubmission,
+    staleTime: 60 * 1000,
+  });
+  const findingsQuery = useQuery({
+    queryKey: ['consistency-findings', chapter.id],
+    queryFn: () => assignmentService.getConsistencyFindings(chapter.id),
+    enabled: hasSubmission,
+    staleTime: 30 * 1000,
   });
   const commentsQuery = useQuery({
     queryKey: ['script-comments', chapter.id],
@@ -104,7 +156,9 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({
 
   const pushed = pushedQuery.data ?? null;
   const comments = useMemo(() => commentsQuery.data ?? [], [commentsQuery.data]);
-  const canComment = isEditor && scriptStatus === 'InReview' && Boolean(pushed);
+  const canComment = isEditor && scriptStatus === 'InReview' && Boolean(pushed) && isLatestVersion;
+  const findings = useMemo(() => findingsQuery.data ?? [], [findingsQuery.data]);
+  const openFindingCount = findings.filter((f) => OPEN_FINDING.has(String(f.status))).length;
 
   const labels: RowLabels = useMemo(
     () => ({
@@ -133,6 +187,105 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({
   const openComments = comments.filter((c) => !c.resolvedAt && !c.withdrawnAt);
 
   const lineIds = useMemo(() => new Set(rows.map((r) => rowLineId(r)).filter(Boolean)), [rows]);
+  const rowByLineId = useMemo(() => {
+    const map = new Map<string, ScriptVersionRow>();
+    for (const r of rows) {
+      const id = rowLineId(r);
+      if (id) map.set(id, r);
+    }
+    return map;
+  }, [rows]);
+
+  const locateLabel = (_sceneId: string | null | undefined, lineId: string | null | undefined) => {
+    const row = lineId ? rowByLineId.get(lineId) : undefined;
+    if (!row) return t('production.scriptTab.locationGeneral', 'Góp ý chung');
+    return row.panel > 0
+      ? t(
+          'production.scriptTab.locationRow',
+          { page: row.page, panel: row.panel },
+          `Trang ${row.page} · Panel ${row.panel}`,
+        )
+      : t('production.scriptTab.locationPage', { page: row.page }, `Trang ${row.page}`);
+  };
+
+  const versionLabel = (v: {
+    versionNumber: number;
+    submittedAt?: string | null;
+    createdAt: string;
+  }) =>
+    t(
+      'production.scriptTab.versionOption',
+      { n: v.versionNumber, date: formatDate(v.submittedAt || v.createdAt) },
+      `Bản ${v.versionNumber} · ${formatDate(v.submittedAt || v.createdAt)}`,
+    );
+
+  const handleWithdrawComment = async (commentId: string) => {
+    try {
+      await chapterService.withdrawScriptComment(chapter.id, commentId);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['script-comments', chapter.id] }),
+        queryClient.invalidateQueries({ queryKey: [EDITOR_DASHBOARD_QUERY_KEY, workspaceId] }),
+      ]);
+      toast.success(t('production.scriptTab.commentWithdrawn', 'Đã rút góp ý'));
+    } catch (err) {
+      toast.danger(
+        t('common.error', 'Lỗi'),
+        errorText(err, t('production.scriptTab.withdrawFailed', 'Không rút được góp ý')),
+      );
+    }
+  };
+
+  const runChecksAction = async (key: string, action: () => Promise<void>, failText: string) => {
+    setChecksBusy(key);
+    try {
+      await action();
+    } catch (err) {
+      toast.danger(t('common.error', 'Lỗi'), errorText(err, failText));
+    } finally {
+      setChecksBusy(null);
+    }
+  };
+
+  const handleRunCheck = () =>
+    void runChecksAction(
+      'consistency',
+      async () => {
+        const res = await assignmentService.runConsistencyCheck(chapter.id);
+        queryClient.setQueryData(['consistency-findings', chapter.id], res.findings ?? []);
+        setCheckedAt(res.checkedAt);
+      },
+      t('production.scriptTab.checkFailed', 'Không chạy được kiểm tra nhất quán'),
+    );
+
+  const handleTriage = (f: ConsistencyFindingDto, decision: FindingDecision, note?: string) =>
+    void runChecksAction(
+      f.id,
+      async () => {
+        const updated = await assignmentService.triageConsistencyFinding(
+          chapter.id,
+          f.id,
+          decision,
+          note,
+        );
+        queryClient.setQueryData<ConsistencyFindingDto[]>(
+          ['consistency-findings', chapter.id],
+          (list) => (list ?? []).map((x) => (x.id === updated.id ? updated : x)),
+        );
+      },
+      t('production.scriptTab.triageFailed', 'Không lưu được phân loại'),
+    );
+
+  const handleFindingToComment = (f: ConsistencyFindingDto) => {
+    const row = f.scriptLineId ? rowByLineId.get(f.scriptLineId) : undefined;
+    if (!row || !f.scriptLineId || !canComment) return;
+    setViewMode('read');
+    setActiveLineId(f.scriptLineId);
+    setComposer({
+      scriptLineId: f.scriptLineId,
+      quotedText: renderText(row),
+      initialText: f.message,
+    });
+  };
 
   const handleSaveComment = async (text: string) => {
     if (!composer || isSaving) return;
@@ -271,17 +424,77 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({
                   </span>
                 )}
               </div>
-              <div className='flex items-center gap-3 text-xs text-stone-500'>
+              <div className='flex flex-wrap items-center gap-2 text-xs text-stone-500 dark:text-stone-400'>
                 {writerName && <span>{`Writer ${writerName}`}</span>}
-                <Link
-                  to={buildScriptReviewUrl(workspaceId, seriesId, chapter.id)}
-                  className='font-semibold text-orange-700 hover:underline'
-                >
-                  {t('production.scriptTab.openFull', 'Mở màn duyệt đầy đủ')}
-                </Link>
+                {submittedVersions.length > 0 && (
+                  <select
+                    aria-label={t('production.scriptTab.versionLabel', 'Phiên bản')}
+                    value={selectedVersionId ?? ''}
+                    onChange={(e) =>
+                      setPickedVersion({ chapterId: chapter.id, versionId: e.target.value })
+                    }
+                    className='rounded-md border border-stone-200 bg-white px-2 py-1 text-xs text-stone-800 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200'
+                  >
+                    {submittedVersions.map((v) => (
+                      <option key={v.id} value={v.id}>
+                        {versionLabel(v)}
+                      </option>
+                    ))}
+                  </select>
+                )}
+                <SegTabs
+                  aria-label={t('production.scriptTab.viewModeAria', 'Cách xem kịch bản')}
+                  value={viewMode}
+                  onChange={(id) => setViewMode(id === 'compare' ? 'compare' : 'read')}
+                  items={[
+                    { id: 'read', label: t('production.scriptTab.viewRead', 'Bản nộp') },
+                    {
+                      id: 'compare',
+                      label: t('production.scriptTab.viewCompare', 'So với bản nộp trước'),
+                    },
+                  ]}
+                />
               </div>
             </header>
-            {pushedQuery.isLoading ? (
+            {versionsQuery.isError && (
+              <div className='px-4 pt-3'>
+                <Alert
+                  tone='danger'
+                  title={t(
+                    'production.scriptTab.versionsError',
+                    'Không tải được danh sách phiên bản',
+                  )}
+                  action={
+                    <Button size='sm' variant='secondary' onClick={() => versionsQuery.refetch()}>
+                      {t('production.retry', 'Thử lại')}
+                    </Button>
+                  }
+                >
+                  {errorText(versionsQuery.error, '')}
+                </Alert>
+              </div>
+            )}
+            {!isLatestVersion && (
+              <p
+                className='border-b border-stone-100 px-4 py-2 text-xs text-stone-500 dark:border-stone-800 dark:text-stone-400'
+                data-testid='script-old-version-notice'
+              >
+                {t(
+                  'production.scriptTab.oldVersionNotice',
+                  'Đang xem bản nộp cũ · chỉ góp ý trên bản nộp mới nhất.',
+                )}
+              </p>
+            )}
+            {viewMode === 'compare' && selectedVersionId ? (
+              <div className='p-3'>
+                <ScriptVersionDiff
+                  key={`${compareFromId}>${selectedVersionId}`}
+                  chapterId={chapter.id}
+                  defaultFromId={compareFromId}
+                  defaultToId={selectedVersionId}
+                />
+              </div>
+            ) : pushedQuery.isLoading ? (
               <div className='space-y-2 p-4'>
                 <Skeleton className='h-4 w-2/3' />
                 <Skeleton className='h-4 w-1/2' />
@@ -367,6 +580,7 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({
                           key={c.id}
                           comment={c}
                           currentUserId={currentUserId ?? undefined}
+                          onWithdrawComment={handleWithdrawComment}
                           isSelected={Boolean(c.scriptLineId && c.scriptLineId === activeLineId)}
                           onSelect={(cm) =>
                             cm.scriptLineId && lineIds.has(cm.scriptLineId)
@@ -379,6 +593,54 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({
                 </div>
               )}
             </section>
+
+            <details
+              className='group rounded-xl border border-stone-200/80 bg-white dark:border-stone-800 dark:bg-stone-900'
+              data-testid='script-checks-section'
+            >
+              <summary className='flex cursor-pointer list-none items-center gap-1.5 px-4 py-3 text-sm font-bold text-stone-900 dark:text-stone-100 [&::-webkit-details-marker]:hidden'>
+                <ChevronRight
+                  className='h-4 w-4 text-stone-500 transition-transform group-open:rotate-90'
+                  aria-hidden='true'
+                />
+                {t(
+                  'production.scriptTab.checksTitle',
+                  { count: openFindingCount },
+                  `Kiểm tra nhất quán · ${openFindingCount} đang mở`,
+                )}
+              </summary>
+              {findingsQuery.isLoading ? (
+                <div className='px-4 pb-4'>
+                  <Skeleton className='h-16 w-full' />
+                </div>
+              ) : (
+                <ChecksTab
+                  chapter={chapter}
+                  cast={castQuery.data ?? null}
+                  findings={findings}
+                  locateLabel={locateLabel}
+                  onSelectAnchor={(key) => {
+                    if (key.startsWith('line:')) setActiveLineId(key.slice(5));
+                  }}
+                  canTriage={isEditor}
+                  canComment={canComment}
+                  isProducer={false}
+                  busy={checksBusy}
+                  onRunCheck={handleRunCheck}
+                  checkedAt={checkedAt}
+                  onTriage={handleTriage}
+                  onFindingToComment={handleFindingToComment}
+                />
+              )}
+              <div className='border-t border-stone-100 px-4 py-2.5 dark:border-stone-800'>
+                <Link
+                  to={buildScriptReviewUrl(workspaceId, seriesId, chapter.id)}
+                  className='text-xs text-stone-500 hover:text-stone-800 hover:underline dark:text-stone-400 dark:hover:text-stone-200'
+                >
+                  {t('production.scriptTab.openFull', 'Mở màn duyệt đầy đủ')}
+                </Link>
+              </div>
+            </details>
 
             {scriptStatus === 'InReview' && (
               <section

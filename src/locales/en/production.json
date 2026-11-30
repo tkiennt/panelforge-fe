@@ -2923,7 +2923,22 @@
     "otherErasLabel": "Other eras",
     "selectACharacter": "Select a character to view Bible details.",
     "entriesUsedInChapter": "Entries used in Ch.{number}",
-    "emptyOtherCategory": "Ch.{number} does not use any {type} entries."
+    "emptyOtherCategory": "Ch.{number} does not use any {type} entries.",
+    "locationGeneral": "General comment",
+    "locationRow": "Page {page} · Panel {panel}",
+    "locationPage": "Page {page}",
+    "versionOption": "Version {n} · {date}",
+    "commentWithdrawn": "Comment withdrawn",
+    "withdrawFailed": "Could not withdraw the comment",
+    "checkFailed": "Could not run the consistency check",
+    "triageFailed": "Could not save the triage",
+    "versionLabel": "Version",
+    "viewModeAria": "Script view",
+    "viewRead": "Submission",
+    "viewCompare": "Compare with previous submission",
+    "versionsError": "Could not load script versions",
+    "oldVersionNotice": "Viewing an older submission · comments only on the latest one.",
+    "checksTitle": "Consistency check · {count} open"
   },
   "scriptBible": {
     "castError": "Could not load the chapter cast",
