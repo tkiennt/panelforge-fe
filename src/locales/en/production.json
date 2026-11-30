@@ -3503,5 +3503,8 @@
       "retry": "Retry"
     }
   },
-  "progressErrorTitle": "Could not load chapter progress"
+  "progressErrorTitle": "Could not load chapter progress",
+  "previewFeedbackButton": "Preview feedback",
+  "previewFeedbackButtonCount": "Preview feedback ({count})",
+  "previewFeedbackError": "Could not load preview feedback"
 }

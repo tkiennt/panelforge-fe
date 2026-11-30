@@ -1,12 +1,16 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useParams, useSearchParams, Link } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { MessageSquare } from 'lucide-react';
 import { chapterService, type ChapterDto } from '@/services/chapter.service';
 import { isForbiddenError, retryUnlessForbidden, seriesService } from '@/services/series.service';
 import { pipelineService } from '@/services/pipeline.service';
 import { assignmentService } from '@/services/assignment.service';
 import { pageService } from '@/services/page.service';
 import { authService } from '@/services/auth.service';
+import { previewLinkService } from '@/services/previewLink.service';
+import { PreviewLinksModal } from '@/shared/modals/PreviewLinksModal';
+import { useToast } from '@/shared/context/ToastContext';
 import { useEditorQueue } from '@/roles/editor/hooks';
 import { SegTabs, type SegTabItem } from '@/shared/ui/dashboard/SegTabs';
 import { PhasePill } from '@/shared/ui/dashboard/PhasePill';
@@ -57,6 +61,9 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
   const [isChapterHistoryOpen, setIsChapterHistoryOpen] = useState(false);
   const [historyPageNumber, setHistoryPageNumber] = useState<number | null>(null);
   const [isProvenanceOpen, setIsProvenanceOpen] = useState(false);
+  const [isPreviewFeedbackOpen, setIsPreviewFeedbackOpen] = useState(false);
+  const queryClient = useQueryClient();
+  const toast = useToast();
 
   const openChapterHistory = (pageNumber: number | null = null) => {
     setHistoryPageNumber(pageNumber);
@@ -180,6 +187,18 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
   }, [selectedChapter]);
 
   const isCurrentChapterPublished = currentChapterPhase === 'published';
+  const hasPreviewFeedback =
+    currentChapterPhase === 'postProduction' || currentChapterPhase === 'published';
+
+  const previewFeedbackQuery = useQuery({
+    queryKey: ['chapters', selectedChapter?.id, 'previewFeedback'],
+    queryFn: () => previewLinkService.getPreviewFeedback(selectedChapter!.id),
+    enabled: Boolean(selectedChapter?.id) && hasPreviewFeedback,
+    staleTime: 30 * 1000,
+  });
+  const untriagedFeedbackCount = previewFeedbackQuery.data?.filter(
+    (f) => f.status === 'New',
+  ).length;
 
   // Tab mặc định theo giai đoạn: Tiền SX -> script, còn lại -> review
   const defaultTab: ProductionTabId = useMemo(() => {
@@ -600,7 +619,24 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
               </span>
             </div>
 
-            <div className='flex items-center gap-3'>
+            <div className='flex flex-wrap items-center gap-3'>
+              {hasPreviewFeedback && (
+                <Button
+                  variant='secondary'
+                  size='sm'
+                  onClick={() => setIsPreviewFeedbackOpen(true)}
+                  data-testid='preview-feedback-button'
+                >
+                  <MessageSquare className='w-3.5 h-3.5 mr-1' aria-hidden='true' />
+                  {untriagedFeedbackCount !== undefined
+                    ? t(
+                        'production.previewFeedbackButtonCount',
+                        { count: untriagedFeedbackCount },
+                        `Phản hồi xem trước (${untriagedFeedbackCount})`,
+                      )
+                    : t('production.previewFeedbackButton', 'Phản hồi xem trước')}
+                </Button>
+              )}
               <Button variant='secondary' size='sm' onClick={() => openChapterHistory()}>
                 {t('production.historyButton', 'Lịch sử')}
               </Button>
@@ -613,6 +649,22 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
               />
             </div>
           </div>
+
+          {previewFeedbackQuery.isError && hasPreviewFeedback && (
+            <Alert
+              tone='danger'
+              title={t('production.previewFeedbackError', 'Không tải được phản hồi xem trước')}
+              action={
+                <Button
+                  size='sm'
+                  variant='secondary'
+                  onClick={() => void previewFeedbackQuery.refetch()}
+                >
+                  {t('production.retry', 'Thử lại')}
+                </Button>
+              }
+            />
+          )}
 
           {/* Thanh 3 giai đoạn */}
           <div className='grid grid-cols-1 md:grid-cols-3 gap-3 p-3 bg-stone-50/70 rounded-xl border border-stone-200/80'>
@@ -764,6 +816,24 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
             )}
           </div>
         </div>
+      )}
+
+      {selectedChapter && hasPreviewFeedback && (
+        <PreviewLinksModal
+          isOpen={isPreviewFeedbackOpen}
+          onClose={() => {
+            setIsPreviewFeedbackOpen(false);
+            void queryClient.invalidateQueries({
+              queryKey: ['chapters', selectedChapter.id, 'previewFeedback'],
+            });
+          }}
+          chapterId={selectedChapter.id}
+          chapterNumber={selectedChapter.chapterNumber}
+          chapterTitle={selectedChapter.title}
+          chapterStatus={selectedChapter.status}
+          workspaceRole='EDITOR'
+          onShowToast={(title, desc) => toast.showToast(title, desc)}
+        />
       )}
 
       {/* Drawer Lịch sử chương */}

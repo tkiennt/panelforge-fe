@@ -3503,5 +3503,8 @@
       "retry": "Thử lại"
     }
   },
-  "progressErrorTitle": "Không tải được tiến độ chương"
+  "progressErrorTitle": "Không tải được tiến độ chương",
+  "previewFeedbackButton": "Phản hồi xem trước",
+  "previewFeedbackButtonCount": "Phản hồi xem trước ({count})",
+  "previewFeedbackError": "Không tải được phản hồi xem trước"
 }
