@@ -2998,7 +2998,9 @@
       "openCr": "Open change requests",
       "disputed": "Disputed",
       "avgRound": "Average revision round",
-      "avgRoundNote": "across open requests"
+      "avgRoundNote": "across open requests",
+      "statsError": "Could not load review stats",
+      "wholeSeriesNote": "counted for the whole series"
     },
     "allHandled": "All handled",
     "kind": {

@@ -1270,7 +1270,8 @@
       "slowerThanLastWeek": "Chậm hơn tuần trước",
       "sameAsLastWeek": "Bằng tuần trước",
       "sevenDaysAvg": "7 ngày qua",
-      "hours": "{value} giờ"
+      "hours": "{value} giờ",
+      "inYourSeries": "trong các series bạn duyệt"
     },
     "doNow": "Làm ngay",
     "doNowSubtitle": "chờ lâu nhất trước",
@@ -1296,6 +1297,10 @@
     "greetingNoName": "Chào bạn",
     "noData": "Chưa có dữ liệu",
     "noChangeRequests": "Chưa có yêu cầu sửa.",
+    "loadStatsErrorTitle": "Không tải được số liệu duyệt",
+    "loadStatsErrorDesc": "Yêu cầu sửa, thời gian duyệt và biểu đồ 7 ngày tạm hiện \"—\".",
+    "decisionsByDay": "Lượt duyệt theo ngày",
+    "decisionsByDayNote": "7 ngày · trong các series bạn duyệt",
     "chapterShort": "Ch.{number}",
     "kindCount": {
       "bible": "{count} Bible",

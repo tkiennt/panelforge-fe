@@ -2998,7 +2998,9 @@
       "openCr": "Yêu cầu sửa đang mở",
       "disputed": "Đang tranh luận",
       "avgRound": "Vòng sửa trung bình",
-      "avgRoundNote": "trên yêu cầu đang mở"
+      "avgRoundNote": "trên yêu cầu đang mở",
+      "statsError": "Không tải được số liệu duyệt",
+      "wholeSeriesNote": "tính cho cả series"
     },
     "allHandled": "Đã xử lý hết",
     "kind": {

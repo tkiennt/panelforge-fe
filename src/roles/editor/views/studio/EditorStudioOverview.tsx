@@ -11,9 +11,10 @@ import {
   phasePercents,
   isUnpublished,
 } from '@/roles/editor/utils/chapterProgress';
-import { formatDate } from '@/shared/ui/dashboard/format';
+import { formatDate, formatRelativeWait } from '@/shared/ui/dashboard/format';
 import { useEditorQueue, filterEditorSeries, describeQueueItem } from '@/roles/editor/hooks';
 import { targetToHref } from '@/roles/editor/utils/targetToHref';
+import { buildEditorProductionUrl, buildEditorReviewQueueUrl } from '@/app/routePaths';
 import { getChangeRequestReasons } from '@/services/pending/editorDashboard.adapter';
 import {
   KpiCard,
@@ -23,7 +24,6 @@ import {
   StageLegend,
   StackedBarChart,
   HBarList,
-  WaitChip,
   PhaseBar,
   PhasePill,
   editorQueueKindTokens,
@@ -37,6 +37,9 @@ import { Button } from '@/shared/ui/Button';
 import { Alert } from '@/shared/ui/Alert';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
+
+const KPI_LINK_CLASS = 'focus-ring block rounded-xl';
+const KPI_CARD_LINK_CLASS = 'h-full hover:border-stone-400 dark:hover:border-stone-600';
 
 export interface EditorStudioOverviewProps {
   currentUserId?: string | null;
@@ -104,7 +107,6 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
   // Nguồn lý do yêu cầu sửa (C2a)
   const {
     data: changeRequestReasons = [],
-    isLoading: isLoadingReasons,
     isError: isReasonsError,
     refetch: refetchReasons,
   } = useQuery({
@@ -142,7 +144,7 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
   // Format dữ liệu biểu đồ xử lý theo ngày (7 ngày)
   const chartData: StackedBarDatum[] = useMemo(() => {
     const weekday = new Intl.DateTimeFormat(lang, { weekday: 'short' });
-    return editorQueue.processedByDay.map((d) => {
+    return (editorQueue.processedByDay ?? []).map((d) => {
       const date = new Date(`${d.date}T00:00:00`);
       return {
         label: Number.isNaN(date.getTime()) ? d.date : weekday.format(date),
@@ -156,7 +158,7 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
   }, [editorQueue.processedByDay, lang]);
 
   const totalProcessed7Days = useMemo(() => {
-    return editorQueue.processedByDay.reduce(
+    return (editorQueue.processedByDay ?? []).reduce(
       (acc, d) => acc + (d.approved || 0) + (d.changesRequested || 0),
       0,
     );
@@ -191,9 +193,12 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
   const disputed = editorQueue.disputedCount;
   const avgHours = editorQueue.avgReviewHours;
   const prevHours = editorQueue.avgReviewHoursPrevWeek;
+  const hasStatsError = Boolean(editorQueue.reviewStatsError);
+  const statsValue = (value: number | null) =>
+    value != null ? value : !hasStatsError && editorQueue.isReviewStatsLoading ? '…' : '—';
+  const showReasons = isReasonsError || totalReasonCount > 0;
 
-  // Nút mở hàng chờ duyệt
-  const reviewQueueHref = `/workspaces/${encodeURIComponent(workspaceId)}/review-queue`;
+  const reviewQueueHref = buildEditorReviewQueueUrl(workspaceId);
 
   return (
     <div
@@ -254,43 +259,57 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
         </div>
       ) : (
         <KpiRow data-testid='overview-kpi-row'>
-          {/* KPI 1: Chờ bạn duyệt */}
-          <KpiCard
-            label={t('editorOverview.kpi.waitingReview', 'Chờ bạn duyệt')}
-            value={editorQueue.queue.length}
-            subLine={kindSummary}
-            data-testid='kpi-waiting-review'
-          />
+          <Link to={reviewQueueHref} className={KPI_LINK_CLASS} data-testid='kpi-link-waiting'>
+            <KpiCard
+              className={KPI_CARD_LINK_CLASS}
+              label={t('editorOverview.kpi.waitingReview', 'Chờ bạn duyệt')}
+              value={editorQueue.queue.length}
+              subLine={kindSummary}
+              data-testid='kpi-waiting-review'
+            />
+          </Link>
 
-          {/* KPI 2: Yêu cầu sửa đang mở */}
-          <KpiCard
-            label={t('editorOverview.kpi.openChangeRequests', 'Yêu cầu sửa đang mở')}
-            value={editorQueue.openChangeRequests}
-            subLine={t(
-              'editorOverview.kpi.resubmittedNote',
-              { count: editorQueue.resubmittedCount },
-              '{count} đã nộp lại chờ bạn xem',
-            )}
-            data-testid='kpi-open-cr'
-          />
+          <Link to={reviewQueueHref} className={KPI_LINK_CLASS} data-testid='kpi-link-open-cr'>
+            <KpiCard
+              className={KPI_CARD_LINK_CLASS}
+              label={t('editorOverview.kpi.openChangeRequests', 'Yêu cầu sửa đang mở')}
+              value={statsValue(editorQueue.openChangeRequests)}
+              subLine={
+                <>
+                  {editorQueue.resubmittedCount != null &&
+                    t(
+                      'editorOverview.kpi.resubmittedNote',
+                      { count: editorQueue.resubmittedCount },
+                      '{count} đã nộp lại chờ bạn xem',
+                    )}
+                  <span className='block truncate text-stone-400 dark:text-stone-500'>
+                    {t('editorOverview.kpi.inYourSeries', 'trong các series bạn duyệt')}
+                  </span>
+                </>
+              }
+              data-testid='kpi-open-cr'
+            />
+          </Link>
 
-          <KpiCard
-            label={t('editorOverview.kpi.disputed', 'Đang tranh luận')}
-            value={disputed ?? '—'}
-            subLine={
-              disputed && disputed > 0
-                ? t('editorOverview.kpi.needDecision', 'Cần bạn quyết định')
-                : t('editorOverview.kpi.none', 'Không có')
-            }
-            subLineTone={disputed && disputed > 0 ? 'bad' : 'muted'}
-            data-testid='kpi-disputed'
-          />
+          {disputed != null && (
+            <KpiCard
+              label={t('editorOverview.kpi.disputed', 'Đang tranh luận')}
+              value={disputed}
+              subLine={
+                disputed > 0
+                  ? t('editorOverview.kpi.needDecision', 'Cần bạn quyết định')
+                  : t('editorOverview.kpi.none', 'Không có')
+              }
+              subLineTone={disputed > 0 ? 'bad' : 'muted'}
+              data-testid='kpi-disputed'
+            />
+          )}
 
           <KpiCard
             label={t('editorOverview.kpi.avgReviewHours', 'Thời gian duyệt TB')}
             value={
-              avgHours === null
-                ? '—'
+              avgHours == null
+                ? statsValue(null)
                 : t('editorOverview.kpi.hours', {
                     value: new Intl.NumberFormat(lang, { maximumFractionDigits: 1 }).format(
                       avgHours,
@@ -298,8 +317,8 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
                   })
             }
             subLine={
-              avgHours === null || prevHours === null
-                ? t('editorOverview.kpi.sevenDaysAvg', '7 ngày qua')
+              avgHours == null || prevHours == null
+                ? t('editorOverview.kpi.inYourSeries', 'trong các series bạn duyệt')
                 : avgHours < prevHours
                   ? t('editorOverview.kpi.fasterThanLastWeek', 'Nhanh hơn tuần trước')
                   : avgHours > prevHours
@@ -307,7 +326,7 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
                     : t('editorOverview.kpi.sameAsLastWeek', 'Bằng tuần trước')
             }
             subLineTone={
-              avgHours === null || prevHours === null || avgHours === prevHours
+              avgHours == null || prevHours == null || avgHours === prevHours
                 ? 'muted'
                 : avgHours < prevHours
                   ? 'ok'
@@ -316,6 +335,28 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
             data-testid='kpi-avg-hours'
           />
         </KpiRow>
+      )}
+
+      {hasStatsError && (
+        <Alert
+          tone='warning'
+          title={t('editorOverview.loadStatsErrorTitle', 'Không tải được số liệu duyệt')}
+          action={
+            <Button
+              size='sm'
+              variant='secondary'
+              onClick={() => void editorQueue.refetchReviewStats?.()}
+            >
+              {t('common.retry', 'Thử lại')}
+            </Button>
+          }
+          data-testid='review-stats-error'
+        >
+          {t(
+            'editorOverview.loadStatsErrorDesc',
+            'Yêu cầu sửa, thời gian duyệt và biểu đồ 7 ngày tạm hiện "—".',
+          )}
+        </Alert>
       )}
 
       {/* 4. Lưới 2 cột: Làm ngay & Tình trạng việc theo series */}
@@ -343,10 +384,15 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
                 const desc = describeQueueItem(item, t);
                 const targetHref = targetToHref(item.target, workspaceId, item.seriesId);
 
+                const waitText = item.waitingSince
+                  ? formatRelativeWait(item.waitingSince, undefined, lang)
+                  : '';
+
                 return (
-                  <div
+                  <Link
                     key={item.id ?? `do-now-${idx}`}
-                    className='flex items-center justify-between gap-3 p-2.5 rounded-lg border border-stone-200/80 bg-white hover:border-stone-300 transition-colors'
+                    to={targetHref}
+                    className='focus-ring flex items-center justify-between gap-3 p-2.5 rounded-lg border border-stone-200/80 dark:border-stone-800 bg-white dark:bg-stone-900 hover:border-stone-300 dark:hover:border-stone-600 transition-colors'
                     data-testid={`do-now-item-${idx}`}
                   >
                     <div className='flex items-center gap-2.5 min-w-0'>
@@ -359,31 +405,22 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
                         {t(kindToken.labelKey, kindToken.defaultLabel)}
                       </span>
                       <div className='min-w-0'>
-                        <div className='text-xs font-bold text-stone-900 truncate'>
+                        <div className='text-xs font-bold text-stone-900 dark:text-stone-100 truncate'>
                           {desc.title}
                         </div>
-                        <div className='text-xs text-stone-500 truncate'>
+                        <div className='text-xs text-stone-500 dark:text-stone-400 truncate'>
                           {item.seriesTitle ? `${item.seriesTitle} · ` : ''}
                           {desc.subtitle}
                         </div>
                       </div>
                     </div>
-                    {item.waitingSince ? (
-                      <WaitChip
-                        since={item.waitingSince}
-                        href={targetHref}
-                        data-testid={`wait-chip-${idx}`}
-                      />
-                    ) : (
-                      <Link
-                        to={targetHref}
-                        className='focus-ring shrink-0 rounded-full px-2 py-0.5 text-xs text-stone-500 hover:bg-stone-100'
-                        data-testid={`wait-chip-${idx}`}
-                      >
-                        ›
-                      </Link>
-                    )}
-                  </div>
+                    <span
+                      className='shrink-0 inline-flex items-center gap-1 whitespace-nowrap rounded border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-850 px-2 py-0.5 text-xs font-medium text-stone-600 dark:text-stone-300'
+                      data-testid={`wait-chip-${idx}`}
+                    >
+                      {waitText ? `${waitText} ›` : '›'}
+                    </span>
+                  </Link>
                 );
               })}
             </div>
@@ -446,12 +483,18 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
                 }
 
                 return (
-                  <StageStackBar
+                  <Link
                     key={s.id}
-                    label={s.title}
-                    stages={stageCounts}
-                    data-testid={`series-progress-${s.id}`}
-                  />
+                    to={buildEditorProductionUrl(workspaceId, s.id)}
+                    className='focus-ring block rounded-md px-1 -mx-1 hover:bg-stone-50 dark:hover:bg-stone-800/60'
+                    data-testid={`series-progress-link-${s.id}`}
+                  >
+                    <StageStackBar
+                      label={s.title}
+                      stages={stageCounts}
+                      data-testid={`series-progress-${s.id}`}
+                    />
+                  </Link>
                 );
               })}
 
@@ -462,13 +505,22 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
       </div>
 
       {/* 5. Lưới 2 cột: Bạn đã xử lý theo ngày (7 ngày) & Lý do yêu cầu sửa (tháng này) */}
-      <div className='grid grid-cols-2 max-lg:grid-cols-1 gap-3.5 mt-3.5'>
+      <div
+        className={cn(
+          'grid gap-3.5 mt-3.5',
+          showReasons ? 'grid-cols-2 max-lg:grid-cols-1' : 'grid-cols-1',
+        )}
+      >
         <Panel
-          title={t('editorOverview.processedByDay', 'Bạn đã xử lý theo ngày')}
-          note={t('editorOverview.processedByDaySubtitle', '7 ngày')}
+          title={t('editorOverview.decisionsByDay', 'Lượt duyệt theo ngày')}
+          note={t('editorOverview.decisionsByDayNote', '7 ngày · trong các series bạn duyệt')}
           data-testid='panel-processed-by-day'
         >
-          {totalProcessed7Days > 0 ? (
+          {editorQueue.processedByDay == null ? (
+            <div className='py-8 text-center text-xs text-stone-400 dark:text-stone-500'>
+              {statsValue(null)}
+            </div>
+          ) : totalProcessed7Days > 0 ? (
             <StackedBarChart
               data={chartData}
               series={chartSeries}
@@ -482,36 +534,29 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
           )}
         </Panel>
 
-        <Panel
-          title={t('editorOverview.reasons', 'Lý do yêu cầu sửa')}
-          note={t('editorOverview.reasonsSubtitle', 'tháng này')}
-          data-testid='panel-reasons'
-        >
-          {isLoadingReasons ? (
-            <div className='space-y-2 py-2'>
-              <Skeleton className='h-6 w-full rounded' />
-              <Skeleton className='h-6 w-full rounded' />
-            </div>
-          ) : isReasonsError ? (
-            <Alert
-              tone='warning'
-              title={t('editorOverview.loadReasonsErrorTitle', 'Lỗi tải lý do')}
-              action={
-                <Button size='sm' variant='secondary' onClick={() => refetchReasons()}>
-                  {t('common.retry', 'Thử lại')}
-                </Button>
-              }
-            >
-              {t('editorOverview.loadReasonsErrorDesc', 'Không thể nạp thống kê lý do.')}
-            </Alert>
-          ) : totalReasonCount > 0 ? (
-            <HBarList items={reasonItems} data-testid='reasons-bar-list' />
-          ) : (
-            <div className='py-8 text-center text-xs text-stone-400'>
-              {t('editorOverview.noChangeRequests', 'Chưa có yêu cầu sửa.')}
-            </div>
-          )}
-        </Panel>
+        {showReasons && (
+          <Panel
+            title={t('editorOverview.reasons', 'Lý do yêu cầu sửa')}
+            note={t('editorOverview.reasonsSubtitle', 'tháng này')}
+            data-testid='panel-reasons'
+          >
+            {isReasonsError ? (
+              <Alert
+                tone='warning'
+                title={t('editorOverview.loadReasonsErrorTitle', 'Lỗi tải lý do')}
+                action={
+                  <Button size='sm' variant='secondary' onClick={() => refetchReasons()}>
+                    {t('common.retry', 'Thử lại')}
+                  </Button>
+                }
+              >
+                {t('editorOverview.loadReasonsErrorDesc', 'Không thể nạp thống kê lý do.')}
+              </Alert>
+            ) : (
+              <HBarList items={reasonItems} data-testid='reasons-bar-list' />
+            )}
+          </Panel>
+        )}
       </div>
 
       {/* 6. Danh sách Series phụ trách duyệt */}

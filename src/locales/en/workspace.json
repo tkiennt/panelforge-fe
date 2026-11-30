@@ -1270,7 +1270,8 @@
       "slowerThanLastWeek": "Slower than last week",
       "sameAsLastWeek": "Same as last week",
       "sevenDaysAvg": "Last 7 days",
-      "hours": "{value} h"
+      "hours": "{value} h",
+      "inYourSeries": "in the series you review"
     },
     "doNow": "Do now",
     "doNowSubtitle": "longest waiting first",
@@ -1296,6 +1297,10 @@
     "greetingNoName": "Hello",
     "noData": "No data yet",
     "noChangeRequests": "No change requests yet.",
+    "loadStatsErrorTitle": "Could not load review stats",
+    "loadStatsErrorDesc": "Change requests, review time and the 7-day chart show \"—\" for now.",
+    "decisionsByDay": "Review decisions by day",
+    "decisionsByDayNote": "7 days · in the series you review",
     "chapterShort": "Ch.{number}",
     "kindCount": {
       "bible": "{count} Bible",

@@ -12,7 +12,8 @@ import {
   getWeeklyThroughput,
 } from '@/services/pending/seriesDashboard.adapter';
 import { getChangeRequestReasons } from '@/services/pending/editorDashboard.adapter';
-import { buildEditorProductionUrl } from '@/app/routePaths';
+import { assignmentService } from '@/services/assignment.service';
+import { buildEditorProductionUrl, buildEditorReviewQueueUrl } from '@/app/routePaths';
 import { PageHeader } from '@/shared/ui/Surface';
 import { Alert } from '@/shared/ui/Alert';
 import { Skeleton } from '@/shared/ui/Skeleton';
@@ -30,8 +31,11 @@ import {
 } from '@/shared/ui/dashboard';
 import { formatDate } from '@/shared/ui/dashboard/format';
 import { chapterStatusToPhase } from '@/shared/lib/productionPhase';
-import { useEditorQueue } from '@/roles/editor/hooks';
+import { getSeriesReviewStatsQueryKey, useEditorQueue } from '@/roles/editor/hooks';
 import { isUnpublished, phasePercents } from '@/roles/editor/utils/chapterProgress';
+
+const KPI_LINK_CLASS = 'focus-ring block rounded-xl';
+const KPI_CARD_LINK_CLASS = 'h-full hover:border-stone-400 dark:hover:border-stone-600';
 
 export interface EditorSeriesOverviewProps {
   workspaceRole?: string | null;
@@ -81,6 +85,11 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
     queryFn: () => getWeeklyThroughput(workspaceId, seriesId),
     enabled: Boolean(workspaceId && seriesId),
   });
+  const reviewStatsQuery = useQuery({
+    queryKey: getSeriesReviewStatsQueryKey(seriesId),
+    queryFn: () => assignmentService.getSeriesReviewStats(seriesId),
+    enabled: Boolean(seriesId),
+  });
   const reasonsQuery = useQuery({
     queryKey: ['pending-cr-reasons', workspaceId, seriesId],
     queryFn: () => getChangeRequestReasons(workspaceId, null, undefined, seriesId),
@@ -118,6 +127,12 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
   const dashboard = dashboardQuery.data;
   const throughput = throughputQuery.data ?? [];
   const reasons = reasonsQuery.data ?? [];
+  const openChangeRequests = (reviewStatsQuery.data?.chapters ?? []).reduce(
+    (sum, ch) => sum + ch.openChangeRequests,
+    0,
+  );
+  const disputedCount = seriesQueue.filter((q) => q.kind === 'Dispute').length;
+  const reviewQueueHref = buildEditorReviewQueueUrl(workspaceId, seriesId);
 
   const subtitle = [
     series?.format,
@@ -169,25 +184,41 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
       <PageHeader title={series?.title ?? ''} description={subtitle} />
 
       <KpiRow>
-        <KpiCard
-          label={t('production.seriesOverview.kpi.waiting', 'Chờ bạn duyệt')}
-          value={editorQueue.isLoading ? '—' : seriesQueue.length}
-          subLine={
-            seriesQueue.length === 0
-              ? t('production.seriesOverview.allHandled', 'Đã xử lý hết')
-              : kindsPresent.map((k) => t(`production.seriesOverview.kind.${k}`, k)).join(' · ')
-          }
-          subLineTone={seriesQueue.length === 0 ? 'ok' : 'muted'}
-        />
-        <KpiCard
-          label={t('production.seriesOverview.kpi.openCr', 'Yêu cầu sửa đang mở')}
-          value={dashboard?.openChangeRequests ?? '—'}
-        />
-        {dashboard?.disputedCount != null && (
+        <Link to={reviewQueueHref} className={KPI_LINK_CLASS} data-testid='kpi-link-waiting'>
+          <KpiCard
+            className={KPI_CARD_LINK_CLASS}
+            label={t('production.seriesOverview.kpi.waiting', 'Chờ bạn duyệt')}
+            value={editorQueue.isLoading ? '—' : seriesQueue.length}
+            subLine={
+              seriesQueue.length === 0
+                ? t('production.seriesOverview.allHandled', 'Đã xử lý hết')
+                : kindsPresent.map((k) => t(`production.seriesOverview.kind.${k}`, k)).join(' · ')
+            }
+            subLineTone={seriesQueue.length === 0 ? 'ok' : 'muted'}
+          />
+        </Link>
+        <Link to={reviewQueueHref} className={KPI_LINK_CLASS} data-testid='kpi-link-open-cr'>
+          <KpiCard
+            className={KPI_CARD_LINK_CLASS}
+            label={t('production.seriesOverview.kpi.openCr', 'Yêu cầu sửa đang mở')}
+            value={
+              reviewStatsQuery.isError ? '—' : reviewStatsQuery.isPending ? '…' : openChangeRequests
+            }
+            subLine={
+              reviewStatsQuery.isError
+                ? t('production.seriesOverview.kpi.statsError', 'Không tải được số liệu duyệt')
+                : t('production.seriesOverview.kpi.wholeSeriesNote', 'tính cho cả series')
+            }
+            subLineTone={reviewStatsQuery.isError ? 'bad' : 'muted'}
+            data-testid='kpi-open-cr'
+          />
+        </Link>
+        {editorQueue.disputedCount != null && (
           <KpiCard
             label={t('production.seriesOverview.kpi.disputed', 'Đang tranh luận')}
-            value={dashboard.disputedCount}
-            subLineTone={dashboard.disputedCount > 0 ? 'bad' : 'muted'}
+            value={disputedCount}
+            subLineTone={disputedCount > 0 ? 'bad' : 'muted'}
+            data-testid='kpi-disputed'
           />
         )}
         <KpiCard
@@ -198,6 +229,19 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
           subLine={t('production.seriesOverview.kpi.avgRoundNote', 'trên yêu cầu đang mở')}
         />
       </KpiRow>
+
+      {reviewStatsQuery.isError && (
+        <Alert
+          tone='warning'
+          title={t('production.seriesOverview.kpi.statsError', 'Không tải được số liệu duyệt')}
+          action={
+            <Button size='sm' variant='secondary' onClick={() => void reviewStatsQuery.refetch()}>
+              {t('production.retry', 'Thử lại')}
+            </Button>
+          }
+          data-testid='review-stats-error'
+        />
+      )}
 
       <div className='grid grid-cols-1 gap-3.5 lg:grid-cols-2'>
         <Panel
