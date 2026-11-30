@@ -1,23 +1,42 @@
 import React, { useMemo } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { useQueries, useQuery } from '@tanstack/react-query';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle, Users } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { seriesService } from '@/services/series.service';
 import { chapterService } from '@/services/chapter.service';
 import { assignmentService } from '@/services/assignment.service';
 import { pipelineService } from '@/services/pipeline.service';
+import { buildEditorProductionUrl } from '@/app/routePaths';
 import { PageHeader } from '@/shared/ui/Surface';
 import { Alert } from '@/shared/ui/Alert';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { Button } from '@/shared/ui/Button';
+import { EmptyState } from '@/shared/ui/EmptyState';
 import { AvatarInitials, Panel, PhasePill } from '@/shared/ui/dashboard';
 import { chapterStatusToPhase } from '@/shared/lib/productionPhase';
 import type { TaskGridDto } from '@/types';
 
-/** E06 · Nhân sự series chỉ xem: phân công theo chương đang làm, việc mở, cảnh báo thiếu phân công. */
+const formatPageRanges = (numbers: number[]) => {
+  const sorted = [...new Set(numbers)].sort((a, b) => a - b);
+  const ranges: string[] = [];
+  let start = sorted[0];
+  let prev = sorted[0];
+  for (const n of sorted.slice(1).concat(Number.NaN)) {
+    if (n === prev + 1) {
+      prev = n;
+      continue;
+    }
+    ranges.push(start === prev ? String(start) : `${start}–${prev}`);
+    start = n;
+    prev = n;
+  }
+  return ranges.join(', ');
+};
+
+/** E06 · Nhân sự series chỉ xem: phân công theo chương đang làm, khối lượng theo người. */
 export const EditorSeriesCrewView: React.FC = () => {
-  const { t } = useTranslation();
+  const { t, lang } = useTranslation();
   const { workspaceId = '', seriesId = '' } = useParams<{
     workspaceId: string;
     seriesId: string;
@@ -42,6 +61,12 @@ export const EditorSeriesCrewView: React.FC = () => {
     queryKey: ['series-pipeline', seriesId],
     queryFn: () => pipelineService.getSeriesPipeline(seriesId),
     enabled: Boolean(seriesId),
+  });
+  const progressQuery = useQuery({
+    queryKey: ['series', seriesId, 'progress'],
+    queryFn: () => seriesService.getSeriesProgress(seriesId),
+    enabled: Boolean(seriesId),
+    staleTime: 60 * 1000,
   });
 
   const activeChapters = useMemo(
@@ -78,18 +103,51 @@ export const EditorSeriesCrewView: React.FC = () => {
     [membersQuery.data],
   );
 
+  const workload = useMemo(
+    () =>
+      [...(progressQuery.data?.workload ?? [])].sort(
+        (a, b) => b.overdue - a.overdue || b.open - a.open,
+      ),
+    [progressQuery.data],
+  );
+
+  const numberFmt = new Intl.NumberFormat(lang);
+
+  const roleLabel = (role: string | null | undefined) => {
+    const raw = String(role ?? '');
+    if (!raw) return '';
+    return t(`workspace.shelf.role.${raw.toLowerCase()}`, raw);
+  };
+
+  const chapterShort = (n: number) =>
+    t('production.seriesCrew.chapterShort', { number: n }, `Ch.${n}`);
+
   const cellText = (grid: TaskGridDto | undefined, userId: string) => {
     if (!grid) return null;
-    const lots = grid.lots.filter((l) => l.assigneeUserId === userId && l.status === 'Active');
-    if (lots.length === 0) return null;
-    return lots
-      .map((l) =>
-        t(
-          'production.seriesCrew.lot',
-          { stage: stageName.get(l.pipelineStageId) ?? '', n: l.taskCount },
-          `${stageName.get(l.pipelineStageId) ?? ''} · ${l.taskCount} ô`,
-        ),
-      )
+    const pageNumber = new Map(grid.pages.map((p) => [p.id, p.pageNumber]));
+    const activeLots = new Set(grid.lots.filter((l) => l.status === 'Active').map((l) => l.id));
+    const groups = new Map<string, { stageId: string; pages: number[] }>();
+    for (const task of grid.tasks) {
+      if (task.assigneeUserId !== userId || task.status === 'Cancelled') continue;
+      if (task.lotId ? !activeLots.has(task.lotId) : task.status === 'Approved') continue;
+      const key = task.lotId ?? `stage:${task.pipelineStageId}`;
+      const group = groups.get(key) ?? { stageId: task.pipelineStageId, pages: [] };
+      const page = task.pageId ? pageNumber.get(task.pageId) : undefined;
+      if (page !== undefined) group.pages.push(page);
+      groups.set(key, group);
+    }
+    if (groups.size === 0) return null;
+    return [...groups.values()]
+      .map(({ stageId, pages }) => {
+        const stage = stageName.get(stageId) ?? '';
+        return pages.length > 0
+          ? t(
+              'production.seriesCrew.lotPages',
+              { stage, pages: formatPageRanges(pages) },
+              `${stage} · Tr.${formatPageRanges(pages)}`,
+            )
+          : stage;
+      })
       .join(', ');
   };
 
@@ -123,7 +181,7 @@ export const EditorSeriesCrewView: React.FC = () => {
       <Panel
         title={t('production.seriesCrew.panelTitle', 'Nhân sự theo chương · chương đang làm')}
         actions={
-          <span className='rounded-full border border-stone-200 bg-stone-100 px-2 py-px text-xs text-stone-600'>
+          <span className='rounded-full border border-stone-200 bg-stone-100 px-2 py-px text-xs text-stone-600 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300'>
             {t('production.seriesCrew.readOnly', 'Chỉ xem · Producer phân công')}
           </span>
         }
@@ -147,20 +205,32 @@ export const EditorSeriesCrewView: React.FC = () => {
               </Button>
             }
           />
+        ) : members.length === 0 ? (
+          <EmptyState
+            icon={<Users className='h-4 w-4' aria-hidden='true' />}
+            title={t('production.seriesCrew.emptyTitle', 'Series chưa có thành viên')}
+            description={t(
+              'production.seriesCrew.emptyDesc',
+              'Producer thêm thành viên và phân công trong màn Nhân sự của series.',
+            )}
+          />
         ) : (
           <div className='overflow-x-auto'>
-            <table className='w-full min-w-[640px] text-left text-[13px]'>
+            <table className='w-full min-w-[640px] text-left text-sm'>
               <thead>
-                <tr className='border-b border-stone-200 text-xs text-stone-500'>
+                <tr className='border-b border-stone-200 text-xs text-stone-500 dark:border-stone-800 dark:text-stone-400'>
                   <th className='p-2 font-medium'>
                     {t('production.seriesCrew.member', 'Thành viên')}
                   </th>
                   {activeChapters.map((c) => (
                     <th key={c.id} className='p-2 font-medium'>
-                      <span className='inline-flex items-center gap-1.5'>
-                        {`Ch.${c.chapterNumber}`}
+                      <Link
+                        to={buildEditorProductionUrl(workspaceId, seriesId, { chapterId: c.id })}
+                        className='inline-flex items-center gap-1.5 hover:text-stone-900 hover:underline dark:hover:text-stone-100'
+                      >
+                        {chapterShort(c.chapterNumber)}
                         <PhasePill chapterStatus={c.status} variant='short' />
-                      </span>
+                      </Link>
                     </th>
                   ))}
                   <th className='p-2 font-medium'>
@@ -172,13 +242,17 @@ export const EditorSeriesCrewView: React.FC = () => {
                 {members.map((m) => {
                   const work = openWork(m.userId);
                   return (
-                    <tr key={m.userId} className='border-b border-stone-100'>
+                    <tr key={m.userId} className='border-b border-stone-100 dark:border-stone-800'>
                       <td className='p-2'>
                         <span className='flex items-center gap-2'>
                           <AvatarInitials id={m.userId} name={m.fullName} />
                           <span>
-                            <span className='block font-semibold text-stone-900'>{m.fullName}</span>
-                            <span className='block text-xs text-stone-500'>{m.seriesRole}</span>
+                            <span className='block font-semibold text-stone-900 dark:text-stone-100'>
+                              {m.fullName}
+                            </span>
+                            <span className='block text-xs text-stone-500 dark:text-stone-400'>
+                              {roleLabel(m.seriesRole)}
+                            </span>
                           </span>
                         </span>
                       </td>
@@ -186,7 +260,7 @@ export const EditorSeriesCrewView: React.FC = () => {
                         const q = gridQueries[idx];
                         const text = cellText(q?.data ?? undefined, m.userId);
                         return (
-                          <td key={c.id} className='p-2 text-xs text-stone-700'>
+                          <td key={c.id} className='p-2 text-xs text-stone-700 dark:text-stone-300'>
                             {q?.isLoading ? <Skeleton className='h-4 w-16' /> : (text ?? '—')}
                           </td>
                         );
@@ -194,7 +268,7 @@ export const EditorSeriesCrewView: React.FC = () => {
                       <td className='p-2 text-xs'>
                         <span className='tabular-nums'>{work.open}</span>
                         {work.overdue > 0 && (
-                          <span className='ml-1.5 rounded-full border border-rose-200 bg-rose-50 px-1.5 text-rose-700'>
+                          <span className='ml-1.5 rounded-full border border-rose-200 bg-rose-50 px-1.5 text-rose-700 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-400'>
                             {t(
                               'production.seriesCrew.overdue',
                               { n: work.overdue },
@@ -211,14 +285,94 @@ export const EditorSeriesCrewView: React.FC = () => {
           </div>
         )}
         {missingSetup.length > 0 && (
-          <p className='mt-3 flex items-center gap-1.5 text-xs text-amber-800'>
+          <p className='mt-3 flex items-center gap-1.5 text-xs text-amber-800 dark:text-amber-400'>
             <AlertTriangle className='h-3.5 w-3.5' aria-hidden='true' />
             {t(
               'production.seriesCrew.missingSetup',
-              { list: missingSetup.map((c) => `Ch.${c.chapterNumber}`).join(', ') },
-              `${missingSetup.map((c) => `Ch.${c.chapterNumber}`).join(', ')} chưa phân công đủ.`,
+              { list: missingSetup.map((c) => chapterShort(c.chapterNumber)).join(', ') },
+              `${missingSetup.map((c) => chapterShort(c.chapterNumber)).join(', ')} chưa phân công đủ.`,
             )}
           </p>
+        )}
+      </Panel>
+
+      <Panel title={t('production.seriesCrew.workloadTitle', 'Khối lượng theo người')}>
+        {progressQuery.isLoading ? (
+          <Skeleton className='h-32 w-full' />
+        ) : progressQuery.isError ? (
+          <Alert
+            tone='danger'
+            title={t('production.seriesCrew.workloadError', 'Không tải được khối lượng')}
+            action={
+              <Button size='sm' variant='secondary' onClick={() => void progressQuery.refetch()}>
+                {t('production.retry', 'Thử lại')}
+              </Button>
+            }
+          />
+        ) : workload.length === 0 ? (
+          <p className='py-4 text-center text-xs text-stone-500 dark:text-stone-400'>
+            {t('production.seriesCrew.workloadEmpty', 'Chưa có việc được giao')}
+          </p>
+        ) : (
+          <div className='overflow-x-auto'>
+            <table className='w-full min-w-[560px] text-left text-sm' data-testid='editor-workload'>
+              <thead>
+                <tr className='border-b border-stone-200 text-xs text-stone-500 dark:border-stone-800 dark:text-stone-400'>
+                  <th className='p-2 font-medium'>
+                    {t('production.seriesCrew.member', 'Thành viên')}
+                  </th>
+                  <th className='p-2 font-medium'>
+                    {t('production.seriesCrew.colRole', 'Vai trò')}
+                  </th>
+                  <th className='p-2 text-right font-medium'>
+                    {t('production.seriesCrew.openWork', 'Việc mở')}
+                  </th>
+                  <th className='p-2 text-right font-medium'>
+                    {t('production.seriesCrew.colOverdue', 'Trễ hạn')}
+                  </th>
+                  <th className='p-2 text-right font-medium'>
+                    {t('production.seriesCrew.colWaitingReview', 'Chờ duyệt')}
+                  </th>
+                  <th className='p-2 text-right font-medium'>
+                    {t('production.seriesCrew.colDone', 'Đã xong')}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {workload.map((w) => (
+                  <tr
+                    key={`${w.userId}-${w.role}`}
+                    className='border-b border-stone-100 dark:border-stone-800'
+                  >
+                    <td className='p-2 font-medium text-stone-900 dark:text-stone-100'>
+                      {w.fullName}
+                    </td>
+                    <td className='p-2 text-xs text-stone-600 dark:text-stone-400'>
+                      {roleLabel(w.role)}
+                    </td>
+                    <td className='p-2 text-right tabular-nums text-stone-700 dark:text-stone-300'>
+                      {numberFmt.format(w.open)}
+                    </td>
+                    <td
+                      className={
+                        w.overdue > 0
+                          ? 'p-2 text-right font-semibold tabular-nums text-rose-700 dark:text-rose-400'
+                          : 'p-2 text-right tabular-nums text-stone-400 dark:text-stone-500'
+                      }
+                    >
+                      {numberFmt.format(w.overdue)}
+                    </td>
+                    <td className='p-2 text-right tabular-nums text-stone-700 dark:text-stone-300'>
+                      {numberFmt.format(w.waitingReview)}
+                    </td>
+                    <td className='p-2 text-right tabular-nums text-stone-700 dark:text-stone-300'>
+                      {numberFmt.format(w.done)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </Panel>
     </div>

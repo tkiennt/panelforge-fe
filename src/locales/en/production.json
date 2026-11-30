@@ -3054,7 +3054,18 @@
     "openWork": "Open work",
     "lot": "{stage} · {n} cells",
     "overdue": "{n} overdue",
-    "missingSetup": "{list} not fully assigned."
+    "missingSetup": "{list} not fully assigned.",
+    "chapterShort": "Ch.{number}",
+    "lotPages": "{stage} · p.{pages}",
+    "emptyTitle": "This series has no members yet",
+    "emptyDesc": "The producer adds members and assigns work on the series Crew screen.",
+    "workloadTitle": "Workload by person",
+    "workloadError": "Could not load workload",
+    "workloadEmpty": "No work assigned yet",
+    "colRole": "Role",
+    "colOverdue": "Overdue",
+    "colWaitingReview": "Awaiting review",
+    "colDone": "Done"
   },
   "schedule": {
     "title": "Schedule",

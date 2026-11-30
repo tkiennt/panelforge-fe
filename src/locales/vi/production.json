@@ -3054,7 +3054,18 @@
     "openWork": "Việc mở",
     "lot": "{stage} · {n} ô",
     "overdue": "{n} trễ",
-    "missingSetup": "{list} chưa phân công đủ."
+    "missingSetup": "{list} chưa phân công đủ.",
+    "chapterShort": "Ch.{number}",
+    "lotPages": "{stage} · Tr.{pages}",
+    "emptyTitle": "Series chưa có thành viên",
+    "emptyDesc": "Producer thêm thành viên và phân công trong màn Nhân sự của series.",
+    "workloadTitle": "Khối lượng theo người",
+    "workloadError": "Không tải được khối lượng",
+    "workloadEmpty": "Chưa có việc được giao",
+    "colRole": "Vai trò",
+    "colOverdue": "Trễ hạn",
+    "colWaitingReview": "Chờ duyệt",
+    "colDone": "Đã xong"
   },
   "schedule": {
     "title": "Lịch hạn",
