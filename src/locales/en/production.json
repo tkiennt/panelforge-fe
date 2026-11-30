@@ -3486,5 +3486,6 @@
       "loadReaderStatsFailed": "Failed to load reader statistics",
       "retry": "Retry"
     }
-  }
+  },
+  "progressErrorTitle": "Could not load chapter progress"
 }

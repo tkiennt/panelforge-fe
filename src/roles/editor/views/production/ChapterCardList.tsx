@@ -13,6 +13,8 @@ export interface ChapterCardListProps {
   publishedChapters: ChapterDto[];
   selectedChapter: ChapterDto | null;
   seriesProgressChapters?: ChapterProgressDto[];
+  /** false khi chưa có số tiến độ (vd 403 với Editor): ẩn thanh tiến độ thay vì hiện 0%. */
+  showProgress?: boolean;
   countsByChapter: Record<string, number>;
   onSelectChapter: (chapter: ChapterDto) => void;
   onSelectPublishedChapter: (chapterId: string) => void;
@@ -23,6 +25,7 @@ export const ChapterCardList: React.FC<ChapterCardListProps> = ({
   publishedChapters,
   selectedChapter,
   seriesProgressChapters = [],
+  showProgress = true,
   countsByChapter,
   onSelectChapter,
   onSelectPublishedChapter,
@@ -111,9 +114,11 @@ export const ChapterCardList: React.FC<ChapterCardListProps> = ({
               <PhasePill chapterStatus={ch.status} variant='short' />
             </div>
 
-            <div>
-              <PhaseBar phases={phaseBarValues} />
-            </div>
+            {showProgress && (
+              <div>
+                <PhaseBar phases={phaseBarValues} />
+              </div>
+            )}
 
             <div className='flex items-center justify-between text-xs text-stone-500'>
               <span>

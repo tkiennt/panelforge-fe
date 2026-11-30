@@ -3486,5 +3486,6 @@
       "loadReaderStatsFailed": "Không thể tải số liệu độc giả",
       "retry": "Thử lại"
     }
-  }
+  },
+  "progressErrorTitle": "Không tải được tiến độ chương"
 }

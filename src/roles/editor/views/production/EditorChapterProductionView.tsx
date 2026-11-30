@@ -2,7 +2,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { useParams, useSearchParams, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { chapterService, type ChapterDto } from '@/services/chapter.service';
-import { seriesService } from '@/services/series.service';
+import { isForbiddenError, retryUnlessForbidden, seriesService } from '@/services/series.service';
 import { pipelineService } from '@/services/pipeline.service';
 import { assignmentService } from '@/services/assignment.service';
 import { pageService } from '@/services/page.service';
@@ -118,11 +118,18 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
   }, [chaptersData]);
 
   // 4. Tiến độ series
-  const { data: seriesProgress } = useQuery({
+  const {
+    data: seriesProgress,
+    error: seriesProgressError,
+    refetch: refetchSeriesProgress,
+  } = useQuery({
     queryKey: ['series-progress', seriesId],
     queryFn: () => seriesService.getSeriesProgress(seriesId),
     enabled: Boolean(seriesId),
+    retry: retryUnlessForbidden,
   });
+  const seriesProgressFailed =
+    Boolean(seriesProgressError) && !isForbiddenError(seriesProgressError);
 
   // 5. Hàng đợi editor
   const { countsByChapter, queue } = useEditorQueue(workspaceId);
@@ -526,12 +533,25 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
         </p>
       </header>
 
+      {seriesProgressFailed && (
+        <Alert
+          tone='danger'
+          title={t('production.progressErrorTitle', 'Không tải được tiến độ chương')}
+          action={
+            <Button size='sm' variant='secondary' onClick={() => void refetchSeriesProgress()}>
+              {t('production.retry', 'Thử lại')}
+            </Button>
+          }
+        />
+      )}
+
       {/* 2. Hàng thẻ chương (role="radiogroup") */}
       <ChapterCardList
         activeChapters={activeChapters}
         publishedChapters={publishedChapters}
         selectedChapter={selectedChapter}
         seriesProgressChapters={seriesProgress?.chapters}
+        showProgress={Boolean(seriesProgress)}
         countsByChapter={countsByChapter}
         onSelectChapter={(ch) => guardNavigation(() => handleSelectChapter(ch))}
         onSelectPublishedChapter={(id) => guardNavigation(() => handleSelectPublished(id))}
