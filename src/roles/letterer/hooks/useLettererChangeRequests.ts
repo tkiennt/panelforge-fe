@@ -1,0 +1,107 @@
+import { useMemo } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from '@/lib/i18n';
+import { assignmentService } from '@/services/assignment.service';
+import type { StageTaskDto, TaskGridDto } from '@/types';
+import { useToast } from '@/shared/context/ToastContext';
+import type {
+  LettererCrItem,
+  LettererCrState,
+} from '@/roles/letterer/components/LettererChangeRequestList';
+import { letterCrState } from '@/roles/letterer/lib/letterPageState';
+
+const CR_ORDER: Record<LettererCrState, number> = {
+  open: 0,
+  objected: 1,
+  resubmitted: 2,
+  closed: 3,
+};
+
+interface UseLettererChangeRequestsOptions {
+  chapterId: string;
+  currentUserId?: string | null;
+  taskGrid: TaskGridDto | null;
+  letterStageIds: string[];
+  /** Ô Chữ của người xem trong chương. */
+  myTasks: StageTaskDto[];
+  enabled: boolean;
+}
+
+/** Yêu cầu sửa phần chữ của người xem: ChangeRequest V2 + nhận xét trả bài của ô lưới V3. */
+export function useLettererChangeRequests({
+  chapterId,
+  currentUserId,
+  taskGrid,
+  letterStageIds,
+  myTasks,
+  enabled,
+}: UseLettererChangeRequestsOptions) {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const queryClient = useQueryClient();
+
+  const queryKey = ['chapters', chapterId, 'changeRequests', 'letterer', currentUserId];
+  const query = useQuery({
+    queryKey,
+    queryFn: () =>
+      assignmentService.fetchChangeRequests(chapterId, {
+        responsibleUserId: currentUserId ?? undefined,
+      }),
+    enabled: enabled && Boolean(currentUserId),
+  });
+
+  const pageNumberById = useMemo(
+    () => new Map((taskGrid?.pages ?? []).map((p) => [p.id, p.pageNumber])),
+    [taskGrid?.pages],
+  );
+
+  const items: LettererCrItem[] = useMemo(() => {
+    const myTaskIds = new Set(myTasks.map((task) => task.id));
+    const fromCr = (query.data ?? [])
+      .filter(
+        (cr) =>
+          cr.layer === 'Lettering' ||
+          Boolean(cr.stageTaskId && myTaskIds.has(cr.stageTaskId)) ||
+          Boolean(cr.pipelineStageId && letterStageIds.includes(cr.pipelineStageId)),
+      )
+      .map<LettererCrItem>((cr) => ({
+        key: cr.id,
+        changeRequestId: cr.id,
+        pageNumber: cr.pageId ? (pageNumberById.get(cr.pageId) ?? null) : null,
+        description: cr.description,
+        state: letterCrState(cr),
+        round: cr.disputeRound ?? null,
+        createdAt: cr.createdAt,
+        objectionReason: cr.objectionReason ?? null,
+        keepReason: cr.keepReason ?? null,
+        isMine: cr.responsibleUserId === currentUserId,
+      }));
+    const coveredTaskIds = new Set(
+      (query.data ?? []).map((cr) => cr.stageTaskId).filter((id): id is string => Boolean(id)),
+    );
+    const fromTasks = myTasks
+      .filter(
+        (task) =>
+          task.status === 'ReworkRequired' &&
+          Boolean(task.lastDecisionComment) &&
+          !coveredTaskIds.has(task.id),
+      )
+      .map<LettererCrItem>((task) => ({
+        key: `task-${task.id}`,
+        pageNumber: task.pageId ? (pageNumberById.get(task.pageId) ?? null) : null,
+        description: task.lastDecisionComment ?? '',
+        state: 'open',
+        round: task.reworkRound ?? task.attemptCount ?? null,
+        isMine: true,
+      }));
+    return [...fromTasks, ...fromCr].sort((a, b) => CR_ORDER[a.state] - CR_ORDER[b.state]);
+  }, [query.data, myTasks, letterStageIds, pageNumberById, currentUserId]);
+
+  const objectChangeRequest = async (changeRequestId: string, reason: string) => {
+    await assignmentService.objectChangeRequest(chapterId, changeRequestId, reason);
+    toast.success(t('production.lettererCr.objectSent', 'Đã gửi phản đối cho Editor'));
+    await queryClient.invalidateQueries({ queryKey });
+  };
+
+  return { query, items, objectChangeRequest };
+}

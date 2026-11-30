@@ -1,63 +1,25 @@
 import React, { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { ChapterDto } from '@/services/chapter.service';
-import { assignmentService } from '@/services/assignment.service';
-import type { ChangeRequestDto, StageTaskDto, TaskGridDto } from '@/types';
+import type { TaskGridDto } from '@/types';
 import type { ChapterProductionPhase } from '@/shared/lib/productionPhase';
-import { buildArtistDeskUrl } from '@/app/routePaths';
+import { buildLettererDeskUrl } from '@/app/routePaths';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { Alert } from '@/shared/ui/Alert';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { Button } from '@/shared/ui/Button';
 import { formatPageRange } from '@/shared/ui/dashboard/format';
 import { toneTokens, type DashboardTone } from '@/shared/ui/dashboard/statusTokens';
-import { useToast } from '@/shared/context/ToastContext';
+import { LettererChangeRequestList } from '@/roles/letterer/components/LettererChangeRequestList';
+import { useLettererChangeRequests } from '@/roles/letterer/hooks/useLettererChangeRequests';
 import {
-  LettererChangeRequestList,
-  type LettererCrItem,
-  type LettererCrState,
-} from '@/roles/letterer/components/LettererChangeRequestList';
-
-type LetterPageState = 'fix' | 'doing' | 'ready' | 'review' | 'done' | 'locked';
-
-const STATE_ORDER: LetterPageState[] = ['fix', 'doing', 'ready', 'review', 'done', 'locked'];
-
-const STATE_TONE: Record<LetterPageState, DashboardTone> = {
-  fix: 'bad',
-  doing: 'doing',
-  ready: 'brand',
-  review: 'warn',
-  done: 'ok',
-  locked: 'muted',
-};
-
-const classifyLetterTask = (task: StageTaskDto): LetterPageState | null => {
-  switch (task.status) {
-    case 'Cancelled':
-      return null;
-    case 'ReworkRequired':
-      return 'fix';
-    case 'InProgress':
-      return 'doing';
-    case 'Submitted':
-    case 'UnderReview':
-      return 'review';
-    case 'Approved':
-      return 'done';
-    default:
-      return task.isStartable ? 'ready' : 'locked';
-  }
-};
-
-const crState = (cr: ChangeRequestDto): LettererCrState => {
-  const status = String(cr.status);
-  if (status === 'Open') return cr.objectedAt ? 'objected' : 'open';
-  if (status === 'Resolved') return 'resubmitted';
-  return 'closed';
-};
+  classifyLetterTask,
+  LETTER_STATE_ORDER as STATE_ORDER,
+  LETTER_STATE_TONE as STATE_TONE,
+  type LetterPageState,
+} from '@/roles/letterer/lib/letterPageState';
 
 const errorText = (err: unknown) => (err instanceof Error ? err.message : undefined);
 
@@ -99,24 +61,7 @@ export const LettererLetterTab: React.FC<LettererLetterTabProps> = ({
 }) => {
   const { t, lang } = useTranslation();
   const navigate = useNavigate();
-  const toast = useToast();
-  const queryClient = useQueryClient();
   const isProduction = phase === 'production';
-
-  const crQueryKey = ['chapters', chapter.id, 'changeRequests', 'letterer', currentUserId];
-  const crQuery = useQuery({
-    queryKey: crQueryKey,
-    queryFn: () =>
-      assignmentService.fetchChangeRequests(chapter.id, {
-        responsibleUserId: currentUserId ?? undefined,
-      }),
-    enabled: isProduction && Boolean(currentUserId),
-  });
-
-  const pageNumberById = useMemo(
-    () => new Map((taskGrid?.pages ?? []).map((p) => [p.id, p.pageNumber])),
-    [taskGrid?.pages],
-  );
 
   const letterTasks = useMemo(
     () => (taskGrid?.tasks ?? []).filter((task) => letterStageIds.includes(task.pipelineStageId)),
@@ -155,65 +100,17 @@ export const LettererLetterTab: React.FC<LettererLetterTabProps> = ({
     pagesByState.get('ready')?.[0];
 
   const deskUrl = (page?: number | null) =>
-    buildArtistDeskUrl(workspaceId, seriesId, {
-      chapterId: chapter.id,
-      page: page ?? undefined,
-      tab: 'lettering',
-    });
+    buildLettererDeskUrl(workspaceId, seriesId, { chapterId: chapter.id, page });
 
-  const crItems: LettererCrItem[] = useMemo(() => {
-    const myTaskIds = new Set(myTasks.map((task) => task.id));
-    const fromCr = (crQuery.data ?? [])
-      .filter(
-        (cr) =>
-          cr.layer === 'Lettering' ||
-          Boolean(cr.stageTaskId && myTaskIds.has(cr.stageTaskId)) ||
-          Boolean(cr.pipelineStageId && letterStageIds.includes(cr.pipelineStageId)),
-      )
-      .map<LettererCrItem>((cr) => ({
-        key: cr.id,
-        changeRequestId: cr.id,
-        pageNumber: cr.pageId ? (pageNumberById.get(cr.pageId) ?? null) : null,
-        description: cr.description,
-        state: crState(cr),
-        round: cr.disputeRound ?? null,
-        createdAt: cr.createdAt,
-        objectionReason: cr.objectionReason ?? null,
-        keepReason: cr.keepReason ?? null,
-        isMine: cr.responsibleUserId === currentUserId,
-      }));
-    const coveredTaskIds = new Set(
-      (crQuery.data ?? []).map((cr) => cr.stageTaskId).filter((id): id is string => Boolean(id)),
-    );
-    const fromTasks = myTasks
-      .filter(
-        (task) =>
-          task.status === 'ReworkRequired' &&
-          Boolean(task.lastDecisionComment) &&
-          !coveredTaskIds.has(task.id),
-      )
-      .map<LettererCrItem>((task) => ({
-        key: `task-${task.id}`,
-        pageNumber: task.pageId ? (pageNumberById.get(task.pageId) ?? null) : null,
-        description: task.lastDecisionComment ?? '',
-        state: 'open',
-        round: task.reworkRound ?? task.attemptCount ?? null,
-        isMine: true,
-      }));
-    const order: Record<LettererCrState, number> = {
-      open: 0,
-      objected: 1,
-      resubmitted: 2,
-      closed: 3,
-    };
-    return [...fromTasks, ...fromCr].sort((a, b) => order[a.state] - order[b.state]);
-  }, [crQuery.data, myTasks, letterStageIds, pageNumberById, currentUserId]);
-
-  const handleObject = async (changeRequestId: string, reason: string) => {
-    await assignmentService.objectChangeRequest(chapter.id, changeRequestId, reason);
-    toast.success(t('production.lettererCr.objectSent', 'Đã gửi phản đối cho Editor'));
-    await queryClient.invalidateQueries({ queryKey: crQueryKey });
-  };
+  const changeRequests = useLettererChangeRequests({
+    chapterId: chapter.id,
+    currentUserId,
+    taskGrid,
+    letterStageIds,
+    myTasks,
+    enabled: isProduction,
+  });
+  const crQuery = changeRequests.query;
 
   if (phase === 'preProduction') {
     return (
@@ -439,9 +336,9 @@ export const LettererLetterTab: React.FC<LettererLetterTabProps> = ({
           </Alert>
         ) : (
           <LettererChangeRequestList
-            items={crItems}
+            items={changeRequests.items}
             onOpenPage={(page) => navigate(deskUrl(page))}
-            onObject={handleObject}
+            onObject={changeRequests.objectChangeRequest}
           />
         )}
       </section>

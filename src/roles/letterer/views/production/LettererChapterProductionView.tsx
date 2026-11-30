@@ -26,10 +26,8 @@ import { ChapterCardList } from '@/shared/features/production/ChapterCardList';
 import { ChapterHistoryDrawer } from '@/shared/features/production/ChapterHistoryDrawer';
 import { PipelineTab } from '@/shared/features/production/PipelineTab';
 import { resolveChapterPhase } from '@/shared/features/production/chapterPhaseUtils';
-import {
-  isLetteringStage,
-  resolveApprovalGateStages,
-} from '@/shared/features/production/pipelineStages';
+import { resolveApprovalGateStages } from '@/shared/features/production/pipelineStages';
+import { resolveLetterStageIds } from '@/roles/letterer/lib/letterPageState';
 import { isLettererLot, useLettererTodos } from '@/roles/letterer/hooks/useLettererTodos';
 import { LettererLetterTab } from './LettererLetterTab';
 import { LettererLocTab } from './LettererLocTab';
@@ -195,21 +193,10 @@ export const LettererChapterProductionView: React.FC = () => {
     return resolveApprovalGateStages(pipelineStages, [taskGrid])[0]?.id ?? null;
   }, [pipelineStages, taskGrid]);
 
-  const letterStageIds = useMemo(() => {
-    const byId = new Map(pipelineStages.map((s) => [s.id, s]));
-    const source = taskGrid?.stages ?? pipelineStages;
-    return source
-      .filter((s) => {
-        const base = byId.get(s.id);
-        return isLetteringStage({
-          name: s.name,
-          slug: base?.slug ?? s.name.toLowerCase(),
-          allowedRole: s.allowedRole ?? base?.allowedRole ?? null,
-          track: base?.track ?? null,
-        });
-      })
-      .map((s) => s.id);
-  }, [pipelineStages, taskGrid?.stages]);
+  const letterStageIds = useMemo(
+    () => resolveLetterStageIds(pipelineStages, taskGrid?.stages),
+    [pipelineStages, taskGrid?.stages],
+  );
 
   const stepperStages: StepperStage[] = useMemo(() => {
     const gridStages = taskGrid?.stages;
