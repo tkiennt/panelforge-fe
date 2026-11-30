@@ -274,13 +274,29 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
                         >
                           {/* Dòng 1: Chip loại & Thời gian chờ */}
                           <div className='flex items-center justify-between gap-2 text-xs'>
-                            <span
-                              className={cn(
-                                'px-2 py-0.5 rounded text-xs font-semibold border shrink-0',
-                                kindToken.chip,
+                            <span className='flex items-center gap-1.5 min-w-0'>
+                              <span
+                                className={cn(
+                                  'px-2 py-0.5 rounded text-xs font-semibold border shrink-0',
+                                  kindToken.chip,
+                                )}
+                              >
+                                {t(kindToken.labelKey, kindToken.defaultLabel)}
+                              </span>
+                              {item.isResubmission && (
+                                <span
+                                  className={cn(
+                                    'px-2 py-0.5 rounded text-xs font-semibold border shrink-0',
+                                    editorQueueKindTokens.Resubmitted.chip,
+                                  )}
+                                  data-testid={`resubmitted-badge-${idx}`}
+                                >
+                                  {t(
+                                    editorQueueKindTokens.Resubmitted.labelKey,
+                                    editorQueueKindTokens.Resubmitted.defaultLabel,
+                                  )}
+                                </span>
                               )}
-                            >
-                              {t(kindToken.labelKey, kindToken.defaultLabel)}
                             </span>
                             <span className='text-stone-400 text-xs truncate'>
                               {waitStr ? waitStr : ''}

@@ -75,19 +75,6 @@ export function describeQueueItem(
     };
   }
 
-  if (item.waitingReason === 'translationDraft') {
-    return {
-      title: tr(
-        'translationTitle',
-        { chapter: item.chapterNumber ?? 0, lang: item.language ?? '' },
-        `Ch.${item.chapterNumber} · ${item.language ?? ''}`,
-      ),
-      subtitle: item.fromUserName
-        ? tr('waitingTranslationBy', { name: item.fromUserName }, `Chờ ${item.fromUserName} dịch`)
-        : tr('waitingTranslation', undefined, 'Bản dịch đang soạn'),
-    };
-  }
-
   switch (item.kind) {
     case 'Bible': {
       let title = item.entryName || tr('bibleDefaultTitle', undefined, 'Mục thiết lập');

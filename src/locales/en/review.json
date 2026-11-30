@@ -1369,8 +1369,6 @@
     "seriesDefaultTitle": "Series",
     "changeRequestOpenTitle": "Ch.{chapter} · Change request",
     "waitingFixBy": "Waiting for {name} to fix",
-    "waitingFix": "Waiting for the assignee to fix",
-    "waitingTranslationBy": "Waiting for {name} to translate",
-    "waitingTranslation": "Translation in progress"
+    "waitingFix": "Waiting for the assignee to fix"
   }
 }

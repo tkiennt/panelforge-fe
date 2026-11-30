@@ -280,7 +280,7 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
                     t(
                       'editorOverview.kpi.resubmittedNote',
                       { count: editorQueue.resubmittedCount },
-                      '{count} đã nộp lại chờ bạn xem',
+                      '{count} đã nộp lại',
                     )}
                   <span className='block truncate text-stone-400 dark:text-stone-500'>
                     {t('editorOverview.kpi.inYourSeries', 'trong các series bạn duyệt')}
@@ -404,6 +404,20 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
                       >
                         {t(kindToken.labelKey, kindToken.defaultLabel)}
                       </span>
+                      {item.isResubmission && (
+                        <span
+                          className={cn(
+                            'px-2 py-0.5 rounded text-xs font-semibold border shrink-0',
+                            editorQueueKindTokens.Resubmitted.chip,
+                          )}
+                          data-testid={`resubmitted-badge-${idx}`}
+                        >
+                          {t(
+                            editorQueueKindTokens.Resubmitted.labelKey,
+                            editorQueueKindTokens.Resubmitted.defaultLabel,
+                          )}
+                        </span>
+                      )}
                       <div className='min-w-0'>
                         <div className='text-xs font-bold text-stone-900 dark:text-stone-100 truncate'>
                           {desc.title}
@@ -415,7 +429,7 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
                       </div>
                     </div>
                     <span
-                      className='shrink-0 inline-flex items-center gap-1 whitespace-nowrap rounded border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-850 px-2 py-0.5 text-xs font-medium text-stone-600 dark:text-stone-300'
+                      className='shrink-0 inline-flex items-center gap-1 whitespace-nowrap rounded border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 px-2 py-0.5 text-xs font-medium text-stone-600 dark:text-stone-300'
                       data-testid={`wait-chip-${idx}`}
                     >
                       {waitText ? `${waitText} ›` : '›'}

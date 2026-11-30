@@ -49,8 +49,12 @@ export interface EditorQueueItem {
   fromUserId?: string | null;
   fromUserName?: string | null;
   heldByName?: string | null;
-  /** Mục "Đang chờ người khác": yêu cầu sửa còn mở hoặc bản dịch đang ở bản nháp. */
-  waitingReason?: 'changeRequestOpen' | 'translationDraft' | null;
+  /** Mục "Đang chờ người khác": yêu cầu sửa do bạn tạo còn mở. */
+  waitingReason?: 'changeRequestOpen' | null;
+  /** Ô lưới V3 gộp trong mục (để đối chiếu yêu cầu sửa theo stageTaskId). */
+  taskIds?: string[];
+  /** Mục lưới có ô vừa nộp lại sau yêu cầu sửa của bạn. */
+  isResubmission?: boolean;
   waitingSince: string | null; // UTC ISO 8601 string or null
   target: EditorQueueTarget;
 }

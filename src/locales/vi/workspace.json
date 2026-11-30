@@ -1261,7 +1261,7 @@
     "kpi": {
       "waitingReview": "Chờ bạn duyệt",
       "openChangeRequests": "Yêu cầu sửa đang mở",
-      "resubmittedNote": "{count} đã nộp lại chờ bạn xem",
+      "resubmittedNote": "{count} đã nộp lại",
       "disputed": "Đang tranh luận",
       "needDecision": "Cần bạn quyết định",
       "none": "Không có",

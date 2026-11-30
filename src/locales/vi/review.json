@@ -1369,8 +1369,6 @@
     "seriesDefaultTitle": "Bộ truyện",
     "changeRequestOpenTitle": "Ch.{chapter} · Yêu cầu sửa",
     "waitingFixBy": "Chờ {name} sửa",
-    "waitingFix": "Chờ người nhận sửa",
-    "waitingTranslationBy": "Chờ {name} dịch",
-    "waitingTranslation": "Bản dịch đang soạn"
+    "waitingFix": "Chờ người nhận sửa"
   }
 }

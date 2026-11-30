@@ -1261,7 +1261,7 @@
     "kpi": {
       "waitingReview": "Awaiting your review",
       "openChangeRequests": "Open change requests",
-      "resubmittedNote": "{count} resubmitted awaiting your review",
+      "resubmittedNote": "{count} resubmitted",
       "disputed": "Disputed",
       "needDecision": "Action required",
       "none": "None",

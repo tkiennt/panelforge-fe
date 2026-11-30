@@ -211,6 +211,7 @@ export async function fetchEditorDashboard(
     heldByName?: string | null;
     earliestSubmittedAt: string | null;
     firstTaskId: string;
+    taskIds: string[];
   }
 
   const gridGroups = new Map<string, GridTaskAccumulator>();
@@ -241,6 +242,7 @@ export async function fetchEditorDashboard(
           : null) ?? null;
 
       if (existing) {
+        existing.taskIds.push(item.taskId);
         if (item.pageNumber && !existing.pages.includes(item.pageNumber)) {
           existing.pages.push(item.pageNumber);
         }
@@ -267,6 +269,7 @@ export async function fetchEditorDashboard(
           heldByName: item.reviewerName ?? null,
           earliestSubmittedAt: submittedAt,
           firstTaskId: item.taskId,
+          taskIds: [item.taskId],
         });
       }
     }
@@ -293,6 +296,7 @@ export async function fetchEditorDashboard(
       fromUserName: acc.fromUserName,
       heldByName: acc.heldByName,
       waitingSince: acc.earliestSubmittedAt,
+      taskIds: acc.taskIds,
       target: {
         screen: 'E11',
         chapterId: acc.chapterId,
@@ -584,23 +588,19 @@ export interface ReviewStatsChapterRow {
   chapter: ChapterReviewStatsDto;
 }
 
-interface DetailItems {
-  queue: EditorQueueItem[];
-  waitingOnOthers: EditorQueueItem[];
-}
-
 export function buildTranslationItems(
   rows: ReviewStatsChapterRow[],
   editionsByRow: Array<ChapterEditionDto[] | undefined>,
   currentUserId: string | null,
-): DetailItems {
+): EditorQueueItem[] {
   const queue: EditorQueueItem[] = [];
-  const waitingOnOthers: EditorQueueItem[] = [];
 
   rows.forEach((row, idx) => {
     for (const edition of editionsByRow[idx] ?? []) {
+      if (edition.status !== 'InReview') continue;
       const translatorId = edition.assigneeUserId ?? edition.translatorUserId ?? null;
-      const item: EditorQueueItem = {
+      if (currentUserId && translatorId === currentUserId) continue;
+      queue.push({
         id: `translation-${edition.id}`,
         kind: 'Translation',
         phase: 'Translation',
@@ -618,18 +618,11 @@ export function buildTranslationItems(
           chapterId: row.chapter.chapterId,
           lang: edition.languageCode,
         },
-      };
-
-      if (edition.status === 'InReview') {
-        if (currentUserId && translatorId === currentUserId) continue;
-        queue.push(item);
-      } else if (edition.status === 'Draft' && edition.isOpened !== false) {
-        waitingOnOthers.push({ ...item, waitingReason: 'translationDraft' });
-      }
+      });
     }
   });
 
-  return { queue, waitingOnOthers };
+  return queue;
 }
 
 const CHANGE_REQUEST_STATUSES = ['Open', 'Resolved', 'Verified', 'Rejected'] as const;
@@ -638,18 +631,29 @@ function changeRequestStatusName(status: ChangeRequestStatus): string {
   return typeof status === 'number' ? (CHANGE_REQUEST_STATUSES[status] ?? String(status)) : status;
 }
 
+interface ChangeRequestItems {
+  queue: EditorQueueItem[];
+  waitingOnOthers: EditorQueueItem[];
+  /** Ô lưới V3 có yêu cầu sửa của bạn đã được nộp lại. */
+  resubmittedTaskIds: Set<string>;
+}
+
 /**
- * Chỉ xét yêu cầu sửa do chính Editor tạo: `Resolved` → "Nộp lại" (gom theo việc bị trả),
- * `Open` có `objectedAt` → "Tranh luận", `Open` còn lại → "Đang chờ người khác".
+ * Chỉ xét yêu cầu sửa do chính Editor tạo.
+ * - `Resolved`: ô lưới V3 (`stageTaskId`) đã quay lại hàng chờ qua task-grid nên chỉ gắn cờ nộp lại;
+ *   assignment V2 tạo mục "Nộp lại".
+ * - `Open` bị phản đối sau lần sửa gần nhất (`objectedAt` > `resolvedAt`) → "Tranh luận".
+ * - `Open` còn lại → "Đang chờ người khác".
  */
 export function buildChangeRequestItems(
   rows: ReviewStatsChapterRow[],
   changeRequestsByRow: Array<ChangeRequestDto[] | undefined>,
   currentUserId: string,
   memberNames: Record<string, string>,
-): DetailItems {
+): ChangeRequestItems {
   const queue: EditorQueueItem[] = [];
   const waitingOnOthers: EditorQueueItem[] = [];
+  const resubmittedTaskIds = new Set<string>();
 
   rows.forEach((row, idx) => {
     const resubmitted = new Map<string, EditorQueueItem>();
@@ -658,6 +662,12 @@ export function buildChangeRequestItems(
     for (const cr of changeRequestsByRow[idx] ?? []) {
       if (cr.createdByUserId !== currentUserId) continue;
       const status = changeRequestStatusName(cr.status);
+
+      if (status === 'Resolved' && cr.stageTaskId) {
+        resubmittedTaskIds.add(cr.stageTaskId);
+        continue;
+      }
+
       const groupKey = cr.stageTaskId ?? cr.assignmentId;
       const base = {
         phase: 'Production' as const,
@@ -669,13 +679,23 @@ export function buildChangeRequestItems(
         pipelineStageId: cr.pipelineStageId ?? null,
         fromUserId: cr.responsibleUserId,
         fromUserName: memberNames[cr.responsibleUserId] ?? null,
-        target: {
-          screen: 'E11' as const,
-          chapterId: row.chapter.chapterId,
-          source: 'grid' as const,
-          stageId: cr.pipelineStageId ?? null,
-        },
+        target: cr.stageTaskId
+          ? {
+              screen: 'E11' as const,
+              chapterId: row.chapter.chapterId,
+              source: 'grid' as const,
+              stageId: cr.pipelineStageId ?? null,
+            }
+          : {
+              screen: 'E11' as const,
+              chapterId: row.chapter.chapterId,
+              source: 'assignment' as const,
+              assignmentId: cr.assignmentId,
+            },
       };
+      const objectedAt = cr.objectedAt ? Date.parse(cr.objectedAt) : null;
+      const isDisputed =
+        objectedAt != null && (!cr.resolvedAt || objectedAt > Date.parse(cr.resolvedAt));
 
       if (status === 'Resolved') {
         const since = cr.resolvedAt ?? cr.updatedAt ?? cr.createdAt ?? null;
@@ -685,19 +705,19 @@ export function buildChangeRequestItems(
             ...base,
             id: `resubmitted-${cr.id}`,
             kind: 'Resubmitted',
-            feedbackText: cr.resolutionNote || cr.description,
+            feedbackText: cr.description,
             waitingSince: since,
           });
         } else if (since && (!existing.waitingSince || since < existing.waitingSince)) {
           existing.waitingSince = since;
         }
-      } else if (status === 'Open' && cr.objectedAt) {
+      } else if (status === 'Open' && isDisputed) {
         queue.push({
           ...base,
           id: `dispute-${cr.id}`,
           kind: 'Dispute',
           disputeReason: cr.objectionReason ?? null,
-          waitingSince: cr.objectedAt,
+          waitingSince: cr.objectedAt ?? null,
         });
       } else if (status === 'Open' && !waiting.has(groupKey)) {
         waiting.set(groupKey, {
@@ -715,7 +735,7 @@ export function buildChangeRequestItems(
     waitingOnOthers.push(...waiting.values());
   });
 
-  return { queue, waitingOnOthers };
+  return { queue, waitingOnOthers, resubmittedTaskIds };
 }
 
 interface CombinedQueries<T> {
@@ -857,15 +877,16 @@ export function useEditorQueue(
     const translation = buildTranslationItems(editionRows, editions.data, currentUserId);
     const crItems = currentUserId
       ? buildChangeRequestItems(changeRequestRows, changeRequests.data, currentUserId, memberNames)
-      : { queue: [], waitingOnOthers: [] };
-    const queue = [...(data?.queue ?? []), ...translation.queue, ...crItems.queue].sort(
+      : { queue: [], waitingOnOthers: [], resubmittedTaskIds: new Set<string>() };
+    const baseQueue = (data?.queue ?? []).map((item) =>
+      item.taskIds?.some((id) => crItems.resubmittedTaskIds.has(id))
+        ? { ...item, isResubmission: true }
+        : item,
+    );
+    const queue = [...baseQueue, ...translation, ...crItems.queue].sort(compareWaitingSince);
+    const waitingOnOthers = [...(data?.waitingOnOthers ?? []), ...crItems.waitingOnOthers].sort(
       compareWaitingSince,
     );
-    const waitingOnOthers = [
-      ...(data?.waitingOnOthers ?? []),
-      ...translation.waitingOnOthers,
-      ...crItems.waitingOnOthers,
-    ].sort(compareWaitingSince);
     return { queue, waitingOnOthers, ...summarizeQueue(queue) };
   }, [
     data,
@@ -877,7 +898,8 @@ export function useEditorQueue(
     memberNames,
   ]);
 
-  const statsReady = Boolean(data) && !reviewStats.isPending && !reviewStats.error;
+  const statsReady =
+    Boolean(data) && !data?.errors?.series && !reviewStats.isPending && !reviewStats.error;
   const statsSummary = useMemo(
     () =>
       statsReady
