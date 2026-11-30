@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Menu, Search } from 'lucide-react';
 import { BrandMark } from '@/shared/components/BrandMark';
 import { Drawer } from '@/shared/ui';
@@ -28,6 +28,33 @@ export const LandingNav: React.FC<LandingNavProps> = ({ searchQuery, onSearch })
     setPrevQuery(searchQuery);
     setDraft(searchQuery);
   }
+
+  // Đổ bóng khi đã cuộn khỏi đầu trang; gạch chân mục đang xem.
+  const [scrolled, setScrolled] = useState(false);
+  const [activeId, setActiveId] = useState<string | null>(null);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    if (typeof IntersectionObserver === 'undefined') {
+      return () => window.removeEventListener('scroll', onScroll);
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.filter((en) => en.isIntersecting);
+        if (visible.length > 0) setActiveId(visible[visible.length - 1].target.id);
+      },
+      { rootMargin: '-45% 0px -50% 0px' },
+    );
+    LINKS.forEach((link) => {
+      const el = document.getElementById(link.id);
+      if (el) observer.observe(el);
+    });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      observer.disconnect();
+    };
+  }, []);
 
   const go = (e: React.MouseEvent<HTMLAnchorElement>, id: string) => {
     e.preventDefault();
@@ -68,8 +95,14 @@ export const LandingNav: React.FC<LandingNavProps> = ({ searchQuery, onSearch })
   );
 
   return (
-    <header className='sticky top-0 z-40 border-b border-stone-200/80 bg-[#FAF8F5]/95 backdrop-blur-sm'>
-      <div className='mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6'>
+    <header
+      className={`sticky top-0 z-40 border-b bg-[#FAF8F5]/95 backdrop-blur-sm transition-shadow ${
+        scrolled
+          ? 'border-stone-200/80 shadow-[0_1px_12px_rgba(23,23,23,0.06)]'
+          : 'border-transparent'
+      }`}
+    >
+      <div className='mx-auto flex h-16 max-w-6xl items-center gap-4 px-4 sm:px-6'>
         <a
           href='/'
           onClick={(e) => go(e, LANDING_SECTION_IDS.top)}
@@ -91,10 +124,11 @@ export const LandingNav: React.FC<LandingNavProps> = ({ searchQuery, onSearch })
               key={link.id}
               href={`#${link.id}`}
               onClick={(e) => go(e, link.id)}
+              aria-current={activeId === link.id ? 'location' : undefined}
               className={
                 'pill' in link
-                  ? 'ml-1 rounded-full border border-orange-200 bg-orange-50 px-3 py-1 text-[#C2410C] hover:border-[#F97316]'
-                  : 'rounded-full px-3 py-1 hover:text-[#171717]'
+                  ? 'ml-1 rounded-full border border-orange-200 bg-orange-50 px-3 py-1 text-[#C2410C] hover:border-[#F97316] aria-[current=location]:border-[#F97316]'
+                  : 'rounded-full px-3 py-1 underline-offset-[6px] decoration-[#171717] decoration-2 hover:text-[#171717] aria-[current=location]:text-[#171717] aria-[current=location]:underline'
               }
             >
               {t(`portal.nav.${link.key}`)}
