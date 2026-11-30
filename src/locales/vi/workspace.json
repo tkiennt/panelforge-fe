@@ -1020,6 +1020,7 @@
   "producer": {
     "schedule": {
       "title": "Lịch hạn",
+      "subtitle": "Các chương đang làm trên toàn studio · 6 tuần",
       "description": "Các chương đang làm trên toàn studio · 6 tuần",
       "loadError": "Không thể tải danh sách series",
       "attentionTitle": "Cần chú ý",
@@ -1083,6 +1084,10 @@
       "deleteError": "Lỗi xóa thành viên",
       "deleteErrorDesc": "Không thể xóa thành viên khỏi studio",
       "allRoles": "Tất cả",
+      "filterAll": "Tất cả",
+      "kpiMembers": "Thành viên",
+      "pendingInvitesSub": "{count} lời mời chưa nhận",
+      "kpiOpen": "Việc đang mở",
       "filterLate": "Có việc trễ",
       "filterInvited": "Chờ nhận lời mời"
     },
@@ -1117,7 +1122,16 @@
       "colPublishedChapters": "Chương phát hành",
       "colReads": "Lượt đọc",
       "colRevenue": "Doanh thu",
-      "colAvgPerChapter": "TB / chương"
+      "colAvgPerChapter": "TB / chương",
+      "period6mShort": "6 tháng",
+      "emptyMonthlyTitle": "Chưa có dữ liệu theo tháng",
+      "emptyMonthlyDesc": "Dữ liệu doanh thu hàng tháng sẽ hiển thị khi có phát sinh giao dịch.",
+      "emptyShareTitle": "Chưa có tỷ trọng",
+      "emptyShareDesc": "Chưa có dữ liệu tỷ trọng doanh thu giữa các series.",
+      "emptyLangTitle": "Chưa có doanh thu theo ngôn ngữ",
+      "emptyLangDesc": "Dữ liệu doanh thu phân bổ theo ngôn ngữ phát hành sẽ xuất hiện tại đây.",
+      "readerPanelTitle": "Lượt đọc",
+      "readerPanelSubtitle": "Độc giả riêng biệt, biểu đồ thời gian và lượt đọc từng chương"
     },
     "settings": {
       "title": "Cài đặt studio",
@@ -1140,8 +1154,26 @@
       "ruleAiTitle": "Đề xuất AI cần người chấp nhận",
       "ruleAiDesc": "Luôn bật, không tắt được",
       "lockedBadge": "Khoá",
-      "auditLogTitle": "Nhật ký hoạt động"
+      "auditLogTitle": "Nhật ký hoạt động",
+      "ownerLabel": "Chủ sở hữu:"
     }
+  },
+  "charts": {
+    "trendLoadError": "Lỗi tải biểu đồ lượt đọc",
+    "viewsOverTime": "Lượt đọc theo thời gian",
+    "viewsBySeries": "Lượt đọc theo bộ truyện",
+    "topNote": "Top {count} bộ truyện",
+    "ariaLabel": "Biểu đồ xếp hạng lượt đọc theo bộ truyện",
+    "other": "Khác"
+  },
+  "readerStats": {
+    "empty": "Không có dữ liệu lượt đọc",
+    "totalViews": "Tổng lượt đọc",
+    "uniqueReaders": "Độc giả riêng biệt",
+    "series": "Bộ truyện",
+    "views": "Lượt đọc",
+    "chapterLabel": "Chương {number}",
+    "unpublished": "Chưa phát hành"
   },
   "dashboard": {
     "phase": {

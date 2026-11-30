@@ -253,10 +253,13 @@ export const workspaceService = {
     try {
       const response = await axiosClient.put(`/Workspaces/${id}`, request);
       return response.data;
-    } catch (error) {
-      throw new Error(
+    } catch (error: any) {
+      const err: any = new Error(
         await parseErrorResponse(error, translate('errors.services.workspace.updateFailed')),
       );
+      err.status = error?.response?.status;
+      err.code = error?.response?.data?.code;
+      throw err;
     }
   },
 

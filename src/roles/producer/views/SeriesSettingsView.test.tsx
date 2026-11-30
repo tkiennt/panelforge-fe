@@ -4,9 +4,9 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SeriesSettingsView } from './SeriesSettingsView';
-import { seriesService } from '@/services/series.service';
+import { seriesService, SeriesDetailDto } from '@/services/series.service';
 import { chapterService } from '@/services/chapter.service';
-import { pipelineService } from '@/services/pipeline.service';
+import { pipelineService, PipelineStageDto } from '@/services/pipeline.service';
 import { revenuePendingAdapter } from '@/services/pending/revenuePending.adapter';
 
 const mockShowToast = vi.fn();
@@ -44,13 +44,41 @@ vi.mock('@/services/pending/revenuePending.adapter', () => ({
 describe('SeriesSettingsView (P10)', () => {
   let queryClient: QueryClient;
 
-  const mockSeries = {
+  const mockSeries: SeriesDetailDto = {
     id: 'ser-1',
+    workspaceId: 'ws-1',
     title: 'Dragon Quest',
     format: 'Webtoon',
+    genre: 'Action',
+    readingDirection: 'RTL',
     originalLanguage: 'vi',
     releaseLanguages: ['en'],
+    chaptersCount: 0,
+    chapters: [],
+    createdAt: '2026-01-01T00:00:00Z',
+    updatedAt: '2026-01-01T00:00:00Z',
   };
+
+  const mockStages: PipelineStageDto[] = [
+    {
+      id: 'stg-1',
+      name: 'Phác thảo',
+      slug: 'sketch',
+      stageOrder: 1,
+      isApprovalGate: false,
+      isInitial: true,
+      isTerminal: false,
+    },
+    {
+      id: 'stg-2',
+      name: 'Đi nét',
+      slug: 'ink',
+      stageOrder: 2,
+      isApprovalGate: false,
+      isInitial: false,
+      isTerminal: false,
+    },
+  ];
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -60,12 +88,15 @@ describe('SeriesSettingsView (P10)', () => {
       },
     });
 
-    vi.mocked(seriesService.getSeriesById).mockResolvedValue(mockSeries as any);
-    vi.mocked(chapterService.getChaptersBySeries).mockResolvedValue({ items: [], total: 0 } as any);
-    vi.mocked(pipelineService.getPipelineStages).mockResolvedValue([
-      { id: 'stg-1', name: 'Phác thảo', order: 1 } as any,
-      { id: 'stg-2', name: 'Đi nét', order: 2 } as any,
-    ]);
+    vi.mocked(seriesService.getSeriesById).mockResolvedValue(mockSeries);
+    vi.mocked(chapterService.getChaptersBySeries).mockResolvedValue({
+      items: [],
+      totalCount: 0,
+      pageIndex: 1,
+      pageSize: 20,
+      totalPages: 1,
+    });
+    vi.mocked(pipelineService.getPipelineStages).mockResolvedValue(mockStages);
     vi.mocked(revenuePendingAdapter.getSeriesStorage).mockResolvedValue({
       seriesId: 'ser-1',
       usedGb: 45,
@@ -104,7 +135,7 @@ describe('SeriesSettingsView (P10)', () => {
     vi.mocked(seriesService.updateSeriesLanguages).mockResolvedValue({
       ...mockSeries,
       releaseLanguages: ['en', 'ja'],
-    } as any);
+    });
 
     renderComponent();
 

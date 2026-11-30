@@ -4,7 +4,8 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StudioSettingsView } from './StudioSettingsView';
-import { workspaceService } from '@/services/workspace.service';
+import { workspaceService, WorkspaceUsageDto } from '@/services/workspace.service';
+import type { WorkspaceDto } from '@/types';
 
 const mockShowToast = vi.fn();
 vi.mock('@/shared/context/ToastContext', () => ({
@@ -30,25 +31,37 @@ vi.mock('@/shared/views/studio-overview/StudioAuditTab', () => ({
 describe('StudioSettingsView (P05)', () => {
   let queryClient: QueryClient;
 
-  const mockWorkspace = {
+  const mockWorkspace: WorkspaceDto = {
     id: 'ws-1',
     name: 'Manga Studio X',
     description: 'Studio description',
     ownerId: 'u-owner',
     ownerName: 'Owner Name',
     ownerEmail: 'owner@studio.com',
-    plan: 'PRO',
     usedStorageBytes: 25 * 1024 * 1024 * 1024,
     storageQuotaBytes: 100 * 1024 * 1024 * 1024,
+    createdAt: '2026-01-01T00:00:00Z',
+    memberCount: 12,
+    isOwner: true,
   };
 
-  const mockUsage = {
+  const mockUsage: WorkspaceUsageDto = {
     workspaceId: 'ws-1',
     activeMemberCount: 12,
     storage: {
       used: 25 * 1024 * 1024 * 1024,
       quota: 100 * 1024 * 1024 * 1024,
+      isUnlimited: false,
+      percentUsed: 25,
     },
+    aiTokens: null,
+    aiEnabled: false,
+    images: null,
+  };
+
+  const mockAuditLogs = {
+    items: [],
+    total: 0,
   };
 
   beforeEach(() => {
@@ -59,13 +72,10 @@ describe('StudioSettingsView (P05)', () => {
       },
     });
 
-    vi.mocked(workspaceService.getWorkspaceById).mockResolvedValue(mockWorkspace as any);
-    vi.mocked(workspaceService.getWorkspaceUsage).mockResolvedValue(mockUsage as any);
+    vi.mocked(workspaceService.getWorkspaceById).mockResolvedValue(mockWorkspace);
+    vi.mocked(workspaceService.getWorkspaceUsage).mockResolvedValue(mockUsage);
     vi.mocked(workspaceService.getMembers).mockResolvedValue([]);
-    vi.mocked(workspaceService.getWorkspaceAuditLogs).mockResolvedValue({
-      items: [],
-      total: 0,
-    } as any);
+    vi.mocked(workspaceService.getWorkspaceAuditLogs).mockResolvedValue(mockAuditLogs);
   });
 
   const renderComponent = () => {
@@ -131,7 +141,7 @@ describe('StudioSettingsView (P05)', () => {
     vi.mocked(workspaceService.updateWorkspace).mockResolvedValue({
       ...mockWorkspace,
       name: 'Studio Updated',
-    } as any);
+    });
 
     renderComponent();
 

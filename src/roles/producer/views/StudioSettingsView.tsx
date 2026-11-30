@@ -1,15 +1,24 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Loader2, Lock } from 'lucide-react';
+import { Loader2, Lock, RotateCw, AlertCircle } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { PageHeader } from '@/shared/ui/Surface';
 import { Panel } from '@/shared/ui/dashboard/Panel';
+import { Alert } from '@/shared/ui';
 import { useToast } from '@/shared/context/ToastContext';
-import { workspaceService, type WorkspaceMemberDto } from '@/services/workspace.service';
+import {
+  workspaceService,
+  type WorkspaceDto,
+  type WorkspaceMemberDto,
+} from '@/services/workspace.service';
 import { StudioAuditTab } from '@/shared/views/studio-overview/StudioAuditTab';
 
-export const StudioSettingsView: React.FC = () => {
+export interface StudioSettingsViewProps {
+  onWorkspaceUpdated?: (workspace: WorkspaceDto) => void;
+}
+
+export const StudioSettingsView: React.FC<StudioSettingsViewProps> = ({ onWorkspaceUpdated }) => {
   const { workspaceId = '' } = useParams<{ workspaceId: string }>();
   const { t } = useTranslation('workspace');
   const queryClient = useQueryClient();
@@ -23,6 +32,7 @@ export const StudioSettingsView: React.FC = () => {
   const {
     data: workspace,
     isLoading: isWsLoading,
+    isError: isWsError,
     refetch: refetchWorkspace,
   } = useQuery({
     queryKey: ['workspace', workspaceId],
@@ -55,6 +65,7 @@ export const StudioSettingsView: React.FC = () => {
   const {
     data: auditData,
     isLoading: isAuditLoading,
+    isError: isAuditError,
     refetch: refetchAudit,
   } = useQuery({
     queryKey: ['workspace', workspaceId, 'audit-logs'],
@@ -69,17 +80,22 @@ export const StudioSettingsView: React.FC = () => {
     return [];
   }, [auditData]);
 
-  // Calculate member and storage metrics
+  // Item 17: Bỏ maxSeats = max(..., 50) và 100 GB; chỉ hiện số đếm, quota từ usage, không có thì "—"
   const totalMembersCount = members.length;
-  const maxSeats = usage?.activeMemberCount ? Math.max(usage.activeMemberCount, 50) : 50;
-  const memberPct = Math.min(100, Math.round((totalMembersCount / maxSeats) * 100));
+  const seatQuota = usage?.activeMemberCount ?? null;
+  const memberPct =
+    seatQuota !== null && seatQuota > 0
+      ? Math.min(100, Math.round((totalMembersCount / seatQuota) * 100))
+      : null;
 
-  const usedBytes = usage?.storage?.used ?? workspace?.usedStorageBytes ?? 0;
-  const quotaBytes =
-    usage?.storage?.quota ?? workspace?.storageQuotaBytes ?? 100 * 1024 * 1024 * 1024;
-  const usedGb = (usedBytes / (1024 * 1024 * 1024)).toFixed(1);
-  const quotaGb = (quotaBytes / (1024 * 1024 * 1024)).toFixed(0);
-  const storagePct = quotaBytes > 0 ? Math.min(100, Math.round((usedBytes / quotaBytes) * 100)) : 0;
+  const usedBytes = usage?.storage?.used ?? workspace?.usedStorageBytes ?? null;
+  const quotaBytes = usage?.storage?.quota ?? workspace?.storageQuotaBytes ?? null;
+  const usedGb = usedBytes !== null ? (usedBytes / (1024 * 1024 * 1024)).toFixed(1) : null;
+  const quotaGb = quotaBytes !== null ? (quotaBytes / (1024 * 1024 * 1024)).toFixed(0) : null;
+  const storagePct =
+    usedBytes !== null && quotaBytes !== null && quotaBytes > 0
+      ? Math.min(100, Math.round((usedBytes / quotaBytes) * 100))
+      : null;
 
   // Mutation to update workspace
   const updateMutation = useMutation({
@@ -89,6 +105,12 @@ export const StudioSettingsView: React.FC = () => {
       queryClient.setQueryData(['workspace', workspaceId], updated);
       queryClient.invalidateQueries({ queryKey: ['workspaces'] });
       queryClient.invalidateQueries({ queryKey: ['workspace', workspaceId] });
+      queryClient.invalidateQueries({ queryKey: ['my-workspaces'] });
+
+      // Item 15: dispatch event and callback to update switcher and App.tsx
+      window.dispatchEvent(new CustomEvent('workspace-updated', { detail: updated }));
+      onWorkspaceUpdated?.(updated);
+
       showToast(t('producer.settings.saveSuccess', 'Đã lưu cài đặt studio'), undefined, {
         tone: 'success',
       });
@@ -96,9 +118,10 @@ export const StudioSettingsView: React.FC = () => {
     onError: (err: unknown) => {
       const errMsg = err instanceof Error ? err.message : '';
       const isConflict =
+        (err as { status?: number })?.status === 409 ||
         errMsg.includes('409') ||
         errMsg.toLowerCase().includes('conflict') ||
-        (err as { status?: number })?.status === 409;
+        errMsg.toLowerCase().includes('xung đột');
 
       if (isConflict) {
         refetchWorkspace();
@@ -149,6 +172,22 @@ export const StudioSettingsView: React.FC = () => {
           <Loader2 className='w-5 h-5 animate-spin text-stone-400' />
           <span>{t('producer.revenue.loading', 'Đang tải dữ liệu...')}</span>
         </div>
+      ) : isWsError ? (
+        // Item 18: Lỗi tải workspace phải hiện lỗi + thử lại, không dựng form tên rỗng
+        <div className='p-6 text-center text-rose-600 bg-rose-50 dark:bg-rose-950/20 rounded-xl border border-rose-200 dark:border-rose-800 space-y-3'>
+          <AlertCircle className='w-5 h-5 mx-auto text-rose-500' />
+          <p className='text-sm font-semibold'>
+            {t('producer.settings.loadError', 'Không thể tải thông tin studio')}
+          </p>
+          <button
+            type='button'
+            onClick={() => refetchWorkspace()}
+            className='inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-white rounded-lg border border-stone-300 hover:bg-stone-50 cursor-pointer shadow-2xs'
+          >
+            <RotateCw className='w-3.5 h-3.5' />
+            <span>{t('common.retry', 'Thử lại')}</span>
+          </button>
+        </div>
       ) : (
         <form onSubmit={handleSave} className='space-y-4'>
           {/* Lưới 2 cột */}
@@ -194,7 +233,7 @@ export const StudioSettingsView: React.FC = () => {
 
               {workspace?.ownerName && (
                 <div className='pt-2 border-t border-stone-100 dark:border-stone-800 text-xs text-stone-500 flex justify-between'>
-                  <span>Chủ sở hữu:</span>
+                  <span>{t('producer.settings.ownerLabel', 'Chủ sở hữu:')}</span>
                   <span className='font-medium text-stone-700 dark:text-stone-300'>
                     {workspace.ownerName} ({workspace.ownerEmail})
                   </span>
@@ -216,15 +255,18 @@ export const StudioSettingsView: React.FC = () => {
                       {t('producer.settings.membersLabel', 'Thành viên (kể cả lời mời)')}
                     </span>
                     <span className='font-bold text-stone-900 dark:text-stone-100 font-mono'>
-                      {totalMembersCount} / {maxSeats}
+                      {totalMembersCount}
+                      {seatQuota !== null ? ` / ${seatQuota}` : ''}
                     </span>
                   </div>
-                  <div className='w-full h-2 bg-stone-100 dark:bg-stone-800 rounded-full overflow-hidden'>
-                    <div
-                      className='h-full bg-blue-600 rounded-full transition-all'
-                      style={{ width: `${memberPct}%` }}
-                    />
-                  </div>
+                  {memberPct !== null && (
+                    <div className='w-full h-2 bg-stone-100 dark:bg-stone-800 rounded-full overflow-hidden'>
+                      <div
+                        className='h-full bg-blue-600 rounded-full transition-all'
+                        style={{ width: `${memberPct}%` }}
+                      />
+                    </div>
+                  )}
                 </div>
 
                 {/* Hàng 2: Lưu trữ */}
@@ -234,15 +276,18 @@ export const StudioSettingsView: React.FC = () => {
                       {t('producer.settings.storageLabel', 'Lưu trữ (mọi series)')}
                     </span>
                     <span className='font-bold text-stone-900 dark:text-stone-100 font-mono'>
-                      {usedGb} / {quotaGb} GB
+                      {usedGb !== null ? usedGb : '—'}
+                      {quotaGb !== null ? ` / ${quotaGb} GB` : ''}
                     </span>
                   </div>
-                  <div className='w-full h-2 bg-stone-100 dark:bg-stone-800 rounded-full overflow-hidden'>
-                    <div
-                      className='h-full bg-orange-600 rounded-full transition-all'
-                      style={{ width: `${storagePct}%` }}
-                    />
-                  </div>
+                  {storagePct !== null && (
+                    <div className='w-full h-2 bg-stone-100 dark:bg-stone-800 rounded-full overflow-hidden'>
+                      <div
+                        className='h-full bg-orange-600 rounded-full transition-all'
+                        style={{ width: `${storagePct}%` }}
+                      />
+                    </div>
+                  )}
                 </div>
               </Panel>
 
@@ -340,13 +385,29 @@ export const StudioSettingsView: React.FC = () => {
 
       {/* Panel Nhật ký hoạt động */}
       <Panel title={t('producer.settings.auditLogTitle', 'Nhật ký hoạt động')} className='p-4 mt-2'>
-        <StudioAuditTab
-          logs={auditLogs}
-          loading={isAuditLoading}
-          onRefresh={refetchAudit}
-          workspaceName={workspace?.name}
-          members={members}
-        />
+        {isAuditError ? (
+          <div className='space-y-2 py-4'>
+            <Alert tone='danger'>
+              {t('producer.settings.auditError', 'Không thể tải nhật ký hoạt động')}
+            </Alert>
+            <button
+              type='button'
+              onClick={() => refetchAudit()}
+              className='inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-stone-200 bg-white hover:bg-stone-50 cursor-pointer'
+            >
+              <RotateCw className='w-3.5 h-3.5' />
+              <span>{t('common.retry', 'Thử lại')}</span>
+            </button>
+          </div>
+        ) : (
+          <StudioAuditTab
+            logs={auditLogs}
+            loading={isAuditLoading}
+            onRefresh={refetchAudit}
+            workspaceName={workspace?.name}
+            members={members}
+          />
+        )}
       </Panel>
     </div>
   );

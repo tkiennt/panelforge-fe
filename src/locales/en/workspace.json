@@ -1020,6 +1020,7 @@
   "producer": {
     "schedule": {
       "title": "Schedule",
+      "subtitle": "Active chapters across the studio · 6 weeks",
       "description": "Active chapters across the studio · 6 weeks",
       "loadError": "Unable to load series list",
       "attentionTitle": "Needs Attention",
@@ -1083,6 +1084,10 @@
       "deleteError": "Failed to remove member",
       "deleteErrorDesc": "Could not remove member from studio",
       "allRoles": "All",
+      "filterAll": "All",
+      "kpiMembers": "Members",
+      "pendingInvitesSub": "{count} pending invitations",
+      "kpiOpen": "Open Tasks",
       "filterLate": "Has overdue tasks",
       "filterInvited": "Pending invitation"
     },
@@ -1117,7 +1122,16 @@
       "colPublishedChapters": "Published Chapters",
       "colReads": "Reads",
       "colRevenue": "Revenue",
-      "colAvgPerChapter": "Avg / chapter"
+      "colAvgPerChapter": "Avg / chapter",
+      "period6mShort": "6 months",
+      "emptyMonthlyTitle": "No monthly data",
+      "emptyMonthlyDesc": "Monthly revenue data will appear when transactions occur.",
+      "emptyShareTitle": "No revenue share data",
+      "emptyShareDesc": "Revenue share data among series is not available yet.",
+      "emptyLangTitle": "No revenue by language",
+      "emptyLangDesc": "Revenue data by release language will appear here.",
+      "readerPanelTitle": "Readership",
+      "readerPanelSubtitle": "Unique readers, trend over time and chapter reads"
     },
     "settings": {
       "title": "Studio Settings",
@@ -1140,8 +1154,26 @@
       "ruleAiTitle": "AI suggestions require human approval",
       "ruleAiDesc": "Always enabled, cannot be disabled",
       "lockedBadge": "Locked",
-      "auditLogTitle": "Activity Log"
+      "auditLogTitle": "Activity Log",
+      "ownerLabel": "Owner:"
     }
+  },
+  "charts": {
+    "trendLoadError": "Failed to load reader trend",
+    "viewsOverTime": "Views Over Time",
+    "viewsBySeries": "Views by Series",
+    "topNote": "Top {count} series",
+    "ariaLabel": "Ranked views by series chart",
+    "other": "Other"
+  },
+  "readerStats": {
+    "empty": "No reader stats available",
+    "totalViews": "Total Views",
+    "uniqueReaders": "Unique Readers",
+    "series": "Series",
+    "views": "Views",
+    "chapterLabel": "Chapter {number}",
+    "unpublished": "Unpublished"
   },
   "dashboard": {
     "phase": {

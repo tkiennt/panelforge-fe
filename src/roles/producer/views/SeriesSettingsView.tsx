@@ -1,14 +1,15 @@
 import React, { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Loader2, Sliders, Share2, Layers, AlertCircle, ArrowRight } from 'lucide-react';
+import { Loader2, Sliders, Share2, Layers, AlertCircle, ArrowRight, RotateCw } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { ProducerSharedHeader } from '@/shared/features/production-workspace/ProducerSharedHeader';
 import { Panel } from '@/shared/ui/dashboard/Panel';
-import { Badge } from '@/shared/ui';
+import { Badge, EmptyState, Alert } from '@/shared/ui';
 import { useToast } from '@/shared/context/ToastContext';
 import { seriesService } from '@/services/series.service';
 import { chapterService } from '@/services/chapter.service';
+import { workspaceService } from '@/services/workspace.service';
 import { pipelineService, type PipelineStageDto } from '@/services/pipeline.service';
 import { revenuePendingAdapter } from '@/services/pending/revenuePending.adapter';
 import { getLanguageToken } from '../lib/langTokens';
@@ -34,6 +35,7 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
   const [isPipelineModalOpen, setIsPipelineModalOpen] = useState(false);
   const [isPresetsModalOpen, setIsPresetsModalOpen] = useState(false);
   const [isPreviewLinksModalOpen, setIsPreviewLinksModalOpen] = useState(false);
+  const [selectedPreviewChapterId, setSelectedPreviewChapterId] = useState<string>('');
 
   // 1. Fetch series info
   const {
@@ -58,6 +60,7 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
   const {
     data: pipelineStages = [],
     isLoading: isPipelineLoading,
+    isError: isPipelineError,
     refetch: refetchPipeline,
   } = useQuery<PipelineStageDto[]>({
     queryKey: ['series', seriesId, 'pipeline-stages'],
@@ -65,22 +68,23 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
     enabled: Boolean(seriesId),
   });
 
-  // 4. Fetch storage from pending adapter
+  // 4. Fetch storage from pending adapter, fallback to workspace usage
   const { data: storageData } = useQuery({
     queryKey: ['series', seriesId, 'storage'],
     queryFn: () => revenuePendingAdapter.getSeriesStorage(seriesId),
     enabled: Boolean(seriesId),
   });
 
-  // Compute active chapters count (Production + PostProduction)
+  const { data: workspaceUsage } = useQuery({
+    queryKey: ['workspace', workspaceId, 'usage'],
+    queryFn: () => workspaceService.getWorkspaceUsage(workspaceId),
+    enabled: Boolean(workspaceId) && !storageData,
+  });
+
+  // Compute active chapters count (ChapterStatus: InProduction)
   const chaptersList = chaptersData?.items || [];
-  const activeChaptersCount = chaptersList.filter(
-    (c) =>
-      String(c.status) === 'InProduction' ||
-      String(c.status) === 'InReview' ||
-      String(c.status) === 'ReadyForReview' ||
-      String(c.status) === 'Production',
-  ).length;
+  const sortedChapters = [...chaptersList].sort((a, b) => a.chapterNumber - b.chapterNumber);
+  const activeChaptersCount = sortedChapters.filter((c) => c.status === 'InProduction').length;
 
   const originalLang = (series?.originalLanguage || 'vi').toLowerCase();
   const releaseLangs = (series?.releaseLanguages || []).map((l) => l.toLowerCase());
@@ -102,9 +106,13 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
     },
     onError: (err: unknown) => {
       const msg = err instanceof Error ? err.message : '';
-      showToast(t('producer.seriesSettings.loadError', 'Không thể lưu ngôn ngữ phát hành'), msg, {
-        tone: 'danger',
-      });
+      showToast(
+        t('producer.seriesSettings.saveLanguageError', 'Không thể lưu ngôn ngữ phát hành'),
+        msg,
+        {
+          tone: 'danger',
+        },
+      );
     },
   });
 
@@ -132,17 +140,37 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
     });
   };
 
-  // Storage metrics
-  const usedGb = storageData?.usedGb ?? 38;
-  const quotaGb = storageData?.quotaGb ?? 100;
-  const isAlmostFull = quotaGb > 0 && usedGb / quotaGb >= 0.8;
-  const storageRatioPct = quotaGb > 0 ? Math.min(100, Math.round((usedGb / quotaGb) * 100)) : 0;
+  // Storage metrics (Item 1: null thì "—", nếu adapter không có thì lấy workspaceUsage)
+  const hasSeriesStorage = Boolean(
+    storageData && (storageData.usedGb != null || storageData.quotaGb != null),
+  );
+  const usedGb: number | null = hasSeriesStorage
+    ? (storageData?.usedGb ?? null)
+    : workspaceUsage?.storage?.used != null
+      ? Number((workspaceUsage.storage.used / (1024 * 1024 * 1024)).toFixed(1))
+      : null;
+  const quotaGb: number | null = hasSeriesStorage
+    ? (storageData?.quotaGb ?? null)
+    : workspaceUsage?.storage?.quota != null
+      ? Number((workspaceUsage.storage.quota / (1024 * 1024 * 1024)).toFixed(0))
+      : null;
+  const isStudioStorage = !hasSeriesStorage && workspaceUsage?.storage != null;
+
+  const isAlmostFull =
+    usedGb !== null && quotaGb !== null && quotaGb > 0 && usedGb / quotaGb >= 0.8;
+  const storageRatioPct =
+    usedGb !== null && quotaGb !== null && quotaGb > 0
+      ? Math.min(100, Math.round((usedGb / quotaGb) * 100))
+      : 0;
+
+  const activePreviewChapter =
+    sortedChapters.find((c) => c.id === selectedPreviewChapterId) || sortedChapters[0];
 
   const isLoading = isSeriesLoading || isPipelineLoading;
 
   return (
     <div
-      className='w-full min-h-screen bg-[#FAF9F5] font-sans text-stone-900 flex flex-col min-w-0'
+      className='w-full min-h-screen bg-stone-50 dark:bg-stone-900 font-sans text-stone-900 dark:text-stone-100 flex flex-col min-w-0'
       data-testid='series-settings-view'
     >
       <ProducerSharedHeader
@@ -166,14 +194,40 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
               <Sliders className='w-3.5 h-3.5' />
               <span>{t('producer.seriesSettings.presetsBtn', 'Quy chuẩn chữ')}</span>
             </button>
-            <button
-              type='button'
-              onClick={() => setIsPreviewLinksModalOpen(true)}
-              className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 hover:bg-stone-50 dark:hover:bg-stone-700 text-xs font-semibold text-stone-700 dark:text-stone-300 shadow-2xs cursor-pointer transition-colors'
-            >
-              <Share2 className='w-3.5 h-3.5' />
-              <span>{t('producer.seriesSettings.previewLinksBtn', 'Liên kết xem trước')}</span>
-            </button>
+            {sortedChapters.length > 0 && (
+              <div className='flex items-center gap-1.5'>
+                <select
+                  aria-label={t(
+                    'producer.seriesSettings.selectChapterPreview',
+                    'Chọn chương xem trước',
+                  )}
+                  value={activePreviewChapter?.id || ''}
+                  onChange={(e) => setSelectedPreviewChapterId(e.target.value)}
+                  className='px-2.5 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-xs font-semibold text-stone-700 dark:text-stone-300 shadow-2xs cursor-pointer'
+                >
+                  {sortedChapters.map((ch) => (
+                    <option key={ch.id} value={ch.id}>
+                      {t(
+                        'producer.seriesSettings.chapterOption',
+                        {
+                          num: ch.chapterNumber,
+                          title: ch.title ? ` - ${ch.title}` : '',
+                        },
+                        `Chương ${ch.chapterNumber}${ch.title ? ` - ${ch.title}` : ''}`,
+                      )}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type='button'
+                  onClick={() => setIsPreviewLinksModalOpen(true)}
+                  className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 hover:bg-stone-50 dark:hover:bg-stone-700 text-xs font-semibold text-stone-700 dark:text-stone-300 shadow-2xs cursor-pointer transition-colors'
+                >
+                  <Share2 className='w-3.5 h-3.5' />
+                  <span>{t('producer.seriesSettings.previewLinksBtn', 'Liên kết xem trước')}</span>
+                </button>
+              </div>
+            )}
           </div>
         }
       />
@@ -206,9 +260,34 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
               note={t('producer.seriesSettings.pipelineNote', 'công đoạn của mỗi trang')}
               className='p-5 space-y-4'
             >
-              <div className='flex flex-wrap items-center gap-2 pt-1'>
-                {pipelineStages.length > 0 ? (
-                  pipelineStages.map((stage, idx) => (
+              {isPipelineError ? (
+                <div className='space-y-2'>
+                  <Alert tone='danger'>
+                    {t(
+                      'producer.seriesSettings.pipelineError',
+                      'Không thể tải công đoạn quy trình',
+                    )}
+                  </Alert>
+                  <button
+                    type='button'
+                    onClick={() => refetchPipeline()}
+                    className='inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-stone-200 hover:bg-stone-50 cursor-pointer'
+                  >
+                    <RotateCw className='w-3.5 h-3.5' />
+                    <span>{t('common.retry', 'Thử lại')}</span>
+                  </button>
+                </div>
+              ) : pipelineStages.length === 0 ? (
+                <EmptyState
+                  title={t('producer.seriesSettings.pipelineEmpty', 'Chưa có công đoạn quy trình')}
+                  description={t(
+                    'producer.seriesSettings.pipelineEmptyDesc',
+                    'Chưa thiết lập quy trình sản xuất cho series này.',
+                  )}
+                />
+              ) : (
+                <div className='flex flex-wrap items-center gap-2 pt-1'>
+                  {pipelineStages.map((stage, idx) => (
                     <React.Fragment key={stage.id}>
                       <span className='inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300 border border-blue-200 dark:border-blue-800'>
                         {stage.name}
@@ -223,32 +302,12 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
                       )}
                       <ArrowRight className='w-3.5 h-3.5 text-stone-400' />
                     </React.Fragment>
-                  ))
-                ) : (
-                  <>
-                    <span className='inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200'>
-                      Phác thảo
-                    </span>
-                    <ArrowRight className='w-3.5 h-3.5 text-stone-400' />
-                    <Badge tone='success'>
-                      {t('producer.seriesSettings.layoutApprovalGate', 'Editor duyệt bố cục')}
-                    </Badge>
-                    <ArrowRight className='w-3.5 h-3.5 text-stone-400' />
-                    <span className='inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200'>
-                      Đi nét
-                    </span>
-                    <ArrowRight className='w-3.5 h-3.5 text-stone-400' />
-                    <span className='inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200'>
-                      Tô màu
-                    </span>
-                    <ArrowRight className='w-3.5 h-3.5 text-stone-400' />
-                  </>
-                )}
-
-                <Badge tone='success'>
-                  {t('producer.seriesSettings.finalApprovalGate', 'Editor duyệt trang cuối')}
-                </Badge>
-              </div>
+                  ))}
+                  <Badge tone='success'>
+                    {t('producer.seriesSettings.finalApprovalGate', 'Editor duyệt trang cuối')}
+                  </Badge>
+                </div>
+              )}
 
               <div className='flex items-center justify-between pt-3 border-t border-stone-100 dark:border-stone-800'>
                 <p className='text-xs text-stone-500 max-w-xl'>
@@ -312,31 +371,41 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
             {/* Panel 3: Lưu trữ ảnh */}
             <Panel
               title={t('producer.seriesSettings.storageTitle', 'Lưu trữ ảnh')}
-              note={series?.title}
+              note={
+                isStudioStorage
+                  ? t('producer.seriesSettings.storageStudioNote', 'Dung lượng studio')
+                  : series?.title
+              }
               className='p-5 space-y-3'
             >
               <div className='flex items-baseline justify-between'>
                 <div className='flex items-baseline gap-1.5'>
                   <span className='text-xl font-bold text-stone-900 dark:text-stone-100 font-mono'>
-                    {usedGb} GB
+                    {usedGb !== null ? `${usedGb} GB` : '—'}
                   </span>
-                  <span className='text-xs text-stone-500 font-mono'>/ {quotaGb} GB</span>
+                  <span className='text-xs text-stone-500 font-mono'>
+                    {quotaGb !== null ? `/ ${quotaGb} GB` : ''}
+                  </span>
                 </div>
-                <Badge tone={isAlmostFull ? 'warning' : 'success'}>
-                  {isAlmostFull
-                    ? t('producer.seriesSettings.storageAlmostFull', 'Sắp đầy')
-                    : t('producer.seriesSettings.storageNormal', 'Ổn')}
-                </Badge>
+                {quotaGb !== null && (
+                  <Badge tone={isAlmostFull ? 'warning' : 'success'}>
+                    {isAlmostFull
+                      ? t('producer.seriesSettings.storageAlmostFull', 'Sắp đầy')
+                      : t('producer.seriesSettings.storageNormal', 'Ổn')}
+                  </Badge>
+                )}
               </div>
 
-              <div className='w-full h-2 bg-stone-100 dark:bg-stone-800 rounded-full overflow-hidden'>
-                <div
-                  className={`h-full rounded-full transition-all ${
-                    isAlmostFull ? 'bg-amber-500' : 'bg-blue-600'
-                  }`}
-                  style={{ width: `${storageRatioPct}%` }}
-                />
-              </div>
+              {quotaGb !== null && (
+                <div className='w-full h-2 bg-stone-100 dark:bg-stone-800 rounded-full overflow-hidden'>
+                  <div
+                    className={`h-full rounded-full transition-all ${
+                      isAlmostFull ? 'bg-amber-500' : 'bg-blue-600'
+                    }`}
+                    style={{ width: `${storageRatioPct}%` }}
+                  />
+                </div>
+              )}
 
               <p className='text-xs text-stone-500 pt-1'>
                 {t(
@@ -373,13 +442,14 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
         />
       )}
 
-      {isPreviewLinksModalOpen && (
+      {isPreviewLinksModalOpen && activePreviewChapter && (
         <PreviewLinksModal
           isOpen={isPreviewLinksModalOpen}
           onClose={() => setIsPreviewLinksModalOpen(false)}
-          chapterId={chaptersList[0]?.id || ''}
-          chapterNumber={chaptersList[0]?.chapterNumber || 1}
-          chapterTitle={chaptersList[0]?.title || ''}
+          chapterId={activePreviewChapter.id}
+          chapterNumber={activePreviewChapter.chapterNumber}
+          chapterTitle={activePreviewChapter.title || ''}
+          chapterStatus={activePreviewChapter.status}
           onShowToast={showToast}
         />
       )}
