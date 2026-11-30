@@ -80,7 +80,7 @@ export const HeroSpotlight: React.FC<HeroSpotlightProps> = ({
         <button
           type='button'
           onClick={() => onOpenSeries(current)}
-          className='group relative mx-auto w-full max-w-sm rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#171717]'
+          className='group relative mx-auto w-full max-w-[220px] rounded-xl sm:max-w-xs lg:max-w-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#171717]'
           aria-label={t('catalog.openSeries', { title: current.title })}
         >
           <SeriesCover
@@ -94,7 +94,7 @@ export const HeroSpotlight: React.FC<HeroSpotlightProps> = ({
               {t(`format.${current.format}`)}
             </span>
             {hasFreePreview && (
-              <span className='absolute right-3 top-3 rounded-full bg-emerald-500 px-2.5 py-1 text-xs font-semibold text-white'>
+              <span className='absolute bottom-3 right-3 rounded-full bg-emerald-500 px-2.5 py-1 text-xs font-semibold text-white'>
                 {t('hero.freePreview')}
               </span>
             )}
@@ -123,7 +123,7 @@ export const HeroSpotlight: React.FC<HeroSpotlightProps> = ({
             </p>
           )}
           {(current.rating != null || current.viewCount != null) && (
-            <p className='mt-4 flex items-center gap-3 font-mono text-sm text-stone-600'>
+            <p className='mt-4 flex items-center gap-3 text-sm tabular-nums text-stone-600'>
               {current.rating != null && (
                 <span className='inline-flex items-center gap-1'>
                   <Star className='w-4 h-4 fill-amber-400 text-amber-400' aria-hidden='true' />

@@ -62,7 +62,7 @@ export const SeriesChapterDrawer: React.FC<SeriesChapterDrawerProps> = ({
       }
     >
       {series && (
-        <div className='space-y-5'>
+        <div className='space-y-5 px-5 py-4'>
           <div className='flex gap-4'>
             <SeriesCover
               title={series.title}
