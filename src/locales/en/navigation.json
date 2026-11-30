@@ -21,7 +21,9 @@
     "productionUtilities": "PRODUCTION UTILITIES",
     "qualityReview": "QUALITY REVIEW",
     "seriesResources": "SERIES RESOURCES",
-    "production": "PRODUCTION"
+    "production": "PRODUCTION",
+    "studio": "STUDIO",
+    "series": "SERIES"
   },
   "badges": {
     "pendingReview": "pending review"
@@ -100,7 +102,9 @@
     "productionScript": "Script",
     "readerAndReview": "Reader & Page Review",
     "handoff": "Handoff",
-    "seriesOverview": "Series overview"
+    "seriesOverview": "Series overview",
+    "backToStudio": "Studio overview",
+    "seriesCrew": "Crew"
   },
   "header": {
     "searchPlaceholder": "Search frames, dialogues, assets...",

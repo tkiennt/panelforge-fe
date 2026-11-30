@@ -52,6 +52,7 @@ import {
   HardDrive,
   Gauge,
   ListTodo,
+  ArrowLeft,
 } from 'lucide-react';
 import { AppShellSidebar } from './AppShellSidebar';
 import { StudioHubTabBar } from './StudioHubTabBar';
@@ -535,8 +536,23 @@ export function AppShell({
 
         return [
           {
+            section: t('navigation.sections.studio', 'STUDIO'),
+            items: [
+              {
+                icon: ArrowLeft,
+                label: t('navigation.menu.backToStudio', 'Tổng quan studio'),
+                href: `/workspaces/${workspaceId}/overview`,
+              },
+            ],
+          },
+          {
             section: t('navigation.sections.seriesResources', 'TÀI NGUYÊN SERIES'),
             items: [
+              {
+                icon: LayoutDashboard,
+                label: t('navigation.menu.seriesOverview', 'Tổng quan series'),
+                href: `/workspaces/${workspaceId}/series/${seriesId}/overview`,
+              },
               {
                 icon: BookMarked,
                 label: t('navigation.menu.bible', 'Series Bible'),
@@ -548,6 +564,11 @@ export function AppShell({
                       color: 'bg-amber-100 text-amber-800',
                     }
                   : undefined,
+              },
+              {
+                icon: Users,
+                label: t('navigation.menu.seriesCrew', 'Nhân sự'),
+                href: `/workspaces/${workspaceId}/series/${seriesId}/crew`,
               },
             ],
           },
@@ -603,7 +624,7 @@ export function AppShell({
               />
             ),
             label: s.title,
-            href: `/workspaces/${workspaceId}/series/${s.id}`,
+            href: `/workspaces/${workspaceId}/series/${s.id}/overview`,
             badge: count > 0 ? { type: 'count', count } : '›',
           };
         });

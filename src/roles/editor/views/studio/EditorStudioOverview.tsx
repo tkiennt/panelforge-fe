@@ -549,7 +549,7 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
                 .filter(isUnpublished)
                 .sort((x, y) => x.chapterNumber - y.chapterNumber);
               const currentChap = pickCurrentChapter(chapters);
-              const seriesOverviewUrl = `/workspaces/${encodeURIComponent(workspaceId)}/series/${encodeURIComponent(s.id)}`;
+              const seriesOverviewUrl = `/workspaces/${encodeURIComponent(workspaceId)}/series/${encodeURIComponent(s.id)}/overview`;
               const coverUrl = s.coverUrl;
 
               return (

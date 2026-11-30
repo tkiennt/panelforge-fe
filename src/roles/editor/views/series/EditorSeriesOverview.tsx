@@ -1,0 +1,434 @@
+import React, { useMemo } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useQueries, useQuery } from '@tanstack/react-query';
+import { Check } from 'lucide-react';
+import { useTranslation } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
+import { authService } from '@/services/auth.service';
+import { seriesService, type ChapterProgressDto } from '@/services/series.service';
+import { chapterService, type ReadinessCheckDto } from '@/services/chapter.service';
+import {
+  getSeriesDashboard,
+  getWeeklyThroughput,
+} from '@/services/pending/seriesDashboard.adapter';
+import { getChangeRequestReasons } from '@/services/pending/editorDashboard.adapter';
+import { buildEditorProductionUrl } from '@/app/routePaths';
+import { PageHeader } from '@/shared/ui/Surface';
+import { Alert } from '@/shared/ui/Alert';
+import { Skeleton } from '@/shared/ui/Skeleton';
+import { Button } from '@/shared/ui/Button';
+import {
+  BarChart,
+  HBarList,
+  KpiCard,
+  KpiRow,
+  Panel,
+  PhaseBar,
+  PhasePill,
+  StageLegend,
+  StageStackBar,
+} from '@/shared/ui/dashboard';
+import { formatDate } from '@/shared/ui/dashboard/format';
+import { chapterStatusToPhase } from '@/shared/lib/productionPhase';
+import { useEditorQueue } from '@/roles/editor/hooks';
+import { isUnpublished, phasePercents } from '@/roles/editor/utils/chapterProgress';
+
+export interface EditorSeriesOverviewProps {
+  workspaceRole?: string | null;
+}
+
+const READINESS_GROUPS = ['SCRIPT', 'BIBLE', 'SETUP'] as const;
+
+const groupPassed = (checks: ReadinessCheckDto[], group: string) =>
+  checks.filter((c) => c.group === group && c.mandatory).every((c) => c.passed);
+
+/** E04 · Tổng quan series (biến thể Editor): không có hành động của Producer, không có lượt đọc. */
+export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ workspaceRole }) => {
+  const { t, lang } = useTranslation();
+  const navigate = useNavigate();
+  const { workspaceId = '', seriesId = '' } = useParams<{
+    workspaceId: string;
+    seriesId: string;
+  }>();
+
+  const meQuery = useQuery({
+    queryKey: ['auth', 'me'],
+    queryFn: () => authService.getMe(),
+    staleTime: 5 * 60 * 1000,
+  });
+  const editorQueue = useEditorQueue(workspaceId, {
+    currentUserId: meQuery.data?.id,
+    workspaceRole,
+  });
+  const seriesQuery = useQuery({
+    queryKey: ['series', seriesId],
+    queryFn: () => seriesService.getSeriesById(seriesId),
+    enabled: Boolean(seriesId),
+  });
+  const progressQuery = useQuery({
+    queryKey: ['series-progress', seriesId],
+    queryFn: () => seriesService.getSeriesProgress(seriesId),
+    enabled: Boolean(seriesId),
+    staleTime: 30 * 1000,
+  });
+  const dashboardQuery = useQuery({
+    queryKey: ['pending-series-dashboard', seriesId],
+    queryFn: () => getSeriesDashboard(seriesId),
+    enabled: Boolean(seriesId),
+  });
+  const throughputQuery = useQuery({
+    queryKey: ['pending-throughput', workspaceId, seriesId],
+    queryFn: () => getWeeklyThroughput(workspaceId, seriesId),
+    enabled: Boolean(workspaceId && seriesId),
+  });
+  const reasonsQuery = useQuery({
+    queryKey: ['pending-cr-reasons', workspaceId, seriesId],
+    queryFn: () => getChangeRequestReasons(workspaceId, null),
+    enabled: Boolean(workspaceId),
+  });
+
+  const chapters = useMemo(
+    () =>
+      [...(progressQuery.data?.chapters ?? [])]
+        .filter(isUnpublished)
+        .sort((a, b) => a.chapterNumber - b.chapterNumber),
+    [progressQuery.data],
+  );
+  const productionChapter = chapters.find((c) => {
+    const phase = chapterStatusToPhase(c.status);
+    return phase === 'production' || phase === 'postProduction';
+  });
+  const preProductionChapters = chapters.filter(
+    (c) => chapterStatusToPhase(c.status) === 'preProduction',
+  );
+
+  const readinessQueries = useQueries({
+    queries: productionChapter
+      ? []
+      : preProductionChapters.map((c) => ({
+          queryKey: ['chapter-readiness', c.chapterId],
+          queryFn: () => chapterService.getChapterReadiness(c.chapterId),
+          staleTime: 30 * 1000,
+        })),
+  });
+
+  const seriesQueue = editorQueue.queue.filter((q) => q.seriesId === seriesId);
+  const kindsPresent = Array.from(new Set(seriesQueue.map((q) => q.kind)));
+  const series = seriesQuery.data;
+  const dashboard = dashboardQuery.data;
+  const throughput = throughputQuery.data ?? [];
+  const reasons = reasonsQuery.data ?? [];
+
+  const subtitle = [
+    series?.format,
+    series?.readingDirection != null
+      ? t(
+          `production.seriesOverview.direction.${String(series.readingDirection)}`,
+          String(series.readingDirection),
+        )
+      : null,
+    t(
+      'production.seriesOverview.activeChapters',
+      { count: chapters.length },
+      `${chapters.length} chương đang làm`,
+    ),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+  const openChapter = (chapter: ChapterProgressDto) =>
+    navigate(buildEditorProductionUrl(workspaceId, seriesId, { chapterId: chapter.chapterId }));
+
+  const statusText = (chapter: ChapterProgressDto) => {
+    const items = seriesQueue.filter((q) => q.chapterId === chapter.chapterId);
+    if (items.length === 0) {
+      return chapterStatusToPhase(chapter.status) === 'postProduction'
+        ? t('production.seriesOverview.waitProducer', 'Chờ Producer chốt')
+        : t('production.seriesOverview.nothingForYou', 'Không có mục chờ bạn');
+    }
+    const layout = items.filter((q) => q.kind === 'Layout').length;
+    const page = items.filter((q) => q.kind === 'Page').length;
+    const script = items.filter((q) => q.kind === 'Script').length;
+    return [
+      script > 0 ? t('production.seriesOverview.scriptWaiting', 'Kịch bản chờ bạn duyệt') : null,
+      layout > 0
+        ? t('production.seriesOverview.layoutWaiting', { n: layout }, `${layout} bố cục`)
+        : null,
+      page > 0
+        ? t('production.seriesOverview.pageWaiting', { n: page }, `${page} đợt trang`)
+        : null,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  };
+
+  const numberFmt = new Intl.NumberFormat(lang, { maximumFractionDigits: 1 });
+
+  return (
+    <div className='space-y-3.5 px-7 pb-10 pt-5 max-md:p-4' data-testid='editor-series-overview'>
+      <PageHeader title={series?.title ?? ''} description={subtitle} />
+
+      <KpiRow>
+        <KpiCard
+          label={t('production.seriesOverview.kpi.waiting', 'Chờ bạn duyệt')}
+          value={editorQueue.isLoading ? '—' : seriesQueue.length}
+          subLine={
+            seriesQueue.length === 0
+              ? t('production.seriesOverview.allHandled', 'Đã xử lý hết')
+              : kindsPresent.map((k) => t(`production.seriesOverview.kind.${k}`, k)).join(' · ')
+          }
+          subLineTone={seriesQueue.length === 0 ? 'ok' : 'muted'}
+        />
+        <KpiCard
+          label={t('production.seriesOverview.kpi.openCr', 'Yêu cầu sửa đang mở')}
+          value={dashboard?.openChangeRequests ?? '—'}
+        />
+        <KpiCard
+          label={t('production.seriesOverview.kpi.disputed', 'Đang tranh luận')}
+          value={dashboard?.disputedCount ?? '—'}
+          subLineTone={dashboard?.disputedCount ? 'bad' : 'muted'}
+        />
+        <KpiCard
+          label={t('production.seriesOverview.kpi.avgRound', 'Vòng sửa trung bình')}
+          value={
+            dashboard?.avgRevisionRound != null ? numberFmt.format(dashboard.avgRevisionRound) : '—'
+          }
+          subLine={t('production.seriesOverview.kpi.avgRoundNote', 'trên yêu cầu đang mở')}
+        />
+      </KpiRow>
+
+      <div className='grid grid-cols-1 gap-3.5 lg:grid-cols-2'>
+        <Panel
+          title={
+            productionChapter
+              ? t(
+                  'production.seriesOverview.stageProgress',
+                  { n: productionChapter.chapterNumber, pages: productionChapter.pageCount },
+                  `Tiến độ công đoạn · Ch.${productionChapter.chapterNumber} · ${productionChapter.pageCount} trang`,
+                )
+              : t(
+                  'production.seriesOverview.preProduction',
+                  'Tiền sản xuất · điều kiện để Producer bắt đầu',
+                )
+          }
+        >
+          {progressQuery.isLoading ? (
+            <Skeleton className='h-32 w-full' />
+          ) : progressQuery.isError ? (
+            <Alert
+              tone='danger'
+              title={t('production.seriesOverview.progressError', 'Không tải được tiến độ')}
+              action={
+                <Button size='sm' variant='secondary' onClick={() => void progressQuery.refetch()}>
+                  {t('production.retry', 'Thử lại')}
+                </Button>
+              }
+            />
+          ) : productionChapter ? (
+            <div className='space-y-2'>
+              {[...productionChapter.stages]
+                .sort((a, b) => a.stageOrder - b.stageOrder)
+                .map((st) => (
+                  <StageStackBar
+                    key={st.stageId}
+                    label={st.name}
+                    stages={{
+                      done: st.approved,
+                      review: st.submitted + st.inReview,
+                      doing: st.inProgress,
+                      fix: st.changesRequested,
+                      todo: st.notStarted,
+                    }}
+                  />
+                ))}
+              <StageLegend />
+            </div>
+          ) : preProductionChapters.length === 0 ? (
+            <p className='py-6 text-center text-xs text-stone-400'>
+              {t('production.seriesOverview.noActive', 'Chưa có chương đang làm')}
+            </p>
+          ) : (
+            <ul className='space-y-2'>
+              {preProductionChapters.map((c, idx) => {
+                const readiness = readinessQueries[idx];
+                const checks = readiness?.data?.checks ?? [];
+                const passed = READINESS_GROUPS.filter((g) => groupPassed(checks, g)).length;
+                return (
+                  <li key={c.chapterId}>
+                    <Link
+                      to={buildEditorProductionUrl(workspaceId, seriesId, {
+                        chapterId: c.chapterId,
+                        tab: 'script',
+                      })}
+                      className='flex items-center gap-3 rounded-lg px-2 py-1.5 text-xs hover:bg-stone-50'
+                    >
+                      <span
+                        className={cn(
+                          'h-2 w-2 rounded-full',
+                          passed === READINESS_GROUPS.length ? 'bg-emerald-500' : 'bg-amber-500',
+                        )}
+                        aria-hidden='true'
+                      />
+                      <span className='min-w-0 flex-1 truncate font-semibold text-stone-800'>
+                        {`Ch.${c.chapterNumber}${c.title ? ` · ${c.title}` : ''}`}
+                      </span>
+                      {readiness?.isLoading ? (
+                        <Skeleton className='h-4 w-24' />
+                      ) : readiness?.isError ? (
+                        <span className='text-rose-600'>
+                          {t('production.seriesOverview.readinessError', 'Lỗi tải điều kiện')}
+                        </span>
+                      ) : (
+                        <>
+                          {READINESS_GROUPS.map((g) => (
+                            <span
+                              key={g}
+                              className={cn(
+                                'inline-flex items-center gap-0.5 rounded-full border px-1.5',
+                                groupPassed(checks, g)
+                                  ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                                  : 'border-amber-200 bg-amber-50 text-amber-800',
+                              )}
+                            >
+                              {groupPassed(checks, g) ? (
+                                <Check className='h-3 w-3' aria-hidden='true' />
+                              ) : (
+                                '!'
+                              )}
+                              {t(`production.seriesOverview.readiness.${g}`, g)}
+                            </span>
+                          ))}
+                          <span className='text-stone-500'>{`${passed}/${READINESS_GROUPS.length}`}</span>
+                        </>
+                      )}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Panel>
+
+        <Panel
+          title={t(
+            'production.seriesOverview.throughput',
+            'Trang hoàn thành theo tuần · đã qua duyệt',
+          )}
+        >
+          {throughput.length === 0 ? (
+            <p className='py-6 text-center text-xs text-stone-400'>
+              {t('production.seriesOverview.noData', 'Chưa có dữ liệu')}
+            </p>
+          ) : (
+            <BarChart data={throughput.map((p) => ({ label: `T${p.week}`, value: p.pages }))} />
+          )}
+        </Panel>
+
+        <Panel
+          className='lg:col-span-2'
+          title={t('production.seriesOverview.reasons', 'Lý do yêu cầu sửa · tháng này')}
+        >
+          {reasons.length === 0 ? (
+            <p className='py-6 text-center text-xs text-stone-400'>
+              {t('production.seriesOverview.noData', 'Chưa có dữ liệu')}
+            </p>
+          ) : (
+            <HBarList items={reasons.map((r) => ({ label: r.label, value: r.value }))} />
+          )}
+        </Panel>
+      </div>
+
+      <Panel
+        title={t(
+          'production.seriesOverview.chaptersTitle',
+          'Các chương đang làm · bấm để mở chương',
+        )}
+      >
+        {chapters.length === 0 ? (
+          <p className='py-6 text-center text-xs text-stone-400'>
+            {t('production.seriesOverview.noActive', 'Chưa có chương đang làm')}
+          </p>
+        ) : (
+          <div className='overflow-x-auto'>
+            <table className='w-full min-w-[640px] text-left text-[13px]'>
+              <thead>
+                <tr className='border-b border-stone-200 text-xs text-stone-500'>
+                  <th className='p-2 font-medium'>
+                    {t('production.seriesOverview.col.chapter', 'Chương')}
+                  </th>
+                  <th className='p-2 font-medium'>
+                    {t('production.seriesOverview.col.phase', 'Giai đoạn')}
+                  </th>
+                  <th className='w-[26%] p-2 font-medium'>
+                    {t('production.seriesOverview.col.progress', 'Tiến độ')}
+                  </th>
+                  <th className='p-2 font-medium'>
+                    {t('production.seriesOverview.col.status', 'Tình trạng')}
+                  </th>
+                  <th className='p-2 font-medium'>
+                    {t('production.seriesOverview.col.waiting', 'Chờ bạn')}
+                  </th>
+                  <th className='p-2 font-medium'>
+                    {t('production.seriesOverview.col.due', 'Hạn')}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {chapters.map((c) => {
+                  const waiting = editorQueue.countsByChapter[c.chapterId] ?? 0;
+                  return (
+                    <tr
+                      key={c.chapterId}
+                      onClick={() => openChapter(c)}
+                      className='cursor-pointer border-b border-stone-100 hover:bg-stone-50'
+                    >
+                      <td className='p-2'>
+                        <Link
+                          to={buildEditorProductionUrl(workspaceId, seriesId, {
+                            chapterId: c.chapterId,
+                          })}
+                          className='font-semibold text-stone-900 hover:underline'
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          {`Ch.${c.chapterNumber}${c.title ? ` · ${c.title}` : ''}`}
+                        </Link>
+                        <div className='text-xs text-stone-500'>
+                          {t(
+                            'production.seriesOverview.pages',
+                            { n: c.pageCount },
+                            `${c.pageCount} trang`,
+                          )}
+                        </div>
+                      </td>
+                      <td className='p-2'>
+                        <PhasePill chapterStatus={c.status} variant='short' />
+                      </td>
+                      <td className='p-2'>
+                        <PhaseBar phases={phasePercents(c)} />
+                      </td>
+                      <td className='p-2 text-xs text-stone-500'>{statusText(c)}</td>
+                      <td className='p-2'>
+                        {waiting > 0 ? (
+                          <span className='rounded-full border border-amber-200 bg-amber-50 px-2 py-px text-xs font-semibold text-amber-800'>
+                            {waiting}
+                          </span>
+                        ) : (
+                          <span className='text-stone-400'>—</span>
+                        )}
+                      </td>
+                      <td className='p-2 text-xs text-stone-600'>
+                        {c.targetReleaseDate ? formatDate(c.targetReleaseDate) : '—'}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Panel>
+    </div>
+  );
+};
+
+export default EditorSeriesOverview;

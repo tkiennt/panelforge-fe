@@ -73,6 +73,26 @@ const SeriesEditorDeskRedirect: React.FC = () => {
   return <Navigate to={`../../review-queue?series=${encodeURIComponent(seriesId)}`} replace />;
 };
 
+/** Màn cấp series riêng của Editor (E04, E06); vai trò khác về trang mặc định của series. */
+const EditorSeriesScreen: React.FC<SeriesIndexRedirectProps & { screen: 'overview' | 'crew' }> = ({
+  currentWorkspaceRole,
+  activeProjectRoles,
+  currentRole,
+  screen,
+}) => {
+  const effectiveRole = resolveCurrentWorkspaceRole(
+    currentWorkspaceRole,
+    activeProjectRoles,
+    currentRole,
+  );
+  if (effectiveRole !== 'EDITOR') return <Navigate to='..' replace />;
+  return screen === 'overview' ? (
+    <EditorSeriesOverview workspaceRole={effectiveRole} />
+  ) : (
+    <EditorSeriesCrewView />
+  );
+};
+
 const ProductionRoleRouter: React.FC<SeriesIndexRedirectProps> = ({
   currentWorkspaceRole,
   activeProjectRoles,
@@ -194,6 +214,21 @@ const EditorDeskView = lazy(() =>
 const ChapterScrollReviewView = lazy(() =>
   import('@/roles/editor/views/scroll-review/ChapterScrollReviewView').then((m) => ({
     default: m.ChapterScrollReviewView,
+  })),
+);
+const EditorSeriesOverview = lazy(() =>
+  import('@/roles/editor/views/series/EditorSeriesOverview').then((m) => ({
+    default: m.EditorSeriesOverview,
+  })),
+);
+const EditorSeriesCrewView = lazy(() =>
+  import('@/roles/editor/views/series/EditorSeriesCrewView').then((m) => ({
+    default: m.EditorSeriesCrewView,
+  })),
+);
+const EditorSeriesBibleView = lazy(() =>
+  import('@/roles/editor/views/series/EditorSeriesBibleView').then((m) => ({
+    default: m.EditorSeriesBibleView,
   })),
 );
 const EditorChapterProductionView = lazy(() =>
@@ -761,6 +796,27 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                     </RequireWorkspaceRole>
                   }
                 />
+                {(['overview', 'crew'] as const).map((screen) => (
+                  <Route
+                    key={screen}
+                    path={screen}
+                    element={
+                      <RequireWorkspaceRole
+                        allowedRoles={['EDITOR']}
+                        currentWorkspaceRole={currentWorkspaceRole}
+                        currentRole={currentRole}
+                        activeRoles={activeProjectRoles}
+                      >
+                        <EditorSeriesScreen
+                          screen={screen}
+                          currentWorkspaceRole={currentWorkspaceRole}
+                          activeProjectRoles={activeProjectRoles}
+                          currentRole={currentRole}
+                        />
+                      </RequireWorkspaceRole>
+                    }
+                  />
+                ))}
                 <Route
                   path='bible'
                   element={
@@ -777,18 +833,26 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                       currentRole={currentRole}
                       activeRoles={activeProjectRoles}
                     >
-                      <SeriesBibleView
-                        activeProject={activeProject}
-                        onAddEntity={handleAddEntity}
-                        onSelectSeries={(p) => setActiveProject(p)}
-                        onEditEntity={(e) =>
-                          showToast(
-                            'Series Bible',
-                            t('navigation.app.openEntityDetail', { name: e.name }),
-                          )
-                        }
-                        onShowToast={showToast}
-                      />
+                      {resolveCurrentWorkspaceRole(
+                        currentWorkspaceRole,
+                        activeProjectRoles,
+                        currentRole,
+                      ) === 'EDITOR' ? (
+                        <EditorSeriesBibleView workspaceRole='EDITOR' />
+                      ) : (
+                        <SeriesBibleView
+                          activeProject={activeProject}
+                          onAddEntity={handleAddEntity}
+                          onSelectSeries={(p) => setActiveProject(p)}
+                          onEditEntity={(e) =>
+                            showToast(
+                              'Series Bible',
+                              t('navigation.app.openEntityDetail', { name: e.name }),
+                            )
+                          }
+                          onShowToast={showToast}
+                        />
+                      )}
                     </RequireWorkspaceRole>
                   }
                 />

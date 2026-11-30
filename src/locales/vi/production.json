@@ -2662,7 +2662,9 @@
     "ownSubmission": "Bạn đã nộp bản này — cần Editor khác xác nhận",
     "reasonLabel": "Lý do (bắt buộc khi yêu cầu làm lại)",
     "requestRework": "Yêu cầu làm lại",
-    "confirmCanon": "Xác nhận canon"
+    "confirmCanon": "Xác nhận canon",
+    "blockingList": "Đang chặn: {list} chưa thể bắt đầu sản xuất.",
+    "pendingNote": "Bản concept đang chờ xác nhận."
   },
   "pipelineTab": {
     "notStarted": "Chương {n} chưa bắt đầu sản xuất.",
@@ -2680,5 +2682,77 @@
     "gateBefore": "Cổng trước {stage}",
     "finalGate": "Editor duyệt trang cuối",
     "producerSignOff": "Producer chốt"
+  },
+  "seriesBible": {
+    "title": "Series Bible",
+    "emptyCategory": "Chưa có mục nào",
+    "waitingYou": "Chờ bạn xác nhận"
+  },
+  "seriesOverview": {
+    "direction": {
+      "RightToLeft": "Phải sang trái",
+      "LeftToRight": "Trái sang phải",
+      "Vertical": "Cuộn dọc",
+      "0": "Phải sang trái",
+      "1": "Trái sang phải",
+      "2": "Cuộn dọc"
+    },
+    "activeChapters": "{count} chương đang làm",
+    "waitProducer": "Chờ Producer chốt",
+    "nothingForYou": "Không có mục chờ bạn",
+    "scriptWaiting": "Kịch bản chờ bạn duyệt",
+    "layoutWaiting": "{n} bố cục",
+    "pageWaiting": "{n} đợt trang",
+    "kpi": {
+      "waiting": "Chờ bạn duyệt",
+      "openCr": "Yêu cầu sửa đang mở",
+      "disputed": "Đang tranh luận",
+      "avgRound": "Vòng sửa trung bình",
+      "avgRoundNote": "trên yêu cầu đang mở"
+    },
+    "allHandled": "Đã xử lý hết",
+    "kind": {
+      "Bible": "Bible",
+      "Script": "Kịch bản",
+      "Layout": "Bố cục",
+      "Page": "Trang",
+      "Resubmitted": "Nộp lại",
+      "Dispute": "Tranh luận",
+      "Translation": "Bản dịch"
+    },
+    "stageProgress": "Tiến độ công đoạn · Ch.{n} · {pages} trang",
+    "preProduction": "Tiền sản xuất · điều kiện để Producer bắt đầu",
+    "progressError": "Không tải được tiến độ",
+    "noActive": "Chưa có chương đang làm",
+    "readinessError": "Lỗi tải điều kiện",
+    "readiness": {
+      "SCRIPT": "Kịch bản",
+      "BIBLE": "Series Bible",
+      "SETUP": "Phân công"
+    },
+    "throughput": "Trang hoàn thành theo tuần · đã qua duyệt",
+    "noData": "Chưa có dữ liệu",
+    "reasons": "Lý do yêu cầu sửa · tháng này",
+    "chaptersTitle": "Các chương đang làm · bấm để mở chương",
+    "col": {
+      "chapter": "Chương",
+      "phase": "Giai đoạn",
+      "progress": "Tiến độ",
+      "status": "Tình trạng",
+      "waiting": "Chờ bạn",
+      "due": "Hạn"
+    },
+    "pages": "{n} trang"
+  },
+  "seriesCrew": {
+    "title": "Nhân sự",
+    "panelTitle": "Nhân sự theo chương · chương đang làm",
+    "readOnly": "Chỉ xem · Producer phân công",
+    "loadError": "Không tải được nhân sự",
+    "member": "Thành viên",
+    "openWork": "Việc mở",
+    "lot": "{stage} · {n} ô",
+    "overdue": "{n} trễ",
+    "missingSetup": "{list} chưa phân công đủ."
   }
 }

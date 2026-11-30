@@ -21,7 +21,9 @@
     "productionUtilities": "TIỆN ÍCH SẢN XUẤT",
     "qualityReview": "KIỂM DUYỆT",
     "seriesResources": "TÀI NGUYÊN SERIES",
-    "production": "SẢN XUẤT"
+    "production": "SẢN XUẤT",
+    "studio": "STUDIO",
+    "series": "SERIES"
   },
   "badges": {
     "pendingReview": "chờ duyệt"
@@ -100,7 +102,9 @@
     "productionScript": "Kịch bản",
     "readerAndReview": "Đọc thử & Soát trang",
     "handoff": "Bàn giao",
-    "seriesOverview": "Tổng quan series"
+    "seriesOverview": "Tổng quan series",
+    "backToStudio": "Tổng quan studio",
+    "seriesCrew": "Nhân sự"
   },
   "header": {
     "searchPlaceholder": "Tìm kiếm khung tranh, thoại, tư liệu...",

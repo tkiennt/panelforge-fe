@@ -2662,7 +2662,9 @@
     "ownSubmission": "You submitted this version — another editor must confirm it",
     "reasonLabel": "Reason (required to request rework)",
     "requestRework": "Request rework",
-    "confirmCanon": "Confirm canon"
+    "confirmCanon": "Confirm canon",
+    "blockingList": "Blocking: {list} cannot start production yet.",
+    "pendingNote": "The concept is waiting for confirmation."
   },
   "pipelineTab": {
     "notStarted": "Chapter {n} has not started production.",
@@ -2680,5 +2682,77 @@
     "gateBefore": "Gate before {stage}",
     "finalGate": "Editor final page review",
     "producerSignOff": "Producer sign-off"
+  },
+  "seriesBible": {
+    "title": "Series Bible",
+    "emptyCategory": "No entries yet",
+    "waitingYou": "Waiting for you"
+  },
+  "seriesOverview": {
+    "direction": {
+      "RightToLeft": "Right to left",
+      "LeftToRight": "Left to right",
+      "Vertical": "Vertical scroll",
+      "0": "Right to left",
+      "1": "Left to right",
+      "2": "Vertical scroll"
+    },
+    "activeChapters": "{count} chapters in progress",
+    "waitProducer": "Waiting for producer sign-off",
+    "nothingForYou": "Nothing waiting for you",
+    "scriptWaiting": "Script waiting for you",
+    "layoutWaiting": "{n} layouts",
+    "pageWaiting": "{n} page batches",
+    "kpi": {
+      "waiting": "Waiting for you",
+      "openCr": "Open change requests",
+      "disputed": "Disputed",
+      "avgRound": "Average revision round",
+      "avgRoundNote": "across open requests"
+    },
+    "allHandled": "All handled",
+    "kind": {
+      "Bible": "Bible",
+      "Script": "Script",
+      "Layout": "Layout",
+      "Page": "Page",
+      "Resubmitted": "Resubmitted",
+      "Dispute": "Dispute",
+      "Translation": "Translation"
+    },
+    "stageProgress": "Stage progress · Ch.{n} · {pages} pages",
+    "preProduction": "Pre-production · conditions for the producer to start",
+    "progressError": "Could not load progress",
+    "noActive": "No chapters in progress",
+    "readinessError": "Could not load conditions",
+    "readiness": {
+      "SCRIPT": "Script",
+      "BIBLE": "Series Bible",
+      "SETUP": "Assignments"
+    },
+    "throughput": "Pages finished per week · approved",
+    "noData": "No data yet",
+    "reasons": "Change request reasons · this month",
+    "chaptersTitle": "Chapters in progress · click to open",
+    "col": {
+      "chapter": "Chapter",
+      "phase": "Phase",
+      "progress": "Progress",
+      "status": "Status",
+      "waiting": "For you",
+      "due": "Due"
+    },
+    "pages": "{n} pages"
+  },
+  "seriesCrew": {
+    "title": "Crew",
+    "panelTitle": "Crew by chapter · chapters in progress",
+    "readOnly": "View only · assigned by the producer",
+    "loadError": "Could not load the crew",
+    "member": "Member",
+    "openWork": "Open work",
+    "lot": "{stage} · {n} cells",
+    "overdue": "{n} overdue",
+    "missingSetup": "{list} not fully assigned."
   }
 }
