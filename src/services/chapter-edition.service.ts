@@ -132,7 +132,7 @@ export interface EditionTaskDto {
 }
 
 export interface ReviewEditionRequest {
-  action: 'Approve' | 'RequestChange' | 1 | 2;
+  action: 'Approve' | 'RequestChange' | 'Reject' | 1 | 2;
   comment?: string;
 }
 

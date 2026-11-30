@@ -23,6 +23,7 @@ import { ChapterCardList } from './ChapterCardList';
 import { ScriptTab } from './ScriptTab';
 import { PipelineTab } from './PipelineTab';
 import { ChapterReviewTab } from './ChapterReviewTab';
+import { TranslationsTab } from './TranslationsTab';
 import { ChapterHistoryDrawer } from './ChapterHistoryDrawer';
 import { resolveChapterPhase } from './chapterPhaseUtils';
 
@@ -631,12 +632,16 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
             )}
 
             {activeTab === 'translations' && (
-              <EmptyState
-                title={t('production.translationsTabTitle', 'Bản dịch chương')}
-                description={t(
-                  'production.translationsTabDesc',
-                  'Duyệt bản dịch đa ngôn ngữ cho các bóng thoại trong chương.',
-                )}
+              <TranslationsTab
+                chapter={selectedChapter}
+                workspaceId={workspaceId}
+                originalLanguage={series?.originalLanguage || 'vi'}
+                releaseLanguages={
+                  series?.releaseLanguages && series.releaseLanguages.length > 0
+                    ? series.releaseLanguages
+                    : [series?.originalLanguage || 'vi']
+                }
+                isEditor={isEditorRole}
               />
             )}
 
