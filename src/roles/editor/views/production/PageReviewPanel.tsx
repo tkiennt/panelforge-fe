@@ -36,6 +36,13 @@ export interface PageReviewPanelProps {
   isTaskGridLoading?: boolean;
   isTaskGridError: boolean;
   onRetryCr: () => void;
+  onRetryTaskGrid?: () => void;
+  isMeError?: boolean;
+  onRetryMe?: () => void;
+  isSubmissionsError?: boolean;
+  onRetrySubmissions?: () => void;
+  isPanelsError?: boolean;
+  onRetryPanels?: () => void;
   panelNumberMap: Map<string, number>;
   onOpenHistory: () => void;
   currentPhase: string;
@@ -44,6 +51,7 @@ export interface PageReviewPanelProps {
   onClearBackendError?: () => void;
   isV2Chapter?: boolean;
   v2LegacyTaskUrl?: string | null;
+  isNoProductionTasks?: boolean;
 }
 
 export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
@@ -73,6 +81,13 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
   isTaskGridLoading = false,
   isTaskGridError = false,
   onRetryCr,
+  onRetryTaskGrid,
+  isMeError = false,
+  onRetryMe,
+  isSubmissionsError = false,
+  onRetrySubmissions,
+  isPanelsError = false,
+  onRetryPanels,
   panelNumberMap = new Map(),
   onOpenHistory,
   currentPhase,
@@ -81,6 +96,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
   onClearBackendError,
   isV2Chapter = false,
   v2LegacyTaskUrl,
+  isNoProductionTasks = false,
 }) => {
   const { t } = useTranslation();
 
@@ -173,7 +189,80 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
         </div>
       )}
 
-      {/* Thông báo Chương V2 */}
+      {/* Thông báo lỗi từng nguồn với nút thử lại */}
+      {isMeError && (
+        <div
+          className='p-2.5 rounded-lg border border-rose-200 bg-rose-50 text-xs text-rose-800 flex items-center justify-between gap-2'
+          data-testid='me-error-notice'
+        >
+          <span>{t('production.review.meErrorTitle', 'Không thể tải thông tin người dùng')}</span>
+          {onRetryMe && (
+            <button
+              type='button'
+              onClick={onRetryMe}
+              className='text-xs font-bold underline hover:no-underline cursor-pointer shrink-0'
+            >
+              {t('production.retry', 'Thử lại')}
+            </button>
+          )}
+        </div>
+      )}
+
+      {isSubmissionsError && (
+        <div
+          className='p-2.5 rounded-lg border border-rose-200 bg-rose-50 text-xs text-rose-800 flex items-center justify-between gap-2'
+          data-testid='submissions-error-notice'
+        >
+          <span>{t('production.review.submissionsErrorTitle', 'Không thể tải lần nộp')}</span>
+          {onRetrySubmissions && (
+            <button
+              type='button'
+              onClick={onRetrySubmissions}
+              className='text-xs font-bold underline hover:no-underline cursor-pointer shrink-0'
+            >
+              {t('production.retry', 'Thử lại')}
+            </button>
+          )}
+        </div>
+      )}
+
+      {isPanelsError && (
+        <div
+          className='p-2.5 rounded-lg border border-rose-200 bg-rose-50 text-xs text-rose-800 flex items-center justify-between gap-2'
+          data-testid='panels-error-notice'
+        >
+          <span>{t('production.review.panelsErrorTitle', 'Không thể tải danh sách khung')}</span>
+          {onRetryPanels && (
+            <button
+              type='button'
+              onClick={onRetryPanels}
+              className='text-xs font-bold underline hover:no-underline cursor-pointer shrink-0'
+            >
+              {t('production.retry', 'Thử lại')}
+            </button>
+          )}
+        </div>
+      )}
+
+      {isTaskGridError && (
+        <div
+          className='p-2.5 rounded-lg border border-rose-200 bg-rose-50 text-xs text-rose-800 flex items-center justify-between gap-2'
+          data-testid='grid-error-notice'
+        >
+          <span>{t('production.review.taskGridErrorTitle', 'Không thể tải lưới sản xuất')}</span>
+          {onRetryTaskGrid && (
+            <button
+              type='button'
+              onClick={onRetryTaskGrid}
+              className='text-xs font-bold underline hover:no-underline cursor-pointer shrink-0'
+            >
+              {t('production.retry', 'Thử lại')}
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Thông báo phân công cũ */}
       {isV2Chapter && (
         <div
           className='p-3 rounded-lg border border-amber-200 bg-amber-50 text-xs text-amber-900 space-y-2'
@@ -182,7 +271,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
           <p className='font-semibold'>
             {t(
               'production.review.v2ChapterNotice',
-              'Chương này thuộc phiên bản V2 (không sử dụng lưới công việc V3).',
+              'Chương này sử dụng quy trình phân công trước đây.',
             )}
           </p>
           {v2LegacyTaskUrl && (
@@ -190,9 +279,21 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
               to={v2LegacyTaskUrl}
               className='inline-block px-3 py-1.5 font-bold rounded-lg bg-amber-600 text-white hover:bg-amber-700 transition-colors'
             >
-              {t('production.review.openV2Review', 'Mở màn duyệt V2')}
+              {t('production.review.openV2Review', 'Mở màn duyệt việc')}
             </Link>
           )}
+        </div>
+      )}
+
+      {/* Thông báo chương chưa có việc sản xuất */}
+      {isNoProductionTasks && (
+        <div
+          className='p-3 rounded-lg border border-stone-200 bg-stone-50 text-xs text-stone-700'
+          data-testid='no-production-tasks-notice'
+        >
+          <p className='font-semibold'>
+            {t('production.review.noProductionTasks', 'Chương chưa có việc sản xuất')}
+          </p>
         </div>
       )}
 
@@ -508,7 +609,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
                   >
                     <div className='flex items-center justify-between'>
                       <span className='font-semibold text-rose-900'>
-                        {t('production.review.v3ReworkTitle', 'Cần làm lại (Lưới V3)')}
+                        {t('production.review.v3ReworkTitle', 'Cần làm lại')}
                       </span>
                       <StatusPill status='fix' label={t('production.crStatus.rework', 'Cần sửa')} />
                     </div>

@@ -19,7 +19,11 @@ import { PageReviewPanel } from './PageReviewPanel';
 import { useStageTaskPageReview } from '@/roles/editor/hooks/useStageTaskPageReview';
 import type { TaskGridStageDto } from '@/types';
 import { taskStatusTokens } from '@/shared/ui/dashboard/statusTokens';
-import { resolvePageReviewStatus, type PageReviewStatusResult } from './pageReviewStatus';
+import {
+  resolvePageReviewStatus,
+  computePagesReviewStatus,
+  type PageReviewStatusResult,
+} from './pageReviewStatus';
 import { resolveChapterPhase } from './chapterPhaseUtils';
 import type { StageOrderInfo } from '@/services/selectPageArtwork';
 import { findNextReviewPage } from './pageReviewRules';
@@ -63,12 +67,8 @@ export interface ChapterReviewTabProps {
   isMeError?: boolean;
   onRetryMe?: () => void;
   workspaceRole?: string | null;
+  hasV2Evidence?: boolean;
   v2LegacyTaskUrl?: string | null;
-  onShowToast?: (
-    title: string,
-    desc?: string,
-    tone?: 'success' | 'danger' | 'warning' | 'info',
-  ) => void;
 }
 
 export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
@@ -107,8 +107,8 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
   isMeError = false,
   onRetryMe,
   workspaceRole,
+  hasV2Evidence = false,
   v2LegacyTaskUrl,
-  onShowToast,
 }) => {
   const { t } = useTranslation();
   const [isPageHistoryOpen, setIsPageHistoryOpen] = useState(false);
@@ -257,6 +257,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
     data: pagePanels = [],
     isLoading: isPanelsLoading,
     isError: isPanelsError,
+    refetch: refetchPanels,
   } = useQuery({
     queryKey: ['pages', currentPageObj?.id, 'panels'],
     queryFn: () => (currentPageObj?.id ? panelService.getPanelsByPage(currentPageObj.id) : []),
@@ -354,31 +355,13 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
 
   // Trạng thái cho từng trang trong dải số trang
   const pagesStatusList: PageReviewStatusResult[] = useMemo(() => {
-    return realPages.map((p) => {
-      const pTasks = tasksByPageId.get(p.id) || [];
-      const pCrs = changeRequestsByPageId.get(p.id) || [];
-      // "N đang mở" chỉ đếm Open, không đếm Resolved
-      const openCrs = pCrs.filter((cr) => cr.status === 'Open');
-
-      // V3 grid rework tasks chưa có phiếu Open
-      const v3ReworkTasks = pTasks.filter(
-        (t) =>
-          t.status === 'ReworkRequired' &&
-          !pCrs.some(
-            (cr) => cr.status === 'Open' && (cr.stageTaskId === t.id || cr.assignmentId === t.id),
-          ),
-      );
-
-      const totalOpenCount = openCrs.length + v3ReworkTasks.length;
-
-      return resolvePageReviewStatus({
-        pageNumber: p.pageNumber,
-        tasks: pTasks,
-        openCrCount: totalOpenCount,
-        gate1StageId,
-      });
+    return computePagesReviewStatus({
+      pages: realPages,
+      tasks: taskGrid?.tasks || [],
+      changeRequests: changeRequests || [],
+      gate1StageId,
     });
-  }, [realPages, tasksByPageId, changeRequestsByPageId, gate1StageId]);
+  }, [realPages, taskGrid?.tasks, changeRequests, gate1StageId]);
 
   const currentPageStatus = useMemo(() => {
     if (!currentPageObj) {
@@ -400,12 +383,21 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
     );
   }, [currentPageObj, realPages, pagesStatusList, activePage]);
 
-  // Kiểm tra chương V2: lưới đã tải xong, không lỗi và không có ô nào chưa huỷ
+  // Chỉ coi là V2 khi chương ở Sản xuất và có bằng chứng thật từ assignment V2
   const isV2Chapter = useMemo(() => {
+    if (currentPhase !== 'production') return false;
     if (isTaskGridLoading || isTaskGridError || !taskGrid) return false;
     const activeTasks = (taskGrid.tasks || []).filter((t) => t.status !== 'Cancelled');
-    return activeTasks.length === 0;
-  }, [isTaskGridLoading, isTaskGridError, taskGrid]);
+    return activeTasks.length === 0 && Boolean(hasV2Evidence || v2LegacyTaskUrl);
+  }, [currentPhase, isTaskGridLoading, isTaskGridError, taskGrid, hasV2Evidence, v2LegacyTaskUrl]);
+
+  // Không có ô và không có bằng chứng V2 thì ghi "Chương chưa có việc sản xuất" và chỉ xem
+  const isNoProductionTasks = useMemo(() => {
+    if (currentPhase !== 'production') return false;
+    if (isTaskGridLoading || isTaskGridError || !taskGrid) return false;
+    const activeTasks = (taskGrid.tasks || []).filter((t) => t.status !== 'Cancelled');
+    return activeTasks.length === 0 && !hasV2Evidence && !v2LegacyTaskUrl;
+  }, [currentPhase, isTaskGridLoading, isTaskGridError, taskGrid, hasV2Evidence, v2LegacyTaskUrl]);
 
   // Trang chờ duyệt tiếp theo (tính theo số trang và quay vòng qua findNextReviewPage)
   const nextReviewPage = useMemo(() => {
@@ -463,7 +455,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
     taskGrid,
     isTaskGridLoading,
     isTaskGridError,
-    pipelineStages: pipelineStages as Array<{ id: string; slug?: string | null }>,
+    pipelineStages,
     gate1StageId,
     isGate1Review: currentPageStatus.isGate1Review,
     openCrCount: currentPageStatus.openCrCount,
@@ -488,7 +480,8 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
     currentPhase === 'production' &&
     !isPublished &&
     !isOtherEditorReviewing &&
-    !isV2Chapter;
+    !isV2Chapter &&
+    !isNoProductionTasks;
 
   const reviewerNotice = useMemo(() => {
     if (!isOtherEditorReviewing) return null;
@@ -678,7 +671,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
             </span>
           ) : isV2Chapter ? (
             <span className='px-2 py-0.5 rounded-full text-xs font-medium border bg-stone-100 text-stone-600 border-stone-200'>
-              V2
+              {t('production.review.legacyVersion', 'Phân công cũ')}
             </span>
           ) : (
             <span
@@ -931,6 +924,13 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
           isTaskGridLoading={isTaskGridLoading}
           isTaskGridError={isTaskGridError}
           onRetryCr={onRetryCr}
+          onRetryTaskGrid={onRetryTaskGrid}
+          isMeError={isMeError}
+          onRetryMe={onRetryMe}
+          isSubmissionsError={stageReview.isSubmissionsError}
+          onRetrySubmissions={stageReview.onRetrySubmissions}
+          isPanelsError={isPanelsError}
+          onRetryPanels={refetchPanels}
           panelNumberMap={panelNumberMap}
           onOpenHistory={() => setIsPageHistoryOpen(true)}
           currentPhase={currentPhase}
@@ -939,6 +939,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
           onClearBackendError={stageReview.clearBackendError}
           isV2Chapter={isV2Chapter}
           v2LegacyTaskUrl={v2LegacyTaskUrl}
+          isNoProductionTasks={isNoProductionTasks}
         />
       </div>
 

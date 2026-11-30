@@ -35,16 +35,10 @@ const VALID_TABS: readonly ProductionTabId[] = [
 
 export interface EditorChapterProductionViewProps {
   workspaceRole?: string | null;
-  onShowToast?: (
-    title: string,
-    desc?: string,
-    tone?: 'success' | 'danger' | 'warning' | 'info',
-  ) => void;
 }
 
 export const EditorChapterProductionView: React.FC<EditorChapterProductionViewProps> = ({
-  workspaceRole = 'Editor',
-  onShowToast,
+  workspaceRole,
 }) => {
   const { t } = useTranslation();
   const { workspaceId = '', seriesId = '' } = useParams<{
@@ -393,6 +387,26 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
     return queue.find((q) => q.chapterId === selectedChapter.id) || null;
   }, [queue, selectedChapter]);
 
+  // Bằng chứng thật từ assignment V2 của đúng chương này
+  const v2QueueItem = useMemo(() => {
+    if (!selectedChapter) return null;
+    return (
+      queue.find(
+        (q) =>
+          q.chapterId === selectedChapter.id &&
+          q.target?.screen === 'E11' &&
+          (q.target?.source === 'assignment' || Boolean(q.target?.assignmentId)),
+      ) || null
+    );
+  }, [queue, selectedChapter]);
+
+  const v2LegacyTaskUrl = useMemo(() => {
+    if (!v2QueueItem) return null;
+    const targetId = v2QueueItem.target?.assignmentId || v2QueueItem.target?.taskId;
+    if (!targetId) return null;
+    return buildTaskReviewUrl(workspaceId, seriesId, targetId, selectedChapter?.id);
+  }, [v2QueueItem, workspaceId, seriesId, selectedChapter?.id]);
+
   // Tiến độ 3 giai đoạn
   const stepIdx = useMemo(() => {
     if (currentChapterPhase === 'preProduction') return 0;
@@ -658,17 +672,8 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
                   isMeError={isMeError}
                   onRetryMe={refetchMe}
                   workspaceRole={workspaceRole}
-                  v2LegacyTaskUrl={
-                    firstPendingQueueItem?.target?.taskId
-                      ? buildTaskReviewUrl(
-                          workspaceId,
-                          seriesId,
-                          firstPendingQueueItem.target.taskId,
-                          selectedChapter.id,
-                        )
-                      : null
-                  }
-                  onShowToast={onShowToast}
+                  hasV2Evidence={Boolean(v2QueueItem)}
+                  v2LegacyTaskUrl={v2LegacyTaskUrl}
                   taskGrid={taskGrid}
                   pipelineStages={seriesPipeline?.stages}
                   isTaskGridLoading={isTaskGridLoading}
