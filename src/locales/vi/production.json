@@ -2148,7 +2148,10 @@
       "statusDraft": "Bản nháp",
       "statusInReview": "Chờ duyệt",
       "statusEditorApproved": "Editor duyệt",
-      "loadError": "Không thể tải dữ liệu doanh thu"
+      "loadError": "Không thể tải dữ liệu doanh thu",
+      "chaptersLoadError": "Không thể tải danh sách chương",
+      "editionsError": "Không thể tải thông tin ấn bản",
+      "noEdition": "Chưa có bản"
     },
     "seriesSettings": {
       "title": "Lưu trữ & AI",
@@ -2197,6 +2200,9 @@
         "plot": "Sự kiện cốt truyện"
       },
       "categoryAria": "Loại mục Series Bible",
+      "addEntityAria": "+ Thêm mục",
+      "noConcept": "Chưa có concept",
+      "statusReworkRequired": "Yêu cầu vẽ lại",
       "newCharacter": "+ Nhân vật",
       "newEra": "+ Era",
       "newEntry": "+ Mục mới",

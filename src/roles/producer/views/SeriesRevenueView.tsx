@@ -11,7 +11,7 @@ import { monetizationService } from '@/services/payment.service';
 import { revenuePendingAdapter } from '@/services/pending/revenuePending.adapter';
 import { formatChapterLabel } from '@/shared/features/pipeline-board/productionBoard.utils';
 import { getLanguageToken } from '@/roles/producer/lib/langTokens';
-import { fmt, money } from '@/shared/ui/dashboard/format';
+import { fmt, money, formatDate } from '@/shared/ui/dashboard/format';
 import { Alert, Badge, Card, CardHeader, EmptyState } from '@/shared/ui';
 import { cn } from '@/lib/utils';
 
@@ -62,7 +62,7 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
     isError: isReaderError,
     refetch: refetchReader,
   } = useQuery({
-    queryKey: ['workspaces', workspaceId, 'reader-stats'],
+    queryKey: ['workspace', workspaceId, 'reader-stats'],
     queryFn: () => monetizationService.getReaderStats(workspaceId),
     enabled: Boolean(workspaceId),
   });
@@ -98,18 +98,18 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
   }, [chapters]);
 
   // 5. Query chapter editions for published chapters
-  const { data: editionsMap } = useQuery<Map<string, ChapterEditionDto[]>>({
+  const {
+    data: editionsMap,
+    isError: isEditionsError,
+    refetch: refetchEditions,
+  } = useQuery<Map<string, ChapterEditionDto[]>>({
     queryKey: ['series', seriesId, 'editions', publishedChapters.map((c) => c.id).join(',')],
     queryFn: async () => {
       const map = new Map<string, ChapterEditionDto[]>();
       await Promise.all(
         publishedChapters.map(async (c) => {
-          try {
-            const eds = await chapterEditionService.getChapterEditions(c.id);
-            map.set(c.id, eds || []);
-          } catch {
-            map.set(c.id, []);
-          }
+          const eds = await chapterEditionService.getChapterEditions(c.id);
+          map.set(c.id, eds || []);
         }),
       );
       return map;
@@ -266,13 +266,12 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
             {hasMultipleLanguages && (
               <div
                 className='inline-flex rounded-lg border border-stone-200 dark:border-stone-700 bg-stone-100 dark:bg-stone-800 p-0.5'
-                role='tablist'
-                aria-label={t('producer.seriesRevenue.filterLanguageAria', 'Filter by language')}
+                role='group'
+                aria-label={t('producer.seriesRevenue.filterLanguageAria', 'Lọc theo ngôn ngữ')}
               >
                 <button
                   type='button'
-                  role='tab'
-                  aria-selected={selectedLang === 'all'}
+                  aria-pressed={selectedLang === 'all'}
                   onClick={() => handleLanguageChange('all')}
                   className={cn(
                     'px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer',
@@ -289,8 +288,7 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
                     <button
                       key={code}
                       type='button'
-                      role='tab'
-                      aria-selected={isSel}
+                      aria-pressed={isSel}
                       onClick={() => handleLanguageChange(code)}
                       className={cn(
                         'px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer',
@@ -326,6 +324,22 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
           </div>
         )}
 
+        {isChaptersError && (
+          <div className='space-y-2'>
+            <Alert tone='danger'>
+              {t('producer.seriesRevenue.chaptersLoadError', 'Không thể tải danh sách chương')}
+            </Alert>
+            <button
+              type='button'
+              onClick={() => refetchChapters()}
+              className='inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-stone-200 bg-white hover:bg-stone-50 cursor-pointer'
+            >
+              <RotateCw className='w-3.5 h-3.5' />
+              <span>{t('common.retry', 'Thử lại')}</span>
+            </button>
+          </div>
+        )}
+
         {isLoadingInitial && (
           <div className='space-y-4 animate-pulse'>
             <div className='grid grid-cols-1 sm:grid-cols-3 gap-4'>
@@ -337,7 +351,7 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
           </div>
         )}
 
-        {!isLoadingInitial && publishedChapters.length === 0 && (
+        {!isLoadingInitial && !isChaptersError && publishedChapters.length === 0 && (
           <EmptyState
             icon={<BookOpen className='w-6 h-6 text-stone-400' />}
             title={t('producer.seriesRevenue.emptyPublished', 'Chưa có chương phát hành.')}
@@ -565,6 +579,21 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
                   </Badge>
                 }
               />
+              {isEditionsError && (
+                <div className='p-4 border-b border-stone-200 dark:border-stone-700 flex items-center justify-between gap-3 bg-rose-50/50 dark:bg-rose-950/20'>
+                  <span className='text-xs text-rose-600 dark:text-rose-400'>
+                    {t('producer.seriesRevenue.editionsError', 'Không thể tải thông tin ấn bản')}
+                  </span>
+                  <button
+                    type='button'
+                    onClick={() => refetchEditions()}
+                    className='inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 hover:bg-stone-50 cursor-pointer'
+                  >
+                    <RotateCw className='w-3 h-3' />
+                    <span>{t('common.retry', 'Thử lại')}</span>
+                  </button>
+                </div>
+              )}
               <div className='overflow-x-auto'>
                 <table className='w-full text-left border-collapse text-xs min-w-[700px]'>
                   <thead className='bg-stone-50/80 dark:bg-stone-800/60 border-b border-stone-200 dark:border-stone-700 text-stone-600 dark:text-stone-300 uppercase tracking-wide font-semibold'>
@@ -621,7 +650,7 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
                             </div>
                             {chap.publishedAt && (
                               <div className='text-stone-400 text-xs'>
-                                {new Date(chap.publishedAt).toLocaleDateString(locale)}
+                                {formatDate(chap.publishedAt)}
                               </div>
                             )}
                           </td>
@@ -646,6 +675,9 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
                             const edition = chapEditions.find(
                               (ed) => ed.languageCode.toLowerCase() === code.toLowerCase(),
                             );
+                            const isOriginal =
+                              code.toLowerCase() ===
+                              (series?.originalLanguage || 'vi').toLowerCase();
 
                             return (
                               <td key={code} className='py-3 px-4 text-right font-mono'>
@@ -682,7 +714,14 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
                                                   'producer.seriesRevenue.statusPublished',
                                                   'Đã phát hành',
                                                 )
-                                              : edition.status}
+                                              : t(
+                                                  `producer.seriesRevenue.status_${edition.status}`,
+                                                  edition.status,
+                                                )}
+                                  </Badge>
+                                ) : !isOriginal ? (
+                                  <Badge tone='neutral'>
+                                    {t('producer.seriesRevenue.noEdition', 'Chưa có bản')}
                                   </Badge>
                                 ) : (
                                   <span className='text-stone-400'>—</span>

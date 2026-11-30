@@ -264,7 +264,7 @@ describe('P07 · Workbench chi tiết (BibleEntityDetailModal) khi Producer mở
     effectiveRevision: pendingRev,
   };
 
-  it('Producer không thấy nút "Xác nhận & khoá Canon" hay "Yêu cầu vẽ lại" với concept đang chờ Editor', () => {
+  it('Producer không thấy nút "Xác nhận & khoá Canon", nhưng có thể thấy "Yêu cầu vẽ lại" với concept đang chờ Editor', () => {
     // Đúng bộ quyền SeriesBibleView truyền cho Producer:
     // canEndorse = isEditor (false); canRequestRework = isWriter || isEditor || isProducer (true).
     render(
@@ -287,7 +287,7 @@ describe('P07 · Workbench chi tiết (BibleEntityDetailModal) khi Producer mở
     expect(screen.getByTestId('bible-entity-workbench')).toBeInTheDocument();
     expect(screen.queryByTestId('detail-confirm-btn')).not.toBeInTheDocument();
     expect(screen.queryByTestId('detail-lock-btn')).not.toBeInTheDocument();
-    // Spec P07 / PLAN §5.5: "Yêu cầu làm lại" chỉ dành cho Editor.
-    expect(screen.queryByTestId('detail-rework-btn')).not.toBeInTheDocument();
+    // Đặc tả gốc V2.6 (Q22): Writer, Editor hoặc Producer được yêu cầu vẽ lại
+    expect(screen.getByTestId('detail-rework-btn')).toBeInTheDocument();
   });
 });

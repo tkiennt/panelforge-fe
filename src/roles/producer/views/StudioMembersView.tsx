@@ -163,6 +163,7 @@ export const StudioMembersView: React.FC = () => {
       title: t('producer.members.changeRoleTitle', 'Đổi vai trò thành viên'),
       description: t(
         'producer.members.changeRoleDesc',
+        { name: member.fullName || member.email },
         `Đổi vai trò ${member.fullName || member.email} → ${newRole}?`,
       ),
       confirmText: t('common.confirm', 'Xác nhận'),
@@ -209,6 +210,7 @@ export const StudioMembersView: React.FC = () => {
       title: t('producer.members.deleteMemberTitle', 'Xóa thành viên'),
       description: t(
         'producer.members.deleteMemberDesc',
+        { name: member.fullName || member.email },
         `Bạn có chắc muốn xóa ${member.fullName || member.email} khỏi studio?`,
       ),
       confirmText: t('common.delete', 'Xóa'),
@@ -281,6 +283,7 @@ export const StudioMembersView: React.FC = () => {
             kpiData.pendingInvites > 0
               ? t(
                   'producer.members.pendingInvitesSub',
+                  { count: kpiData.pendingInvites },
                   `${kpiData.pendingInvites} lời mời chưa nhận`,
                 )
               : undefined
@@ -313,7 +316,11 @@ export const StudioMembersView: React.FC = () => {
             hasProgressError
               ? t('producer.members.progressDataError', 'Thiếu dữ liệu series')
               : kpiData.overdueCount !== null
-                ? t('producer.members.overduePeople', `${kpiData.overdueCount} người`)
+                ? t(
+                    'producer.members.overduePeople',
+                    { count: kpiData.overdueCount },
+                    `${kpiData.overdueCount} người`,
+                  )
                 : undefined
           }
           subLineTone={hasProgressError ? 'warn' : 'bad'}

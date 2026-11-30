@@ -2148,7 +2148,10 @@
       "statusDraft": "Draft",
       "statusInReview": "In review",
       "statusEditorApproved": "Editor approved",
-      "loadError": "Could not load revenue data"
+      "loadError": "Could not load revenue data",
+      "chaptersLoadError": "Could not load chapters list",
+      "editionsError": "Could not load editions info",
+      "noEdition": "No edition yet"
     },
     "seriesSettings": {
       "title": "Storage & AI",
@@ -2197,6 +2200,9 @@
         "plot": "Plot Events"
       },
       "categoryAria": "Series Bible categories",
+      "addEntityAria": "+ Add item",
+      "noConcept": "No concept yet",
+      "statusReworkRequired": "Rework required",
       "newCharacter": "+ Character",
       "newEra": "+ Era",
       "newEntry": "+ New Entry",
