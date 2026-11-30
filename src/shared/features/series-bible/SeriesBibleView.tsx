@@ -71,6 +71,7 @@ import {
 import { AddRevisionModal } from './AddRevisionModal';
 import { ReworkModal } from './ReworkModal';
 import { ArtistBibleOverview } from './ArtistBibleOverview';
+import { ProducerBibleLayout } from '@/roles/producer/components/ProducerBibleLayout';
 
 interface SeriesBibleViewProps {
   activeProject?: MangaProject;
@@ -1276,6 +1277,56 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
 
   const activeEntityRaw = selectedEntity ? rawEntries[selectedEntity.id] : null;
   const activeEffRev = activeEntityRaw?.effectiveRevision;
+
+  if (isProducer) {
+    return (
+      <div className='w-full min-h-screen bg-[#FAF9F5] font-sans text-stone-900 flex flex-col min-w-0'>
+        <ProducerBibleLayout
+          seriesTitle={effectiveSeries?.title}
+          entities={localEntities}
+          rawEntries={rawEntries}
+          onAddEntity={() => setAddEntityOpen(true)}
+          onAddEra={(ent) => {
+            setHistoryEntity(ent);
+            setAddRevModalOpen(true);
+          }}
+          onOpenDetail={(ent) => {
+            setSelectedEntity(ent);
+            setWorkbenchOpen(true);
+          }}
+        />
+
+        {workbenchOpen && selectedEntity && (
+          <BibleEntityDetailModal
+            key={selectedEntity.id}
+            entity={selectedEntity}
+            isOpen={workbenchOpen}
+            onClose={() => setWorkbenchOpen(false)}
+            onSelectEntity={setSelectedEntity}
+            rawEntry={rawEntries[selectedEntity.id]}
+            onSaveDraft={handleSaveDraft}
+            onSubmitConcept={handleSubmitConcept}
+            isProducer={isProducer}
+            onShowToast={onShowToast}
+          />
+        )}
+
+        <AddEntityModal
+          isOpen={addEntityOpen}
+          onClose={() => setAddEntityOpen(false)}
+          onAdd={(data) => handleCreateEntity(data)}
+          isProducer={isProducer}
+        />
+
+        <AddRevisionModal
+          isOpen={addRevModalOpen}
+          entity={historyEntity || selectedEntity}
+          onClose={() => setAddRevModalOpen(false)}
+          onSave={handleSaveRevision}
+        />
+      </div>
+    );
+  }
 
   return (
     <PageContainer className='space-y-6 pb-12 pt-2 font-sans'>
