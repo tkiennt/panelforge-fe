@@ -16,6 +16,21 @@ vi.mock('@/shared/features/collaboration/NotificationBell', () => ({
   NotificationBell: () => <div data-testid='notification-bell' />,
 }));
 
+vi.mock('@/roles/producer/views/StudioScheduleView', () => ({
+  StudioScheduleView: () => <div data-testid='studio-schedule-view'>Studio Schedule</div>,
+  default: () => <div data-testid='studio-schedule-view'>Studio Schedule</div>,
+}));
+
+vi.mock('@/roles/producer/views/StudioMembersView', () => ({
+  StudioMembersView: () => <div data-testid='studio-members-view'>Studio Members</div>,
+  default: () => <div data-testid='studio-members-view'>Studio Members</div>,
+}));
+
+vi.mock('@/roles/producer/views/SeriesCrewView', () => ({
+  SeriesCrewView: () => <div data-testid='series-crew-view'>Series Crew</div>,
+  default: () => <div data-testid='series-crew-view'>Series Crew</div>,
+}));
+
 vi.mock('@/roles/producer/views/SeriesDashboardView', () => ({
   SeriesDashboardView: () => <div data-testid='series-overview-view'>Series Overview</div>,
   default: () => <div data-testid='series-overview-view'>Series Overview</div>,
@@ -139,16 +154,37 @@ describe('Producer Routes & Redirects (prod-01)', () => {
     expect(el).toHaveTextContent('tab=pipeline');
   });
 
-  it('redirects schedule → ?tab=schedule', async () => {
+  it('renders StudioScheduleView on schedule route for PRODUCER', async () => {
     renderRoutes('/workspaces/ws-1/schedule');
+    expect(await screen.findByTestId('studio-schedule-view')).toBeInTheDocument();
+  });
+
+  it('redirects schedule → ?tab=schedule for EDITOR', async () => {
+    renderRoutes('/workspaces/ws-1/schedule', {
+      currentWorkspaceRole: 'EDITOR' as any,
+      activeProjectRoles: ['EDITOR'],
+    });
     const el = await screen.findByTestId('studio-overview-view');
     expect(el).toHaveTextContent('tab=schedule');
   });
 
-  it('redirects members → ?tab=members', async () => {
+  it('renders StudioMembersView on members route for PRODUCER', async () => {
     renderRoutes('/workspaces/ws-1/members');
+    expect(await screen.findByTestId('studio-members-view')).toBeInTheDocument();
+  });
+
+  it('redirects members → ?tab=members for EDITOR', async () => {
+    renderRoutes('/workspaces/ws-1/members', {
+      currentWorkspaceRole: 'EDITOR' as any,
+      activeProjectRoles: ['EDITOR'],
+    });
     const el = await screen.findByTestId('studio-overview-view');
     expect(el).toHaveTextContent('tab=members');
+  });
+
+  it('renders SeriesCrewView on crew route for PRODUCER', async () => {
+    renderRoutes('/workspaces/ws-1/series/ser-1/crew');
+    expect(await screen.findByTestId('series-crew-view')).toBeInTheDocument();
   });
 
   it('redirects settings → ?tab=audit', async () => {

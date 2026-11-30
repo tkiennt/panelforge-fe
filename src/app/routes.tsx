@@ -263,6 +263,21 @@ const SeriesOverviewView = lazy(() =>
     default: m.SeriesOverviewView,
   })),
 );
+const StudioScheduleView = lazy(() =>
+  import('@/roles/producer/views/StudioScheduleView').then((m) => ({
+    default: m.StudioScheduleView,
+  })),
+);
+const StudioMembersView = lazy(() =>
+  import('@/roles/producer/views/StudioMembersView').then((m) => ({
+    default: m.StudioMembersView,
+  })),
+);
+const SeriesCrewView = lazy(() =>
+  import('@/roles/producer/views/SeriesCrewView').then((m) => ({
+    default: m.SeriesCrewView,
+  })),
+);
 const ProducerReaderStatsView = lazy(() =>
   import('@/roles/producer/views/ProducerReaderStatsView').then((m) => ({
     default: m.ProducerReaderStatsView,
@@ -622,8 +637,48 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
               <Route index element={<StudioOverviewView />} />
               <Route path='overview' element={<StudioOverviewView />} />
               <Route path='series' element={<Navigate to='..' replace />} />
-              <Route path='schedule' element={<Navigate to='..?tab=schedule' replace />} />
-              <Route path='members' element={<Navigate to='..?tab=members' replace />} />
+              <Route
+                path='schedule'
+                element={
+                  resolveCurrentWorkspaceRole(
+                    currentWorkspaceRole,
+                    activeProjectRoles,
+                    currentRole,
+                  ) === 'EDITOR' ? (
+                    <Navigate to='..?tab=schedule' replace />
+                  ) : (
+                    <RequireWorkspaceRole
+                      allowedRoles={['PRODUCER', 'ADMINISTRATOR']}
+                      currentWorkspaceRole={currentWorkspaceRole}
+                      currentRole={currentRole}
+                      activeRoles={activeProjectRoles}
+                    >
+                      <StudioScheduleView />
+                    </RequireWorkspaceRole>
+                  )
+                }
+              />
+              <Route
+                path='members'
+                element={
+                  resolveCurrentWorkspaceRole(
+                    currentWorkspaceRole,
+                    activeProjectRoles,
+                    currentRole,
+                  ) === 'EDITOR' ? (
+                    <Navigate to='..?tab=members' replace />
+                  ) : (
+                    <RequireWorkspaceRole
+                      allowedRoles={['PRODUCER', 'ADMINISTRATOR']}
+                      currentWorkspaceRole={currentWorkspaceRole}
+                      currentRole={currentRole}
+                      activeRoles={activeProjectRoles}
+                    >
+                      <StudioMembersView />
+                    </RequireWorkspaceRole>
+                  )
+                }
+              />
               <Route path='settings' element={<Navigate to='..?tab=audit' replace />} />
               <Route
                 path='revenue'
@@ -741,6 +796,19 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                         }
                         onShowToast={showToast}
                       />
+                    </RequireWorkspaceRole>
+                  }
+                />
+                <Route
+                  path='crew'
+                  element={
+                    <RequireWorkspaceRole
+                      allowedRoles={['PRODUCER', 'ADMINISTRATOR']}
+                      currentWorkspaceRole={currentWorkspaceRole}
+                      currentRole={currentRole}
+                      activeRoles={activeProjectRoles}
+                    >
+                      <SeriesCrewView />
                     </RequireWorkspaceRole>
                   }
                 />

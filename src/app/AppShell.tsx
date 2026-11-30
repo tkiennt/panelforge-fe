@@ -55,6 +55,7 @@ import {
   DollarSign,
 } from 'lucide-react';
 import { seriesService, type SeriesDto } from '@/services/series.service';
+import { workspaceService } from '@/services/workspace.service';
 import { useQuery } from '@tanstack/react-query';
 import { SERIES_QUERY_KEYS } from '@/hooks/queries/useSeries';
 import { getSeriesToken } from '@/roles/producer/lib/seriesTokens';
@@ -275,6 +276,13 @@ export function AppShell({
     enabled: !!workspaceId && isProducer,
   });
 
+  const { data: rawWorkspaceMembers = [] } = useQuery({
+    queryKey: ['workspace', workspaceId, 'members'],
+    queryFn: () => workspaceService.getMembers(workspaceId!),
+    enabled: Boolean(workspaceId && isProducer),
+  });
+  const workspaceMembers = Array.isArray(rawWorkspaceMembers) ? rawWorkspaceMembers : [];
+
   const isSeriesContext = !!seriesId;
 
   const { data: seriesChaptersData } = useQuery({
@@ -364,6 +372,7 @@ export function AppShell({
       if (isSeriesContext) {
         const overviewPath = buildSeriesPath(workspaceId!, seriesId!, 'overview');
         const biblePath = buildSeriesPath(workspaceId!, seriesId!, 'bible');
+        const crewPath = buildSeriesPath(workspaceId!, seriesId!, 'crew');
         const revenuePath = buildSeriesPath(workspaceId!, seriesId!, 'revenue');
         const productionBasePath = buildSeriesPath(workspaceId!, seriesId!, 'production');
 
@@ -403,6 +412,12 @@ export function AppShell({
                 label: t('navigation.producer.seriesBible', 'Series Bible'),
                 href: biblePath,
                 isActive: location.pathname.startsWith(biblePath),
+              },
+              {
+                icon: Users,
+                label: t('navigation.producer.crew', 'Nhân sự'),
+                href: crewPath,
+                isActive: location.pathname === crewPath,
               },
               {
                 icon: DollarSign,
@@ -490,6 +505,19 @@ export function AppShell({
                   location.pathname === `/workspaces/${workspaceId}/members` ||
                   (location.pathname.startsWith(studioOverviewPath) &&
                     searchParams.get('tab') === 'members'),
+                badge:
+                  workspaceMembers.length > 0
+                    ? {
+                        type: 'count',
+                        count: workspaceMembers.length,
+                        className:
+                          location.pathname === `/workspaces/${workspaceId}/members` ||
+                          (location.pathname.startsWith(studioOverviewPath) &&
+                            searchParams.get('tab') === 'members')
+                            ? 'bg-[var(--studio-accent,#f97316)] text-white'
+                            : 'bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-300',
+                      }
+                    : undefined,
               },
               {
                 icon: DollarSign,
