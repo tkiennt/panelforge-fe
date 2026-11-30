@@ -1150,6 +1150,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                     <TranslationDeskView
                       workspaceRole={currentWorkspaceRole}
                       userRoles={activeProjectRoles}
+                      currentUserId={currentUserInfo?.id}
                       onShowToast={showToast}
                     />
                   }
