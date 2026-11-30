@@ -75,7 +75,8 @@ export const StudioSettingsView: React.FC = () => {
   const memberPct = Math.min(100, Math.round((totalMembersCount / maxSeats) * 100));
 
   const usedBytes = usage?.storage?.used ?? workspace?.usedStorageBytes ?? 0;
-  const quotaBytes = usage?.storage?.quota ?? workspace?.storageQuotaBytes ?? 100 * 1024 * 1024 * 1024;
+  const quotaBytes =
+    usage?.storage?.quota ?? workspace?.storageQuotaBytes ?? 100 * 1024 * 1024 * 1024;
   const usedGb = (usedBytes / (1024 * 1024 * 1024)).toFixed(1);
   const quotaGb = (quotaBytes / (1024 * 1024 * 1024)).toFixed(0);
   const storagePct = quotaBytes > 0 ? Math.min(100, Math.round((usedBytes / quotaBytes) * 100)) : 0;
@@ -88,11 +89,9 @@ export const StudioSettingsView: React.FC = () => {
       queryClient.setQueryData(['workspace', workspaceId], updated);
       queryClient.invalidateQueries({ queryKey: ['workspaces'] });
       queryClient.invalidateQueries({ queryKey: ['workspace', workspaceId] });
-      showToast(
-        t('producer.settings.saveSuccess', 'Đã lưu cài đặt studio'),
-        undefined,
-        { tone: 'success' },
-      );
+      showToast(t('producer.settings.saveSuccess', 'Đã lưu cài đặt studio'), undefined, {
+        tone: 'success',
+      });
     },
     onError: (err: unknown) => {
       const errMsg = err instanceof Error ? err.message : '';
@@ -112,11 +111,9 @@ export const StudioSettingsView: React.FC = () => {
           { tone: 'danger' },
         );
       } else {
-        showToast(
-          t('producer.settings.saveError', 'Không thể lưu cài đặt studio'),
-          errMsg,
-          { tone: 'danger' },
-        );
+        showToast(t('producer.settings.saveError', 'Không thể lưu cài đặt studio'), errMsg, {
+          tone: 'danger',
+        });
       }
     },
   });
@@ -303,10 +300,7 @@ export const StudioSettingsView: React.FC = () => {
                 <div className='pt-2.5 flex items-center justify-between gap-3'>
                   <div className='space-y-0.5'>
                     <div className='text-xs font-semibold text-stone-900 dark:text-stone-100'>
-                      {t(
-                        'producer.settings.ruleAiTitle',
-                        'Đề xuất AI cần người chấp nhận',
-                      )}
+                      {t('producer.settings.ruleAiTitle', 'Đề xuất AI cần người chấp nhận')}
                     </div>
                     <p className='text-xs text-stone-500'>
                       {t('producer.settings.ruleAiDesc', 'Luôn bật, không tắt được')}
@@ -345,10 +339,7 @@ export const StudioSettingsView: React.FC = () => {
       )}
 
       {/* Panel Nhật ký hoạt động */}
-      <Panel
-        title={t('producer.settings.auditLogTitle', 'Nhật ký hoạt động')}
-        className='p-4 mt-2'
-      >
+      <Panel title={t('producer.settings.auditLogTitle', 'Nhật ký hoạt động')} className='p-4 mt-2'>
         <StudioAuditTab
           logs={auditLogs}
           loading={isAuditLoading}

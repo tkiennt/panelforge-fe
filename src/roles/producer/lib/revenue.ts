@@ -168,10 +168,7 @@ export function groupRevenueByLanguage(
   }>,
 ): LanguageRevenueItem[] {
   const langOrder = ['vi', 'en', 'ja', 'ko'];
-  const langMap = new Map<
-    string,
-    { monthVnd: number; totalVnd: number; seriesSet: Set<string> }
-  >();
+  const langMap = new Map<string, { monthVnd: number; totalVnd: number; seriesSet: Set<string> }>();
 
   records.forEach((r) => {
     const existing = langMap.get(r.language) || {

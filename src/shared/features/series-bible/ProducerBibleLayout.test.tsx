@@ -20,10 +20,10 @@ describe('ProducerBibleLayout (P07)', () => {
   const mockEntities: BibleEntity[] = [
     {
       id: 'char-1',
+      code: 'CH-01',
       name: 'Kaito',
-      category: 'Character',
+      category: 'character',
       description: 'Nhân vật chính',
-      role: 'Main',
       revisions: [
         {
           id: 'rev-1',
@@ -38,36 +38,41 @@ describe('ProducerBibleLayout (P07)', () => {
           reviewStatus: 'ConceptSubmitted',
           eraName: 'Trưởng thành (Ch.11+)',
         } as any,
-      ],
+      ] as any,
     },
     {
       id: 'loc-1',
+      code: 'LOC-01',
       name: 'Đảo Phượng Hoàng',
-      category: 'Location',
+      category: 'location',
       description: 'Vùng đất khởi nguồn',
     },
     {
       id: 'prop-1',
+      code: 'PROP-01',
       name: 'Bảo kiếm Ánh sáng',
-      category: 'Prop',
+      category: 'prop',
       description: 'Vũ khí thần thoại',
     },
     {
       id: 'term-1',
+      code: 'TERM-01',
       name: 'Chakra Hắc Ám',
-      category: 'Terminology',
+      category: 'terminology',
       description: 'Nguồn năng lượng cấm',
     },
     {
       id: 'style-1',
+      code: 'STYLE-01',
       name: 'Tông màu u tối',
-      category: 'StyleRule',
+      category: 'style',
       description: 'Quy tắc đổ bóng đen sâu',
     },
     {
       id: 'plot-1',
+      code: 'PLOT-01',
       name: 'Trận chiến Vực Sâu',
-      category: 'PlotFact',
+      category: 'rule' as any,
       description: 'Biến cố ở tập 5',
     },
   ];

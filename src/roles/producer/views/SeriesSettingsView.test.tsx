@@ -70,6 +70,8 @@ describe('SeriesSettingsView (P10)', () => {
       seriesId: 'ser-1',
       usedGb: 45,
       quotaGb: 100,
+      provider: 'GCS',
+      bucket: 'panelforge-storage',
     });
   });
 
@@ -131,6 +133,8 @@ describe('SeriesSettingsView (P10)', () => {
       seriesId: 'ser-1',
       usedGb: 85,
       quotaGb: 100,
+      provider: 'GCS',
+      bucket: 'panelforge-storage',
     });
 
     renderComponent();

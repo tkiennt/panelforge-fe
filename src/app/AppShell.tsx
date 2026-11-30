@@ -1,4 +1,4 @@
-import React, { useState, useEffect, Suspense } from 'react';
+import React, { useState, useEffect, useMemo, Suspense } from 'react';
 import { BrandMark } from '@/shared/components/BrandMark';
 import { Outlet, useNavigate, useLocation, useParams } from 'react-router-dom';
 import { MangaProject, SystemRole, WorkspaceRole } from '@/types';
@@ -292,17 +292,20 @@ export function AppShell({
     enabled: Boolean(isSeriesContext && seriesId && isProducer),
   });
 
-  const { data: rawBibleEntries = [] } = useQuery({
-    queryKey: ['series', seriesId, 'bible-entries'],
-    queryFn: () => bibleService.getEntries(seriesId!),
+  const { data: bibleData } = useQuery({
+    queryKey: ['series', seriesId, 'bible'],
+    queryFn: () => bibleService.getSeriesBible(seriesId!),
     enabled: Boolean(isSeriesContext && seriesId && isProducer),
   });
   const hasPendingBible = useMemo(() => {
-    const list = Array.isArray(rawBibleEntries) ? rawBibleEntries : [];
+    const list = bibleData?.entries || [];
     return list.some(
-      (e) => e.reviewStatus === 'ConceptSubmitted' || e.reviewStatus === 'ReworkRequired',
+      (e) =>
+        Boolean(e.pendingReviewRevision) ||
+        e.effectiveRevision?.reviewStatus === 'ConceptSubmitted' ||
+        e.effectiveRevision?.reviewStatus === 'ReworkRequired',
     );
-  }, [rawBibleEntries]);
+  }, [bibleData?.entries]);
   // Studio level (Context 1) is a top-bar-only layout: the series sidebar belongs to Context 2.
   const isStudioHome =
     !!workspaceId &&

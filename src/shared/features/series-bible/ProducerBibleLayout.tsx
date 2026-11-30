@@ -1,6 +1,17 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Plus, User, MapPin, Wrench, FileText, Palette, Sparkles, Check, AlertTriangle, Image as ImageIcon } from 'lucide-react';
+import {
+  Plus,
+  User,
+  MapPin,
+  Wrench,
+  FileText,
+  Palette,
+  Sparkles,
+  Check,
+  AlertTriangle,
+  Image as ImageIcon,
+} from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { PageHeader } from '@/shared/ui/Surface';
 import { Badge, EmptyState } from '@/shared/ui';
@@ -109,7 +120,9 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
       const raw = rawEntries[ent.id];
       const hasPending =
         Boolean(raw?.pendingReviewRevision) ||
-        (ent.revisions || []).some(
+        raw?.effectiveRevision?.reviewStatus === 'ConceptSubmitted' ||
+        raw?.effectiveRevision?.reviewStatus === 'ReworkRequired' ||
+        ((ent.revisions || []) as any[]).some(
           (r) => r.reviewStatus === 'ConceptSubmitted' || r.reviewStatus === 'ReworkRequired',
         );
       if (hasPending) counts.char += 1;
@@ -143,7 +156,7 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
   };
 
   // Get active items list
-  const currentItems = categorized[activeCat] || [];
+  const currentItems = useMemo(() => categorized[activeCat] || [], [categorized, activeCat]);
 
   // Active selected item
   const selectedItem = useMemo(() => {
@@ -167,10 +180,15 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
     return pendingItem || currentItems[0];
   }, [currentItems, selectedId, activeCat, rawEntries]);
 
+  const selectedRaw = selectedItem ? rawEntries[selectedItem.id] : null;
+
   // For character, extract eras from revisions
   const characterEras = useMemo(() => {
     if (!selectedItem || activeCat !== 'char') return [];
-    const revs = selectedItem.revisions || [];
+    const revs =
+      (selectedRaw as any)?.revisions && (selectedRaw as any).revisions.length > 0
+        ? (selectedRaw as any).revisions
+        : ((selectedItem.revisions || []) as any[]);
     if (revs.length === 0) {
       return [
         {
@@ -183,21 +201,22 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
       ];
     }
 
-    return revs.map((r, idx) => {
-      const details = parseDetails(r.snapshotJson);
-      const stage = r.stageName || details.stageName || `v${r.versionNumber}`;
-      const range = details.chapterRange || r.associatedChapterId ? `Ch.${r.associatedChapterId}` : 'Ch.1 →';
+    return revs.map((r: any, idx: number) => {
+      const details = parseDetails(r.snapshotJson || r.details);
+      const stage = r.stageName || details.stageName || `v${r.versionNumber || idx + 1}`;
+      const range =
+        details.chapterRange || (r.associatedChapterId ? `Ch.${r.associatedChapterId}` : 'Ch.1 →');
       const st = r.reviewStatus || (r.isLocked ? 'CanonLocked' : 'ConceptSubmitted');
 
       return {
         index: idx,
         name: stage,
         range,
-        revision: r,
+        revision: r as BibleEntryRevisionDto,
         status: st,
       };
     });
-  }, [selectedItem, activeCat]);
+  }, [selectedItem, activeCat, selectedRaw]);
 
   // Active era for character: default = era cuối (last era)
   const currentEra = useMemo(() => {
@@ -226,7 +245,6 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
     setSearchParams(next);
   };
 
-  const selectedRaw = selectedItem ? rawEntries[selectedItem.id] : null;
   const selectedDetails = parseDetails(selectedRaw?.detailsJson);
 
   return (
@@ -265,7 +283,9 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                   : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
               }`}
             >
-              <Icon className={`w-3.5 h-3.5 ${isSelected ? 'text-orange-600' : 'text-stone-400'}`} />
+              <Icon
+                className={`w-3.5 h-3.5 ${isSelected ? 'text-orange-600' : 'text-stone-400'}`}
+              />
               <span>{c.label}</span>
               <span className='font-mono text-stone-400'>{count}</span>
               {pending > 0 && (
@@ -291,8 +311,10 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                   const erasCount = char.revisions?.length || 1;
                   const hasPendingEra =
                     Boolean(raw?.pendingReviewRevision) ||
-                    (char.revisions || []).some(
-                      (r) =>
+                    raw?.effectiveRevision?.reviewStatus === 'ConceptSubmitted' ||
+                    raw?.effectiveRevision?.reviewStatus === 'ReworkRequired' ||
+                    ((char.revisions || []) as any[]).some(
+                      (r: any) =>
                         r.reviewStatus === 'ConceptSubmitted' ||
                         r.reviewStatus === 'ReworkRequired',
                     );
@@ -304,10 +326,7 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                       tabIndex={0}
                       onClick={() => handleSelectItem(char)}
                       onKeyDown={(e) => {
-                        if (
-                          (e.key === 'Enter' || e.key === ' ') &&
-                          !e.nativeEvent.isComposing
-                        ) {
+                        if ((e.key === 'Enter' || e.key === ' ') && !e.nativeEvent.isComposing) {
                           e.preventDefault();
                           handleSelectItem(char);
                         }
@@ -322,7 +341,7 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                         {char.name}
                       </div>
                       <div className='flex items-center justify-between text-stone-400 mt-0.5 text-[11px]'>
-                        <span className='truncate'>{char.role || 'Nhân vật'}</span>
+                        <span className='truncate'>{char.roleOrType || 'Nhân vật'}</span>
                         <span className='font-mono'>{erasCount} era</span>
                       </div>
                       {hasPendingEra && (
@@ -373,10 +392,7 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                       tabIndex={0}
                       onClick={() => handleSelectItem(item)}
                       onKeyDown={(e) => {
-                        if (
-                          (e.key === 'Enter' || e.key === ' ') &&
-                          !e.nativeEvent.isComposing
-                        ) {
+                        if ((e.key === 'Enter' || e.key === ' ') && !e.nativeEvent.isComposing) {
                           e.preventDefault();
                           handleSelectItem(item);
                         }
@@ -447,7 +463,8 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                       {selectedItem.name}
                     </h2>
                     <p className='text-xs text-stone-500 mt-0.5'>
-                      {selectedItem.role || 'Nhân vật'} · {characterEras.length} giai đoạn (era)
+                      {selectedItem.roleOrType || 'Nhân vật'} · {characterEras.length} giai đoạn
+                      (era)
                     </p>
                   </div>
                   <button
@@ -488,20 +505,18 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                 <div className='grid grid-cols-1 md:grid-cols-[200px_1fr] gap-4 items-start pt-1'>
                   {/* Ảnh concept 3/4 */}
                   <div className='aspect-[3/4] rounded-lg overflow-hidden border border-stone-200 dark:border-stone-700 bg-stone-100 dark:bg-stone-800 flex items-center justify-center relative'>
-                    {currentEra?.revision?.conceptImageUrl ? (
+                    {(currentEra?.revision as any)?.conceptImageUrl ? (
                       <AuthenticatedImage
-                        src={currentEra.revision.conceptImageUrl}
+                        src={(currentEra?.revision as any)?.conceptImageUrl}
                         alt={selectedItem.name}
                         className='w-full h-full object-cover'
                       />
                     ) : (
                       <div className='flex flex-col items-center justify-center p-4 text-center text-stone-400 gap-1.5'>
                         <ImageIcon className='w-8 h-8 opacity-40' />
-                        <span className='text-[11px] font-medium'>
-                          Concept {selectedItem.name}
-                        </span>
+                        <span className='text-[11px] font-medium'>Concept {selectedItem.name}</span>
                         <span className='text-[10px] opacity-60'>
-                          {currentEra?.name} · v{currentEra?.revision?.versionNumber || 1}
+                          {currentEra?.name} · v{(currentEra?.revision as any)?.versionNumber || 1}
                         </span>
                       </div>
                     )}
@@ -540,16 +555,14 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                           <td className='py-2.5'>
                             <div className='flex items-center gap-2'>
                               <Badge
-                                tone={
-                                  currentEra?.status === 'CanonLocked' ? 'success' : 'warn'
-                                }
+                                tone={currentEra?.status === 'CanonLocked' ? 'success' : 'warning'}
                               >
                                 {currentEra?.status === 'CanonLocked'
                                   ? 'Canon đã khóa'
                                   : 'Chờ Editor xác nhận'}
                               </Badge>
                               <span className='text-stone-400 font-mono text-[11px]'>
-                                v{currentEra?.revision?.versionNumber || 1}
+                                v{(currentEra?.revision as any)?.versionNumber || 1}
                               </span>
                             </div>
                           </td>
@@ -566,124 +579,81 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                 )}
               </div>
             )
+          ) : !selectedItem ? (
+            <EmptyState
+              icon={<FileText className='w-8 h-8 text-stone-300' />}
+              title={`Chưa có mục ${CATEGORY_CONFIGS.find((c) => c.key === activeCat)?.label.toLowerCase()}.`}
+              action={
+                <button
+                  type='button'
+                  onClick={onAddEntity}
+                  className='px-3 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold cursor-pointer'
+                >
+                  + Mục mới
+                </button>
+              }
+            />
           ) : (
-            !selectedItem ? (
-              <EmptyState
-                icon={<FileText className='w-8 h-8 text-stone-300' />}
-                title={`Chưa có mục ${CATEGORY_CONFIGS.find((c) => c.key === activeCat)?.label.toLowerCase()}.`}
-                action={
-                  <button
-                    type='button'
-                    onClick={onAddEntity}
-                    className='px-3 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold cursor-pointer'
+            <div className='space-y-4'>
+              {/* Header mục */}
+              <div className='flex items-start justify-between gap-3 border-b border-stone-100 dark:border-stone-800 pb-3'>
+                <div>
+                  <h2 className='text-lg font-bold text-stone-900 dark:text-stone-100'>
+                    {selectedItem.name}
+                  </h2>
+                  <p className='text-xs text-stone-500 mt-0.5 font-mono'>
+                    {selectedItem.code || selectedRaw?.code || '—'} ·{' '}
+                    {selectedItem.description?.slice(0, 50) || 'Chi tiết mục'}
+                  </p>
+                </div>
+                <div>
+                  {selectedRaw?.effectiveRevision?.reviewStatus === 'CanonLocked' ||
+                  selectedRaw?.effectiveRevision?.isLocked ? (
+                    <Badge tone='success'>Canon đã khoá</Badge>
+                  ) : selectedRaw?.effectiveRevision?.reviewStatus === 'ReworkRequired' ? (
+                    <Badge tone='danger'>Đã trả Writer làm lại</Badge>
+                  ) : (
+                    <Badge tone='warning'>Chờ Editor xác nhận</Badge>
+                  )}
+                </div>
+              </div>
+
+              {/* Bối cảnh / Đạo cụ: 180px ảnh tham chiếu + bảng; loại khác chỉ bảng */}
+              {activeCat === 'loc' || activeCat === 'prop' ? (
+                <div className='grid grid-cols-1 md:grid-cols-[180px_1fr] gap-4 items-start'>
+                  <div
+                    className={`rounded-lg overflow-hidden border border-stone-200 dark:border-stone-700 bg-stone-100 dark:bg-stone-800 flex items-center justify-center relative ${
+                      activeCat === 'loc' ? 'aspect-[4/3]' : 'aspect-square'
+                    }`}
                   >
-                    + Mục mới
-                  </button>
-                }
-              />
-            ) : (
-              <div className='space-y-4'>
-                {/* Header mục */}
-                <div className='flex items-start justify-between gap-3 border-b border-stone-100 dark:border-stone-800 pb-3'>
-                  <div>
-                    <h2 className='text-lg font-bold text-stone-900 dark:text-stone-100'>
-                      {selectedItem.name}
-                    </h2>
-                    <p className='text-xs text-stone-500 mt-0.5 font-mono'>
-                      {selectedItem.code || selectedRaw?.code || '—'} ·{' '}
-                      {selectedItem.description?.slice(0, 50) || 'Chi tiết mục'}
-                    </p>
-                  </div>
-                  <div>
-                    {selectedRaw?.effectiveRevision?.reviewStatus === 'CanonLocked' ||
-                    selectedRaw?.effectiveRevision?.isLocked ? (
-                      <Badge tone='success'>Canon đã khoá</Badge>
-                    ) : selectedRaw?.effectiveRevision?.reviewStatus === 'ReworkRequired' ? (
-                      <Badge tone='danger'>Đã trả Writer làm lại</Badge>
+                    {(selectedItem as any).referenceImageUrl || selectedRaw?.referenceImageUrl ? (
+                      <AuthenticatedImage
+                        src={
+                          (selectedItem as any).referenceImageUrl ||
+                          selectedRaw?.referenceImageUrl ||
+                          ''
+                        }
+                        alt={selectedItem.name}
+                        className='w-full h-full object-cover'
+                      />
                     ) : (
-                      <Badge tone='warn'>Chờ Editor xác nhận</Badge>
+                      <div className='flex flex-col items-center justify-center p-3 text-center text-stone-400 gap-1'>
+                        <ImageIcon className='w-6 h-6 opacity-40' />
+                        <span className='text-[10px] font-medium'>Ảnh tham chiếu</span>
+                        <span className='text-[10px] opacity-60 truncate max-w-[140px]'>
+                          {selectedItem.name}
+                        </span>
+                      </div>
                     )}
                   </div>
-                </div>
 
-                {/* Bối cảnh / Đạo cụ: 180px ảnh tham chiếu + bảng; loại khác chỉ bảng */}
-                {activeCat === 'loc' || activeCat === 'prop' ? (
-                  <div className='grid grid-cols-1 md:grid-cols-[180px_1fr] gap-4 items-start'>
-                    <div
-                      className={`rounded-lg overflow-hidden border border-stone-200 dark:border-stone-700 bg-stone-100 dark:bg-stone-800 flex items-center justify-center relative ${
-                        activeCat === 'loc' ? 'aspect-[4/3]' : 'aspect-square'
-                      }`}
-                    >
-                      {selectedItem.referenceImageUrl || selectedRaw?.referenceImageUrl ? (
-                        <AuthenticatedImage
-                          src={selectedItem.referenceImageUrl || selectedRaw?.referenceImageUrl || ''}
-                          alt={selectedItem.name}
-                          className='w-full h-full object-cover'
-                        />
-                      ) : (
-                        <div className='flex flex-col items-center justify-center p-3 text-center text-stone-400 gap-1'>
-                          <ImageIcon className='w-6 h-6 opacity-40' />
-                          <span className='text-[10px] font-medium'>
-                            Ảnh tham chiếu
-                          </span>
-                          <span className='text-[10px] opacity-60 truncate max-w-[140px]'>
-                            {selectedItem.name}
-                          </span>
-                        </div>
-                      )}
-                    </div>
-
-                    <div className='overflow-x-auto'>
-                      <table className='w-full text-xs text-left border-collapse'>
-                        <tbody className='divide-y divide-stone-100 dark:divide-stone-800'>
-                          <tr>
-                            <td className='py-2.5 pr-3 font-medium text-stone-400 w-[130px]'>
-                              Mô tả
-                            </td>
-                            <td className='py-2.5 text-stone-800 dark:text-stone-200'>
-                              {selectedItem.description || '—'}
-                            </td>
-                          </tr>
-                          <tr>
-                            <td className='py-2.5 pr-3 font-medium text-stone-400'>Dùng ở</td>
-                            <td className='py-2.5 text-stone-800 dark:text-stone-200'>
-                              {selectedDetails.chapters
-                                ? selectedDetails.chapters.map((n: number) => `Ch.${n}`).join(', ')
-                                : 'Toàn series'}
-                            </td>
-                          </tr>
-                          <tr>
-                            <td className='py-2.5 pr-3 font-medium text-stone-400'>Ưu tiên</td>
-                            <td className='py-2.5 text-stone-800 dark:text-stone-200'>
-                              {String(selectedRaw?.priority || 'Chuẩn')}
-                            </td>
-                          </tr>
-                          <tr>
-                            <td className='py-2.5 pr-3 font-medium text-stone-400'>
-                              Kiểm tra nhất quán
-                            </td>
-                            <td className='py-2.5 text-stone-800 dark:text-stone-200'>
-                              {selectedRaw?.strictCheck
-                                ? 'Bật — AI cảnh báo khi tranh / chữ lệch mục này'
-                                : 'Tắt'}
-                            </td>
-                          </tr>
-                          <tr>
-                            <td className='py-2.5 pr-3 font-medium text-stone-400'>Phiên bản</td>
-                            <td className='py-2.5 text-stone-800 dark:text-stone-200 font-mono'>
-                              v{selectedRaw?.effectiveRevision?.versionNumber || 1}
-                            </td>
-                          </tr>
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                ) : (
                   <div className='overflow-x-auto'>
                     <table className='w-full text-xs text-left border-collapse'>
                       <tbody className='divide-y divide-stone-100 dark:divide-stone-800'>
                         <tr>
-                          <td className='py-2.5 pr-3 font-medium text-stone-400 w-[130px]'>Mô tả</td>
+                          <td className='py-2.5 pr-3 font-medium text-stone-400 w-[130px]'>
+                            Mô tả
+                          </td>
                           <td className='py-2.5 text-stone-800 dark:text-stone-200'>
                             {selectedItem.description || '—'}
                           </td>
@@ -721,28 +691,72 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                       </tbody>
                     </table>
                   </div>
-                )}
+                </div>
+              ) : (
+                <div className='overflow-x-auto'>
+                  <table className='w-full text-xs text-left border-collapse'>
+                    <tbody className='divide-y divide-stone-100 dark:divide-stone-800'>
+                      <tr>
+                        <td className='py-2.5 pr-3 font-medium text-stone-400 w-[130px]'>Mô tả</td>
+                        <td className='py-2.5 text-stone-800 dark:text-stone-200'>
+                          {selectedItem.description || '—'}
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className='py-2.5 pr-3 font-medium text-stone-400'>Dùng ở</td>
+                        <td className='py-2.5 text-stone-800 dark:text-stone-200'>
+                          {selectedDetails.chapters
+                            ? selectedDetails.chapters.map((n: number) => `Ch.${n}`).join(', ')
+                            : 'Toàn series'}
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className='py-2.5 pr-3 font-medium text-stone-400'>Ưu tiên</td>
+                        <td className='py-2.5 text-stone-800 dark:text-stone-200'>
+                          {String(selectedRaw?.priority || 'Chuẩn')}
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className='py-2.5 pr-3 font-medium text-stone-400'>
+                          Kiểm tra nhất quán
+                        </td>
+                        <td className='py-2.5 text-stone-800 dark:text-stone-200'>
+                          {selectedRaw?.strictCheck
+                            ? 'Bật — AI cảnh báo khi tranh / chữ lệch mục này'
+                            : 'Tắt'}
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className='py-2.5 pr-3 font-medium text-stone-400'>Phiên bản</td>
+                        <td className='py-2.5 text-stone-800 dark:text-stone-200 font-mono'>
+                          v{selectedRaw?.effectiveRevision?.versionNumber || 1}
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              )}
 
-                {/* Rework reason */}
-                {selectedRaw?.effectiveRevision?.reviewStatus === 'ReworkRequired' &&
-                  selectedRaw.effectiveRevision.reworkFeedback && (
-                    <div className='p-3 bg-rose-50 dark:bg-rose-950/20 border-l-4 border-rose-500 rounded-r-lg text-xs space-y-1'>
-                      <div className='font-bold text-rose-800 dark:text-rose-200'>Lý do trả về</div>
-                      <div className='text-rose-700 dark:text-rose-300'>
-                        {selectedRaw.effectiveRevision.reworkFeedback}
-                      </div>
+              {/* Rework reason */}
+              {selectedRaw?.effectiveRevision?.reviewStatus === 'ReworkRequired' &&
+                selectedRaw.effectiveRevision.reworkFeedback && (
+                  <div className='p-3 bg-rose-50 dark:bg-rose-950/20 border-l-4 border-rose-500 rounded-r-lg text-xs space-y-1'>
+                    <div className='font-bold text-rose-800 dark:text-rose-200'>Lý do trả về</div>
+                    <div className='text-rose-700 dark:text-rose-300'>
+                      {selectedRaw.effectiveRevision.reworkFeedback}
                     </div>
-                  )}
-
-                {/* Pending notice for Producer (read-only, no canon/rework buttons) */}
-                {(Boolean(selectedRaw?.pendingReviewRevision) ||
-                  selectedRaw?.effectiveRevision?.reviewStatus === 'ConceptSubmitted') && (
-                  <p className='text-xs text-stone-400 pt-2 border-t border-stone-100 dark:border-stone-800'>
-                    Mục này đang chờ Editor xác nhận trước khi có thể sử dụng chính thức trong sản xuất.
-                  </p>
+                  </div>
                 )}
-              </div>
-            )
+
+              {/* Pending notice for Producer (read-only, no canon/rework buttons) */}
+              {(Boolean(selectedRaw?.pendingReviewRevision) ||
+                selectedRaw?.effectiveRevision?.reviewStatus === 'ConceptSubmitted') && (
+                <p className='text-xs text-stone-400 pt-2 border-t border-stone-100 dark:border-stone-800'>
+                  Mục này đang chờ Editor xác nhận trước khi có thể sử dụng chính thức trong sản
+                  xuất.
+                </p>
+              )}
+            </div>
           )}
         </div>
       </div>

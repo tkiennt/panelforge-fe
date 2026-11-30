@@ -69,7 +69,9 @@ export const revenuePendingAdapter = {
           {
             seriesId: 's1',
             seriesTitle: 'Kiếm Sĩ Gió',
-            monthlyAmounts: [22_000_000, 25_000_000, 27_000_000, 31_000_000, 34_000_000, 38_000_000],
+            monthlyAmounts: [
+              22_000_000, 25_000_000, 27_000_000, 31_000_000, 34_000_000, 38_000_000,
+            ],
           },
           {
             seriesId: 's2',
@@ -79,7 +81,9 @@ export const revenuePendingAdapter = {
           {
             seriesId: 's3',
             seriesTitle: 'Robot Số 9',
-            monthlyAmounts: [10_000_000, 10_000_000, 11_000_000, 12_000_000, 13_000_000, 13_000_000],
+            monthlyAmounts: [
+              10_000_000, 10_000_000, 11_000_000, 12_000_000, 13_000_000, 13_000_000,
+            ],
           },
         ],
       };

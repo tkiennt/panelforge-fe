@@ -221,10 +221,7 @@ export const StudioRevenueView: React.FC = () => {
       {/* Header */}
       <PageHeader
         title={t('producer.revenue.title', 'Doanh thu studio')}
-        description={t(
-          'producer.revenue.subtitle',
-          'Tổng hợp từ các chương đã phát hành',
-        )}
+        description={t('producer.revenue.subtitle', 'Tổng hợp từ các chương đã phát hành')}
         actions={
           <div className='flex items-center gap-2'>
             <select
@@ -234,9 +231,7 @@ export const StudioRevenueView: React.FC = () => {
               className='text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-800 dark:text-stone-200 focus-ring cursor-pointer'
             >
               <option value='6'>{t('producer.revenue.period6m', '6 tháng gần nhất')}</option>
-              <option value='12'>
-                {t('producer.revenue.periodYear', { year: currentYear })}
-              </option>
+              <option value='12'>{t('producer.revenue.periodYear', { year: currentYear })}</option>
             </select>
           </div>
         }
@@ -423,7 +418,10 @@ export const StudioRevenueView: React.FC = () => {
                         {t('producer.revenue.colLanguage', 'Ngôn ngữ')}
                       </th>
                       <th scope='col' className='py-2 px-3 text-right font-medium'>
-                        {t('producer.revenue.kpiCurrentMonth', `Tháng ${currentMonthLabel.replace('T', '')}`)}
+                        {t(
+                          'producer.revenue.kpiCurrentMonth',
+                          `Tháng ${currentMonthLabel.replace('T', '')}`,
+                        )}
                       </th>
                       <th scope='col' className='py-2 px-3 text-right font-medium'>
                         {t('producer.revenue.colShare', 'Tỷ trọng')}
@@ -440,7 +438,10 @@ export const StudioRevenueView: React.FC = () => {
                     {langRevenues.map((l) => {
                       const token = getLanguageToken(l.code);
                       return (
-                        <tr key={l.code} className='hover:bg-stone-50/50 dark:hover:bg-stone-800/40'>
+                        <tr
+                          key={l.code}
+                          className='hover:bg-stone-50/50 dark:hover:bg-stone-800/40'
+                        >
                           <td className='py-2.5 px-3 font-semibold text-stone-900 dark:text-stone-100 flex items-center gap-1.5'>
                             <span className={`w-2.5 h-2.5 rounded-full ${token.bgClass}`} />
                             <span>{token.label}</span>

@@ -52,17 +52,18 @@ describe('StudioRevenueView (P04)', () => {
   };
 
   const mockLanguageData = {
+    workspaceId: 'ws-1',
     languages: [
       {
-        language: 'vi',
+        code: 'vi',
         monthAmountVnd: 5000000,
-        totalPeriodVnd: 20000000,
+        totalAmountVnd: 20000000,
         seriesTitles: ['Series One', 'Series Two'],
       },
       {
-        language: 'en',
+        code: 'en',
         monthAmountVnd: 2500000,
-        totalPeriodVnd: 10000000,
+        totalAmountVnd: 10000000,
         seriesTitles: ['Series One'],
       },
     ],

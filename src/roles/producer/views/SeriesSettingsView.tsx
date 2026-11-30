@@ -76,9 +76,9 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
   const chaptersList = chaptersData?.items || [];
   const activeChaptersCount = chaptersList.filter(
     (c) =>
-      c.status === 'InProduction' ||
-      c.status === 'InReview' ||
-      c.status === 'ReadyForReview' ||
+      String(c.status) === 'InProduction' ||
+      String(c.status) === 'InReview' ||
+      String(c.status) === 'ReadyForReview' ||
       String(c.status) === 'Production',
   ).length;
 
@@ -102,11 +102,9 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
     },
     onError: (err: unknown) => {
       const msg = err instanceof Error ? err.message : '';
-      showToast(
-        t('producer.seriesSettings.loadError', 'Không thể lưu ngôn ngữ phát hành'),
-        msg,
-        { tone: 'danger' },
-      );
+      showToast(t('producer.seriesSettings.loadError', 'Không thể lưu ngôn ngữ phát hành'), msg, {
+        tone: 'danger',
+      });
     },
   });
 
@@ -126,11 +124,9 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
             { tone: 'neutral' },
           );
         } else {
-          showToast(
-            t('producer.seriesSettings.langAddedToast', { lang: token.label }),
-            undefined,
-            { tone: 'success' },
-          );
+          showToast(t('producer.seriesSettings.langAddedToast', { lang: token.label }), undefined, {
+            tone: 'success',
+          });
         }
       },
     });
@@ -326,7 +322,7 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
                   </span>
                   <span className='text-xs text-stone-500 font-mono'>/ {quotaGb} GB</span>
                 </div>
-                <Badge tone={isAlmostFull ? 'warn' : 'success'}>
+                <Badge tone={isAlmostFull ? 'warning' : 'success'}>
                   {isAlmostFull
                     ? t('producer.seriesSettings.storageAlmostFull', 'Sắp đầy')
                     : t('producer.seriesSettings.storageNormal', 'Ổn')}

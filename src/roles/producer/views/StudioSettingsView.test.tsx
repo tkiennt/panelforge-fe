@@ -62,7 +62,10 @@ describe('StudioSettingsView (P05)', () => {
     vi.mocked(workspaceService.getWorkspaceById).mockResolvedValue(mockWorkspace as any);
     vi.mocked(workspaceService.getWorkspaceUsage).mockResolvedValue(mockUsage as any);
     vi.mocked(workspaceService.getMembers).mockResolvedValue([]);
-    vi.mocked(workspaceService.getWorkspaceAuditLogs).mockResolvedValue({ items: [], total: 0 } as any);
+    vi.mocked(workspaceService.getWorkspaceAuditLogs).mockResolvedValue({
+      items: [],
+      total: 0,
+    } as any);
   });
 
   const renderComponent = () => {
