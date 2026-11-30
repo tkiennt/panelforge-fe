@@ -646,5 +646,15 @@
   "noOpenSlotForPage": "No open task slot for this page.",
   "noOpenSlotForPageStage": "No open task slot for this stage on the page.",
   "details": "Details",
-  "noResults": "No results found"
+  "noResults": "No results found",
+  "stageNames": {
+    "script": "Script",
+    "thumbnail": "Thumbnail",
+    "pencil": "Pencil",
+    "ink": "Ink",
+    "color": "Color",
+    "letter": "Letter",
+    "review": "Review",
+    "approved": "Approved"
+  }
 }

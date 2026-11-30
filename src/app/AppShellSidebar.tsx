@@ -818,9 +818,9 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
                 aria-label={seriesLabel}
               >
                 <span className='w-10 h-[52px] shrink-0 overflow-hidden rounded-md bg-orange-50 border border-orange-200/70 text-[#C2410C] flex items-center justify-center font-serif text-sm font-bold'>
-                  {seriesId && matchedSeries?.avatarUrl ? (
+                  {seriesId && (matchedSeries?.coverUrl || matchedSeries?.avatarUrl) ? (
                     <AuthenticatedImage
-                      src={matchedSeries.avatarUrl}
+                      src={matchedSeries.coverUrl || matchedSeries.avatarUrl}
                       alt=''
                       className='w-full h-full object-cover'
                       fallback={<span aria-hidden='true'>{seriesInitials}</span>}

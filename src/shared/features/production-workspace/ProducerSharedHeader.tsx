@@ -169,9 +169,9 @@ export const ProducerSharedHeader: React.FC<ProducerSharedHeaderProps> = ({
       className='w-full bg-white/95 backdrop-blur-md border-b border-stone-200 sticky top-0 z-[var(--studio-z-sticky)] px-4 sm:px-6 lg:px-8 py-2.5 shadow-[inset_0_2px_0_var(--studio-accent)]'
     >
       <div className='max-w-[1640px] mx-auto'>
-        <div className='flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3'>
+        <div className='flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-x-3 gap-y-2'>
           {/* Left: Context Title & Metadata Badges */}
-          <div className='flex flex-wrap items-center gap-2.5 min-w-0'>
+          <div className='flex flex-wrap items-center gap-2.5 min-w-0 xl:flex-1'>
             <div className='min-w-0'>
               {!isSeriesMode && !hideBackLink && activeHubSection !== 'overview' && (
                 <button
@@ -196,7 +196,7 @@ export const ProducerSharedHeader: React.FC<ProducerSharedHeaderProps> = ({
                 </div>
               ) : (
                 <div className='flex flex-wrap items-center gap-2'>
-                  <h2 className='text-base font-bold text-stone-900 leading-tight truncate'>
+                  <h2 className='min-w-0 text-base font-bold text-stone-900 leading-tight break-words'>
                     {seriesTitle ? `${seriesTitle} · ` : ''}
                     {currentChapterFormattedTitle}
                   </h2>

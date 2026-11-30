@@ -32,6 +32,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { Badge, Button, Drawer, ProgressBar, StatusBadge } from '@/shared/ui';
+import { displayStageName } from '@/shared/lib/stageName';
 import type { StageTaskChangeItemRequest, ChangeRequestLayer } from '@/types/pipeline';
 import {
   assignmentService,
@@ -1731,7 +1732,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
             openTaskDetail(task);
           }}
           aria-label={t('taskGridV3.openCellDetailAria', {
-            stage: stage.name,
+            stage: displayStageName(stage.name, t),
             status: meta.label,
           })}
           className='flex-1 min-w-0 flex items-center gap-1.5 text-left cursor-pointer focus-visible:outline-none'
@@ -1798,7 +1799,9 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
           {perms.canSelectForLot && (
             <input
               type='checkbox'
-              aria-label={t('taskGridV3.selectCellAria', { stage: stage.name })}
+              aria-label={t('taskGridV3.selectCellAria', {
+                stage: displayStageName(stage.name, t),
+              })}
               checked={isSelectedForLot}
               onClick={(e) => e.stopPropagation()}
               onChange={() => toggleSelectUnassigned(task.id)}
@@ -1809,7 +1812,9 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
           {perms.canUnassign && (
             <input
               type='checkbox'
-              aria-label={t('taskGridV3.selectUnassignCellAria', { stage: stage.name })}
+              aria-label={t('taskGridV3.selectUnassignCellAria', {
+                stage: displayStageName(stage.name, t),
+              })}
               checked={isSelectedForUnassign}
               onClick={(e) => e.stopPropagation()}
               onChange={() => toggleSelectUnassign(task.id)}
@@ -1820,7 +1825,9 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
           {perms.canSubmit && !task.isInputOutdated && (
             <input
               type='checkbox'
-              aria-label={t('taskGridV3.selectSubmitCellAria', { stage: stage.name })}
+              aria-label={t('taskGridV3.selectSubmitCellAria', {
+                stage: displayStageName(stage.name, t),
+              })}
               checked={isSelectedForSubmit}
               onClick={(e) => e.stopPropagation()}
               onChange={() => toggleSelectSubmit(task.id)}
@@ -1831,7 +1838,9 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
           {perms.canSelectForApprove && (
             <input
               type='checkbox'
-              aria-label={t('taskGridV3.selectApproveCellAria', { stage: stage.name })}
+              aria-label={t('taskGridV3.selectApproveCellAria', {
+                stage: displayStageName(stage.name, t),
+              })}
               checked={isSelectedForApprove}
               onClick={(e) => e.stopPropagation()}
               onChange={() => toggleSelectApprove(task.id)}
@@ -2406,7 +2415,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                               : 'border-stone-200 bg-stone-50 text-stone-700'
                       }`}
                     >
-                      <span className='font-bold shrink-0'>{stg?.name || 'Stage'}</span>
+                      <span className='font-bold shrink-0'>{displayStageName(stg?.name, t)}</span>
                       {lot.isAutoAssigned && (
                         <span
                           data-testid={`lot-auto-badge-${lot.id}`}
@@ -2479,7 +2488,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                   className='mt-2 rounded-xl border border-[#FDBA74] bg-[#FFF7ED] p-3 space-y-2.5 text-xs'
                 >
                   <div className='font-bold text-stone-900'>
-                    {t('taskGridV3.editLotTitle')} — {stg?.name || 'Stage'} (
+                    {t('taskGridV3.editLotTitle')} — {displayStageName(stg?.name, t)} (
                     {getMemberName(editingLot.assigneeUserId)})
                   </div>
                   <div className='grid grid-cols-1 sm:grid-cols-2 gap-3'>
@@ -2591,9 +2600,9 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                         <div className='flex items-center gap-1 min-w-0'>
                           <span
                             className='font-bold text-stone-900 truncate'
-                            title={`${stage.stageOrder}. ${stage.name}`}
+                            title={`${stage.stageOrder}. ${displayStageName(stage.name, t)}`}
                           >
-                            {stage.stageOrder}. {stage.name}
+                            {stage.stageOrder}. {displayStageName(stage.name, t)}
                           </span>
                           {stage.allowedRole && (
                             <span className='shrink-0 rounded bg-stone-200/70 px-1 py-0 text-[10px] font-mono font-normal text-stone-600'>
@@ -2722,7 +2731,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
         data-testid='task-detail-drawer'
         title={
           drawerTask
-            ? `${drawerPage ? t('taskGridV3.pageRowLabel', { number: drawerPage.pageNumber }) : t('taskGridV3.wholeChapter')} · ${drawerStage?.name ?? ''}`
+            ? `${drawerPage ? t('taskGridV3.pageRowLabel', { number: drawerPage.pageNumber }) : t('taskGridV3.wholeChapter')} · ${displayStageName(drawerStage?.name, t)}`
             : ''
         }
       >
@@ -2781,7 +2790,9 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                 <dl className='grid grid-cols-2 gap-3 rounded-xl border border-stone-200/80 bg-[#FAF9F5] p-3.5'>
                   <div>
                     <dt className='text-stone-500'>{t('taskGridV3.drawerStageLabel')}</dt>
-                    <dd className='font-semibold text-stone-900 mt-0.5'>{drawerStage.name}</dd>
+                    <dd className='font-semibold text-stone-900 mt-0.5'>
+                      {displayStageName(drawerStage.name, t)}
+                    </dd>
                   </div>
                   <div>
                     <dt className='text-stone-500'>{t('taskGridV3.drawerAssigneeLabel')}</dt>

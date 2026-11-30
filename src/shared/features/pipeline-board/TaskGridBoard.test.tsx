@@ -243,8 +243,8 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
       />,
     );
 
-    expect(await screen.findByText('1. Pencil')).toBeInTheDocument();
-    expect(screen.getByText('2. Ink')).toBeInTheDocument();
+    expect(await screen.findByText('1. Phác thảo')).toBeInTheDocument();
+    expect(screen.getByText('2. Đi nét')).toBeInTheDocument();
     expect(screen.getByText('Nhánh A')).toBeInTheDocument();
     expect(screen.getByText('Trang 1')).toBeInTheDocument();
     expect(screen.getByText('Trang 2')).toBeInTheDocument();
@@ -270,7 +270,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
       />,
     );
 
-    await screen.findByText('1. Pencil');
+    await screen.findByText('1. Phác thảo');
     fireEvent.click(screen.getByRole('button', { name: /Sinh \/ Đồng bộ ô việc/i }));
 
     await waitFor(() => {
@@ -298,8 +298,8 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
       />,
     );
 
-    await screen.findByText('1. Pencil');
-    fireEvent.click(screen.getByLabelText('Chọn ô Pencil'));
+    await screen.findByText('1. Phác thảo');
+    fireEvent.click(screen.getByLabelText('Chọn ô Phác thảo'));
     fireEvent.click(screen.getByLabelText('Giao cho Hoạ sĩ A'));
     fireEvent.click(screen.getByRole('button', { name: /Kiểm tra thử \(Dry Run\)/i }));
 
@@ -343,7 +343,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
       />,
     );
 
-    await screen.findByText('1. Pencil');
+    await screen.findByText('1. Phác thảo');
     fireEvent.click(screen.getByTestId('task-cell-stg-pencil-page-2'));
     fireEvent.click(screen.getByRole('button', { name: 'Bắt đầu' }));
     await waitFor(() => {
@@ -390,7 +390,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
       />,
     );
 
-    await screen.findByText('1. Pencil');
+    await screen.findByText('1. Phác thảo');
     fireEvent.click(screen.getByTestId('task-cell-stg-ink-page-2'));
     const btn = await screen.findByRole('button', { name: /Yêu cầu sửa/i });
     fireEvent.click(btn);
@@ -444,7 +444,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
       />,
     );
 
-    await screen.findByText('1. Pencil');
+    await screen.findByText('1. Phác thảo');
     fireEvent.click(screen.getByTestId('task-cell-stg-ink-page-2'));
     fireEvent.click(screen.getByRole('button', { name: /Lịch sử nộp/i }));
 
@@ -483,7 +483,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
       />,
     );
 
-    await screen.findByText('1. Pencil');
+    await screen.findByText('1. Phác thảo');
     fireEvent.click(screen.getByTestId('task-cell-stg-pencil-page-1'));
     const reopenBtn = await screen.findByRole('button', { name: /^Mở lại$/i });
     fireEvent.click(reopenBtn);
@@ -512,7 +512,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
       />,
     );
 
-    await screen.findByText('1. Pencil');
+    await screen.findByText('1. Phác thảo');
     fireEvent.click(screen.getByTestId('task-cell-stg-ink-page-1'));
     const submitBtn = await screen.findByRole('button', { name: 'Nộp' });
     expect(submitBtn).toBeDisabled();
@@ -568,7 +568,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
       />,
     );
 
-    await screen.findByText('1. Pencil');
+    await screen.findByText('1. Phác thảo');
     fireEvent.click(screen.getByTestId('task-cell-stg-ink-page-1'));
     fireEvent.click(screen.getByRole('button', { name: /^Bỏ gán$/i }));
 
@@ -626,7 +626,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
       />,
     );
 
-    await screen.findByText('1. Pencil');
+    await screen.findByText('1. Phác thảo');
     expect(screen.queryByText(/0\. Thumbnail/i)).not.toBeInTheDocument();
     expect(screen.getByTestId('disabled-stage-tasks-note')).toHaveTextContent(
       'Đang ẩn 1 ô thuộc công đoạn đã tắt',
@@ -702,7 +702,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
       />,
     );
 
-    await screen.findByText('1. Pencil');
+    await screen.findByText('1. Phác thảo');
     fireEvent.click(screen.getByTestId('task-cell-stg-ink-page-2'));
     fireEvent.click(screen.getByRole('button', { name: /Lịch sử nộp/i }));
 
@@ -750,7 +750,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
       />,
     );
 
-    await screen.findByText('1. Pencil');
+    await screen.findByText('1. Phác thảo');
     expect(screen.queryByTestId('grid-cell-task-p1-pencil')).not.toBeInTheDocument();
   });
 
@@ -789,7 +789,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
       />,
     );
 
-    await screen.findByText('1. Pencil');
+    await screen.findByText('1. Phác thảo');
 
     expect(
       screen.queryByRole('button', { name: /Sinh \/ Đồng bộ ô việc/i }),
@@ -929,7 +929,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
       />,
     );
 
-    await screen.findByText('1. Pencil');
+    await screen.findByText('1. Phác thảo');
     expect(screen.getByTestId('cancelled-task-cell-task-p1-pencil')).toHaveTextContent('Đã huỷ');
     await waitFor(() => {
       expect(screen.getByTestId('task-cell-stg-pencil-page-2')).toHaveAttribute(
@@ -973,7 +973,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
       />,
     );
 
-    await screen.findByText('1. Pencil');
+    await screen.findByText('1. Phác thảo');
     fireEvent.click(screen.getByTestId('task-cell-stg-ink-page-2'));
     expect(await screen.findByTestId('task-attempt-count-task-p2-ink')).toHaveTextContent(
       'Lần nộp #3',
@@ -1017,7 +1017,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
       />,
     );
 
-    await screen.findByText('1. Pencil');
+    await screen.findByText('1. Phác thảo');
     fireEvent.click(screen.getByTestId('task-cell-stg-ink-page-2'));
     expect(await screen.findByTestId('under-review-by-task-p2-ink')).toHaveTextContent(
       'Đang được duyệt bởi',
@@ -1087,7 +1087,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
       />,
     );
 
-    await screen.findByText('1. Pencil');
+    await screen.findByText('1. Phác thảo');
 
     // Ô đang isInputOutdated (task-p1-ink) khoá nút Đổi người
     fireEvent.click(screen.getByTestId('task-cell-stg-ink-page-1'));
@@ -1212,7 +1212,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
         />,
       );
 
-      await screen.findByText('1. Pencil');
+      await screen.findByText('1. Phác thảo');
       fireEvent.click(screen.getByTestId('task-cell-stg-ink-page-1'));
       const suggestBtn = await screen.findByRole('button', { name: /Gợi ý xử lý/i });
       fireEvent.click(suggestBtn);
@@ -1267,7 +1267,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
         />,
       );
 
-      await screen.findByText('1. Pencil');
+      await screen.findByText('1. Phác thảo');
       fireEvent.click(screen.getByTestId('task-cell-stg-ink-page-1'));
       fireEvent.click(await screen.findByRole('button', { name: /Gợi ý xử lý/i }));
       expect(await screen.findByText('Giữ nguyên')).toBeInTheDocument();
@@ -1298,7 +1298,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
           isProducer={true}
         />,
       );
-      await screen.findByText('1. Pencil');
+      await screen.findByText('1. Phác thảo');
       fireEvent.click(screen.getByTestId('task-cell-stg-ink-page-1'));
       await screen.findByText('Đầu vào lỗi thời');
       expect(screen.queryByRole('button', { name: /Gợi ý xử lý/i })).not.toBeInTheDocument();
@@ -1329,7 +1329,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
           isProducer={true}
         />,
       );
-      await screen.findByText('1. Pencil');
+      await screen.findByText('1. Phác thảo');
       fireEvent.click(screen.getByTestId('task-cell-stg-ink-page-1'));
       await screen.findByText('Pencil được mở lại: sửa theo kịch bản');
       expect(screen.queryByRole('button', { name: /Gợi ý xử lý/i })).not.toBeInTheDocument();
@@ -1347,7 +1347,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
           isEditor={true}
         />,
       );
-      await screen.findByText('1. Pencil');
+      await screen.findByText('1. Phác thảo');
       fireEvent.click(screen.getByTestId('task-cell-stg-ink-page-1'));
       await screen.findByText('Đầu vào lỗi thời');
       expect(screen.queryByRole('button', { name: /Gợi ý xử lý/i })).not.toBeInTheDocument();
@@ -1377,7 +1377,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
         />,
       );
 
-      await screen.findByText('1. Pencil');
+      await screen.findByText('1. Phác thảo');
       fireEvent.click(screen.getByTestId('task-cell-stg-ink-page-1'));
       const suggestBtn = await screen.findByRole('button', { name: /Gợi ý xử lý/i });
       fireEvent.click(suggestBtn);
@@ -1475,7 +1475,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
         />,
       );
 
-      await screen.findByText('1. Pencil');
+      await screen.findByText('1. Phác thảo');
       fireEvent.click(screen.getByRole('button', { name: /Giao tự động/i }));
 
       await waitFor(() => {
@@ -1533,7 +1533,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
         />,
       );
 
-      await screen.findByText('1. Pencil');
+      await screen.findByText('1. Phác thảo');
       const gridCallsBeforeConfirm = vi.mocked(assignmentService.getTaskGrid).mock.calls.length;
 
       fireEvent.click(screen.getByRole('button', { name: /Giao tự động/i }));
@@ -1609,7 +1609,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
         />,
       );
 
-      await screen.findByText('1. Pencil');
+      await screen.findByText('1. Phác thảo');
       fireEvent.click(screen.getByRole('button', { name: /Giao tự động/i }));
 
       // Đổi lô Pencil thứ 2 từ Hoạ sĩ B -> Hoạ sĩ A (cùng công đoạn Pencil với lô 1)
@@ -1655,7 +1655,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
         />,
       );
 
-      await screen.findByText('1. Pencil');
+      await screen.findByText('1. Phác thảo');
       fireEvent.click(screen.getByRole('button', { name: /Giao tự động/i }));
 
       expect(await screen.findByTestId('auto-assign-empty')).toBeInTheDocument();
@@ -1687,7 +1687,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
         />,
       );
 
-      await screen.findByText('1. Pencil');
+      await screen.findByText('1. Phác thảo');
       fireEvent.click(screen.getByRole('button', { name: /Giao tự động/i }));
       await screen.findByTestId('auto-assign-stage-stg-pencil');
       fireEvent.click(screen.getByTestId('auto-assign-confirm-btn'));
@@ -1720,7 +1720,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
         />,
       );
 
-      await screen.findByText('1. Pencil');
+      await screen.findByText('1. Phác thảo');
       expect(screen.queryByRole('button', { name: /Giao tự động/i })).not.toBeInTheDocument();
 
       // Producer nhưng chương đã khoá -> cũng ẩn
@@ -1789,7 +1789,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
         />,
       );
 
-      await screen.findByText('1. Pencil');
+      await screen.findByText('1. Phác thảo');
       fireEvent.click(screen.getByRole('button', { name: /Giao tự động/i }));
 
       expect(await screen.findByText('9 panel')).toBeInTheDocument();
@@ -1888,7 +1888,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
         />,
       );
 
-      await screen.findByText('1. Pencil');
+      await screen.findByText('1. Phác thảo');
       fireEvent.click(screen.getByRole('button', { name: /Giao tự động/i }));
 
       fireEvent.change(await screen.findByLabelText('Ghi chú (Brief) cho Pencil (Trang 1)'), {
@@ -1956,7 +1956,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
         />,
       );
 
-      await screen.findByText('1. Pencil');
+      await screen.findByText('1. Phác thảo');
 
       // Ẩn các hành động chỉ dành cho Producer
       expect(
@@ -1977,7 +1977,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
       // Vẫn thấy Giao tự động, chọn giao thủ công ô Unassigned, sửa lô và duyệt bài
       expect(screen.getByRole('button', { name: /Giao tự động/i })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /Chọn cột/i })).toBeInTheDocument();
-      expect(screen.getByLabelText('Chọn ô Pencil')).toBeInTheDocument();
+      expect(screen.getByLabelText('Chọn ô Phác thảo')).toBeInTheDocument();
       fireEvent.click(screen.getByTestId('toggle-assigned-lots-btn'));
       expect(screen.getByTestId('edit-lot-btn-lot-1')).toBeInTheDocument();
       fireEvent.click(screen.getByTestId('task-cell-stg-ink-page-2'));
@@ -1985,7 +1985,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
       expect(screen.getByRole('button', { name: /Yêu cầu sửa/i })).toBeInTheDocument();
 
       // Mở bảng giao thủ công khi chọn ô Unassigned
-      fireEvent.click(screen.getByLabelText('Chọn ô Pencil'));
+      fireEvent.click(screen.getByLabelText('Chọn ô Phác thảo'));
       expect(screen.getByText(/Giao lô cho 1 ô đang chọn/i)).toBeInTheDocument();
     });
 
@@ -2012,7 +2012,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
         </ConfirmProvider>,
       );
 
-      await screen.findByText('1. Pencil');
+      await screen.findByText('1. Phác thảo');
       fireEvent.click(screen.getByTestId('task-cell-stg-ink-page-1'));
       fireEvent.click(screen.getByTestId('reassign-task-btn-task-p1-ink'));
       fireEvent.click(screen.getByTestId('confirm-reassign-task-task-p1-ink'));
@@ -2124,7 +2124,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
         />,
       );
 
-      await screen.findByText('1. Pencil');
+      await screen.findByText('1. Phác thảo');
       fireEvent.click(screen.getByRole('button', { name: /Chọn cột \(6 ô trống\)/i }));
       fireEvent.click(screen.getByLabelText('Giao cho Hoạ sĩ A'));
       fireEvent.click(screen.getByLabelText('Giao cho Hoạ sĩ B'));
@@ -2192,7 +2192,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
         />,
       );
 
-      await screen.findByText('1. Pencil');
+      await screen.findByText('1. Phác thảo');
 
       fireEvent.click(screen.getByTestId('toggle-assigned-lots-btn'));
       const lotBadge = screen.getByTestId('lot-auto-badge-lot-1');
@@ -2257,7 +2257,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
         />,
       );
 
-      await screen.findByText('1. Pencil');
+      await screen.findByText('1. Phác thảo');
 
       // Ô tự nộp (task-p2-pencil) không có checkbox duyệt theo BR-06
       const selfCell = screen.getByTestId('task-cell-stg-pencil-page-2');
@@ -2333,7 +2333,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
         />,
       );
 
-      await screen.findByText('1. Pencil');
+      await screen.findByText('1. Phác thảo');
 
       fireEvent.click(
         screen
@@ -2450,7 +2450,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
         />,
       );
 
-      await screen.findByText('1. Pencil');
+      await screen.findByText('1. Phác thảo');
       fireEvent.click(screen.getByTestId('task-cell-stg-pencil-page-1'));
       fireEvent.click(screen.getByRole('button', { name: 'Nộp' }));
 
@@ -2827,7 +2827,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
         />,
       );
 
-      await screen.findByText('1. Pencil');
+      await screen.findByText('1. Phác thảo');
       await waitFor(() => {
         expect(workspaceService.getAutomationSettings).toHaveBeenCalledWith('ws-1');
       });
@@ -2861,7 +2861,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
         />,
       );
 
-      await screen.findByText('1. Pencil');
+      await screen.findByText('1. Phác thảo');
       const badge = await screen.findByTestId(`task-rework-round-badge-${mockGrid.tasks[0].id}`);
       expect(badge).toHaveTextContent('V3');
     });

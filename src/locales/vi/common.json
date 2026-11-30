@@ -646,5 +646,15 @@
   "noOpenSlotForPage": "Chưa có công việc đang mở cho trang này.",
   "noOpenSlotForPageStage": "Chưa có công việc đang mở cho công đoạn này trên trang.",
   "details": "Chi tiết",
-  "noResults": "Không tìm thấy kết quả"
+  "noResults": "Không tìm thấy kết quả",
+  "stageNames": {
+    "script": "Kịch bản",
+    "thumbnail": "Phân khung",
+    "pencil": "Phác thảo",
+    "ink": "Đi nét",
+    "color": "Tô màu",
+    "letter": "Chèn chữ",
+    "review": "Kiểm duyệt",
+    "approved": "Đã duyệt"
+  }
 }
