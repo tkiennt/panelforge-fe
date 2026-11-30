@@ -374,11 +374,10 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
           <Panel
             title={
               stageChapter
-                ? t(
-                    'production.seriesOverview.stageProgress',
-                    { n: stageChapter.chapterNumber, pages: stageChapter.pageCount },
-                    `Tiến độ công đoạn · Ch.${stageChapter.chapterNumber} · ${stageChapter.pageCount} trang`,
-                  )
+                ? t('production.seriesOverview.stageProgress', {
+                    n: stageChapter.chapterNumber,
+                    pages: stageChapter.pageCount,
+                  })
                 : t(
                     'production.seriesOverview.preProduction',
                     'Tiền sản xuất · điều kiện để Producer bắt đầu',
@@ -421,7 +420,7 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
                 <StageLegend />
               </div>
             ) : preProductionChapters.length === 0 ? (
-              <p className='py-6 text-center text-xs text-stone-400'>
+              <p className='py-6 text-center text-xs text-stone-400 dark:text-stone-500'>
                 {t('production.seriesOverview.noActive', 'Chưa có chương đang làm')}
               </p>
             ) : (
@@ -437,7 +436,7 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
                           chapterId: c.chapterId,
                           tab: 'script',
                         })}
-                        className='flex items-center gap-3 rounded-lg px-2 py-1.5 text-xs hover:bg-stone-50'
+                        className='flex items-center gap-3 rounded-lg px-2 py-1.5 text-xs hover:bg-stone-50 dark:hover:bg-stone-800'
                       >
                         <span
                           className={cn(
@@ -446,13 +445,13 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
                           )}
                           aria-hidden='true'
                         />
-                        <span className='min-w-0 flex-1 truncate font-semibold text-stone-800'>
-                          {`Ch.${c.chapterNumber}${c.title ? ` · ${c.title}` : ''}`}
+                        <span className='min-w-0 flex-1 truncate font-semibold text-stone-800 dark:text-stone-200'>
+                          {`${t('production.chapterShort', 'Ch.')}${c.chapterNumber}${c.title ? ` · ${c.title}` : ''}`}
                         </span>
                         {readiness?.isLoading ? (
                           <Skeleton className='h-4 w-24' />
                         ) : readiness?.isError ? (
-                          <span className='text-rose-600'>
+                          <span className='text-rose-600 dark:text-rose-400'>
                             {t('production.seriesOverview.readinessError', 'Lỗi tải điều kiện')}
                           </span>
                         ) : (
@@ -463,8 +462,8 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
                                 className={cn(
                                   'inline-flex items-center gap-0.5 rounded-full border px-1.5',
                                   groupPassed(checks, g)
-                                    ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                                    : 'border-amber-200 bg-amber-50 text-amber-800',
+                                    ? 'border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300'
+                                    : 'border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300',
                                 )}
                               >
                                 {groupPassed(checks, g) ? (
@@ -475,7 +474,7 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
                                 {t(`production.seriesOverview.readiness.${g}`, g)}
                               </span>
                             ))}
-                            <span className='text-stone-500'>{`${passed}/${READINESS_GROUPS.length}`}</span>
+                            <span className='text-stone-500 dark:text-stone-400'>{`${passed}/${READINESS_GROUPS.length}`}</span>
                           </>
                         )}
                       </Link>
@@ -563,7 +562,7 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
           <div className='overflow-x-auto'>
             <table className='w-full min-w-[640px] text-left text-sm'>
               <thead>
-                <tr className='border-b border-stone-200 text-xs text-stone-500'>
+                <tr className='border-b border-stone-200 dark:border-stone-800 text-xs text-stone-500 dark:text-stone-400'>
                   <th className='p-2 font-medium'>
                     {t('production.seriesOverview.col.chapter', 'Chương')}
                   </th>
@@ -591,19 +590,19 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
                     <tr
                       key={c.chapterId}
                       onClick={() => openChapter(c)}
-                      className='cursor-pointer border-b border-stone-100 hover:bg-stone-50'
+                      className='cursor-pointer border-b border-stone-100 dark:border-stone-800/60 hover:bg-stone-50 dark:hover:bg-stone-800/50'
                     >
                       <td className='p-2'>
                         <Link
                           to={buildEditorProductionUrl(workspaceId, seriesId, {
                             chapterId: c.chapterId,
                           })}
-                          className='font-semibold text-stone-900 hover:underline'
+                          className='font-semibold text-stone-900 dark:text-stone-100 hover:underline'
                           onClick={(e) => e.stopPropagation()}
                         >
-                          {`Ch.${c.chapterNumber}${c.title ? ` · ${c.title}` : ''}`}
+                          {`${t('production.chapterShort', 'Ch.')}${c.chapterNumber}${c.title ? ` · ${c.title}` : ''}`}
                         </Link>
-                        <div className='text-xs text-stone-500'>
+                        <div className='text-xs text-stone-500 dark:text-stone-400'>
                           {t(
                             'production.seriesOverview.pages',
                             { n: c.pageCount },
@@ -621,17 +620,19 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
                           <span className='text-stone-400 dark:text-stone-500'>—</span>
                         )}
                       </td>
-                      <td className='p-2 text-xs text-stone-500'>{statusText(c)}</td>
+                      <td className='p-2 text-xs text-stone-500 dark:text-stone-400'>
+                        {statusText(c)}
+                      </td>
                       <td className='p-2'>
                         {waiting > 0 ? (
-                          <span className='rounded-full border border-amber-200 bg-amber-50 px-2 py-px text-xs font-semibold text-amber-800'>
+                          <span className='rounded-full border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 px-2 py-px text-xs font-semibold text-amber-800 dark:text-amber-300'>
                             {waiting}
                           </span>
                         ) : (
-                          <span className='text-stone-400'>—</span>
+                          <span className='text-stone-400 dark:text-stone-500'>—</span>
                         )}
                       </td>
-                      <td className='p-2 text-xs text-stone-600'>
+                      <td className='p-2 text-xs text-stone-600 dark:text-stone-400'>
                         {c.targetReleaseDate ? formatDate(c.targetReleaseDate) : '—'}
                       </td>
                     </tr>

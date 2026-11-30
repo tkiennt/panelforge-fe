@@ -219,22 +219,14 @@ export const BibleEntryReviewPanel: React.FC<BibleEntryReviewPanelProps> = ({
           {item && !item.isStub && !item.boundRevision && chapterNumber != null && (
             <div className='rounded-lg border border-rose-200 bg-rose-50 p-2.5 text-xs text-rose-800 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300'>
               <p className='font-medium'>
-                {t(
-                  'production.scriptBible.noEraForChapter',
-                  { n: chapterNumber },
-                  `Không có era nào áp dụng cho Ch.${chapterNumber}`,
-                )}
+                {t('production.scriptBible.noEraForChapter', { n: chapterNumber })}
               </p>
             </div>
           )}
           {item?.boundRevision && chapterNumber != null && (
             <div>
               <dt className='text-stone-500 dark:text-stone-400'>
-                {t(
-                  'production.scriptBible.eraForChapter',
-                  { n: chapterNumber },
-                  `Era dùng cho Ch.${chapterNumber}`,
-                )}
+                {t('production.scriptBible.eraForChapter', { n: chapterNumber })}
               </dt>
               <dd className='font-medium text-stone-800 dark:text-stone-200'>
                 {item.boundRevision.variantLabel || `v${item.boundRevision.versionNumber}`}
@@ -294,17 +286,13 @@ export const BibleEntryReviewPanel: React.FC<BibleEntryReviewPanelProps> = ({
           <p className='flex items-center gap-1.5 text-xs text-amber-800 dark:text-amber-300'>
             <AlertTriangle className='h-3.5 w-3.5' aria-hidden='true' />
             {chapterNumber != null
-              ? t(
-                  'production.scriptBible.blocking',
-                  { n: chapterNumber },
-                  `Mục này đang chặn Ch.${chapterNumber} bắt đầu sản xuất.`,
-                )
+              ? t('production.scriptBible.blocking', { n: chapterNumber })
               : blockingChapterNumbers && blockingChapterNumbers.length > 0
-                ? t(
-                    'production.scriptBible.blockingList',
-                    { list: blockingChapterNumbers.map((n) => `Ch.${n}`).join(', ') },
-                    `Đang chặn: ${blockingChapterNumbers.map((n) => `Ch.${n}`).join(', ')} chưa thể bắt đầu sản xuất.`,
-                  )
+                ? t('production.scriptBible.blockingList', {
+                    list: blockingChapterNumbers
+                      .map((n) => `${t('production.chapterShort', 'Ch.')}${n}`)
+                      .join(', '),
+                  })
                 : t('production.scriptBible.pendingNote', 'Bản concept đang chờ xác nhận.')}
           </p>
           {revision?.writerEndorsement?.endorsed && (

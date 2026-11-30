@@ -121,8 +121,7 @@ export const EditorSeriesCrewView: React.FC = () => {
     return t(`workspace.shelf.role.${raw.toLowerCase()}`, raw);
   };
 
-  const chapterShort = (n: number) =>
-    t('production.seriesCrew.chapterShort', { number: n }, `Ch.${n}`);
+  const chapterShort = (n: number) => t('production.seriesCrew.chapterShort', { number: n });
 
   const cellText = (grid: TaskGridDto | undefined, userId: string) => {
     if (!grid) return null;

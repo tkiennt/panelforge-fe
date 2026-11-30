@@ -254,7 +254,7 @@ export const EditorScheduleView: React.FC<EditorScheduleViewProps> = ({
                           />
                           <span className='min-w-0 flex-1'>
                             <span className='block font-semibold text-stone-900 dark:text-stone-100'>
-                              {`${r.seriesTitle} · ${t('production.schedule.chapterShort', { number: r.chapter.chapterNumber }, `Ch.${r.chapter.chapterNumber}`)}`}
+                              {`${r.seriesTitle} · ${t('production.schedule.chapterShort', { number: r.chapter.chapterNumber })}`}
                             </span>
                             <span className='block text-stone-500 dark:text-stone-400'>
                               {`${t(phaseTokens[phase].fullLabelKey, phaseTokens[phase].defaultFullLabel)} · ${editorStatus(r.chapter.id)}`}

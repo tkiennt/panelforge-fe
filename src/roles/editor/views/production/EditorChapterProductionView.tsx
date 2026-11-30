@@ -19,6 +19,7 @@ import { EmptyState } from '@/shared/ui/EmptyState';
 import { Alert } from '@/shared/ui/Alert';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { Button } from '@/shared/ui/Button';
+import { PageHeader } from '@/shared/ui/Surface';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import { resolveApprovalGateStages } from '@/roles/editor/views/scroll-review/scrollReviewUtils';
 import { buildScriptReviewUrl, buildTaskReviewUrl } from '@/app/routePaths';
@@ -537,16 +538,16 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
           tone='danger'
           title={t('production.errorLoadingTitle', 'Không thể tải thông tin sản xuất')}
           action={
-            <button
-              type='button'
+            <Button
+              size='sm'
+              variant='secondary'
               onClick={() => {
                 refetchChapters();
                 refetchSeries();
               }}
-              className='text-xs font-bold underline hover:no-underline'
             >
               {t('production.retry', 'Thử lại')}
-            </button>
+            </Button>
           }
         >
           {(chaptersError as Error)?.message ||
@@ -572,17 +573,12 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
   }
 
   return (
-    <div className='min-h-0 flex-1 bg-stone-50/50 font-sans text-stone-900 p-4 sm:p-6 space-y-5 overflow-y-auto'>
+    <div className='min-h-0 flex-1 bg-stone-50/50 dark:bg-stone-950 font-sans text-stone-900 dark:text-stone-100 p-4 sm:p-6 space-y-5 overflow-y-auto'>
       {/* 1. Page Header */}
-      <header className='space-y-0.5'>
-        <h1 className='text-xl font-bold font-serif tracking-tight text-stone-900'>
-          {t('production.title', 'Sản xuất chương')}
-        </h1>
-        <p className='text-xs text-stone-500'>
-          {seriesTitle} ·{' '}
-          {t('production.subtitle', 'Khung điều phối tiến độ & kiểm duyệt theo trang')}
-        </p>
-      </header>
+      <PageHeader
+        title={t('production.title', 'Sản xuất chương')}
+        description={`${seriesTitle} · ${t('production.subtitle', 'Khung điều phối tiến độ & kiểm duyệt theo trang')}`}
+      />
 
       {seriesProgressFailed && (
         <Alert
@@ -610,12 +606,13 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
 
       {/* 3. Panel chương */}
       {selectedChapter && (
-        <div className='bg-white rounded-2xl border border-stone-200/90 p-4 sm:p-5 shadow-xs space-y-4'>
+        <div className='bg-white dark:bg-stone-900 rounded-2xl border border-stone-200/90 dark:border-stone-800 p-4 sm:p-5 shadow-xs space-y-4'>
           {/* Hàng thông tin chương + Nút lịch sử + Tabs */}
           <div className='flex flex-wrap items-center justify-between gap-3'>
             <div className='flex flex-wrap items-center gap-2.5'>
-              <h2 className='text-base font-bold text-stone-900'>
-                Ch.{selectedChapter.chapterNumber} ·{' '}
+              <h2 className='text-base font-bold text-stone-900 dark:text-stone-100'>
+                {t('production.chapterShort', 'Ch.')}
+                {selectedChapter.chapterNumber} ·{' '}
                 {selectedChapter.title ||
                   t(
                     'production.chapterCards.defaultChapterTitle',
@@ -624,7 +621,7 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
                   )}
               </h2>
               <PhasePill chapterStatus={selectedChapter.status} />
-              <span className='text-xs text-stone-500'>
+              <span className='text-xs text-stone-500 dark:text-stone-400'>
                 {t('production.totalPages', { count: totalPages }, `${totalPages} trang`)} ·{' '}
                 {isCurrentChapterPublished
                   ? t(
@@ -688,7 +685,7 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
           )}
 
           {/* Thanh 3 giai đoạn */}
-          <div className='grid grid-cols-1 md:grid-cols-3 gap-3 p-3 bg-stone-50/70 rounded-xl border border-stone-200/80'>
+          <div className='grid grid-cols-1 md:grid-cols-3 gap-3 p-3 bg-stone-50/70 dark:bg-stone-800/50 rounded-xl border border-stone-200/80 dark:border-stone-800'>
             {threePhases.map((p, i) => {
               const isDone = stepIdx > i || stepIdx === 3;
               const isCurrent = stepIdx === i && stepIdx < 3;
@@ -698,10 +695,10 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
                   className={cn(
                     'flex items-center gap-2.5 p-2 rounded-lg border transition-all',
                     isCurrent
-                      ? 'bg-white border-orange-500 shadow-xs'
+                      ? 'bg-white dark:bg-stone-900 border-orange-500 shadow-xs'
                       : isDone
-                        ? 'bg-emerald-50/50 border-emerald-200'
-                        : 'bg-stone-100/40 border-transparent opacity-60',
+                        ? 'bg-emerald-50/50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800'
+                        : 'bg-stone-100/40 dark:bg-stone-800/40 border-transparent opacity-60',
                   )}
                 >
                   <span
@@ -711,14 +708,18 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
                         ? 'bg-emerald-500 text-white'
                         : isCurrent
                           ? 'bg-orange-500 text-white'
-                          : 'bg-stone-200 text-stone-500',
+                          : 'bg-stone-200 dark:bg-stone-700 text-stone-500 dark:text-stone-400',
                     )}
                   >
                     {isDone ? '✓' : i + 1}
                   </span>
                   <div className='min-w-0'>
-                    <div className='text-xs font-bold text-stone-900'>{p.name}</div>
-                    <div className='text-xs text-stone-500 truncate'>{p.subtitle}</div>
+                    <div className='text-xs font-bold text-stone-900 dark:text-stone-100'>
+                      {p.name}
+                    </div>
+                    <div className='text-xs text-stone-500 dark:text-stone-400 truncate'>
+                      {p.subtitle}
+                    </div>
                   </div>
                 </div>
               );
