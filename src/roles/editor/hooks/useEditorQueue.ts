@@ -195,6 +195,7 @@ export async function fetchEditorDashboard(
 
   const queueItems: EditorQueueItem[] = [];
   const waitingOnOthers: EditorQueueItem[] = [];
+  const heldByOthers: EditorQueueItem[] = [];
 
   interface GridTaskAccumulator {
     seriesId: string;
@@ -208,6 +209,7 @@ export async function fetchEditorDashboard(
     pages: number[];
     fromUserId?: string | null;
     fromUserName?: string | null;
+    heldByUserId: string | null;
     heldByName?: string | null;
     earliestSubmittedAt: string | null;
     firstTaskId: string;
@@ -222,17 +224,18 @@ export async function fetchEditorDashboard(
       if (!editorSeriesIds.has(item.seriesId)) {
         continue;
       }
-      if (item.reviewerUserId && currentUserId && item.reviewerUserId !== currentUserId) {
-        continue;
-      }
       if (currentUserId && item.assigneeUserId === currentUserId) {
         continue;
       }
 
+      const heldByUserId =
+        item.reviewerUserId && currentUserId && item.reviewerUserId !== currentUserId
+          ? item.reviewerUserId
+          : null;
       const pipeline = pipelineMap.get(item.seriesId);
       const kind = determineGridItemKind(pipeline, item.pipelineStageId);
       const seriesTitle = item.seriesTitle || seriesMap.get(item.seriesId)?.title || null;
-      const groupKey = `${item.seriesId}::${item.chapterId}::${kind}`;
+      const groupKey = `${item.seriesId}::${item.chapterId}::${kind}::${heldByUserId ?? ''}`;
 
       const existing = gridGroups.get(groupKey);
       const submittedAt = item.submittedAt || null;
@@ -266,6 +269,7 @@ export async function fetchEditorDashboard(
           pages: item.pageNumber ? [item.pageNumber] : [],
           fromUserId: item.assigneeUserId ?? null,
           fromUserName,
+          heldByUserId,
           heldByName: item.reviewerName ?? null,
           earliestSubmittedAt: submittedAt,
           firstTaskId: item.taskId,
@@ -279,7 +283,7 @@ export async function fetchEditorDashboard(
 
   for (const acc of gridGroups.values()) {
     acc.pages.sort((a, b) => a - b);
-    queueItems.push({
+    (acc.heldByUserId ? heldByOthers : queueItems).push({
       id: `grid-${acc.firstTaskId}`,
       kind: acc.kind,
       phase: 'Production',
@@ -294,6 +298,7 @@ export async function fetchEditorDashboard(
       pipelineStageId: acc.pipelineStageId,
       fromUserId: acc.fromUserId,
       fromUserName: acc.fromUserName,
+      heldByUserId: acc.heldByUserId,
       heldByName: acc.heldByName,
       waitingSince: acc.earliestSubmittedAt,
       taskIds: acc.taskIds,
@@ -471,6 +476,7 @@ export async function fetchEditorDashboard(
 
   queueItems.sort(compareWaitingSince);
   waitingOnOthers.sort(compareWaitingSince);
+  heldByOthers.sort(compareWaitingSince);
 
   const memberNames: Record<string, string> = {};
   for (const [id, m] of memberMap) {
@@ -481,6 +487,7 @@ export async function fetchEditorDashboard(
   return {
     queue: queueItems,
     waitingOnOthers,
+    heldByOthers,
     ...summarizeQueue(queueItems),
     openChangeRequests: pendingData.openChangeRequests,
     resubmittedCount: pendingData.resubmittedCount,
@@ -763,6 +770,7 @@ const combineChangeRequests = (results: Array<UseQueryResult<ChangeRequestDto[]>
 
 const NO_SERIES: Array<{ id: string; title: string }> = [];
 const NO_NAMES: Record<string, string> = {};
+const NO_ITEMS: EditorQueueItem[] = [];
 
 export function invalidateEditorQueue(
   queryClient: QueryClient,
@@ -781,6 +789,8 @@ export function invalidateEditorQueue(
 export interface UseEditorQueueResult {
   queue: EditorQueueItem[];
   waitingOnOthers: EditorQueueItem[];
+  /** Ô lưới do Editor khác đang giữ: chỉ hiện ở E02, không tính vào KPI hay badge. */
+  heldByOthers?: EditorQueueItem[];
   countsByKind: EditorDashboardCountsByKind;
   countsBySeries: Record<string, number>;
   countsByChapter: Record<string, number>;
@@ -954,6 +964,7 @@ export function useEditorQueue(
   return {
     queue: merged.queue,
     waitingOnOthers: merged.waitingOnOthers,
+    heldByOthers: data?.heldByOthers ?? NO_ITEMS,
     countsByKind: merged.countsByKind,
     countsBySeries: merged.countsBySeries,
     countsByChapter: merged.countsByChapter,

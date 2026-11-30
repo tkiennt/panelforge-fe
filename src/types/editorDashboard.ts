@@ -105,6 +105,8 @@ export interface EditorDashboardErrors {
 export interface EditorDashboard {
   queue: EditorQueueItem[];
   waitingOnOthers: EditorQueueItem[];
+  /** Ô lưới do Editor khác đang giữ (không tính vào số đếm). */
+  heldByOthers?: EditorQueueItem[];
   countsByKind: EditorDashboardCountsByKind;
   queueCountsBySeries: EditorDashboardSeriesCount[];
   queueCountsByChapter: EditorDashboardChapterCount[];

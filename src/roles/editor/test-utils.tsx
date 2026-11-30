@@ -19,6 +19,7 @@ export const makeEditorQueueResult = (
 ): UseEditorQueueResult => ({
   queue: [],
   waitingOnOthers: [],
+  heldByOthers: [],
   countsByKind: {
     bible: 0,
     script: 0,

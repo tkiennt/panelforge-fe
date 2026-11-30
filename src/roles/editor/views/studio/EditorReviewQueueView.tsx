@@ -143,6 +143,16 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
     [editorQueue.waitingOnOthers, selectedSeriesId, selectedKind],
   );
 
+  const filteredHeldByOthers = useMemo(
+    () =>
+      (editorQueue.heldByOthers ?? []).filter(
+        (item) =>
+          (selectedSeriesId === 'all' || item.seriesId === selectedSeriesId) &&
+          (!selectedKind || matchesKind(item, selectedKind)),
+      ),
+    [editorQueue.heldByOthers, selectedSeriesId, selectedKind],
+  );
+
   const kindOptions = useMemo(
     () => [
       {
@@ -278,6 +288,10 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
           {PHASES.map((phase) => {
             const phaseItems = filteredQueue.filter((x) => x.phase === phase.key);
             const waitingOthers = filteredWaitingOnOthers.filter((x) => x.phase === phase.key);
+            const cards = [
+              ...phaseItems,
+              ...filteredHeldByOthers.filter((x) => x.phase === phase.key),
+            ];
 
             return (
               <div
@@ -307,7 +321,7 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
 
                 {/* Danh sách thẻ mục chờ duyệt */}
                 <div className='space-y-2.5 flex-1'>
-                  {phaseItems.length === 0 ? (
+                  {cards.length === 0 ? (
                     <div
                       className='py-10 text-center text-xs text-stone-400'
                       data-testid={`column-empty-${phase.key}`}
@@ -315,7 +329,7 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
                       {t('editorReviewQueue.emptyColumn', 'Không có mục nào chờ bạn')}
                     </div>
                   ) : (
-                    phaseItems.map((item, idx) => {
+                    cards.map((item, idx) => {
                       const kindToken =
                         editorQueueKindTokens[item.kind] ?? editorQueueKindTokens.Page;
                       const desc = describeQueueItem(item, t);
