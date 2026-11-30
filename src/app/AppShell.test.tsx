@@ -890,4 +890,43 @@ describe('AppShell Component', () => {
     expect(screen.getByText('Doanh thu')).toBeInTheDocument();
     expect(screen.getByText('Cài đặt studio')).toBeInTheDocument();
   });
+
+  it('LETTERER ngoài Series thấy thanh bên cấp studio có "Việc của tôi", "Lịch hạn" và không có mục của Producer', () => {
+    const lettererUser: CurrentUser = {
+      name: 'Lê Văn Chữ',
+      role: 'USER',
+      workspaceRole: 'LETTERER' as any,
+      activeRoles: ['LETTERER'],
+      avatarInitials: 'LC',
+    };
+
+    renderInRouter(lettererUser, '/workspaces/ws-1/overview');
+
+    const sidebar = screen.getByTestId('app-shell-sidebar');
+    expect(within(sidebar).getByText('Việc của tôi')).toBeInTheDocument();
+    expect(within(sidebar).getByText('Lịch hạn')).toBeInTheDocument();
+    expect(within(sidebar).queryByText('Nhân sự')).not.toBeInTheDocument();
+    expect(within(sidebar).queryByText('Doanh thu')).not.toBeInTheDocument();
+    expect(within(sidebar).queryByText('Cài đặt studio')).not.toBeInTheDocument();
+  });
+
+  it('LETTERER trong Series hiển thị Series Bible và Sản xuất chương, không có mục của Producer', () => {
+    const lettererUser: CurrentUser = {
+      name: 'Lê Văn Chữ',
+      role: 'USER',
+      workspaceRole: 'LETTERER' as any,
+      activeRoles: ['LETTERER'],
+      avatarInitials: 'LC',
+    };
+
+    renderInRouter(lettererUser, '/workspaces/ws-1/series/ser-1/production');
+
+    const sidebar = screen.getByTestId('app-shell-sidebar');
+    expect(within(sidebar).getByText('Series Bible')).toBeInTheDocument();
+    expect(within(sidebar).getByText('Sản xuất chương')).toBeInTheDocument();
+    expect(within(sidebar).queryByText('Doanh thu')).not.toBeInTheDocument();
+    expect(within(sidebar).queryByText('Tổng quan series')).not.toBeInTheDocument();
+    expect(within(sidebar).queryByText('Nhân sự')).not.toBeInTheDocument();
+    expect(within(sidebar).queryByText('Tiền sản xuất')).not.toBeInTheDocument();
+  });
 });

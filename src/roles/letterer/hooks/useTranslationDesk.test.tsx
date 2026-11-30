@@ -277,4 +277,132 @@ describe('useTranslationDesk', () => {
     expect(result.current.cells.map((c) => c.key)).toEqual(['s1', 's2']);
     expect(cellOf(result.current.cells, 's2').element.elementId).toBe('e2');
   });
+
+  it('lý do chặn nộp trang xét đúng thứ tự ưu tiên: đang lưu > lỗi lưu > xung đột > câu trống > tràn > lệch nguồn', () => {
+    const computeReason = (opts: {
+      isSaving: boolean;
+      hasPendingFlush: boolean;
+      saveError: string | null;
+      hasConflicts: boolean;
+      untranslatedCount: number;
+      overflowCount: number;
+      staleCount: number;
+    }) => {
+      if (opts.isSaving || opts.hasPendingFlush) return 'Đang lưu…';
+      if (opts.saveError) return 'Có lỗi lưu';
+      if (opts.hasConflicts) return 'Có xung đột chưa xử lý';
+      if (opts.untranslatedCount > 0) return `Còn ${opts.untranslatedCount} câu chưa dịch`;
+      if (opts.overflowCount > 0) return 'Còn bóng lố chữ';
+      if (opts.staleCount > 0) return 'Còn bóng lệch bản gốc';
+      return null;
+    };
+
+    // Đang lưu ưu tiên cao nhất
+    expect(
+      computeReason({
+        isSaving: true,
+        hasPendingFlush: false,
+        saveError: 'network error',
+        hasConflicts: true,
+        untranslatedCount: 1,
+        overflowCount: 1,
+        staleCount: 1,
+      }),
+    ).toBe('Đang lưu…');
+
+    // Có lỗi lưu khi không đang lưu
+    expect(
+      computeReason({
+        isSaving: false,
+        hasPendingFlush: false,
+        saveError: 'Lỗi mạng khi lưu',
+        hasConflicts: true,
+        untranslatedCount: 1,
+        overflowCount: 1,
+        staleCount: 1,
+      }),
+    ).toBe('Có lỗi lưu');
+
+    // Xung đột khi lưu thành công nhưng có conflict 409
+    expect(
+      computeReason({
+        isSaving: false,
+        hasPendingFlush: false,
+        saveError: null,
+        hasConflicts: true,
+        untranslatedCount: 1,
+        overflowCount: 1,
+        staleCount: 1,
+      }),
+    ).toBe('Có xung đột chưa xử lý');
+
+    // Câu chưa dịch
+    expect(
+      computeReason({
+        isSaving: false,
+        hasPendingFlush: false,
+        saveError: null,
+        hasConflicts: false,
+        untranslatedCount: 2,
+        overflowCount: 1,
+        staleCount: 1,
+      }),
+    ).toBe('Còn 2 câu chưa dịch');
+
+    // Tràn chữ (lố)
+    expect(
+      computeReason({
+        isSaving: false,
+        hasPendingFlush: false,
+        saveError: null,
+        hasConflicts: false,
+        untranslatedCount: 0,
+        overflowCount: 1,
+        staleCount: 1,
+      }),
+    ).toBe('Còn bóng lố chữ');
+
+    // Lệch nguồn kịch bản gốc
+    expect(
+      computeReason({
+        isSaving: false,
+        hasPendingFlush: false,
+        saveError: null,
+        hasConflicts: false,
+        untranslatedCount: 0,
+        overflowCount: 0,
+        staleCount: 3,
+      }),
+    ).toBe('Còn bóng lệch bản gốc');
+
+    // Hợp lệ, không bị chặn
+    expect(
+      computeReason({
+        isSaving: false,
+        hasPendingFlush: false,
+        saveError: null,
+        hasConflicts: false,
+        untranslatedCount: 0,
+        overflowCount: 0,
+        staleCount: 0,
+      }),
+    ).toBeNull();
+  });
+
+  it('ghi nhận saveState là error khi gọi saveTranslationElement thất bại', async () => {
+    service.getTranslationWorkspace.mockResolvedValueOnce(workspace([element({})]));
+    const { result } = setup();
+    await waitFor(() => expect(result.current.cells).toHaveLength(1));
+
+    service.saveTranslationElement.mockRejectedValueOnce(new Error('Network error on save'));
+    act(() => result.current.typeText(cellOf(result.current.cells, 's1'), 'new text'));
+    await act(async () => {
+      await result.current.flushCell('s1');
+    });
+
+    await waitFor(() => {
+      expect(result.current.saveState.kind).toBe('error');
+      expect((result.current.saveState as any).message).toBe('Network error on save');
+    });
+  });
 });

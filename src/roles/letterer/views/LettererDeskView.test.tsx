@@ -1,7 +1,7 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, beforeAll } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter, Routes, Route } from 'react-router-dom';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter, Routes, Route, useSearchParams } from 'react-router-dom';
 import LettererDeskView from './LettererDeskView';
 import { chapterService } from '@/services/chapter.service';
 import { pageService } from '@/services/page.service';
@@ -59,6 +59,11 @@ beforeAll(() => {
 
 const DESK_URL = '/workspaces/ws-1/series/series-1/letterer/desk?chapter=chap-1';
 
+const DummyTranslateTarget = () => {
+  const [params] = useSearchParams();
+  return <div data-testid='translate-target'>Page: {params.get('page')}</div>;
+};
+
 const renderDesk = (role: string, url = DESK_URL) =>
   render(
     <QueryClientProvider
@@ -69,6 +74,10 @@ const renderDesk = (role: string, url = DESK_URL) =>
           <Route
             path='/workspaces/:workspaceId/series/:seriesId/letterer/desk'
             element={<LettererDeskView workspaceRole={role} />}
+          />
+          <Route
+            path='/workspaces/:workspaceId/series/:seriesId/chapters/:chapterId/translate/:mode'
+            element={<DummyTranslateTarget />}
           />
         </Routes>
       </MemoryRouter>
@@ -441,5 +450,311 @@ describe('LettererDeskView', () => {
     expect(
       await screen.findByText('Chapter đang ở trạng thái ChapterApproved (chỉ đọc).'),
     ).toBeInTheDocument();
+  });
+
+  it('hiển thị header theo trạng thái ô Chữ (locked, ready, review, fix, done)', async () => {
+    // 1. ready
+    vi.mocked(assignmentService.getTaskGrid).mockResolvedValueOnce({
+      chapterId: 'chap-1',
+      stages: [{ id: 'stage-letter', name: 'Letter', stageOrder: 4, allowedRole: 'Letterer' }],
+      pages: [{ id: 'page-1', pageNumber: 1 }],
+      tasks: [
+        {
+          id: 'task-letter-1',
+          pipelineStageId: 'stage-letter',
+          pageId: 'page-1',
+          status: 'Pending',
+          assigneeUserId: 'user-1',
+          isStartable: true,
+        },
+      ],
+      lots: [],
+    } as any);
+
+    const { unmount } = renderDesk('LETTERER');
+    expect(
+      await screen.findByRole('button', { name: /Bắt đầu đặt chữ trang 1/i }),
+    ).toBeInTheDocument();
+    unmount();
+
+    // 2. locked
+    vi.mocked(assignmentService.getTaskGrid).mockResolvedValueOnce({
+      chapterId: 'chap-1',
+      stages: [{ id: 'stage-letter', name: 'Letter', stageOrder: 4, allowedRole: 'Letterer' }],
+      pages: [{ id: 'page-1', pageNumber: 1 }],
+      tasks: [
+        {
+          id: 'task-letter-1',
+          pipelineStageId: 'stage-letter',
+          pageId: 'page-1',
+          status: 'Pending',
+          assigneeUserId: 'user-1',
+          isStartable: false,
+        },
+      ],
+      lots: [],
+    } as any);
+    const renderLocked = renderDesk('LETTERER');
+    expect(
+      within(await renderLocked.findByTestId('letterer-desk-cell-status')).getByText(
+        /Chờ Editor duyệt bố cục/i,
+      ),
+    ).toBeInTheDocument();
+    renderLocked.unmount();
+
+    // 3. review
+    vi.mocked(assignmentService.getTaskGrid).mockResolvedValueOnce({
+      chapterId: 'chap-1',
+      stages: [{ id: 'stage-letter', name: 'Letter', stageOrder: 4, allowedRole: 'Letterer' }],
+      pages: [{ id: 'page-1', pageNumber: 1 }],
+      tasks: [
+        {
+          id: 'task-letter-1',
+          pipelineStageId: 'stage-letter',
+          pageId: 'page-1',
+          status: 'Submitted',
+          assigneeUserId: 'user-1',
+          isStartable: false,
+        },
+      ],
+      lots: [],
+    } as any);
+    const renderReview = renderDesk('LETTERER');
+    expect(
+      within(await renderReview.findByTestId('letterer-desk-cell-status')).getByText(
+        /Chờ Editor duyệt/i,
+      ),
+    ).toBeInTheDocument();
+    expect(renderReview.getByRole('button', { name: /Rút lại để sửa/i })).toBeInTheDocument();
+    renderReview.unmount();
+
+    // 4. fix
+    vi.mocked(assignmentService.getTaskGrid).mockResolvedValueOnce({
+      chapterId: 'chap-1',
+      stages: [{ id: 'stage-letter', name: 'Letter', stageOrder: 4, allowedRole: 'Letterer' }],
+      pages: [{ id: 'page-1', pageNumber: 1 }],
+      tasks: [
+        {
+          id: 'task-letter-1',
+          pipelineStageId: 'stage-letter',
+          pageId: 'page-1',
+          status: 'ReworkRequired',
+          assigneeUserId: 'user-1',
+          isStartable: false,
+        },
+      ],
+      lots: [],
+    } as any);
+    const renderFix = renderDesk('LETTERER');
+    expect(
+      within(await renderFix.findByTestId('letterer-desk-cell-status')).getByText(
+        /Cần sửa · xem tab Sửa đổi/i,
+      ),
+    ).toBeInTheDocument();
+    renderFix.unmount();
+
+    // 5. done
+    vi.mocked(assignmentService.getTaskGrid).mockResolvedValueOnce({
+      chapterId: 'chap-1',
+      stages: [{ id: 'stage-letter', name: 'Letter', stageOrder: 4, allowedRole: 'Letterer' }],
+      pages: [{ id: 'page-1', pageNumber: 1 }],
+      tasks: [
+        {
+          id: 'task-letter-1',
+          pipelineStageId: 'stage-letter',
+          pageId: 'page-1',
+          status: 'Approved',
+          assigneeUserId: 'user-1',
+          isStartable: false,
+        },
+      ],
+      lots: [],
+    } as any);
+    const renderDone = renderDesk('LETTERER');
+    expect(
+      within(await renderDone.findByTestId('letterer-desk-cell-status')).getByText(/Đã duyệt/i),
+    ).toBeInTheDocument();
+    renderDone.unmount();
+  });
+
+  it('nút nộp bị disabled kèm lý do khi còn lời kịch bản chưa đặt trên trang', async () => {
+    const scene = {
+      id: 'sc-1',
+      chapterId: 'chap-1',
+      sceneNumber: 1,
+      title: 'Cảnh 1',
+      scriptLines: [
+        {
+          id: 'line-unplaced-1',
+          sceneId: 'sc-1',
+          pageNumber: 1,
+          panelNumber: 1,
+          lineNumber: 1,
+          characterName: 'A',
+          dialogueText: 'Câu chưa được đặt lên trang',
+          lineType: 'Dialogue',
+        } as any,
+      ],
+    };
+    vi.mocked(scriptLineService.getScenesByChapter).mockResolvedValue([scene as any]);
+    vi.mocked(scriptLineService.getSceneById).mockResolvedValue(scene as any);
+
+    renderDesk('LETTERER');
+
+    const blockedBtn = await screen.findByRole('button', { name: /Còn 1 lời chưa đặt/i });
+    expect(blockedBtn).toBeInTheDocument();
+    expect(blockedBtn).toBeDisabled();
+    expect(blockedBtn).toHaveAttribute('title', 'Còn 1 lời chưa đặt');
+  });
+
+  it('các thao tác start, submit, withdraw gọi đúng service', async () => {
+    // 1. start
+    vi.mocked(assignmentService.getTaskGrid).mockResolvedValueOnce({
+      chapterId: 'chap-1',
+      stages: [{ id: 'stage-letter', name: 'Letter', stageOrder: 4, allowedRole: 'Letterer' }],
+      pages: [{ id: 'page-1', pageNumber: 1 }],
+      tasks: [
+        {
+          id: 'task-letter-1',
+          pipelineStageId: 'stage-letter',
+          pageId: 'page-1',
+          status: 'Pending',
+          assigneeUserId: 'user-1',
+          isStartable: true,
+        },
+      ],
+      lots: [],
+    } as any);
+    vi.mocked(assignmentService.startStageTask).mockResolvedValueOnce({} as any);
+
+    const { unmount: unmountStart } = renderDesk('LETTERER');
+    const startBtn = await screen.findByRole('button', { name: /Bắt đầu đặt chữ trang 1/i });
+    fireEvent.click(startBtn);
+    await waitFor(() => {
+      expect(assignmentService.startStageTask).toHaveBeenCalledWith('chap-1', 'task-letter-1');
+    });
+    unmountStart();
+
+    // 2. submit
+    vi.mocked(assignmentService.getTaskGrid).mockResolvedValueOnce({
+      chapterId: 'chap-1',
+      stages: [{ id: 'stage-letter', name: 'Letter', stageOrder: 4, allowedRole: 'Letterer' }],
+      pages: [{ id: 'page-1', pageNumber: 1 }],
+      tasks: [
+        {
+          id: 'task-letter-1',
+          pipelineStageId: 'stage-letter',
+          pageId: 'page-1',
+          status: 'InProgress',
+          assigneeUserId: 'user-1',
+          isStartable: true,
+        },
+      ],
+      lots: [],
+    } as any);
+    vi.mocked(scriptLineService.getScenesByChapter).mockResolvedValueOnce([]);
+    vi.mocked(assignmentService.submitStageTasks).mockResolvedValueOnce({} as any);
+
+    const { unmount: unmountSubmit } = renderDesk('LETTERER');
+    const submitBtn = await screen.findByRole('button', { name: /Nộp duyệt chữ/i });
+    expect(submitBtn).toBeEnabled();
+    fireEvent.click(submitBtn);
+    await waitFor(() => {
+      expect(assignmentService.submitStageTasks).toHaveBeenCalledWith('chap-1', ['task-letter-1']);
+    });
+    unmountSubmit();
+
+    // 3. withdraw
+    vi.mocked(assignmentService.getTaskGrid).mockResolvedValueOnce({
+      chapterId: 'chap-1',
+      stages: [{ id: 'stage-letter', name: 'Letter', stageOrder: 4, allowedRole: 'Letterer' }],
+      pages: [{ id: 'page-1', pageNumber: 1 }],
+      tasks: [
+        {
+          id: 'task-letter-1',
+          pipelineStageId: 'stage-letter',
+          pageId: 'page-1',
+          status: 'Submitted',
+          assigneeUserId: 'user-1',
+          isStartable: false,
+        },
+      ],
+      lots: [],
+    } as any);
+    vi.mocked(assignmentService.withdrawStageTask).mockResolvedValueOnce({} as any);
+
+    const { unmount: unmountWithdraw } = renderDesk('LETTERER');
+    const withdrawBtn = await screen.findByRole('button', { name: /Rút lại để sửa/i });
+    fireEvent.click(withdrawBtn);
+    await waitFor(() => {
+      expect(assignmentService.withdrawStageTask).toHaveBeenCalledWith('chap-1', 'task-letter-1');
+    });
+    unmountWithdraw();
+  });
+
+  it('chuyển sang chế độ dịch qua thanh chế độ giữ nguyên trang đang mở', async () => {
+    vi.mocked(chapterEditionService.getMyEditionTasks).mockResolvedValue([
+      {
+        id: 'ed-task-1',
+        seriesId: 'series-1',
+        chapterId: 'chap-1',
+        languageCode: 'en',
+        targetLanguage: 'en',
+        status: 'InProgress',
+      } as any,
+    ]);
+
+    renderDesk('LETTERER');
+
+    const translateTab = await screen.findByRole('tab', {
+      name: /Dịch · Tiếng Anh|Dịch · English/i,
+    });
+    expect(translateTab).toBeInTheDocument();
+    fireEvent.click(translateTab);
+
+    expect(await screen.findByTestId('translate-target')).toHaveTextContent('Page: 1');
+  });
+
+  it('bấm phím Esc bỏ chọn phần tử; phím tắt không chạy khi đang gõ hoặc IME', async () => {
+    vi.mocked(elementService.getPageSnapshot).mockResolvedValue({
+      pageId: 'page-1',
+      version: 1,
+      pageNumber: 1,
+      elements: [
+        {
+          elementId: 'el-bubble-1',
+          elementType: 'SPEECH_BALLOON',
+          x: 100,
+          y: 120,
+          width: 260,
+          height: 160,
+          zIndex: 1,
+          readingOrder: 1,
+          content: 'Thoại kiểm tra phím tắt',
+          renderedText: 'Thoại kiểm tra phím tắt',
+          scriptLineId: 'line-1',
+          version: 1,
+          isRemoved: false,
+        } as any,
+      ],
+    });
+
+    renderDesk('LETTERER');
+
+    const bubble = await screen.findByTestId('lettering-element-el-bubble-1');
+    fireEvent.click(bubble);
+    expect(await screen.findByTestId('lettering-property-panel')).toBeInTheDocument();
+
+    // Khi đang soạn thảo / IME composing: phím Esc không được kích hoạt bỏ chọn
+    const dummyInput = document.createElement('input');
+    document.body.appendChild(dummyInput);
+    dummyInput.focus();
+    fireEvent.keyDown(dummyInput, { key: 'Escape', isComposing: true });
+    expect(screen.getByTestId('lettering-property-panel')).toBeInTheDocument();
+    document.body.removeChild(dummyInput);
+
+    // Khi ở ngoài canvas: phím Esc bỏ chọn phần tử
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByTestId('lettering-property-panel')).toBeNull();
   });
 });
