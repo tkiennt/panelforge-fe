@@ -1,0 +1,237 @@
+import React from 'react';
+import { Check } from 'lucide-react';
+import { useTranslation } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
+import type { StageTaskDto } from '@/types';
+import type { StageBreakdownDto } from '@/services/series.service';
+import type { ChapterProductionPhase } from '@/shared/lib/productionPhase';
+import { toneTokens } from '@/shared/ui/dashboard/statusTokens';
+
+type TranslateFn = (
+  key: string,
+  paramsOrFallback?: Record<string, string | number> | string,
+  fallback?: string,
+) => string;
+
+export interface StepperStage {
+  id: string;
+  name: string;
+  /** Công đoạn chạy song song (Chữ) — viền xanh khi đang làm, ghi "(song song)". */
+  isParallel?: boolean;
+}
+
+export type StageStepState = 'done' | 'current' | 'parallel' | 'todo';
+
+export interface StageStep {
+  key: string;
+  label: string;
+  state: StageStepState;
+  progress?: string;
+  note?: string;
+}
+
+export interface BuildStageStepsInput {
+  phase: ChapterProductionPhase;
+  isScriptFrozen: boolean;
+  stages: StepperStage[];
+  /** Công đoạn có cổng "Editor duyệt bố cục" ngay sau. */
+  gateStageId: string | null;
+  tasks: StageTaskDto[];
+}
+
+interface StageCounts {
+  total: number;
+  approved: number;
+  review: number;
+  active: number;
+}
+
+const countStage = (stageId: string, tasks: StageTaskDto[]): StageCounts => {
+  const counts: StageCounts = { total: 0, approved: 0, review: 0, active: 0 };
+  for (const task of tasks) {
+    if (task.pipelineStageId !== stageId || task.status === 'Cancelled') continue;
+    counts.total += 1;
+    if (task.status === 'Approved') counts.approved += 1;
+    if (task.status === 'Submitted' || task.status === 'UnderReview') counts.review += 1;
+    if (task.status !== 'Unassigned' && task.status !== 'Assigned') counts.active += 1;
+  }
+  return counts;
+};
+
+export function buildChapterStageSteps(
+  { phase, isScriptFrozen, stages, gateStageId, tasks }: BuildStageStepsInput,
+  t: TranslateFn,
+): StageStep[] {
+  const isPre = phase === 'preProduction';
+  const isPublished = phase === 'published';
+  const isAfterProduction = phase === 'postProduction' || isPublished;
+  const steps: StageStep[] = [];
+
+  steps.push({
+    key: 'script',
+    label: t('production.stageStepper.script', 'Kịch bản'),
+    state: !isPre || isScriptFrozen ? 'done' : 'current',
+  });
+  steps.push({
+    key: 'start',
+    label: t('production.stageStepper.start', 'Bắt đầu sản xuất'),
+    state: !isPre ? 'done' : isScriptFrozen ? 'current' : 'todo',
+  });
+
+  let hasCurrent = isPre;
+  let allStagesDone = true;
+  for (const stage of stages) {
+    const counts = countStage(stage.id, tasks);
+    const isDone = isAfterProduction || (counts.total > 0 && counts.approved === counts.total);
+    if (!isDone) allStagesDone = false;
+    let state: StageStepState = 'todo';
+    if (isDone) state = 'done';
+    else if (!isPre && stage.isParallel && counts.active > 0) state = 'parallel';
+    else if (!isPre && !stage.isParallel && !hasCurrent) {
+      state = 'current';
+      hasCurrent = true;
+    }
+    steps.push({
+      key: stage.id,
+      label: stage.isParallel
+        ? t('production.stageStepper.parallel', { name: stage.name }, `${stage.name} (song song)`)
+        : stage.name,
+      state,
+      progress:
+        counts.total > 0
+          ? t(
+              'production.stageStepper.pageProgress',
+              { done: counts.approved, total: counts.total },
+              `${counts.approved}/${counts.total} trang`,
+            )
+          : undefined,
+      note:
+        counts.review > 0
+          ? t(
+              'production.stageStepper.waitingEditor',
+              { count: counts.review },
+              `${counts.review} trang chờ Editor`,
+            )
+          : undefined,
+    });
+    if (stage.id === gateStageId) {
+      steps.push({
+        key: `${stage.id}-gate`,
+        label: t('production.stageStepper.layoutGate', 'Duyệt bố cục'),
+        state: isDone ? 'done' : 'todo',
+      });
+    }
+  }
+
+  const finalReviewCurrent = !isPre && !isAfterProduction && allStagesDone && !hasCurrent;
+  steps.push({
+    key: 'final-review',
+    label: t('production.stageStepper.finalReview', 'Duyệt trang cuối'),
+    state: isAfterProduction ? 'done' : finalReviewCurrent ? 'current' : 'todo',
+  });
+  steps.push({
+    key: 'post',
+    label: t('production.stageStepper.post', 'Hậu kỳ'),
+    state: isPublished ? 'done' : phase === 'postProduction' ? 'current' : 'todo',
+    note:
+      phase === 'postProduction'
+        ? t('production.stageStepper.waitProducer', 'Chờ Producer quyết định')
+        : undefined,
+  });
+  steps.push({
+    key: 'publish',
+    label: t('production.stageStepper.publish', 'Phát hành'),
+    state: isPublished ? 'done' : 'todo',
+  });
+  return steps;
+}
+
+/** Nhãn công đoạn hiện tại của một chương (thẻ chương, thẻ series). */
+export function stageLabel(
+  phase: ChapterProductionPhase,
+  stages: StageBreakdownDto[] | null | undefined,
+  t: TranslateFn,
+): string {
+  if (phase === 'preProduction') return t('production.stageStepper.script', 'Kịch bản');
+  if (phase === 'postProduction') return t('production.stageStepper.post', 'Hậu kỳ');
+  if (phase === 'published') return t('production.stageStepper.publish', 'Phát hành');
+  const ordered = [...(stages ?? [])].sort((a, b) => a.stageOrder - b.stageOrder);
+  const current = ordered.find((s) => {
+    const total =
+      s.notStarted + s.inProgress + s.submitted + s.inReview + s.changesRequested + s.approved;
+    return total === 0 || s.approved < total;
+  });
+  return current?.name ?? t('production.stageStepper.finalReview', 'Duyệt trang cuối');
+}
+
+export interface ChapterStageStepperProps extends BuildStageStepsInput {
+  className?: string;
+}
+
+export const ChapterStageStepper: React.FC<ChapterStageStepperProps> = ({
+  className,
+  ...input
+}) => {
+  const { t } = useTranslation();
+  const steps = buildChapterStageSteps(input, t);
+
+  return (
+    <ol
+      aria-label={t('production.stageStepper.aria', 'Công đoạn của chương')}
+      className={cn('flex items-stretch gap-1.5 overflow-x-auto pb-1', className)}
+    >
+      {steps.map((step) => (
+        <li
+          key={step.key}
+          aria-current={step.state === 'current' ? 'step' : undefined}
+          className={cn(
+            'min-w-[7.5rem] shrink-0 rounded-lg border px-2.5 py-2',
+            step.state === 'current' && 'border-orange-500 bg-orange-50/70',
+            step.state === 'parallel' && 'border-blue-400 bg-white',
+            step.state === 'done' && 'border-stone-200/80 bg-white',
+            step.state === 'todo' && 'border-stone-200/80 bg-stone-50/60',
+          )}
+        >
+          <div className='flex items-center gap-1.5'>
+            {step.state === 'done' ? (
+              <span
+                className={cn(
+                  'grid size-4 shrink-0 place-items-center rounded-full text-white',
+                  toneTokens.ok.dot,
+                )}
+              >
+                <Check className='size-3' aria-hidden='true' />
+              </span>
+            ) : (
+              <span
+                className={cn(
+                  'size-2 shrink-0 rounded-full',
+                  step.state === 'current'
+                    ? toneTokens.brand.dot
+                    : step.state === 'parallel'
+                      ? toneTokens.doing.dot
+                      : toneTokens.todo.dot,
+                )}
+                aria-hidden='true'
+              />
+            )}
+            <span
+              className={cn(
+                'truncate text-xs font-semibold',
+                step.state === 'todo' ? 'text-stone-500' : 'text-stone-900',
+              )}
+            >
+              {step.label}
+            </span>
+          </div>
+          {(step.progress || step.note) && (
+            <div className='mt-1 space-y-0.5 text-xs text-stone-500'>
+              {step.progress && <div>{step.progress}</div>}
+              {step.note && <div className={toneTokens.warn.text}>{step.note}</div>}
+            </div>
+          )}
+        </li>
+      ))}
+    </ol>
+  );
+};

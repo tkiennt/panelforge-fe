@@ -348,7 +348,10 @@
       "openFailed": "Failed to open the translated edition.",
       "assignFailed": "Failed to change the translation assignee.",
       "workspaceFailed": "Could not load the translation desk.",
-      "tasksFailed": "Could not load your translation work."
+      "tasksFailed": "Could not load your translation work.",
+      "pagesFailed": "Could not load per-page translation status.",
+      "submitPageFailed": "Could not submit the translated page.",
+      "recallPageFailed": "Could not recall the translated page."
     },
     "user": {
       "getProfileFailed": "Failed to load user profile.",
