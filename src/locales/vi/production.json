@@ -2971,12 +2971,16 @@
     "producerSignOffSub": "Chốt & bàn giao",
     "handOffBtn": "Bàn giao",
     "signOffBtn": "Chốt chương",
-    "waitingReviewComplete": "Chờ duyệt xong"
+    "waitingReviewComplete": "Chờ duyệt xong",
+    "parallelArrowTitle": "Chữ làm song song với tranh",
+    "parallelSub": "Song song · sau duyệt bố cục"
   },
   "seriesBible": {
     "title": "Series Bible",
     "emptyCategory": "Chưa có mục nào",
-    "waitingYou": "Chờ bạn xác nhận"
+    "waitingYou": "Chờ bạn xác nhận",
+    "readOnlySubtitle": "{series} · chỉ xem",
+    "waitingEditor": "Chờ Editor xác nhận"
   },
   "seriesOverview": {
     "direction": {
@@ -3409,6 +3413,156 @@
       "loadReviewStatsFailed": "Không thể tải thống kê duyệt",
       "loadReaderStatsFailed": "Không thể tải số liệu độc giả",
       "retry": "Thử lại"
+    }
+  },
+  "stageStepper": {
+    "aria": "Công đoạn của chương",
+    "script": "Kịch bản",
+    "start": "Bắt đầu sản xuất",
+    "parallel": "{name} (song song)",
+    "pageProgress": "{done}/{total} trang",
+    "waitingEditor": "{count} trang chờ Editor",
+    "layoutGate": "Duyệt bố cục",
+    "finalReview": "Duyệt trang cuối",
+    "post": "Hậu kỳ",
+    "waitProducer": "Chờ Producer quyết định",
+    "publish": "Phát hành"
+  },
+  "lettererProduction": {
+    "subtitle": "{series} · đặt bóng thoại ngay khi bố cục được duyệt · dịch bản đa ngôn ngữ",
+    "noWorkInSeries": "Bạn chưa có việc trong series này.",
+    "openBible": "Series Bible",
+    "backToMyWork": "Về Việc của tôi",
+    "back": "Quay lại",
+    "l14Title": "Chưa có việc của bạn trong {series}",
+    "l14ChapterAt": "Ch.{n} đang ở {stage}.",
+    "l14NoActive": "Chưa có chương đang làm.",
+    "l14Hint": "Khi được giao việc, việc sẽ hiện ở “Việc của tôi”. Bạn vẫn xem lại được chương đã làm, kịch bản và Series Bible.",
+    "myWorkCount": "Việc của bạn: {count}",
+    "currentStage": "Đang:",
+    "meError": "Không tải được thông tin tài khoản",
+    "tabs": {
+      "letter": "Đặt chữ",
+      "loc": "Bản dịch",
+      "script": "Kịch bản",
+      "pipe": "Tiến độ chương"
+    }
+  },
+  "lettererLetter": {
+    "notLetteringPhase": "Ch.{n} không còn ở giai đoạn đặt chữ.",
+    "viewLoc": "Xem tab Bản dịch",
+    "title": "Đặt chữ Ch.{n}",
+    "subtitle": "bóng thoại đặt trên phác thảo, tự hiện trên bản nét/màu",
+    "openDesk": "Mở bàn chữ · Trang {page}",
+    "noPagesAssigned": "Bạn chưa được giao trang nào ở chương này.",
+    "stripHint": "Bấm một trang để mở bàn chữ tại trang đó",
+    "noTask": "Không có ô Chữ",
+    "pageTitle": "Trang {page} · {state}",
+    "lockedTitle": "Chờ Editor duyệt bố cục",
+    "crTitle": "Yêu cầu sửa cho bạn",
+    "crError": "Không tải được yêu cầu sửa",
+    "state": {
+      "fix": "Cần sửa",
+      "doing": "Đang làm",
+      "ready": "Làm được",
+      "review": "Chờ duyệt",
+      "done": "Đã duyệt",
+      "locked": "Đang khoá"
+    }
+  },
+  "lettererCr": {
+    "empty": "Không có yêu cầu sửa.",
+    "pageLayer": "Tr.{page} · Chữ",
+    "layer": "Chữ",
+    "round": "vòng {n}",
+    "yourObjection": "Bạn phản đối:",
+    "keptByEditor": "Editor giữ yêu cầu:",
+    "fixAndResubmit": "Đã sửa, nộp lại",
+    "objectToggle": "Phản đối yêu cầu này…",
+    "reasonLabel": "Lý do (bắt buộc)",
+    "reasonRequired": "Cần nhập lý do phản đối.",
+    "sendObjection": "Gửi phản đối cho Editor",
+    "objectFailed": "Không gửi được phản đối.",
+    "objectSent": "Đã gửi phản đối cho Editor",
+    "state": {
+      "open": "Cần sửa",
+      "objected": "Đã phản đối · chờ Editor",
+      "resubmitted": "Đã nộp lại · chờ Editor",
+      "closed": "Đã đóng"
+    }
+  },
+  "lettererLoc": {
+    "emptyTitle": "Bạn chưa được giao bản dịch nào ở Ch.{n}.",
+    "emptyDesc": "Producer tạo bản dịch sau khi chốt chương.",
+    "editionsError": "Không tải được bản dịch của chương",
+    "pagesError": "Không tải được trạng thái theo trang",
+    "backendMissing": "Chức năng nộp theo trang cần backend mới",
+    "notOpened": "Ấn bản chưa được Producer mở.",
+    "blockUntranslated": "Còn {n} câu chưa dịch",
+    "blockOverflow": "Còn bóng lố chữ",
+    "blockStale": "Còn bóng lệch bản gốc",
+    "submitted": "Đã nộp trang {page}",
+    "recalled": "Đã rút lại trang {page}",
+    "actionFailed": "Không thực hiện được",
+    "pageLabel": "Trang {page}",
+    "submitPage": "Nộp trang {page}",
+    "recallPage": "Rút lại",
+    "openDeskAt": "Mở bàn dịch · Trang {page}",
+    "openDesk": "Mở bàn dịch",
+    "viewTranslation": "Xem bản dịch",
+    "status": {
+      "rework": "Editor yêu cầu sửa",
+      "draft": "Đang dịch",
+      "inReview": "Chờ Editor duyệt",
+      "approved": "Đã duyệt · chờ phát hành",
+      "published": "Đã phát hành"
+    },
+    "pageState": {
+      "approved": "Đã duyệt",
+      "submitted": "Chờ duyệt",
+      "rework": "Cần sửa",
+      "inProgress": "Đang dịch",
+      "notStarted": "Chưa dịch"
+    }
+  },
+  "lettererScript": {
+    "error": "Không tải được kịch bản",
+    "empty": "Chương chưa có kịch bản.",
+    "pagesAria": "Trang của chương",
+    "pageTitle": "Trang {page} · {state}",
+    "pageHeading": "Trang {page}",
+    "pageStats": "{panels} khung · {lines} lời thoại · {sfx} SFX",
+    "filterAria": "Lọc dòng kịch bản",
+    "filter": {
+      "all": "Tất cả",
+      "art": "Mô tả để vẽ",
+      "txt": "Thoại & SFX"
+    },
+    "snapshotError": "Không tải được bóng đã đặt trên trang",
+    "emptyPage": "Trang này chưa có dòng kịch bản.",
+    "panel": "Khung {n}",
+    "placed": "✓ đã đặt trên trang",
+    "notPlaced": "chưa đặt",
+    "prev": "Trang trước",
+    "next": "Trang sau",
+    "letterPage": "Đặt chữ trang {page}",
+    "castTitle": "Nhân vật & tham chiếu · trang {page}",
+    "castError": "Không tải được nhân vật của chương",
+    "noCast": "Trang này không nhắc tới mục Bible nào.",
+    "notInBible": "Chưa có trong Series Bible",
+    "pendingCanon": "chờ duyệt",
+    "relatedBible": "Bible liên quan",
+    "progress": {
+      "done": "Xong mọi công đoạn",
+      "doing": "Đang làm",
+      "todo": "Chưa bắt đầu",
+      "none": "Chưa sản xuất"
+    },
+    "kind": {
+      "art": "Vẽ",
+      "sfx": "SFX",
+      "narration": "Dẫn",
+      "dialogue": "Thoại"
     }
   }
 }

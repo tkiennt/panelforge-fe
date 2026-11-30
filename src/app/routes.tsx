@@ -159,6 +159,18 @@ const ChapterReaderRoleBoundary: React.FC<ChapterReaderRoleBoundaryProps> = ({
   return <>{children}</>;
 };
 
+/** Letterer: `letterer?chapter=&page=` cũ → `production?tab=letter` (giữ chương, trang). */
+const LettererProductionRedirect: React.FC = () => {
+  const [searchParams] = useSearchParams();
+  const next = new URLSearchParams();
+  next.set('tab', 'letter');
+  const chapter = searchParams.get('chapter') ?? searchParams.get('chapterId');
+  const page = searchParams.get('page');
+  if (chapter) next.set('chapter', chapter);
+  if (page) next.set('page', page);
+  return <Navigate to={`../production?${next.toString()}`} replace />;
+};
+
 /** Chuyển hướng tạm thời từ production?chapter= sang chapters?chapterId= */
 const ProductionRedirect: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -438,6 +450,11 @@ const ScriptChapterSelectionView = lazy(() =>
 const LettererChapterSelectionView = lazy(() =>
   import('@/roles/letterer/views/LettererChapterSelectionView').then((m) => ({
     default: m.LettererChapterSelectionView,
+  })),
+);
+const LettererChapterProductionView = lazy(() =>
+  import('@/roles/letterer/views/production/LettererChapterProductionView').then((m) => ({
+    default: m.LettererChapterProductionView,
   })),
 );
 const LettererStudioOverview = lazy(() =>
@@ -962,7 +979,20 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                       currentWorkspaceRole,
                       activeProjectRoles,
                       currentRole,
-                    ) === 'EDITOR' ? (
+                    ) === 'LETTERER' ? (
+                      <RequireWorkspaceRole
+                        allowedRoles={['LETTERER']}
+                        currentWorkspaceRole={currentWorkspaceRole}
+                        currentRole={currentRole}
+                        activeRoles={activeProjectRoles}
+                      >
+                        <LettererChapterProductionView />
+                      </RequireWorkspaceRole>
+                    ) : resolveCurrentWorkspaceRole(
+                        currentWorkspaceRole,
+                        activeProjectRoles,
+                        currentRole,
+                      ) === 'EDITOR' ? (
                       <RequireWorkspaceRole
                         allowedRoles={['EDITOR']}
                         currentWorkspaceRole={currentWorkspaceRole}
@@ -1043,6 +1073,12 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                         currentRole,
                       ) === 'EDITOR' ? (
                         <EditorSeriesBibleView workspaceRole='EDITOR' />
+                      ) : resolveCurrentWorkspaceRole(
+                          currentWorkspaceRole,
+                          activeProjectRoles,
+                          currentRole,
+                        ) === 'LETTERER' ? (
+                        <EditorSeriesBibleView readOnly />
                       ) : (
                         <SeriesBibleView
                           activeProject={activeProject}
@@ -1188,7 +1224,15 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                       currentRole={currentRole}
                       activeRoles={activeProjectRoles}
                     >
-                      <LettererChapterSelectionView onShowToast={showToast} />
+                      {resolveCurrentWorkspaceRole(
+                        currentWorkspaceRole,
+                        activeProjectRoles,
+                        currentRole,
+                      ) === 'LETTERER' ? (
+                        <LettererProductionRedirect />
+                      ) : (
+                        <LettererChapterSelectionView onShowToast={showToast} />
+                      )}
                     </RequireWorkspaceRole>
                   }
                 />

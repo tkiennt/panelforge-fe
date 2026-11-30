@@ -934,7 +934,7 @@ export function AppShell({
               {
                 icon: Kanban,
                 label: t('navigation.letterer.chapterProduction', 'Sản xuất chương'),
-                href: `/workspaces/${workspaceId}/series/${seriesId}/letterer`,
+                href: `/workspaces/${workspaceId}/series/${seriesId}/production`,
                 isActive:
                   location.pathname.includes('/production') ||
                   location.pathname.includes('/letterer'),

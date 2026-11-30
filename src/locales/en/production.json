@@ -2971,12 +2971,16 @@
     "producerSignOffSub": "Sign-off & handoff",
     "handOffBtn": "Handoff",
     "signOffBtn": "Sign off",
-    "waitingReviewComplete": "Awaiting reviews"
+    "waitingReviewComplete": "Awaiting reviews",
+    "parallelArrowTitle": "Lettering runs in parallel with art",
+    "parallelSub": "Parallel · after layout approval"
   },
   "seriesBible": {
     "title": "Series Bible",
     "emptyCategory": "No entries yet",
-    "waitingYou": "Waiting for you"
+    "waitingYou": "Waiting for you",
+    "readOnlySubtitle": "{series} · read only",
+    "waitingEditor": "Awaiting Editor"
   },
   "seriesOverview": {
     "direction": {
@@ -3409,6 +3413,156 @@
       "loadReviewStatsFailed": "Failed to load review statistics",
       "loadReaderStatsFailed": "Failed to load reader statistics",
       "retry": "Retry"
+    }
+  },
+  "stageStepper": {
+    "aria": "Chapter stages",
+    "script": "Script",
+    "start": "Production start",
+    "parallel": "{name} (parallel)",
+    "pageProgress": "{done}/{total} pages",
+    "waitingEditor": "{count} pages awaiting Editor",
+    "layoutGate": "Layout approval",
+    "finalReview": "Final page review",
+    "post": "Post-production",
+    "waitProducer": "Awaiting Producer decision",
+    "publish": "Release"
+  },
+  "lettererProduction": {
+    "subtitle": "{series} · place balloons once layouts are approved · multilingual editions",
+    "noWorkInSeries": "You have no work in this series yet.",
+    "openBible": "Series Bible",
+    "backToMyWork": "Back to My work",
+    "back": "Back",
+    "l14Title": "No work for you in {series}",
+    "l14ChapterAt": "Ch.{n} is at {stage}.",
+    "l14NoActive": "No chapter is in production.",
+    "l14Hint": "When you are assigned work, it shows up in “My work”. You can still review finished chapters, the script and the Series Bible.",
+    "myWorkCount": "Your tasks: {count}",
+    "currentStage": "Now:",
+    "meError": "Could not load your account",
+    "tabs": {
+      "letter": "Lettering",
+      "loc": "Translations",
+      "script": "Script",
+      "pipe": "Chapter progress"
+    }
+  },
+  "lettererLetter": {
+    "notLetteringPhase": "Ch.{n} is past the lettering stage.",
+    "viewLoc": "View Translations tab",
+    "title": "Lettering Ch.{n}",
+    "subtitle": "balloons are placed on the sketch and carry over to inks/colors",
+    "openDesk": "Open lettering desk · Page {page}",
+    "noPagesAssigned": "You have no pages assigned in this chapter.",
+    "stripHint": "Click a page to open the lettering desk there",
+    "noTask": "No lettering cell",
+    "pageTitle": "Page {page} · {state}",
+    "lockedTitle": "Awaiting Editor layout approval",
+    "crTitle": "Change requests for you",
+    "crError": "Could not load change requests",
+    "state": {
+      "fix": "Needs fix",
+      "doing": "In progress",
+      "ready": "Ready",
+      "review": "In review",
+      "done": "Approved",
+      "locked": "Locked"
+    }
+  },
+  "lettererCr": {
+    "empty": "No change requests.",
+    "pageLayer": "P.{page} · Lettering",
+    "layer": "Lettering",
+    "round": "round {n}",
+    "yourObjection": "Your objection:",
+    "keptByEditor": "Editor kept the request:",
+    "fixAndResubmit": "Fixed, resubmit",
+    "objectToggle": "Object to this request…",
+    "reasonLabel": "Reason (required)",
+    "reasonRequired": "Enter a reason for the objection.",
+    "sendObjection": "Send objection to Editor",
+    "objectFailed": "Could not send the objection.",
+    "objectSent": "Objection sent to Editor",
+    "state": {
+      "open": "Needs fix",
+      "objected": "Objected · awaiting Editor",
+      "resubmitted": "Resubmitted · awaiting Editor",
+      "closed": "Closed"
+    }
+  },
+  "lettererLoc": {
+    "emptyTitle": "You have no translation assigned in Ch.{n}.",
+    "emptyDesc": "The Producer creates editions after the chapter is signed off.",
+    "editionsError": "Could not load the chapter's editions",
+    "pagesError": "Could not load per-page status",
+    "backendMissing": "Per-page submission needs the new backend",
+    "notOpened": "The Producer has not opened this edition yet.",
+    "blockUntranslated": "{n} lines not translated",
+    "blockOverflow": "Some balloons overflow",
+    "blockStale": "Some balloons are out of date with the source",
+    "submitted": "Page {page} submitted",
+    "recalled": "Page {page} recalled",
+    "actionFailed": "Action failed",
+    "pageLabel": "Page {page}",
+    "submitPage": "Submit page {page}",
+    "recallPage": "Recall",
+    "openDeskAt": "Open translation desk · Page {page}",
+    "openDesk": "Open translation desk",
+    "viewTranslation": "View translation",
+    "status": {
+      "rework": "Editor requested changes",
+      "draft": "Translating",
+      "inReview": "Awaiting Editor",
+      "approved": "Approved · awaiting release",
+      "published": "Released"
+    },
+    "pageState": {
+      "approved": "Approved",
+      "submitted": "In review",
+      "rework": "Needs fix",
+      "inProgress": "Translating",
+      "notStarted": "Not translated"
+    }
+  },
+  "lettererScript": {
+    "error": "Could not load the script",
+    "empty": "This chapter has no script yet.",
+    "pagesAria": "Chapter pages",
+    "pageTitle": "Page {page} · {state}",
+    "pageHeading": "Page {page}",
+    "pageStats": "{panels} panels · {lines} lines · {sfx} SFX",
+    "filterAria": "Filter script lines",
+    "filter": {
+      "all": "All",
+      "art": "Art direction",
+      "txt": "Dialogue & SFX"
+    },
+    "snapshotError": "Could not load balloons placed on the page",
+    "emptyPage": "This page has no script lines.",
+    "panel": "Panel {n}",
+    "placed": "✓ placed on page",
+    "notPlaced": "not placed",
+    "prev": "Previous page",
+    "next": "Next page",
+    "letterPage": "Letter page {page}",
+    "castTitle": "Characters & references · page {page}",
+    "castError": "Could not load the chapter cast",
+    "noCast": "This page mentions no Bible entries.",
+    "notInBible": "Not in the Series Bible",
+    "pendingCanon": "pending",
+    "relatedBible": "Related Bible",
+    "progress": {
+      "done": "All stages done",
+      "doing": "In progress",
+      "todo": "Not started",
+      "none": "Not in production"
+    },
+    "kind": {
+      "art": "Art",
+      "sfx": "SFX",
+      "narration": "Caption",
+      "dialogue": "Dialogue"
     }
   }
 }

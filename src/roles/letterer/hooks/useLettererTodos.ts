@@ -4,6 +4,7 @@ import { useTranslation } from '@/lib/i18n';
 import { assignmentService, type MyTaskLotDto } from '@/services/assignment.service';
 import { chapterEditionService, type EditionTaskDto } from '@/services/chapter-edition.service';
 import { formatPageRange } from '@/shared/ui/dashboard/format';
+import { buildArtistDeskUrl } from '@/app/routePaths';
 
 export interface DueInfo {
   days: number;
@@ -84,6 +85,12 @@ export const getLanguageDisplayName = (code: string, lang = 'vi'): string => {
   }
 };
 
+export const isLettererLot = (lot: Pick<MyTaskLotDto, 'assignedRole' | 'stageName'>) => {
+  const role = String(lot.assignedRole || '').toUpperCase();
+  const stage = (lot.stageName || '').toLowerCase();
+  return role === 'LETTERER' || stage.includes('chữ') || stage.includes('letter');
+};
+
 export function computeDueInfo(
   dueDate?: string | null,
   t?: (key: string, opts?: any) => string,
@@ -159,11 +166,7 @@ export function useLettererTodos(workspaceId: string): UseLettererTodosResult {
     const lots = lotsQuery.data ?? [];
     const editions = editionsQuery.data ?? [];
 
-    const lettererLots = lots.filter((lot) => {
-      const role = String(lot.assignedRole || '').toUpperCase();
-      const stage = (lot.stageName || '').toLowerCase();
-      return role === 'LETTERER' || stage.includes('chữ') || stage.includes('letter');
-    });
+    const lettererLots = lots.filter(isLettererLot);
 
     const wsEditions = editions.filter((ed) => ed.workspaceId === workspaceId);
 
@@ -226,7 +229,11 @@ export function useLettererTodos(workspaceId: string): UseLettererTodosResult {
           dueDate: lot.dueDate,
           dueInfo,
           actionLabel: t('letterer.todos.actionOpen', 'Mở'),
-          targetUrl: `/workspaces/${workspaceId}/series/${lot.seriesId}/letterer?chapter=${lot.chapterId}&lot=${lot.id}`,
+          targetUrl: buildArtistDeskUrl(workspaceId, lot.seriesId, {
+            chapterId: lot.chapterId,
+            page: firstPage,
+            tab: 'lettering',
+          }),
           isEditorReviewRequested: true,
         };
         todos.push(todo);
@@ -254,7 +261,11 @@ export function useLettererTodos(workspaceId: string): UseLettererTodosResult {
           dueDate: lot.dueDate,
           dueInfo,
           actionLabel: t('letterer.todos.actionContinue', 'Làm tiếp'),
-          targetUrl: `/workspaces/${workspaceId}/series/${lot.seriesId}/letterer?chapter=${lot.chapterId}&lot=${lot.id}`,
+          targetUrl: buildArtistDeskUrl(workspaceId, lot.seriesId, {
+            chapterId: lot.chapterId,
+            page: firstPage,
+            tab: 'lettering',
+          }),
         };
         todos.push(todo);
         seriesTodoCounts[lot.seriesId] = (seriesTodoCounts[lot.seriesId] || 0) + 1;
@@ -281,7 +292,11 @@ export function useLettererTodos(workspaceId: string): UseLettererTodosResult {
           dueDate: lot.dueDate,
           dueInfo,
           actionLabel: t('letterer.todos.actionStart', 'Bắt đầu'),
-          targetUrl: `/workspaces/${workspaceId}/series/${lot.seriesId}/letterer?chapter=${lot.chapterId}&lot=${lot.id}`,
+          targetUrl: buildArtistDeskUrl(workspaceId, lot.seriesId, {
+            chapterId: lot.chapterId,
+            page: firstPage,
+            tab: 'lettering',
+          }),
         };
         todos.push(todo);
         seriesTodoCounts[lot.seriesId] = (seriesTodoCounts[lot.seriesId] || 0) + 1;
