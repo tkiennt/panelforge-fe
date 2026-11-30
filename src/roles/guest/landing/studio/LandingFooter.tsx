@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { BrandMark } from '@/shared/components/BrandMark';
 import { LanguageSwitcher, useTranslation } from '@/lib/i18n';
 
@@ -99,7 +100,12 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
 
         <div className='mt-10 flex flex-col gap-2 border-t border-stone-200/80 pt-6 text-xs text-stone-500 sm:flex-row sm:items-center sm:justify-between'>
           <p>{t('portal.footer.copyright', { year: new Date().getFullYear() })}</p>
-          <p>{t('portal.footer.rights')}</p>
+          <div className='flex items-center gap-4'>
+            <Link to='/terms' className={linkClass}>
+              {t('portal.footer.terms')}
+            </Link>
+            <span>{t('portal.footer.rights')}</span>
+          </div>
         </div>
       </div>
     </footer>

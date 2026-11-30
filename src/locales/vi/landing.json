@@ -470,7 +470,8 @@
       "login": "Đăng nhập",
       "register": "Tạo tài khoản",
       "copyright": "© {year} PanelForge",
-      "rights": "Bảo lưu mọi quyền."
+      "rights": "Bảo lưu mọi quyền.",
+      "terms": "Điều khoản sử dụng"
     },
     "nav": {
       "explore": "Khám phá",
@@ -497,6 +498,77 @@
         "title": "Đăng nhập để mở Studio",
         "lead": "Đăng nhập để kích hoạt gói và khởi tạo Studio của riêng bạn.",
         "body": "Sau khi đăng nhập, bạn chuyển thẳng tới bước thanh toán gói đã chọn rồi tạo Studio đầu tiên."
+      }
+    },
+    "terms": {
+      "metaTitle": "Điều khoản sử dụng · PanelForge",
+      "back": "Về trang chủ",
+      "title": "Điều khoản sử dụng",
+      "updated": "Cập nhật ngày {date}",
+      "intro": "Khi tạo tài khoản hoặc sử dụng PanelForge, bạn đồng ý với các điều khoản dưới đây. Vui lòng đọc kỹ trước khi nạp Ví, mở khóa chương hoặc mua gói Studio.",
+      "tocTitle": "Mục lục",
+      "sections": {
+        "service": {
+          "title": "Dịch vụ",
+          "p1": "PanelForge là nền tảng đọc và sản xuất truyện tranh. Độc giả tìm, đọc và mở khóa các chương đã được Studio phát hành. Studio dùng PanelForge để viết kịch bản, quản lý Series Bible, điều phối sản xuất và phát hành truyện.",
+          "p2": "Nội dung truyện do các Studio sản xuất và phát hành. PanelForge cung cấp hạ tầng đọc, thanh toán, lưu trữ và bảo vệ bản quyền."
+        },
+        "account": {
+          "title": "Tài khoản",
+          "p1": "Bạn có thể xem danh sách truyện, chi tiết truyện và đọc thử chương miễn phí mà không cần đăng nhập. Mở khóa chương, nạp Ví và mua gói Studio cần tài khoản đã xác thực email.",
+          "p2": "Bạn chịu trách nhiệm giữ bí mật mật khẩu và mã xác thực hai lớp. Không chia sẻ, mua bán hoặc cho thuê tài khoản. Tài khoản vi phạm có thể bị giới hạn quyền hoặc vô hiệu hóa."
+        },
+        "chapters": {
+          "title": "Chương miễn phí, trả phí và trang xem trước",
+          "p1": "Mỗi chương được phát hành theo từng ấn bản ngôn ngữ. Loại Miễn phí hoặc Trả phí, giá và số trang xem trước của từng ấn bản do Nhà phát hành quy định.",
+          "p2": "Với ấn bản trả phí chưa mở khóa, bạn được đọc các trang xem trước. Các trang còn lại chỉ hiện sau khi mở khóa cả chương.",
+          "p3": "Giá áp dụng là giá hiển thị tại thời điểm bạn xác nhận thanh toán. Nếu giá vừa thay đổi, hệ thống sẽ báo để bạn xác nhận lại."
+        },
+        "wallet": {
+          "title": "Ví PanelForge và thanh toán",
+          "p1": "Mọi giá, số dư Ví và giao dịch tính bằng Việt Nam Đồng (VNĐ). Không có xu, điểm hay đơn vị tiền ảo.",
+          "p2": "Nạp Ví bằng chuyển khoản VietQR. Tiền chỉ được cộng vào Ví sau khi giao dịch được xác nhận đã nhận; trong lúc chờ, đơn ở trạng thái Đang chờ.",
+          "p3": "Mọi giao dịch được ghi vào sổ giao dịch chỉ ghi thêm, không sửa và không xoá, để bảo đảm minh bạch."
+        },
+        "unlock": {
+          "title": "Mở khóa chương",
+          "p1": "Mở khóa bằng Ví trừ đúng giá hiện hành của ấn bản. Nếu số dư không đủ, giao dịch bị từ chối và bạn được báo số tiền còn thiếu.",
+          "p2": "Quyền đọc sau khi mở khóa là vĩnh viễn cho ấn bản ngôn ngữ đã mua. Mở lại ấn bản đã mua không bị trừ thêm tiền."
+        },
+        "studio": {
+          "title": "Gói Studio và tài nguyên",
+          "p1": "Gói Studio được thanh toán một lần bằng Ví, không gia hạn theo tháng hay theo năm. Lần mua đầu tiên mở quyền tạo Studio cho tài khoản của bạn.",
+          "p2": "Mỗi gói cộng dung lượng lưu trữ và token AI vào kho tài nguyên của bạn. Tài nguyên trong kho không hết hạn theo tháng; bạn tự chia cho từng Studio mình sở hữu.",
+          "p3": "Khi dùng hết, bạn mua thêm gói dung lượng hoặc token AI. Nếu tài nguyên còn lại không đủ để tạo hoặc mở rộng Studio, hệ thống sẽ cảnh báo trước.",
+          "p4": "Giá và nội dung gói do PanelForge công bố tại trang Bảng giá và có thể thay đổi. Gói đã mua giữ nguyên tài nguyên đã cộng."
+        },
+        "content": {
+          "title": "Nội dung của Studio và công cụ AI",
+          "p1": "Studio giữ bản quyền đối với truyện, kịch bản và hình ảnh mình tạo ra, và cho phép PanelForge lưu trữ, hiển thị và phân phối nội dung đó để vận hành dịch vụ.",
+          "p2": "Studio chịu trách nhiệm bảo đảm nội dung phát hành không vi phạm bản quyền hay pháp luật. PanelForge có thể gỡ nội dung vi phạm khi có căn cứ.",
+          "p3": "Gợi ý từ công cụ AI chỉ có hiệu lực khi thành viên Studio chấp nhận. Studio chịu trách nhiệm với nội dung sau khi chấp nhận.",
+          "p4": "Doanh thu bán chương được chia theo cấu hình Nhà phát hành đã công bố cho Studio."
+        },
+        "refund": {
+          "title": "Hoàn tiền",
+          "p1": "Do nội dung số và tài nguyên được cấp ngay sau khi thanh toán, giao dịch mở khóa chương và mua gói Studio đã hoàn tất không được hoàn tiền, trừ trường hợp lỗi hệ thống (ví dụ bị trừ tiền nhưng không nhận được chương hoặc tài nguyên).",
+          "p2": "Nếu đã chuyển khoản VietQR nhưng Ví chưa được cộng sau thời gian hợp lý, hãy liên hệ hỗ trợ kèm mã đơn trong Lịch sử giao dịch."
+        },
+        "copyright": {
+          "title": "Bản quyền và sử dụng nội dung",
+          "p1": "Truyện và hình ảnh thuộc bản quyền của Studio sáng tác. Độc giả chỉ được đọc cho mục đích cá nhân, phi thương mại trên PanelForge.",
+          "p2": "Nghiêm cấm sao chép, chụp hoặc quay màn hình để phát tán, tải lại lên nơi khác, bán lại hoặc dùng nội dung để huấn luyện mô hình AI khi chưa có sự cho phép bằng văn bản của chủ sở hữu.",
+          "p3": "Bản thảo xem qua link xem trước là nội dung chưa phát hành, có hình mờ mang danh tính người xem và chỉ có hiệu lực trong thời hạn của lời mời."
+        },
+        "deletion": {
+          "title": "Xoá tài khoản",
+          "p1": "Bạn có thể xoá tài khoản trong phần cài đặt. Tài khoản bị vô hiệu hóa và không đăng nhập được nữa. Số dư Ví, tài nguyên Studio còn lại và quyền đọc đã mua không được hoàn lại hay chuyển sang tài khoản khác.",
+          "p2": "Lịch sử giao dịch và nhật ký kiểm toán được lưu giữ theo quy định kế toán và đối soát, kể cả sau khi tài khoản bị vô hiệu hóa."
+        },
+        "changes": {
+          "title": "Thay đổi điều khoản",
+          "p1": "PanelForge có thể cập nhật điều khoản khi tính năng hoặc quy định thay đổi. Ngày cập nhật được ghi ở đầu trang; tiếp tục sử dụng dịch vụ nghĩa là bạn đồng ý với phiên bản mới."
+        }
       }
     }
   }

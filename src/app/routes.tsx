@@ -212,6 +212,7 @@ const PublicPreviewView = lazy(() =>
   import('@/roles/reader/views/PublicPreviewView').then((m) => ({ default: m.PublicPreviewView })),
 );
 import { LandingPageView } from '@/roles/guest/views/LandingPageView';
+import { TermsPage } from '@/roles/guest/landing/studio/TermsPage';
 const MyWorkHubView = lazy(() =>
   import('@/shared/views/MyWorkHubView').then((m) => ({ default: m.MyWorkHubView })),
 );
@@ -485,6 +486,8 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
             )
           }
         />
+
+        <Route path='/terms' element={<TermsPage />} />
 
         <Route
           path='/login'
