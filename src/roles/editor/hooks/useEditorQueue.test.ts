@@ -8,8 +8,11 @@ import {
   filterEditorSeries,
   invalidateEditorQueue,
   useEditorQueue,
+  buildChangeRequestItems,
+  buildTranslationItems,
   EDITOR_DASHBOARD_QUERY_KEY,
 } from './useEditorQueue';
+import { targetToHref } from '@/roles/editor/utils/targetToHref';
 import { describeQueueItem } from './editorQueueText';
 import { assignmentService } from '@/services/assignment.service';
 import { bibleService } from '@/services/bible.service';
@@ -617,6 +620,141 @@ describe('useEditorQueue & fetchEditorDashboard (studio-ui-0b-fix)', () => {
       expect(invalidateSpy).toHaveBeenCalledWith({
         queryKey: [EDITOR_DASHBOARD_QUERY_KEY, workspaceId],
       });
+    });
+  });
+
+  describe('Queue items refinement: resubmissions, heldByOthers, translations', () => {
+    it('(a) CR Resolved có stageTaskId không tạo mục riêng mà gắn isResubmission vào mục lưới cùng task', () => {
+      const crItems = buildChangeRequestItems(
+        [
+          {
+            seriesId: 'series-001',
+            seriesTitle: 'Kiếm Sĩ Gió',
+            chapter: {
+              chapterId: 'ch-1',
+              chapterNumber: 1,
+              title: null,
+              status: 'InProduction',
+              scriptStatus: 'Frozen',
+              waitingReview: 0,
+              inReview: 0,
+              openChangeRequests: 0,
+              resolvedChangeRequests: 1,
+              verifiedChangeRequests: 0,
+              overdueChangeRequests: 0,
+              openFindings: 0,
+              blockingFindings: 0,
+              approved: 0,
+              rejected: 0,
+              firstPassApproved: 0,
+              editionsInReview: 0,
+            },
+          },
+        ],
+        [
+          [
+            {
+              id: 'cr-resolved-1',
+              chapterId: 'ch-1',
+              createdByUserId: currentUserId,
+              status: 'Resolved',
+              stageTaskId: 'task-grid-1',
+              description: 'Đã vẽ lại mặt',
+            } as any,
+          ],
+        ],
+        currentUserId,
+        {},
+      );
+
+      // Không tạo mục riêng trong queue
+      expect(crItems.queue).toHaveLength(0);
+      // Ghi nhận stageTaskId để gắn isResubmission vào mục lưới cùng task
+      expect(crItems.resubmittedTaskIds.has('task-grid-1')).toBe(true);
+    });
+
+    it('(b) ô lưới do Editor khác giữ vào heldByOthers, không tính vào số chờ duyệt', async () => {
+      vi.spyOn(assignmentService, 'getTaskGridReviewQueue').mockResolvedValue([
+        {
+          taskId: 'task-held',
+          seriesId: 'series-001',
+          seriesTitle: 'Kiếm Sĩ Gió',
+          chapterId: 'ch-1',
+          chapterNumber: 1,
+          pipelineStageId: 'stg-layout',
+          stageName: 'Layout',
+          pageNumber: 5,
+          status: 'UnderReview',
+          reviewerUserId: 'other-editor-999',
+          reviewerName: 'Biên tập viên khác',
+          submittedAt: '2026-11-28T08:00:00Z',
+        },
+      ]);
+
+      const res = await fetchEditorDashboard(workspaceId, { currentUserId });
+
+      // Ô lưới do Editor khác giữ vào heldByOthers
+      expect(res.heldByOthers).toHaveLength(1);
+      expect(res.heldByOthers[0].heldByUserId).toBe('other-editor-999');
+      expect(res.heldByOthers[0].taskIds).toContain('task-held');
+
+      // Không tính vào số chờ duyệt (queue trống)
+      expect(res.queue).toHaveLength(0);
+      expect(res.countsByKind.layout).toBe(0);
+    });
+
+    it('(c) edition InReview tạo mục Translation dẫn tới tab=translations&lang=', () => {
+      const translationItems = buildTranslationItems(
+        [
+          {
+            seriesId: 'series-001',
+            seriesTitle: 'Kiếm Sĩ Gió',
+            chapter: {
+              chapterId: 'ch-1',
+              chapterNumber: 1,
+              title: 'Hồi 1',
+              status: 'InProduction',
+              scriptStatus: 'Frozen',
+              waitingReview: 0,
+              inReview: 0,
+              openChangeRequests: 0,
+              resolvedChangeRequests: 0,
+              verifiedChangeRequests: 0,
+              overdueChangeRequests: 0,
+              openFindings: 0,
+              blockingFindings: 0,
+              approved: 0,
+              rejected: 0,
+              firstPassApproved: 0,
+              editionsInReview: 1,
+            },
+          },
+        ],
+        [
+          [
+            {
+              id: 'ed-en',
+              chapterId: 'ch-1',
+              languageCode: 'en',
+              status: 'InReview',
+              translatorUserId: 'translator-1',
+              translatorName: 'John Doe',
+              updatedAt: '2026-11-28T10:00:00Z',
+            } as any,
+          ],
+        ],
+        currentUserId,
+      );
+
+      expect(translationItems).toHaveLength(1);
+      const item = translationItems[0];
+      expect(item.kind).toBe('Translation');
+      expect(item.language).toBe('en');
+      expect(item.target.screen).toBe('E12');
+      expect(item.target.lang).toBe('en');
+
+      const href = targetToHref(item.target, workspaceId, item.seriesId);
+      expect(href).toContain('tab=translations&lang=en');
     });
   });
 });
