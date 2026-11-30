@@ -621,6 +621,28 @@ export class AiApiError extends Error {
   }
 }
 
+/** 409 khi Accept đề xuất AI do Series Bible (hoặc nội dung nền) đã đổi sau khi AI chạy → gợi ý chạy lại AI (TASK-397). */
+export function isBibleStaleAiConflict(error: unknown): boolean {
+  const err = error as {
+    status?: number;
+    code?: string;
+    message?: string;
+    response?: { status?: number; data?: { code?: string; error?: string; message?: string } };
+  } | null;
+  const status = err?.status ?? err?.response?.status;
+  const code = err?.code ?? err?.response?.data?.code;
+  if (status !== 409 && code !== 'CONFLICT') return false;
+  const msg = String(
+    err?.response?.data?.error ?? err?.response?.data?.message ?? err?.message ?? '',
+  ).toLowerCase();
+  return (
+    msg.includes('series bible') ||
+    msg.includes('bible') ||
+    msg.includes('chạy lại ai') ||
+    msg.includes('sau khi ai chạy')
+  );
+}
+
 function toError(error: any, fallback: string): AiApiError {
   const data = error?.response?.data;
   const status = error?.response?.status;

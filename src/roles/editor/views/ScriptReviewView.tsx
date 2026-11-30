@@ -40,6 +40,7 @@ import {
   type LineMarks,
 } from './script-review/SubmittedScriptPane';
 import { ChecksTab, type FindingDecision } from './script-review/ChecksTab';
+import { isConflictError } from '@/shared/features/script-review/reviewModel';
 import { ScriptVersionDiff } from '@/shared/features/script-versions/ScriptVersionDiff';
 import {
   EMPTY_BASE,
@@ -111,6 +112,7 @@ export const ScriptReviewView: React.FC<ScriptReviewViewProps> = ({
   const [pushed, setPushed] = useState<ScriptVersionDetailDto | null>(null);
   const [cast, setCast] = useState<ChapterCastDto | null>(null);
   const [findings, setFindings] = useState<ConsistencyFindingDto[]>([]);
+  const [triageConflict, setTriageConflict] = useState<string | null>(null);
   const [comments, setComments] = useState<ScriptCommentDto[]>([]);
   const [checkedAt, setCheckedAt] = useState<string | null>(null);
 
@@ -288,6 +290,17 @@ export const ScriptReviewView: React.FC<ScriptReviewViewProps> = ({
     [lineIndex, t],
   );
 
+  const locatePanelLabel = useCallback(
+    (panelId: string) => {
+      const panelRow = rows.find((r) => r.type === 'panel' && r.entityId === panelId);
+      if (panelRow && panelRow.panel > 0) {
+        return t('scriptReview.location.row', { page: panelRow.page, panel: panelRow.panel });
+      }
+      return t('artworkReview.checks.panel', { number: `#${panelId.slice(0, 8)}` });
+    },
+    [rows, t],
+  );
+
   /** Góp ý cũ so với bản đang gửi: dòng bị xoá, hoặc chữ đã khác đoạn trích lúc góp ý. */
   const staleness = useCallback(
     (c: ScriptCommentDto): Staleness => {
@@ -378,25 +391,53 @@ export const ScriptReviewView: React.FC<ScriptReviewViewProps> = ({
     });
   };
 
-  const handleTriage = (f: ConsistencyFindingDto, decision: FindingDecision, note?: string) =>
+  const handleReloadFindings = () =>
     run(
-      f.id,
+      'consistency',
       async () => {
-        const updated = await assignmentService.triageConsistencyFinding(
-          chapterId,
-          f.id,
-          decision,
-          note,
-        );
-        setFindings((list) => list.map((x) => (x.id === updated.id ? updated : x)));
+        const fresh = await assignmentService.getConsistencyFindings(chapterId);
+        setFindings(fresh);
+        setTriageConflict(null);
       },
-      t('scriptReview.toast.triageFailed'),
+      t('scriptReview.toast.checkFailed'),
     );
+
+  const handleTriage = async (
+    f: ConsistencyFindingDto,
+    decision: FindingDecision,
+    note?: string,
+  ) => {
+    setBusy(f.id);
+    setTriageConflict(null);
+    try {
+      const updated = await assignmentService.triageConsistencyFinding(
+        chapterId,
+        f.id,
+        decision,
+        note,
+      );
+      setFindings((list) => list.map((x) => (x.id === updated.id ? updated : x)));
+    } catch (err) {
+      if (isConflictError(err)) {
+        const msg = errorMessage(err, t('scriptReview.checks.triageConflict'));
+        setTriageConflict(msg);
+        onShowToast?.(t('scriptReview.toast.triageConflictTitle'), msg);
+      } else {
+        onShowToast?.(
+          t('scriptReview.toast.triageFailed'),
+          errorMessage(err, t('scriptReview.errors.generic')),
+        );
+      }
+    } finally {
+      setBusy(null);
+    }
+  };
 
   const handleRunCheck = () =>
     run(
       'consistency',
       async () => {
+        setTriageConflict(null);
         const res = await assignmentService.runConsistencyCheck(chapterId);
         setFindings(res.findings ?? []);
         setCheckedAt(res.checkedAt);
@@ -927,6 +968,7 @@ export const ScriptReviewView: React.FC<ScriptReviewViewProps> = ({
                     cast={cast}
                     findings={findings}
                     locateLabel={locateLabel}
+                    locatePanelLabel={locatePanelLabel}
                     onSelectAnchor={selectAnchor}
                     canTriage={isEditor || isProducer}
                     canComment={canComment}
@@ -934,6 +976,8 @@ export const ScriptReviewView: React.FC<ScriptReviewViewProps> = ({
                     busy={busy}
                     onRunCheck={handleRunCheck}
                     checkedAt={checkedAt}
+                    triageConflict={triageConflict}
+                    onReloadFindings={handleReloadFindings}
                     onTriage={handleTriage}
                     onFindingToComment={handleFindingToComment}
                     openComments={openComments}

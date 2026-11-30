@@ -125,6 +125,7 @@
       "andUse": "and use",
       "autoAllocateScript": "Auto-allocate Script",
       "pendingBanner": "Pending suggestions awaiting review",
+      "rerunAi": "Re-run AI",
       "rerunChanges": "Re-run with feedback",
       "draftSection": "Script draft",
       "continuitySection": "Series Bible consistency check",

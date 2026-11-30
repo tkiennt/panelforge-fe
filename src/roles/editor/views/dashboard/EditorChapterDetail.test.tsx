@@ -222,4 +222,37 @@ describe('EditorChapterDetail', () => {
 
     expect(await screen.findByText('Khung đã duyệt theo công đoạn')).toBeTruthy();
   });
+
+  it('includes Confirmed findings in open findings list to match BE open-finding definition (TASK-397)', async () => {
+    vi.mocked(assignmentService.getConsistencyFindings).mockResolvedValueOnce([
+      {
+        id: 'f-confirmed',
+        chapterId: 'c1',
+        ruleCode: 'SPEAKER_DEAD',
+        severity: 'Blocking',
+        status: 'Confirmed',
+        message: 'Nhân vật đã chết vẫn thoại',
+        lastDetectedAt: '2026-11-30T00:00:00Z',
+        createdAt: '2026-11-30T00:00:00Z',
+      } as ConsistencyFindingDto,
+      {
+        id: 'f-rejected',
+        chapterId: 'c1',
+        ruleCode: 'R2',
+        severity: 'Warning',
+        status: 'Rejected',
+        message: 'Đã bác bỏ',
+        lastDetectedAt: '2026-11-30T00:00:00Z',
+        createdAt: '2026-11-30T00:00:00Z',
+      } as ConsistencyFindingDto,
+    ]);
+
+    renderDetail();
+
+    const findingsSection = await screen.findByTestId('editor-dash-findings');
+    const items = within(findingsSection).getAllByRole('listitem');
+    expect(items).toHaveLength(1);
+    expect(items[0].textContent).toContain('Nhân vật đã chết vẫn thoại');
+    expect(findingsSection.textContent).not.toContain('Đã bác bỏ');
+  });
 });

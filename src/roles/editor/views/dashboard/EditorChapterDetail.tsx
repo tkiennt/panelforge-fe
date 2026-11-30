@@ -14,6 +14,7 @@ import type {
 } from '@/types';
 import { StatBarChart, type StatBarDatum } from '@/shared/ui/charts/StatBarChart';
 import { hasAnyValue } from '@/shared/ui/charts/chartData';
+import { OPEN_FINDING_STATUSES } from '@/shared/features/script-review/reviewModel';
 import { ReviewKpiStrip } from './ReviewKpiStrip';
 import { sumReviewStats } from './reviewStats';
 
@@ -81,7 +82,7 @@ export const EditorChapterDetail: React.FC<EditorChapterDetailProps> = ({
     .filter((cr) => isStatus(cr, 'Open', 1))
     .sort((a, b) => (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999'));
   const openFindings = findings
-    .filter((f) => f.status === 'Open' || f.status === 'NeedsClarification')
+    .filter((f) => OPEN_FINDING_STATUSES.includes(String(f.status)))
     .sort((a, b) => Number(b.severity === 'Blocking') - Number(a.severity === 'Blocking'));
 
   const stageApprovedCounts = new Map<string, number>();

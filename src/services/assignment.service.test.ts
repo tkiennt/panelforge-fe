@@ -833,4 +833,26 @@ describe('assignmentService', () => {
       status: 400,
     });
   });
+
+  it('triageConsistencyFinding giữ status 409 và code CONFLICT khi xảy ra xung đột đồng thời (BR-11)', async () => {
+    vi.mocked(axiosClient.post).mockRejectedValueOnce({
+      response: {
+        status: 409,
+        data: {
+          error:
+            'Finding vừa được cập nhật bởi lượt kiểm khác hoặc người khác. Tải lại rồi quyết định lại.',
+          code: 'CONFLICT',
+        },
+      },
+    });
+
+    await expect(
+      assignmentService.triageConsistencyFinding('chap-1', 'f-1', 'Rejected', 'Không phải lỗi'),
+    ).rejects.toMatchObject({
+      message:
+        'Finding vừa được cập nhật bởi lượt kiểm khác hoặc người khác. Tải lại rồi quyết định lại.',
+      status: 409,
+      code: 'CONFLICT',
+    });
+  });
 });

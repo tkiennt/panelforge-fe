@@ -26,6 +26,7 @@ import {
   aiAgentsService,
   createsScriptVersionOnAccept,
   isActiveRun,
+  isBibleStaleAiConflict,
   latestScriptRevisionId,
 } from '@/services/aiAgents.service';
 import { SCRIPT_WORKING_COPY_CHANGED_EVENT } from '@/services/scriptLine.service';
@@ -177,6 +178,8 @@ interface UiError {
   message: string;
   /** Khoá hẳn nút AI (AI tắt / không khả dụng); soạn tay vẫn bình thường. */
   lockAi: boolean;
+  /** 409 do Series Bible đổi sau khi AI chạy → hiện nút Chạy lại AI (TASK-397). */
+  canRerunAi?: boolean;
 }
 
 function extractServerMessage(e: unknown): string {
@@ -741,7 +744,11 @@ export const AiAssistPanel: React.FC<Props> = ({
       }
     } catch (e) {
       // 403 (ngoài phạm vi được giao dù canDecide theo role = true): hiện đúng message Backend, giữ đề xuất Pending, không tự gửi lại
-      setError(toUiError(e, tf('aiAgents.assist.errors.decideFailed')));
+      const ui = toUiError(e, tf('aiAgents.assist.errors.decideFailed'));
+      if (decision === 'accept' && isBibleStaleAiConflict(e)) {
+        ui.canRerunAi = true;
+      }
+      setError(ui);
       const status =
         (e as AiApiError)?.status ?? (e as { response?: { status?: number } })?.response?.status;
       if ((e as AiApiError)?.code === 'CONFLICT' || status === 409) {
@@ -798,6 +805,7 @@ export const AiAssistPanel: React.FC<Props> = ({
     return typeof reason === 'string' ? reason.trim() : '';
   }, [latestSuggestion]);
   const rerunBrief = finalBrief || latestChangesReason;
+  const rerunConflictBrief = finalBrief || run?.brief?.trim() || '';
   const showRerunChanges =
     !loadingAvail && canRun && !aiLocked && latestSuggestion?.status === 'ChangesRequested';
   const rerunDisabled =
@@ -1020,7 +1028,26 @@ export const AiAssistPanel: React.FC<Props> = ({
             className='flex items-start gap-2 rounded-lg border border-rose-300 bg-rose-50 p-2.5 text-xs text-rose-800'
           >
             <AlertTriangle className='mt-0.5 h-3.5 w-3.5 shrink-0' />
-            <span className='whitespace-pre-line'>{error.message}</span>
+            <div className='min-w-0 flex-1 space-y-2'>
+              <span className='block whitespace-pre-line'>{error.message}</span>
+              {error.canRerunAi && !loadingAvail && canRun && !aiLocked && rerunConflictBrief && (
+                <button
+                  type='button'
+                  data-testid='ai-rerun-after-conflict-btn'
+                  disabled={
+                    starting ||
+                    running ||
+                    blockedByLinkedLines ||
+                    rerunConflictBrief.length > BRIEF_MAX_LENGTH
+                  }
+                  onClick={() => void executeRun(rerunConflictBrief)}
+                  className='inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-2.5 py-1 text-xs font-semibold text-rose-800 hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50'
+                >
+                  <Sparkles className='h-3.5 w-3.5' aria-hidden='true' />
+                  {tf('aiAgents.assist.rerunAi')}
+                </button>
+              )}
+            </div>
           </div>
         )}
 
