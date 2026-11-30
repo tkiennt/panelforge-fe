@@ -8,7 +8,8 @@ Khách vãng lai (Guest) là người dùng truy cập PanelForge khi chưa xác
 
 - **Route mặc định**: `/` (`views/LandingPageView.tsx`): cổng đọc truyện cho khách, bọc trong `landing/LandingGate.tsx`.
   - `landing/LandingNav.tsx`: thanh điều hướng, cuộn tới từng khối; nút Mở Studio đi qua `requireAuth({ type: 'OPEN_STUDIO' })`.
-  - `landing/reader/LandingReaderSections.tsx`: hero (`HeroSpotlight`), truyện thịnh hành (`TrendingSection`), catalog đọc thử (`PreviewCatalogSection`), chi tiết truyện và drawer chương (`SeriesDetailPanel`, `SeriesChapterDrawer`). Dữ liệu ở `useLandingCatalog.ts`; truyện mẫu khi chưa có BE ở `landingSeries.ts`.
+  - `landing/HeroSplit.tsx`: màn đầu, `<h1>` + hai lối ngang nhau (Cho độc giả: đọc thử; Cho studio: nút cam duy nhất "Mua gói & Mở Studio" → `requireAuth({ type: 'OPEN_STUDIO' })`). Màu chỉ dùng token `studio-*` (có chế độ tối qua `data-theme="dark"`).
+  - `landing/reader/LandingReaderSections.tsx`: truyện nổi bật (`HeroSpotlight`), truyện thịnh hành (`TrendingSection`), catalog đọc thử (`PreviewCatalogSection`), chi tiết truyện và drawer chương (`SeriesDetailPanel`, `SeriesChapterDrawer`). Dữ liệu ở `useLandingCatalog.ts`; truyện mẫu khi chưa có BE ở `landingSeries.ts`.
   - `landing/studio/LandingStudioSections.tsx`: khối Studio (`StudioValueStrip`), bảng giá gói Studio (`StudioPricingSection`), footer (`LandingFooter`).
   - id các khối (dùng chung cho nav và section) ở `landing/sections.ts` (`LANDING_SECTION_IDS`, `scrollToLandingSection` tôn trọng giảm chuyển động).
 - **`/terms`**: `landing/studio/TermsPage.tsx`, Điều khoản sử dụng công khai (Ví, mở khóa chương, gói Studio).

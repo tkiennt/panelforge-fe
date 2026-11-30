@@ -25,12 +25,12 @@ export const LandingStudioSections: React.FC = () => {
       />
       <section
         aria-label={t('portal.cta.title')}
-        className='border-t border-stone-200/80 bg-[#F3F3F3]'
+        className='border-t border-studio-line-soft bg-studio-paper'
       >
         <div
           className={`${LANDING_CONTAINER} flex flex-col gap-4 py-6 sm:flex-row sm:items-center sm:justify-between`}
         >
-          <p className='font-serif text-lg font-bold text-[#171717]'>{t('portal.cta.title')}</p>
+          <p className='font-serif text-lg font-bold text-studio-ink'>{t('portal.cta.title')}</p>
           <div className='flex flex-wrap gap-3'>
             <Button
               variant='secondary'

@@ -5,9 +5,9 @@ import { cn } from '@/lib/utils';
 export type LandingTone = 'paper' | 'white' | 'gray';
 
 const TONE_BG: Record<LandingTone, string> = {
-  paper: 'bg-[#FAF8F5]',
-  white: 'bg-white',
-  gray: 'bg-[#F3F3F3]',
+  paper: 'bg-studio-paper-warm',
+  white: 'bg-studio-paper-pure',
+  gray: 'bg-studio-paper',
 };
 
 /** Khung nội dung chung của mọi khối (khớp với thanh điều hướng). */
@@ -37,34 +37,13 @@ export const LandingSection: React.FC<LandingSectionProps> = ({
     className={cn(
       'relative scroll-mt-16',
       TONE_BG[tone],
-      !flush && 'border-t border-stone-200/80',
+      !flush && 'border-t border-studio-line-soft',
       className,
     )}
     {...rest}
   >
     <div className={cn(LANDING_CONTAINER, 'py-12 md:py-14', containerClassName)}>{children}</div>
   </section>
-);
-
-interface SectionLabelProps {
-  /** Số thứ tự khối, vd "01". */
-  index: string;
-  children: React.ReactNode;
-  className?: string;
-}
-
-/** Nhãn mono nhỏ đầu khối: "01 / Khám phá". */
-export const SectionLabel: React.FC<SectionLabelProps> = ({ index, children, className }) => (
-  <p
-    className={cn(
-      'flex items-center gap-2 font-mono text-xs uppercase tracking-[0.18em] text-stone-500',
-      className,
-    )}
-  >
-    <span className='text-[#171717]'>{index}</span>
-    <span aria-hidden='true' className='h-px w-6 bg-stone-300' />
-    <span>{children}</span>
-  </p>
 );
 
 const prefersReducedMotion = () =>

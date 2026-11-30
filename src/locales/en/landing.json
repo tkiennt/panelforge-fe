@@ -441,7 +441,7 @@
       "freeBuyChapter": "Buy single chapters with your Wallet",
       "freeShelf": "Library and reading progress",
       "freeCta": "Sign up free",
-      "popular": "Most popular",
+      "popular": "Recommended",
       "oneTime": "one-time payment",
       "studioRight": "Create many studios and split resources between them",
       "storage": "{amount} artwork storage",
@@ -595,6 +595,25 @@
       "title": "Read a preview chapter, or open your first studio.",
       "read": "Start reading",
       "studio": "Open a studio"
+    }
+  },
+  "split": {
+    "title": "Read comics. Make comics.",
+    "lead": "Read previews free, or open a studio and publish your series.",
+    "reader": {
+      "label": "For readers",
+      "fallbackTitle": "Series open for preview",
+      "desc": "First chapters are free to preview, no account needed. Paid chapters unlock with your Wallet.",
+      "cta": "Read chapter 1",
+      "browse": "Browse the catalog"
+    },
+    "studio": {
+      "label": "For studios",
+      "title": "From script to published chapter",
+      "desc": "Script, Series Bible, production board and publishing in one place.",
+      "cta": "Buy a plan & open a studio",
+      "pricing": "See pricing",
+      "imageAlt": "A script page: setting, action and dialogue beside sketched panels"
     }
   }
 }

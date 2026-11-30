@@ -44,7 +44,7 @@ export const LandingCover: React.FC<LandingCoverProps> = ({
   return (
     <div
       className={cn(
-        'relative aspect-[3/4] w-full overflow-hidden rounded-lg border border-stone-200/80 [container-type:inline-size]',
+        'relative aspect-[3/4] w-full overflow-hidden rounded-lg border border-studio-line-soft [container-type:inline-size]',
         className,
       )}
       style={{ backgroundColor: tone.paper }}
@@ -111,7 +111,7 @@ export const LandingCover: React.FC<LandingCoverProps> = ({
               {series.title}
             </p>
             {!compact && (
-              <p className='mt-[6%] truncate font-mono text-[clamp(0.5rem,4cqw,0.75rem)] uppercase tracking-wider opacity-60'>
+              <p className='mt-[6%] truncate text-[clamp(0.6rem,4.5cqw,0.85rem)] opacity-70'>
                 {series.studioName}
               </p>
             )}

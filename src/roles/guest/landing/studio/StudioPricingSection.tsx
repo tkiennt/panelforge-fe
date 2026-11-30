@@ -116,7 +116,7 @@ export const StudioPricingSection: React.FC<StudioPricingSectionProps> = ({
     value === true ? (
       <Check className='mx-auto w-4 h-4 text-emerald-600' aria-label={t('portal.pricing.yes')} />
     ) : value === false ? (
-      <Minus className='mx-auto w-4 h-4 text-stone-300' aria-label={t('portal.pricing.no')} />
+      <Minus className='mx-auto w-4 h-4 text-studio-ink-faint' aria-label={t('portal.pricing.no')} />
     ) : (
       t(`portal.pricing.${value}`)
     );
@@ -133,26 +133,26 @@ export const StudioPricingSection: React.FC<StudioPricingSectionProps> = ({
       <Reveal className='mx-auto max-w-2xl text-center'>
         <h2
           id={`${id}-title`}
-          className='font-serif text-3xl font-bold leading-tight text-[#171717] sm:text-4xl'
+          className='font-serif text-3xl font-bold leading-tight text-studio-ink sm:text-4xl'
         >
           {t('portal.pricing.title')}
         </h2>
-        <p className='mt-3 text-base leading-relaxed text-stone-600 [text-wrap:pretty]'>
+        <p className='mt-3 text-base leading-relaxed text-studio-ink-muted [text-wrap:pretty]'>
           {t('portal.pricing.subtitle')}
         </p>
       </Reveal>
 
       <ul className='mt-10 grid items-stretch gap-6 md:grid-cols-2 lg:grid-cols-3'>
         <li>
-          <Reveal className='flex h-full flex-col rounded-2xl border border-stone-200/80 bg-white p-6 shadow-xs'>
-            <UserRound className='w-6 h-6 text-[#171717]' strokeWidth={1.5} aria-hidden='true' />
-            <h3 className='mt-3 font-serif text-xl font-bold text-[#171717]'>
+          <Reveal className='flex h-full flex-col rounded-2xl border border-studio-line-soft bg-studio-paper-pure p-6 shadow-xs'>
+            <UserRound className='w-6 h-6 text-studio-ink' strokeWidth={1.5} aria-hidden='true' />
+            <h3 className='mt-3 font-serif text-xl font-bold text-studio-ink'>
               {t('portal.pricing.freeName')}
             </h3>
             <p className='mt-2 font-serif text-3xl font-bold text-emerald-600'>
               {t('portal.pricing.freeBadge')}
             </p>
-            <ul className='mt-5 space-y-2.5 text-sm text-stone-700'>
+            <ul className='mt-5 space-y-2.5 text-sm text-studio-ink-muted'>
               {FREE_FEATURES.map((key) => featureItem(key, t(`portal.pricing.${key}`)))}
             </ul>
             <div className='mt-auto pt-6'>
@@ -167,7 +167,7 @@ export const StudioPricingSection: React.FC<StudioPricingSectionProps> = ({
           ? [0, 1].map((i) => (
               <li key={i} className={cn(i === 1 && 'hidden lg:block')}>
                 <div
-                  className='flex h-full min-h-80 flex-col rounded-2xl border border-dashed border-stone-300 bg-white p-6'
+                  className='flex h-full min-h-80 flex-col rounded-2xl border border-dashed border-studio-line bg-studio-paper-pure p-6'
                   aria-busy={loading}
                 >
                   {loading ? (
@@ -182,7 +182,7 @@ export const StudioPricingSection: React.FC<StudioPricingSectionProps> = ({
                     </>
                   ) : (
                     i === 0 && (
-                      <div className='m-auto max-w-xs text-center text-sm text-stone-600'>
+                      <div className='m-auto max-w-xs text-center text-sm text-studio-ink-muted'>
                         <p>
                           {t(loadFailed ? 'portal.pricing.loadFailed' : 'portal.pricing.notOnSale')}
                         </p>
@@ -210,44 +210,44 @@ export const StudioPricingSection: React.FC<StudioPricingSectionProps> = ({
                   <Reveal
                     delay={(i + 1) * 80}
                     className={cn(
-                      'relative flex h-full flex-col rounded-2xl border bg-white p-6',
+                      'relative flex h-full flex-col rounded-2xl border bg-studio-paper-pure p-6',
                       plan.isHighlighted
-                        ? 'border-[#F97316] shadow-[0_10px_30px_-12px_rgba(249,115,22,0.35)]'
-                        : 'border-stone-200/80 shadow-xs',
+                        ? 'border-studio-accent shadow-studio-2'
+                        : 'border-studio-line-soft shadow-xs',
                     )}
                   >
                     {plan.isHighlighted && (
-                      <span className='absolute right-4 top-0 rounded-b-lg bg-[#F97316] px-3 py-1 text-xs font-semibold text-white'>
+                      <span className='absolute right-4 top-0 rounded-b-lg bg-studio-accent px-3 py-1 text-xs font-semibold text-studio-accent-ink'>
                         {t('portal.pricing.popular')}
                       </span>
                     )}
                     <div className='flex items-center gap-2'>
                       <Icon
-                        className='w-6 h-6 text-[#171717]'
+                        className='w-6 h-6 text-studio-ink'
                         strokeWidth={1.5}
                         aria-hidden='true'
                       />
                       {useSamples && (
-                        <span className='rounded-full border border-dashed border-stone-300 px-2 py-0.5 font-mono text-xs text-stone-500'>
+                        <span className='rounded-full border border-dashed border-studio-line px-2 py-0.5 font-mono text-xs text-studio-ink-subtle'>
                           {t('portal.pricing.sample')}
                         </span>
                       )}
                     </div>
-                    <h3 className='mt-3 font-serif text-xl font-bold text-[#171717]'>
+                    <h3 className='mt-3 font-serif text-xl font-bold text-studio-ink'>
                       {plan.name}
                     </h3>
                     <p className='mt-2 flex flex-wrap items-baseline gap-x-2'>
-                      <span className='font-serif text-3xl font-bold tabular-nums text-[#EA580C]'>
+                      <span className='font-serif text-3xl font-bold tabular-nums text-studio-accent-hover'>
                         {money.format(plan.priceVnd)}
                       </span>
-                      <span className='text-sm text-stone-500'>{t('portal.pricing.oneTime')}</span>
+                      <span className='text-sm text-studio-ink-subtle'>{t('portal.pricing.oneTime')}</span>
                     </p>
                     {plan.description && (
-                      <p className='mt-3 text-sm leading-relaxed text-stone-600'>
+                      <p className='mt-3 text-sm leading-relaxed text-studio-ink-muted'>
                         {plan.description}
                       </p>
                     )}
-                    <ul className='mt-5 space-y-2.5 text-sm text-stone-700'>
+                    <ul className='mt-5 space-y-2.5 text-sm text-studio-ink-muted'>
                       {featureItem('studios', t('portal.pricing.studioRight'))}
                       {plan.storageBytes > 0 &&
                         featureItem(
@@ -280,35 +280,35 @@ export const StudioPricingSection: React.FC<StudioPricingSectionProps> = ({
       </ul>
 
       <Reveal id={`${id}-so-sanh`} className='mt-12 scroll-mt-20'>
-        <h3 className='text-center font-serif text-xl font-bold text-[#171717]'>
+        <h3 className='text-center font-serif text-xl font-bold text-studio-ink'>
           {t('portal.pricing.compareTitle')}
         </h3>
-        <div className='mx-auto mt-4 max-w-3xl overflow-x-auto rounded-xl border border-stone-200/80'>
+        <div className='mx-auto mt-4 max-w-3xl overflow-x-auto rounded-xl border border-studio-line-soft'>
           <table className='w-full min-w-[28rem] text-sm'>
-            <thead className='bg-[#FAF8F5] text-left text-xs uppercase tracking-wider text-stone-500'>
+            <thead className='bg-studio-paper-warm text-left text-sm text-studio-ink-subtle'>
               <tr>
-                <th scope='col' className='px-4 py-3 font-mono font-semibold'>
+                <th scope='col' className='px-4 py-3 font-semibold'>
                   {t('portal.pricing.compareBenefit')}
                 </th>
-                <th scope='col' className='w-32 px-4 py-3 text-center font-mono font-semibold'>
+                <th scope='col' className='w-32 px-4 py-3 text-center font-semibold'>
                   {t('portal.pricing.compareReader')}
                 </th>
                 <th
                   scope='col'
-                  className='w-36 px-4 py-3 text-center font-mono font-semibold text-[#EA580C]'
+                  className='w-36 px-4 py-3 text-center font-semibold text-studio-accent-hover'
                 >
                   {t('portal.pricing.compareStudio')}
                 </th>
               </tr>
             </thead>
-            <tbody className='divide-y divide-stone-200/80'>
+            <tbody className='divide-y divide-studio-line-soft'>
               {COMPARE_ROWS.map(({ key, reader, studio }) => (
                 <tr key={key}>
-                  <th scope='row' className='px-4 py-3 text-left font-normal text-stone-800'>
+                  <th scope='row' className='px-4 py-3 text-left font-normal text-studio-ink'>
                     {t(`portal.pricing.${key}`)}
                   </th>
-                  <td className='px-4 py-3 text-center text-stone-700'>{cell(reader)}</td>
-                  <td className='px-4 py-3 text-center font-semibold text-[#171717]'>
+                  <td className='px-4 py-3 text-center text-studio-ink-muted'>{cell(reader)}</td>
+                  <td className='px-4 py-3 text-center font-semibold text-studio-ink'>
                     {cell(studio)}
                   </td>
                 </tr>
@@ -316,7 +316,7 @@ export const StudioPricingSection: React.FC<StudioPricingSectionProps> = ({
             </tbody>
           </table>
         </div>
-        <p className='mx-auto mt-4 max-w-3xl text-center text-sm text-stone-600'>
+        <p className='mx-auto mt-4 max-w-3xl text-center text-sm text-studio-ink-muted'>
           {t('portal.pricing.notePay')}
         </p>
       </Reveal>

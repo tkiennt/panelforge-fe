@@ -37,10 +37,10 @@ export const TrendingSection: React.FC<TrendingSectionProps> = ({ series, onOpen
     <LandingSection tone='gray'>
       {top.length > 0 && (
         <div>
-          <h2 className='font-serif text-2xl font-bold text-[#171717] sm:text-[1.75rem]'>
+          <h2 className='font-serif text-2xl font-bold text-studio-ink sm:text-[1.75rem]'>
             {t('trending.topTitle')}
           </h2>
-          <p className='mt-2 text-sm text-stone-600'>{t('trending.topHint')}</p>
+          <p className='mt-2 text-sm text-studio-ink-muted'>{t('trending.topHint')}</p>
           <ol className='mt-8 grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-5'>
             {top.map((s, i) => (
               <li key={s.id}>
@@ -49,12 +49,12 @@ export const TrendingSection: React.FC<TrendingSectionProps> = ({ series, onOpen
                     type='button'
                     onClick={() => onOpenSeries(s)}
                     aria-label={t('catalog.openSeries', { title: s.title })}
-                    className='group flex w-full items-end gap-3 rounded-lg text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#171717] lg:flex-col lg:items-start'
+                    className='group flex w-full items-end gap-3 rounded-lg text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-studio-ink lg:flex-col lg:items-start'
                   >
                     <div className='flex items-end gap-2'>
                       <span
                         aria-hidden='true'
-                        className='font-serif text-6xl font-bold leading-none text-stone-300 transition-colors group-hover:text-[#F97316] lg:text-7xl'
+                        className='font-serif text-6xl font-bold leading-none text-studio-ink-faint transition-colors group-hover:text-studio-accent lg:text-7xl'
                       >
                         {i + 1}
                       </span>
@@ -65,9 +65,9 @@ export const TrendingSection: React.FC<TrendingSectionProps> = ({ series, onOpen
                       />
                     </div>
                     <div className='min-w-0'>
-                      <p className='truncate text-sm font-bold text-[#171717]'>{s.title}</p>
-                      <p className='truncate text-xs text-stone-500'>{s.studioName}</p>
-                      <p className='mt-1 font-mono text-xs text-stone-500'>
+                      <p className='truncate text-sm font-bold text-studio-ink'>{s.title}</p>
+                      <p className='truncate text-xs text-studio-ink-subtle'>{s.studioName}</p>
+                      <p className='mt-1 font-mono text-xs text-studio-ink-subtle'>
                         {t('trending.weekViews', {
                           count: compact.format(s.viewsLast7Days ?? 0),
                         })}
@@ -83,7 +83,7 @@ export const TrendingSection: React.FC<TrendingSectionProps> = ({ series, onOpen
 
       {latest.length > 0 && (
         <div className={top.length > 0 ? 'mt-12' : ''}>
-          <h3 className='font-serif text-xl font-bold text-[#171717] sm:text-2xl'>
+          <h3 className='font-serif text-xl font-bold text-studio-ink sm:text-2xl'>
             {t('trending.latestTitle')}
           </h3>
           <ul className='-mx-4 mt-6 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:scroll-px-0 sm:px-0'>
@@ -93,14 +93,14 @@ export const TrendingSection: React.FC<TrendingSectionProps> = ({ series, onOpen
                   type='button'
                   onClick={() => onOpenSeries(s)}
                   aria-label={t('catalog.openSeries', { title: s.title })}
-                  className='group block w-full rounded-lg text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#171717]'
+                  className='group block w-full rounded-lg text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-studio-ink'
                 >
                   <LandingCover
                     series={s}
                     className='rounded-lg transition-transform motion-safe:group-hover:-translate-y-1'
                   />
-                  <p className='mt-2 truncate text-sm font-bold text-[#171717]'>{s.title}</p>
-                  <p className='truncate whitespace-nowrap font-mono text-xs text-stone-500'>
+                  <p className='mt-2 truncate text-sm font-bold text-studio-ink'>{s.title}</p>
+                  <p className='truncate whitespace-nowrap font-mono text-xs text-studio-ink-subtle'>
                     {t('catalog.latest', { number: s.chapterCount })}
                     {s.latestPublishedAt && (
                       <>

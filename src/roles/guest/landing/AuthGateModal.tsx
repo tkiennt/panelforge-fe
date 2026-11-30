@@ -57,33 +57,33 @@ export const AuthGateModal: React.FC<AuthGateModalProps> = ({
       title={t(`portal.auth.${context.key}.title`)}
       closeLabel={t('auth.close')}
       data-testid='auth-gate-modal'
-      className='backdrop:bg-[#171717]/40 backdrop:backdrop-blur-md md:max-w-[880px]'
+      className='backdrop:bg-black/40 md:max-w-[880px]'
     >
       <div className='-mx-6 -my-5 grid md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]'>
         <aside
-          className='relative hidden flex-col justify-between gap-6 overflow-hidden border-r border-stone-200/80 bg-[#FAF8F5] p-8 pb-52 md:flex'
+          className='relative hidden flex-col justify-between gap-6 overflow-hidden border-r border-studio-line-soft bg-studio-paper-warm p-8 pb-52 md:flex'
           aria-hidden='true'
         >
           {/* Lưới chấm in mờ ở lề, gợi trang bản thảo. */}
-          <div className='pointer-events-none absolute inset-0 bg-[radial-gradient(#171717_0.6px,transparent_0.6px)] [background-size:12px_12px] opacity-[0.06]' />
+          <div className='pointer-events-none absolute inset-0 bg-[radial-gradient(var(--color-studio-ink)_0.6px,transparent_0.6px)] [background-size:12px_12px] opacity-[0.06]' />
           <div className='relative flex items-center gap-2'>
             <BrandMark size={28} className='shrink-0' />
-            <span className='font-serif text-lg font-bold text-[#171717]'>PanelForge</span>
+            <span className='font-serif text-lg font-bold text-studio-ink'>PanelForge</span>
           </div>
           <div className='relative space-y-4'>
-            <span className='inline-grid size-11 place-items-center rounded-full border border-[#171717] bg-white'>
-              <Icon className='w-4 h-4 text-[#171717]' />
+            <span className='inline-grid size-11 place-items-center rounded-full border border-studio-ink bg-studio-paper-pure'>
+              <Icon className='w-4 h-4 text-studio-ink' />
             </span>
-            <p className='font-serif text-2xl font-bold leading-snug text-[#171717]'>
+            <p className='font-serif text-2xl font-bold leading-snug text-studio-ink'>
               {t(`portal.auth.${context.key}.lead`)}
             </p>
-            <p className='text-sm leading-relaxed text-stone-600'>
+            <p className='text-sm leading-relaxed text-studio-ink-muted'>
               {t(`portal.auth.${context.key}.body`)}
             </p>
-            <ul className='space-y-2 pt-2 text-sm text-[#171717]'>
+            <ul className='space-y-2 pt-2 text-sm text-studio-ink'>
               {BENEFITS.map((key) => (
                 <li key={key} className='flex items-start gap-2'>
-                  <Check className='mt-0.5 w-4 h-4 shrink-0 text-[#F97316]' />
+                  <Check className='mt-0.5 w-4 h-4 shrink-0 text-studio-accent' />
                   <span>{t(`portal.auth.benefits.${key}`)}</span>
                 </li>
               ))}
@@ -99,13 +99,13 @@ export const AuthGateModal: React.FC<AuthGateModalProps> = ({
             decoding='async'
             className='pointer-events-none absolute inset-x-0 bottom-0 h-48 w-full object-cover object-[50%_35%] [mask-image:linear-gradient(to_bottom,transparent,black_55%)]'
           />
-          <p className='relative z-10 font-mono text-xs text-stone-500'>
+          <p className='relative z-10 font-mono text-xs text-studio-ink-subtle'>
             {t('portal.auth.footnote')}
           </p>
         </aside>
 
         <div className='min-w-0 p-6 sm:p-8'>
-          <p className='mb-4 text-sm text-stone-600 md:hidden'>
+          <p className='mb-4 text-sm text-studio-ink-muted md:hidden'>
             {t(`portal.auth.${context.key}.lead`)}
           </p>
           <Tabs

@@ -22,7 +22,7 @@ const prefersReducedMotion = () =>
   window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const arrowClass =
-  'absolute top-[calc(50%-1.25rem)] z-10 hidden h-10 w-10 items-center justify-center rounded-full border border-stone-200/80 bg-white text-[#171717] shadow-sm transition-colors hover:border-[#171717] sm:inline-flex';
+  'absolute top-[calc(50%-1.25rem)] z-10 hidden h-10 w-10 items-center justify-center rounded-full border border-studio-line-soft bg-studio-paper-pure text-studio-ink shadow-sm transition-colors hover:border-studio-ink sm:inline-flex';
 
 /** Truyện nổi bật đầu trang: thẻ ngang (ảnh lớn trái, thông tin phải), mũi tên và hàng thẻ chọn truyện. */
 export const HeroSpotlight: React.FC<HeroSpotlightProps> = ({
@@ -52,19 +52,18 @@ export const HeroSpotlight: React.FC<HeroSpotlightProps> = ({
   if (loading) {
     return (
       <LandingSection
-        tone='paper'
-        flush
+        tone='white'
         aria-label={t('hero.loading')}
         aria-busy='true'
         containerClassName='py-8 md:py-10'
       >
         <div className='grid gap-8 lg:grid-cols-[minmax(0,11fr)_minmax(0,9fr)]'>
-          <div className='aspect-video animate-pulse rounded-2xl bg-stone-200/70' />
+          <div className='aspect-video animate-pulse rounded-2xl bg-studio-paper-deckle' />
           <div className='space-y-4 self-center'>
-            <div className='h-4 w-32 animate-pulse rounded bg-stone-200/70' />
-            <div className='h-12 w-3/4 animate-pulse rounded bg-stone-200/70' />
-            <div className='h-4 w-full animate-pulse rounded bg-stone-200/70' />
-            <div className='h-4 w-2/3 animate-pulse rounded bg-stone-200/70' />
+            <div className='h-4 w-32 animate-pulse rounded bg-studio-paper-deckle' />
+            <div className='h-12 w-3/4 animate-pulse rounded bg-studio-paper-deckle' />
+            <div className='h-4 w-full animate-pulse rounded bg-studio-paper-deckle' />
+            <div className='h-4 w-2/3 animate-pulse rounded bg-studio-paper-deckle' />
           </div>
         </div>
       </LandingSection>
@@ -79,8 +78,7 @@ export const HeroSpotlight: React.FC<HeroSpotlightProps> = ({
 
   return (
     <LandingSection
-      tone='paper'
-      flush
+      tone='white'
       aria-roledescription='carousel'
       aria-label={t('hero.eyebrow')}
       containerClassName='py-8 md:py-10'
@@ -89,6 +87,7 @@ export const HeroSpotlight: React.FC<HeroSpotlightProps> = ({
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
     >
+      <h2 className='mb-6 font-serif text-2xl font-bold text-studio-ink'>{t('hero.eyebrow')}</h2>
       <div className='relative'>
         {featured.length > 1 && (
           <>
@@ -115,18 +114,17 @@ export const HeroSpotlight: React.FC<HeroSpotlightProps> = ({
           <button
             type='button'
             onClick={() => onOpenSeries(current)}
-            className='group relative block w-full rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#171717]'
+            className='group relative block w-full rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-studio-ink'
             aria-label={t('catalog.openSeries', { title: current.title })}
           >
             <LandingCover
               key={current.id}
               series={current}
-              priority
               wide
-              className='aspect-video rounded-2xl shadow-[0_24px_48px_-28px_rgba(63,42,29,0.5)] motion-safe:animate-[shared-backdrop-in_400ms_ease-out]'
+              className='aspect-video rounded-2xl shadow-studio-3 motion-safe:animate-[shared-backdrop-in_400ms_ease-out]'
             >
               <span className='absolute left-3 top-3 flex flex-wrap gap-2'>
-                <span className='inline-flex items-center gap-1.5 rounded-full border border-stone-200/80 bg-white/95 px-3 py-1 text-xs font-semibold text-[#171717]'>
+                <span className='inline-flex items-center gap-1.5 rounded-full border border-studio-line-soft bg-studio-paper-pure/95 px-3 py-1 text-xs font-semibold text-studio-ink'>
                   <BookOpen className='w-3.5 h-3.5' aria-hidden='true' />
                   {t(`format.${current.format}`)}
                 </span>
@@ -141,35 +139,32 @@ export const HeroSpotlight: React.FC<HeroSpotlightProps> = ({
 
           <div className='min-w-0 sm:pr-8' aria-live='polite'>
             <div className='flex flex-wrap gap-2'>
-              <span className='rounded-full border border-stone-200/80 bg-white px-3 py-1 text-xs font-medium text-stone-600'>
+              <span className='rounded-full border border-studio-line-soft bg-studio-paper-pure px-3 py-1 text-xs font-medium text-studio-ink-muted'>
                 {current.genreLabel}
               </span>
-              <span className='rounded-full border border-stone-200/80 bg-white px-3 py-1 font-mono text-xs text-stone-600'>
+              <span className='rounded-full border border-studio-line-soft bg-studio-paper-pure px-3 py-1 font-mono text-xs text-studio-ink-muted'>
                 {t('chapters', { count: current.chapterCount })}
               </span>
             </div>
-            <h2 className='mt-4 font-serif text-3xl font-bold leading-tight text-[#171717] sm:text-[2.5rem]'>
+            <h3 className='mt-4 font-serif text-3xl font-bold leading-tight text-studio-ink sm:text-[2.5rem]'>
               {current.title}
-            </h2>
-            <p className='mt-2 text-sm text-stone-600'>
+            </h3>
+            <p className='mt-2 text-sm text-studio-ink-muted'>
               {t('hero.by')}{' '}
-              <span className='font-semibold text-[#171717]'>{current.studioName}</span>
+              <span className='font-semibold text-studio-ink'>{current.studioName}</span>
             </p>
             {current.synopsis && (
-              <p className='mt-4 max-w-xl text-sm leading-relaxed text-stone-600 line-clamp-3 sm:text-base'>
+              <p className='mt-4 max-w-xl text-sm leading-relaxed text-studio-ink-muted line-clamp-3 sm:text-base'>
                 {current.synopsis}
               </p>
             )}
             {(current.rating != null || current.viewCount != null) && (
-              <p className='mt-4 flex items-center gap-2 text-sm tabular-nums text-stone-600'>
+              <p className='mt-4 flex items-center gap-4 text-sm tabular-nums text-studio-ink-muted'>
                 {current.rating != null && (
-                  <span className='inline-flex items-center gap-1 font-semibold text-[#171717]'>
+                  <span className='inline-flex items-center gap-1 font-semibold text-studio-ink'>
                     {rating.format(current.rating)}
                     <Star className='w-4 h-4 fill-amber-400 text-amber-400' aria-hidden='true' />
                   </span>
-                )}
-                {current.rating != null && current.viewCount != null && (
-                  <span aria-hidden='true'>·</span>
                 )}
                 {current.viewCount != null && (
                   <span>{t('views', { count: compact.format(current.viewCount) })}</span>
@@ -181,7 +176,7 @@ export const HeroSpotlight: React.FC<HeroSpotlightProps> = ({
               <button
                 type='button'
                 onClick={() => onReadFirst(current)}
-                className='inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#F97316] px-6 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-orange-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F97316]'
+                className='inline-flex min-h-11 items-center gap-2 rounded-lg bg-studio-accent px-6 text-sm font-semibold text-studio-accent-ink shadow-sm transition-colors hover:bg-studio-accent-hover active:translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-studio-accent'
               >
                 {t('hero.readFirst')}
                 <ChevronRight className='w-4 h-4' aria-hidden='true' />
@@ -190,7 +185,7 @@ export const HeroSpotlight: React.FC<HeroSpotlightProps> = ({
                 <button
                   type='button'
                   onClick={() => onUnlockAll(current)}
-                  className='inline-flex min-h-11 items-center gap-2 rounded-lg border border-[#171717] bg-white px-6 text-sm font-semibold text-[#171717] transition-colors hover:bg-[#171717] hover:text-white'
+                  className='inline-flex min-h-11 items-center gap-2 rounded-lg border border-studio-ink bg-studio-paper-pure px-6 text-sm font-semibold text-studio-ink transition-colors hover:bg-studio-ink hover:text-studio-paper-pure'
                 >
                   <Lock className='w-4 h-4' aria-hidden='true' />
                   {t('hero.unlockAll')}
@@ -199,7 +194,7 @@ export const HeroSpotlight: React.FC<HeroSpotlightProps> = ({
                 <button
                   type='button'
                   onClick={() => onOpenSeries(current)}
-                  className='inline-flex min-h-11 items-center gap-2 rounded-lg border border-[#171717] bg-white px-6 text-sm font-semibold text-[#171717] transition-colors hover:bg-[#171717] hover:text-white'
+                  className='inline-flex min-h-11 items-center gap-2 rounded-lg border border-studio-ink bg-studio-paper-pure px-6 text-sm font-semibold text-studio-ink transition-colors hover:bg-studio-ink hover:text-studio-paper-pure'
                 >
                   {t('hero.viewChapters')}
                 </button>
@@ -223,14 +218,14 @@ export const HeroSpotlight: React.FC<HeroSpotlightProps> = ({
               aria-label={t('hero.show', { title: s.title })}
               aria-current={i === index ? 'true' : undefined}
               className={cn(
-                'flex min-w-0 items-center gap-3 rounded-xl border bg-white p-2 text-left transition-colors',
+                'flex min-w-0 items-center gap-3 rounded-xl border bg-studio-paper-pure p-2 text-left transition-colors',
                 i === index
-                  ? 'border-[#F97316] ring-1 ring-[#F97316]'
-                  : 'border-stone-200/80 hover:border-stone-300',
+                  ? 'border-studio-accent ring-1 ring-studio-accent'
+                  : 'border-studio-line-soft hover:border-studio-line',
               )}
             >
               <LandingCover series={s} compact className='aspect-[4/3] w-14 shrink-0 rounded-md' />
-              <span className='truncate text-sm font-semibold text-[#171717]'>{s.title}</span>
+              <span className='truncate text-sm font-semibold text-studio-ink'>{s.title}</span>
             </button>
           ))}
         </div>

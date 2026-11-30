@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useLandingGate } from '../LandingGate';
 import { LANDING_SECTION_IDS, scrollToLandingSection } from '../sections';
+import { HeroSplit } from '../HeroSplit';
 import { HeroSpotlight } from './HeroSpotlight';
 import { PreviewCatalogSection } from './PreviewCatalogSection';
 import { SamplePreviewReader } from './SamplePreviewReader';
@@ -154,6 +155,14 @@ export const LandingReaderSections: React.FC<LandingReaderSectionsProps> = ({
 
   return (
     <>
+      <HeroSplit
+        lead={featured[0] ?? null}
+        loading={catalog.loading}
+        onReadLead={(s) => void readFirst(s)}
+        onBrowseCatalog={() => scrollToLandingSection(LANDING_SECTION_IDS.catalog)}
+        onOpenStudio={() => requireAuth({ type: 'OPEN_STUDIO' })}
+        onSeePricing={() => scrollToLandingSection(LANDING_SECTION_IDS.pricing)}
+      />
       <HeroSpotlight
         featured={featured}
         loading={catalog.loading}
@@ -176,7 +185,7 @@ export const LandingReaderSections: React.FC<LandingReaderSectionsProps> = ({
             <SeriesDetailPanel
               {...panelProps}
               onClose={() => setPanelOpen(false)}
-              className='sticky top-20 rounded-xl border border-stone-200/80 bg-white p-5 shadow-[0_12px_32px_-20px_rgba(63,42,29,0.35)]'
+              className='sticky top-20 rounded-xl border border-studio-line-soft bg-studio-paper-pure p-5 shadow-studio-2'
             />
           ) : undefined
         }

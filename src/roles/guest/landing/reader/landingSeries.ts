@@ -169,9 +169,6 @@ interface MockSeed {
   chapters: number;
   free: number;
   price: number;
-  rating: number;
-  views: number;
-  views7d: number;
   hoursAgo: number;
   cover: string;
   coverPosition?: string;
@@ -194,9 +191,6 @@ const MOCK_SEEDS: MockSeed[] = [
     chapters: 12,
     free: 2,
     price: 5000,
-    rating: 4.9,
-    views: 128_000,
-    views7d: 9800,
     hoursAgo: 3,
   },
   {
@@ -213,9 +207,6 @@ const MOCK_SEEDS: MockSeed[] = [
     chapters: 24,
     free: 3,
     price: 3000,
-    rating: 4.8,
-    views: 96_400,
-    views7d: 7400,
     hoursAgo: 20,
   },
   {
@@ -232,9 +223,6 @@ const MOCK_SEEDS: MockSeed[] = [
     chapters: 9,
     free: 0,
     price: 6000,
-    rating: 4.7,
-    views: 54_200,
-    views7d: 3100,
     hoursAgo: 52,
   },
   {
@@ -251,9 +239,6 @@ const MOCK_SEEDS: MockSeed[] = [
     chapters: 16,
     free: 16,
     price: 0,
-    rating: 4.9,
-    views: 71_800,
-    views7d: 6200,
     hoursAgo: 8,
   },
   {
@@ -270,9 +255,6 @@ const MOCK_SEEDS: MockSeed[] = [
     chapters: 7,
     free: 2,
     price: 4000,
-    rating: 4.6,
-    views: 38_900,
-    views7d: 2400,
     hoursAgo: 30,
   },
   {
@@ -289,9 +271,6 @@ const MOCK_SEEDS: MockSeed[] = [
     chapters: 20,
     free: 0,
     price: 5000,
-    rating: 4.8,
-    views: 87_300,
-    views7d: 5600,
     hoursAgo: 75,
   },
   {
@@ -309,9 +288,6 @@ const MOCK_SEEDS: MockSeed[] = [
     chapters: 5,
     free: 0,
     price: 4000,
-    rating: 4.5,
-    views: 21_600,
-    views7d: 900,
     hoursAgo: 120,
   },
   {
@@ -328,9 +304,6 @@ const MOCK_SEEDS: MockSeed[] = [
     chapters: 14,
     free: 2,
     price: 3000,
-    rating: 4.7,
-    views: 45_100,
-    views7d: 4100,
     hoursAgo: 14,
   },
 ];
@@ -403,9 +376,10 @@ export const LANDING_MOCK_SERIES: LandingSeries[] = MOCK_SEEDS.map((s) => ({
   chapterCount: s.chapters,
   freeChapterCount: s.free,
   hasPaidChapters: s.free < s.chapters,
-  rating: s.rating,
-  viewCount: s.views,
-  viewsLast7Days: s.views7d,
+  // Truyện mẫu không có điểm hay lượt đọc: không dựng số liệu không có thật.
+  rating: null,
+  viewCount: null,
+  viewsLast7Days: null,
   latestPublishedAt: new Date(MOCK_NOW - s.hoursAgo * HOUR_MS).toISOString(),
 }));
 

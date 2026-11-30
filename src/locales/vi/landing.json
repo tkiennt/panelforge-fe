@@ -441,7 +441,7 @@
       "freeBuyChapter": "Mua lẻ từng chương bằng Ví",
       "freeShelf": "Tủ truyện và tiến độ đọc",
       "freeCta": "Đăng ký miễn phí",
-      "popular": "Phổ biến nhất",
+      "popular": "Đề xuất",
       "oneTime": "trả một lần",
       "studioRight": "Tạo nhiều Studio, tự chia tài nguyên cho từng Studio",
       "storage": "{amount} lưu trữ tranh",
@@ -595,6 +595,25 @@
       "title": "Đọc thử một chương, hoặc mở Studio đầu tiên của bạn.",
       "read": "Bắt đầu đọc",
       "studio": "Mở Studio"
+    }
+  },
+  "split": {
+    "title": "Đọc truyện tranh. Làm truyện tranh.",
+    "lead": "Đọc thử miễn phí, hoặc mở Studio phát hành truyện của bạn.",
+    "reader": {
+      "label": "Cho độc giả",
+      "fallbackTitle": "Truyện đang mở đọc thử",
+      "desc": "Chương đầu mở đọc thử, không cần tài khoản. Chương trả phí mở khóa bằng Ví.",
+      "cta": "Đọc thử Chương 1",
+      "browse": "Xem cả danh mục"
+    },
+    "studio": {
+      "label": "Cho studio",
+      "title": "Từ kịch bản đến chương phát hành",
+      "desc": "Kịch bản, Series Bible, bảng sản xuất và phát hành ở cùng một nơi.",
+      "cta": "Mua gói & Mở Studio",
+      "pricing": "Xem bảng giá",
+      "imageAlt": "Trang kịch bản phân cảnh: bối cảnh, hành động và lời thoại bên cạnh các khung tranh phác thảo"
     }
   }
 }

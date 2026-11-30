@@ -55,19 +55,19 @@ export const SamplePreviewReader: React.FC<SamplePreviewReaderProps> = ({
             type='button'
             onClick={() => setPage((p) => Math.max(1, p - 1))}
             disabled={page <= 1}
-            className='inline-flex min-h-9 items-center gap-1 rounded-full border border-stone-200/80 bg-white px-3 text-sm font-semibold text-[#171717] hover:bg-stone-50 disabled:opacity-40'
+            className='inline-flex min-h-9 items-center gap-1 rounded-full border border-studio-line-soft bg-studio-paper-pure px-3 text-sm font-semibold text-studio-ink hover:bg-studio-paper-warm disabled:opacity-40'
           >
             <ChevronLeft className='w-4 h-4' aria-hidden='true' />
             {t('reader.prev')}
           </button>
-          <span className='font-mono text-xs text-stone-500'>
+          <span className='font-mono text-xs text-studio-ink-subtle'>
             {t('reader.page', { current: page, total: MOCK_PAGE_COUNT })}
           </span>
           {atEnd && nextChapter ? (
             <button
               type='button'
               onClick={() => onOpenChapter(nextChapter)}
-              className='inline-flex min-h-9 items-center gap-1 rounded-full bg-[#F97316] px-4 text-sm font-semibold text-white hover:bg-orange-600'
+              className='inline-flex min-h-9 items-center gap-1 rounded-full bg-studio-accent px-4 text-sm font-semibold text-studio-accent-ink hover:bg-studio-accent-hover'
             >
               {t('reader.nextChapter')}
               <ChevronRight className='w-4 h-4' aria-hidden='true' />
@@ -77,7 +77,7 @@ export const SamplePreviewReader: React.FC<SamplePreviewReaderProps> = ({
               type='button'
               onClick={() => setPage((p) => Math.min(MOCK_PAGE_COUNT, p + 1))}
               disabled={atEnd}
-              className='inline-flex min-h-9 items-center gap-1 rounded-full border border-stone-200/80 bg-white px-3 text-sm font-semibold text-[#171717] hover:bg-stone-50 disabled:opacity-40'
+              className='inline-flex min-h-9 items-center gap-1 rounded-full border border-studio-line-soft bg-studio-paper-pure px-3 text-sm font-semibold text-studio-ink hover:bg-studio-paper-warm disabled:opacity-40'
             >
               {t('reader.next')}
               <ChevronRight className='w-4 h-4' aria-hidden='true' />
@@ -86,13 +86,13 @@ export const SamplePreviewReader: React.FC<SamplePreviewReaderProps> = ({
         </div>
       }
     >
-      <div className='flex justify-center bg-[#F3F3F3] p-3'>
+      <div className='flex justify-center bg-studio-paper p-3'>
         <img
           src={mockPageImage(series, chapter.number, page)}
           alt={t('reader.pageAlt', { page, title: series.title })}
           width={600}
           height={776}
-          className='h-auto max-h-[70vh] w-auto max-w-full rounded-sm border border-stone-200/80 bg-white shadow-sm'
+          className='h-auto max-h-[70vh] w-auto max-w-full rounded-sm border border-studio-line-soft bg-studio-paper-pure shadow-sm'
         />
       </div>
     </Modal>

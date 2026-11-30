@@ -5,10 +5,10 @@ import { cn } from '@/lib/utils';
 import { LandingSection, Reveal } from '../LandingSection';
 
 const PILLARS = [
-  { key: 'script', Icon: BookOpen, tone: 'text-[#171717]' },
+  { key: 'script', Icon: BookOpen, tone: 'text-studio-ink' },
   { key: 'bible', Icon: Sparkles, tone: 'text-violet-600' },
-  { key: 'board', Icon: Layers, tone: 'text-[#171717]' },
-  { key: 'publish', Icon: ChartNoAxesColumn, tone: 'text-[#171717]' },
+  { key: 'board', Icon: Layers, tone: 'text-studio-ink' },
+  { key: 'publish', Icon: ChartNoAxesColumn, tone: 'text-studio-ink' },
 ] as const;
 
 interface StudioValueStripProps {
@@ -50,21 +50,21 @@ export const StudioValueStrip: React.FC<StudioValueStripProps> = ({ id = 'mo-stu
       <Reveal className='relative'>
         <h2
           id={`${id}-title`}
-          className='mx-auto max-w-3xl text-center font-serif text-2xl font-bold leading-snug text-[#171717] lg:text-[1.75rem] [text-wrap:balance]'
+          className='mx-auto max-w-3xl text-center font-serif text-2xl font-bold leading-snug text-studio-ink lg:text-[1.75rem] [text-wrap:balance]'
         >
           {t('portal.studio.title')}
         </h2>
       </Reveal>
 
-      <ul className='relative mt-10 grid gap-y-8 sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-stone-300/70'>
+      <ul className='relative mt-10 grid gap-y-8 sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-studio-line'>
         {PILLARS.map(({ key, Icon, tone }, i) => (
           <li key={key} className='sm:px-4 lg:px-6 lg:first:pl-0 lg:last:pr-0'>
             <Reveal delay={i * 80}>
               <Icon className={cn('w-6 h-6', tone)} strokeWidth={1.5} aria-hidden='true' />
-              <h3 className='mt-3 max-w-[16rem] font-serif text-lg font-bold leading-snug text-[#171717]'>
+              <h3 className='mt-3 max-w-[16rem] font-serif text-lg font-bold leading-snug text-studio-ink'>
                 {t(`portal.studio.${key}.title`)}
               </h3>
-              <p className='mt-2 text-sm leading-relaxed text-stone-600'>
+              <p className='mt-2 text-sm leading-relaxed text-studio-ink-muted'>
                 {t(`portal.studio.${key}.desc`)}
               </p>
             </Reveal>
