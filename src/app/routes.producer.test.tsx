@@ -99,6 +99,14 @@ vi.mock('@/shared/views/StudioOverviewView', () => {
   };
 });
 
+vi.mock('@/roles/editor/views/studio/EditorScheduleView', () => ({
+  EditorScheduleView: () => <div data-testid='editor-schedule-view'>Editor Schedule</div>,
+}));
+
+vi.mock('@/roles/editor/views/studio/EditorStudioOverview', () => ({
+  EditorStudioOverview: () => <div data-testid='editor-studio-overview'>Editor Overview</div>,
+}));
+
 describe('Producer Routes & Redirects (prod-01)', () => {
   const defaultProps = {
     isAuthenticated: true,
@@ -179,13 +187,14 @@ describe('Producer Routes & Redirects (prod-01)', () => {
     expect(await screen.findByTestId('studio-schedule-view')).toBeInTheDocument();
   });
 
-  it('redirects schedule → ?tab=schedule for EDITOR', async () => {
+  // Editor có màn lịch hạn riêng (E03), không dùng tab schedule của Studio Hub.
+  it('renders EditorScheduleView on schedule route for EDITOR (E03)', async () => {
     renderRoutes('/workspaces/ws-1/schedule', {
       currentWorkspaceRole: 'EDITOR' as any,
       activeProjectRoles: ['EDITOR'],
     });
-    const el = await screen.findByTestId('studio-overview-view');
-    expect(el).toHaveTextContent('tab=schedule');
+    expect(await screen.findByTestId('editor-schedule-view')).toBeInTheDocument();
+    expect(screen.queryByTestId('studio-schedule-view')).not.toBeInTheDocument();
   });
 
   it('renders StudioMembersView on members route for PRODUCER', async () => {
@@ -193,13 +202,14 @@ describe('Producer Routes & Redirects (prod-01)', () => {
     expect(await screen.findByTestId('studio-members-view')).toBeInTheDocument();
   });
 
-  it('redirects members → ?tab=members for EDITOR', async () => {
+  // Editor không có màn nhân sự studio; trang chủ studio của Editor là E01 /overview.
+  it('sends EDITOR from members to EditorStudioOverview (E01)', async () => {
     renderRoutes('/workspaces/ws-1/members', {
       currentWorkspaceRole: 'EDITOR' as any,
       activeProjectRoles: ['EDITOR'],
     });
-    const el = await screen.findByTestId('studio-overview-view');
-    expect(el).toHaveTextContent('tab=members');
+    expect(await screen.findByTestId('editor-studio-overview')).toBeInTheDocument();
+    expect(screen.queryByTestId('studio-members-view')).not.toBeInTheDocument();
   });
 
   it('renders SeriesCrewView on crew route for PRODUCER', async () => {
