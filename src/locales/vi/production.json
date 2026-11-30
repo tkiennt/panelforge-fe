@@ -2976,7 +2976,16 @@
   "seriesBible": {
     "title": "Series Bible",
     "emptyCategory": "Chưa có mục nào",
-    "waitingYou": "Chờ bạn xác nhận"
+    "waitingYou": "Chờ bạn xác nhận",
+    "searchPlaceholder": "Tìm theo tên hoặc mã",
+    "clearSearch": "Xoá tìm kiếm",
+    "noMatch": "Không có mục khớp",
+    "eraCount": "{count} era",
+    "erasAria": "Era của nhân vật",
+    "eraPending": "chờ duyệt",
+    "historyTitle": "Lịch sử phiên bản",
+    "historyError": "Không tải được lịch sử phiên bản",
+    "historyEmpty": "Chưa có phiên bản nào"
   },
   "seriesOverview": {
     "direction": {

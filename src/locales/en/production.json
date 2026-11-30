@@ -2976,7 +2976,16 @@
   "seriesBible": {
     "title": "Series Bible",
     "emptyCategory": "No entries yet",
-    "waitingYou": "Waiting for you"
+    "waitingYou": "Waiting for you",
+    "searchPlaceholder": "Search by name or code",
+    "clearSearch": "Clear search",
+    "noMatch": "No matching entries",
+    "eraCount": "{count} eras",
+    "erasAria": "Character eras",
+    "eraPending": "pending",
+    "historyTitle": "Version history",
+    "historyError": "Couldn't load version history",
+    "historyEmpty": "No versions yet"
   },
   "seriesOverview": {
     "direction": {

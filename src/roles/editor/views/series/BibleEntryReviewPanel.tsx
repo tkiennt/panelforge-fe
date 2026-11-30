@@ -20,6 +20,8 @@ export interface BibleEntryReviewPanelProps {
   /** Có khi xem trong một chương (đếm lời thoại, era của chương). */
   item?: ChapterCastItemDto | null;
   entry: BibleEntryDto | null;
+  /** Bản của era đang chọn; mặc định là bản chờ duyệt hoặc bản hiệu lực của mục. */
+  revision?: BibleEntryRevisionDto | null;
   chapterNumber?: number | null;
   /** Chương đang bị mục này chặn (từ hàng chờ thiết kế Bible). */
   blockingChapterNumbers?: number[] | null;
@@ -36,6 +38,7 @@ export interface BibleEntryReviewPanelProps {
 export const BibleEntryReviewPanel: React.FC<BibleEntryReviewPanelProps> = ({
   item,
   entry,
+  revision: revisionOverride,
   chapterNumber,
   blockingChapterNumbers,
   workspaceId,
@@ -68,7 +71,9 @@ export const BibleEntryReviewPanel: React.FC<BibleEntryReviewPanelProps> = ({
   }
 
   const revision: BibleEntryRevisionDto | null =
-    entry.pendingReviewRevision ?? entry.effectiveRevision ?? null;
+    revisionOverride !== undefined
+      ? revisionOverride
+      : (entry.pendingReviewRevision ?? entry.effectiveRevision ?? null);
   const reviewStatus = revision?.reviewStatus;
   const isPending = reviewStatus === 'ConceptSubmitted';
   const isOwnSubmission = Boolean(
