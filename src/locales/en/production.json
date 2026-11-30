@@ -3032,6 +3032,16 @@
       "SETUP": "Assignments"
     },
     "throughput": "Pages finished per week · approved",
+    "weeklyDecisions": "Review decisions per week · 4 weeks",
+    "approved": "Approved",
+    "rejected": "Returned",
+    "sortAria": "Sort chapters",
+    "sort": {
+      "number": "Chapter",
+      "due": "Due",
+      "waiting": "Waiting for you",
+      "phase": "Phase"
+    },
     "noData": "No data yet",
     "reasons": "Change request reasons · this month",
     "chaptersTitle": "Chapters in progress · click to open",

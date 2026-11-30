@@ -3032,6 +3032,16 @@
       "SETUP": "Phân công"
     },
     "throughput": "Trang hoàn thành theo tuần · đã qua duyệt",
+    "weeklyDecisions": "Lượt duyệt theo tuần · 4 tuần",
+    "approved": "Đạt",
+    "rejected": "Trả",
+    "sortAria": "Sắp xếp chương",
+    "sort": {
+      "number": "Chương",
+      "due": "Hạn",
+      "waiting": "Chờ bạn",
+      "phase": "Giai đoạn"
+    },
     "noData": "Chưa có dữ liệu",
     "reasons": "Lý do yêu cầu sửa · tháng này",
     "chaptersTitle": "Các chương đang làm · bấm để mở chương",
