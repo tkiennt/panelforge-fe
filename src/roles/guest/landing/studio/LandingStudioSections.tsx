@@ -1,10 +1,35 @@
 import React from 'react';
-import { LANDING_SECTION_IDS } from '../sections';
+import { useLandingGate } from '../LandingGate';
+import { LANDING_SECTION_IDS, scrollToLandingSection } from '../sections';
+import { StudioValueStrip } from './StudioValueStrip';
+import { StudioPricingSection } from './StudioPricingSection';
+import { LandingFooter } from './LandingFooter';
 
-/** Stub: thread "Làm phần Studio và bảng giá" thay bằng khối giá trị Studio + bảng giá + footer. */
-export const LandingStudioSections: React.FC = () => (
-  <>
-    <section id={LANDING_SECTION_IDS.studio} className='scroll-mt-20 min-h-[40vh]' />
-    <section id={LANDING_SECTION_IDS.pricing} className='scroll-mt-20' />
-  </>
-);
+/** Mục 4–6 landing: giá trị Studio, bảng giá gói Studio, footer. */
+export const LandingStudioSections: React.FC = () => {
+  const { requireAuth, openAuth } = useLandingGate();
+
+  return (
+    <>
+      <StudioValueStrip id={LANDING_SECTION_IDS.studio} />
+      <StudioPricingSection
+        id={LANDING_SECTION_IDS.pricing}
+        onBuyPlan={(planId) => requireAuth({ type: 'BUY_STUDIO_PLAN', planId })}
+        onStartReading={() => scrollToLandingSection(LANDING_SECTION_IDS.catalog)}
+      />
+      <LandingFooter
+        readLinks={[
+          { key: 'explore', target: LANDING_SECTION_IDS.catalog },
+          { key: 'genres', target: LANDING_SECTION_IDS.genres },
+        ]}
+        studioLinks={[
+          { key: 'openStudio', target: LANDING_SECTION_IDS.studio },
+          { key: 'pricing', target: LANDING_SECTION_IDS.pricing },
+        ]}
+        onNavigate={scrollToLandingSection}
+        onLogin={() => openAuth('login')}
+        onRegister={() => openAuth('register')}
+      />
+    </>
+  );
+};
