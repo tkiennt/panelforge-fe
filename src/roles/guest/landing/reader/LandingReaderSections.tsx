@@ -1,10 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useLandingGate } from '../LandingGate';
 import { LANDING_SECTION_IDS, scrollToLandingSection } from '../sections';
-import { HeroSplit } from '../HeroSplit';
-import { HeroSpotlight } from './HeroSpotlight';
+import { HeroCarousel } from '../HeroCarousel';
 import { PreviewCatalogSection } from './PreviewCatalogSection';
-import { SamplePreviewReader } from './SamplePreviewReader';
 import { SeriesChapterDrawer } from './SeriesChapterDrawer';
 import { SeriesDetailPanel } from './SeriesDetailPanel';
 import { TrendingSection } from './TrendingSection';
@@ -50,9 +48,6 @@ export const LandingReaderSections: React.FC<LandingReaderSectionsProps> = ({
   const [ownGenre, setOwnGenre] = useState<LandingGenre | ''>('');
   const genre = selectedGenre ?? ownGenre;
   const setGenre = onGenreChange ?? setOwnGenre;
-  const [sample, setSample] = useState<{ series: LandingSeries; chapter: LandingChapter } | null>(
-    null,
-  );
 
   // Nổi bật: bộ nhiều lượt đọc 7 ngày nhất (rồi tổng lượt đọc); BE chưa trả lượt đọc thì giữ thứ tự catalog.
   const featured = useMemo(
@@ -90,19 +85,10 @@ export const LandingReaderSections: React.FC<LandingReaderSectionsProps> = ({
     (series: LandingSeries, chapter: LandingChapter) => {
       // Đóng drawer trước để trình đọc / hộp đăng nhập không chồng lên lớp có focus trap khác.
       setDrawerOpen(false);
-      if (series.source === 'mock') {
-        if (chapter.isFree) {
-          setSample({ series, chapter });
-        } else {
-          setSample(null);
-          unlockChapter(series, chapter);
-        }
-        return;
-      }
       // Chương trả phí của truyện thật vẫn mở được: reader hiện trang xem trước + nút mở khóa (BR-33).
       openReader(series.id, chapter.id);
     },
-    [openReader, unlockChapter],
+    [openReader],
   );
 
   const openSeries = useCallback(
@@ -131,11 +117,6 @@ export const LandingReaderSections: React.FC<LandingReaderSectionsProps> = ({
     [detail, readChapter, openSeries],
   );
 
-  const sampleNext = useMemo(() => {
-    if (!sample) return null;
-    return detail.chapters.find((c) => c.number === sample.chapter.number + 1) ?? null;
-  }, [sample, detail.chapters]);
-
   const panelProps = detail.series && {
     series: detail.series,
     chapters: detail.chapters,
@@ -155,25 +136,20 @@ export const LandingReaderSections: React.FC<LandingReaderSectionsProps> = ({
 
   return (
     <>
-      <HeroSplit
-        lead={featured[0] ?? null}
-        loading={catalog.loading}
-        onReadLead={(s) => void readFirst(s)}
-        onBrowseCatalog={() => scrollToLandingSection(LANDING_SECTION_IDS.catalog)}
-        onOpenStudio={() => requireAuth({ type: 'OPEN_STUDIO' })}
-        onSeePricing={() => scrollToLandingSection(LANDING_SECTION_IDS.pricing)}
-      />
-      <HeroSpotlight
+      <HeroCarousel
         featured={featured}
         loading={catalog.loading}
         onReadFirst={(s) => void readFirst(s)}
         onUnlockAll={unlockSeries}
         onOpenSeries={(s) => openSeries(s, true)}
+        onOpenStudio={() => requireAuth({ type: 'OPEN_STUDIO' })}
+        onSeePricing={() => scrollToLandingSection(LANDING_SECTION_IDS.pricing)}
       />
       <PreviewCatalogSection
         series={catalog.series}
         loading={catalog.loading}
-        usingSamples={catalog.usingSamples}
+        error={catalog.error}
+        onRetry={catalog.reload}
         searchQuery={searchQuery}
         onSearchChange={onSearchChange}
         genre={genre}
@@ -196,15 +172,6 @@ export const LandingReaderSections: React.FC<LandingReaderSectionsProps> = ({
           {...panelProps}
           series={drawerOpen ? panelProps.series : null}
           onClose={() => setDrawerOpen(false)}
-        />
-      )}
-      {sample && (
-        <SamplePreviewReader
-          series={sample.series}
-          chapter={sample.chapter}
-          nextChapter={sampleNext}
-          onOpenChapter={(c) => readChapter(sample.series, c)}
-          onClose={() => setSample(null)}
         />
       )}
     </>

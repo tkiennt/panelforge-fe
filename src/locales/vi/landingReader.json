@@ -1,5 +1,4 @@
 {
-  "samplesNotice": "Đang hiển thị truyện mẫu vì chưa tải được danh sách truyện.",
   "format": {
     "manga": "Manga RTL",
     "webtoon": "Webtoon dọc",
@@ -20,13 +19,16 @@
     "readFirst": "Đọc thử Chương 1",
     "unlockAll": "Mở khóa trọn bộ",
     "viewChapters": "Xem danh sách chương",
-    "switcherLabel": "Chọn truyện nổi bật",
+    "switcherLabel": "Studio và truyện nổi bật",
     "show": "Xem {title}",
     "loading": "Đang tải truyện nổi bật",
     "by": "Bởi",
     "prev": "Truyện trước",
     "next": "Truyện sau",
-    "eyebrow": "Truyện nổi bật"
+    "eyebrow": "Truyện nổi bật",
+    "slideOf": "Trang {index} / {count}",
+    "slotTitle": "Truyện nổi bật sẽ hiện ở đây",
+    "slotDesc": "Bộ truyện được đọc nhiều nhất trong tuần sẽ tự xuất hiện khi có chương phát hành."
   },
   "catalog": {
     "title": "Khám phá truyện đang mở đọc thử",
@@ -47,7 +49,12 @@
     "openSeries": "Xem chương của {title}",
     "viewAll": "Xem tất cả",
     "latestOf": "Ch.{number} (mới nhất)",
-    "latest": "Ch.{number}"
+    "latest": "Ch.{number}",
+    "loadFailed": "Chưa tải được danh sách truyện",
+    "loadFailedHint": "Kiểm tra kết nối rồi thử lại.",
+    "noneYet": "Chưa có truyện phát hành",
+    "noneYetHint": "Khi các studio phát hành chương đầu tiên, truyện sẽ hiện ở đây để bạn đọc thử.",
+    "retry": "Thử lại"
   },
   "drawer": {
     "close": "Đóng danh sách chương",
@@ -67,8 +74,6 @@
     "loginNote": "để mở khóa chương, lưu tiến độ đọc và quản lý tủ truyện của bạn."
   },
   "reader": {
-    "sampleTitle": "{title} · Ch.{number}",
-    "sampleNote": "Truyện mẫu để xem thử trình đọc.",
     "close": "Đóng trình đọc",
     "prev": "Trang trước",
     "next": "Trang sau",

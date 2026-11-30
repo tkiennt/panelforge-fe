@@ -8,13 +8,13 @@ Khách vãng lai (Guest) là người dùng truy cập PanelForge khi chưa xác
 
 - **Route mặc định**: `/` (`views/LandingPageView.tsx`): cổng đọc truyện cho khách, bọc trong `landing/LandingGate.tsx`.
   - `landing/LandingNav.tsx`: thanh điều hướng, cuộn tới từng khối; nút Mở Studio đi qua `requireAuth({ type: 'OPEN_STUDIO' })`.
-  - `landing/HeroSplit.tsx`: màn đầu, `<h1>` + hai lối ngang nhau (Cho độc giả: đọc thử; Cho studio: nút cam duy nhất "Mua gói & Mở Studio" → `requireAuth({ type: 'OPEN_STUDIO' })`). Màu chỉ dùng token `studio-*` (có chế độ tối qua `data-theme="dark"`).
-  - `landing/reader/LandingReaderSections.tsx`: truyện nổi bật (`HeroSpotlight`), truyện thịnh hành (`TrendingSection`), catalog đọc thử (`PreviewCatalogSection`), chi tiết truyện và drawer chương (`SeriesDetailPanel`, `SeriesChapterDrawer`). Dữ liệu ở `useLandingCatalog.ts`; truyện mẫu khi chưa có BE ở `landingSeries.ts`.
+  - `landing/HeroCarousel.tsx`: màn đầu, `<h1>` + dải trượt ngang (scroll-snap, mũi tên, chấm chọn, tự chuyển 8s, dừng khi trỏ/focus/giảm chuyển động). Slide 1 giới thiệu Studio với nút cam duy nhất "Mua gói & Mở Studio" → `requireAuth({ type: 'OPEN_STUDIO' })`; các slide sau là truyện nổi bật thật. Màu chỉ dùng token `studio-*` (chế độ tối qua `data-theme="dark"`).
+  - `landing/reader/LandingReaderSections.tsx`: truyện thịnh hành (`TrendingSection`), catalog đọc thử (`PreviewCatalogSection`), chi tiết truyện và drawer chương (`SeriesDetailPanel`, `SeriesChapterDrawer`). Dữ liệu ở `useLandingCatalog.ts`. **Không có dữ liệu mẫu trên UI**: catalog rỗng/lỗi hiện khung trống hoặc khung lỗi + Thử lại, hero giữ một khung truyện nổi bật; dữ liệu thật tự lấp vào khi API trả về. Bảng giá cũng không có gói mẫu.
   - `landing/studio/LandingStudioSections.tsx`: khối Studio (`StudioValueStrip`), bảng giá gói Studio (`StudioPricingSection`), footer (`LandingFooter`).
   - id các khối (dùng chung cho nav và section) ở `landing/sections.ts` (`LANDING_SECTION_IDS`, `scrollToLandingSection` tôn trọng giảm chuyển động).
 - **`/terms`**: `landing/studio/TermsPage.tsx`, Điều khoản sử dụng công khai (Ví, mở khóa chương, gói Studio).
 - **Đăng nhập / đăng ký trang riêng**: `views/LoginPage.tsx`, `views/RegisterPage.tsx` trong `views/AuthLayout.tsx`.
-- **Đọc thử không cần đăng nhập** (BR-24): chương miễn phí của truyện thật mở `ChapterReaderModal` qua `openReader(seriesId, chapterId)`; truyện mẫu dùng `landing/reader/SamplePreviewReader.tsx`. Chương khóa trong trình đọc đi qua `requireAuth({ type: 'BUY_CHAPTER' })`.
+- **Đọc thử không cần đăng nhập** (BR-24): chương miễn phí của truyện thật mở `ChapterReaderModal` qua `openReader(seriesId, chapterId)`. Chương khóa trong trình đọc đi qua `requireAuth({ type: 'BUY_CHAPTER' })`.
 
 ## 3. Cổng đăng nhập (auth gate)
 

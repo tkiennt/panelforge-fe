@@ -17,7 +17,9 @@ import {
 interface PreviewCatalogSectionProps {
   series: LandingSeries[];
   loading: boolean;
-  usingSamples: boolean;
+  /** Không tải được catalog công khai. */
+  error: boolean;
+  onRetry: () => void;
   searchQuery: string;
   onSearchChange: (query: string) => void;
   genre: LandingGenre | '';
@@ -40,7 +42,8 @@ const chip = (active: boolean) =>
 export const PreviewCatalogSection: React.FC<PreviewCatalogSectionProps> = ({
   series,
   loading,
-  usingSamples,
+  error,
+  onRetry,
   searchQuery,
   onSearchChange,
   genre,
@@ -108,7 +111,6 @@ export const PreviewCatalogSection: React.FC<PreviewCatalogSectionProps> = ({
           <ChevronRight className='w-4 h-4' aria-hidden='true' />
         </Link>
       </div>
-      {usingSamples && <p className='mt-2 text-xs text-studio-ink-subtle'>{t('samplesNotice')}</p>}
 
       <div className='mt-6 space-y-3'>
         <div className='flex flex-wrap items-center justify-between gap-3'>
@@ -225,6 +227,24 @@ export const PreviewCatalogSection: React.FC<PreviewCatalogSectionProps> = ({
               </li>
             ))}
           </ul>
+        ) : error || series.length === 0 ? (
+          <div className='rounded-xl border border-dashed border-studio-line bg-studio-paper-warm px-6 py-12 text-center'>
+            <p className='font-serif text-lg font-bold text-studio-ink'>
+              {t(error ? 'catalog.loadFailed' : 'catalog.noneYet')}
+            </p>
+            <p className='mx-auto mt-2 max-w-md text-sm text-studio-ink-muted'>
+              {t(error ? 'catalog.loadFailedHint' : 'catalog.noneYetHint')}
+            </p>
+            {error && (
+              <button
+                type='button'
+                onClick={onRetry}
+                className='mt-4 min-h-11 rounded-full border border-studio-ink px-5 text-sm font-semibold text-studio-ink transition-colors hover:bg-studio-ink hover:text-studio-paper-pure active:translate-y-px'
+              >
+                {t('catalog.retry')}
+              </button>
+            )}
+          </div>
         ) : visible.length === 0 ? (
           <div className='rounded-xl border border-dashed border-studio-line-soft bg-studio-paper-warm px-6 py-12 text-center'>
             <p className='text-sm text-studio-ink-muted'>{t('catalog.empty')}</p>

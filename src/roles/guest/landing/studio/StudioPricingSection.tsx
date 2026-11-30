@@ -21,8 +21,6 @@ interface StudioPricingSectionProps {
   onBuyPlan: (planId: string) => void;
   /** Thẻ Độc giả: mở hộp tạo tài khoản. */
   onRegister: () => void;
-  /** Gói mẫu (chỉ DEV) không mua được: đi luồng Mở Studio chung tới trang gói thật. */
-  onOpenStudio: () => void;
 }
 
 const FREE_FEATURES = ['freeRead', 'freeBuyChapter', 'freeShelf'] as const;
@@ -38,33 +36,6 @@ const COMPARE_ROWS: { key: string; reader: boolean | string; studio: boolean | s
 ];
 
 /**
- * Chỉ khi chạy dev mà không có backend / chưa có gói: gói mẫu để xem bố cục 3 thẻ.
- * Production không bao giờ hiện gói mẫu, lỗi thì báo lỗi + Thử lại.
- */
-const SAMPLE_PLANS: StudioPlanDto[] = [
-  {
-    id: 'sample-indie',
-    name: 'Indie Studio',
-    description: null,
-    priceVnd: 149_000,
-    storageBytes: 20 * 1024 ** 3,
-    aiTokens: 2_000_000,
-    isHighlighted: true,
-    sortOrder: 1,
-  },
-  {
-    id: 'sample-pro',
-    name: 'Pro Studio',
-    description: null,
-    priceVnd: 499_000,
-    storageBytes: 500 * 1024 ** 3,
-    aiTokens: 10_000_000,
-    isHighlighted: false,
-    sortOrder: 2,
-  },
-];
-
-/**
  * Mục 5 landing: bảng giá Studio. Gói lấy từ GET /api/catalog/studio-plans (Admin cấu hình, mua một lần,
  * cộng dung lượng + AI token vào kho của Producer, không gia hạn tháng). Thẻ "Độc giả" là quyền miễn phí sẵn có.
  */
@@ -72,7 +43,6 @@ export const StudioPricingSection: React.FC<StudioPricingSectionProps> = ({
   id = 'bang-gia',
   onBuyPlan,
   onRegister,
-  onOpenStudio,
 }) => {
   const { t, lang } = useTranslation('landing');
   const money = useMemo(
@@ -107,10 +77,9 @@ export const StudioPricingSection: React.FC<StudioPricingSectionProps> = ({
   }, [attempt]);
 
   const loading = plans === null && !loadFailed;
-  const useSamples = import.meta.env.DEV && !loading && (loadFailed || plans?.length === 0);
-  const shownPlans = useSamples ? SAMPLE_PLANS : (plans ?? []);
+  const shownPlans = plans ?? [];
   // Đang tải / lỗi / chưa bán gói: vẫn giữ khung 3 cột, không để thẻ Độc giả đứng lẻ.
-  const showPlaceholders = !useSamples && shownPlans.length === 0;
+  const showPlaceholders = shownPlans.length === 0;
 
   const cell = (value: boolean | string) =>
     value === true ? (
@@ -227,11 +196,6 @@ export const StudioPricingSection: React.FC<StudioPricingSectionProps> = ({
                         strokeWidth={1.5}
                         aria-hidden='true'
                       />
-                      {useSamples && (
-                        <span className='rounded-full border border-dashed border-studio-line px-2 py-0.5 font-mono text-xs text-studio-ink-subtle'>
-                          {t('portal.pricing.sample')}
-                        </span>
-                      )}
                     </div>
                     <h3 className='mt-3 font-serif text-xl font-bold text-studio-ink'>
                       {plan.name}
@@ -268,7 +232,7 @@ export const StudioPricingSection: React.FC<StudioPricingSectionProps> = ({
                         variant={plan.isHighlighted ? 'primary' : 'secondary'}
                         className='w-full'
                         trailingIcon={<ChevronRight className='w-4 h-4' />}
-                        onClick={() => (useSamples ? onOpenStudio() : onBuyPlan(plan.id))}
+                        onClick={() => onBuyPlan(plan.id)}
                       >
                         {t('portal.pricing.buyCta')}
                       </Button>

@@ -21,7 +21,6 @@ export const LandingStudioSections: React.FC = () => {
         id={LANDING_SECTION_IDS.pricing}
         onBuyPlan={(planId) => requireAuth({ type: 'BUY_STUDIO_PLAN', planId })}
         onRegister={() => openAuth('register')}
-        onOpenStudio={() => requireAuth({ type: 'OPEN_STUDIO' })}
       />
       <section
         aria-label={t('portal.cta.title')}

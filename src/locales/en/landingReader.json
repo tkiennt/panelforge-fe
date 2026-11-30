@@ -1,5 +1,4 @@
 {
-  "samplesNotice": "Showing sample series because the catalog could not be loaded.",
   "format": {
     "manga": "Manga RTL",
     "webtoon": "Vertical webtoon",
@@ -20,13 +19,16 @@
     "readFirst": "Read chapter 1",
     "unlockAll": "Unlock full series",
     "viewChapters": "See chapters",
-    "switcherLabel": "Choose a featured series",
+    "switcherLabel": "Studio and featured series",
     "show": "Show {title}",
     "loading": "Loading featured series",
     "by": "By",
     "prev": "Previous series",
     "next": "Next series",
-    "eyebrow": "Featured"
+    "eyebrow": "Featured",
+    "slideOf": "Slide {index} of {count}",
+    "slotTitle": "Featured series will appear here",
+    "slotDesc": "The most-read series of the week shows up here once chapters are published."
   },
   "catalog": {
     "title": "Explore series with free previews",
@@ -47,7 +49,12 @@
     "openSeries": "See chapters of {title}",
     "viewAll": "View all",
     "latestOf": "Ch.{number} (latest)",
-    "latest": "Ch.{number}"
+    "latest": "Ch.{number}",
+    "loadFailed": "Could not load the series list",
+    "loadFailedHint": "Check your connection and try again.",
+    "noneYet": "No series published yet",
+    "noneYetHint": "When studios publish their first chapters, series will appear here for you to preview.",
+    "retry": "Try again"
   },
   "drawer": {
     "close": "Close chapter list",
@@ -67,8 +74,6 @@
     "loginNote": "to unlock chapters, save reading progress and manage your library."
   },
   "reader": {
-    "sampleTitle": "{title} · Ch.{number}",
-    "sampleNote": "Sample series for trying the reader.",
     "close": "Close reader",
     "prev": "Previous page",
     "next": "Next page",
