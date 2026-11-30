@@ -69,6 +69,7 @@ import {
   getCategoryIcon,
   isVisualDesignCategory,
 } from './bibleCategory';
+import { sanitizeArtistNotes } from './bibleSpec';
 import { AddRevisionModal } from './AddRevisionModal';
 import { ReworkModal } from './ReworkModal';
 import { ArtistBibleOverview } from './ArtistBibleOverview';
@@ -2213,225 +2214,72 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
 
                       {/* Cột phải (5 cols): Specs & Guidance Cards */}
                       <div className='xl:col-span-5 space-y-4 text-xs'>
-                        {/* Character Specs */}
-                        {selectedEntity.category === 'characters' && (
-                          <div className='p-5 rounded-xl bg-white border border-stone-200/80 shadow-xs space-y-4 text-xs'>
-                            <div className='space-y-3'>
-                              <div className='flex items-center justify-between pb-2 border-b border-stone-200/80'>
-                                <div className='flex items-center gap-2'>
-                                  <User className='w-4 h-4 text-orange-600' />
-                                  <h3 className='text-xs font-bold text-stone-900 uppercase tracking-wider'>
-                                    {t('bible.view.generalInfoTitle', 'THÔNG TIN CHUNG')}
-                                  </h3>
-                                </div>
-                                {canCreateDraft && (
-                                  <button
-                                    type='button'
-                                    onClick={() => void handleOpenAddRevision(selectedEntity)}
-                                    className='text-xs text-orange-600 hover:text-orange-700 font-semibold cursor-pointer'
-                                  >
-                                    {t('bible.view.editSpecsAction', 'Chỉnh sửa')}
-                                  </button>
-                                )}
-                              </div>
-
-                              <div className='space-y-2.5 pt-1'>
-                                <div className='flex items-center justify-between text-xs'>
-                                  <span className='text-stone-600 font-normal'>
-                                    {t('bible.view.ageAndBirth', 'Độ tuổi & Ngày sinh:')}
-                                  </span>
-                                  <span className='font-bold text-stone-900 text-right'>
-                                    {selectedEntity.age || selectedEntity.attributes?.age
-                                      ? `${selectedEntity.age || selectedEntity.attributes?.age}${selectedEntity.attributes?.birthDate ? ` (${selectedEntity.attributes.birthDate})` : ''}`
-                                      : '—'}
-                                  </span>
-                                </div>
-                                <div className='flex items-center justify-between text-xs'>
-                                  <span className='text-stone-600 font-normal'>
-                                    {t('bible.view.heightAndWeight', 'Chiều cao & Cân nặng:')}
-                                  </span>
-                                  <span className='font-bold text-stone-900 text-right'>
-                                    {selectedEntity.attributes?.height
-                                      ? `${selectedEntity.attributes.height}${selectedEntity.attributes.weight ? ` / ${selectedEntity.attributes.weight}` : ''}`
-                                      : '—'}
-                                  </span>
-                                </div>
-                                <div className='flex items-center justify-between text-xs'>
-                                  <span className='text-stone-600 font-normal'>
-                                    {t('bible.view.buildAndRatio', 'Thể trạng & Tỷ lệ:')}
-                                  </span>
-                                  <span className='font-bold text-stone-900 text-right'>
-                                    {selectedEntity.attributes?.build || '—'}
-                                  </span>
-                                </div>
-                              </div>
-                            </div>
-
-                            <div className='space-y-3 pt-2 border-t border-stone-200/80'>
+                        {/* Ghi chú gốc của mục Bible (đặc tả §10.3: không tách thành ô thuộc tính) */}
+                        <div className='p-5 rounded-xl bg-white border border-stone-200/80 shadow-xs space-y-4 text-xs'>
+                          <div className='space-y-3'>
+                            <div className='flex items-center justify-between pb-2 border-b border-stone-200/80'>
                               <div className='flex items-center gap-2'>
-                                <Edit3 className='w-4 h-4 text-orange-600' />
-                                <h3 className='text-xs font-bold text-stone-700 uppercase tracking-wider'>
-                                  {t('bible.view.traitsTitle', 'ĐẶC ĐIỂM')}
+                                <User className='w-4 h-4 text-orange-600' />
+                                <h3 className='text-xs font-bold text-stone-900 uppercase tracking-wider'>
+                                  {t('bible.view.generalInfoTitle', 'THÔNG TIN CHUNG')}
                                 </h3>
                               </div>
-                              <div className='p-3.5 rounded-lg bg-orange-50/40 border border-orange-200/60 text-xs leading-relaxed space-y-2.5 text-stone-700'>
-                                <p>
-                                  {t('bible.view.hairColor', 'Màu tóc:')}{' '}
-                                  {selectedEntity.attributes?.hair || '—'}{' '}
-                                  {t('bible.view.eyeColor', '. Mắt:')}{' '}
-                                  {selectedEntity.attributes?.eyes || '—'}.
-                                </p>
-                                <p>
-                                  <span className='font-bold text-orange-600'>
-                                    {t('bible.view.identifyingMarks', 'Vết sẹo nhận diện:')}{' '}
-                                  </span>
-                                  {selectedEntity.attributes?.marks || '—'}
-                                </p>
-                              </div>
+                              {canCreateDraft && (
+                                <button
+                                  type='button'
+                                  onClick={() => void handleOpenAddRevision(selectedEntity)}
+                                  className='text-xs text-orange-600 hover:text-orange-700 font-semibold cursor-pointer'
+                                >
+                                  {t('bible.view.editSpecsAction', 'Chỉnh sửa')}
+                                </button>
+                              )}
                             </div>
-                          </div>
-                        )}
 
-                        {/* Location Specs */}
-                        {selectedEntity.category === 'locations' && (
-                          <div className='p-4 rounded-xl bg-stone-50/70 border border-stone-200/80 space-y-3'>
-                            <div className='flex items-center gap-2 text-stone-900 font-bold uppercase tracking-wider text-xs pb-2 border-b border-stone-200/80'>
-                              <FileText className='w-4 h-4 text-blue-600' />
-                              <span>
-                                {t('bible.view.guidanceTitle', 'QUY CHUẨN & CHỈ DẪN HỌA SĨ')}
-                              </span>
-                            </div>
-                            <div className='space-y-2 text-xs'>
-                              <p className='text-stone-700 leading-relaxed'>
-                                {selectedEntity.description ||
-                                  'Ngã tư Shibuya trung tâm bị phá hủy sau thảm họa lò phản ứng. Toàn bộ cao ốc đổ nghiêng theo phối cảnh 3 điểm tụ, dây cáp viễn thông chằng chịt và mặt đường nứt toác để lộ hệ thống năng lượng ngầm.'}
-                              </p>
-                              <div className='p-2.5 rounded-lg bg-orange-50/80 border border-orange-200 text-stone-700 space-y-1'>
-                                <div className='font-semibold text-orange-800 flex items-center gap-1'>
-                                  <Lightbulb className='w-3.5 h-3.5 text-orange-700' />
-                                  <span>
-                                    {t('bible.view.artistTipLocation', 'Lưu ý cho Trame Artist:')}
-                                  </span>
-                                </div>
-                                <div className='text-xs leading-relaxed'>
-                                  {t(
-                                    'bible.view.artistTipLocationDesc',
-                                    'Khi dán trame mưa đêm, sử dụng nét gạch xiên song song 65 độ, không để mảng đen che lấp vết nứt lò phản ứng dưới lòng đường.',
+                            {(() => {
+                              const age =
+                                selectedEntity.category === 'characters'
+                                  ? selectedEntity.age || selectedEntity.attributes?.age
+                                  : undefined;
+                              const notes = sanitizeArtistNotes(
+                                selectedEntity.artistNotes ||
+                                  selectedEntity.attributes?.artistNotes ||
+                                  selectedEntity.description ||
+                                  '',
+                              );
+                              if (!age && !notes) {
+                                return (
+                                  <p className='pt-1 text-stone-500 italic'>
+                                    {t('bible.view.characterNotesEmpty')}
+                                  </p>
+                                );
+                              }
+                              return (
+                                <dl className='space-y-3 pt-1'>
+                                  {age && (
+                                    <div className='flex items-baseline justify-between gap-3'>
+                                      <dt className='text-stone-600'>
+                                        {t('bible.spec.fields.age.label')}
+                                      </dt>
+                                      <dd className='font-semibold text-stone-900 text-right'>
+                                        {age}
+                                      </dd>
+                                    </div>
                                   )}
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        )}
-
-                        {/* Prop / Weapon Specs */}
-                        {selectedEntity.category === 'terminology' && (
-                          <div className='space-y-4'>
-                            <div className='p-4 rounded-xl bg-stone-50/70 border border-stone-200/80 space-y-3'>
-                              <div className='flex items-center gap-2 text-stone-900 font-bold uppercase tracking-wider text-xs pb-2 border-b border-stone-200/80'>
-                                <Wrench className='w-4 h-4 text-orange-600' />
-                                <span>
-                                  {t('bible.view.propSpecsTitle', 'Thông số cơ khí & Vũ trang')}
-                                </span>
-                              </div>
-                              <div className='divide-y divide-stone-200/80 text-xs'>
-                                <div className='py-2 flex items-center justify-between gap-4'>
-                                  <span className='text-stone-500 font-medium shrink-0'>
-                                    {t('bible.view.overallDimensions', 'Kích thước tổng thể')}
-                                  </span>
-                                  <span className='font-semibold text-stone-800 text-right'>
-                                    {t(
-                                      'bible.view.overallDimensionsVal',
-                                      'Tổng dài 140 cm (Chuôi 28 cm, Lưỡi 112 cm)',
-                                    )}
-                                  </span>
-                                </div>
-                                <div className='py-2 flex items-center justify-between gap-4'>
-                                  <span className='text-stone-500 font-medium shrink-0'>
-                                    {t('bible.view.drawnWeight', 'Trọng lượng khi rút kiếm')}
-                                  </span>
-                                  <span className='font-semibold text-stone-800 text-right'>
-                                    {t(
-                                      'bible.view.drawnWeightVal',
-                                      '1.85 kg (Vỏ hợp kim siêu nhẹ)',
-                                    )}
-                                  </span>
-                                </div>
-                                <div className='py-2 flex items-center justify-between gap-4'>
-                                  <span className='text-stone-500 font-medium shrink-0'>
-                                    {t('bible.view.screenToneEffect', 'Hiệu ứng tia sáng trame')}
-                                  </span>
-                                  <span className='font-semibold text-stone-800 text-right'>
-                                    {t(
-                                      'bible.view.screenToneEffectVal',
-                                      'Radial Gradient 85L / 15% tia sét',
-                                    )}
-                                  </span>
-                                </div>
-                              </div>
-                            </div>
-
-                            <div className='p-4 rounded-xl bg-stone-50/70 border border-stone-200/80 space-y-3'>
-                              <div className='flex items-center gap-2 text-stone-900 font-bold uppercase tracking-wider text-xs pb-2 border-b border-stone-200/80'>
-                                <FileText className='w-4 h-4 text-blue-600' />
-                                <span>
-                                  {t(
-                                    'bible.view.propPrincipleTitle',
-                                    'Nguyên lý hoạt động & Lưu ý vẽ',
+                                  {notes && (
+                                    <div className='space-y-1'>
+                                      <dt className='text-stone-600'>
+                                        {t('bible.spec.fields.artistNotes.label')}
+                                      </dt>
+                                      <dd className='whitespace-pre-line leading-relaxed text-stone-800'>
+                                        {notes}
+                                      </dd>
+                                    </div>
                                   )}
-                                </span>
-                              </div>
-                              <div className='space-y-2 text-xs'>
-                                <p className='text-stone-700 leading-relaxed'>
-                                  {selectedEntity.description ||
-                                    'Lưỡi kiếm plasma dạng năng lượng nén, chuôi kiếm bọc hợp kim siêu dẫn. Cơ chế kích hoạt luồng điện quang cực đại khi Akira phóng thích toàn bộ ấn lôi quang.'}
-                                </p>
-                                <div className='p-2.5 rounded-lg bg-orange-50/80 border border-orange-200 text-stone-700 space-y-1'>
-                                  <div className='font-semibold text-orange-800 flex items-center gap-1'>
-                                    <PenTool className='w-3.5 h-3.5 text-orange-700' />
-                                    <span>
-                                      {t('bible.view.artistTipProp', 'Lưu ý cho Inker & Colorist:')}
-                                    </span>
-                                  </div>
-                                  <div className='text-xs leading-relaxed'>
-                                    {t(
-                                      'bible.view.artistTipPropDesc',
-                                      'Khi chém vào vật thể kim loại, viền nét kiếm không để đứt đoạn mà dùng nét brush xòe kết hợp tia lửa điện văng 4 góc.',
-                                    )}
-                                  </div>
-                                </div>
-                              </div>
-                            </div>
+                                </dl>
+                              );
+                            })()}
                           </div>
-                        )}
-
-                        {/* Style / Rules Specs */}
-                        {selectedEntity.category === 'style' && (
-                          <div className='p-4 rounded-xl bg-stone-50/70 border border-stone-200/80 space-y-3'>
-                            <div className='flex items-center gap-2 text-stone-900 font-bold uppercase tracking-wider text-xs pb-2 border-b border-stone-200/80'>
-                              <ShieldCheck className='w-4 h-4 text-stone-700' />
-                              <span>
-                                {t(
-                                  'bible.view.styleRulesTitle',
-                                  'Quy chuẩn mỹ thuật & Thiết lập thế giới',
-                                )}
-                              </span>
-                            </div>
-                            <div className='space-y-2 text-xs text-stone-700 leading-relaxed'>
-                              <p>
-                                {selectedEntity.description ||
-                                  'Quy chuẩn cố định cho toàn bộ họa sĩ sản xuất.'}
-                              </p>
-                              <div className='p-2.5 rounded-lg bg-stone-100 border border-stone-200/80 text-stone-700'>
-                                <span className='font-semibold'>
-                                  {t('bible.view.immutableConstraint', 'Ràng buộc bất biến:')}{' '}
-                                </span>
-                                {selectedEntity.attributes?.forbidden ||
-                                  'Bản đã khoá Canon không sửa trực tiếp. Muốn thay đổi cần tạo bản sửa đổi mới qua thao tác Thay thế (Supersede).'}
-                              </div>
-                            </div>
-                          </div>
-                        )}
+                        </div>
                       </div>
                     </div>
                   </div>

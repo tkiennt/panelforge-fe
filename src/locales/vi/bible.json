@@ -1022,7 +1022,8 @@
     "statusWaitingInker": "Chờ nét in",
     "statusReworkNeeded": "Cần sửa",
     "reworkComment": "Nhận xét sửa:",
-    "lockCanonBtn": "Khóa chuẩn"
+    "lockCanonBtn": "Khóa chuẩn",
+    "characterNotesEmpty": "Chưa có ghi chú nhân vật."
   },
   "isCrowdHelp": "Thực thể quần chúng không bắt buộc Model Sheet",
   "crowd": {

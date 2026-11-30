@@ -1022,7 +1022,8 @@
     "statusWaitingInker": "Pending Inker",
     "statusReworkNeeded": "Rework Required",
     "reworkComment": "Rework note:",
-    "lockCanonBtn": "Lock Canon"
+    "lockCanonBtn": "Lock Canon",
+    "characterNotesEmpty": "No character notes yet."
   },
   "isCrowdHelp": "Crowd entities do not require a Model Sheet",
   "crowd": {
