@@ -273,7 +273,15 @@
       "studioPackageLoadFailed": "Không tải được giá gói mở Studio.",
       "studioPackageSaveFailed": "Không lưu được giá gói mở Studio.",
       "studioResourcePriceLoadFailed": "Không tải được đơn giá tài nguyên Studio.",
-      "studioResourcePriceSaveFailed": "Không lưu được đơn giá tài nguyên Studio."
+      "studioResourcePriceSaveFailed": "Không lưu được đơn giá tài nguyên Studio.",
+      "emailSettingsLoadFailed": "Không tải được cấu hình email.",
+      "emailSettingsSaveFailed": "Không lưu được cấu hình email.",
+      "emailTestFailed": "Không gửi được email thử.",
+      "emailSettingsHistoryFailed": "Không tải được lịch sử cấu hình email.",
+      "emailSettingsRestoreFailed": "Không khôi phục được cấu hình email.",
+      "emailTemplatesLoadFailed": "Không tải được mẫu email.",
+      "emailTemplateSaveFailed": "Không lưu được mẫu email.",
+      "emailTemplatePreviewFailed": "Không dựng được bản xem trước."
     },
     "auth": {
       "unauthorized": "Phiên đăng nhập đã hết hạn hoặc token không hợp lệ (401 Unauthorized). Vui lòng đăng nhập lại.",
