@@ -130,6 +130,11 @@
   --studio-status-info: #60a5fa;
   --studio-status-info-soft: rgba(96, 165, 250, 0.18);
   --studio-status-info-line: rgba(96, 165, 250, 0.45);
+
+  /* Bóng trên nền tối: đậm và lan rộng hơn để thẻ vẫn nổi khối */
+  --studio-shadow-1: 0 2px 8px -2px rgb(0 0 0 / 45%);
+  --studio-shadow-2: 0 14px 32px -10px rgb(0 0 0 / 55%);
+  --studio-shadow-3: 0 28px 60px -18px rgb(0 0 0 / 70%);
 }
 
 /* Utility Tailwind đọc --color-studio-* đã tính ở :root; trong dải tối phải trỏ lại để nhận giá trị tối. */
@@ -160,6 +165,9 @@
   --color-studio-amber-soft: var(--studio-amber-soft);
   --color-studio-danger: var(--studio-danger);
   --color-studio-danger-soft: var(--studio-danger-soft);
+  --shadow-studio-1: var(--studio-shadow-1);
+  --shadow-studio-2: var(--studio-shadow-2);
+  --shadow-studio-3: var(--studio-shadow-3);
 }
 
 /* ==========================================================================

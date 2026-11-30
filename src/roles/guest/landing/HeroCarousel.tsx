@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BookOpen, ChevronLeft, ChevronRight, Lock } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import { CTA_PRIMARY, CTA_SECONDARY } from './cta';
+import { CTA_PRIMARY, CTA_SECONDARY, SURFACE } from './cta';
 import { LandingSection } from './LandingSection';
 import { LandingCover } from './reader/LandingCover';
 import type { LandingSeries } from './reader/landingSeries';
@@ -12,14 +12,10 @@ const ROTATE_MS = 8000;
 const STUDIO_IMAGE = '/images/auth-manga-script.jpg';
 const HERO_BACKDROP = '/images/landing/hero-collage.webp';
 
-/** Khung tranh manga: viền mực dày + bóng lệch cứng. */
-const FRAME =
-  'rounded-xl border-2 border-studio-ink bg-studio-paper-pure shadow-[6px_6px_0_0_var(--color-studio-ink)]';
-
 const LINK =
   'text-sm font-semibold text-studio-ink underline decoration-studio-line underline-offset-4 transition-colors hover:decoration-studio-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-studio-ink';
 const ARROW =
-  'inline-flex h-11 w-11 items-center justify-center rounded-full border-2 border-studio-ink bg-studio-paper-pure text-studio-ink transition-[background-color,color,translate] hover:bg-studio-ink hover:text-studio-paper-pure active:translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-studio-ink';
+  'inline-flex h-11 w-11 items-center justify-center rounded-full border border-studio-line bg-studio-paper-card/80 text-studio-ink shadow-studio-1 transition-[background-color,color,border-color,translate] hover:border-studio-accent hover:bg-studio-accent hover:text-studio-accent-ink active:translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-studio-accent';
 
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' &&
@@ -175,8 +171,8 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({
               >
                 <div
                   className={cn(
-                    FRAME,
-                    'grid gap-5 p-3 sm:p-4 lg:grid-cols-[minmax(0,11fr)_minmax(0,9fr)] lg:gap-8',
+                    SURFACE,
+                    'grid gap-5 p-4 sm:p-5 lg:grid-cols-[minmax(0,11fr)_minmax(0,9fr)] lg:gap-8',
                   )}
                 >
                   <img
@@ -187,7 +183,7 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({
                     loading='eager'
                     fetchPriority='high'
                     decoding='async'
-                    className='aspect-video w-full rounded-lg border border-studio-line-soft object-cover object-top'
+                    className='aspect-video w-full rounded-xl border border-studio-line-soft object-cover object-top'
                   />
                   <div className='flex min-w-0 flex-col gap-3 self-center pb-2 lg:pr-4'>
                     <p className='text-sm font-semibold text-studio-ink-subtle'>
@@ -228,8 +224,8 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({
                   >
                     <div
                       className={cn(
-                        FRAME,
-                        'grid gap-5 p-3 sm:p-4 lg:grid-cols-[minmax(0,11fr)_minmax(0,9fr)] lg:gap-8',
+                        SURFACE,
+                        'grid gap-5 p-4 sm:p-5 lg:grid-cols-[minmax(0,11fr)_minmax(0,9fr)] lg:gap-8',
                       )}
                     >
                       <button
@@ -309,8 +305,8 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({
                 >
                   <div
                     className={cn(
-                      FRAME,
-                      'grid gap-5 p-3 sm:p-4 lg:grid-cols-[minmax(0,11fr)_minmax(0,9fr)] lg:gap-8',
+                      SURFACE,
+                      'grid gap-5 p-4 sm:p-5 lg:grid-cols-[minmax(0,11fr)_minmax(0,9fr)] lg:gap-8',
                     )}
                   >
                     <div

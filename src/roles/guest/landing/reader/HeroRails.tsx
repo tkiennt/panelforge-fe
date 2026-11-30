@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import { SURFACE } from '../cta';
 import { LandingCover } from './LandingCover';
 import { latestUpdated, topOfWeek, type LandingSeries } from './landingSeries';
 
@@ -26,7 +27,7 @@ export const RankingAside: React.FC<RailProps> = ({ series, loading, onOpenSerie
   return (
     <aside
       aria-labelledby='landing-rank-title'
-      className='rounded-xl border-2 border-studio-ink bg-studio-paper-pure p-4 shadow-[6px_6px_0_0_var(--color-studio-ink)]'
+      className={cn(SURFACE, 'p-5')}
     >
       <h2 id='landing-rank-title' className='font-serif text-xl font-bold text-studio-ink'>
         {t('trending.topTitle')}
@@ -124,7 +125,7 @@ export const LatestRow: React.FC<RailProps> = ({ series, loading, onOpenSeries }
                   <span className='relative block'>
                     <LandingCover
                       series={s}
-                      className='rounded-lg border-2 border-studio-ink transition-transform motion-safe:group-hover:-translate-y-1'
+                      className='rounded-xl border border-studio-line-soft shadow-studio-2 transition-[transform,box-shadow] motion-safe:group-hover:-translate-y-1 group-hover:shadow-studio-3'
                     />
                     <span className='absolute left-2 top-2 rounded-md bg-studio-accent px-2 py-0.5 text-xs font-semibold text-studio-accent-ink'>
                       {t('catalog.latest', { number: s.chapterCount })}
@@ -148,7 +149,7 @@ export const LatestRow: React.FC<RailProps> = ({ series, loading, onOpenSeries }
               <li key={i} aria-hidden='true' className='w-32 shrink-0 sm:w-auto'>
                 <span
                   className={cn(
-                    'block aspect-[3/4] rounded-lg border-2 border-dashed border-studio-line bg-studio-paper-warm',
+                    'block aspect-[3/4] rounded-xl border border-dashed border-studio-line bg-studio-paper-card/60',
                     loading && 'motion-safe:animate-pulse',
                   )}
                 />

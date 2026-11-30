@@ -45,6 +45,8 @@ export const LandingCover: React.FC<LandingCoverProps> = ({
     <div
       className={cn(
         'relative aspect-[3/4] w-full overflow-hidden rounded-lg border border-studio-line-soft [container-type:inline-size]',
+        // Bìa chữ dựng sẵn dùng tông giấy sáng: hạ sáng trên nền tối để không chói.
+        !src && 'dark:brightness-[0.82] [.pf-band-dark_&]:brightness-[0.82]',
         className,
       )}
       style={{ backgroundColor: tone.paper }}
