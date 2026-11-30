@@ -36,6 +36,9 @@ import {
   getRecentPublishedChaptersForChart,
   formatReadingDirection,
   isChapterTrulyPublished,
+  isChapterScheduledRelease,
+  isChapterPhaseUncertain,
+  normalizeOverviewChapters,
 } from '../lib/seriesOverview';
 import { CreateChapterModal } from '../modals/CreateChapterModal';
 
@@ -158,6 +161,7 @@ export const SeriesOverviewView: React.FC = () => {
   }>();
 
   const [createChapterOpen, setCreateChapterOpen] = useState(false);
+  const [renderTime] = useState(() => Date.now());
 
   const numberFmt = useMemo(() => new Intl.NumberFormat(lang === 'vi' ? 'vi-VN' : 'en-US'), [lang]);
 
@@ -253,16 +257,8 @@ export const SeriesOverviewView: React.FC = () => {
 
   // In this screen, handed-off chapters that are not yet truly published are assigned to postProduction
   const overviewChapters = useMemo(() => {
-    return computedChapters.map((c) => {
-      if (c.phase === 'published' && !isChapterTrulyPublished(c.chapter)) {
-        return {
-          ...c,
-          phase: 'postProduction' as const,
-        };
-      }
-      return c;
-    });
-  }, [computedChapters]);
+    return normalizeOverviewChapters(computedChapters, new Date(renderTime));
+  }, [computedChapters, renderTime]);
 
   // Published chapters: only truly published chapters
   const publishedChapters = useMemo(() => {
@@ -1039,7 +1035,10 @@ export const SeriesOverviewView: React.FC = () => {
                 className='mb-3 p-2.5 rounded-lg border border-rose-200 dark:border-rose-900/50 bg-rose-50/50 dark:bg-rose-950/20 text-xs text-rose-700 dark:text-rose-300 flex items-center justify-between'
               >
                 <span>
-                  {t('producerOverview.errors.loadReviewStatsFailed', 'Không thể tải thống kê duyệt')}
+                  {t(
+                    'producerOverview.errors.loadReviewStatsFailed',
+                    'Không thể tải thống kê duyệt',
+                  )}
                 </span>
                 <Button variant='danger' size='sm' onClick={() => void refetchReviewStats()}>
                   {t('producerOverview.errors.retry', 'Thử lại')}
@@ -1068,21 +1067,23 @@ export const SeriesOverviewView: React.FC = () => {
               </thead>
               <tbody className='divide-y divide-stone-100 dark:divide-stone-800'>
                 {inProgressChapters.map((c) => {
-                  const isPhaseUncertain =
-                    c.chapter.status === 'InProduction' && !c.chapter.isHandedOff;
+                  const isPhaseUncertain = isChapterPhaseUncertain(
+                    c.chapter,
+                    isPendingReviewStats || isErrorReviewStats,
+                  );
 
                   let waitText = '—';
                   if (c.phase === 'postProduction') {
-                    if (
-                      c.chapter.publishedAt &&
-                      new Date(c.chapter.publishedAt).getTime() > Date.now()
-                    ) {
+                    if (isChapterScheduledRelease(c.chapter, renderTime)) {
                       waitText = t(
                         'producerOverview.table.waitScheduledRelease',
-                        { date: formatDate(c.chapter.publishedAt) },
-                        `Hẹn phát hành ${formatDate(c.chapter.publishedAt)}`,
+                        { date: formatDate(c.chapter.publishedAt!) },
+                        `Hẹn phát hành ${formatDate(c.chapter.publishedAt!)}`,
                       );
-                    } else if (c.chapter.isHandedOff || c.chapter.status === 'HandedOffAndPublished') {
+                    } else if (
+                      c.chapter.isHandedOff ||
+                      c.chapter.status === 'HandedOffAndPublished'
+                    ) {
                       waitText = t(
                         'producerOverview.table.waitHandedOffPending',
                         'Đã bàn giao · chờ phát hành',

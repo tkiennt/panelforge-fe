@@ -2,15 +2,46 @@ import type { ChapterDto } from '@/services/chapter.service';
 import type { TaskGridDto } from '@/types/pipeline';
 import type { ProducerChapterInfo } from './chapterProduction';
 
-export function isChapterTrulyPublished(
-  chapter: ChapterDto,
-  now: Date = new Date(),
-): boolean {
+export function isChapterTrulyPublished(chapter: ChapterDto, now: Date = new Date()): boolean {
   if (chapter.status !== 'HandedOffAndPublished') return false;
   if (!chapter.publishedAt) return false;
   const pubDate = new Date(chapter.publishedAt);
   if (isNaN(pubDate.getTime())) return false;
   return pubDate.getTime() <= now.getTime();
+}
+
+export function isChapterScheduledRelease(
+  chapter: ChapterDto,
+  now: Date | number = Date.now(),
+): boolean {
+  if (!chapter.publishedAt) return false;
+  const pubTime = new Date(chapter.publishedAt).getTime();
+  if (isNaN(pubTime)) return false;
+  const nowTime = typeof now === 'number' ? now : now.getTime();
+  return pubTime > nowTime;
+}
+
+export function isChapterPhaseUncertain(
+  chapter: ChapterDto,
+  isReviewStatsPendingOrError: boolean,
+): boolean {
+  if (!isReviewStatsPendingOrError) return false;
+  return chapter.status === 'InProduction' && !chapter.isHandedOff;
+}
+
+export function normalizeOverviewChapters(
+  computedChapters: ProducerChapterInfo[],
+  now: Date = new Date(),
+): ProducerChapterInfo[] {
+  return computedChapters.map((c) => {
+    if (c.phase === 'published' && !isChapterTrulyPublished(c.chapter, now)) {
+      return {
+        ...c,
+        phase: 'postProduction' as const,
+      };
+    }
+    return c;
+  });
 }
 
 export interface InProgressKpiResult {

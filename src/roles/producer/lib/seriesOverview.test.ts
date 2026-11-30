@@ -11,6 +11,9 @@ import {
   getRecentPublishedChaptersForChart,
   formatReadingDirection,
   isChapterTrulyPublished,
+  isChapterScheduledRelease,
+  isChapterPhaseUncertain,
+  normalizeOverviewChapters,
 } from './seriesOverview';
 
 const createMockChapterInfo = (
@@ -466,6 +469,148 @@ describe('seriesOverview.ts', () => {
       expect(formatReadingDirection(null)).toBeNull();
       expect(formatReadingDirection(undefined)).toBeNull();
       expect(formatReadingDirection('unknown')).toBeNull();
+    });
+  });
+
+  describe('isChapterScheduledRelease', () => {
+    const fixedNow = new Date('2026-06-01T12:00:00Z').getTime();
+
+    it('trả về true khi publishedAt ở tương lai so với now', () => {
+      const chapter: ChapterDto = {
+        id: 'c1',
+        seriesId: 's1',
+        chapterNumber: 1,
+        title: 'Ch 1',
+        status: 'HandedOffAndPublished',
+        publishedAt: '2026-06-02T00:00:00Z',
+        createdAt: '2026-01-01T00:00:00Z',
+        scenesCount: 0,
+        pagesCount: 20,
+        versionVector: 1,
+      };
+      expect(isChapterScheduledRelease(chapter, fixedNow)).toBe(true);
+    });
+
+    it('trả về false khi publishedAt ở quá khứ hoặc thiếu', () => {
+      const pastChapter: ChapterDto = {
+        id: 'c2',
+        seriesId: 's1',
+        chapterNumber: 2,
+        title: 'Ch 2',
+        status: 'HandedOffAndPublished',
+        publishedAt: '2026-05-31T00:00:00Z',
+        createdAt: '2026-01-01T00:00:00Z',
+        scenesCount: 0,
+        pagesCount: 20,
+        versionVector: 1,
+      };
+      const noPubChapter: ChapterDto = {
+        id: 'c3',
+        seriesId: 's1',
+        chapterNumber: 3,
+        title: 'Ch 3',
+        status: 'InProduction',
+        createdAt: '2026-01-01T00:00:00Z',
+        scenesCount: 0,
+        pagesCount: 20,
+        versionVector: 1,
+      };
+      expect(isChapterScheduledRelease(pastChapter, fixedNow)).toBe(false);
+      expect(isChapterScheduledRelease(noPubChapter, fixedNow)).toBe(false);
+    });
+  });
+
+  describe('isChapterPhaseUncertain', () => {
+    it('trả về true khi status là InProduction, chưa bàn giao và review stats đang tải hoặc lỗi', () => {
+      const chapter: ChapterDto = {
+        id: 'c1',
+        seriesId: 's1',
+        chapterNumber: 1,
+        title: 'Ch 1',
+        status: 'InProduction',
+        isHandedOff: false,
+        createdAt: '2026-01-01T00:00:00Z',
+        scenesCount: 0,
+        pagesCount: 20,
+        versionVector: 1,
+      };
+      expect(isChapterPhaseUncertain(chapter, true)).toBe(true);
+      expect(isChapterPhaseUncertain(chapter, false)).toBe(false);
+    });
+
+    it('trả về false khi đã bàn giao hoặc status khác InProduction', () => {
+      const handedOff: ChapterDto = {
+        id: 'c2',
+        seriesId: 's1',
+        chapterNumber: 2,
+        title: 'Ch 2',
+        status: 'InProduction',
+        isHandedOff: true,
+        createdAt: '2026-01-01T00:00:00Z',
+        scenesCount: 0,
+        pagesCount: 20,
+        versionVector: 1,
+      };
+      const approved: ChapterDto = {
+        id: 'c3',
+        seriesId: 's1',
+        chapterNumber: 3,
+        title: 'Ch 3',
+        status: 'ChapterApproved',
+        isHandedOff: false,
+        createdAt: '2026-01-01T00:00:00Z',
+        scenesCount: 0,
+        pagesCount: 20,
+        versionVector: 1,
+      };
+      expect(isChapterPhaseUncertain(handedOff, true)).toBe(false);
+      expect(isChapterPhaseUncertain(approved, true)).toBe(false);
+    });
+  });
+
+  describe('normalizeOverviewChapters', () => {
+    const fixedNow = new Date('2026-06-01T12:00:00Z');
+
+    it('chuyển chapter phase published nhưng chưa thật sự phát hành sang postProduction', () => {
+      const scheduledChapter = createMockChapterInfo(1, 'published', {
+        chapter: {
+          id: 'c1',
+          seriesId: 's1',
+          chapterNumber: 1,
+          title: 'Ch 1',
+          status: 'HandedOffAndPublished',
+          publishedAt: '2026-07-01T00:00:00Z', // tương lai
+          isHandedOff: true,
+          createdAt: '2026-01-01T00:00:00Z',
+          scenesCount: 0,
+          pagesCount: 20,
+          versionVector: 1,
+        },
+      });
+
+      const trulyPublishedChapter = createMockChapterInfo(2, 'published', {
+        chapter: {
+          id: 'c2',
+          seriesId: 's1',
+          chapterNumber: 2,
+          title: 'Ch 2',
+          status: 'HandedOffAndPublished',
+          publishedAt: '2026-05-01T00:00:00Z', // quá khứ
+          isHandedOff: true,
+          createdAt: '2026-01-01T00:00:00Z',
+          scenesCount: 0,
+          pagesCount: 20,
+          versionVector: 1,
+        },
+      });
+
+      const normalized = normalizeOverviewChapters(
+        [scheduledChapter, trulyPublishedChapter],
+        fixedNow,
+      );
+
+      expect(normalized[0].phase).toBe('postProduction');
+      expect(normalized[1].phase).toBe('published');
     });
   });
 });
