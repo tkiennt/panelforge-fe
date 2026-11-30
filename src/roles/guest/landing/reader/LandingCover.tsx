@@ -85,7 +85,7 @@ export const LandingCover: React.FC<LandingCoverProps> = ({
             className='absolute inset-x-0 top-[48%] h-px'
             style={{ backgroundColor: tone.ink }}
           />
-          <div className='relative mt-auto p-[9%]'>
+          <div className={cn('relative mt-auto', wide ? 'px-[6%] pb-[5%]' : 'p-[9%]')}>
             <span
               aria-hidden='true'
               className='mb-[6%] block h-[3px] w-[22%]'
@@ -96,7 +96,9 @@ export const LandingCover: React.FC<LandingCoverProps> = ({
                 'font-serif font-bold leading-[1.05] line-clamp-3',
                 compact
                   ? 'text-[clamp(0.5rem,14cqw,0.75rem)]'
-                  : 'text-[clamp(0.7rem,11cqw,2.4rem)]',
+                  : wide
+                    ? 'max-w-[62%] text-lg line-clamp-2 sm:text-3xl lg:text-4xl'
+                    : 'text-[clamp(0.7rem,11cqw,2.4rem)]',
               )}
             >
               {series.title}

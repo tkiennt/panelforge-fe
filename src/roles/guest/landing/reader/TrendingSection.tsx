@@ -60,6 +60,7 @@ export const TrendingSection: React.FC<TrendingSectionProps> = ({ series, onOpen
                       </span>
                       <LandingCover
                         series={s}
+                        compact
                         className='w-16 shrink-0 rounded-md transition-transform motion-safe:group-hover:-translate-y-1 lg:w-24'
                       />
                     </div>
@@ -85,7 +86,7 @@ export const TrendingSection: React.FC<TrendingSectionProps> = ({ series, onOpen
           <h3 className='font-serif text-2xl font-bold text-[#171717]'>
             {t('trending.latestTitle')}
           </h3>
-          <ul className='-mx-4 mt-6 flex snap-x gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0'>
+          <ul className='-mx-4 mt-6 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:scroll-px-0 sm:px-0'>
             {latest.map((s) => (
               <li key={s.id} className='w-32 shrink-0 snap-start sm:w-36'>
                 <button
@@ -99,11 +100,11 @@ export const TrendingSection: React.FC<TrendingSectionProps> = ({ series, onOpen
                     className='rounded-lg transition-transform motion-safe:group-hover:-translate-y-1'
                   />
                   <p className='mt-2 truncate text-sm font-bold text-[#171717]'>{s.title}</p>
-                  <p className='flex items-center gap-1.5 font-mono text-xs text-stone-500'>
-                    <span>{t('catalog.latest', { number: s.chapterCount })}</span>
+                  <p className='truncate whitespace-nowrap font-mono text-xs text-stone-500'>
+                    {t('catalog.latest', { number: s.chapterCount })}
                     {s.latestPublishedAt && (
                       <>
-                        <span aria-hidden='true'>·</span>
+                        <span aria-hidden='true'> · </span>
                         <time dateTime={s.latestPublishedAt}>{ago(s.latestPublishedAt)}</time>
                       </>
                     )}
