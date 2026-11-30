@@ -4,10 +4,6 @@ import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { LandingSection, Reveal } from '../LandingSection';
 
-/** Lưới chấm halftone mờ chỉ ở hai lề, không che nội dung. */
-const HALFTONE =
-  'radial-gradient(circle, rgba(23,23,23,0.09) 1px, transparent 1.2px) 0 0 / 14px 14px';
-
 const PILLARS = [
   { key: 'script', Icon: BookOpen, tone: 'text-[#171717]' },
   { key: 'bible', Icon: Sparkles, tone: 'text-violet-600' },
@@ -29,29 +25,38 @@ export const StudioValueStrip: React.FC<StudioValueStripProps> = ({ id = 'mo-stu
       tone='paper'
       aria-labelledby={`${id}-title`}
       className='overflow-hidden'
-      containerClassName='relative'
     >
-      <div
-        aria-hidden='true'
-        className='pointer-events-none absolute inset-y-0 left-0 hidden w-[12vw] max-w-40 lg:block'
-        style={{ background: HALFTONE, maskImage: 'linear-gradient(to right, black, transparent)' }}
-      />
-      <div
-        aria-hidden='true'
-        className='pointer-events-none absolute inset-y-0 right-0 hidden w-[12vw] max-w-40 lg:block'
-        style={{ background: HALFTONE, maskImage: 'linear-gradient(to left, black, transparent)' }}
-      />
+      {/* Tranh mực đen trắng mờ ở hai mép (chỉ màn rộng), fade dần vào giữa để không rối chữ. */}
+      {(['left', 'right'] as const).map((side) => (
+        <img
+          key={side}
+          src='/images/landing/journey-ink.webp'
+          alt=''
+          aria-hidden='true'
+          width={648}
+          height={809}
+          loading='lazy'
+          decoding='async'
+          className={cn(
+            'pointer-events-none absolute inset-y-0 hidden h-full w-[14vw] max-w-60 object-cover opacity-[0.12] grayscale lg:block',
+            side === 'left' ? 'left-0 object-left' : 'right-0 object-right',
+          )}
+          style={{
+            maskImage: `linear-gradient(to ${side === 'left' ? 'right' : 'left'}, black 20%, transparent)`,
+          }}
+        />
+      ))}
 
-      <Reveal>
+      <Reveal className='relative'>
         <h2
           id={`${id}-title`}
-          className='mx-auto max-w-4xl text-center font-serif text-2xl font-bold leading-snug text-[#171717] sm:text-3xl [text-wrap:balance]'
+          className='mx-auto max-w-3xl text-center font-serif text-2xl font-bold leading-snug text-[#171717] lg:text-[1.75rem] [text-wrap:balance]'
         >
           {t('portal.studio.title')}
         </h2>
       </Reveal>
 
-      <ul className='mt-10 grid gap-y-8 sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-stone-300/70'>
+      <ul className='relative mt-10 grid gap-y-8 sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-stone-300/70'>
         {PILLARS.map(({ key, Icon, tone }, i) => (
           <li key={key} className='sm:px-4 lg:px-6 lg:first:pl-0 lg:last:pr-0'>
             <Reveal delay={i * 80}>
