@@ -62,7 +62,7 @@ import { useQuery } from '@tanstack/react-query';
 import { SERIES_QUERY_KEYS } from '@/hooks/queries/useSeries';
 import { getSeriesToken } from '@/roles/producer/lib/seriesTokens';
 import { getProducerBreadcrumb } from './producerBreadcrumb';
-import { AppShellSidebar } from './AppShellSidebar';
+import { AppShellSidebar, type SidebarNavItem } from './AppShellSidebar';
 import { StudioHubTabBar } from './StudioHubTabBar';
 import { SIDEBAR_ID } from './sidebarTheme';
 import { useSidebarTheme } from './useSidebarTheme';
@@ -991,7 +991,7 @@ export function AppShell({
           };
         });
 
-        const sections: { section: string; items: any[] }[] = [
+        const sections: { section: string; items: SidebarNavItem[] }[] = [
           {
             section: t('navigation.letterer.myGroup', 'CỦA TÔI'),
             items: studioItems,

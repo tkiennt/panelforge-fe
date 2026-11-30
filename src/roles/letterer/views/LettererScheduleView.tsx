@@ -91,7 +91,7 @@ export const LettererScheduleView: React.FC = () => {
           const st = task.status;
           if (st === 'ReworkRequired') {
             rework++;
-          } else if (task.isStartable || st === 'InProgress' || st === 'Assigned') {
+          } else if (task.isStartable || st === 'InProgress') {
             ready++;
           }
         }
@@ -161,7 +161,8 @@ export const LettererScheduleView: React.FC = () => {
 
   const hasLoading =
     seriesQuery.isLoading || lettererTodos.isLoading || chapterQueries.some((q) => q.isLoading);
-  const hasError = seriesQuery.isError || lettererTodos.isLotsError;
+  const hasError =
+    seriesQuery.isError || lettererTodos.isLotsError || lettererTodos.isEditionsError;
 
   return (
     <div className='space-y-4 px-7 pb-10 pt-5 max-md:p-4' data-testid='letterer-schedule'>
@@ -179,8 +180,9 @@ export const LettererScheduleView: React.FC = () => {
               size='sm'
               variant='secondary'
               onClick={() => {
-                void seriesQuery.refetch();
-                lettererTodos.refetchLots();
+                if (seriesQuery.isError) void seriesQuery.refetch();
+                if (lettererTodos.isLotsError) lettererTodos.refetchLots();
+                if (lettererTodos.isEditionsError) lettererTodos.refetchEditions();
               }}
             >
               {t('common.retry', 'Thử lại')}

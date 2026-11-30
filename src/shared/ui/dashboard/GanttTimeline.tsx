@@ -52,7 +52,6 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
             {t('producer.schedule.colChapter', 'Chương')}
           </div>
           <div className='relative h-6'>
-            {/* 6 Week Markers */}
             {windowInfo.weeks.map((weekDate, i) => {
               const pct = getTimelinePercent(weekDate, windowInfo.start, windowInfo.windowDays);
               return (
@@ -219,7 +218,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                             <button
                               type='button'
                               onClick={() => onSelectChapter?.(series.id, chapter, phase)}
-                              className={`focus-ring z-5 absolute top-2 h-3.5 cursor-pointer rounded-xs transition-transform hover:scale-y-125 hover:shadow-xs ${
+                              className={`focus-ring z-5 absolute top-2 h-3.5 cursor-pointer rounded-sm transition-transform hover:scale-y-125 hover:shadow-xs ${
                                 phase === 'preProduction'
                                   ? 'bg-violet-500 hover:bg-violet-600'
                                   : phase === 'production'

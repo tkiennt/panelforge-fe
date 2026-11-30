@@ -82,8 +82,9 @@ describe('AppShell Component', () => {
     expect(scriptLink).toHaveAttribute('title', expect.stringMatching(/chỉ đọc/i));
     expect(within(scriptLink).getByTestId('sidebar-item-readonly-icon')).toBeInTheDocument();
     expect(screen.getByText('Series Bible')).toBeInTheDocument();
-    // Artist không được thấy màn Letterer
-    expect(screen.queryByText('Việc của tôi')).not.toBeInTheDocument();
+    // Artist không được thấy điều hướng cấp series của Letterer
+    expect(screen.queryByText('← Việc của tôi')).not.toBeInTheDocument();
+    expect(within(sidebar).queryByText('TÀI NGUYÊN SERIES')).not.toBeInTheDocument();
   });
 
   it('hiển thị mục "Sản xuất chương" cho vai trò LETTERER trong ngữ cảnh Series', () => {
@@ -99,7 +100,7 @@ describe('AppShell Component', () => {
 
     const sidebar = screen.getByTestId('app-shell-sidebar');
     expect(screen.getByText('Sản xuất chương')).toBeInTheDocument();
-    expect(screen.getByText(/Việc của tôi/)).toBeInTheDocument();
+    expect(screen.getByText('← Việc của tôi')).toBeInTheDocument();
     expect(within(sidebar).queryByText('TỔNG QUAN')).not.toBeInTheDocument();
     expect(screen.getByText('Series Bible')).toBeInTheDocument();
     // Letterer không thấy màn Artist hoặc màn cũ

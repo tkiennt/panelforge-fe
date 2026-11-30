@@ -151,6 +151,7 @@ export function useLettererTodos(workspaceId: string): UseLettererTodosResult {
   const editionsQuery = useQuery({
     queryKey: ['letterer-edition-tasks'],
     queryFn: () => chapterEditionService.getMyEditionTasks(),
+    enabled: Boolean(workspaceId),
     staleTime: 30 * 1000,
   });
 
@@ -196,7 +197,7 @@ export function useLettererTodos(workspaceId: string): UseLettererTodosResult {
           readyCount++;
         } else if (st === 'Submitted' || st === 'UnderReview') {
           reviewCount++;
-        } else if (cell.isStartable || st === 'Assigned') {
+        } else if (cell.isStartable) {
           readyPages.push(pageNum);
           readyCount++;
         }

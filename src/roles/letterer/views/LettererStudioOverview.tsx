@@ -233,37 +233,13 @@ export const LettererStudioOverview: React.FC<LettererStudioOverviewProps> = ({
     return groups;
   }, [todosData.todos]);
 
-  if (todosData.isLoading && isLoadingSeries) {
-    return (
-      <div className='flex flex-col gap-6 p-6'>
-        <div className='flex items-center justify-between border-b border-stone-200 pb-4'>
-          <Skeleton className='h-8 w-64' />
-        </div>
-        <div className='grid grid-cols-4 gap-3.5 max-md:grid-cols-2'>
-          <Skeleton className='h-24 rounded-xl' />
-          <Skeleton className='h-24 rounded-xl' />
-          <Skeleton className='h-24 rounded-xl' />
-          <Skeleton className='h-24 rounded-xl' />
-        </div>
-        <div className='grid grid-cols-12 gap-6 max-lg:grid-cols-1'>
-          <div className='col-span-7 max-lg:col-span-1'>
-            <Skeleton className='h-96 rounded-xl' />
-          </div>
-          <div className='col-span-5 max-lg:col-span-1'>
-            <Skeleton className='h-96 rounded-xl' />
-          </div>
-        </div>
-        <div className='grid grid-cols-3 gap-4 max-md:grid-cols-1'>
-          <Skeleton className='h-40 rounded-xl' />
-          <Skeleton className='h-40 rounded-xl' />
-          <Skeleton className='h-40 rounded-xl' />
-        </div>
-      </div>
-    );
-  }
-
   const userName = resolvedUserName || t('letterer.overview.defaultUser', 'bạn');
   const totalTodosCount = todosData.todos.length;
+  const lotsUnknown = todosData.isLotsLoading || todosData.isLotsError;
+  const editionsUnknown = todosData.isEditionsLoading || todosData.isEditionsError;
+  const todosUnknown = lotsUnknown || editionsUnknown;
+  const todosLoading = todosData.isLotsLoading || todosData.isEditionsLoading;
+  const kpiValue = (count: number, unknown: boolean) => (unknown ? '—' : count);
 
   return (
     <div className='flex flex-col gap-6 p-6'>
@@ -273,7 +249,9 @@ export const LettererStudioOverview: React.FC<LettererStudioOverviewProps> = ({
           defaultValue: `Chào ${userName}`,
         })}
         description={
-          totalTodosCount > 0 ? (
+          todosUnknown ? (
+            <Skeleton className='h-4 w-48' />
+          ) : totalTodosCount > 0 ? (
             <span>
               {t('letterer.overview.pendingPrefix', 'Có')}{' '}
               <strong className='font-semibold text-stone-900'>{totalTodosCount}</strong>{' '}
@@ -288,15 +266,15 @@ export const LettererStudioOverview: React.FC<LettererStudioOverviewProps> = ({
       <KpiRow>
         <KpiCard
           label={t('letterer.kpis.readyLabel', 'Trang làm được')}
-          value={todosData.kpis.readyCount}
+          value={kpiValue(todosData.kpis.readyCount, lotsUnknown)}
           subLine={t('letterer.kpis.readySubLine', 'đã duyệt bố cục')}
           subLineTone='doing'
         />
         <KpiCard
           label={t('letterer.kpis.reworkLabel', 'Cần sửa')}
-          value={todosData.kpis.reworkCount}
+          value={kpiValue(todosData.kpis.reworkCount, lotsUnknown)}
           subLine={
-            todosData.kpis.reworkCount > 0
+            !lotsUnknown && todosData.kpis.reworkCount > 0
               ? t('letterer.kpis.reworkSubLine', 'Editor yêu cầu sửa')
               : t('letterer.kpis.none', 'Không có')
           }
@@ -304,9 +282,9 @@ export const LettererStudioOverview: React.FC<LettererStudioOverviewProps> = ({
         />
         <KpiCard
           label={t('letterer.kpis.reviewLabel', 'Chờ Editor duyệt')}
-          value={todosData.kpis.reviewCount}
+          value={kpiValue(todosData.kpis.reviewCount, lotsUnknown)}
           subLine={
-            todosData.kpis.reviewCount > 0
+            !lotsUnknown && todosData.kpis.reviewCount > 0
               ? t('letterer.kpis.reviewSubLine', 'Đã nộp, đang chờ phản hồi')
               : t('letterer.kpis.none', 'Không có')
           }
@@ -314,7 +292,7 @@ export const LettererStudioOverview: React.FC<LettererStudioOverviewProps> = ({
         />
         <KpiCard
           label={t('letterer.kpis.draftEditionsLabel', 'Bản dịch đang làm')}
-          value={todosData.kpis.draftEditionsCount}
+          value={kpiValue(todosData.kpis.draftEditionsCount, editionsUnknown)}
           subLine={t('letterer.kpis.draftEditionsSubLine', 'Bản dịch bạn đang phụ trách')}
           subLineTone='muted'
         />
@@ -329,7 +307,7 @@ export const LettererStudioOverview: React.FC<LettererStudioOverviewProps> = ({
                   <span className='font-bold text-stone-900'>
                     {t('letterer.overview.todosTitle', 'Cần bạn làm')}
                   </span>
-                  <Badge tone='neutral'>{totalTodosCount}</Badge>
+                  {!todosUnknown && <Badge tone='neutral'>{totalTodosCount}</Badge>}
                 </div>
               }
             />
@@ -345,6 +323,8 @@ export const LettererStudioOverview: React.FC<LettererStudioOverviewProps> = ({
                     </Button>
                   }
                 />
+              ) : todosLoading ? (
+                <Skeleton className='h-40 w-full rounded-lg' />
               ) : totalTodosCount === 0 ? (
                 <div className='flex flex-col items-center justify-center p-8 text-center text-stone-500'>
                   <CheckCircle2 className='mb-2 size-10 text-emerald-500' />
@@ -452,6 +432,8 @@ export const LettererStudioOverview: React.FC<LettererStudioOverviewProps> = ({
                     </Button>
                   }
                 />
+              ) : todosData.isEditionsLoading ? (
+                <Skeleton className='h-32 w-full rounded-lg' />
               ) : todosData.editionTasks.length === 0 ? (
                 <div className='flex flex-col items-center justify-center p-8 text-center text-stone-500'>
                   <BookOpen className='mb-2 size-8 text-stone-400' />
@@ -498,6 +480,12 @@ export const LettererStudioOverview: React.FC<LettererStudioOverviewProps> = ({
               </Button>
             }
           />
+        ) : isLoadingSeries || lotsUnknown ? (
+          <div className='grid grid-cols-3 gap-4 max-md:grid-cols-1'>
+            <Skeleton className='h-40 rounded-xl' />
+            <Skeleton className='h-40 rounded-xl' />
+            <Skeleton className='h-40 rounded-xl' />
+          </div>
         ) : relevantSeries.length === 0 ? (
           <div className='rounded-xl border border-stone-200 bg-white p-8 text-center text-stone-500'>
             <p className='text-sm font-medium'>
