@@ -164,5 +164,54 @@
   "serverConnectionError": "Không thể kết nối đến máy chủ.",
   "refresh": "Làm mới",
   "clearFilter": "Xóa bộ lọc",
-  "errorTitle": "Đã xảy ra lỗi"
+  "errorTitle": "Đã xảy ra lỗi",
+  "dashboard": {
+    "status": {
+      "todo": "Chưa làm",
+      "doing": "Đang làm",
+      "review": "Chờ duyệt",
+      "fix": "Cần sửa",
+      "done": "Xong"
+    },
+    "phase": {
+      "preProduction": "Tiền sản xuất",
+      "production": "Sản xuất",
+      "postProduction": "Hậu kỳ",
+      "published": "Đã phát hành"
+    },
+    "phaseShort": {
+      "preProduction": "Tiền SX",
+      "production": "Sản xuất",
+      "postProduction": "Hậu kỳ",
+      "published": "Đã phát hành"
+    },
+    "phaseLower": {
+      "preProduction": "tiền SX",
+      "production": "sản xuất",
+      "postProduction": "hậu kỳ",
+      "published": "đã phát hành"
+    },
+    "editorQueueKind": {
+      "Bible": "Thiết lập",
+      "Script": "Kịch bản",
+      "Layout": "Bố cục",
+      "Page": "Trang",
+      "Resubmitted": "Nộp lại",
+      "Dispute": "Tranh luận",
+      "Translation": "Bản dịch"
+    },
+    "stageStack": {
+      "noTasks": "Chưa có việc",
+      "donePercent": "% đã xong",
+      "legendSuffix": "% = đã xong"
+    },
+    "target": "Mục tiêu {{n}}",
+    "wait": {
+      "ago": "chờ {{time}} ›",
+      "waitingPrefix": "chờ",
+      "minute": "{{count}} phút",
+      "hour": "{{count}} giờ",
+      "day": "{{count}} ngày"
+    }
+  }
 }

@@ -255,6 +255,32 @@ describe('assignmentService', () => {
     expect(result).toEqual(mockCR);
   });
 
+  it('fetchChangeRequests gọi GET /change-requests và trả về danh sách', async () => {
+    const mockCrs = [{ id: 'cr-1', status: 'Open', description: 'Sửa mắt' }];
+    vi.mocked(axiosClient.get).mockResolvedValueOnce({ data: mockCrs });
+
+    const result = await assignmentService.fetchChangeRequests('chap-1', { status: 'Open' });
+    expect(axiosClient.get).toHaveBeenCalledWith('/chapters/chap-1/change-requests', {
+      params: { status: 'Open' },
+    });
+    expect(result).toEqual(mockCrs);
+  });
+
+  it('fetchChangeRequests ném lỗi ra ngoài khi API thất bại', async () => {
+    vi.mocked(axiosClient.get).mockRejectedValueOnce(new Error('500 Internal Server Error'));
+
+    await expect(assignmentService.fetchChangeRequests('chap-1')).rejects.toThrow(
+      '500 Internal Server Error',
+    );
+  });
+
+  it('getChangeRequests bắt lỗi và trả về mảng rỗng khi API thất bại', async () => {
+    vi.mocked(axiosClient.get).mockRejectedValueOnce(new Error('Network error'));
+
+    const result = await assignmentService.getChangeRequests('chap-1');
+    expect(result).toEqual([]);
+  });
+
   it('extractError trích xuất lỗi ASP.NET ProblemDetails errors (Point c)', () => {
     const errorWithProblemDetails = {
       response: {

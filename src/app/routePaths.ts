@@ -55,6 +55,41 @@ export const buildScriptEditorUrl = (
   return buildSeriesPath(workspaceId, seriesId, `script/editor${qStr ? `?${qStr}` : ''}`);
 };
 
+export const buildEditorOverviewUrl = (workspaceId: string): string =>
+  buildWorkspacePath(workspaceId, 'overview');
+
+export const buildEditorReviewQueueUrl = (workspaceId: string, seriesId?: string): string =>
+  buildWorkspacePath(
+    workspaceId,
+    seriesId ? `review-queue?series=${encodeURIComponent(seriesId)}` : 'review-queue',
+  );
+
+/**
+ * Route sản xuất chương của Editor (E07-E12).
+ * Query: chapter, tab, page, lang, sub
+ */
+export const buildEditorProductionUrl = (
+  workspaceId: string,
+  seriesId: string,
+  params?: {
+    chapterId?: string;
+    tab?: 'script' | 'pipeline' | 'review' | 'translations' | string;
+    page?: number | string;
+    lang?: string;
+    sub?: string;
+  },
+): string => {
+  const query = new URLSearchParams();
+  if (params?.chapterId) query.set('chapter', params.chapterId);
+  if (params?.tab) query.set('tab', params.tab);
+  if (params?.page !== undefined && params?.page !== null) query.set('page', String(params.page));
+  if (params?.lang) query.set('lang', params.lang);
+  if (params?.sub) query.set('sub', params.sub);
+  const qStr = query.toString();
+  return buildSeriesPath(workspaceId, seriesId, `production${qStr ? `?${qStr}` : ''}`);
+};
+
+/** Bàn duyệt cấp Series (Producer). Editor mở đường dẫn này sẽ được route chuyển sang review-queue. */
 export const buildEditorDeskUrl = (
   workspaceId: string,
   seriesId: string,
@@ -95,7 +130,7 @@ export const buildChapterScrollReviewUrl = (
   );
 };
 
-/** Tổng quan duyệt của Editor: cấp Series (không có chapterId) hoặc cấp chương (?chapter=<id>). */
+/** Tổng quan duyệt cấp Series/chương (Producer; Editor bị chuyển về review-queue ở route). */
 export const buildEditorDashboardUrl = (
   workspaceId: string,
   seriesId: string,

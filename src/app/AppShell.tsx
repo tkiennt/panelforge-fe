@@ -1,4 +1,4 @@
-import React, { useState, useEffect, Suspense } from 'react';
+import React, { useState, useEffect, useMemo, Suspense } from 'react';
 import { BrandMark } from '@/shared/components/BrandMark';
 import { Outlet, useNavigate, useLocation, useParams } from 'react-router-dom';
 import { MangaProject, SystemRole, WorkspaceRole } from '@/types';
@@ -52,6 +52,7 @@ import {
   HardDrive,
   Gauge,
   ListTodo,
+  ArrowLeft,
 } from 'lucide-react';
 import { AppShellSidebar } from './AppShellSidebar';
 import { StudioHubTabBar } from './StudioHubTabBar';
@@ -65,9 +66,19 @@ import { notificationService } from '@/services/notification.service';
 import { ErrorBoundary } from '@/shared/components/ErrorBoundary';
 import { RouteFallback } from '@/shared/components/RouteFallback';
 import { StudioSwitcher } from '@/shared/components/StudioSwitcher';
+import { useQuery } from '@tanstack/react-query';
+import { seriesService } from '@/services/series.service';
+import { bibleService } from '@/services/bible.service';
+import { chapterService, type ChapterDto } from '@/services/chapter.service';
+import { chapterStatusToPhase } from '@/shared/ui/dashboard/statusTokens';
+import { useEditorQueue, filterEditorSeries } from '@/roles/editor/hooks';
+import { EditorBreadcrumb } from './editorBreadcrumb';
+import { getAvatarColor } from '@/shared/ui/dashboard';
 import {
   buildChapterManagementUrl,
   buildChapterReaderUrl,
+  buildEditorProductionUrl,
+  buildEditorReviewQueueUrl,
   buildProductionWorkspaceUrl,
   buildScriptReviewUrl,
   buildSeriesExportUrl,
@@ -75,6 +86,7 @@ import {
 } from './routePaths';
 
 export interface CurrentUser {
+  id?: string;
   name: string;
   role: SystemRole | string;
   workspaceRole?: WorkspaceRole | null;
@@ -231,11 +243,6 @@ export function AppShell({
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
   const searchParams = new URLSearchParams(location.search);
-  const chapterId = params.chapterId || searchParams.get('chapterId');
-  const chapterQuery = chapterId ? `?chapterId=${encodeURIComponent(chapterId)}` : '';
-  const rawChapterNumber = chapterId?.replace(/^chapter-?/i, '').replace(/^chap-?/i, '') ?? '';
-  const chapterNumberLabel = /^\d+$/.test(rawChapterNumber) ? rawChapterNumber : null;
-
   const isReader =
     currentUser.activeRoles?.includes('READER') ||
     currentUser.role === 'READER' ||
@@ -250,6 +257,14 @@ export function AppShell({
     : currentUser.activeRoles && currentUser.activeRoles.length > 0
       ? String(currentUser.activeRoles[0]).toUpperCase()
       : 'PRODUCER';
+
+  const isEditor = effectiveRole === 'EDITOR';
+  const isEditorProductionRoute = isEditor && location.pathname.includes('/production');
+  const chapterId =
+    params.chapterId ||
+    searchParams.get('chapterId') ||
+    (isEditorProductionRoute ? searchParams.get('chapter') : null);
+  const chapterQuery = chapterId ? `?chapterId=${encodeURIComponent(chapterId)}` : '';
 
   const isSeriesContext = !!seriesId;
   // Studio level (Context 1) is a top-bar-only layout: the series sidebar belongs to Context 2.
@@ -273,6 +288,77 @@ export function AppShell({
   const effectiveActiveSeries = isSeriesContext
     ? activeSeries
     : { title: activeWorkspace?.name || 'Studio Workspace', subtitle: 'Overview' };
+
+  const editorQueue = useEditorQueue(isEditor && workspaceId ? workspaceId : '', {
+    currentUserId: currentUser?.id,
+    workspaceRole: currentUser?.workspaceRole,
+  });
+
+  const { data: allWorkspaceSeries = [] } = useQuery({
+    queryKey: ['app-shell-series-list', workspaceId],
+    queryFn: () => seriesService.getSeriesList(workspaceId!),
+    enabled: Boolean(workspaceId && isEditor),
+    staleTime: 60 * 1000,
+  });
+
+  const editorAssignedSeries = React.useMemo(() => {
+    if (!isEditor) return [];
+    return filterEditorSeries(
+      allWorkspaceSeries,
+      currentUser?.id ?? null,
+      currentUser?.workspaceRole || '',
+      {
+        currentUserId: currentUser?.id,
+        workspaceRole: currentUser?.workspaceRole,
+      },
+    );
+  }, [allWorkspaceSeries, currentUser, isEditor]);
+
+  const { data: sidebarChaptersData } = useQuery({
+    queryKey: ['chapters', seriesId],
+    queryFn: () => (seriesId ? chapterService.getChaptersBySeries(seriesId, 1, 100) : null),
+    enabled: Boolean(isEditor && isSeriesContext && seriesId),
+  });
+
+  const sidebarChapters: ChapterDto[] = useMemo(() => {
+    if (!sidebarChaptersData) return [];
+    if (Array.isArray(sidebarChaptersData)) return sidebarChaptersData;
+    return (sidebarChaptersData as { items?: ChapterDto[] }).items || [];
+  }, [sidebarChaptersData]);
+
+  const defaultProductionChapter = useMemo(() => {
+    if (sidebarChapters.length === 0) return null;
+    const sorted = [...sidebarChapters].sort((a, b) => a.chapterNumber - b.chapterNumber);
+    const inProd = sorted.find((c) => chapterStatusToPhase(c.status) === 'production');
+    if (inProd) return inProd;
+    const inActive = sorted.find((c) => chapterStatusToPhase(c.status) !== 'published');
+    if (inActive) return inActive;
+    const published = sorted.filter((c) => chapterStatusToPhase(c.status) === 'published');
+    if (published.length > 0) return published[published.length - 1];
+    return sorted[0];
+  }, [sidebarChapters]);
+
+  const rawChapterNumber = chapterId?.replace(/^chapter-?/i, '').replace(/^chap-?/i, '') ?? '';
+  let chapterNumberLabel = /^\d+$/.test(rawChapterNumber) ? rawChapterNumber : null;
+  if (!chapterNumberLabel && chapterId && sidebarChapters.length > 0) {
+    const matched = sidebarChapters.find((c) => c.id === chapterId);
+    if (matched) {
+      chapterNumberLabel = String(matched.chapterNumber);
+    }
+  }
+
+  const currentChapter = sidebarChapters.find((c) => c.id === chapterId);
+  const currentChapterPhase = currentChapter ? chapterStatusToPhase(currentChapter.status) : null;
+
+  const { data: bibleDesignQueue = [] } = useQuery({
+    queryKey: ['bible-design-queue', seriesId],
+    queryFn: () => bibleService.getBibleDesignQueue(seriesId!),
+    enabled: Boolean(isEditor && isSeriesContext && seriesId),
+    staleTime: 30 * 1000,
+  });
+  const hasPendingBibleItems = (bibleDesignQueue ?? []).some(
+    (b) => b.reviewStatus === 'ConceptSubmitted' || (b.reviewStatus as unknown) === 2,
+  );
 
   // Dynamic configuration based on context
   const getNavSections = () => {
@@ -443,46 +529,109 @@ export function AppShell({
 
     if (effectiveRole === 'EDITOR') {
       if (isSeriesContext) {
+        const seriesPendingCount = seriesId ? (editorQueue.countsBySeries[seriesId] ?? 0) : 0;
+        const productionHref = buildEditorProductionUrl(workspaceId!, seriesId!, {
+          chapterId: defaultProductionChapter?.id,
+        });
+
         return [
           {
-
-            section: t('navigation.sidebar.chapterProduction', 'SẢN XUẤT CHƯƠNG'),
+            section: t('navigation.sections.seriesResources', 'TÀI NGUYÊN SERIES'),
             items: [
               {
-                icon: ShieldCheck,
-                label: t('navigation.menu.reviewDesk', 'Bàn duyệt'),
-                href: `/workspaces/${workspaceId}/series/${seriesId}/editor/desk`,
-              },
-            ],
-          },
-          {
-            section: t('navigation.sections.seriesManagement', 'QUẢN LÝ SERIES'),
-            items: [
-              {
-                icon: BookOpen,
-                label: t('navigation.menu.readSeries', 'Đọc bộ truyện'),
-                href: `/workspaces/${workspaceId}/series/${seriesId}/read`,
+                icon: LayoutDashboard,
+                label: t('navigation.menu.seriesOverview', 'Tổng quan series'),
+                href: `/workspaces/${workspaceId}/series/${seriesId}/overview`,
               },
               {
                 icon: BookMarked,
                 label: t('navigation.menu.bible', 'Series Bible'),
                 href: `/workspaces/${workspaceId}/series/${seriesId}/bible`,
-                badge: { type: 'text', text: 'VAULT', color: 'bg-stone-100 text-stone-600' },
+                badge: hasPendingBibleItems
+                  ? {
+                      type: 'text',
+                      text: t('navigation.badges.pendingReview', 'chờ duyệt'),
+                      color: 'bg-amber-100 text-amber-800',
+                    }
+                  : undefined,
+              },
+              {
+                icon: Users,
+                label: t('navigation.menu.seriesCrew', 'Nhân sự'),
+                href: `/workspaces/${workspaceId}/series/${seriesId}/crew`,
+              },
+            ],
+          },
+          {
+            section: t('navigation.sections.production', 'SẢN XUẤT'),
+            items: [
+              {
+                icon: Kanban,
+                label: t('navigation.menu.chapterProduction', 'Sản xuất chương'),
+                href: productionHref,
+                isActive: location.pathname.includes('/production'),
+                badge:
+                  seriesPendingCount > 0
+                    ? {
+                        type: 'count',
+                        count: seriesPendingCount,
+                        color: 'bg-rose-500 text-white',
+                      }
+                    : undefined,
               },
             ],
           },
         ];
       } else {
+        const studioItems = [
+          {
+            icon: LayoutDashboard,
+            label: t('navigation.menu.overview', 'Tổng quan'),
+            href: `/workspaces/${workspaceId}/overview`,
+          },
+          {
+            icon: ShieldCheck,
+            label: t('navigation.menu.reviewQueue', 'Cần duyệt'),
+            href: `/workspaces/${workspaceId}/review-queue`,
+            badge:
+              editorQueue.queue.length > 0
+                ? {
+                    type: 'count',
+                    count: editorQueue.queue.length,
+                    color: 'bg-rose-500 text-white',
+                  }
+                : undefined,
+          },
+          {
+            icon: Calendar,
+            label: t('navigation.menu.schedule', 'Lịch hạn'),
+            href: `/workspaces/${workspaceId}/schedule`,
+          },
+        ];
+
+        const seriesItems = editorAssignedSeries.map((s) => {
+          const count = editorQueue.countsBySeries[s.id] ?? 0;
+          return {
+            icon: () => (
+              <span
+                className={`w-2 h-2 rounded-[2px] shrink-0 ${getAvatarColor(s.id)}`}
+                aria-hidden='true'
+              />
+            ),
+            label: s.title,
+            href: `/workspaces/${workspaceId}/series/${s.id}/overview`,
+            badge: count > 0 ? { type: 'count', count } : '›',
+          };
+        });
+
         return [
           {
-            section: t('navigation.sections.desk'),
-            items: [
-              {
-                icon: LayoutDashboard,
-                label: t('navigation.menu.studioWorkspaces'),
-                href: seriesListHref,
-              },
-            ],
+            section: t('navigation.sections.studio', 'STUDIO'),
+            items: studioItems,
+          },
+          {
+            section: t('navigation.sections.series', 'SERIES'),
+            items: seriesItems,
           },
         ];
       }
@@ -865,7 +1014,11 @@ export function AppShell({
 
   const renderBadge = (badge: any) => {
     if (!badge) return null;
+    if (React.isValidElement(badge)) return badge;
     if (typeof badge === 'number' || typeof badge === 'string') {
+      if (badge === '›') {
+        return <span className='pf-sb-muted text-xs select-none'>›</span>;
+      }
       return (
         <span className='px-1.5 py-0.5 rounded-full bg-stone-100 text-stone-600 font-bold text-xs shrink-0'>
           {badge}
@@ -873,8 +1026,9 @@ export function AppShell({
       );
     }
     if (badge.type === 'count') {
+      const colorClass = badge.color || 'bg-stone-100 text-stone-600';
       return (
-        <span className='px-1.5 py-0.5 rounded-full bg-stone-100 text-stone-600 font-bold text-xs shrink-0'>
+        <span className={`px-1.5 py-0.5 rounded-full font-bold text-xs shrink-0 ${colorClass}`}>
           {badge.count}
         </span>
       );
@@ -933,6 +1087,7 @@ export function AppShell({
             isReader={isReader}
             navSections={navSections}
             handleNavClick={handleNavClick}
+            onNavigate={onNavigate}
             renderBadge={renderBadge}
             unreadNotificationCount={unreadNotifications}
             onOpenNotifications={handleOpenNotifications}
@@ -966,6 +1121,7 @@ export function AppShell({
           isReader={isReader}
           navSections={navSections}
           handleNavClick={handleNavClick}
+          onNavigate={onNavigate}
           renderBadge={renderBadge}
           onLogout={onLogout}
           onSelectSeries={onSelectSeries}
@@ -1045,6 +1201,31 @@ export function AppShell({
                   </span>
                 </div>
               </div>
+            ) : effectiveRole === 'EDITOR' ? (
+              <EditorBreadcrumb
+                workspaceId={workspaceId}
+                activeWorkspace={activeWorkspace as any}
+                activeSeries={effectiveActiveSeries}
+                seriesId={seriesId}
+                chapterId={chapterId}
+                chapterNumberLabel={chapterNumberLabel}
+                chapterPhase={currentChapterPhase}
+                location={location}
+                isStudioHome={isStudioHome}
+                onSelectStudio={(ws) => {
+                  navigate(`/workspaces/${ws.id}`);
+                }}
+                onCreateNewStudio={() => navigate('/workspaces?create=true')}
+                onNavigateSeries={() =>
+                  navigate(
+                    getRoleDefaultPath(
+                      currentUser.workspaceRole || currentUser.role,
+                      workspaceId,
+                      seriesId,
+                    ),
+                  )
+                }
+              />
             ) : (
               <nav className='flex items-center text-xs font-semibold text-stone-900 min-w-0'>
                 {/* Không dùng truncate (overflow hidden) trên nav: sẽ cắt mất dropdown của StudioSwitcher */}

@@ -19,7 +19,14 @@
     "studioManagement": "QUẢN LÝ STUDIO",
     "publisherDesk": "BÀN PHÁT HÀNH",
     "productionUtilities": "TIỆN ÍCH SẢN XUẤT",
-    "qualityReview": "KIỂM DUYỆT"
+    "qualityReview": "KIỂM DUYỆT",
+    "seriesResources": "TÀI NGUYÊN SERIES",
+    "production": "SẢN XUẤT",
+    "studio": "STUDIO",
+    "series": "SERIES"
+  },
+  "badges": {
+    "pendingReview": "chờ duyệt"
   },
   "writerSections": {
     "overview": "TỔNG QUAN",
@@ -28,6 +35,9 @@
     "collaboration": "PHỐI HỢP"
   },
   "menu": {
+    "overview": "Tổng quan",
+    "reviewQueue": "Cần duyệt",
+    "schedule": "Lịch hạn",
     "dashboard": "Dashboard",
     "seriesDashboard": "Series Dashboard",
     "systemDashboard": "System Dashboard",
@@ -66,6 +76,7 @@
     "readerStats": "Lượt đọc",
     "revenue": "Doanh thu",
     "chapterManagement": "Quản lý chương",
+    "chapterProduction": "Sản xuất chương",
     "publisherManagement": "Quản lý Xuất bản",
     "publisherDesk": "Bàn Làm Việc Publisher",
     "progressAndTasks": "Tiến độ & Giao việc",
@@ -90,7 +101,9 @@
     "productionScript": "Kịch bản",
     "readerAndReview": "Đọc thử & Soát trang",
     "handoff": "Bàn giao",
-    "seriesOverview": "Tổng quan series"
+    "seriesOverview": "Tổng quan series",
+    "backToStudio": "Tổng quan studio",
+    "seriesCrew": "Nhân sự"
   },
   "header": {
     "searchPlaceholder": "Tìm kiếm khung tranh, thoại, tư liệu...",
@@ -140,6 +153,8 @@
     },
     "publisherSubtitle": "Hệ thống xuất bản",
     "backToStudio": "Về Sảnh Studio",
+    "backToOverview": "Tổng quan studio",
+    "switchSeries": "Đổi series",
     "activeSeriesLabel": "BỘ TRUYỆN ĐANG MỞ",
     "activeWorkspaceLabel": "WORKSPACE HIỆN TẠI",
     "chapterProduction": "SẢN XUẤT CHƯƠNG",

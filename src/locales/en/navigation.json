@@ -19,7 +19,14 @@
     "studioManagement": "STUDIO MANAGEMENT",
     "publisherDesk": "PUBLISHER DESK",
     "productionUtilities": "PRODUCTION UTILITIES",
-    "qualityReview": "QUALITY REVIEW"
+    "qualityReview": "QUALITY REVIEW",
+    "seriesResources": "SERIES RESOURCES",
+    "production": "PRODUCTION",
+    "studio": "STUDIO",
+    "series": "SERIES"
+  },
+  "badges": {
+    "pendingReview": "pending review"
   },
   "writerSections": {
     "overview": "OVERVIEW",
@@ -28,6 +35,9 @@
     "collaboration": "COLLABORATION"
   },
   "menu": {
+    "overview": "Overview",
+    "reviewQueue": "Review Queue",
+    "schedule": "Schedule",
     "dashboard": "Dashboard",
     "seriesDashboard": "Series Dashboard",
     "systemDashboard": "System Dashboard",
@@ -66,6 +76,7 @@
     "readerStats": "Reader stats",
     "revenue": "Revenue",
     "chapterManagement": "Chapter Management",
+    "chapterProduction": "Chapter Production",
     "publisherManagement": "Publishing Management",
     "publisherDesk": "Publisher Desk",
     "progressAndTasks": "Progress & Assignments",
@@ -90,7 +101,9 @@
     "productionScript": "Script",
     "readerAndReview": "Reader & Page Review",
     "handoff": "Handoff",
-    "seriesOverview": "Series overview"
+    "seriesOverview": "Series overview",
+    "backToStudio": "Studio overview",
+    "seriesCrew": "Crew"
   },
   "header": {
     "searchPlaceholder": "Search frames, dialogues, assets...",
@@ -140,6 +153,8 @@
     },
     "publisherSubtitle": "Publishing System",
     "backToStudio": "Back to Studio Hub",
+    "backToOverview": "Studio Overview",
+    "switchSeries": "Switch series",
     "activeSeriesLabel": "OPEN SERIES",
     "activeWorkspaceLabel": "CURRENT WORKSPACE",
     "chapterProduction": "CHAPTER PRODUCTION",

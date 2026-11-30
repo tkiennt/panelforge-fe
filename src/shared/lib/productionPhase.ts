@@ -44,3 +44,33 @@ export const chapterPhase = (row: ChapterReviewStatsDto): ProductionPhase => {
 // Aliases tương thích ngược
 export const isReadyForChapterApproval = isReadyForSignOff;
 export const phaseOf = chapterPhase;
+
+export type ChapterProductionPhase =
+  'preProduction' | 'production' | 'postProduction' | 'published';
+
+/**
+ * Ánh xạ ChapterStatus hoặc ChapterReviewStatsDto sang 4 giai đoạn chương Dashboard:
+ * - 'PreProduction' -> 'preProduction'
+ * - 'InProduction' -> 'production'
+ * - 'ChapterApproved' -> 'postProduction'
+ * - 'HandedOffAndPublished' -> 'published'
+ */
+export const chapterStatusToPhase = (
+  statusOrRow?: string | { status?: string | null } | null,
+): ChapterProductionPhase => {
+  const status =
+    typeof statusOrRow === 'object' && statusOrRow !== null ? statusOrRow.status : statusOrRow;
+
+  switch (status) {
+    case 'PreProduction':
+      return 'preProduction';
+    case 'InProduction':
+      return 'production';
+    case 'ChapterApproved':
+      return 'postProduction';
+    case 'HandedOffAndPublished':
+      return 'published';
+    default:
+      return 'preProduction';
+  }
+};
