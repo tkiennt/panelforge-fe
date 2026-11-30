@@ -218,6 +218,25 @@
     "sceneMissingDesc": "The scene the Editor commented on is no longer in this chapter."
   },
   "scriptStudio": {
+    "consistency": {
+      "drawerTitle": "Consistency",
+      "closeDrawer": "Close Consistency drawer",
+      "toolbarLabel": "Consistency",
+      "toolbarBadgeTooltip": "{count} open consistency findings — click to inspect",
+      "toolbarCleanTooltip": "No open consistency findings — click to check",
+      "recheckBtn": "Re-check",
+      "rechecking": "Checking...",
+      "recheckError": "Failed to run consistency check.",
+      "loadError": "Failed to load consistency findings.",
+      "summaryOpen": "{open} open findings ({blocking} blocking)",
+      "summaryClean": "No open consistency findings detected.",
+      "emptyOpen": "This script currently has no open consistency findings.",
+      "jumpToLine": "Jump to script line",
+      "noLineAttached": "Chapter-level finding (no specific line)",
+      "mutedSectionTitle": "Stale / Dismissed ({count})",
+      "staleLabel": "Stale – needs recheck",
+      "gutterTooltip": "Consistency issue: {message}"
+    },
     "aiPanel": {
       "writingFor": "Writing for",
       "changeScene": "Switch scene",

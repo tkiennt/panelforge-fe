@@ -218,6 +218,25 @@
     "sceneMissingDesc": "Phân cảnh Editor nhận xét không còn trong chương này."
   },
   "scriptStudio": {
+    "consistency": {
+      "drawerTitle": "Nhất quán",
+      "closeDrawer": "Đóng ngăn kéo Nhất quán",
+      "toolbarLabel": "Nhất quán",
+      "toolbarBadgeTooltip": "{count} lỗi nhất quán đang mở — bấm để xem chi tiết",
+      "toolbarCleanTooltip": "Không có lỗi nhất quán đang mở — bấm để kiểm tra",
+      "recheckBtn": "Kiểm lại",
+      "rechecking": "Đang kiểm...",
+      "recheckError": "Không thể chạy kiểm tra nhất quán.",
+      "loadError": "Không thể tải danh sách lỗi nhất quán.",
+      "summaryOpen": "{open} lỗi đang mở ({blocking} lỗi chặn)",
+      "summaryClean": "Chưa phát hiện lỗi nhất quán nào đang mở.",
+      "emptyOpen": "Kịch bản hiện không có lỗi nhất quán đang mở.",
+      "jumpToLine": "Nhảy tới dòng kịch bản",
+      "noLineAttached": "Lỗi cấp chương (không gắn dòng cụ thể)",
+      "mutedSectionTitle": "Đã cũ / Đã bỏ qua ({count})",
+      "staleLabel": "Cũ – cần kiểm lại",
+      "gutterTooltip": "Lỗi nhất quán: {message}"
+    },
     "aiPanel": {
       "writingFor": "Đang viết cho",
       "changeScene": "Đổi phân cảnh",

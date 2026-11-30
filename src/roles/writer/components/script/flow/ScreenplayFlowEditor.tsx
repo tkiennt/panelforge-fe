@@ -11,6 +11,7 @@ import StarterKit from '@tiptap/starter-kit';
 import { Plugin, PluginKey, TextSelection } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import {
+  AlertTriangle,
   ArrowRight,
   Clapperboard,
   FileDown,
@@ -18,6 +19,7 @@ import {
   Loader2,
   MessageSquare,
   Save,
+  ShieldAlert,
   Sparkles,
   X,
   Zap,
@@ -26,7 +28,8 @@ import { useTranslation } from '@/lib/i18n';
 import { SceneDetailDto } from '@/services/scriptLine.service';
 import type { NextLineKind } from '@/services/aiAgents.service';
 import { PageDto } from '@/services/page.service';
-import { PanelDto } from '@/types/pipeline';
+import { ConsistencyFindingDto, PanelDto } from '@/types/pipeline';
+import { OPEN_FINDING_STATUSES } from '@/shared/features/script-review/reviewModel';
 import { ScriptCommentDto } from '@/services/chapter.service';
 import { BibleEntryDto } from '@/services/bible.service';
 import { GN_ELEMENTS, GnElement } from './grammar/scriptGrammar';
@@ -104,6 +107,11 @@ export interface ScreenplayFlowEditorProps {
   activeRightDrawer?: string | null;
   onToggleRightDrawer?: (drawer: any) => void;
   openFindingsCount?: number;
+  blockingFindingsCount?: number;
+  findings?: ConsistencyFindingDto[];
+  highlightedFindingLineId?: string | null;
+  findingJumpSeq?: number;
+  onOpenConsistencyDrawer?: () => void;
   onOpenAiPromptModal?: () => void;
   onOpenAiDraft?: () => void;
   onOpenAiStoryboard?: () => void;
@@ -138,8 +146,14 @@ export interface ScreenplayFlowEditorProps {
 const SHEET_CSS = `
 .gn-sheet .ProseMirror { outline: none; font-family: 'Courier Prime', 'Courier New', ui-monospace, monospace;
   font-size: 14px; line-height: 1.75rem; color: #18181B; caret-color: #EA580C; min-height: auto; }
-.gn-sheet .gn-line { clear: both; min-height: 1.75rem; white-space: pre-wrap; word-break: break-word; }
+.gn-sheet .gn-line { position: relative; clear: both; min-height: 1.75rem; white-space: pre-wrap; word-break: break-word; }
 .gn-sheet .gn-comment-highlight { background-color: #FDE047; border-radius: 2px; padding: 1px 2px; color: #0c0a09; }
+.gn-sheet .gn-finding-line-active { background-color: #FEF3C7; border-radius: 4px; box-shadow: 0 0 0 2px #F59E0B; }
+.gn-sheet .gn-finding-line-active[data-finding-severity='Blocking'] { background-color: #FFE4E6; box-shadow: 0 0 0 2px #E11D48; }
+.gn-sheet .gn-finding-gutter { position: absolute; left: -1.55rem; top: 0.25rem; width: 1.15rem; height: 1.15rem; border-radius: 9999px; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; line-height: 1; cursor: pointer; user-select: none; font-family: ui-sans-serif, system-ui, sans-serif; }
+.gn-sheet .gn-finding-gutter-blocking { background: #FFE4E6; color: #BE123C; border: 1px solid #FDA4AF; }
+.gn-sheet .gn-finding-gutter-warning { background: #FEF3C7; color: #B45309; border: 1px solid #FCD34D; }
+.gn-sheet .gn-finding-gutter-info { background: #F5F5F4; color: #57534E; border: 1px solid #D6D3D1; }
 .gn-sheet .gn-page { margin-top: 3.5rem; padding-top: 1rem; border-top: 2px solid #D4CBBF;
   font-weight: 800; font-size: 16px; letter-spacing: .05em; color: #18181B; }
 .gn-sheet .gn-page:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
@@ -209,6 +223,11 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
   activeRightDrawer,
   onToggleRightDrawer,
   openFindingsCount,
+  blockingFindingsCount = 0,
+  findings,
+  highlightedFindingLineId,
+  findingJumpSeq = 0,
+  onOpenConsistencyDrawer,
   onOpenAiPromptModal,
   onOpenAiDraft,
   onOpenAiStoryboard,
@@ -270,6 +289,103 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
 
   const commentsRef = useRef<ScriptCommentDto[]>([]);
   commentsRef.current = comments || [];
+
+  const findingsRef = useRef<ConsistencyFindingDto[]>([]);
+  findingsRef.current = findings || [];
+  const highlightedFindingLineIdRef = useRef<string | null>(null);
+  highlightedFindingLineIdRef.current = highlightedFindingLineId ?? null;
+  const openConsistencyRef = useRef<(() => void) | undefined>(undefined);
+  openConsistencyRef.current =
+    onOpenConsistencyDrawer ??
+    (onToggleRightDrawer ? () => onToggleRightDrawer('consistency') : undefined);
+
+  const findingsPlugin = useMemo(() => {
+    const openStatuses = new Set(OPEN_FINDING_STATUSES);
+    const severityRank = (s: string) => (s === 'Blocking' ? 3 : s === 'Warning' ? 2 : 1);
+    return new Plugin({
+      key: new PluginKey('consistencyFindingIndicators'),
+      props: {
+        decorations(state) {
+          const list = findingsRef.current;
+          const highlightedId = highlightedFindingLineIdRef.current;
+          const openWithLine = list.filter(
+            (f) => f.scriptLineId && openStatuses.has(String(f.status)),
+          );
+          if (openWithLine.length === 0 && !highlightedId) return null;
+
+          const byLine = new Map<string, ConsistencyFindingDto[]>();
+          for (const f of openWithLine) {
+            if (!f.scriptLineId) continue;
+            const arr = byLine.get(f.scriptLineId) ?? [];
+            arr.push(f);
+            byLine.set(f.scriptLineId, arr);
+          }
+
+          const decos: Decoration[] = [];
+          state.doc.forEach((node, offset) => {
+            const refId = node.attrs.refId as string | null;
+            if (!refId) return;
+            const matches = byLine.get(refId) ?? [];
+            const isHighlighted = highlightedId === refId;
+            if (matches.length === 0 && !isHighlighted) return;
+
+            const sorted = [...matches].sort(
+              (a, b) => severityRank(String(b.severity)) - severityRank(String(a.severity)),
+            );
+            const topSeverity = sorted[0] ? String(sorted[0].severity) : 'Warning';
+
+            const nodeAttrs: Record<string, string> = {
+              'data-finding-line-id': refId,
+              'data-finding-severity': topSeverity,
+            };
+            if (isHighlighted) {
+              nodeAttrs.class = 'gn-finding-line-active';
+              nodeAttrs['data-finding-active'] = 'true';
+            }
+            decos.push(Decoration.node(offset, offset + node.nodeSize, nodeAttrs));
+
+            if (matches.length > 0) {
+              const severityTone =
+                topSeverity === 'Blocking'
+                  ? 'blocking'
+                  : topSeverity === 'Warning'
+                    ? 'warning'
+                    : 'info';
+              const summaryText = sorted.map((m) => m.message).join(' · ');
+              decos.push(
+                Decoration.widget(
+                  offset + 1,
+                  () => {
+                    const badge = document.createElement('span');
+                    badge.className = `gn-finding-gutter gn-finding-gutter-${severityTone}`;
+                    badge.setAttribute('data-testid', `line-finding-gutter-${refId}`);
+                    badge.setAttribute('data-finding-severity', topSeverity);
+                    badge.setAttribute('role', 'button');
+                    badge.setAttribute('tabindex', '0');
+                    badge.setAttribute('contenteditable', 'false');
+                    badge.setAttribute('title', summaryText);
+                    badge.setAttribute('aria-label', summaryText);
+                    badge.textContent = topSeverity === 'Blocking' ? '!' : '▲';
+                    badge.addEventListener('mousedown', (ev) => {
+                      ev.preventDefault();
+                      ev.stopPropagation();
+                      openConsistencyRef.current?.();
+                    });
+                    return badge;
+                  },
+                  {
+                    side: -1,
+                    key: `finding-gutter-${refId}-${topSeverity}-${matches.length}`,
+                  },
+                ),
+              );
+            }
+          });
+          return DecorationSet.create(state.doc, decos);
+        },
+      },
+    });
+  }, []);
 
   const commentsPlugin = useMemo(() => {
     return new Plugin({
@@ -378,7 +494,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
         Extension.create({
           name: 'scriptCommentHighlights',
           addProseMirrorPlugins() {
-            return [commentsPlugin];
+            return [commentsPlugin, findingsPlugin];
           },
         }),
       ],
@@ -484,6 +600,13 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
     }
   }, [editor, comments]);
 
+  // Cập nhật gutter icon & highlight khi danh sách lỗi nhất quán thay đổi
+  useEffect(() => {
+    if (editor && !editor.isDestroyed) {
+      editor.view.dispatch(editor.state.tr.setMeta('findingsUpdated', true));
+    }
+  }, [editor, findings, highlightedFindingLineId]);
+
   const scrollToLine = useCallback(
     (scriptLineId?: string | null) => {
       if (!editor || !scriptLineId) return;
@@ -513,6 +636,12 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
       scrollToLine(activeLineId);
     }
   }, [activeLineId, scrollToLine]);
+
+  useEffect(() => {
+    if (highlightedFindingLineId) {
+      scrollToLine(highlightedFindingLineId);
+    }
+  }, [highlightedFindingLineId, findingJumpSeq, scrollToLine]);
 
   useEffect(() => {
     if (activePanel?.pageNumber && activePanel?.panelNumber && editor) {
@@ -810,6 +939,60 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
             })}
           </div>
         </div>
+
+        {(openFindingsCount !== undefined || onOpenConsistencyDrawer || onToggleRightDrawer) && (
+          <div className='flex items-center gap-1.5 shrink-0 ml-2'>
+            <button
+              type='button'
+              data-testid='toolbar-consistency-badge'
+              data-severity={
+                (openFindingsCount ?? 0) > 0
+                  ? blockingFindingsCount > 0
+                    ? 'blocking'
+                    : 'warning'
+                  : 'clean'
+              }
+              aria-pressed={activeRightDrawer === 'consistency'}
+              title={
+                (openFindingsCount ?? 0) > 0
+                  ? t('scriptStudio.consistency.toolbarBadgeTooltip', {
+                      count: openFindingsCount ?? 0,
+                    })
+                  : t('scriptStudio.consistency.toolbarCleanTooltip')
+              }
+              onClick={() => {
+                if (onOpenConsistencyDrawer) onOpenConsistencyDrawer();
+                else onToggleRightDrawer?.('consistency');
+              }}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-semibold transition-all cursor-pointer ${
+                (openFindingsCount ?? 0) > 0
+                  ? blockingFindingsCount > 0
+                    ? 'bg-rose-50 text-rose-700 border-rose-300 hover:bg-rose-100'
+                    : 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100'
+                  : activeRightDrawer === 'consistency'
+                    ? 'bg-[#EA580C] text-white border-[#EA580C]'
+                    : 'bg-white text-stone-600 border-stone-200 hover:bg-stone-100'
+              }`}
+            >
+              {(openFindingsCount ?? 0) > 0 && blockingFindingsCount > 0 ? (
+                <ShieldAlert className='w-3.5 h-3.5 shrink-0' aria-hidden='true' />
+              ) : (
+                <AlertTriangle className='w-3.5 h-3.5 shrink-0' aria-hidden='true' />
+              )}
+              <span>{t('scriptStudio.consistency.toolbarLabel')}</span>
+              {(openFindingsCount ?? 0) > 0 && (
+                <span
+                  data-testid='toolbar-consistency-count'
+                  className={`px-1.5 py-0.2 rounded-full text-[11px] font-bold font-mono ${
+                    blockingFindingsCount > 0 ? 'bg-rose-600 text-white' : 'bg-amber-500 text-white'
+                  }`}
+                >
+                  {openFindingsCount}
+                </span>
+              )}
+            </button>
+          </div>
+        )}
       </div>
 
       {flowAiSlot && (
