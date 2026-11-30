@@ -14,7 +14,10 @@ const GENRE_TONES: Record<LandingGenre | 'none', { paper: string; ink: string; a
 };
 
 interface LandingCoverProps {
-  series: Pick<LandingSeries, 'title' | 'studioName' | 'genre' | 'coverUrl'>;
+  series: Pick<
+    LandingSeries,
+    'title' | 'studioName' | 'genre' | 'coverUrl' | 'coverPosition' | 'coverZoom'
+  >;
   className?: string;
   /** Ảnh ở màn đầu (LCP) thì tải ngay với ưu tiên cao. */
   priority?: boolean;
@@ -55,6 +58,10 @@ export const LandingCover: React.FC<LandingCoverProps> = ({
           loading={priority ? 'eager' : 'lazy'}
           fetchPriority={priority ? 'high' : 'auto'}
           onError={() => setFailed(true)}
+          style={{
+            objectPosition: series.coverPosition,
+            transform: series.coverZoom ? `scale(${series.coverZoom})` : undefined,
+          }}
           className='h-full w-full object-cover'
         />
       ) : (

@@ -59,7 +59,7 @@ export const HeroSpotlight: React.FC<HeroSpotlightProps> = ({
         containerClassName='py-8 md:py-10'
       >
         <div className='grid gap-8 lg:grid-cols-[minmax(0,11fr)_minmax(0,9fr)]'>
-          <div className='aspect-[16/10] animate-pulse rounded-2xl bg-stone-200/70' />
+          <div className='aspect-video animate-pulse rounded-2xl bg-stone-200/70' />
           <div className='space-y-4 self-center'>
             <div className='h-4 w-32 animate-pulse rounded bg-stone-200/70' />
             <div className='h-12 w-3/4 animate-pulse rounded bg-stone-200/70' />
@@ -123,7 +123,7 @@ export const HeroSpotlight: React.FC<HeroSpotlightProps> = ({
               series={current}
               priority
               wide
-              className='aspect-[16/10] rounded-2xl shadow-[0_24px_48px_-28px_rgba(63,42,29,0.5)] motion-safe:animate-[shared-backdrop-in_400ms_ease-out]'
+              className='aspect-video rounded-2xl shadow-[0_24px_48px_-28px_rgba(63,42,29,0.5)] motion-safe:animate-[shared-backdrop-in_400ms_ease-out]'
             >
               <span className='absolute left-3 top-3 flex flex-wrap gap-2'>
                 <span className='inline-flex items-center gap-1.5 rounded-full border border-stone-200/80 bg-white/95 px-3 py-1 text-xs font-semibold text-[#171717]'>
@@ -148,7 +148,7 @@ export const HeroSpotlight: React.FC<HeroSpotlightProps> = ({
                 {t('chapters', { count: current.chapterCount })}
               </span>
             </div>
-            <h2 className='mt-4 font-serif text-4xl font-bold leading-tight text-[#171717] sm:text-5xl'>
+            <h2 className='mt-4 font-serif text-3xl font-bold leading-tight text-[#171717] sm:text-[2.5rem]'>
               {current.title}
             </h2>
             <p className='mt-2 text-sm text-stone-600'>

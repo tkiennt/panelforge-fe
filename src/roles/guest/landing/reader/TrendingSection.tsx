@@ -37,7 +37,7 @@ export const TrendingSection: React.FC<TrendingSectionProps> = ({ series, onOpen
     <LandingSection tone='gray'>
       {top.length > 0 && (
         <div>
-          <h2 className='font-serif text-3xl font-bold text-[#171717] sm:text-4xl'>
+          <h2 className='font-serif text-2xl font-bold text-[#171717] sm:text-[1.75rem]'>
             {t('trending.topTitle')}
           </h2>
           <p className='mt-2 text-sm text-stone-600'>{t('trending.topHint')}</p>
@@ -83,7 +83,7 @@ export const TrendingSection: React.FC<TrendingSectionProps> = ({ series, onOpen
 
       {latest.length > 0 && (
         <div className={top.length > 0 ? 'mt-12' : ''}>
-          <h3 className='font-serif text-2xl font-bold text-[#171717]'>
+          <h3 className='font-serif text-xl font-bold text-[#171717] sm:text-2xl'>
             {t('trending.latestTitle')}
           </h3>
           <ul className='-mx-4 mt-6 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:scroll-px-0 sm:px-0'>

@@ -20,6 +20,10 @@ export interface LandingSeries {
   format: LandingFormat;
   studioName: string;
   coverUrl: string | null;
+  /** object-position cho ảnh bìa (truyện mẫu dùng chung ảnh minh hoạ). */
+  coverPosition?: string;
+  /** Phóng ảnh để cắt viền giấy của ảnh minh hoạ có khung sẵn. */
+  coverZoom?: number;
   chapterCount: number;
   /** Số chương đọc miễn phí; null khi chưa biết (truyện thật trước khi mở chi tiết). */
   freeChapterCount: number | null;
@@ -169,11 +173,17 @@ interface MockSeed {
   views: number;
   views7d: number;
   hoursAgo: number;
+  cover: string;
+  coverPosition?: string;
+  coverZoom?: number;
 }
 
 const MOCK_SEEDS: MockSeed[] = [
   {
     slug: 'kiem-si-pho-co',
+    cover: '/images/hero-manga-color.jpg',
+    coverPosition: '50% 8%',
+    coverZoom: 1.18,
     title: 'Kiếm Sĩ Phố Cổ',
     synopsis:
       'Cậu thợ rèn ở phố Hàng Đồng nhặt được thanh kiếm biết nói, và từ đêm đó mọi con hẻm cũ đều mở ra một võ đường bí mật.',
@@ -191,6 +201,8 @@ const MOCK_SEEDS: MockSeed[] = [
   },
   {
     slug: 'thu-vien-sao-bang',
+    cover: '/presets/covers/cover-B2.png',
+    coverPosition: '50% 30%',
     title: 'Thư Viện Sao Băng',
     synopsis:
       'Mỗi cuốn sách trong thư viện là một ngôi sao đã tắt. Thủ thư mười bảy tuổi phải trả chúng về trời trước mùa mưa sao.',
@@ -208,6 +220,8 @@ const MOCK_SEEDS: MockSeed[] = [
   },
   {
     slug: 'tram-ga-cuoi',
+    cover: '/images/landing/journey-ink.webp',
+    coverPosition: '50% 20%',
     title: 'Trạm Ga Cuối',
     synopsis:
       'Chuyến tàu đêm Hà Nội – Sài Gòn dừng ở một ga không có trên bản đồ. Hành khách xuống tàu đều quên mất mình là ai.',
@@ -225,6 +239,8 @@ const MOCK_SEEDS: MockSeed[] = [
   },
   {
     slug: 'mua-he-o-hoi-an',
+    cover: '/images/landing/journey-color.webp',
+    coverPosition: '50% 18%',
     title: 'Mùa Hè Ở Hội An',
     synopsis:
       'Hai đứa trẻ mở lại tiệm đèn lồng của bà, học cách làm đèn và học cách nói lời tạm biệt trong một mùa hè dài.',
@@ -242,6 +258,8 @@ const MOCK_SEEDS: MockSeed[] = [
   },
   {
     slug: 'thanh-pho-may-2099',
+    cover: '/presets/covers/cover-B4.png',
+    coverPosition: '50% 30%',
     title: 'Thành Phố Mây 2099',
     synopsis:
       'Sài Gòn năm 2099 nổi trên mây. Một cô shipper drone phát hiện gói hàng cô giao mỗi ngày chứa ký ức của người khác.',
@@ -259,6 +277,8 @@ const MOCK_SEEDS: MockSeed[] = [
   },
   {
     slug: 'vo-duong-cuoi-ngo',
+    cover: '/presets/covers/cover-B3.png',
+    coverPosition: '50% 25%',
     title: 'Võ Đường Cuối Ngõ',
     synopsis:
       'Võ đường sắp bị giải tỏa chỉ còn đúng một học trò. Cô có ba mươi ngày để thắng giải đấu thành phố và giữ lại mái nhà.',
@@ -276,6 +296,9 @@ const MOCK_SEEDS: MockSeed[] = [
   },
   {
     slug: 'nguoi-gac-den-bien',
+    cover: '/images/auth-manga-finished.jpg',
+    coverPosition: '50% 12%',
+    coverZoom: 1.12,
     title: 'Người Gác Đèn Biển',
     synopsis:
       'Ngọn hải đăng ở Lý Sơn chỉ sáng khi có người kể chuyện. Ông lão gác đèn đã hết chuyện để kể.',
@@ -293,6 +316,8 @@ const MOCK_SEEDS: MockSeed[] = [
   },
   {
     slug: 'ho-so-quan-cafe',
+    cover: '/presets/covers/cover-B1.png',
+    coverPosition: '50% 30%',
     title: 'Hồ Sơ Quán Cà Phê',
     synopsis:
       'Mỗi vị khách quen của quán cà phê nhỏ trên đường Phan Đình Phùng đều mang theo một vụ án chưa có lời giải.',
@@ -356,6 +381,10 @@ export function mockPageImage(series: LandingSeries, chapter: number, page: numb
 
 export const MOCK_PAGE_COUNT = 4;
 
+/** Ảnh minh hoạ trong public/ của FE; ghép origin để resolveCatalogImageUrl không trỏ sang máy chủ API. */
+const publicAsset = (path: string) =>
+  typeof window === 'undefined' ? path : `${window.location.origin}${path}`;
+
 const HOUR_MS = 60 * 60 * 1000;
 const MOCK_NOW = Date.now();
 
@@ -368,7 +397,9 @@ export const LANDING_MOCK_SERIES: LandingSeries[] = MOCK_SEEDS.map((s) => ({
   genre: s.genre,
   format: s.format,
   studioName: s.studioName,
-  coverUrl: null,
+  coverUrl: publicAsset(s.cover),
+  coverPosition: s.coverPosition,
+  coverZoom: s.coverZoom,
   chapterCount: s.chapters,
   freeChapterCount: s.free,
   hasPaidChapters: s.free < s.chapters,

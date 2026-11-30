@@ -97,7 +97,7 @@ export const PreviewCatalogSection: React.FC<PreviewCatalogSectionProps> = ({
   return (
     <LandingSection id={LANDING_SECTION_IDS.explore} tone='white'>
       <div className='flex items-end justify-between gap-4'>
-        <h2 className='font-serif text-3xl font-bold text-[#171717] sm:text-4xl'>
+        <h2 className='font-serif text-2xl font-bold text-[#171717] sm:text-[1.75rem]'>
           {t('catalog.title')}
         </h2>
         <Link
@@ -220,7 +220,7 @@ export const PreviewCatalogSection: React.FC<PreviewCatalogSectionProps> = ({
           <ul className='grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4' aria-busy='true'>
             {Array.from({ length: 8 }, (_, i) => (
               <li key={i} className='space-y-2'>
-                <div className='aspect-[3/4] animate-pulse rounded-xl bg-stone-200/70' />
+                <div className='aspect-[3/4] animate-pulse rounded-md bg-stone-200/70' />
                 <div className='h-4 w-3/4 animate-pulse rounded bg-stone-200/70' />
               </li>
             ))}
@@ -253,7 +253,7 @@ export const PreviewCatalogSection: React.FC<PreviewCatalogSectionProps> = ({
                     <LandingCover
                       series={s}
                       className={cn(
-                        'rounded-xl transition-[translate,box-shadow] duration-200 motion-safe:group-hover:-translate-y-1 group-hover:shadow-[0_16px_32px_-16px_rgba(63,42,29,0.4)]',
+                        'rounded-md shadow-[0_1px_2px_rgba(63,42,29,0.08)] transition-[translate,box-shadow] duration-200 motion-safe:group-hover:-translate-y-0.5 group-hover:shadow-[0_10px_24px_-14px_rgba(63,42,29,0.35)]',
                         active && 'ring-2 ring-[#F97316] ring-offset-2',
                       )}
                     >
