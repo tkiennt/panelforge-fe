@@ -14,7 +14,7 @@ import {
   parseScheduleDate,
   getChapterStartDate,
   formatDayMonth,
-} from '../lib/schedule';
+} from '@/shared/lib/schedule';
 
 export interface SeriesScheduleData {
   series: SeriesDto;
