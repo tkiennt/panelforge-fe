@@ -2377,5 +2377,22 @@
       "reviewApprove": "Approve",
       "reviewRequestChange": "Request changes"
     }
+  },
+  "chapterManagement": {
+    "archive": "Archive chapter",
+    "archivedList": "Archived chapters",
+    "archived": "Chapter archived",
+    "archivedBody": "Chapter {n} is archived; its history is kept.",
+    "archiveFailed": "Could not archive the chapter",
+    "archivedEmpty": "No archived chapters yet.",
+    "restore": "Restore",
+    "restored": "Chapter restored",
+    "restoredBody": "Chapter {n} is back in the list.",
+    "restoreFailed": "Could not restore the chapter",
+    "numberLabel": "Chapter number",
+    "numberWarn": "Changing the number can reorder chapters for readers. Half chapters like 12.5 are allowed.",
+    "numberLocked": "The chapter is in production; its number is locked.",
+    "chapterLabel": "Chapter {n}",
+    "close": "Close"
   }
 }

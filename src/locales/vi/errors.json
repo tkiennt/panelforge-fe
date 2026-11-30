@@ -121,7 +121,9 @@
       "recallScriptFailed": "Không thể rút kịch bản về sửa.",
       "startProductionFailed": "Không thể bắt đầu sản xuất chương.",
       "closeScriptCommentFailed": "Không thể đóng góp ý kịch bản.",
-      "withdrawScriptCommentFailed": "Không thể rút góp ý kịch bản."
+      "withdrawScriptCommentFailed": "Không thể rút góp ý kịch bản.",
+      "archiveFailed": "Không lưu trữ được chương.",
+      "restoreFailed": "Không khôi phục được chương."
     },
     "element": {
       "layerBackground": "Bối cảnh (Background)",

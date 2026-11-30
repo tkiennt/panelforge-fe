@@ -2377,5 +2377,22 @@
       "reviewApprove": "Đạt",
       "reviewRequestChange": "Yêu cầu sửa"
     }
+  },
+  "chapterManagement": {
+    "archive": "Lưu trữ chương",
+    "archivedList": "Chương đã lưu trữ",
+    "archived": "Đã lưu trữ chương",
+    "archivedBody": "Chương {n} đã được lưu trữ, lịch sử giữ nguyên.",
+    "archiveFailed": "Không lưu trữ được chương",
+    "archivedEmpty": "Chưa có chương nào được lưu trữ.",
+    "restore": "Khôi phục",
+    "restored": "Đã khôi phục chương",
+    "restoredBody": "Chương {n} đã trở lại danh sách.",
+    "restoreFailed": "Không khôi phục được chương",
+    "numberLabel": "Số chương",
+    "numberWarn": "Đổi số chương có thể làm xáo trộn thứ tự đọc. Cho phép số lẻ như 12.5.",
+    "numberLocked": "Chương đã vào sản xuất, số chương đã khoá.",
+    "chapterLabel": "Chương {n}",
+    "close": "Đóng"
   }
 }
