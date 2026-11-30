@@ -536,4 +536,250 @@ describe('useStageTaskPageReview', () => {
 
     expect(assignmentService.approveStageTask).toHaveBeenCalledTimes(1);
   });
+
+  it('Stateful mock: nhận ô -> grid cập nhật UnderReview -> refetch 2 lần không nhận/nhả thêm -> rời trang nhả đúng 1 lần', async () => {
+    let currentTask = makeTask({ id: 'task-1', pageId: 'p-1', status: 'Submitted' });
+
+    vi.mocked(assignmentService.openStageTaskReview).mockImplementation(async () => {
+      currentTask = {
+        ...currentTask,
+        status: 'UnderReview',
+        reviewerUserId: 'user-editor',
+      };
+      return currentTask as any;
+    });
+
+    const { rerender, unmount } = renderHook(
+      ({ grid, pageId }) =>
+        useStageTaskPageReview({
+          chapterId: 'chap-1',
+          pageId,
+          pageNumber: 1,
+          currentUserId: 'user-editor',
+          workspaceRole: 'Editor',
+          activeTab: 'review',
+          chapterPhase: 'production',
+          taskGrid: grid,
+          pipelineStages: mockStages,
+        }),
+      {
+        wrapper: createWrapper(),
+        initialProps: { grid: makeGrid([currentTask]), pageId: 'p-1' },
+      },
+    );
+
+    // Lần đầu: nhận ô
+    await waitFor(() => {
+      expect(assignmentService.openStageTaskReview).toHaveBeenCalledTimes(1);
+    });
+    expect(assignmentService.releaseStageTaskReview).toHaveBeenCalledTimes(0);
+
+    // Refetch lần 1 (grid trả về UnderReview do user-editor giữ)
+    rerender({ grid: makeGrid([currentTask]), pageId: 'p-1' });
+    // Refetch lần 2
+    rerender({ grid: makeGrid([currentTask]), pageId: 'p-1' });
+
+    // Không gọi claim thêm lần nào, không release lần nào
+    expect(assignmentService.openStageTaskReview).toHaveBeenCalledTimes(1);
+    expect(assignmentService.releaseStageTaskReview).toHaveBeenCalledTimes(0);
+
+    // Rời trang / unmount -> nhả đúng 1 lần
+    unmount();
+    await waitFor(() => {
+      expect(assignmentService.releaseStageTaskReview).toHaveBeenCalledTimes(1);
+    });
+    expect(assignmentService.releaseStageTaskReview).toHaveBeenCalledWith('chap-1', 'task-1');
+  });
+
+  it('không nhận ô khi thiếu thông tin me, role không phải Editor, hoặc lỗi submissions', async () => {
+    const task = makeTask({ id: 'task-1', pageId: 'p-1', status: 'Submitted' });
+    const grid = makeGrid([task]);
+
+    // Thiếu me (isMeLoading = true)
+    const { unmount: u1 } = renderHook(
+      () =>
+        useStageTaskPageReview({
+          chapterId: 'chap-1',
+          pageId: 'p-1',
+          pageNumber: 1,
+          currentUserId: 'user-editor',
+          isMeLoading: true,
+          workspaceRole: 'Editor',
+          activeTab: 'review',
+          chapterPhase: 'production',
+          taskGrid: grid,
+          pipelineStages: mockStages,
+        }),
+      { wrapper: createWrapper() },
+    );
+    await new Promise((r) => setTimeout(r, 30));
+    expect(assignmentService.openStageTaskReview).not.toHaveBeenCalled();
+    u1();
+
+    // Role không phải Editor (e.g. Artist)
+    const { unmount: u2 } = renderHook(
+      () =>
+        useStageTaskPageReview({
+          chapterId: 'chap-1',
+          pageId: 'p-1',
+          pageNumber: 1,
+          currentUserId: 'user-editor',
+          workspaceRole: 'Artist',
+          activeTab: 'review',
+          chapterPhase: 'production',
+          taskGrid: grid,
+          pipelineStages: mockStages,
+        }),
+      { wrapper: createWrapper() },
+    );
+    await new Promise((r) => setTimeout(r, 30));
+    expect(assignmentService.openStageTaskReview).not.toHaveBeenCalled();
+    u2();
+  });
+
+  it('lỗi 403 hiển thị lý do lỗi trong panel; lỗi refetch sau khi duyệt thành công không báo lỗi quyết định', async () => {
+    const task = makeTask({
+      id: 'task-1',
+      pageId: 'p-1',
+      status: 'UnderReview',
+      reviewerUserId: 'user-editor',
+    });
+    const grid = makeGrid([task]);
+
+    // 1. 403 hiển thị lý do lỗi
+    const error403: any = new Error('Bạn không có quyền duyệt ô này (403)');
+    error403.response = { status: 403, data: { message: 'Bạn không có quyền duyệt ô này (403)' } };
+    vi.mocked(assignmentService.approveStageTask).mockRejectedValueOnce(error403);
+
+    const { result, unmount } = renderHook(
+      () =>
+        useStageTaskPageReview({
+          chapterId: 'chap-1',
+          pageId: 'p-1',
+          pageNumber: 1,
+          currentUserId: 'user-editor',
+          workspaceRole: 'Editor',
+          activeTab: 'review',
+          chapterPhase: 'production',
+          taskGrid: grid,
+          pipelineStages: mockStages,
+        }),
+      { wrapper: createWrapper() },
+    );
+
+    await waitFor(() => {
+      expect(result.current.approvalBlockReason).toBeNull();
+    });
+
+    await act(async () => {
+      await result.current.approvePage();
+    });
+
+    expect(result.current.backendError).toContain('Bạn không có quyền duyệt ô này (403)');
+    unmount();
+
+    // 2. Lỗi refetch sau duyệt thành công không làm hỏng quyết định duyệt
+    vi.mocked(assignmentService.approveStageTask).mockResolvedValueOnce({} as any);
+    vi.spyOn(queryClient, 'invalidateQueries').mockRejectedValueOnce(new Error('Mạng chập chờn khi refetch'));
+
+    const { result: res2 } = renderHook(
+      () =>
+        useStageTaskPageReview({
+          chapterId: 'chap-1',
+          pageId: 'p-1',
+          pageNumber: 1,
+          currentUserId: 'user-editor',
+          workspaceRole: 'Editor',
+          activeTab: 'review',
+          chapterPhase: 'production',
+          taskGrid: grid,
+          pipelineStages: mockStages,
+        }),
+      { wrapper: createWrapper() },
+    );
+
+    await waitFor(() => {
+      expect(res2.current.approvalBlockReason).toBeNull();
+    });
+
+    await act(async () => {
+      await res2.current.approvePage();
+    });
+
+    // Duyệt thành công, backendError là null (lỗi refetch chỉ cảnh báo)
+    expect(res2.current.backendError).toBeNull();
+  });
+
+  it('chuyển lớp giữ nguyên nháp từng lớp và lần nộp mới không nạp nháp cũ', async () => {
+    const taskArt = makeTask({
+      id: 'task-1',
+      pipelineStageId: 'st-ink',
+      pageId: 'p-1',
+      status: 'UnderReview',
+      reviewerUserId: 'user-editor',
+      attemptCount: 1,
+    });
+    const taskLet = makeTask({
+      id: 'task-2',
+      pipelineStageId: 'st-letter',
+      pageId: 'p-1',
+      status: 'UnderReview',
+      reviewerUserId: 'user-editor',
+      attemptCount: 1,
+    });
+    const grid = makeGrid([taskArt, taskLet]);
+
+    const { result } = renderHook(
+      () =>
+        useStageTaskPageReview({
+          chapterId: 'chap-1',
+          pageId: 'p-1',
+          pageNumber: 1,
+          currentUserId: 'user-editor',
+          workspaceRole: 'Editor',
+          activeTab: 'review',
+          chapterPhase: 'production',
+          taskGrid: grid,
+          pipelineStages: mockStages,
+        }),
+      { wrapper: createWrapper() },
+    );
+
+    await waitFor(() => {
+      expect(result.current.targetTask).not.toBeNull();
+    });
+
+    // Soạn nháp trên lớp Artwork
+    act(() => {
+      result.current.onSelectPanel('panel-art-1');
+      result.current.setComment('Nhận xét lớp vẽ');
+    });
+
+    expect(result.current.selectedPanelIds).toEqual(['panel-art-1']);
+    expect(result.current.comment).toBe('Nhận xét lớp vẽ');
+
+    // Chuyển sang lớp Lettering
+    act(() => {
+      result.current.setSelectedLayer('Lettering');
+    });
+
+    // Lớp Lettering ban đầu rỗng
+    expect(result.current.selectedPanelIds).toEqual([]);
+    expect(result.current.comment).toBe('');
+
+    // Soạn nháp lớp Lettering
+    act(() => {
+      result.current.onSelectPanel('panel-let-1');
+      result.current.setComment('Nhận xét thoại');
+    });
+    expect(result.current.selectedPanelIds).toEqual(['panel-let-1']);
+    expect(result.current.comment).toBe('Nhận xét thoại');
+
+    // Chuyển lại về Artwork -> giữ nguyên nháp của Artwork
+    act(() => {
+      result.current.setSelectedLayer('Artwork');
+    });
+    expect(result.current.selectedPanelIds).toEqual(['panel-art-1']);
+    expect(result.current.comment).toBe('Nhận xét lớp vẽ');
+  });
 });

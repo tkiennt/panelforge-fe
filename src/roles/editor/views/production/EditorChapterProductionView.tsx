@@ -34,6 +34,7 @@ const VALID_TABS: readonly ProductionTabId[] = [
 ] as const;
 
 export interface EditorChapterProductionViewProps {
+  workspaceRole?: string | null;
   onShowToast?: (
     title: string,
     desc?: string,
@@ -42,6 +43,7 @@ export interface EditorChapterProductionViewProps {
 }
 
 export const EditorChapterProductionView: React.FC<EditorChapterProductionViewProps> = ({
+  workspaceRole = 'Editor',
   onShowToast,
 }) => {
   const { t } = useTranslation();
@@ -53,7 +55,12 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
   const [isChapterHistoryOpen, setIsChapterHistoryOpen] = useState(false);
 
   // 0. Thông tin người dùng hiện tại
-  const { data: me } = useQuery({
+  const {
+    data: me,
+    isLoading: isMeLoading,
+    isError: isMeError,
+    refetch: refetchMe,
+  } = useQuery({
     queryKey: ['auth', 'me'],
     queryFn: () => authService.getMe(),
     staleTime: 5 * 60 * 1000,
@@ -647,7 +654,20 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
                   workspaceId={workspaceId}
                   seriesId={seriesId}
                   currentUserId={me?.id}
-                  workspaceRole='EDITOR'
+                  isMeLoading={isMeLoading}
+                  isMeError={isMeError}
+                  onRetryMe={refetchMe}
+                  workspaceRole={workspaceRole}
+                  v2LegacyTaskUrl={
+                    firstPendingQueueItem?.target?.taskId
+                      ? buildTaskReviewUrl(
+                          workspaceId,
+                          seriesId,
+                          firstPendingQueueItem.target.taskId,
+                          selectedChapter.id,
+                        )
+                      : null
+                  }
                   onShowToast={onShowToast}
                   taskGrid={taskGrid}
                   pipelineStages={seriesPipeline?.stages}

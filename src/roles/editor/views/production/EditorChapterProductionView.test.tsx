@@ -14,9 +14,21 @@ import { pipelineService } from '@/services/pipeline.service';
 import { pageService } from '@/services/page.service';
 import { artworkService } from '@/services/artwork.service';
 import { aiAgentsService } from '@/services/aiAgents.service';
+import { authService } from '@/services/auth.service';
 import * as editorQueueHook from '@/roles/editor/hooks/useEditorQueue';
 import { I18nProvider } from '@/lib/i18n';
 import type { TaskGridDto } from '@/types';
+
+vi.mock('@/services/auth.service', () => ({
+  authService: {
+    getMe: vi.fn().mockResolvedValue({
+      id: 'user-editor',
+      name: 'Editor User',
+      email: 'editor@example.com',
+      role: 'Editor',
+    }),
+  },
+}));
 
 vi.mock('@/services/chapter.service', () => ({
   chapterService: {
@@ -200,6 +212,21 @@ describe('EditorChapterProductionView', () => {
     } as any);
 
     vi.mocked(pageService.fetchPagesByChapter).mockResolvedValue(mockPages as any);
+
+    vi.mocked(assignmentService.getStageTaskSubmissions).mockResolvedValue([
+      {
+        id: 'sub-1',
+        stageTaskId: 'task-1',
+        status: 'Pending',
+        attemptNumber: 1,
+      } as any,
+      {
+        id: 'sub-2',
+        stageTaskId: 'task-2',
+        status: 'Pending',
+        attemptNumber: 1,
+      } as any,
+    ]);
 
     vi.mocked(assignmentService.getTaskGrid).mockResolvedValue({
       chapterId: 'ch-2',
@@ -1184,5 +1211,82 @@ describe('EditorChapterProductionView', () => {
     expect(assignmentService.approveStageTask).toHaveBeenCalledTimes(1);
 
     resolveApprove!({});
+  });
+
+  it('Chương V2 hiển thị thông báo chuyển hướng sang màn duyệt V2, ẩn form duyệt V3', async () => {
+    // Lưới công việc V3 rỗng (chương V2)
+    vi.mocked(assignmentService.getTaskGrid).mockResolvedValue({
+      chapterId: 'ch-2',
+      pages: mockPages,
+      stages: [],
+      tasks: [],
+      lots: [],
+    } as any);
+
+    renderView('/workspaces/ws-1/series/ser-1/production?chapter=ch-2&tab=review&page=1');
+    await screen.findByText('Sản xuất chương');
+
+    // Hiện thông báo chương V2
+    const v2Notice = await screen.findByTestId('v2-chapter-notice');
+    expect(v2Notice).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Mở màn duyệt V2/i })).toBeInTheDocument();
+
+    // Ẩn form duyệt V3
+    expect(screen.queryByTestId('selected-panels-container')).not.toBeInTheDocument();
+    expect(screen.queryByPlaceholderText('Cần sửa gì?')).not.toBeInTheDocument();
+  });
+
+  it('Chương Đã xuất bản ở chế độ chỉ xem, không có hành động duyệt', async () => {
+    // Chuyển sang chương 3 (Published)
+    renderView('/workspaces/ws-1/series/ser-1/production?chapter=ch-3&tab=review&page=1');
+    await screen.findByText('Sản xuất chương');
+
+    // Không có form chọn khung hay nút duyệt
+    expect(screen.queryByTestId('selected-panels-container')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('approve-section')).not.toBeInTheDocument();
+  });
+
+  it('Người khác đang duyệt hiển thị thông báo và khoá thao tác duyệt', async () => {
+    vi.mocked(assignmentService.getTaskGrid).mockResolvedValue({
+      chapterId: 'ch-2',
+      pages: mockPages,
+      stages: [
+        {
+          id: 'stage-pencil',
+          name: 'Phác thảo',
+          stageOrder: 1,
+          isApprovalGate: true,
+          isEnabled: true,
+        },
+      ],
+      tasks: [
+        {
+          id: 'task-1',
+          pageId: 'p-1',
+          pipelineStageId: 'stage-pencil',
+          status: 'UnderReview',
+          reviewerUserId: 'user-other',
+        },
+      ],
+      lots: [],
+    } as any);
+
+    vi.mocked(assignmentService.getTaskGridReviewQueue).mockResolvedValue([
+      {
+        taskId: 'task-1',
+        reviewerUserId: 'user-other',
+        reviewerName: 'BTV Minh',
+      } as any,
+    ]);
+
+    renderView('/workspaces/ws-1/series/ser-1/production?chapter=ch-2&tab=review&page=1');
+    await screen.findByText('Sản xuất chương');
+
+    // Hiển thị thông báo người khác đang duyệt
+    const notice = await screen.findByTestId('reviewer-notice');
+    expect(notice).toHaveTextContent(/BTV Minh đang duyệt trang này/i);
+
+    // Không hiện form duyệt
+    expect(screen.queryByTestId('selected-panels-container')).not.toBeInTheDocument();
   });
 });

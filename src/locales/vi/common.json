@@ -636,6 +636,8 @@
   },
   "close": "Đóng",
   "cancel": "Hủy",
+  "clear": "Xóa",
+  "error": "Lỗi",
   "apply": "Áp dụng",
   "success": "Thành công",
   "errorOccurred": "Đã xảy ra lỗi",

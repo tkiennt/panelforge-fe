@@ -10,6 +10,7 @@ export interface PagePanelOverlayProps {
   selectedPanelIds: string[];
   onSelectPanel: (panelId: string) => void;
   panelOpenCrMap?: Map<string, number>;
+  isReviewDataPending?: boolean;
   canSelect: boolean;
 }
 
@@ -18,6 +19,7 @@ export const PagePanelOverlay: React.FC<PagePanelOverlayProps> = ({
   selectedPanelIds = [],
   onSelectPanel,
   panelOpenCrMap,
+  isReviewDataPending = false,
   canSelect = false,
 }) => {
   const { t } = useTranslation();
@@ -37,7 +39,7 @@ export const PagePanelOverlay: React.FC<PagePanelOverlayProps> = ({
         const box = parseBoundingBox(panel.boundingBox);
         const isSelected = selectedPanelIds.includes(panel.id);
         const openCrCount = panelOpenCrMap?.get(panel.id) ?? 0;
-        const hasOpenCr = openCrCount > 0;
+        const hasOpenCr = !isReviewDataPending && openCrCount > 0;
 
         return (
           <button

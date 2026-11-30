@@ -91,6 +91,12 @@
     "approvingStages": "Công đoạn sẽ duyệt: {stages}",
     "otherReviewer": "Người khác đang duyệt",
     "reviewerIsReviewing": "{name} đang duyệt",
+    "reviewerIsReviewingPage": "{name} đang duyệt trang này",
+    "panelAria": "Khung {num}",
+    "deselectPanelAria": "Bỏ chọn khung {num}",
+    "frameWithNumber": "Khung {num}",
+    "v2ChapterNotice": "Chương này được quản lý theo luồng V2 (không dùng lưới công việc V3).",
+    "openV2Review": "Mở màn duyệt V2",
     "dataChangedReloaded": "Dữ liệu vừa thay đổi, đã tải lại",
     "blockReasons": {
       "dataLoading": "Dữ liệu đang tải...",

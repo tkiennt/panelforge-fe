@@ -22,6 +22,7 @@ import { taskStatusTokens } from '@/shared/ui/dashboard/statusTokens';
 import { resolvePageReviewStatus, type PageReviewStatusResult } from './pageReviewStatus';
 import { resolveChapterPhase } from './chapterPhaseUtils';
 import type { StageOrderInfo } from '@/services/selectPageArtwork';
+import { findNextReviewPage } from './pageReviewRules';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
 
@@ -58,7 +59,11 @@ export interface ChapterReviewTabProps {
   workspaceId?: string;
   seriesId?: string;
   currentUserId?: string | null;
+  isMeLoading?: boolean;
+  isMeError?: boolean;
+  onRetryMe?: () => void;
   workspaceRole?: string | null;
+  v2LegacyTaskUrl?: string | null;
   onShowToast?: (
     title: string,
     desc?: string,
@@ -98,7 +103,11 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
   workspaceId,
   seriesId,
   currentUserId,
+  isMeLoading = false,
+  isMeError = false,
+  onRetryMe,
   workspaceRole,
+  v2LegacyTaskUrl,
   onShowToast,
 }) => {
   const { t } = useTranslation();
@@ -244,7 +253,11 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
       : handleRetryStages;
 
   // Lấy danh sách khung cho trang đang xem
-  const { data: pagePanels } = useQuery({
+  const {
+    data: pagePanels = [],
+    isLoading: isPanelsLoading,
+    isError: isPanelsError,
+  } = useQuery({
     queryKey: ['pages', currentPageObj?.id, 'panels'],
     queryFn: () => (currentPageObj?.id ? panelService.getPanelsByPage(currentPageObj.id) : []),
     enabled: Boolean(currentPageObj?.id),
@@ -387,16 +400,20 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
     );
   }, [currentPageObj, realPages, pagesStatusList, activePage]);
 
-  // Trang chờ duyệt tiếp theo (khi lưới hoặc phiếu đang tải/lỗi: không hiện nút "Trang chờ duyệt tiếp")
+  // Kiểm tra chương V2: lưới đã tải xong, không lỗi và không có ô nào chưa huỷ
+  const isV2Chapter = useMemo(() => {
+    if (isTaskGridLoading || isTaskGridError || !taskGrid) return false;
+    const activeTasks = (taskGrid.tasks || []).filter((t) => t.status !== 'Cancelled');
+    return activeTasks.length === 0;
+  }, [isTaskGridLoading, isTaskGridError, taskGrid]);
+
+  // Trang chờ duyệt tiếp theo (tính theo số trang và quay vòng qua findNextReviewPage)
   const nextReviewPage = useMemo(() => {
     if (isReviewDataPending || !currentPageObj) return undefined;
-    const match = realPages.find((p) => {
-      if (p.id === currentPageObj.id || p.pageNumber === currentPageObj.pageNumber) return false;
+    return findNextReviewPage(realPages, currentPageObj.pageNumber, (p) => {
       const idx = realPages.findIndex((rp) => rp.id === p.id);
-      const st = pagesStatusList[idx];
-      return st?.status === 'review';
+      return pagesStatusList[idx]?.status === 'review';
     });
-    return match?.pageNumber;
   }, [realPages, currentPageObj, pagesStatusList, isReviewDataPending]);
 
   // Lấy kịch bản của đúng trang hiện tại
@@ -437,37 +454,54 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
     workspaceId,
     seriesId,
     currentUserId,
-    workspaceRole: workspaceRole || 'EDITOR',
+    isMeLoading,
+    isMeError,
+    onRetryMe,
+    workspaceRole,
     activeTab: 'review',
     chapterPhase: currentPhase,
     taskGrid,
     isTaskGridLoading,
     isTaskGridError,
-    pipelineStages: effectiveStages as unknown as TaskGridStageDto[],
+    pipelineStages: pipelineStages as Array<{ id: string; slug?: string | null }>,
     gate1StageId,
+    isGate1Review: currentPageStatus.isGate1Review,
     openCrCount: currentPageStatus.openCrCount,
+    isCrLoading,
+    isCrError,
+    panels: pagePanels,
+    isPanelsLoading,
+    isPanelsError,
+    allPages: realPages,
+    isPageWaitingReview: (p) => {
+      const idx = realPages.findIndex((rp) => rp.id === p.id);
+      return pagesStatusList[idx]?.status === 'review';
+    },
     onPageChange,
-    nextReviewPage,
-    onShowToast,
   });
 
   const isOtherEditorReviewing =
-    stageReview.approvalBlockReason?.code === 'OTHER_EDITOR_REVIEWING' ||
-    stageReview.requestChangesBlockReason?.code === 'OTHER_EDITOR_REVIEWING';
+    stageReview.approvalBlockReason?.code === 'HELD_BY_OTHER' ||
+    stageReview.requestChangesBlockReason?.code === 'HELD_BY_OTHER';
   const canReview =
     stageReview.isEditor &&
     currentPhase === 'production' &&
     !isPublished &&
-    !isOtherEditorReviewing;
+    !isOtherEditorReviewing &&
+    !isV2Chapter;
 
   const reviewerNotice = useMemo(() => {
     if (!isOtherEditorReviewing) return null;
     const blockReason =
-      stageReview.approvalBlockReason?.code === 'OTHER_EDITOR_REVIEWING'
+      stageReview.approvalBlockReason?.code === 'HELD_BY_OTHER'
         ? stageReview.approvalBlockReason
         : stageReview.requestChangesBlockReason;
     if (blockReason?.params?.reviewerName) {
-      return `${blockReason.params.reviewerName} đang duyệt trang này`;
+      return t(
+        'production.review.reviewerIsReviewingPage',
+        { name: blockReason.params.reviewerName },
+        `${blockReason.params.reviewerName} đang duyệt trang này`,
+      );
     }
     return t('production.review.otherReviewer', 'Người khác đang duyệt');
   }, [
@@ -642,6 +676,10 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
             <span className='px-2 py-0.5 rounded-full text-xs font-medium border bg-stone-100 text-stone-600 border-stone-200 dark:bg-stone-800 dark:text-stone-300 dark:border-stone-700'>
               {t('production.review.unknownStatus', 'Chưa rõ')}
             </span>
+          ) : isV2Chapter ? (
+            <span className='px-2 py-0.5 rounded-full text-xs font-medium border bg-stone-100 text-stone-600 border-stone-200'>
+              V2
+            </span>
           ) : (
             <span
               className={cn(
@@ -785,7 +823,8 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
                   selectedPanelIds={stageReview.selectedPanelIds}
                   onSelectPanel={stageReview.onSelectPanel}
                   panelOpenCrMap={panelOpenCrMap}
-                  canSelect={canReview}
+                  isReviewDataPending={isReviewDataPending}
+                  canSelect={canReview && !stageReview.isSubmitting}
                 />
               </div>
             )}
@@ -896,6 +935,10 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
           onOpenHistory={() => setIsPageHistoryOpen(true)}
           currentPhase={currentPhase}
           reviewerNotice={reviewerNotice}
+          backendError={stageReview.backendError}
+          onClearBackendError={stageReview.clearBackendError}
+          isV2Chapter={isV2Chapter}
+          v2LegacyTaskUrl={v2LegacyTaskUrl}
         />
       </div>
 

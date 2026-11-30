@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import type { PanelDto, StageTaskDto } from '@/types';
 import type { ChangeRequestDto, ChangeRequestStatus } from '@/types/pipeline';
 import type { ReviewLayer, BlockReason } from './pageReviewRules';
@@ -39,6 +40,10 @@ export interface PageReviewPanelProps {
   onOpenHistory: () => void;
   currentPhase: string;
   reviewerNotice?: string | null;
+  backendError?: string | null;
+  onClearBackendError?: () => void;
+  isV2Chapter?: boolean;
+  v2LegacyTaskUrl?: string | null;
 }
 
 export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
@@ -72,6 +77,10 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
   onOpenHistory,
   currentPhase,
   reviewerNotice,
+  backendError,
+  onClearBackendError,
+  isV2Chapter = false,
+  v2LegacyTaskUrl,
 }) => {
   const { t } = useTranslation();
 
@@ -129,7 +138,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
             <small className='text-xs font-normal text-rose-500'>
               · {t('production.error', 'Lỗi')}
             </small>
-          ) : (
+          ) : isV2Chapter ? null : (
             <small className='text-xs font-normal text-stone-500'>
               ·{' '}
               {t(
@@ -142,6 +151,51 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
         </h3>
       </div>
 
+      {/* Thông báo lỗi backend (403, 409...) hiển thị trong panel cho tới khi thao tác lại */}
+      {backendError && (
+        <div
+          className='p-2.5 rounded-lg border border-rose-200 bg-rose-50 text-xs text-rose-800'
+          data-testid='backend-error-notice'
+        >
+          <div className='flex items-center justify-between font-bold'>
+            <span>{t('common.error', 'Lỗi')}</span>
+            {onClearBackendError && (
+              <button
+                type='button'
+                onClick={onClearBackendError}
+                className='text-rose-500 hover:text-rose-800 text-xs font-bold cursor-pointer'
+              >
+                ×
+              </button>
+            )}
+          </div>
+          <p className='mt-1'>{backendError}</p>
+        </div>
+      )}
+
+      {/* Thông báo Chương V2 */}
+      {isV2Chapter && (
+        <div
+          className='p-3 rounded-lg border border-amber-200 bg-amber-50 text-xs text-amber-900 space-y-2'
+          data-testid='v2-chapter-notice'
+        >
+          <p className='font-semibold'>
+            {t(
+              'production.review.v2ChapterNotice',
+              'Chương này thuộc phiên bản V2 (không sử dụng lưới công việc V3).',
+            )}
+          </p>
+          {v2LegacyTaskUrl && (
+            <Link
+              to={v2LegacyTaskUrl}
+              className='inline-block px-3 py-1.5 font-bold rounded-lg bg-amber-600 text-white hover:bg-amber-700 transition-colors'
+            >
+              {t('production.review.openV2Review', 'Mở màn duyệt V2')}
+            </Link>
+          )}
+        </div>
+      )}
+
       {/* Thông báo Editor khác đang duyệt */}
       {reviewerNotice && (
         <div
@@ -153,185 +207,213 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
       )}
 
       {/* 1. Khối duyệt bố cục Gate 1 */}
-      {!isReviewDataPending && isGate1Review && currentPhase === 'production' && (
-        <div className='p-2.5 rounded-lg border-l-4 border-l-orange-500 bg-orange-50/50 border border-orange-200 text-xs'>
-          <b className='text-orange-900'>
-            {t('production.review.gate1ReviewHeading', 'Duyệt bố cục (phác thảo)')}
-          </b>
-          <p className='text-orange-800 text-xs mt-1'>
-            {t(
-              'production.review.gate1ReviewDesc',
-              'Phác thảo quyết định bố cục khung. Đi nét, Tô màu, Chữ của trang này chỉ bắt đầu sau khi bạn duyệt.',
-            )}
-          </p>
-        </div>
-      )}
-
-      {/* 2. Khung đã chọn */}
-      <div className='space-y-1.5' data-testid='selected-panels-container'>
-        <div className='flex items-center justify-between text-xs font-semibold text-stone-700'>
-          <span>{t('production.review.selectedPanels', 'Khung đã chọn')}:</span>
-          {selectedPanelIds.length > 0 && canReview && (
-            <button
-              type='button'
-              onClick={() => {
-                for (const pid of [...selectedPanelIds]) {
-                  onSelectPanel(pid);
-                }
-              }}
-              className='text-stone-400 hover:text-stone-600 text-xs underline cursor-pointer'
-            >
-              {t('common.clear', 'Bỏ chọn tất cả')}
-            </button>
-          )}
-        </div>
-
-        {selectedPanelIds.length === 0 ? (
-          <p className='text-xs text-stone-400 italic' data-testid='no-panels-selected'>
-            {t('production.review.noPanelsSelected', 'Chưa chọn khung nào')}
-          </p>
-        ) : (
-          <div className='flex flex-wrap gap-1.5' data-testid='selected-panels-chips'>
-            {selectedPanelIds.map((pid) => {
-              const p = panels.find((item) => item.id === pid);
-              const num = p?.panelNumber ?? panelNumberMap.get(pid);
-              return (
-                <span
-                  key={pid}
-                  className='inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-orange-50 text-orange-700 border border-orange-200'
-                >
-                  <span>
-                    {num != null ? `Khung ${num}` : t('production.review.frame', 'Khung')}
-                  </span>
-                  {canReview && (
-                    <button
-                      type='button'
-                      onClick={() => onSelectPanel(pid)}
-                      className='text-orange-500 hover:text-orange-800 font-bold ml-0.5 cursor-pointer'
-                      aria-label={`Bỏ chọn khung ${num}`}
-                    >
-                      ×
-                    </button>
-                  )}
-                </span>
-              );
-            })}
-          </div>
-        )}
-
-        {/* Danh sách các khung để bấm chọn trực tiếp (cả khung toạ độ không hợp lệ) */}
-        {panels.length > 0 && canReview && (
-          <div className='pt-1 flex flex-wrap gap-1 items-center'>
-            <span className='text-xs text-stone-400 mr-1'>
-              {t('production.review.clickPanelToSelect', 'Bấm khung để chọn')}:
-            </span>
-            {panels.map((p) => {
-              const isSelected = selectedPanelIds.includes(p.id);
-              return (
-                <button
-                  key={p.id}
-                  type='button'
-                  onClick={() => onSelectPanel(p.id)}
-                  aria-pressed={isSelected}
-                  className={cn(
-                    'px-2 py-0.5 rounded-md text-xs font-semibold border transition-colors cursor-pointer',
-                    isSelected
-                      ? 'bg-orange-500 text-white border-orange-600 shadow-xs'
-                      : 'bg-stone-50 text-stone-700 border-stone-200 hover:bg-stone-100',
-                  )}
-                >
-                  K{p.panelNumber}
-                </button>
-              );
-            })}
-          </div>
-        )}
-      </div>
-
-      {/* 3. Lớp */}
-      <div className='space-y-1.5' data-testid='layer-selection-container'>
-        <label className='block text-xs font-semibold text-stone-700'>
-          {t('production.review.layer', 'Lớp')}:
-        </label>
-        {isGate1Review ? (
-          <div className='inline-flex px-3 py-1 rounded-lg text-xs font-bold bg-orange-50 text-orange-700 border border-orange-200'>
-            {t('production.review.layerLayout', 'Bố cục')}
-          </div>
-        ) : (
-          <div className='flex rounded-lg border border-stone-200 p-0.5 bg-stone-50'>
-            <button
-              type='button'
-              disabled={!canReview}
-              onClick={() => onLayerChange('Artwork')}
-              className={cn(
-                'flex-1 py-1 text-xs font-semibold rounded-md transition-all cursor-pointer',
-                selectedLayer === 'Artwork'
-                  ? 'bg-white text-stone-900 shadow-xs'
-                  : 'text-stone-500 hover:text-stone-700',
-                !canReview && 'cursor-default opacity-60',
+      {!isReviewDataPending &&
+        !isV2Chapter &&
+        isGate1Review &&
+        currentPhase === 'production' &&
+        canReview && (
+          <div className='p-2.5 rounded-lg border-l-4 border-l-orange-500 bg-orange-50/50 border border-orange-200 text-xs'>
+            <b className='text-orange-900'>
+              {t('production.review.gate1ReviewHeading', 'Duyệt bố cục (phác thảo)')}
+            </b>
+            <p className='text-orange-800 text-xs mt-1'>
+              {t(
+                'production.review.gate1ReviewDesc',
+                'Phác thảo quyết định bố cục khung. Đi nét, Tô màu, Chữ của trang này chỉ bắt đầu sau khi bạn duyệt.',
               )}
-            >
-              {t('production.review.layerArtwork', 'Tranh')}
-            </button>
-            <button
-              type='button'
-              disabled={!canReview}
-              onClick={() => onLayerChange('Lettering')}
-              className={cn(
-                'flex-1 py-1 text-xs font-semibold rounded-md transition-all cursor-pointer',
-                selectedLayer === 'Lettering'
-                  ? 'bg-white text-stone-900 shadow-xs'
-                  : 'text-stone-500 hover:text-stone-700',
-                !canReview && 'cursor-default opacity-60',
-              )}
-            >
-              {t('production.review.layerLettering', 'Chữ')}
-            </button>
-          </div>
-        )}
-      </div>
-
-      {/* 5. Cần sửa gì? + Nút Yêu cầu sửa N khung */}
-      <div className='space-y-2' data-testid='request-changes-section'>
-        <textarea
-          rows={3}
-          value={comment}
-          disabled={!canReview || isSubmitting}
-          onChange={(e) => onCommentChange(e.target.value)}
-          placeholder={t('production.review.commentPlaceholder', 'Cần sửa gì?')}
-          className='w-full rounded-lg border border-stone-200 p-2.5 text-xs text-stone-800 placeholder-stone-400 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-200 resize-none'
-        />
-        <div>
-          <button
-            type='button'
-            disabled={Boolean(requestChangesBlockReason) || isSubmitting || !canReview}
-            onClick={onRequestChanges}
-            className={cn(
-              'w-full py-2 px-3 rounded-lg text-xs font-bold text-white transition-colors shadow-xs',
-              Boolean(requestChangesBlockReason) || isSubmitting || !canReview
-                ? 'bg-rose-300 dark:bg-rose-900/40 text-rose-100 cursor-not-allowed'
-                : 'bg-rose-600 hover:bg-rose-700 cursor-pointer',
-            )}
-          >
-            {t(
-              'production.review.requestChangesBtn',
-              {
-                count: selectedPanelIds.length,
-                layer: layerLabel,
-              },
-              `Yêu cầu sửa ${selectedPanelIds.length} khung · ${layerLabel}`,
-            )}
-          </button>
-          {requestChangesBlockText && canReview && (
-            <p
-              className='text-xs text-stone-500 mt-1 italic'
-              data-testid='request-changes-block-reason'
-            >
-              {requestChangesBlockText}
             </p>
-          )}
-        </div>
-      </div>
+          </div>
+        )}
+
+      {/* Chế độ chỉ xem: khi không có quyền duyệt hoặc chương V2/Hậu kỳ/Đã phát hành thì KHÔNG hiện form */}
+      {canReview && !isV2Chapter && (
+        <>
+          {/* 2. Khung đã chọn */}
+          <div className='space-y-1.5' data-testid='selected-panels-container'>
+            <div className='flex items-center justify-between text-xs font-semibold text-stone-700'>
+              <span>{t('production.review.selectedPanels', 'Khung đã chọn')}:</span>
+              {selectedPanelIds.length > 0 && (
+                <button
+                  type='button'
+                  disabled={isSubmitting}
+                  onClick={() => {
+                    for (const pid of [...selectedPanelIds]) {
+                      onSelectPanel(pid);
+                    }
+                  }}
+                  className={cn(
+                    'text-stone-400 text-xs underline',
+                    isSubmitting
+                      ? 'cursor-not-allowed opacity-50'
+                      : 'hover:text-stone-600 cursor-pointer',
+                  )}
+                >
+                  {t('common.clear', 'Bỏ chọn tất cả')}
+                </button>
+              )}
+            </div>
+
+            {selectedPanelIds.length === 0 ? (
+              <p className='text-xs text-stone-400 italic' data-testid='no-panels-selected'>
+                {t('production.review.noPanelsSelected', 'Chưa chọn khung nào')}
+              </p>
+            ) : (
+              <div className='flex flex-wrap gap-1.5' data-testid='selected-panels-chips'>
+                {selectedPanelIds.map((pid) => {
+                  const p = panels.find((item) => item.id === pid);
+                  const num = p?.panelNumber ?? panelNumberMap.get(pid);
+                  return (
+                    <span
+                      key={pid}
+                      className='inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-orange-50 text-orange-700 border border-orange-200'
+                    >
+                      <span>
+                        {num != null
+                          ? t('production.review.frameWithNumber', { num }, `Khung ${num}`)
+                          : t('production.review.frame', 'Khung')}
+                      </span>
+                      <button
+                        type='button'
+                        disabled={isSubmitting}
+                        onClick={() => onSelectPanel(pid)}
+                        className={cn(
+                          'font-bold ml-0.5',
+                          isSubmitting
+                            ? 'text-orange-300 cursor-not-allowed'
+                            : 'text-orange-500 hover:text-orange-800 cursor-pointer',
+                        )}
+                        aria-label={t(
+                          'production.review.deselectPanelAria',
+                          { num: num != null ? num : '' },
+                          `Bỏ chọn khung ${num != null ? num : ''}`,
+                        )}
+                      >
+                        ×
+                      </button>
+                    </span>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Danh sách các khung để bấm chọn trực tiếp */}
+            {panels.length > 0 && (
+              <div className='pt-1 flex flex-wrap gap-1 items-center'>
+                <span className='text-xs text-stone-400 mr-1'>
+                  {t('production.review.clickPanelToSelect', 'Bấm khung để chọn')}:
+                </span>
+                {panels.map((p) => {
+                  const isSelected = selectedPanelIds.includes(p.id);
+                  return (
+                    <button
+                      key={p.id}
+                      type='button'
+                      disabled={isSubmitting}
+                      onClick={() => onSelectPanel(p.id)}
+                      aria-pressed={isSelected}
+                      className={cn(
+                        'px-2 py-0.5 rounded-md text-xs font-semibold border transition-colors',
+                        isSubmitting && 'opacity-60 cursor-not-allowed',
+                        !isSubmitting && 'cursor-pointer',
+                        isSelected
+                          ? 'bg-orange-500 text-white border-orange-600 shadow-xs'
+                          : 'bg-stone-50 text-stone-700 border-stone-200 hover:bg-stone-100',
+                      )}
+                    >
+                      K{p.panelNumber}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* 3. Lớp */}
+          <div className='space-y-1.5' data-testid='layer-selection-container'>
+            <label className='block text-xs font-semibold text-stone-700'>
+              {t('production.review.layer', 'Lớp')}:
+            </label>
+            {isGate1Review ? (
+              <div className='inline-flex px-3 py-1 rounded-lg text-xs font-bold bg-orange-50 text-orange-700 border border-orange-200'>
+                {t('production.review.layerLayout', 'Bố cục')}
+              </div>
+            ) : (
+              <div className='flex rounded-lg border border-stone-200 p-0.5 bg-stone-50'>
+                <button
+                  type='button'
+                  disabled={isSubmitting}
+                  onClick={() => onLayerChange('Artwork')}
+                  className={cn(
+                    'flex-1 py-1 text-xs font-semibold rounded-md transition-all',
+                    isSubmitting ? 'cursor-not-allowed opacity-60' : 'cursor-pointer',
+                    selectedLayer === 'Artwork'
+                      ? 'bg-white text-stone-900 shadow-xs'
+                      : 'text-stone-500 hover:text-stone-700',
+                  )}
+                >
+                  {t('production.review.layerArtwork', 'Tranh')}
+                </button>
+                <button
+                  type='button'
+                  disabled={isSubmitting}
+                  onClick={() => onLayerChange('Lettering')}
+                  className={cn(
+                    'flex-1 py-1 text-xs font-semibold rounded-md transition-all',
+                    isSubmitting ? 'cursor-not-allowed opacity-60' : 'cursor-pointer',
+                    selectedLayer === 'Lettering'
+                      ? 'bg-white text-stone-900 shadow-xs'
+                      : 'text-stone-500 hover:text-stone-700',
+                  )}
+                >
+                  {t('production.review.layerLettering', 'Chữ')}
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* 5. Cần sửa gì? + Nút Yêu cầu sửa N khung */}
+          <div className='space-y-2' data-testid='request-changes-section'>
+            <textarea
+              rows={3}
+              value={comment}
+              disabled={isSubmitting}
+              onChange={(e) => onCommentChange(e.target.value)}
+              placeholder={t('production.review.commentPlaceholder', 'Cần sửa gì?')}
+              className='w-full rounded-lg border border-stone-200 p-2.5 text-xs text-stone-800 placeholder-stone-400 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-200 resize-none disabled:bg-stone-50 disabled:opacity-60'
+            />
+            <div>
+              <button
+                type='button'
+                disabled={Boolean(requestChangesBlockReason) || isSubmitting}
+                onClick={onRequestChanges}
+                className={cn(
+                  'w-full py-2 px-3 rounded-lg text-xs font-bold text-white transition-colors shadow-xs',
+                  Boolean(requestChangesBlockReason) || isSubmitting
+                    ? 'bg-rose-300 dark:bg-rose-900/40 text-rose-100 cursor-not-allowed'
+                    : 'bg-rose-600 hover:bg-rose-700 cursor-pointer',
+                )}
+              >
+                {t(
+                  'production.review.requestChangesBtn',
+                  {
+                    count: selectedPanelIds.length,
+                    layer: layerLabel,
+                  },
+                  `Yêu cầu sửa ${selectedPanelIds.length} khung · ${layerLabel}`,
+                )}
+              </button>
+              {requestChangesBlockText && (
+                <p
+                  className='text-xs text-stone-500 mt-1 italic'
+                  data-testid='request-changes-block-reason'
+                >
+                  {requestChangesBlockText}
+                </p>
+              )}
+            </div>
+          </div>
+        </>
+      )}
 
       {/* 6. Danh sách yêu cầu sửa của trang */}
       <div className='space-y-2 pt-2 border-t border-stone-200'>
@@ -441,52 +523,64 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
         )}
       </div>
 
-      {/* 7. Khối Duyệt trang */}
-      <div className='space-y-1.5 pt-2 border-t border-stone-200' data-testid='approve-section'>
-        {approvableStagesText && !approvalBlockReason && (
-          <p className='text-xs text-stone-500'>
-            {t(
-              'production.review.approvingStages',
-              { stages: approvableStagesText },
-              `Công đoạn sẽ duyệt: ${approvableStagesText}`,
-            )}
-          </p>
-        )}
-        <button
-          type='button'
-          disabled={Boolean(approvalBlockReason) || isSubmitting || !canReview}
-          onClick={onApprove}
-          className={cn(
-            'w-full py-2.5 px-3 rounded-lg text-xs font-bold text-white transition-colors shadow-xs',
-            Boolean(approvalBlockReason) || isSubmitting || !canReview
-              ? 'bg-stone-200 text-stone-400 cursor-not-allowed'
-              : 'bg-emerald-600 hover:bg-emerald-700 cursor-pointer',
+      {/* 7. Khối Duyệt trang (chỉ hiện khi canReview và không phải V2) */}
+      {canReview && !isV2Chapter && (
+        <div className='space-y-1.5 pt-2 border-t border-stone-200' data-testid='approve-section'>
+          {approvableStagesText && !approvalBlockReason && (
+            <p className='text-xs text-stone-500'>
+              {t(
+                'production.review.approvingStages',
+                { stages: approvableStagesText },
+                `Công đoạn sẽ duyệt: ${approvableStagesText}`,
+              )}
+            </p>
           )}
-        >
-          {isGate1Review
-            ? t('production.review.approveLayout', 'Duyệt bố cục · mở Đi nét')
-            : t('production.review.approvePage', 'Duyệt trang')}
-        </button>
-        {approvalBlockText && canReview && (
-          <p className='text-xs text-stone-500 mt-1 italic' data-testid='approval-block-reason'>
-            {approvalBlockText}
-          </p>
-        )}
-      </div>
+          <button
+            type='button'
+            disabled={Boolean(approvalBlockReason) || isSubmitting}
+            onClick={onApprove}
+            className={cn(
+              'w-full py-2.5 px-3 rounded-lg text-xs font-bold text-white transition-colors shadow-xs',
+              Boolean(approvalBlockReason) || isSubmitting
+                ? 'bg-stone-200 text-stone-400 cursor-not-allowed'
+                : 'bg-emerald-600 hover:bg-emerald-700 cursor-pointer',
+            )}
+          >
+            {isGate1Review
+              ? t('production.review.approveLayout', 'Duyệt bố cục · mở Đi nét')
+              : t('production.review.approvePage', 'Duyệt trang')}
+          </button>
+          {approvalBlockText && (
+            <p className='text-xs text-stone-500 mt-1 italic' data-testid='approval-block-reason'>
+              {approvalBlockText}
+            </p>
+          )}
+        </div>
+      )}
 
-      {/* Dòng trạng thái E10 */}
-      <div className='pt-2 border-t border-stone-200 text-xs text-stone-500'>
-        {currentPhase === 'postProduction' ? (
-          <p>{t('production.review.postProdNotice', 'Chương đã qua duyệt — chờ Producer chốt.')}</p>
-        ) : isPublished ? (
-          <p>{t('production.review.publishedNotice', 'Chương đã phát hành — chỉ xem.')}</p>
-        ) : (
-          <p>{t('production.review.readOnlyNotice', 'Chế độ xem lại — chỉ xem.')}</p>
-        )}
-      </div>
+      {/* Dòng trạng thái E10: chỉ hiện khi ở chế độ xem lại (không được duyệt) */}
+      {!canReview && !isV2Chapter && (
+        <div className='pt-2 border-t border-stone-200 text-xs text-stone-500'>
+          {currentPhase === 'postProduction' ? (
+            <p>
+              {t('production.review.postProdNotice', 'Chương đã qua duyệt — chờ Producer chốt.')}
+            </p>
+          ) : isPublished ? (
+            <p>{t('production.review.publishedNotice', 'Chương đã phát hành — chỉ xem.')}</p>
+          ) : (
+            <p>{t('production.review.readOnlyNotice', 'Chế độ xem lại — chỉ xem.')}</p>
+          )}
+        </div>
+      )}
 
       {/* Nút Lịch sử trang N */}
-      <Button variant='secondary' size='sm' onClick={onOpenHistory} className='w-full'>
+      <Button
+        variant='secondary'
+        size='sm'
+        disabled={isSubmitting}
+        onClick={onOpenHistory}
+        className='w-full'
+      >
         {t('production.review.pageHistoryBtn', { page: pageNumber }, `Lịch sử trang ${pageNumber}`)}
       </Button>
     </div>

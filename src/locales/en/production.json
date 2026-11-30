@@ -91,6 +91,12 @@
     "approvingStages": "Stages to approve: {stages}",
     "otherReviewer": "Another editor is reviewing",
     "reviewerIsReviewing": "{name} is reviewing",
+    "reviewerIsReviewingPage": "{name} is reviewing this page",
+    "panelAria": "Panel {num}",
+    "deselectPanelAria": "Deselect panel {num}",
+    "frameWithNumber": "Panel {num}",
+    "v2ChapterNotice": "This chapter is managed under V2 workflow (no V3 task grid).",
+    "openV2Review": "Open V2 Review",
     "dataChangedReloaded": "Data has changed, reloaded",
     "blockReasons": {
       "dataLoading": "Data is loading...",

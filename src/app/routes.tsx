@@ -84,7 +84,7 @@ const ProductionRoleRouter: React.FC<SeriesIndexRedirectProps> = ({
     currentRole,
   );
   if (effectiveRole === 'EDITOR') {
-    return <EditorChapterProductionView />;
+    return <EditorChapterProductionView workspaceRole={effectiveRole} />;
   }
   return <Navigate to='../overview' replace />;
 };

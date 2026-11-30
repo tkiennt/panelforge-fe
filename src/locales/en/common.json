@@ -636,6 +636,8 @@
   },
   "close": "Close",
   "cancel": "Cancel",
+  "clear": "Clear",
+  "error": "Error",
   "apply": "Apply",
   "success": "Success",
   "errorOccurred": "An error occurred",
