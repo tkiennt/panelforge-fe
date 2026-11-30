@@ -2869,6 +2869,31 @@
       "statusPublished": "Published",
       "draftTitle": "Draft",
       "filterLanguageAria": "Filter by language"
+    },
+    "seriesSettings": {
+      "title": "Storage & AI",
+      "subtitle": "Configure pipeline, languages and series storage",
+      "presetsBtn": "Typography Presets",
+      "previewLinksBtn": "Preview Links",
+      "pipelineTitle": "Production Pipeline",
+      "pipelineNote": "stages for each page",
+      "layoutApprovalGate": "Editor Layout Approval",
+      "finalApprovalGate": "Editor Final Sign-off",
+      "editPipelineBtn": "Edit Pipeline",
+      "pipelineDisclaimer": "Changes apply to chapters that start production later; {count} active production chapters keep current pipeline.",
+      "languagesTitle": "Release Languages",
+      "languagesOriginalNote": "original: {lang}",
+      "languagesDisclaimer": "Signed-off chapters can create translations for these languages (Localization tab in Chapter Production).",
+      "langAddedToast": "Added {lang}",
+      "langRemovedToast": "Removed {lang}",
+      "storageTitle": "Image Storage",
+      "storageAlmostFull": "Almost Full",
+      "storageNormal": "Normal",
+      "storageHint": "Storage used for draft pages, final artwork and series exports.",
+      "loadError": "Unable to load series configuration"
+    },
+    "bible": {
+      "pendingReviewBadge": "pending review"
     }
   },
   "seriesDashboard": {

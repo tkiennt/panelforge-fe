@@ -2869,6 +2869,31 @@
       "statusPublished": "Đã phát hành",
       "draftTitle": "Bản thảo",
       "filterLanguageAria": "Lọc theo ngôn ngữ"
+    },
+    "seriesSettings": {
+      "title": "Lưu trữ & AI",
+      "subtitle": "Cấu hình quy trình, ngôn ngữ và lưu trữ series",
+      "presetsBtn": "Quy chuẩn chữ",
+      "previewLinksBtn": "Liên kết xem trước",
+      "pipelineTitle": "Quy trình sản xuất",
+      "pipelineNote": "công đoạn của mỗi trang",
+      "layoutApprovalGate": "Editor duyệt bố cục",
+      "finalApprovalGate": "Editor duyệt trang cuối",
+      "editPipelineBtn": "Chỉnh sửa quy trình",
+      "pipelineDisclaimer": "Thay đổi áp dụng cho chương bắt đầu sản xuất sau đó; {count} chương đang sản xuất giữ quy trình hiện tại.",
+      "languagesTitle": "Ngôn ngữ phát hành",
+      "languagesOriginalNote": "gốc: {lang}",
+      "languagesDisclaimer": "Chương đã chốt có thể tạo bản dịch cho các ngôn ngữ này (mục Đa ngôn ngữ trong Sản xuất chương).",
+      "langAddedToast": "Đã thêm {lang}",
+      "langRemovedToast": "Đã bỏ {lang}",
+      "storageTitle": "Lưu trữ ảnh",
+      "storageAlmostFull": "Sắp đầy",
+      "storageNormal": "Ổn",
+      "storageHint": "Dung lượng lưu trữ phục vụ bản thảo, tranh hoàn thiện và các bản xuất của series.",
+      "loadError": "Không thể tải cấu hình series"
+    },
+    "bible": {
+      "pendingReviewBadge": "chờ duyệt"
     }
   },
   "seriesDashboard": {

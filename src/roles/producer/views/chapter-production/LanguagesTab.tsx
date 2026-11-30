@@ -1,4 +1,5 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useTranslation } from '@/lib/i18n';
 import { Languages, ArrowRight, RotateCcw, Loader2 } from 'lucide-react';
 import { ChapterLanguageEditions } from '@/shared/features/language-edition/ChapterLanguageEditions';
@@ -34,6 +35,7 @@ export const LanguagesTab: React.FC<LanguagesTabProps> = ({
   onShowToast,
 }) => {
   const { t } = useTranslation('production');
+  const navigate = useNavigate();
   const { chapter, phase, locked } = chapterInfo;
 
   if (isSeriesLoading) {
@@ -82,12 +84,20 @@ export const LanguagesTab: React.FC<LanguagesTabProps> = ({
         <h3 className='text-sm font-semibold text-stone-800 dark:text-stone-200 mb-1'>
           {t('production.langTab.singleLangTitle', 'Series chỉ phát hành một ngôn ngữ.')}
         </h3>
-        <p className='text-xs text-stone-500 dark:text-stone-400 max-w-md mx-auto'>
+        <p className='text-xs text-stone-500 dark:text-stone-400 max-w-md mx-auto mb-4'>
           {t(
             'production.langTab.singleLangDesc',
             'Cần thêm ngôn ngữ phát hành trong phần Cài đặt Series để bật tính năng dịch đa ngôn ngữ.',
           )}
         </p>
+        <button
+          type='button'
+          onClick={() => navigate(`/workspaces/${workspaceId}/series/${seriesId}/settings`)}
+          className='inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold cursor-pointer transition-colors shadow-2xs'
+        >
+          <span>{t('production.langTab.addReleaseLangBtn', 'Thêm ngôn ngữ phát hành')}</span>
+          <ArrowRight className='w-3.5 h-3.5' />
+        </button>
       </div>
     );
   }

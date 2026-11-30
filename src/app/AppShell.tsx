@@ -56,6 +56,7 @@ import {
 } from 'lucide-react';
 import { seriesService, type SeriesDto } from '@/services/series.service';
 import { workspaceService } from '@/services/workspace.service';
+import { bibleService } from '@/services/bible.service';
 import { useQuery } from '@tanstack/react-query';
 import { SERIES_QUERY_KEYS } from '@/hooks/queries/useSeries';
 import { getSeriesToken } from '@/roles/producer/lib/seriesTokens';
@@ -290,6 +291,18 @@ export function AppShell({
     queryFn: () => chapterService.getChaptersBySeries(seriesId!, 1, 100),
     enabled: Boolean(isSeriesContext && seriesId && isProducer),
   });
+
+  const { data: rawBibleEntries = [] } = useQuery({
+    queryKey: ['series', seriesId, 'bible-entries'],
+    queryFn: () => bibleService.getEntries(seriesId!),
+    enabled: Boolean(isSeriesContext && seriesId && isProducer),
+  });
+  const hasPendingBible = useMemo(() => {
+    const list = Array.isArray(rawBibleEntries) ? rawBibleEntries : [];
+    return list.some(
+      (e) => e.reviewStatus === 'ConceptSubmitted' || e.reviewStatus === 'ReworkRequired',
+    );
+  }, [rawBibleEntries]);
   // Studio level (Context 1) is a top-bar-only layout: the series sidebar belongs to Context 2.
   const isStudioHome =
     !!workspaceId &&
@@ -374,6 +387,7 @@ export function AppShell({
         const biblePath = buildSeriesPath(workspaceId!, seriesId!, 'bible');
         const crewPath = buildSeriesPath(workspaceId!, seriesId!, 'crew');
         const revenuePath = buildSeriesPath(workspaceId!, seriesId!, 'revenue');
+        const settingsPath = buildSeriesPath(workspaceId!, seriesId!, 'settings');
         const productionBasePath = buildSeriesPath(workspaceId!, seriesId!, 'production');
 
         const rawChapters = Array.isArray(seriesChaptersData)
@@ -412,6 +426,14 @@ export function AppShell({
                 label: t('navigation.producer.seriesBible', 'Series Bible'),
                 href: biblePath,
                 isActive: location.pathname.startsWith(biblePath),
+                badge: hasPendingBible
+                  ? {
+                      type: 'text',
+                      text: t('producer.bible.pendingReviewBadge', 'chờ duyệt'),
+                      className:
+                        'bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300',
+                    }
+                  : undefined,
               },
               {
                 icon: Users,
@@ -424,6 +446,12 @@ export function AppShell({
                 label: t('navigation.producer.revenue', 'Doanh thu'),
                 href: revenuePath,
                 isActive: location.pathname === revenuePath,
+              },
+              {
+                icon: HardDrive,
+                label: t('navigation.producer.storageAndAi', 'Lưu trữ & AI'),
+                href: settingsPath,
+                isActive: location.pathname === settingsPath,
               },
             ],
           },

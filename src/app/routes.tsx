@@ -293,6 +293,11 @@ const StudioSettingsView = lazy(() =>
     default: m.StudioSettingsView,
   })),
 );
+const SeriesSettingsView = lazy(() =>
+  import('@/roles/producer/views/SeriesSettingsView').then((m) => ({
+    default: m.SeriesSettingsView,
+  })),
+);
 const PublisherRevenueView = lazy(() =>
   import('@/roles/publisher/views/PublisherRevenueView').then((m) => ({
     default: m.PublisherRevenueView,
@@ -875,6 +880,19 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                       activeRoles={activeProjectRoles}
                     >
                       <SeriesRevenueView onShowToast={showToast} />
+                    </RequireWorkspaceRole>
+                  }
+                />
+                <Route
+                  path='settings'
+                  element={
+                    <RequireWorkspaceRole
+                      allowedRoles={['PRODUCER', 'ADMINISTRATOR']}
+                      currentWorkspaceRole={currentWorkspaceRole}
+                      currentRole={currentRole}
+                      activeRoles={activeProjectRoles}
+                    >
+                      <SeriesSettingsView onShowToast={showToast} />
                     </RequireWorkspaceRole>
                   }
                 />
