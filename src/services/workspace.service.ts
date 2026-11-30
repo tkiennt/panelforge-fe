@@ -93,6 +93,60 @@ export interface SeriesReaderStatsDto {
   chapters: ChapterReaderStatsDto[];
 }
 
+/** RDR-06 — khớp `ReadershipStatsDto` của Backend (GET /api/workspaces/{id}/readership-dashboard). */
+export interface ReadershipStatsDto {
+  views: number;
+  uniqueReaders: number;
+  /** Phiên đọc có gửi beacon — mẫu số của tỷ lệ đọc hết, thời gian đọc, Web/Mobile. */
+  trackedSessions: number;
+  completedReads: number;
+  completionRate: number;
+  avgReadingTimeSeconds: number;
+  webSessions: number;
+  mobileSessions: number;
+  webShare: number;
+  mobileShare: number;
+  ratingAverage: number;
+  ratingCount: number;
+  unlocks: number;
+  revenueVnd: number;
+  /** Doanh thu (VNĐ) trên 1.000 lượt đọc. */
+  rpm: number;
+}
+
+export interface ReadershipChapterDto {
+  chapterId: string;
+  chapterNumber: number;
+  title?: string | null;
+  isPublished: boolean;
+  stats: ReadershipStatsDto;
+}
+
+export interface ReadershipSeriesDto {
+  seriesId: string;
+  title: string;
+  stats: ReadershipStatsDto;
+  chapters: ReadershipChapterDto[];
+}
+
+export interface ReadershipDashboardDto {
+  from?: string | null;
+  to?: string | null;
+  language?: string | null;
+  totals: ReadershipStatsDto;
+  byLanguage: { language: string; stats: ReadershipStatsDto }[];
+  series: ReadershipSeriesDto[];
+}
+
+export interface ReadershipDashboardParams {
+  seriesId?: string;
+  chapterId?: string;
+  /** vi | en; bỏ trống = mọi ấn bản. */
+  language?: string;
+  from?: string;
+  to?: string;
+}
+
 export interface WorkspaceReaderStatsDto {
   totalViews: number;
   totalUniqueReaders: number;
@@ -453,6 +507,18 @@ export const workspaceService = {
   ): Promise<ReaderTimeseriesDto> => {
     const response = await axiosClient.get<ReaderTimeseriesDto>(
       `/workspaces/${workspaceId}/reader-stats/timeseries`,
+      { params },
+    );
+    return response.data;
+  },
+
+  /** GET /api/workspaces/{id}/readership-dashboard (Producer, Admin giám sát) — Owner 360° Dashboard (RDR-06, BR-32). */
+  getReadershipDashboard: async (
+    workspaceId: string,
+    params: ReadershipDashboardParams = {},
+  ): Promise<ReadershipDashboardDto> => {
+    const response = await axiosClient.get<ReadershipDashboardDto>(
+      `/workspaces/${workspaceId}/readership-dashboard`,
       { params },
     );
     return response.data;

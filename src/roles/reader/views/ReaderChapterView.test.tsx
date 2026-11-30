@@ -11,6 +11,11 @@ vi.mock('@/services/catalog.service', () => ({
     getPublicChapter: vi.fn(),
     getPublicSeriesDetail: vi.fn(),
     recordChapterView: vi.fn(() => Promise.resolve()),
+    sendReadHeartbeat: vi.fn(() => Promise.resolve()),
+    getChapterRating: vi.fn(() =>
+      Promise.resolve({ chapterId: 'c1', ratingAverage: 0, ratingCount: 0, myRating: null }),
+    ),
+    rateChapter: vi.fn(),
   },
   resolveCatalogImageUrl: (url: string) => url,
 }));

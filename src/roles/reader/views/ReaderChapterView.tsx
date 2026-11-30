@@ -31,6 +31,8 @@ import { userService } from '@/services/user.service';
 import { formatContentLanguageName } from '@/shared/lib/multilingual';
 import { useTranslation } from '@/lib/i18n';
 import { UnlockEditionModal, type UnlockTarget } from '../components/UnlockEditionModal';
+import { ChapterRatingStars } from '../components/ChapterRatingStars';
+import { useReadHeartbeat } from '@/hooks/useReadHeartbeat';
 import { catalogReadPath, catalogSeriesPath } from '../readerPaths';
 
 type ViewMode = 'single' | 'vertical';
@@ -205,6 +207,15 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
     viewedKeys.current.add(key);
     catalogService.recordChapterView(data.id, language).catch(() => undefined);
   }, [data, readingLang]);
+
+  // Beacon đọc: tỷ lệ đọc hết, thời gian đọc, nền tảng (RDR-03).
+  useReadHeartbeat({
+    chapterId: data?.id,
+    language: data?.language ?? readingLang,
+    pageIndex: currentPageIndex,
+    totalPages: data?.pages.length ?? 0,
+    enabled: !loading && !!data && data.pages.length > 0,
+  });
 
   // Tiến độ = trang đang xem, lưu sau khi dừng 1 giây (đồng bộ với app mobile).
   useEffect(() => {
@@ -476,6 +487,12 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
         <h2 className='mt-1 font-serif text-2xl font-bold text-white'>
           {t('workspace.reader.readerPage.endTitle', { number: data.chapterNumber })}
         </h2>
+        <ChapterRatingStars
+          chapterId={data.id}
+          language={data.language ?? readingLang}
+          isSignedIn={isSignedIn}
+          onLogin={onLogin}
+        />
         {nextChapter ? (
           <>
             <p className='mt-2 text-sm text-neutral-400'>

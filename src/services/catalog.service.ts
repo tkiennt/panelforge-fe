@@ -111,6 +111,24 @@ function extractError(error: any, defaultMsg: string): string {
   return error.response?.data?.error || error.response?.data?.message || defaultMsg;
 }
 
+/** Body beacon đọc — khớp `ReadHeartbeatRequest` của Backend. */
+export interface ReadHeartbeatPayload {
+  sessionId: string;
+  pageIndex: number;
+  dwellSeconds: number;
+  completed: boolean;
+  platform: 'web' | 'mobile';
+  languageCode?: string;
+}
+
+/** Khớp `ChapterRatingSummaryDto` của Backend. */
+export interface ChapterRatingSummaryDto {
+  chapterId: string;
+  ratingAverage: number;
+  ratingCount: number;
+  myRating: number | null;
+}
+
 export const catalogService = {
   /**
    * Lấy danh sách truyện đã xuất bản công khai (AllowAnonymous) (BR-23 / BR-24)
@@ -186,6 +204,44 @@ export const catalogService = {
     await axiosClient.post(`/catalog/chapters/${chapterId}/views`, null, {
       params: lang ? { lang } : undefined,
     });
+  },
+
+  /**
+   * POST /api/catalog/chapters/{chapterId}/read-heartbeat — beacon đọc (RDR-03, BR-32). `dwellSeconds` là thời gian
+   * đọc lũy kế của phiên. `keepalive` để beacon cuối vẫn tới khi đóng tab (giữ interceptor: Bearer + CSRF header).
+   */
+  sendReadHeartbeat: async (
+    chapterId: string,
+    beat: ReadHeartbeatPayload,
+    keepalive = false,
+  ): Promise<void> => {
+    await axiosClient.post(`/catalog/chapters/${chapterId}/read-heartbeat`, beat, {
+      ...(keepalive ? { adapter: 'fetch', fetchOptions: { keepalive: true } } : {}),
+    });
+  },
+
+  /** GET /api/catalog/chapters/{chapterId}/rating — điểm TB, số lượt và đánh giá của tôi (RDR-04). */
+  getChapterRating: async (chapterId: string): Promise<ChapterRatingSummaryDto> => {
+    const response = await axiosClient.get<ChapterRatingSummaryDto>(
+      `/catalog/chapters/${chapterId}/rating`,
+    );
+    return response.data;
+  },
+
+  /** PUT /api/catalog/chapters/{chapterId}/rating — đánh giá 1–5 sao (cần đăng nhập, sửa được). */
+  rateChapter: async (
+    chapterId: string,
+    stars: number,
+    language?: string,
+  ): Promise<ChapterRatingSummaryDto> => {
+    const response = await axiosClient.put<ChapterRatingSummaryDto>(
+      `/catalog/chapters/${chapterId}/rating`,
+      {
+        stars,
+        language,
+      },
+    );
+    return response.data;
   },
 
   /**

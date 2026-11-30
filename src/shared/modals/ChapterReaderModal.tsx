@@ -21,6 +21,7 @@ import {
   PublicPageReadDto,
   resolveCatalogImageUrl,
 } from '@/services/catalog.service';
+import { useReadHeartbeat } from '@/hooks/useReadHeartbeat';
 import { readerLibraryService } from '@/services/readerLibrary.service';
 import { Modal } from '@/shared/ui';
 import { LanguageSelector } from '@/shared/components/LanguageSelector';
@@ -164,6 +165,15 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
     // Lượt đọc là số liệu phụ: lỗi mạng không được chặn việc đọc.
     catalogService.recordChapterView(data.id, language).catch(() => undefined);
   }, [isOpen, trackReading, data, readingLang]);
+
+  // Beacon đọc (RDR-03) — chỉ ở chế độ độc giả (trackReading), không tính lượt xem nội bộ của Studio.
+  useReadHeartbeat({
+    chapterId: data?.id,
+    language: data?.language ?? readingLang,
+    pageIndex: currentPageIndex,
+    totalPages: data?.pages.length ?? 0,
+    enabled: isOpen && !!trackReading && !loading && !!data && data.pages.length > 0,
+  });
 
   // Tiến độ = trang đang xem, lưu sau khi dừng lật 1 giây để không gửi mỗi lần lật.
   useEffect(() => {
