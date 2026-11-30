@@ -87,7 +87,19 @@ export default function LettererDeskView({ workspaceRole = 'LETTERER' }: Lettere
   });
 
   const myCell = data.selectedCell?.isMine ? data.selectedCell.task : null;
-  const cellActions = useLetterCellActions(chapterId, myCell, desk.checkLettering);
+  const checkBeforeSubmit = async () =>
+    data.hasLoadedScript
+      ? desk.checkLettering()
+      : t(
+          'production.lettererDesk.scriptNotLoaded',
+          'Chưa tải được kịch bản nên chưa kiểm tra được đủ chữ',
+        );
+  const cellActions = useLetterCellActions(
+    chapterId,
+    myCell,
+    checkBeforeSubmit,
+    page?.pageNumber ?? null,
+  );
   const changeRequests = useLettererChangeRequests({
     chapterId: chapterId ?? '',
     currentUserId: data.me?.id,
@@ -362,8 +374,35 @@ export default function LettererDeskView({ workspaceRole = 'LETTERER' }: Lettere
     </>
   ) : null;
 
+  const retryAlert = (title: string, error: unknown, retry: () => void) => (
+    <Alert
+      tone='danger'
+      title={title}
+      action={
+        <Button size='sm' variant='secondary' onClick={retry}>
+          {t('production.retry', 'Thử lại')}
+        </Button>
+      }
+    >
+      {errorText(error)}
+    </Alert>
+  );
+
+  const { sourceErrors } = data;
   const notices = (
     <>
+      {sourceErrors.me &&
+        retryAlert(
+          t('production.lettererDesk.meError', 'Không tải được tài khoản — đang ở chế độ chỉ xem'),
+          sourceErrors.me.error,
+          sourceErrors.me.retry,
+        )}
+      {sourceErrors.pipeline &&
+        retryAlert(
+          t('production.lettererDesk.pipelineError', 'Không tải được pipeline của series'),
+          sourceErrors.pipeline.error,
+          sourceErrors.pipeline.retry,
+        )}
       {desk.balloonCheckCount > 0 && (
         <Alert
           tone='warning'
@@ -402,18 +441,36 @@ export default function LettererDeskView({ workspaceRole = 'LETTERER' }: Lettere
     </>
   );
 
-  const retryAlert = (title: string, error: unknown, retry: () => void) => (
-    <Alert
-      tone='danger'
-      title={title}
-      action={
-        <Button size='sm' variant='secondary' onClick={retry}>
-          {t('production.retry', 'Thử lại')}
-        </Button>
-      }
-    >
-      {errorText(error)}
-    </Alert>
+  const scriptAlerts = (
+    <>
+      {sourceErrors.script &&
+        retryAlert(
+          t('production.lettererDesk.scriptError', 'Không tải được kịch bản của chương'),
+          sourceErrors.script.error,
+          sourceErrors.script.retry,
+        )}
+      {(sourceErrors.bible || sourceErrors.cast) && (
+        <Alert
+          tone='warning'
+          title={t(
+            'production.lettererDesk.castError',
+            'Không tải được Bible / dàn nhân vật — tên người nói đang dùng mặc định',
+          )}
+          action={
+            <Button
+              size='sm'
+              variant='secondary'
+              onClick={() => {
+                sourceErrors.bible?.retry();
+                sourceErrors.cast?.retry();
+              }}
+            >
+              {t('production.retry', 'Thử lại')}
+            </Button>
+          }
+        />
+      )}
+    </>
   );
 
   const canvas = data.frameError ? (
@@ -497,6 +554,12 @@ export default function LettererDeskView({ workspaceRole = 'LETTERER' }: Lettere
                 if (target) selectPage(target.id);
               }}
               onObjectChangeRequest={changeRequests.objectChangeRequest}
+              scriptAlerts={
+                sourceErrors.script || sourceErrors.bible || sourceErrors.cast
+                  ? scriptAlerts
+                  : undefined
+              }
+              isScriptLoading={data.isScriptLoading}
             />
           ) : undefined
         }

@@ -3612,6 +3612,11 @@
     "withdraw": "Rút lại để sửa",
     "withdrawFailed": "Không rút lại được ô Chữ",
     "zoomIn": "Phóng to",
-    "zoomOut": "Thu nhỏ"
+    "zoomOut": "Thu nhỏ",
+    "scriptNotLoaded": "Chưa tải được kịch bản nên chưa kiểm tra được đủ chữ",
+    "meError": "Không tải được tài khoản — đang ở chế độ chỉ xem",
+    "pipelineError": "Không tải được pipeline của series",
+    "scriptError": "Không tải được kịch bản của chương",
+    "castError": "Không tải được Bible / dàn nhân vật — tên người nói đang dùng mặc định"
   }
 }

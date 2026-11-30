@@ -268,15 +268,10 @@ export function useLettererDeskData(
     lotsQuery.isLoading ||
     editionsQuery.isLoading;
   const frameQueries = [seriesQuery, chaptersQuery, lotsQuery, editionsQuery];
-  const deskQueries = [
-    meQuery,
-    pipelineQuery,
-    taskGridQuery,
-    pagesQuery,
-    scriptQuery,
-    bibleQuery,
-    castQuery,
-  ];
+  /** Chỉ trang/khung và lưới ô mới chặn canvas; nguồn phụ lỗi thì báo tại chỗ dùng. */
+  const blockingQueries = [taskGridQuery, pagesQuery];
+  const sourceIssue = (query: { isError: boolean; error: unknown; refetch: () => unknown }) =>
+    query.isError ? { error: query.error, retry: () => void query.refetch() } : null;
 
   return {
     me: meQuery.data ?? null,
@@ -306,9 +301,18 @@ export function useLettererDeskData(
     isFrameLoading,
     frameError: frameQueries.find((q) => q.isError)?.error ?? null,
     retryFrame: () => frameQueries.filter((q) => q.isError).forEach((q) => void q.refetch()),
-    isDeskLoading: deskQueries.some((q) => q.isLoading),
-    deskError: deskQueries.find((q) => q.isError)?.error ?? null,
-    retryDesk: () => deskQueries.filter((q) => q.isError).forEach((q) => void q.refetch()),
+    isDeskLoading: [...blockingQueries, meQuery, pipelineQuery].some((q) => q.isLoading),
+    deskError: blockingQueries.find((q) => q.isError)?.error ?? null,
+    retryDesk: () => blockingQueries.filter((q) => q.isError).forEach((q) => void q.refetch()),
+    isScriptLoading: scriptQuery.isLoading,
+    sourceErrors: {
+      me: sourceIssue(meQuery),
+      pipeline: sourceIssue(pipelineQuery),
+      script: sourceIssue(scriptQuery),
+      bible: sourceIssue(bibleQuery),
+      cast: sourceIssue(castQuery),
+    },
+    bibleEntries,
   };
 }
 

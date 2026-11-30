@@ -32,6 +32,10 @@ import { parseBoundingBox } from '../utils/panelBoundingBox';
 import { useToast } from '@/shared/context/ToastContext';
 import { Button } from '@/shared/ui/Button';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
+import {
+  needsStartBeforeSubmit,
+  readStageTaskError,
+} from '@/shared/features/production/stageTaskSubmit';
 import { Modal } from '@/shared/ui/Modal';
 import { Badge } from '@/shared/ui/Badge';
 import { useConfirm } from '@/shared/context/ConfirmContext';
@@ -1211,8 +1215,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
 
           try {
             if (
-              (targetCell.status === 'Assigned' || targetCell.status === 'ReworkRequired') &&
-              targetCell.isStartable &&
+              needsStartBeforeSubmit(targetCell) &&
               typeof assignmentService.startStageTask === 'function'
             ) {
               const started = await assignmentService.startStageTask(
@@ -1267,20 +1270,11 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
               }
             }
           } catch (err: any) {
-            const backendMsg =
-              err?.response?.data?.message ||
-              err?.response?.data?.error ||
-              err?.data?.message ||
-              err?.data?.error ||
-              err?.message;
-            const status = err?.status || err?.response?.status;
-            const isDirectBackendErr =
-              status === 409 ||
-              status === 403 ||
-              status === 400 ||
-              err?.code === 'CONFLICT' ||
-              err?.code === 'FORBIDDEN' ||
-              /^Trang\s+\d+\s*:/i.test(backendMsg || '');
+            const {
+              status,
+              message: backendMsg,
+              isRuleViolation: isDirectBackendErr,
+            } = readStageTaskError(err);
             if (isDirectBackendErr && backendMsg) {
               toast.error(backendMsg);
             } else {
@@ -1625,17 +1619,9 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
         t('artist.deskView.withdrawSuccessDesc'),
       );
     } catch (err: any) {
-      const backendMsg =
-        err?.response?.data?.message ||
-        err?.response?.data?.error ||
-        err?.data?.message ||
-        err?.data?.error ||
-        err?.message;
+      const { status, message: backendMsg } = readStageTaskError(err);
       toast.error(backendMsg || t('artist.deskView.withdrawErrorFallback'));
-      if (
-        (err?.status === 409 || err?.response?.status === 409) &&
-        typeof assignmentService.getTaskGrid === 'function'
-      ) {
+      if (status === 409 && typeof assignmentService.getTaskGrid === 'function') {
         const refreshed = await assignmentService.getTaskGrid(currentChapterId).catch(() => null);
         if (refreshed?.tasks) {
           setGridTasks(refreshed.tasks.filter((t) => t.status !== 'Cancelled'));

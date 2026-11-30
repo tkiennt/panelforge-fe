@@ -39,6 +39,8 @@ export interface UseLetteringDeskOptions {
   surfaceTestId: string;
   reloadPages: () => Promise<void>;
   onBalloonCheckAcknowledged: (pageId: string) => void;
+  /** Mũi tên dời bóng đang chọn (2px, Shift 10px). Mặc định bật. */
+  keyboardNudge?: boolean;
 }
 
 /**
@@ -62,6 +64,7 @@ export function useLetteringDesk(chapterId: string | null, options: UseLettering
     surfaceTestId,
     reloadPages,
     onBalloonCheckAcknowledged,
+    keyboardNudge = true,
   } = options;
   const { t } = useTranslation('pipeline');
 
@@ -73,6 +76,7 @@ export function useLetteringDesk(chapterId: string | null, options: UseLettering
     readOnly,
     activeLang,
     originalLang,
+    { keyboardNudge },
   );
   const keepOut = useKeepOutZones(selectedPage, pagePanels, toast, readOnly);
   const [showBalloonOrder, setShowBalloonOrder] = useState<boolean>(() => {

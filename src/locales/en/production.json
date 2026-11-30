@@ -3612,6 +3612,11 @@
     "withdraw": "Withdraw to edit",
     "withdrawFailed": "Couldn't withdraw the lettering cell",
     "zoomIn": "Zoom in",
-    "zoomOut": "Zoom out"
+    "zoomOut": "Zoom out",
+    "scriptNotLoaded": "The script has not loaded, so the lettering check cannot run",
+    "meError": "Could not load your account — view only",
+    "pipelineError": "Could not load the series pipeline",
+    "scriptError": "Could not load the chapter script",
+    "castError": "Could not load the Bible / chapter cast — speaker names use defaults"
   }
 }

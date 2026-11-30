@@ -945,5 +945,12 @@
     "emptyChapters": "Chưa có chương nào trong series.",
     "chapterMeta": "Chương {number} • {status}",
     "cumulativeTotalWithCount": "Tổng tích lũy {count} chương:"
+  },
+  "lettering": {
+    "keepOut": {
+      "title": "Vẽ vùng cấm chữ trên tranh (tránh mặt/tay nhân vật)",
+      "button": "Vùng cấm",
+      "reload": "Tải lại"
+    }
   }
 }

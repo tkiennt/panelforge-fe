@@ -1,68 +1,93 @@
+import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
 import { assignmentService } from '@/services/assignment.service';
 import type { StageTaskDto } from '@/types';
 import { useToast } from '@/shared/context/ToastContext';
+import {
+  needsStartBeforeSubmit,
+  readStageTaskError,
+} from '@/shared/features/production/stageTaskSubmit';
 import { lettererDeskKeys } from './useLettererDeskData';
 
-const errorText = (err: unknown) => (err instanceof Error ? err.message : undefined);
-
-/** Bắt đầu / nộp / rút ô Chữ của trang đang mở trên bàn chữ. */
+/**
+ * Bắt đầu / nộp / rút ô Chữ của trang đang mở. Điều kiện chặn, thứ tự bắt đầu → nộp và cách báo lỗi
+ * giống luồng nộp ô của bàn vẽ Artist (`needsStartBeforeSubmit`, `readStageTaskError`).
+ */
 export function useLetterCellActions(
   chapterId: string | null,
   cell: StageTaskDto | null,
   checkLettering: () => Promise<string | null>,
+  pageNumber: number | null,
 ) {
   const { t } = useTranslation();
   const toast = useToast();
   const queryClient = useQueryClient();
+  const [error, setError] = useState<string | null>(null);
 
   const refreshGrid = () =>
     Promise.all([
       queryClient.invalidateQueries({ queryKey: lettererDeskKeys.taskGrid(chapterId ?? '') }),
       queryClient.invalidateQueries({ queryKey: ['letterer-series-lots'] }),
+      queryClient.invalidateQueries({ queryKey: ['letterer-task-lots'] }),
     ]);
+
+  const reportError = async (err: unknown, fallbackTitle: string) => {
+    const { status, message, isRuleViolation } = readStageTaskError(err);
+    const shown = message || t('artist.deskView.retryLater');
+    setError(shown);
+    if (isRuleViolation && message) toast.error(message);
+    else toast.error(fallbackTitle, shown);
+    if (status === 409) await refreshGrid();
+  };
 
   const start = useMutation({
     mutationFn: () => assignmentService.startStageTask(chapterId ?? '', cell?.id ?? ''),
+    onMutate: () => setError(null),
     onSuccess: refreshGrid,
     onError: (err) =>
-      toast.danger(
-        t('production.lettererDesk.startFailed', 'Không bắt đầu được ô Chữ'),
-        errorText(err),
-      ),
+      reportError(err, t('production.lettererDesk.startFailed', 'Không bắt đầu được ô Chữ')),
   });
 
   const submit = useMutation({
     mutationFn: async () => {
+      if (!chapterId || !cell) return { blocked: null, submitted: false };
       const problem = await checkLettering();
-      if (problem) return { blocked: problem };
-      await assignmentService.submitStageTasks(chapterId ?? '', [cell?.id ?? '']);
-      return { blocked: null };
+      if (problem) return { blocked: problem, submitted: false };
+      if (needsStartBeforeSubmit(cell)) {
+        await assignmentService.startStageTask(chapterId, cell.id);
+      }
+      await assignmentService.submitStageTasks(chapterId, [cell.id]);
+      return { blocked: null, submitted: true };
     },
-    onSuccess: async ({ blocked }) => {
+    onMutate: () => setError(null),
+    onSuccess: async ({ blocked, submitted }) => {
       if (blocked) {
-        toast.warning(t('production.lettererDesk.submitBlocked', 'Chưa nộp được trang'), blocked);
+        setError(blocked);
+        toast.warning(t('artist.deskView.submitLetterBlockedTitle'), blocked);
         return;
       }
-      toast.success(t('production.lettererDesk.submitted', 'Đã nộp chữ cho Editor duyệt'));
+      if (!submitted) return;
+      toast.success(
+        t('artist.deskView.submitPageSuccessTitle', { page: pageNumber ?? 1 }),
+        t('artist.deskView.submitPageSuccessDesc'),
+      );
       await refreshGrid();
     },
-    onError: (err) =>
-      toast.danger(
-        t('production.lettererDesk.submitFailed', 'Không nộp được ô Chữ'),
-        errorText(err),
-      ),
+    onError: (err) => reportError(err, t('artist.deskView.submitStageErrorTitle')),
   });
 
   const withdraw = useMutation({
     mutationFn: () => assignmentService.withdrawStageTask(chapterId ?? '', cell?.id ?? ''),
-    onSuccess: refreshGrid,
-    onError: (err) =>
-      toast.danger(
-        t('production.lettererDesk.withdrawFailed', 'Không rút lại được ô Chữ'),
-        errorText(err),
-      ),
+    onMutate: () => setError(null),
+    onSuccess: async () => {
+      toast.success(
+        t('artist.deskView.withdrawSuccessTitle'),
+        t('artist.deskView.withdrawSuccessDesc'),
+      );
+      await refreshGrid();
+    },
+    onError: (err) => reportError(err, t('artist.deskView.withdrawErrorFallback')),
   });
 
   return {
@@ -70,5 +95,7 @@ export function useLetterCellActions(
     submit: () => submit.mutate(),
     withdraw: () => withdraw.mutate(),
     isBusy: start.isPending || submit.isPending || withdraw.isPending,
+    error,
+    clearError: () => setError(null),
   };
 }

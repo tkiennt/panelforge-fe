@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, Outlet, matchPath, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowRight,
@@ -33,7 +33,7 @@ import { useTranslation } from '@/lib/i18n';
 import { CurrentUser } from './AppShell';
 import { AppShellSidebar } from './AppShellSidebar';
 import { useSidebarTheme } from './useSidebarTheme';
-import { buildEditorReviewQueueUrl } from './routePaths';
+import { buildEditorReviewQueueUrl, LETTERER_DESK_ROUTE } from './routePaths';
 import {
   FocusHeaderContext,
   useFocusHeaderContext,
@@ -506,7 +506,7 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
       !location.pathname.includes('/review-queue') &&
       !location.pathname.includes('/artist'));
   // L09: bàn chữ có header và cột riêng, chiếm trọn màn hình
-  const isLettererDesk = location.pathname.endsWith('/letterer/desk');
+  const isLettererDesk = matchPath(LETTERER_DESK_ROUTE, location.pathname) !== null;
 
   useEffect(() => {
     let alive = true;

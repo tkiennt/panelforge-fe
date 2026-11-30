@@ -25,6 +25,8 @@ import {
   type TailPoint,
 } from '@/shared/lib/lettering/balloonRender';
 import { classifyScriptLine, patchTextStyle, resolveTextStyle } from '@/shared/utils/textStyle';
+import { nudgeDelta } from '@/roles/letterer/lib/lettererView';
+import { shouldIgnoreCanvasKey } from './keyboard';
 
 export type BalloonType = 'SPEECH_BALLOON' | 'THOUGHT_BALLOON' | 'NARRATION_BOX' | 'SOUND_EFFECT';
 export type ResizeHandle = 'se' | 'sw' | 'ne' | 'nw';
@@ -53,17 +55,16 @@ const PAGE_MARGIN = 40;
 const MIN_W = 90;
 const MIN_H = 50;
 const PASTE_OFFSET = 24;
+/** Bước dời bóng bằng phím mũi tên (px trang); giữ Shift dời 10px. */
+const NUDGE_STEP = 2;
+
+export interface UseLetteringBalloonsOptions {
+  /** Mũi tên dời bóng đang chọn, lưu một lần khi nhả phím. Mặc định bật. */
+  keyboardNudge?: boolean;
+}
 
 // BE nhận clientElementId là Guid (NFR-09) → phải là UUID, không phải chuỗi tự đặt
 const newElementId = (): string => crypto.randomUUID();
-
-const isTypingTarget = () => {
-  const el = document.activeElement as HTMLElement | null;
-  return (
-    ['INPUT', 'TEXTAREA', 'SELECT'].includes(el?.tagName?.toUpperCase() || '') ||
-    !!el?.isContentEditable
-  );
-};
 
 const releaseCapture = (e: React.PointerEvent) => {
   const target = e.currentTarget as HTMLElement;
@@ -95,7 +96,9 @@ export function useLetteringBalloons(
   readOnly = false,
   activeLang?: string,
   originalLang: string = 'vi',
+  options: UseLetteringBalloonsOptions = {},
 ) {
+  const { keyboardNudge = true } = options;
   const { t } = useTranslation('artist');
   const [elementsByPageId, setElementsByPageId] = useState<Record<string, ElementSnapshotDto[]>>(
     {},
@@ -1064,14 +1067,95 @@ export function useLetteringBalloons(
     [resizing, selectedPage?.id, pageElements, updateElement, notifyForbidden],
   );
 
+  const elementsByPageIdRef = useRef(elementsByPageId);
+  elementsByPageIdRef.current = elementsByPageId;
+  const nudgeRef = useRef<{ pageId: string; elementId: string; x: number; y: number } | null>(null);
+
+  /** Lưu chuỗi dời bằng mũi tên một lần (khi nhả phím); lỗi thì trả bóng về chỗ cũ. */
+  const commitNudgeRef = useRef<() => Promise<void>>(async () => {});
+  commitNudgeRef.current = async () => {
+    const pending = nudgeRef.current;
+    nudgeRef.current = null;
+    if (!pending) return;
+    const { pageId, elementId } = pending;
+    const el = (elementsByPageIdRef.current[pageId] ?? []).find(
+      (item) => item.elementId === elementId,
+    );
+    if (!el || (el.x === pending.x && el.y === pending.y)) return;
+    const patchOnPage = (update: (item: ElementSnapshotDto) => ElementSnapshotDto) =>
+      setElementsByPageId((prev) => ({
+        ...prev,
+        [pageId]: (prev[pageId] ?? []).map((item) =>
+          item.elementId === elementId ? update(item) : item,
+        ),
+      }));
+    try {
+      const res = await elementService.moveElement(pageId, elementId, {
+        newX: el.x,
+        newY: el.y,
+        newWidth: el.width,
+        newHeight: el.height,
+        newZIndex: el.zIndex,
+        expectedElementVersion: el.version,
+      });
+      if (res?.elementVersion) {
+        patchOnPage((item) => ({ ...item, version: res.elementVersion }));
+      }
+    } catch (err: any) {
+      patchOnPage((item) => ({ ...item, x: pending.x, y: pending.y }));
+      if (isForbiddenError(err)) {
+        notifyForbidden(err);
+        return;
+      }
+      toast.error?.(
+        t('lettering.balloons.saveFailed'),
+        err?.message || t('lettering.balloons.tryAgainLater'),
+      );
+      if (err?.conflict && pageId === selectedPage?.id) await reloadElements();
+    }
+  };
+
+  useEffect(() => {
+    if (!keyboardNudge) return;
+    const flush = () => void commitNudgeRef.current();
+    const handleKeyUp = (e: KeyboardEvent) => {
+      if (e.key.startsWith('Arrow')) flush();
+    };
+    window.addEventListener('keyup', handleKeyUp);
+    window.addEventListener('blur', flush);
+    return () => {
+      window.removeEventListener('keyup', handleKeyUp);
+      window.removeEventListener('blur', flush);
+      flush();
+    };
+  }, [keyboardNudge, selectedElementId, selectedPage?.id]);
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.isComposing || isTypingTarget()) return;
+      if (shouldIgnoreCanvasKey(e)) return;
       const mod = e.ctrlKey || e.metaKey;
       const key = e.key.toLowerCase();
       const selected = pageElements.find((el) => el.elementId === selectedElementId);
+      const nudge =
+        keyboardNudge && !mod && !readOnly && selected && selectedPage
+          ? nudgeDelta(e.key, e.shiftKey, NUDGE_STEP)
+          : null;
 
-      if ((e.key === 'Delete' || e.key === 'Backspace') && selectedElementId) {
+      if (nudge && selected && selectedPage) {
+        e.preventDefault();
+        if (nudgeRef.current?.elementId !== selected.elementId) {
+          nudgeRef.current = {
+            pageId: selectedPage.id,
+            elementId: selected.elementId,
+            x: selected.x,
+            y: selected.y,
+          };
+        }
+        updateElement(selected.elementId, (el) => ({
+          ...el,
+          ...clampToPanel(el.x + nudge.x, el.y + nudge.y, el.width, el.height),
+        }));
+      } else if ((e.key === 'Delete' || e.key === 'Backspace') && selectedElementId) {
         e.preventDefault();
         deleteElement(selectedElementId);
       } else if (e.key === 'Escape') {
@@ -1105,6 +1189,10 @@ export function useLetteringBalloons(
     copyElement,
     appendCopy,
     scaleElement,
+    keyboardNudge,
+    readOnly,
+    updateElement,
+    clampToPanel,
     t,
   ]);
 

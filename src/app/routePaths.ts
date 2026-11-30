@@ -40,6 +40,9 @@ export const buildArtistDeskUrl = (
   return buildSeriesPath(workspaceId, seriesId, `artist/desk${qStr ? `?${qStr}` : ''}`);
 };
 
+/** Mẫu route của bàn chữ Letterer (L09), dùng với `matchPath`. */
+export const LETTERER_DESK_ROUTE = '/workspaces/:workspaceId/series/:seriesId/letterer/desk';
+
 /** Bàn chữ Letterer (L09): `letterer/desk?chapter=&page=` — `page` là số trang. */
 export const buildLettererDeskUrl = (
   workspaceId: string,

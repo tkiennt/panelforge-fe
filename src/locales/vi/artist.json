@@ -22,7 +22,9 @@
     "unassignedPanel": "Chưa gán khung",
     "hasArtwork": "Đã có tranh",
     "notDrawn": "Chưa vẽ",
-    "unpagedScenes": "Phân cảnh chưa gán trang"
+    "unpagedScenes": "Phân cảnh chưa gán trang",
+    "directionLabel": "Chỉ dẫn",
+    "emptyPanelNotice": "Khung trống — chưa có mô tả/thoại"
   },
   "letteringScript": {
     "title": "Script truyện",

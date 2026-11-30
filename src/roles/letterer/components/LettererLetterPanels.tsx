@@ -3,6 +3,7 @@ import { useTranslation } from '@/lib/i18n';
 import type { PageDto } from '@/services/page.service';
 import { Tabs } from '@/shared/ui/Tabs';
 import { EmptyState } from '@/shared/ui/EmptyState';
+import { Skeleton } from '@/shared/ui/Skeleton';
 import { LetteringScriptPanel } from '@/shared/features/lettering/LetteringScriptPanel';
 import { LetteringPropertyPanel } from '@/shared/features/lettering/LetteringPropertyPanel';
 import { suggestBalloonType } from '@/shared/features/lettering/letteringScript';
@@ -28,6 +29,9 @@ export interface LettererLetterPanelsProps {
   changeRequests: LettererCrItem[];
   onOpenPage: (pageNumber: number | null | undefined) => void;
   onObjectChangeRequest?: (changeRequestId: string, reason: string) => Promise<void>;
+  /** Lỗi nguồn kịch bản / Bible / dàn nhân vật, hiện ở tab Thoại & SFX. */
+  scriptAlerts?: React.ReactNode;
+  isScriptLoading?: boolean;
 }
 
 /** Cột phải chế độ Đặt chữ: Thoại & SFX · Thuộc tính · Sửa đổi (nội dung giữ như bàn vẽ, lt-04 đổi theo mock). */
@@ -44,6 +48,8 @@ export const LettererLetterPanels: React.FC<LettererLetterPanelsProps> = ({
   changeRequests,
   onOpenPage,
   onObjectChangeRequest,
+  scriptAlerts,
+  isScriptLoading = false,
 }) => {
   const { t } = useTranslation();
   const [tab, setTab] = useState<PanelTab>('script');
@@ -92,7 +98,16 @@ export const LettererLetterPanels: React.FC<LettererLetterPanelsProps> = ({
         ]}
       />
       <div className='min-h-0 flex-1 overflow-y-auto'>
-        {tab === 'script' && (
+        {tab === 'script' && scriptAlerts && (
+          <div className='space-y-2 p-3 pb-0'>{scriptAlerts}</div>
+        )}
+        {tab === 'script' && isScriptLoading && (
+          <div className='space-y-2 p-3'>
+            <Skeleton className='h-8 w-full rounded-lg' />
+            <Skeleton className='h-24 w-full rounded-lg' />
+          </div>
+        )}
+        {tab === 'script' && !isScriptLoading && (
           <LetteringScriptPanel
             chapterTitle={chapterTitle}
             scriptLines={scriptLines}

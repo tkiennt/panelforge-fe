@@ -239,11 +239,8 @@ export const LettererChapterProductionView: React.FC = () => {
   const bibleUrl = buildSeriesPath(workspaceId, seriesId, 'bible');
   const hasWorkInSeries = todos.todos.some((todo) => todo.seriesId === seriesId);
 
-  const isFrameLoading =
-    seriesQuery.isLoading ||
-    chaptersQuery.isLoading ||
-    lotsQuery.isLoading ||
-    editionsQuery.isLoading;
+  const isFrameLoading = seriesQuery.isLoading || chaptersQuery.isLoading;
+  const isWorkLoading = lotsQuery.isLoading || editionsQuery.isLoading;
   const frameErrors = [
     { failed: seriesQuery.isError, error: seriesQuery.error, retry: seriesQuery.refetch },
     { failed: chaptersQuery.isError, error: chaptersQuery.error, retry: chaptersQuery.refetch },
@@ -290,7 +287,7 @@ export const LettererChapterProductionView: React.FC = () => {
     />
   );
 
-  if (isFrameLoading) {
+  if (isFrameLoading || (isWorkLoading && visibleChapters.length === 0)) {
     return (
       <div
         className='space-y-4 px-7 pb-10 pt-5 max-md:p-4'
@@ -548,7 +545,11 @@ export const LettererChapterProductionView: React.FC = () => {
                 ),
                 'letterer-editions-error',
               )}
-            {activeTab === 'letter' && (
+            {((activeTab === 'letter' && lotsQuery.isLoading) ||
+              (activeTab === 'loc' && editionsQuery.isLoading)) && (
+              <Skeleton className='h-40 w-full rounded-xl' data-testid='letterer-tab-loading' />
+            )}
+            {activeTab === 'letter' && !lotsQuery.isLoading && (
               <LettererLetterTab
                 chapter={selectedChapter}
                 phase={phase}
@@ -567,7 +568,7 @@ export const LettererChapterProductionView: React.FC = () => {
                 backUrl={overviewUrl}
               />
             )}
-            {activeTab === 'loc' && (
+            {activeTab === 'loc' && !editionsQuery.isLoading && (
               <LettererLocTab
                 chapter={selectedChapter}
                 workspaceId={workspaceId}

@@ -22,7 +22,9 @@
     "unassignedPanel": "Unassigned panel",
     "hasArtwork": "Has artwork",
     "notDrawn": "Not drawn",
-    "unpagedScenes": "Unassigned scenes"
+    "unpagedScenes": "Unassigned scenes",
+    "directionLabel": "Direction",
+    "emptyPanelNotice": "Empty panel — no description or dialogue yet"
   },
   "letteringScript": {
     "title": "Comic Script",
