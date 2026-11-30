@@ -460,7 +460,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
     const s = String(severity).toLowerCase();
     if (s === 'error' || s === '3') return 'bg-rose-100 text-rose-800 border border-rose-200';
     if (s === 'warning' || s === '2') return 'bg-amber-100 text-amber-800 border border-amber-200';
-    return 'bg-stone-100 text-stone-700 border border-stone-200';
+    return 'bg-stone-100 text-stone-700 border border-stone-200 dark:bg-stone-800 dark:text-stone-300 dark:border-stone-700';
   };
 
   const layerLabel =

@@ -14,7 +14,7 @@ Biên tập viên kiểm soát chất lượng tại các cổng duyệt (CF3): 
 | `editor/desk`                                            | `EditorDeskView`             | Bàn duyệt cũ cấp Series cho Producer; Editor được chuyển sang `review-queue`                                                                                  |
 | `chapters/:chapterId/script/review?assignmentId=`        | `ScriptReviewView`           | Duyệt kịch bản: nhận xét theo dòng/phân cảnh                                                                                                                |
 | `chapters/:chapterId/review/:taskId`                     | `ReviewView`                 | Duyệt tranh của một việc Page/Panel; việc Review cả chương chuyển sang `ChapterReviewView`                                                                  |
-| `editor/bible`                                           | `BibleReviewView`            | Duyệt thiết kế Series Bible: Artist nộp concept → Editor xác nhận (`WriterEndorsed`) hoặc yêu cầu vẽ lại (`ReworkRequired`); Producer khoá canon            |
+| `editor/bible`                                           | chuyển hướng `../bible` | Duyệt thiết kế Series Bible: Artist nộp concept → Editor xác nhận (`WriterEndorsed`) hoặc yêu cầu vẽ lại (`ReworkRequired`); Producer khoá canon            |
 
 ## 3. Bố cục chung của màn duyệt
 

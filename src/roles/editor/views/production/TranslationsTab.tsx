@@ -428,6 +428,7 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
             (prev) => {
               const next = new URLSearchParams(prev);
               next.set('lang', code);
+              next.delete('page');
               return next;
             },
             { replace: true },

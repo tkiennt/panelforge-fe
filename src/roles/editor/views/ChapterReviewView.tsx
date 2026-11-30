@@ -2976,7 +2976,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                                 : t('chapterReview.triageClarifyTitle')
                             }
                             busy={actionBusy}
-                            tone={triagePrompt.decision === 'Ignored' ? 'neutral' : 'danger'}
+                            tone='neutral'
                             onCancel={() => setTriagePrompt(null)}
                             onConfirm={(reason) =>
                               void handleTriageFinding(f, triagePrompt.decision, reason)

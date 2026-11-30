@@ -63,10 +63,10 @@ export const PagePanelOverlay: React.FC<PagePanelOverlayProps> = ({
               'absolute pointer-events-auto transition-all rounded-xs focus:outline-none',
               canSelect ? 'cursor-pointer' : 'cursor-default',
               isSelected
-                ? 'border-2 border-orange-500 bg-orange-500/15 ring-2 ring-orange-200/60 dark:ring-orange-950/60 z-20'
+                ? 'border-2 border-orange-500 bg-orange-500/15 ring-2 ring-orange-200/60 z-20'
                 : hasOpenCr
                   ? 'border-2 border-rose-500 bg-rose-500/10 z-10 hover:bg-rose-500/20'
-                  : 'border border-stone-800/60 dark:border-stone-300/60 bg-transparent hover:border-stone-900 dark:hover:border-stone-100 hover:bg-stone-900/5 dark:hover:bg-stone-100/10 z-0',
+                  : 'border border-stone-800/60 bg-transparent hover:border-stone-900 hover:bg-stone-900/5 z-0',
             )}
           >
             {/* Huy hiệu số khung (tròn đen, số trắng) */}
@@ -77,7 +77,7 @@ export const PagePanelOverlay: React.FC<PagePanelOverlayProps> = ({
                   ? 'bg-orange-600 text-white'
                   : hasOpenCr
                     ? 'bg-rose-600 text-white'
-                    : 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900',
+                    : 'bg-stone-900 text-white',
               )}
             >
               {panel.panelNumber}
