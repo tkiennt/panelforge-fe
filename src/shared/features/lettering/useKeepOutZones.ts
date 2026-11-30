@@ -9,7 +9,7 @@ import {
   type KeepOutZone,
   type Rect,
 } from '@/shared/lib/lettering/keepOutZones';
-import { parseBoundingBox } from '../utils/panelBoundingBox';
+import { parseBoundingBox } from '@/shared/utils/panelBoundingBox';
 
 interface Toaster {
   success: (title: string, desc?: string) => void;

@@ -39,7 +39,7 @@ import {
   clampFontSize,
   resolveTextStyle,
 } from '@/shared/utils/textStyle';
-import type { ScriptLineItem } from './ArtistCanvaSidebar';
+import type { ScriptLineItem } from './types';
 import { BalloonTextEditor } from './BalloonTextEditor';
 import { SpeakerAvatar } from './SpeakerAvatar';
 import { useTranslation } from '@/lib/i18n';

@@ -24,7 +24,7 @@ import {
   type TailPoint,
 } from '@/shared/lib/lettering/balloonRender';
 import { pageUnit, resolveTextStyle, textStyleCss } from '@/shared/lib/lettering/textStyle';
-import type { ResizeHandle } from '../../hooks/useLetteringBalloons';
+import type { ResizeHandle } from './useLetteringBalloons';
 
 const HANDLES: { id: ResizeHandle; position: string; cursor: string }[] = [
   { id: 'nw', position: '-top-2 -left-2', cursor: 'cursor-nwse-resize' },

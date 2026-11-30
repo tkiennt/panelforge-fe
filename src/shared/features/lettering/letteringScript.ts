@@ -1,7 +1,7 @@
 import { classifyScriptLine } from '@/shared/utils/textStyle';
 import { translate } from '@/lib/i18n';
-import type { BalloonType } from '../hooks/useLetteringBalloons';
-import type { ScriptLineItem } from '../components/desk/ArtistCanvaSidebar';
+import type { BalloonType } from './useLetteringBalloons';
+import type { ScriptLineItem } from './types';
 
 const BALLOON_TYPES: BalloonType[] = [
   'SPEECH_BALLOON',

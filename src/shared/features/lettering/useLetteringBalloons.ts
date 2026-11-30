@@ -9,9 +9,9 @@ import {
   type TextStyleDto,
 } from '@/services/element.service';
 import type { PanelDto } from '@/types/pipeline';
-import type { ScriptLineItem } from '../components/desk/ArtistCanvaSidebar';
-import { parseBoundingBox } from '../utils/panelBoundingBox';
-import { findFreeBalloonSlot } from '../lib/balloonPlacement';
+import type { ScriptLineItem } from './types';
+import { parseBoundingBox } from '@/shared/utils/panelBoundingBox';
+import { findFreeBalloonSlot } from './balloonPlacement';
 import {
   appearanceFromStyle,
   defaultAppearance,

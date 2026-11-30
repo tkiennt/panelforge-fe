@@ -16,12 +16,12 @@ import {
   isAutoTranslateSupportedPair,
   translateText,
 } from '@/services/translation.service';
-import { BALLOON_TYPE_LABELS, suggestBalloonType } from '../../utils/letteringScript';
-import type { BalloonType } from '../../hooks/useLetteringBalloons';
-import type { ScriptLineItem } from './ArtistCanvaSidebar';
+import { BALLOON_TYPE_LABELS, suggestBalloonType } from './letteringScript';
+import type { BalloonType } from './useLetteringBalloons';
+import type { ScriptLineItem } from './types';
 import { useTranslation } from '@/lib/i18n';
 
-import type { ChapterPanelRef } from './ArtistScriptReader';
+import type { ChapterPanelRef } from './types';
 
 export interface LetteringScriptPanelProps {
   chapterTitle?: string;

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { LetteringScriptPanel } from './LetteringScriptPanel';
-import type { ScriptLineItem } from './ArtistCanvaSidebar';
+import type { ScriptLineItem } from './types';
 import type { ElementSnapshotDto } from '@/services/element.service';
 import { translateText } from '@/services/translation.service';
 
