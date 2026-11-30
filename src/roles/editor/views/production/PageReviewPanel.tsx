@@ -56,6 +56,8 @@ export interface PageReviewPanelProps {
   onRetryPanels?: () => void;
   panelNumberMap: Map<string, number>;
   onOpenHistory: () => void;
+  /** Mục "Ghi chú trang" đặt trên nút lịch sử. */
+  pageNotesSlot?: React.ReactNode;
   currentPhase: string;
   reviewerNotice?: string | null;
   backendError?: string | null;
@@ -119,6 +121,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
   onRetryPanels,
   panelNumberMap = new Map(),
   onOpenHistory,
+  pageNotesSlot,
   currentPhase,
   reviewerNotice,
   backendError,
@@ -1409,6 +1412,8 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
           )}
         </div>
       )}
+
+      {pageNotesSlot}
 
       {/* Nút Lịch sử trang N */}
       <Button

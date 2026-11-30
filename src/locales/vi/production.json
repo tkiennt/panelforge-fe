@@ -253,7 +253,29 @@
     "sketchCaption": "Phác thảo đã duyệt",
     "regionOutsidePanel": "Vùng khoanh phải nằm trong một khung",
     "removeRegion": "Xoá vùng ở khung {panel}",
-    "regionChip": "Vùng K{panel} ×"
+    "regionChip": "Vùng K{panel} ×",
+    "pageNotes": {
+      "title": "Ghi chú trang ({count})",
+      "empty": "Chưa có ghi chú cho trang này.",
+      "loadError": "Không thể tải ghi chú trang",
+      "resolveBtn": "Đã xem, đóng",
+      "reopenBtn": "Mở lại",
+      "reworkBtn": "Chuyển thành yêu cầu sửa",
+      "reworkPrompt": "Lý do yêu cầu sửa",
+      "reworkTarget": "Ô nhận yêu cầu sửa",
+      "resolveSuccess": "Đã đóng ghi chú",
+      "reopenSuccess": "Đã mở lại ghi chú",
+      "reworkSuccess": "Đã chuyển ghi chú thành yêu cầu sửa",
+      "actionError": "Không thể cập nhật ghi chú",
+      "stripOpen": " · {count} ghi chú mở"
+    },
+    "unsavedDraft": {
+      "title": "Rời trang khi còn nháp?",
+      "description": "Trang này còn nháp yêu cầu sửa chưa gửi. Rời đi thì chưa ai nhận được yêu cầu này.",
+      "confirm": "Vẫn rời đi",
+      "cancel": "Ở lại"
+    },
+    "shortcutsHint": "Phím tắt: ←/→ hoặc J/K đổi trang · N trang chờ duyệt tiếp · 1/2/3 chế độ xem"
   },
   "tabs": {
     "script": "Kịch bản",
@@ -3250,7 +3272,10 @@
     "noPages": "Chưa có trang nào trong chương này.",
     "panelUnknown": "Khung",
     "errorLabel": "Lỗi",
-    "editorRole": "Editor"
+    "editorRole": "Editor",
+    "commentStatusOpen": "Đang mở",
+    "commentStatusResolved": "Đã đóng",
+    "commentStatusConverted": "Đã thành yêu cầu sửa"
   },
   "historyDrawer": {
     "title": "Lịch sử · Ch.{number}",

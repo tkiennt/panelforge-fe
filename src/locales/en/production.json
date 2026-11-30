@@ -253,7 +253,29 @@
     "sketchCaption": "Approved sketch",
     "regionOutsidePanel": "The marked area must be inside a panel",
     "removeRegion": "Remove area in panel {panel}",
-    "regionChip": "Area K{panel} ×"
+    "regionChip": "Area K{panel} ×",
+    "pageNotes": {
+      "title": "Page notes ({count})",
+      "empty": "No notes for this page yet.",
+      "loadError": "Could not load page notes",
+      "resolveBtn": "Seen, close",
+      "reopenBtn": "Reopen",
+      "reworkBtn": "Turn into change request",
+      "reworkPrompt": "Reason for the change request",
+      "reworkTarget": "Task to rework",
+      "resolveSuccess": "Note closed",
+      "reopenSuccess": "Note reopened",
+      "reworkSuccess": "Note turned into a change request",
+      "actionError": "Could not update the note",
+      "stripOpen": " · {count} open notes"
+    },
+    "unsavedDraft": {
+      "title": "Leave with an unsent draft?",
+      "description": "This page has a change request draft that has not been sent. If you leave, nobody receives it yet.",
+      "confirm": "Leave anyway",
+      "cancel": "Stay"
+    },
+    "shortcutsHint": "Shortcuts: ←/→ or J/K change page · N next page to review · 1/2/3 view mode"
   },
   "tabs": {
     "script": "Script",
@@ -3250,7 +3272,10 @@
     "noPages": "No pages in this chapter yet.",
     "panelUnknown": "Panel",
     "errorLabel": "Error",
-    "editorRole": "Editor"
+    "editorRole": "Editor",
+    "commentStatusOpen": "Open",
+    "commentStatusResolved": "Closed",
+    "commentStatusConverted": "Turned into change request"
   },
   "historyDrawer": {
     "title": "History · Ch.{number}",

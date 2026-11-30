@@ -11,6 +11,7 @@ import { chapterEditionService } from '@/services/chapter-edition.service';
 import { panelService } from '@/services/panel.service';
 import { assignmentService } from '@/services/assignment.service';
 import { workspaceService } from '@/services/workspace.service';
+import { pageCommentService } from '@/services/pageComment.service';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { Alert } from '@/shared/ui/Alert';
 import { Skeleton } from '@/shared/ui/Skeleton';
@@ -26,6 +27,7 @@ import { FilterChips } from '@/shared/ui/dashboard/FilterChips';
 import { parseBoundingBox } from '@/shared/utils/panelBoundingBox';
 import { isValidBoundingBox } from './pageReviewRules';
 import { PageReviewPanel } from './PageReviewPanel';
+import { PageNotesSection } from './PageNotesSection';
 import { useStageTaskPageReview } from '@/roles/editor/hooks/useStageTaskPageReview';
 import type { TaskGridStageDto } from '@/types';
 import { taskStatusTokens } from '@/shared/ui/dashboard/statusTokens';
@@ -479,6 +481,32 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
     return activeTasks.length === 0 && !hasV2Evidence && !v2LegacyTaskUrl;
   }, [currentPhase, isTaskGridLoading, isTaskGridError, taskGrid, hasV2Evidence, v2LegacyTaskUrl]);
 
+  // Ghi chú trang (Producer gửi Editor): cùng query key với tab Đọc của Producer
+  const commentsSeriesId = chapter.seriesId || seriesId || '';
+  const {
+    data: pageComments = [],
+    isLoading: isCommentsLoading,
+    isError: isCommentsError,
+    refetch: refetchComments,
+  } = useQuery({
+    queryKey: ['series', commentsSeriesId, 'pageComments', chapter.id],
+    queryFn: () => pageCommentService.listBySeries(commentsSeriesId, { chapterId: chapter.id }),
+    enabled: Boolean(commentsSeriesId && chapter.id),
+  });
+
+  const openCommentCountByPageId = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const c of pageComments) {
+      if (c.pageId && c.status === 'Open') map.set(c.pageId, (map.get(c.pageId) ?? 0) + 1);
+    }
+    return map;
+  }, [pageComments]);
+
+  const currentPageComments = useMemo(
+    () => (currentPageObj ? pageComments.filter((c) => c.pageId === currentPageObj.id) : []),
+    [pageComments, currentPageObj],
+  );
+
   // Trang chờ duyệt tiếp theo (tính theo số trang và quay vòng qua findNextReviewPage)
   const nextReviewPage = useMemo(() => {
     if (isReviewDataPending || !currentPageObj) return undefined;
@@ -844,6 +872,16 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
           const token = getStatusToken(stInfo.status, stInfo.isGate1Review);
 
           const isDataPending = isReviewDataPending;
+          const stripPageId = realPages.find((p) => p.pageNumber === pNum)?.id;
+          const openNotes = stripPageId ? (openCommentCountByPageId.get(stripPageId) ?? 0) : 0;
+          const notesText =
+            openNotes > 0
+              ? t(
+                  'production.review.pageNotes.stripOpen',
+                  { count: openNotes },
+                  ` · ${openNotes} ghi chú mở`,
+                )
+              : '';
           const crText =
             !isDataPending && stInfo.openCrCount > 0
               ? t(
@@ -863,8 +901,8 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
 
           const tooltipText = t(
             'production.review.pageTooltip',
-            { page: pNum, status: statusText, crText },
-            `Trang ${pNum} · ${statusText}${crText}`,
+            { page: pNum, status: statusText, crText: `${crText}${notesText}` },
+            `Trang ${pNum} · ${statusText}${crText}${notesText}`,
           );
 
           return (
@@ -872,20 +910,29 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
               key={pNum}
               type='button'
               onClick={() => onPageChange(pNum)}
-              aria-label={t(
+              aria-label={`${t(
                 'production.review.pageAria',
                 { page: pNum, status: statusText },
                 `Trang ${pNum} ${statusText}`,
-              )}
+              )}${notesText}`}
               title={tooltipText}
               className={cn(
-                'flex flex-col items-center justify-between size-9 rounded-lg border text-xs font-bold shrink-0 transition-all cursor-pointer p-1',
+                'relative flex flex-col items-center justify-between size-9 rounded-lg border text-xs font-bold shrink-0 transition-all cursor-pointer p-1',
                 isSelected
                   ? 'border-orange-500 bg-white ring-2 ring-orange-200/60 text-stone-900 shadow-xs'
                   : 'border-stone-200 bg-stone-50/60 hover:bg-white text-stone-600',
               )}
             >
               <span>{pNum}</span>
+              {openNotes > 0 && (
+                <span
+                  className='absolute -top-1.5 -right-1.5 min-w-4 h-4 px-1 rounded-full bg-amber-500 dark:bg-amber-600 text-white text-xs leading-4 font-bold'
+                  data-testid={`page-strip-notes-${pNum}`}
+                  aria-hidden='true'
+                >
+                  {openNotes}
+                </span>
+              )}
               <span
                 className={cn(
                   'h-1 w-full rounded-full',
@@ -1246,6 +1293,20 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
           onRetryPanels={refetchPanels}
           panelNumberMap={panelNumberMap}
           onOpenHistory={() => onOpenPageHistory?.(currentPageObj?.pageNumber ?? activePage)}
+          pageNotesSlot={
+            <PageNotesSection
+              chapterId={chapter.id}
+              seriesId={commentsSeriesId}
+              comments={currentPageComments}
+              isLoading={isCommentsLoading}
+              isError={isCommentsError}
+              onRetry={() => void refetchComments()}
+              pageTasks={currentPageTasks}
+              stages={taskGrid?.stages ?? []}
+              canManage={stageReview.isEditor}
+              canRework={stageReview.isEditor && currentPhase === 'production' && !isV2Chapter}
+            />
+          }
           currentPhase={currentPhase}
           reviewerNotice={reviewerNotice}
           backendError={stageReview.backendError}
