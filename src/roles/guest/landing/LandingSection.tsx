@@ -42,7 +42,7 @@ export const LandingSection: React.FC<LandingSectionProps> = ({
     )}
     {...rest}
   >
-    <div className={cn(LANDING_CONTAINER, 'py-16 md:py-20', containerClassName)}>{children}</div>
+    <div className={cn(LANDING_CONTAINER, 'py-12 md:py-14', containerClassName)}>{children}</div>
   </section>
 );
 

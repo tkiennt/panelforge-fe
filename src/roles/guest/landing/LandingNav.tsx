@@ -117,7 +117,7 @@ export const LandingNav: React.FC<LandingNavProps> = ({ searchQuery, onSearch })
 
         <nav
           aria-label={t('nav.mainNavAria')}
-          className='hidden items-center gap-1 text-sm font-medium text-stone-600 lg:flex'
+          className='hidden items-center gap-1 whitespace-nowrap text-sm font-medium text-stone-600 lg:flex'
         >
           {LINKS.map((link) => (
             <a
@@ -137,14 +137,14 @@ export const LandingNav: React.FC<LandingNavProps> = ({ searchQuery, onSearch })
         </nav>
 
         <div className='ml-auto flex items-center gap-2'>
-          {searchForm('relative hidden w-64 md:block xl:w-72', 'landing-search')}
-          <span className='hidden xl:inline-flex'>
+          {searchForm('relative hidden w-48 md:block xl:w-56', 'landing-search')}
+          <span className='hidden 2xl:inline-flex'>
             <LanguageSwitcher />
           </span>
           <button
             type='button'
             onClick={() => openAuth('login')}
-            className='hidden h-9 rounded-full border border-stone-300 px-4 text-sm font-medium text-[#171717] hover:border-[#171717] sm:inline-flex sm:items-center'
+            className='hidden h-9 whitespace-nowrap rounded-full border border-stone-300 px-4 text-sm font-medium text-[#171717] hover:border-[#171717] sm:inline-flex sm:items-center'
           >
             {t('nav.login')}
           </button>

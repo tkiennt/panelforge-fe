@@ -535,6 +535,12 @@
         "title": "Sign in to open a Studio",
         "lead": "Sign in to activate a plan and set up your own Studio.",
         "body": "After signing in you go straight to checkout for the plan you picked, then create your first Studio."
+      },
+      "benefits": {
+        "unlock": "Unlock paid chapters",
+        "progress": "Keep your reading progress on every device",
+        "library": "Manage your favourite library",
+        "studio": "Activate and use a Studio plan"
       }
     },
     "terms": {

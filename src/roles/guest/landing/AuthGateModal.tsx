@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { BookLock, Building2, Library } from 'lucide-react';
+import { BookLock, Building2, Check, Library } from 'lucide-react';
 import type { AuthResponse } from '@/types/auth';
 import { BrandMark } from '@/shared/components/BrandMark';
 import { Modal, Tabs } from '@/shared/ui';
@@ -26,6 +26,8 @@ const CONTEXT: Record<PendingAction['type'], { key: string; Icon: typeof Library
   OPEN_STUDIO: { key: 'studio', Icon: Building2 },
   LOGIN: { key: 'default', Icon: Library },
 };
+
+const BENEFITS = ['unlock', 'progress', 'library', 'studio'] as const;
 
 /**
  * Hộp đăng nhập chia đôi ngay trên trang chủ: bên trái nói rõ đăng nhập để làm gì (theo việc đang chờ),
@@ -78,7 +80,33 @@ export const AuthGateModal: React.FC<AuthGateModalProps> = ({
             <p className='text-sm leading-relaxed text-stone-600'>
               {t(`portal.auth.${context.key}.body`)}
             </p>
+            <ul className='space-y-2 pt-2 text-sm text-[#171717]'>
+              {BENEFITS.map((key) => (
+                <li key={key} className='flex items-start gap-2'>
+                  <Check className='mt-0.5 w-4 h-4 shrink-0 text-[#F97316]' />
+                  <span>{t(`portal.auth.benefits.${key}`)}</span>
+                </li>
+              ))}
+            </ul>
           </div>
+          {/* Phong cảnh vẽ mực ở chân khung, gợi trang truyện. */}
+          <svg
+            viewBox='0 0 320 90'
+            className='pointer-events-none absolute inset-x-0 bottom-0 h-24 w-full text-[#171717] opacity-[0.12]'
+            preserveAspectRatio='xMidYMax slice'
+          >
+            <path
+              d='M0 90 L0 62 L40 40 L70 58 L110 26 L150 60 L180 46 L210 64 L250 34 L290 58 L320 44 L320 90 Z'
+              fill='currentColor'
+            />
+            <path
+              d='M228 40 h28 l-6 -6 h-16 Z M232 40 v-10 M252 40 v-10 M226 30 h32 l-8 -8 h-16 Z'
+              stroke='currentColor'
+              strokeWidth='2'
+              fill='none'
+            />
+            <circle cx='272' cy='18' r='9' fill='#F97316' opacity='0.8' />
+          </svg>
           <p className='relative font-mono text-xs text-stone-500'>{t('portal.auth.footnote')}</p>
         </aside>
 

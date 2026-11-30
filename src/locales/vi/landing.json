@@ -535,6 +535,12 @@
         "title": "Đăng nhập để mở Studio",
         "lead": "Đăng nhập để kích hoạt gói và khởi tạo Studio của riêng bạn.",
         "body": "Sau khi đăng nhập, bạn chuyển thẳng tới bước thanh toán gói đã chọn rồi tạo Studio đầu tiên."
+      },
+      "benefits": {
+        "unlock": "Mở khóa các chương trả phí",
+        "progress": "Lưu tiến độ đọc trên mọi thiết bị",
+        "library": "Quản lý tủ truyện yêu thích",
+        "studio": "Kích hoạt và dùng gói Studio"
       }
     },
     "terms": {
