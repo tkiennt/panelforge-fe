@@ -26,6 +26,9 @@ export interface LandingSeries {
   hasPaidChapters: boolean;
   rating: number | null;
   viewCount: number | null;
+  /** Lượt đọc thật 7 ngày (BR-32); null khi BE không trả. */
+  viewsLast7Days: number | null;
+  latestPublishedAt: string | null;
 }
 
 export type LandingFormatFilter = 'all' | 'manga' | 'webtoon';
@@ -108,6 +111,8 @@ export function fromPublicSeries(dto: PublicSeriesDto): LandingSeries {
     hasPaidChapters: false,
     rating: null,
     viewCount: dto.viewCount ?? null,
+    viewsLast7Days: dto.viewsLast7Days ?? null,
+    latestPublishedAt: dto.latestPublishedAt ?? null,
   };
 }
 
@@ -162,9 +167,8 @@ interface MockSeed {
   price: number;
   rating: number;
   views: number;
-  paper: string;
-  ink: string;
-  accent: string;
+  views7d: number;
+  hoursAgo: number;
 }
 
 const MOCK_SEEDS: MockSeed[] = [
@@ -182,9 +186,8 @@ const MOCK_SEEDS: MockSeed[] = [
     price: 5000,
     rating: 4.9,
     views: 128_000,
-    paper: '#F4EDE1',
-    ink: '#171717',
-    accent: '#F97316',
+    views7d: 9800,
+    hoursAgo: 3,
   },
   {
     slug: 'thu-vien-sao-bang',
@@ -200,9 +203,8 @@ const MOCK_SEEDS: MockSeed[] = [
     price: 3000,
     rating: 4.8,
     views: 96_400,
-    paper: '#E9EEF2',
-    ink: '#1E293B',
-    accent: '#8B5CF6',
+    views7d: 7400,
+    hoursAgo: 20,
   },
   {
     slug: 'tram-ga-cuoi',
@@ -218,9 +220,8 @@ const MOCK_SEEDS: MockSeed[] = [
     price: 6000,
     rating: 4.7,
     views: 54_200,
-    paper: '#EFE8DD',
-    ink: '#262626',
-    accent: '#DC2626',
+    views7d: 3100,
+    hoursAgo: 52,
   },
   {
     slug: 'mua-he-o-hoi-an',
@@ -236,9 +237,8 @@ const MOCK_SEEDS: MockSeed[] = [
     price: 0,
     rating: 4.9,
     views: 71_800,
-    paper: '#FBF1DF',
-    ink: '#3F2A1D',
-    accent: '#F59E0B',
+    views7d: 6200,
+    hoursAgo: 8,
   },
   {
     slug: 'thanh-pho-may-2099',
@@ -254,9 +254,8 @@ const MOCK_SEEDS: MockSeed[] = [
     price: 4000,
     rating: 4.6,
     views: 38_900,
-    paper: '#E6ECEA',
-    ink: '#0F172A',
-    accent: '#10B981',
+    views7d: 2400,
+    hoursAgo: 30,
   },
   {
     slug: 'vo-duong-cuoi-ngo',
@@ -272,9 +271,8 @@ const MOCK_SEEDS: MockSeed[] = [
     price: 5000,
     rating: 4.8,
     views: 87_300,
-    paper: '#F2ECE4',
-    ink: '#1C1917',
-    accent: '#EA580C',
+    views7d: 5600,
+    hoursAgo: 75,
   },
   {
     slug: 'nguoi-gac-den-bien',
@@ -290,9 +288,8 @@ const MOCK_SEEDS: MockSeed[] = [
     price: 4000,
     rating: 4.5,
     views: 21_600,
-    paper: '#E8EEF0',
-    ink: '#172554',
-    accent: '#F97316',
+    views7d: 900,
+    hoursAgo: 120,
   },
   {
     slug: 'ho-so-quan-cafe',
@@ -308,9 +305,8 @@ const MOCK_SEEDS: MockSeed[] = [
     price: 3000,
     rating: 4.7,
     views: 45_100,
-    paper: '#F1EADF',
-    ink: '#292524',
-    accent: '#F59E0B',
+    views7d: 4100,
+    hoursAgo: 14,
   },
 ];
 
@@ -318,39 +314,11 @@ const svgUrl = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURICom
 
 const escapeXml = (s: string) => s.replace(/[<>&"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-/** Bìa mẫu dạng mực trên giấy, chia tên truyện thành tối đa 3 dòng. */
-function mockCover(seed: MockSeed): string {
-  const words = seed.title.split(' ');
-  const lines: string[] = [];
-  for (const w of words) {
-    const last = lines[lines.length - 1];
-    if (last && (last + ' ' + w).length <= 11) lines[lines.length - 1] = `${last} ${w}`;
-    else lines.push(w);
-  }
-  const text = lines
-    .slice(0, 3)
-    .map(
-      (l, i) =>
-        `<text x="24" y="${292 + i * 40}" font-family="Playfair Display, Georgia, serif" font-size="36" font-weight="700" fill="${seed.ink}">${escapeXml(l)}</text>`,
-    )
-    .join('');
-  return svgUrl(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400" width="300" height="400">
-<defs><pattern id="d" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="5" cy="5" r="1.6" fill="${seed.ink}" opacity="0.18"/></pattern></defs>
-<rect width="300" height="400" fill="${seed.paper}"/>
-<rect x="0" y="0" width="300" height="230" fill="url(#d)"/>
-<circle cx="214" cy="104" r="62" fill="${seed.accent}" opacity="0.9"/>
-<path d="M0 230 L70 150 L120 196 L190 120 L300 220 L300 230 Z" fill="${seed.ink}"/>
-<rect x="24" y="250" width="44" height="4" fill="${seed.accent}"/>
-${text}
-<text x="24" y="384" font-family="JetBrains Mono, monospace" font-size="12" fill="${seed.ink}" opacity="0.6">${escapeXml(seed.studioName.toUpperCase())}</text>
-</svg>`,
-  );
-}
-
 /** Trang truyện mẫu: lưới khung tranh và bóng thoại để thử trình đọc khi chưa có BE. */
 export function mockPageImage(series: LandingSeries, chapter: number, page: number): string {
   const seed = MOCK_SEEDS.find((s) => `mock-${s.slug}` === series.id) ?? MOCK_SEEDS[0];
+  const ink = '#171717';
+  const paper = '#F4EFE6';
   const layouts = [
     [
       [20, 20, 560, 300],
@@ -371,22 +339,25 @@ export function mockPageImage(series: LandingSeries, chapter: number, page: numb
   const panels = layouts[(chapter + page) % layouts.length]
     .map(
       ([x, y, w, h], i) =>
-        `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${i === 1 ? 'url(#d)' : seed.paper}" stroke="${seed.ink}" stroke-width="4"/>` +
+        `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${i === 1 ? 'url(#d)' : paper}" stroke="${ink}" stroke-width="4"/>` +
         (i === 0
-          ? `<ellipse cx="${x + w - 110}" cy="${y + 70}" rx="90" ry="44" fill="#fff" stroke="${seed.ink}" stroke-width="3"/>`
+          ? `<ellipse cx="${x + w - 110}" cy="${y + 70}" rx="90" ry="44" fill="#fff" stroke="${ink}" stroke-width="3"/>`
           : ''),
     )
     .join('');
   return svgUrl(
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 776" width="600" height="776">
-<defs><pattern id="d" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="2" fill="${seed.ink}" opacity="0.2"/></pattern></defs>
+<defs><pattern id="d" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="2" fill="${ink}" opacity="0.2"/></pattern></defs>
 <rect width="600" height="776" fill="#FFFFFF"/>${panels}
-<text x="300" y="770" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" fill="${seed.ink}" opacity="0.5">${escapeXml(seed.title)} · Ch.${chapter} · ${page}</text>
+<text x="300" y="770" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" fill="${ink}" opacity="0.5">${escapeXml(seed.title)} · Ch.${chapter} · ${page}</text>
 </svg>`,
   );
 }
 
 export const MOCK_PAGE_COUNT = 4;
+
+const HOUR_MS = 60 * 60 * 1000;
+const MOCK_NOW = Date.now();
 
 export const LANDING_MOCK_SERIES: LandingSeries[] = MOCK_SEEDS.map((s) => ({
   id: `mock-${s.slug}`,
@@ -397,12 +368,14 @@ export const LANDING_MOCK_SERIES: LandingSeries[] = MOCK_SEEDS.map((s) => ({
   genre: s.genre,
   format: s.format,
   studioName: s.studioName,
-  coverUrl: mockCover(s),
+  coverUrl: null,
   chapterCount: s.chapters,
   freeChapterCount: s.free,
   hasPaidChapters: s.free < s.chapters,
   rating: s.rating,
   viewCount: s.views,
+  viewsLast7Days: s.views7d,
+  latestPublishedAt: new Date(MOCK_NOW - s.hoursAgo * HOUR_MS).toISOString(),
 }));
 
 const MOCK_CHAPTER_TITLES = [
@@ -424,4 +397,21 @@ export function mockChapters(seriesId: string): LandingChapter[] {
     isFree: i < seed.free,
     priceVnd: i < seed.free ? 0 : seed.price,
   }));
+}
+
+/** Top tuần theo lượt đọc thật 7 ngày; bỏ truyện chưa có lượt đọc để không dựng số ảo. */
+export function topOfWeek(list: LandingSeries[], limit = 5): LandingSeries[] {
+  return list
+    .filter((s) => (s.viewsLast7Days ?? 0) > 0)
+    .sort((a, b) => (b.viewsLast7Days ?? 0) - (a.viewsLast7Days ?? 0))
+    .slice(0, limit);
+}
+
+/** Mới cập nhật: chương phát hành gần nhất trước. */
+export function latestUpdated(list: LandingSeries[], limit = 8): LandingSeries[] {
+  const time = (s: LandingSeries) => (s.latestPublishedAt ? Date.parse(s.latestPublishedAt) : 0);
+  return list
+    .filter((s) => s.latestPublishedAt)
+    .sort((a, b) => time(b) - time(a))
+    .slice(0, limit);
 }

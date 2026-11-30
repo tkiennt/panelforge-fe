@@ -2,7 +2,8 @@ import React, { useMemo, useState } from 'react';
 import { Search, Star, X } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import { SeriesCover } from '@/shared/components/SeriesCover';
+import { LandingSection, SectionLabel } from '../LandingSection';
+import { LandingCover } from './LandingCover';
 import { LANDING_SECTION_IDS } from '../sections';
 import {
   filterLandingSeries,
@@ -76,14 +77,9 @@ export const PreviewCatalogSection: React.FC<PreviewCatalogSectionProps> = ({
   };
 
   return (
-    <section
-      id={LANDING_SECTION_IDS.explore}
-      className='scroll-mt-20 bg-white px-4 py-14 sm:px-6 lg:py-20'
-    >
-      <div className='mx-auto max-w-6xl'>
-        <p className='font-mono text-xs font-semibold uppercase tracking-[0.18em] text-[#F97316]'>
-          {t('catalog.eyebrow')}
-        </p>
+    <LandingSection id={LANDING_SECTION_IDS.explore} tone='white'>
+      <div>
+        <SectionLabel index='01'>{t('catalog.eyebrow')}</SectionLabel>
         <h2 className='mt-3 font-serif text-3xl font-bold text-[#171717] sm:text-4xl'>
           {t('catalog.title')}
         </h2>
@@ -199,10 +195,9 @@ export const PreviewCatalogSection: React.FC<PreviewCatalogSectionProps> = ({
                     aria-label={t('catalog.openSeries', { title: s.title })}
                     className='group block w-full rounded-xl text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#171717]'
                   >
-                    <SeriesCover
-                      title={s.title}
-                      coverUrl={s.coverUrl}
-                      className='rounded-xl transition-all duration-200 group-hover:-translate-y-1 group-hover:shadow-[0_16px_32px_-16px_rgba(23,23,23,0.35)]'
+                    <LandingCover
+                      series={s}
+                      className='rounded-xl transition-[translate,box-shadow] duration-200 motion-safe:group-hover:-translate-y-1 group-hover:shadow-[0_16px_32px_-16px_rgba(63,42,29,0.4)]'
                     >
                       {b && (
                         <span
@@ -214,7 +209,7 @@ export const PreviewCatalogSection: React.FC<PreviewCatalogSectionProps> = ({
                           {b.label}
                         </span>
                       )}
-                    </SeriesCover>
+                    </LandingCover>
                     <p className='mt-3 truncate text-sm font-bold text-[#171717]'>{s.title}</p>
                     <p className='truncate text-xs text-stone-500'>{s.studioName}</p>
                     <p className='mt-1 flex items-center gap-2 font-mono text-xs text-stone-500'>
@@ -238,6 +233,6 @@ export const PreviewCatalogSection: React.FC<PreviewCatalogSectionProps> = ({
           </ul>
         )}
       </div>
-    </section>
+    </LandingSection>
   );
 };

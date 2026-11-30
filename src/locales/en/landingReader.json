@@ -72,5 +72,12 @@
     "page": "Page {current}/{total}",
     "nextChapter": "Next chapter",
     "pageAlt": "Page {page} of {title}"
+  },
+  "trending": {
+    "label": "Rankings",
+    "topTitle": "Top this week",
+    "topHint": "Ranked by reads in the last 7 days.",
+    "weekViews": "{count} reads/week",
+    "latestTitle": "Recently updated"
   }
 }

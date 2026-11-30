@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { BookOpen, Loader2, Lock, RefreshCw } from 'lucide-react';
 import { Drawer } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
-import { SeriesCover } from '@/shared/components/SeriesCover';
+import { LandingCover } from './LandingCover';
 import type { LandingChapter, LandingSeries } from './landingSeries';
 
 interface SeriesChapterDrawerProps {
@@ -64,11 +64,7 @@ export const SeriesChapterDrawer: React.FC<SeriesChapterDrawerProps> = ({
       {series && (
         <div className='space-y-5 px-5 py-4'>
           <div className='flex gap-4'>
-            <SeriesCover
-              title={series.title}
-              coverUrl={series.coverUrl}
-              className='w-24 shrink-0'
-            />
+            <LandingCover series={series} className='w-24 shrink-0' />
             <div className='min-w-0'>
               <p className='text-sm font-medium text-stone-600'>{series.studioName}</p>
               <div className='mt-2 flex flex-wrap gap-1.5'>

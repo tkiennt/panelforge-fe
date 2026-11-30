@@ -4,6 +4,7 @@ import { HeroSpotlight } from './HeroSpotlight';
 import { PreviewCatalogSection } from './PreviewCatalogSection';
 import { SamplePreviewReader } from './SamplePreviewReader';
 import { SeriesChapterDrawer } from './SeriesChapterDrawer';
+import { TrendingSection } from './TrendingSection';
 import type { LandingChapter, LandingSeries } from './landingSeries';
 import { useLandingCatalog, useSeriesChapters } from './useLandingCatalog';
 
@@ -30,11 +31,15 @@ export const LandingReaderSections: React.FC<LandingReaderSectionsProps> = ({
     null,
   );
 
-  // Nổi bật: bộ nhiều lượt đọc nhất; BE chưa trả lượt đọc thì giữ thứ tự catalog.
+  // Nổi bật: bộ nhiều lượt đọc 7 ngày nhất (rồi tổng lượt đọc); BE chưa trả lượt đọc thì giữ thứ tự catalog.
   const featured = useMemo(
     () =>
       [...catalog.series]
-        .sort((a, b) => (b.viewCount ?? 0) - (a.viewCount ?? 0))
+        .sort(
+          (a, b) =>
+            (b.viewsLast7Days ?? 0) - (a.viewsLast7Days ?? 0) ||
+            (b.viewCount ?? 0) - (a.viewCount ?? 0),
+        )
         .slice(0, FEATURED_COUNT),
     [catalog.series],
   );
@@ -112,6 +117,7 @@ export const LandingReaderSections: React.FC<LandingReaderSectionsProps> = ({
         onSearchChange={onSearchChange}
         onOpenSeries={openSeries}
       />
+      {!catalog.loading && <TrendingSection series={catalog.series} onOpenSeries={openSeries} />}
       <SeriesChapterDrawer
         series={drawerOpen ? detail.series : null}
         chapters={detail.chapters}

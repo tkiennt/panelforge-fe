@@ -1,0 +1,109 @@
+import React, { useState } from 'react';
+import { resolveCatalogImageUrl } from '@/services/catalog.service';
+import { cn } from '@/lib/utils';
+import type { LandingGenre, LandingSeries } from './landingSeries';
+
+/** Tông giấy + mực theo thể loại cho bìa thay thế; không gradient, chỉ màu phẳng và chấm halftone. */
+const GENRE_TONES: Record<LandingGenre | 'none', { paper: string; ink: string; accent: string }> = {
+  action: { paper: '#F4E9DC', ink: '#1C1917', accent: '#F97316' },
+  fantasy: { paper: '#ECEBF3', ink: '#1E1B4B', accent: '#6366F1' },
+  scifi: { paper: '#E4EDEA', ink: '#0F172A', accent: '#10B981' },
+  slice: { paper: '#FBF1DF', ink: '#3F2A1D', accent: '#F59E0B' },
+  mystery: { paper: '#ECE7E1', ink: '#262626', accent: '#DC2626' },
+  none: { paper: '#F3F0E9', ink: '#171717', accent: '#F97316' },
+};
+
+interface LandingCoverProps {
+  series: Pick<LandingSeries, 'title' | 'studioName' | 'genre' | 'coverUrl'>;
+  className?: string;
+  /** Ảnh ở màn đầu (LCP) thì tải ngay với ưu tiên cao. */
+  priority?: boolean;
+  /** Bìa nhỏ (thumbnail): chỉ giữ tên truyện. */
+  compact?: boolean;
+  children?: React.ReactNode;
+}
+
+/** Bìa 3:4; chưa có ảnh hoặc ảnh lỗi thì dựng bìa chữ kiểu tạp chí theo tông thể loại. */
+export const LandingCover: React.FC<LandingCoverProps> = ({
+  series,
+  className,
+  priority = false,
+  compact = false,
+  children,
+}) => {
+  const [failed, setFailed] = useState(false);
+  const src = series.coverUrl && !failed ? resolveCatalogImageUrl(series.coverUrl) : null;
+  const tone = GENRE_TONES[series.genre ?? 'none'];
+
+  return (
+    <div
+      className={cn(
+        'relative aspect-[3/4] w-full overflow-hidden rounded-lg border border-stone-200/80 [container-type:inline-size]',
+        className,
+      )}
+      style={{ backgroundColor: tone.paper }}
+    >
+      {src ? (
+        <img
+          src={src}
+          alt={series.title}
+          width={300}
+          height={400}
+          loading={priority ? 'eager' : 'lazy'}
+          fetchPriority={priority ? 'high' : 'auto'}
+          onError={() => setFailed(true)}
+          className='h-full w-full object-cover'
+        />
+      ) : (
+        <div
+          role='img'
+          aria-label={series.title}
+          className='flex h-full w-full flex-col justify-between'
+          style={{ color: tone.ink }}
+        >
+          <div
+            aria-hidden='true'
+            className='absolute inset-x-0 top-0 h-[58%] opacity-[0.16]'
+            style={{
+              backgroundImage: `radial-gradient(${tone.ink} 1.2px, transparent 1.3px)`,
+              backgroundSize: compact ? '5px 5px' : '9px 9px',
+            }}
+          />
+          <div
+            aria-hidden='true'
+            className='absolute right-[12%] top-[12%] aspect-square w-[38%] rounded-full'
+            style={{ backgroundColor: tone.accent }}
+          />
+          <div
+            aria-hidden='true'
+            className='absolute inset-x-0 top-[48%] h-px'
+            style={{ backgroundColor: tone.ink }}
+          />
+          <div className='relative mt-auto p-[9%]'>
+            <span
+              aria-hidden='true'
+              className='mb-[6%] block h-[3px] w-[22%]'
+              style={{ backgroundColor: tone.accent }}
+            />
+            <p
+              className={cn(
+                'font-serif font-bold leading-[1.05] line-clamp-3',
+                compact
+                  ? 'text-[clamp(0.5rem,14cqw,0.75rem)]'
+                  : 'text-[clamp(0.7rem,11cqw,2.4rem)]',
+              )}
+            >
+              {series.title}
+            </p>
+            {!compact && (
+              <p className='mt-[6%] truncate font-mono text-[clamp(0.5rem,4cqw,0.75rem)] uppercase tracking-wider opacity-60'>
+                {series.studioName}
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+      {children}
+    </div>
+  );
+};

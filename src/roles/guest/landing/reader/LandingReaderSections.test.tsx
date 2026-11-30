@@ -5,7 +5,9 @@ import {
   filterLandingSeries,
   fromPublicChapter,
   LANDING_MOCK_SERIES,
+  latestUpdated,
   matchGenre,
+  topOfWeek,
 } from './landingSeries';
 
 const gate = vi.hoisted(() => ({
@@ -59,6 +61,28 @@ describe('landingSeries helpers', () => {
     expect(webtoon.every((s) => s.format === 'webtoon')).toBe(true);
     const mystery = filterLandingSeries(LANDING_MOCK_SERIES, { ...base, genre: 'mystery' });
     expect(mystery.every((s) => s.genre === 'mystery')).toBe(true);
+  });
+});
+
+describe('Top tuần / Mới cập nhật', () => {
+  it('chỉ xếp truyện có lượt đọc thật 7 ngày, nhiều nhất trước', () => {
+    const [a, b] = LANDING_MOCK_SERIES;
+    const list = [
+      { ...a, id: 'x', viewsLast7Days: 10 },
+      { ...b, id: 'y', viewsLast7Days: 50 },
+      { ...a, id: 'z', viewsLast7Days: null },
+    ];
+    expect(topOfWeek(list).map((s) => s.id)).toEqual(['y', 'x']);
+  });
+
+  it('mới cập nhật xếp chương phát hành gần nhất trước, bỏ truyện chưa có ngày', () => {
+    const [a] = LANDING_MOCK_SERIES;
+    const list = [
+      { ...a, id: 'old', latestPublishedAt: '2026-01-01T00:00:00Z' },
+      { ...a, id: 'new', latestPublishedAt: '2026-11-01T00:00:00Z' },
+      { ...a, id: 'none', latestPublishedAt: null },
+    ];
+    expect(latestUpdated(list).map((s) => s.id)).toEqual(['new', 'old']);
   });
 });
 
