@@ -176,8 +176,7 @@ export const BibleEntryReviewPanel: React.FC<BibleEntryReviewPanelProps> = ({
               const cat = toCategoryKey(entry.category);
               if (cat) bibleParams.set('cat', cat);
               if (entry.id) bibleParams.set('entry', entry.id);
-              const rev =
-                item?.boundRevision?.revisionId ?? (item?.boundRevision as any)?.id ?? revision?.id;
+              const rev = item?.boundRevision?.revisionId ?? revision?.id;
               if (rev) bibleParams.set('rev', rev);
               const search = bibleParams.toString();
               const toUrl = `${buildSeriesPath(workspaceId, seriesId, 'bible')}${search ? `?${search}` : ''}`;
