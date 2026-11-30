@@ -162,6 +162,8 @@ export const StudioOverviewView: React.FC = () => {
 
   // Workspace Usage (NFR Resource Governance - Storage & AI Tokens)
   const [workspaceUsage, setWorkspaceUsage] = useState<WorkspaceUsageDto | null>(null);
+  const [isPendingUsage, setIsPendingUsage] = useState(false);
+  const [isErrorUsage, setIsErrorUsage] = useState(false);
   const [readerStats, setReaderStats] = useState<WorkspaceReaderStatsDto | null>(null);
 
   // Workspace Audit Modal State (F8)
@@ -358,11 +360,17 @@ export const StudioOverviewView: React.FC = () => {
 
           // Load Workspace Resource Usage (GET /api/workspaces/{id}/usage) — chỉ gọi khi role hiện tại là Producer
           if (isCurrentProducer) {
+            setIsPendingUsage(true);
+            setIsErrorUsage(false);
             try {
               const usage = await workspaceService.getWorkspaceUsage(cur.id);
               setWorkspaceUsage(usage);
+              setIsErrorUsage(false);
             } catch {
               setWorkspaceUsage(null);
+              setIsErrorUsage(true);
+            } finally {
+              setIsPendingUsage(false);
             }
 
             try {
@@ -373,6 +381,8 @@ export const StudioOverviewView: React.FC = () => {
             }
           } else {
             setWorkspaceUsage(null);
+            setIsPendingUsage(false);
+            setIsErrorUsage(false);
             setReaderStats(null);
           }
 
@@ -637,6 +647,9 @@ export const StudioOverviewView: React.FC = () => {
     try {
       await workspaceService.removeMember(activeWorkspace.id, member.id);
       setMembers((prev) => prev.filter((m) => m.userId !== member.id));
+      void queryClient?.invalidateQueries({
+        queryKey: ['workspace', activeWorkspace.id, 'members'],
+      });
       toast.success(
         t('workspace.overviewView.deleteMemberSuccessTitle'),
         t('workspace.overviewView.deleteMemberSuccessDesc', { email: member.email }),
@@ -683,6 +696,9 @@ export const StudioOverviewView: React.FC = () => {
     if (!activeWorkspace) return;
     try {
       await workspaceService.resendInvitation(activeWorkspace.id, userId);
+      void queryClient?.invalidateQueries({
+        queryKey: ['workspace', activeWorkspace.id, 'members'],
+      });
       showToast(
         t('workspace.overviewView.resendSuccessTitle'),
         t('workspace.overviewView.resendSuccessDesc'),
@@ -708,6 +724,9 @@ export const StudioOverviewView: React.FC = () => {
       });
       const memList = await workspaceService.getMembers(activeWorkspace.id);
       setMembers(memList);
+      void queryClient?.invalidateQueries({
+        queryKey: ['workspace', activeWorkspace.id, 'members'],
+      });
       showToast(
         t('members.crewTab.editAccess.savedTitle'),
         t('members.crewTab.editAccess.savedDesc', {
@@ -738,6 +757,23 @@ export const StudioOverviewView: React.FC = () => {
     const dest = getRoleDefaultPath(wsRole || userRole, wsId, sId);
     navigate(dest);
   };
+
+  const handleRetryUsage = React.useCallback(async () => {
+    const wsId = activeWorkspace?.id || workspaceId;
+    if (!wsId) return;
+    setIsPendingUsage(true);
+    setIsErrorUsage(false);
+    try {
+      const usage = await workspaceService.getWorkspaceUsage(wsId);
+      setWorkspaceUsage(usage);
+      setIsErrorUsage(false);
+    } catch {
+      setWorkspaceUsage(null);
+      setIsErrorUsage(true);
+    } finally {
+      setIsPendingUsage(false);
+    }
+  }, [activeWorkspace?.id, workspaceId]);
 
   const availableGenres = React.useMemo(() => {
     const genres = new Set<string>();
@@ -818,7 +854,15 @@ export const StudioOverviewView: React.FC = () => {
   }, [seriesList]);
 
   const viewsBySeries = useMemo(
-    () => Object.fromEntries((readerStats?.series ?? []).map((r) => [r.seriesId, r.views])),
+    () =>
+      Object.fromEntries(
+        (readerStats?.series ?? []).map(
+          (r: { seriesId: string; views?: number; viewCount?: number }) => [
+            r.seriesId,
+            r.views ?? r.viewCount ?? 0,
+          ],
+        ),
+      ),
     [readerStats],
   );
 
@@ -873,6 +917,9 @@ export const StudioOverviewView: React.FC = () => {
   const numberFmt = new Intl.NumberFormat(lang);
 
   const totalChapters = seriesList.reduce((acc, s) => acc + (s.chaptersCount ?? 0), 0);
+  const isSwitchingWorkspace = Boolean(
+    workspaceId && activeWorkspace && activeWorkspace.id !== workspaceId && loading,
+  );
 
   return (
     <div className='flex-1 bg-[#FAF9F5] min-h-full px-4 md:px-8 xl:px-12 py-5 text-stone-900 font-sans'>
@@ -906,22 +953,38 @@ export const StudioOverviewView: React.FC = () => {
                 </Alert>
               )}
 
-              {isProducerOrAdmin ? (
-                <ProducerStudioOverview
-                  workspaceId={activeWorkspace?.id || workspaceId || ''}
-                  storageUsed={storageUsed}
-                  storageQuota={storageQuota}
-                  workspaceUsage={workspaceUsage}
-                  onCreateSeries={() => setCreateSeriesModalOpen(true)}
-                  onOpenPipeline={(ser) => setSelectedPipelineSeries(ser)}
-                  onOpenPresets={(ser) => setSelectedPresetsSeries(ser)}
-                  onOpenMembers={(ser) => setSelectedMembersSeries(ser)}
-                  onPickCover={(ser) => setCoverPickerSeries(ser)}
-                  onClearCover={(sId) => void handleClearCover(sId)}
-                  onEditSeries={handleOpenEditSeries}
-                  onDeleteSeries={handleDeleteSeries}
-                  onSwitchTab={setActiveTab}
-                />
+              {isSwitchingWorkspace ? (
+                <div className='py-12 text-center text-stone-400 animate-pulse'>…</div>
+              ) : isProducerOrAdmin ? (
+                <div
+                  role='tabpanel'
+                  id='tabpanel-series'
+                  aria-labelledby='tab-series'
+                  className='space-y-5'
+                >
+                  <ProducerStudioOverview
+                    key={workspaceId || activeWorkspace?.id || ''}
+                    workspaceId={activeWorkspace?.id || workspaceId || ''}
+                    storageUsed={storageUsed}
+                    storageQuota={storageQuota}
+                    workspaceUsage={workspaceUsage}
+                    isPendingUsage={isPendingUsage}
+                    isErrorUsage={isErrorUsage}
+                    onRetryUsage={handleRetryUsage}
+                    viewsBySeries={viewsBySeries}
+                    canCreateSeries={isProducerOrAdmin}
+                    onCreateSeries={() => setCreateSeriesModalOpen(true)}
+                    onOpenPipeline={(ser) => setSelectedPipelineSeries(ser)}
+                    onOpenPresets={(ser) => setSelectedPresetsSeries(ser)}
+                    onOpenMembers={(ser) => setSelectedMembersSeries(ser)}
+                    onPickCover={(ser) => setCoverPickerSeries(ser)}
+                    onClearCover={(sId) => void handleClearCover(sId)}
+                    onEditSeries={handleOpenEditSeries}
+                    onDeleteSeries={handleDeleteSeries}
+                    onSwitchTab={setActiveTab}
+                    onOpenSeries={handleOpenSeries}
+                  />
+                </div>
               ) : (
                 <div
                   role='tabpanel'
@@ -1093,6 +1156,9 @@ export const StudioOverviewView: React.FC = () => {
             onInvited={async () => {
               const memList = await workspaceService.getMembers(activeWorkspace.id);
               setMembers(memList);
+              void queryClient?.invalidateQueries({
+                queryKey: ['workspace', activeWorkspace.id, 'members'],
+              });
             }}
             onShowToast={showToast}
           />

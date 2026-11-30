@@ -2,10 +2,21 @@ import React, { useState, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useQueries, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
-import { Plus, AlertCircle, AlertTriangle, Users, ChevronRight } from 'lucide-react';
+import {
+  Plus,
+  AlertCircle,
+  Users,
+  ChevronRight,
+  Eye,
+  CheckCircle2,
+  Clock,
+  Layers,
+  X,
+} from 'lucide-react';
 import { PageHeader } from '@/shared/ui/Surface';
 import { Button } from '@/shared/ui/Button';
 import { Card } from '@/shared/ui';
+import { CountChip } from '@/shared/ui/CountChip';
 import { KpiRow } from '@/shared/ui/dashboard/KpiRow';
 import { KpiCard } from '@/shared/ui/dashboard/KpiCard';
 import { Panel } from '@/shared/ui/dashboard/Panel';
@@ -15,7 +26,11 @@ import { formatDate } from '@/shared/ui/dashboard/format';
 import { toneTokens } from '@/shared/ui/dashboard/statusTokens';
 import { getSeriesToken } from '@/roles/producer/lib/seriesTokens';
 import { seriesService, type SeriesDto } from '@/services/series.service';
-import { chapterService } from '@/services/chapter.service';
+import {
+  chapterService,
+  type ChapterDto,
+  type ChapterReadinessDto,
+} from '@/services/chapter.service';
 import { assignmentService } from '@/services/assignment.service';
 import {
   workspaceService,
@@ -23,7 +38,12 @@ import {
   type WorkspaceMemberDto,
 } from '@/services/workspace.service';
 import { computeProducerChaptersList, type ProducerChapterInfo } from '../lib/chapterProduction';
-import { isChapterTrulyPublished } from '../lib/seriesOverview';
+import {
+  isChapterTrulyPublished,
+  isChapterPhaseUncertain,
+  normalizeOverviewChapters,
+  calculateOpenCrKpi,
+} from '../lib/seriesOverview';
 import {
   buildStudioTodos,
   calculateStudioTotals,
@@ -32,6 +52,7 @@ import {
   type StudioTodoItem,
   type SeriesDataStatus,
   type ProductionChapterFixInfo,
+  type TranslationFn,
 } from '../lib/studioOverview';
 import {
   SeriesFilterBar,
@@ -40,25 +61,50 @@ import {
 } from '@/shared/views/studio-overview/SeriesFilterBar';
 import { SeriesResourceStrip } from '@/shared/views/studio-overview/SeriesResourceStrip';
 import { SeriesOptionsMenu } from '@/shared/views/studio-overview/SeriesCardItem';
-import { formatReadingDirection } from '@/shared/views/studio-overview/formatters';
+import { formatGenre, formatReadingDirection } from '@/shared/views/studio-overview/formatters';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { useToast } from '@/shared/context/ToastContext';
+
+const formatRelativeUpdated = (raw: string | null | undefined, lang: string): string | null => {
+  if (!raw) return null;
+  const time = new Date(raw).getTime();
+  if (Number.isNaN(time)) return null;
+  const diffSec = Math.round((time - Date.now()) / 1000);
+  const rtf = new Intl.RelativeTimeFormat(lang === 'vi' ? 'vi' : 'en', { numeric: 'auto' });
+  const units: Array<[Intl.RelativeTimeFormatUnit, number]> = [
+    ['year', 31536000],
+    ['month', 2592000],
+    ['week', 604800],
+    ['day', 86400],
+    ['hour', 3600],
+    ['minute', 60],
+  ];
+  for (const [unit, seconds] of units) {
+    if (Math.abs(diffSec) >= seconds) return rtf.format(Math.round(diffSec / seconds), unit);
+  }
+  return rtf.format(0, 'minute');
+};
 
 export interface ProducerStudioOverviewProps {
   workspaceId: string;
   storageUsed?: number;
   storageQuota?: number;
   workspaceUsage?: WorkspaceUsageDto | null;
+  isPendingUsage?: boolean;
+  isErrorUsage?: boolean;
+  onRetryUsage?: () => void;
+  viewsBySeries?: Record<string, number>;
   canCreateSeries?: boolean;
   onCreateSeries: () => void;
   onOpenPipeline: (series: { id: string; title: string }) => void;
   onOpenPresets: (series: { id: string; title: string }) => void;
-  onOpenMembers: (series: { id: string; title: string }) => void;
+  onOpenMembers?: (series: { id: string; title: string }) => void;
   onPickCover: (series: { id: string; title: string }) => void;
   onClearCover: (seriesId: string) => void;
   onEditSeries: (series: SeriesDto) => void;
   onDeleteSeries: (series: SeriesDto) => void;
   onSwitchTab?: (tab: string) => void;
+  onOpenSeries?: (seriesId: string) => void;
 }
 
 export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
@@ -66,6 +112,11 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
   storageUsed,
   storageQuota,
   workspaceUsage: initialUsage,
+  isPendingUsage = false,
+  isErrorUsage: initialErrorUsage,
+  onRetryUsage,
+  viewsBySeries,
+  canCreateSeries = true,
   onCreateSeries,
   onOpenPipeline,
   onOpenPresets,
@@ -75,16 +126,33 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
   onEditSeries,
   onDeleteSeries,
   onSwitchTab,
+  onOpenSeries,
 }) => {
-  const { t } = useTranslation('workspace');
+  const { t, lang } = useTranslation('workspace');
   const { t: tProd } = useTranslation('production');
   const navigate = useNavigate();
   const toast = useToast();
   const queryClient = useQueryClient();
 
-  const [resendingMemberId, setResendingMemberId] = useState<string | null>(null);
+  const handleOpen = (seriesId: string) => {
+    if (onOpenSeries) {
+      onOpenSeries(seriesId);
+    } else {
+      navigate(`/workspaces/${workspaceId}/series/${seriesId}/overview`);
+    }
+  };
 
-  // Search & Filter state
+  // User info for greeting
+  const userName = useMemo(() => {
+    try {
+      const u = JSON.parse(localStorage.getItem('user') || '{}');
+      return u.fullName || u.email?.split('@')[0] || '';
+    } catch {
+      return '';
+    }
+  }, []);
+
+  // Filter & View Mode states for Series Library Section
   const [searchQuery, setSearchQuery] = useState('');
   const [genreFilter, setGenreFilter] = useState('ALL');
   const [directionFilter, setDirectionFilter] = useState('ALL');
@@ -92,36 +160,25 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
   const [sortBy, setSortBy] = useState<'recent' | 'az' | 'za' | 'chapters'>('recent');
   const [seriesViewMode, setSeriesViewMode] = useState<SeriesViewMode>(() => {
     try {
-      return localStorage.getItem('pf.studioSeriesView') === 'grid' ? 'grid' : 'list';
+      const saved = localStorage.getItem('pf.studioSeriesView');
+      if (saved === 'grid' || saved === 'list') return saved;
     } catch {
-      return 'list';
+      // ignore
     }
+    return 'list';
   });
+  const [resendingMemberId, setResendingMemberId] = useState<string | null>(null);
 
   const handleSeriesViewMode = (mode: SeriesViewMode) => {
     setSeriesViewMode(mode);
     try {
       localStorage.setItem('pf.studioSeriesView', mode);
     } catch {
-      /* ignore */
+      // ignore
     }
   };
 
-  // 1. Current user for greeting
-  const currentUser = useMemo(() => {
-    try {
-      return JSON.parse(localStorage.getItem('user') || '{}');
-    } catch {
-      return {};
-    }
-  }, []);
-  const userName =
-    currentUser?.fullName ||
-    currentUser?.name ||
-    currentUser?.username ||
-    currentUser?.email?.split('@')[0];
-
-  // 2. Fetch series list using fetchSeriesList (does not swallow errors)
+  // 1. Series List
   const {
     data: seriesList = [],
     isPending: isPendingSeriesList,
@@ -133,17 +190,24 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
     enabled: Boolean(workspaceId),
   });
 
-  // 3. Workspace Usage
+  const seriesIds = useMemo(() => seriesList.map((s) => s.id), [seriesList]);
+
+  // 2. Workspace Usage
   const { data: queryUsage = null, isError: isErrorUsageQuery } = useQuery({
     queryKey: ['workspace', workspaceId, 'usage'],
     queryFn: () => workspaceService.getWorkspaceUsage(workspaceId),
-    enabled: Boolean(workspaceId) && initialUsage === undefined,
+    enabled: Boolean(workspaceId) && initialUsage === undefined && !isPendingUsage,
   });
 
   const workspaceUsage = initialUsage !== undefined ? initialUsage : queryUsage;
-  const isErrorUsage = initialUsage === undefined ? isErrorUsageQuery : false;
+  const isErrorUsage =
+    initialErrorUsage !== undefined
+      ? initialErrorUsage
+      : initialUsage === undefined
+        ? isErrorUsageQuery
+        : false;
 
-  // 4. Workspace Members (for invites and pending checks)
+  // 3. Workspace Members
   const {
     data: members = [],
     isPending: isPendingMembers,
@@ -155,19 +219,16 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
     enabled: Boolean(workspaceId),
   });
 
-  // 5. Per-series queries using exact query keys and queryFn from P06
-  const seriesIds = useMemo(() => seriesList.map((s) => s.id), [seriesList]);
-
-  // 5a. Chapters for all series
+  // 4a. Chapters for all series: P06 calls with (id, 1, 100)
   const chapterQueries = useQueries({
     queries: seriesIds.map((id) => ({
       queryKey: ['series', id, 'chapters'],
-      queryFn: () => chapterService.getChaptersBySeries(id),
+      queryFn: () => chapterService.getChaptersBySeries(id, 1, 100),
       enabled: Boolean(id),
     })),
   });
 
-  // 5b. Progress for all series
+  // 4b. Progress for all series
   const progressQueries = useQueries({
     queries: seriesIds.map((id) => ({
       queryKey: ['series', id, 'progress'],
@@ -176,7 +237,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
     })),
   });
 
-  // 5c. Review stats for all series
+  // 4c. Review stats for all series
   const reviewStatsQueries = useQueries({
     queries: seriesIds.map((id) => ({
       queryKey: ['series', id, 'reviewStats'],
@@ -187,8 +248,9 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
 
   // Refetch all queries for errored series
   const refetchAllErrored = () => {
-    void refetchSeriesList();
-    void refetchMembers();
+    if (isErrorSeriesList) void refetchSeriesList();
+    if (isErrorMembers) void refetchMembers();
+    if (isErrorUsage && onRetryUsage) onRetryUsage();
     for (let i = 0; i < seriesIds.length; i++) {
       if (chapterQueries[i]?.isError) void chapterQueries[i].refetch();
       if (progressQueries[i]?.isError) void progressQueries[i].refetch();
@@ -210,9 +272,16 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
         chapters: ProducerChapterInfo[];
         hasError: boolean;
         isPending: boolean;
+        isChaptersPending: boolean;
+        isChaptersError: boolean;
+        isReviewPending: boolean;
+        isReviewError: boolean;
+        isProgressPending: boolean;
+        isProgressError: boolean;
+        hasIncompleteData: boolean;
         openCrCount: number | null;
         productionChapter: ProducerChapterInfo | null;
-        readinessMap?: Map<string, any>;
+        readinessMap?: Map<string, ChapterReadinessDto | null>;
         readinessErrorMap?: Map<string, boolean>;
       }
     >();
@@ -223,35 +292,69 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
       const pq = progressQueries[i];
       const rq = reviewStatsQueries[i];
 
-      const hasError = cq?.isError || pq?.isError || rq?.isError || false;
-      const isPending = cq?.isPending || pq?.isPending || rq?.isPending || false;
+      const isChaptersPending = cq?.isPending || false;
+      const isChaptersError = cq?.isError || false;
+      const isReviewPending = rq?.isPending || false;
+      const isReviewError = rq?.isError || false;
+      const isProgressPending = pq?.isPending || false;
+      const isProgressError = pq?.isError || false;
 
-      const rawChapters = Array.isArray(cq?.data) ? cq.data : [];
+      // Extract rawChapters from PagedResult or array
+      const rawChapters: ChapterDto[] =
+        cq?.data &&
+        typeof cq.data === 'object' &&
+        'items' in cq.data &&
+        Array.isArray((cq.data as { items: unknown }).items)
+          ? (cq.data as { items: ChapterDto[] }).items
+          : Array.isArray(cq?.data)
+            ? cq.data
+            : [];
+
+      const totalCount: number =
+        cq?.data &&
+        typeof cq.data === 'object' &&
+        'totalCount' in cq.data &&
+        typeof (cq.data as { totalCount: unknown }).totalCount === 'number'
+          ? (cq.data as { totalCount: number }).totalCount
+          : rawChapters.length;
+
+      const hasIncompleteData = totalCount > rawChapters.length;
+
+      // Progress error does NOT break series card or series overview
+      const hasError = isChaptersError || isReviewError;
+      const isPending = isChaptersPending;
+
       const progressData = pq?.data?.chapters;
       const reviewData = rq?.data?.chapters;
 
       const computed = computeProducerChaptersList(rawChapters, progressData, reviewData);
-      const overviewChaps = computed.map((c) => {
-        if (c.phase === 'published' && !isChapterTrulyPublished(c.chapter)) {
-          return {
-            ...c,
-            phase: 'postProduction' as const,
-          };
-        }
-        return c;
-      });
+      const overviewChaps = normalizeOverviewChapters(computed);
 
+      const isReviewPendingOrError = isReviewPending || isReviewError;
+
+      // Use calculateOpenCrKpi for each series
       let openCrCount: number | null = null;
-      if (rq?.data?.chapters) {
-        openCrCount = rq.data.chapters.reduce((sum, ch) => sum + (ch.openChangeRequests ?? 0), 0);
+      if (!isReviewPendingOrError) {
+        const crKpi = calculateOpenCrKpi(overviewChaps);
+        openCrCount = crKpi.openCount;
       }
 
-      const prodChap = overviewChaps.find((c) => c.phase === 'production') || null;
+      // If review stats has error or pending: don't choose production chapter for this series
+      const prodChap = !isReviewPendingOrError
+        ? overviewChaps.find((c) => c.phase === 'production') || null
+        : null;
 
       map.set(sId, {
         chapters: overviewChaps,
         hasError,
         isPending,
+        isChaptersPending,
+        isChaptersError,
+        isReviewPending,
+        isReviewError,
+        isProgressPending,
+        isProgressError,
+        hasIncompleteData,
         openCrCount,
         productionChapter: prodChap,
       });
@@ -310,7 +413,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
   });
 
   const readinessMap = useMemo(() => {
-    const map = new Map<string, any>();
+    const map = new Map<string, ChapterReadinessDto | null>();
     for (let i = 0; i < preProductionChapterTargets.length; i++) {
       const target = preProductionChapterTargets[i];
       const rq = readinessQueries[i];
@@ -331,7 +434,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
     return map;
   }, [preProductionChapterTargets, readinessQueries]);
 
-  // Overdue assignments total
+  // Overdue assignments total across progressQueries
   const totalOverdueAssignments = useMemo(() => {
     let sum = 0;
     for (const pq of progressQueries) {
@@ -344,6 +447,10 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
     return sum;
   }, [progressQueries]);
 
+  const hasOverdueError = useMemo(() => {
+    return progressQueries.some((pq) => pq.isError);
+  }, [progressQueries]);
+
   // Calculate studio totals
   const seriesDataStatusList: SeriesDataStatus[] = useMemo(() => {
     return seriesList.map((s) => {
@@ -351,6 +458,8 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
       return {
         seriesId: s.id,
         hasError: data?.hasError || false,
+        isPending: data?.isPending || false,
+        hasIncompleteData: data?.hasIncompleteData || false,
         chapters: data?.chapters,
         openCrCount: data?.openCrCount,
       };
@@ -363,26 +472,15 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
   );
 
   const hasAnySeriesPending = useMemo(() => {
-    return (
-      isPendingSeriesList ||
-      chapterQueries.some((q) => q.isPending) ||
-      progressQueries.some((q) => q.isPending) ||
-      reviewStatsQueries.some((q) => q.isPending)
-    );
-  }, [isPendingSeriesList, chapterQueries, progressQueries, reviewStatsQueries]);
+    return isPendingSeriesList || chapterQueries.some((q) => q.isPending);
+  }, [isPendingSeriesList, chapterQueries]);
 
   const hasAnySeriesError = useMemo(() => {
-    return (
-      isErrorSeriesList ||
-      chapterQueries.some((q) => q.isError) ||
-      progressQueries.some((q) => q.isError) ||
-      reviewStatsQueries.some((q) => q.isError)
-    );
-  }, [isErrorSeriesList, chapterQueries, progressQueries, reviewStatsQueries]);
+    return isErrorSeriesList || seriesDataStatusList.some((s) => s.hasError || s.hasIncompleteData);
+  }, [isErrorSeriesList, seriesDataStatusList]);
 
   // Build studio todos
   const todos: StudioTodoItem[] = useMemo(() => {
-    // Map with readiness data
     const mapWithReadiness = new Map(seriesDataMap);
     for (const [sId, data] of mapWithReadiness) {
       mapWithReadiness.set(sId, {
@@ -392,14 +490,21 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
       });
     }
 
+    const tBridge: TranslationFn = (key, opts, def) => {
+      return (
+        t as unknown as (k: string, o?: Record<string, string | number>, d?: string) => string
+      )(key, opts, def || key);
+    };
+
     return buildStudioTodos({
       workspaceId,
       seriesList,
       seriesDataMap: mapWithReadiness,
       totalOverdueAssignments,
+      hasOverdueError,
       workspaceUsage,
       members,
-      t: (key, opts, def) => t(key as any, opts, def || key),
+      t: tBridge,
     });
   }, [
     workspaceId,
@@ -408,20 +513,29 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
     readinessMap,
     readinessErrorMap,
     totalOverdueAssignments,
+    hasOverdueError,
     workspaceUsage,
     members,
     t,
   ]);
 
-  // Todos loading / error state
+  // Todos loading / error states
   const hasTodosPending =
     hasAnySeriesPending || isPendingMembers || readinessQueries.some((q) => q.isPending);
 
-  const hasTodosError = hasAnySeriesError || isErrorMembers || isErrorUsage;
+  const hasTodosError =
+    hasAnySeriesError ||
+    isErrorMembers ||
+    isErrorUsage ||
+    hasOverdueError ||
+    readinessQueries.some((q) => q.isError);
 
   // Status panel: Task grid fix counts & highest fix chapter
   const allGridsLoaded =
-    productionChapterTargets.length > 0 && taskGridQueries.every((q) => !q.isPending && !q.isError);
+    !hasAnySeriesPending &&
+    !hasAnySeriesError &&
+    productionChapterTargets.length > 0 &&
+    taskGridQueries.every((q) => !q.isPending && !q.isError);
 
   const fixChapterInfos: ProductionChapterFixInfo[] = useMemo(() => {
     return productionChapterTargets.map((target, idx) => {
@@ -447,6 +561,10 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
       if (s.genre) set.add(s.genre);
     });
     return Array.from(set);
+  }, [seriesList]);
+
+  const totalChapters = useMemo(() => {
+    return seriesList.reduce((acc, s) => acc + (s.chaptersCount || 0), 0);
   }, [seriesList]);
 
   const statusCounts = useMemo(() => {
@@ -514,25 +632,34 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
   }, [seriesList, searchQuery, genreFilter, directionFilter, statusFilter, sortBy]);
 
   // Handle Resend Invitation
-  const handleResendInvite = async (memberId?: string, email?: string) => {
-    const identifier = memberId || email;
-    if (!identifier) return;
+  const handleResendInvite = async (memberId?: string) => {
+    if (!memberId) return;
 
-    setResendingMemberId(identifier);
+    setResendingMemberId(memberId);
     try {
-      await workspaceService.resendInvitation(workspaceId, identifier);
+      await workspaceService.resendInvitation(workspaceId, memberId);
       toast.success(
         t('producerStudioOverview.todos.inviteSuccess', undefined, 'Đã gửi lại lời mời'),
       );
       void refetchMembers();
-    } catch {
-      toast.danger(
-        t('producerStudioOverview.todos.inviteError', undefined, 'Không thể gửi lại lời mời'),
-      );
+      void queryClient.invalidateQueries({
+        queryKey: ['workspace', workspaceId, 'members'],
+      });
+    } catch (err: unknown) {
+      const anyErr = err as { response?: { data?: { detail?: string } }; message?: string };
+      const msg =
+        anyErr?.response?.data?.detail ||
+        anyErr?.message ||
+        t('producerStudioOverview.todos.inviteError', undefined, 'Không thể gửi lại lời mời');
+      toast.danger(msg);
     } finally {
       setResendingMemberId(null);
     }
   };
+
+  const numberFmt = useMemo(() => new Intl.NumberFormat(lang === 'vi' ? 'vi-VN' : 'en-US'), [lang]);
+
+  const openLabel = t('workspace.library.open.default', undefined, 'Mở bộ truyện');
 
   return (
     <div className='space-y-6 text-xs' data-testid='producer-studio-overview'>
@@ -544,13 +671,13 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
             : t('producerStudioOverview.header.defaultTitle', undefined, 'Tổng quan studio')
         }
         description={
-          hasTodosPending
+          hasTodosPending && todos.length === 0
             ? '…'
             : hasTodosError
               ? t(
                   'producerStudioOverview.header.subtitleError',
                   undefined,
-                  'Hôm nay có việc cần bạn quyết định',
+                  'Chưa tải đủ danh sách việc',
                 )
               : todos.length > 0
                 ? t(
@@ -565,15 +692,17 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
                   )
         }
         actions={
-          <Button
-            variant='primary'
-            size='sm'
-            onClick={onCreateSeries}
-            data-testid='btn-create-series'
-          >
-            <Plus className='size-3.5 mr-1' aria-hidden='true' />
-            {t('producerStudioOverview.header.newSeriesBtn', undefined, '+ Series mới')}
-          </Button>
+          canCreateSeries ? (
+            <Button
+              variant='primary'
+              size='sm'
+              onClick={onCreateSeries}
+              data-testid='btn-create-series'
+            >
+              <Plus className='size-3.5 mr-1' aria-hidden='true' />
+              {t('producerStudioOverview.header.newSeriesBtn', undefined, '+ Series mới')}
+            </Button>
+          ) : undefined
         }
       />
 
@@ -584,16 +713,36 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
           data-testid='kpi-in-progress-studio'
           label={t('producerStudioOverview.kpi.inProgress', undefined, 'Chương đang làm')}
           value={
-            hasAnySeriesError
+            isErrorSeriesList
               ? '—'
-              : hasAnySeriesPending
-                ? '…'
-                : studioTotals.inProgressCount != null
-                  ? studioTotals.inProgressCount
-                  : '—'
+              : hasAnySeriesError
+                ? '—'
+                : hasAnySeriesPending
+                  ? '…'
+                  : studioTotals.inProgressCount != null
+                    ? studioTotals.inProgressCount
+                    : '—'
           }
           subLine={
-            hasAnySeriesError ? (
+            isErrorSeriesList ? (
+              <span className='text-xs font-normal text-rose-600 flex items-center gap-1'>
+                <AlertCircle className='size-3.5' />
+                <span>
+                  {t(
+                    'producerStudioOverview.kpi.seriesListError',
+                    undefined,
+                    'Không tải được danh sách series',
+                  )}
+                </span>
+                <button
+                  type='button'
+                  onClick={() => void refetchSeriesList()}
+                  className='underline hover:text-rose-800 cursor-pointer ml-1 font-medium'
+                >
+                  {t('producerStudioOverview.kpi.retry', undefined, 'Thử lại')}
+                </button>
+              </span>
+            ) : studioTotals.missingSeriesCount > 0 ? (
               <span className='text-xs font-normal text-rose-600 flex items-center gap-1'>
                 <AlertCircle className='size-3.5' />
                 <span>
@@ -630,16 +779,36 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
           data-testid='kpi-open-cr-studio'
           label={t('producerStudioOverview.kpi.openCr', undefined, 'Yêu cầu sửa đang mở')}
           value={
-            hasAnySeriesError
+            isErrorSeriesList
               ? '—'
-              : hasAnySeriesPending
-                ? '…'
-                : studioTotals.openCrCount != null
-                  ? studioTotals.openCrCount
-                  : '—'
+              : hasAnySeriesError
+                ? '—'
+                : hasAnySeriesPending
+                  ? '…'
+                  : studioTotals.openCrCount != null
+                    ? studioTotals.openCrCount
+                    : '—'
           }
           subLine={
-            hasAnySeriesError ? (
+            isErrorSeriesList ? (
+              <span className='text-xs font-normal text-rose-600 flex items-center gap-1'>
+                <AlertCircle className='size-3.5' />
+                <span>
+                  {t(
+                    'producerStudioOverview.kpi.seriesListError',
+                    undefined,
+                    'Không tải được danh sách series',
+                  )}
+                </span>
+                <button
+                  type='button'
+                  onClick={() => void refetchSeriesList()}
+                  className='underline hover:text-rose-800 cursor-pointer ml-1 font-medium'
+                >
+                  {t('producerStudioOverview.kpi.retry', undefined, 'Thử lại')}
+                </button>
+              </span>
+            ) : studioTotals.missingSeriesCount > 0 ? (
               <span className='text-xs font-normal text-rose-600 flex items-center gap-1'>
                 <AlertCircle className='size-3.5' />
                 <span>
@@ -662,18 +831,18 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
         />
       </KpiRow>
 
-      {/* 3. Row 2: "Cần bạn làm" (1.6fr) + "Tình trạng việc theo series" (1fr) */}
-      <div className='grid grid-cols-1 lg:grid-cols-[1.6fr_1fr] gap-3.5'>
+      {/* 3. Balanced Panels Grid: Cần bạn làm & Tình trạng việc theo series */}
+      <div className='grid grid-cols-1 lg:grid-cols-2 gap-5'>
         {/* Left Panel: Cần bạn làm */}
         <Panel
           data-testid='panel-todos'
           title={t('producerStudioOverview.todos.panelTitle', undefined, 'Cần bạn làm')}
           note={t('producerStudioOverview.todos.panelNote', undefined, 'quan trọng trước')}
         >
-          {hasTodosPending ? (
+          {hasTodosPending && todos.length === 0 ? (
             <div className='py-6 text-center text-stone-400 animate-pulse'>…</div>
-          ) : hasTodosError ? (
-            <div className='p-3 rounded-lg border border-rose-200 dark:border-rose-900/50 bg-rose-50/50 dark:bg-rose-950/20 text-xs text-rose-700 dark:text-rose-300 flex items-center justify-between'>
+          ) : hasTodosError && todos.length === 0 ? (
+            <div className='p-3 text-xs text-rose-600 flex items-center justify-between'>
               <span>
                 {t(
                   'producerStudioOverview.todos.loadError',
@@ -684,7 +853,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
               <button
                 type='button'
                 onClick={refetchAllErrored}
-                className='underline hover:text-rose-900 font-medium cursor-pointer'
+                className='underline hover:text-rose-800 cursor-pointer font-medium'
               >
                 {t('producerStudioOverview.kpi.retry', undefined, 'Thử lại')}
               </button>
@@ -698,24 +867,41 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
               )}
             </div>
           ) : (
-            <div className='divide-y divide-stone-100 dark:divide-stone-800'>
+            <div className='space-y-2.5'>
+              {hasTodosError && (
+                <div className='p-2.5 rounded-lg border border-amber-200 dark:border-amber-900/50 bg-amber-50/50 dark:bg-amber-950/20 text-xs text-amber-800 dark:text-amber-200 flex items-center justify-between'>
+                  <span>
+                    {t(
+                      'producerStudioOverview.todos.partialWarning',
+                      undefined,
+                      'Danh sách có thể chưa đầy đủ',
+                    )}
+                  </span>
+                  <button
+                    type='button'
+                    onClick={refetchAllErrored}
+                    className='underline hover:text-amber-950 dark:hover:text-amber-100 cursor-pointer font-medium'
+                  >
+                    {t('producerStudioOverview.kpi.retry', undefined, 'Thử lại')}
+                  </button>
+                </div>
+              )}
               {todos.map((todo) => {
-                const dotClass =
+                const borderClass =
                   todo.severity === 'bad'
-                    ? 'bg-rose-500'
+                    ? 'border-l-4 border-l-rose-500'
                     : todo.severity === 'warn'
-                      ? 'bg-amber-500'
-                      : 'bg-stone-400';
+                      ? 'border-l-4 border-l-amber-500'
+                      : 'border-l-4 border-l-stone-300 dark:border-l-stone-700';
 
                 const isLockedResending =
-                  todo.action === 'resend-invite' &&
-                  (resendingMemberId === todo.memberId || resendingMemberId === todo.memberEmail);
+                  todo.action === 'resend-invite' && resendingMemberId === todo.memberId;
 
                 const handleAction = () => {
                   if (todo.action === 'resend-invite') {
-                    void handleResendInvite(todo.memberId, todo.memberEmail);
+                    void handleResendInvite(todo.memberId);
                   } else if (todo.action === 'switch-tab' && todo.targetTab) {
-                    onSwitchTab?.(todo.targetTab);
+                    onSwitchTab?.(todo.targetTab as any);
                   } else if (todo.targetUrl) {
                     navigate(todo.targetUrl);
                   }
@@ -725,37 +911,36 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
                   <div
                     key={todo.id}
                     data-testid={`todo-item-${todo.id}`}
-                    className='py-2.5 flex items-center justify-between gap-3 text-xs'
+                    className={`p-3 rounded-lg border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 flex items-center justify-between gap-3 ${borderClass}`}
                   >
-                    <div className='flex items-start gap-2.5 min-w-0'>
-                      <span
-                        className={`size-2 rounded-full shrink-0 mt-1.5 ${dotClass}`}
-                        aria-hidden='true'
-                      />
-                      <div className='min-w-0'>
-                        <div className='font-semibold text-stone-900 dark:text-stone-100 truncate'>
-                          {todo.title}
-                        </div>
-                        <div className='text-stone-500 dark:text-stone-400 mt-0.5 flex items-center gap-1.5 flex-wrap'>
-                          <span>{todo.description}</span>
-                          {todo.kind === 'start-production' &&
-                            todo.chapterId &&
-                            readinessErrorMap.get(todo.chapterId) && (
-                              <button
-                                type='button'
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  const idx = preProductionChapterTargets.findIndex(
-                                    (t) => t.chapterId === todo.chapterId,
-                                  );
-                                  if (idx >= 0) void readinessQueries[idx]?.refetch();
-                                }}
-                                className='underline text-rose-600 hover:text-rose-800 cursor-pointer font-medium'
-                              >
-                                {t('producerStudioOverview.kpi.retry', undefined, 'Thử lại')}
-                              </button>
-                            )}
-                        </div>
+                    <div className='min-w-0 flex-1'>
+                      <div className='font-bold text-stone-900 dark:text-stone-100 text-xs truncate'>
+                        {todo.title}
+                      </div>
+                      <div className='text-stone-500 dark:text-stone-400 text-xs mt-0.5 truncate'>
+                        <span>{todo.description}</span>
+                        {todo.kind === 'start-production' &&
+                          todo.description.includes(
+                            t(
+                              'producerStudioOverview.todos.readinessError',
+                              undefined,
+                              'Chưa tải được điều kiện',
+                            ),
+                          ) && (
+                            <button
+                              type='button'
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                const idx = preProductionChapterTargets.findIndex(
+                                  (pt) => pt.chapterId === todo.chapterId,
+                                );
+                                if (idx >= 0) void readinessQueries[idx]?.refetch();
+                              }}
+                              className='underline text-rose-600 hover:text-rose-800 cursor-pointer ml-1.5 font-medium'
+                            >
+                              {t('producerStudioOverview.kpi.retry', undefined, 'Thử lại')}
+                            </button>
+                          )}
                       </div>
                     </div>
                     {todo.buttonText && (
@@ -793,8 +978,17 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
           {isPendingSeriesList ? (
             <div className='py-6 text-center text-stone-400 animate-pulse'>…</div>
           ) : isErrorSeriesList ? (
-            <div className='p-3 text-xs text-rose-600'>
-              {t('producerStudioOverview.status.loadError', undefined, 'Không thể tải tiến độ')}
+            <div className='p-3 text-xs text-rose-600 flex items-center justify-between'>
+              <span>
+                {t('producerStudioOverview.status.loadError', undefined, 'Không thể tải tiến độ')}
+              </span>
+              <button
+                type='button'
+                onClick={() => void refetchSeriesList()}
+                className='underline hover:text-rose-800 cursor-pointer font-medium'
+              >
+                {t('producerStudioOverview.kpi.retry', undefined, 'Thử lại')}
+              </button>
             </div>
           ) : seriesList.length === 0 ? (
             <div className='py-6 text-center text-stone-500'>
@@ -804,8 +998,60 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
             <div className='space-y-2'>
               {seriesList.map((s) => {
                 const data = seriesDataMap.get(s.id);
-                const prodChap = data?.productionChapter;
 
+                if (data?.isPending || data?.isReviewPending) {
+                  return (
+                    <div
+                      key={s.id}
+                      className='grid grid-cols-[110px_1fr_44px] max-md:grid-cols-[80px_1fr_36px] items-center gap-2.5 text-xs py-1'
+                    >
+                      <span
+                        className='truncate font-medium text-stone-700 dark:text-stone-300'
+                        title={s.title}
+                      >
+                        {s.title}
+                      </span>
+                      <span className='text-stone-400 text-center animate-pulse'>…</span>
+                      <span className='text-right text-stone-400'>…</span>
+                    </div>
+                  );
+                }
+
+                if (data?.hasError || data?.isReviewError) {
+                  return (
+                    <div
+                      key={s.id}
+                      className='grid grid-cols-[110px_1fr_64px] max-md:grid-cols-[80px_1fr_56px] items-center gap-2.5 text-xs py-1'
+                    >
+                      <span
+                        className='truncate font-medium text-stone-700 dark:text-stone-300'
+                        title={s.title}
+                      >
+                        {s.title}
+                      </span>
+                      <span className='text-rose-500 text-center text-xs'>
+                        {t('producerStudioOverview.status.gridError', undefined, 'Lỗi tải')}
+                      </span>
+                      <button
+                        type='button'
+                        onClick={() => {
+                          const idx = seriesIds.indexOf(s.id);
+                          if (idx >= 0) {
+                            if (chapterQueries[idx]?.isError) void chapterQueries[idx].refetch();
+                            if (progressQueries[idx]?.isError) void progressQueries[idx].refetch();
+                            if (reviewStatsQueries[idx]?.isError)
+                              void reviewStatsQueries[idx].refetch();
+                          }
+                        }}
+                        className='text-right underline text-rose-600 hover:text-rose-800 cursor-pointer font-medium'
+                      >
+                        {t('producerStudioOverview.kpi.retry', undefined, 'Thử lại')}
+                      </button>
+                    </div>
+                  );
+                }
+
+                const prodChap = data?.productionChapter;
                 if (!prodChap) {
                   return (
                     <div
@@ -830,7 +1076,6 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
                   );
                 }
 
-                // Find corresponding task grid query
                 const targetIdx = productionChapterTargets.findIndex((pt) => pt.seriesId === s.id);
                 const tq = targetIdx >= 0 ? taskGridQueries[targetIdx] : null;
 
@@ -856,7 +1101,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
                   return (
                     <div
                       key={s.id}
-                      className='grid grid-cols-[110px_1fr_44px] max-md:grid-cols-[80px_1fr_36px] items-center gap-2.5 text-xs py-1'
+                      className='grid grid-cols-[110px_1fr_64px] max-md:grid-cols-[80px_1fr_56px] items-center gap-2.5 text-xs py-1'
                     >
                       <span
                         className='truncate font-medium text-stone-700 dark:text-stone-300'
@@ -864,8 +1109,16 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
                       >
                         {s.title}
                       </span>
-                      <span className='text-rose-500 text-center text-xs'>Lỗi tải</span>
-                      <span className='text-right text-stone-400'>—</span>
+                      <span className='text-rose-500 text-center text-xs'>
+                        {t('producerStudioOverview.status.gridError', undefined, 'Lỗi tải')}
+                      </span>
+                      <button
+                        type='button'
+                        onClick={() => void tq?.refetch()}
+                        className='text-right underline text-rose-600 hover:text-rose-800 cursor-pointer font-medium'
+                      >
+                        {t('producerStudioOverview.kpi.retry', undefined, 'Thử lại')}
+                      </button>
                     </div>
                   );
                 }
@@ -874,7 +1127,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
                 return <StageStackBar key={s.id} label={s.title} stages={stageCounts} />;
               })}
 
-              {/* Highest fix chapter footnote */}
+              {/* Highest fix chapter footnote: only rendered when all grids loaded cleanly */}
               {mostFixChapter && (
                 <p
                   data-testid='most-fix-note'
@@ -895,20 +1148,32 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
         </Panel>
       </div>
 
-      {/* 4. Series Section */}
+      {/* 4. Series Library Section */}
       <div className='space-y-4 pt-2'>
         <div className='flex flex-wrap items-baseline justify-between gap-2'>
-          <h2 className='text-base font-bold text-stone-900 dark:text-stone-100'>
-            {t('producerStudioOverview.series.sectionTitle', undefined, 'Series của studio')}{' '}
-            <span className='text-stone-400 dark:text-stone-500 font-normal text-xs'>
-              ·{' '}
+          <div className='flex flex-wrap items-center gap-2'>
+            <h2 className='text-base font-bold text-stone-900 dark:text-stone-100'>
+              {t('producerStudioOverview.series.sectionTitle', undefined, 'Series của studio')}{' '}
+              <span className='text-stone-400 dark:text-stone-500 font-normal text-xs'>
+                ·{' '}
+                {t(
+                  'producerStudioOverview.series.sectionSub',
+                  undefined,
+                  'chọn để mở tài nguyên và sản xuất chương',
+                )}
+              </span>
+            </h2>
+            <CountChip className='tabular-nums'>
               {t(
-                'producerStudioOverview.series.sectionSub',
-                undefined,
-                'chọn để mở tài nguyên và sản xuất chương',
+                'workspace.studioHub.series.metaContent',
+                {
+                  series: numberFmt.format(seriesList.length),
+                  chapters: numberFmt.format(totalChapters),
+                },
+                `${numberFmt.format(seriesList.length)} bộ · ${numberFmt.format(totalChapters)} chương`,
               )}
-            </span>
-          </h2>
+            </CountChip>
+          </div>
           <button
             type='button'
             onClick={() => onSwitchTab?.('members')}
@@ -969,21 +1234,58 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
           </div>
         ) : isErrorSeriesList ? (
           <div className='p-4 rounded-xl border border-rose-200 dark:border-rose-900/50 bg-rose-50/50 dark:bg-rose-950/20 text-xs text-rose-700 dark:text-rose-300 flex items-center justify-between'>
-            <span>Không thể tải danh sách series</span>
+            <span>
+              {t(
+                'producerStudioOverview.kpi.seriesListError',
+                undefined,
+                'Không tải được danh sách series',
+              )}
+            </span>
             <Button variant='danger' size='sm' onClick={() => void refetchSeriesList()}>
-              Thử lại
+              {t('producerStudioOverview.kpi.retry', undefined, 'Thử lại')}
             </Button>
           </div>
-        ) : filteredAndSortedSeries.length === 0 ? (
-          <div className='py-12 text-center text-stone-500'>
-            {isFiltering
-              ? t(
-                  'producerStudioOverview.series.emptyFiltered',
-                  undefined,
-                  'Không tìm thấy bộ truyện phù hợp.',
-                )
-              : t('producerStudioOverview.series.empty', undefined, 'Không có series nào.')}
+        ) : seriesList.length === 0 ? (
+          <div
+            className='p-8 rounded-xl border border-dashed border-stone-300 dark:border-stone-700 text-center flex flex-col sm:flex-row items-center gap-6 justify-between'
+            data-testid='series-empty-card'
+          >
+            <div className='flex-1 space-y-1.5 text-left'>
+              <h3 className='font-serif text-lg font-bold text-stone-900 dark:text-stone-100'>
+                {t('workspace.seriesShelf.emptyTitle')}
+              </h3>
+              <p className='text-sm text-stone-600 dark:text-stone-400 leading-relaxed max-w-xl'>
+                {t('workspace.seriesShelf.emptyDesc')}
+              </p>
+            </div>
+            {canCreateSeries && (
+              <Button
+                variant='primary'
+                onClick={onCreateSeries}
+                data-testid='btn-create-series-now'
+              >
+                <Plus className='w-4 h-4 mr-1.5' aria-hidden='true' />
+                <span>{t('workspace.seriesShelf.createNow')}</span>
+              </Button>
+            )}
           </div>
+        ) : filteredAndSortedSeries.length === 0 ? (
+          <Card className='border-dashed p-4'>
+            <div className='flex flex-col sm:flex-row items-center justify-between gap-3'>
+              <div className='flex-1'>
+                <h3 className='text-sm font-bold text-stone-900 dark:text-stone-100'>
+                  {t('workspace.seriesShelf.noMatchTitle')}
+                </h3>
+                <p className='text-xs text-stone-600 dark:text-stone-400 leading-relaxed'>
+                  {t('workspace.seriesShelf.noMatchDesc')}
+                </p>
+              </div>
+              <Button variant='secondary' size='sm' onClick={handleClearFilters}>
+                <X className='w-3.5 h-3.5 mr-1' aria-hidden='true' />
+                <span>{t('workspace.seriesShelf.clearAllFilters')}</span>
+              </Button>
+            </div>
+          </Card>
         ) : (
           <div
             className={
@@ -995,8 +1297,10 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
             {filteredAndSortedSeries.map((s) => {
               const sData = seriesDataMap.get(s.id);
               const chapters = sData?.chapters || [];
-              const isChaptersPending = sData?.isPending || false;
-              const isChaptersError = sData?.hasError || false;
+              const isChaptersPending = sData?.isChaptersPending || false;
+              const isChaptersError = sData?.isChaptersError || false;
+              const isReviewPending = sData?.isReviewPending || false;
+              const isReviewError = sData?.isReviewError || false;
 
               const relChapters = chapters.filter((c) => isChapterTrulyPublished(c.chapter));
               const actChapters = chapters.filter((c) => !isChapterTrulyPublished(c.chapter));
@@ -1004,20 +1308,117 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
               const currentChapter =
                 actChapters.find((c) => c.phase === 'production') || actChapters[0];
 
-              const formatKey = s.format ? `formats.${s.format.toLowerCase()}` : '';
-              const formatLabel = s.format ? tProd(formatKey as any, undefined, s.format) : '';
+              const formatKey = s.format
+                ? `producerOverview.formats.${s.format.toLowerCase()}`
+                : '';
+              const formatLabel = s.format
+                ? (
+                    tProd as unknown as (
+                      k: string,
+                      o?: Record<string, string | number>,
+                      d?: string,
+                    ) => string
+                  )(formatKey, undefined, s.format)
+                : '';
 
               const colorToken = getSeriesToken(s.id, seriesIds);
+              const readingDir = formatReadingDirection(s.readingDirection);
+
+              const isCompleted = Boolean(s.isCompleted);
+              const isPreProd = !isCompleted && (s.chaptersCount ?? 0) === 0;
+
+              const seriesStatus = isCompleted
+                ? {
+                    label: t('workspace.studioHub.series.statusCompleted', undefined, 'Hoàn tất'),
+                    badgeClass:
+                      'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/30 dark:text-emerald-300 dark:border-emerald-800',
+                    icon: (
+                      <CheckCircle2 className='w-3.5 h-3.5 text-emerald-600' aria-hidden='true' />
+                    ),
+                  }
+                : isPreProd
+                  ? {
+                      label: t(
+                        'workspace.studioHub.series.statusPreProd',
+                        undefined,
+                        'Tiền sản xuất',
+                      ),
+                      badgeClass:
+                        'bg-stone-50 text-stone-700 border-stone-200 dark:bg-stone-850 dark:text-stone-300 dark:border-stone-700',
+                      icon: <Clock className='w-3.5 h-3.5 text-stone-500' aria-hidden='true' />,
+                    }
+                  : {
+                      label: t(
+                        'workspace.studioHub.series.statusInProd',
+                        undefined,
+                        'Đang sản xuất',
+                      ),
+                      badgeClass:
+                        'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/30 dark:text-blue-300 dark:border-blue-800',
+                      icon: <Layers className='w-3.5 h-3.5 text-blue-600' aria-hidden='true' />,
+                    };
+
+              const views = viewsBySeries?.[s.id];
+              const viewsText =
+                views !== undefined && views > 0 ? new Intl.NumberFormat(lang).format(views) : null;
+
+              const formattedUpdated = formatRelativeUpdated(s.updatedAt || s.createdAt, lang);
+              const updatedText = formattedUpdated
+                ? t(
+                    'workspace.shelf.updated',
+                    { days: formattedUpdated },
+                    `Cập nhật ${formattedUpdated}`,
+                  )
+                : null;
+
+              const isGrid = seriesViewMode === 'grid';
+
+              const coverContent = (
+                <div
+                  className={`rounded-lg overflow-hidden relative bg-stone-100 dark:bg-stone-850 ${
+                    isGrid
+                      ? 'h-[110px] w-full mb-3'
+                      : 'w-28 sm:w-36 aspect-[3/4] shrink-0 self-stretch'
+                  }`}
+                >
+                  {s.coverUrl || s.avatarUrl ? (
+                    <AuthenticatedImage
+                      src={s.coverUrl || s.avatarUrl}
+                      alt=''
+                      width={480}
+                      height={240}
+                      loading='lazy'
+                      className='w-full h-full object-cover group-hover:scale-[1.02] transition-transform'
+                      fallback={
+                        <div
+                          className={`w-full h-full grid place-items-center font-bold text-sm px-3 text-center ${colorToken.bgClass} bg-opacity-20 ${colorToken.textClass}`}
+                        >
+                          <span className='truncate max-w-full'>{s.title}</span>
+                        </div>
+                      }
+                    />
+                  ) : (
+                    <div
+                      className={`w-full h-full grid place-items-center font-bold text-sm px-3 text-center ${colorToken.bgClass} bg-opacity-20 ${colorToken.textClass}`}
+                    >
+                      <span className='truncate max-w-full'>{s.title}</span>
+                    </div>
+                  )}
+                </div>
+              );
 
               return (
                 <Card
                   key={s.id}
                   role='article'
+                  data-status={isCompleted ? 'completed' : isPreProd ? 'pre-prod' : 'in-prod'}
                   data-variant={seriesViewMode}
                   data-testid={`series-card-${s.id}`}
-                  className='relative group hover:border-stone-300 dark:hover:border-stone-700 transition-colors p-3.5 flex flex-col justify-between'
+                  className={`relative group hover:border-stone-300 dark:hover:border-stone-700 transition-colors p-3.5 ${
+                    isGrid ? 'flex flex-col justify-between' : 'flex flex-row gap-4'
+                  }`}
                 >
-                  {/* Options Menu button (not inside Link) */}
+                  {/* Options Menu button */}
                   <div className='absolute top-3 right-3 z-10' data-testid={`series-menu-${s.id}`}>
                     <SeriesOptionsMenu
                       series={s}
@@ -1031,117 +1432,189 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
                     />
                   </div>
 
-                  {/* Clickable Card Body navigating via Link */}
-                  <Link
-                    to={`/workspaces/${workspaceId}/series/${s.id}/overview`}
-                    className='focus-ring block rounded-lg text-inherit no-underline'
-                    data-testid={`link-series-${s.id}`}
+                  {/* Cover click to open */}
+                  <button
+                    type='button'
+                    onClick={() => handleOpen(s.id)}
+                    aria-label={`${openLabel}: ${s.title}`}
+                    title={`${openLabel}: ${s.title}`}
+                    data-testid={`open-series-btn-${s.id}`}
+                    className='focus-ring block text-left cursor-pointer shrink-0 rounded-lg'
                   >
-                    {/* Cover: 90px height */}
-                    <div className='h-[90px] rounded-lg overflow-hidden mb-3 relative bg-stone-100 dark:bg-stone-850'>
-                      {s.coverUrl || s.avatarUrl ? (
-                        <AuthenticatedImage
-                          src={s.coverUrl || s.avatarUrl}
-                          alt=''
-                          width={480}
-                          height={180}
-                          loading='lazy'
-                          className='w-full h-full object-cover group-hover:scale-[1.02] transition-transform'
-                          fallback={
-                            <div
-                              className={`w-full h-full grid place-items-center font-bold text-sm px-3 text-center ${colorToken.bgClass} bg-opacity-20 ${colorToken.textClass}`}
-                            >
-                              <span className='truncate max-w-full'>{s.title}</span>
-                            </div>
-                          }
-                        />
-                      ) : (
-                        <div
-                          className={`w-full h-full grid place-items-center font-bold text-sm px-3 text-center ${colorToken.bgClass} bg-opacity-20 ${colorToken.textClass}`}
+                    {coverContent}
+                  </button>
+
+                  {/* Card Details Body */}
+                  <div className='flex flex-1 flex-col justify-between min-w-0'>
+                    <div>
+                      {/* Title & Format */}
+                      <div className='flex items-baseline justify-between gap-2 pr-7'>
+                        <button
+                          type='button'
+                          onClick={() => handleOpen(s.id)}
+                          data-testid={`series-title-btn-${s.id}`}
+                          className='focus-ring text-left font-serif font-bold text-stone-900 dark:text-stone-100 hover:text-accent-dark transition-colors truncate text-sm'
                         >
-                          <span className='truncate max-w-full'>{s.title}</span>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Title & Format */}
-                    <div className='flex items-baseline justify-between gap-2 pr-6'>
-                      <span className='font-bold text-stone-900 dark:text-stone-100 truncate text-sm'>
-                        {s.title}
-                      </span>
-                      {formatLabel && (
-                        <span className='text-stone-400 dark:text-stone-500 font-medium shrink-0'>
-                          {formatLabel}
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Subtitle: N đã phát hành · M đang làm */}
-                    <div className='text-stone-500 dark:text-stone-400 mt-1 mb-2.5 text-xs'>
-                      {isChaptersPending
-                        ? '…'
-                        : isChaptersError
-                          ? '—'
-                          : t(
-                              'producerStudioOverview.series.publishedAndActive',
-                              { rel: relChapters.length, act: actChapters.length },
-                              `${relChapters.length} đã phát hành · ${actChapters.length} đang làm`,
-                            )}
-                    </div>
-
-                    {/* Chips for unreleased chapters */}
-                    {actChapters.length > 0 && (
-                      <div className='flex flex-wrap gap-1.5 mb-2.5'>
-                        {actChapters.map((c) => {
-                          const phaseLabel =
-                            c.phase === 'preProduction'
-                              ? t('producerStudioOverview.series.phasePre', undefined, 'Tiền SX')
-                              : c.phase === 'production'
-                                ? t(
-                                    'producerStudioOverview.series.phaseProd',
-                                    undefined,
-                                    'Sản xuất',
-                                  )
-                                : t('producerStudioOverview.series.phasePost', undefined, 'Hậu kỳ');
-
-                          const chipTone =
-                            c.phase === 'preProduction'
-                              ? toneTokens.ai
-                              : c.phase === 'production'
-                                ? toneTokens.doing
-                                : toneTokens.ok;
-
-                          return (
-                            <span
-                              key={c.chapter.id}
-                              className={`inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium border ${chipTone.chip}`}
-                            >
-                              Ch.{c.chapter.chapterNumber} · {phaseLabel}
-                            </span>
-                          );
-                        })}
-                      </div>
-                    )}
-
-                    {/* PhaseBar & Due Date for Current Chapter */}
-                    {currentChapter && (
-                      <div className='mt-2.5 pt-2 border-t border-stone-100 dark:border-stone-800/80'>
-                        <PhaseBar phases={currentChapter.prog} />
-                        <div className='flex items-center justify-between text-stone-400 dark:text-stone-500 mt-1 text-[11px]'>
-                          <span>Ch.{currentChapter.chapter.chapterNumber}</span>
-                          <span>
-                            {currentChapter.targetReleaseDate
-                              ? t(
-                                  'producerStudioOverview.series.due',
-                                  { date: formatDate(currentChapter.targetReleaseDate) },
-                                  `Hạn ${formatDate(currentChapter.targetReleaseDate)}`,
-                                )
-                              : '—'}
+                          {s.title}
+                        </button>
+                        {formatLabel && (
+                          <span className='text-stone-400 dark:text-stone-500 font-medium shrink-0 text-xs'>
+                            {formatLabel}
                           </span>
-                        </div>
+                        )}
                       </div>
-                    )}
-                  </Link>
+
+                      {/* Status, Direction, Views row */}
+                      <div className='flex flex-wrap items-center gap-2 mt-1 mb-2 text-xs text-stone-500 dark:text-stone-400'>
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap ${seriesStatus.badgeClass}`}
+                        >
+                          {seriesStatus.icon}
+                          <span>{seriesStatus.label}</span>
+                        </span>
+                        <span className='whitespace-nowrap'>{readingDir.label}</span>
+                        <span className='tabular-nums'>
+                          {t('workspace.portal.chapterCount', { count: s.chaptersCount ?? 0 })}
+                        </span>
+                        {viewsText !== null && (
+                          <span
+                            className='inline-flex items-center gap-1 whitespace-nowrap text-xs text-stone-600 dark:text-stone-400 tabular-nums'
+                            data-testid={`series-views-${s.id}`}
+                          >
+                            <Eye
+                              className='w-3.5 h-3.5 text-stone-400 shrink-0'
+                              aria-hidden='true'
+                            />
+                            <span>
+                              {t('workspace.studioHub.series.viewsCount', { views: viewsText })}
+                            </span>
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Subtitle: N đã phát hành · M đang làm */}
+                      <div className='text-stone-500 dark:text-stone-400 mb-2 text-xs'>
+                        {isChaptersPending
+                          ? '…'
+                          : isChaptersError
+                            ? '—'
+                            : t(
+                                'producerStudioOverview.series.publishedAndActive',
+                                { rel: relChapters.length, act: actChapters.length },
+                                `${relChapters.length} đã phát hành · ${actChapters.length} đang làm`,
+                              )}
+                      </div>
+
+                      {/* Chips for unreleased chapters: hidden when chapters are loading or errored */}
+                      {!isChaptersPending && !isChaptersError && actChapters.length > 0 && (
+                        <div className='flex flex-wrap gap-1.5 mb-2.5'>
+                          {actChapters.map((c) => {
+                            const isPhaseUncertain = isChapterPhaseUncertain(
+                              c.chapter,
+                              isReviewPending || isReviewError,
+                            );
+
+                            let phaseLabel = '';
+                            let chipTone = toneTokens.doing;
+
+                            if (isPhaseUncertain) {
+                              phaseLabel = isReviewPending
+                                ? '…'
+                                : t(
+                                    'producerStudioOverview.status.phaseUncertain',
+                                    undefined,
+                                    'Chưa rõ',
+                                  );
+                              chipTone = toneTokens.todo;
+                            } else {
+                              phaseLabel =
+                                c.phase === 'preProduction'
+                                  ? t(
+                                      'producerStudioOverview.series.phasePre',
+                                      undefined,
+                                      'Tiền SX',
+                                    )
+                                  : c.phase === 'production'
+                                    ? t(
+                                        'producerStudioOverview.series.phaseProd',
+                                        undefined,
+                                        'Sản xuất',
+                                      )
+                                    : t(
+                                        'producerStudioOverview.series.phasePost',
+                                        undefined,
+                                        'Hậu kỳ',
+                                      );
+
+                              chipTone =
+                                c.phase === 'preProduction'
+                                  ? toneTokens.ai
+                                  : c.phase === 'production'
+                                    ? toneTokens.doing
+                                    : toneTokens.ok;
+                            }
+
+                            return (
+                              <span
+                                key={c.chapter.id}
+                                className={`inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium border ${chipTone.chip}`}
+                              >
+                                Ch.{c.chapter.chapterNumber} · {phaseLabel}
+                              </span>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      {/* PhaseBar & Due Date for Current Chapter: hidden when chapters are loading or errored */}
+                      {!isChaptersPending && !isChaptersError && currentChapter && (
+                        <div className='mt-2 pt-2 border-t border-stone-100 dark:border-stone-800/80'>
+                          {sData?.isProgressError || !currentChapter.prog ? (
+                            <div className='h-2 w-full rounded-full bg-stone-100 dark:bg-stone-800 flex overflow-hidden'>
+                              <div className='h-full w-full bg-stone-200 dark:bg-stone-700 opacity-40' />
+                            </div>
+                          ) : (
+                            <PhaseBar phases={currentChapter.prog} />
+                          )}
+                          <div className='flex items-center justify-between text-stone-400 dark:text-stone-500 mt-1 text-xs'>
+                            <span>Ch.{currentChapter.chapter.chapterNumber}</span>
+                            <span>
+                              {sData?.isProgressError
+                                ? '—'
+                                : currentChapter.targetReleaseDate
+                                  ? t(
+                                      'producerStudioOverview.series.due',
+                                      { date: formatDate(currentChapter.targetReleaseDate) },
+                                      `Hạn ${formatDate(currentChapter.targetReleaseDate)}`,
+                                    )
+                                  : '—'}
+                            </span>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Bottom row: updated & quick link */}
+                    <div className='mt-3 pt-2 border-t border-stone-100 dark:border-stone-800/80 flex items-center justify-between text-xs text-stone-400'>
+                      <span>{updatedText || '—'}</span>
+                      <Link
+                        to={`/workspaces/${workspaceId}/series/${s.id}/overview`}
+                        onClick={
+                          onOpenSeries
+                            ? (e) => {
+                                e.preventDefault();
+                                onOpenSeries(s.id);
+                              }
+                            : undefined
+                        }
+                        className='focus-ring text-accent-dark hover:underline font-semibold inline-flex items-center gap-1'
+                        data-testid={`link-series-${s.id}`}
+                      >
+                        <span>{openLabel}</span>
+                        <ChevronRight className='size-3.5' aria-hidden='true' />
+                      </Link>
+                    </div>
+                  </div>
                 </Card>
               );
             })}

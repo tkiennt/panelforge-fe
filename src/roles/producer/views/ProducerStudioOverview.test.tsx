@@ -370,4 +370,103 @@ describe('ProducerStudioOverview.test.tsx', () => {
     expect(mockSuccess).not.toHaveBeenCalled();
     expect(mockDanger).toHaveBeenCalled();
   });
+
+  it('gọi getChaptersBySeries với phân trang (seriesId, 1, 100) và hiển thị lượt đọc từ viewsBySeries', async () => {
+    vi.mocked(chapterService.getChaptersBySeries).mockResolvedValue({
+      items: mockChaptersSer1,
+      totalCount: mockChaptersSer1.length,
+      page: 1,
+      pageSize: 100,
+    } as any);
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>
+          <ProducerStudioOverview
+            workspaceId='ws-1'
+            viewsBySeries={{ 'ser-1': 1500 }}
+            onCreateSeries={vi.fn()}
+            onOpenPipeline={vi.fn()}
+            onOpenPresets={vi.fn()}
+            onOpenMembers={vi.fn()}
+            onPickCover={vi.fn()}
+            onClearCover={vi.fn()}
+            onEditSeries={vi.fn()}
+            onDeleteSeries={vi.fn()}
+          />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('series-card-ser-1')).toBeInTheDocument();
+    });
+
+    expect(chapterService.getChaptersBySeries).toHaveBeenCalledWith('ser-1', 1, 100);
+    expect(screen.getByTestId('series-views-ser-1')).toHaveTextContent('1.500');
+  });
+
+  it('khi getSeriesProgress lỗi thì KPI chapters không bị xóa và thẻ vẫn hiển thị', async () => {
+    vi.mocked(chapterService.getChaptersBySeries).mockResolvedValue(mockChaptersSer1 as any);
+    vi.mocked(seriesService.getSeriesProgress).mockRejectedValue(new Error('Progress failed'));
+
+    renderView();
+
+    await waitFor(() => {
+      expect(screen.getByTestId('series-card-ser-1')).toBeInTheDocument();
+    });
+
+    // KPI vẫn tính được chapters từ getChaptersBySeries (2 chương đang sản xuất)
+    const inProgressKpi = screen.getByTestId('kpi-in-progress-studio');
+    expect(inProgressKpi).toHaveTextContent('2');
+  });
+
+  it('khi getSeriesReviewStats lỗi thì KPI open CR hiện "—" do thiếu dữ liệu', async () => {
+    vi.mocked(chapterService.getChaptersBySeries).mockResolvedValue(mockChaptersSer1 as any);
+    vi.mocked(assignmentService.getSeriesReviewStats).mockRejectedValue(
+      new Error('Review stats failed'),
+    );
+
+    renderView();
+
+    await waitFor(() => {
+      expect(screen.getByTestId('series-card-ser-1')).toBeInTheDocument();
+    });
+
+    const openCrKpi = screen.getByTestId('kpi-open-cr-studio');
+    expect(openCrKpi).toHaveTextContent('—');
+  });
+
+  it('hiển thị empty state với nút Tạo bộ truyện ngay khi chưa có series nào', async () => {
+    vi.mocked(seriesService.fetchSeriesList).mockResolvedValue([]);
+    const onCreateSeriesMock = vi.fn();
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>
+          <ProducerStudioOverview
+            workspaceId='ws-1'
+            canCreateSeries={true}
+            onCreateSeries={onCreateSeriesMock}
+            onOpenPipeline={vi.fn()}
+            onOpenPresets={vi.fn()}
+            onOpenMembers={vi.fn()}
+            onPickCover={vi.fn()}
+            onClearCover={vi.fn()}
+            onEditSeries={vi.fn()}
+            onDeleteSeries={vi.fn()}
+          />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('series-empty-card')).toBeInTheDocument();
+    });
+
+    const createBtn = screen.getByRole('button', { name: /Tạo bộ truyện ngay/i });
+    expect(createBtn).toBeInTheDocument();
+    fireEvent.click(createBtn);
+    expect(onCreateSeriesMock).toHaveBeenCalled();
+  });
 });

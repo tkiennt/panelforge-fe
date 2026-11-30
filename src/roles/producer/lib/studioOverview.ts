@@ -1,8 +1,10 @@
-import type { ChapterDto, ChapterReadinessDto } from '@/services/chapter.service';
+import type { ChapterReadinessDto } from '@/services/chapter.service';
 import type { SeriesDto } from '@/services/series.service';
 import type { TaskGridDto } from '@/types/pipeline';
 import type { WorkspaceMemberDto, WorkspaceUsageDto } from '@/services/workspace.service';
 import { isReadyForSignOff } from '@/shared/lib/productionPhase';
+import { normalizeWorkspaceRole } from '@/types/auth';
+import { ROLE_MANIFEST, type AppRoleKey } from '@/roles/roles';
 import {
   evaluateChapterPreProductionConditions,
   mapGridTaskStatus,
@@ -13,6 +15,20 @@ import type { StageCounts } from '@/shared/ui/dashboard/StageStackBar';
 export function isMemberPending(m: WorkspaceMemberDto): boolean {
   const statusKey = String(m.status ?? '').toLowerCase();
   return statusKey === '0' || statusKey === 'pending' || m.isEmailConfirmed === false;
+}
+
+export type TranslationFn = (
+  key: string,
+  options?: Record<string, string | number>,
+  defaultValue?: string,
+) => string;
+
+export function formatWorkspaceRole(role: unknown, t: TranslationFn): string {
+  const norm = normalizeWorkspaceRole(role);
+  if (!norm) return typeof role === 'string' && role ? role : 'Member';
+  const roleKey = `roles.${norm.toLowerCase()}`;
+  const fallbackLabel = ROLE_MANIFEST[norm as AppRoleKey]?.label || norm;
+  return t(roleKey, undefined, fallbackLabel);
 }
 
 export type TodoSeverity = 'bad' | 'warn' | 'todo';
@@ -46,9 +62,10 @@ export interface BuildTodosParams {
     }
   >;
   totalOverdueAssignments: number;
+  hasOverdueError?: boolean;
   workspaceUsage: WorkspaceUsageDto | null;
   members: WorkspaceMemberDto[];
-  t: (key: string, options?: any, defaultValue?: string) => string;
+  t: TranslationFn;
 }
 
 export function buildStudioTodos(params: BuildTodosParams): StudioTodoItem[] {
@@ -57,6 +74,7 @@ export function buildStudioTodos(params: BuildTodosParams): StudioTodoItem[] {
     seriesList,
     seriesDataMap,
     totalOverdueAssignments,
+    hasOverdueError = false,
     workspaceUsage,
     members,
     t,
@@ -81,11 +99,16 @@ export function buildStudioTodos(params: BuildTodosParams): StudioTodoItem[] {
           const readiness = sData.readinessMap?.get(c.chapter.id);
           if (readiness) {
             const { conditions } = evaluateChapterPreProductionConditions(c.chapter, readiness, t);
-            const failedConditions = conditions.filter((x) => !x.passed);
-            if (failedConditions.length > 0) {
-              const condNames = failedConditions.map((x) => x.name).join(', ');
+            const failedMandatory = conditions.filter((x) => !x.passed && x.mandatory);
+            if (failedMandatory.length > 0) {
+              const condNames = failedMandatory.map((x) => x.name).join(', ');
               desc += ` — ${condNames}`;
+            } else {
+              desc += ` — ${t('producerStudioOverview.todos.readyToStartProduction', undefined, 'Sẵn sàng bắt đầu sản xuất')}`;
             }
+          } else {
+            // Đang tải điều kiện thì không được ghi như đã đủ
+            desc += ' — …';
           }
         }
 
@@ -117,10 +140,7 @@ export function buildStudioTodos(params: BuildTodosParams): StudioTodoItem[] {
         c.reviewStats &&
         isReadyForSignOff(c.reviewStats)
       ) {
-        let desc = `${s.title} · Ch.${c.chapter.chapterNumber}`;
-        if (c.reviewStats.approved != null && c.pageCount > 0) {
-          desc += ` — ${c.reviewStats.approved}/${c.pageCount} trang đã duyệt`;
-        }
+        const desc = `${s.title} · Ch.${c.chapter.chapterNumber}`;
 
         todos.push({
           id: `lock-${c.chapter.id}`,
@@ -160,15 +180,19 @@ export function buildStudioTodos(params: BuildTodosParams): StudioTodoItem[] {
 
   // 2. overdue: tổng overdueAssignments của các chương, nếu lớn hơn 0
   if (totalOverdueAssignments > 0) {
+    const overdueTitle = hasOverdueError
+      ? t('producerStudioOverview.todos.overdueTitleIncomplete', undefined, 'Có việc trễ hạn')
+      : t(
+          'producerStudioOverview.todos.overdueTitle',
+          { count: totalOverdueAssignments },
+          `${totalOverdueAssignments} việc trễ hạn`,
+        );
+
     todos.push({
       id: 'overdue-assignments',
       kind: 'overdue',
       severity: 'warn',
-      title: t(
-        'producerStudioOverview.todos.overdueTitle',
-        { count: totalOverdueAssignments },
-        `${totalOverdueAssignments} việc trễ hạn`,
-      ),
+      title: overdueTitle,
       description: t(
         'producerStudioOverview.todos.overdueDesc',
         undefined,
@@ -188,9 +212,11 @@ export function buildStudioTodos(params: BuildTodosParams): StudioTodoItem[] {
   ) {
     const usedBytes = workspaceUsage.storage.used;
     const quotaBytes = workspaceUsage.storage.quota;
-    const pct = Math.round((usedBytes / quotaBytes) * 100);
+    const ratio = usedBytes / quotaBytes;
 
-    if (pct >= 80) {
+    // Ngưỡng dung lượng so trên tỉ lệ chưa làm tròn: 79,6% không phải cảnh báo (ratio >= 0.8)
+    if (ratio >= 0.8) {
+      const pct = Math.round(ratio * 100);
       const usedGb = (usedBytes / (1024 * 1024 * 1024)).toFixed(1);
       const quotaGb = (quotaBytes / (1024 * 1024 * 1024)).toFixed(1);
 
@@ -213,19 +239,8 @@ export function buildStudioTodos(params: BuildTodosParams): StudioTodoItem[] {
   for (const m of members) {
     if (isMemberPending(m)) {
       const name = m.fullName || m.email.split('@')[0];
-      const roleStr = typeof m.role === 'string' ? m.role : 'Member';
-      let desc = `${name} (${roleStr})`;
-
-      const inviteDateStr = (m as any).invitedAt;
-      if (inviteDateStr) {
-        const inviteDate = new Date(inviteDateStr);
-        if (!isNaN(inviteDate.getTime())) {
-          const now = new Date();
-          const diffMs = now.getTime() - inviteDate.getTime();
-          const diffDays = Math.max(0, Math.floor(diffMs / (1000 * 60 * 60 * 24)));
-          desc += ` · ${t('producerStudioOverview.todos.inviteDaysAgo', { days: diffDays }, `gửi ${diffDays} ngày trước`)}`;
-        }
-      }
+      const roleStr = formatWorkspaceRole(m.role, t);
+      const desc = `${name} (${roleStr})`;
 
       todos.push({
         id: `invite-${m.userId || m.email}`,
@@ -233,8 +248,10 @@ export function buildStudioTodos(params: BuildTodosParams): StudioTodoItem[] {
         severity: 'todo',
         title: t('producerStudioOverview.todos.inviteTitle', undefined, 'Lời mời chưa nhận'),
         description: desc,
-        buttonText: t('producerStudioOverview.todos.inviteBtn', undefined, 'Gửi lại'),
-        action: 'resend-invite',
+        buttonText: m.userId
+          ? t('producerStudioOverview.todos.inviteBtn', undefined, 'Gửi lại')
+          : '',
+        action: m.userId ? 'resend-invite' : undefined,
         memberId: m.userId,
         memberEmail: m.email,
       });
@@ -254,6 +271,8 @@ export function buildStudioTodos(params: BuildTodosParams): StudioTodoItem[] {
 export interface SeriesDataStatus {
   seriesId: string;
   hasError: boolean;
+  isPending?: boolean;
+  hasIncompleteData?: boolean;
   chapters?: ProducerChapterInfo[];
   openCrCount?: number | null;
 }
@@ -270,7 +289,9 @@ export interface StudioTotals {
 export function calculateStudioTotals(seriesDataList: SeriesDataStatus[]): StudioTotals {
   let missingSeriesCount = 0;
   for (const s of seriesDataList) {
-    if (s.hasError || !s.chapters) {
+    // Series đang tải không được tính là "thiếu dữ liệu"
+    if (s.isPending) continue;
+    if (s.hasError || s.hasIncompleteData || !s.chapters) {
       missingSeriesCount++;
     }
   }
@@ -289,7 +310,7 @@ export function calculateStudioTotals(seriesDataList: SeriesDataStatus[]): Studi
   let pre = 0;
   let prod = 0;
   let post = 0;
-  let cr = 0;
+  let cr: number | null = 0;
 
   for (const s of seriesDataList) {
     if (s.chapters) {
@@ -299,7 +320,9 @@ export function calculateStudioTotals(seriesDataList: SeriesDataStatus[]): Studi
         else if (c.phase === 'postProduction') post++;
       }
     }
-    if (s.openCrCount != null) {
+    if (s.openCrCount == null) {
+      cr = null;
+    } else if (cr != null) {
       cr += s.openCrCount;
     }
   }
@@ -319,6 +342,10 @@ export function countTaskGridStages(grid: Partial<TaskGridDto> | null | undefine
     return {};
   }
 
+  const enabledStageIds = grid.stages
+    ? new Set(grid.stages.filter((s) => s.isEnabled).map((s) => s.id))
+    : null;
+
   let done = 0;
   let review = 0;
   let doing = 0;
@@ -326,6 +353,12 @@ export function countTaskGridStages(grid: Partial<TaskGridDto> | null | undefine
   let todo = 0;
 
   for (const t of grid.tasks) {
+    if (enabledStageIds && !enabledStageIds.has(t.pipelineStageId)) {
+      continue;
+    }
+    if (t.status === 'Cancelled') {
+      continue;
+    }
     const st = mapGridTaskStatus(t.status);
     if (st === 'done') done++;
     else if (st === 'review') review++;

@@ -4,6 +4,7 @@ import {
   calculateStudioTotals,
   countTaskGridStages,
   findSingleHighestFixChapter,
+  formatWorkspaceRole,
   isMemberPending,
   type SeriesDataStatus,
 } from './studioOverview';
@@ -44,7 +45,8 @@ const createMockChapterInfo = (
 };
 
 describe('studioOverview.ts', () => {
-  const dummyT = (_key: string, _opt?: any, def?: string) => def || _key;
+  const dummyT = (_key: string, _opt?: Record<string, string | number>, def?: string) =>
+    def || _key;
 
   describe('isMemberPending', () => {
     it('nhận diện thành viên pending theo status hoặc email confirmation', () => {
@@ -52,6 +54,15 @@ describe('studioOverview.ts', () => {
       expect(isMemberPending({ status: 'pending', isEmailConfirmed: true } as any)).toBe(true);
       expect(isMemberPending({ status: 'active', isEmailConfirmed: false } as any)).toBe(true);
       expect(isMemberPending({ status: 'active', isEmailConfirmed: true } as any)).toBe(false);
+    });
+  });
+
+  describe('formatWorkspaceRole', () => {
+    it('nhận diện role dạng chuỗi và dạng số', () => {
+      expect(formatWorkspaceRole('WRITER', dummyT)).toBe('Writer');
+      expect(formatWorkspaceRole(1, dummyT)).toBe('Writer');
+      expect(formatWorkspaceRole(0, dummyT)).toBe('Producer');
+      expect(formatWorkspaceRole(2, dummyT)).toBe('Artist');
     });
   });
 
@@ -173,8 +184,99 @@ describe('studioOverview.ts', () => {
       expect(kinds).toContain('invite');
 
       const inviteTodo = todos.find((t) => t.kind === 'invite');
-      expect(inviteTodo?.description).toBe('Gia Huy (WRITER)');
+      expect(inviteTodo?.description).toBe('Gia Huy (Writer)');
       expect(inviteTodo?.description).not.toContain('gửi');
+    });
+
+    it('điều kiện không bắt buộc không bị liệt kê', () => {
+      const preChap = createMockChapterInfo(1, 'preProduction');
+      const seriesDataMap = new Map();
+      const readinessMap = new Map();
+      readinessMap.set('chap-1', {
+        canStartProduction: false,
+        checks: [
+          { group: 'SCRIPT', code: 'SCRIPT_APPROVAL', mandatory: true, passed: false },
+          { group: 'BIBLE', code: 'BIBLE_CANON', mandatory: false, passed: false }, // optional không đạt
+          { group: 'SETUP', code: 'TASK_ASSIGNMENT', mandatory: true, passed: true }, // mandatory đã đạt
+        ],
+        blockers: [],
+      });
+      seriesDataMap.set('ser-1', {
+        chapters: [preChap],
+        readinessMap,
+      });
+
+      const todos = buildStudioTodos({
+        workspaceId: 'ws-1',
+        seriesList: mockSeries,
+        seriesDataMap,
+        totalOverdueAssignments: 0,
+        workspaceUsage: null,
+        members: [],
+        t: dummyT,
+      });
+
+      const startTodo = todos.find((t) => t.kind === 'start-production');
+      expect(startTodo).toBeDefined();
+      expect(startTodo?.description).toContain('Kịch bản');
+      expect(startTodo?.description).not.toContain('Series Bible');
+    });
+
+    it('thành viên không có userId thì không có nút gửi lại', () => {
+      const members: WorkspaceMemberDto[] = [
+        {
+          userId: '',
+          email: 'anonymous@example.com',
+          fullName: 'Người Dùng Ẩn',
+          role: 'WRITER',
+          isOwner: false,
+          status: 'pending',
+          isEmailConfirmed: false,
+          joinedAt: '',
+        },
+      ];
+
+      const todos = buildStudioTodos({
+        workspaceId: 'ws-1',
+        seriesList: mockSeries,
+        seriesDataMap: new Map(),
+        totalOverdueAssignments: 0,
+        workspaceUsage: null,
+        members,
+        t: dummyT,
+      });
+
+      const inviteTodo = todos.find((t) => t.kind === 'invite');
+      expect(inviteTodo).toBeDefined();
+      expect(inviteTodo?.buttonText).toBe('');
+      expect(inviteTodo?.action).toBeUndefined();
+    });
+
+    it('ngưỡng dung lượng 79,6% không tạo việc storage', () => {
+      const usage: WorkspaceUsageDto = {
+        workspaceId: 'ws-1',
+        storage: {
+          used: 796 * 1024 * 1024 * 1024,
+          quota: 1000 * 1024 * 1024 * 1024,
+          isUnlimited: false,
+          percentUsed: 80, // Làm tròn là 80 nhưng ratio = 0.796 < 0.8
+        },
+        aiTokens: null,
+        aiEnabled: null,
+        images: null,
+      };
+
+      const todos = buildStudioTodos({
+        workspaceId: 'ws-1',
+        seriesList: mockSeries,
+        seriesDataMap: new Map(),
+        totalOverdueAssignments: 0,
+        workspaceUsage: usage,
+        members: [],
+        t: dummyT,
+      });
+
+      expect(todos.filter((t) => t.kind === 'storage')).toHaveLength(0);
     });
 
     it('chương đã bàn giao không có việc handoff', () => {
@@ -345,6 +447,51 @@ describe('studioOverview.ts', () => {
       expect(totals.productionCount).toBeNull();
       expect(totals.postProductionCount).toBeNull();
       expect(totals.openCrCount).toBeNull();
+    });
+
+    it('openCrCount bằng null làm tổng openCrCount là null', () => {
+      const seriesList: SeriesDataStatus[] = [
+        {
+          seriesId: 'ser-1',
+          hasError: false,
+          chapters: [createMockChapterInfo(1, 'production')],
+          openCrCount: 2,
+        },
+        {
+          seriesId: 'ser-2',
+          hasError: false,
+          chapters: [createMockChapterInfo(2, 'production')],
+          openCrCount: null, // Chưa rõ openCrCount
+        },
+      ];
+
+      const totals = calculateStudioTotals(seriesList);
+      expect(totals.missingSeriesCount).toBe(0);
+      expect(totals.inProgressCount).toBe(2);
+      expect(totals.openCrCount).toBeNull();
+    });
+  });
+
+  describe('countTaskGridStages', () => {
+    it('bỏ qua ô Cancelled và chỉ đếm công đoạn đang bật', () => {
+      const grid = {
+        stages: [
+          { id: 'stg-1', isEnabled: true },
+          { id: 'stg-2', isEnabled: false },
+        ],
+        tasks: [
+          { id: 't1', pipelineStageId: 'stg-1', status: 'Approved' },
+          { id: 't2', pipelineStageId: 'stg-1', status: 'Cancelled' }, // Bỏ qua Cancelled
+          { id: 't3', pipelineStageId: 'stg-1', status: 'ReworkRequired' },
+          { id: 't4', pipelineStageId: 'stg-2', status: 'InProgress' }, // Bỏ qua vì stage tắt
+        ],
+      };
+
+      const counts = countTaskGridStages(grid as any);
+      expect(counts.done).toBe(1);
+      expect(counts.fix).toBe(1);
+      expect(counts.todo).toBe(0);
+      expect(counts.doing).toBe(0);
     });
   });
 

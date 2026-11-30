@@ -109,7 +109,22 @@ describe('StudioOverviewView Library UX/UI', () => {
     vi.spyOn(workspaceService, 'getReaderStats').mockResolvedValue({
       totalViews: 1280,
       totalUniqueReaders: 450,
-      series: [],
+      series: [
+        {
+          seriesId: 'series-1',
+          views: 1200,
+          title: 'Hành Trình Bất Tận',
+          uniqueReaders: 400,
+          chapters: [],
+        },
+        {
+          seriesId: 'series-2',
+          views: 80,
+          title: 'Thành Phố Hoàng Hôn',
+          uniqueReaders: 50,
+          chapters: [],
+        },
+      ],
     });
     vi.spyOn(seriesService, 'getSeriesList').mockResolvedValue(mockSeriesList as any);
     vi.spyOn(seriesService, 'fetchSeriesList').mockResolvedValue(mockSeriesList as any);
@@ -126,10 +141,31 @@ describe('StudioOverviewView Library UX/UI', () => {
       expect(screen.getByTestId('series-card-series-2')).toBeInTheDocument();
     });
 
+    // tabpanel role
+    expect(document.getElementById('tabpanel-series')).toHaveAttribute('role', 'tabpanel');
+    expect(document.getElementById('tabpanel-series')).toHaveAttribute(
+      'aria-labelledby',
+      'tab-series',
+    );
+
     // Thẻ series có role article cho từng bộ
     expect(screen.getAllByRole('article')).toHaveLength(2);
     expect(screen.getAllByText('Hành Trình Bất Tận').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Thành Phố Hoàng Hôn').length).toBeGreaterThan(0);
+
+    // Mở bộ truyện bằng nút bìa
+    const openButtons = screen.getAllByRole('button', { name: /^Mở bộ truyện: /i });
+    expect(openButtons.length).toBe(2);
+    expect(openButtons[0]).toHaveAccessibleName(/Mở bộ truyện: /);
+
+    // Lượt đọc trên thẻ
+    await waitFor(() => {
+      expect(screen.getByTestId('series-views-series-1')).toHaveTextContent('1.200');
+    });
+
+    // Số bộ và số chương
+    expect(screen.getByText(/2 bộ · 17 chương/)).toBeInTheDocument();
+
     // Không còn ô "Tạo bộ truyện" dashed khi đã có bộ truyện
     expect(screen.queryByTestId('series-create-tile')).not.toBeInTheDocument();
     // Bỏ thông tin lặp & avatar PD/ED giả
@@ -142,7 +178,7 @@ describe('StudioOverviewView Library UX/UI', () => {
     expect(screen.getByTestId('panel-todos')).toBeInTheDocument();
     expect(screen.getByTestId('panel-work-status')).toBeInTheDocument();
 
-    // Check reading direction labels
+    // Check reading direction labels trên thẻ
     expect(screen.getAllByText(/Đọc phải → trái/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Cuộn dọc/).length).toBeGreaterThan(0);
 
@@ -210,7 +246,8 @@ describe('StudioOverviewView Library UX/UI', () => {
     fireEvent.change(dirSelect, { target: { value: 'VERTICAL' } });
 
     await waitFor(() => {
-      expect(screen.getByText('Không tìm thấy bộ truyện phù hợp.')).toBeInTheDocument();
+      expect(screen.getByText('Không tìm thấy bộ truyện phù hợp')).toBeInTheDocument();
+      expect(screen.getByText(/X[oó][aá] tất cả bộ lọc/i)).toBeInTheDocument();
     });
   });
 
@@ -272,7 +309,8 @@ describe('StudioOverviewView Library UX/UI', () => {
     renderWithRouter();
 
     await waitFor(() => {
-      expect(screen.getAllByText('Không có series nào.').length).toBeGreaterThan(0);
+      expect(screen.getByText('Chưa có bộ truyện nào trong Studio này')).toBeInTheDocument();
+      expect(screen.getByText('Tạo bộ truyện ngay')).toBeInTheDocument();
     });
   });
 
