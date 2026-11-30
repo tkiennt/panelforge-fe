@@ -61,7 +61,7 @@ export const BibleSummaryCard: React.FC<BibleSummaryCardProps> = ({
         title={t('producer.chapterManagement.overview.bibleSummaryTitle')}
         actions={
           requiredTotal > 0 ? (
-            <span className='text-xs font-mono font-bold text-stone-800'>
+            <span className='text-xs font-bold text-stone-800'>
               {t('producer.chapterManagement.overview.bibleRequiredCount', {
                 ready: formatNumber(readyCount),
                 total: formatNumber(requiredTotal),
@@ -84,7 +84,7 @@ export const BibleSummaryCard: React.FC<BibleSummaryCardProps> = ({
                   total: formatNumber(requiredTotal),
                 })}
               </span>
-              <span className='font-mono font-bold text-stone-700 tabular-nums'>
+              <span className='font-bold text-stone-700 tabular-nums'>
                 {Math.round((readyCount / requiredTotal) * 100)}%
               </span>
             </div>
@@ -105,7 +105,7 @@ export const BibleSummaryCard: React.FC<BibleSummaryCardProps> = ({
             <dt className='text-stone-500 truncate'>
               {t('producer.chapterManagement.overview.bibleLockedLabel')}
             </dt>
-            <dd className='font-mono font-bold text-emerald-700 tabular-nums shrink-0'>
+            <dd className='font-bold text-emerald-700 tabular-nums shrink-0'>
               {formatNumber(readyCount)}
             </dd>
           </div>
@@ -113,7 +113,7 @@ export const BibleSummaryCard: React.FC<BibleSummaryCardProps> = ({
             <dt className='text-stone-500 truncate'>
               {t('producer.chapterManagement.overview.bibleMissingLabel')}
             </dt>
-            <dd className='font-mono font-bold text-rose-700 tabular-nums shrink-0'>
+            <dd className='font-bold text-rose-700 tabular-nums shrink-0'>
               {formatNumber(missingCount)}
             </dd>
           </div>
@@ -121,7 +121,7 @@ export const BibleSummaryCard: React.FC<BibleSummaryCardProps> = ({
             <dt className='text-stone-500 truncate'>
               {t('producer.chapterManagement.overview.biblePendingLabel')}
             </dt>
-            <dd className='font-mono font-bold text-amber-700 tabular-nums shrink-0'>
+            <dd className='font-bold text-amber-700 tabular-nums shrink-0'>
               {formatNumber(pendingApprovalCount)}
             </dd>
           </div>
@@ -129,7 +129,7 @@ export const BibleSummaryCard: React.FC<BibleSummaryCardProps> = ({
             <dt className='text-stone-500 truncate'>
               {t('producer.chapterManagement.overview.bibleCrowdLabel')}
             </dt>
-            <dd className='font-mono font-bold text-stone-700 tabular-nums shrink-0'>
+            <dd className='font-bold text-stone-700 tabular-nums shrink-0'>
               {formatNumber(crowdOptionalCount)}
             </dd>
           </div>

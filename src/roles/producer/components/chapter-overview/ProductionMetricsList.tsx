@@ -50,7 +50,7 @@ export const ProductionMetricsList: React.FC<ProductionMetricsListProps> = ({ pr
           </div>
           <div className='shrink-0 text-right min-w-[5.5rem]'>
             {totalTasks > 0 ? (
-              <span className='font-mono font-bold text-stone-900 tabular-nums'>
+              <span className='font-bold text-stone-900 tabular-nums'>
                 {formatNumber(approvedTasks)}/{formatNumber(totalTasks)} ({taskPct}%)
               </span>
             ) : (
@@ -112,7 +112,7 @@ export const ProductionMetricsList: React.FC<ProductionMetricsListProps> = ({ pr
         </div>
         <div className='shrink-0 text-right min-w-[5.5rem]'>
           {totalPages > 0 ? (
-            <span className='font-mono font-bold text-stone-900 tabular-nums'>
+            <span className='font-bold text-stone-900 tabular-nums'>
               {formatNumber(completedPages)}/{formatNumber(totalPages)} ({pagePct}%)
             </span>
           ) : (
@@ -141,7 +141,7 @@ export const ProductionMetricsList: React.FC<ProductionMetricsListProps> = ({ pr
         </div>
         <div className='shrink-0 text-right min-w-[5.5rem]'>
           {totalPanels > 0 ? (
-            <span className='font-mono font-bold text-stone-900 tabular-nums'>
+            <span className='font-bold text-stone-900 tabular-nums'>
               {formatNumber(approvedPanels)}/{formatNumber(totalPanels)} ({panelPct}%)
             </span>
           ) : (

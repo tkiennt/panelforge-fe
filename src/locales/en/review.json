@@ -219,7 +219,11 @@
       "pageNumber": "Page {page}",
       "panelCode": "Panel {page}.{panel}",
       "defaultAuthor": "Editor",
-      "thoughtTag": "thought"
+      "thoughtTag": "thought",
+      "writerLabel": "Writer:",
+      "legendArtworkLocked": "Artwork locked",
+      "legendNoArtwork": "No artwork yet",
+      "legendUndefined": "Not defined"
     },
     "location": {
       "line": "Scene {scene} · line {line}",
@@ -289,7 +293,7 @@
       "rejectReopen": "Decline",
       "recheck": "Check again",
       "checkedAt": "Checked at {time} · code rules, no AI",
-      "codeRules": "Code rules, no AI. Runs when the review opens.",
+      "codeRules": "Automatic checks, run when the review opens.",
       "entitiesTitle": "Entities in script ({count})",
       "entitiesSubtitle": "Check artwork & character sheet readiness (Bible Gate)",
       "filterAll": "All ({count})",

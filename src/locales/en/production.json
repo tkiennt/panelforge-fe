@@ -2388,5 +2388,15 @@
       "reviewApprove": "Approve",
       "reviewRequestChange": "Request changes"
     }
+  },
+  "lifecycleSteps": {
+    "draft": "Draft",
+    "pre_production": "Pre-production",
+    "ready_for_production": "Ready",
+    "in_production": "In production",
+    "review": "Review",
+    "approved": "Approved",
+    "delivered": "Delivered",
+    "readinessLoadFailed": "Could not load the chapter readiness."
   }
 }

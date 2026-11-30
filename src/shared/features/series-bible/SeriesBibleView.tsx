@@ -202,7 +202,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
   onShowToast,
 }) => {
   const confirm = useConfirm();
-  const { t } = useTranslation();
+  const { t, lang } = useTranslation();
   const referenceLimit = useUploadLimit('referenceImage');
   const [searchParams, setSearchParams] = useSearchParams();
   const [localEntities, setLocalEntities] = useState<BibleEntity[]>(entities);
@@ -1740,9 +1740,6 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                                     </span>
                                   )}
                                 </h3>
-                                <p className='text-xs text-stone-500 font-mono truncate'>
-                                  {entity.code}
-                                </p>
                               </div>
                             </div>
 
@@ -1959,11 +1956,6 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                                 `bible.categories.${selectedEntity.category}`,
                                 String(selectedEntity.category),
                               )}
-                            </span>
-                            <span>•</span>
-                            <span className='font-mono'>
-                              {t('bible.view.codePrefix', 'Mã:')}{' '}
-                              <strong className='text-stone-800'>{selectedEntity.code}</strong>
                             </span>
                             <span>•</span>
                             <span className='text-emerald-700 font-medium flex items-center gap-1'>
@@ -2205,7 +2197,12 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                             </div>
                             <div className='text-stone-500 font-mono'>
                               {selectedEntity.lockedAt
-                                ? `Duyệt: ${new Date(selectedEntity.lockedAt).toLocaleDateString()}`
+                                ? t('bible.view.approvedOn', {
+                                    date: new Date(selectedEntity.lockedAt).toLocaleDateString(
+                                      lang,
+                                      { dateStyle: 'medium' },
+                                    ),
+                                  })
                                 : t('bible.view.notApprovedYet', 'Chưa duyệt')}
                             </div>
                           </div>

@@ -358,7 +358,7 @@
       "dueDateAriaLabel": "Hạn hoàn thành cho {stage} ({scope})",
       "briefLabel": "Ghi chú (Brief)",
       "briefAriaLabel": "Ghi chú (Brief) cho {stage} ({scope})",
-      "briefPlaceholder": "Hướng dẫn ngắn cho lô việc (tuỳ chọn)...",
+      "briefPlaceholder": "Hướng dẫn ngắn cho lcông việc (tuỳ chọn)...",
       "pastDueWarning": "Hạn đề xuất đã qua — bạn có thể chỉnh lại ngày.",
       "assigneeSelectLabel": "Người nhận cho {stage} ({scope})",
       "removeLotBtn": "Bỏ lô",
@@ -543,7 +543,7 @@
     "selectMembersHint": "Chọn 1 hoặc nhiều thành viên (chọn nhiều người để tự động chia đều số ô):",
     "noEligibleMembers": "Không có thành viên Active khớp vai trò {role}.",
     "assignToMemberAria": "Giao cho {name}",
-    "lotBriefLabel": "Yêu cầu lô việc (Brief)",
+    "lotBriefLabel": "Yêu cầu lcông việc (Brief)",
     "lotBriefPlaceholder": "Ghi chú hướng dẫn cho lô công việc này...",
     "lotDueDateLabel": "Hạn hoàn thành (Due Date)",
     "dryRunBanner": "✓ Kiểm tra hợp lệ: sẵn sàng giao {taskCount} ô vào {lotCount} lô.",
@@ -889,7 +889,7 @@
       "loadDetail": "{done}/{total} việc"
     },
     "chapterStatus": {
-      "PreProduction": "Tiền kỳ (viết kịch bản)",
+      "PreProduction": "Tiền sản xuất",
       "InProduction": "Đang sản xuất",
       "ChapterApproved": "Đã nghiệm thu (Gate 3)",
       "Approved": "Đã duyệt hoàn tất",
@@ -931,7 +931,7 @@
     "filterChapterAll": "Tất cả chương",
     "filterStatusAll": "Tất cả trạng thái",
     "totalRevenue": "Tổng doanh thu kỳ",
-    "printRevenue": "Doanh thu bản in (Tankōbon)",
+    "printRevenue": "Doanh thu bản in (bản in)",
     "digitalRevenue": "Doanh thu đọc số & bản quyền",
     "globalReads": "Lượt đọc trực tuyến toàn cầu",
     "chapterAnalysis": "Bảng phân tích doanh thu & lượt đọc theo từng chương",
@@ -952,5 +952,8 @@
     "chapterMeta": "Chương {number} • {status}",
     "cumulativeTotalWithCount": "Tổng tích lũy {count} chương:",
     "thUniqueReaders": "Người đọc"
+  },
+  "workspace": {
+    "backToOverviewStart": "Về Tổng quan để Bắt đầu SX"
   }
 }

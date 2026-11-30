@@ -466,7 +466,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                 className='px-3.5 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold transition-colors shadow-xs flex items-center gap-1.5 cursor-pointer'
               >
                 <Rocket className='w-3.5 h-3.5' aria-hidden='true' />
-                <span>Về Tổng quan để Bắt đầu SX</span>
+                <span>{t('workspace.backToOverviewStart')}</span>
               </button>
             ) : null}
           </div>
@@ -501,7 +501,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                     {scriptStatusLabel(currentChapter)}
                   </span>
                   {chapterReadiness?.script.productionVersionNumber && (
-                    <span className='font-mono text-stone-600'>
+                    <span className='text-stone-600'>
                       v{chapterReadiness.script.productionVersionNumber}
                     </span>
                   )}
@@ -527,10 +527,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                   <span className='text-stone-500 font-medium'>
                     {t('workbench.snapshot.bibleLabel')}
                   </span>
-                  <span
-                    className='font-mono font-bold text-stone-900'
-                    data-testid='readiness-bible-locked'
-                  >
+                  <span className='font-bold text-stone-900' data-testid='readiness-bible-locked'>
                     {chapterReadiness
                       ? `${chapterReadiness.bible.readyCount}/${chapterReadiness.bible.requiredTotal}`
                       : t('workbench.readiness.bibleLocked', {
@@ -561,7 +558,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                     {t('workbench.snapshot.progressLabel')}
                   </span>
                   <span
-                    className='font-mono font-bold text-stone-900 tabular-nums'
+                    className='font-bold text-stone-900 tabular-nums'
                     data-testid='readiness-page-percent'
                   >
                     {chapterReadiness
@@ -589,7 +586,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                     />
                   </div>
                 </div>
-                <span className='text-stone-500 font-mono tabular-nums'>
+                <span className='text-stone-500 tabular-nums'>
                   {chapterReadiness
                     ? t('workbench.snapshot.completedPages', {
                         completed: chapterReadiness.production.completedPages,
@@ -891,7 +888,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                           {t('workbench.chaptersOverview.progressLabel', 'Tiến độ:')}
                         </span>
                         <span
-                          className={`font-mono font-bold ${
+                          className={`font-bold ${
                             isPublished
                               ? 'text-emerald-700'
                               : isInProd
@@ -1268,7 +1265,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                                   <div className='text-xs font-bold text-stone-900'>
                                     {member.fullName || t('workbench.crewOverview.memberFallback')}
                                   </div>
-                                  <div className='text-xs text-stone-500 font-mono'>
+                                  <div className='text-xs text-stone-500'>
                                     {member.email || `${member.userId.slice(0, 8)}…`}
                                   </div>
                                 </div>

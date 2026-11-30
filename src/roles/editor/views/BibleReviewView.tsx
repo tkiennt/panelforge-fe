@@ -46,7 +46,7 @@ const parseDetails = (json?: string | null): [string, string][] => {
  */
 export const BibleReviewView: React.FC<BibleReviewViewProps> = ({ workspaceRole, onShowToast }) => {
   const { seriesId = '' } = useParams<{ seriesId: string }>();
-  const { t } = useTranslation('review');
+  const { t, lang } = useTranslation('review');
 
   const [entries, setEntries] = useState<BibleEntryDto[]>([]);
   const [loading, setLoading] = useState(true);
@@ -407,7 +407,8 @@ export const BibleReviewView: React.FC<BibleReviewViewProps> = ({ workspaceRole,
                           <span className='font-semibold text-stone-700'>
                             {t('bibleReview.version', { version: h.versionNumber })}
                           </span>{' '}
-                          · {new Date(h.createdAt).toLocaleDateString()}
+                          ·{' '}
+                          {new Date(h.createdAt).toLocaleDateString(lang, { dateStyle: 'medium' })}
                           <p className='mt-0.5 text-sm text-stone-800'>{h.reworkFeedback}</p>
                         </li>
                       ))}

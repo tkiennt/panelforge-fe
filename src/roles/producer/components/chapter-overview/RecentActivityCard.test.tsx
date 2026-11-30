@@ -92,7 +92,7 @@ describe('RecentActivityCard', () => {
     // Check tooltip title on timestamp
     const timestamps = screen.getAllByTitle(/2026/);
     expect(timestamps).toHaveLength(4);
-    expect(timestamps[0]).toHaveClass('font-mono', 'tabular-nums');
+    expect(timestamps[0]).toHaveClass('tabular-nums');
   });
 
   it('handles item without comment without rendering separator', () => {

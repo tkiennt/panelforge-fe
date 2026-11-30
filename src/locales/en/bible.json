@@ -1023,7 +1023,8 @@
     "statusReworkNeeded": "Rework Required",
     "reworkComment": "Rework note:",
     "lockCanonBtn": "Lock Canon",
-    "characterNotesEmpty": "No character notes yet."
+    "characterNotesEmpty": "No character notes yet.",
+    "approvedOn": "Approved: {{date}}"
   },
   "isCrowdHelp": "Crowd entities do not require a Model Sheet",
   "crowd": {

@@ -136,7 +136,7 @@ describe('SeriesBibleView UX/UI improvements', () => {
   it('renders hero header with series name, KPI tiles, category sidebar and count badge', async () => {
     render(<SeriesBibleView activeProject={mockSeries as any} onShowToast={vi.fn()} />);
 
-    expect(screen.getByText('Canon Hub')).toBeDefined();
+    expect(screen.getByText('Kho Canon')).toBeDefined();
     expect(screen.getByTestId('bible-sidebar')).toBeDefined();
     expect(screen.getByRole('heading', { level: 1, name: 'Series Bible' })).toBeDefined();
 
@@ -888,7 +888,7 @@ describe('SeriesBibleView UX/UI improvements', () => {
           callsBeforeResolve,
         );
         expect(onShowToast).toHaveBeenCalledWith(
-          'Đã định nghĩa thực thể',
+          'Đã định nghĩa tài liệu tham chiếu',
           expect.stringContaining('Hắc Y Nhân'),
         );
       });

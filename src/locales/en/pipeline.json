@@ -952,5 +952,8 @@
     "chapterMeta": "Chapter {number} • {status}",
     "cumulativeTotalWithCount": "Cumulative total ({count} chapters):",
     "thUniqueReaders": "Unique readers"
+  },
+  "workspace": {
+    "backToOverviewStart": "Back to Overview to start production"
   }
 }

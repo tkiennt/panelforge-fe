@@ -126,7 +126,7 @@ export const StageProgressBars: React.FC<StageProgressBarsProps> = ({ stages }) 
                       );
                     })}
                   </div>
-                  <span className='shrink-0 font-mono tabular-nums text-stone-600'>
+                  <span className='shrink-0 tabular-nums text-stone-600'>
                     {formatNumber(st.approvedTasks)}/{formatNumber(st.totalTasks)}
                   </span>
                 </>

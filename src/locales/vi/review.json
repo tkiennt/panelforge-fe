@@ -187,7 +187,7 @@
       "notes": "Nhận xét ({count})",
       "checks": "Kiểm tra",
       "changes": "Thay đổi",
-      "entities": "Thực thể",
+      "entities": "Tài liệu tham chiếu",
       "references": "Tài liệu tham chiếu",
       "versions": "Phiên bản"
     },
@@ -214,12 +214,16 @@
       "emptyTitle": "Chương chưa có kịch bản",
       "emptyBody": "Bản đã gửi duyệt chưa có dòng nào.",
       "viewerTitle": "Nội dung kịch bản & Góp ý biên tập",
-      "viewerSubtitle": "Chế độ chỉ đọc (Read-only Script Viewer)",
+      "viewerSubtitle": "Chế độ chỉ đọc",
       "itemCount": "{count} mục",
       "pageNumber": "Trang {page}",
       "panelCode": "Khung {page}.{panel}",
       "defaultAuthor": "Biên tập viên",
-      "thoughtTag": "nghĩ"
+      "thoughtTag": "nghĩ",
+      "writerLabel": "Biên kịch:",
+      "legendArtworkLocked": "Đã chốt artwork",
+      "legendNoArtwork": "Chưa có artwork",
+      "legendUndefined": "Chưa định nghĩa"
     },
     "location": {
       "line": "Cảnh {scene} · dòng {line}",
@@ -289,8 +293,8 @@
       "rejectReopen": "Từ chối",
       "recheck": "Kiểm tra lại",
       "checkedAt": "Đã kiểm tra lúc {time} · luật bằng code, không dùng AI",
-      "codeRules": "Luật bằng code, không dùng AI. Tự chạy khi mở duyệt.",
-      "entitiesTitle": "Thực thể trong kịch bản ({count})",
+      "codeRules": "Kiểm tra tự động, chạy khi mở duyệt.",
+      "entitiesTitle": "Tài liệu tham chiếu trong kịch bản ({count})",
       "entitiesSubtitle": "Kiểm tra tính sẵn sàng của bản vẽ & hồ sơ nhân vật (Bible Gate)",
       "filterAll": "Tất cả ({count})",
       "filterMain": "Chính ({count})",
@@ -299,7 +303,7 @@
       "entitySourceSpeaker": "Người thoại",
       "entitySourceMentioned": "Nhắc tới",
       "entityStatusIncomplete": "Chưa hoàn thiện",
-      "entityStatusLocked": "Đã khóa chuẩn ✓",
+      "entityStatusLocked": "Đã khoá Canon ✓",
       "entityStatusExempt": "Miễn trừ",
       "entityStatusPending": "Chờ duyệt",
       "entityRoleCrowd": "Quần chúng",
@@ -407,12 +411,12 @@
       "firstSubmitVsSaved": "Lần gửi duyệt đầu tiên: so với bản đã lưu trước đó."
     },
     "entities": {
-      "title": "Thực thể trong kịch bản",
+      "title": "Tài liệu tham chiếu trong kịch bản",
       "subtitle": "Kiểm tra tính sẵn sàng của bản vẽ & hồ sơ nhân vật",
       "filterMain": "Chính",
       "filterCrowd": "Quần chúng",
-      "empty": "Không có thực thể nào phù hợp",
-      "statusLocked": "Đã khóa chuẩn",
+      "empty": "Không có tài liệu tham chiếu nào phù hợp",
+      "statusLocked": "Đã khoá Canon",
       "statusApproved": "Đã duyệt thiết kế",
       "statusInReview": "Chờ duyệt vẽ",
       "statusExempt": "Miễn trừ",
@@ -424,14 +428,14 @@
     },
     "stitch": {
       "readerTitle": "Nội dung kịch bản & Góp ý biên tập",
-      "readerSubtitle": "Chế độ chỉ đọc (Read-only Script Viewer)",
+      "readerSubtitle": "Chế độ chỉ đọc",
       "dialogueCount": "{count} câu thoại",
       "panelsLayout": "Bố cục {count} khung",
-      "entitiesTitle": "Thực thể trong kịch bản ({count})",
+      "entitiesTitle": "Tài liệu tham chiếu trong kịch bản ({count})",
       "entitiesSubtitle": "Kiểm tra tính sẵn sàng của bản vẽ & hồ sơ nhân vật",
       "mainEntities": "Chính ({count})",
       "crowdEntities": "Quần chúng ({count})",
-      "lockedCanon": "Đã khóa chuẩn",
+      "lockedCanon": "Đã khoá Canon",
       "approvedDesign": "Đã duyệt thiết kế",
       "pendingEditorReview": "Chờ Editor duyệt vẽ",
       "noDrawing": "Chưa có bản vẽ",
@@ -441,7 +445,7 @@
       "approveStartProduction": "Duyệt & Bắt đầu sản xuất",
       "authorPrefix": "Tác giả: {author}",
       "headerSubtitle": "Kiểm tra lời thoại, bối cảnh và kiểm soát cửa chuẩn bị Series Bible trước khi vào khâu vẽ.",
-      "blockWarning": "Kịch bản đang bị chặn duyệt do một số thực thể chưa hoàn thiện hồ sơ thiết kế chuẩn."
+      "blockWarning": "Kịch bản đang bị chặn duyệt do một số tài liệu tham chiếu chưa hoàn thiện hồ sơ thiết kế chuẩn."
     },
     "defaultVariant": "Mặc định"
   },
@@ -1244,7 +1248,7 @@
     "bible": {
       "loading": "Đang tải Series Bible...",
       "emptyPage": "Không có nhân vật, bối cảnh hay đạo cụ nào được gắn ở Trang {number}.",
-      "emptyNoPage": "Chọn một trang để xem thực thể Series Bible xuất hiện.",
+      "emptyNoPage": "Chọn một trang để xem tài liệu tham chiếu Series Bible xuất hiện.",
       "artistNotesLabel": "Ghi chú vẽ:"
     },
     "rail": {
