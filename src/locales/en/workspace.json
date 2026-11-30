@@ -1255,5 +1255,74 @@
       "production": "Production",
       "postProduction": "Post-production"
     }
+  },
+  "letterer": {
+    "overview": {
+      "greeting": "Hello {name}",
+      "waitingCount": "You have <bold>{count}</bold> tasks waiting for you",
+      "noWaiting": "No tasks waiting for you.",
+      "kpiReady": "Ready pages",
+      "kpiReadySub": "layout approved",
+      "kpiRework": "Needs rework",
+      "kpiReworkSubActive": "Editor requested changes",
+      "kpiReworkSubNone": "None",
+      "kpiReview": "Awaiting review",
+      "kpiEditions": "Editions in progress",
+      "myTodosTitle": "Action items",
+      "myTodosNote": "closest deadline first",
+      "emptyTodos": "No tasks waiting for you.",
+      "myEditionsTitle": "Your editions",
+      "emptyEditions": "No editions assigned yet.",
+      "mySeriesTitle": "Your series",
+      "emptySeries": "You have no active series.",
+      "seriesPendingJobs": "{count} tasks",
+      "seriesNoJobs": "No pending tasks",
+      "noActiveChapters": "No active chapters",
+      "loadError": "Failed to load tasks",
+      "retry": "Retry"
+    },
+    "schedule": {
+      "title": "Schedule",
+      "subtitle": "Chapters in progress · 6 weeks · read-only",
+      "loadError": "Failed to load schedule",
+      "attentionTitle": "Needs attention",
+      "attentionNote": "overdue or due in ≤ 7 days",
+      "overdue": "Overdue",
+      "dueSoon": "≤ 7 days",
+      "duePrefix": "Due",
+      "noAttention": "No chapters due soon.",
+      "today": "Today {date}",
+      "waitTextProduction": "{ready} pages ready for lettering · {rework} need rework",
+      "emptySchedule": "No chapters with your tasks in the schedule."
+    },
+    "todos": {
+      "reworkLettering": "Rework lettering per Editor request",
+      "inProgressLettering": "Lettering in progress",
+      "readyLettering": "Layout approved — ready for lettering",
+      "reworkEdition": "Rework {lang} translation per Editor",
+      "translateEdition": "Translate {lang}",
+      "actionOpen": "Open",
+      "actionContinue": "Continue",
+      "actionStart": "Start",
+      "actionOpenTranslation": "Open translation desk",
+      "overdueDays": "{days} days overdue",
+      "dueToday": "Due today",
+      "dueTomorrow": "Due tomorrow",
+      "daysLeft": "{days} days left",
+      "noDueDate": "No deadline",
+      "editorReworkChip": "Editor requested changes",
+      "groupOverdue": "Overdue",
+      "groupIn3Days": "Within 3 days",
+      "groupInWeek": "This week",
+      "groupAfterWeek": "After 1 week",
+      "groupNoDue": "No deadline"
+    },
+    "editions": {
+      "statusDraft": "Translating",
+      "statusRework": "Editor requested changes",
+      "statusInReview": "Awaiting review",
+      "statusApproved": "Approved · awaiting release",
+      "statusPublished": "Published"
+    }
   }
 }

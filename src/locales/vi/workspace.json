@@ -1255,5 +1255,74 @@
       "production": "Sản xuất",
       "postProduction": "Hậu kỳ"
     }
+  },
+  "letterer": {
+    "overview": {
+      "greeting": "Chào {name}",
+      "waitingCount": "Có <bold>{count}</bold> việc đang chờ bạn",
+      "noWaiting": "Không có việc nào đang chờ bạn.",
+      "kpiReady": "Trang làm được",
+      "kpiReadySub": "đã duyệt bố cục",
+      "kpiRework": "Cần sửa",
+      "kpiReworkSubActive": "Editor yêu cầu sửa",
+      "kpiReworkSubNone": "Không có",
+      "kpiReview": "Chờ Editor duyệt",
+      "kpiEditions": "Bản dịch đang làm",
+      "myTodosTitle": "Cần bạn làm",
+      "myTodosNote": "gần hạn nhất trước",
+      "emptyTodos": "Không có việc nào đang chờ bạn.",
+      "myEditionsTitle": "Bản dịch của bạn",
+      "emptyEditions": "Chưa được giao bản dịch nào.",
+      "mySeriesTitle": "Series của bạn",
+      "emptySeries": "Bạn chưa có việc trong series nào.",
+      "seriesPendingJobs": "{count} việc",
+      "seriesNoJobs": "Không có việc chờ",
+      "noActiveChapters": "Không có chương đang làm",
+      "loadError": "Không tải được việc của tôi",
+      "retry": "Thử lại"
+    },
+    "schedule": {
+      "title": "Lịch hạn",
+      "subtitle": "Các chương đang làm · 6 tuần · chỉ xem",
+      "loadError": "Không tải được lịch hạn",
+      "attentionTitle": "Cần chú ý",
+      "attentionNote": "trễ hoặc còn ≤ 7 ngày",
+      "overdue": "Trễ",
+      "dueSoon": "≤ 7 ngày",
+      "duePrefix": "Hạn",
+      "noAttention": "Không có chương nào sắp đến hạn.",
+      "today": "Hôm nay {date}",
+      "waitTextProduction": "{ready} trang đặt chữ được · {rework} cần sửa",
+      "emptySchedule": "Chưa có chương nào có việc của bạn trong lịch hạn."
+    },
+    "todos": {
+      "reworkLettering": "Sửa chữ theo yêu cầu của Editor",
+      "inProgressLettering": "Đặt chữ đang làm",
+      "readyLettering": "Trang đã duyệt bố cục — có thể đặt chữ",
+      "reworkEdition": "Sửa bản dịch {lang} theo Editor",
+      "translateEdition": "Dịch {lang}",
+      "actionOpen": "Mở",
+      "actionContinue": "Làm tiếp",
+      "actionStart": "Bắt đầu",
+      "actionOpenTranslation": "Mở bàn dịch",
+      "overdueDays": "Quá hạn {days} ngày",
+      "dueToday": "Hạn hôm nay",
+      "dueTomorrow": "Hạn ngày mai",
+      "daysLeft": "Còn {days} ngày",
+      "noDueDate": "Không có hạn",
+      "editorReworkChip": "Editor yêu cầu sửa",
+      "groupOverdue": "Quá hạn",
+      "groupIn3Days": "Trong 3 ngày tới",
+      "groupInWeek": "Trong tuần",
+      "groupAfterWeek": "Sau 1 tuần",
+      "groupNoDue": "Không có hạn"
+    },
+    "editions": {
+      "statusDraft": "Đang dịch",
+      "statusRework": "Editor yêu cầu sửa",
+      "statusInReview": "Chờ Editor duyệt",
+      "statusApproved": "Đã duyệt · chờ phát hành",
+      "statusPublished": "Đã phát hành"
+    }
   }
 }
