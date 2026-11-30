@@ -309,7 +309,10 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
     try {
       if (onKeepCr) {
         await onKeepCr(crId, reply);
-      } else if (chapterId) {
+      } else {
+        if (!chapterId) {
+          throw new Error(t('production.review.keepCrError', 'Không thể giữ yêu cầu sửa'));
+        }
         await assignmentService.keepChangeRequest(chapterId, crId, reply);
       }
       handleActionSuccess(t('production.review.keepCrSuccess', 'Đã giữ yêu cầu sửa'));
@@ -1022,7 +1025,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
                                   {t('production.review.agreeCloseDisputeBtn', 'Đồng ý, đóng')}
                                 </button>
                               )}
-                              {features.crKeep && canRejectCr(cr) ? (
+                              {canRejectCr(cr) && features.crKeep && (
                                 <button
                                   type='button'
                                   disabled={isBusy}
@@ -1033,7 +1036,8 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
                                 >
                                   {t('production.review.keepCrBtn', 'Giữ yêu cầu')}
                                 </button>
-                              ) : (
+                              )}
+                              {canRejectCr(cr) && !features.crKeep && !isProducer && (
                                 <p
                                   className='w-full text-xs text-stone-500 dark:text-stone-400'
                                   data-testid='keep-cr-disabled-hint'

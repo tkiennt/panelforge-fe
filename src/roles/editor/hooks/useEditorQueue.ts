@@ -500,7 +500,7 @@ export function summarizeQueue(queueItems: EditorQueueItem[]) {
     script: queueItems.filter((i) => i.kind === 'Script').length,
     layout: queueItems.filter((i) => i.kind === 'Layout').length,
     page: queueItems.filter((i) => i.kind === 'Page').length,
-    resubmitted: queueItems.filter((i) => i.kind === 'Resubmitted').length,
+    resubmitted: queueItems.filter((i) => i.kind === 'Resubmitted' || i.isResubmission).length,
     dispute: queueItems.filter((i) => i.kind === 'Dispute').length,
     translation: queueItems.filter((i) => i.kind === 'Translation').length,
   };
@@ -881,20 +881,26 @@ export function useEditorQueue(
     const assignmentIdOf = (item: EditorQueueItem) =>
       item.target.source === 'assignment' ? (item.target.assignmentId ?? null) : null;
     // Assignment V2 đã nộp lại có thể đã nằm trong hàng chờ: chỉ gắn cờ, không tạo mục trùng.
-    const resubmittedAssignmentIds = new Set(
-      crItems.queue
-        .filter((i) => i.kind === 'Resubmitted')
-        .map(assignmentIdOf)
-        .filter((id): id is string => Boolean(id)),
-    );
+    const resubmittedByAssignmentId = new Map<string, EditorQueueItem>();
+    for (const i of crItems.queue) {
+      const assignmentId = i.kind === 'Resubmitted' ? assignmentIdOf(i) : null;
+      if (assignmentId) resubmittedByAssignmentId.set(assignmentId, i);
+    }
     const baseAssignmentIds = new Set<string>();
     const baseQueue = (data?.queue ?? []).map((item) => {
       const assignmentId = assignmentIdOf(item);
       if (assignmentId) baseAssignmentIds.add(assignmentId);
-      const isResubmission =
-        item.taskIds?.some((id) => crItems.resubmittedTaskIds.has(id)) ||
-        (assignmentId != null && resubmittedAssignmentIds.has(assignmentId));
-      return isResubmission ? { ...item, isResubmission: true } : item;
+      const v2Resubmitted = assignmentId ? resubmittedByAssignmentId.get(assignmentId) : undefined;
+      if (v2Resubmitted) {
+        return {
+          ...item,
+          isResubmission: true,
+          feedbackText: item.feedbackText ?? v2Resubmitted.feedbackText ?? null,
+        };
+      }
+      return item.taskIds?.some((id) => crItems.resubmittedTaskIds.has(id))
+        ? { ...item, isResubmission: true }
+        : item;
     });
     const crQueue = crItems.queue.filter((i) => {
       if (i.kind !== 'Resubmitted') return true;

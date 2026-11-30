@@ -746,10 +746,13 @@ export const assignmentService = {
         { reason },
       );
       return response.data;
-    } catch (error: any) {
-      throw new Error(
+    } catch (error: unknown) {
+      // Giữ status để màn duyệt xử lý riêng 409 (tải lại) và 403 (hiện lý do)
+      const wrapped: Error & { status?: number } = new Error(
         extractError(error, translate('errors.services.assignment.keepChangeRequestFailed')),
       );
+      wrapped.status = (error as { response?: { status?: number } })?.response?.status;
+      throw wrapped;
     }
   },
 
