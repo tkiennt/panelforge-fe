@@ -61,7 +61,7 @@ export const AuthGateModal: React.FC<AuthGateModalProps> = ({
     >
       <div className='-mx-6 -my-5 grid md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]'>
         <aside
-          className='relative hidden flex-col justify-between gap-6 overflow-hidden border-r border-stone-200/80 bg-[#FAF8F5] p-8 pb-28 md:flex'
+          className='relative hidden flex-col justify-between gap-6 overflow-hidden border-r border-stone-200/80 bg-[#FAF8F5] p-8 pb-52 md:flex'
           aria-hidden='true'
         >
           {/* Lưới chấm in mờ ở lề, gợi trang bản thảo. */}
@@ -89,25 +89,19 @@ export const AuthGateModal: React.FC<AuthGateModalProps> = ({
               ))}
             </ul>
           </div>
-          {/* Phong cảnh vẽ mực ở chân khung, gợi trang truyện. */}
-          <svg
-            viewBox='0 0 320 90'
-            className='pointer-events-none absolute inset-x-0 bottom-0 h-24 w-full text-[#171717] opacity-[0.12]'
-            preserveAspectRatio='xMidYMax slice'
-          >
-            <path
-              d='M0 90 L0 62 L40 40 L70 58 L110 26 L150 60 L180 46 L210 64 L250 34 L290 58 L320 44 L320 90 Z'
-              fill='currentColor'
-            />
-            <path
-              d='M228 40 h28 l-6 -6 h-16 Z M232 40 v-10 M252 40 v-10 M226 30 h32 l-8 -8 h-16 Z'
-              stroke='currentColor'
-              strokeWidth='2'
-              fill='none'
-            />
-            <circle cx='272' cy='18' r='9' fill='#F97316' opacity='0.8' />
-          </svg>
-          <p className='relative font-mono text-xs text-stone-500'>{t('portal.auth.footnote')}</p>
+          {/* Tranh minh hoạ của dự án ở chân khung, mờ dần lên trên để chữ vẫn dễ đọc. */}
+          <img
+            src='/images/landing/journey-color.webp'
+            alt=''
+            width={647}
+            height={809}
+            loading='lazy'
+            decoding='async'
+            className='pointer-events-none absolute inset-x-0 bottom-0 h-48 w-full object-cover object-[50%_35%] [mask-image:linear-gradient(to_bottom,transparent,black_55%)]'
+          />
+          <p className='relative z-10 font-mono text-xs text-stone-500'>
+            {t('portal.auth.footnote')}
+          </p>
         </aside>
 
         <div className='min-w-0 p-6 sm:p-8'>
