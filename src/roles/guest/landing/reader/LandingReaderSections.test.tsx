@@ -1,5 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { LandingReaderSections } from './LandingReaderSections';
 import {
   filterLandingSeries,
@@ -89,7 +90,11 @@ describe('Top tuần / Mới cập nhật', () => {
 describe('LandingReaderSections', () => {
   it('catalog lỗi thì hiện truyện mẫu; khách đọc thử không cần đăng nhập, mở khóa thì qua cổng đăng nhập', async () => {
     catalog.getPublicSeries.mockRejectedValue(new Error('offline'));
-    render(<LandingReaderSections searchQuery='' onSearchChange={() => {}} />);
+    render(
+      <MemoryRouter>
+        <LandingReaderSections searchQuery='' onSearchChange={() => {}} />
+      </MemoryRouter>,
+    );
 
     const cards = await screen.findAllByRole('button', { name: /Kiếm Sĩ Phố Cổ/ });
     const card = cards[cards.length - 1];
@@ -106,7 +111,11 @@ describe('LandingReaderSections', () => {
 
   it('chương khóa của truyện mẫu đi qua requireAuth BUY_CHAPTER', async () => {
     catalog.getPublicSeries.mockResolvedValue({ items: [] });
-    render(<LandingReaderSections searchQuery='Kiếm Sĩ' onSearchChange={() => {}} />);
+    render(
+      <MemoryRouter>
+        <LandingReaderSections searchQuery='Kiếm Sĩ' onSearchChange={() => {}} />
+      </MemoryRouter>,
+    );
     const cards = await screen.findAllByRole('button', { name: /Kiếm Sĩ Phố Cổ/ });
     fireEvent.click(cards[cards.length - 1]);
     const drawer = await screen.findByRole('dialog');
@@ -145,7 +154,11 @@ describe('LandingReaderSections', () => {
         { id: 'c2', chapterNumber: 2, priceVnd: 5000, isLocked: true },
       ],
     });
-    render(<LandingReaderSections searchQuery='' onSearchChange={() => {}} />);
+    render(
+      <MemoryRouter>
+        <LandingReaderSections searchQuery='' onSearchChange={() => {}} />
+      </MemoryRouter>,
+    );
     const readFirst = await screen.findByRole('button', {
       name: /Đọc thử Chương 1|Read chapter 1/,
     });

@@ -16,19 +16,20 @@
   "views": "{count} lượt đọc",
   "chapters": "{count} chương",
   "hero": {
-    "eyebrow": "Truyện nổi bật",
     "freePreview": "Đọc thử miễn phí",
     "readFirst": "Đọc thử Chương 1",
     "unlockAll": "Mở khóa trọn bộ",
     "viewChapters": "Xem danh sách chương",
     "switcherLabel": "Chọn truyện nổi bật",
     "show": "Xem {title}",
-    "loading": "Đang tải truyện nổi bật"
+    "loading": "Đang tải truyện nổi bật",
+    "by": "Bởi",
+    "prev": "Truyện trước",
+    "next": "Truyện sau",
+    "eyebrow": "Truyện nổi bật"
   },
   "catalog": {
-    "eyebrow": "Khám phá",
-    "title": "Đọc thử trước, mở khóa khi thích",
-    "subtitle": "Chương đọc thử mở ngay, không cần tài khoản. Đăng nhập khi bạn muốn mở khóa chương trả phí.",
+    "title": "Khám phá truyện đang mở đọc thử",
     "genreLabel": "Lọc theo thể loại",
     "formatLabel": "Định dạng",
     "formatAll": "Tất cả định dạng",
@@ -43,13 +44,14 @@
     "badgePreview": "Đọc thử Ch.1–{count}",
     "badgePreviewOne": "Đọc thử Ch.1",
     "badgePaid": "Trả phí",
-    "latest": "Ch.{number}",
-    "openSeries": "Xem chương của {title}"
+    "openSeries": "Xem chương của {title}",
+    "viewAll": "Xem tất cả",
+    "latestOf": "Ch.{number} (mới nhất)",
+    "latest": "Ch.{number}"
   },
   "drawer": {
     "close": "Đóng danh sách chương",
     "chapterList": "Danh sách chương",
-    "freeCount": "{count} chương đọc thử",
     "loading": "Đang tải chương",
     "error": "Chưa tải được danh sách chương.",
     "retry": "Thử lại",
@@ -57,11 +59,12 @@
     "chapter": "Ch.{number}",
     "readNow": "Đọc ngay",
     "unlock": "Mở khóa",
-    "unlockAll": "Mở khóa trọn bộ",
     "locked": "Chương trả phí",
     "freeTag": "Miễn phí",
     "previewPages": "Đọc thử vài trang đầu",
-    "loginHint": "Mở khóa cần đăng nhập. Sau khi đăng nhập, bạn quay lại đúng chương này."
+    "info": "Thông tin",
+    "loginLink": "Đăng nhập",
+    "loginNote": "để mở khóa chương, lưu tiến độ đọc và quản lý tủ truyện của bạn."
   },
   "reader": {
     "sampleTitle": "{title} · Ch.{number}",
@@ -74,7 +77,6 @@
     "pageAlt": "Trang {page} của {title}"
   },
   "trending": {
-    "label": "Bảng xếp hạng",
     "topTitle": "Top tuần",
     "topHint": "Xếp theo lượt đọc 7 ngày gần nhất.",
     "weekViews": "{count} lượt đọc/tuần",

@@ -1,32 +1,54 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useLandingGate } from '../LandingGate';
+import { LANDING_SECTION_IDS, scrollToLandingSection } from '../sections';
 import { HeroSpotlight } from './HeroSpotlight';
 import { PreviewCatalogSection } from './PreviewCatalogSection';
 import { SamplePreviewReader } from './SamplePreviewReader';
 import { SeriesChapterDrawer } from './SeriesChapterDrawer';
+import { SeriesDetailPanel } from './SeriesDetailPanel';
 import { TrendingSection } from './TrendingSection';
-import type { LandingChapter, LandingSeries } from './landingSeries';
+import type { LandingChapter, LandingGenre, LandingSeries } from './landingSeries';
 import { useLandingCatalog, useSeriesChapters } from './useLandingCatalog';
 
 const FEATURED_COUNT = 4;
+const DESKTOP_QUERY = '(min-width: 1024px)';
+
+const subscribeDesktop = (onChange: () => void) => {
+  if (typeof window === 'undefined' || !window.matchMedia) return () => {};
+  const mq = window.matchMedia(DESKTOP_QUERY);
+  mq.addEventListener('change', onChange);
+  return () => mq.removeEventListener('change', onChange);
+};
+const isDesktopNow = () =>
+  typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia(DESKTOP_QUERY).matches;
 
 export interface LandingReaderSectionsProps {
   searchQuery: string;
   onSearchChange: (query: string) => void;
+  /** Thể loại đang lọc ('' = tất cả); thanh điều hướng có thể giữ state này. */
+  selectedGenre?: LandingGenre | '';
+  onGenreChange?: (genre: LandingGenre | '') => void;
 }
 
 /**
- * Phần đọc truyện của landing: truyện nổi bật + danh mục đọc thử + drawer chương.
+ * Phần đọc truyện của landing: truyện nổi bật + danh mục đọc thử + chi tiết chương.
  * Khách đọc thử không cần đăng nhập (BR-24); mở khóa / mua đi qua requireAuth của LandingGate.
  */
 export const LandingReaderSections: React.FC<LandingReaderSectionsProps> = ({
   searchQuery,
   onSearchChange,
+  selectedGenre,
+  onGenreChange,
 }) => {
   const { requireAuth, openReader } = useLandingGate();
   const catalog = useLandingCatalog();
   const detail = useSeriesChapters();
+  const isDesktop = useSyncExternalStore(subscribeDesktop, isDesktopNow, () => false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [panelOpen, setPanelOpen] = useState(true);
+  const [ownGenre, setOwnGenre] = useState<LandingGenre | ''>('');
+  const genre = selectedGenre ?? ownGenre;
+  const setGenre = onGenreChange ?? setOwnGenre;
   const [sample, setSample] = useState<{ series: LandingSeries; chapter: LandingChapter } | null>(
     null,
   );
@@ -43,6 +65,14 @@ export const LandingReaderSections: React.FC<LandingReaderSectionsProps> = ({
         .slice(0, FEATURED_COUNT),
     [catalog.series],
   );
+
+  // Desktop: panel chi tiết luôn có một bộ đang chọn, mặc định bộ đầu danh mục.
+  const { load } = detail;
+  const firstSeries = catalog.series[0];
+  const hasDetail = !!detail.series;
+  useEffect(() => {
+    if (isDesktop && firstSeries && !hasDetail) void load(firstSeries);
+  }, [isDesktop, firstSeries, hasDetail, load]);
 
   const unlockChapter = useCallback(
     (series: LandingSeries, chapter: LandingChapter) =>
@@ -75,11 +105,16 @@ export const LandingReaderSections: React.FC<LandingReaderSectionsProps> = ({
   );
 
   const openSeries = useCallback(
-    (series: LandingSeries) => {
-      setDrawerOpen(true);
-      void detail.load(series);
+    (series: LandingSeries, fromHero = false) => {
+      void load(series);
+      if (isDesktopNow()) {
+        setPanelOpen(true);
+        if (fromHero) scrollToLandingSection(LANDING_SECTION_IDS.explore);
+      } else {
+        setDrawerOpen(true);
+      }
     },
-    [detail],
+    [load],
   );
 
   const readFirst = useCallback(
@@ -90,15 +125,32 @@ export const LandingReaderSections: React.FC<LandingReaderSectionsProps> = ({
           : await detail.load(series);
       const first = chapters.find((c) => c.isFree) ?? chapters[0];
       if (first) readChapter(series, first);
-      else setDrawerOpen(true);
+      else openSeries(series, true);
     },
-    [detail, readChapter],
+    [detail, readChapter, openSeries],
   );
 
   const sampleNext = useMemo(() => {
     if (!sample) return null;
     return detail.chapters.find((c) => c.number === sample.chapter.number + 1) ?? null;
   }, [sample, detail.chapters]);
+
+  const panelProps = detail.series && {
+    series: detail.series,
+    chapters: detail.chapters,
+    loading: detail.loading,
+    error: detail.error,
+    onRetry: () => detail.series && void detail.load(detail.series),
+    onRead: (c: LandingChapter) => detail.series && readChapter(detail.series, c),
+    onUnlock: (c: LandingChapter) => {
+      setDrawerOpen(false);
+      if (detail.series) unlockChapter(detail.series, c);
+    },
+    onLogin: () => {
+      setDrawerOpen(false);
+      if (detail.series) unlockSeries(detail.series);
+    },
+  };
 
   return (
     <>
@@ -107,7 +159,7 @@ export const LandingReaderSections: React.FC<LandingReaderSectionsProps> = ({
         loading={catalog.loading}
         onReadFirst={(s) => void readFirst(s)}
         onUnlockAll={unlockSeries}
-        onOpenSeries={openSeries}
+        onOpenSeries={(s) => openSeries(s, true)}
       />
       <PreviewCatalogSection
         series={catalog.series}
@@ -115,26 +167,28 @@ export const LandingReaderSections: React.FC<LandingReaderSectionsProps> = ({
         usingSamples={catalog.usingSamples}
         searchQuery={searchQuery}
         onSearchChange={onSearchChange}
-        onOpenSeries={openSeries}
+        genre={genre}
+        onGenreChange={setGenre}
+        selectedId={isDesktop && panelOpen ? (detail.series?.id ?? null) : null}
+        onOpenSeries={(s) => openSeries(s)}
+        aside={
+          isDesktop && panelOpen && panelProps ? (
+            <SeriesDetailPanel
+              {...panelProps}
+              onClose={() => setPanelOpen(false)}
+              className='sticky top-20 rounded-xl border border-stone-200/80 bg-white p-5 shadow-[0_12px_32px_-20px_rgba(63,42,29,0.35)]'
+            />
+          ) : undefined
+        }
       />
       {!catalog.loading && <TrendingSection series={catalog.series} onOpenSeries={openSeries} />}
-      <SeriesChapterDrawer
-        series={drawerOpen ? detail.series : null}
-        chapters={detail.chapters}
-        loading={detail.loading}
-        error={detail.error}
-        onRetry={() => detail.series && void detail.load(detail.series)}
-        onRead={(c) => detail.series && readChapter(detail.series, c)}
-        onUnlock={(c) => {
-          setDrawerOpen(false);
-          if (detail.series) unlockChapter(detail.series, c);
-        }}
-        onUnlockAll={() => {
-          setDrawerOpen(false);
-          if (detail.series) unlockSeries(detail.series);
-        }}
-        onClose={() => setDrawerOpen(false)}
-      />
+      {!isDesktop && panelProps && (
+        <SeriesChapterDrawer
+          {...panelProps}
+          series={drawerOpen ? panelProps.series : null}
+          onClose={() => setDrawerOpen(false)}
+        />
+      )}
       {sample && (
         <SamplePreviewReader
           series={sample.series}

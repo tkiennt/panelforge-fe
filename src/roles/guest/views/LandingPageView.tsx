@@ -26,7 +26,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
   const { t } = useTranslation('landing');
   const [searchQuery, setSearchQuery] = useState('');
   // Thể loại chọn từ menu trên nav; nối vào danh mục khi phần đọc truyện nhận prop selectedGenre.
-  const [, setGenre] = useState<LandingGenre | ''>('');
+  const [genre, setGenre] = useState<LandingGenre | ''>('');
 
   useEffect(() => {
     const previousTitle = document.title;
@@ -52,7 +52,12 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
       >
         <LandingNav searchQuery={searchQuery} onSearch={setSearchQuery} onSelectGenre={setGenre} />
         <main>
-          <LandingReaderSections searchQuery={searchQuery} onSearchChange={setSearchQuery} />
+          <LandingReaderSections
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            selectedGenre={genre}
+            onGenreChange={setGenre}
+          />
           <LandingStudioSections />
         </main>
       </div>

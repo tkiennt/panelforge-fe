@@ -16,19 +16,20 @@
   "views": "{count} reads",
   "chapters": "{count} chapters",
   "hero": {
-    "eyebrow": "Featured",
     "freePreview": "Free preview",
     "readFirst": "Read chapter 1",
     "unlockAll": "Unlock full series",
     "viewChapters": "See chapters",
     "switcherLabel": "Choose a featured series",
     "show": "Show {title}",
-    "loading": "Loading featured series"
+    "loading": "Loading featured series",
+    "by": "By",
+    "prev": "Previous series",
+    "next": "Next series",
+    "eyebrow": "Featured"
   },
   "catalog": {
-    "eyebrow": "Explore",
-    "title": "Read the preview, unlock when you like it",
-    "subtitle": "Preview chapters open right away, no account needed. Sign in when you want to unlock paid chapters.",
+    "title": "Explore series with free previews",
     "genreLabel": "Filter by genre",
     "formatLabel": "Format",
     "formatAll": "All formats",
@@ -43,13 +44,14 @@
     "badgePreview": "Preview Ch.1–{count}",
     "badgePreviewOne": "Preview Ch.1",
     "badgePaid": "Paid",
-    "latest": "Ch.{number}",
-    "openSeries": "See chapters of {title}"
+    "openSeries": "See chapters of {title}",
+    "viewAll": "View all",
+    "latestOf": "Ch.{number} (latest)",
+    "latest": "Ch.{number}"
   },
   "drawer": {
     "close": "Close chapter list",
     "chapterList": "Chapters",
-    "freeCount": "{count} preview chapters",
     "loading": "Loading chapters",
     "error": "Could not load the chapter list.",
     "retry": "Try again",
@@ -57,11 +59,12 @@
     "chapter": "Ch.{number}",
     "readNow": "Read now",
     "unlock": "Unlock",
-    "unlockAll": "Unlock full series",
     "locked": "Paid chapter",
     "freeTag": "Free",
     "previewPages": "Preview the first pages",
-    "loginHint": "Unlocking needs an account. After signing in you come back to this chapter."
+    "info": "Details",
+    "loginLink": "Sign in",
+    "loginNote": "to unlock chapters, save reading progress and manage your library."
   },
   "reader": {
     "sampleTitle": "{title} · Ch.{number}",
@@ -74,7 +77,6 @@
     "pageAlt": "Page {page} of {title}"
   },
   "trending": {
-    "label": "Rankings",
     "topTitle": "Top this week",
     "topHint": "Ranked by reads in the last 7 days.",
     "weekViews": "{count} reads/week",

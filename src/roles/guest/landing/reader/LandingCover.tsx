@@ -20,6 +20,8 @@ interface LandingCoverProps {
   priority?: boolean;
   /** Bìa nhỏ (thumbnail): chỉ giữ tên truyện. */
   compact?: boolean;
+  /** Khung ngang (key art ở hero): chữ và vòng tròn theo chiều cao thay vì chiều rộng. */
+  wide?: boolean;
   children?: React.ReactNode;
 }
 
@@ -29,6 +31,7 @@ export const LandingCover: React.FC<LandingCoverProps> = ({
   className,
   priority = false,
   compact = false,
+  wide = false,
   children,
 }) => {
   const [failed, setFailed] = useState(false);
@@ -58,7 +61,7 @@ export const LandingCover: React.FC<LandingCoverProps> = ({
         <div
           role='img'
           aria-label={series.title}
-          className='flex h-full w-full flex-col justify-between'
+          className='flex h-full w-full flex-col justify-between text-left'
           style={{ color: tone.ink }}
         >
           <div
@@ -71,7 +74,10 @@ export const LandingCover: React.FC<LandingCoverProps> = ({
           />
           <div
             aria-hidden='true'
-            className='absolute right-[12%] top-[12%] aspect-square w-[38%] rounded-full'
+            className={cn(
+              'absolute right-[12%] top-[12%] aspect-square rounded-full',
+              wide ? 'h-[42%]' : 'w-[38%]',
+            )}
             style={{ backgroundColor: tone.accent }}
           />
           <div

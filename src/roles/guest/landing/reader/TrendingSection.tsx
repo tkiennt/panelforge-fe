@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from '@/lib/i18n';
-import { LandingSection, Reveal, SectionLabel } from '../LandingSection';
+import { LandingSection, Reveal } from '../LandingSection';
 import { LandingCover } from './LandingCover';
 import { latestUpdated, topOfWeek, type LandingSeries } from './landingSeries';
 
@@ -35,10 +35,8 @@ export const TrendingSection: React.FC<TrendingSectionProps> = ({ series, onOpen
 
   return (
     <LandingSection tone='gray'>
-      <SectionLabel index='02'>{t('trending.label')}</SectionLabel>
-
       {top.length > 0 && (
-        <div className='mt-4'>
+        <div>
           <h2 className='font-serif text-3xl font-bold text-[#171717] sm:text-4xl'>
             {t('trending.topTitle')}
           </h2>
@@ -83,7 +81,7 @@ export const TrendingSection: React.FC<TrendingSectionProps> = ({ series, onOpen
       )}
 
       {latest.length > 0 && (
-        <div className={top.length > 0 ? 'mt-14' : 'mt-4'}>
+        <div className={top.length > 0 ? 'mt-12' : ''}>
           <h3 className='font-serif text-2xl font-bold text-[#171717]'>
             {t('trending.latestTitle')}
           </h3>

@@ -1,10 +1,11 @@
 import React, { useMemo, useState } from 'react';
-import { Search, Star, X } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { BookOpen, ChevronRight, GalleryVerticalEnd, Search, Star, X } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import { LandingSection, SectionLabel } from '../LandingSection';
-import { LandingCover } from './LandingCover';
 import { LANDING_SECTION_IDS } from '../sections';
+import { LandingSection } from '../LandingSection';
+import { LandingCover } from './LandingCover';
 import {
   filterLandingSeries,
   LANDING_GENRES,
@@ -19,14 +20,19 @@ interface PreviewCatalogSectionProps {
   usingSamples: boolean;
   searchQuery: string;
   onSearchChange: (query: string) => void;
+  genre: LandingGenre | '';
+  onGenreChange: (genre: LandingGenre | '') => void;
+  selectedId: string | null;
   onOpenSeries: (series: LandingSeries) => void;
+  /** Panel chi tiết cố định bên phải lưới (desktop). */
+  aside?: React.ReactNode;
 }
 
-const pill = (active: boolean) =>
+const chip = (active: boolean) =>
   cn(
     'min-h-9 shrink-0 rounded-full border px-4 text-sm font-medium transition-colors',
     active
-      ? 'border-[#171717] bg-[#171717] text-white'
+      ? 'border-[#F97316] bg-[#F97316] text-white'
       : 'border-stone-200/80 bg-white text-stone-600 hover:border-stone-300 hover:text-[#171717]',
   );
 
@@ -37,10 +43,13 @@ export const PreviewCatalogSection: React.FC<PreviewCatalogSectionProps> = ({
   usingSamples,
   searchQuery,
   onSearchChange,
+  genre,
+  onGenreChange,
+  selectedId,
   onOpenSeries,
+  aside,
 }) => {
   const { t, lang } = useTranslation('landingReader');
-  const [genre, setGenre] = useState<LandingGenre | 'all'>('all');
   const [format, setFormat] = useState<LandingFormatFilter>('all');
   const [previewOnly, setPreviewOnly] = useState(false);
   const ratingFormat = useMemo(
@@ -49,100 +58,117 @@ export const PreviewCatalogSection: React.FC<PreviewCatalogSectionProps> = ({
   );
 
   const visible = useMemo(
-    () => filterLandingSeries(series, { genre, format, previewOnly, query: searchQuery }),
+    () =>
+      filterLandingSeries(series, {
+        genre: genre || 'all',
+        format,
+        previewOnly,
+        query: searchQuery,
+      }),
     [series, genre, format, previewOnly, searchQuery],
   );
 
   const resetFilters = () => {
-    setGenre('all');
+    onGenreChange('');
     setFormat('all');
     setPreviewOnly(false);
     onSearchChange('');
   };
 
   const badge = (s: LandingSeries) => {
-    if (s.source === 'mock' && !s.hasPaidChapters)
-      return { label: t('catalog.badgeFree'), className: 'bg-emerald-500 text-white' };
-    if (s.freeChapterCount && s.freeChapterCount > 0)
+    if (s.freeChapterCount === 0)
+      return { label: t('catalog.badgePaid'), className: 'bg-amber-100 text-amber-800' };
+    if (s.freeChapterCount && !s.hasPaidChapters)
+      return { label: t('catalog.badgeFree'), className: 'bg-emerald-100 text-emerald-800' };
+    if (s.freeChapterCount)
       return {
         label:
           s.freeChapterCount === 1
             ? t('catalog.badgePreviewOne')
             : t('catalog.badgePreview', { count: s.freeChapterCount }),
-        className: 'bg-emerald-500 text-white',
+        className: 'bg-emerald-100 text-emerald-800',
       };
-    if (s.source === 'mock' || s.freeChapterCount === 0)
-      return { label: t('catalog.badgePaid'), className: 'bg-amber-500 text-white' };
     return null;
   };
 
+  const toggleFormat = (value: Exclude<LandingFormatFilter, 'all'>) =>
+    setFormat((f) => (f === value ? 'all' : value));
+
   return (
     <LandingSection id={LANDING_SECTION_IDS.explore} tone='white'>
-      <div>
-        <SectionLabel index='01'>{t('catalog.eyebrow')}</SectionLabel>
-        <h2 className='mt-3 font-serif text-3xl font-bold text-[#171717] sm:text-4xl'>
+      <div className='flex items-end justify-between gap-4'>
+        <h2 className='font-serif text-3xl font-bold text-[#171717] sm:text-4xl'>
           {t('catalog.title')}
         </h2>
-        <p className='mt-3 max-w-2xl text-base text-stone-600'>{t('catalog.subtitle')}</p>
-        {usingSamples && <p className='mt-2 text-xs text-stone-500'>{t('samplesNotice')}</p>}
+        <Link
+          to='/catalog?tab=browse'
+          className='inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-stone-600 hover:text-[#171717]'
+        >
+          {t('catalog.viewAll')}
+          <ChevronRight className='w-4 h-4' aria-hidden='true' />
+        </Link>
+      </div>
+      {usingSamples && <p className='mt-2 text-xs text-stone-500'>{t('samplesNotice')}</p>}
 
-        <div className='mt-8 space-y-4 border-y border-stone-200/80 py-4'>
+      <div className='mt-6 space-y-3'>
+        <div className='flex flex-wrap items-center justify-between gap-3'>
           <div
             id={LANDING_SECTION_IDS.genres}
             role='group'
             aria-label={t('catalog.genreLabel')}
-            className='-mx-4 flex scroll-mt-24 gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0'
+            className='-mx-4 flex min-w-0 scroll-mt-24 gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0'
           >
-            {(['all', ...LANDING_GENRES] as const).map((g) => (
+            {(['', ...LANDING_GENRES] as const).map((g) => (
               <button
-                key={g}
+                key={g || 'all'}
                 type='button'
                 aria-pressed={genre === g}
-                onClick={() => setGenre(g)}
-                className={pill(genre === g)}
+                onClick={() => onGenreChange(g)}
+                className={chip(genre === g)}
               >
-                {t(`genres.${g}`)}
+                {t(`genres.${g || 'all'}`)}
               </button>
             ))}
           </div>
-          <div className='flex flex-wrap items-center gap-3'>
-            <div
-              role='group'
-              aria-label={t('catalog.formatLabel')}
-              className='inline-flex rounded-full border border-stone-200/80 bg-[#F3F3F3] p-1'
-            >
-              {(
-                [
-                  ['all', 'catalog.formatAll'],
-                  ['manga', 'catalog.formatManga'],
-                  ['webtoon', 'catalog.formatWebtoon'],
-                ] as const
-              ).map(([value, key]) => (
-                <button
-                  key={value}
-                  type='button'
-                  aria-pressed={format === value}
-                  onClick={() => setFormat(value)}
-                  className={cn(
-                    'min-h-8 rounded-full px-3 text-xs font-semibold transition-colors',
-                    format === value
-                      ? 'bg-white text-[#171717] shadow-sm'
-                      : 'text-stone-500 hover:text-[#171717]',
-                  )}
-                >
-                  {t(key)}
-                </button>
-              ))}
-            </div>
-            <label className='inline-flex min-h-9 cursor-pointer items-center gap-2 text-sm font-medium text-stone-600'>
-              <input
-                type='checkbox'
-                checked={previewOnly}
-                onChange={(e) => setPreviewOnly(e.target.checked)}
-                className='h-4 w-4 rounded border-stone-300 accent-emerald-600'
-              />
-              {t('catalog.previewOnly')}
-            </label>
+          <label className='sr-only' htmlFor='landing-format-select'>
+            {t('catalog.formatLabel')}
+          </label>
+          <select
+            id='landing-format-select'
+            value={format}
+            onChange={(e) => setFormat(e.target.value as LandingFormatFilter)}
+            className='min-h-9 rounded-lg border border-stone-200/80 bg-white px-3 text-sm text-[#171717] focus-visible:outline-2 focus-visible:outline-[#171717]'
+          >
+            <option value='all'>{t('catalog.formatAll')}</option>
+            <option value='manga'>{t('catalog.formatManga')}</option>
+            <option value='webtoon'>{t('catalog.formatWebtoon')}</option>
+          </select>
+        </div>
+
+        <div className='flex flex-wrap items-center justify-between gap-3'>
+          <div className='flex flex-wrap items-center gap-2'>
+            {(
+              [
+                ['manga', 'catalog.formatManga', BookOpen],
+                ['webtoon', 'catalog.formatWebtoon', GalleryVerticalEnd],
+              ] as const
+            ).map(([value, key, Icon]) => (
+              <button
+                key={value}
+                type='button'
+                aria-pressed={format === value}
+                onClick={() => toggleFormat(value)}
+                className={cn(
+                  'inline-flex min-h-9 items-center gap-2 rounded-lg border px-3 text-sm font-medium transition-colors',
+                  format === value
+                    ? 'border-[#171717] bg-[#171717] text-white'
+                    : 'border-stone-200/80 bg-white text-stone-600 hover:text-[#171717]',
+                )}
+              >
+                <Icon className='w-4 h-4' aria-hidden='true' />
+                {t(key)}
+              </button>
+            ))}
             {searchQuery.trim() && (
               <span className='inline-flex items-center gap-2 rounded-full bg-[#FAF8F5] px-3 py-1 text-sm text-stone-600'>
                 <Search className='w-3.5 h-3.5' aria-hidden='true' />
@@ -158,13 +184,40 @@ export const PreviewCatalogSection: React.FC<PreviewCatalogSectionProps> = ({
               </span>
             )}
           </div>
-        </div>
-
-        {loading ? (
-          <ul
-            className='mt-8 grid grid-cols-2 gap-6 md:grid-cols-3 lg:grid-cols-4'
-            aria-busy='true'
+          <button
+            type='button'
+            role='switch'
+            aria-checked={previewOnly}
+            onClick={() => setPreviewOnly((v) => !v)}
+            className='inline-flex min-h-9 items-center gap-3 text-sm font-medium text-stone-600'
           >
+            {t('catalog.previewOnly')}
+            <span
+              aria-hidden='true'
+              className={cn(
+                'relative h-6 w-11 rounded-full transition-colors',
+                previewOnly ? 'bg-[#F97316]' : 'bg-stone-300',
+              )}
+            >
+              <span
+                className={cn(
+                  'absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-[left]',
+                  previewOnly ? 'left-[22px]' : 'left-0.5',
+                )}
+              />
+            </span>
+          </button>
+        </div>
+      </div>
+
+      <div
+        className={cn(
+          'mt-6 grid items-start gap-6',
+          aside && 'lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_360px]',
+        )}
+      >
+        {loading ? (
+          <ul className='grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4' aria-busy='true'>
             {Array.from({ length: 8 }, (_, i) => (
               <li key={i} className='space-y-2'>
                 <div className='aspect-[3/4] animate-pulse rounded-xl bg-stone-200/70' />
@@ -173,7 +226,7 @@ export const PreviewCatalogSection: React.FC<PreviewCatalogSectionProps> = ({
             ))}
           </ul>
         ) : visible.length === 0 ? (
-          <div className='mt-10 rounded-xl border border-dashed border-stone-200 bg-[#FAF8F5] px-6 py-12 text-center'>
+          <div className='rounded-xl border border-dashed border-stone-200 bg-[#FAF8F5] px-6 py-12 text-center'>
             <p className='text-sm text-stone-600'>{t('catalog.empty')}</p>
             <button
               type='button'
@@ -184,20 +237,25 @@ export const PreviewCatalogSection: React.FC<PreviewCatalogSectionProps> = ({
             </button>
           </div>
         ) : (
-          <ul className='mt-8 grid grid-cols-2 gap-6 md:grid-cols-3 lg:grid-cols-4'>
+          <ul className='grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4'>
             {visible.map((s) => {
               const b = badge(s);
+              const active = s.id === selectedId;
               return (
                 <li key={s.id}>
                   <button
                     type='button'
                     onClick={() => onOpenSeries(s)}
                     aria-label={t('catalog.openSeries', { title: s.title })}
+                    aria-current={active ? 'true' : undefined}
                     className='group block w-full rounded-xl text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#171717]'
                   >
                     <LandingCover
                       series={s}
-                      className='rounded-xl transition-[translate,box-shadow] duration-200 motion-safe:group-hover:-translate-y-1 group-hover:shadow-[0_16px_32px_-16px_rgba(63,42,29,0.4)]'
+                      className={cn(
+                        'rounded-xl transition-[translate,box-shadow] duration-200 motion-safe:group-hover:-translate-y-1 group-hover:shadow-[0_16px_32px_-16px_rgba(63,42,29,0.4)]',
+                        active && 'ring-2 ring-[#F97316] ring-offset-2',
+                      )}
                     >
                       {b && (
                         <span
@@ -210,28 +268,29 @@ export const PreviewCatalogSection: React.FC<PreviewCatalogSectionProps> = ({
                         </span>
                       )}
                     </LandingCover>
-                    <p className='mt-3 truncate text-sm font-bold text-[#171717]'>{s.title}</p>
+                    <p className='mt-2 truncate text-sm font-bold text-[#171717]'>{s.title}</p>
                     <p className='truncate text-xs text-stone-500'>{s.studioName}</p>
-                    <p className='mt-1 flex items-center gap-2 font-mono text-xs text-stone-500'>
-                      {s.chapterCount > 0 && (
-                        <span>{t('catalog.latest', { number: s.chapterCount })}</span>
-                      )}
-                      {s.rating != null && (
-                        <span className='inline-flex items-center gap-0.5'>
-                          <Star
-                            className='w-3.5 h-3.5 fill-amber-400 text-amber-400'
-                            aria-hidden='true'
-                          />
-                          {ratingFormat.format(s.rating)}
-                        </span>
-                      )}
-                    </p>
+                    {s.chapterCount > 0 && (
+                      <p className='font-mono text-xs text-stone-500'>
+                        {t('catalog.latestOf', { number: s.chapterCount })}
+                      </p>
+                    )}
+                    {s.rating != null && (
+                      <p className='inline-flex items-center gap-1 text-xs font-semibold tabular-nums text-[#171717]'>
+                        <Star
+                          className='w-3.5 h-3.5 fill-amber-400 text-amber-400'
+                          aria-hidden='true'
+                        />
+                        {ratingFormat.format(s.rating)}
+                      </p>
+                    )}
                   </button>
                 </li>
               );
             })}
           </ul>
         )}
+        {aside && <div className='hidden lg:block'>{aside}</div>}
       </div>
     </LandingSection>
   );
