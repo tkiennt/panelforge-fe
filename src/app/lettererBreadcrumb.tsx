@@ -10,7 +10,7 @@ import { chapterService } from '@/services/chapter.service';
 
 export interface LettererBreadcrumbProps {
   workspaceId?: string;
-  activeWorkspace?: WorkspaceDto | null;
+  activeWorkspace?: { id?: string; name: string } | WorkspaceDto | null;
   activeSeries?: { title?: string; subtitle?: string } | null;
   seriesId?: string;
   chapterId?: string;
@@ -73,17 +73,17 @@ export const LettererBreadcrumb: React.FC<LettererBreadcrumbProps> = ({
   const chapterDisplay = resolvedChapterNumber ? `Ch.${resolvedChapterNumber}` : '';
 
   const tabLabels: Record<string, string> = {
-    letter: t('letterer.tabs.letter', 'Đặt chữ'),
-    loc: t('letterer.tabs.loc', 'Bản dịch'),
-    script: t('letterer.tabs.script', 'Kịch bản'),
-    pipe: t('letterer.tabs.pipe', 'Tiến độ chương'),
+    letter: t('navigation.letterer.tabLetter', 'Đặt chữ'),
+    loc: t('navigation.letterer.tabLoc', 'Bản dịch'),
+    script: t('navigation.letterer.tabScript', 'Kịch bản'),
+    pipe: t('navigation.letterer.tabPipe', 'Tiến độ chương'),
   };
   const tabLabel = tabLabels[tabParam] || tabLabels.letter;
 
   return (
     <nav
       className='flex items-center text-xs font-semibold text-stone-900 min-w-0'
-      aria-label='Letterer breadcrumb'
+      aria-label={t('navigation.breadcrumbs.letterer', 'Letterer breadcrumb')}
       data-testid='letterer-breadcrumb'
     >
       <StudioSwitcher
@@ -114,7 +114,9 @@ export const LettererBreadcrumb: React.FC<LettererBreadcrumbProps> = ({
             title={t('navigation.header.goToSeries', 'Chuyển đến Series Workspace')}
           >
             <BookOpen className='w-4 h-4 text-orange-600 shrink-0' />
-            <span className='truncate'>{activeSeries?.title || 'Active Series'}</span>
+            <span className='truncate'>
+              {activeSeries?.title || t('navigation.breadcrumbs.activeSeries', 'Active Series')}
+            </span>
           </button>
 
           {isProduction ? (

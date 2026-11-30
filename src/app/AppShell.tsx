@@ -934,7 +934,7 @@ export function AppShell({
               {
                 icon: Kanban,
                 label: t('navigation.letterer.chapterProduction', 'Sản xuất chương'),
-                href: `/workspaces/${workspaceId}/series/${seriesId}/production`,
+                href: `/workspaces/${workspaceId}/series/${seriesId}/letterer`,
                 isActive:
                   location.pathname.includes('/production') ||
                   location.pathname.includes('/letterer'),
@@ -991,16 +991,21 @@ export function AppShell({
           };
         });
 
-        return [
+        const sections: { section: string; items: any[] }[] = [
           {
             section: t('navigation.letterer.myGroup', 'CỦA TÔI'),
             items: studioItems,
           },
-          {
+        ];
+
+        if (seriesItems.length > 0) {
+          sections.push({
             section: t('navigation.letterer.seriesGroup', 'SERIES'),
             items: seriesItems,
-          },
-        ];
+          });
+        }
+
+        return sections;
       }
     }
 
@@ -1402,7 +1407,7 @@ export function AppShell({
             ) : effectiveRole === 'LETTERER' ? (
               <LettererBreadcrumb
                 workspaceId={workspaceId}
-                activeWorkspace={activeWorkspace as any}
+                activeWorkspace={activeWorkspace}
                 activeSeries={effectiveActiveSeries}
                 seriesId={seriesId}
                 chapterId={chapterId}

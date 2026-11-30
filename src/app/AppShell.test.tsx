@@ -83,7 +83,7 @@ describe('AppShell Component', () => {
     expect(within(scriptLink).getByTestId('sidebar-item-readonly-icon')).toBeInTheDocument();
     expect(screen.getByText('Series Bible')).toBeInTheDocument();
     // Artist không được thấy màn Letterer
-    expect(screen.queryByText('Chèn chữ & Bóng thoại')).not.toBeInTheDocument();
+    expect(screen.queryByText('Việc của tôi')).not.toBeInTheDocument();
   });
 
   it('hiển thị mục "Sản xuất chương" cho vai trò LETTERER trong ngữ cảnh Series', () => {
