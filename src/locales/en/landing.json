@@ -414,7 +414,6 @@
   },
   "portal": {
     "studio": {
-      "eyebrow": "For creators & studios",
       "title": "Not just for reading. This is where studios run and publish their comics.",
       "subtitle": "Writers, artists, letterers and editors work on one series together, from script to release day.",
       "script": {
@@ -432,10 +431,31 @@
       "publish": {
         "title": "Publish and share revenue",
         "desc": "Package in several formats and sell chapters directly to readers on PanelForge."
+      },
+      "label": "For studios",
+      "demoTag": "Illustration",
+      "demo": {
+        "scriptRef": "Page 3 · Panel 2",
+        "scriptAction": "Close-up: Aiko grips the train ticket.",
+        "scriptSpeaker": "Aiko",
+        "scriptLine": "This time I won’t miss the train.",
+        "bibleName": "Aiko",
+        "bibleRole": "Main character",
+        "bibleTrait1": "Short hair",
+        "bibleTrait2": "Red scarf",
+        "bibleCheck": "Matches the Bible",
+        "page": "P.",
+        "sketch": "Sketch",
+        "ink": "Inking",
+        "color": "Coloring",
+        "letter": "Lettering",
+        "chapter": "Ch.3",
+        "chapterTitle": "The last train",
+        "released": "Released",
+        "price": "5.000 ₫"
       }
     },
     "pricing": {
-      "eyebrow": "Open your studio",
       "title": "Pricing",
       "subtitle": "Reading is always free. When you want to produce comics, buy a Studio package: pay once and get storage and AI credits added to your pool.",
       "freeName": "Reader",
@@ -456,7 +476,24 @@
       "loadFailed": "Could not load Studio packages.",
       "retry": "Try again",
       "notePool": "Storage and AI tokens add up in your pool and do not expire monthly. Later, buy add-on storage or AI token packs whenever you need them.",
-      "notePay": "Pay with your PanelForge Wallet, top up via VietQR."
+      "notePay": "Pay with your PanelForge Wallet, top up via VietQR.",
+      "label": "Pricing",
+      "placeholder": "Loading Studio packages…",
+      "compareTitle": "What you get",
+      "compareBenefit": "Benefit",
+      "compareReader": "Reader",
+      "compareStudio": "Studio package",
+      "rowRead": "Free previews and single-chapter purchases",
+      "rowShelf": "Library and reading history",
+      "rowStudios": "Create many studios",
+      "rowStorage": "Artwork storage",
+      "rowTokens": "AI tokens for consistency checks",
+      "rowPay": "How you pay",
+      "byPlan": "Per package",
+      "free": "Free",
+      "oncePay": "One-time purchase",
+      "yes": "Yes",
+      "no": "No"
     },
     "footer": {
       "desc": "A place to read manga and webtoons, and a workshop where studios produce and publish comics.",
@@ -570,6 +607,12 @@
           "p1": "PanelForge may update these terms when features or regulations change. The update date is shown at the top of the page; continuing to use the service means you accept the new version."
         }
       }
+    },
+    "cta": {
+      "title": "Read a chapter now, or open your first studio.",
+      "subtitle": "Previews need no account. Opening a studio needs a sign-in and a Studio package.",
+      "read": "Start reading",
+      "studio": "Open a studio"
     }
   }
 }
