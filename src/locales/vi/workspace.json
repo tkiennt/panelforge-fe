@@ -957,5 +957,64 @@
     "overdue": "Quá hạn",
     "due": "Hạn {date}",
     "openMyWork": "Việc của tôi"
+  },
+  "producerStudioOverview": {
+    "header": {
+      "greeting": "Chào {name}",
+      "defaultTitle": "Tổng quan studio",
+      "subtitle": "Hôm nay có {count} việc cần bạn quyết định",
+      "subtitleLoading": "…",
+      "subtitleError": "Hôm nay có việc cần bạn quyết định",
+      "subtitleEmpty": "Không có việc cần bạn quyết định",
+      "newSeriesBtn": "+ Series mới"
+    },
+    "kpi": {
+      "inProgress": "Chương đang làm",
+      "inProgressSub": "{pre} tiền SX · {prod} sản xuất · {post} hậu kỳ",
+      "openCr": "Yêu cầu sửa đang mở",
+      "missingData": "Thiếu dữ liệu của {count} series",
+      "retry": "Thử lại"
+    },
+    "todos": {
+      "panelTitle": "Cần bạn làm",
+      "panelNote": "quan trọng trước",
+      "loadError": "Không thể tải danh sách việc",
+      "empty": "Không có việc cần bạn quyết định",
+      "startProductionTitle": "Quyết định bắt đầu sản xuất",
+      "startProductionBtn": "Xem tiền sản xuất",
+      "readinessError": "Chưa tải được điều kiện",
+      "lockTitle": "Chốt chương",
+      "lockBtn": "Mở hậu kỳ",
+      "handoffTitle": "Bàn giao Publisher",
+      "handoffBtn": "Mở hậu kỳ",
+      "overdueTitle": "{count} việc trễ hạn",
+      "overdueDesc": "Có công đoạn trễ hạn hoàn thành",
+      "overdueBtn": "Xem nhân sự",
+      "storageTitle": "Studio sắp đầy lưu trữ",
+      "storageDesc": "Đã dùng {used}/{quota} GB ({percent}%)",
+      "inviteTitle": "Lời mời chưa nhận",
+      "inviteDaysAgo": "gửi {days} ngày trước",
+      "inviteBtn": "Gửi lại",
+      "inviteSuccess": "Đã gửi lại lời mời",
+      "inviteError": "Không thể gửi lại lời mời"
+    },
+    "status": {
+      "panelTitle": "Tình trạng việc theo series",
+      "panelNote": "trang × công đoạn đang mở",
+      "noProdChapter": "Chưa có chương sản xuất",
+      "mostFix": "{series} Ch.{chapter} đang có nhiều việc cần sửa nhất.",
+      "loadError": "Không thể tải tiến độ"
+    },
+    "series": {
+      "sectionTitle": "Series của studio",
+      "sectionSub": "chọn để mở tài nguyên và sản xuất chương",
+      "publishedAndActive": "{rel} đã phát hành · {act} đang làm",
+      "phasePre": "Tiền SX",
+      "phaseProd": "Sản xuất",
+      "phasePost": "Hậu kỳ",
+      "due": "Hạn {date}",
+      "empty": "Không có series nào.",
+      "emptyFiltered": "Không tìm thấy bộ truyện phù hợp."
+    }
   }
 }

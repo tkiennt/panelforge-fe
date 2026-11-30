@@ -957,5 +957,64 @@
     "overdue": "Overdue",
     "due": "Due {date}",
     "openMyWork": "My work"
+  },
+  "producerStudioOverview": {
+    "header": {
+      "greeting": "Hello {name}",
+      "defaultTitle": "Studio Overview",
+      "subtitle": "Today there are {count} decisions requiring your action",
+      "subtitleLoading": "…",
+      "subtitleError": "Today there are decisions requiring your action",
+      "subtitleEmpty": "No decisions requiring your action",
+      "newSeriesBtn": "+ New Series"
+    },
+    "kpi": {
+      "inProgress": "Chapters in Progress",
+      "inProgressSub": "{pre} pre-prod · {prod} production · {post} post-prod",
+      "openCr": "Open Change Requests",
+      "missingData": "Missing data for {count} series",
+      "retry": "Retry"
+    },
+    "todos": {
+      "panelTitle": "Needs Your Action",
+      "panelNote": "urgent first",
+      "loadError": "Failed to load task list",
+      "empty": "No decisions requiring your action",
+      "startProductionTitle": "Decide to Start Production",
+      "startProductionBtn": "View Pre-production",
+      "readinessError": "Failed to load readiness checks",
+      "lockTitle": "Sign-off Chapter",
+      "lockBtn": "Open Post-production",
+      "handoffTitle": "Hand off to Publisher",
+      "handoffBtn": "Open Post-production",
+      "overdueTitle": "{count} overdue tasks",
+      "overdueDesc": "Tasks are past due date",
+      "overdueBtn": "View Members",
+      "storageTitle": "Studio storage nearing capacity",
+      "storageDesc": "Used {used}/{quota} GB ({percent}%)",
+      "inviteTitle": "Pending Invitation",
+      "inviteDaysAgo": "sent {days} days ago",
+      "inviteBtn": "Resend",
+      "inviteSuccess": "Invitation resent",
+      "inviteError": "Failed to resend invitation"
+    },
+    "status": {
+      "panelTitle": "Work Status by Series",
+      "panelNote": "open pages × stages",
+      "noProdChapter": "No chapter in production",
+      "mostFix": "{series} Ch.{chapter} currently has the most rework required.",
+      "loadError": "Failed to load progress"
+    },
+    "series": {
+      "sectionTitle": "Studio Series",
+      "sectionSub": "select to open resources and chapter production",
+      "publishedAndActive": "{rel} published · {act} in progress",
+      "phasePre": "Pre-prod",
+      "phaseProd": "Production",
+      "phasePost": "Post-prod",
+      "due": "Due {date}",
+      "empty": "No series yet.",
+      "emptyFiltered": "No matching series found."
+    }
   }
 }

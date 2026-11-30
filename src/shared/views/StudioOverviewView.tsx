@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { QueryClientContext } from '@tanstack/react-query';
 import {
   Briefcase,
   ChevronRight,
@@ -42,6 +43,8 @@ import { StudioScheduleTab } from './studio-overview/StudioScheduleTab';
 import { StudioAuditTab } from './studio-overview/StudioAuditTab';
 import { StudioAutomationTab } from './studio-overview/StudioAutomationTab';
 import { MemberSeriesPortal } from './studio-overview/MemberSeriesPortal';
+import { ProducerStudioOverview } from '@/roles/producer/views/ProducerStudioOverview';
+import { isMemberPending } from '@/roles/producer/lib/studioOverview';
 import { StudioSwitcher } from '@/shared/components/StudioSwitcher';
 import { Alert, Button, Card, CountChip } from '@/shared/ui';
 import {
@@ -62,6 +65,7 @@ type StudioTab = (typeof STUDIO_TABS)[number];
 
 export const StudioOverviewView: React.FC = () => {
   const navigate = useNavigate();
+  const queryClient = React.useContext(QueryClientContext);
   const { t, lang } = useTranslation();
   const confirm = useConfirm();
   const { workspaceId } = useParams();
@@ -241,9 +245,7 @@ export const StudioOverviewView: React.FC = () => {
             .toUpperCase()
         : 'ME';
 
-      const statusKey = String(m.status ?? '').toLowerCase();
-      const isPending =
-        statusKey === '0' || statusKey === 'pending' || m.isEmailConfirmed === false;
+      const isPending = isMemberPending(m);
 
       return {
         id: m.userId,
@@ -450,6 +452,9 @@ export const StudioOverviewView: React.FC = () => {
 
       setSeriesList((prev) => [created, ...prev]);
       setCreateSeriesModalOpen(false);
+      void queryClient?.invalidateQueries({
+        queryKey: ['workspace', activeWorkspace.id, 'seriesList'],
+      });
       setNewSeriesTitle('');
       setNewSeriesSynopsis('');
       setNewSeriesStoryArc('');
@@ -483,6 +488,9 @@ export const StudioOverviewView: React.FC = () => {
     try {
       const file = await systemImageToFile(img);
       setSeriesCover(target.id, await seriesService.setCover(target.id, file));
+      void queryClient?.invalidateQueries({
+        queryKey: ['workspace', activeWorkspace?.id || workspaceId, 'seriesList'],
+      });
       showToast(t('workspace.overviewView.coverUpdatedTitle'), `${target.title}: ${img.name}`);
       setCoverPickerSeries(null);
     } catch (err: any) {
@@ -496,6 +504,9 @@ export const StudioOverviewView: React.FC = () => {
     try {
       await seriesService.clearCover(seriesId);
       setSeriesCover(seriesId, null);
+      void queryClient?.invalidateQueries({
+        queryKey: ['workspace', activeWorkspace?.id || workspaceId, 'seriesList'],
+      });
       showToast(
         t('workspace.overviewView.coverClearedTitle'),
         t('workspace.overviewView.coverClearedDesc'),
@@ -564,6 +575,9 @@ export const StudioOverviewView: React.FC = () => {
 
       setSeriesList((prev) => prev.map((s) => (s.id === finalSeries.id ? finalSeries : s)));
       setEditingSeries(null);
+      void queryClient?.invalidateQueries({
+        queryKey: ['workspace', activeWorkspace?.id || workspaceId, 'seriesList'],
+      });
       showToast(
         t('workspace.overviewView.updateSeriesSuccessTitle'),
         t('workspace.overviewView.updateSeriesSuccessDesc', { title: finalSeries.title }),
@@ -591,6 +605,9 @@ export const StudioOverviewView: React.FC = () => {
     try {
       await seriesService.deleteSeries(series.id);
       setSeriesList((prev) => prev.filter((s) => s.id !== series.id));
+      void queryClient?.invalidateQueries({
+        queryKey: ['workspace', activeWorkspace?.id || workspaceId, 'seriesList'],
+      });
       toast.success(
         t('workspace.overviewView.deleteSeriesSuccessTitle'),
         t('workspace.overviewView.deleteSeriesSuccessDesc', { title: series.title }),
@@ -871,76 +888,7 @@ export const StudioOverviewView: React.FC = () => {
         <div className='space-y-5'>
           {/* TAB 1: Series Projects View */}
           {activeTab === 'series' && (
-            <div
-              role='tabpanel'
-              id='tabpanel-series'
-              aria-labelledby='tab-series'
-              className='space-y-5'
-            >
-              <Card className='px-4 py-3 sm:px-5'>
-                <div className='flex flex-wrap items-center justify-between gap-x-4 gap-y-3'>
-                  <div className='flex min-w-0 items-center gap-3.5'>
-                    <div
-                      className='grid size-10 shrink-0 place-items-center rounded-xl border border-head-line bg-head-wash text-accent-dark'
-                      aria-hidden='true'
-                    >
-                      <Layers className='size-5' />
-                    </div>
-                    <div className='min-w-0'>
-                      <div className='flex flex-wrap items-center gap-2'>
-                        <h1 className='font-serif text-xl sm:text-2xl font-bold leading-tight text-stone-900'>
-                          {t('workspace.studioHub.series.pageTitle')}
-                        </h1>
-                        <CountChip className='tabular-nums'>
-                          {t('workspace.studioHub.series.metaContent', {
-                            series: numberFmt.format(seriesList.length),
-                            chapters: numberFmt.format(totalChapters),
-                          })}
-                        </CountChip>
-                      </div>
-                      <div className='mt-0.5'>
-                        <button
-                          type='button'
-                          onClick={() => setActiveTab('members')}
-                          data-testid='studio-hub-members-link'
-                          className='focus-ring inline-flex items-center gap-1 rounded-sm text-xs font-semibold text-stone-600 hover:text-accent-dark transition-studio cursor-pointer tabular-nums'
-                        >
-                          <Users className='size-3.5 shrink-0 text-stone-400' aria-hidden='true' />
-                          <span>
-                            {t('workspace.studioHub.series.metaMembers', {
-                              members: numberFmt.format(members.length),
-                            })}
-                          </span>
-                          <ChevronRight
-                            className='size-3.5 shrink-0 text-stone-400'
-                            aria-hidden='true'
-                          />
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className='flex flex-1 flex-wrap items-center justify-between gap-3 sm:justify-end xl:flex-initial xl:shrink-0'>
-                    <SeriesResourceStrip
-                      storageUsed={storageUsed}
-                      storageQuota={storageQuota}
-                      usage={workspaceUsage}
-                    />
-                    {isProducerOrAdmin && (
-                      <Button
-                        variant='primary'
-                        leadingIcon={<Plus aria-hidden='true' />}
-                        onClick={() => setCreateSeriesModalOpen(true)}
-                        data-testid='studio-hub-create-series'
-                        className='shrink-0 whitespace-nowrap cursor-pointer'
-                      >
-                        {t('workspace.studioHub.series.createCta')}
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              </Card>
-
+            <div className='space-y-5'>
               {/* Error Message with Retry */}
               {loadError && (
                 <Alert tone='danger' className='text-xs sm:text-sm'>
@@ -958,49 +906,130 @@ export const StudioOverviewView: React.FC = () => {
                 </Alert>
               )}
 
-              {/* Search, Filter & Sort Toolbar */}
-              <SeriesFilterBar
-                viewMode={seriesViewMode}
-                onViewModeChange={handleSeriesViewMode}
-                searchQuery={searchQuery}
-                onSearchChange={setSearchQuery}
-                onClearSearch={() => setSearchQuery('')}
-                genreFilter={genreFilter}
-                onGenreFilterChange={setGenreFilter}
-                availableGenres={availableGenres}
-                directionFilter={directionFilter}
-                onDirectionFilterChange={setDirectionFilter}
-                statusFilter={statusFilter}
-                onStatusFilterChange={setStatusFilter}
-                statusCounts={statusCounts}
-                sortBy={sortBy}
-                onSortByChange={setSortBy}
-                isFiltering={isFiltering}
-                onClearFilters={handleClearFilters}
-              />
+              {isProducerOrAdmin ? (
+                <ProducerStudioOverview
+                  workspaceId={activeWorkspace?.id || workspaceId || ''}
+                  storageUsed={storageUsed}
+                  storageQuota={storageQuota}
+                  workspaceUsage={workspaceUsage}
+                  onCreateSeries={() => setCreateSeriesModalOpen(true)}
+                  onOpenPipeline={(ser) => setSelectedPipelineSeries(ser)}
+                  onOpenPresets={(ser) => setSelectedPresetsSeries(ser)}
+                  onOpenMembers={(ser) => setSelectedMembersSeries(ser)}
+                  onPickCover={(ser) => setCoverPickerSeries(ser)}
+                  onClearCover={(sId) => void handleClearCover(sId)}
+                  onEditSeries={handleOpenEditSeries}
+                  onDeleteSeries={handleDeleteSeries}
+                  onSwitchTab={setActiveTab}
+                />
+              ) : (
+                <div
+                  role='tabpanel'
+                  id='tabpanel-series'
+                  aria-labelledby='tab-series'
+                  className='space-y-5'
+                >
+                  <Card className='px-4 py-3 sm:px-5'>
+                    <div className='flex flex-wrap items-center justify-between gap-x-4 gap-y-3'>
+                      <div className='flex min-w-0 items-center gap-3.5'>
+                        <div
+                          className='grid size-10 shrink-0 place-items-center rounded-xl border border-head-line bg-head-wash text-accent-dark'
+                          aria-hidden='true'
+                        >
+                          <Layers className='size-5' />
+                        </div>
+                        <div className='min-w-0'>
+                          <div className='flex flex-wrap items-center gap-2'>
+                            <h1 className='font-serif text-xl sm:text-2xl font-bold leading-tight text-stone-900'>
+                              {t('workspace.studioHub.series.pageTitle')}
+                            </h1>
+                            <CountChip className='tabular-nums'>
+                              {t('workspace.studioHub.series.metaContent', {
+                                series: numberFmt.format(seriesList.length),
+                                chapters: numberFmt.format(totalChapters),
+                              })}
+                            </CountChip>
+                          </div>
+                          <div className='mt-0.5'>
+                            <button
+                              type='button'
+                              onClick={() => setActiveTab('members')}
+                              data-testid='studio-hub-members-link'
+                              className='focus-ring inline-flex items-center gap-1 rounded-sm text-xs font-semibold text-stone-600 hover:text-accent-dark transition-studio cursor-pointer tabular-nums'
+                            >
+                              <Users
+                                className='size-3.5 shrink-0 text-stone-400'
+                                aria-hidden='true'
+                              />
+                              <span>
+                                {t('workspace.studioHub.series.metaMembers', {
+                                  members: numberFmt.format(members.length),
+                                })}
+                              </span>
+                              <ChevronRight
+                                className='size-3.5 shrink-0 text-stone-400'
+                                aria-hidden='true'
+                              />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
 
-              <SeriesShelf
-                loading={loading}
-                totalCount={seriesList.length}
-                series={filteredAndSortedSeries}
-                canCreate={isProducerOrAdmin}
-                onCreateSeries={() => setCreateSeriesModalOpen(true)}
-                onClearFilters={handleClearFilters}
-                viewsBySeries={viewsBySeries}
-                viewMode={seriesViewMode}
-                onOpenSeries={handleOpenSeries}
-                openLabel={t(
-                  `workspace.library.open.${isProducer ? 'default' : (wsRole ?? 'default')}`,
-                  t('workspace.library.open.default'),
-                )}
-                onOpenPipeline={(ser) => setSelectedPipelineSeries(ser)}
-                onOpenPresets={(ser) => setSelectedPresetsSeries(ser)}
-                onOpenMembers={(ser) => setSelectedMembersSeries(ser)}
-                onPickCover={(ser) => setCoverPickerSeries(ser)}
-                onClearCover={(sId) => void handleClearCover(sId)}
-                onEditSeries={handleOpenEditSeries}
-                onDeleteSeries={handleDeleteSeries}
-              />
+                      <div className='flex flex-1 flex-wrap items-center justify-between gap-3 sm:justify-end xl:flex-initial xl:shrink-0'>
+                        <SeriesResourceStrip
+                          storageUsed={storageUsed}
+                          storageQuota={storageQuota}
+                          usage={workspaceUsage}
+                        />
+                      </div>
+                    </div>
+                  </Card>
+
+                  {/* Search, Filter & Sort Toolbar */}
+                  <SeriesFilterBar
+                    viewMode={seriesViewMode}
+                    onViewModeChange={handleSeriesViewMode}
+                    searchQuery={searchQuery}
+                    onSearchChange={setSearchQuery}
+                    onClearSearch={() => setSearchQuery('')}
+                    genreFilter={genreFilter}
+                    onGenreFilterChange={setGenreFilter}
+                    availableGenres={availableGenres}
+                    directionFilter={directionFilter}
+                    onDirectionFilterChange={setDirectionFilter}
+                    statusFilter={statusFilter}
+                    onStatusFilterChange={setStatusFilter}
+                    statusCounts={statusCounts}
+                    sortBy={sortBy}
+                    onSortByChange={setSortBy}
+                    isFiltering={isFiltering}
+                    onClearFilters={handleClearFilters}
+                  />
+
+                  <SeriesShelf
+                    loading={loading}
+                    totalCount={seriesList.length}
+                    series={filteredAndSortedSeries}
+                    canCreate={isProducerOrAdmin}
+                    onCreateSeries={() => setCreateSeriesModalOpen(true)}
+                    onClearFilters={handleClearFilters}
+                    viewsBySeries={viewsBySeries}
+                    viewMode={seriesViewMode}
+                    onOpenSeries={handleOpenSeries}
+                    openLabel={t(
+                      `workspace.library.open.${isProducer ? 'default' : (wsRole ?? 'default')}`,
+                      t('workspace.library.open.default'),
+                    )}
+                    onOpenPipeline={(ser) => setSelectedPipelineSeries(ser)}
+                    onOpenPresets={(ser) => setSelectedPresetsSeries(ser)}
+                    onOpenMembers={(ser) => setSelectedMembersSeries(ser)}
+                    onPickCover={(ser) => setCoverPickerSeries(ser)}
+                    onClearCover={(sId) => void handleClearCover(sId)}
+                    onEditSeries={handleOpenEditSeries}
+                    onDeleteSeries={handleDeleteSeries}
+                  />
+                </div>
+              )}
             </div>
           )}
 
