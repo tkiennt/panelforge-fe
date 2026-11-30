@@ -612,6 +612,11 @@ export function AppShell({
                   }
                 : undefined,
           },
+          {
+            icon: Calendar,
+            label: t('navigation.menu.schedule', 'Lịch hạn'),
+            href: `/workspaces/${workspaceId}/schedule`,
+          },
         ];
 
         const seriesItems = editorAssignedSeries.map((s) => {

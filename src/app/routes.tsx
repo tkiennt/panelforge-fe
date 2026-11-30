@@ -216,6 +216,11 @@ const ChapterScrollReviewView = lazy(() =>
     default: m.ChapterScrollReviewView,
   })),
 );
+const EditorScheduleView = lazy(() =>
+  import('@/roles/editor/views/studio/EditorScheduleView').then((m) => ({
+    default: m.EditorScheduleView,
+  })),
+);
 const EditorSeriesOverview = lazy(() =>
   import('@/roles/editor/views/series/EditorSeriesOverview').then((m) => ({
     default: m.EditorSeriesOverview,
@@ -686,6 +691,22 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                   ) : (
                     <Navigate to='..' replace />
                   )
+                }
+              />
+              <Route
+                path='schedule'
+                element={
+                  <RequireWorkspaceRole
+                    allowedRoles={['EDITOR']}
+                    currentWorkspaceRole={currentWorkspaceRole}
+                    currentRole={currentRole}
+                    activeRoles={activeProjectRoles}
+                  >
+                    <EditorScheduleView
+                      currentUserId={currentUserInfo?.id}
+                      workspaceRole={currentWorkspaceRole}
+                    />
+                  </RequireWorkspaceRole>
                 }
               />
               <Route

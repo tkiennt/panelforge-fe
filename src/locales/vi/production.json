@@ -2754,5 +2754,20 @@
     "lot": "{stage} · {n} ô",
     "overdue": "{n} trễ",
     "missingSetup": "{list} chưa phân công đủ."
+  },
+  "schedule": {
+    "title": "Lịch hạn",
+    "subtitle": "Các chương đang làm · 6 tuần · chỉ xem",
+    "loadError": "Không tải được lịch hạn",
+    "chaptersError": "Không tải được chương",
+    "noRows": "Chưa có chương có hạn",
+    "overdue": "Trễ",
+    "soon": "≤ 7 ngày",
+    "today": "Hôm nay {date}",
+    "attention": "Cần chú ý · trễ hoặc còn ≤ 7 ngày",
+    "noAttention": "Không có chương nào sắp tới hạn",
+    "due": "Hạn {date}",
+    "nothingForYou": "Không có mục chờ bạn",
+    "waitingForYou": "{n} mục chờ bạn"
   }
 }

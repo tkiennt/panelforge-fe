@@ -2754,5 +2754,20 @@
     "lot": "{stage} · {n} cells",
     "overdue": "{n} overdue",
     "missingSetup": "{list} not fully assigned."
+  },
+  "schedule": {
+    "title": "Schedule",
+    "subtitle": "Chapters in progress · 6 weeks · view only",
+    "loadError": "Could not load the schedule",
+    "chaptersError": "Could not load chapters",
+    "noRows": "No chapters with a due date",
+    "overdue": "Overdue",
+    "soon": "≤ 7 days",
+    "today": "Today {date}",
+    "attention": "Needs attention · overdue or due within 7 days",
+    "noAttention": "No chapters due soon",
+    "due": "Due {date}",
+    "nothingForYou": "Nothing waiting for you",
+    "waitingForYou": "{n} items waiting for you"
   }
 }
