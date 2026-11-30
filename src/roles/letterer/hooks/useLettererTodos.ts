@@ -4,7 +4,7 @@ import { useTranslation } from '@/lib/i18n';
 import { assignmentService, type MyTaskLotDto } from '@/services/assignment.service';
 import { chapterEditionService, type EditionTaskDto } from '@/services/chapter-edition.service';
 import { formatPageRange } from '@/shared/ui/dashboard/format';
-import { buildArtistDeskUrl } from '@/app/routePaths';
+import { buildLettererDeskUrl } from '@/app/routePaths';
 
 export interface DueInfo {
   days: number;
@@ -229,10 +229,9 @@ export function useLettererTodos(workspaceId: string): UseLettererTodosResult {
           dueDate: lot.dueDate,
           dueInfo,
           actionLabel: t('letterer.todos.actionOpen', 'Mở'),
-          targetUrl: buildArtistDeskUrl(workspaceId, lot.seriesId, {
+          targetUrl: buildLettererDeskUrl(workspaceId, lot.seriesId, {
             chapterId: lot.chapterId,
             page: firstPage,
-            tab: 'lettering',
           }),
           isEditorReviewRequested: true,
         };
@@ -261,10 +260,9 @@ export function useLettererTodos(workspaceId: string): UseLettererTodosResult {
           dueDate: lot.dueDate,
           dueInfo,
           actionLabel: t('letterer.todos.actionContinue', 'Làm tiếp'),
-          targetUrl: buildArtistDeskUrl(workspaceId, lot.seriesId, {
+          targetUrl: buildLettererDeskUrl(workspaceId, lot.seriesId, {
             chapterId: lot.chapterId,
             page: firstPage,
-            tab: 'lettering',
           }),
         };
         todos.push(todo);
@@ -292,10 +290,9 @@ export function useLettererTodos(workspaceId: string): UseLettererTodosResult {
           dueDate: lot.dueDate,
           dueInfo,
           actionLabel: t('letterer.todos.actionStart', 'Bắt đầu'),
-          targetUrl: buildArtistDeskUrl(workspaceId, lot.seriesId, {
+          targetUrl: buildLettererDeskUrl(workspaceId, lot.seriesId, {
             chapterId: lot.chapterId,
             page: firstPage,
-            tab: 'lettering',
           }),
         };
         todos.push(todo);

@@ -9,7 +9,7 @@ import { chapterCastService } from '@/services/chapterCast.service';
 import { elementService } from '@/services/element.service';
 import type { TaskGridDto } from '@/types';
 import type { ChapterProductionPhase } from '@/shared/lib/productionPhase';
-import { buildArtistDeskUrl } from '@/app/routePaths';
+import { buildLettererDeskUrl } from '@/app/routePaths';
 import { rowLineId } from '@/shared/features/script-versions/versionDiff';
 import { toCategoryKey } from '@/shared/features/production/bibleCategory';
 import { EmptyState } from '@/shared/ui/EmptyState';
@@ -401,11 +401,7 @@ export const LettererScriptTab: React.FC<LettererScriptTabProps> = ({
                 variant='primary'
                 onClick={() =>
                   navigate(
-                    buildArtistDeskUrl(workspaceId, seriesId, {
-                      chapterId: chapter.id,
-                      page,
-                      tab: 'lettering',
-                    }),
+                    buildLettererDeskUrl(workspaceId, seriesId, { chapterId: chapter.id, page }),
                   )
                 }
               >

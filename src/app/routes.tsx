@@ -171,6 +171,18 @@ const LettererProductionRedirect: React.FC = () => {
   return <Navigate to={`../production?${next.toString()}`} replace />;
 };
 
+/** Letterer mở `artist/desk?chapterId=&page=` cũ → bàn chữ riêng `letterer/desk?chapter=&page=`. */
+const LettererDeskRedirect: React.FC = () => {
+  const [searchParams] = useSearchParams();
+  const next = new URLSearchParams();
+  const chapter = searchParams.get('chapterId') ?? searchParams.get('chapter');
+  const page = searchParams.get('page');
+  if (chapter) next.set('chapter', chapter);
+  if (page && /^\d+$/.test(page)) next.set('page', page);
+  const qStr = next.toString();
+  return <Navigate to={`../letterer/desk${qStr ? `?${qStr}` : ''}`} replace />;
+};
+
 /** Chuyển hướng tạm thời từ production?chapter= sang chapters?chapterId= */
 const ProductionRedirect: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -246,6 +258,7 @@ const AdminDashboard = lazy(() =>
 const ArtistDeskView = lazy(() =>
   import('@/roles/artist/views/ArtistDeskView').then((m) => ({ default: m.ArtistDeskView })),
 );
+const LettererDeskView = lazy(() => import('@/roles/letterer/views/LettererDeskView'));
 const TranslationDeskView = lazy(
   () => import('@/shared/features/language-edition/TranslationDeskView'),
 );
@@ -1603,7 +1616,34 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
               >
                 <Route
                   path='artist/desk'
-                  element={<ArtistDeskView workspaceRole={currentWorkspaceRole} />}
+                  element={
+                    resolveCurrentWorkspaceRole(
+                      currentWorkspaceRole,
+                      activeProjectRoles,
+                      currentRole,
+                    ) === 'LETTERER' ? (
+                      <LettererDeskRedirect />
+                    ) : (
+                      <ArtistDeskView workspaceRole={currentWorkspaceRole} />
+                    )
+                  }
+                />
+              </Route>
+
+              {/* L09: bàn chữ riêng của Letterer (BR-31: dùng chung logic đặt chữ với bàn vẽ) */}
+              <Route
+                element={
+                  <RequireWorkspaceRole
+                    allowedRoles={['LETTERER']}
+                    currentWorkspaceRole={currentWorkspaceRole}
+                    currentRole={currentRole}
+                    activeRoles={activeProjectRoles}
+                  />
+                }
+              >
+                <Route
+                  path='letterer/desk'
+                  element={<LettererDeskView workspaceRole={currentWorkspaceRole} />}
                 />
               </Route>
 

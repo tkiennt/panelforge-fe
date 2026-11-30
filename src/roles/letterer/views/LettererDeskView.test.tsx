@@ -11,6 +11,13 @@ import { panelService } from '@/services/panel.service';
 import { artworkService } from '@/services/artwork.service';
 import { assignmentService } from '@/services/assignment.service';
 import { aiAgentsService, AiApiError } from '@/services/aiAgents.service';
+import { authService } from '@/services/auth.service';
+import { seriesService } from '@/services/series.service';
+import { pipelineService } from '@/services/pipeline.service';
+import { chapterEditionService } from '@/services/chapter-edition.service';
+import { bibleService } from '@/services/bible.service';
+import { chapterCastService } from '@/services/chapterCast.service';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('@/services/chapter.service');
 vi.mock('@/services/page.service');
@@ -19,6 +26,12 @@ vi.mock('@/services/scriptLine.service');
 vi.mock('@/services/panel.service');
 vi.mock('@/services/artwork.service');
 vi.mock('@/services/assignment.service');
+vi.mock('@/services/auth.service');
+vi.mock('@/services/series.service');
+vi.mock('@/services/pipeline.service');
+vi.mock('@/services/chapter-edition.service');
+vi.mock('@/services/bible.service');
+vi.mock('@/services/chapterCast.service');
 vi.mock('@/shared/utils/compositePageRenderer', () => ({
   buildPageComposite: vi.fn().mockResolvedValue({ dataUrl: '', failedImages: 0, mode: 'empty' }),
 }));
@@ -44,6 +57,24 @@ beforeAll(() => {
   });
 });
 
+const DESK_URL = '/workspaces/ws-1/series/series-1/letterer/desk?chapter=chap-1';
+
+const renderDesk = (role: string, url = DESK_URL) =>
+  render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <MemoryRouter initialEntries={[url]}>
+        <Routes>
+          <Route
+            path='/workspaces/:workspaceId/series/:seriesId/letterer/desk'
+            element={<LettererDeskView workspaceRole={role} />}
+          />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+
 describe('LettererDeskView', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -59,6 +90,59 @@ describe('LettererDeskView', () => {
       totalPages: 1,
     } as any);
     vi.mocked(assignmentService.getChangeRequests).mockResolvedValue([]);
+    vi.mocked(assignmentService.fetchChangeRequests).mockResolvedValue([]);
+    vi.mocked(authService.getMe).mockResolvedValue({ id: 'user-1' } as any);
+    vi.mocked(seriesService.getSeriesById).mockResolvedValue({
+      id: 'series-1',
+      title: 'Bão Cát',
+      originalLanguage: 'vi',
+      readingDirection: 'RightToLeft',
+    } as any);
+    vi.mocked(chapterEditionService.getMyEditionTasks).mockResolvedValue([]);
+    vi.mocked(bibleService.getSeriesBible).mockResolvedValue({ entries: [] } as any);
+    vi.mocked(chapterCastService.getChapterCast).mockResolvedValue({ entities: [] } as any);
+    vi.mocked(pipelineService.getSeriesPipeline).mockResolvedValue({
+      stages: [
+        {
+          id: 'stage-letter',
+          name: 'Letter',
+          slug: 'letter',
+          stageOrder: 4,
+          track: 'B',
+          allowedRole: 'Letterer',
+          isApprovalGate: true,
+          isInitial: false,
+          isTerminal: false,
+        },
+      ],
+    } as any);
+    vi.mocked(assignmentService.getMyTaskLots).mockResolvedValue([
+      {
+        id: 'lot-1',
+        seriesId: 'series-1',
+        chapterId: 'chap-1',
+        chapterNumber: 1,
+        stageName: 'Letter',
+        assignedRole: 'LETTERER',
+        tasks: [],
+      },
+    ] as any);
+    vi.mocked(assignmentService.getTaskGrid).mockResolvedValue({
+      chapterId: 'chap-1',
+      stages: [{ id: 'stage-letter', name: 'Letter', stageOrder: 4, allowedRole: 'Letterer' }],
+      pages: [{ id: 'page-1', pageNumber: 1 }],
+      tasks: [
+        {
+          id: 'task-letter-1',
+          pipelineStageId: 'stage-letter',
+          pageId: 'page-1',
+          status: 'InProgress',
+          assigneeUserId: 'user-1',
+          isStartable: true,
+        },
+      ],
+      lots: [],
+    } as any);
 
     vi.mocked(chapterService.getChaptersBySeries).mockResolvedValue({
       items: [
@@ -113,24 +197,37 @@ describe('LettererDeskView', () => {
     });
   });
 
-  it('render bàn làm việc Letterer với dropdown chọn chương và trang', async () => {
-    render(
-      <MemoryRouter initialEntries={['/workspaces/ws-1/series/series-1/canvas']}>
-        <Routes>
-          <Route
-            path='/workspaces/:workspaceId/series/:seriesId/canvas'
-            element={<LettererDeskView />}
-          />
-        </Routes>
-      </MemoryRouter>,
-    );
+  // Bố cục mới (lt-03): bàn chữ riêng thay cho bàn vẽ Artist; đọc ?page=N để chọn trang mở đầu.
+  it('render bàn chữ với chương có việc của mình và mở đúng trang theo ?page=', async () => {
+    vi.mocked(pageService.getPagesByChapter).mockResolvedValue([
+      {
+        id: 'page-1',
+        chapterId: 'chap-1',
+        pageNumber: 1,
+        layoutFormat: 'StandardPage',
+        widthPx: 1200,
+        heightPx: 1800,
+        dpi: 600,
+        elementsCount: 0,
+      },
+      {
+        id: 'page-2',
+        chapterId: 'chap-1',
+        pageNumber: 2,
+        layoutFormat: 'StandardPage',
+        widthPx: 1200,
+        heightPx: 1800,
+        dpi: 600,
+        elementsCount: 0,
+      },
+    ]);
 
-    expect(screen.getByTestId('artist-desk')).toBeInTheDocument();
+    renderDesk('LETTERER', `${DESK_URL}&page=2`);
 
+    expect(await screen.findByTestId('letterer-desk')).toBeInTheDocument();
+    expect(await screen.findByRole('option', { name: /Ch\.1 · Khởi đầu/i })).toBeInTheDocument();
     await waitFor(() => {
-      // Tên chương hiện ở bộ chọn chương và ở đầu cột "Script truyện" của tab Letter
-      expect(screen.getAllByText(/Chương 1: Khởi đầu/i).length).toBeGreaterThanOrEqual(1);
-      expect(screen.getByTestId('canva-page-card-1')).toBeInTheDocument();
+      expect(screen.getByRole('button', { current: 'page' })).toHaveTextContent('Trang 2');
     });
   });
 
@@ -215,16 +312,7 @@ describe('LettererDeskView', () => {
       chapterVersion: 3,
     });
 
-    render(
-      <MemoryRouter initialEntries={['/workspaces/ws-1/series/series-1/canvas']}>
-        <Routes>
-          <Route
-            path='/workspaces/:workspaceId/series/:seriesId/canvas'
-            element={<LettererDeskView workspaceRole='LETTERER' />}
-          />
-        </Routes>
-      </MemoryRouter>,
-    );
+    renderDesk('LETTERER');
 
     const bubble = await screen.findByTestId('lettering-element-el-bubble-1');
     fireEvent.click(bubble);
@@ -297,16 +385,7 @@ describe('LettererDeskView', () => {
       ],
     });
 
-    render(
-      <MemoryRouter initialEntries={['/workspaces/ws-1/series/series-1/canvas']}>
-        <Routes>
-          <Route
-            path='/workspaces/:workspaceId/series/:seriesId/canvas'
-            element={<LettererDeskView workspaceRole='ARTIST' />}
-          />
-        </Routes>
-      </MemoryRouter>,
-    );
+    renderDesk('ARTIST');
 
     // CI chậm: panel thuộc tính có thể hiện sau mốc 1 giây mặc định của findBy*.
     fireEvent.click(
@@ -350,16 +429,7 @@ describe('LettererDeskView', () => {
         new AiApiError('Chapter đang ở trạng thái ChapterApproved (chỉ đọc).', 'CONFLICT', 409),
       );
 
-    render(
-      <MemoryRouter initialEntries={['/workspaces/ws-1/series/series-1/canvas']}>
-        <Routes>
-          <Route
-            path='/workspaces/:workspaceId/series/:seriesId/canvas'
-            element={<LettererDeskView workspaceRole='LETTERER' />}
-          />
-        </Routes>
-      </MemoryRouter>,
-    );
+    renderDesk('LETTERER');
 
     fireEvent.click(await screen.findByTestId('lettering-element-el-bubble-1'));
     const shortenBtn = await screen.findByRole('button', { name: /Rút gọn bằng AI/i });

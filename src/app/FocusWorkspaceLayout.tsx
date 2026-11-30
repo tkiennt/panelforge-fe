@@ -505,6 +505,8 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
       !location.pathname.includes('/editor/desk') &&
       !location.pathname.includes('/review-queue') &&
       !location.pathname.includes('/artist'));
+  // L09: bàn chữ có header và cột riêng, chiếm trọn màn hình
+  const isLettererDesk = location.pathname.endsWith('/letterer/desk');
 
   useEffect(() => {
     let alive = true;
@@ -886,7 +888,7 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
         }`}
         data-testid='focus-workspace-layout'
       >
-        {isZenMode && !isWriterScriptEditor ? (
+        {isLettererDesk ? null : isZenMode && !isWriterScriptEditor ? (
           <div
             data-testid='focus-zen-pill'
             className='absolute top-3 right-4 z-50 animate-in fade-in zoom-in-95 duration-200'
@@ -923,7 +925,7 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
         )}
 
         <div className='flex-1 flex flex-col min-w-0 h-full bg-[#FAF9F5] relative overflow-hidden'>
-          {!isZenMode && (
+          {!isZenMode && !isLettererDesk && (
             <FocusStudioHeaderBar
               workspaceId={workspaceId}
               seriesId={seriesId}

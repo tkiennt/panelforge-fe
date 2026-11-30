@@ -1066,7 +1066,7 @@ export function useLetteringBalloons(
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (isTypingTarget()) return;
+      if (e.isComposing || isTypingTarget()) return;
       const mod = e.ctrlKey || e.metaKey;
       const key = e.key.toLowerCase();
       const selected = pageElements.find((el) => el.elementId === selectedElementId);
