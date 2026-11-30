@@ -1137,6 +1137,8 @@
       "viewWorkMockTitle": "Mở việc của thành viên",
       "viewWorkMockDesc": "Xem việc cho {name}",
       "deleteMember": "Xóa thành viên",
+      "changeRoleConfirm": "Xác nhận",
+      "colActions": "Hành động",
       "changeRoleTitle": "Đổi vai trò thành viên",
       "changeRoleDesc": "Đổi vai trò cho {name}",
       "roleUpdatedTitle": "Đã đổi vai trò",

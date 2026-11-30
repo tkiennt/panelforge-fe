@@ -2365,7 +2365,17 @@
       "lateSuffix": "trễ",
       "missingAssignmentWarning": "chưa phân công đủ",
       "stageFallback": "Công đoạn",
-      "defaultMemberName": "Thành viên"
+      "defaultMemberName": "Thành viên",
+      "workBoard": "Việc đang làm",
+      "workload": {
+        "title": "Khối lượng theo người",
+        "colName": "Thành viên",
+        "colRole": "Vai trò",
+        "colOpen": "Việc mở",
+        "colOverdue": "Trễ hạn",
+        "colWaitingReview": "Chờ duyệt",
+        "colDone": "Đã xong"
+      }
     },
     "seriesRevenue": {
       "subtitle": "Thống kê doanh thu và lượt đọc theo ngôn ngữ & chương",
@@ -2622,13 +2632,13 @@
       "progressAria": "Tiến độ chương {number}"
     },
     "workload": {
-      "title": "Khối lượng theo người",
-      "colName": "Thành viên",
+      "title": "Tải việc ê-kíp",
+      "colName": "Tên",
       "colRole": "Vai trò",
-      "colOpen": "Việc mở",
-      "colOverdue": "Trễ hạn",
+      "colOpen": "Đang làm",
+      "colOverdue": "Trễ",
       "colWaitingReview": "Chờ duyệt",
-      "colDone": "Đã xong",
+      "colDone": "Xong",
       "viewAll": "Xem ê-kíp & tải việc"
     }
   },

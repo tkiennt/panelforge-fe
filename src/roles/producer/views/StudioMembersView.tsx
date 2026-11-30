@@ -166,7 +166,7 @@ export const StudioMembersView: React.FC = () => {
         { name: member.fullName || member.email },
         `Đổi vai trò ${member.fullName || member.email} → ${newRole}?`,
       ),
-      confirmText: t('common.confirm', 'Xác nhận'),
+      confirmText: t('producer.members.changeRoleConfirm', 'Xác nhận'),
       cancelText: t('common.cancel', 'Hủy'),
     });
 
@@ -376,7 +376,7 @@ export const StudioMembersView: React.FC = () => {
                 {t('producer.members.colStatus', 'Trạng thái')}
               </th>
               <th scope='col' className='py-2.5 px-4 text-right'>
-                <span className='sr-only'>{t('common.actions', 'Hành động')}</span>
+                <span className='sr-only'>{t('producer.members.colActions', 'Hành động')}</span>
               </th>
             </tr>
           </thead>

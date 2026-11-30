@@ -1137,6 +1137,8 @@
       "viewWorkMockTitle": "Open member tasks",
       "viewWorkMockDesc": "View tasks for {name}",
       "deleteMember": "Remove member",
+      "changeRoleConfirm": "Confirm",
+      "colActions": "Actions",
       "changeRoleTitle": "Change member role",
       "changeRoleDesc": "Change role for {name}",
       "roleUpdatedTitle": "Role updated",

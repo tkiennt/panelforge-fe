@@ -278,7 +278,7 @@ export const SeriesCrewView: React.FC = () => {
               className='focus-ring inline-flex items-center gap-1.5 text-xs text-stone-600 hover:text-stone-900 px-2.5 py-1.5 rounded-lg border border-stone-200 bg-white hover:bg-stone-50 transition-colors shadow-2xs'
             >
               <Kanban className='w-3.5 h-3.5' />
-              <span>{t('seriesDashboard.workBoard', 'Việc đang làm')}</span>
+              <span>{t('producer.crew.workBoard', 'Việc đang làm')}</span>
             </Link>
             <button
               type='button'
@@ -434,29 +434,29 @@ export const SeriesCrewView: React.FC = () => {
 
       {/* Panel 2: Khối lượng theo người (đưa từ SeriesDashboardView vào đây) */}
       <Panel
-        title={t('seriesDashboard.workload.title', 'Khối lượng theo người')}
+        title={t('producer.crew.workload.title', 'Khối lượng theo người')}
         className='p-0 overflow-x-auto'
       >
         <table className='w-full text-sm text-left border-collapse min-w-[640px]'>
           <thead className='text-xs font-semibold text-stone-500 dark:text-stone-400 border-b border-stone-200 dark:border-stone-800 bg-stone-50/50 dark:bg-stone-900/50'>
             <tr>
               <th scope='col' className='px-4 py-2.5 font-semibold'>
-                {t('seriesDashboard.workload.colName', 'Thành viên')}
+                {t('producer.crew.workload.colName', 'Thành viên')}
               </th>
               <th scope='col' className='px-4 py-2.5 font-semibold'>
-                {t('seriesDashboard.workload.colRole', 'Vai trò')}
+                {t('producer.crew.workload.colRole', 'Vai trò')}
               </th>
               <th scope='col' className='px-4 py-2.5 font-semibold text-right'>
-                {t('seriesDashboard.workload.colOpen', 'Việc mở')}
+                {t('producer.crew.workload.colOpen', 'Việc mở')}
               </th>
               <th scope='col' className='px-4 py-2.5 font-semibold text-right'>
-                {t('seriesDashboard.workload.colOverdue', 'Trễ hạn')}
+                {t('producer.crew.workload.colOverdue', 'Trễ hạn')}
               </th>
               <th scope='col' className='px-4 py-2.5 font-semibold text-right'>
-                {t('seriesDashboard.workload.colWaitingReview', 'Chờ duyệt')}
+                {t('producer.crew.workload.colWaitingReview', 'Chờ duyệt')}
               </th>
               <th scope='col' className='px-4 py-2.5 font-semibold text-right'>
-                {t('seriesDashboard.workload.colDone', 'Đã xong')}
+                {t('producer.crew.workload.colDone', 'Đã xong')}
               </th>
             </tr>
           </thead>
