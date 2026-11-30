@@ -949,6 +949,8 @@
     "allRoles": "All roles",
     "loading": "Loading your work…",
     "loadError": "Could not load your work",
+    "retry": "Retry",
+    "editionLoadError": "Could not load translation tasks",
     "empty": "Nothing in this group.",
     "chapter": "Chapter {n}",
     "pages": "Pages {pages}",
