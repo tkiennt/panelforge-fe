@@ -14,22 +14,26 @@ export type SeriesStatusFilter = 'ALL' | 'IN_PROD' | 'PRE_PROD' | 'COMPLETED';
 export type SeriesSortBy = 'recent' | 'az' | 'za' | 'chapters';
 export type SeriesViewMode = 'list' | 'grid';
 
-export interface SeriesFilterBarProps {
+export interface SeriesFilterBarProps<S extends string = SeriesSortBy> {
   searchQuery: string;
   onSearchChange: (value: string) => void;
   onClearSearch: () => void;
-  genreFilter: string;
-  onGenreFilterChange: (value: string) => void;
-  availableGenres: string[];
-  directionFilter: string;
-  onDirectionFilterChange: (value: string) => void;
+  genreFilter?: string;
+  onGenreFilterChange?: (value: string) => void;
+  availableGenres?: string[];
+  directionFilter?: string;
+  onDirectionFilterChange?: (value: string) => void;
   statusFilter?: SeriesStatusFilter;
   onStatusFilterChange?: (value: SeriesStatusFilter) => void;
   statusCounts?: { all: number; inProd: number; preProd: number; completed: number };
-  sortBy: SeriesSortBy;
-  onSortByChange: (value: SeriesSortBy) => void;
-  isFiltering: boolean;
-  onClearFilters: () => void;
+  sortBy: S;
+  onSortByChange: (value: NoInfer<S>) => void;
+  /** Thay bộ sắp xếp mặc định (mới cập nhật / A-Z / Z-A / số chương). */
+  sortOptions?: Array<{ value: S; label: string }>;
+  isFiltering?: boolean;
+  onClearFilters?: () => void;
+  /** Ẩn nút "Bộ lọc" (thể loại, định dạng đọc) cho bản rút gọn. */
+  showFilters?: boolean;
   viewMode?: SeriesViewMode;
   onViewModeChange?: (value: SeriesViewMode) => void;
 }
@@ -65,25 +69,29 @@ const SelectField: React.FC<{
   </div>
 );
 
-export const SeriesFilterBar: React.FC<SeriesFilterBarProps> = ({
+const noop = () => {};
+
+export function SeriesFilterBar<S extends string = SeriesSortBy>({
   searchQuery,
   onSearchChange,
   onClearSearch,
-  genreFilter,
-  onGenreFilterChange,
-  availableGenres,
-  directionFilter,
-  onDirectionFilterChange,
+  genreFilter = 'ALL',
+  onGenreFilterChange = noop,
+  availableGenres = [],
+  directionFilter = 'ALL',
+  onDirectionFilterChange = noop,
   statusFilter = 'ALL',
   onStatusFilterChange,
   statusCounts,
   sortBy,
   onSortByChange,
-  isFiltering,
-  onClearFilters,
+  sortOptions,
+  isFiltering = false,
+  onClearFilters = noop,
+  showFilters = true,
   viewMode = 'list',
   onViewModeChange,
-}) => {
+}: SeriesFilterBarProps<S>) {
   const { t } = useTranslation();
   const menuId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -268,16 +276,30 @@ export const SeriesFilterBar: React.FC<SeriesFilterBarProps> = ({
             id='series-sort-select'
             aria-label={t('workspace.shelf.search.sort')}
             value={sortBy}
-            onChange={(e) => onSortByChange(e.target.value as SeriesSortBy)}
+            onChange={(e) => {
+              const next = (sortOptions ?? []).find((o) => o.value === e.target.value);
+              if (next) onSortByChange(next.value);
+              else onSortByChange(e.target.value as S);
+            }}
             className='focus-ring min-h-9 shrink-0 cursor-pointer rounded-lg border border-stone-200 bg-white py-1.5 pl-3 pr-8 text-xs font-medium text-stone-700 shadow-2xs transition-studio hover:border-head-line font-sans'
           >
-            <option value='recent'>{t('workspace.studioHub.series.sortRecent')}</option>
-            <option value='az'>{t('workspace.studioHub.series.sortAz')}</option>
-            <option value='za'>{t('workspace.studioHub.series.sortZa')}</option>
-            <option value='chapters'>{t('workspace.studioHub.series.sortChapters')}</option>
+            {sortOptions ? (
+              sortOptions.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))
+            ) : (
+              <>
+                <option value='recent'>{t('workspace.studioHub.series.sortRecent')}</option>
+                <option value='az'>{t('workspace.studioHub.series.sortAz')}</option>
+                <option value='za'>{t('workspace.studioHub.series.sortZa')}</option>
+                <option value='chapters'>{t('workspace.studioHub.series.sortChapters')}</option>
+              </>
+            )}
           </select>
 
-          <div className='relative shrink-0'>
+          <div className={showFilters ? 'relative shrink-0' : 'hidden'}>
             <button
               ref={triggerRef}
               type='button'
@@ -416,4 +438,4 @@ export const SeriesFilterBar: React.FC<SeriesFilterBarProps> = ({
       )}
     </div>
   );
-};
+}

@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery, useQueries } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
@@ -37,6 +37,10 @@ import { Button } from '@/shared/ui/Button';
 import { Alert } from '@/shared/ui/Alert';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
+import { SeriesFilterBar } from '@/shared/views/studio-overview/SeriesFilterBar';
+
+const SERIES_FILTER_THRESHOLD = 6;
+type EditorSeriesSort = 'waiting' | 'az';
 
 const KPI_LINK_CLASS = 'focus-ring block rounded-xl';
 const KPI_CARD_LINK_CLASS = 'h-full hover:border-stone-400 dark:hover:border-stone-600';
@@ -58,6 +62,8 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
 }) => {
   const { workspaceId = '' } = useParams<{ workspaceId: string }>();
   const { t, lang } = useTranslation('workspace');
+  const [seriesSearch, setSeriesSearch] = useState('');
+  const [seriesSort, setSeriesSort] = useState<EditorSeriesSort>('waiting');
 
   const resolvedUserId = useMemo(() => {
     if (propUserId !== undefined) return propUserId;
@@ -115,6 +121,28 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
     enabled: Boolean(workspaceId),
     staleTime: 60 * 1000,
   });
+
+  const showSeriesFilter = assignedSeries.length > SERIES_FILTER_THRESHOLD;
+  const visibleSeries = useMemo(() => {
+    if (!showSeriesFilter) return assignedSeries;
+    const needle = seriesSearch.trim().toLocaleLowerCase(lang);
+    const collator = new Intl.Collator(lang);
+    return assignedSeries
+      .filter((s) => !needle || s.title.toLocaleLowerCase(lang).includes(needle))
+      .sort((a, b) =>
+        seriesSort === 'az'
+          ? collator.compare(a.title, b.title)
+          : (editorQueue.countsBySeries[b.id] ?? 0) - (editorQueue.countsBySeries[a.id] ?? 0) ||
+            collator.compare(a.title, b.title),
+      );
+  }, [
+    showSeriesFilter,
+    assignedSeries,
+    seriesSearch,
+    seriesSort,
+    editorQueue.countsBySeries,
+    lang,
+  ]);
 
   // Map progress theo seriesId
   const progressBySeriesId = useMemo(() => {
@@ -587,6 +615,26 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
           </span>
         </h2>
 
+        {showSeriesFilter && (
+          <div className='mb-3'>
+            <SeriesFilterBar<EditorSeriesSort>
+              searchQuery={seriesSearch}
+              onSearchChange={setSeriesSearch}
+              onClearSearch={() => setSeriesSearch('')}
+              sortBy={seriesSort}
+              onSortByChange={setSeriesSort}
+              sortOptions={[
+                {
+                  value: 'waiting',
+                  label: t('editorOverview.sortWaiting', 'Chờ bạn nhiều nhất'),
+                },
+                { value: 'az', label: t('editorOverview.sortAz', 'A-Z') },
+              ]}
+              showFilters={false}
+            />
+          </div>
+        )}
+
         {isLoadingSeries ? (
           <div className='grid grid-cols-3 max-lg:grid-cols-1 gap-3.5'>
             {Array.from({ length: 3 }).map((_, i) => (
@@ -605,7 +653,12 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
             className='grid grid-cols-3 max-lg:grid-cols-1 gap-3.5'
             data-testid='editor-series-grid'
           >
-            {assignedSeries.map((s) => {
+            {visibleSeries.length === 0 && (
+              <div className='col-span-full py-6 text-center text-xs text-stone-400 dark:text-stone-500'>
+                {t('editorOverview.noSeriesMatch', 'Không có series khớp')}
+              </div>
+            )}
+            {visibleSeries.map((s) => {
               const waitingCount = editorQueue.countsBySeries[s.id] ?? 0;
               const chapters = progressBySeriesId.get(s.id)?.chapters ?? [];
               const activeChapters = chapters
