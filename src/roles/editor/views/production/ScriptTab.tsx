@@ -24,7 +24,10 @@ import { Skeleton } from '@/shared/ui/Skeleton';
 import { Button } from '@/shared/ui/Button';
 import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
 import { useToast } from '@/shared/context/ToastContext';
-import { EDITOR_DASHBOARD_QUERY_KEY } from '@/roles/editor/hooks/useEditorQueue';
+import {
+  EDITOR_DASHBOARD_QUERY_KEY,
+  getSeriesReviewStatsQueryKey,
+} from '@/roles/editor/hooks/useEditorQueue';
 import {
   SubmittedScriptPane,
   type ComposerTarget,
@@ -148,6 +151,7 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['script-comments', chapter.id] }),
         queryClient.invalidateQueries({ queryKey: [EDITOR_DASHBOARD_QUERY_KEY, workspaceId] }),
+        queryClient.invalidateQueries({ queryKey: getSeriesReviewStatsQueryKey(seriesId) }),
       ]);
       toast.success(t('production.scriptTab.commentSaved', 'Đã gửi góp ý'));
     } catch (err) {

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useMemo, useCallback } from 'react';
 import { useQuery, useQueries, useQueryClient } from '@tanstack/react-query';
 import { assignmentService, extractError } from '@/services/assignment.service';
-import { EDITOR_DASHBOARD_QUERY_KEY } from './useEditorQueue';
+import { EDITOR_DASHBOARD_QUERY_KEY, getSeriesReviewStatsQueryKey } from './useEditorQueue';
 import {
   getApprovablePageTasks,
   getTargetTaskForLayer,
@@ -729,6 +729,9 @@ export function useStageTaskPageReview({
           seriesId
             ? queryClient.invalidateQueries({ queryKey: ['series-progress', seriesId] })
             : Promise.resolve(),
+          seriesId
+            ? queryClient.invalidateQueries({ queryKey: getSeriesReviewStatsQueryKey(seriesId) })
+            : Promise.resolve(),
           workspaceId
             ? queryClient.invalidateQueries({ queryKey: [EDITOR_DASHBOARD_QUERY_KEY, workspaceId] })
             : Promise.resolve(),
@@ -899,6 +902,9 @@ export function useStageTaskPageReview({
           }),
           seriesId
             ? queryClient.invalidateQueries({ queryKey: ['series-progress', seriesId] })
+            : Promise.resolve(),
+          seriesId
+            ? queryClient.invalidateQueries({ queryKey: getSeriesReviewStatsQueryKey(seriesId) })
             : Promise.resolve(),
           workspaceId
             ? queryClient.invalidateQueries({ queryKey: [EDITOR_DASHBOARD_QUERY_KEY, workspaceId] })

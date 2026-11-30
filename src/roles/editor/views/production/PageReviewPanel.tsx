@@ -11,7 +11,10 @@ import { StatusPill } from '@/shared/ui/dashboard/StatusPill';
 import { ReasonForm } from '@/shared/components/ReasonForm';
 import { assignmentService, extractError } from '@/services/assignment.service';
 import { getDisputeInfo, keepChangeRequest } from '@/services/pending/changeRequestDispute.adapter';
-import { EDITOR_DASHBOARD_QUERY_KEY } from '@/roles/editor/hooks/useEditorQueue';
+import {
+  EDITOR_DASHBOARD_QUERY_KEY,
+  getSeriesReviewStatsQueryKey,
+} from '@/roles/editor/hooks/useEditorQueue';
 import { useToast } from '@/shared/context/ToastContext';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
@@ -181,6 +184,9 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
   const handleActionSuccess = (msg: string) => {
     if (chapterId) {
       queryClient.invalidateQueries({ queryKey: ['change-requests', chapterId] });
+      queryClient.invalidateQueries({
+        queryKey: ['chapters', chapterId, 'changeRequests', 'strict'],
+      });
       queryClient.invalidateQueries({ queryKey: ['task-grid', chapterId] });
       queryClient.invalidateQueries({ queryKey: ['consistency-findings', chapterId] });
     }
@@ -189,6 +195,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
     }
     if (seriesId) {
       queryClient.invalidateQueries({ queryKey: ['series-progress', seriesId] });
+      queryClient.invalidateQueries({ queryKey: getSeriesReviewStatsQueryKey(seriesId) });
     }
     onRetryCr?.();
     onRetryTaskGrid?.();

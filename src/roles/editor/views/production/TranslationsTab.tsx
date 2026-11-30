@@ -16,7 +16,10 @@ import { Button } from '@/shared/ui/Button';
 import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
 import { getLangToken, getLanguageName } from '@/shared/ui/dashboard/statusTokens';
 import { useToast } from '@/shared/context/ToastContext';
-import { EDITOR_DASHBOARD_QUERY_KEY } from '@/roles/editor/hooks/useEditorQueue';
+import {
+  EDITOR_DASHBOARD_QUERY_KEY,
+  getSeriesReviewStatsQueryKey,
+} from '@/roles/editor/hooks/useEditorQueue';
 
 export interface TranslationsTabProps {
   chapter: ChapterDto;
@@ -328,6 +331,9 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['chapter-editions', chapter.id] }),
         queryClient.invalidateQueries({ queryKey: [EDITOR_DASHBOARD_QUERY_KEY, workspaceId] }),
+        queryClient.invalidateQueries({
+          queryKey: getSeriesReviewStatsQueryKey(chapter.seriesId),
+        }),
       ]);
     } catch (err) {
       const msg = errorText(

@@ -14,7 +14,10 @@ import { Button } from '@/shared/ui/Button';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
 import { useToast } from '@/shared/context/ToastContext';
-import { EDITOR_DASHBOARD_QUERY_KEY } from '@/roles/editor/hooks/useEditorQueue';
+import {
+  EDITOR_DASHBOARD_QUERY_KEY,
+  getSeriesReviewStatsQueryKey,
+} from '@/roles/editor/hooks/useEditorQueue';
 import { toCategoryKey } from '@/roles/editor/views/production/ScriptBibleSubTab';
 import { BibleEntryReviewPanel } from './BibleEntryReviewPanel';
 
@@ -227,6 +230,9 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({ wo
                       queryClient.invalidateQueries({ queryKey: ['chapter-readiness'] }),
                       queryClient.invalidateQueries({
                         queryKey: [EDITOR_DASHBOARD_QUERY_KEY, workspaceId],
+                      }),
+                      queryClient.invalidateQueries({
+                        queryKey: getSeriesReviewStatsQueryKey(seriesId),
                       }),
                     ]);
                   }}
