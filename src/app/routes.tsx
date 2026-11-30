@@ -1004,6 +1004,30 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                   }
                 />
                 <Route
+                  path='chapters/:chapterId/review'
+                  element={
+                    <RequireWorkspaceRole
+                      allowedRoles={[
+                        'EDITOR',
+                        'PRODUCER',
+                        'ARTIST',
+                        'LETTERER',
+                        'WRITER',
+                        'ADMINISTRATOR',
+                      ]}
+                      currentWorkspaceRole={currentWorkspaceRole}
+                      currentRole={currentRole}
+                      activeRoles={activeProjectRoles}
+                    >
+                      <ReviewView
+                        currentUserId={currentUserInfo?.id}
+                        workspaceRole={currentWorkspaceRole}
+                        onShowToast={showToast}
+                      />
+                    </RequireWorkspaceRole>
+                  }
+                />
+                <Route
                   path='chapters/:chapterId/review/:taskId'
                   element={
                     <RequireWorkspaceRole
@@ -1045,6 +1069,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
               path='notifications'
               element={
                 <NotificationCenterView
+                  workspaceRole={currentWorkspaceRole}
                   onNavigateToWorkspace={(workspaceId) => navigate(`/workspaces/${workspaceId}`)}
                 />
               }

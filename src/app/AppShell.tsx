@@ -1,4 +1,4 @@
-import React, { useState, useEffect, Suspense } from 'react';
+import React, { useState, useEffect, useRef, Suspense } from 'react';
 import { BrandMark } from '@/shared/components/BrandMark';
 import { Outlet, useNavigate, useLocation, useParams } from 'react-router-dom';
 import { MangaProject, SystemRole, WorkspaceRole } from '@/types';
@@ -62,6 +62,11 @@ import { SidebarDrawer } from '@/shared/components/SidebarDrawer';
 import { getRoleDefaultPath } from '@/roles/roles';
 import { LanguageSwitcher, useTranslation } from '@/lib/i18n';
 import { notificationService } from '@/services/notification.service';
+import {
+  CONNECTED_POLL_INTERVAL_MS,
+  DISCONNECTED_POLL_INTERVAL_MS,
+  notificationHubService,
+} from '@/services/notificationHub.service';
 import { ErrorBoundary } from '@/shared/components/ErrorBoundary';
 import { RouteFallback } from '@/shared/components/RouteFallback';
 import { StudioSwitcher } from '@/shared/components/StudioSwitcher';
@@ -445,7 +450,6 @@ export function AppShell({
       if (isSeriesContext) {
         return [
           {
-
             section: t('navigation.sidebar.chapterProduction', 'SẢN XUẤT CHƯƠNG'),
             items: [
               {
@@ -691,8 +695,12 @@ export function AppShell({
   const rawSections = getNavSections();
 
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
-  // Polling unread notification count for sidebar badge
+  // SignalR đẩy tín hiệu NotificationsChanged + polling dự phòng thích ứng (90s khi kết nối, 30s khi mất kết nối)
   const [unreadNotifications, setUnreadNotifications] = useState<number>(0);
+  const [isNotifHubConnected, setIsNotifHubConnected] = useState<boolean>(() =>
+    notificationHubService.isConnected(),
+  );
+  const fetchUnreadRef = useRef<() => Promise<void>>(async () => {});
 
   useEffect(() => {
     let isMounted = true;
@@ -706,15 +714,32 @@ export function AppShell({
         // silent fallback
       }
     };
+    fetchUnreadRef.current = fetchUnread;
     void fetchUnread();
-    const interval = window.setInterval(() => {
-      if (!document.hidden) void fetchUnread();
-    }, 30_000);
+    const unsubscribe = notificationHubService.subscribe(
+      () => void fetchUnread(),
+      (connected) => {
+        if (isMounted) setIsNotifHubConnected(connected);
+      },
+    );
     return () => {
       isMounted = false;
-      window.clearInterval(interval);
+      unsubscribe();
     };
   }, []);
+
+  useEffect(() => {
+    const intervalMs = isNotifHubConnected
+      ? CONNECTED_POLL_INTERVAL_MS
+      : DISCONNECTED_POLL_INTERVAL_MS;
+    const interval = window.setInterval(() => {
+      if (!document.hidden) {
+        if (!isNotifHubConnected) notificationHubService.ensureConnected();
+        void fetchUnreadRef.current();
+      }
+    }, intervalMs);
+    return () => window.clearInterval(interval);
+  }, [isNotifHubConnected]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -1112,7 +1137,13 @@ export function AppShell({
             <LanguageSwitcher />
 
             {/* Chuông thông báo thật (UC-14): số chưa đọc và danh sách lấy từ Backend */}
-            {!isReader && <NotificationBell workspaceId={workspaceId} seriesId={seriesId} />}
+            {!isReader && (
+              <NotificationBell
+                workspaceId={workspaceId}
+                seriesId={seriesId}
+                workspaceRole={effectiveRole}
+              />
+            )}
 
             {/* User Profile Dropdown Menu */}
             <div className='relative'>

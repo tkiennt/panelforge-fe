@@ -271,10 +271,12 @@
       "toComment": "Make it a note",
       "confirm": "Confirm issue",
       "notAnIssue": "Not an issue",
+      "rejectReason": "Reason it is not an issue (required)",
       "ignore": "Ignore",
       "ignoreReason": "Reason for ignoring (required, e.g. flashback scene)",
       "clarify": "Needs clarification",
       "clarifyQuestion": "Question for the writer",
+      "triageConflict": "This finding was just updated by another check or reviewer. Reload and triage again.",
       "canonTitle": "Script freeze",
       "frozen": "Frozen",
       "notFrozen": "Not frozen",
@@ -287,7 +289,7 @@
       "rejectReopen": "Decline",
       "recheck": "Check again",
       "checkedAt": "Checked at {time} · code rules, no AI",
-      "codeRules": "Code rules, no AI. Runs when the review opens.",
+      "codeRules": "Code rules, no AI. Runs automatically when starting production, accepting an AI script, or when the Producer approves the chapter.",
       "entitiesTitle": "Entities in script ({count})",
       "entitiesSubtitle": "Check artwork & character sheet readiness (Bible Gate)",
       "filterAll": "All ({count})",
@@ -358,6 +360,7 @@
       "approveFailed": "Could not approve",
       "crFailed": "Could not update the change request",
       "triageFailed": "Could not save the triage",
+      "triageConflictTitle": "Triage conflict (409)",
       "checkFailed": "Could not run the consistency check",
       "canonFailed": "Could not update the script state"
     },
@@ -487,6 +490,7 @@
       "similarity": "Similarity {score}% (threshold {threshold}%)",
       "sheet": "Character sheet",
       "artwork": "Artwork",
+      "staleVisualBadge": "Stale – needs image re-check",
       "clarifyQuestion": "Question for the artist",
       "runAi": "Run AI check"
     },
@@ -687,6 +691,7 @@
     "visualTotalPanels": "Total panels",
     "visualPassed": "Matched",
     "visualDeviations": "Deviations",
+    "staleVisualBadge": "Stale – needs image re-check",
     "submissionsModalTitle": "Review Submission History",
     "closeBtn": "Close",
     "checklistItems": {
@@ -903,6 +908,7 @@
     "pageHeader": "Page {number}",
     "commentOnPageBtn": "Comment on page",
     "pageAlt": "Chapter {chapter} - Page {page}",
+    "panelAlt": "Chapter {chapter} - Page {page} - Panel {panel}",
     "noArtworkPlaceholder": "No artwork yet",
     "noStageArtworkPlaceholder": "No {stage} version yet",
     "currentStageLabel": "Current stage: {stage}",
@@ -963,6 +969,7 @@
       "reopenChapterBtn": "Reopen chapter",
       "noTargetSelected": "Select a chapter or page to comment",
       "clearPin": "Clear pin",
+      "clearPanel": "Clear panel",
       "inputPlaceholder": "Write feedback for this page or chapter...",
       "shortcutHint": "Ctrl/Cmd + Enter to send",
       "submitBtn": "Post comment"
@@ -1338,6 +1345,5 @@
       "loadingImage": "Loading submission image...",
       "noImage": "No image for this attempt"
     }
-
   }
 }

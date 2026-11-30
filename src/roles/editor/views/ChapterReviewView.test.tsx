@@ -30,6 +30,7 @@ vi.mock('@/services/assignment.service', () => ({
     getStageProgress: vi.fn(),
     getChangeRequests: vi.fn(),
     getConsistencyFindings: vi.fn(),
+    triageConsistencyFinding: vi.fn(),
     getSubmissions: vi.fn(),
     getVisualConsistencyReport: vi.fn(),
     startAssignment: vi.fn(),
@@ -525,5 +526,181 @@ describe('ChapterReviewView Component', () => {
       delete (assignmentService as any).approveStageTask;
       delete (assignmentService as any).requestStageTaskChanges;
     }
+  });
+
+  it('Consistency tab (TASK-398): chỉ panel ảnh theo panelId, bắt buộc lý do Rejected bằng form nội tuyến và báo 409 tải lại', async () => {
+    const imgFinding = {
+      id: 'f-img-chap',
+      chapterId: 'chap-1',
+      ruleCode: 'IMAGE_INCONSISTENCY',
+      severity: 'Warning',
+      message: 'Đạo cụ thanh kiếm khác màu chuôi',
+      sceneId: null,
+      panelId: 'panel-2',
+      scriptLineId: null,
+      status: 'Open',
+      lastDetectedAt: '2026-11-30T08:00:00Z',
+      createdAt: '2026-11-30T08:00:00Z',
+    };
+    const visualReport = {
+      chapterId: 'chap-1',
+      chapterNumber: 1,
+      chapterTitle: 'Chương 1',
+      checkedAt: '2026-11-30T08:00:00Z',
+      threshold: 0.75,
+      totalEvaluated: 2,
+      passedCount: 1,
+      deviationCount: 1,
+      openDeviationCount: 1,
+      blockingDeviationCount: 0,
+      deviations: [
+        {
+          findingId: 'f-img-chap',
+          chapterId: 'chap-1',
+          characterId: 'prop-sword',
+          characterName: 'Kiếm Cổ',
+          pageId: null,
+          panelId: 'panel-2',
+          panelNumber: null,
+          similarityScore: 0.61,
+          threshold: 0.75,
+          isDeviation: true,
+          severity: 'Warning',
+          message: 'Đạo cụ thanh kiếm khác màu chuôi',
+          status: 'Open',
+          detectedAt: '2026-11-30T08:00:00Z',
+        },
+      ],
+    };
+    const conflictErr: any = new Error(
+      'Finding vừa được cập nhật bởi lượt kiểm khác hoặc người khác. Tải lại rồi quyết định lại.',
+    );
+    conflictErr.status = 409;
+    conflictErr.code = 'CONFLICT';
+
+    (assignmentService.getConsistencyFindings as any).mockResolvedValue([imgFinding]);
+    (assignmentService.getVisualConsistencyReport as any).mockResolvedValue(visualReport);
+    (assignmentService.triageConsistencyFinding as any).mockRejectedValueOnce(conflictErr);
+
+    render(
+      <MemoryRouter>
+        <ChapterReviewView
+          assignment={mockAssignment}
+          chapterId='chap-1'
+          seriesId='series-1'
+          effectiveWsId='ws-1'
+          effectiveRole='EDITOR'
+          currentUserId='editor-1'
+        />
+      </MemoryRouter>,
+    );
+
+    await screen.findByTestId('page-item-page-1');
+    fireEvent.click(screen.getByRole('button', { name: /Nhất quán/i }));
+
+    // Finding ảnh và báo cáo hình ảnh đều trỏ đúng Khung 1.2 theo panelId
+    const findingPanelBtn = await screen.findByTestId('finding-panel-f-img-chap');
+    expect(findingPanelBtn).toHaveTextContent('Khung 1.2');
+    expect(findingPanelBtn).toHaveAttribute('data-panel-id', 'panel-2');
+
+    const visualPanelBtn = screen.getByTestId('visual-deviation-panel-f-img-chap');
+    expect(visualPanelBtn).toHaveTextContent('Khung 1.2');
+    expect(visualPanelBtn).toHaveAttribute('data-panel-id', 'panel-2');
+
+    // Triage Rejected mở ô lý do nội tuyến (không gửi nếu rỗng)
+    fireEvent.click(screen.getByTitle(/Bác bỏ/i));
+    const reasonInput = screen.getByLabelText(/Lý do không phải lỗi/i);
+    const submitBtn = screen.getByRole('button', { name: 'Không phải lỗi' });
+    expect(submitBtn).toBeDisabled();
+
+    fireEvent.change(reasonInput, { target: { value: 'Ánh sáng phản chiếu' } });
+    expect(submitBtn).toBeEnabled();
+    fireEvent.click(submitBtn);
+
+    await waitFor(() =>
+      expect(assignmentService.triageConsistencyFinding).toHaveBeenCalledWith(
+        'chap-1',
+        'f-img-chap',
+        'Rejected',
+        'Ánh sáng phản chiếu',
+      ),
+    );
+
+    // 409 xmin → hiện cảnh báo và nút Tải lại
+    expect(await screen.findByTestId('chapter-triage-conflict')).toHaveTextContent(
+      /Tải lại rồi quyết định lại/i,
+    );
+    const beforeCalls = (assignmentService.getConsistencyFindings as any).mock.calls.length;
+    fireEvent.click(screen.getByTestId('chapter-triage-reload-btn'));
+    await waitFor(() =>
+      expect(assignmentService.getConsistencyFindings).toHaveBeenCalledTimes(beforeCalls + 1),
+    );
+    expect(screen.queryByTestId('chapter-triage-conflict')).not.toBeInTheDocument();
+  });
+
+  it('mở trực tiếp tab Nhất quán qua ?tab=consistency và gắn nhãn Cũ – cần kiểm ảnh lại cho lỗi ảnh Stale (TASK-417)', async () => {
+    (assignmentService.getConsistencyFindings as any).mockResolvedValue([
+      {
+        id: 'f-stale-vis',
+        chapterId: 'chap-1',
+        ruleCode: 'VISUAL_CHARACTER_DEVIATION',
+        severity: 'Warning',
+        message: 'Màu áo nhân vật lệch sheet v1',
+        status: 'Stale',
+        panelId: 'panel-2',
+        lastDetectedAt: '2026-11-29T08:00:00Z',
+        createdAt: '2026-11-29T08:00:00Z',
+      },
+    ]);
+    (assignmentService.getVisualConsistencyReport as any).mockResolvedValue({
+      chapterId: 'chap-1',
+      chapterNumber: 1,
+      chapterTitle: 'Chương 1',
+      checkedAt: '2026-11-29T08:00:00Z',
+      threshold: 0.75,
+      totalEvaluated: 1,
+      passedCount: 0,
+      deviationCount: 1,
+      openDeviationCount: 0,
+      blockingDeviationCount: 0,
+      deviations: [
+        {
+          findingId: 'f-stale-vis',
+          chapterId: 'chap-1',
+          characterId: 'char-1',
+          characterName: 'Kaito',
+          pageId: 'page-1',
+          pageNumber: 1,
+          panelId: 'panel-2',
+          panelNumber: 2,
+          similarityScore: 0.65,
+          threshold: 0.75,
+          isDeviation: true,
+          severity: 'Warning',
+          message: 'Thiết kế Kaito đã đổi sang v2',
+          status: 'Stale',
+          detectedAt: '2026-11-29T08:00:00Z',
+        },
+      ],
+    });
+
+    render(
+      <MemoryRouter
+        initialEntries={['/workspaces/ws-1/series/ser-1/chapters/chap-1/review?tab=consistency']}
+      >
+        <ChapterReviewView
+          assignment={mockAssignment}
+          chapterId='chap-1'
+          seriesId='ser-1'
+          effectiveWsId='ws-1'
+          effectiveRole='EDITOR'
+        />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByTestId('visual-deviation-stale-f-stale-vis')).toHaveTextContent(
+      'Cũ – cần kiểm ảnh lại',
+    );
+    expect(screen.getAllByText('Cũ – cần kiểm ảnh lại').length).toBeGreaterThanOrEqual(2);
   });
 });

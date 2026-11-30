@@ -271,10 +271,12 @@
       "toComment": "Thành nhận xét",
       "confirm": "Xác nhận lỗi",
       "notAnIssue": "Không phải lỗi",
+      "rejectReason": "Lý do không phải lỗi (bắt buộc)",
       "ignore": "Bỏ qua",
       "ignoreReason": "Lý do bỏ qua (bắt buộc, ví dụ: cảnh hồi tưởng)",
       "clarify": "Cần làm rõ",
       "clarifyQuestion": "Câu hỏi cần Writer làm rõ",
+      "triageConflict": "Phát hiện vừa được cập nhật bởi lượt kiểm khác hoặc người khác. Tải lại rồi phân loại lại.",
       "canonTitle": "Đóng băng kịch bản",
       "frozen": "Đã đóng băng",
       "notFrozen": "Chưa đóng băng",
@@ -287,7 +289,7 @@
       "rejectReopen": "Từ chối",
       "recheck": "Kiểm tra lại",
       "checkedAt": "Đã kiểm tra lúc {time} · luật bằng code, không dùng AI",
-      "codeRules": "Luật bằng code, không dùng AI. Tự chạy khi mở duyệt.",
+      "codeRules": "Luật bằng code, không dùng AI. Tự kiểm khi bắt đầu sản xuất, khi Accept kịch bản AI và khi Producer duyệt chương.",
       "entitiesTitle": "Thực thể trong kịch bản ({count})",
       "entitiesSubtitle": "Kiểm tra tính sẵn sàng của bản vẽ & hồ sơ nhân vật (Bible Gate)",
       "filterAll": "Tất cả ({count})",
@@ -358,6 +360,7 @@
       "approveFailed": "Không duyệt được",
       "crFailed": "Không cập nhật được yêu cầu sửa",
       "triageFailed": "Không lưu được phân loại",
+      "triageConflictTitle": "Xung đột phân loại (409)",
       "checkFailed": "Không chạy được kiểm tra nhất quán",
       "canonFailed": "Không cập nhật được trạng thái kịch bản"
     },
@@ -487,6 +490,7 @@
       "similarity": "Tương đồng {score}% (ngưỡng {threshold}%)",
       "sheet": "Character sheet",
       "artwork": "Bản vẽ",
+      "staleVisualBadge": "Cũ – cần kiểm ảnh lại",
       "clarifyQuestion": "Câu hỏi cần Artist làm rõ",
       "runAi": "Chạy kiểm tra AI"
     },
@@ -687,6 +691,7 @@
     "visualTotalPanels": "Tổng khung",
     "visualPassed": "Khớp",
     "visualDeviations": "Lệch",
+    "staleVisualBadge": "Cũ – cần kiểm ảnh lại",
     "submissionsModalTitle": "Lịch sử các lần nộp Review",
     "closeBtn": "Đóng",
     "checklistItems": {
@@ -903,6 +908,7 @@
     "pageHeader": "Trang {number}",
     "commentOnPageBtn": "Góp ý trang này",
     "pageAlt": "Chương {chapter} - Trang {page}",
+    "panelAlt": "Chương {chapter} - Trang {page} - Khung {panel}",
     "noArtworkPlaceholder": "Chưa có bản vẽ",
     "noStageArtworkPlaceholder": "Chưa có bản {stage}",
     "currentStageLabel": "Công đoạn hiện tại: {stage}",
@@ -963,6 +969,7 @@
       "reopenChapterBtn": "Mở lại chương",
       "noTargetSelected": "Chọn chương hoặc trang để góp ý",
       "clearPin": "Bỏ ghim",
+      "clearPanel": "Bỏ chọn khung",
       "inputPlaceholder": "Nhập góp ý chỉnh sửa cho trang hoặc chương...",
       "shortcutHint": "Ctrl/Cmd + Enter để gửi",
       "submitBtn": "Gửi góp ý"
@@ -1338,6 +1345,5 @@
       "loadingImage": "Đang tải ảnh lần nộp...",
       "noImage": "Chưa có ảnh cho lần nộp này"
     }
-
   }
 }

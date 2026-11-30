@@ -191,11 +191,27 @@ export const buildScriptReviewUrl = (
   workspaceId: string,
   seriesId: string,
   chapterId: string,
+  tab?: 'entities' | 'comments' | 'changes' | 'checks',
 ): string => {
+  const query = tab ? `?tab=${encodeURIComponent(tab)}` : '';
   return buildSeriesPath(
     workspaceId,
     seriesId,
-    `chapters/${encodeURIComponent(chapterId)}/script/review`,
+    `chapters/${encodeURIComponent(chapterId)}/script/review${query}`,
+  );
+};
+
+export const buildChapterReviewUrl = (
+  workspaceId: string,
+  seriesId: string,
+  chapterId: string,
+  tab?: 'changes' | 'checklist' | 'consistency',
+): string => {
+  const query = tab ? `?tab=${encodeURIComponent(tab)}` : '';
+  return buildSeriesPath(
+    workspaceId,
+    seriesId,
+    `chapters/${encodeURIComponent(chapterId)}/review${query}`,
   );
 };
 
@@ -229,10 +245,15 @@ export const buildChapterManagementUrl = (
   return buildSeriesPath(workspaceId, seriesId, `chapters${query}`);
 };
 
-export const buildBibleUrl = (workspaceId: string, seriesId: string, search?: string): string => {
-  return buildSeriesPath(
-    workspaceId,
-    seriesId,
-    search ? `bible?search=${encodeURIComponent(search)}` : 'bible',
-  );
+export const buildBibleUrl = (
+  workspaceId: string,
+  seriesId: string,
+  search?: string,
+  entityId?: string | null,
+): string => {
+  const query = new URLSearchParams();
+  if (search) query.set('search', search);
+  if (entityId) query.set('entityId', entityId);
+  const qStr = query.toString();
+  return buildSeriesPath(workspaceId, seriesId, qStr ? `bible?${qStr}` : 'bible');
 };

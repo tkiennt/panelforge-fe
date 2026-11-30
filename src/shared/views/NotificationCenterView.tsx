@@ -16,11 +16,17 @@ import {
 } from 'lucide-react';
 import { SystemRole, NotificationDto } from '@/types';
 import { notificationService } from '@/services/notification.service';
+import {
+  CONNECTED_POLL_INTERVAL_MS,
+  DISCONNECTED_POLL_INTERVAL_MS,
+  notificationHubService,
+} from '@/services/notificationHub.service';
 import { formatRelativeTime } from '@/shared/features/collaboration/collaborationRules';
 import { resolveNotificationTargetPath } from '@/shared/features/collaboration/notificationBadge';
 import { useTranslation } from '@/lib/i18n';
 
 interface NotificationCenterViewProps {
+  workspaceRole?: string | null;
   onNavigateToWorkspace?: (workspaceId: string, targetView?: string, role?: SystemRole) => void;
   onClose?: () => void;
 }
@@ -125,9 +131,52 @@ const TYPE_CONFIG: Record<
     color: 'text-rose-600',
     bg: 'bg-rose-50 border-rose-200',
   },
+  ConceptCommentAdded: {
+    labelKey: 'notifications.types.ConceptCommentAdded',
+    icon: Bell,
+    color: 'text-sky-600',
+    bg: 'bg-sky-50 border-sky-200',
+  },
+  ConceptCommentReplied: {
+    labelKey: 'notifications.types.ConceptCommentReplied',
+    icon: Bell,
+    color: 'text-sky-600',
+    bg: 'bg-sky-50 border-sky-200',
+  },
+  BibleConceptSubmitted: {
+    labelKey: 'notifications.types.BibleConceptSubmitted',
+    icon: Clock,
+    color: 'text-orange-600',
+    bg: 'bg-orange-50 border-orange-200',
+  },
+  BibleConceptReworkRequested: {
+    labelKey: 'notifications.types.BibleConceptReworkRequested',
+    icon: AlertTriangle,
+    color: 'text-rose-600',
+    bg: 'bg-rose-50 border-rose-200',
+  },
+  BibleCanonLocked: {
+    labelKey: 'notifications.types.BibleCanonLocked',
+    icon: CheckCircle2,
+    color: 'text-emerald-600',
+    bg: 'bg-emerald-50 border-emerald-200',
+  },
+  ReworkLoopWarning: {
+    labelKey: 'notifications.types.ReworkLoopWarning',
+    icon: AlertTriangle,
+    color: 'text-amber-600',
+    bg: 'bg-amber-50 border-amber-200',
+  },
+  BibleChangeAffectsChapters: {
+    labelKey: 'notifications.types.BibleChangeAffectsChapters',
+    icon: AlertTriangle,
+    color: 'text-amber-700',
+    bg: 'bg-amber-50 border-amber-200',
+  },
 };
 
 export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
+  workspaceRole,
   onNavigateToWorkspace,
   onClose,
 }) => {
@@ -139,24 +188,42 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
   const [loading, setLoading] = useState<boolean>(true);
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
   const [markingAll, setMarkingAll] = useState<boolean>(false);
+  const [hubConnected, setHubConnected] = useState<boolean>(() =>
+    notificationHubService.isConnected(),
+  );
 
-  const fetchNotifications = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await notificationService.getNotifications(filter === 'unread', 1, 50);
-      setNotifications(res?.items || []);
-      setUnreadCount(res?.unreadCount || 0);
-      setTotalCount(res?.totalCount || 0);
-    } catch (err) {
-      console.warn('Lỗi khi tải thông báo từ API:', err);
-    } finally {
-      setLoading(false);
-    }
-  }, [filter]);
+  const fetchNotifications = useCallback(
+    async (silent = false) => {
+      if (!silent) setLoading(true);
+      try {
+        const res = await notificationService.getNotifications(filter === 'unread', 1, 50);
+        setNotifications(res?.items || []);
+        setUnreadCount(res?.unreadCount || 0);
+        setTotalCount(res?.totalCount || 0);
+      } catch (err) {
+        console.warn('Lỗi khi tải thông báo từ API:', err);
+      } finally {
+        if (!silent) setLoading(false);
+      }
+    },
+    [filter],
+  );
 
   useEffect(() => {
-    void fetchNotifications();
+    void fetchNotifications(false);
+    return notificationHubService.subscribe(() => void fetchNotifications(true), setHubConnected);
   }, [fetchNotifications]);
+
+  useEffect(() => {
+    const intervalMs = hubConnected ? CONNECTED_POLL_INTERVAL_MS : DISCONNECTED_POLL_INTERVAL_MS;
+    const timer = window.setInterval(() => {
+      if (!document.hidden) {
+        if (!hubConnected) notificationHubService.ensureConnected();
+        void fetchNotifications(true);
+      }
+    }, intervalMs);
+    return () => window.clearInterval(timer);
+  }, [fetchNotifications, hubConnected]);
 
   const handleMarkAsRead = async (e: React.MouseEvent, n: NotificationDto) => {
     e.stopPropagation();
@@ -200,7 +267,7 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
       onClose();
     }
 
-    const targetPath = await resolveNotificationTargetPath(n);
+    const targetPath = await resolveNotificationTargetPath(n, { workspaceRole });
     if (targetPath) {
       navigate(targetPath);
       return;

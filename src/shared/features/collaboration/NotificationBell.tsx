@@ -2,6 +2,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { notificationService } from '@/services/notification.service';
+import {
+  CONNECTED_POLL_INTERVAL_MS,
+  DISCONNECTED_POLL_INTERVAL_MS,
+  notificationHubService,
+} from '@/services/notificationHub.service';
 import { workspaceService } from '@/services/workspace.service';
 import { useTranslation } from '@/lib/i18n';
 import type { NotificationDto } from '@/types';
@@ -12,8 +17,11 @@ import '@/styles/modules/lucian/lucian-074.css';
 interface NotificationBellProps {
   workspaceId?: string;
   seriesId?: string;
-  /** Chu kỳ hỏi Backend (BE chưa đẩy realtime nên dùng polling). Mặc định 30 giây. */
+  workspaceRole?: string | null;
+  /** Chu kỳ polling dự phòng khi mất kết nối SignalR. Mặc định 30 giây. */
   pollIntervalMs?: number;
+  /** Chu kỳ polling dự phòng khi SignalR đang kết nối. Mặc định 90 giây (60–120s). */
+  connectedPollIntervalMs?: number;
 }
 
 const KNOWN_NOTIFICATION_TYPES = new Set<string>([
@@ -25,6 +33,7 @@ const KNOWN_NOTIFICATION_TYPES = new Set<string>([
   'AssignmentChangesRequested',
   'ChangeRequestResolved',
   'ChangeRequestReopened',
+  'ChangeRequestObjected',
   'ChapterReadyForPublication',
   'ChapterReopened',
   'ChapterPublished',
@@ -42,6 +51,11 @@ const KNOWN_NOTIFICATION_TYPES = new Set<string>([
   'PageCommentReopened',
   'ConceptCommentAdded',
   'ConceptCommentReplied',
+  'BibleConceptSubmitted',
+  'BibleConceptReworkRequested',
+  'BibleCanonLocked',
+  'ReworkLoopWarning',
+  'BibleChangeAffectsChapters',
   'AiRunCompleted',
   'AiRunFailed',
   'AiRunWaitingForHuman',
@@ -51,12 +65,14 @@ type PendingInvitation = Awaited<ReturnType<typeof workspaceService.getPendingIn
 
 /**
  * Chuông thông báo chuẩn Lucian UX/UI Element #074 kết hợp logic Backend thực tế (UC-14).
- * Cung cấp animation rung động lực học khi có tin mới, badge đếm co giãn spring, popover có tab và đánh dấu đã đọc mượt mà.
+ * Nghe SignalR `/api/hubs/notifications` (sự kiện NotificationsChanged) và giữ polling dự phòng thích ứng.
  */
 export const NotificationBell: React.FC<NotificationBellProps> = ({
   workspaceId,
   seriesId,
-  pollIntervalMs = 30_000,
+  workspaceRole,
+  pollIntervalMs = DISCONNECTED_POLL_INTERVAL_MS,
+  connectedPollIntervalMs = CONNECTED_POLL_INTERVAL_MS,
 }) => {
   const { t } = useTranslation('collaboration');
   const navigate = useNavigate();
@@ -70,6 +86,9 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
   const [unreadCount, setUnreadCount] = useState(0);
   const [activeTab, setActiveTab] = useState<'all' | 'unread'>('all');
   const [isRinging, setIsRinging] = useState(false);
+  const [hubConnected, setHubConnected] = useState<boolean>(() =>
+    notificationHubService.isConnected(),
+  );
 
   const prevCountRef = useRef(0);
 
@@ -95,11 +114,19 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
 
   useEffect(() => {
     void refresh();
+    return notificationHubService.subscribe(() => void refresh(), setHubConnected);
+  }, [refresh]);
+
+  useEffect(() => {
+    const intervalMs = hubConnected ? connectedPollIntervalMs : pollIntervalMs;
     const timer = window.setInterval(() => {
-      if (!document.hidden) void refresh();
-    }, pollIntervalMs);
+      if (!document.hidden) {
+        if (!hubConnected) notificationHubService.ensureConnected();
+        void refresh();
+      }
+    }, intervalMs);
     return () => window.clearInterval(timer);
-  }, [refresh, pollIntervalMs]);
+  }, [refresh, hubConnected, pollIntervalMs, connectedPollIntervalMs]);
 
   const handleToggle = () => {
     const next = !open;
@@ -117,7 +144,11 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
         setUnreadCount((c) => Math.max(0, c - 1));
       }
     }
-    const targetPath = await resolveNotificationTargetPath(n, { workspaceId, seriesId });
+    const targetPath = await resolveNotificationTargetPath(n, {
+      workspaceId,
+      seriesId,
+      workspaceRole,
+    });
     if (targetPath) {
       setOpen(false);
       navigate(targetPath);

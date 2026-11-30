@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -65,6 +65,12 @@ import {
   isReopenConflictError,
 } from '@/shared/features/collaboration/ReopenStageTaskForm';
 import { Modal, PageHeader } from '@/shared/ui';
+import { ReasonForm } from '@/shared/components/ReasonForm';
+import {
+  OPEN_FINDING_STATUSES,
+  isConflictError,
+  isVisualFinding,
+} from '@/shared/features/script-review/reviewModel';
 import { buildChapterScrollReviewUrl } from '@/app/routePaths';
 import {
   Box,
@@ -114,8 +120,6 @@ const SEVERITY_STYLE: Record<string, string> = {
   Info: 'bg-stone-100 text-stone-600 border-stone-200',
 };
 
-const OPEN_FINDING = ['Open', 'Confirmed', 'NeedsClarification'];
-
 export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
   assignment,
   chapterId,
@@ -129,6 +133,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
 }) => {
   const { t } = useTranslation('review');
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
   // Core Data States
   const [loading, setLoading] = useState(true);
@@ -155,6 +160,11 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
   const [findings, setFindings] = useState<ConsistencyFindingDto[]>([]);
   const [visualReport, setVisualReport] = useState<VisualConsistencyReportDto | null>(null);
   const [visualThreshold, setVisualThreshold] = useState<number>(0.75);
+  const [triageNoteFor, setTriageNoteFor] = useState<{
+    id: string;
+    decision: 'Rejected' | 'Ignored' | 'NeedsClarification';
+  } | null>(null);
+  const [triageConflict, setTriageConflict] = useState<string | null>(null);
 
   // Active Page Details (panels, elements, composite)
   const [activePanels, setActivePanels] = useState<PanelDto[]>([]);
@@ -164,7 +174,14 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
   const [loadingComposite, setLoadingComposite] = useState(false);
 
   // Tab State
-  const [activeTab, setActiveTab] = useState<ReviewTab>('changes');
+  const initialTabParam = searchParams.get('tab');
+  const [activeTab, setActiveTab] = useState<ReviewTab>(
+    initialTabParam === 'consistency' || initialTabParam === 'checks'
+      ? 'consistency'
+      : initialTabParam === 'checklist'
+        ? 'checklist'
+        : 'changes',
+  );
   const [crFilter, setCrFilter] = useState<'All' | 'Open' | 'Resolved' | 'Verified'>('All');
 
   // Viewer State (Zoom & Pan)
@@ -264,9 +281,11 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
         assignmentService.getAssignments(chapterId).catch(() => [] as AssignmentDto[]),
         assignmentService.getStageProgress(chapterId).catch(() => [] as StageProgressDto[]),
         assignmentService.getChangeRequests(chapterId).catch(() => [] as ChangeRequestDto[]),
-        assignmentService
-          .getSubmissions(chapterId, assignment.id)
-          .catch(() => [] as SubmissionDto[]),
+        assignment.id
+          ? assignmentService
+              .getSubmissions(chapterId, assignment.id)
+              .catch(() => [] as SubmissionDto[])
+          : Promise.resolve([] as SubmissionDto[]),
         effectiveWsId
           ? workspaceService.getMembers(effectiveWsId).catch(() => [] as WorkspaceMemberDto[])
           : Promise.resolve([]),
@@ -667,6 +686,35 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
     () => (selectedPageId ? pagePanelsMap[selectedPageId] || [] : []),
     [selectedPageId, pagePanelsMap],
   );
+  const panelLookupById = useMemo(() => {
+    const map = new Map<string, { pageId: string; pageNumber: number; panelNumber: number }>();
+    const pageNumById = new Map(pages.map((pg) => [pg.id, pg.pageNumber]));
+    for (const [pgId, list] of Object.entries(pagePanelsMap)) {
+      list.forEach((p, idx) => {
+        const ownerPageId = p.pageId || pgId;
+        const pgNum = pageNumById.get(ownerPageId) ?? pageNumById.get(pgId) ?? 0;
+        map.set(p.id, {
+          pageId: ownerPageId,
+          pageNumber: pgNum,
+          panelNumber: p.panelNumber || p.readingOrder || idx + 1,
+        });
+      });
+    }
+    if (selectedPageId) {
+      activePanels.forEach((p, idx) => {
+        if (!map.has(p.id)) {
+          const ownerPageId = p.pageId || selectedPageId;
+          const pgNum = pageNumById.get(ownerPageId) ?? pageNumById.get(selectedPageId) ?? 0;
+          map.set(p.id, {
+            pageId: ownerPageId,
+            pageNumber: pgNum,
+            panelNumber: p.panelNumber || p.readingOrder || idx + 1,
+          });
+        }
+      });
+    }
+    return map;
+  }, [pages, pagePanelsMap, selectedPageId, activePanels]);
   const selectedPanel = useMemo(
     () => currentPagePanels.find((p) => p.id === selectedPanelId) || currentPagePanels[0],
     [currentPagePanels, selectedPanelId],
@@ -1257,28 +1305,66 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
   const handleTriageFinding = async (
     f: ConsistencyFindingDto,
     decision: 'Confirmed' | 'Rejected' | 'Ignored' | 'NeedsClarification',
+    note?: string,
   ) => {
-    let note: string | undefined = undefined;
-    if (decision === 'Ignored' || decision === 'NeedsClarification') {
-      note = window.prompt(t('chapterReview.prompts.triageReason', { decision })) || undefined;
-      if (!note) return;
+    if (
+      (decision === 'Rejected' || decision === 'Ignored' || decision === 'NeedsClarification') &&
+      !note?.trim()
+    ) {
+      return;
     }
+    setTriageConflict(null);
     try {
-      await assignmentService.triageConsistencyFinding(chapterId, f.id, decision, note);
+      await assignmentService.triageConsistencyFinding(chapterId, f.id, decision, note?.trim());
       toast(t('chapterReview.toast.triagedTitle'), `Finding ${f.ruleCode} -> ${decision}`);
-      const updated = await assignmentService.getConsistencyFindings(chapterId);
+      const [updated, refreshedVisual] = await Promise.all([
+        assignmentService.getConsistencyFindings(chapterId),
+        isVisualFinding(f.ruleCode) || visualReport
+          ? assignmentService
+              .getVisualConsistencyReport(chapterId, visualThreshold)
+              .catch(() => visualReport)
+          : Promise.resolve(visualReport),
+      ]);
       setFindings(updated);
+      if (refreshedVisual !== undefined) setVisualReport(refreshedVisual);
+    } catch (err: any) {
+      if (isConflictError(err)) {
+        const msg = extractError(err, t('scriptReview.checks.triageConflict'));
+        setTriageConflict(msg);
+        toast(t('scriptReview.toast.triageConflictTitle'), msg);
+      } else {
+        toast(
+          t('chapterReview.toast.errorTitle'),
+          extractError(err, t('chapterReview.toast.triageErrorDesc')),
+        );
+      }
+    }
+  };
+
+  const handleReloadFindings = async () => {
+    setActionBusy(true);
+    try {
+      const [updated, refreshedVisual] = await Promise.all([
+        assignmentService.getConsistencyFindings(chapterId),
+        assignmentService.getVisualConsistencyReport(chapterId, visualThreshold).catch(() => null),
+      ]);
+      setFindings(updated);
+      if (refreshedVisual) setVisualReport(refreshedVisual);
+      setTriageConflict(null);
     } catch (err: any) {
       toast(
         t('chapterReview.toast.errorTitle'),
-        extractError(err, t('chapterReview.toast.triageErrorDesc')),
+        extractError(err, t('chapterReview.toast.consistencyErrorDesc')),
       );
+    } finally {
+      setActionBusy(false);
     }
   };
 
   // Run Consistency Check
   const handleRunConsistency = async () => {
     setActionBusy(true);
+    setTriageConflict(null);
     try {
       const res = await assignmentService.runConsistencyCheck(chapterId);
       toast(
@@ -1303,6 +1389,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
   // Run Visual Consistency Check
   const handleRunVisual = async () => {
     setActionBusy(true);
+    setTriageConflict(null);
     try {
       const res = await assignmentService.runVisualConsistencyCheck(chapterId, visualThreshold);
       setVisualReport(res);
@@ -2867,73 +2954,172 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                   <span>{t('chapterReview.runScriptConsistency')}</span>
                 </button>
 
+                {triageConflict && (
+                  <div
+                    role='alert'
+                    data-testid='chapter-triage-conflict'
+                    className='flex items-start justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 p-2.5 text-xs text-amber-900'
+                  >
+                    <span className='min-w-0 flex-1'>{triageConflict}</span>
+                    <button
+                      type='button'
+                      data-testid='chapter-triage-reload-btn'
+                      disabled={actionBusy}
+                      onClick={() => void handleReloadFindings()}
+                      className='shrink-0 rounded-full border border-amber-400 bg-white px-2.5 py-0.5 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-50 cursor-pointer'
+                    >
+                      {t('scriptReview.common.retry')}
+                    </button>
+                  </div>
+                )}
+
                 {findings.length === 0 ? (
                   <p className='text-center text-xs text-stone-400 py-4'>
                     {t('chapterReview.noScriptFindings')}
                   </p>
                 ) : (
                   <div className='space-y-2'>
-                    {findings.map((f) => (
-                      <div
-                        key={f.id}
-                        className='p-3 rounded-xl border border-stone-200 bg-white space-y-2 text-xs'
-                      >
-                        <div className='flex items-center justify-between'>
-                          <span
-                            className={`px-1.5 py-0.5 rounded text-xs font-bold ${
-                              SEVERITY_STYLE[String(f.severity)] || 'bg-stone-100 text-stone-600'
-                            }`}
-                          >
-                            {f.severity} · {f.ruleCode}
-                          </span>
-                          <span className='text-xs text-stone-500 font-bold'>
-                            {t(`chapterReview.findingStatus.${String(f.status)}`, String(f.status))}
-                          </span>
-                        </div>
-                        <p className='text-stone-800'>{f.message}</p>
-                        {f.evidence && (
-                          <blockquote className='text-xs text-stone-500 border-l-2 border-stone-300 pl-2 italic'>
-                            {f.evidence}
-                          </blockquote>
-                        )}
-                        {OPEN_FINDING.includes(String(f.status)) && (
-                          <div className='flex items-center gap-1.5 pt-1 border-t border-stone-100'>
-                            <button
-                              type='button'
-                              onClick={() => void handleTriageFinding(f, 'Confirmed')}
-                              className='p-1 rounded text-emerald-600 hover:bg-emerald-50 cursor-pointer'
-                              title={t('chapterReview.triageConfirmTitle')}
+                    {findings.map((f) => {
+                      const panelLoc = f.panelId ? panelLookupById.get(f.panelId) : undefined;
+                      const panelBadge = panelLoc
+                        ? t('chapterReview.panelLabel', {
+                            page: panelLoc.pageNumber,
+                            panel: panelLoc.panelNumber,
+                          })
+                        : f.panelId
+                          ? t('artworkReview.checks.panel', { number: `#${f.panelId.slice(0, 8)}` })
+                          : null;
+                      return (
+                        <div
+                          key={f.id}
+                          data-panel-id={f.panelId ?? undefined}
+                          className='p-3 rounded-xl border border-stone-200 bg-white space-y-2 text-xs'
+                        >
+                          <div className='flex items-center justify-between gap-2'>
+                            <span
+                              className={`px-1.5 py-0.5 rounded text-xs font-bold ${
+                                SEVERITY_STYLE[String(f.severity)] || 'bg-stone-100 text-stone-600'
+                              }`}
                             >
-                              <CheckCircle2 className='w-4 h-4' />
-                            </button>
-                            <button
-                              type='button'
-                              onClick={() => void handleTriageFinding(f, 'Rejected')}
-                              className='p-1 rounded text-red-600 hover:bg-red-50 cursor-pointer'
-                              title={t('chapterReview.triageRejectTitle')}
+                              {f.severity} · {f.ruleCode}
+                            </span>
+                            <span
+                              className={`text-xs font-bold ${
+                                String(f.status) === 'Stale' && isVisualFinding(f.ruleCode)
+                                  ? 'px-2 py-0.5 rounded-full border border-amber-300 bg-amber-50 text-amber-800'
+                                  : 'text-stone-500'
+                              }`}
                             >
-                              <XCircle className='w-4 h-4' />
-                            </button>
-                            <button
-                              type='button'
-                              onClick={() => void handleTriageFinding(f, 'Ignored')}
-                              className='p-1 rounded text-purple-600 hover:bg-purple-50 cursor-pointer'
-                              title={t('chapterReview.triageIgnoreTitle')}
-                            >
-                              <MinusCircle className='w-4 h-4' />
-                            </button>
-                            <button
-                              type='button'
-                              onClick={() => void handleTriageFinding(f, 'NeedsClarification')}
-                              className='p-1 rounded text-amber-600 hover:bg-amber-50 cursor-pointer'
-                              title={t('chapterReview.triageClarifyTitle')}
-                            >
-                              <HelpCircle className='w-4 h-4' />
-                            </button>
+                              {String(f.status) === 'Stale' && isVisualFinding(f.ruleCode)
+                                ? t('chapterReview.staleVisualBadge')
+                                : t(
+                                    `chapterReview.findingStatus.${String(f.status)}`,
+                                    String(f.status),
+                                  )}
+                            </span>
                           </div>
-                        )}
-                      </div>
-                    ))}
+                          {panelBadge && (
+                            <div>
+                              {panelLoc ? (
+                                <button
+                                  type='button'
+                                  data-testid={`finding-panel-${f.id}`}
+                                  data-panel-id={f.panelId ?? undefined}
+                                  onClick={() => {
+                                    setSelectedPageId(panelLoc.pageId);
+                                    setSelectedPanelId(f.panelId ?? null);
+                                  }}
+                                  className='font-mono text-xs font-semibold text-violet-700 hover:underline cursor-pointer'
+                                >
+                                  {panelBadge}
+                                </button>
+                              ) : (
+                                <span
+                                  data-testid={`finding-panel-${f.id}`}
+                                  data-panel-id={f.panelId ?? undefined}
+                                  className='font-mono text-xs text-stone-600'
+                                >
+                                  {panelBadge}
+                                </span>
+                              )}
+                            </div>
+                          )}
+                          <p className='text-stone-800'>{f.message}</p>
+                          {f.evidence && (
+                            <blockquote className='text-xs text-stone-500 border-l-2 border-stone-300 pl-2 italic'>
+                              {f.evidence}
+                            </blockquote>
+                          )}
+                          {OPEN_FINDING_STATUSES.includes(String(f.status)) &&
+                            triageNoteFor?.id !== f.id && (
+                              <div className='flex items-center gap-1.5 pt-1 border-t border-stone-100'>
+                                <button
+                                  type='button'
+                                  onClick={() => void handleTriageFinding(f, 'Confirmed')}
+                                  className='p-1 rounded text-emerald-600 hover:bg-emerald-50 cursor-pointer'
+                                  title={t('chapterReview.triageConfirmTitle')}
+                                >
+                                  <CheckCircle2 className='w-4 h-4' />
+                                </button>
+                                <button
+                                  type='button'
+                                  onClick={() =>
+                                    setTriageNoteFor({ id: f.id, decision: 'Rejected' })
+                                  }
+                                  className='p-1 rounded text-red-600 hover:bg-red-50 cursor-pointer'
+                                  title={t('chapterReview.triageRejectTitle')}
+                                >
+                                  <XCircle className='w-4 h-4' />
+                                </button>
+                                <button
+                                  type='button'
+                                  onClick={() =>
+                                    setTriageNoteFor({ id: f.id, decision: 'Ignored' })
+                                  }
+                                  className='p-1 rounded text-purple-600 hover:bg-purple-50 cursor-pointer'
+                                  title={t('chapterReview.triageIgnoreTitle')}
+                                >
+                                  <MinusCircle className='w-4 h-4' />
+                                </button>
+                                <button
+                                  type='button'
+                                  onClick={() =>
+                                    setTriageNoteFor({ id: f.id, decision: 'NeedsClarification' })
+                                  }
+                                  className='p-1 rounded text-amber-600 hover:bg-amber-50 cursor-pointer'
+                                  title={t('chapterReview.triageClarifyTitle')}
+                                >
+                                  <HelpCircle className='w-4 h-4' />
+                                </button>
+                              </div>
+                            )}
+                          {triageNoteFor?.id === f.id && (
+                            <ReasonForm
+                              tone='neutral'
+                              label={
+                                triageNoteFor.decision === 'Ignored'
+                                  ? t('scriptReview.checks.ignoreReason')
+                                  : triageNoteFor.decision === 'Rejected'
+                                    ? t('scriptReview.checks.rejectReason')
+                                    : t('scriptReview.checks.clarifyQuestion')
+                              }
+                              confirmLabel={
+                                triageNoteFor.decision === 'Ignored'
+                                  ? t('scriptReview.checks.ignore')
+                                  : triageNoteFor.decision === 'Rejected'
+                                    ? t('scriptReview.checks.notAnIssue')
+                                    : t('scriptReview.checks.clarify')
+                              }
+                              onCancel={() => setTriageNoteFor(null)}
+                              onConfirm={(note) => {
+                                void handleTriageFinding(f, triageNoteFor.decision, note);
+                                setTriageNoteFor(null);
+                              }}
+                            />
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -2968,7 +3154,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                 </div>
 
                 {visualReport && (
-                  <div className='p-3 bg-white border border-stone-200 rounded-xl space-y-2 text-xs'>
+                  <div className='p-3 bg-white border border-stone-200 rounded-xl space-y-2.5 text-xs'>
                     <div className='grid grid-cols-3 gap-2 text-center'>
                       <div className='p-2 bg-stone-50 rounded-lg'>
                         <span className='text-xs text-stone-400'>
@@ -2989,6 +3175,98 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                         <p className='font-bold text-amber-800'>{visualReport.deviationCount}</p>
                       </div>
                     </div>
+                    {(() => {
+                      const visibleVisualDeviations = (visualReport.deviations ?? []).filter(
+                        (d) =>
+                          d.isDeviation &&
+                          (OPEN_FINDING_STATUSES.includes(String(d.status)) ||
+                            String(d.status) === 'Stale'),
+                      );
+                      if (visibleVisualDeviations.length === 0) return null;
+                      return (
+                        <ul className='space-y-2 pt-2 border-t border-stone-100'>
+                          {visibleVisualDeviations.map((d) => {
+                            const isStale = String(d.status) === 'Stale';
+                            const panelLoc = d.panelId ? panelLookupById.get(d.panelId) : undefined;
+                            const panelLabel = panelLoc
+                              ? t('chapterReview.panelLabel', {
+                                  page: panelLoc.pageNumber,
+                                  panel: panelLoc.panelNumber,
+                                })
+                              : d.pageNumber && d.panelNumber
+                                ? t('chapterReview.panelLabel', {
+                                    page: d.pageNumber,
+                                    panel: d.panelNumber,
+                                  })
+                                : d.panelNumber != null
+                                  ? t('artworkReview.checks.panel', { number: d.panelNumber })
+                                  : d.panelId
+                                    ? t('artworkReview.checks.panel', {
+                                        number: `#${d.panelId.slice(0, 8)}`,
+                                      })
+                                    : null;
+                            const targetPageId = panelLoc?.pageId ?? d.pageId ?? null;
+                            return (
+                              <li
+                                key={d.findingId}
+                                data-testid={`visual-deviation-${d.findingId}`}
+                                data-panel-id={d.panelId ?? undefined}
+                                data-status={String(d.status)}
+                                className={`rounded-lg border border-stone-200 border-l-2 bg-stone-50/60 p-2.5 space-y-1 ${
+                                  isStale ? 'border-l-amber-400 opacity-75' : 'border-l-violet-500'
+                                }`}
+                              >
+                                <div className='flex items-center justify-between gap-2'>
+                                  <div className='flex items-center gap-1.5 flex-wrap'>
+                                    <span className='font-semibold text-stone-900'>
+                                      {d.characterName}
+                                    </span>
+                                    {isStale && (
+                                      <span
+                                        data-testid={`visual-deviation-stale-${d.findingId}`}
+                                        className='rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800'
+                                      >
+                                        {t('chapterReview.staleVisualBadge')}
+                                      </span>
+                                    )}
+                                  </div>
+                                  {panelLabel &&
+                                    (targetPageId ? (
+                                      <button
+                                        type='button'
+                                        data-testid={`visual-deviation-panel-${d.findingId}`}
+                                        data-panel-id={d.panelId ?? undefined}
+                                        onClick={() => {
+                                          setSelectedPageId(targetPageId);
+                                          if (d.panelId) setSelectedPanelId(d.panelId);
+                                        }}
+                                        className='font-mono text-xs font-semibold text-violet-700 hover:underline cursor-pointer'
+                                      >
+                                        {panelLabel}
+                                      </button>
+                                    ) : (
+                                      <span
+                                        data-testid={`visual-deviation-panel-${d.findingId}`}
+                                        data-panel-id={d.panelId ?? undefined}
+                                        className='font-mono text-xs text-stone-600'
+                                      >
+                                        {panelLabel}
+                                      </span>
+                                    ))}
+                                </div>
+                                <p className='font-mono text-xs text-stone-500'>
+                                  {t('artworkReview.checks.similarity', {
+                                    score: Math.round(d.similarityScore * 100),
+                                    threshold: Math.round(d.threshold * 100),
+                                  })}
+                                </p>
+                                <p className='text-stone-700'>{d.message}</p>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      );
+                    })()}
                   </div>
                 )}
               </div>

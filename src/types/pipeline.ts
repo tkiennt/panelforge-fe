@@ -453,6 +453,7 @@ export type NotificationType =
   | 'BibleConceptReworkRequested'
   | 'BibleCanonLocked'
   | 'ReworkLoopWarning'
+  | 'BibleChangeAffectsChapters'
   | string;
 
 export interface NotificationDto {
