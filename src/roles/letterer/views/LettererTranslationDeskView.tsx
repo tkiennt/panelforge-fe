@@ -241,12 +241,9 @@ export default function LettererTranslationDeskView() {
     if (e.key === 'Escape') {
       e.preventDefault();
       const draft = drafts[cell.key];
-      const savedText = cell.element.text ?? '';
-      const hasDraftDiff = draft !== undefined && draft !== savedText;
-      if (hasDraftDiff) {
-        desk.revertText(cell);
-      } else {
-        desk.revertText(cell);
+      const hasDraftDiff = draft !== undefined && draft !== (cell.element.text ?? '');
+      desk.revertText(cell);
+      if (!hasDraftDiff) {
         e.currentTarget.blur();
         setSelectedKey(null);
       }

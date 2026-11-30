@@ -419,7 +419,7 @@ export function useLetteringBalloons(
     scriptLine?: ScriptLineItem,
     options?: { at?: { x: number; y: number }; allowDuplicate?: boolean; suppressToast?: boolean },
   ): Promise<{ ok: boolean; elementId?: string; error?: string }> => {
-    if (!selectedPage) return { ok: false, error: 'No selected page' };
+    if (!selectedPage) return { ok: false, error: t('lettering.balloons.pageNotCreated') };
     if (readOnly) {
       if (!options?.suppressToast) notifyForbidden();
       return { ok: false, error: t('lettering.balloons.forbidden') };
