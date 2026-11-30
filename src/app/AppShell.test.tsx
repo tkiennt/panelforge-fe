@@ -155,7 +155,9 @@ describe('AppShell Component', () => {
     expect(within(sidebar).queryByText('SẢN XUẤT CHƯƠNG')).not.toBeInTheDocument();
     expect(within(sidebar).queryByText('QUẢN LÝ SERIES')).not.toBeInTheDocument();
     expect(within(sidebar).queryByText('Kiểm tra & Hiệu đính')).not.toBeInTheDocument();
-    expect(within(sidebar).queryByText('Tổng quan series')).not.toBeInTheDocument();
+    // E04: TÀI NGUYÊN SERIES có Tổng quan series · Series Bible · Nhân sự
+    expect(within(sidebar).getByText('Tổng quan series')).toBeInTheDocument();
+    expect(within(sidebar).getByText('Nhân sự')).toBeInTheDocument();
     expect(within(sidebar).queryByText('Việc đang làm')).not.toBeInTheDocument();
     expect(within(sidebar).queryByText('Việc của tôi')).not.toBeInTheDocument();
     expect(within(sidebar).queryByText(/Kịch bản/i)).not.toBeInTheDocument();
