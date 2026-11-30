@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
-import { RefreshCw, Loader2 } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { Drawer } from '@/shared/ui/Drawer';
 import { Button } from '@/shared/ui/Button';
 import { FilterChips, type FilterChipOption } from '@/shared/ui/dashboard/FilterChips';
@@ -9,12 +9,8 @@ import { toneTokens, langTokens } from '@/shared/ui/dashboard/statusTokens';
 import { Alert } from '@/shared/ui/Alert';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { cn } from '@/lib/utils';
-import {
-  aiAgentsService,
-  type ProvenanceReportResponse,
-  type ProvenanceNode,
-} from '@/services/aiAgents.service';
-import { EVENT_LABEL, detail, formatDateTime } from '@/shared/features/provenance/provenanceRules';
+import { aiAgentsService, type ProvenanceNode } from '@/services/aiAgents.service';
+import { EVENT_LABEL, formatDateTime } from '@/shared/features/provenance/provenanceRules';
 import {
   classifyProvenanceEvent,
   eventMatchesPage,
@@ -70,14 +66,12 @@ export const ChapterHistoryDrawer: React.FC<ChapterHistoryDrawerProps> = ({
     }
   }, [chapterId]);
 
-  // Sync initialPageNumber when drawer opens or initialPageNumber changes
   useEffect(() => {
     if (isOpen) {
       setFilteredPage(initialPageNumber ?? null);
     }
   }, [isOpen, initialPageNumber]);
 
-  // Query Provenance Report - chỉ tải khi drawer mở
   const {
     data: report,
     isLoading,
@@ -89,7 +83,6 @@ export const ChapterHistoryDrawer: React.FC<ChapterHistoryDrawerProps> = ({
     enabled: isOpen && Boolean(seriesId && chapterId),
   });
 
-  // Map nodes by ID
   const nodesById = useMemo(() => {
     const map = new Map<string, ProvenanceNode>();
     for (const node of report?.nodes ?? []) {
@@ -98,7 +91,6 @@ export const ChapterHistoryDrawer: React.FC<ChapterHistoryDrawerProps> = ({
     return map;
   }, [report]);
 
-  // Biến đổi các sự kiện lịch sử (danh sách mới nhất trước)
   const allEvents: HistoryDisplayEvent[] = useMemo(() => {
     if (!report) return [];
 
@@ -167,11 +159,9 @@ export const ChapterHistoryDrawer: React.FC<ChapterHistoryDrawerProps> = ({
       });
     }
 
-    // Sắp xếp mới nhất trước
     return [...rawList].sort((a, b) => b.timestamp.localeCompare(a.timestamp));
   }, [report, nodesById, t]);
 
-  // Lọc sự kiện theo loại và theo trang
   const filteredEvents = useMemo(() => {
     return allEvents.filter((ev) => {
       if (selectedKind !== 'all' && ev.kind !== selectedKind) {
@@ -186,9 +176,10 @@ export const ChapterHistoryDrawer: React.FC<ChapterHistoryDrawerProps> = ({
     });
   }, [allEvents, selectedKind, filteredPage, pageId]);
 
-  // 8 chip lọc theo §4.5
-  const filterOptions: FilterChipOption[] = useMemo(
-    () => [
+  // Chip lọc theo §4.5: chỉ hiện loại có sự kiện (và loại đang chọn)
+  const filterOptions: FilterChipOption[] = useMemo(() => {
+    const presentKinds = new Set(allEvents.map((ev) => ev.kind));
+    const options: Array<FilterChipOption & { id: HistoryFilterKind }> = [
       { id: 'all', label: t('production.historyDrawer.filterAll', 'Tất cả') },
       { id: 'cr', label: t('production.historyDrawer.filterCr', 'Yêu cầu sửa') },
       { id: 'submit', label: t('production.historyDrawer.filterSubmit', 'Nộp') },
@@ -197,9 +188,9 @@ export const ChapterHistoryDrawer: React.FC<ChapterHistoryDrawerProps> = ({
       { id: 'phase', label: t('production.historyDrawer.filterPhase', 'Giai đoạn') },
       { id: 'ai', label: t('production.historyDrawer.filterAi', 'AI') },
       { id: 'loc', label: t('production.historyDrawer.filterLoc', 'Bản dịch') },
-    ],
-    [t],
-  );
+    ];
+    return options.filter((o) => o.id === 'all' || o.id === selectedKind || presentKinds.has(o.id));
+  }, [allEvents, selectedKind, t]);
 
   const getDotColorClass = (kind: ClassifiedHistoryKind | null): string => {
     switch (kind) {
@@ -227,7 +218,6 @@ export const ChapterHistoryDrawer: React.FC<ChapterHistoryDrawerProps> = ({
     onOpenFullProvenance?.();
   };
 
-  // Drawer Title with Subtitle
   const drawerTitleContent = (
     <div>
       <div className='text-base font-bold text-stone-900 dark:text-stone-100'>
@@ -263,17 +253,15 @@ export const ChapterHistoryDrawer: React.FC<ChapterHistoryDrawerProps> = ({
       }
     >
       <div className='p-4 space-y-3.5'>
-        {/* 8 FilterChips */}
         <div className='my-1'>
           <FilterChips
             options={filterOptions}
             value={selectedKind}
             onChange={(val) => setSelectedKind(val as HistoryFilterKind)}
-            aria-label={t('production.historyDrawer.filterAll', 'Lọc loại sự kiện')}
+            aria-label={t('production.historyDrawer.filterAria', 'Lọc loại sự kiện')}
           />
         </div>
 
-        {/* Nút Xem cả chương khi đang lọc theo trang (giữ nguyên bộ lọc loại) */}
         {filteredPage !== null && (
           <div>
             <Button
@@ -287,7 +275,6 @@ export const ChapterHistoryDrawer: React.FC<ChapterHistoryDrawerProps> = ({
           </div>
         )}
 
-        {/* Trạng thái tải / lỗi / danh sách */}
         {isLoading ? (
           <div className='space-y-3 py-2'>
             <Skeleton className='h-14 w-full rounded-lg' />
@@ -344,7 +331,6 @@ export const ChapterHistoryDrawer: React.FC<ChapterHistoryDrawerProps> = ({
           </div>
         )}
 
-        {/* Thông báo append-only: không sửa hay xoá được */}
         <p className='text-xs text-stone-400 dark:text-stone-500 pt-2 border-t border-stone-100 dark:border-stone-800/80 italic m-0'>
           {t(
             'production.historyDrawer.appendOnlyNotice',

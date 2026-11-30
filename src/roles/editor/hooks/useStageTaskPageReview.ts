@@ -418,6 +418,12 @@ export function useStageTaskPageReview({
   const draftsRef = useRef(draftsByTaskSubLayer);
   draftsRef.current = draftsByTaskSubLayer;
 
+  // Nháp nạp lại từ localStorage không tính là "đang sửa": chỉ hỏi khi người dùng sửa nháp trong lần mở trang này
+  const [isDraftTouched, setIsDraftTouched] = useState(false);
+  useEffect(() => {
+    setIsDraftTouched(false);
+  }, [chapterId, pageId]);
+
   const currentDraftKey =
     targetTask && targetTaskSubmissionId
       ? `${targetTask.id}:${targetTaskSubmissionId}:${selectedLayer}`
@@ -458,6 +464,7 @@ export function useStageTaskPageReview({
       draftsRef.current = { ...draftsRef.current, [currentDraftKey]: nextDraft };
       // Ghi localStorage ngoài hàm cập nhật state
       savePageDraft(targetTask.id, targetTaskSubmissionId, { ...nextDraft, layer: selectedLayer });
+      setIsDraftTouched(true);
       setDraftsByTaskSubLayer((prev) => ({ ...prev, [currentDraftKey]: nextDraft }));
     },
     [targetTask, targetTaskSubmissionId, currentDraftKey, currentDraft, selectedLayer],
@@ -873,6 +880,7 @@ export function useStageTaskPageReview({
       const isStillOnInitialPage = currentPageRef.current === initialPageNumber;
 
       if (isStillOnInitialPage) {
+        setIsDraftTouched(false);
         if (targetTaskSubmissionId) {
           clearPageDraft(targetTaskId, targetTaskSubmissionId);
         }
@@ -1003,8 +1011,8 @@ export function useStageTaskPageReview({
     onRemoveRegion: handleRemoveRegion,
     comment,
     setComment: handleCommentChange,
-    /** Trang hiện tại còn nháp yêu cầu sửa chưa gửi (dùng để hỏi trước khi rời trang). */
-    isDirty: hasUnsubmittedDraft,
+    /** Nháp yêu cầu sửa của trang được sửa trong lần mở này và chưa gửi (hỏi trước khi rời trang). */
+    isDirty: isDraftTouched && hasUnsubmittedDraft,
     targetTask,
     targetTaskResult,
     targetTaskSubmissionId,

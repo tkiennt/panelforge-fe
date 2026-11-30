@@ -270,8 +270,8 @@
       "stripOpen": " · {count} ghi chú mở"
     },
     "unsavedDraft": {
-      "title": "Rời trang khi còn nháp?",
-      "description": "Trang này còn nháp yêu cầu sửa chưa gửi. Rời đi thì chưa ai nhận được yêu cầu này.",
+      "title": "Rời trang khi nháp chưa gửi?",
+      "description": "Nháp yêu cầu sửa vẫn được lưu trên máy này, chỉ là chưa gửi cho ai. Bạn có thể quay lại gửi sau.",
       "confirm": "Vẫn rời đi",
       "cancel": "Ở lại"
     },
@@ -3298,7 +3298,8 @@
     "closeAria": "Đóng",
     "accepted": "chấp nhận",
     "loadError": "Không thể tải lịch sử",
-    "retryBtn": "Thử lại"
+    "retryBtn": "Thử lại",
+    "filterAria": "Lọc loại sự kiện"
   },
   "postTab": {
     "notReachedTitle": "Chương {number} chưa tới hậu kỳ.",

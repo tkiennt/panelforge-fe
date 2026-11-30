@@ -733,10 +733,10 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
       <ConfirmDialog
         isOpen={pendingNavigation !== null}
         variant='danger'
-        title={t('production.review.unsavedDraft.title', 'Rời trang khi còn nháp?')}
+        title={t('production.review.unsavedDraft.title', 'Rời trang khi nháp chưa gửi?')}
         description={t(
           'production.review.unsavedDraft.description',
-          'Trang này còn nháp yêu cầu sửa chưa gửi. Rời đi thì chưa ai nhận được yêu cầu này.',
+          'Nháp yêu cầu sửa vẫn được lưu trên máy này, chỉ là chưa gửi cho ai. Bạn có thể quay lại gửi sau.',
         )}
         confirmLabel={t('production.review.unsavedDraft.confirm', 'Vẫn rời đi')}
         cancelLabel={t('production.review.unsavedDraft.cancel', 'Ở lại')}

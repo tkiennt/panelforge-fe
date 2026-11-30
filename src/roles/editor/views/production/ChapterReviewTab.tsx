@@ -498,6 +498,10 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
     enabled: Boolean(commentsSeriesId && chapter.id),
   });
 
+  const canManagePageNotes = ['EDITOR', '4', 'PRODUCER', '1'].includes(
+    String(workspaceRole ?? '').toUpperCase(),
+  );
+
   const openCommentCountByPageId = useMemo(() => {
     const map = new Map<string, number>();
     for (const c of pageComments) {
@@ -716,13 +720,6 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
   }, [onDirtyChange, isDirty]);
   useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
 
-  useEffect(() => {
-    if (!isDirty) return;
-    const handleBeforeUnload = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener('beforeunload', handleBeforeUnload);
-    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, [isDirty]);
-
   // Phím tắt: ←/K trang trước, →/J trang sau, N trang chờ duyệt tiếp, 1/2/3 chế độ xem.
   // Đổi trang đi qua onPageChange nên vẫn hỏi khi còn nháp.
   const shortcutHandlerRef = useRef<(e: KeyboardEvent) => void>(() => {});
@@ -736,7 +733,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
     ) {
       return;
     }
-    if (document.querySelector('dialog[open]')) return;
+    if (document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]')) return;
 
     const key = e.key.toLowerCase();
     if ((key === 'arrowleft' || key === 'k') && prevPage) {
@@ -1395,8 +1392,8 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
               onRetry={() => void refetchComments()}
               pageTasks={currentPageTasks}
               stages={taskGrid?.stages ?? []}
-              canManage={stageReview.isEditor}
-              canRework={stageReview.isEditor && currentPhase === 'production' && !isV2Chapter}
+              canManage={canManagePageNotes}
+              canRework={canManagePageNotes && currentPhase === 'production' && !isV2Chapter}
             />
           }
           currentPhase={currentPhase}

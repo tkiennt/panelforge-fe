@@ -27,7 +27,7 @@ export interface PageNotesSectionProps {
   onRetry: () => void;
   pageTasks: StageTaskDto[];
   stages: TaskGridStageDto[];
-  /** Editor được resolve / reopen (PageCommentsController). */
+  /** Editor hoặc Producer được resolve / reopen / rework (PageCommentsController). */
   canManage: boolean;
   /** Chuyển thành yêu cầu sửa chỉ khi chương đang sản xuất. */
   canRework: boolean;
@@ -50,7 +50,7 @@ export const PageNotesSection: React.FC<PageNotesSectionProps> = ({
   const queryClient = useQueryClient();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [reworkCommentId, setReworkCommentId] = useState<string | null>(null);
-  const [reworkTaskId, setReworkTaskId] = useState<string>('');
+  const [pickedReworkTaskId, setPickedReworkTaskId] = useState<string | null>(null);
 
   const stageById = useMemo(() => new Map(stages.map((s) => [s.id, s])), [stages]);
 
@@ -66,6 +66,12 @@ export const PageNotesSection: React.FC<PageNotesSectionProps> = ({
         ),
     [pageTasks, stageById],
   );
+
+  // Lưới đổi (ô vừa duyệt / bị trả) thì lựa chọn cũ có thể không còn hợp lệ
+  const reworkTaskId =
+    pickedReworkTaskId && reworkCandidates.some((task) => task.id === pickedReworkTaskId)
+      ? pickedReworkTaskId
+      : (reworkCandidates[0]?.id ?? null);
 
   const runAction = async (
     commentId: string,
@@ -106,7 +112,7 @@ export const PageNotesSection: React.FC<PageNotesSectionProps> = ({
 
   const openRework = (commentId: string) => {
     setReworkCommentId(commentId);
-    setReworkTaskId(reworkCandidates[0]?.id ?? '');
+    setPickedReworkTaskId(null);
   };
 
   const renderActions = (comment: PageCommentDto) => {
@@ -120,8 +126,8 @@ export const PageNotesSection: React.FC<PageNotesSectionProps> = ({
             <label className='block text-xs font-semibold text-stone-700 dark:text-stone-300'>
               {t('production.review.pageNotes.reworkTarget', 'Ô nhận yêu cầu sửa')}
               <select
-                value={reworkTaskId}
-                onChange={(e) => setReworkTaskId(e.target.value)}
+                value={reworkTaskId ?? ''}
+                onChange={(e) => setPickedReworkTaskId(e.target.value)}
                 className='mt-1 w-full rounded-md border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 px-2 py-1 text-xs text-stone-800 dark:text-stone-200'
               >
                 {reworkCandidates.map((task) => (
@@ -135,22 +141,24 @@ export const PageNotesSection: React.FC<PageNotesSectionProps> = ({
           <ReasonForm
             label={t('production.review.pageNotes.reworkPrompt', 'Lý do yêu cầu sửa')}
             confirmLabel={t('production.review.pageNotes.reworkBtn', 'Chuyển thành yêu cầu sửa')}
-            busy={isBusy}
+            busy={isBusy || !reworkTaskId}
             initialValue={comment.message}
-            onConfirm={(reason) =>
+            onConfirm={(reason) => {
+              if (!reworkTaskId) return;
+              const stageTaskId = reworkTaskId;
               void runAction(
                 comment.id,
                 () =>
                   pageCommentService.convertToRework(chapterId, comment.id, {
-                    stageTaskId: reworkTaskId,
+                    stageTaskId,
                     reason,
                   }),
                 t(
                   'production.review.pageNotes.reworkSuccess',
                   'Đã chuyển ghi chú thành yêu cầu sửa',
                 ),
-              )
-            }
+              );
+            }}
             onCancel={() => setReworkCommentId(null)}
           />
         </div>

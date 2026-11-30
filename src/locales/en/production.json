@@ -271,7 +271,7 @@
     },
     "unsavedDraft": {
       "title": "Leave with an unsent draft?",
-      "description": "This page has a change request draft that has not been sent. If you leave, nobody receives it yet.",
+      "description": "The change request draft stays saved on this device; it just has not been sent yet. You can come back and send it later.",
       "confirm": "Leave anyway",
       "cancel": "Stay"
     },
@@ -3298,7 +3298,8 @@
     "closeAria": "Close",
     "accepted": "accepted",
     "loadError": "Failed to load history",
-    "retryBtn": "Retry"
+    "retryBtn": "Retry",
+    "filterAria": "Filter event type"
   },
   "postTab": {
     "notReachedTitle": "Chapter {number} has not reached post-production.",

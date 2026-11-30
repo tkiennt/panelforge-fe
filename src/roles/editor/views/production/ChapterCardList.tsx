@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import type { ChapterDto } from '@/services/chapter.service';
 import type { ChapterProgressDto } from '@/services/series.service';
 import { PhasePill } from '@/shared/ui/dashboard/PhasePill';
@@ -29,6 +29,14 @@ export const ChapterCardList: React.FC<ChapterCardListProps> = ({
 }) => {
   const { t } = useTranslation();
   const radioRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  // Chỉ chuyển focus khi chương thật sự đổi: việc đổi có thể chờ hộp thoại giữ nháp hoặc bị huỷ
+  const focusOnSelectRef = useRef(false);
+  const selectedIndex = activeChapters.findIndex((c) => c.id === selectedChapter?.id);
+  useEffect(() => {
+    if (!focusOnSelectRef.current || selectedIndex < 0) return;
+    focusOnSelectRef.current = false;
+    radioRefs.current[selectedIndex]?.focus();
+  }, [selectedIndex]);
 
   const handleKeyDown = (e: React.KeyboardEvent, index: number) => {
     if (activeChapters.length <= 1) return;
@@ -44,8 +52,8 @@ export const ChapterCardList: React.FC<ChapterCardListProps> = ({
     if (nextIndex !== index) {
       const nextChapter = activeChapters[nextIndex];
       if (nextChapter) {
+        focusOnSelectRef.current = true;
         onSelectChapter(nextChapter);
-        radioRefs.current[nextIndex]?.focus();
       }
     }
   };
