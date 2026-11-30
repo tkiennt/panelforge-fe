@@ -1,7 +1,9 @@
-import { useQuery, type QueryClient } from '@tanstack/react-query';
+import { useCallback, useMemo } from 'react';
+import { useQueries, useQuery, type QueryClient, type UseQueryResult } from '@tanstack/react-query';
 import { assignmentService } from '@/services/assignment.service';
 import { bibleService } from '@/services/bible.service';
 import { chapterService } from '@/services/chapter.service';
+import { chapterEditionService, type ChapterEditionDto } from '@/services/chapter-edition.service';
 import { seriesService, type SeriesDto } from '@/services/series.service';
 import { workspaceService } from '@/services/workspace.service';
 import { pipelineService, type SeriesPipelineDto } from '@/services/pipeline.service';
@@ -9,11 +11,18 @@ import { resolveApprovalGateStages } from '@/roles/editor/views/scroll-review/sc
 import { getStoredCurrentUserId, readCachedWorkspace } from '@/types/workspace';
 import type { WorkspaceRole } from '@/types';
 import type {
+  ChangeRequestDto,
+  ChangeRequestStatus,
+  ChapterReviewStatsDto,
+  SeriesReviewStatsDto,
+} from '@/types/pipeline';
+import type {
   EditorDashboard,
   EditorDashboardChapterCount,
   EditorDashboardCountsByKind,
   EditorDashboardErrors,
   EditorDashboardSeriesCount,
+  EditorProcessedByDay,
   EditorQueueItem,
   EditorQueueKind,
 } from '@/types/editorDashboard';
@@ -442,14 +451,12 @@ export async function fetchEditorDashboard(
   );
 
   let pendingData: PendingEditorDashboardFields = {
-    openChangeRequests: 0,
-    resubmittedCount: 0,
+    openChangeRequests: null,
+    resubmittedCount: null,
     disputedCount: null,
     avgReviewHours: null,
     avgReviewHoursPrevWeek: null,
-    processedByDay: [],
-    disputeQueueItems: [],
-    resubmittedQueueItems: [],
+    processedByDay: null,
   };
 
   try {
@@ -458,16 +465,32 @@ export async function fetchEditorDashboard(
     errors.pending = err;
   }
 
-  if (pendingData.disputeQueueItems?.length) {
-    queueItems.push(...pendingData.disputeQueueItems);
-  }
-  if (pendingData.resubmittedQueueItems?.length) {
-    queueItems.push(...pendingData.resubmittedQueueItems);
-  }
-
   queueItems.sort(compareWaitingSince);
   waitingOnOthers.sort(compareWaitingSince);
 
+  const memberNames: Record<string, string> = {};
+  for (const [id, m] of memberMap) {
+    const name = m.fullName || m.name;
+    if (name) memberNames[id] = name;
+  }
+
+  return {
+    queue: queueItems,
+    waitingOnOthers,
+    ...summarizeQueue(queueItems),
+    openChangeRequests: pendingData.openChangeRequests,
+    resubmittedCount: pendingData.resubmittedCount,
+    disputedCount: pendingData.disputedCount,
+    avgReviewHours: pendingData.avgReviewHours,
+    avgReviewHoursPrevWeek: pendingData.avgReviewHoursPrevWeek,
+    processedByDay: pendingData.processedByDay,
+    errors,
+    editorSeries: editorSeries.map((s) => ({ id: s.id, title: s.title })),
+    memberNames,
+  };
+}
+
+export function summarizeQueue(queueItems: EditorQueueItem[]) {
   const countsByKind: EditorDashboardCountsByKind = {
     bible: queueItems.filter((i) => i.kind === 'Bible').length,
     script: queueItems.filter((i) => i.kind === 'Script').length,
@@ -497,22 +520,229 @@ export async function fetchEditorDashboard(
   );
 
   return {
-    queue: queueItems,
-    waitingOnOthers,
     countsByKind,
     queueCountsBySeries,
     queueCountsByChapter,
     countsBySeries,
     countsByChapter,
-    openChangeRequests: pendingData.openChangeRequests,
-    resubmittedCount: pendingData.resubmittedCount,
-    disputedCount: pendingData.disputedCount,
-    avgReviewHours: pendingData.avgReviewHours,
-    avgReviewHoursPrevWeek: pendingData.avgReviewHoursPrevWeek,
-    processedByDay: pendingData.processedByDay,
-    errors,
   };
 }
+
+export function getSeriesReviewStatsQueryKey(seriesId: string) {
+  return ['series', seriesId, 'reviewStats'] as const;
+}
+
+export interface ReviewStatsSummary {
+  openChangeRequests: number;
+  resubmittedCount: number;
+  avgReviewHours: number | null;
+  processedByDay: EditorProcessedByDay[];
+}
+
+/**
+ * Gộp review-stats của nhiều series. Thời gian duyệt TB là trung bình có trọng số theo số quyết định
+ * (approved + rejected) trong `decisions` của từng series.
+ */
+export function summarizeReviewStats(stats: SeriesReviewStatsDto[]): ReviewStatsSummary {
+  let openChangeRequests = 0;
+  let resubmittedCount = 0;
+  let weightedHours = 0;
+  let weight = 0;
+  const byDate = new Map<string, EditorProcessedByDay>();
+
+  for (const s of stats) {
+    for (const ch of s.chapters ?? []) {
+      openChangeRequests += ch.openChangeRequests;
+      resubmittedCount += ch.resolvedChangeRequests;
+    }
+    let decided = 0;
+    for (const d of s.decisions ?? []) {
+      decided += d.approved + d.rejected;
+      const date = d.date.slice(0, 10);
+      const day = byDate.get(date) ?? { date, approved: 0, changesRequested: 0 };
+      day.approved += d.approved;
+      day.changesRequested += d.rejected;
+      byDate.set(date, day);
+    }
+    if (s.avgReviewHours != null && decided > 0) {
+      weightedHours += s.avgReviewHours * decided;
+      weight += decided;
+    }
+  }
+
+  return {
+    openChangeRequests,
+    resubmittedCount,
+    avgReviewHours: weight > 0 ? weightedHours / weight : null,
+    processedByDay: [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date)).slice(-7),
+  };
+}
+
+export interface ReviewStatsChapterRow {
+  seriesId: string;
+  seriesTitle: string;
+  chapter: ChapterReviewStatsDto;
+}
+
+interface DetailItems {
+  queue: EditorQueueItem[];
+  waitingOnOthers: EditorQueueItem[];
+}
+
+export function buildTranslationItems(
+  rows: ReviewStatsChapterRow[],
+  editionsByRow: Array<ChapterEditionDto[] | undefined>,
+  currentUserId: string | null,
+): DetailItems {
+  const queue: EditorQueueItem[] = [];
+  const waitingOnOthers: EditorQueueItem[] = [];
+
+  rows.forEach((row, idx) => {
+    for (const edition of editionsByRow[idx] ?? []) {
+      const translatorId = edition.assigneeUserId ?? edition.translatorUserId ?? null;
+      const item: EditorQueueItem = {
+        id: `translation-${edition.id}`,
+        kind: 'Translation',
+        phase: 'Translation',
+        seriesId: row.seriesId,
+        seriesTitle: row.seriesTitle,
+        chapterId: row.chapter.chapterId,
+        chapterNumber: row.chapter.chapterNumber,
+        chapterTitle: row.chapter.title ?? null,
+        language: edition.languageCode,
+        fromUserId: translatorId,
+        fromUserName: edition.assigneeName ?? edition.translatorName ?? null,
+        waitingSince: edition.updatedAt ?? edition.createdAt ?? null,
+        target: {
+          screen: 'E12',
+          chapterId: row.chapter.chapterId,
+          lang: edition.languageCode,
+        },
+      };
+
+      if (edition.status === 'InReview') {
+        if (currentUserId && translatorId === currentUserId) continue;
+        queue.push(item);
+      } else if (edition.status === 'Draft' && edition.isOpened !== false) {
+        waitingOnOthers.push({ ...item, waitingReason: 'translationDraft' });
+      }
+    }
+  });
+
+  return { queue, waitingOnOthers };
+}
+
+const CHANGE_REQUEST_STATUSES = ['Open', 'Resolved', 'Verified', 'Rejected'] as const;
+
+function changeRequestStatusName(status: ChangeRequestStatus): string {
+  return typeof status === 'number' ? (CHANGE_REQUEST_STATUSES[status] ?? String(status)) : status;
+}
+
+/**
+ * Chỉ xét yêu cầu sửa do chính Editor tạo: `Resolved` → "Nộp lại" (gom theo việc bị trả),
+ * `Open` có `objectedAt` → "Tranh luận", `Open` còn lại → "Đang chờ người khác".
+ */
+export function buildChangeRequestItems(
+  rows: ReviewStatsChapterRow[],
+  changeRequestsByRow: Array<ChangeRequestDto[] | undefined>,
+  currentUserId: string,
+  memberNames: Record<string, string>,
+): DetailItems {
+  const queue: EditorQueueItem[] = [];
+  const waitingOnOthers: EditorQueueItem[] = [];
+
+  rows.forEach((row, idx) => {
+    const resubmitted = new Map<string, EditorQueueItem>();
+    const waiting = new Map<string, EditorQueueItem>();
+
+    for (const cr of changeRequestsByRow[idx] ?? []) {
+      if (cr.createdByUserId !== currentUserId) continue;
+      const status = changeRequestStatusName(cr.status);
+      const groupKey = cr.stageTaskId ?? cr.assignmentId;
+      const base = {
+        phase: 'Production' as const,
+        seriesId: row.seriesId,
+        seriesTitle: row.seriesTitle,
+        chapterId: row.chapter.chapterId,
+        chapterNumber: row.chapter.chapterNumber,
+        chapterTitle: row.chapter.title ?? null,
+        pipelineStageId: cr.pipelineStageId ?? null,
+        fromUserId: cr.responsibleUserId,
+        fromUserName: memberNames[cr.responsibleUserId] ?? null,
+        target: {
+          screen: 'E11' as const,
+          chapterId: row.chapter.chapterId,
+          source: 'grid' as const,
+          stageId: cr.pipelineStageId ?? null,
+        },
+      };
+
+      if (status === 'Resolved') {
+        const since = cr.resolvedAt ?? cr.updatedAt ?? cr.createdAt ?? null;
+        const existing = resubmitted.get(groupKey);
+        if (!existing) {
+          resubmitted.set(groupKey, {
+            ...base,
+            id: `resubmitted-${cr.id}`,
+            kind: 'Resubmitted',
+            feedbackText: cr.resolutionNote || cr.description,
+            waitingSince: since,
+          });
+        } else if (since && (!existing.waitingSince || since < existing.waitingSince)) {
+          existing.waitingSince = since;
+        }
+      } else if (status === 'Open' && cr.objectedAt) {
+        queue.push({
+          ...base,
+          id: `dispute-${cr.id}`,
+          kind: 'Dispute',
+          disputeReason: cr.objectionReason ?? null,
+          waitingSince: cr.objectedAt,
+        });
+      } else if (status === 'Open' && !waiting.has(groupKey)) {
+        waiting.set(groupKey, {
+          ...base,
+          id: `cr-open-${cr.id}`,
+          kind: 'Page',
+          waitingReason: 'changeRequestOpen',
+          feedbackText: cr.description,
+          waitingSince: cr.createdAt,
+        });
+      }
+    }
+
+    queue.push(...resubmitted.values());
+    waitingOnOthers.push(...waiting.values());
+  });
+
+  return { queue, waitingOnOthers };
+}
+
+interface CombinedQueries<T> {
+  data: Array<T | undefined>;
+  isPending: boolean;
+  error: unknown;
+  refetchErrored: () => Promise<unknown>;
+}
+
+function combineQueries<T>(results: Array<UseQueryResult<T>>): CombinedQueries<T> {
+  return {
+    data: results.map((r) => r.data),
+    isPending: results.some((r) => r.isPending),
+    error: results.find((r) => r.isError)?.error ?? null,
+    refetchErrored: () => Promise.all(results.filter((r) => r.isError).map((r) => r.refetch())),
+  };
+}
+
+const combineReviewStats = (results: Array<UseQueryResult<SeriesReviewStatsDto>>) =>
+  combineQueries(results);
+const combineEditions = (results: Array<UseQueryResult<ChapterEditionDto[]>>) =>
+  combineQueries(results);
+const combineChangeRequests = (results: Array<UseQueryResult<ChangeRequestDto[]>>) =>
+  combineQueries(results);
+
+const NO_SERIES: Array<{ id: string; title: string }> = [];
+const NO_NAMES: Record<string, string> = {};
 
 export function invalidateEditorQueue(
   queryClient: QueryClient,
@@ -536,12 +766,18 @@ export interface UseEditorQueueResult {
   countsByChapter: Record<string, number>;
   queueCountsBySeries: EditorDashboardSeriesCount[];
   queueCountsByChapter: EditorDashboardChapterCount[];
-  openChangeRequests: number;
-  resubmittedCount: number;
+  /** Tính cho cả các series bạn duyệt (review-stats); null khi nguồn chưa có hoặc lỗi. */
+  openChangeRequests: number | null;
+  resubmittedCount: number | null;
+  /** null khi chưa nạp xong yêu cầu sửa: màn dùng ẩn KPI tranh luận. */
   disputedCount: number | null;
   avgReviewHours: number | null;
   avgReviewHoursPrevWeek: number | null;
-  processedByDay: EditorDashboard['processedByDay'];
+  processedByDay: EditorProcessedByDay[] | null;
+  /** Lỗi nguồn review-stats (KPI yêu cầu sửa, thời gian duyệt, biểu đồ 7 ngày). */
+  reviewStatsError?: unknown;
+  isReviewStatsLoading?: boolean;
+  refetchReviewStats?: () => Promise<unknown>;
   errors: EditorDashboardErrors;
   isLoading: boolean;
   isError: boolean;
@@ -561,36 +797,135 @@ export function useEditorQueue(
   });
 
   const data = query.data;
-  const hasErrors = Boolean(query.isError || (data?.errors && Object.keys(data.errors).length > 0));
-  const activeError =
-    query.error || (data?.errors && Object.keys(data.errors).length > 0 ? data.errors : null);
+  const currentUserId = options?.currentUserId ?? getStoredCurrentUserId();
+  const editorSeries = data?.editorSeries ?? NO_SERIES;
+  const memberNames = data?.memberNames ?? NO_NAMES;
+
+  const reviewStats = useQueries({
+    queries: editorSeries.map((s) => ({
+      queryKey: getSeriesReviewStatsQueryKey(s.id),
+      queryFn: () => assignmentService.getSeriesReviewStats(s.id),
+      enabled: Boolean(s.id),
+    })),
+    combine: combineReviewStats,
+  });
+
+  const chapterRows = useMemo<ReviewStatsChapterRow[]>(
+    () =>
+      editorSeries.flatMap((s, idx) =>
+        (reviewStats.data[idx]?.chapters ?? []).map((chapter) => ({
+          seriesId: s.id,
+          seriesTitle: s.title,
+          chapter,
+        })),
+      ),
+    [editorSeries, reviewStats.data],
+  );
+
+  const editionRows = useMemo(
+    () => chapterRows.filter((r) => (r.chapter.editionsInReview ?? 0) > 0),
+    [chapterRows],
+  );
+  const changeRequestRows = useMemo(
+    () =>
+      currentUserId
+        ? chapterRows.filter(
+            (r) => r.chapter.openChangeRequests + r.chapter.resolvedChangeRequests > 0,
+          )
+        : [],
+    [chapterRows, currentUserId],
+  );
+
+  const editions = useQueries({
+    queries: editionRows.map((r) => ({
+      queryKey: ['chapter-editions', r.chapter.chapterId],
+      queryFn: () => chapterEditionService.getChapterEditions(r.chapter.chapterId),
+      staleTime: 30 * 1000,
+    })),
+    combine: combineEditions,
+  });
+
+  const changeRequests = useQueries({
+    queries: changeRequestRows.map((r) => ({
+      queryKey: ['chapters', r.chapter.chapterId, 'changeRequests', 'strict'],
+      queryFn: () => assignmentService.fetchChangeRequests(r.chapter.chapterId),
+    })),
+    combine: combineChangeRequests,
+  });
+
+  const merged = useMemo(() => {
+    const translation = buildTranslationItems(editionRows, editions.data, currentUserId);
+    const crItems = currentUserId
+      ? buildChangeRequestItems(changeRequestRows, changeRequests.data, currentUserId, memberNames)
+      : { queue: [], waitingOnOthers: [] };
+    const queue = [...(data?.queue ?? []), ...translation.queue, ...crItems.queue].sort(
+      compareWaitingSince,
+    );
+    const waitingOnOthers = [
+      ...(data?.waitingOnOthers ?? []),
+      ...translation.waitingOnOthers,
+      ...crItems.waitingOnOthers,
+    ].sort(compareWaitingSince);
+    return { queue, waitingOnOthers, ...summarizeQueue(queue) };
+  }, [
+    data,
+    editionRows,
+    editions.data,
+    changeRequestRows,
+    changeRequests.data,
+    currentUserId,
+    memberNames,
+  ]);
+
+  const statsReady = Boolean(data) && !reviewStats.isPending && !reviewStats.error;
+  const statsSummary = useMemo(
+    () =>
+      statsReady
+        ? summarizeReviewStats(reviewStats.data.filter((d): d is SeriesReviewStatsDto => !!d))
+        : null,
+    [statsReady, reviewStats.data],
+  );
+  const disputesReady =
+    statsReady && Boolean(currentUserId) && !changeRequests.isPending && !changeRequests.error;
+
+  const errors = useMemo<EditorDashboardErrors>(() => {
+    const all: EditorDashboardErrors = { ...(data?.errors ?? {}) };
+    if (changeRequests.error) all.changeRequests = changeRequests.error;
+    if (editions.error) all.editions = editions.error;
+    return all;
+  }, [data?.errors, changeRequests.error, editions.error]);
+
+  const hasErrors = Boolean(query.isError || Object.keys(errors).length > 0);
+  const activeError = query.error || (Object.keys(errors).length > 0 ? errors : null);
+  const refetchMain = query.refetch;
+  const refetchEditions = editions.refetchErrored;
+  const refetchChangeRequests = changeRequests.refetchErrored;
+  const refetch = useCallback(
+    () => Promise.all([refetchMain(), refetchEditions(), refetchChangeRequests()]),
+    [refetchMain, refetchEditions, refetchChangeRequests],
+  );
 
   return {
-    queue: data?.queue ?? [],
-    waitingOnOthers: data?.waitingOnOthers ?? [],
-    countsByKind: data?.countsByKind ?? {
-      bible: 0,
-      script: 0,
-      layout: 0,
-      page: 0,
-      resubmitted: 0,
-      dispute: 0,
-      translation: 0,
-    },
-    countsBySeries: data?.countsBySeries ?? {},
-    countsByChapter: data?.countsByChapter ?? {},
-    queueCountsBySeries: data?.queueCountsBySeries ?? [],
-    queueCountsByChapter: data?.queueCountsByChapter ?? [],
-    openChangeRequests: data?.openChangeRequests ?? 0,
-    resubmittedCount: data?.resubmittedCount ?? 0,
-    disputedCount: data?.disputedCount ?? null,
-    avgReviewHours: data?.avgReviewHours ?? null,
+    queue: merged.queue,
+    waitingOnOthers: merged.waitingOnOthers,
+    countsByKind: merged.countsByKind,
+    countsBySeries: merged.countsBySeries,
+    countsByChapter: merged.countsByChapter,
+    queueCountsBySeries: merged.queueCountsBySeries,
+    queueCountsByChapter: merged.queueCountsByChapter,
+    openChangeRequests: data?.openChangeRequests ?? statsSummary?.openChangeRequests ?? null,
+    resubmittedCount: data?.resubmittedCount ?? statsSummary?.resubmittedCount ?? null,
+    disputedCount: data?.disputedCount ?? (disputesReady ? merged.countsByKind.dispute : null),
+    avgReviewHours: data?.avgReviewHours ?? statsSummary?.avgReviewHours ?? null,
     avgReviewHoursPrevWeek: data?.avgReviewHoursPrevWeek ?? null,
-    processedByDay: data?.processedByDay ?? [],
-    errors: data?.errors ?? {},
+    processedByDay: data?.processedByDay ?? statsSummary?.processedByDay ?? null,
+    reviewStatsError: reviewStats.error,
+    isReviewStatsLoading: query.isLoading || reviewStats.isPending,
+    refetchReviewStats: reviewStats.refetchErrored,
+    errors,
     isLoading: query.isLoading,
     isError: hasErrors,
     error: activeError,
-    refetch: query.refetch,
+    refetch,
   };
 }

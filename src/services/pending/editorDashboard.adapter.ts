@@ -1,14 +1,12 @@
-import type { EditorProcessedByDay, EditorQueueItem } from '@/types/editorDashboard';
+import type { EditorProcessedByDay } from '@/types/editorDashboard';
 
 export interface PendingEditorDashboardFields {
-  openChangeRequests: number;
-  resubmittedCount: number;
+  openChangeRequests: number | null;
+  resubmittedCount: number | null;
   disputedCount: number | null;
   avgReviewHours: number | null;
   avgReviewHoursPrevWeek: number | null;
-  processedByDay: EditorProcessedByDay[];
-  disputeQueueItems: EditorQueueItem[];
-  resubmittedQueueItems: EditorQueueItem[];
+  processedByDay: EditorProcessedByDay[] | null;
 }
 
 export interface ChangeRequestReasonStat {
@@ -43,8 +41,9 @@ export async function getChangeRequestReasons(
 
 /**
  * GET /api/workspaces/{workspaceId}/editor-dashboard (C1)
- * Adapter cung cấp các trường dữ liệu chỉ có ở backend C1 khi backend chưa hoàn thiện.
- * Mặc định trả dữ liệu rỗng (null / [] / 0). Khi VITE_PENDING_API_MOCK === 'true', trả dữ liệu mẫu từ mock editor.html.
+ * Số liệu riêng theo Editor đang xem. Khi có số (khác null), hook ưu tiên số này hơn số tính
+ * từ review-stats (tính cho cả series). Mặc định trả null. Khi VITE_PENDING_API_MOCK === 'true',
+ * trả dữ liệu mẫu từ mock editor.html.
  */
 export async function getPendingEditorDashboardFields(
   _workspaceId: string,
@@ -53,14 +52,12 @@ export async function getPendingEditorDashboardFields(
 
   if (!isMock) {
     return {
-      openChangeRequests: 0,
-      resubmittedCount: 0,
+      openChangeRequests: null,
+      resubmittedCount: null,
       disputedCount: null,
       avgReviewHours: null,
       avgReviewHoursPrevWeek: null,
-      processedByDay: [],
-      disputeQueueItems: [],
-      resubmittedQueueItems: [],
+      processedByDay: null,
     };
   }
 
@@ -80,29 +77,6 @@ export async function getPendingEditorDashboardFields(
     });
   }
 
-  const disputeQueueItems: EditorQueueItem[] = [
-    {
-      id: 'mock-dispute-1',
-      kind: 'Dispute',
-      phase: 'Production',
-      seriesId: 'series-mock-ksg',
-      seriesTitle: 'Kiếm Sĩ Gió',
-      chapterId: 'ch-mock-12',
-      chapterNumber: 12,
-      pageNumbers: [7],
-      pageCount: 1,
-      disputeReason: 'Thiếu vết sẹo má trái · Minh Anh: sẹo chỉ có từ Ch.12',
-      fromUserId: 'user-mock-minhanh',
-      fromUserName: 'Minh Anh',
-      waitingSince: new Date(now.getTime() - 30 * 3600 * 1000).toISOString(),
-      target: {
-        screen: 'E11',
-        chapterId: 'ch-mock-12',
-        page: 7,
-      },
-    },
-  ];
-
   return {
     openChangeRequests: 4,
     resubmittedCount: 1,
@@ -110,7 +84,5 @@ export async function getPendingEditorDashboardFields(
     avgReviewHours: 3.2,
     avgReviewHoursPrevWeek: 4.1,
     processedByDay,
-    disputeQueueItems,
-    resubmittedQueueItems: [],
   };
 }

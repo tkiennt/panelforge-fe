@@ -1366,6 +1366,11 @@
     "resubmittedDefaultSubtitle": "Revisions addressed, awaiting re-check",
     "translationTitle": "Ch.{chapter} · {lang}",
     "translationDefaultSubtitle": "Translation pending review",
-    "seriesDefaultTitle": "Series"
+    "seriesDefaultTitle": "Series",
+    "changeRequestOpenTitle": "Ch.{chapter} · Change request",
+    "waitingFixBy": "Waiting for {name} to fix",
+    "waitingFix": "Waiting for the assignee to fix",
+    "waitingTranslationBy": "Waiting for {name} to translate",
+    "waitingTranslation": "Translation in progress"
   }
 }

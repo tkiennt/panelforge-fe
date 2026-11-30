@@ -49,6 +49,8 @@ export interface EditorQueueItem {
   fromUserId?: string | null;
   fromUserName?: string | null;
   heldByName?: string | null;
+  /** Mục "Đang chờ người khác": yêu cầu sửa còn mở hoặc bản dịch đang ở bản nháp. */
+  waitingReason?: 'changeRequestOpen' | 'translationDraft' | null;
   waitingSince: string | null; // UTC ISO 8601 string or null
   target: EditorQueueTarget;
 }
@@ -102,13 +104,17 @@ export interface EditorDashboard {
   queueCountsByChapter: EditorDashboardChapterCount[];
   countsBySeries: Record<string, number>;
   countsByChapter: Record<string, number>;
-  openChangeRequests: number;
-  resubmittedCount: number;
+  openChangeRequests: number | null;
+  resubmittedCount: number | null;
   disputedCount: number | null;
   avgReviewHours: number | null;
   avgReviewHoursPrevWeek: number | null;
-  processedByDay: EditorProcessedByDay[];
+  processedByDay: EditorProcessedByDay[] | null;
   errors: EditorDashboardErrors;
+  /** Series mà người dùng làm Editor (nguồn cho review-stats từng series). */
+  editorSeries?: Array<{ id: string; title: string }>;
+  /** Tên thành viên studio theo userId. */
+  memberNames?: Record<string, string>;
 }
 
 export type EditorDashboardDto = EditorDashboard;

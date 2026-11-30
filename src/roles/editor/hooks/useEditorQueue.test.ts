@@ -501,8 +501,6 @@ describe('useEditorQueue & fetchEditorDashboard (studio-ui-0b-fix)', () => {
         avgReviewHours: 3.2,
         avgReviewHoursPrevWeek: 4.1,
         processedByDay: [],
-        disputeQueueItems: [],
-        resubmittedQueueItems: [],
       });
 
       vi.spyOn(assignmentService, 'getTaskGridReviewQueue').mockResolvedValue([

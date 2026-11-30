@@ -62,6 +62,32 @@ export function describeQueueItem(
     return text;
   };
 
+  if (item.waitingReason === 'changeRequestOpen') {
+    return {
+      title: tr(
+        'changeRequestOpenTitle',
+        { chapter: item.chapterNumber ?? 0 },
+        `Ch.${item.chapterNumber} · Yêu cầu sửa`,
+      ),
+      subtitle: item.fromUserName
+        ? tr('waitingFixBy', { name: item.fromUserName }, `Chờ ${item.fromUserName} sửa`)
+        : tr('waitingFix', undefined, 'Chờ người nhận sửa'),
+    };
+  }
+
+  if (item.waitingReason === 'translationDraft') {
+    return {
+      title: tr(
+        'translationTitle',
+        { chapter: item.chapterNumber ?? 0, lang: item.language ?? '' },
+        `Ch.${item.chapterNumber} · ${item.language ?? ''}`,
+      ),
+      subtitle: item.fromUserName
+        ? tr('waitingTranslationBy', { name: item.fromUserName }, `Chờ ${item.fromUserName} dịch`)
+        : tr('waitingTranslation', undefined, 'Bản dịch đang soạn'),
+    };
+  }
+
   switch (item.kind) {
     case 'Bible': {
       let title = item.entryName || tr('bibleDefaultTitle', undefined, 'Mục thiết lập');
