@@ -25,7 +25,7 @@ import { ScriptTab } from './ScriptTab';
 import { PipelineTab } from './PipelineTab';
 import { ChapterReviewTab } from './ChapterReviewTab';
 import { TranslationsTab } from './TranslationsTab';
-import { ChapterHistoryDrawer } from '@/shared/features/provenance/ChapterHistoryDrawer';
+import { ChapterHistoryDrawer } from './ChapterHistoryDrawer';
 import { ChapterProvenanceModal } from '@/shared/features/provenance/ChapterProvenanceModal';
 import { resolveChapterPhase } from './chapterPhaseUtils';
 

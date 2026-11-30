@@ -81,7 +81,7 @@ vi.mock('./chapter-production/GridTab', () => ({
   GridTab: () => <div data-testid='mock-task-grid'>Grid tab</div>,
 }));
 
-vi.mock('@/shared/features/provenance/ChapterHistoryDrawer', () => ({
+vi.mock('./chapter-production/ChapterHistoryDrawer', () => ({
   ChapterHistoryDrawer: ({ isOpen, onOpenFullProvenance, initialPageNumber }: any) =>
     isOpen ? (
       <div data-testid='mock-history-drawer' data-page={initialPageNumber ?? ''}>

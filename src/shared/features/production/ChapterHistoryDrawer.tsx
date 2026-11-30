@@ -14,14 +14,14 @@ import {
   type ProvenanceReportResponse,
   type ProvenanceNode,
 } from '@/services/aiAgents.service';
-import { EVENT_LABEL, detail, formatDateTime } from './provenanceRules';
+import { EVENT_LABEL, detail, formatDateTime } from '@/shared/features/provenance/provenanceRules';
 import {
   classifyProvenanceEvent,
   eventMatchesPage,
   getFieldCaseInsensitive,
   type HistoryFilterKind,
   type ClassifiedHistoryKind,
-} from './chapterHistoryRules';
+} from '@/shared/features/provenance/chapterHistoryRules';
 
 export interface ChapterHistoryDrawerProps {
   isOpen: boolean;
