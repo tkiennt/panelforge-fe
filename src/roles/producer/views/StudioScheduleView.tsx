@@ -10,7 +10,7 @@ import { chapterStatusToPhase, type ChapterProductionPhase } from '@/shared/lib/
 import { phaseTokens } from '@/shared/ui/dashboard/statusTokens';
 import { buildChapterProductionUrl } from '@/app/routePaths';
 import { getDefaultTabForPhase } from '../lib/chapterProduction';
-import { GanttTimeline, type SeriesScheduleData } from '@/shared/ui/dashboard/GanttTimeline';
+import { GanttTimeline, type SeriesScheduleData } from '../components/GanttTimeline';
 import {
   parseScheduleDate,
   isChapterOverdue,
@@ -19,7 +19,7 @@ import {
   sortAttentionChapters,
   formatDayMonth,
   type AttentionChapterItem,
-} from '@/shared/lib/schedule';
+} from '../lib/schedule';
 
 export const StudioScheduleView: React.FC = () => {
   const { workspaceId = '' } = useParams<{ workspaceId: string }>();

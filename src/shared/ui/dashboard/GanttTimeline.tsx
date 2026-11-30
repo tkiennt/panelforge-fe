@@ -14,7 +14,7 @@ import {
   parseScheduleDate,
   getChapterStartDate,
   formatDayMonth,
-} from '@/shared/lib/schedule';
+} from '@/roles/producer/lib/schedule';
 
 export interface SeriesScheduleData {
   series: SeriesDto;
@@ -272,3 +272,5 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
     </div>
   );
 };
+
+export default GanttTimeline;

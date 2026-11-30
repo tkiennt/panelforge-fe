@@ -14,8 +14,20 @@ import { FilterChips, Panel, phaseTokens } from '@/shared/ui/dashboard';
 import { GanttTimeline, type SeriesScheduleData } from '@/shared/ui/dashboard/GanttTimeline';
 import { formatDate } from '@/shared/ui/dashboard/format';
 import { chapterStatusToPhase } from '@/shared/lib/productionPhase';
-import { isChapterDueSoon, isChapterOverdue, parseScheduleDate } from '@/shared/lib/schedule';
 import { filterEditorSeries, useEditorQueue } from '@/roles/editor/hooks';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+const toLocalDay = (value?: string | null) => {
+  if (!value) return null;
+  const match = value.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  const d = match
+    ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+    : new Date(value);
+  if (Number.isNaN(d.getTime())) return null;
+  d.setHours(0, 0, 0, 0);
+  return d;
+};
 
 export interface EditorScheduleViewProps {
   currentUserId?: string | null;
@@ -42,6 +54,11 @@ export const EditorScheduleView: React.FC<EditorScheduleViewProps> = ({
   const selectedSeriesId = searchParams.get('series') || 'all';
   const editorQueue = useEditorQueue(workspaceId, { currentUserId, workspaceRole });
   const [now] = React.useState(() => new Date());
+  const today = useMemo(() => {
+    const d = new Date(now);
+    d.setHours(0, 0, 0, 0);
+    return d;
+  }, [now]);
 
   const seriesQuery = useQuery({
     queryKey: ['editor-studio-overview-series', workspaceId],
@@ -94,10 +111,11 @@ export const EditorScheduleView: React.FC<EditorScheduleViewProps> = ({
     .flatMap((idx) =>
       (chapterQueries[idx]?.data?.items ?? []).flatMap((chapter) => {
         if (chapterStatusToPhase(chapter.status) === 'published') return [];
-        const due = parseScheduleDate(chapter.targetReleaseDate);
+        const due = toLocalDay(chapter.targetReleaseDate);
         if (!due) return [];
-        const overdue = isChapterOverdue(due, now);
-        if (!overdue && !isChapterDueSoon(due, now)) return [];
+        const daysLeft = Math.round((due.getTime() - today.getTime()) / DAY_MS);
+        const overdue = daysLeft < 0;
+        if (!overdue && daysLeft > 7) return [];
         return [
           {
             chapter,
