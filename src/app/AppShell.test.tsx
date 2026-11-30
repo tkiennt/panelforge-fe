@@ -1,9 +1,11 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { render, screen, fireEvent, within, act } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { AppShell, CurrentUser } from './AppShell';
 import { I18nProvider } from '@/lib/i18n';
+import { notificationService } from '@/services/notification.service';
+import { notificationHubService } from '@/services/notificationHub.service';
 
 vi.mock('@/shared/features/collaboration/NotificationBell', () => ({
   NotificationBell: () => <div data-testid='notification-bell' />,
@@ -751,5 +753,72 @@ describe('AppShell Component', () => {
     expect(screen.queryByText('Tiền sản xuất')).not.toBeInTheDocument();
     expect(screen.queryByText('Sản xuất')).not.toBeInTheDocument();
     expect(screen.queryByText('Kiểm duyệt & Bàn giao')).not.toBeInTheDocument();
+  });
+
+  it('TASK-406: AppShell nghe NotificationsChanged từ SignalR và giãn polling sang 90s khi đang kết nối', async () => {
+    vi.useFakeTimers();
+    let emitChanged: (() => void) | null = null;
+    let setConn: ((c: boolean) => void) | null = null;
+    const subSpy = vi
+      .spyOn(notificationHubService, 'subscribe')
+      .mockImplementation((onChanged, onConn) => {
+        emitChanged = onChanged;
+        setConn = onConn ?? null;
+        onConn?.(true);
+        return () => {};
+      });
+    const getSpy = vi.spyOn(notificationService, 'getNotifications').mockResolvedValue({
+      items: [],
+      totalCount: 0,
+      unreadCount: 2,
+      pageIndex: 1,
+      pageSize: 1,
+    });
+
+    try {
+      const producerUser: CurrentUser = {
+        name: 'Phạm Nhà Sản Xuất',
+        role: 'USER',
+        workspaceRole: 'PRODUCER' as any,
+        activeRoles: ['PRODUCER'],
+        avatarInitials: 'PN',
+      };
+      renderInRouter(producerUser, '/workspaces/ws-1/series/ser-1/dashboard');
+
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(getSpy).toHaveBeenCalledTimes(1);
+
+      // SignalR đẩy NotificationsChanged → gọi lại GET /api/notifications ngay
+      await act(async () => {
+        emitChanged?.();
+      });
+      expect(getSpy).toHaveBeenCalledTimes(2);
+
+      // Hub đang kết nối: 30s chưa poll, 90s mới poll 1 lần
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(30_000);
+      });
+      expect(getSpy).toHaveBeenCalledTimes(2);
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(60_000);
+      });
+      expect(getSpy).toHaveBeenCalledTimes(3);
+
+      // Mất kết nối: quay lại 30s
+      await act(async () => {
+        setConn?.(false);
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(30_000);
+      });
+      expect(getSpy).toHaveBeenCalledTimes(4);
+    } finally {
+      subSpy.mockRestore();
+      getSpy.mockRestore();
+      vi.useRealTimers();
+    }
   });
 });
