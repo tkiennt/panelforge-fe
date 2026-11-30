@@ -255,5 +255,17 @@
     "resources": "Resources",
     "studioGroup": "Studio",
     "seriesGroup": "Series"
+  },
+  "letterer": {
+    "myWork": "My Work",
+    "schedule": "Schedule",
+    "backToMyWork": "← My Work",
+    "switchSeries": "Switch Series",
+    "seriesResources": "Series Resources",
+    "seriesBible": "Series Bible",
+    "production": "Production",
+    "chapterProduction": "Chapter Production",
+    "myGroup": "My Tasks",
+    "seriesGroup": "Series"
   }
 }

@@ -229,6 +229,8 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
 
   const isEditor = currentUser.workspaceRole === 'EDITOR' || currentUser.role === 'EDITOR';
   const isEditorSeries = isEditor && Boolean(seriesId);
+  const isLetterer = currentUser.workspaceRole === 'LETTERER' || currentUser.role === 'LETTERER';
+  const isLettererSeries = isLetterer && Boolean(seriesId);
 
   const loadSeries = React.useCallback(() => {
     if (!workspaceId) return;
@@ -578,7 +580,7 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
     navigate(buildSeriesPath(workspaceId, newSid, sub));
   };
   const backToStudioHref = workspaceId
-    ? isEditor
+    ? isEditor || isLetterer
       ? `/workspaces/${workspaceId}/overview`
       : isProducer
         ? `/workspaces/${workspaceId}`
@@ -803,9 +805,11 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
                   <span className='truncate'>
                     {isProducer
                       ? t('navigation.producer.studioOverviewBack', '← Tổng quan studio')
-                      : isEditorSeries
-                        ? t('navigation.sidebar.backToOverview', 'Tổng quan studio')
-                        : t('navigation.sidebar.backToStudio', 'Về Sảnh Studio')}
+                      : isLettererSeries
+                        ? t('navigation.letterer.backToMyWork', '← Việc của tôi')
+                        : isEditorSeries
+                          ? t('navigation.sidebar.backToOverview', 'Tổng quan studio')
+                          : t('navigation.sidebar.backToStudio', 'Về Sảnh Studio')}
                   </span>
                 </button>
               )}
@@ -837,16 +841,20 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
                   title={
                     isProducer
                       ? t('navigation.producer.studioOverviewBack', '← Tổng quan studio')
-                      : isEditorSeries
-                        ? t('navigation.sidebar.backToOverview', 'Tổng quan studio')
-                        : t('navigation.sidebar.backToStudio', 'Về Sảnh Studio')
+                      : isLettererSeries
+                        ? t('navigation.letterer.backToMyWork', '← Việc của tôi')
+                        : isEditorSeries
+                          ? t('navigation.sidebar.backToOverview', 'Tổng quan studio')
+                          : t('navigation.sidebar.backToStudio', 'Về Sảnh Studio')
                   }
                   {...railTip(
                     isProducer
                       ? t('navigation.producer.studioOverviewBack', '← Tổng quan studio')
-                      : isEditorSeries
-                        ? t('navigation.sidebar.backToOverview', 'Tổng quan studio')
-                        : t('navigation.sidebar.backToStudio', 'Về Sảnh Studio'),
+                      : isLettererSeries
+                        ? t('navigation.letterer.backToMyWork', '← Việc của tôi')
+                        : isEditorSeries
+                          ? t('navigation.sidebar.backToOverview', 'Tổng quan studio')
+                          : t('navigation.sidebar.backToStudio', 'Về Sảnh Studio'),
                   )}
                 >
                   <ArrowLeft className='w-4 h-4' />
@@ -909,7 +917,7 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
         ) : (
           <div className={`shrink-0 ${showFullContent ? 'px-4 py-3' : 'p-2'}`}>
             {showFullContent ? (
-              isEditorSeries ? (
+              isEditorSeries || isLettererSeries ? (
                 <div>
                   <select
                     aria-label={t('navigation.sidebar.switchSeries', 'Đổi series')}

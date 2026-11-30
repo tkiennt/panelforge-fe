@@ -255,5 +255,17 @@
     "resources": "Tài nguyên",
     "studioGroup": "Studio",
     "seriesGroup": "Series"
+  },
+  "letterer": {
+    "myWork": "Việc của tôi",
+    "schedule": "Lịch hạn",
+    "backToMyWork": "← Việc của tôi",
+    "switchSeries": "Đổi series",
+    "seriesResources": "Tài nguyên series",
+    "seriesBible": "Series Bible",
+    "production": "Sản xuất",
+    "chapterProduction": "Sản xuất chương",
+    "myGroup": "Của tôi",
+    "seriesGroup": "Series"
   }
 }

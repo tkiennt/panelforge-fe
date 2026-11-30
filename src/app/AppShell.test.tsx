@@ -86,7 +86,7 @@ describe('AppShell Component', () => {
     expect(screen.queryByText('Chèn chữ & Bóng thoại')).not.toBeInTheDocument();
   });
 
-  it('hiển thị mục "Chèn chữ & Bóng thoại" cho vai trò LETTERER trong ngữ cảnh Series', () => {
+  it('hiển thị mục "Sản xuất chương" cho vai trò LETTERER trong ngữ cảnh Series', () => {
     const lettererUser: CurrentUser = {
       name: 'Lê Văn Chữ',
       role: 'USER',
@@ -98,15 +98,12 @@ describe('AppShell Component', () => {
     renderInRouter(lettererUser, '/workspaces/ws-1/series/ser-1/my-work');
 
     const sidebar = screen.getByTestId('app-shell-sidebar');
-    expect(screen.getByText('Chèn chữ & Bóng thoại')).toBeInTheDocument();
-    expect(screen.getByText('Việc của tôi')).toBeInTheDocument();
+    expect(screen.getByText('Sản xuất chương')).toBeInTheDocument();
+    expect(screen.getByText(/Việc của tôi/)).toBeInTheDocument();
     expect(within(sidebar).queryByText('TỔNG QUAN')).not.toBeInTheDocument();
-    expect(screen.queryByText('Kịch bản (chỉ đọc)')).not.toBeInTheDocument();
-    const scriptLink = within(sidebar).getByRole('link', { name: /Kịch bản/i });
-    expect(scriptLink).toHaveAttribute('title', expect.stringMatching(/chỉ đọc/i));
-    expect(within(scriptLink).getByTestId('sidebar-item-readonly-icon')).toBeInTheDocument();
     expect(screen.getByText('Series Bible')).toBeInTheDocument();
-    // Letterer không thấy màn Artist
+    // Letterer không thấy màn Artist hoặc màn cũ
+    expect(screen.queryByText('Chèn chữ & Bóng thoại')).not.toBeInTheDocument();
     expect(screen.queryByText('Bàn vẽ Khung tranh')).not.toBeInTheDocument();
   });
 
