@@ -1452,10 +1452,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                     </RequireWorkspaceRole>
                   }
                 />
-                <Route
-                  path='editor/bible'
-                  element={<Navigate to='../bible?tab=review' replace />}
-                />
+                <Route path='editor/bible' element={<Navigate to='../bible' replace />} />
                 <Route
                   path='chapters/:chapterId/script/review'
                   element={
