@@ -21,14 +21,14 @@ import {
   seriesService,
   TypographyPresetDto,
   CreateTypographyPresetRequest,
-  UpdateTypographyPresetRequest,
   ConsistencyRuleDto,
   CreateConsistencyRuleRequest,
-  UpdateConsistencyRuleRequest,
 } from '@/services/series.service';
+import { bibleService, BibleEntryDto } from '@/services/bible.service';
 import { useConfirm } from '@/shared/context/ConfirmContext';
 import { Modal } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
+import { isImeComposing } from '@/lib/keyboard';
 
 interface SeriesPresetsModalProps {
   isOpen: boolean;
@@ -50,8 +50,38 @@ const COMMON_FONTS = [
 ];
 
 const USAGE_TYPES = ['Dialogue', 'Shout', 'Thought', 'Narrative', 'SFX', 'Custom'];
-const RULE_TYPES = ['Character', 'Terminology', 'ReadingOrder', 'Style', 'FactCheck'];
-const SEVERITIES = ['Warning', 'Error', 'Info'];
+const RULE_TYPES = [
+  'BannedPattern',
+  'DialogueOverflow',
+  'CharacterDeath',
+  'PropAvailability',
+] as const;
+type ValidRuleType = (typeof RULE_TYPES)[number];
+const SEVERITIES = ['Info', 'Warning', 'Error'] as const;
+
+function normalizeRuleType(raw?: string | null): ValidRuleType | null {
+  if (!raw) return null;
+  const lower = raw.trim().toLowerCase();
+  return RULE_TYPES.find((rt) => rt.toLowerCase() === lower) ?? null;
+}
+
+function parseRuleConfig(json?: string | null): Record<string, unknown> {
+  if (!json) return {};
+  try {
+    const parsed = JSON.parse(json);
+    return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : {};
+  } catch {
+    return {};
+  }
+}
+
+function readConfigField(cfg: Record<string, unknown>, camel: string, pascal: string): unknown {
+  return cfg[camel] ?? cfg[pascal];
+}
+
+function isCharacterEntry(entry: BibleEntryDto): boolean {
+  return entry.category === 'Character' || entry.category === 0;
+}
 
 export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
   isOpen,
@@ -85,19 +115,30 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
   // Consistency Rules State
   const [rules, setRules] = useState<ConsistencyRuleDto[]>([]);
   const [loadingRules, setLoadingRules] = useState(false);
+  const [bibleEntries, setBibleEntries] = useState<BibleEntryDto[]>([]);
   const [showAddRule, setShowAddRule] = useState(false);
   const [editingRule, setEditingRule] = useState<ConsistencyRuleDto | null>(null);
 
   // Consistency Form State
   const [ruleName, setRuleName] = useState('');
-  const [ruleType, setRuleType] = useState('Character');
+  const [ruleType, setRuleType] = useState<string>('BannedPattern');
+  const [legacyRuleType, setLegacyRuleType] = useState<string | null>(null);
   const [ruleDescription, setRuleDescription] = useState('');
   const [ruleSeverity, setRuleSeverity] = useState('Warning');
   const [rulePattern, setRulePattern] = useState('');
+  const [ruleMaxChars, setRuleMaxChars] = useState('');
+  const [ruleCharacterId, setRuleCharacterId] = useState('');
+  const [ruleDiesAtChapter, setRuleDiesAtChapter] = useState('');
+  const [ruleRevivesAtChapter, setRuleRevivesAtChapter] = useState('');
+  const [ruleEntryId, setRuleEntryId] = useState('');
+  const [ruleNotBeforeChapter, setRuleNotBeforeChapter] = useState('');
   const [ruleIsEnabled, setRuleIsEnabled] = useState(true);
+  const [ruleFormError, setRuleFormError] = useState<string | null>(null);
 
   const [actionLoading, setActionLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const characterEntries = bibleEntries.filter(isCharacterEntry);
 
   // Fetch Typography Presets
   const fetchPresets = useCallback(async () => {
@@ -114,7 +155,7 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
     }
   }, [seriesId, t]);
 
-  // Fetch Consistency Rules
+  // Fetch Consistency Rules & Series Bible Entries
   const fetchRules = useCallback(async () => {
     if (!seriesId) return;
     setLoadingRules(true);
@@ -129,12 +170,25 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
     }
   }, [seriesId, t]);
 
+  const fetchBibleEntries = useCallback(async () => {
+    if (!seriesId) return;
+    try {
+      const bible = await bibleService.getSeriesBible(seriesId);
+      setBibleEntries(bible?.entries || []);
+    } catch {
+      setBibleEntries([]);
+    }
+  }, [seriesId]);
+
   useEffect(() => {
     if (isOpen) {
       if (activeTab === 'typography') fetchPresets();
-      if (activeTab === 'consistency') fetchRules();
+      if (activeTab === 'consistency') {
+        fetchRules();
+        fetchBibleEntries();
+      }
     }
-  }, [isOpen, activeTab, fetchPresets, fetchRules]);
+  }, [isOpen, activeTab, fetchPresets, fetchRules, fetchBibleEntries]);
 
   if (!isOpen) return null;
 
@@ -237,17 +291,87 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
   };
 
   // ── Consistency Rule Handlers ──
+  const handleFormKeyDown = (e: React.KeyboardEvent<HTMLFormElement>) => {
+    if (e.key === 'Enter' && isImeComposing(e)) {
+      e.preventDefault();
+    }
+  };
+
   const handleSaveRule = async (e: React.FormEvent) => {
     e.preventDefault();
+    setRuleFormError(null);
     if (!ruleName.trim()) return;
+
+    const validType = normalizeRuleType(ruleType);
+    if (!validType) {
+      setRuleFormError(t('producer.seriesPresetsModal.legacyRuleTypeRequired'));
+      return;
+    }
+
+    let pattern: string | undefined;
+    let configurationJson: string | undefined;
+
+    if (validType === 'BannedPattern') {
+      const trimmedPattern = rulePattern.trim();
+      if (!trimmedPattern) {
+        setRuleFormError(t('producer.seriesPresetsModal.patternRequired'));
+        return;
+      }
+      pattern = trimmedPattern;
+    } else if (validType === 'DialogueOverflow') {
+      const maxChars = Number(ruleMaxChars);
+      if (!ruleMaxChars.trim() || !Number.isFinite(maxChars) || maxChars <= 0) {
+        setRuleFormError(t('producer.seriesPresetsModal.maxCharsRequired'));
+        return;
+      }
+      configurationJson = JSON.stringify({ maxChars: Math.trunc(maxChars) });
+    } else if (validType === 'CharacterDeath') {
+      if (!ruleCharacterId) {
+        setRuleFormError(t('producer.seriesPresetsModal.characterRequired'));
+        return;
+      }
+      const diesAtChapter = Number(ruleDiesAtChapter);
+      if (!ruleDiesAtChapter.trim() || !Number.isFinite(diesAtChapter) || diesAtChapter < 1) {
+        setRuleFormError(t('producer.seriesPresetsModal.diesAtChapterRequired'));
+        return;
+      }
+      const cfg: { characterId: string; diesAtChapter: number; revivesAtChapter?: number } = {
+        characterId: ruleCharacterId,
+        diesAtChapter,
+      };
+      if (ruleRevivesAtChapter.trim() !== '') {
+        cfg.revivesAtChapter = Number(ruleRevivesAtChapter);
+      }
+      configurationJson = JSON.stringify(cfg);
+    } else if (validType === 'PropAvailability') {
+      if (!ruleEntryId) {
+        setRuleFormError(t('producer.seriesPresetsModal.bibleEntryRequired'));
+        return;
+      }
+      const notBeforeChapter = Number(ruleNotBeforeChapter);
+      if (
+        !ruleNotBeforeChapter.trim() ||
+        !Number.isFinite(notBeforeChapter) ||
+        notBeforeChapter < 1
+      ) {
+        setRuleFormError(t('producer.seriesPresetsModal.notBeforeChapterRequired'));
+        return;
+      }
+      configurationJson = JSON.stringify({
+        entryId: ruleEntryId,
+        notBeforeChapter,
+      });
+    }
+
     setActionLoading(true);
     try {
       const payload: CreateConsistencyRuleRequest = {
         name: ruleName.trim(),
-        ruleType,
+        ruleType: validType,
         description: ruleDescription.trim() || undefined,
         severity: ruleSeverity,
-        pattern: rulePattern.trim() || undefined,
+        ...(pattern !== undefined ? { pattern } : {}),
+        ...(configurationJson !== undefined ? { configurationJson } : {}),
         isEnabled: ruleIsEnabled,
       };
 
@@ -270,36 +394,72 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
       resetRuleForm();
       await fetchRules();
     } catch (err: any) {
-      onShowToast?.(t('producer.seriesPresetsModal.ruleErrorTitle'), err.message);
+      const msg = err?.message || t('producer.seriesPresetsModal.ruleErrorTitle');
+      setRuleFormError(msg);
+      onShowToast?.(t('producer.seriesPresetsModal.ruleErrorTitle'), msg);
     } finally {
       setActionLoading(false);
     }
   };
 
   const handleToggleRuleStatus = async (r: ConsistencyRuleDto) => {
+    setError(null);
     try {
+      const normalized = normalizeRuleType(r.ruleType);
       await seriesService.updateConsistencyRule(seriesId, r.id, {
         name: r.name,
-        ruleType: r.ruleType,
+        ruleType: normalized ?? r.ruleType,
         description: r.description || undefined,
         severity: r.severity,
-        pattern: r.pattern || undefined,
+        pattern: normalized === 'BannedPattern' ? r.pattern || undefined : undefined,
+        configurationJson:
+          normalized !== 'BannedPattern' ? r.configurationJson || undefined : undefined,
         isEnabled: !r.isEnabled,
       });
       await fetchRules();
     } catch (err: any) {
-      onShowToast?.(t('producer.seriesPresetsModal.genericErrorTitle'), err.message);
+      const msg = err?.message || t('producer.seriesPresetsModal.genericErrorTitle');
+      setError(msg);
+      onShowToast?.(t('producer.seriesPresetsModal.genericErrorTitle'), msg);
     }
   };
 
   const handleStartEditRule = (r: ConsistencyRuleDto) => {
+    const normalized = normalizeRuleType(r.ruleType);
+    const cfg = parseRuleConfig(r.configurationJson);
+
     setEditingRule(r);
     setRuleName(r.name);
-    setRuleType(r.ruleType);
+    setRuleType(normalized ?? '');
+    setLegacyRuleType(normalized ? null : r.ruleType);
     setRuleDescription(r.description || '');
-    setRuleSeverity(r.severity);
+    setRuleSeverity(SEVERITIES.includes(r.severity as any) ? r.severity : 'Warning');
     setRulePattern(r.pattern || '');
+
+    const maxCharsVal = readConfigField(cfg, 'maxChars', 'MaxChars');
+    setRuleMaxChars(maxCharsVal !== undefined && maxCharsVal !== null ? String(maxCharsVal) : '');
+
+    const charIdVal = readConfigField(cfg, 'characterId', 'CharacterId');
+    setRuleCharacterId(charIdVal ? String(charIdVal) : '');
+
+    const diesVal = readConfigField(cfg, 'diesAtChapter', 'DiesAtChapter');
+    setRuleDiesAtChapter(diesVal !== undefined && diesVal !== null ? String(diesVal) : '');
+
+    const revivesVal = readConfigField(cfg, 'revivesAtChapter', 'RevivesAtChapter');
+    setRuleRevivesAtChapter(
+      revivesVal !== undefined && revivesVal !== null ? String(revivesVal) : '',
+    );
+
+    const entryIdVal = readConfigField(cfg, 'entryId', 'EntryId');
+    setRuleEntryId(entryIdVal ? String(entryIdVal) : '');
+
+    const notBeforeVal = readConfigField(cfg, 'notBeforeChapter', 'NotBeforeChapter');
+    setRuleNotBeforeChapter(
+      notBeforeVal !== undefined && notBeforeVal !== null ? String(notBeforeVal) : '',
+    );
+
     setRuleIsEnabled(r.isEnabled);
+    setRuleFormError(null);
     setShowAddRule(true);
   };
 
@@ -331,11 +491,66 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
 
   const resetRuleForm = () => {
     setRuleName('');
-    setRuleType('Character');
+    setRuleType('BannedPattern');
+    setLegacyRuleType(null);
     setRuleDescription('');
     setRuleSeverity('Warning');
     setRulePattern('');
+    setRuleMaxChars('');
+    setRuleCharacterId('');
+    setRuleDiesAtChapter('');
+    setRuleRevivesAtChapter('');
+    setRuleEntryId('');
+    setRuleNotBeforeChapter('');
     setRuleIsEnabled(true);
+    setRuleFormError(null);
+  };
+
+  const formatRuleConfigSummary = (r: ConsistencyRuleDto): string | null => {
+    const normalized = normalizeRuleType(r.ruleType);
+    if (normalized === 'BannedPattern' && r.pattern) {
+      return t('producer.seriesPresetsModal.configSummary.pattern', { pattern: r.pattern });
+    }
+    const cfg = parseRuleConfig(r.configurationJson);
+    if (normalized === 'DialogueOverflow') {
+      const maxChars = readConfigField(cfg, 'maxChars', 'MaxChars');
+      if (maxChars !== undefined && maxChars !== null) {
+        return t('producer.seriesPresetsModal.configSummary.maxChars', { count: String(maxChars) });
+      }
+    }
+    if (normalized === 'CharacterDeath') {
+      const charId = readConfigField(cfg, 'characterId', 'CharacterId');
+      const dies = readConfigField(cfg, 'diesAtChapter', 'DiesAtChapter');
+      const revives = readConfigField(cfg, 'revivesAtChapter', 'RevivesAtChapter');
+      if (dies !== undefined && dies !== null) {
+        const entry = bibleEntries.find((e) => e.id === charId);
+        const name = entry?.name || String(charId || '');
+        if (revives !== undefined && revives !== null && String(revives) !== '') {
+          return t('producer.seriesPresetsModal.configSummary.characterDeathRevives', {
+            name,
+            dies: String(dies),
+            revives: String(revives),
+          });
+        }
+        return t('producer.seriesPresetsModal.configSummary.characterDeath', {
+          name,
+          dies: String(dies),
+        });
+      }
+    }
+    if (normalized === 'PropAvailability') {
+      const entryId = readConfigField(cfg, 'entryId', 'EntryId');
+      const notBefore = readConfigField(cfg, 'notBeforeChapter', 'NotBeforeChapter');
+      if (notBefore !== undefined && notBefore !== null) {
+        const entry = bibleEntries.find((e) => e.id === entryId);
+        const name = entry?.name || String(entryId || '');
+        return t('producer.seriesPresetsModal.configSummary.propAvailability', {
+          name,
+          chapter: String(notBefore),
+        });
+      }
+    }
+    return null;
   };
 
   return (
@@ -437,6 +652,7 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
               {showAddPreset && (
                 <form
                   onSubmit={handleSavePreset}
+                  onKeyDown={handleFormKeyDown}
                   className='p-4 bg-[#FAF8F5] border border-[#E7E7E7] rounded-xl space-y-3 animate-in fade-in duration-150'
                 >
                   <div className='font-bold text-xs text-[#171717] flex items-center gap-1.5'>
@@ -703,6 +919,7 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
               {showAddRule && (
                 <form
                   onSubmit={handleSaveRule}
+                  onKeyDown={handleFormKeyDown}
                   className='p-4 bg-[#FAF8F5] border border-[#E7E7E7] rounded-xl space-y-3 animate-in fade-in duration-150'
                 >
                   <div className='font-bold text-xs text-[#171717] flex items-center gap-1.5'>
@@ -716,12 +933,40 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                     </span>
                   </div>
 
+                  {legacyRuleType && !normalizeRuleType(ruleType) && (
+                    <div
+                      role='status'
+                      className='p-2.5 bg-amber-50 border border-amber-200 text-amber-800 rounded-lg flex items-start gap-2'
+                    >
+                      <AlertCircle className='w-4 h-4 shrink-0 mt-0.5' />
+                      <span>
+                        {t('producer.seriesPresetsModal.legacyRuleTypeNotice', {
+                          type: legacyRuleType,
+                        })}
+                      </span>
+                    </div>
+                  )}
+
+                  {ruleFormError && (
+                    <div
+                      role='alert'
+                      className='p-2.5 bg-red-50 border border-red-200 text-red-700 rounded-lg flex items-start gap-2'
+                    >
+                      <AlertCircle className='w-4 h-4 shrink-0 mt-0.5' />
+                      <span>{ruleFormError}</span>
+                    </div>
+                  )}
+
                   <div className='grid grid-cols-1 sm:grid-cols-3 gap-3'>
                     <div>
-                      <label className='block font-semibold text-[#171717] mb-1'>
+                      <label
+                        htmlFor='consistency-rule-name'
+                        className='block font-semibold text-[#171717] mb-1'
+                      >
                         {t('producer.seriesPresetsModal.ruleNameLabel')}
                       </label>
                       <input
+                        id='consistency-rule-name'
                         type='text'
                         required
                         placeholder={t('producer.seriesPresetsModal.ruleNamePlaceholder')}
@@ -732,45 +977,260 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                     </div>
 
                     <div>
-                      <label className='block font-semibold text-[#171717] mb-1'>
+                      <label
+                        htmlFor='consistency-rule-type'
+                        className='block font-semibold text-[#171717] mb-1'
+                      >
                         {t('producer.seriesPresetsModal.ruleTypeLabel')}
                       </label>
                       <select
+                        id='consistency-rule-type'
                         value={ruleType}
-                        onChange={(e) => setRuleType(e.target.value)}
+                        onChange={(e) => {
+                          setRuleType(e.target.value);
+                          setRuleFormError(null);
+                        }}
                         className='w-full px-3 py-1.5 bg-white border border-[#E7E7E7] rounded-lg focus:outline-none focus:border-[#F97316]'
                       >
+                        {legacyRuleType && (
+                          <option value=''>
+                            {t('producer.seriesPresetsModal.legacyRuleTypeOption', {
+                              type: legacyRuleType,
+                            })}
+                          </option>
+                        )}
                         {RULE_TYPES.map((rt) => (
                           <option key={rt} value={rt}>
-                            {rt}
+                            {t(`producer.seriesPresetsModal.ruleTypes.${rt}`)}
                           </option>
                         ))}
                       </select>
                     </div>
 
                     <div>
-                      <label className='block font-semibold text-[#171717] mb-1'>
+                      <label
+                        htmlFor='consistency-rule-severity'
+                        className='block font-semibold text-[#171717] mb-1'
+                      >
                         {t('producer.seriesPresetsModal.severityLabel')}
                       </label>
                       <select
+                        id='consistency-rule-severity'
                         value={ruleSeverity}
                         onChange={(e) => setRuleSeverity(e.target.value)}
                         className='w-full px-3 py-1.5 bg-white border border-[#E7E7E7] rounded-lg focus:outline-none focus:border-[#F97316]'
                       >
                         {SEVERITIES.map((s) => (
                           <option key={s} value={s}>
-                            {s}
+                            {t(`producer.seriesPresetsModal.severities.${s}`)}
                           </option>
                         ))}
                       </select>
+                      <p className='text-[11px] text-[#737373] mt-1'>
+                        {t('producer.seriesPresetsModal.severityErrorNote')}
+                      </p>
                     </div>
                   </div>
 
+                  {/* Type-specific Configuration Fields */}
+                  {ruleType === 'BannedPattern' && (
+                    <div>
+                      <label
+                        htmlFor='consistency-rule-pattern'
+                        className='block font-semibold text-[#171717] mb-1'
+                      >
+                        {t('producer.seriesPresetsModal.patternLabel')}
+                      </label>
+                      <input
+                        id='consistency-rule-pattern'
+                        type='text'
+                        placeholder={t('producer.seriesPresetsModal.patternPlaceholder')}
+                        value={rulePattern}
+                        onChange={(e) => {
+                          setRulePattern(e.target.value);
+                          setRuleFormError(null);
+                        }}
+                        className='w-full px-3 py-1.5 bg-white border border-[#E7E7E7] rounded-lg font-mono focus:outline-none focus:border-[#F97316]'
+                      />
+                      <p className='text-[11px] text-[#737373] mt-1'>
+                        {t('producer.seriesPresetsModal.patternHint')}
+                      </p>
+                    </div>
+                  )}
+
+                  {ruleType === 'DialogueOverflow' && (
+                    <div className='max-w-xs'>
+                      <label
+                        htmlFor='consistency-rule-max-chars'
+                        className='block font-semibold text-[#171717] mb-1'
+                      >
+                        {t('producer.seriesPresetsModal.maxCharsLabel')}
+                      </label>
+                      <input
+                        id='consistency-rule-max-chars'
+                        type='number'
+                        min={1}
+                        step={1}
+                        placeholder={t('producer.seriesPresetsModal.maxCharsPlaceholder')}
+                        value={ruleMaxChars}
+                        onChange={(e) => {
+                          setRuleMaxChars(e.target.value);
+                          setRuleFormError(null);
+                        }}
+                        className='w-full px-3 py-1.5 bg-white border border-[#E7E7E7] rounded-lg focus:outline-none focus:border-[#F97316]'
+                      />
+                    </div>
+                  )}
+
+                  {ruleType === 'CharacterDeath' && (
+                    <div className='grid grid-cols-1 sm:grid-cols-3 gap-3'>
+                      <div>
+                        <label
+                          htmlFor='consistency-rule-character'
+                          className='block font-semibold text-[#171717] mb-1'
+                        >
+                          {t('producer.seriesPresetsModal.characterLabel')}
+                        </label>
+                        <select
+                          id='consistency-rule-character'
+                          value={ruleCharacterId}
+                          onChange={(e) => {
+                            setRuleCharacterId(e.target.value);
+                            setRuleFormError(null);
+                          }}
+                          className='w-full px-3 py-1.5 bg-white border border-[#E7E7E7] rounded-lg focus:outline-none focus:border-[#F97316]'
+                        >
+                          <option value=''>
+                            {characterEntries.length === 0
+                              ? t('producer.seriesPresetsModal.characterEmpty')
+                              : t('producer.seriesPresetsModal.characterPlaceholder')}
+                          </option>
+                          {characterEntries.map((entry) => (
+                            <option key={entry.id} value={entry.id}>
+                              {entry.name}
+                            </option>
+                          ))}
+                          {ruleCharacterId &&
+                            !characterEntries.some((entry) => entry.id === ruleCharacterId) && (
+                              <option value={ruleCharacterId}>{ruleCharacterId}</option>
+                            )}
+                        </select>
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor='consistency-rule-dies-chapter'
+                          className='block font-semibold text-[#171717] mb-1'
+                        >
+                          {t('producer.seriesPresetsModal.diesAtChapterLabel')}
+                        </label>
+                        <input
+                          id='consistency-rule-dies-chapter'
+                          type='number'
+                          min={1}
+                          step='any'
+                          placeholder={t('producer.seriesPresetsModal.diesAtChapterPlaceholder')}
+                          value={ruleDiesAtChapter}
+                          onChange={(e) => {
+                            setRuleDiesAtChapter(e.target.value);
+                            setRuleFormError(null);
+                          }}
+                          className='w-full px-3 py-1.5 bg-white border border-[#E7E7E7] rounded-lg focus:outline-none focus:border-[#F97316]'
+                        />
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor='consistency-rule-revives-chapter'
+                          className='block font-semibold text-[#171717] mb-1'
+                        >
+                          {t('producer.seriesPresetsModal.revivesAtChapterLabel')}
+                        </label>
+                        <input
+                          id='consistency-rule-revives-chapter'
+                          type='number'
+                          min={1}
+                          step='any'
+                          placeholder={t('producer.seriesPresetsModal.revivesAtChapterPlaceholder')}
+                          value={ruleRevivesAtChapter}
+                          onChange={(e) => {
+                            setRuleRevivesAtChapter(e.target.value);
+                            setRuleFormError(null);
+                          }}
+                          className='w-full px-3 py-1.5 bg-white border border-[#E7E7E7] rounded-lg focus:outline-none focus:border-[#F97316]'
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {ruleType === 'PropAvailability' && (
+                    <div className='grid grid-cols-1 sm:grid-cols-2 gap-3'>
+                      <div>
+                        <label
+                          htmlFor='consistency-rule-bible-entry'
+                          className='block font-semibold text-[#171717] mb-1'
+                        >
+                          {t('producer.seriesPresetsModal.bibleEntryLabel')}
+                        </label>
+                        <select
+                          id='consistency-rule-bible-entry'
+                          value={ruleEntryId}
+                          onChange={(e) => {
+                            setRuleEntryId(e.target.value);
+                            setRuleFormError(null);
+                          }}
+                          className='w-full px-3 py-1.5 bg-white border border-[#E7E7E7] rounded-lg focus:outline-none focus:border-[#F97316]'
+                        >
+                          <option value=''>
+                            {bibleEntries.length === 0
+                              ? t('producer.seriesPresetsModal.bibleEntryEmpty')
+                              : t('producer.seriesPresetsModal.bibleEntryPlaceholder')}
+                          </option>
+                          {bibleEntries.map((entry) => (
+                            <option key={entry.id} value={entry.id}>
+                              {entry.name} ({String(entry.category)})
+                            </option>
+                          ))}
+                          {ruleEntryId &&
+                            !bibleEntries.some((entry) => entry.id === ruleEntryId) && (
+                              <option value={ruleEntryId}>{ruleEntryId}</option>
+                            )}
+                        </select>
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor='consistency-rule-not-before'
+                          className='block font-semibold text-[#171717] mb-1'
+                        >
+                          {t('producer.seriesPresetsModal.notBeforeChapterLabel')}
+                        </label>
+                        <input
+                          id='consistency-rule-not-before'
+                          type='number'
+                          min={1}
+                          step='any'
+                          placeholder={t('producer.seriesPresetsModal.notBeforeChapterPlaceholder')}
+                          value={ruleNotBeforeChapter}
+                          onChange={(e) => {
+                            setRuleNotBeforeChapter(e.target.value);
+                            setRuleFormError(null);
+                          }}
+                          className='w-full px-3 py-1.5 bg-white border border-[#E7E7E7] rounded-lg focus:outline-none focus:border-[#F97316]'
+                        />
+                      </div>
+                    </div>
+                  )}
+
                   <div>
-                    <label className='block font-semibold text-[#171717] mb-1'>
+                    <label
+                      htmlFor='consistency-rule-description'
+                      className='block font-semibold text-[#171717] mb-1'
+                    >
                       {t('producer.seriesPresetsModal.ruleDescLabel')}
                     </label>
                     <textarea
+                      id='consistency-rule-description'
                       rows={2}
                       placeholder={t('producer.seriesPresetsModal.ruleDescPlaceholder')}
                       value={ruleDescription}
@@ -798,7 +1258,10 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                   <div className='flex justify-end gap-2 pt-1'>
                     <button
                       type='button'
-                      onClick={() => setShowAddRule(false)}
+                      onClick={() => {
+                        setShowAddRule(false);
+                        setRuleFormError(null);
+                      }}
                       className='px-3 py-1 rounded-lg border border-[#E7E7E7] bg-white text-[#555555]'
                     >
                       {t('producer.seriesPresetsModal.cancelBtn')}
@@ -831,68 +1294,86 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                 </div>
               ) : (
                 <div className='space-y-2.5'>
-                  {rules.map((r) => (
-                    <div
-                      key={r.id}
-                      className='p-3.5 bg-[#FAF8F5] hover:bg-white rounded-xl border border-[#E7E7E7] transition-all flex items-start justify-between gap-3'
-                    >
-                      <div className='space-y-1 flex-1'>
-                        <div className='flex items-center gap-2'>
-                          <span className='font-bold text-[#171717]'>{r.name}</span>
-                          <span
-                            className={`px-1.5 py-0.5 rounded text-xs font-mono font-bold ${
-                              r.severity === 'Error'
-                                ? 'bg-red-50 text-red-700 border border-red-200'
-                                : r.severity === 'Warning'
-                                  ? 'bg-amber-50 text-amber-700 border border-amber-200'
-                                  : 'bg-blue-50 text-blue-700 border border-blue-200'
-                            }`}
-                          >
-                            {r.severity}
-                          </span>
-                          <span className='text-xs font-mono bg-white px-2 py-0.5 rounded border border-[#E7E7E7] text-[#555555]'>
-                            {r.ruleType}
-                          </span>
-                        </div>
-                        <p className='text-xs text-[#555555] leading-relaxed'>
-                          {r.description || t('producer.seriesPresetsModal.noDescription')}
-                        </p>
-                      </div>
-
-                      <div className='flex items-center gap-2 shrink-0'>
-                        <button
-                          type='button'
-                          onClick={() => handleToggleRuleStatus(r)}
-                          className='p-1 text-[#888888] hover:text-[#171717]'
-                          title={
-                            r.isEnabled
-                              ? t('producer.seriesPresetsModal.toggleDisableTooltip')
-                              : t('producer.seriesPresetsModal.toggleEnableTooltip')
-                          }
-                        >
-                          {r.isEnabled ? (
-                            <ToggleRight className='w-6 h-6 text-[#10B981]' />
-                          ) : (
-                            <ToggleLeft className='w-6 h-6 text-[#888888]' />
+                  {rules.map((r) => {
+                    const normalizedType = normalizeRuleType(r.ruleType);
+                    const configSummary = formatRuleConfigSummary(r);
+                    return (
+                      <div
+                        key={r.id}
+                        className='p-3.5 bg-[#FAF8F5] hover:bg-white rounded-xl border border-[#E7E7E7] transition-all flex items-start justify-between gap-3'
+                      >
+                        <div className='space-y-1 flex-1'>
+                          <div className='flex items-center flex-wrap gap-2'>
+                            <span className='font-bold text-[#171717]'>{r.name}</span>
+                            <span
+                              className={`px-1.5 py-0.5 rounded text-xs font-mono font-bold ${
+                                r.severity === 'Error'
+                                  ? 'bg-red-50 text-red-700 border border-red-200'
+                                  : r.severity === 'Warning'
+                                    ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                                    : 'bg-blue-50 text-blue-700 border border-blue-200'
+                              }`}
+                            >
+                              {SEVERITIES.includes(r.severity as any)
+                                ? t(`producer.seriesPresetsModal.severities.${r.severity}`)
+                                : r.severity}
+                            </span>
+                            {normalizedType ? (
+                              <span className='text-xs font-mono bg-white px-2 py-0.5 rounded border border-[#E7E7E7] text-[#555555]'>
+                                {t(`producer.seriesPresetsModal.ruleTypes.${normalizedType}`)}
+                              </span>
+                            ) : (
+                              <span className='text-xs font-mono bg-amber-50 px-2 py-0.5 rounded border border-amber-200 text-amber-800'>
+                                {t('producer.seriesPresetsModal.legacyRuleTypeBadge')} ({r.ruleType}
+                                )
+                              </span>
+                            )}
+                          </div>
+                          {configSummary && (
+                            <p className='text-[11px] font-mono text-[#737373]'>{configSummary}</p>
                           )}
-                        </button>
-                        <button
-                          type='button'
-                          onClick={() => handleStartEditRule(r)}
-                          className='p-1.5 rounded-lg hover:bg-white border border-transparent hover:border-[#E7E7E7] text-[#555555]'
-                        >
-                          <Edit2 className='w-3.5 h-3.5' />
-                        </button>
-                        <button
-                          type='button'
-                          onClick={() => handleDeleteRule(r)}
-                          className='p-1.5 rounded-lg hover:bg-red-50 text-[#888888] hover:text-red-600'
-                        >
-                          <Trash2 className='w-3.5 h-3.5' />
-                        </button>
+                          <p className='text-xs text-[#555555] leading-relaxed'>
+                            {r.description || t('producer.seriesPresetsModal.noDescription')}
+                          </p>
+                        </div>
+
+                        <div className='flex items-center gap-2 shrink-0'>
+                          <button
+                            type='button'
+                            onClick={() => handleToggleRuleStatus(r)}
+                            className='p-1 text-[#888888] hover:text-[#171717]'
+                            title={
+                              r.isEnabled
+                                ? t('producer.seriesPresetsModal.toggleDisableTooltip')
+                                : t('producer.seriesPresetsModal.toggleEnableTooltip')
+                            }
+                          >
+                            {r.isEnabled ? (
+                              <ToggleRight className='w-6 h-6 text-[#10B981]' />
+                            ) : (
+                              <ToggleLeft className='w-6 h-6 text-[#888888]' />
+                            )}
+                          </button>
+                          <button
+                            type='button'
+                            aria-label={t('producer.seriesPresetsModal.editTooltip')}
+                            onClick={() => handleStartEditRule(r)}
+                            className='p-1.5 rounded-lg hover:bg-white border border-transparent hover:border-[#E7E7E7] text-[#555555]'
+                          >
+                            <Edit2 className='w-3.5 h-3.5' />
+                          </button>
+                          <button
+                            type='button'
+                            aria-label={t('producer.seriesPresetsModal.deleteTooltip')}
+                            onClick={() => handleDeleteRule(r)}
+                            className='p-1.5 rounded-lg hover:bg-red-50 text-[#888888] hover:text-red-600'
+                          >
+                            <Trash2 className='w-3.5 h-3.5' />
+                          </button>
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>

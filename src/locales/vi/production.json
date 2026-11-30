@@ -1469,7 +1469,53 @@
       "emptyRules": "Chưa có Consistency Rule nào cho Series này.",
       "noDescription": "Không có mô tả chi tiết.",
       "toggleDisableTooltip": "Đang bật - Click để tắt",
-      "toggleEnableTooltip": "Đang tắt - Click để bật"
+      "toggleEnableTooltip": "Đang tắt - Click để bật",
+      "ruleTypes": {
+        "BannedPattern": "Chữ cấm",
+        "DialogueOverflow": "Độ dài thoại",
+        "CharacterDeath": "Nhân vật đã chết",
+        "PropAvailability": "Mục Bible theo chương"
+      },
+      "legacyRuleTypeBadge": "Loại cũ",
+      "legacyRuleTypeOption": "Loại cũ ({type}) — vui lòng chọn loại mới",
+      "legacyRuleTypeNotice": "Luật này đang dùng loại cũ ({type}) mà bộ kiểm tra không còn hỗ trợ. Hãy chọn một trong 4 loại luật hợp lệ trước khi lưu.",
+      "legacyRuleTypeRequired": "Vui lòng chọn lại một trong 4 loại luật hợp lệ trước khi lưu.",
+      "severities": {
+        "Info": "Thông tin (Info)",
+        "Warning": "Cảnh báo (Warning)",
+        "Error": "Lỗi chặn (Error)"
+      },
+      "severityErrorNote": "Mức Error sẽ chặn duyệt chương khi vi phạm.",
+      "patternLabel": "Mẫu cấm (Regex) *",
+      "patternPlaceholder": "Ví dụ: đồ ngốc|mẹ kiếp",
+      "patternHint": "Biểu thức chính quy (regex) bắt chữ cấm trong thoại. Ví dụ: đồ ngốc|mẹ kiếp",
+      "patternRequired": "Vui lòng nhập mẫu (regex) cho luật Chữ cấm.",
+      "maxCharsLabel": "Số ký tự tối đa *",
+      "maxCharsPlaceholder": "Ví dụ: 120",
+      "maxCharsRequired": "Số ký tự tối đa phải lớn hơn 0.",
+      "characterLabel": "Nhân vật (Series Bible) *",
+      "characterPlaceholder": "-- Chọn nhân vật --",
+      "characterEmpty": "Chưa có nhân vật nào trong Series Bible.",
+      "characterRequired": "Vui lòng chọn nhân vật.",
+      "diesAtChapterLabel": "Chương chết *",
+      "diesAtChapterPlaceholder": "Ví dụ: 5",
+      "diesAtChapterRequired": "Chương chết phải từ 1 trở lên.",
+      "revivesAtChapterLabel": "Chương hồi sinh (tuỳ chọn)",
+      "revivesAtChapterPlaceholder": "Để trống nếu không hồi sinh",
+      "bibleEntryLabel": "Mục Series Bible *",
+      "bibleEntryPlaceholder": "-- Chọn mục Bible --",
+      "bibleEntryEmpty": "Chưa có mục nào trong Series Bible.",
+      "bibleEntryRequired": "Vui lòng chọn mục Series Bible.",
+      "notBeforeChapterLabel": "Xuất hiện từ chương *",
+      "notBeforeChapterPlaceholder": "Ví dụ: 3",
+      "notBeforeChapterRequired": "Chương xuất hiện phải từ 1 trở lên.",
+      "configSummary": {
+        "pattern": "Mẫu: /{pattern}/",
+        "maxChars": "Tối đa {count} ký tự",
+        "characterDeath": "{name}: chết từ chương {dies}",
+        "characterDeathRevives": "{name}: chết chương {dies}, hồi sinh chương {revives}",
+        "propAvailability": "{name}: xuất hiện từ chương {chapter}"
+      }
     },
     "dependencySelector": {
       "status": {
@@ -2375,7 +2421,13 @@
       "conflict": "Bóng vừa được người khác sửa, đã tải lại",
       "reviewComment": "Nhận xét cho người dịch",
       "reviewApprove": "Đạt",
-      "reviewRequestChange": "Yêu cầu sửa"
+      "reviewRequestChange": "Yêu cầu sửa",
+      "glossaryTab": "Thuật ngữ dịch",
+      "glossaryCount": "{count} lệch thuật ngữ",
+      "glossaryJumpHint": "Bấm để chuyển tới bóng có cảnh báo thuật ngữ",
+      "glossaryPageWarnAria": "Trang có cảnh báo thuật ngữ",
+      "glossaryWarningsTitle": "Cảnh báo thuật ngữ ({count}) — bấm để tới bóng",
+      "pageShort": "Tr.{n}"
     }
   }
 }
