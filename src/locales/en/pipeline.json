@@ -950,6 +950,7 @@
     "chapterCount": "{count} chapters",
     "emptyChapters": "No chapters in this series yet.",
     "chapterMeta": "Chapter {number} • {status}",
-    "cumulativeTotalWithCount": "Cumulative total ({count} chapters):"
+    "cumulativeTotalWithCount": "Cumulative total ({count} chapters):",
+    "thUniqueReaders": "Unique readers"
   }
 }

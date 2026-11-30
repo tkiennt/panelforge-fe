@@ -218,6 +218,7 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
                     <tr>
                       <th className='py-3 px-4'>{t('revenueView.thChapter')}</th>
                       <th className='py-3 px-4 text-right'>{t('revenueView.thViews')}</th>
+                      <th className='py-3 px-4 text-right'>{t('revenueView.thUniqueReaders')}</th>
                       <th className='py-3 px-4 text-right'>{t('revenueView.thPrint')}</th>
                       <th className='py-3 px-4 text-right'>{t('revenueView.thDigital')}</th>
                       <th className='py-3 px-4 text-right'>{t('revenueView.thStatus')}</th>
@@ -226,7 +227,7 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
                   <tbody className='divide-y divide-stone-200 text-stone-800'>
                     {filteredChapters.length === 0 ? (
                       <tr>
-                        <td colSpan={5} className='py-8 text-center text-xs text-stone-500'>
+                        <td colSpan={6} className='py-8 text-center text-xs text-stone-500'>
                           {t('revenueView.emptyChapters')}
                         </td>
                       </tr>
@@ -243,12 +244,12 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
                                 )}
                               </div>
                             </td>
-                            <td className='py-3 px-4 text-right font-mono tabular-nums text-stone-800'>
+                            <td className='py-3 px-4 text-right tabular-nums text-stone-800'>
+                              {st ? fmt(st.views) : <span className='text-stone-400'>—</span>}
+                            </td>
+                            <td className='py-3 px-4 text-right tabular-nums text-stone-800'>
                               {st ? (
-                                <span>
-                                  {fmt(st.views)}{' '}
-                                  <span className='text-stone-500'>({fmt(st.uniqueReaders)})</span>
-                                </span>
+                                fmt(st.uniqueReaders)
                               ) : (
                                 <span className='text-stone-400'>—</span>
                               )}

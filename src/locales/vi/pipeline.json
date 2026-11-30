@@ -950,6 +950,7 @@
     "chapterCount": "{count} chương",
     "emptyChapters": "Chưa có chương nào trong series.",
     "chapterMeta": "Chương {number} • {status}",
-    "cumulativeTotalWithCount": "Tổng tích lũy {count} chương:"
+    "cumulativeTotalWithCount": "Tổng tích lũy {count} chương:",
+    "thUniqueReaders": "Người đọc"
   }
 }
