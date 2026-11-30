@@ -1,0 +1,625 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import {
+  ArrowDownUp,
+  ArrowLeft,
+  BellPlus,
+  BellRing,
+  BookOpen,
+  Bookmark,
+  BookmarkCheck,
+  Eye,
+  Globe,
+  Lock,
+  Play,
+  RefreshCw,
+  Search,
+  Star,
+  Unlock,
+} from 'lucide-react';
+import {
+  catalogService,
+  resolveCatalogImageUrl,
+  type PublicChapterDto,
+  type PublicSeriesDetailDto,
+} from '@/services/catalog.service';
+import { CONTENT_LANGUAGES } from '@/services/payment.service';
+import {
+  readerLibraryService,
+  type LibraryList,
+  type ReaderLibraryDto,
+} from '@/services/readerLibrary.service';
+import { formatContentLanguageName } from '@/shared/lib/multilingual';
+import { SeriesCover } from '@/shared/components/SeriesCover';
+import { EmptyState, Skeleton } from '@/shared/ui';
+import { useTranslation } from '@/lib/i18n';
+import { useReaderContext } from '../layout/readerContext';
+import { catalogReadPath } from '../readerPaths';
+
+type ChapterOrder = 'newest' | 'oldest';
+
+const readSavedLanguage = (): string => {
+  try {
+    const saved = localStorage.getItem('preferred_reading_language');
+    return saved && CONTENT_LANGUAGES.includes(saved as (typeof CONTENT_LANGUAGES)[number])
+      ? saved
+      : 'vi';
+  } catch {
+    return 'vi';
+  }
+};
+
+/** Trang chi tiết bộ truyện của độc giả (`/catalog/series/:seriesId`). */
+export const SeriesDetailView: React.FC = () => {
+  const { seriesId = '' } = useParams<{ seriesId: string }>();
+  const navigate = useNavigate();
+  const { t, lang } = useTranslation();
+  const { isSignedIn } = useReaderContext();
+
+  const [series, setSeries] = useState<PublicSeriesDetailDto | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [contentLang, setContentLang] = useState<string>(readSavedLanguage);
+  const [library, setLibrary] = useState<ReaderLibraryDto | null>(null);
+  const [libraryError, setLibraryError] = useState<string | null>(null);
+  const [order, setOrder] = useState<ChapterOrder>('newest');
+  const [query, setQuery] = useState('');
+  const [synopsisOpen, setSynopsisOpen] = useState(false);
+
+  const numberFormat = useMemo(() => new Intl.NumberFormat(lang), [lang]);
+  const priceFormat = useMemo(
+    () =>
+      new Intl.NumberFormat(lang, { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }),
+    [lang],
+  );
+  const dateFormat = useMemo(() => new Intl.DateTimeFormat(lang, { dateStyle: 'medium' }), [lang]);
+
+  const tRef = useRef(t);
+  tRef.current = t;
+  const loadSeq = useRef(0);
+  const load = useCallback(async () => {
+    if (!seriesId) return;
+    const seq = ++loadSeq.current;
+    setLoading(true);
+    setError(null);
+    try {
+      const detail = await catalogService.getPublicSeriesDetail(seriesId, contentLang);
+      if (seq === loadSeq.current) setSeries(detail);
+    } catch (err: any) {
+      if (seq === loadSeq.current)
+        setError(err?.message || tRef.current('workspace.reader.catalog.detailLoadError'));
+    } finally {
+      if (seq === loadSeq.current) setLoading(false);
+    }
+  }, [seriesId, contentLang]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [seriesId]);
+
+  useEffect(() => {
+    if (series?.title) document.title = `${series.title} · PanelForge`;
+  }, [series?.title]);
+
+  useEffect(() => {
+    if (!isSignedIn) return;
+    let active = true;
+    readerLibraryService
+      .get()
+      .then((data) => active && setLibrary(data))
+      .catch((err: Error) => active && setLibraryError(err.message));
+    return () => {
+      active = false;
+    };
+  }, [isSignedIn]);
+
+  const toggleLibrary = async (list: LibraryList, add: boolean) => {
+    setLibraryError(null);
+    try {
+      await readerLibraryService.set(list, seriesId, add);
+      setLibrary(await readerLibraryService.get());
+    } catch (err) {
+      setLibraryError((err as Error).message);
+    }
+  };
+
+  const selectLanguage = (code: string) => {
+    setContentLang(code);
+    try {
+      localStorage.setItem('preferred_reading_language', code);
+    } catch {
+      // Trình duyệt chặn lưu trữ: vẫn đổi ngôn ngữ cho phiên hiện tại.
+    }
+  };
+
+  const currentLanguage = series?.language || contentLang;
+  const publishedLanguages = useMemo(() => {
+    const codes = new Set<string>();
+    series?.chapters.forEach((c) => c.languages?.forEach((l) => codes.add(l.language)));
+    return [...codes];
+  }, [series]);
+
+  const chaptersAsc = useMemo(
+    () => [...(series?.chapters ?? [])].sort((a, b) => a.chapterNumber - b.chapterNumber),
+    [series],
+  );
+  const firstChapter = chaptersAsc[0];
+  const latestChapter = chaptersAsc[chaptersAsc.length - 1];
+
+  const progress = useMemo(() => {
+    const entries = (library?.history ?? []).filter((h) => h.seriesId === seriesId);
+    if (entries.length === 0) return null;
+    const latest = entries.sort((a, b) => Date.parse(b.readAt) - Date.parse(a.readAt))[0];
+    return chaptersAsc.some((c) => c.id === latest.chapterId) ? latest : null;
+  }, [library, seriesId, chaptersAsc]);
+
+  const visibleChapters = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const list = order === 'oldest' ? chaptersAsc : [...chaptersAsc].reverse();
+    if (!q) return list;
+    return list.filter(
+      (c) => String(c.chapterNumber).includes(q) || (c.title ?? '').toLowerCase().includes(q),
+    );
+  }, [chaptersAsc, order, query]);
+
+  const readPath = (chapterId: string, page?: number) =>
+    catalogReadPath(chapterId, { lang: currentLanguage, page });
+
+  const following = !!library?.following.some((f) => f.seriesId === seriesId);
+  const readLater = !!library?.readLater.includes(seriesId);
+
+  const latestPublishedAt = useMemo(
+    () =>
+      chaptersAsc
+        .map((c) => c.publishedAt)
+        .filter((d): d is string => !!d)
+        .sort()
+        .pop(),
+    [chaptersAsc],
+  );
+
+  const accessBadge = (chap: PublicChapterDto) => {
+    if (chap.isFree !== false) {
+      return (
+        <span className='rounded-md border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-xs font-medium text-emerald-700'>
+          {t('workspace.reader.catalog.free')}
+        </span>
+      );
+    }
+    if (chap.isUnlocked) {
+      return (
+        <span className='inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-xs font-medium text-emerald-700'>
+          <Unlock className='w-3.5 h-3.5' aria-hidden='true' />
+          {t('workspace.reader.catalog.unlocked')}
+        </span>
+      );
+    }
+    return (
+      <span className='inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-xs font-medium text-amber-800'>
+        <Lock className='w-3.5 h-3.5' aria-hidden='true' />
+        {priceFormat.format(chap.priceVnd ?? 0)}
+      </span>
+    );
+  };
+
+  const directionLabel = (dir?: PublicSeriesDetailDto['readingDirection']) =>
+    dir === 'RightToLeft'
+      ? t('workspace.reader.seriesPage.directionRtl')
+      : dir === 'Vertical'
+        ? t('workspace.reader.seriesPage.directionVertical')
+        : t('workspace.reader.seriesPage.directionLtr');
+
+  const backLink = (
+    <button
+      type='button'
+      onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/catalog'))}
+      className='inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-xs font-semibold text-white/80 hover:bg-white/10 hover:text-white'
+    >
+      <ArrowLeft className='w-4 h-4' aria-hidden='true' />
+      {t('workspace.reader.seriesPage.back')}
+    </button>
+  );
+
+  // ─── Trạng thái tải / lỗi ───────────────────────────────────────────────
+  if (!series) {
+    return (
+      <main className='w-full flex-1'>
+        <div className='bg-stone-900'>
+          <div className='mx-auto max-w-6xl px-4 py-6 sm:px-6'>
+            {backLink}
+            {loading ? (
+              <div className='mt-6 flex flex-col gap-6 sm:flex-row'>
+                <Skeleton className='aspect-[3/4] w-40 rounded-xl sm:w-52' />
+                <div className='flex-1 space-y-3'>
+                  <Skeleton height={32} className='w-2/3' />
+                  <Skeleton height={14} className='w-1/3' />
+                  <Skeleton height={60} className='w-full' />
+                </div>
+              </div>
+            ) : (
+              <div className='py-12'>
+                <EmptyState
+                  icon={<BookOpen />}
+                  title={t('workspace.reader.seriesPage.notFoundTitle')}
+                  description={error || t('workspace.reader.catalog.detailLoadError')}
+                  action={
+                    <button
+                      type='button'
+                      onClick={() => void load()}
+                      className='btn-cta-primary inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold'
+                    >
+                      <RefreshCw className='w-3.5 h-3.5' aria-hidden='true' />
+                      {t('workspace.reader.catalog.retry')}
+                    </button>
+                  }
+                />
+              </div>
+            )}
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  const synopsis = series.synopsis || t('workspace.reader.catalog.noSynopsisShort');
+  const longSynopsis = synopsis.length > 280;
+
+  return (
+    <main className='w-full flex-1'>
+      {/* Hero: ảnh bìa làm nền mờ */}
+      <section className='relative isolate overflow-hidden bg-stone-900 text-white'>
+        {series.coverUrl && (
+          <img
+            src={resolveCatalogImageUrl(series.coverUrl)}
+            alt=''
+            aria-hidden='true'
+            className='absolute inset-0 -z-10 h-full w-full scale-110 object-cover opacity-40 blur-2xl'
+          />
+        )}
+        <div className='absolute inset-0 -z-10 bg-gradient-to-b from-stone-900/40 via-stone-900/70 to-stone-900' />
+        <div className='mx-auto max-w-6xl px-4 pb-8 pt-4 sm:px-6 sm:pb-10'>
+          {backLink}
+          <div className='mt-4 flex flex-col gap-6 sm:flex-row sm:items-end'>
+            <SeriesCover
+              title={series.title}
+              coverUrl={series.coverUrl}
+              priority
+              className='w-40 shrink-0 self-start shadow-2xl ring-1 ring-white/10 sm:w-52'
+            />
+            <div className='min-w-0 flex-1 space-y-3'>
+              <div className='flex flex-wrap items-center gap-2 text-xs'>
+                <span
+                  className={`rounded-full px-2.5 py-0.5 font-semibold ${
+                    series.isCompleted
+                      ? 'bg-emerald-500/20 text-emerald-200'
+                      : 'bg-blue-500/20 text-blue-200'
+                  }`}
+                >
+                  {series.isCompleted
+                    ? t('workspace.reader.catalog.statusCompleted')
+                    : t('workspace.reader.catalog.statusOngoing')}
+                </span>
+                <span className='rounded-full bg-white/10 px-2.5 py-0.5 text-white/80'>
+                  {series.genre}
+                </span>
+                <span className='rounded-full bg-white/10 px-2.5 py-0.5 text-white/80'>
+                  {directionLabel(series.readingDirection)}
+                </span>
+              </div>
+              <h1 className='font-serif text-3xl font-bold leading-tight sm:text-4xl'>
+                {series.title}
+              </h1>
+              <p className='text-sm text-white/70'>{series.studioName}</p>
+              <div className='flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-white/70'>
+                <span className='inline-flex items-center gap-1'>
+                  <BookOpen className='w-3.5 h-3.5' aria-hidden='true' />
+                  {t('workspace.reader.catalog.publishedChaptersCount', {
+                    count: series.chapters.length,
+                  })}
+                </span>
+                {(series.viewCount ?? 0) > 0 && (
+                  <span className='inline-flex items-center gap-1'>
+                    <Eye className='w-3.5 h-3.5' aria-hidden='true' />
+                    {t('workspace.reader.catalog.viewsCount', {
+                      count: numberFormat.format(series.viewCount ?? 0),
+                    })}
+                  </span>
+                )}
+                {(series.ratingCount ?? 0) > 0 && (
+                  <span className='inline-flex items-center gap-1'>
+                    <Star className='w-3.5 h-3.5 text-amber-400' aria-hidden='true' />
+                    {t('workspace.reader.catalog.ratingSummary', {
+                      average: (series.ratingAverage ?? 0).toFixed(1),
+                      count: numberFormat.format(series.ratingCount ?? 0),
+                    })}
+                  </span>
+                )}
+              </div>
+
+              {firstChapter && (
+                <div className='flex flex-wrap gap-2 pt-2'>
+                  {progress ? (
+                    <Link
+                      to={readPath(progress.chapterId, progress.lastPageNumber)}
+                      className='btn-cta-primary inline-flex items-center gap-1.5 rounded-full px-5 py-2.5 text-sm font-semibold'
+                    >
+                      <Play className='w-4 h-4' aria-hidden='true' />
+                      {t('workspace.reader.seriesPage.continueReading', {
+                        chapter: progress.chapterNumber,
+                        page: progress.lastPageNumber,
+                      })}
+                    </Link>
+                  ) : (
+                    <Link
+                      to={readPath(firstChapter.id)}
+                      className='btn-cta-primary inline-flex items-center gap-1.5 rounded-full px-5 py-2.5 text-sm font-semibold'
+                    >
+                      <Play className='w-4 h-4' aria-hidden='true' />
+                      {t('workspace.reader.catalog.readFirst')}
+                    </Link>
+                  )}
+                  {latestChapter &&
+                    latestChapter.id !== (progress?.chapterId ?? firstChapter.id) && (
+                      <Link
+                        to={readPath(latestChapter.id)}
+                        className='inline-flex items-center rounded-full border border-white/20 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white hover:bg-white/20'
+                      >
+                        {t('workspace.reader.catalog.readLatest', {
+                          number: latestChapter.chapterNumber,
+                        })}
+                      </Link>
+                    )}
+                  {isSignedIn && library && (
+                    <>
+                      <button
+                        type='button'
+                        aria-pressed={following}
+                        onClick={() => void toggleLibrary('following', !following)}
+                        className='inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white hover:bg-white/20'
+                      >
+                        {following ? (
+                          <BellRing className='w-4 h-4 text-orange-300' aria-hidden='true' />
+                        ) : (
+                          <BellPlus className='w-4 h-4' aria-hidden='true' />
+                        )}
+                        {following
+                          ? t('workspace.reader.catalog.following')
+                          : t('workspace.reader.catalog.follow')}
+                      </button>
+                      <button
+                        type='button'
+                        aria-pressed={readLater}
+                        onClick={() => void toggleLibrary('read-later', !readLater)}
+                        className='inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white hover:bg-white/20'
+                      >
+                        {readLater ? (
+                          <BookmarkCheck className='w-4 h-4 text-orange-300' aria-hidden='true' />
+                        ) : (
+                          <Bookmark className='w-4 h-4' aria-hidden='true' />
+                        )}
+                        {readLater
+                          ? t('workspace.reader.catalog.inReadLater')
+                          : t('workspace.reader.catalog.readLater')}
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div className='mx-auto grid max-w-6xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_18rem]'>
+        <div className='min-w-0 space-y-6'>
+          <section aria-labelledby='series-synopsis-title' className='space-y-2'>
+            <h2 id='series-synopsis-title' className='font-serif text-xl font-bold text-stone-900'>
+              {t('workspace.reader.seriesPage.synopsis')}
+            </h2>
+            <p
+              className={`whitespace-pre-line text-sm leading-relaxed text-stone-700 ${
+                longSynopsis && !synopsisOpen ? 'line-clamp-4' : ''
+              }`}
+            >
+              {synopsis}
+            </p>
+            {longSynopsis && (
+              <button
+                type='button'
+                onClick={() => setSynopsisOpen((v) => !v)}
+                className='text-xs font-semibold text-[#EA580C] hover:underline'
+              >
+                {synopsisOpen
+                  ? t('workspace.reader.seriesPage.showLess')
+                  : t('workspace.reader.seriesPage.showMore')}
+              </button>
+            )}
+          </section>
+
+          {(error || libraryError) && (
+            <div className='rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700'>
+              {error || libraryError}
+            </div>
+          )}
+
+          <section aria-labelledby='series-chapters-title' className='space-y-3'>
+            <div className='flex flex-wrap items-center justify-between gap-2 border-b border-stone-200/80 pb-2'>
+              <h2
+                id='series-chapters-title'
+                className='flex items-center gap-2 font-serif text-xl font-bold text-stone-900'
+              >
+                {t('workspace.reader.catalog.publishedChaptersHeading', {
+                  count: series.chapters.length,
+                })}
+                {loading && <RefreshCw className='w-4 h-4 animate-spin text-[#EA580C]' />}
+              </h2>
+              {series.chapters.length > 1 && (
+                <div className='flex items-center gap-2'>
+                  <label className='relative'>
+                    <span className='sr-only'>
+                      {t('workspace.reader.seriesPage.searchChapters')}
+                    </span>
+                    <Search
+                      className='pointer-events-none absolute left-2.5 top-1/2 w-3.5 h-3.5 -translate-y-1/2 text-stone-400'
+                      aria-hidden='true'
+                    />
+                    <input
+                      type='search'
+                      value={query}
+                      onChange={(e) => setQuery(e.target.value)}
+                      placeholder={t('workspace.reader.seriesPage.searchChapters')}
+                      className='w-40 rounded-full border border-stone-200 bg-white py-1.5 pl-8 pr-3 text-xs placeholder:text-stone-400 focus:border-orange-400 focus:outline-none sm:w-52'
+                    />
+                  </label>
+                  <button
+                    type='button'
+                    onClick={() => setOrder(order === 'newest' ? 'oldest' : 'newest')}
+                    className='inline-flex items-center gap-1 rounded-full border border-stone-200 bg-white px-3 py-1.5 text-xs text-stone-600 hover:bg-stone-50'
+                  >
+                    <ArrowDownUp className='w-3.5 h-3.5' aria-hidden='true' />
+                    {order === 'newest'
+                      ? t('workspace.reader.catalog.sortNewest')
+                      : t('workspace.reader.catalog.sortOldest')}
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {series.chapters.length === 0 ? (
+              <p className='py-10 text-center text-sm text-stone-500'>
+                {t('workspace.reader.catalog.noChaptersReady')}
+              </p>
+            ) : visibleChapters.length === 0 ? (
+              <p className='py-10 text-center text-sm text-stone-500'>
+                {t('workspace.reader.seriesPage.noChapterMatch')}
+              </p>
+            ) : (
+              <ul className='divide-y divide-stone-200/80 overflow-hidden rounded-xl border border-stone-200/80 bg-white'>
+                {visibleChapters.map((chap) => {
+                  const isCurrent = progress?.chapterId === chap.id;
+                  const percent = isCurrent
+                    ? Math.min(
+                        100,
+                        Math.round(
+                          (progress.lastPageNumber / Math.max(1, progress.totalPages)) * 100,
+                        ),
+                      )
+                    : 0;
+                  return (
+                    <li key={chap.id}>
+                      <Link
+                        to={readPath(chap.id, isCurrent ? progress.lastPageNumber : undefined)}
+                        className={`group flex w-full items-center gap-3 px-3 py-3 text-left hover:bg-[#FAF9F5] ${
+                          isCurrent ? 'bg-orange-50/60' : ''
+                        }`}
+                      >
+                        {chap.coverUrl ? (
+                          <img
+                            src={resolveCatalogImageUrl(chap.coverUrl)}
+                            alt=''
+                            width={48}
+                            height={64}
+                            loading='lazy'
+                            className='h-16 w-12 shrink-0 rounded border border-stone-200/80 bg-stone-100 object-cover'
+                          />
+                        ) : (
+                          <div className='flex h-16 w-12 shrink-0 items-center justify-center rounded border border-stone-200/80 bg-[#F3F0E9] font-mono text-sm font-bold text-[#EA580C]'>
+                            {chap.chapterNumber}
+                          </div>
+                        )}
+                        <div className='min-w-0 flex-1'>
+                          <div className='truncate text-sm font-semibold text-stone-900 group-hover:text-[#EA580C]'>
+                            {t('workspace.reader.catalog.chapterLabel', {
+                              number: chap.chapterNumber,
+                            })}{' '}
+                            <span className='font-normal text-stone-700'>
+                              {chap.title || t('workspace.reader.catalog.untitled')}
+                            </span>
+                          </div>
+                          <div className='mt-1 flex flex-wrap items-center gap-1.5 text-xs text-stone-500'>
+                            {accessBadge(chap)}
+                            {chap.publishedAt && (
+                              <time dateTime={chap.publishedAt}>
+                                {dateFormat.format(new Date(chap.publishedAt))}
+                              </time>
+                            )}
+                            {isCurrent && (
+                              <span className='inline-flex items-center gap-1.5 font-medium text-[#C2410C]'>
+                                · {t('workspace.reader.seriesPage.readingNow')}
+                                <span className='inline-block h-1 w-12 overflow-hidden rounded-full bg-orange-100'>
+                                  <span
+                                    className='block h-full bg-[#F97316]'
+                                    style={{ width: `${percent}%` }}
+                                  />
+                                </span>
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        <span className='shrink-0 text-xs font-semibold text-[#EA580C]'>
+                          {isCurrent
+                            ? t('workspace.reader.catalog.continueAction')
+                            : t('workspace.reader.catalog.readBtn')}
+                        </span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+        </div>
+
+        <aside className='space-y-4 lg:sticky lg:top-20 lg:self-start'>
+          {publishedLanguages.length > 1 && (
+            <div className='rounded-2xl border border-stone-200/80 bg-white p-4 shadow-xs'>
+              <p className='mb-2 inline-flex items-center gap-1.5 text-xs font-semibold text-stone-700'>
+                <Globe className='w-3.5 h-3.5 text-[#EA580C]' aria-hidden='true' />
+                {t('workspace.reader.catalog.contentLanguage')}
+              </p>
+              <div className='flex flex-wrap gap-1.5'>
+                {publishedLanguages.map((code) => (
+                  <button
+                    key={code}
+                    type='button'
+                    disabled={loading}
+                    aria-pressed={currentLanguage === code}
+                    onClick={() => selectLanguage(code)}
+                    className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
+                      currentLanguage === code
+                        ? 'bg-stone-900 text-white'
+                        : 'border border-stone-200 bg-white text-stone-600 hover:bg-stone-50'
+                    }`}
+                  >
+                    {formatContentLanguageName(code, lang)}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          <dl className='space-y-2.5 rounded-2xl border border-stone-200/80 bg-white p-4 text-xs shadow-xs'>
+            {[
+              [t('workspace.reader.seriesPage.studio'), series.studioName],
+              [t('workspace.reader.seriesPage.genre'), series.genre],
+              [t('workspace.reader.seriesPage.format'), series.format],
+              [t('workspace.reader.seriesPage.direction'), directionLabel(series.readingDirection)],
+              [
+                t('workspace.reader.seriesPage.lastUpdated'),
+                latestPublishedAt ? dateFormat.format(new Date(latestPublishedAt)) : '—',
+              ],
+            ].map(([label, value]) => (
+              <div key={label} className='flex items-start justify-between gap-3'>
+                <dt className='text-stone-500'>{label}</dt>
+                <dd className='text-right font-medium text-stone-800'>{value || '—'}</dd>
+              </div>
+            ))}
+          </dl>
+        </aside>
+      </div>
+    </main>
+  );
+};

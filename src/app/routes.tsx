@@ -189,6 +189,12 @@ const NotificationCenterView = lazy(() =>
 const PublicCatalogView = lazy(() =>
   import('@/roles/reader/views/PublicCatalogView').then((m) => ({ default: m.PublicCatalogView })),
 );
+const SeriesDetailView = lazy(() =>
+  import('@/roles/reader/views/SeriesDetailView').then((m) => ({ default: m.SeriesDetailView })),
+);
+const ReaderChapterView = lazy(() =>
+  import('@/roles/reader/views/ReaderChapterView').then((m) => ({ default: m.ReaderChapterView })),
+);
 const ReaderWalletView = lazy(() =>
   import('@/roles/reader/views/ReaderWalletView').then((m) => ({ default: m.ReaderWalletView })),
 );
@@ -519,6 +525,21 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
         <Route path='/review/invite/:token' element={<PublicPreviewView />} />
         <Route path='/preview/:token' element={<LegacyPreviewRedirect />} />
 
+        {/* Trình đọc chương của độc giả: trang toàn màn hình riêng, không dùng header marketplace. */}
+        <Route
+          path='/catalog/read/:chapterId'
+          element={
+            <ReaderChapterView
+              isSignedIn={isAuthenticated}
+              onLogin={() =>
+                navigate(
+                  `/login?redirect=${encodeURIComponent(location.pathname + location.search)}`,
+                )
+              }
+            />
+          }
+        />
+
         {/* Khu độc giả (marketplace). Catalog công khai cho khách (BR-24); hồ sơ & thông báo cần đăng nhập. */}
         <Route
           path='/catalog'
@@ -544,6 +565,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
           }
         >
           <Route index element={<PublicCatalogView />} />
+          <Route path='series/:seriesId' element={<SeriesDetailView />} />
           <Route
             path='profile'
             element={

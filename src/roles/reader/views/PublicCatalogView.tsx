@@ -9,23 +9,16 @@ import {
   RefreshCw,
   Search,
 } from 'lucide-react';
-import { catalogService, PublicSeriesDetailDto, PublicSeriesDto } from '@/services/catalog.service';
-import { CONTENT_LANGUAGES } from '@/services/payment.service';
-import { ChapterReaderModal } from '@/shared/modals/ChapterReaderModal';
+import { catalogService, PublicSeriesDto } from '@/services/catalog.service';
 import { CatalogHero } from '../components/CatalogHero';
 import { ContinueReadingRow } from '../components/ContinueReadingRow';
 import { CreatorPlansBanner } from '../components/CreatorPlansBanner';
 import { EmptyState, Skeleton, Tabs } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
-import {
-  readerLibraryService,
-  type LibraryList,
-  type ReaderLibraryDto,
-} from '@/services/readerLibrary.service';
+import { readerLibraryService, type ReaderLibraryDto } from '@/services/readerLibrary.service';
 import { useReaderContext } from '../layout/readerContext';
-import { UnlockEditionModal, type UnlockTarget } from '../components/UnlockEditionModal';
 import { SeriesCover } from '@/shared/components/SeriesCover';
-import { SeriesDetailModal } from '../components/SeriesDetailModal';
+import { catalogReadPath, catalogSeriesPath } from '../readerPaths';
 import {
   distinctGenres,
   groupByStudio,
@@ -48,22 +41,11 @@ const HOME_ROW_SIZE = 12;
 const STUDIO_ROW_SIZE = 6;
 const HOME_STUDIO_LIMIT = 4;
 
-const readSavedLanguage = (): string => {
-  try {
-    const saved = localStorage.getItem('preferred_reading_language');
-    return saved && CONTENT_LANGUAGES.includes(saved as (typeof CONTENT_LANGUAGES)[number])
-      ? saved
-      : 'vi';
-  } catch {
-    return 'vi';
-  }
-};
-
 /** Trang chủ khu độc giả (`/catalog`); header và tài khoản do `ReaderLayout` dựng. */
 export const PublicCatalogView: React.FC = () => {
   const { t, lang } = useTranslation();
   const navigate = useNavigate();
-  const { isSignedIn, requestLogin } = useReaderContext();
+  const { isSignedIn } = useReaderContext();
   const numberFormat = useMemo(() => new Intl.NumberFormat(lang), [lang]);
   const relativeFormat = useMemo(
     () => new Intl.RelativeTimeFormat(lang, { numeric: 'auto' }),
@@ -78,17 +60,6 @@ export const PublicCatalogView: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get('tab') as CatalogTab | null;
   const tab: CatalogTab = tabParam && CATALOG_TABS.includes(tabParam) ? tabParam : 'home';
-  const seriesParam = searchParams.get('series');
-  const setSeriesParam = useCallback(
-    (seriesId: string | null) =>
-      setSearchParams((prev) => {
-        const params = new URLSearchParams(prev);
-        if (seriesId) params.set('series', seriesId);
-        else params.delete('series');
-        return params;
-      }),
-    [setSearchParams],
-  );
   const setTab = useCallback(
     (next: CatalogTab) =>
       setSearchParams(
@@ -120,15 +91,7 @@ export const PublicCatalogView: React.FC = () => {
 
   const [rankingPeriod, setRankingPeriod] = useState<RankingPeriod>('week');
 
-  const [selectedSeries, setSelectedSeries] = useState<PublicSeriesDetailDto | null>(null);
-  const [detailLoading, setDetailLoading] = useState(false);
-  const [detailError, setDetailError] = useState<string | null>(null);
-  const [readingChapterId, setReadingChapterId] = useState<string | null>(null);
-  const [unlockTarget, setUnlockTarget] = useState<UnlockTarget | null>(null);
-  const [readerReloadKey, setReaderReloadKey] = useState(0);
   const [library, setLibrary] = useState<ReaderLibraryDto | null>(null);
-  const [libraryError, setLibraryError] = useState<string | null>(null);
-  const [contentLang, setContentLang] = useState<string>(readSavedLanguage);
 
   const loadHome = useCallback(async () => {
     setHomeLoading(true);
@@ -180,52 +143,15 @@ export const PublicCatalogView: React.FC = () => {
     };
   }, [tab, appliedSearch, genre, pageIndex]);
 
-  // Chi tiết truyện đi theo URL (?series=) để chia sẻ link và để Thư viện mở thẳng một bộ.
-  // Chỉ nhận kết quả của lần tải mới nhất: lướt nhanh qua nhiều truyện không để chi tiết cũ đè lên.
-  const detailSeq = useRef(0);
-  const tRef = useRef(t);
-  tRef.current = t;
-  const loadDetail = useCallback(async (seriesId: string, language: string) => {
-    const seq = ++detailSeq.current;
-    setDetailLoading(true);
-    setDetailError(null);
-    try {
-      const detail = await catalogService.getPublicSeriesDetail(seriesId, language);
-      if (seq === detailSeq.current) setSelectedSeries(detail);
-    } catch (err: any) {
-      if (seq === detailSeq.current)
-        setDetailError(err?.message || tRef.current('workspace.reader.catalog.detailLoadError'));
-    } finally {
-      if (seq === detailSeq.current) setDetailLoading(false);
-    }
-  }, []);
-
+  // Link cũ (?series= / ?chapter=, vd trang chủ gửi sang sau đăng nhập): chuyển sang trang riêng.
+  const legacySeries = searchParams.get('series');
+  const legacyChapter = searchParams.get('chapter');
   useEffect(() => {
-    if (seriesParam) void loadDetail(seriesParam, contentLang);
-    else {
-      detailSeq.current++;
-      setSelectedSeries(null);
-      setDetailLoading(false);
-    }
-  }, [seriesParam, contentLang, loadDetail]);
+    if (legacyChapter) navigate(catalogReadPath(legacyChapter), { replace: true });
+    else if (legacySeries) navigate(catalogSeriesPath(legacySeries), { replace: true });
+  }, [legacySeries, legacyChapter, navigate]);
 
-  const openDetail = (seriesId: string) => setSeriesParam(seriesId);
-
-  // Trang chủ gửi độc giả sang đây sau khi đăng nhập để mở khóa đúng chương (?chapter=<id>):
-  // mở trình đọc ở chương đó, các trang ngoài phần xem trước có nút mở khóa bằng Ví.
-  const chapterParam = searchParams.get('chapter');
-  useEffect(() => {
-    if (!chapterParam) return;
-    setReadingChapterId(chapterParam);
-    setSearchParams(
-      (prev) => {
-        const params = new URLSearchParams(prev);
-        params.delete('chapter');
-        return params;
-      },
-      { replace: true },
-    );
-  }, [chapterParam, setSearchParams]);
+  const openDetail = (seriesId: string) => navigate(catalogSeriesPath(seriesId));
 
   useEffect(() => {
     if (!isSignedIn) return;
@@ -233,30 +159,11 @@ export const PublicCatalogView: React.FC = () => {
     readerLibraryService
       .get()
       .then((data) => active && setLibrary(data))
-      .catch((err: Error) => active && setLibraryError(err.message));
+      .catch(() => active && setLibrary(null));
     return () => {
       active = false;
     };
   }, [isSignedIn]);
-
-  const toggleLibrary = async (list: LibraryList, seriesId: string, add: boolean) => {
-    setLibraryError(null);
-    try {
-      await readerLibraryService.set(list, seriesId, add);
-      setLibrary(await readerLibraryService.get());
-    } catch (err) {
-      setLibraryError((err as Error).message);
-    }
-  };
-
-  const selectLanguage = (code: string) => {
-    setContentLang(code);
-    try {
-      localStorage.setItem('preferred_reading_language', code);
-    } catch {
-      // Trình duyệt chặn lưu trữ: vẫn đổi ngôn ngữ cho phiên hiện tại.
-    }
-  };
 
   const submitSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -487,7 +394,9 @@ export const PublicCatalogView: React.FC = () => {
           <ContinueReadingRow
             history={library.history}
             seriesById={seriesById}
-            onContinue={setReadingChapterId}
+            onContinue={(h) =>
+              navigate(catalogReadPath(h.chapterId, { lang: h.language, page: h.lastPageNumber }))
+            }
           />
         )}
 
@@ -763,51 +672,6 @@ export const PublicCatalogView: React.FC = () => {
         {tab === 'ranking' && rankingTab()}
         {tab === 'browse' && browseTab()}
       </main>
-
-      <SeriesDetailModal
-        series={selectedSeries}
-        loading={detailLoading}
-        error={detailError}
-        activeLanguage={contentLang}
-        onSelectLanguage={selectLanguage}
-        onReadChapter={setReadingChapterId}
-        onClose={() => setSeriesParam(null)}
-        library={
-          isSignedIn && selectedSeries && library
-            ? {
-                following: library.following.some((f) => f.seriesId === selectedSeries.id),
-                readLater: library.readLater.includes(selectedSeries.id),
-                error: libraryError,
-                onToggle: (list, add) => void toggleLibrary(list, selectedSeries.id, add),
-              }
-            : undefined
-        }
-      />
-
-      {readingChapterId && (
-        <ChapterReaderModal
-          isOpen={!!readingChapterId}
-          chapterId={readingChapterId}
-          initialLanguage={selectedSeries?.language || contentLang}
-          onClose={() => setReadingChapterId(null)}
-          trackReading
-          saveProgress={isSignedIn}
-          reloadKey={readerReloadKey}
-          onUnlock={setUnlockTarget}
-        />
-      )}
-
-      <UnlockEditionModal
-        target={unlockTarget}
-        isSignedIn={isSignedIn}
-        onClose={() => setUnlockTarget(null)}
-        onChanged={() => {
-          setReaderReloadKey((k) => k + 1);
-          if (seriesParam) void loadDetail(seriesParam, contentLang);
-        }}
-        onLogin={requestLogin}
-        onTopup={(shortfall) => navigate(`/catalog/wallet?amount=${shortfall}`)}
-      />
     </>
   );
 };
