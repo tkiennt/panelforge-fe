@@ -1196,15 +1196,21 @@ export function useLetteringBalloons(
     t,
   ]);
 
+  /** Dời bóng tới (x, y) trong khung; `silent` bỏ toast thành công (dời nhiều bóng một lượt). */
   const moveElementTo = useCallback(
-    async (elementId: string, targetX: number, targetY: number) => {
-      if (!selectedPage?.id) return;
+    async (
+      elementId: string,
+      targetX: number,
+      targetY: number,
+      options?: { silent?: boolean },
+    ): Promise<boolean> => {
+      if (!selectedPage?.id) return false;
       if (readOnly) {
         notifyForbidden();
-        return;
+        return false;
       }
       const target = pageElements.find((item) => item.elementId === elementId);
-      if (!target) return;
+      if (!target) return false;
       const pos = clampToPanel(targetX, targetY, target.width, target.height);
       const prevPos = { x: target.x, y: target.y };
       updateElement(elementId, (el) => ({ ...el, ...pos }));
@@ -1221,23 +1227,77 @@ export function useLetteringBalloons(
         if (res?.elementVersion) {
           updateElement(elementId, (item) => ({ ...item, version: res.elementVersion }));
         }
-        toast.success(
-          translate('artist.keepOut.balloonMovedTitle'),
-          translate('artist.keepOut.balloonMovedDesc'),
-        );
+        if (!options?.silent) {
+          toast.success(
+            translate('artist.keepOut.balloonMovedTitle'),
+            translate('artist.keepOut.balloonMovedDesc'),
+          );
+        }
+        return true;
       } catch (err: any) {
         updateElement(elementId, (item) => ({ ...item, ...prevPos }));
         if (isForbiddenError(err)) {
           notifyForbidden(err);
-          return;
+          return false;
         }
         toast.error?.(
           translate('artist.keepOut.balloonMoveFailedTitle'),
           err?.message || translate('artist.keepOut.tryAgainLater'),
         );
+        return false;
       }
     },
     [selectedPage?.id, readOnly, notifyForbidden, pageElements, clampToPanel, updateElement, toast],
+  );
+
+  /** Góc xoay bóng (SFX nghiêng) — lưu qua `moveElement.newRotation`, giữ nguyên vị trí. */
+  const rotateElement = useCallback(
+    async (elementId: string, degrees: number) => {
+      if (!selectedPage?.id) return;
+      if (readOnly) {
+        notifyForbidden();
+        return;
+      }
+      const target = pageElements.find((item) => item.elementId === elementId);
+      if (!target) return;
+      const previous = target.rotation ?? 0;
+      updateElement(elementId, (el) => ({ ...el, rotation: degrees }));
+      try {
+        const res = await elementService.moveElement(selectedPage.id, elementId, {
+          newX: target.x,
+          newY: target.y,
+          newWidth: target.width,
+          newHeight: target.height,
+          newZIndex: target.zIndex,
+          newRotation: degrees,
+          expectedElementVersion: target.version,
+        });
+        if (res?.elementVersion) {
+          updateElement(elementId, (item) => ({ ...item, version: res.elementVersion }));
+        }
+      } catch (err: any) {
+        updateElement(elementId, (item) => ({ ...item, rotation: previous }));
+        if (isForbiddenError(err)) {
+          notifyForbidden(err);
+          return;
+        }
+        toast.error?.(
+          t('lettering.balloons.saveFailed'),
+          err?.message || t('lettering.balloons.tryAgainLater'),
+        );
+        if (err?.conflict) await reloadElements();
+      }
+    },
+    [
+      selectedPage?.id,
+      readOnly,
+      notifyForbidden,
+      pageElements,
+      updateElement,
+      toast,
+      t,
+      reloadElements,
+    ],
   );
 
   return {
@@ -1252,6 +1312,7 @@ export function useLetteringBalloons(
     deleteElement,
     scaleElement,
     moveElementTo,
+    rotateElement,
     copyElement,
     updateElementText,
     syncElementText,

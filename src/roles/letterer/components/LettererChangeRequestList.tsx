@@ -11,13 +11,17 @@ export interface LettererCrItem {
   key: string;
   /** Có khi là ChangeRequest thật; bỏ trống với nhận xét trả bài của ô lưới V3. */
   changeRequestId?: string;
+  /** `v2`: CR gắn Assignment (nộp lại bằng resolveChangeRequest); `v3`: ô lưới (nộp lại ô). */
+  kind: 'v2' | 'v3';
   pageNumber?: number | null;
+  panelNumber?: number | null;
   description: string;
   state: LettererCrState;
   round?: number | null;
   createdAt?: string | null;
   objectionReason?: string | null;
   keepReason?: string | null;
+  keptAt?: string | null;
   /** Người xem là người chịu trách nhiệm sửa. */
   isMine: boolean;
 }
@@ -26,6 +30,10 @@ export interface LettererChangeRequestListProps {
   items: LettererCrItem[];
   onOpenPage: (pageNumber: number | null | undefined) => void;
   onObject?: (changeRequestId: string, reason: string) => Promise<void>;
+  /** "Đã sửa, nộp lại" tại bàn chữ; không truyền thì nút chỉ mở trang trên bàn chữ. */
+  onResubmit?: (item: LettererCrItem) => Promise<void> | void;
+  /** Khoá nút nộp lại khi đang gửi. */
+  isResubmitting?: boolean;
   emptyText?: string;
 }
 
@@ -112,6 +120,8 @@ export const LettererChangeRequestList: React.FC<LettererChangeRequestListProps>
   items,
   onOpenPage,
   onObject,
+  onResubmit,
+  isResubmitting = false,
   emptyText,
 }) => {
   const { t } = useTranslation();
@@ -137,13 +147,19 @@ export const LettererChangeRequestList: React.FC<LettererChangeRequestListProps>
         <li key={item.key} className='rounded-lg border border-stone-200/80 bg-white p-3'>
           <div className='flex flex-wrap items-center justify-between gap-2'>
             <span className='text-xs font-semibold text-stone-900'>
-              {item.pageNumber != null
+              {item.panelNumber != null
                 ? t(
-                    'production.lettererCr.pageLayer',
-                    { page: item.pageNumber },
-                    `Tr.${item.pageNumber} · Chữ`,
+                    'production.lettererCr.panelLayer',
+                    { panel: item.panelNumber },
+                    `K${item.panelNumber} · Chữ`,
                   )
-                : t('production.lettererCr.layer', 'Chữ')}
+                : item.pageNumber != null
+                  ? t(
+                      'production.lettererCr.pageLayer',
+                      { page: item.pageNumber },
+                      `Tr.${item.pageNumber} · Chữ`,
+                    )
+                  : t('production.lettererCr.layer', 'Chữ')}
             </span>
             <span
               className={cn(
@@ -181,11 +197,17 @@ export const LettererChangeRequestList: React.FC<LettererChangeRequestListProps>
                 {t('production.lettererCr.keptByEditor', 'Editor giữ yêu cầu:')}
               </span>{' '}
               {item.keepReason}
+              {item.keptAt && <span className='text-stone-500'> · {formatDate(item.keptAt)}</span>}
             </div>
           )}
           {item.isMine && item.state === 'open' && (
             <div className='mt-2.5'>
-              <Button size='sm' variant='success' onClick={() => onOpenPage(item.pageNumber)}>
+              <Button
+                size='sm'
+                variant='success'
+                loading={Boolean(onResubmit) && isResubmitting}
+                onClick={() => (onResubmit ? void onResubmit(item) : onOpenPage(item.pageNumber))}
+              >
                 {t('production.lettererCr.fixAndResubmit', 'Đã sửa, nộp lại')}
               </Button>
               {item.changeRequestId && onObject && (

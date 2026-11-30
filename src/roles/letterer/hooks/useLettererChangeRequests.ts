@@ -25,6 +25,8 @@ interface UseLettererChangeRequestsOptions {
   /** Ô Chữ của người xem trong chương. */
   myTasks: StageTaskDto[];
   enabled: boolean;
+  /** Số khung theo id khung, để ghi "K2 · Chữ". */
+  panelNumberById?: ReadonlyMap<string, number>;
 }
 
 /** Yêu cầu sửa phần chữ của người xem: ChangeRequest V2 + nhận xét trả bài của ô lưới V3. */
@@ -35,6 +37,7 @@ export function useLettererChangeRequests({
   letterStageIds,
   myTasks,
   enabled,
+  panelNumberById,
 }: UseLettererChangeRequestsOptions) {
   const { t } = useTranslation();
   const toast = useToast();
@@ -67,13 +70,16 @@ export function useLettererChangeRequests({
       .map<LettererCrItem>((cr) => ({
         key: cr.id,
         changeRequestId: cr.id,
+        kind: cr.stageTaskId ? 'v3' : 'v2',
         pageNumber: cr.pageId ? (pageNumberById.get(cr.pageId) ?? null) : null,
+        panelNumber: cr.panelId ? (panelNumberById?.get(cr.panelId) ?? null) : null,
         description: cr.description,
         state: letterCrState(cr),
         round: cr.disputeRound ?? null,
         createdAt: cr.createdAt,
         objectionReason: cr.objectionReason ?? null,
         keepReason: cr.keepReason ?? null,
+        keptAt: cr.keptAt ?? null,
         isMine: cr.responsibleUserId === currentUserId,
       }));
     const coveredTaskIds = new Set(
@@ -88,6 +94,7 @@ export function useLettererChangeRequests({
       )
       .map<LettererCrItem>((task) => ({
         key: `task-${task.id}`,
+        kind: 'v3',
         pageNumber: task.pageId ? (pageNumberById.get(task.pageId) ?? null) : null,
         description: task.lastDecisionComment ?? '',
         state: 'open',
@@ -95,7 +102,7 @@ export function useLettererChangeRequests({
         isMine: true,
       }));
     return [...fromTasks, ...fromCr].sort((a, b) => CR_ORDER[a.state] - CR_ORDER[b.state]);
-  }, [query.data, myTasks, letterStageIds, pageNumberById, currentUserId]);
+  }, [query.data, myTasks, letterStageIds, pageNumberById, panelNumberById, currentUserId]);
 
   const objectChangeRequest = async (changeRequestId: string, reason: string) => {
     await assignmentService.objectChangeRequest(chapterId, changeRequestId, reason);
@@ -103,5 +110,11 @@ export function useLettererChangeRequests({
     await queryClient.invalidateQueries({ queryKey });
   };
 
-  return { query, items, objectChangeRequest };
+  const resolveChangeRequest = async (changeRequestId: string) => {
+    await assignmentService.resolveChangeRequest(chapterId, changeRequestId);
+    toast.success(t('production.lettererCr.resubmitted', 'Đã nộp lại cho Editor'));
+    await queryClient.invalidateQueries({ queryKey });
+  };
+
+  return { query, items, objectChangeRequest, resolveChangeRequest, refetch: query.refetch };
 }

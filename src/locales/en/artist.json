@@ -63,7 +63,10 @@
     "scopePage": "This page",
     "scopeChapter": "Whole chapter",
     "scopeAriaLabel": "List scope",
-    "noPage": "No page"
+    "noPage": "No page",
+    "place": "Place",
+    "remove": "Remove",
+    "staleChip": "out of sync"
   },
   "pipelineHeader": {
     "regionAriaLabel": "Stage progress and handoff",

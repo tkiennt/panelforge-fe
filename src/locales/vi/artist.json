@@ -63,7 +63,10 @@
     "scopePage": "Trang này",
     "scopeChapter": "Cả chương",
     "scopeAriaLabel": "Phạm vi danh sách",
-    "noPage": "Chưa gán trang"
+    "noPage": "Chưa gán trang",
+    "place": "Đặt",
+    "remove": "Gỡ",
+    "staleChip": "lệch kịch bản"
   },
   "pipelineHeader": {
     "regionAriaLabel": "Tiến độ công đoạn và bàn giao",

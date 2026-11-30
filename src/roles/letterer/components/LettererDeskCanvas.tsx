@@ -135,6 +135,7 @@ export const LettererDeskCanvas: React.FC<LettererDeskCanvasProps> = ({
           onResizeMove={balloons.onResizeMove}
           onResizeEnd={balloons.onResizeEnd}
           onTailChange={(id, tail) => void balloons.updateElementTail(id, tail)}
+          outline='desk'
         />
       )}
     </div>

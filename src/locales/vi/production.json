@@ -3492,7 +3492,10 @@
       "resubmitted": "Đã nộp lại · chờ Editor",
       "closed": "Đã đóng"
     },
-    "objection": "Đã phản đối:"
+    "objection": "Đã phản đối:",
+    "panelLayer": "K{panel} · Chữ",
+    "resubmitFailed": "Không nộp lại được yêu cầu sửa",
+    "resubmitted": "Đã nộp lại cho Editor"
   },
   "lettererLoc": {
     "emptyTitle": "Bạn chưa được giao bản dịch nào ở Ch.{n}.",
@@ -3617,6 +3620,69 @@
     "meError": "Không tải được tài khoản — đang ở chế độ chỉ xem",
     "pipelineError": "Không tải được pipeline của series",
     "scriptError": "Không tải được kịch bản của chương",
-    "castError": "Không tải được Bible / dàn nhân vật — tên người nói đang dùng mặc định"
+    "castError": "Không tải được Bible / dàn nhân vật — tên người nói đang dùng mặc định",
+    "blockedStale": "Còn {count} bóng lệch kịch bản",
+    "blockedUnplaced": "Còn {count} lời chưa đặt",
+    "needsFix": "Cần sửa · xem tab Sửa đổi",
+    "notesTitle": "Lưu ý chữ",
+    "notesSource": "từ Series Bible",
+    "placeSfx": "Đặt {count} SFX từ kịch bản",
+    "placedCount": "{placed}/{total} đã đặt",
+    "suggestedPage": "Đã dời {count} bóng sang chỗ thoáng — kiểm tra lại"
+  },
+  "lettererProps": {
+    "title": "Thuộc tính thoại",
+    "close": "Đóng thuộc tính",
+    "linked": "Liên kết kịch bản",
+    "linkedPanel": "K{panel} · liên kết kịch bản",
+    "unlinked": "Bóng chưa liên kết dòng kịch bản",
+    "staleTitle": "Writer đã sửa thoại — cần cập nhật chữ",
+    "staleNew": "Kịch bản mới: {text}",
+    "sync": "Cập nhật theo kịch bản",
+    "keepOut": "Bóng đè {label}",
+    "textLabel": "Chữ",
+    "type": "Loại bóng",
+    "shapes": {
+      "oval": "Thoại",
+      "cloud": "Suy nghĩ",
+      "box": "Dẫn truyện"
+    },
+    "sfxTitle": "Hiệu ứng âm thanh · từ kịch bản",
+    "sizeDown": "Giảm cỡ chữ",
+    "sizeUp": "Tăng cỡ chữ",
+    "sizePx": "{size}px",
+    "outline": "Viền nền",
+    "tilt": "Góc nghiêng",
+    "degrees": "{deg}°",
+    "sfxColor": "Màu SFX",
+    "sfxColors": {
+      "ink": "Đen",
+      "accent": "Cam",
+      "red": "Đỏ"
+    },
+    "bold": "Đậm",
+    "italic": "Nghiêng",
+    "fitText": "Vừa bóng",
+    "fit": "Nới bóng vừa chữ",
+    "align": "Căn chữ",
+    "alignOptions": {
+      "left": "Trái",
+      "center": "Giữa",
+      "right": "Phải"
+    },
+    "position": "Vị trí trong khung",
+    "sides": {
+      "left": "Bên trái",
+      "right": "Bên phải"
+    },
+    "advanced": "Kiểu nâng cao",
+    "font": "Phông chữ",
+    "colors": {
+      "fill": "Nền",
+      "border": "Viền",
+      "textColor": "Màu chữ"
+    },
+    "remove": "Gỡ bóng khỏi trang",
+    "tiltReset": "Về 0°"
   }
 }

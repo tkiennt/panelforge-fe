@@ -18,6 +18,8 @@ import { suggestBalloonType } from './letteringScript';
 import type { ScriptLineItem } from './types';
 
 const SHOW_ORDER_STORAGE_KEY = 'pf.artist.lettering.showOrder';
+/** Khoảng cách bóng tới mép khung khi đặt lại vị trí trái/phải (px trang). */
+const PANEL_INSET = 24;
 
 export interface UseLetteringDeskOptions {
   selectedPage: PageDto | null;
@@ -112,33 +114,104 @@ export function useLetteringDesk(chapterId: string | null, options: UseLettering
       keepOut.zones,
     );
   }, [selectedBalloon, keepOut.zones]);
+  const pageSize = useCallback(
+    () => ({ w: selectedPage?.widthPx || 1200, h: selectedPage?.heightPx || 1800 }),
+    [selectedPage?.widthPx, selectedPage?.heightPx],
+  );
+  /** Khung đầu tiên chạm bóng; không chạm khung nào thì cả trang. */
+  const panelRectFor = useCallback(
+    (balloonRect: Rect): Rect => {
+      const { w, h } = pageSize();
+      for (const panel of pagePanels) {
+        const pBox = parseBoundingBox(panel.boundingBox, w, h);
+        const pr: Rect = {
+          x: pBox.pixelX,
+          y: pBox.pixelY,
+          width: pBox.pixelW,
+          height: pBox.pixelH,
+        };
+        if (rectsOverlap(balloonRect, pr)) return pr;
+      }
+      return { x: 0, y: 0, width: w, height: h };
+    },
+    [pagePanels, pageSize],
+  );
   const suggestSelectedBalloonPosition = useCallback(() => {
     if (!selectedBalloon || !selectedPage) return;
-    const pageW = selectedPage.widthPx || 1200;
-    const pageH = selectedPage.heightPx || 1800;
-    let targetPanelRect: Rect = { x: 0, y: 0, width: pageW, height: pageH };
     const balloonRect: Rect = {
       x: selectedBalloon.x,
       y: selectedBalloon.y,
       width: selectedBalloon.width,
       height: selectedBalloon.height,
     };
-    for (const panel of pagePanels) {
-      const pBox = parseBoundingBox(panel.boundingBox, pageW, pageH);
-      const pr: Rect = { x: pBox.pixelX, y: pBox.pixelY, width: pBox.pixelW, height: pBox.pixelH };
-      if (rectsOverlap(balloonRect, pr)) {
-        targetPanelRect = pr;
-        break;
-      }
-    }
     const suggested = suggestBalloonPosition(
       { width: selectedBalloon.width, height: selectedBalloon.height },
-      targetPanelRect,
+      panelRectFor(balloonRect),
       keepOut.zones,
       isRTL,
     );
     void balloons.moveElementTo(selectedBalloon.elementId, suggested.x, suggested.y);
-  }, [selectedBalloon, selectedPage, pagePanels, keepOut.zones, isRTL, balloons]);
+  }, [selectedBalloon, selectedPage, panelRectFor, keepOut.zones, isRTL, balloons]);
+
+  /** Bóng của trang đang va vùng cấm. */
+  const collidingElementIds = useMemo(() => {
+    if (keepOut.zones.length === 0) return new Set<string>();
+    return new Set(
+      balloons.pageElements
+        .filter((el) =>
+          findKeepOutCollision(
+            { x: el.x, y: el.y, width: el.width, height: el.height },
+            keepOut.zones,
+          ),
+        )
+        .map((el) => el.elementId),
+    );
+  }, [balloons.pageElements, keepOut.zones]);
+
+  /** Gợi ý vị trí thoáng cho mọi bóng va vùng cấm của trang (cùng thuật toán với bóng đang chọn). */
+  const suggestPagePositions = useCallback(async () => {
+    const targets = balloons.pageElements.filter((el) => collidingElementIds.has(el.elementId));
+    if (targets.length === 0) return;
+    let moved = 0;
+    for (const el of targets) {
+      const rect: Rect = { x: el.x, y: el.y, width: el.width, height: el.height };
+      const suggested = suggestBalloonPosition(
+        { width: el.width, height: el.height },
+        panelRectFor(rect),
+        keepOut.zones,
+        isRTL,
+      );
+      if (await balloons.moveElementTo(el.elementId, suggested.x, suggested.y, { silent: true })) {
+        moved += 1;
+      }
+    }
+    if (moved > 0) {
+      toast.success(
+        t('production.lettererDesk.suggestedPage', { count: moved }, `Đã dời ${moved} bóng`),
+      );
+    }
+  }, [balloons, collidingElementIds, panelRectFor, keepOut.zones, isRTL, toast, t]);
+
+  /** "Vị trí trong khung": đặt bóng đang chọn về góc trên bên trái / phải của khung chứa nó. */
+  const placeSelectedBalloonInPanel = useCallback(
+    (side: 'left' | 'right') => {
+      if (!selectedBalloon) return;
+      const panel = panelRectFor({
+        x: selectedBalloon.x,
+        y: selectedBalloon.y,
+        width: selectedBalloon.width,
+        height: selectedBalloon.height,
+      });
+      const x =
+        side === 'left'
+          ? panel.x + PANEL_INSET
+          : panel.x + panel.width - selectedBalloon.width - PANEL_INSET;
+      void balloons.moveElementTo(selectedBalloon.elementId, x, panel.y + PANEL_INSET, {
+        silent: true,
+      });
+    },
+    [selectedBalloon, panelRectFor, balloons],
+  );
 
   const reloadPage = useCallback(async () => {
     await Promise.all([balloons.reloadElements(), keepOut.reload()]);
@@ -250,6 +323,9 @@ export function useLetteringDesk(chapterId: string | null, options: UseLettering
     selectedScriptLine,
     selectedKeepOutCollision,
     suggestSelectedBalloonPosition,
+    collidingElementIds,
+    suggestPagePositions,
+    placeSelectedBalloonInPanel,
     reloadPage,
     selectedLineNumber,
     linkedScriptLineIds,

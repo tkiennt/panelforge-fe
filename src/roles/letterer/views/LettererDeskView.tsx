@@ -2,19 +2,18 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ListOrdered, Minus, Plus, RefreshCw, ShieldAlert, Wand2 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { cn } from '@/lib/utils';
 import { normalizeWorkspaceRole } from '@/types';
 import { buildSeriesPath } from '@/app/routePaths';
 import { useToast } from '@/shared/context/ToastContext';
 import { Alert } from '@/shared/ui/Alert';
 import { Button } from '@/shared/ui/Button';
 import { EmptyState } from '@/shared/ui/EmptyState';
-import { toneTokens, getLanguageName } from '@/shared/ui/dashboard/statusTokens';
+import { getLanguageName } from '@/shared/ui/dashboard/statusTokens';
 import type { SegTabItem } from '@/shared/ui/dashboard/SegTabs';
 import { ChapterHistoryDrawer } from '@/shared/features/production/ChapterHistoryDrawer';
 import { useLetteringDesk } from '@/shared/features/lettering/useLetteringDesk';
 import { suggestBalloonType } from '@/shared/features/lettering/letteringScript';
-import { findKeepOutCollision } from '@/shared/lib/lettering/keepOutZones';
+import { readStageTaskError } from '@/shared/features/production/stageTaskSubmit';
 import { useLettererDeskData } from '@/roles/letterer/hooks/useLettererDeskData';
 import { useLettererChangeRequests } from '@/roles/letterer/hooks/useLettererChangeRequests';
 import { useLetterCellActions } from '@/roles/letterer/hooks/useLetterCellActions';
@@ -32,7 +31,12 @@ import {
   LETTERER_CANVAS_BASE_WIDTH,
   LETTERER_CANVAS_SURFACE_ID,
 } from '@/roles/letterer/components/LettererDeskCanvas';
-import { LettererLetterPanels } from '@/roles/letterer/components/LettererLetterPanels';
+import {
+  LettererLetterPanels,
+  type LetterPanelTab,
+} from '@/roles/letterer/components/LettererLetterPanels';
+import { LettererCellStatus } from '@/roles/letterer/components/LettererCellStatus';
+import type { LettererCrItem } from '@/roles/letterer/components/LettererChangeRequestList';
 
 const ZOOM_STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 const LETTER_MODE = 'letter';
@@ -61,6 +65,7 @@ export default function LettererDeskView({ workspaceRole = 'LETTERER' }: Lettere
   const [backgroundOpacity, setBackgroundOpacity] = useState(1);
   const [showKeepOut, setShowKeepOut] = useState(true);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
+  const [panelTab, setPanelTab] = useState<LetterPanelTab>('script');
 
   const data = useLettererDeskData(workspaceId, seriesId, chapterParam, pageNumber);
   const chapterId = data.chapter?.id ?? null;
@@ -100,6 +105,15 @@ export default function LettererDeskView({ workspaceRole = 'LETTERER' }: Lettere
     checkBeforeSubmit,
     page?.pageNumber ?? null,
   );
+  const panelNumberById = useMemo(
+    () =>
+      new Map(
+        Object.values(data.panelsByPageId)
+          .flat()
+          .map((panel) => [panel.id, panel.panelNumber || panel.readingOrder || 1]),
+      ),
+    [data.panelsByPageId],
+  );
   const changeRequests = useLettererChangeRequests({
     chapterId: chapterId ?? '',
     currentUserId: data.me?.id,
@@ -107,7 +121,9 @@ export default function LettererDeskView({ workspaceRole = 'LETTERER' }: Lettere
     letterStageIds: data.letterStageIds,
     myTasks: data.myLetterTasks,
     enabled: Boolean(chapterId),
+    panelNumberById,
   });
+  const [isResubmitting, setIsResubmitting] = useState(false);
 
   const productionUrl = (id: string | null) =>
     buildSeriesPath(
@@ -219,61 +235,78 @@ export default function LettererDeskView({ workspaceRole = 'LETTERER' }: Lettere
   const selectChapter = (id: string) =>
     setSearchParams(new URLSearchParams({ chapter: id }), { replace: true });
 
-  const collidingCount = useMemo(
-    () =>
-      desk.keepOut.zones.length === 0
-        ? 0
-        : desk.balloons.pageElements.filter((el) =>
-            findKeepOutCollision(
-              { x: el.x, y: el.y, width: el.width, height: el.height },
-              desk.keepOut.zones,
-            ),
-          ).length,
-    [desk.balloons.pageElements, desk.keepOut.zones],
-  );
+  const collidingCount = desk.collidingElementIds.size;
 
   const cellState = myCell ? classifyLetterTask(myCell) : null;
-  const statusChip = (label: string, tone: keyof typeof toneTokens) => (
-    <span
-      data-testid='letterer-desk-cell-status'
-      className={cn('rounded-full border px-2 py-0.5 text-xs font-semibold', toneTokens[tone].chip)}
-    >
-      {label}
-    </span>
+  const pageLines = (data.scriptLines ?? []).filter(
+    (l) =>
+      page != null &&
+      (l.pageNumber === page.pageNumber || l.pageId === page.id) &&
+      suggestBalloonType(l).letterable,
   );
-  const headerActions = !page ? null : !myCell || !cellState ? (
-    statusChip(t('production.lettererDesk.viewOnly', 'Chỉ xem'), 'muted')
-  ) : cellState === 'locked' ? (
-    statusChip(t('production.lettererLetter.lockedTitle', 'Chờ Editor duyệt bố cục'), 'muted')
-  ) : cellState === 'ready' ? (
-    <Button size='sm' variant='primary' loading={cellActions.isBusy} onClick={cellActions.start}>
-      {t(
-        'production.lettererDesk.startPage',
-        { page: page.pageNumber },
-        `Bắt đầu đặt chữ trang ${page.pageNumber}`,
-      )}
-    </Button>
-  ) : cellState === 'doing' || cellState === 'fix' ? (
-    <Button size='sm' variant='primary' loading={cellActions.isBusy} onClick={cellActions.submit}>
-      {t('production.lettererDesk.submit', 'Nộp duyệt chữ')}
-    </Button>
-  ) : cellState === 'review' ? (
-    <>
-      {statusChip(t('production.lettererDesk.waitingEditor', 'Chờ Editor duyệt'), 'warn')}
-      {myCell.status === 'Submitted' && (
-        <Button
-          size='sm'
-          variant='secondary'
-          loading={cellActions.isBusy}
-          onClick={cellActions.withdraw}
-        >
-          {t('production.lettererDesk.withdraw', 'Rút lại để sửa')}
-        </Button>
-      )}
-    </>
-  ) : (
-    statusChip(stateLabel.done, 'ok')
-  );
+  const placedOnPage = pageLines.filter((l) => desk.linkedScriptLineIds.has(l.id)).length;
+  const unplacedOnPage = pageLines.length - placedOnPage;
+  const staleOnPage = desk.balloons.pageElements.filter((el) => el.isStale).length;
+  const submitBlockedReason = !data.hasLoadedScript
+    ? t(
+        'production.lettererDesk.scriptNotLoaded',
+        'Chưa tải được kịch bản nên chưa kiểm tra được đủ chữ',
+      )
+    : unplacedOnPage > 0
+      ? t(
+          'production.lettererDesk.blockedUnplaced',
+          { count: unplacedOnPage },
+          `Còn ${unplacedOnPage} lời chưa đặt`,
+        )
+      : staleOnPage > 0
+        ? t(
+            'production.lettererDesk.blockedStale',
+            { count: staleOnPage },
+            `Còn ${staleOnPage} bóng lệch kịch bản`,
+          )
+        : null;
+
+  const resubmitChangeRequest = async (item: LettererCrItem) => {
+    const target = data.pages.find((p) => p.pageNumber === item.pageNumber);
+    if (target && target.id !== page?.id) {
+      selectPage(target.id);
+      return;
+    }
+    if (item.kind === 'v3') {
+      cellActions.submit();
+      return;
+    }
+    if (!item.changeRequestId) return;
+    setIsResubmitting(true);
+    try {
+      await changeRequests.resolveChangeRequest(item.changeRequestId);
+    } catch (err) {
+      const { message } = readStageTaskError(err);
+      toast.error(
+        t('production.lettererCr.resubmitFailed', 'Không nộp lại được yêu cầu sửa'),
+        message,
+      );
+    } finally {
+      setIsResubmitting(false);
+    }
+  };
+
+  const headerActions = page ? (
+    <LettererCellStatus
+      state={cellState}
+      pageNumber={page.pageNumber}
+      placed={placedOnPage}
+      total={pageLines.length}
+      submitBlockedReason={submitBlockedReason}
+      canWithdraw={myCell?.status === 'Submitted'}
+      isBusy={cellActions.isBusy}
+      error={cellActions.error}
+      onStart={cellActions.start}
+      onSubmit={cellActions.submit}
+      onWithdraw={cellActions.withdraw}
+      onOpenChanges={() => setPanelTab('changes')}
+    />
+  ) : null;
 
   const zoomIndex = ZOOM_STEPS.indexOf(zoom);
   const toolbar = page ? (
@@ -334,12 +367,13 @@ export default function LettererDeskView({ workspaceRole = 'LETTERER' }: Lettere
           {t('production.lettererDesk.drawKeepOut', 'Vẽ vùng cấm')}
         </Button>
       )}
-      {showKeepOut && !readOnly && desk.selectedKeepOutCollision && (
+      {showKeepOut && !readOnly && collidingCount > 0 && (
         <Button
           size='sm'
           variant='secondary'
+          data-testid='letterer-suggest-page-positions'
           leadingIcon={<Wand2 className='h-3.5 w-3.5' aria-hidden='true' />}
-          onClick={desk.suggestSelectedBalloonPosition}
+          onClick={() => void desk.suggestPagePositions()}
         >
           {t('production.lettererDesk.suggestPosition', 'Gợi ý vị trí thoáng')}
         </Button>
@@ -363,7 +397,7 @@ export default function LettererDeskView({ workspaceRole = 'LETTERER' }: Lettere
             ? undefined
             : t(
                 'production.lettererDesk.shortcuts',
-                '+/− đổi cỡ bóng · Delete gỡ bóng · Esc bỏ chọn',
+                '← ↑ → ↓ dời 2px · Shift dời 10px · Delete gỡ bóng · Esc bỏ chọn',
               )
         }
       >
@@ -554,6 +588,11 @@ export default function LettererDeskView({ workspaceRole = 'LETTERER' }: Lettere
                 if (target) selectPage(target.id);
               }}
               onObjectChangeRequest={changeRequests.objectChangeRequest}
+              onResubmitChangeRequest={resubmitChangeRequest}
+              isResubmitting={isResubmitting || cellActions.isBusy}
+              tab={panelTab}
+              onTabChange={setPanelTab}
+              bibleEntries={data.bibleEntries}
               scriptAlerts={
                 sourceErrors.script || sourceErrors.bible || sourceErrors.cast
                   ? scriptAlerts

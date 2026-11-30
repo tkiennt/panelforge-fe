@@ -38,6 +38,12 @@ export const TEXT_FONTS = [
 export const MAX_TEXT_FONT_PX = 160;
 export const LINE_HEIGHTS = [1.0, 1.15, 1.3] as const;
 
+/** Ba màu chữ SFX của bàn chữ (LETTERER_SPEC §5.6): mực `--studio-ink`, cam `--studio-accent`, đỏ SFX mặc định. */
+export const SFX_COLORS = { ink: '#1C1917', accent: '#F97316', red: '#DC2626' } as const;
+export type SfxColorKey = keyof typeof SFX_COLORS;
+/** "Viền nền" của SFX: viền chữ trắng như kiểu SFX mặc định. */
+export const SFX_OUTLINE = { strokeColor: '#FFFFFF', strokeWidth: 4 } as const;
+
 /** Kiểu có sẵn (như "Kiểu" của Word): Letterer chọn kiểu thay vì chỉnh từng thông số, cả chương đồng nhất. */
 const PRESET_DEFS: { key: string; style: TextStyleDto }[] = [
   {

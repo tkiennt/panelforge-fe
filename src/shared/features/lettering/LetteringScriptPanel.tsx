@@ -54,6 +54,12 @@ export interface LetteringScriptPanelProps {
   readOnly?: boolean;
   /** Bộ chọn ngôn ngữ đang soạn (đặt ở đầu cột, không đè lên trang). */
   headerSlot?: React.ReactNode;
+  /**
+   * Bàn chữ (L09): bấm dòng chọn bóng đã đặt, Enter mở Thuộc tính, nút "Đặt"/"Gỡ" ở cuối dòng.
+   * Không truyền thì bấm dòng là đặt bóng như bàn vẽ.
+   */
+  onRemoveElement?: (elementId: string) => void;
+  onOpenLine?: () => void;
 }
 
 /**
@@ -75,7 +81,11 @@ export const LetteringScriptPanel: React.FC<LetteringScriptPanelProps> = ({
   translationReadOnly = false,
   readOnly = false,
   headerSlot,
+  onRemoveElement,
+  onOpenLine,
+  onSelectElementId,
 }) => {
+  const rowActions = Boolean(onRemoveElement);
   const [scope, setScope] = useState<'page' | 'chapter'>('page');
   const [linkFilter, setLinkFilter] = useState<'all' | 'unlinked' | 'linked'>('all');
 
@@ -511,10 +521,25 @@ export const LetteringScriptPanel: React.FC<LetteringScriptPanelProps> = ({
                           }
                     }
                     onClick={() => {
+                      if (rowActions) {
+                        if (targetElement) onSelectElementId?.(targetElement.elementId);
+                        return;
+                      }
                       if (readOnly) return;
                       onAddElement?.(type, line);
                     }}
                     onKeyDown={(e) => {
+                      if (e.target !== e.currentTarget) return;
+                      if (rowActions) {
+                        if (e.key !== 'Enter' || e.nativeEvent.isComposing || e.keyCode === 229)
+                          return;
+                        e.preventDefault();
+                        if (targetElement) {
+                          onSelectElementId?.(targetElement.elementId);
+                          onOpenLine?.();
+                        }
+                        return;
+                      }
                       if (readOnly) return;
                       if (e.key === 'Enter' || e.key === ' ') {
                         if (e.nativeEvent?.isComposing || (e as any).keyCode === 229) return;
@@ -523,7 +548,11 @@ export const LetteringScriptPanel: React.FC<LetteringScriptPanelProps> = ({
                       }
                     }}
                     className={`flex items-start gap-2 px-2 py-1.5 rounded-lg transition-colors ${
-                      readOnly ? 'cursor-default' : 'cursor-grab active:cursor-grabbing'
+                      rowActions
+                        ? 'cursor-pointer'
+                        : readOnly
+                          ? 'cursor-default'
+                          : 'cursor-grab active:cursor-grabbing'
                     } ${
                       selected
                         ? 'bg-orange-50 ring-1 ring-orange-400'
@@ -555,8 +584,44 @@ export const LetteringScriptPanel: React.FC<LetteringScriptPanelProps> = ({
                         </span>
                       )}
                       {text}
+                      {targetElement?.isStale && (
+                        <span
+                          data-testid={`lettering-script-stale-${line.id}`}
+                          className='ml-1.5 inline-flex rounded-full border border-amber-200 bg-amber-50 px-1.5 text-xs font-medium text-amber-800'
+                        >
+                          {t('artist.letteringScript.staleChip')}
+                        </span>
+                      )}
                     </p>
-                    {linked && (
+                    {rowActions && targetElement && (
+                      <button
+                        type='button'
+                        data-testid={`lettering-script-remove-${line.id}`}
+                        disabled={readOnly}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onRemoveElement?.(targetElement.elementId);
+                        }}
+                        className='shrink-0 rounded-md border border-stone-200 bg-white px-2 py-0.5 text-xs font-semibold text-stone-700 hover:bg-stone-50 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50'
+                      >
+                        {t('artist.letteringScript.remove')}
+                      </button>
+                    )}
+                    {rowActions && !linked && (
+                      <button
+                        type='button'
+                        data-testid={`lettering-script-place-${line.id}`}
+                        disabled={readOnly}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onAddElement?.(type, line);
+                        }}
+                        className='shrink-0 rounded-md bg-orange-600 px-2 py-0.5 text-xs font-semibold text-white hover:bg-orange-700 cursor-pointer disabled:cursor-not-allowed disabled:bg-stone-300 disabled:text-stone-500'
+                      >
+                        {t('artist.letteringScript.place')}
+                      </button>
+                    )}
+                    {linked && !(rowActions && targetElement) && (
                       <CheckCircle2
                         data-testid={`lettering-script-linked-${line.id}`}
                         className='w-4 h-4 mt-0.5 text-orange-500 shrink-0'
