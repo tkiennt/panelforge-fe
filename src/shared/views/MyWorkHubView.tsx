@@ -52,29 +52,10 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ currentUser, onLog
   }, [t]);
 
   useEffect(() => {
-    let active = true;
-    assignmentService
-      .getMyWork()
-      .then((data) => active && setStudios(data))
-      .catch((err: Error) => active && setError(err.message));
+    loadMainWork();
     // BR-34: việc dịch ấn bản không nằm trên lưới, nên lấy riêng
-    chapterEditionService
-      .getMyEditionTasks()
-      .then((data) => {
-        if (active) {
-          setEditionTasks(data);
-          setEditionError(null);
-        }
-      })
-      .catch((err: Error) => {
-        if (active) {
-          setEditionError(err.message || t('workspace.myWorkHub.editionLoadError'));
-        }
-      });
-    return () => {
-      active = false;
-    };
-  }, [t]);
+    loadEditionTasks();
+  }, [loadMainWork, loadEditionTasks]);
 
   const items = useMemo(() => flattenMyWork(studios ?? []), [studios]);
   useEffect(() => {
@@ -172,17 +153,13 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ currentUser, onLog
             </h2>
             {editionError ? (
               <div
-                className='flex items-center justify-between rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800'
+                className='flex items-center justify-between gap-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800'
                 data-testid='edition-tasks-error'
               >
                 <span>{editionError}</span>
-                <button
-                  type='button'
-                  onClick={loadEditionTasks}
-                  className='ml-3 shrink-0 font-semibold underline hover:text-rose-900 cursor-pointer'
-                >
+                <Button variant='secondary' size='sm' onClick={loadEditionTasks}>
                   {t('workspace.myWorkHub.retry')}
-                </button>
+                </Button>
               </div>
             ) : (
               <ul className='space-y-2'>
