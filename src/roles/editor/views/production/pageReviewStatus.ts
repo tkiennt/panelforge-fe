@@ -1,3 +1,6 @@
+import type { StageTaskDto } from '@/types';
+import type { ChangeRequestDto } from '@/types/pipeline';
+
 export type PageReviewAggregateStatus = 'done' | 'rework' | 'review' | 'inProgress' | 'todo';
 
 export interface PageReviewTaskLike {
@@ -91,4 +94,85 @@ export function resolvePageReviewStatus({
     openCrCount,
     pageNumber,
   };
+}
+
+export interface ComputePagesReviewStatusParams {
+  pages: Array<{ id: string; pageNumber: number }>;
+  tasks?: StageTaskDto[];
+  changeRequests?: ChangeRequestDto[];
+  gate1StageId?: string | null;
+}
+
+export function computePagesReviewStatus({
+  pages,
+  tasks = [],
+  changeRequests = [],
+  gate1StageId,
+}: ComputePagesReviewStatusParams): PageReviewStatusResult[] {
+  const tasksByPageId = new Map<string, StageTaskDto[]>();
+  for (const task of tasks) {
+    if (!task.pageId) continue;
+    const list = tasksByPageId.get(task.pageId) || [];
+    list.push(task);
+    tasksByPageId.set(task.pageId, list);
+  }
+
+  const changeRequestsByPageId = new Map<string, ChangeRequestDto[]>();
+  for (const p of pages) {
+    changeRequestsByPageId.set(p.id, []);
+  }
+
+  const panelToPageMap = new Map<string, string>();
+  for (const task of tasks) {
+    if (task.pageId && task.flaggedPanelIds) {
+      for (const pid of task.flaggedPanelIds) {
+        panelToPageMap.set(pid, task.pageId);
+      }
+    }
+  }
+
+  for (const cr of changeRequests) {
+    let targetPageId: string | undefined;
+    if (cr.pageId) {
+      if (changeRequestsByPageId.has(cr.pageId)) {
+        targetPageId = cr.pageId;
+      }
+    } else {
+      if (cr.stageTaskId) {
+        const matchedTask = tasks.find((task) => task.id === cr.stageTaskId);
+        if (matchedTask?.pageId && changeRequestsByPageId.has(matchedTask.pageId)) {
+          targetPageId = matchedTask.pageId;
+        }
+      }
+      if (!targetPageId && cr.panelId && panelToPageMap.has(cr.panelId)) {
+        targetPageId = panelToPageMap.get(cr.panelId);
+      }
+    }
+    if (targetPageId && changeRequestsByPageId.has(targetPageId)) {
+      changeRequestsByPageId.get(targetPageId)!.push(cr);
+    }
+  }
+
+  return pages.map((p) => {
+    const pTasks = tasksByPageId.get(p.id) || [];
+    const pCrs = changeRequestsByPageId.get(p.id) || [];
+    const openCrs = pCrs.filter((cr) => cr.status === 'Open');
+
+    const v3ReworkTasks = pTasks.filter(
+      (t) =>
+        t.status === 'ReworkRequired' &&
+        !pCrs.some(
+          (cr) => cr.status === 'Open' && (cr.stageTaskId === t.id || cr.assignmentId === t.id),
+        ),
+    );
+
+    const totalOpenCount = openCrs.length + v3ReworkTasks.length;
+
+    return resolvePageReviewStatus({
+      pageNumber: p.pageNumber,
+      tasks: pTasks,
+      openCrCount: totalOpenCount,
+      gate1StageId,
+    });
+  });
 }

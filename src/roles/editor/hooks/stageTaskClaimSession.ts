@@ -4,6 +4,7 @@ import { assignmentService } from '@/services/assignment.service';
 export interface ClaimApi {
   openStageTaskReview: (chapterId: string, taskId: string) => Promise<unknown>;
   releaseStageTaskReview: (chapterId: string, taskId: string) => Promise<unknown>;
+  onTaskReleased?: (chapterId: string, taskId: string) => void | Promise<void>;
 }
 
 export class ClaimSession {
@@ -13,6 +14,7 @@ export class ClaimSession {
   readonly claimedTaskIds = new Set<string>();
   readonly attemptedTaskIds = new Set<string>();
   readonly inFlightTaskIds = new Set<string>();
+  readonly decisionInFlightTaskIds = new Set<string>();
   isEnded = false;
 
   private readonly manager: ClaimSessionManager;
@@ -32,6 +34,28 @@ export class ClaimSession {
     return this.claimedTaskIds.has(taskId);
   }
 
+  markDecisionInFlight(taskIds: string[]): void {
+    for (const id of taskIds) {
+      this.decisionInFlightTaskIds.add(id);
+    }
+  }
+
+  unmarkDecisionInFlight(taskIds: string[]): void {
+    for (const id of taskIds) {
+      this.decisionInFlightTaskIds.delete(id);
+    }
+  }
+
+  isDecisionInFlight(taskId: string): boolean {
+    return this.decisionInFlightTaskIds.has(taskId);
+  }
+
+  releaseTasks(taskIds: string[]): void {
+    for (const id of taskIds) {
+      this.manager.queueRelease(this, id);
+    }
+  }
+
   async claimTask(taskId: string, onClaimSuccess?: () => void): Promise<boolean> {
     if (this.hasAttempted(taskId) || this.isEnded) {
       return false;
@@ -43,6 +67,7 @@ export class ClaimSession {
   untrackTask(taskId: string): void {
     this.claimedTaskIds.delete(taskId);
     this.inFlightTaskIds.delete(taskId);
+    this.decisionInFlightTaskIds.delete(taskId);
     this.manager.untrackTask(this.chapterId, taskId);
   }
 
@@ -59,12 +84,26 @@ export class ClaimSessionManager {
   private readonly activeSessions = new Map<string, ClaimSession>();
   private readonly heldBySession = new Map<string, ClaimSession>();
   private readonly taskQueues = new Map<string, Promise<unknown>>();
+  private onTaskReleasedCallback?: (chapterId: string, taskId: string) => void | Promise<void>;
+  private readonly lastReleaseTimeByChapter = new Map<string, number>();
+  private readonly lastReleaseTimeByTask = new Map<string, number>();
 
   constructor(api?: ClaimApi) {
     this.api = api || {
       openStageTaskReview: (chId, tId) => assignmentService.openStageTaskReview(chId, tId),
       releaseStageTaskReview: (chId, tId) => assignmentService.releaseStageTaskReview(chId, tId),
     };
+  }
+
+  setOnTaskReleased(cb?: (chapterId: string, taskId: string) => void | Promise<void>): void {
+    this.onTaskReleasedCallback = cb;
+  }
+
+  getLastReleaseTime(chapterId: string, taskId?: string): number {
+    if (taskId) {
+      return this.lastReleaseTimeByTask.get(this.getTaskKey(chapterId, taskId)) ?? 0;
+    }
+    return this.lastReleaseTimeByChapter.get(chapterId) ?? 0;
   }
 
   private getPageKey(chapterId: string, pageId: string): string {
@@ -151,13 +190,29 @@ export class ClaimSessionManager {
               claimResult = true;
               onClaimSuccess?.();
             } else {
-              // Phiên cũ đã kết thúc và không có phiên mới -> nhả ngay
-              try {
-                await this.api.releaseStageTaskReview(session.chapterId, taskId);
-              } catch {
-                // Nuốt lỗi nhả
+              if (!session.isDecisionInFlight(taskId)) {
+                // Phiên cũ đã kết thúc và không có phiên mới -> nhả ngay
+                try {
+                  await this.api.releaseStageTaskReview(session.chapterId, taskId);
+                } catch {
+                  // Nuốt lỗi nhả
+                } finally {
+                  this.heldBySession.delete(taskKey);
+                  const now = Date.now();
+                  this.lastReleaseTimeByChapter.set(session.chapterId, now);
+                  this.lastReleaseTimeByTask.set(taskKey, now);
+                  try {
+                    await Promise.resolve(this.onTaskReleasedCallback?.(session.chapterId, taskId));
+                  } catch (_err) {
+                    void _err;
+                  }
+                  try {
+                    await Promise.resolve(this.api.onTaskReleased?.(session.chapterId, taskId));
+                  } catch (_err) {
+                    void _err;
+                  }
+                }
               }
-              this.heldBySession.delete(taskKey);
             }
           } else {
             session.claimedTaskIds.add(taskId);
@@ -180,12 +235,16 @@ export class ClaimSessionManager {
     return claimResult;
   }
 
-  private queueRelease(session: ClaimSession, taskId: string): void {
+  queueRelease(session: ClaimSession, taskId: string): void {
     const taskKey = this.getTaskKey(session.chapterId, taskId);
     const prevQueue = this.getTaskQueue(taskKey);
 
     const nextQueue = prevQueue
       .then(async () => {
+        if (session.isDecisionInFlight(taskId)) {
+          return;
+        }
+
         // Chỉ nhả nếu ô đang được giữ bởi phiên này
         const currentHolder = this.heldBySession.get(taskKey);
         if (currentHolder !== session) {
@@ -208,6 +267,19 @@ export class ClaimSessionManager {
         } finally {
           this.heldBySession.delete(taskKey);
           session.claimedTaskIds.delete(taskId);
+          const now = Date.now();
+          this.lastReleaseTimeByChapter.set(session.chapterId, now);
+          this.lastReleaseTimeByTask.set(taskKey, now);
+          try {
+            await Promise.resolve(this.onTaskReleasedCallback?.(session.chapterId, taskId));
+          } catch (_err) {
+            void _err;
+          }
+          try {
+            await Promise.resolve(this.api.onTaskReleased?.(session.chapterId, taskId));
+          } catch (_err) {
+            void _err;
+          }
         }
       })
       .catch(() => {});

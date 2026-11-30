@@ -16,6 +16,7 @@ export type BlockReasonCode =
   | 'UNSUBMITTED_DRAFTS'
   | 'NOT_SUBMITTED'
   | 'ALREADY_APPROVED'
+  | 'NO_PANELS_ON_PAGE'
   | 'NO_PANELS_SELECTED'
   | 'EMPTY_COMMENT'
   | 'NO_TARGET_TASK_FOR_LAYER';
@@ -387,6 +388,7 @@ export interface CheckRequestChangesBlockReasonParams {
     { status?: 'known' | 'loading' | 'error'; submittedByUserId?: string | null }
   >;
   reviewerNamesMap?: Record<string, string>;
+  hasNoPanels?: boolean;
 }
 
 /**
@@ -405,6 +407,7 @@ export function getRequestChangesBlockReason({
   lots,
   pendingSubmissionsMap,
   reviewerNamesMap,
+  hasNoPanels = false,
 }: CheckRequestChangesBlockReasonParams): BlockReason | null {
   if (isDataLoading) return { code: 'DATA_LOADING' };
   if (isDataError) return { code: 'DATA_ERROR' };
@@ -453,6 +456,10 @@ export function getRequestChangesBlockReason({
 
   if (targetTask.isInputOutdated) {
     return { code: 'INPUT_OUTDATED' };
+  }
+
+  if (hasNoPanels) {
+    return { code: 'NO_PANELS_ON_PAGE' };
   }
 
   if (!selectedPanelIds || selectedPanelIds.length === 0) {
@@ -517,6 +524,8 @@ export function formatBlockReason(
         { stageName: reason.params?.stageName },
         `Gate 2 chờ công đoạn '${reason.params?.stageName}' nộp xong`,
       );
+    case 'NO_PANELS_ON_PAGE':
+      return t('production.review.blockReasons.noPanelsOnPage', 'Trang không có khung');
     case 'NO_PANELS_SELECTED':
       return t('production.review.blockReasons.noPanelsSelected', 'Chọn khung trước');
     case 'EMPTY_COMMENT':

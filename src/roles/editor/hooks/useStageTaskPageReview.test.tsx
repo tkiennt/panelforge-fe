@@ -1,10 +1,10 @@
 import React, { StrictMode } from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, waitFor, act } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { useStageTaskPageReview } from './useStageTaskPageReview';
 import { assignmentService } from '@/services/assignment.service';
-import type { TaskGridDto, StageTaskDto, TaskGridStageDto } from '@/types';
+import type { TaskGridDto, StageTaskDto, TaskGridStageDto, PanelDto } from '@/types';
 
 vi.mock('@/services/assignment.service', () => ({
   assignmentService: {
@@ -16,6 +16,25 @@ vi.mock('@/services/assignment.service', () => ({
     approveStageTasks: vi.fn(),
     requestStageTaskChanges: vi.fn(),
   },
+  extractError: vi.fn(
+    (err: any, fallback = '') => err?.response?.data?.message || err?.message || fallback,
+  ),
+}));
+
+const mockToast = {
+  success: vi.fn(),
+  warning: vi.fn(),
+  danger: vi.fn(),
+  info: vi.fn(),
+  neutral: vi.fn(),
+  error: vi.fn(),
+  toast: vi.fn(),
+  showToast: vi.fn(),
+  closeToast: vi.fn(),
+};
+
+vi.mock('@/shared/context/ToastContext', () => ({
+  useToast: () => mockToast,
 }));
 
 describe('useStageTaskPageReview', () => {
@@ -279,8 +298,6 @@ describe('useStageTaskPageReview', () => {
       reviewerUserId: 'user-editor',
     });
     const grid = makeGrid([task]);
-    const mockToast = vi.fn();
-
     const { result } = renderHook(
       () =>
         useStageTaskPageReview({
@@ -293,7 +310,6 @@ describe('useStageTaskPageReview', () => {
           chapterPhase: 'production',
           taskGrid: grid,
           pipelineStages: mockStages,
-          onShowToast: mockToast,
         }),
       { wrapper: createWrapper() },
     );
@@ -301,7 +317,7 @@ describe('useStageTaskPageReview', () => {
     // Chờ tải thông tin bản nộp đang chờ hoàn tất
     await waitFor(() => {
       expect(assignmentService.getStageTaskSubmissions).toHaveBeenCalledWith('chap-1', 'task-1');
-      expect(result.current.targetTask).not.toBeNull();
+      expect(result.current.targetTaskSubmissionId).not.toBeNull();
     });
 
     // Gõ nháp nhận xét và chọn khung
@@ -323,10 +339,9 @@ describe('useStageTaskPageReview', () => {
     });
 
     // Toast cảnh báo 409
-    expect(mockToast).toHaveBeenCalledWith(
+    expect(mockToast.warning).toHaveBeenCalledWith(
       expect.stringContaining('Dữ liệu vừa thay đổi, đã tải lại'),
       expect.stringContaining('Dữ liệu phiên bản ô đã thay đổi'),
-      'warning',
     );
 
     // Giữ nguyên nháp
@@ -402,7 +417,7 @@ describe('useStageTaskPageReview', () => {
     );
 
     await waitFor(() => {
-      expect(result.current.targetTask).not.toBeNull();
+      expect(result.current.targetTaskSubmissionId).not.toBeNull();
     });
 
     act(() => {
@@ -463,7 +478,7 @@ describe('useStageTaskPageReview', () => {
     );
 
     await waitFor(() => {
-      expect(result.current.targetTask).not.toBeNull();
+      expect(result.current.targetTaskSubmissionId).not.toBeNull();
     });
 
     act(() => {
@@ -537,58 +552,350 @@ describe('useStageTaskPageReview', () => {
     expect(assignmentService.approveStageTask).toHaveBeenCalledTimes(1);
   });
 
-  it('Stateful mock: nhận ô -> grid cập nhật UnderReview -> refetch 2 lần không nhận/nhả thêm -> rời trang nhả đúng 1 lần', async () => {
-    let currentTask = makeTask({ id: 'task-1', pageId: 'p-1', status: 'Submitted' });
+  class FakeReviewBackend {
+    tasks: Map<string, StageTaskDto> = new Map();
 
-    vi.mocked(assignmentService.openStageTaskReview).mockImplementation(async () => {
-      currentTask = {
-        ...currentTask,
-        status: 'UnderReview',
-        reviewerUserId: 'user-editor',
-      };
-      return currentTask as any;
+    constructor(initialTasks: StageTaskDto[]) {
+      initialTasks.forEach((t) => this.tasks.set(t.id, { ...t }));
+    }
+
+    getGrid(_chapterId: string): TaskGridDto {
+      return makeGrid(Array.from(this.tasks.values()));
+    }
+
+    getHeldTasksCount(): number {
+      let count = 0;
+      for (const t of this.tasks.values()) {
+        if (t.status === 'UnderReview' && t.reviewerUserId) {
+          count++;
+        }
+      }
+      return count;
+    }
+
+    openStageTaskReview = vi.fn(async (_chapId: string, taskId: string): Promise<any> => {
+      const t = this.tasks.get(taskId);
+      if (t) {
+        this.tasks.set(taskId, {
+          ...t,
+          status: 'UnderReview',
+          reviewerUserId: 'user-editor',
+        });
+      }
+      return {} as any;
     });
 
-    const { rerender, unmount } = renderHook(
-      ({ grid, pageId }) =>
-        useStageTaskPageReview({
+    releaseStageTaskReview = vi.fn(async (_chapId: string, taskId: string): Promise<any> => {
+      const t = this.tasks.get(taskId);
+      if (t) {
+        this.tasks.set(taskId, {
+          ...t,
+          status: 'Submitted',
+          reviewerUserId: null,
+        });
+      }
+      return {} as any;
+    });
+  }
+
+  function useReviewTestHarness(props: {
+    chapterId: string;
+    pageId: string | null;
+    pageNumber: number;
+    currentUserId?: string | null;
+    workspaceRole?: string | null;
+    panels?: PanelDto[];
+    isPanelsLoading?: boolean;
+    isPanelsError?: boolean;
+    onPageChange?: (p: number) => void;
+    claimManager?: any;
+    backend: FakeReviewBackend;
+  }) {
+    const { data: taskGrid, refetch } = useQuery<TaskGridDto>({
+      queryKey: ['task-grid', props.chapterId],
+      queryFn: () => props.backend.getGrid(props.chapterId),
+    });
+
+    const review = useStageTaskPageReview({
+      chapterId: props.chapterId,
+      pageId: props.pageId,
+      pageNumber: props.pageNumber,
+      currentUserId: props.currentUserId ?? 'user-editor',
+      workspaceRole: props.workspaceRole ?? 'Editor',
+      activeTab: 'review',
+      chapterPhase: 'production',
+      taskGrid: taskGrid ?? null,
+      pipelineStages: mockStages,
+      panels: props.panels,
+      isPanelsLoading: props.isPanelsLoading,
+      isPanelsError: props.isPanelsError,
+      allPages: [
+        { id: 'p-1', pageNumber: 1 },
+        { id: 'p-2', pageNumber: 2 },
+        { id: 'p-3', pageNumber: 3 },
+      ],
+      onPageChange: props.onPageChange,
+      claimManager: props.claimManager,
+    });
+
+    return { review, refetch, taskGrid };
+  }
+
+  it('nhận ô rồi gọi refetch 2 lần qua useQuery: đúng 1 lần nhận và 0 lần nhả', async () => {
+    const task = makeTask({ id: 'task-1', pageId: 'p-1', status: 'Submitted' });
+    const backend = new FakeReviewBackend([task]);
+    vi.mocked(assignmentService.openStageTaskReview).mockImplementation(
+      backend.openStageTaskReview,
+    );
+    vi.mocked(assignmentService.releaseStageTaskReview).mockImplementation(
+      backend.releaseStageTaskReview,
+    );
+
+    const { result } = renderHook(
+      () =>
+        useReviewTestHarness({
           chapterId: 'chap-1',
-          pageId,
+          pageId: 'p-1',
           pageNumber: 1,
-          currentUserId: 'user-editor',
-          workspaceRole: 'Editor',
-          activeTab: 'review',
-          chapterPhase: 'production',
-          taskGrid: grid,
-          pipelineStages: mockStages,
+          backend,
+        }),
+      { wrapper: createWrapper() },
+    );
+
+    await waitFor(() => {
+      expect(backend.openStageTaskReview).toHaveBeenCalledTimes(1);
+    });
+    expect(backend.releaseStageTaskReview).toHaveBeenCalledTimes(0);
+
+    // Refetch lần 1 và lần 2 qua useQuery
+    await act(async () => {
+      await result.current.refetch();
+    });
+    await act(async () => {
+      await result.current.refetch();
+    });
+
+    // Sau khi mọi promise xong: vẫn đúng 1 lần nhận và 0 lần nhả
+    expect(backend.openStageTaskReview).toHaveBeenCalledTimes(1);
+    expect(backend.releaseStageTaskReview).toHaveBeenCalledTimes(0);
+  });
+
+  it('trang 1 -> 2 -> 1: ô trang 1 nhận lại, backend giả ghi đúng người giữ, rời màn không còn ô bị giữ (kể cả trong StrictMode)', async () => {
+    const task1 = makeTask({ id: 'task-1', pageId: 'p-1', status: 'Submitted' });
+    const task2 = makeTask({ id: 'task-2', pageId: 'p-2', status: 'Submitted' });
+    const backend = new FakeReviewBackend([task1, task2]);
+    vi.mocked(assignmentService.openStageTaskReview).mockImplementation(
+      backend.openStageTaskReview,
+    );
+    vi.mocked(assignmentService.releaseStageTaskReview).mockImplementation(
+      backend.releaseStageTaskReview,
+    );
+
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <StrictMode>
+        <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+      </StrictMode>
+    );
+
+    const { rerender, unmount } = renderHook(
+      ({ pageId, pageNumber }) =>
+        useReviewTestHarness({ chapterId: 'chap-1', pageId, pageNumber, backend }),
+      { wrapper, initialProps: { pageId: 'p-1', pageNumber: 1 } },
+    );
+
+    // Mở trang 1
+    await waitFor(() => {
+      expect(backend.tasks.get('task-1')?.status).toBe('UnderReview');
+      expect(backend.tasks.get('task-1')?.reviewerUserId).toBe('user-editor');
+    });
+    expect(backend.getHeldTasksCount()).toBe(1);
+
+    // Sang trang 2
+    rerender({ pageId: 'p-2', pageNumber: 2 });
+    await waitFor(() => {
+      expect(backend.tasks.get('task-2')?.status).toBe('UnderReview');
+    });
+    expect(backend.tasks.get('task-1')?.status).toBe('Submitted');
+    expect(backend.getHeldTasksCount()).toBe(1);
+
+    // Quay lại trang 1 -> ô trang 1 nhận lại
+    rerender({ pageId: 'p-1', pageNumber: 1 });
+    await waitFor(() => {
+      expect(backend.tasks.get('task-1')?.status).toBe('UnderReview');
+      expect(backend.tasks.get('task-1')?.reviewerUserId).toBe('user-editor');
+    });
+    expect(backend.tasks.get('task-2')?.status).toBe('Submitted');
+    expect(backend.getHeldTasksCount()).toBe(1);
+
+    // Rời màn (unmount) -> không còn ô nào bị giữ
+    unmount();
+    await waitFor(() => {
+      expect(backend.getHeldTasksCount()).toBe(0);
+    });
+  });
+
+  it('đổi trang khi lệnh duyệt chưa xong: không nhả ô có quyết định, duyệt thất bại nhả đúng 1 lần, lỗi không hiện ở trang mới', async () => {
+    let resolveApprove!: (val: any) => void;
+    let rejectApprove!: (err: any) => void;
+    const delayedApprovePromise = new Promise((resolve, reject) => {
+      resolveApprove = resolve;
+      rejectApprove = reject;
+    });
+    vi.mocked(assignmentService.approveStageTask).mockReturnValueOnce(delayedApprovePromise as any);
+
+    const task1 = makeTask({
+      id: 'task-1',
+      pageId: 'p-1',
+      status: 'Submitted',
+    });
+    const task2 = makeTask({ id: 'task-2', pageId: 'p-2', status: 'Submitted' });
+    const backend = new FakeReviewBackend([task1, task2]);
+    vi.mocked(assignmentService.openStageTaskReview).mockImplementation(
+      backend.openStageTaskReview,
+    );
+    vi.mocked(assignmentService.releaseStageTaskReview).mockImplementation(
+      backend.releaseStageTaskReview,
+    );
+
+    const { result, rerender } = renderHook(
+      ({ pageId, pageNumber }) =>
+        useReviewTestHarness({ chapterId: 'chap-1', pageId, pageNumber, backend }),
+      { wrapper: createWrapper(), initialProps: { pageId: 'p-1', pageNumber: 1 } },
+    );
+
+    await waitFor(() => {
+      expect(result.current.review.approvalBlockReason).toBeNull();
+    });
+
+    // Bắt đầu duyệt trang 1 (lệnh chưa xong)
+    let approvePromise!: Promise<void>;
+    act(() => {
+      approvePromise = result.current.review.approvePage();
+    });
+
+    // Đổi sang trang 2 trong lúc duyệt trang 1 đang in-flight
+    rerender({ pageId: 'p-2', pageNumber: 2 });
+
+    // task-1 KHÔNG được nhả trong lúc quyết định đang in-flight
+    expect(backend.releaseStageTaskReview).not.toHaveBeenCalledWith('chap-1', 'task-1');
+
+    // Duyệt thất bại
+    await act(async () => {
+      rejectApprove(new Error('Duyệt thất bại do lỗi mạng'));
+      await approvePromise.catch(() => {});
+    });
+
+    // Phiên trang 1 đã kết thúc, nên nhả đúng 1 lần
+    expect(backend.releaseStageTaskReview).toHaveBeenCalledWith('chap-1', 'task-1');
+    expect(backend.releaseStageTaskReview).toHaveBeenCalledTimes(1);
+
+    // Lỗi không hiện ở trang mới (backendError vẫn null trên trang 2)
+    expect(result.current.review.backendError).toBeNull();
+    expect(mockToast.danger).toHaveBeenCalledWith(
+      expect.stringContaining('Duyệt trang 1 thất bại'),
+      expect.stringContaining('Duyệt thất bại do lỗi mạng'),
+    );
+  });
+
+  it('trang tiếp theo tính từ dữ liệu mới: trang 2 đã được duyệt thì bỏ qua sang trang 3', async () => {
+    const onPageChange = vi.fn();
+    const task1 = makeTask({
+      id: 'task-1',
+      pageId: 'p-1',
+      status: 'Submitted',
+    });
+    const task2 = makeTask({ id: 'task-2', pageId: 'p-2', status: 'Submitted' });
+    const task3 = makeTask({ id: 'task-3', pageId: 'p-3', status: 'Submitted' });
+    const backend = new FakeReviewBackend([task1, task2, task3]);
+
+    vi.mocked(assignmentService.openStageTaskReview).mockImplementation(
+      backend.openStageTaskReview,
+    );
+    vi.mocked(assignmentService.releaseStageTaskReview).mockImplementation(
+      backend.releaseStageTaskReview,
+    );
+    vi.mocked(assignmentService.approveStageTask).mockImplementation(async () => {
+      // Giả lập: sau khi duyệt trang 1, trang 2 cũng đã được duyệt bởi người khác trên server
+      backend.tasks.set('task-1', { ...task1, status: 'Approved' });
+      backend.tasks.set('task-2', { ...task2, status: 'Approved' });
+      return {} as any;
+    });
+
+    const { result } = renderHook(
+      () =>
+        useReviewTestHarness({
+          chapterId: 'chap-1',
+          pageId: 'p-1',
+          pageNumber: 1,
+          backend,
+          onPageChange,
+        }),
+      { wrapper: createWrapper() },
+    );
+
+    await waitFor(() => {
+      expect(result.current.review.approvalBlockReason).toBeNull();
+    });
+
+    await act(async () => {
+      await result.current.review.approvePage();
+    });
+
+    // Trang 2 đã duyệt xong -> bỏ qua trang 2, chuyển thẳng sang trang 3
+    expect(onPageChange).toHaveBeenCalledWith(3);
+  });
+
+  it('khung có toạ độ hỏng vẫn chọn và gửi được; trang không có khung thì không gửi được', async () => {
+    const task = makeTask({
+      id: 'task-1',
+      pipelineStageId: 'st-ink',
+      pageId: 'p-1',
+      status: 'UnderReview',
+      reviewerUserId: 'user-editor',
+    });
+    const backend = new FakeReviewBackend([task]);
+
+    // 1. Khung có toạ độ hỏng (boundingBox: null)
+    const brokenPanel: any = {
+      id: 'panel-broken',
+      pageId: 'p-1',
+      panelNumber: 1,
+      boundingBox: null,
+    };
+
+    const { result, rerender } = renderHook(
+      ({ panels }) =>
+        useReviewTestHarness({
+          chapterId: 'chap-1',
+          pageId: 'p-1',
+          pageNumber: 1,
+          backend,
+          panels,
         }),
       {
         wrapper: createWrapper(),
-        initialProps: { grid: makeGrid([currentTask]), pageId: 'p-1' },
+        initialProps: { panels: [brokenPanel] as PanelDto[] },
       },
     );
 
-    // Lần đầu: nhận ô
     await waitFor(() => {
-      expect(assignmentService.openStageTaskReview).toHaveBeenCalledTimes(1);
+      expect(result.current.review.targetTaskSubmissionId).not.toBeNull();
     });
-    expect(assignmentService.releaseStageTaskReview).toHaveBeenCalledTimes(0);
 
-    // Refetch lần 1 (grid trả về UnderReview do user-editor giữ)
-    rerender({ grid: makeGrid([currentTask]), pageId: 'p-1' });
-    // Refetch lần 2
-    rerender({ grid: makeGrid([currentTask]), pageId: 'p-1' });
-
-    // Không gọi claim thêm lần nào, không release lần nào
-    expect(assignmentService.openStageTaskReview).toHaveBeenCalledTimes(1);
-    expect(assignmentService.releaseStageTaskReview).toHaveBeenCalledTimes(0);
-
-    // Rời trang / unmount -> nhả đúng 1 lần
-    unmount();
-    await waitFor(() => {
-      expect(assignmentService.releaseStageTaskReview).toHaveBeenCalledTimes(1);
+    act(() => {
+      result.current.review.onSelectPanel('panel-broken');
+      result.current.review.setComment('Khung hỏng toạ độ');
     });
-    expect(assignmentService.releaseStageTaskReview).toHaveBeenCalledWith('chap-1', 'task-1');
+
+    expect(result.current.review.selectedPanelIds).toContain('panel-broken');
+    expect(result.current.review.requestChangesBlockReason).toBeNull();
+
+    // 2. Trang không có khung (panels = [])
+    rerender({ panels: [] });
+    expect(result.current.review.selectedPanelIds).toEqual([]);
+    expect(result.current.review.requestChangesBlockReason).toEqual({
+      code: 'NO_PANELS_ON_PAGE',
+    });
   });
 
   it('không nhận ô khi thiếu thông tin me, role không phải Editor, hoặc lỗi submissions', async () => {
@@ -680,7 +987,9 @@ describe('useStageTaskPageReview', () => {
 
     // 2. Lỗi refetch sau duyệt thành công không làm hỏng quyết định duyệt
     vi.mocked(assignmentService.approveStageTask).mockResolvedValueOnce({} as any);
-    vi.spyOn(queryClient, 'invalidateQueries').mockRejectedValueOnce(new Error('Mạng chập chờn khi refetch'));
+    vi.spyOn(queryClient, 'invalidateQueries').mockRejectedValueOnce(
+      new Error('Mạng chập chờn khi refetch'),
+    );
 
     const { result: res2 } = renderHook(
       () =>
@@ -746,7 +1055,7 @@ describe('useStageTaskPageReview', () => {
     );
 
     await waitFor(() => {
-      expect(result.current.targetTask).not.toBeNull();
+      expect(result.current.targetTaskSubmissionId).not.toBeNull();
     });
 
     // Soạn nháp trên lớp Artwork

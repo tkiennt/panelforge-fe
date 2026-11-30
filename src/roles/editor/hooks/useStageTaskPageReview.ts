@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useMemo, useCallback } from 'react';
 import { useQuery, useQueries, useQueryClient } from '@tanstack/react-query';
-import { assignmentService } from '@/services/assignment.service';
+import { assignmentService, extractError } from '@/services/assignment.service';
 import { EDITOR_DASHBOARD_QUERY_KEY } from './useEditorQueue';
 import {
   getApprovablePageTasks,
@@ -9,17 +9,18 @@ import {
   getRequestChangesBlockReason,
   formatBlockReason,
   findNextReviewPage,
-  isValidBoundingBox,
   type ReviewLayer,
   type BlockReason,
 } from '@/roles/editor/views/production/pageReviewRules';
+import { computePagesReviewStatus } from '@/roles/editor/views/production/pageReviewStatus';
 import {
   ClaimSessionManager,
   ClaimSession,
   defaultClaimSessionManager,
 } from './stageTaskClaimSession';
 import { readDrafts, writeDrafts } from '@/shared/features/script-review/reviewModel';
-import type { StageTaskDto, TaskGridDto, TaskGridStageDto, PanelDto } from '@/types';
+import type { StageTaskDto, TaskGridDto, PanelDto, TaskGridReviewItemDto } from '@/types';
+import type { ChangeRequestDto } from '@/types/pipeline';
 import { useTranslation } from '@/lib/i18n';
 import { useToast } from '@/shared/context/ToastContext';
 
@@ -78,7 +79,6 @@ export interface UseStageTaskPageReviewParams {
   isPageWaitingReview?: (page: { id: string; pageNumber: number }) => boolean;
   onPageChange?: (page: number) => void;
   claimManager?: ClaimSessionManager;
-  onShowToast?: (title: string, message: string, type: 'success' | 'warning' | 'danger') => void;
 }
 
 export function useStageTaskPageReview({
@@ -102,14 +102,12 @@ export function useStageTaskPageReview({
   openCrCount = 0,
   isCrLoading = false,
   isCrError = false,
-  panels = [],
+  panels,
   isPanelsLoading = false,
   isPanelsError = false,
   allPages = [],
-  isPageWaitingReview,
   onPageChange,
   claimManager = defaultClaimSessionManager,
-  onShowToast,
 }: UseStageTaskPageReviewParams) {
   const { t } = useTranslation();
   const toast = useToast();
@@ -182,40 +180,62 @@ export function useStageTaskPageReview({
   }, [candidateTasks, submissionQueries]);
 
   // Hàng đợi duyệt để tra cứu tên Editor khác đang duyệt và awaitingStageName
-  const { data: reviewQueue = [] } = useQuery({
+  const { data: reviewQueue = [] } = useQuery<TaskGridReviewItemDto[]>({
     queryKey: ['task-grid-review-queue', workspaceId, seriesId],
     queryFn: () =>
       workspaceId
         ? assignmentService.getTaskGridReviewQueue(workspaceId, seriesId ? { seriesId } : undefined)
-        : [],
+        : Promise.resolve([]),
     enabled: Boolean(workspaceId),
     staleTime: 30 * 1000,
   });
 
+  // Không có tên người duyệt thì không đưa câu "Người khác đang duyệt" vào map tên
   const reviewerNamesMap = useMemo(() => {
     const map: Record<string, string> = {};
     for (const item of reviewQueue) {
-      if (item.reviewerUserId) {
-        map[item.reviewerUserId] =
-          item.reviewerName || t('production.review.otherReviewer', 'Người khác đang duyệt');
+      if (item.reviewerUserId && item.reviewerName) {
+        map[item.reviewerUserId] = item.reviewerName;
       }
     }
     return map;
-  }, [reviewQueue, t]);
+  }, [reviewQueue]);
 
-  // Awaiting stage name từ queue thật cho các ô trên trang (Gate 2)
+  // Các ô của trang sẽ được duyệt
+  const approvablePageTasks = useMemo(() => {
+    if (!pageId) return [];
+    return getApprovablePageTasks({
+      tasks: currentPageTasks,
+      pageId,
+      stages: taskGrid?.stages,
+      isGate1Review,
+      gate1StageId,
+    });
+  }, [currentPageTasks, pageId, taskGrid?.stages, isGate1Review, gate1StageId]);
+
+  // awaitingStageName chỉ lấy từ các ô SẼ ĐƯỢC DUYỆT (ô khác trên trang không chặn duyệt bố cục)
   const awaitingSiblingStageName = useMemo(() => {
-    for (const task of currentPageTasks) {
-      const qItem = reviewQueue.find((q) => q.taskId === task.id || q.target?.taskId === task.id);
+    for (const task of approvablePageTasks) {
+      const qItem = reviewQueue.find((q) => q.taskId === task.id);
       if (qItem?.awaitingStageName) {
         return qItem.awaitingStageName;
       }
     }
     return null;
-  }, [currentPageTasks, reviewQueue]);
+  }, [approvablePageTasks, reviewQueue]);
+
+  // Lắng nghe khi nhả ô xong -> làm mới lưới và hàng đợi duyệt
+  useEffect(() => {
+    claimManager.setOnTaskReleased((chId) => {
+      queryClient.invalidateQueries({ queryKey: ['task-grid', chId] });
+      queryClient.invalidateQueries({ queryKey: ['task-grid-review-queue'] });
+    });
+    return () => {
+      claimManager.setOnTaskReleased(undefined);
+    };
+  }, [claimManager, queryClient]);
 
   // 1. Quản lý Phiên mở trang (Session Lifecycle)
-  // Chỉ phụ thuộc vào chapterId, pageId, currentUserId và điều kiện ổn định
   const sessionRef = useRef<ClaimSession | null>(null);
 
   const isStableEligible =
@@ -251,6 +271,16 @@ export function useStageTaskPageReview({
     if (isTaskGridLoading || isTaskGridError || isSubmissionsLoading || isSubmissionsError) return;
     if (!taskGrid || !pageId || !currentUserId) return;
 
+    // Chỉ thử nhận khi lưới phản ánh trạng thái sau lần nhả gần nhất
+    const lastReleaseTime = claimManager.getLastReleaseTime(chapterId);
+    if (lastReleaseTime > 0) {
+      const gridState = queryClient.getQueryState(['task-grid', chapterId]);
+      if (gridState?.fetchStatus === 'fetching') return;
+      if (gridState?.dataUpdatedAt && gridState.dataUpdatedAt < lastReleaseTime) {
+        return;
+      }
+    }
+
     const lotMap = new Map<string, string | null>();
     if (taskGrid.lots) {
       for (const l of taskGrid.lots) {
@@ -259,6 +289,7 @@ export function useStageTaskPageReview({
     }
 
     // Tìm các ô Submitted đủ điều kiện nhận
+    // Ô mà phiên trước của màn này đã nhả không được coi là "đã giữ từ trước" -> chỉ xét Submitted
     const claimCandidates = currentPageTasks.filter((t) => {
       if (t.status !== 'Submitted') return false;
       if (t.isInputOutdated) return false;
@@ -293,6 +324,7 @@ export function useStageTaskPageReview({
     currentUserId,
     chapterId,
     queryClient,
+    claimManager,
   ]);
 
   // Quản lý lớp sửa hiện tại: mặc định 'Layout' nếu Gate 1, ngược lại 'Artwork'
@@ -303,25 +335,6 @@ export function useStageTaskPageReview({
   useEffect(() => {
     setSelectedLayer(isGate1Review ? 'Layout' : 'Artwork');
   }, [isGate1Review]);
-
-  // Quản lý nháp riêng cho từng lớp trong bộ nhớ
-  const [layerDrafts, setLayerDrafts] = useState<
-    Record<ReviewLayer, { selectedPanelIds: string[]; comment: string }>
-  >({
-    Artwork: { selectedPanelIds: [], comment: '' },
-    Lettering: { selectedPanelIds: [], comment: '' },
-    Layout: { selectedPanelIds: [], comment: '' },
-  });
-
-  // Khi đổi trang, xoá nháp trong bộ nhớ của trang cũ
-  useEffect(() => {
-    setLayerDrafts({
-      Artwork: { selectedPanelIds: [], comment: '' },
-      Lettering: { selectedPanelIds: [], comment: '' },
-      Layout: { selectedPanelIds: [], comment: '' },
-    });
-    setBackendError(null);
-  }, [pageId]);
 
   // Xác định ô nhận yêu cầu sửa theo lớp
   const targetTaskResult = useMemo(() => {
@@ -347,7 +360,6 @@ export function useStageTaskPageReview({
     if (isGate1Review) return;
     if (!targetTaskResult.disabledReason) return;
 
-    // Lớp đang chọn bị tắt: kiểm tra xem lớp kia có ô hợp lệ không
     const otherLayer: ReviewLayer = selectedLayer === 'Artwork' ? 'Lettering' : 'Artwork';
     const otherResult = getTargetTaskForLayer({
       pageTasks: currentPageTasks,
@@ -376,56 +388,92 @@ export function useStageTaskPageReview({
     ? (pendingSubmissionsMap[targetTask.id]?.submissionId ?? null)
     : null;
 
-  // Nạp nháp từ localStorage khi targetTask và submissionId đã sẵn sàng (chỉ khi có submissionId)
-  const loadedDraftSubmissionKeyRef = useRef<string | null>(null);
+  // Quản lý nháp trong bộ nhớ theo khoá `taskId:submissionId:lớp`
+  // Không dùng effect để xoá khi đổi trang
+  const [draftsByTaskSubLayer, setDraftsByTaskSubLayer] = useState<
+    Record<string, { selectedPanelIds: string[]; comment: string }>
+  >({});
+  const draftsRef = useRef(draftsByTaskSubLayer);
+  draftsRef.current = draftsByTaskSubLayer;
+
+  const currentDraftKey =
+    targetTask && targetTaskSubmissionId
+      ? `${targetTask.id}:${targetTaskSubmissionId}:${selectedLayer}`
+      : null;
+
+  // Tự động nạp nháp từ localStorage vào bộ nhớ nếu chưa có trong bộ nhớ
   useEffect(() => {
-    if (!targetTask || !targetTaskSubmissionId) {
-      loadedDraftSubmissionKeyRef.current = null;
-      return;
-    }
-
-    const key = `${targetTask.id}:${targetTaskSubmissionId}:${selectedLayer}`;
-    if (loadedDraftSubmissionKeyRef.current === key) return;
-    loadedDraftSubmissionKeyRef.current = key;
-
+    if (!currentDraftKey || !targetTask || !targetTaskSubmissionId) return;
+    if (draftsByTaskSubLayer[currentDraftKey]) return;
     const saved = loadPageDraft(targetTask.id, targetTaskSubmissionId);
     if (saved) {
-      setLayerDrafts((prev) => ({
-        ...prev,
-        [selectedLayer]: {
-          selectedPanelIds: saved.selectedPanelIds || [],
-          comment: saved.comment || '',
-        },
-      }));
+      setDraftsByTaskSubLayer((prev) => {
+        if (prev[currentDraftKey]) return prev;
+        return {
+          ...prev,
+          [currentDraftKey]: {
+            selectedPanelIds: saved.selectedPanelIds || [],
+            comment: saved.comment || '',
+          },
+        };
+      });
     }
-  }, [targetTask, targetTaskSubmissionId, selectedLayer]);
+  }, [currentDraftKey, targetTask, targetTaskSubmissionId, draftsByTaskSubLayer]);
 
-  // Lấy giá trị nháp hiện tại của lớp đang chọn
-  const currentLayerDraft = layerDrafts[selectedLayer];
-  const selectedPanelIds = currentLayerDraft.selectedPanelIds;
-  const comment = currentLayerDraft.comment;
+  // Lấy nháp hiện tại: không biết ID bản nộp thì không có nháp
+  const currentDraft = useMemo(() => {
+    if (!currentDraftKey || !targetTask || !targetTaskSubmissionId) {
+      return { selectedPanelIds: [], comment: '' };
+    }
+    if (draftsByTaskSubLayer[currentDraftKey]) {
+      return draftsByTaskSubLayer[currentDraftKey];
+    }
+    const saved = loadPageDraft(targetTask.id, targetTaskSubmissionId);
+    if (saved) {
+      return {
+        selectedPanelIds: saved.selectedPanelIds || [],
+        comment: saved.comment || '',
+      };
+    }
+    return { selectedPanelIds: [], comment: '' };
+  }, [currentDraftKey, targetTask, targetTaskSubmissionId, draftsByTaskSubLayer]);
+
+  const rawSelectedPanelIds = currentDraft.selectedPanelIds;
+  const comment = currentDraft.comment;
 
   const handleSelectPanel = useCallback(
     (panelId: string) => {
       setBackendError(null);
-      setLayerDrafts((prev) => {
-        const current = prev[selectedLayer];
-        const nextIds = current.selectedPanelIds.includes(panelId)
-          ? current.selectedPanelIds.filter((id) => id !== panelId)
-          : [...current.selectedPanelIds, panelId];
+      if (!targetTask || !targetTaskSubmissionId || !currentDraftKey) return;
 
-        const nextDraft = { ...current, selectedPanelIds: nextIds };
-        if (targetTask && targetTaskSubmissionId) {
-          savePageDraft(targetTask.id, targetTaskSubmissionId, {
-            selectedPanelIds: nextIds,
-            layer: selectedLayer,
-            comment: current.comment,
-          });
-        }
-        return { ...prev, [selectedLayer]: nextDraft };
+      const current = draftsRef.current[currentDraftKey] || currentDraft;
+      const nextIds = current.selectedPanelIds.includes(panelId)
+        ? current.selectedPanelIds.filter((id) => id !== panelId)
+        : [...current.selectedPanelIds, panelId];
+
+      const nextDraft = {
+        selectedPanelIds: nextIds,
+        comment: current.comment,
+      };
+
+      draftsRef.current = {
+        ...draftsRef.current,
+        [currentDraftKey]: nextDraft,
+      };
+
+      // Ghi localStorage ngoài hàm cập nhật state
+      savePageDraft(targetTask.id, targetTaskSubmissionId, {
+        selectedPanelIds: nextIds,
+        layer: selectedLayer,
+        comment: current.comment,
       });
+
+      setDraftsByTaskSubLayer((prev) => ({
+        ...prev,
+        [currentDraftKey]: nextDraft,
+      }));
     },
-    [selectedLayer, targetTask, targetTaskSubmissionId],
+    [targetTask, targetTaskSubmissionId, currentDraftKey, currentDraft, selectedLayer],
   );
 
   const handleLayerChange = useCallback((newLayer: ReviewLayer) => {
@@ -436,44 +484,130 @@ export function useStageTaskPageReview({
   const handleCommentChange = useCallback(
     (text: string) => {
       setBackendError(null);
-      setLayerDrafts((prev) => {
-        const current = prev[selectedLayer];
-        const nextDraft = { ...current, comment: text };
-        if (targetTask && targetTaskSubmissionId) {
-          savePageDraft(targetTask.id, targetTaskSubmissionId, {
-            selectedPanelIds: current.selectedPanelIds,
-            layer: selectedLayer,
-            comment: text,
-          });
-        }
-        return { ...prev, [selectedLayer]: nextDraft };
+      if (!targetTask || !targetTaskSubmissionId || !currentDraftKey) return;
+
+      const current = draftsRef.current[currentDraftKey] || currentDraft;
+      const nextDraft = {
+        selectedPanelIds: current.selectedPanelIds,
+        comment: text,
+      };
+
+      draftsRef.current = {
+        ...draftsRef.current,
+        [currentDraftKey]: nextDraft,
+      };
+
+      // Ghi localStorage ngoài hàm cập nhật state
+      savePageDraft(targetTask.id, targetTaskSubmissionId, {
+        selectedPanelIds: current.selectedPanelIds,
+        layer: selectedLayer,
+        comment: text,
       });
+
+      setDraftsByTaskSubLayer((prev) => ({
+        ...prev,
+        [currentDraftKey]: nextDraft,
+      }));
     },
-    [selectedLayer, targetTask, targetTaskSubmissionId],
+    [targetTask, targetTaskSubmissionId, currentDraftKey, currentDraft, selectedLayer],
   );
 
-  // "Còn nháp chưa gửi" phải tính nháp của mọi lớp trên trang
-  const hasUnsubmittedDraft = useMemo(() => {
-    return (['Artwork', 'Lettering', 'Layout'] as const).some((l) => {
-      const d = layerDrafts[l];
-      return d.selectedPanelIds.length > 0 || d.comment.trim().length > 0;
-    });
-  }, [layerDrafts]);
+  const handleSetSelectedPanelIds = useCallback(
+    (ids: string[]) => {
+      setBackendError(null);
+      if (!targetTask || !targetTaskSubmissionId || !currentDraftKey) return;
+      const current = draftsRef.current[currentDraftKey] || currentDraft;
+      const nextDraft = {
+        selectedPanelIds: ids,
+        comment: current.comment,
+      };
 
-  // Trạng thái chung của dữ liệu (truyền vào cả hai lý do chặn)
+      draftsRef.current = {
+        ...draftsRef.current,
+        [currentDraftKey]: nextDraft,
+      };
+
+      savePageDraft(targetTask.id, targetTaskSubmissionId, {
+        selectedPanelIds: ids,
+        layer: selectedLayer,
+        comment: current.comment,
+      });
+
+      setDraftsByTaskSubLayer((prev) => ({
+        ...prev,
+        [currentDraftKey]: nextDraft,
+      }));
+    },
+    [targetTask, targetTaskSubmissionId, currentDraftKey, currentDraft, selectedLayer],
+  );
+
+  // "Còn nháp chưa gửi" phải tính cả nháp đã lưu của lớp chưa mở sau khi tải lại trang.
+  // Nháp của lớp hoặc ô không còn chờ duyệt thì không chặn duyệt.
+  // Nháp chỉ có khung không còn tồn tại, không có nội dung, thì không chặn duyệt.
+  const hasUnsubmittedDraft = useMemo(() => {
+    const layers: ReviewLayer[] = isGate1Review ? ['Layout'] : ['Artwork', 'Lettering'];
+    for (const l of layers) {
+      const targetResult = getTargetTaskForLayer({
+        pageTasks: currentPageTasks,
+        stages: taskGrid?.stages || [],
+        pipelineStages,
+        layer: l,
+        isGate1Review,
+        gate1StageId,
+      });
+      const tTask = targetResult.task;
+      if (!tTask || (tTask.status !== 'Submitted' && tTask.status !== 'UnderReview')) {
+        continue;
+      }
+      const subId = pendingSubmissionsMap[tTask.id]?.submissionId;
+      if (!subId) continue;
+
+      const key = `${tTask.id}:${subId}:${l}`;
+      const draft = draftsByTaskSubLayer[key] || loadPageDraft(tTask.id, subId);
+      if (!draft) continue;
+
+      const existingPanelsCount =
+        panels && panels.length > 0
+          ? draft.selectedPanelIds.filter((pid) => panels.some((p) => p.id === pid)).length
+          : panels && panels.length === 0
+            ? 0
+            : draft.selectedPanelIds.length;
+      const hasComment = Boolean(draft.comment && draft.comment.trim().length > 0);
+
+      if (existingPanelsCount > 0 || hasComment) {
+        return true;
+      }
+    }
+    return false;
+  }, [
+    isGate1Review,
+    currentPageTasks,
+    taskGrid?.stages,
+    pipelineStages,
+    gate1StageId,
+    pendingSubmissionsMap,
+    draftsByTaskSubLayer,
+    panels,
+  ]);
+
+  // Trạng thái chung của dữ liệu
   const isOverallDataLoading =
     isTaskGridLoading || isCrLoading || isSubmissionsLoading || isPanelsLoading || isMeLoading;
   const isOverallDataError =
     isTaskGridError || isCrError || isSubmissionsError || isPanelsError || isMeError;
 
-  // Lọc selectedPanelIds theo danh sách khung đã tải của trang
+  // Lọc selectedPanelIds theo danh sách khung đã tải của trang (không xét toạ độ boundingBox)
+  // Danh sách khung đã tải nhưng rỗng: không khung nào hợp lệ
   const validSelectedPanelIds = useMemo(() => {
-    if (!panels || panels.length === 0) return selectedPanelIds;
-    const validSet = new Set(
-      panels.filter((p) => !p.boundingBox || isValidBoundingBox(p.boundingBox)).map((p) => p.id),
-    );
-    return selectedPanelIds.filter((pid) => validSet.has(pid));
-  }, [selectedPanelIds, panels]);
+    if (panels === undefined) return rawSelectedPanelIds;
+    if (panels.length === 0) return [];
+    const validSet = new Set(panels.map((p) => p.id));
+    return rawSelectedPanelIds.filter((pid) => validSet.has(pid));
+  }, [rawSelectedPanelIds, panels]);
+
+  const hasNoPanels = Boolean(
+    !isPanelsLoading && !isPanelsError && panels !== undefined && panels.length === 0,
+  );
 
   // Kiểm tra lý do chặn Duyệt trang
   const approvalBlockReason = useMemo<BlockReason | null>(() => {
@@ -524,6 +658,7 @@ export function useStageTaskPageReview({
       lots: taskGrid?.lots,
       pendingSubmissionsMap,
       reviewerNamesMap,
+      hasNoPanels,
     });
   }, [
     chapterPhase,
@@ -537,12 +672,17 @@ export function useStageTaskPageReview({
     taskGrid?.lots,
     pendingSubmissionsMap,
     reviewerNamesMap,
+    hasNoPanels,
   ]);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const isSubmittingRef = useRef(false);
+
+  // Không gán ref.current trong lúc render
   const currentPageRef = useRef(pageNumber);
-  currentPageRef.current = pageNumber;
+  useEffect(() => {
+    currentPageRef.current = pageNumber;
+  }, [pageNumber]);
 
   // Duyệt trang
   const approvePage = useCallback(async () => {
@@ -551,41 +691,60 @@ export function useStageTaskPageReview({
     setIsSubmitting(true);
     setBackendError(null);
 
+    const submittingSession = sessionRef.current;
     const initialPageNumber = currentPageRef.current;
 
+    const approvable = getApprovablePageTasks({
+      tasks: currentPageTasks,
+      pageId: pageId!,
+      stages: taskGrid?.stages,
+      isGate1Review,
+      gate1StageId,
+    });
+
+    if (approvable.length === 0) {
+      isSubmittingRef.current = false;
+      setIsSubmitting(false);
+      return;
+    }
+
+    const approvableTaskIds = approvable.map((t) => t.id);
+    submittingSession?.markDecisionInFlight(approvableTaskIds);
+
     try {
-      const approvable = getApprovablePageTasks({
-        tasks: currentPageTasks,
-        pageId: pageId!,
-        stages: taskGrid?.stages,
-        isGate1Review,
-        gate1StageId,
-      });
-
-      if (approvable.length === 0) return;
-
       if (approvable.length === 1) {
         await assignmentService.approveStageTask(chapterId, approvable[0].id);
-        sessionRef.current?.untrackTask(approvable[0].id);
       } else {
-        await assignmentService.approveStageTasks(
-          chapterId,
-          approvable.map((t) => t.id),
-        );
-        for (const t of approvable) {
-          sessionRef.current?.untrackTask(t.id);
-        }
+        await assignmentService.approveStageTasks(chapterId, approvableTaskIds);
       }
 
-      toast.success(t('production.review.approveSuccessTitle', 'Đã duyệt trang thành công'));
+      for (const t of approvable) {
+        submittingSession?.untrackTask(t.id);
+      }
+      submittingSession?.unmarkDecisionInFlight(approvableTaskIds);
 
-      // Tải lại các query liên quan (không làm thất bại quyết định nếu refetch lỗi)
+      const isStillOnInitialPage = currentPageRef.current === initialPageNumber;
+
+      const successTitle = isStillOnInitialPage
+        ? t('production.review.approveSuccessTitle', 'Đã duyệt trang thành công')
+        : t(
+            'production.review.approveSuccessTitleWithPage',
+            { page: initialPageNumber },
+            `Đã duyệt trang ${initialPageNumber} thành công`,
+          );
+      toast.success(successTitle);
+
+      // Tải lại dữ liệu sau duyệt có throwOnError để nhận biết lỗi
       try {
         await Promise.all([
-          queryClient.invalidateQueries({ queryKey: ['task-grid', chapterId] }),
-          queryClient.invalidateQueries({
-            queryKey: ['chapters', chapterId, 'changeRequests', 'strict'],
-          }),
+          queryClient.refetchQueries(
+            { queryKey: ['task-grid', chapterId], exact: true },
+            { throwOnError: true },
+          ),
+          queryClient.refetchQueries(
+            { queryKey: ['chapters', chapterId, 'changeRequests', 'strict'], exact: true },
+            { throwOnError: true },
+          ),
           seriesId
             ? queryClient.invalidateQueries({ queryKey: ['series-progress', seriesId] })
             : Promise.resolve(),
@@ -596,40 +755,76 @@ export function useStageTaskPageReview({
           queryClient.invalidateQueries({ queryKey: ['stage-task-submissions', chapterId] }),
         ]);
 
-        // Nếu người dùng chưa chuyển trang khác trong lúc chờ -> tự chuyển sang trang tiếp theo
-        if (
-          currentPageRef.current === initialPageNumber &&
-          onPageChange &&
-          allPages.length > 0 &&
-          isPageWaitingReview
-        ) {
-          const nextTarget = findNextReviewPage(allPages, initialPageNumber, isPageWaitingReview);
-          if (nextTarget && nextTarget !== initialPageNumber) {
-            onPageChange(nextTarget);
+        // Nếu người dùng chưa chuyển trang khác trong lúc chờ -> tính trạng thái trang từ dữ liệu vừa trả về
+        if (currentPageRef.current === initialPageNumber && onPageChange && allPages.length > 0) {
+          const freshGrid = queryClient.getQueryData<TaskGridDto>(['task-grid', chapterId]);
+          const freshCrs = queryClient.getQueryData<ChangeRequestDto[]>([
+            'chapters',
+            chapterId,
+            'changeRequests',
+            'strict',
+          ]);
+
+          if (freshGrid?.tasks) {
+            const freshStatusList = computePagesReviewStatus({
+              pages: allPages,
+              tasks: freshGrid.tasks,
+              changeRequests: freshCrs || [],
+              gate1StageId,
+            });
+            const statusMap = new Map(freshStatusList.map((s) => [s.pageNumber, s.status]));
+            const nextTarget = findNextReviewPage(
+              allPages,
+              initialPageNumber,
+              (p) => statusMap.get(p.pageNumber) === 'review',
+            );
+            if (nextTarget && nextTarget !== initialPageNumber) {
+              onPageChange(nextTarget);
+            }
           }
         }
       } catch (refetchErr) {
+        // Một trong hai nguồn lỗi thì không chuyển trang và không báo là duyệt thất bại
         console.warn('Lỗi làm mới dữ liệu sau duyệt:', refetchErr);
       }
-    } catch (error: any) {
-      const errorMsg = error?.response?.data?.message || error?.message || '';
-      if (error?.status === 409 || error?.response?.status === 409) {
+    } catch (error: unknown) {
+      submittingSession?.unmarkDecisionInFlight(approvableTaskIds);
+      if (submittingSession?.isEnded) {
+        submittingSession.releaseTasks(approvableTaskIds);
+      }
+
+      const isStillOnInitialPage = currentPageRef.current === initialPageNumber;
+      const errorMsg = extractError(error, '');
+
+      const isConflict =
+        typeof error === 'object' &&
+        error !== null &&
+        (('status' in error && (error as { status: unknown }).status === 409) ||
+          ('response' in error &&
+            (error as { response: { status?: unknown } }).response?.status === 409));
+
+      const failTitle = isStillOnInitialPage
+        ? t('common.error', 'Lỗi')
+        : t(
+            'production.review.approveFailedWithPage',
+            { page: initialPageNumber },
+            `Duyệt trang ${initialPageNumber} thất bại`,
+          );
+
+      if (isConflict) {
         queryClient.invalidateQueries({ queryKey: ['task-grid', chapterId] });
         queryClient.invalidateQueries({
           queryKey: ['chapters', chapterId, 'changeRequests', 'strict'],
         });
-        const notice = t(
-          'production.review.dataChangedReloaded',
-          'Dữ liệu vừa thay đổi, đã tải lại',
+        toast.warning(
+          t('production.review.conflictNotice', 'Dữ liệu vừa thay đổi, đã tải lại'),
+          errorMsg,
         );
-        setBackendError(`${notice}: ${errorMsg}`);
-        toast.warning(notice, errorMsg);
-        onShowToast?.(notice, errorMsg, 'warning');
       } else {
-        const title = t('common.error', 'Lỗi');
-        setBackendError(errorMsg || title);
-        toast.danger(title, errorMsg);
-        onShowToast?.(title, errorMsg, 'danger');
+        if (isStillOnInitialPage) {
+          setBackendError(errorMsg || failTitle);
+        }
+        toast.danger(failTitle, errorMsg);
       }
     } finally {
       isSubmittingRef.current = false;
@@ -648,11 +843,9 @@ export function useStageTaskPageReview({
     seriesId,
     workspaceId,
     toast,
-    onShowToast,
     t,
     onPageChange,
     allPages,
-    isPageWaitingReview,
   ]);
 
   // Gửi yêu cầu sửa
@@ -666,6 +859,11 @@ export function useStageTaskPageReview({
     setIsSubmitting(true);
     setBackendError(null);
 
+    const submittingSession = sessionRef.current;
+    const initialPageNumber = currentPageRef.current;
+    const targetTaskId = targetTask.id;
+    submittingSession?.markDecisionInFlight([targetTaskId]);
+
     try {
       const items = validSelectedPanelIds.map((pid) => ({
         panelId: pid,
@@ -673,26 +871,37 @@ export function useStageTaskPageReview({
         comment: comment.trim(),
       }));
 
-      await assignmentService.requestStageTaskChanges(chapterId, targetTask.id, {
+      await assignmentService.requestStageTaskChanges(chapterId, targetTaskId, {
         comment: comment.trim(),
         items,
       });
 
-      // Quyết định xong: không tự nhả ô nữa
-      sessionRef.current?.untrackTask(targetTask.id);
+      submittingSession?.untrackTask(targetTaskId);
+      submittingSession?.unmarkDecisionInFlight([targetTaskId]);
 
-      // Xoá nháp khi gửi thành công
-      if (targetTaskSubmissionId) {
-        clearPageDraft(targetTask.id, targetTaskSubmissionId);
+      const isStillOnInitialPage = currentPageRef.current === initialPageNumber;
+
+      if (isStillOnInitialPage) {
+        if (targetTaskSubmissionId) {
+          clearPageDraft(targetTaskId, targetTaskSubmissionId);
+        }
+        if (currentDraftKey) {
+          setDraftsByTaskSubLayer((prev) => {
+            const next = { ...prev };
+            delete next[currentDraftKey];
+            return next;
+          });
+        }
       }
-      setLayerDrafts((prev) => ({
-        ...prev,
-        [selectedLayer]: { selectedPanelIds: [], comment: '' },
-      }));
 
-      const successTitle = t('production.review.requestChangesSuccessTitle', 'Đã gửi yêu cầu sửa');
+      const successTitle = isStillOnInitialPage
+        ? t('production.review.requestChangesSuccessTitle', 'Đã gửi yêu cầu sửa')
+        : t(
+            'production.review.requestChangesSuccessTitleWithPage',
+            { page: initialPageNumber },
+            `Đã gửi yêu cầu sửa trang ${initialPageNumber}`,
+          );
       toast.success(successTitle);
-      onShowToast?.(successTitle, '', 'success');
 
       try {
         await Promise.all([
@@ -712,25 +921,44 @@ export function useStageTaskPageReview({
       } catch (refetchErr) {
         console.warn('Lỗi làm mới dữ liệu sau gửi yêu cầu sửa:', refetchErr);
       }
-    } catch (error: any) {
-      const errorMsg = error?.response?.data?.message || error?.message || '';
-      if (error?.status === 409 || error?.response?.status === 409) {
+    } catch (error: unknown) {
+      submittingSession?.unmarkDecisionInFlight([targetTaskId]);
+      if (submittingSession?.isEnded) {
+        submittingSession.releaseTasks([targetTaskId]);
+      }
+
+      const isStillOnInitialPage = currentPageRef.current === initialPageNumber;
+      const errorMsg = extractError(error, '');
+
+      const isConflict =
+        typeof error === 'object' &&
+        error !== null &&
+        (('status' in error && (error as { status: unknown }).status === 409) ||
+          ('response' in error &&
+            (error as { response: { status?: unknown } }).response?.status === 409));
+
+      const failTitle = isStillOnInitialPage
+        ? t('common.error', 'Lỗi')
+        : t(
+            'production.review.requestChangesFailedWithPage',
+            { page: initialPageNumber },
+            `Gửi yêu cầu sửa trang ${initialPageNumber} thất bại`,
+          );
+
+      if (isConflict) {
         queryClient.invalidateQueries({ queryKey: ['task-grid', chapterId] });
         queryClient.invalidateQueries({
           queryKey: ['chapters', chapterId, 'changeRequests', 'strict'],
         });
-        const notice = t(
-          'production.review.dataChangedReloaded',
-          'Dữ liệu vừa thay đổi, đã tải lại',
+        toast.warning(
+          t('production.review.conflictNotice', 'Dữ liệu vừa thay đổi, đã tải lại'),
+          errorMsg,
         );
-        setBackendError(`${notice}: ${errorMsg}`);
-        toast.warning(notice, errorMsg);
-        onShowToast?.(notice, errorMsg, 'warning');
       } else {
-        const title = t('common.error', 'Lỗi');
-        setBackendError(errorMsg || title);
-        toast.danger(title, errorMsg);
-        onShowToast?.(title, errorMsg, 'danger');
+        if (isStillOnInitialPage) {
+          setBackendError(errorMsg || failTitle);
+        }
+        toast.danger(failTitle, errorMsg);
       }
     } finally {
       isSubmittingRef.current = false;
@@ -745,12 +973,11 @@ export function useStageTaskPageReview({
     comment,
     chapterId,
     targetTaskSubmissionId,
-    selectedLayer,
+    currentDraftKey,
     queryClient,
     seriesId,
     workspaceId,
     toast,
-    onShowToast,
     t,
   ]);
 
@@ -775,18 +1002,13 @@ export function useStageTaskPageReview({
     selectedLayer,
     setSelectedLayer: handleLayerChange,
     selectedPanelIds: validSelectedPanelIds,
-    setSelectedPanelIds: (ids: string[]) => {
-      setBackendError(null);
-      setLayerDrafts((prev) => ({
-        ...prev,
-        [selectedLayer]: { ...prev[selectedLayer], selectedPanelIds: ids },
-      }));
-    },
+    setSelectedPanelIds: handleSetSelectedPanelIds,
     onSelectPanel: handleSelectPanel,
     comment,
     setComment: handleCommentChange,
     targetTask,
     targetTaskResult,
+    targetTaskSubmissionId,
     isGate1Review,
     approvalBlockReason,
     approvalBlockText: formatBlockReason(approvalBlockReason, t),
@@ -798,5 +1020,10 @@ export function useStageTaskPageReview({
     clearBackendError: () => setBackendError(null),
     approvePage,
     requestChanges,
+    onRetrySubmissions: () => {
+      submissionQueries.forEach((q) => q.refetch());
+    },
+    isSubmissionsLoading,
+    isSubmissionsError,
   };
 }
