@@ -20,7 +20,7 @@ import { LettererPropertyPanel } from '@/roles/letterer/components/LettererPrope
 export type LetterPanelTab = 'script' | 'props' | 'changes';
 
 /** Quy tắc phong cách liên quan chữ / SFX (mock: lọc theo "SFX", "chữ"). */
-const LETTERING_STYLE_HINT = /sfx|chữ|chu\b|letter|font|balloon|bóng/i;
+const LETTERING_STYLE_HINT = /sfx|chữ|letter|font|balloon|bóng/i;
 
 export interface LettererLetterPanelsProps {
   page: PageDto;
@@ -202,7 +202,7 @@ export const LettererLetterPanels: React.FC<LettererLetterPanelsProps> = ({
                 selectedElementId={balloons.selectedElementId}
                 pendingElementIds={balloons.pendingElementIds}
                 onSelectElementId={(id) => {
-                  stayOnTabRef.current = true;
+                  stayOnTabRef.current = id !== balloons.selectedElementId;
                   balloons.setSelectedElementId(id);
                 }}
                 onAddElement={(type, line) => {
