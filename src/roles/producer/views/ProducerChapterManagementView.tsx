@@ -1252,7 +1252,13 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
           onClose={() => setStartProductionOpen(false)}
           onSuccess={() => {
             setStartProductionOpen(false);
-            onShowToast?.(t('producer.chapterManagement.productionStartedToastTitle', 'Đã bắt đầu sản xuất'), t('producer.chapterManagement.productionStartedToastDesc', 'Kịch bản đã khóa và bảng công việc đã khởi tạo.'));
+            onShowToast?.(
+              t('producer.chapterManagement.productionStartedToastTitle', 'Đã bắt đầu sản xuất'),
+              t(
+                'producer.chapterManagement.productionStartedToastDesc',
+                'Kịch bản đã khóa và bảng công việc đã khởi tạo.',
+              ),
+            );
             void refreshAll();
           }}
           onShowToast={onShowToast}
