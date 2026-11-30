@@ -20,6 +20,7 @@ import {
   RequestAssignmentChangesRequest,
   ConsistencyCheckResultDto,
   ConsistencyFindingDto,
+  ImageConsistencyResultDto,
   VisualDeviationDto,
   VisualConsistencyReportDto,
   ReturnWorkFromReviewRequest,
@@ -141,6 +142,7 @@ export type {
   RequestAssignmentChangesRequest,
   ConsistencyCheckResultDto,
   ConsistencyFindingDto,
+  ImageConsistencyResultDto,
   VisualDeviationDto,
   VisualConsistencyReportDto,
   ReturnWorkFromReviewRequest,
@@ -793,7 +795,7 @@ export const assignmentService = {
     }
   },
 
-  /** CF3 (BR-21): phân loại finding; Ignored/NeedsClarification bắt buộc note */
+  /** CF3 (BR-21): phân loại finding; Rejected/Ignored/NeedsClarification yêu cầu note */
   triageConsistencyFinding: async (
     chapterId: string,
     findingId: string,
@@ -807,9 +809,14 @@ export const assignmentService = {
       );
       return response.data;
     } catch (error: any) {
-      throw new Error(
+      const err: any = new Error(
         extractError(error, translate('errors.services.assignment.triageFindingFailed')),
       );
+      err.status = error?.response?.status;
+      err.code =
+        error?.response?.data?.code || (error?.response?.status === 409 ? 'CONFLICT' : undefined);
+      err.data = error?.response?.data;
+      throw err;
     }
   },
 
@@ -845,6 +852,28 @@ export const assignmentService = {
       throw new Error(
         extractError(error, translate('errors.services.assignment.runVisualCheckFailed')),
       );
+    }
+  },
+
+  /** TASK-420: Artist/Editor/Producer tự kiểm Vision cho một panel có ảnh riêng (POST /api/panels/{panelId}/check-image-consistency) */
+  checkPanelImageConsistency: async (
+    panelId: string,
+    params?: { revisionRef?: string; threshold?: number },
+  ): Promise<ImageConsistencyResultDto> => {
+    try {
+      const response = await axiosClient.post<ImageConsistencyResultDto>(
+        `/panels/${panelId}/check-image-consistency`,
+        undefined,
+        { params },
+      );
+      return response.data;
+    } catch (error: any) {
+      const err: any = new Error(
+        extractError(error, translate('errors.services.assignment.runVisualCheckFailed')),
+      );
+      err.status = error?.response?.status;
+      err.code = error?.response?.data?.code;
+      throw err;
     }
   },
 

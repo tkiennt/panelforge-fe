@@ -1012,5 +1012,44 @@
   },
   "changeRegion": {
     "markAria": "Change area {num}: {text}"
+  },
+  "visualConsistency": {
+    "badgeLabel": "Design mismatch",
+    "badgeTooltip": "Page {page} has open character design mismatch warnings",
+    "panelTitle": "Design Check (Vision)",
+    "warningOnlyNote": "Vision checks are Warning-only and do not block approval.",
+    "emptyPage": "No design mismatch warnings on this page.",
+    "panelNumber": "Panel #{number}",
+    "sheetVersion": "v{version}",
+    "scoreLabel": "Match {score}% (threshold {threshold}%)",
+    "lockedSheetLabel": "Locked design sheet",
+    "panelArtworkLabel": "Panel artwork",
+    "editorNoteLabel": "Editor note",
+    "status": {
+      "Confirmed": "Editor confirmed to fix",
+      "Open": "Open warning",
+      "NeedsClarification": "Needs clarification",
+      "Stale": "Stale"
+    },
+    "aspects": {
+      "hair": "Hair",
+      "face": "Face",
+      "outfit": "Outfit",
+      "accessory": "Accessory",
+      "shape": "Shape / Proportions",
+      "color": "Color",
+      "detail": "Detail"
+    },
+    "selfCheck": {
+      "title": "Self-check selected panel",
+      "button": "Self-check design",
+      "running": "Running Vision check...",
+      "quotaHint": "Each check uses Studio AI quota (~108 Cloudflare neurons). It never auto-runs — only when you click.",
+      "passedBadge": "Matches design",
+      "failedBadge": "Mismatch detected",
+      "skippedBadge": "Skipped",
+      "resultTitle": "Self-check result for Panel #{number}",
+      "errorFallback": "Could not run visual design self-check for this panel."
+    }
   }
 }
