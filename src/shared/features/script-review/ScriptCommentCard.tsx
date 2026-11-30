@@ -67,7 +67,7 @@ export const ScriptCommentComposer: React.FC<ScriptCommentComposerProps> = ({
 }) => {
   const { t } = useTranslation('features');
   const [text, setText] = useState(initialText);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     inputRef.current?.focus();
@@ -105,15 +105,15 @@ export const ScriptCommentComposer: React.FC<ScriptCommentComposerProps> = ({
 
       {/* Ô nhập bo góc capsule viền xanh */}
       <div className='mb-3'>
-        <input
+        <textarea
           ref={inputRef}
-          type='text'
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder={t('scriptReview.comment.inputPlaceholder')}
-          className='w-full rounded-2xl border-2 border-[#1976D2] bg-white px-3.5 py-2 text-sm text-stone-800 outline-none focus:ring-2 focus:ring-blue-100 transition-all placeholder:text-stone-400 select-text'
+          rows={3}
+          className='w-full rounded-2xl border-2 border-[#1976D2] bg-white px-3.5 py-2 text-sm text-stone-800 outline-none focus:ring-2 focus:ring-blue-100 transition-all placeholder:text-stone-400 select-text resize-none'
           onKeyDown={(e) => {
-            if (e.key === 'Enter') {
+            if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
               if (e.nativeEvent?.isComposing || (e as any).keyCode === 229) return;
               e.preventDefault();
               handleSave();

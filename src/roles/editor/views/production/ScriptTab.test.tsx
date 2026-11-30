@@ -23,6 +23,9 @@ vi.mock('@/services/chapter.service', () => ({
 vi.mock('@/services/chapterCast.service', () => ({
   chapterCastService: { getChapterCast: vi.fn() },
 }));
+vi.mock('@/services/assignment.service', () => ({
+  assignmentService: { getAssignments: vi.fn().mockResolvedValue([]) },
+}));
 vi.mock('@/services/bible.service', () => ({
   bibleService: { getSeriesBible: vi.fn() },
 }));
@@ -144,6 +147,18 @@ describe('E07–E08 · ScriptTab', () => {
     expect(screen.getByText('Chưa có bản nộp để duyệt.')).toBeInTheDocument();
     expect(chapterService.getScriptVersion).not.toHaveBeenCalled();
     expect(screen.queryByTestId('script-status-block')).not.toBeInTheDocument();
+  });
+
+  it('Draft: EmptyState hiển thị đúng tên Writer từ nguồn có thật', async () => {
+    renderTab(
+      chapterOf({
+        scriptStatus: 'Draft',
+        lastSubmittedVersionId: null,
+        ...({ writerName: 'Thảo My' } as any),
+      }),
+    );
+    expect(await screen.findByText('Writer Thảo My đang viết kịch bản')).toBeInTheDocument();
+    expect(screen.getByText('Chưa có bản nộp để duyệt.')).toBeInTheDocument();
   });
 
   it('chip Series Bible đếm số mục chưa canon từ readiness', async () => {

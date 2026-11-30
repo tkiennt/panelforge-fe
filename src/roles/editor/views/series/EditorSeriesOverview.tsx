@@ -83,8 +83,8 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
   });
   const reasonsQuery = useQuery({
     queryKey: ['pending-cr-reasons', workspaceId, seriesId],
-    queryFn: () => getChangeRequestReasons(workspaceId, null),
-    enabled: Boolean(workspaceId),
+    queryFn: () => getChangeRequestReasons(workspaceId, null, undefined, seriesId),
+    enabled: Boolean(workspaceId && seriesId),
   });
 
   const chapters = useMemo(
@@ -183,11 +183,13 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
           label={t('production.seriesOverview.kpi.openCr', 'Yêu cầu sửa đang mở')}
           value={dashboard?.openChangeRequests ?? '—'}
         />
-        <KpiCard
-          label={t('production.seriesOverview.kpi.disputed', 'Đang tranh luận')}
-          value={dashboard?.disputedCount ?? '—'}
-          subLineTone={dashboard?.disputedCount ? 'bad' : 'muted'}
-        />
+        {dashboard?.disputedCount != null && (
+          <KpiCard
+            label={t('production.seriesOverview.kpi.disputed', 'Đang tranh luận')}
+            value={dashboard.disputedCount}
+            subLineTone={dashboard.disputedCount > 0 ? 'bad' : 'muted'}
+          />
+        )}
         <KpiCard
           label={t('production.seriesOverview.kpi.avgRound', 'Vòng sửa trung bình')}
           value={
@@ -324,18 +326,14 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
           )}
         </Panel>
 
-        <Panel
-          className='lg:col-span-2'
-          title={t('production.seriesOverview.reasons', 'Lý do yêu cầu sửa · tháng này')}
-        >
-          {reasons.length === 0 ? (
-            <p className='py-6 text-center text-xs text-stone-400'>
-              {t('production.seriesOverview.noData', 'Chưa có dữ liệu')}
-            </p>
-          ) : (
+        {reasons.length > 0 && (
+          <Panel
+            className='lg:col-span-2'
+            title={t('production.seriesOverview.reasons', 'Lý do yêu cầu sửa · tháng này')}
+          >
             <HBarList items={reasons.map((r) => ({ label: r.label, value: r.value }))} />
-          )}
-        </Panel>
+          </Panel>
+        )}
       </div>
 
       <Panel

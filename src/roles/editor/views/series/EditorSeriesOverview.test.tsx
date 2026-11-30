@@ -10,6 +10,7 @@ import {
   type SeriesProgressDto,
 } from '@/services/series.service';
 import { chapterService } from '@/services/chapter.service';
+import { getChangeRequestReasons } from '@/services/pending/editorDashboard.adapter';
 import { useEditorQueue } from '@/roles/editor/hooks';
 import {
   makeCheck,
@@ -27,6 +28,9 @@ vi.mock('@/services/series.service', () => ({
 }));
 vi.mock('@/services/chapter.service', () => ({
   chapterService: { getChapterReadiness: vi.fn() },
+}));
+vi.mock('@/services/pending/editorDashboard.adapter', () => ({
+  getChangeRequestReasons: vi.fn().mockResolvedValue([]),
 }));
 vi.mock('@/roles/editor/hooks', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/roles/editor/hooks')>();
@@ -211,5 +215,14 @@ describe('E04 · EditorSeriesOverview', () => {
     expect(screen.getByTestId('location')).toHaveTextContent(
       '/workspaces/ws-1/series/ser-ksg/production?chapter=ch-12',
     );
+  });
+
+  it('gọi getChangeRequestReasons với seriesId để lọc lý do theo series', async () => {
+    vi.mocked(seriesService.getSeriesProgress).mockResolvedValue(
+      progress([chapter({ chapterId: 'ch-12', chapterNumber: 12, title: 'Cơn bão đầu mùa' })]),
+    );
+    renderView();
+    await screen.findByText('Kiếm Sĩ Gió');
+    expect(getChangeRequestReasons).toHaveBeenCalledWith('ws-1', null, undefined, 'ser-ksg');
   });
 });

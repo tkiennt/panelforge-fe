@@ -123,6 +123,7 @@ describe('E12 · TranslationsTab', () => {
     renderTab({ releaseLanguages: ['vi'] });
     expect(screen.getByText(/^Series chỉ phát hành .+\.$/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Duyệt bản dịch' })).not.toBeInTheDocument();
+    expect(chapterEditionService.getChapterEditions).not.toHaveBeenCalled();
   });
 
   it('EmptyState 2: chưa có edition nào ngoài bản gốc', async () => {

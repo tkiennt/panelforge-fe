@@ -10,6 +10,8 @@ import {
   type BibleEntryRevisionDto,
 } from '@/services/bible.service';
 import { buildSeriesPath } from '@/app/routePaths';
+import { toCategoryKey } from '@/roles/editor/views/production/ScriptBibleSubTab';
+import { formatDate } from '@/shared/ui/dashboard/format';
 import { parseBibleDetails } from '@/shared/features/series-bible/bibleSpec';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { Button } from '@/shared/ui/Button';
@@ -168,14 +170,23 @@ export const BibleEntryReviewPanel: React.FC<BibleEntryReviewPanelProps> = ({
           >
             {statusChip.label}
           </span>
-          {showOpenBibleLink && (
-            <Link
-              to={buildSeriesPath(workspaceId, seriesId, 'bible')}
-              className='text-xs font-semibold text-orange-700 hover:underline'
-            >
-              {t('production.scriptBible.openBible', 'Mở Series Bible')}
-            </Link>
-          )}
+          {showOpenBibleLink &&
+            (() => {
+              const bibleParams = new URLSearchParams();
+              const cat = toCategoryKey(entry.category);
+              if (cat) bibleParams.set('cat', cat);
+              if (entry.id) bibleParams.set('entry', entry.id);
+              const rev =
+                item?.boundRevision?.revisionId ?? (item?.boundRevision as any)?.id ?? revision?.id;
+              if (rev) bibleParams.set('rev', rev);
+              const search = bibleParams.toString();
+              const toUrl = `${buildSeriesPath(workspaceId, seriesId, 'bible')}${search ? `?${search}` : ''}`;
+              return (
+                <Link to={toUrl} className='text-xs font-semibold text-orange-700 hover:underline'>
+                  {t('production.scriptBible.openBible', 'Mở Series Bible')}
+                </Link>
+              );
+            })()}
         </div>
       </header>
 
@@ -194,6 +205,17 @@ export const BibleEntryReviewPanel: React.FC<BibleEntryReviewPanelProps> = ({
           )}
         </div>
         <dl className='space-y-2 text-xs'>
+          {item && !item.isStub && !item.boundRevision && chapterNumber != null && (
+            <div className='rounded-lg border border-rose-200 bg-rose-50 p-2.5 text-xs text-rose-800'>
+              <p className='font-medium'>
+                {t(
+                  'production.scriptBible.noEraForChapter',
+                  { n: chapterNumber },
+                  `Không có era nào áp dụng cho Ch.${chapterNumber}`,
+                )}
+              </p>
+            </div>
+          )}
           {item?.boundRevision && chapterNumber != null && (
             <div>
               <dt className='text-stone-500'>
@@ -266,7 +288,22 @@ export const BibleEntryReviewPanel: React.FC<BibleEntryReviewPanelProps> = ({
           </p>
           {revision?.writerEndorsement?.endorsed && (
             <p className='text-xs text-stone-600'>
-              {t('production.scriptBible.writerEndorsed', 'Writer đã xác nhận tạo hình')}
+              {revision.writerEndorsement.endorsedByName && revision.writerEndorsement.endorsedAt
+                ? t(
+                    'production.scriptBible.writerEndorsedWithDetails',
+                    {
+                      name: revision.writerEndorsement.endorsedByName,
+                      date: formatDate(revision.writerEndorsement.endorsedAt),
+                    },
+                    `Writer ${revision.writerEndorsement.endorsedByName} đã xác nhận tạo hình (${formatDate(revision.writerEndorsement.endorsedAt)})`,
+                  )
+                : revision.writerEndorsement.endorsedByName
+                  ? t(
+                      'production.scriptBible.writerEndorsedWithName',
+                      { name: revision.writerEndorsement.endorsedByName },
+                      `Writer ${revision.writerEndorsement.endorsedByName} đã xác nhận tạo hình`,
+                    )
+                  : t('production.scriptBible.writerEndorsed', 'Writer đã xác nhận tạo hình')}
             </p>
           )}
           {isOwnSubmission ? (

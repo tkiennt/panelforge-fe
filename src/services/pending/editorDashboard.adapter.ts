@@ -25,6 +25,7 @@ export async function getChangeRequestReasons(
   _workspaceId: string,
   _editorId?: string | null,
   _from?: string,
+  _seriesId?: string | null,
 ): Promise<ChangeRequestReasonStat[]> {
   const isMock = import.meta.env.VITE_PENDING_API_MOCK === 'true';
 

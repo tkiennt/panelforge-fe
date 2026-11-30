@@ -10,6 +10,7 @@ import {
   type ScriptVersionRow,
 } from '@/services/chapter.service';
 import { chapterCastService } from '@/services/chapterCast.service';
+import { assignmentService } from '@/services/assignment.service';
 import { bibleService } from '@/services/bible.service';
 import { buildScriptReviewUrl } from '@/app/routePaths';
 import {
@@ -101,6 +102,12 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({
     enabled: Boolean(seriesId),
     staleTime: 30 * 1000,
   });
+  const assignmentsQuery = useQuery({
+    queryKey: ['chapter-assignments', chapter.id],
+    queryFn: () => assignmentService.getAssignments(chapter.id),
+    enabled: Boolean(chapter.id),
+    staleTime: 60 * 1000,
+  });
 
   const pushed = pushedQuery.data ?? null;
   const comments = useMemo(() => commentsQuery.data ?? [], [commentsQuery.data]);
@@ -182,7 +189,24 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({
     return null;
   })();
 
-  const writerName = pushed?.version?.authorName || null;
+  const writerAssignment = assignmentsQuery.data?.find(
+    (a) =>
+      String(a.assignedRole).toUpperCase() === 'WRITER' ||
+      a.stageName?.toLowerCase().includes('script') ||
+      a.stageName?.toLowerCase().includes('kịch bản'),
+  );
+
+  const writerName =
+    pushed?.version?.authorName ||
+    (chapter as any).writerName ||
+    (chapter as any).writer?.name ||
+    (chapter as any).writer?.fullName ||
+    (chapter as any).authorName ||
+    (writerAssignment as any)?.assigneeName ||
+    (writerAssignment as any)?.assigneeUserName ||
+    (castQuery.data as any)?.writerName ||
+    (castQuery.data as any)?.authorName ||
+    null;
 
   return (
     <div className='space-y-3' data-testid='editor-script-tab'>

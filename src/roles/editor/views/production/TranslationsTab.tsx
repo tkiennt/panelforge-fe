@@ -134,9 +134,16 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
   const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const otherLanguages = useMemo(
+    () => releaseLanguages.filter((l) => l !== originalLanguage),
+    [releaseLanguages, originalLanguage],
+  );
+  const isMultiLanguage = otherLanguages.length > 0;
+
   const editionsQuery = useQuery({
     queryKey: ['chapter-editions', chapter.id],
     queryFn: () => chapterEditionService.getChapterEditions(chapter.id),
+    enabled: isMultiLanguage,
     staleTime: 30 * 1000,
   });
 
@@ -222,8 +229,7 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
     return { total, done: total - untranslated };
   }, [pages]);
 
-  const otherLanguages = releaseLanguages.filter((l) => l !== originalLanguage);
-  if (otherLanguages.length === 0) {
+  if (!isMultiLanguage) {
     return (
       <EmptyState
         title={t(
