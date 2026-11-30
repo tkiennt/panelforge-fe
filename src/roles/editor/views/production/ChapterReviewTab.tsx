@@ -2,12 +2,14 @@ import React, { useMemo, useState, useEffect, useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { ChapterDto } from '@/services/chapter.service';
 import type { TaskGridDto, StageTaskDto, TaskGridPageDto } from '@/types';
-import type { ChangeRequestDto } from '@/types/pipeline';
+import type { ChangeRequestDto, ConsistencyFindingDto } from '@/types/pipeline';
 import type { ScriptWorkingCopyDto } from '@/services/chapter.service';
 import type { PageDto } from '@/services/page.service';
 import { artworkService } from '@/services/artwork.service';
 import { chapterEditionService } from '@/services/chapter-edition.service';
 import { panelService } from '@/services/panel.service';
+import { assignmentService } from '@/services/assignment.service';
+import { workspaceService } from '@/services/workspace.service';
 import { PageHistoryPanel } from '@/shared/features/provenance/PageHistoryPanel';
 import { Drawer } from '@/shared/ui/Drawer';
 import { EmptyState } from '@/shared/ui/EmptyState';
@@ -277,12 +279,83 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
     return map;
   }, [pagePanels]);
 
-  // Bản đồ số lượng CR đang mở theo từng panelId
+  // 3. Thông tin thành viên workspace để hiện tên người nhận yêu cầu sửa
+  const { data: workspaceMembers = [] } = useQuery({
+    queryKey: ['workspace-members', workspaceId],
+    queryFn: () => (workspaceId ? workspaceService.getMembers(workspaceId) : Promise.resolve([])),
+    enabled: Boolean(workspaceId),
+    staleTime: 60 * 1000,
+  });
+
+  const memberNamesMap = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const m of workspaceMembers) {
+      const name = m.fullName || m.email || m.userId;
+      map.set(m.userId, name);
+    }
+    return map;
+  }, [workspaceMembers]);
+
+  // 4. Các phát hiện nhất quán (BR-21) của chương
+  const { data: consistencyFindings = [] } = useQuery<ConsistencyFindingDto[]>({
+    queryKey: ['consistency-findings', chapter.id],
+    queryFn: () =>
+      chapter.id ? assignmentService.getConsistencyFindings(chapter.id) : Promise.resolve([]),
+    enabled: Boolean(chapter.id),
+    staleTime: 30 * 1000,
+  });
+
+  const findingFrameMap = useMemo(() => {
+    const map = new Map<string, number>();
+    if (!consistencyFindings || !scriptWorkingCopy?.rows) return map;
+    for (const f of consistencyFindings) {
+      if (f.scriptLineId) {
+        const row = scriptWorkingCopy.rows.find(
+          (r) => r.key === f.scriptLineId || (r as any).id === f.scriptLineId,
+        );
+        if (row?.panel != null && row.panel > 0) {
+          map.set(f.id, row.panel);
+        }
+      }
+    }
+    return map;
+  }, [consistencyFindings, scriptWorkingCopy?.rows]);
+
+  const currentPageFindings = useMemo(() => {
+    if (!consistencyFindings || consistencyFindings.length === 0) return [];
+    const OPEN_FINDINGS = ['Open', 'Confirmed', 'NeedsClarification'];
+    const open = consistencyFindings.filter((f) => OPEN_FINDINGS.includes(String(f.status)));
+    if (!currentPageObj || !scriptWorkingCopy?.rows) return open;
+    return open.filter((f) => {
+      if (!f.scriptLineId) return true;
+      const row = scriptWorkingCopy.rows.find(
+        (r) => r.key === f.scriptLineId || (r as any).id === f.scriptLineId,
+      );
+      if (!row || row.page == null) return true;
+      return row.page === currentPageObj.pageNumber;
+    });
+  }, [consistencyFindings, currentPageObj, scriptWorkingCopy?.rows]);
+
+  // 5. Bản đồ lần thử/attempt của từng ô
+  const taskAttemptMap = useMemo(() => {
+    const map = new Map<string, number>();
+    if (taskGrid?.tasks) {
+      for (const t of taskGrid.tasks) {
+        if (t.attemptCount != null && t.attemptCount > 0) {
+          map.set(t.id, t.attemptCount);
+        }
+      }
+    }
+    return map;
+  }, [taskGrid?.tasks]);
+
+  // Bản đồ số lượng CR đang mở (Open + Resolved) theo từng panelId
   const panelOpenCrMap = useMemo(() => {
     const map = new Map<string, number>();
     if (!changeRequests) return map;
     for (const cr of changeRequests) {
-      if (cr.panelId && cr.status === 'Open') {
+      const s = String(cr.status);
+      if (cr.panelId && (s === 'Open' || s === 'Resolved')) {
         map.set(cr.panelId, (map.get(cr.panelId) || 0) + 1);
       }
     }
@@ -429,14 +502,27 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
     return currentPageTasks.filter(
       (t) =>
         t.status === 'ReworkRequired' &&
-        !currentPageCrs.some(
-          (cr) => cr.status === 'Open' && (cr.stageTaskId === t.id || cr.assignmentId === t.id),
-        ),
+        !currentPageCrs.some((cr) => {
+          const s = String(cr.status);
+          return (
+            (s === 'Open' || s === 'Resolved') &&
+            (cr.stageTaskId === t.id || cr.assignmentId === t.id)
+          );
+        }),
     );
   }, [currentPageTasks, currentPageCrs]);
 
   const totalPageOpenCount = currentPageStatus.openCrCount;
   const isPublished = currentPhase === 'published';
+
+  // Nút duyệt bị khoá khi còn phiếu Open hoặc Resolved chưa xác minh trên trang
+  const approvalBlockingCrCount = useMemo(() => {
+    const unverifiedCrs = currentPageCrs.filter((cr) => {
+      const s = String(cr.status);
+      return s === 'Open' || s === 'Resolved';
+    });
+    return unverifiedCrs.length + currentPageV3ReworkTasks.length;
+  }, [currentPageCrs, currentPageV3ReworkTasks]);
 
   // Luồng duyệt trang V3
   const stageReview = useStageTaskPageReview({
@@ -458,7 +544,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
     pipelineStages,
     gate1StageId,
     isGate1Review: currentPageStatus.isGate1Review,
-    openCrCount: currentPageStatus.openCrCount,
+    openCrCount: approvalBlockingCrCount,
     isCrLoading,
     isCrError,
     panels: pagePanels,
@@ -940,6 +1026,15 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
           isV2Chapter={isV2Chapter}
           v2LegacyTaskUrl={v2LegacyTaskUrl}
           isNoProductionTasks={isNoProductionTasks}
+          chapterId={chapter.id}
+          workspaceId={workspaceId}
+          seriesId={seriesId}
+          currentUserId={currentUserId}
+          workspaceRole={workspaceRole}
+          memberNamesMap={memberNamesMap}
+          taskAttemptMap={taskAttemptMap}
+          consistencyFindings={currentPageFindings}
+          findingFrameMap={findingFrameMap}
         />
       </div>
 

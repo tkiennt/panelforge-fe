@@ -1,11 +1,18 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import type { PanelDto, StageTaskDto } from '@/types';
-import type { ChangeRequestDto, ChangeRequestStatus } from '@/types/pipeline';
+import type { ChangeRequestDto } from '@/types/pipeline';
+import type { ConsistencyFindingDto } from '@/types/pipeline';
 import type { ReviewLayer, BlockReason } from './pageReviewRules';
 import { Button } from '@/shared/ui/Button';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { StatusPill } from '@/shared/ui/dashboard/StatusPill';
+import { ReasonForm } from '@/shared/components/ReasonForm';
+import { assignmentService, extractError } from '@/services/assignment.service';
+import { getDisputeInfo, keepChangeRequest } from '@/services/pending/changeRequestDispute.adapter';
+import { EDITOR_DASHBOARD_QUERY_KEY } from '@/roles/editor/hooks/useEditorQueue';
+import { useToast } from '@/shared/context/ToastContext';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
 
@@ -52,6 +59,24 @@ export interface PageReviewPanelProps {
   isV2Chapter?: boolean;
   v2LegacyTaskUrl?: string | null;
   isNoProductionTasks?: boolean;
+  chapterId?: string;
+  workspaceId?: string;
+  seriesId?: string;
+  currentUserId?: string | null;
+  workspaceRole?: string | null;
+  memberNamesMap?: Map<string, string>;
+  taskAttemptMap?: Map<string, number>;
+  consistencyFindings?: ConsistencyFindingDto[];
+  findingFrameMap?: Map<string, number>;
+  onVerifyCr?: (crId: string) => Promise<void>;
+  onReopenCr?: (crId: string, reason: string) => Promise<void>;
+  onRejectCr?: (crId: string, reason: string) => Promise<void>;
+  onKeepCr?: (crId: string, reply: string) => Promise<void>;
+  onTriageFinding?: (
+    findingId: string,
+    decision: 'Confirmed' | 'Rejected' | 'Ignored' | 'NeedsClarification',
+    note?: string,
+  ) => Promise<void>;
 }
 
 export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
@@ -97,16 +122,237 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
   isV2Chapter = false,
   v2LegacyTaskUrl,
   isNoProductionTasks = false,
+  chapterId,
+  workspaceId,
+  seriesId,
+  currentUserId,
+  workspaceRole,
+  memberNamesMap = new Map(),
+  taskAttemptMap = new Map(),
+  consistencyFindings = [],
+  findingFrameMap = new Map(),
+  onVerifyCr,
+  onReopenCr,
+  onRejectCr,
+  onKeepCr,
+  onTriageFinding,
 }) => {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const toast = useToast();
 
-  const resolveCrStatus = (status: ChangeRequestStatus) => {
-    const s = String(status);
+  const [localBackendError, setLocalBackendError] = useState<string | null>(null);
+  const [actionBusyId, setActionBusyId] = useState<string | null>(null);
+  const [activeReasonPrompt, setActiveReasonPrompt] = useState<{
+    type:
+      'rejectCr' | 'agreeCloseDispute' | 'keepCr' | 'reopenCr' | 'triageIgnore' | 'triageClarify';
+    crId?: string;
+    findingId?: string;
+  } | null>(null);
+
+  const displayedBackendError = localBackendError || backendError;
+
+  const handleClearError = () => {
+    setLocalBackendError(null);
+    onClearBackendError?.();
+  };
+
+  const isProducer = workspaceRole === 'Producer' || workspaceRole === '1';
+
+  const canRejectCr = (cr: ChangeRequestDto) => {
+    if (!canReview) return false;
+    if (currentUserId && cr.responsibleUserId === currentUserId) return false;
+    if (currentUserId && cr.createdByUserId !== currentUserId && !isProducer) return false;
+    return true;
+  };
+
+  const canVerifyCr = (cr: ChangeRequestDto) => {
+    if (!canReview) return false;
+    if (currentUserId && cr.responsibleUserId === currentUserId) return false;
+    return true;
+  };
+
+  const canReopenCr = (cr: ChangeRequestDto) => {
+    if (!canReview) return false;
+    if (currentUserId && cr.responsibleUserId === currentUserId) return false;
+    return true;
+  };
+
+  const handleActionSuccess = (msg: string) => {
+    if (chapterId) {
+      queryClient.invalidateQueries({ queryKey: ['change-requests', chapterId] });
+      queryClient.invalidateQueries({ queryKey: ['task-grid', chapterId] });
+      queryClient.invalidateQueries({ queryKey: ['consistency-findings', chapterId] });
+    }
+    if (workspaceId) {
+      queryClient.invalidateQueries({ queryKey: [EDITOR_DASHBOARD_QUERY_KEY, workspaceId] });
+    }
+    if (seriesId) {
+      queryClient.invalidateQueries({ queryKey: ['series-progress', seriesId] });
+    }
+    onRetryCr?.();
+    onRetryTaskGrid?.();
+    toast.success(t('common.success', 'Thành công'), msg);
+  };
+
+  const handleActionError = (err: any, defaultMsg: string) => {
+    const is409 =
+      err?.response?.status === 409 ||
+      err?.status === 409 ||
+      err?.statusCode === 409 ||
+      err?.code === 'CONFLICT' ||
+      String(err?.message || '').includes('409');
+
+    const is403 =
+      err?.response?.status === 403 ||
+      err?.status === 403 ||
+      err?.statusCode === 403 ||
+      err?.code === 'FORBIDDEN' ||
+      String(err?.message || '').includes('403');
+
+    if (is409) {
+      if (chapterId) {
+        queryClient.invalidateQueries({ queryKey: ['change-requests', chapterId] });
+        queryClient.invalidateQueries({ queryKey: ['task-grid', chapterId] });
+      }
+      onRetryCr?.();
+      onRetryTaskGrid?.();
+      const conflictMsg = t(
+        'production.review.conflictReloaded',
+        'Dữ liệu vừa thay đổi, đã tải lại',
+      );
+      setLocalBackendError(conflictMsg);
+      toast.warning(t('common.notice', 'Thông báo'), conflictMsg);
+      return;
+    }
+
+    const msg = extractError(err, defaultMsg);
+    if (is403) {
+      setLocalBackendError(msg);
+    }
+    toast.danger(t('common.error', 'Lỗi'), msg);
+  };
+
+  const handleReject = async (crId: string, reason: string) => {
+    if (actionBusyId) return;
+    setActionBusyId(crId);
+    setLocalBackendError(null);
+    try {
+      if (onRejectCr) {
+        await onRejectCr(crId, reason);
+      } else if (chapterId) {
+        await assignmentService.rejectChangeRequest(chapterId, crId, reason);
+      }
+      handleActionSuccess(t('production.review.crRejectSuccess', 'Đã bỏ yêu cầu sửa'));
+      setActiveReasonPrompt(null);
+    } catch (err: any) {
+      handleActionError(err, t('production.review.rejectCrError', 'Không thể bỏ yêu cầu sửa'));
+    } finally {
+      setActionBusyId(null);
+    }
+  };
+
+  const handleVerify = async (crId: string) => {
+    if (actionBusyId) return;
+    setActionBusyId(crId);
+    setLocalBackendError(null);
+    try {
+      if (onVerifyCr) {
+        await onVerifyCr(crId);
+      } else if (chapterId) {
+        await assignmentService.verifyChangeRequest(
+          chapterId,
+          crId,
+          t('production.review.verifyDefaultNote', 'Đạt'),
+        );
+      }
+      handleActionSuccess(
+        t('production.review.crVerifySuccess', 'Đã xác nhận đạt và đóng yêu cầu'),
+      );
+    } catch (err: any) {
+      handleActionError(
+        err,
+        t('production.review.verifyCrError', 'Không thể xác minh yêu cầu sửa'),
+      );
+    } finally {
+      setActionBusyId(null);
+    }
+  };
+
+  const handleReopen = async (crId: string, reason: string) => {
+    if (actionBusyId) return;
+    setActionBusyId(crId);
+    setLocalBackendError(null);
+    try {
+      if (onReopenCr) {
+        await onReopenCr(crId, reason);
+      } else if (chapterId) {
+        await assignmentService.reopenChangeRequest(chapterId, crId, reason);
+      }
+      handleActionSuccess(t('production.review.crReopenSuccess', 'Đã mở lại yêu cầu sửa'));
+      setActiveReasonPrompt(null);
+    } catch (err: any) {
+      handleActionError(err, t('production.review.reopenCrError', 'Không thể mở lại yêu cầu sửa'));
+    } finally {
+      setActionBusyId(null);
+    }
+  };
+
+  const handleKeep = async (crId: string, reply: string) => {
+    if (actionBusyId) return;
+    setActionBusyId(crId);
+    setLocalBackendError(null);
+    try {
+      if (onKeepCr) {
+        await onKeepCr(crId, reply);
+      } else {
+        await keepChangeRequest(chapterId || '', crId, reply);
+      }
+      setActiveReasonPrompt(null);
+    } catch (err: any) {
+      const msg = err?.message || t('production.review.keepNotSupported', 'Chưa hỗ trợ');
+      toast.warning(t('common.notice', 'Thông báo'), msg);
+    } finally {
+      setActionBusyId(null);
+    }
+  };
+
+  const handleTriage = async (
+    findingId: string,
+    decision: 'Confirmed' | 'Rejected' | 'Ignored' | 'NeedsClarification',
+    note?: string,
+  ) => {
+    if (actionBusyId) return;
+    setActionBusyId(findingId);
+    setLocalBackendError(null);
+    try {
+      if (onTriageFinding) {
+        await onTriageFinding(findingId, decision, note);
+      } else if (chapterId) {
+        await assignmentService.triageConsistencyFinding(chapterId, findingId, decision, note);
+      }
+      handleActionSuccess(t('production.review.triageSuccess', 'Đã cập nhật phân loại phát hiện'));
+      setActiveReasonPrompt(null);
+    } catch (err: any) {
+      handleActionError(err, t('production.review.triageError', 'Lỗi phân loại phát hiện'));
+    } finally {
+      setActionBusyId(null);
+    }
+  };
+
+  const resolveCrStatus = (cr: ChangeRequestDto, isDisputed: boolean) => {
+    const s = String(cr.status);
+    if (isDisputed) {
+      return { status: 'fix' as const, label: t('production.crStatus.disputed', 'Bị phản đối') };
+    }
     if (s === 'Open') {
-      return { status: 'fix' as const, label: t('production.crStatus.open', 'Đang mở') };
+      return { status: 'doing' as const, label: t('production.crStatus.inProgress', 'Đang sửa') };
     }
     if (s === 'Resolved') {
-      return { status: 'review' as const, label: t('production.crStatus.resolved', 'Đã xử lý') };
+      return {
+        status: 'review' as const,
+        label: t('production.crStatus.resubmitted', 'Đã nộp lại'),
+      };
     }
     if (s === 'Verified') {
       return { status: 'done' as const, label: t('production.crStatus.verified', 'Đã xác nhận') };
@@ -118,14 +364,96 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
   };
 
   const resolveFrameLabel = (cr: ChangeRequestDto) => {
-    if (!cr.panelId) {
-      return t('production.review.fullPage', 'Cả trang');
+    let frameStr = '';
+    if (cr.panelId) {
+      const panelNum = panelNumberMap.get(cr.panelId);
+      frameStr = panelNum != null ? `K${panelNum}` : t('production.review.frame', 'Khung');
+    } else {
+      frameStr = t('production.review.fullPage', 'Cả trang');
     }
-    const panelNum = panelNumberMap.get(cr.panelId);
-    if (panelNum != null) {
-      return `K${panelNum}`;
+
+    const layerStr = cr.layer
+      ? (cr.layer as string) === 'Layout'
+        ? t('production.review.layerLayout', 'Bố cục')
+        : cr.layer === 'Lettering'
+          ? t('production.review.layerLettering', 'Chữ')
+          : t('production.review.layerArtwork', 'Tranh')
+      : null;
+
+    return layerStr ? `${frameStr} · ${layerStr}` : frameStr;
+  };
+
+  const formatMeta = (
+    responsibleUserId?: string | null,
+    taskId?: string | null,
+    dateStr?: string | null,
+  ) => {
+    const parts: string[] = [];
+    if (responsibleUserId) {
+      const name = memberNamesMap.get(responsibleUserId) || responsibleUserId;
+      parts.push(name);
     }
-    return t('production.review.frame', 'Khung');
+    if (taskId) {
+      const attempt = taskAttemptMap.get(taskId);
+      if (attempt != null && attempt > 0) {
+        parts.push(t('production.review.roundN', { round: attempt }, `vòng ${attempt}`));
+      }
+    }
+    if (dateStr) {
+      const d = new Date(dateStr);
+      if (!isNaN(d.getTime())) {
+        const dd = String(d.getDate()).padStart(2, '0');
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        parts.push(`${dd}/${mm}`);
+      }
+    }
+    return parts.join(' · ');
+  };
+
+  const formatTaskMeta = (task: StageTaskDto) => {
+    const parts: string[] = [];
+    if (task.assigneeUserId) {
+      const name = memberNamesMap.get(task.assigneeUserId) || task.assigneeUserId;
+      parts.push(name);
+    }
+    if (task.attemptCount != null && task.attemptCount > 0) {
+      parts.push(
+        t('production.review.roundN', { round: task.attemptCount }, `vòng ${task.attemptCount}`),
+      );
+    }
+    const dStr = (task as any).submittedAt || (task as any).updatedAt || task.startedAt;
+    if (dStr) {
+      const d = new Date(dStr);
+      if (!isNaN(d.getTime())) {
+        const dd = String(d.getDate()).padStart(2, '0');
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        parts.push(`${dd}/${mm}`);
+      }
+    }
+    return parts.join(' · ');
+  };
+
+  const resolveTaskFrameLabel = (task: StageTaskDto) => {
+    let frameStr = '';
+    if (task.flaggedPanelIds && task.flaggedPanelIds.length > 0) {
+      const nums = task.flaggedPanelIds
+        .map((pid) => panelNumberMap.get(pid))
+        .filter((n): n is number => n != null);
+      frameStr =
+        nums.length > 0
+          ? nums.map((n) => `K${n}`).join(', ')
+          : t('production.review.frame', 'Khung');
+    } else {
+      frameStr = t('production.review.fullPage', 'Cả trang');
+    }
+    return frameStr;
+  };
+
+  const getSeverityBadgeClass = (severity: string) => {
+    const s = String(severity).toLowerCase();
+    if (s === 'error' || s === '3') return 'bg-rose-100 text-rose-800 border border-rose-200';
+    if (s === 'warning' || s === '2') return 'bg-amber-100 text-amber-800 border border-amber-200';
+    return 'bg-stone-100 text-stone-700 border border-stone-200';
   };
 
   const layerLabel =
@@ -139,6 +467,16 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
   const isReviewDataError = isCrError || isTaskGridError;
   const isReviewDataPending = isReviewDataLoading || isReviewDataError;
   const isPublished = currentPhase === 'published';
+
+  const openCrs = changeRequests.filter((cr) => {
+    const s = String(cr.status);
+    return s !== 'Verified' && s !== 'Rejected';
+  });
+
+  const closedCrs = changeRequests.filter((cr) => {
+    const s = String(cr.status);
+    return s === 'Verified' || s === 'Rejected';
+  });
 
   return (
     <div className='bg-white border border-stone-200/90 rounded-xl p-4 sticky top-4 space-y-3.5 shadow-xs'>
@@ -168,24 +506,22 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
       </div>
 
       {/* Thông báo lỗi backend (403, 409...) hiển thị trong panel cho tới khi thao tác lại */}
-      {backendError && (
+      {displayedBackendError && (
         <div
           className='p-2.5 rounded-lg border border-rose-200 bg-rose-50 text-xs text-rose-800'
           data-testid='backend-error-notice'
         >
           <div className='flex items-center justify-between font-bold'>
             <span>{t('common.error', 'Lỗi')}</span>
-            {onClearBackendError && (
-              <button
-                type='button'
-                onClick={onClearBackendError}
-                className='text-rose-500 hover:text-rose-800 text-xs font-bold cursor-pointer'
-              >
-                ×
-              </button>
-            )}
+            <button
+              type='button'
+              onClick={handleClearError}
+              className='text-rose-500 hover:text-rose-800 text-xs font-bold cursor-pointer'
+            >
+              ×
+            </button>
           </div>
-          <p className='mt-1'>{backendError}</p>
+          <p className='mt-1'>{displayedBackendError}</p>
         </div>
       )}
 
@@ -546,7 +882,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
         )}
 
         {!isReviewDataLoading && !isCrError && (
-          <div className='space-y-2 max-h-[30vh] overflow-y-auto' data-testid='cr-list'>
+          <div className='space-y-2 max-h-[36vh] overflow-y-auto' data-testid='cr-list'>
             {isTaskGridError && (
               <div
                 className='p-2 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-800'
@@ -569,18 +905,37 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
                   'Chưa thể xác định đầy đủ yêu cầu sửa.',
                 )}
               </div>
-            ) : !isTaskGridError && changeRequests.length === 0 && v3ReworkTasks.length === 0 ? (
+            ) : !isTaskGridError &&
+              openCrs.length === 0 &&
+              closedCrs.length === 0 &&
+              v3ReworkTasks.length === 0 ? (
               <div className='text-xs text-stone-500 py-1' data-testid='no-crs'>
                 {t('production.review.noCrForPage', 'Không có yêu cầu sửa cho trang này.')}
               </div>
             ) : (
               <>
-                {changeRequests.map((cr) => {
-                  const st = resolveCrStatus(cr.status);
+                {openCrs.map((cr) => {
+                  const dispute = getDisputeInfo(cr);
+                  const isDisputed = dispute.isDisputed;
+                  const st = resolveCrStatus(cr, isDisputed);
+                  const isBusy = actionBusyId === cr.id;
+                  const isPromptOpen = activeReasonPrompt?.crId === cr.id;
+                  const metaText = formatMeta(
+                    cr.responsibleUserId,
+                    cr.stageTaskId || cr.assignmentId,
+                    cr.createdAt,
+                  );
+
                   return (
                     <div
                       key={cr.id}
-                      className='p-2.5 rounded-lg border border-stone-200 bg-stone-50/60 text-xs space-y-1'
+                      className={cn(
+                        'p-2.5 rounded-lg border text-xs space-y-1.5 transition-colors',
+                        isDisputed
+                          ? 'border-rose-200 bg-rose-50/30'
+                          : 'border-stone-200 bg-stone-50/60',
+                      )}
+                      data-testid={`cr-item-${cr.id}`}
                     >
                       <div className='flex items-center justify-between gap-1'>
                         <span className='font-semibold text-stone-800 truncate'>
@@ -588,7 +943,21 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
                         </span>
                         <StatusPill status={st.status} label={st.label} />
                       </div>
-                      <p className='text-stone-600 line-clamp-2'>{cr.description}</p>
+
+                      <p className='text-stone-700 line-clamp-3'>{cr.description}</p>
+
+                      {isDisputed && dispute.disputeReason && (
+                        <div
+                          className='p-2 rounded-lg border border-rose-300 bg-rose-50 text-xs text-rose-800 space-y-0.5'
+                          data-testid='dispute-note'
+                        >
+                          <span className='font-bold block'>
+                            {t('production.crStatus.disputed', 'Bị phản đối')}:
+                          </span>
+                          <p>{dispute.disputeReason}</p>
+                        </div>
+                      )}
+
                       {cr.resolutionNote && (
                         <p className='text-emerald-700 text-xs italic bg-emerald-50 p-1.5 rounded-lg border border-emerald-200/60'>
                           {t(
@@ -598,30 +967,378 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
                           )}
                         </p>
                       )}
+
+                      {metaText && (
+                        <div className='text-xs text-stone-400 font-normal'>{metaText}</div>
+                      )}
+
+                      {/* Nút hành động theo trạng thái §4.1 */}
+                      {canReview && !isPromptOpen && (
+                        <div
+                          className='flex items-center gap-2 pt-1 border-t border-stone-200/80 flex-wrap'
+                          data-testid={`cr-actions-${cr.id}`}
+                        >
+                          {/* Open không tranh luận -> Bỏ yêu cầu */}
+                          {String(cr.status) === 'Open' && !isDisputed && canRejectCr(cr) && (
+                            <button
+                              type='button'
+                              disabled={isBusy}
+                              onClick={() =>
+                                setActiveReasonPrompt({ type: 'rejectCr', crId: cr.id })
+                              }
+                              className='text-xs font-semibold text-rose-600 hover:text-rose-800 cursor-pointer disabled:opacity-50'
+                            >
+                              {t('production.review.rejectCrBtn', 'Bỏ yêu cầu')}
+                            </button>
+                          )}
+
+                          {/* Open có tranh luận -> Đồng ý đóng / Giữ yêu cầu */}
+                          {String(cr.status) === 'Open' && isDisputed && (
+                            <>
+                              {canRejectCr(cr) && (
+                                <button
+                                  type='button'
+                                  disabled={isBusy}
+                                  onClick={() =>
+                                    setActiveReasonPrompt({
+                                      type: 'agreeCloseDispute',
+                                      crId: cr.id,
+                                    })
+                                  }
+                                  className='text-xs font-semibold text-stone-700 hover:text-stone-900 cursor-pointer disabled:opacity-50'
+                                >
+                                  {t('production.review.agreeCloseDisputeBtn', 'Đồng ý, đóng')}
+                                </button>
+                              )}
+                              <button
+                                type='button'
+                                disabled={isBusy}
+                                onClick={() =>
+                                  setActiveReasonPrompt({ type: 'keepCr', crId: cr.id })
+                                }
+                                className='text-xs font-semibold text-rose-600 hover:text-rose-800 cursor-pointer disabled:opacity-50'
+                              >
+                                {t('production.review.keepCrBtn', 'Giữ yêu cầu')}
+                              </button>
+                            </>
+                          )}
+
+                          {/* Resolved -> Đạt, đóng / Chưa đạt */}
+                          {String(cr.status) === 'Resolved' && (
+                            <>
+                              {canVerifyCr(cr) && (
+                                <button
+                                  type='button'
+                                  disabled={isBusy}
+                                  onClick={() => handleVerify(cr.id)}
+                                  className='text-xs font-semibold text-emerald-600 hover:text-emerald-800 cursor-pointer disabled:opacity-50'
+                                >
+                                  {t('production.review.verifyCrBtn', 'Đạt, đóng')}
+                                </button>
+                              )}
+                              {canReopenCr(cr) && (
+                                <button
+                                  type='button'
+                                  disabled={isBusy}
+                                  onClick={() =>
+                                    setActiveReasonPrompt({ type: 'reopenCr', crId: cr.id })
+                                  }
+                                  className='text-xs font-semibold text-amber-700 hover:text-amber-900 cursor-pointer disabled:opacity-50'
+                                >
+                                  {t('production.review.reopenCrBtn', 'Chưa đạt')}
+                                </button>
+                              )}
+                            </>
+                          )}
+                        </div>
+                      )}
+
+                      {/* ReasonForm nhập lý do */}
+                      {canReview && isPromptOpen && (
+                        <ReasonForm
+                          label={
+                            activeReasonPrompt.type === 'rejectCr'
+                              ? t('production.review.rejectCrPrompt', 'Lý do bỏ yêu cầu sửa')
+                              : activeReasonPrompt.type === 'agreeCloseDispute'
+                                ? t(
+                                    'production.review.agreeClosePrompt',
+                                    'Lý do đồng ý đóng yêu cầu',
+                                  )
+                                : activeReasonPrompt.type === 'keepCr'
+                                  ? t('production.review.keepCrPrompt', 'Phản hồi giữ yêu cầu')
+                                  : t(
+                                      'production.review.reopenCrPrompt',
+                                      'Lý do chưa đạt (mở lại yêu cầu sửa)',
+                                    )
+                          }
+                          confirmLabel={
+                            activeReasonPrompt.type === 'rejectCr'
+                              ? t('production.review.rejectCrBtn', 'Bỏ yêu cầu')
+                              : activeReasonPrompt.type === 'agreeCloseDispute'
+                                ? t('production.review.agreeCloseDisputeBtn', 'Đồng ý, đóng')
+                                : activeReasonPrompt.type === 'keepCr'
+                                  ? t('production.review.keepCrBtn', 'Giữ yêu cầu')
+                                  : t('production.review.reopenCrBtn', 'Chưa đạt')
+                          }
+                          initialValue={
+                            activeReasonPrompt.type === 'agreeCloseDispute'
+                              ? t(
+                                  'production.review.agreeCloseDefaultReason',
+                                  'Đồng ý với phản đối',
+                                )
+                              : ''
+                          }
+                          busy={isBusy}
+                          tone={
+                            activeReasonPrompt.type === 'rejectCr' ||
+                            activeReasonPrompt.type === 'keepCr'
+                              ? 'danger'
+                              : 'neutral'
+                          }
+                          onConfirm={(text) => {
+                            if (
+                              activeReasonPrompt.type === 'rejectCr' ||
+                              activeReasonPrompt.type === 'agreeCloseDispute'
+                            ) {
+                              handleReject(cr.id, text);
+                            } else if (activeReasonPrompt.type === 'keepCr') {
+                              handleKeep(cr.id, text);
+                            } else if (activeReasonPrompt.type === 'reopenCr') {
+                              handleReopen(cr.id, text);
+                            }
+                          }}
+                          onCancel={() => setActiveReasonPrompt(null)}
+                        />
+                      )}
                     </div>
                   );
                 })}
 
-                {v3ReworkTasks.map((task) => (
-                  <div
-                    key={task.id}
-                    className='p-2.5 rounded-lg border border-rose-200 bg-rose-50/40 text-xs space-y-1'
-                  >
-                    <div className='flex items-center justify-between'>
-                      <span className='font-semibold text-rose-900'>
-                        {t('production.review.v3ReworkTitle', 'Cần làm lại')}
-                      </span>
-                      <StatusPill status='fix' label={t('production.crStatus.rework', 'Cần sửa')} />
+                {/* Ô Rework V3 */}
+                {v3ReworkTasks.map((task) => {
+                  const taskMetaText = formatTaskMeta(task);
+                  return (
+                    <div
+                      key={task.id}
+                      className='p-2.5 rounded-lg border border-rose-200 bg-rose-50/40 text-xs space-y-1'
+                      data-testid={`v3-rework-task-${task.id}`}
+                    >
+                      <div className='flex items-center justify-between'>
+                        <span className='font-semibold text-rose-900'>
+                          {resolveTaskFrameLabel(task)}
+                        </span>
+                        <StatusPill
+                          status='fix'
+                          label={t('production.crStatus.rework', 'Cần sửa')}
+                        />
+                      </div>
+                      {task.lastDecisionComment && (
+                        <p className='text-stone-700'>{task.lastDecisionComment}</p>
+                      )}
+                      {taskMetaText && (
+                        <div className='text-xs text-stone-400 font-normal'>{taskMetaText}</div>
+                      )}
                     </div>
-                    {task.lastDecisionComment && (
-                      <p className='text-stone-700'>{task.lastDecisionComment}</p>
-                    )}
-                  </div>
-                ))}
+                  );
+                })}
+
+                {/* Phiếu đã đóng gập trong <details> */}
+                {closedCrs.length > 0 && (
+                  <details
+                    className='mt-2 pt-2 border-t border-stone-200 text-xs'
+                    data-testid='closed-crs-details'
+                  >
+                    <summary className='font-semibold text-stone-600 cursor-pointer hover:text-stone-900'>
+                      {t(
+                        'production.review.closedCrsHeading',
+                        { count: closedCrs.length },
+                        `Đã đóng (${closedCrs.length})`,
+                      )}
+                    </summary>
+                    <div className='mt-2 space-y-2' data-testid='closed-crs-list'>
+                      {closedCrs.map((cr) => {
+                        const st = resolveCrStatus(cr, false);
+                        const metaText = formatMeta(
+                          cr.responsibleUserId,
+                          cr.stageTaskId || cr.assignmentId,
+                          cr.createdAt,
+                        );
+                        return (
+                          <div
+                            key={cr.id}
+                            className='p-2.5 rounded-lg border border-stone-200 bg-stone-50/40 text-xs space-y-1 opacity-80'
+                            data-testid={`closed-cr-item-${cr.id}`}
+                          >
+                            <div className='flex items-center justify-between gap-1'>
+                              <span className='font-semibold text-stone-800 truncate'>
+                                {resolveFrameLabel(cr)}
+                              </span>
+                              <StatusPill status={st.status} label={st.label} />
+                            </div>
+                            <p className='text-stone-600 line-clamp-2'>{cr.description}</p>
+                            {cr.resolutionNote && (
+                              <p className='text-emerald-700 text-xs italic bg-emerald-50 p-1.5 rounded-lg border border-emerald-200/60'>
+                                {t(
+                                  'production.review.resolvedNote',
+                                  { note: cr.resolutionNote },
+                                  `Đã xử lý: ${cr.resolutionNote}`,
+                                )}
+                              </p>
+                            )}
+                            {metaText && (
+                              <div className='text-xs text-stone-400 font-normal'>{metaText}</div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </details>
+                )}
               </>
             )}
           </div>
         )}
+
+        {/* 4. Kiểm tra nhất quán (BR-21): dưới danh sách phiếu */}
+        <details
+          className='pt-2 border-t border-stone-200 text-xs'
+          data-testid='consistency-details'
+        >
+          <summary className='font-semibold text-stone-700 cursor-pointer hover:text-stone-900 flex items-center justify-between'>
+            <span>
+              {t(
+                'production.review.consistencyTitle',
+                { count: consistencyFindings.length },
+                `Kiểm tra nhất quán (${consistencyFindings.length})`,
+              )}
+            </span>
+          </summary>
+          <div className='mt-2 space-y-2' data-testid='consistency-list'>
+            {consistencyFindings.length === 0 ? (
+              <p className='text-xs text-stone-400 italic py-1' data-testid='no-findings'>
+                {t('production.review.noConsistencyFindings', 'Không có phát hiện nhất quán nào.')}
+              </p>
+            ) : (
+              consistencyFindings.map((f) => {
+                const isBusy = actionBusyId === f.id;
+                const isPromptOpen = activeReasonPrompt?.findingId === f.id;
+                const frameNum =
+                  ((f as any).panelId ? panelNumberMap.get((f as any).panelId) : undefined) ??
+                  findingFrameMap.get(f.id);
+                const frameStr = frameNum != null ? `K${frameNum}` : null;
+
+                return (
+                  <div
+                    key={f.id}
+                    className='p-2.5 rounded-lg border border-stone-200 bg-stone-50/60 text-xs space-y-1.5'
+                    data-testid={`finding-item-${f.id}`}
+                  >
+                    <div className='flex items-center justify-between gap-1'>
+                      <div className='flex items-center gap-1.5 flex-wrap'>
+                        <span
+                          className={cn(
+                            'px-1.5 py-0.5 rounded text-xs font-bold',
+                            getSeverityBadgeClass(String(f.severity)),
+                          )}
+                        >
+                          {String(f.severity)}
+                        </span>
+                        {frameStr && <span className='font-bold text-stone-800'>{frameStr}</span>}
+                        <span className='font-mono text-stone-500 font-semibold'>{f.ruleCode}</span>
+                      </div>
+                      <span className='text-stone-500 font-medium'>{String(f.status)}</span>
+                    </div>
+
+                    <p className='text-stone-700'>{f.message}</p>
+
+                    {f.evidence && (
+                      <blockquote className='border-l-2 border-stone-300 pl-2 text-stone-500 italic'>
+                        {f.evidence}
+                      </blockquote>
+                    )}
+
+                    {/* Hành động phân loại: chỉ hiện khi canReview */}
+                    {canReview && !isPromptOpen && (
+                      <div
+                        className='flex items-center gap-2 pt-1 border-t border-stone-200/80 flex-wrap'
+                        data-testid={`finding-actions-${f.id}`}
+                      >
+                        <button
+                          type='button'
+                          disabled={isBusy}
+                          onClick={() => handleTriage(f.id, 'Confirmed')}
+                          className='text-xs font-semibold text-emerald-700 hover:text-emerald-900 cursor-pointer disabled:opacity-50'
+                        >
+                          {t('production.review.triageConfirmTitle', 'Xác nhận')}
+                        </button>
+                        <button
+                          type='button'
+                          disabled={isBusy}
+                          onClick={() => handleTriage(f.id, 'Rejected')}
+                          className='text-xs font-semibold text-stone-600 hover:text-stone-900 cursor-pointer disabled:opacity-50'
+                        >
+                          {t('production.review.triageRejectTitle', 'Bác bỏ')}
+                        </button>
+                        <button
+                          type='button'
+                          disabled={isBusy}
+                          onClick={() =>
+                            setActiveReasonPrompt({ type: 'triageIgnore', findingId: f.id })
+                          }
+                          className='text-xs font-semibold text-purple-700 hover:text-purple-900 cursor-pointer disabled:opacity-50'
+                        >
+                          {t('production.review.triageIgnoreTitle', 'Bỏ qua')}
+                        </button>
+                        <button
+                          type='button'
+                          disabled={isBusy}
+                          onClick={() =>
+                            setActiveReasonPrompt({ type: 'triageClarify', findingId: f.id })
+                          }
+                          className='text-xs font-semibold text-amber-700 hover:text-amber-900 cursor-pointer disabled:opacity-50'
+                        >
+                          {t('production.review.triageClarifyTitle', 'Cần làm rõ')}
+                        </button>
+                      </div>
+                    )}
+
+                    {/* ReasonForm khi triage Ignored hoặc NeedsClarification */}
+                    {canReview && isPromptOpen && (
+                      <ReasonForm
+                        label={
+                          activeReasonPrompt.type === 'triageIgnore'
+                            ? t(
+                                'production.review.triageIgnorePrompt',
+                                'Lý do bỏ qua phát hiện (BR-21)',
+                              )
+                            : t(
+                                'production.review.triageClarifyPrompt',
+                                'Nội dung cần làm rõ / câu hỏi',
+                              )
+                        }
+                        confirmLabel={
+                          activeReasonPrompt.type === 'triageIgnore'
+                            ? t('production.review.triageIgnoreTitle', 'Bỏ qua')
+                            : t('production.review.triageClarifyTitle', 'Cần làm rõ')
+                        }
+                        busy={isBusy}
+                        tone='neutral'
+                        onConfirm={(note) => {
+                          const decision =
+                            activeReasonPrompt.type === 'triageIgnore'
+                              ? 'Ignored'
+                              : 'NeedsClarification';
+                          handleTriage(f.id, decision, note);
+                        }}
+                        onCancel={() => setActiveReasonPrompt(null)}
+                      />
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </details>
       </div>
 
       {/* 7. Khối Duyệt trang (chỉ hiện khi canReview và không phải V2) */}

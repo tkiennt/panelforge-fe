@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { resolvePageReviewStatus, isGate1Task } from './pageReviewStatus';
+import { resolvePageReviewStatus, isGate1Task, computePagesReviewStatus } from './pageReviewStatus';
 
 describe('pageReviewStatus', () => {
   it('trả về status "todo" khi không có task nào', () => {
@@ -135,5 +135,48 @@ describe('pageReviewStatus', () => {
       tasks: [],
     });
     expect(resEmpty.status).toBe('todo');
+  });
+
+  describe('computePagesReviewStatus với phiếu Open và Resolved', () => {
+    const pages = [{ id: 'page-1', pageNumber: 1 }];
+
+    it('phiếu Open làm tăng openCrCount và chuyển trạng thái trang sang rework', () => {
+      const statuses = computePagesReviewStatus({
+        pages,
+        tasks: [
+          { id: 't-1', pageId: 'page-1', status: 'Submitted', pipelineStageId: 's-1' } as any,
+        ],
+        changeRequests: [{ id: 'cr-1', pageId: 'page-1', status: 'Open' } as any],
+      });
+      expect(statuses[0].openCrCount).toBe(1);
+      expect(statuses[0].status).toBe('rework');
+    });
+
+    it('phiếu Resolved không tính vào openCrCount của trang', () => {
+      const statuses = computePagesReviewStatus({
+        pages,
+        tasks: [
+          { id: 't-1', pageId: 'page-1', status: 'Submitted', pipelineStageId: 's-1' } as any,
+        ],
+        changeRequests: [{ id: 'cr-2', pageId: 'page-1', status: 'Resolved' } as any],
+      });
+      expect(statuses[0].openCrCount).toBe(0);
+      expect(statuses[0].status).toBe('review');
+    });
+
+    it('phiếu Verified hoặc Rejected không tính vào openCrCount', () => {
+      const statuses = computePagesReviewStatus({
+        pages,
+        tasks: [
+          { id: 't-1', pageId: 'page-1', status: 'Submitted', pipelineStageId: 's-1' } as any,
+        ],
+        changeRequests: [
+          { id: 'cr-3', pageId: 'page-1', status: 'Verified' } as any,
+          { id: 'cr-4', pageId: 'page-1', status: 'Rejected' } as any,
+        ],
+      });
+      expect(statuses[0].openCrCount).toBe(0);
+      expect(statuses[0].status).toBe('review');
+    });
   });
 });
