@@ -14,7 +14,9 @@ export interface WorkspacePaymentSummaryDto {
   paidTransactionsCount: number;
 }
 
-export type PaymentTransactionType = 'Topup' | 'ChapterUnlock' | 'VipSubscription';
+/** Khớp enum BE `PaymentTransactionType`; `VipSubscription` chỉ còn ở giao dịch cũ (OPS-11 đã gỡ VIP). */
+export type PaymentTransactionType =
+  'Topup' | 'ChapterUnlock' | 'VipSubscription' | 'Refund' | 'StudioPackage' | 'StudioResources';
 export type PaymentTransactionStatus = 'Pending' | 'Approved' | 'Rejected' | 'Expired';
 export type PaymentStatusFilter = 'All' | 'Pending' | 'Approved' | 'Rejected';
 
@@ -329,7 +331,6 @@ export interface PublisherRevenueDto {
     pendingCount: number;
     totalViews: number;
     topupRevenueVnd?: number;
-    vipRevenueVnd?: number;
     /** D11: bán gói Mở Studio (doanh thu nền tảng, chỉ có khi không lọc Studio / tên truyện). */
     studioPackageRevenueVnd?: number;
     /** D12: Producer mua thêm dung lượng / token AI bằng Ví. */

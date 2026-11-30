@@ -3,7 +3,11 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { PublisherBankSettingsView } from './PublisherBankSettingsView';
-import { paymentService, type PlatformBankAccountDto } from '@/services/payment.service';
+import {
+  paymentService,
+  type PaymentTransactionDto,
+  type PlatformBankAccountDto,
+} from '@/services/payment.service';
 
 vi.mock('@/services/payment.service', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/services/payment.service')>();
@@ -137,5 +141,44 @@ describe('PublisherBankSettingsView (Q13: tài khoản ngân hàng nền tảng)
     );
     expect(await screen.findByTestId('kpi-unlock-revenue')).toBeInTheDocument();
     expect(screen.queryByTestId('kpi-total-topups')).not.toBeInTheDocument();
+  });
+
+  it('OPS-06/11: hiện đúng nhãn Hoàn tiền và gói Studio thay vì "Mở khóa chương"', async () => {
+    vi.mocked(paymentService.getPlatformBankAccount).mockResolvedValue({
+      current: MOON,
+      history: [],
+    });
+    const tx = (id: string, type: PaymentTransactionDto['type']): PaymentTransactionDto => ({
+      id,
+      orderCode: `PF${id}`,
+      readerName: 'Độc Giả',
+      readerEmail: 'reader@example.com',
+      type,
+      amountVnd: 10000,
+      status: 'Approved',
+      qrImageUrl: '',
+      createdAt: '2026-11-30T04:00:00Z',
+    });
+    vi.mocked(paymentService.getPayments).mockResolvedValue({
+      items: [tx('1', 'Refund'), tx('2', 'StudioPackage'), tx('3', 'StudioResources')],
+      totalCount: 3,
+      pageIndex: 1,
+      pageSize: 30,
+      totalPages: 1,
+      summary: {
+        totalRevenueVnd: 0,
+        totalUnlockRevenueVnd: 0,
+        totalTopupsVnd: 0,
+        pendingCount: 0,
+        totalUnlockedChapters: 0,
+        paidTransactionsCount: 3,
+      },
+    });
+
+    renderView();
+    expect(await screen.findByText('Hoàn tiền')).toBeInTheDocument();
+    expect(screen.getByText('Gói mở Studio')).toBeInTheDocument();
+    expect(screen.getByText('Mua thêm tài nguyên Studio')).toBeInTheDocument();
+    expect(screen.queryByText('Mở khóa chương')).not.toBeInTheDocument();
   });
 });

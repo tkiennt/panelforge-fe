@@ -30,12 +30,18 @@
   "type": {
     "chapterUnlock": "Mở khóa chương",
     "topup": "Nạp ví",
-    "vipSubscription": "Gói VIP"
+    "vipSubscription": "Gói VIP (đã ngừng)",
+    "refund": "Hoàn tiền",
+    "studioPackage": "Gói mở Studio",
+    "studioResources": "Mua thêm tài nguyên Studio"
   },
   "detail": {
     "topup": "Nạp số dư Ví",
-    "vipSubscription": "Đăng ký gói VIP",
-    "chapterUnknown": "Mở khóa chương (không rõ chương)"
+    "vipSubscription": "Đăng ký gói VIP (đã ngừng)",
+    "chapterUnknown": "Mở khóa chương (không rõ chương)",
+    "refund": "Hoàn tiền vào Ví",
+    "studioPackage": "Mua gói mở Studio bằng Ví",
+    "studioResources": "Mua thêm dung lượng / token AI bằng Ví"
   },
   "actions": {
     "approve": "Xác nhận đã nhận tiền",

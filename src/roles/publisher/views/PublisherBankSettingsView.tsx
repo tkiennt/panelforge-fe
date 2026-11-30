@@ -22,6 +22,7 @@ import {
   POPULAR_VIETNAM_BANKS,
   type PaymentStatusFilter,
   type PaymentTransactionDto,
+  type PaymentTransactionType,
   type PlatformBankAccountDto,
 } from '@/services/payment.service';
 import { useTranslation } from '@/lib/i18n';
@@ -30,6 +31,22 @@ import { getApiErrorMessage } from '@/lib/api-error';
 const SAMPLE_ORDER_CODE = 'PF123456';
 const SAMPLE_AMOUNT_VND = 10000;
 const STATUS_TABS: PaymentStatusFilter[] = ['All', 'Pending', 'Approved', 'Rejected'];
+// OPS-06/11: mỗi loại giao dịch một nhãn riêng; Hoàn tiền / gói Studio không còn bị hiện là "Mở khóa chương".
+const TYPE_LABEL_KEYS: Record<PaymentTransactionType, string> = {
+  Topup: 'type.topup',
+  ChapterUnlock: 'type.chapterUnlock',
+  VipSubscription: 'type.vipSubscription',
+  Refund: 'type.refund',
+  StudioPackage: 'type.studioPackage',
+  StudioResources: 'type.studioResources',
+};
+const DETAIL_LABEL_KEYS: Partial<Record<PaymentTransactionType, string>> = {
+  Topup: 'detail.topup',
+  VipSubscription: 'detail.vipSubscription',
+  Refund: 'detail.refund',
+  StudioPackage: 'detail.studioPackage',
+  StudioResources: 'detail.studioResources',
+};
 const formatVnd = (amount: number) => `${Number(amount || 0).toLocaleString('vi-VN')} ₫`;
 
 interface BankForm {
@@ -662,12 +679,7 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
                 ) : (
                   transactions.map((tx) => {
                     const busy = actionLoadingId === tx.id;
-                    const typeName =
-                      tx.type === 'Topup'
-                        ? t('type.topup')
-                        : tx.type === 'VipSubscription'
-                          ? t('type.vipSubscription')
-                          : t('type.chapterUnlock');
+                    const typeName = t(TYPE_LABEL_KEYS[tx.type] ?? 'type.chapterUnlock');
                     return (
                       <tr key={tx.id} className='hover:bg-[#FAF8F4]'>
                         <td className='px-4 py-3 font-mono font-bold text-[#171717]'>
@@ -697,11 +709,9 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
                           <div className='text-xs text-[#737373]'>
                             {tx.seriesTitle
                               ? `${tx.seriesTitle}${tx.chapterNumber != null ? ` · Ch. ${tx.chapterNumber}` : ''}`
-                              : tx.type === 'Topup'
-                                ? t('detail.topup')
-                                : tx.type === 'VipSubscription'
-                                  ? t('detail.vipSubscription')
-                                  : '—'}
+                              : DETAIL_LABEL_KEYS[tx.type]
+                                ? t(DETAIL_LABEL_KEYS[tx.type]!)
+                                : '—'}
                           </div>
                         </td>
                         <td className='px-4 py-3 text-right font-mono font-bold text-[#171717]'>

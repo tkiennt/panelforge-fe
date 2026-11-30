@@ -30,12 +30,18 @@
   "type": {
     "chapterUnlock": "Chapter unlock",
     "topup": "Wallet top-up",
-    "vipSubscription": "VIP pass"
+    "vipSubscription": "VIP pass (discontinued)",
+    "refund": "Refund",
+    "studioPackage": "Studio package",
+    "studioResources": "Studio resource pack"
   },
   "detail": {
     "topup": "Wallet balance top-up",
-    "vipSubscription": "VIP subscription",
-    "chapterUnknown": "Chapter unlock (unknown chapter)"
+    "vipSubscription": "VIP subscription (discontinued)",
+    "chapterUnknown": "Chapter unlock (unknown chapter)",
+    "refund": "Refund to wallet",
+    "studioPackage": "Studio package paid from wallet",
+    "studioResources": "Extra storage / AI tokens paid from wallet"
   },
   "actions": {
     "approve": "Confirm received",
