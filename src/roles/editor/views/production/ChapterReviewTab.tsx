@@ -889,6 +889,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
           totalPageOpenCount={totalPageOpenCount}
           isCrLoading={isCrLoading}
           isCrError={isCrError}
+          isTaskGridLoading={isTaskGridLoading}
           isTaskGridError={isTaskGridError}
           onRetryCr={onRetryCr}
           panelNumberMap={panelNumberMap}

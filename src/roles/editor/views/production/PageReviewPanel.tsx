@@ -32,6 +32,7 @@ export interface PageReviewPanelProps {
   totalPageOpenCount: number;
   isCrLoading: boolean;
   isCrError: boolean;
+  isTaskGridLoading?: boolean;
   isTaskGridError: boolean;
   onRetryCr: () => void;
   panelNumberMap: Map<string, number>;
@@ -64,6 +65,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
   totalPageOpenCount = 0,
   isCrLoading = false,
   isCrError = false,
+  isTaskGridLoading = false,
   isTaskGridError = false,
   onRetryCr,
   panelNumberMap = new Map(),
@@ -108,7 +110,9 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
         ? t('production.review.layerLettering', 'Chữ')
         : t('production.review.layerArtwork', 'Tranh');
 
-  const isReviewDataPending = isCrLoading || isTaskGridError || isCrError;
+  const isReviewDataLoading = isCrLoading || isTaskGridLoading;
+  const isReviewDataError = isCrError || isTaskGridError;
+  const isReviewDataPending = isReviewDataLoading || isReviewDataError;
   const isPublished = currentPhase === 'published';
 
   return (
@@ -117,11 +121,11 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
       <div className='flex items-center justify-between pb-2.5 border-b border-stone-200'>
         <h3 className='text-sm font-bold text-stone-900 flex items-center gap-1.5'>
           <span>{t('production.review.changeRequestsTitle', 'Yêu cầu sửa')}</span>
-          {isCrLoading ? (
+          {isReviewDataLoading ? (
             <small className='text-xs font-normal text-stone-500'>
               · {t('production.loading', 'Đang tải...')}
             </small>
-          ) : isCrError || isTaskGridError ? (
+          ) : isReviewDataError ? (
             <small className='text-xs font-normal text-rose-500'>
               · {t('production.error', 'Lỗi')}
             </small>
@@ -335,7 +339,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
           {t('production.review.changeRequestsListHeading', 'Danh sách yêu cầu sửa')}
         </h4>
 
-        {isCrLoading && (
+        {isReviewDataLoading && (
           <div className='py-2 space-y-2' data-testid='cr-loading'>
             <Skeleton className='h-12 w-full rounded-lg' />
             <Skeleton className='h-12 w-full rounded-lg' />
@@ -358,7 +362,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
           </div>
         )}
 
-        {!isCrLoading && !isCrError && (
+        {!isReviewDataLoading && !isCrError && (
           <div className='space-y-2 max-h-[30vh] overflow-y-auto' data-testid='cr-list'>
             {isTaskGridError && (
               <div

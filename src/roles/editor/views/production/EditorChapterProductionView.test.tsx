@@ -884,6 +884,37 @@ describe('EditorChapterProductionView', () => {
     );
   });
 
+  it('lưới đang tải: panel không hiện "0 đang mở" hoặc "Không có yêu cầu sửa", dải trang dùng skeleton/trung tính', async () => {
+    let resolveGrid: (val: any) => void;
+    vi.mocked(assignmentService.getTaskGrid).mockReturnValue(
+      new Promise((res) => {
+        resolveGrid = res;
+      }),
+    );
+    vi.mocked(assignmentService.fetchChangeRequests).mockResolvedValueOnce([]);
+
+    renderView('/workspaces/ws-1/series/ser-1/production?chapter=ch-2&tab=review&page=1');
+    await screen.findByText('Sản xuất chương');
+
+    // Khi lưới đang tải
+    expect(screen.queryByText(/0 đang mở/)).not.toBeInTheDocument();
+    expect(screen.queryByText('Không có yêu cầu sửa cho trang này.')).not.toBeInTheDocument();
+    expect(screen.queryByText('Duyệt bố cục (phác thảo)')).not.toBeInTheDocument();
+
+    // Hoàn thành nạp lưới
+    resolveGrid!({
+      chapterId: 'ch-2',
+      pages: mockPages,
+      stages: [],
+      tasks: [],
+      lots: [],
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText('Không có yêu cầu sửa cho trang này.')).toBeInTheDocument();
+    });
+  });
+
   it('cr.pageId không thuộc danh sách trang thì phiếu không hiện ở trang nào', async () => {
     vi.mocked(assignmentService.fetchChangeRequests).mockResolvedValueOnce([
       {
