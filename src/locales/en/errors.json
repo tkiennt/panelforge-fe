@@ -284,7 +284,9 @@
       "emailSettingsRestoreFailed": "Could not restore the email settings.",
       "emailTemplatesLoadFailed": "Could not load the email templates.",
       "emailTemplateSaveFailed": "Could not save the email template.",
-      "emailTemplatePreviewFailed": "Could not build the preview."
+      "emailTemplatePreviewFailed": "Could not build the preview.",
+      "emailLogsLoadFailed": "Could not load the email delivery log.",
+      "emailHealthLoadFailed": "Could not load the email status."
     },
     "auth": {
       "unauthorized": "Session expired or invalid token (401 Unauthorized). Please sign in again.",

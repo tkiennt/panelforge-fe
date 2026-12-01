@@ -55,6 +55,7 @@ import {
   ArrowLeft,
   DollarSign,
   Mail,
+  MailSearch,
 } from 'lucide-react';
 import { seriesService, type SeriesDto } from '@/services/series.service';
 import { workspaceService } from '@/services/workspace.service';
@@ -151,6 +152,11 @@ const getRoleNavConfig = (
           icon: Mail,
           label: t('admin.nav.items.emailSettings'),
           href: '/admin?tab=email-settings',
+        },
+        {
+          icon: MailSearch,
+          label: t('admin.nav.items.emailLogs'),
+          href: '/admin?tab=email-logs',
         },
       ],
     },
