@@ -12,6 +12,7 @@ import {
 import { catalogService, PublicChapterDto, PublicSeriesDto } from '@/services/catalog.service';
 import { AppDownloadStrip } from '../components/AppDownloadStrip';
 import { CatalogHero, GenreRibbon } from '../components/CatalogHero';
+import { Reveal, RevealGrid } from '../components/Reveal';
 import { ContinueReadingRow } from '../components/ContinueReadingRow';
 import { CreatorPlansBanner } from '../components/CreatorPlansBanner';
 import { EmptyState, Skeleton, Tabs } from '@/shared/ui';
@@ -316,9 +317,9 @@ export const PublicCatalogView: React.FC = () => {
   );
 
   const coverGrid = (items: PublicSeriesDto[], priorityCount = 0) => (
-    <div className='grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6'>
+    <RevealGrid className='grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6'>
       {items.map((item, i) => seriesCard(item, i < priorityCount))}
-    </div>
+    </RevealGrid>
   );
 
   const gridSkeleton = (count: number) => (
@@ -487,9 +488,9 @@ export const PublicCatalogView: React.FC = () => {
         <div className='grid gap-6 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start'>
           <section className='min-w-0'>
             {sectionHeader(t('workspace.reader.catalog.latestUpdates'), () => setTab('updates'))}
-            <div className='grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5'>
+            <RevealGrid className='grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5'>
               {latestUpdates.slice(0, HOME_ROW_SIZE).map((item, i) => seriesCard(item, i < 5))}
-            </div>
+            </RevealGrid>
           </section>
 
           {rankingAside}
@@ -507,14 +508,14 @@ export const PublicCatalogView: React.FC = () => {
             </p>
           </div>
           {studios.slice(0, HOME_STUDIO_LIMIT).map((studio) => (
-            <div key={studio.studioName}>
+            <Reveal key={studio.studioName}>
               {sectionHeader(
                 studio.studioName || t('workspace.reader.catalog.unknownStudio'),
                 studio.items.length > STUDIO_ROW_SIZE ? () => setTab('browse') : undefined,
                 t('workspace.reader.catalog.seriesCount', { count: studio.items.length }),
               )}
               {coverGrid(studio.items.slice(0, STUDIO_ROW_SIZE))}
-            </div>
+            </Reveal>
           ))}
         </section>
       </div>
@@ -527,57 +528,59 @@ export const PublicCatalogView: React.FC = () => {
     return withRanking(
       <div className='space-y-10'>
         {dayGroups.map((group) => (
-          <section key={group.daysAgo}>
-            {sectionHeader(
-              dayLabel(group.daysAgo, group.date),
-              undefined,
-              t('workspace.reader.catalog.seriesCount', { count: group.items.length }),
-            )}
-            <ul className='grid gap-3 xl:grid-cols-2'>
-              {group.items.map((item) => (
-                <li key={item.id}>
-                  <button
-                    type='button'
-                    onClick={() => openDetail(item.id)}
-                    className='group flex w-full gap-4 rounded-xl border border-stone-200/80 bg-white p-3 text-left shadow-xs hover:border-orange-300'
-                  >
-                    <SeriesCover
-                      title={item.title}
-                      coverUrl={item.coverUrl}
-                      className='w-20 shrink-0'
-                    />
-                    <div className='min-w-0 flex-1 py-0.5'>
-                      <div className='flex items-start justify-between gap-2'>
-                        <h3 className='line-clamp-2 text-sm font-bold text-studio-ink group-hover:text-studio-accent-hover'>
-                          {item.title}
-                        </h3>
-                        {isRecentlyUpdated(item, now) && (
-                          <span className='shrink-0 rounded bg-studio-accent-hover px-1.5 py-0.5 text-xs font-bold text-paper-canvas'>
-                            {t('workspace.reader.catalog.newBadge')}
+          <Reveal key={group.daysAgo}>
+            <section>
+              {sectionHeader(
+                dayLabel(group.daysAgo, group.date),
+                undefined,
+                t('workspace.reader.catalog.seriesCount', { count: group.items.length }),
+              )}
+              <ul className='grid gap-3 xl:grid-cols-2'>
+                {group.items.map((item) => (
+                  <li key={item.id}>
+                    <button
+                      type='button'
+                      onClick={() => openDetail(item.id)}
+                      className='group flex w-full gap-4 rounded-xl border border-stone-200/80 bg-white p-3 text-left shadow-xs hover:border-orange-300'
+                    >
+                      <SeriesCover
+                        title={item.title}
+                        coverUrl={item.coverUrl}
+                        className='w-20 shrink-0'
+                      />
+                      <div className='min-w-0 flex-1 py-0.5'>
+                        <div className='flex items-start justify-between gap-2'>
+                          <h3 className='line-clamp-2 text-sm font-bold text-studio-ink group-hover:text-studio-accent-hover'>
+                            {item.title}
+                          </h3>
+                          {isRecentlyUpdated(item, now) && (
+                            <span className='shrink-0 rounded bg-studio-accent-hover px-1.5 py-0.5 text-xs font-bold text-paper-canvas'>
+                              {t('workspace.reader.catalog.newBadge')}
+                            </span>
+                          )}
+                        </div>
+                        <p className='mt-1 truncate text-xs text-stone-500'>
+                          {item.studioName} · {item.genre}
+                        </p>
+                        <p className='mt-2 line-clamp-2 text-xs leading-relaxed text-stone-600'>
+                          {item.synopsis || t('workspace.reader.catalog.noSynopsis')}
+                        </p>
+                        <p className='mt-2 text-xs font-medium text-stone-700'>
+                          {t('workspace.reader.catalog.chapterUpTo', {
+                            count: item.publishedChapterCount,
+                          })}
+                          <span className='font-normal text-stone-500'>
+                            {' · '}
+                            {updatedAgo(item.latestPublishedAt)}
                           </span>
-                        )}
+                        </p>
                       </div>
-                      <p className='mt-1 truncate text-xs text-stone-500'>
-                        {item.studioName} · {item.genre}
-                      </p>
-                      <p className='mt-2 line-clamp-2 text-xs leading-relaxed text-stone-600'>
-                        {item.synopsis || t('workspace.reader.catalog.noSynopsis')}
-                      </p>
-                      <p className='mt-2 text-xs font-medium text-stone-700'>
-                        {t('workspace.reader.catalog.chapterUpTo', {
-                          count: item.publishedChapterCount,
-                        })}
-                        <span className='font-normal text-stone-500'>
-                          {' · '}
-                          {updatedAgo(item.latestPublishedAt)}
-                        </span>
-                      </p>
-                    </div>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </Reveal>
         ))}
       </div>,
     );

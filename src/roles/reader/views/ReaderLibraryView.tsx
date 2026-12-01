@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { RevealGrid } from '../components/Reveal';
 import { Link } from 'react-router-dom';
 import { X } from 'lucide-react';
 import { Alert, EmptyState, Skeleton, Tabs } from '@/shared/ui';
@@ -158,11 +159,11 @@ export const ReaderLibraryView: React.FC = () => {
         </Alert>
       )}
       {!library && !error ? (
-        <div className='grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-6'>
+        <RevealGrid className='grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-6'>
           {Array.from({ length: 6 }, (_, i) => (
             <Skeleton key={i} className='aspect-[3/4] w-full' />
           ))}
-        </div>
+        </RevealGrid>
       ) : tab === 'history' ? (
         grid(
           (library?.history ?? []).map((h) =>

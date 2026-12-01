@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { RevealGrid } from '../components/Reveal';
 import { useSearchParams } from 'react-router-dom';
 import { CheckCircle2, Copy, QrCode, RefreshCw, Wallet } from 'lucide-react';
 import { Alert, Button, Card, CardBody, CardHeader, EmptyState, Skeleton } from '@/shared/ui';
@@ -209,7 +210,7 @@ export const ReaderWalletView: React.FC = () => {
         </Alert>
       )}
 
-      <div className='grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]'>
+      <RevealGrid className='grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]'>
         <Card>
           <CardHeader
             icon={<Wallet className='w-4 h-4' aria-hidden='true' />}
@@ -347,7 +348,7 @@ export const ReaderWalletView: React.FC = () => {
             )}
           </CardBody>
         </Card>
-      </div>
+      </RevealGrid>
 
       <Card as='section'>
         <CardHeader title={t('workspace.reader.wallet.historyTitle')} />
