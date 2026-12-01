@@ -11,7 +11,8 @@ import {
   type PageTranslationStatusDto,
 } from '@/services/chapter-edition.service';
 import { seriesService } from '@/services/series.service';
-import { editionPagesKey, isTranslationAssigneeRole, pageRanges } from './editionFlow';
+import { formatPageRanges } from '@/shared/lib/taskGridSelection';
+import { editionPagesKey, isTranslationAssigneeRole } from './editionFlow';
 
 const STATE_TONE: Record<PageTranslationStatus, SurfaceTone> = {
   NotStarted: 'neutral',
@@ -191,7 +192,10 @@ export const EditionPageAssignment: React.FC<EditionPageAssignmentProps> = ({
                 <span className='text-stone-500'>
                   ·{' '}
                   {t('translationEdition.pages.personPages', {
-                    pages: pageRanges(person.pages.map((p) => p.pageNumber)),
+                    pages: formatPageRanges(
+                      person.pages.map((p) => p.pageNumber),
+                      '',
+                    ),
                   })}
                 </span>
                 <span className='font-mono text-stone-500'>

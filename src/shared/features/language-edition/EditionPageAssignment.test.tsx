@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { EditionPageAssignment } from './EditionPageAssignment';
-import { pageRanges } from './editionFlow';
 import {
   chapterEditionService,
   type PageTranslationStatusDto,
@@ -68,10 +67,6 @@ describe('EditionPageAssignment', () => {
       member('u-artist', 'An', 'Artist'),
     ]);
     vi.mocked(chapterEditionService.assignEditionPages).mockResolvedValue(undefined);
-  });
-
-  it('gom số trang liên tiếp thành dải', () => {
-    expect(pageRanges([7, 1, 2, 3, 9, 10])).toBe('1–3, 7, 9–10');
   });
 
   it('chọn dải trang bằng Shift rồi giao cho một Letterer khác; chỉ Letterer có trong danh sách', async () => {

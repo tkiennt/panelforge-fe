@@ -44,16 +44,3 @@ export const isTranslationAssigneeRole = (role?: string | null) =>
 
 export const editionPagesKey = (chapterId: string, lang: string) =>
   ['edition-pages', chapterId, lang] as const;
-
-/** Gom số trang liên tiếp: [1,2,3,7] → "1–3, 7". */
-export const pageRanges = (numbers: number[]) => {
-  const sorted = [...numbers].sort((a, b) => a - b);
-  const parts: string[] = [];
-  for (let i = 0; i < sorted.length; i++) {
-    let j = i;
-    while (j + 1 < sorted.length && sorted[j + 1] === sorted[j] + 1) j++;
-    parts.push(j > i ? `${sorted[i]}–${sorted[j]}` : `${sorted[i]}`);
-    i = j;
-  }
-  return parts.join(', ');
-};
