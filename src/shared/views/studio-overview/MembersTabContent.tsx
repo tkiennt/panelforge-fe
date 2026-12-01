@@ -1,5 +1,5 @@
 import React from 'react';
-import { Lock, Send, ShieldCheck, Trash2, UserPlus } from 'lucide-react';
+import { Lock, MailWarning, Send, ShieldCheck, Trash2, UserPlus } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 
 export interface MembersTabContentProps {
@@ -11,6 +11,8 @@ export interface MembersTabContentProps {
   onMemberSearchQueryChange?: (query: string) => void;
   canCreateStudio: boolean;
   onResendInvitation?: (memberId: string) => void;
+  /** Thành viên đang được gửi lại lời mời (khoá nút để tránh bấm liên tục). */
+  resendingMemberId?: string | null;
   onOpenEditAccess: (member: any) => void;
   onDeleteMember?: (member: { id: string; email: string }) => void;
   onOpenInviteModal?: () => void;
@@ -20,6 +22,7 @@ export const MembersTabContent: React.FC<MembersTabContentProps> = ({
   filteredMembers,
   canCreateStudio,
   onResendInvitation,
+  resendingMemberId = null,
   onOpenEditAccess,
   onDeleteMember,
   onOpenInviteModal,
@@ -140,6 +143,9 @@ export const MembersTabContent: React.FC<MembersTabContentProps> = ({
                 const memberName = member.fullName || member.name || member.email?.split('@')[0];
                 const initials = getInitials(member.fullName || member.name, member.email);
                 const isPending = member.status === 'Pending' || member.isEmailConfirmed === false;
+                const canResend =
+                  canCreateStudio && isPending && !member.isOwner && !!onResendInvitation;
+                const isResending = resendingMemberId === memberId;
 
                 return (
                   <tr
@@ -198,6 +204,12 @@ export const MembersTabContent: React.FC<MembersTabContentProps> = ({
                           {t('members.crewTab.statusActive')}
                         </span>
                       )}
+                      {member.invitationEmailSent === false && (
+                        <span className='ml-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 text-xs font-semibold'>
+                          <MailWarning className='w-3.5 h-3.5' aria-hidden='true' />
+                          {t('members.crewTab.emailNotSentBadge')}
+                        </span>
+                      )}
                     </td>
 
                     <td className='py-3 px-4 text-right'>
@@ -211,14 +223,17 @@ export const MembersTabContent: React.FC<MembersTabContentProps> = ({
                         </span>
                       ) : canCreateStudio ? (
                         <div className='inline-flex items-center justify-end gap-1.5'>
-                          {isPending && onResendInvitation && (
+                          {canResend && (
                             <button
                               type='button'
                               onClick={() => onResendInvitation(memberId)}
-                              className='focus-ring inline-flex min-h-8 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold text-amber-700 hover:bg-amber-50 cursor-pointer'
+                              disabled={isResending}
+                              className='focus-ring inline-flex min-h-8 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold text-amber-700 hover:bg-amber-50 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
                             >
                               <Send className='size-3.5' aria-hidden='true' />
-                              {t('members.crewTab.actionResend')}
+                              {isResending
+                                ? t('members.crewTab.actionResending')
+                                : t('members.crewTab.actionResendInvitation')}
                             </button>
                           )}
                           <button
