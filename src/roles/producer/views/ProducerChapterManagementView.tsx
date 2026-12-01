@@ -21,6 +21,7 @@ import {
   ShieldAlert,
   Sparkles,
   Trash2,
+  Archive,
   Unlock,
 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
@@ -120,6 +121,8 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
   const [startProductionOpen, setStartProductionOpen] = useState(false);
   const [createChapterOpen, setCreateChapterOpen] = useState(false);
   const [editChapterOpen, setEditChapterOpen] = useState(false);
+  const [archivedOpen, setArchivedOpen] = useState(false);
+  const [archivedChapters, setArchivedChapters] = useState<ChapterDto[]>([]);
   const [assignmentsOpen, setAssignmentsOpen] = useState(false);
   const editionLang = searchParams.get('lang');
   const [provenanceOpen, setProvenanceOpen] = useState(false);
@@ -464,6 +467,10 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
         targetReleaseDate: formTargetReleaseDate || undefined,
         outline: formOutline.trim() || undefined,
         expectedChapterVersion: chapter.versionVector,
+        chapterNumber:
+          isPreProduction && formChapterNumber !== chapter.chapterNumber
+            ? formChapterNumber
+            : undefined,
       };
       await chapterService.updateChapter(chapter.id, payload);
       setEditChapterOpen(false);
@@ -471,6 +478,52 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
       await refreshAll();
     } catch (err: any) {
       onShowToast?.('Lỗi cập nhật', err?.message || 'Không thể cập nhật chương.');
+    } finally {
+      setActionBusy(false);
+    }
+  };
+
+  const handleArchiveChapter = async () => {
+    if (!chapter || actionBusy) return;
+    try {
+      setActionBusy(true);
+      await chapterService.archiveChapter(chapter.id);
+      onShowToast?.(
+        t('chapterManagement.archived'),
+        t('chapterManagement.archivedBody', { n: chapter.chapterNumber }),
+      );
+      await loadSeriesAndChapters();
+    } catch (err: any) {
+      onShowToast?.(t('chapterManagement.archiveFailed'), err?.message);
+    } finally {
+      setActionBusy(false);
+    }
+  };
+
+  const openArchivedList = async () => {
+    if (!seriesId) return;
+    setArchivedOpen(true);
+    try {
+      const res = await chapterService.getChaptersBySeries(seriesId, 1, 100, true);
+      setArchivedChapters(res.items || []);
+    } catch (err: any) {
+      onShowToast?.(t('chapterManagement.archiveFailed'), err?.message);
+    }
+  };
+
+  const handleRestoreChapter = async (target: ChapterDto) => {
+    if (actionBusy) return;
+    try {
+      setActionBusy(true);
+      await chapterService.restoreChapter(target.id);
+      setArchivedChapters((prev) => prev.filter((c) => c.id !== target.id));
+      onShowToast?.(
+        t('chapterManagement.restored'),
+        t('chapterManagement.restoredBody', { n: target.chapterNumber }),
+      );
+      await loadSeriesAndChapters();
+    } catch (err: any) {
+      onShowToast?.(t('chapterManagement.restoreFailed'), err?.message);
     } finally {
       setActionBusy(false);
     }
@@ -629,6 +682,38 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
       </div>
     );
   }
+
+  const archivedModal = archivedOpen && (
+    <Modal
+      isOpen={archivedOpen}
+      onClose={() => setArchivedOpen(false)}
+      title={t('chapterManagement.archivedList')}
+      closeLabel={t('chapterManagement.close')}
+    >
+      {archivedChapters.length === 0 ? (
+        <p className='text-xs text-stone-500'>{t('chapterManagement.archivedEmpty')}</p>
+      ) : (
+        <ul className='divide-y divide-stone-100 text-xs'>
+          {archivedChapters.map((c) => (
+            <li key={c.id} className='flex items-center justify-between gap-3 py-2'>
+              <span className='text-stone-800'>
+                {t('chapterManagement.chapterLabel', { n: c.chapterNumber })}
+                {c.title ? ` · ${c.title}` : ''}
+              </span>
+              <button
+                type='button'
+                disabled={actionBusy}
+                onClick={() => void handleRestoreChapter(c)}
+                className='px-3 py-1.5 rounded-lg border border-stone-300 bg-white hover:bg-stone-50 font-semibold text-stone-800 cursor-pointer disabled:opacity-50'
+              >
+                {t('chapterManagement.restore')}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Modal>
+  );
 
   // Render ở cả màn trống (chưa có chương) lẫn màn chính.
   const renderCreateChapterModal = (
@@ -1044,6 +1129,32 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
                     <div className='my-1 border-t border-stone-100' />
                     <button
                       type='button'
+                      data-testid='chapter-tools-archived-list'
+                      onClick={() => {
+                        setToolsMenuOpen(false);
+                        void openArchivedList();
+                      }}
+                      className='w-full px-3.5 py-2 text-left hover:bg-stone-50 flex items-center gap-2 text-stone-700 cursor-pointer'
+                    >
+                      <Archive className='w-3.5 h-3.5' />
+                      <span>{t('chapterManagement.archivedList')}</span>
+                    </button>
+                    {!isPreProduction && !isDelivered && (
+                      <button
+                        type='button'
+                        data-testid='chapter-tools-archive'
+                        onClick={() => {
+                          setToolsMenuOpen(false);
+                          void handleArchiveChapter();
+                        }}
+                        className='w-full px-3.5 py-2 text-left hover:bg-amber-50 flex items-center gap-2 text-amber-800 cursor-pointer'
+                      >
+                        <Archive className='w-3.5 h-3.5' />
+                        <span>{t('chapterManagement.archive')}</span>
+                      </button>
+                    )}
+                    <button
+                      type='button'
                       onClick={() => {
                         setToolsMenuOpen(false);
                         if (chapter) setDeleteTargetChapter(chapter);
@@ -1202,6 +1313,7 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
       )}
 
       {renderCreateChapterModal}
+      {archivedModal}
 
       {editChapterOpen && chapter && (
         <Modal
@@ -1211,6 +1323,30 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
           closeLabel='Đóng'
         >
           <form onSubmit={handleUpdateChapter} className='space-y-3 text-xs'>
+            <div>
+              <label
+                htmlFor='edit-chapter-number'
+                className='block font-semibold text-stone-700 mb-1'
+              >
+                {t('chapterManagement.numberLabel')}
+              </label>
+              <input
+                id='edit-chapter-number'
+                type='number'
+                min={0.1}
+                step={0.1}
+                required
+                disabled={!isPreProduction}
+                value={formChapterNumber}
+                onChange={(e) => setFormChapterNumber(Number(e.target.value))}
+                className='w-full px-3 py-2 rounded-lg border border-stone-200 disabled:bg-stone-100 disabled:text-stone-500'
+              />
+              <p className='mt-1 text-xs text-stone-500'>
+                {isPreProduction
+                  ? t('chapterManagement.numberWarn')
+                  : t('chapterManagement.numberLocked')}
+              </p>
+            </div>
             <div>
               <label className='block font-semibold text-stone-700 mb-1'>Tên chương</label>
               <input

@@ -122,7 +122,9 @@
       "recallScriptFailed": "Failed to recall script for editing.",
       "startProductionFailed": "Failed to start chapter production.",
       "closeScriptCommentFailed": "Failed to close script comment.",
-      "withdrawScriptCommentFailed": "Failed to withdraw script comment."
+      "withdrawScriptCommentFailed": "Failed to withdraw script comment.",
+      "archiveFailed": "Could not archive the chapter.",
+      "restoreFailed": "Could not restore the chapter."
     },
     "element": {
       "layerBackground": "Background",

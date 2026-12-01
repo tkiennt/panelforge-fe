@@ -78,7 +78,7 @@ export interface SubmitChapterScriptResult {
 }
 
 export type ChapterStatus =
-  'PreProduction' | 'InProduction' | 'ChapterApproved' | 'HandedOffAndPublished';
+  'PreProduction' | 'InProduction' | 'ChapterApproved' | 'HandedOffAndPublished' | 'Archived';
 
 export interface ProductionPageAssignmentRequest {
   artistId: string;
@@ -393,6 +393,8 @@ export interface UpdateChapterRequest {
   outline?: string | null;
   /** `versionVector` của chương lúc mở form (BR-11): lệch thì BE trả 409 thay vì đè. */
   expectedChapterVersion?: number;
+  /** SCR-43: số chương (tối đa 1 chữ số thập phân), chỉ đổi được khi PreProduction. */
+  chapterNumber?: number;
 }
 
 export type ChapterReviewAction =
@@ -496,10 +498,11 @@ export const chapterService = {
     seriesId: string,
     pageIndex = 1,
     pageSize = 20,
+    archived = false,
   ): Promise<PagedResult<ChapterDto>> => {
     try {
       const response = await axiosClient.get(`/series/${seriesId}/chapters`, {
-        params: { pageIndex, pageSize },
+        params: archived ? { pageIndex, pageSize, archived } : { pageIndex, pageSize },
       });
       return response.data;
     } catch (error) {
@@ -546,6 +549,24 @@ export const chapterService = {
   /**
    * Xóa mềm chương (DELETE /api/chapters/{chapterId})
    */
+  /** REL-11: lưu trữ chương đã có dữ liệu (POST /api/chapters/{id}/archive). */
+  archiveChapter: async (chapterId: string): Promise<void> => {
+    try {
+      await axiosClient.post(`/chapters/${chapterId}/archive`);
+    } catch (error) {
+      throw new Error(extractError(error, translate('errors.services.chapter.archiveFailed')));
+    }
+  },
+
+  /** REL-11: khôi phục chương đã lưu trữ (POST /api/chapters/{id}/restore). */
+  restoreChapter: async (chapterId: string): Promise<void> => {
+    try {
+      await axiosClient.post(`/chapters/${chapterId}/restore`);
+    } catch (error) {
+      throw new Error(extractError(error, translate('errors.services.chapter.restoreFailed')));
+    }
+  },
+
   deleteChapter: async (chapterId: string): Promise<void> => {
     try {
       await axiosClient.delete(`/chapters/${chapterId}`);
