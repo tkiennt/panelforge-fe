@@ -669,7 +669,7 @@ export function AppShell({
 
         return [
           {
-            section: t('navigation.sidebar.chapterProduction', 'SẢN XUẤT CHƯƠNG'),
+            section: t('navigation.sections.seriesResources', 'TÀI NGUYÊN SERIES'),
             items: [
               {
                 icon: LayoutDashboard,
