@@ -12,6 +12,8 @@ export interface LettererDeskPageItem {
   pageNumber: number;
   /** Dòng phụ, vd "3/5 bóng" hoặc "Chờ duyệt bố cục". */
   detail?: string;
+  /** Nhãn nổi bật cho trang mình phụ trách. */
+  badge?: string;
   status?: { label: string; tone: DashboardTone };
 }
 
@@ -185,6 +187,11 @@ export const LettererDeskShell: React.FC<LettererDeskShellProps> = ({
                           `Trang ${p.pageNumber}`,
                         )}
                       </span>
+                      {p.badge && (
+                        <span className='self-start rounded-full border border-orange-200 bg-orange-50 px-1.5 text-xs font-semibold text-orange-700'>
+                          {p.badge}
+                        </span>
+                      )}
                       {p.detail && <span className='truncate text-stone-500'>{p.detail}</span>}
                       {p.status && (
                         <span

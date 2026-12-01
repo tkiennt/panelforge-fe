@@ -73,6 +73,7 @@ export const makeElement = (over: Partial<TranslationElementDto> = {}): Translat
 
 const mockPage: TranslationWorkspacePageDto = {
   pageId: 'p-1',
+  canEdit: true,
   pageNumber: 1,
   widthPx: 1200,
   heightPx: 1800,
