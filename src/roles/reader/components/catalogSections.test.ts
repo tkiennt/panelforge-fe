@@ -5,6 +5,7 @@ import {
   groupByStudio,
   groupByUpdateDay,
   isRecentlyUpdated,
+  latestChapters,
   pickFeatured,
   rankByViews,
 } from './catalogSections';
@@ -88,5 +89,16 @@ describe('catalogSections', () => {
         series('c', { genre: 'Horror' }),
       ]),
     ).toEqual(['Fantasy', 'Horror']);
+  });
+});
+
+describe('latestChapters', () => {
+  it('returns newest chapters first and respects the limit', () => {
+    const chapters = [1, 4, 2, 3].map((n) => ({ id: 'c' + n, chapterNumber: n }));
+    expect(latestChapters(chapters, 2).map((c) => c.chapterNumber)).toEqual([4, 3]);
+  });
+
+  it('handles missing chapters', () => {
+    expect(latestChapters(undefined)).toEqual([]);
   });
 });

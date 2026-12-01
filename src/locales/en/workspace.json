@@ -364,7 +364,15 @@
       "creatorTitle": "Want to make comics?",
       "creatorDesc": "Open a Studio and invite writers, artists, letterers and editors to work on each chapter.",
       "creatorDescFrom": "Open a Studio from {price} and invite writers, artists, letterers and editors to work on each chapter.",
-      "creatorCta": "See pricing"
+      "creatorCta": "See pricing",
+      "readNow": "Read now",
+      "chapterBadge": "Ch. {number}",
+      "recentChapter": "Chapter {number}",
+      "rankingPeriodLabel": "Ranking period",
+      "viewsShort": "{count} views",
+      "appStripTitle": "PanelForge on your phone",
+      "appStripDesc": "The PanelForge reading app for mobile is on its way. You can keep reading in your browser meanwhile.",
+      "appStripSoon": "Coming soon"
     },
     "layout": {
       "backToStudio": "Back to Studio",

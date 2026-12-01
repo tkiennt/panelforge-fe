@@ -364,7 +364,15 @@
       "creatorTitle": "Bạn muốn làm truyện?",
       "creatorDesc": "Mở Studio, mời biên kịch, họa sĩ, người chèn chữ và biên tập viên cùng làm từng chương.",
       "creatorDescFrom": "Mở Studio từ {price}, mời biên kịch, họa sĩ, người chèn chữ và biên tập viên cùng làm từng chương.",
-      "creatorCta": "Xem bảng giá"
+      "creatorCta": "Xem bảng giá",
+      "readNow": "Đọc ngay",
+      "chapterBadge": "Chương {number}",
+      "recentChapter": "Chương {number}",
+      "rankingPeriodLabel": "Kỳ xếp hạng",
+      "viewsShort": "{count} lượt đọc",
+      "appStripTitle": "PanelForge trên điện thoại",
+      "appStripDesc": "Ứng dụng đọc truyện PanelForge cho di động đang được hoàn thiện. Bạn vẫn có thể đọc ngay trên trình duyệt.",
+      "appStripSoon": "Sắp ra mắt"
     },
     "layout": {
       "backToStudio": "Về Studio",
