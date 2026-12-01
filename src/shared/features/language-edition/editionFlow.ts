@@ -41,6 +41,9 @@ export const buildTranslationDeskUrl = (
   lang: string,
 ) => `/workspaces/${workspaceId}/series/${seriesId}/chapters/${chapterId}/translate/${lang}`;
 
-/** Vai trò Series được nhận làm bản dịch (Letterer, Writer hoặc Artist). */
+/** Quyết định 11: chỉ Letterer của Series được giao làm bản dịch. */
 export const isTranslationAssigneeRole = (role?: string | null) =>
-  ['letterer', 'writer', 'artist'].includes((role ?? '').toLowerCase());
+  (role ?? '').toLowerCase() === 'letterer';
+
+export const editionPagesKey = (chapterId: string, lang: string) =>
+  ['edition-pages', chapterId, lang] as const;

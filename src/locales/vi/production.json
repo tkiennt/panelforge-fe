@@ -2784,7 +2784,7 @@
     "openTitle": "Mở bản {lang} cho Chương {number}",
     "reassignTitle": "Đổi người làm bản dịch",
     "openHint": "Ấn bản rẽ nhánh từ bản gốc đã duyệt. Tranh và chữ gốc giữ nguyên, không mở lại giai đoạn nào; bóng thoại gốc được chép sang làm điểm bắt đầu.",
-    "assigneeLabel": "Người làm (Letterer, Writer hoặc Artist của Series)",
+    "assigneeLabel": "Người phụ trách chính (Letterer của Series)",
     "assigneePlaceholder": "Chọn người làm",
     "openConfirm": "Mở và giao",
     "reassignConfirm": "Đổi người làm",
@@ -2826,6 +2826,38 @@
       "reviewComment": "Nhận xét cho người dịch",
       "reviewApprove": "Đạt",
       "reviewRequestChange": "Yêu cầu sửa"
+    },
+    "leadAssignee": "Phụ trách chính: {name}",
+    "reassignLeadBtn": "Đổi người phụ trách chính",
+    "pages": {
+      "title": "Chia trang cho người dịch",
+      "hint": "Mỗi trang một người dịch. Trang chưa chia thuộc người phụ trách chính ({lead}).",
+      "peopleAria": "Người dịch và các trang",
+      "gridAria": "Các trang của ấn bản",
+      "lead": "phụ trách chính",
+      "personPages": "tr. {pages}",
+      "selectPersonHint": "Chọn các trang chưa nộp của người này",
+      "unassigned": "Chưa có người",
+      "pageLabel": "Trang {n}",
+      "lockedHint": "Trang đang chờ duyệt hoặc đã duyệt, giữ người đã làm",
+      "lockedNote": "{n} trang đang chờ duyệt hoặc đã duyệt nên không đổi người được.",
+      "selected": "Đã chọn {n} trang",
+      "assigneeLabel": "Giao cho Letterer",
+      "assignBtn": "Giao {n} trang",
+      "toLeadBtn": "Trả về phụ trách chính",
+      "clear": "Bỏ chọn",
+      "assignedToast": "Đã giao {n} trang cho {name}",
+      "loadError": "Không tải được danh sách trang.",
+      "retry": "Thử lại",
+      "noPages": "Chương chưa có trang.",
+      "membersError": "Không tải được danh sách Letterer của series.",
+      "state": {
+        "NotStarted": "Chưa dịch",
+        "InProgress": "Đang dịch",
+        "Submitted": "Chờ duyệt",
+        "Approved": "Đã duyệt",
+        "ReworkRequired": "Cần sửa"
+      }
     }
   },
   "scriptTab": {
@@ -3630,7 +3662,10 @@
       "rework": "Cần sửa",
       "inProgress": "Đang dịch",
       "notStarted": "Chưa dịch"
-    }
+    },
+    "myPages": "Trang của bạn: {pages}",
+    "leadAssignee": "Phụ trách chính",
+    "allReassigned": "Đã chia hết trang cho người khác"
   },
   "lettererScript": {
     "error": "Không tải được kịch bản",
@@ -3730,7 +3765,15 @@
     "placeSfx": "Đặt {count} SFX từ kịch bản",
     "placedSfxResult": "Đã đặt {count}/{total} SFX",
     "placedCount": "{placed}/{total} đã đặt",
-    "suggestedPage": "Đã dời {count} bóng sang chỗ thoáng — kiểm tra lại"
+    "suggestedPage": "Đã dời {count} bóng sang chỗ thoáng — kiểm tra lại",
+    "readOnlyReason": {
+      "noCell": "Trang này chưa có ô Chữ nên chưa sửa được",
+      "notMine": "Ô Chữ của trang này thuộc người khác",
+      "notStarted": "Bấm Bắt đầu để kéo và đổi cỡ bóng",
+      "submitted": "Ô Chữ đã nộp, đang chờ duyệt",
+      "done": "Ô Chữ đã duyệt, không sửa được nữa"
+    },
+    "startCell": "Bắt đầu"
   },
   "lettererProps": {
     "title": "Thuộc tính thoại",
@@ -3883,7 +3926,9 @@
     "approvedEditDesc": "Trang này đã được Editor duyệt. Sửa bản dịch sẽ đưa trang về chờ duyệt và báo cho Producer, Editor.",
     "approvedEditConfirm": "Vẫn sửa",
     "kCode": "K{n}",
-    "sfxChip": "SFX"
+    "sfxChip": "SFX",
+    "notMyPage": "Trang này do {name} dịch",
+    "mineBadge": "Của bạn"
   },
   "progressErrorTitle": "Không tải được tiến độ chương",
   "previewFeedbackButton": "Phản hồi xem trước",

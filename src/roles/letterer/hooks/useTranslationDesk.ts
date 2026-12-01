@@ -192,7 +192,7 @@ export function useTranslationDesk({
 
   const pageStatus = pageId ? (statusByPageId.get(pageId) ?? null) : null;
   const isSubmitted = pageStatus?.status === 'Submitted';
-  const readOnly = !canWrite || !ws?.canEdit || Boolean(forbidden) || isSubmitted;
+  const readOnly = !canWrite || !page?.canEdit || Boolean(forbidden) || isSubmitted;
 
   const reload = useCallback(
     () =>

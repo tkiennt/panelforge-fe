@@ -61,7 +61,7 @@ const renderTabs = (chapterStatus: string) =>
 describe('ChapterLanguageEditions (BR-34)', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('opens the edition for a Letterer/Writer/Artist of the series once the chapter is approved', async () => {
+  it('opens the edition for a Letterer of the series once the chapter is approved', async () => {
     svc.getChapterEditions.mockResolvedValue([
       edition({ languageCode: 'vi', status: 'Approved' }),
       edition(),

@@ -360,6 +360,7 @@
       "reopenFailed": "Failed to reopen translated edition.",
       "openFailed": "Failed to open the translated edition.",
       "assignFailed": "Failed to change the translation assignee.",
+      "assignPagesFailed": "Failed to assign pages to the translator.",
       "workspaceFailed": "Could not load the translation desk.",
       "tasksFailed": "Could not load your translation work.",
       "pagesFailed": "Could not load per-page translation status.",

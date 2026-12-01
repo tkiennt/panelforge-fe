@@ -198,6 +198,8 @@ describe('useLettererTodos (L01 §2.3)', () => {
       isSourceOutdated: false,
       lastReviewComment: null,
       pageCount: 20,
+      isLead: false,
+      myPageNumbers: [],
     };
 
     vi.mocked(assignmentService.getMyTaskLots).mockResolvedValue([lotWithDue]);
@@ -246,6 +248,8 @@ describe('useLettererTodos (L01 §2.3)', () => {
       isSourceOutdated: false,
       lastReviewComment: null,
       pageCount: 15,
+      isLead: false,
+      myPageNumbers: [],
     };
 
     const editionWsOther: EditionTaskDto = {
@@ -262,6 +266,8 @@ describe('useLettererTodos (L01 §2.3)', () => {
       isSourceOutdated: false,
       lastReviewComment: null,
       pageCount: 18,
+      isLead: false,
+      myPageNumbers: [],
     };
 
     vi.mocked(assignmentService.getMyTaskLots).mockResolvedValue([lotWs1]);

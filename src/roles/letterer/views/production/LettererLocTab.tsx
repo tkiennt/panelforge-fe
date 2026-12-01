@@ -24,6 +24,7 @@ import {
   type DashboardTone,
 } from '@/shared/ui/dashboard/statusTokens';
 import { useToast } from '@/shared/context/ToastContext';
+import { formatPageRanges } from '@/shared/lib/taskGridSelection';
 
 const PAGE_STATE_ORDER: PageTranslationStatus[] = [
   'Approved',
@@ -192,6 +193,23 @@ const EditionCard: React.FC<EditionCardProps> = ({
           {statusLabel}
         </span>
       </header>
+
+      {(task.isLead || task.myPageNumbers.length > 0) && (
+        <p className='flex flex-wrap items-center gap-x-2 text-xs text-stone-600'>
+          {task.isLead && (
+            <span className='rounded-full border border-orange-200 bg-orange-50 px-2 font-semibold text-orange-700'>
+              {t('production.lettererLoc.leadAssignee')}
+            </span>
+          )}
+          <span>
+            {task.myPageNumbers.length > 0
+              ? t('production.lettererLoc.myPages', {
+                  pages: formatPageRanges(task.myPageNumbers, ''),
+                })
+              : t('production.lettererLoc.allReassigned')}
+          </span>
+        </p>
+      )}
 
       {pagesQuery.isLoading ? (
         <div className='space-y-2'>

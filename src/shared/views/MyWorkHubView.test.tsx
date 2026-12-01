@@ -147,6 +147,8 @@ describe('MyWorkHubView', () => {
         status: 'Draft',
         isSourceOutdated: false,
         pageCount: 10,
+        isLead: false,
+        myPageNumbers: [1, 2, 3, 7],
       },
       {
         editionId: 'ed2',
@@ -160,6 +162,8 @@ describe('MyWorkHubView', () => {
         status: 'Draft',
         isSourceOutdated: false,
         pageCount: 5,
+        isLead: false,
+        myPageNumbers: [],
       },
     ];
     vi.mocked(chapterEditionService.getMyEditionTasks).mockResolvedValue(editionList);
