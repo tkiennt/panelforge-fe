@@ -286,7 +286,8 @@
     "pipeline": "Pipeline",
     "review": "Page Review",
     "translations": "Translations",
-    "read": "Read chapter"
+    "read": "Read chapter",
+    "grid": "Assignments"
   },
   "canvas": {
     "title": "Panel Layout",
@@ -3282,7 +3283,10 @@
     "assignSuccessTitle": "Assignment updated",
     "assignSuccessDesc": "Assigned {count} tasks to {name}",
     "conflictTitle": "Data conflict",
-    "conflictDesc": "Task grid was updated by someone else. Reloading..."
+    "conflictDesc": "Task grid was updated by someone else. Reloading...",
+    "loading": "Loading task grid...",
+    "unassigned": "Unassigned",
+    "dueOn": "Due {date}"
   },
   "readTab": {
     "noPagesTitle": "Chapter {number} has no drawn pages yet.",

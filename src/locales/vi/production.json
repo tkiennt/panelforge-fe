@@ -286,7 +286,8 @@
     "pipeline": "Pipeline",
     "review": "Duyệt trang",
     "translations": "Bản dịch",
-    "read": "Đọc chương"
+    "read": "Đọc chương",
+    "grid": "Phân công"
   },
   "canvas": {
     "title": "Bố Cục Khung Tranh (Panels)",
@@ -3282,7 +3283,10 @@
     "assignSuccessTitle": "Phân công việc",
     "assignSuccessDesc": "Đã giao {count} việc cho {name}",
     "conflictTitle": "Xung đột dữ liệu",
-    "conflictDesc": "Lưới công việc đã được cập nhật bởi người khác. Đang tải lại..."
+    "conflictDesc": "Lưới công việc đã được cập nhật bởi người khác. Đang tải lại...",
+    "loading": "Đang tải lưới công đoạn...",
+    "unassigned": "Chưa giao",
+    "dueOn": "Hạn {date}"
   },
   "readTab": {
     "noPagesTitle": "Chương {number} chưa có trang vẽ.",
