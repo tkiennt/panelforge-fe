@@ -99,7 +99,11 @@ export const ReaderLibraryView: React.FC = () => {
     if (!info) return null;
     return (
       <li key={id} className='relative'>
-        <Link to={catalogSeriesPath(id)} className='group flex flex-col gap-2'>
+        <Link
+          to={catalogSeriesPath(id)}
+          state={{ catalogBackTo: '/catalog/library' }}
+          className='group flex flex-col gap-2'
+        >
           <SeriesCover title={info.title} coverUrl={info.coverUrl} className='shadow-xs' />
           <div className='min-w-0'>
             <p className='truncate text-sm font-semibold text-stone-900 group-hover:text-[#EA580C]'>

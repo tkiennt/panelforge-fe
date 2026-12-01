@@ -70,6 +70,7 @@ export const PublicCatalogView: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get('tab') as CatalogTab | null;
   const tab: CatalogTab = tabParam && CATALOG_TABS.includes(tabParam) ? tabParam : 'home';
+  const catalogBackTo = tab === 'home' ? '/catalog' : `/catalog?tab=${tab}`;
   const setTab = useCallback(
     (next: CatalogTab) =>
       setSearchParams(
@@ -182,11 +183,13 @@ export const PublicCatalogView: React.FC = () => {
   const legacySeries = searchParams.get('series');
   const legacyChapter = searchParams.get('chapter');
   useEffect(() => {
-    if (legacyChapter) navigate(catalogReadPath(legacyChapter), { replace: true });
-    else if (legacySeries) navigate(catalogSeriesPath(legacySeries), { replace: true });
-  }, [legacySeries, legacyChapter, navigate]);
+    const options = { replace: true, state: { catalogBackTo } };
+    if (legacyChapter) navigate(catalogReadPath(legacyChapter), options);
+    else if (legacySeries) navigate(catalogSeriesPath(legacySeries), options);
+  }, [legacySeries, legacyChapter, navigate, catalogBackTo]);
 
-  const openDetail = (seriesId: string) => navigate(catalogSeriesPath(seriesId));
+  const openDetail = (seriesId: string) =>
+    navigate(catalogSeriesPath(seriesId), { state: { catalogBackTo } });
 
   useEffect(() => {
     if (!isSignedIn) return;
@@ -495,7 +498,9 @@ export const PublicCatalogView: React.FC = () => {
             history={library.history}
             seriesById={seriesById}
             onContinue={(h) =>
-              navigate(catalogReadPath(h.chapterId, { lang: h.language, page: h.lastPageNumber }))
+              navigate(catalogReadPath(h.chapterId, { lang: h.language, page: h.lastPageNumber }), {
+                state: { catalogBackTo },
+              })
             }
           />
         )}

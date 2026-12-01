@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { TransformComponent, TransformWrapper } from 'react-zoom-pan-pinch';
 import {
   AlertCircle,
@@ -31,7 +31,7 @@ import { userService } from '@/services/user.service';
 import { formatContentLanguageName } from '@/shared/lib/multilingual';
 import { useTranslation } from '@/lib/i18n';
 import { UnlockEditionModal, type UnlockTarget } from '../components/UnlockEditionModal';
-import { catalogReadPath, catalogSeriesPath } from '../readerPaths';
+import { catalogBackPath, catalogReadPath, catalogSeriesPath } from '../readerPaths';
 
 type ViewMode = 'single' | 'vertical';
 type FitMode = 'height' | 'width';
@@ -120,6 +120,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
   const { chapterId = '' } = useParams<{ chapterId: string }>();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const catalogBackTo = catalogBackPath(useLocation().state);
   const { t, lang: uiLang } = useTranslation();
 
   const langParam = searchParams.get('lang');
@@ -296,15 +297,18 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
   const goToChapter = useCallback(
     (target: PublicChapterDto | null) => {
       if (!target) return;
-      navigate(catalogReadPath(target.id, { lang: activeLang }));
+      navigate(catalogReadPath(target.id, { lang: activeLang }), { state: { catalogBackTo } });
     },
-    [navigate, activeLang],
+    [navigate, activeLang, catalogBackTo],
   );
 
   const backToSeries = useCallback(() => {
-    if (seriesId) navigate(catalogSeriesPath(seriesId));
-    else navigate('/catalog');
-  }, [navigate, seriesId]);
+    if (seriesId) {
+      navigate(catalogSeriesPath(seriesId), { replace: true, state: { catalogBackTo } });
+    } else {
+      navigate(catalogBackTo, { replace: true });
+    }
+  }, [navigate, seriesId, catalogBackTo]);
 
   // ─── Điều hướng trang ───────────────────────────────────────────────────
   const scrollToPage = useCallback((index: number, smooth = true) => {
@@ -410,6 +414,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
       catalogReadPath(chapterId, { lang: code, page: data?.pages[currentPageIndex]?.pageNumber }),
       {
         replace: true,
+        state: { catalogBackTo },
       },
     );
   };
@@ -681,6 +686,8 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
             {seriesId ? (
               <Link
                 to={catalogSeriesPath(seriesId)}
+                replace
+                state={{ catalogBackTo }}
                 className='block truncate text-sm font-bold text-white hover:text-orange-300'
               >
                 {data?.seriesTitle}
@@ -1069,7 +1076,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
             lang: unlockTarget.language,
             page: String(unlockTarget.page),
           });
-          navigate(`/catalog/wallet?${params}`);
+          navigate(`/catalog/wallet?${params}`, { state: { catalogBackTo } });
         }}
       />
     </div>

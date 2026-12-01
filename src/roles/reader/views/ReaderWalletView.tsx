@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { RevealGrid } from '../components/Reveal';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { CheckCircle2, Copy, QrCode, RefreshCw, Wallet } from 'lucide-react';
 import { Alert, Button, Card, CardBody, CardHeader, EmptyState, Skeleton } from '@/shared/ui';
 import {
@@ -11,7 +11,7 @@ import {
   walletService,
 } from '@/services/wallet.service';
 import { useTranslation } from '@/lib/i18n';
-import { catalogReadPath } from '../readerPaths';
+import { catalogBackPath, catalogReadPath } from '../readerPaths';
 
 const PRESETS = [20_000, 50_000, 100_000, 200_000, 500_000];
 const POLL_MS = 3000;
@@ -64,6 +64,7 @@ export const ReaderWalletView: React.FC = () => {
     [lang],
   );
   const [params] = useSearchParams();
+  const catalogBackTo = catalogBackPath(useLocation().state);
   const chapterId = params.get('chapter');
   const page = Number(params.get('page'));
   const chapterLink = chapterId
@@ -303,6 +304,7 @@ export const ReaderWalletView: React.FC = () => {
                   <Link
                     to={chapterLink}
                     replace
+                    state={{ catalogBackTo }}
                     className='btn-cta-primary rounded-full px-4 py-2 text-sm font-semibold'
                   >
                     {t('workspace.reader.wallet.backToChapter')}

@@ -201,6 +201,30 @@ test('Quay lại đúng chương và trang sau khi nạp ví bằng dữ liệu 
   await expect(page.getByRole('img', { name: 'Trang 2', exact: true })).toBeVisible();
 });
 
+test('Quay lại từ chi tiết bộ truyện trở về tab danh mục sau khi đọc chương', async ({ page }) => {
+  const browse = '/catalog?tab=browse';
+  const detail = '/catalog/series/' + seriesId;
+  const chapter = '/catalog/read/' + chapterId;
+  await page.goto(browse);
+  await page
+    .getByRole('button', { name: new RegExp(title) })
+    .first()
+    .click();
+  await expect(page).toHaveURL(new RegExp(detail + '$'));
+  await page.getByRole('link', { name: /Đọc tiếp · Chương 1/i }).click();
+  await expect(page).toHaveURL(new RegExp(chapter + '\\?'));
+  await page.getByRole('button', { name: 'Về trang bộ truyện' }).click();
+  await expect(page).toHaveURL(new RegExp(detail + '$'));
+  await page.getByRole('link', { name: 'Quay lại', exact: true }).click();
+  await expect(page).toHaveURL(/\/catalog\?tab=browse$/);
+
+  await page.goto(chapter + '?lang=vi');
+  await page.getByRole('button', { name: 'Về trang bộ truyện' }).click();
+  await expect(page).toHaveURL(new RegExp(detail + '$'));
+  await page.getByRole('link', { name: 'Quay lại', exact: true }).click();
+  await expect(page).toHaveURL(/\/catalog$/);
+});
+
 test('Thanh bộ lọc vẫn thấy rõ bên dưới thanh tab khi cuộn', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 740 });
   await page.goto('/catalog?tab=browse');
