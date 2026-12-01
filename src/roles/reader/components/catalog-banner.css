@@ -607,8 +607,19 @@
   color: var(--banner-ribbon-ink);
 }
 
-.pf-genre-ribbon--sticky {
+.pf-genre-ribbon-sticky {
   position: sticky;
-  top: 7.5rem;
-  z-index: 15;
+  /* Dưới header (3.5rem) và thanh tab catalog. */
+  top: 6.75rem;
+}
+
+.pf-genre-ribbon-outer--flat {
+  margin-top: 1.5rem;
+}
+
+@media (max-width: 639px) {
+  /* Thanh tab xuống dòng ô tìm kiếm nên cao hơn. */
+  .pf-genre-ribbon-sticky {
+    top: 9.5rem;
+  }
 }

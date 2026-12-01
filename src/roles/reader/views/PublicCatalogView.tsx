@@ -617,15 +617,6 @@ export const PublicCatalogView: React.FC = () => {
 
   const browseTab = () => (
     <div className='space-y-6'>
-      {genres.length > 0 && (
-        <GenreRibbon
-          genres={genres}
-          active={genre}
-          onSelect={selectGenre}
-          onBrowseAll={() => selectGenre('')}
-          className='pf-genre-ribbon--sticky'
-        />
-      )}
       {withRanking(
         <div className='space-y-6'>
           {sectionHeader(
@@ -693,6 +684,8 @@ export const PublicCatalogView: React.FC = () => {
     </div>
   );
 
+  const heroShown = tab === 'home' && !homeLoading && homeList.length > 0 && !!featured;
+
   return (
     <>
       <div className='sticky top-14 z-20 border-b border-stone-200/80 bg-white'>
@@ -721,7 +714,7 @@ export const PublicCatalogView: React.FC = () => {
         </div>
       </div>
 
-      {tab === 'home' && !homeLoading && homeList.length > 0 && featured && (
+      {heroShown && (
         <CatalogHero
           items={heroItems}
           onOpen={openDetail}
@@ -730,18 +723,28 @@ export const PublicCatalogView: React.FC = () => {
               count: item.publishedChapterCount,
             })
           }
-          genres={genres}
-          onSelectGenre={(g) => {
-            setGenre(g);
-            setPageIndex(1);
-            setTab('browse');
-          }}
-          onBrowseAll={() => {
-            setGenre('');
-            setPageIndex(1);
-            setTab('browse');
-          }}
         />
+      )}
+
+      {(tab === 'home' || tab === 'browse') && genres.length > 0 && (
+        <div
+          className={`pf-genre-ribbon-outer pf-genre-ribbon-sticky ${
+            tab === 'home' && heroShown ? '' : 'pf-genre-ribbon-outer--flat'
+          }`}
+        >
+          <GenreRibbon
+            genres={genres}
+            active={tab === 'browse' ? genre : undefined}
+            onSelect={(g) => {
+              selectGenre(g);
+              setTab('browse');
+            }}
+            onBrowseAll={() => {
+              selectGenre('');
+              setTab('browse');
+            }}
+          />
+        </div>
       )}
 
       <main className='mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6'>
