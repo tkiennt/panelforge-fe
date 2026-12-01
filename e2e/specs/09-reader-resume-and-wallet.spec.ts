@@ -30,6 +30,24 @@ test.use({
 test.beforeEach(async ({ page }, testInfo) => {
   const paid = testInfo.title.includes('nạp ví');
   const vertical = testInfo.title.includes('webtoon');
+  const browse = testInfo.title.includes('bộ lọc');
+  const seriesList = browse
+    ? [
+        'Drama / Strategy',
+        'Fantasy',
+        'General',
+        'Kiếm Hiệp / Action',
+        'Mystery / Horror',
+        'Shonen / Action',
+        'Slice of Life',
+      ].map((genre, index) => ({
+        ...series,
+        id: `catalog-test-${index}`,
+        title: `Truyện mẫu ${index + 1}`,
+        genre,
+        publishedChapterCount: index + 1,
+      }))
+    : [series];
   let balanceVnd = 0;
   let unlocked = !paid;
   await page.addInitScript((reader) => {
@@ -44,90 +62,95 @@ test.beforeEach(async ({ page }, testInfo) => {
       body: image,
     }),
   );
-  await page.route((url) => url.pathname.toLowerCase().startsWith('/api/'), async (route) => {
-    const request = route.request();
-    const url = new URL(request.url());
-    const path = url.pathname.toLowerCase();
-    const headers = {
-      'access-control-allow-origin': request.headers().origin ?? 'http://localhost:3000',
-      'access-control-allow-credentials': 'true',
-      'access-control-allow-headers': request.headers()['access-control-request-headers'] ?? '*',
-      'access-control-allow-methods': 'GET, POST, PUT, OPTIONS',
-    };
-    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+  await page.route(
+    (url) => url.pathname.toLowerCase().startsWith('/api/'),
+    async (route) => {
+      const request = route.request();
+      const url = new URL(request.url());
+      const path = url.pathname.toLowerCase();
+      const headers = {
+        'access-control-allow-origin': request.headers().origin ?? 'http://localhost:3000',
+        'access-control-allow-credentials': 'true',
+        'access-control-allow-headers': request.headers()['access-control-request-headers'] ?? '*',
+        'access-control-allow-methods': 'GET, POST, PUT, OPTIONS',
+      };
+      if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
 
-    let data: unknown = [];
-    if (path.endsWith('/auth/me')) data = user;
-    else if (path.endsWith('/landing-context')) data = { suggestedLanding: 'PublicCatalog' };
-    else if (path.endsWith('/catalog/series'))
-      data = { items: [series], totalCount: 1, totalPages: 1 };
-    else if (path.endsWith(`/catalog/series/${seriesId}`))
-      data = { ...series, chapters: [summary] };
-    else if (path.endsWith('/users/me/library'))
-      data = {
-        history: [
-          {
-            seriesId,
-            chapterId,
-            chapterNumber: 1,
-            lastPageNumber: 2,
-            totalPages: 3,
-            language: 'en',
-            readAt: new Date().toISOString(),
-          },
-        ],
-      };
-    else if (path.endsWith(`/catalog/chapters/${chapterId}`)) {
-      const origin = request.headers().origin ?? 'http://localhost:3000';
-      data = {
-        ...summary,
-        seriesId,
-        seriesTitle: title,
-        language: url.searchParams.get('lang') ?? 'vi',
-        readingDirection: vertical ? 'Vertical' : 'LeftToRight',
-        isLocked: paid,
-        isUnlocked: unlocked,
-        priceVnd,
-        pages: [1, 2, 3].map((pageNumber) => {
-          const available = unlocked || pageNumber === 1;
-          return {
-            id: `page-${pageNumber}`,
-            pageNumber,
-            imageUrl: available ? `${origin}/reader-test-image/${pageNumber}.svg` : null,
-            isLocked: !available,
-            isUnlocked: available,
-          };
-        }),
-      };
-    } else if (path.endsWith('/wallet/me')) {
-      data = { balanceVnd, transactions: [], unlockedChapterIds: [] };
-    } else if (path.endsWith('/wallet/topup')) {
-      expect(request.postDataJSON()).toMatchObject({
-        amountVnd: priceVnd,
-        paymentMethod: 'vietqr',
-      });
-      data = {
-        orderId,
-        amountVnd: priceVnd,
-        transferContent: 'TEST ONLY',
-        isCompleted: false,
-        status: 'Pending',
-      };
-    } else if (path.endsWith(`/wallet/transactions/${orderId}/status`)) {
-      balanceVnd = priceVnd;
-      data = { orderCode: orderId, amountVnd: priceVnd, isCompleted: true, status: 'Approved' };
-    } else if (path.endsWith('/wallet/unlock-chapter')) {
-      expect(request.postDataJSON()).toEqual({
-        chapterId,
-        language: 'en',
-        expectedPriceVnd: priceVnd,
-      });
-      unlocked = true;
-      balanceVnd = 0;
-      data = { chapterId, balanceVnd, isUnlocked: true };
-    }
-    await route.fulfill({ headers, json: data });
-  });
+      let data: unknown = [];
+      if (path.endsWith('/auth/me')) data = user;
+      else if (path.endsWith('/landing-context')) data = { suggestedLanding: 'PublicCatalog' };
+      else if (path.endsWith('/catalog/series')) {
+        const genre = url.searchParams.get('genre');
+        const items = genre ? seriesList.filter((item) => item.genre === genre) : seriesList;
+        data = { items, totalCount: items.length, totalPages: 1 };
+      } else if (path.endsWith(`/catalog/series/${seriesId}`))
+        data = { ...series, chapters: [summary] };
+      else if (path.endsWith('/users/me/library'))
+        data = {
+          history: [
+            {
+              seriesId,
+              chapterId,
+              chapterNumber: 1,
+              lastPageNumber: 2,
+              totalPages: 3,
+              language: 'en',
+              readAt: new Date().toISOString(),
+            },
+          ],
+        };
+      else if (path.endsWith(`/catalog/chapters/${chapterId}`)) {
+        const origin = request.headers().origin ?? 'http://localhost:3000';
+        data = {
+          ...summary,
+          seriesId,
+          seriesTitle: title,
+          language: url.searchParams.get('lang') ?? 'vi',
+          readingDirection: vertical ? 'Vertical' : 'LeftToRight',
+          isLocked: paid,
+          isUnlocked: unlocked,
+          priceVnd,
+          pages: [1, 2, 3].map((pageNumber) => {
+            const available = unlocked || pageNumber === 1;
+            return {
+              id: `page-${pageNumber}`,
+              pageNumber,
+              imageUrl: available ? `${origin}/reader-test-image/${pageNumber}.svg` : null,
+              isLocked: !available,
+              isUnlocked: available,
+            };
+          }),
+        };
+      } else if (path.endsWith('/wallet/me')) {
+        data = { balanceVnd, transactions: [], unlockedChapterIds: [] };
+      } else if (path.endsWith('/wallet/topup')) {
+        expect(request.postDataJSON()).toMatchObject({
+          amountVnd: priceVnd,
+          paymentMethod: 'vietqr',
+        });
+        data = {
+          orderId,
+          amountVnd: priceVnd,
+          transferContent: 'TEST ONLY',
+          isCompleted: false,
+          status: 'Pending',
+        };
+      } else if (path.endsWith(`/wallet/transactions/${orderId}/status`)) {
+        balanceVnd = priceVnd;
+        data = { orderCode: orderId, amountVnd: priceVnd, isCompleted: true, status: 'Approved' };
+      } else if (path.endsWith('/wallet/unlock-chapter')) {
+        expect(request.postDataJSON()).toEqual({
+          chapterId,
+          language: 'en',
+          expectedPriceVnd: priceVnd,
+        });
+        unlocked = true;
+        balanceVnd = 0;
+        data = { chapterId, balanceVnd, isUnlocked: true };
+      }
+      await route.fulfill({ headers, json: data });
+    },
+  );
 });
 
 test('Đọc tiếp mở đúng trang và bản tiếng Anh', async ({ page }) => {
@@ -176,4 +199,51 @@ test('Quay lại đúng chương và trang sau khi nạp ví bằng dữ liệu 
     .getByRole('button', { name: /Mở khóa/ })
     .click();
   await expect(page.getByRole('img', { name: 'Trang 2', exact: true })).toBeVisible();
+});
+
+test('Thanh bộ lọc vẫn thấy rõ bên dưới thanh tab khi cuộn', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 1440, height: 740 });
+  await page.goto('/catalog?tab=browse');
+  const filters = page.getByRole('navigation', { name: /thể loại/i });
+  const cards = page.getByRole('main').getByRole('heading', { name: /Truyện mẫu/ });
+  await expect(cards).toHaveCount(7);
+  await expect(filters.getByRole('button', { name: 'Tất cả' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+
+  const firstCard = cards.first();
+  const lastCard = cards.last();
+  const filterBox = (await filters.boundingBox())!;
+  const firstBox = (await firstCard.boundingBox())!;
+  const lastBox = (await lastCard.boundingBox())!;
+  expect(filterBox.y + filterBox.height).toBeLessThan(firstBox.y);
+  expect(lastBox.y).toBeGreaterThan(firstBox.y);
+  await page.evaluate(() => window.scrollTo(0, 250));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  await expect.poll(async () => (await filters.boundingBox())!.y).toBeCloseTo(filterBox.y, 0);
+  await page.screenshot({
+    path: testInfo.outputPath('catalog-desktop.png'),
+    animations: 'disabled',
+  });
+
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  const mobileCard = firstCard.locator('xpath=ancestor::button');
+  await expect.poll(async () => (await mobileCard.boundingBox())?.width).toBeGreaterThan(340);
+  const beforeScroll = (await filters.boundingBox())!.y;
+  const search = (await page.getByRole('searchbox').boundingBox())!;
+  expect(beforeScroll).toBeGreaterThanOrEqual(search.y + search.height);
+  await page.evaluate(() => window.scrollTo(0, 400));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(300);
+  await expect.poll(async () => (await filters.boundingBox())!.y).toBeCloseTo(beforeScroll, 0);
+  await page.screenshot({
+    path: testInfo.outputPath('catalog-mobile.png'),
+    animations: 'disabled',
+  });
+  const fantasy = filters.getByRole('button', { name: 'Fantasy' });
+  await fantasy.click();
+  await expect(fantasy).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('main').getByRole('heading', { name: 'Fantasy' })).toBeVisible();
 });

@@ -447,12 +447,10 @@
   color: var(--banner-text-muted);
 }
 
-/* Floating overlapping genre ribbon — aligned flush with max-w-7xl (80rem) */
+/* Genre links on the catalog home page. */
 .pf-genre-ribbon-outer {
-  position: relative;
-  z-index: 15;
   margin-inline: auto;
-  margin-top: -1.5rem;
+  margin-top: 1rem;
   max-width: 80rem;
   padding-inline: 1rem;
 }
@@ -607,21 +605,29 @@
   color: var(--banner-ribbon-ink);
 }
 
-.pf-genre-ribbon-sticky {
-  position: sticky;
-  /* Dưới header (3.5rem) và thanh tab catalog. */
-  top: 6.75rem;
+.pf-genre-ribbon--filter {
+  justify-content: flex-start;
+  gap: 0.5rem;
+  border: 1px solid #e7ded1;
+  background: #f1ebe2;
+  box-shadow: none;
+  padding: 0.375rem 0.5rem;
 }
 
-.pf-genre-ribbon-outer--flat {
-  /* Sát dưới thanh tab, trùng vị trí lúc dính để đổi thể loại không bị nhảy. */
-  margin-top: 0;
-  padding-top: 0;
+.pf-genre-ribbon--filter :is(.pf-genre-btn, .pf-genre-all-btn) {
+  background: transparent;
+  color: #57483a;
+  min-height: 2rem;
+  padding: 0.375rem 0.625rem;
+  font-size: 0.8125rem;
 }
 
-@media (max-width: 639px) {
-  /* Thanh tab xuống dòng ô tìm kiếm nên cao hơn. */
-  .pf-genre-ribbon-sticky {
-    top: 9.5rem;
-  }
+.pf-genre-ribbon--filter :is(.pf-genre-btn, .pf-genre-all-btn):hover {
+  background: #e8ded0;
+  transform: none;
+}
+
+.pf-genre-ribbon--filter :is(.pf-genre-btn, .pf-genre-all-btn)[aria-pressed='true'] {
+  background: #a64214;
+  color: #fff;
 }

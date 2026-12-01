@@ -190,23 +190,35 @@ interface GenreRibbonProps {
   active?: string;
   onSelect?: (genre: string) => void;
   onBrowseAll?: () => void;
-  className?: string;
+  variant?: 'ribbon' | 'filter';
 }
 
-/** Dải thể loại màu cam, dùng chung cho trang chủ và trang Tất cả truyện. */
+/** Liên kết thể loại trên trang chủ và bộ lọc trong danh sách truyện. */
 export const GenreRibbon: React.FC<GenreRibbonProps> = ({
   genres,
   active,
   onSelect,
   onBrowseAll,
-  className = '',
+  variant = 'ribbon',
 }) => {
   const { t } = useTranslation();
+  const isFilter = variant === 'filter';
+  const browseAll = onBrowseAll && (
+    <button
+      type='button'
+      onClick={onBrowseAll}
+      aria-pressed={active === undefined ? undefined : active === ''}
+      className='pf-genre-all-btn'
+    >
+      {t('workspace.reader.catalog.genreAll')}
+    </button>
+  );
   return (
     <nav
-      className={`pf-genre-ribbon ${className}`}
+      className={`pf-genre-ribbon${isFilter ? ' pf-genre-ribbon--filter' : ''}`}
       aria-label={t('workspace.reader.catalog.exploreGenres')}
     >
+      {isFilter && browseAll}
       <ul className='pf-genre-list'>
         {genres.map((g) => (
           <li key={g}>
@@ -221,16 +233,7 @@ export const GenreRibbon: React.FC<GenreRibbonProps> = ({
           </li>
         ))}
       </ul>
-      {onBrowseAll && (
-        <button
-          type='button'
-          onClick={onBrowseAll}
-          aria-pressed={active === undefined ? undefined : active === ''}
-          className='pf-genre-all-btn'
-        >
-          {t('workspace.reader.catalog.genreAll')}
-        </button>
-      )}
+      {!isFilter && browseAll}
     </nav>
   );
 };
