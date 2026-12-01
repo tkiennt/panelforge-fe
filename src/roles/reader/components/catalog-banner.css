@@ -614,7 +614,9 @@
 }
 
 .pf-genre-ribbon-outer--flat {
-  margin-top: 1.5rem;
+  /* Sát dưới thanh tab, trùng vị trí lúc dính để đổi thể loại không bị nhảy. */
+  margin-top: 0;
+  padding-top: 0;
 }
 
 @media (max-width: 639px) {
