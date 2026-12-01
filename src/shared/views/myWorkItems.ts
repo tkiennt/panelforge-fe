@@ -2,6 +2,7 @@ import type { MyTaskLotDto, MyWorkStudioDto, TaskGridReviewItemDto } from '@/typ
 import {
   buildArtistDeskUrl,
   buildEditorDeskUrl,
+  buildLettererDeskUrl,
   buildScriptEditorUrl,
   buildTaskReviewUrl,
 } from '@/app/routePaths';
@@ -36,6 +37,11 @@ export const lotHref = (workspaceId: string, lot: MyTaskLotDto): string => {
   if (role === 'EDITOR' || role === 'PRODUCER')
     return buildEditorDeskUrl(workspaceId, lot.seriesId, { chapterId: lot.chapterId });
   const firstPage = lot.tasks.find((c) => c.pageNumber != null)?.pageNumber ?? undefined;
+  if (role === 'LETTERER')
+    return buildLettererDeskUrl(workspaceId, lot.seriesId, {
+      chapterId: lot.chapterId,
+      page: firstPage,
+    });
   return buildArtistDeskUrl(workspaceId, lot.seriesId, {
     chapterId: lot.chapterId,
     page: firstPage,

@@ -1,0 +1,101 @@
+import React from 'react';
+import { describe, it, expect } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import {
+  ChapterStageStepper,
+  buildChapterStageSteps,
+  stageLabel,
+  type StepperStage,
+} from './ChapterStageStepper';
+import type { StageTaskDto } from '@/types';
+
+describe('ChapterStageStepper (L04)', () => {
+  const dummyStages: StepperStage[] = [
+    { id: 'st-sketch', name: 'Phác thảo' },
+    { id: 'st-ink', name: 'Nét & Màu' },
+    { id: 'st-letter', name: 'Đặt chữ', isParallel: true },
+  ];
+
+  it('bước hiện tại có aria-current="step"', () => {
+    // phase 'production', tasks rỗng -> bước Phác thảo là current
+    render(
+      <ChapterStageStepper
+        phase='production'
+        isScriptFrozen={true}
+        stages={dummyStages}
+        gateStageId='st-sketch'
+        tasks={[]}
+      />,
+    );
+
+    const currentStep = screen.getByRole('listitem', { current: 'step' });
+    expect(currentStep).toBeInTheDocument();
+    expect(currentStep).toHaveTextContent('Phác thảo');
+  });
+
+  it('bước Chữ ghi "(song song)" khi isParallel = true', () => {
+    render(
+      <ChapterStageStepper
+        phase='production'
+        isScriptFrozen={true}
+        stages={dummyStages}
+        gateStageId='st-sketch'
+        tasks={[]}
+      />,
+    );
+
+    expect(screen.getByText(/Đặt chữ \(song song\)/i)).toBeInTheDocument();
+  });
+
+  it('chương đã phát hành (phase="published") thì mọi bước đều là done (✓)', () => {
+    const { container } = render(
+      <ChapterStageStepper
+        phase='published'
+        isScriptFrozen={true}
+        stages={dummyStages}
+        gateStageId='st-sketch'
+        tasks={[]}
+      />,
+    );
+
+    const items = screen.getAllByRole('listitem');
+    expect(items.length).toBeGreaterThan(0);
+
+    // Không có bước nào là aria-current
+    expect(screen.queryByRole('listitem', { current: 'step' })).not.toBeInTheDocument();
+
+    // Mỗi listitem có icon check (SVG)
+    for (const item of items) {
+      const svg = item.querySelector('svg');
+      expect(svg).toBeInTheDocument();
+    }
+  });
+
+  it('stageLabel trả về nhãn đúng theo phase và công đoạn', () => {
+    const t = (_key: string, pOrF?: any, fallback?: string) =>
+      typeof pOrF === 'string' ? pOrF : fallback || _key;
+
+    expect(stageLabel('preProduction', null, t)).toBe('Kịch bản');
+    expect(stageLabel('postProduction', null, t)).toBe('Hậu kỳ');
+    expect(stageLabel('published', null, t)).toBe('Phát hành');
+    expect(
+      stageLabel(
+        'production',
+        [
+          {
+            stageId: 'st-1',
+            stageOrder: 1,
+            name: 'Phác thảo',
+            notStarted: 0,
+            inProgress: 1,
+            submitted: 0,
+            inReview: 0,
+            changesRequested: 0,
+            approved: 0,
+          },
+        ],
+        t,
+      ),
+    ).toBe('Phác thảo');
+  });
+});

@@ -945,5 +945,12 @@
     "emptyChapters": "No chapters in this series yet.",
     "chapterMeta": "Chapter {number} • {status}",
     "cumulativeTotalWithCount": "Cumulative total ({count} chapters):"
+  },
+  "lettering": {
+    "keepOut": {
+      "title": "Draw no-text zones on the art (keep faces and hands clear)",
+      "button": "Keep-out",
+      "reload": "Reload"
+    }
   }
 }

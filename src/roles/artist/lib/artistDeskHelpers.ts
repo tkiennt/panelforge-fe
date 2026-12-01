@@ -5,17 +5,9 @@ import type { PipelineStageDto } from '@/services/pipeline.service';
 import type { FocusStageItem } from '@/app/FocusWorkspaceLayout';
 import { stageKindOf } from '@/shared/features/pipeline-board/productionBoard.utils';
 import { getArtistStageKind } from '../utils/artistStage';
-import type { PageStage } from '../components/desk/ArtistPageSidebar';
 
-const CHARACTER_COLORS = [
-  '#F97316',
-  '#06B6D4',
-  '#8B5CF6',
-  '#10B981',
-  '#E11D48',
-  '#D97706',
-  '#2563EB',
-];
+export { getDeterministicColor } from '@/shared/features/lettering/deskScript';
+import type { PageStage } from '../components/desk/ArtistPageSidebar';
 
 export const DEFAULT_ARTIST_STAGES: FocusStageItem[] = [
   { id: 'stage-pencil', label: 'Pencil', key: 'pencil' },
@@ -91,14 +83,6 @@ export function resolveStageKey(stage: Pick<PipelineStageDto, 'name' | 'slug'>):
   if (boardKind === 'letter') return 'lettering';
   if (boardKind === 'color') return 'ink';
   return 'pencil';
-}
-
-export function getDeterministicColor(key: string): string {
-  let hash = 0;
-  for (let i = 0; i < key.length; i++) {
-    hash = (hash * 31 + key.charCodeAt(i)) | 0;
-  }
-  return CHARACTER_COLORS[Math.abs(hash) % CHARACTER_COLORS.length];
 }
 
 // Backend serialises BibleCategory either as its name or its numeric enum value.

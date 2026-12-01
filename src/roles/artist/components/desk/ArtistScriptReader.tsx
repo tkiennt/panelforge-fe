@@ -12,16 +12,11 @@ import {
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { useTranslation } from '@/lib/i18n';
 import type { BibleEntityItem, ScriptLineItem, SidebarChapterOption } from './ArtistCanvaSidebar';
+import type { ChapterPanelRef } from '@/shared/features/lettering/types';
+
+export type { ChapterPanelRef };
 
 type ScriptViewMode = 'current-page' | 'all';
-
-export interface ChapterPanelRef {
-  id: string;
-  pageNumber?: number;
-  panelNumber?: number;
-  direction?: string | null;
-  pageId?: string;
-}
 
 export interface ArtistScriptReaderProps {
   scriptLines: ScriptLineItem[];

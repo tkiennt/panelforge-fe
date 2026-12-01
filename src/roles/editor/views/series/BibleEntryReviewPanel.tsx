@@ -10,7 +10,7 @@ import {
   type BibleEntryRevisionDto,
 } from '@/services/bible.service';
 import { buildSeriesPath } from '@/app/routePaths';
-import { toCategoryKey } from '@/roles/editor/views/production/ScriptBibleSubTab';
+import { toCategoryKey } from '@/shared/features/production/bibleCategory';
 import { formatDate } from '@/shared/ui/dashboard/format';
 import { parseBibleDetails } from '@/shared/features/series-bible/bibleSpec';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';

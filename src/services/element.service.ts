@@ -253,6 +253,14 @@ export const elementService = {
     }
   },
 
+  /** Như getPageSnapshot nhưng để lỗi đi ra ngoài (không trả snapshot rỗng giả). */
+  fetchPageSnapshot: async (pageId: string): Promise<PageSnapshotDto> => {
+    const response = await axiosClient.get(`/pages/${toValidPageGuid(pageId)}/elements`, {
+      params: { includeRemoved: false },
+    });
+    return response.data;
+  },
+
   addElement: async (pageId: string, request: AddElementRequest): Promise<AddElementResponse> => {
     const validPageId = toValidPageGuid(pageId);
     try {

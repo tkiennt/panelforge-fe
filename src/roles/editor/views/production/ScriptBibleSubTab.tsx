@@ -14,22 +14,11 @@ import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
 import { useToast } from '@/shared/context/ToastContext';
 import { EDITOR_DASHBOARD_QUERY_KEY } from '@/roles/editor/hooks/useEditorQueue';
 import { BibleEntryReviewPanel } from '@/roles/editor/views/series/BibleEntryReviewPanel';
+import { toCategoryKey, type BibleCategoryKey } from '@/shared/features/production/bibleCategory';
 
-type CategoryKey = 'char' | 'loc' | 'prop' | 'term' | 'style' | 'plot';
+type CategoryKey = BibleCategoryKey;
 
 const CATEGORY_ORDER: CategoryKey[] = ['char', 'loc', 'prop', 'term', 'style', 'plot'];
-
-const CATEGORY_BY_ENUM: Record<string, CategoryKey> = {
-  character: 'char',
-  location: 'loc',
-  prop: 'prop',
-  terminology: 'term',
-  stylerule: 'style',
-  plotfact: 'plot',
-};
-
-export const toCategoryKey = (category: string | number): CategoryKey =>
-  CATEGORY_BY_ENUM[String(category).toLowerCase()] ?? 'term';
 
 const isCanon = (item: ChapterCastItemDto) =>
   Boolean(item.isCanonLocked || item.boundRevision?.isCanonLocked);

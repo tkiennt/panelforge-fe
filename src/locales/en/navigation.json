@@ -22,11 +22,15 @@
     "qualityReview": "QUALITY REVIEW",
     "seriesResources": "SERIES RESOURCES",
     "production": "PRODUCTION",
+    "publisherOverview": "OVERVIEW",
+    "publisherPublishing": "PUBLISHING",
+    "publisherBusiness": "BUSINESS",
     "studio": "STUDIO",
     "series": "SERIES"
   },
   "badges": {
-    "pendingReview": "pending review"
+    "pendingReview": "pending review",
+    "updating": "updating"
   },
   "writerSections": {
     "overview": "OVERVIEW",
@@ -36,6 +40,7 @@
   },
   "menu": {
     "overview": "Overview",
+    "publisherOverview": "Publishing Overview",
     "reviewQueue": "Review Queue",
     "schedule": "Schedule",
     "dashboard": "Dashboard",
@@ -128,7 +133,9 @@
     "series": "Series",
     "chapters": "Chapter",
     "pages": "Page",
-    "scriptSuffix": "(Script)"
+    "scriptSuffix": "(Script)",
+    "activeSeries": "Active Series",
+    "letterer": "Letterer breadcrumb"
   },
   "sidebar": {
     "collapse": "Collapse navigation",
@@ -241,6 +248,7 @@
     "overview": "Overview",
     "schedule": "Schedule",
     "people": "People",
+    "crew": "Crew",
     "revenue": "Revenue",
     "studioSettings": "Studio settings",
     "seriesResources": "Series resources",
@@ -255,5 +263,23 @@
     "resources": "Resources",
     "studioGroup": "Studio",
     "seriesGroup": "Series"
+  },
+  "letterer": {
+    "myWork": "My Work",
+    "schedule": "Schedule",
+    "backToMyWork": "← My Work",
+    "switchSeries": "Switch Series",
+    "seriesResources": "SERIES RESOURCES",
+    "seriesBible": "Series Bible",
+    "production": "PRODUCTION",
+    "chapterProduction": "Chapter Production",
+    "myGroup": "MY TASKS",
+    "seriesGroup": "SERIES",
+    "noChapters": "No chapters",
+    "resources": "Resources",
+    "tabLetter": "Lettering",
+    "tabLoc": "Translations",
+    "tabScript": "Script",
+    "tabPipe": "Chapter Progress"
   }
 }

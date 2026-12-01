@@ -22,11 +22,15 @@
     "qualityReview": "KIỂM DUYỆT",
     "seriesResources": "TÀI NGUYÊN SERIES",
     "production": "SẢN XUẤT",
+    "publisherOverview": "TỔNG QUAN",
+    "publisherPublishing": "XUẤT BẢN",
+    "publisherBusiness": "KINH DOANH",
     "studio": "STUDIO",
     "series": "SERIES"
   },
   "badges": {
-    "pendingReview": "chờ duyệt"
+    "pendingReview": "chờ duyệt",
+    "updating": "đang cập nhật"
   },
   "writerSections": {
     "overview": "TỔNG QUAN",
@@ -36,6 +40,7 @@
   },
   "menu": {
     "overview": "Tổng quan",
+    "publisherOverview": "Tổng quan xuất bản",
     "reviewQueue": "Cần duyệt",
     "schedule": "Lịch hạn",
     "dashboard": "Dashboard",
@@ -128,7 +133,9 @@
     "series": "Tác phẩm",
     "chapters": "Chương",
     "pages": "Trang",
-    "scriptSuffix": "(Kịch bản)"
+    "scriptSuffix": "(Kịch bản)",
+    "activeSeries": "Active Series",
+    "letterer": "Letterer breadcrumb"
   },
   "sidebar": {
     "collapse": "Thu gọn thanh điều hướng",
@@ -241,6 +248,7 @@
     "overview": "Tổng quan",
     "schedule": "Lịch hạn",
     "people": "Nhân sự",
+    "crew": "Nhân sự",
     "revenue": "Doanh thu",
     "studioSettings": "Cài đặt studio",
     "seriesResources": "Tài nguyên series",
@@ -255,5 +263,23 @@
     "resources": "Tài nguyên",
     "studioGroup": "Studio",
     "seriesGroup": "Series"
+  },
+  "letterer": {
+    "myWork": "Việc của tôi",
+    "schedule": "Lịch hạn",
+    "backToMyWork": "← Việc của tôi",
+    "switchSeries": "Đổi series",
+    "seriesResources": "TÀI NGUYÊN SERIES",
+    "seriesBible": "Series Bible",
+    "production": "SẢN XUẤT",
+    "chapterProduction": "Sản xuất chương",
+    "myGroup": "CỦA TÔI",
+    "seriesGroup": "SERIES",
+    "noChapters": "Chưa có chương",
+    "resources": "Tài nguyên",
+    "tabLetter": "Đặt chữ",
+    "tabLoc": "Bản dịch",
+    "tabScript": "Kịch bản",
+    "tabPipe": "Tiến độ chương"
   }
 }

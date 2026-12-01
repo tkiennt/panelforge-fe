@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, Outlet, matchPath, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowRight,
@@ -33,7 +33,7 @@ import { useTranslation } from '@/lib/i18n';
 import { CurrentUser } from './AppShell';
 import { AppShellSidebar } from './AppShellSidebar';
 import { useSidebarTheme } from './useSidebarTheme';
-import { buildEditorReviewQueueUrl } from './routePaths';
+import { buildEditorReviewQueueUrl, LETTERER_DESK_ROUTE } from './routePaths';
 import {
   FocusHeaderContext,
   useFocusHeaderContext,
@@ -505,6 +505,8 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
       !location.pathname.includes('/editor/desk') &&
       !location.pathname.includes('/review-queue') &&
       !location.pathname.includes('/artist'));
+  // L09: bàn chữ có header và cột riêng, chiếm trọn màn hình
+  const isLettererDesk = matchPath(LETTERER_DESK_ROUTE, location.pathname) !== null;
 
   useEffect(() => {
     let alive = true;
@@ -886,7 +888,7 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
         }`}
         data-testid='focus-workspace-layout'
       >
-        {isZenMode && !isWriterScriptEditor ? (
+        {isLettererDesk ? null : isZenMode && !isWriterScriptEditor ? (
           <div
             data-testid='focus-zen-pill'
             className='absolute top-3 right-4 z-50 animate-in fade-in zoom-in-95 duration-200'
@@ -922,7 +924,7 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
         )}
 
         <div className='flex-1 flex flex-col min-w-0 h-full bg-[#FAF9F5] relative overflow-hidden'>
-          {!isZenMode && (
+          {!isZenMode && !isLettererDesk && (
             <FocusStudioHeaderBar
               workspaceId={workspaceId}
               seriesId={seriesId}

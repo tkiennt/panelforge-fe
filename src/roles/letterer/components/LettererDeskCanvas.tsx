@@ -1,0 +1,143 @@
+import React from 'react';
+import { ImageOff } from 'lucide-react';
+import { useTranslation } from '@/lib/i18n';
+import type { PageDto } from '@/services/page.service';
+import type { PanelDto } from '@/types';
+import { parseBoundingBox } from '@/shared/utils/panelBoundingBox';
+import { Skeleton } from '@/shared/ui/Skeleton';
+import { LetteringBalloonOverlay } from '@/shared/features/lettering/LetteringBalloonOverlay';
+import { KeepOutZoneOverlay } from '@/shared/features/lettering/KeepOutZoneOverlay';
+import type { PageArtworks } from '@/shared/features/lettering/pageArtworks';
+import type { LetteringDesk } from '@/shared/features/lettering/useLetteringDesk';
+
+/** Bề rộng trang ở mức thu phóng 100% (mock `.ws-*`). */
+export const LETTERER_CANVAS_BASE_WIDTH = 480;
+export const LETTERER_CANVAS_SURFACE_ID = 'letterer-canvas-surface';
+
+export interface LettererDeskCanvasProps {
+  page: PageDto;
+  panels: PanelDto[];
+  artworks: PageArtworks | null;
+  isArtworksLoading: boolean;
+  zoom: number;
+  /** Độ đục lớp tranh nền, 0–1. */
+  backgroundOpacity: number;
+  readOnly: boolean;
+  showKeepOut: boolean;
+  activeLang?: string;
+  desk: LetteringDesk;
+}
+
+/** Trang đặt chữ: nền 3 cấp (tranh cả trang → tranh từng khung → trang trắng), vùng cấm, bóng thoại. */
+export const LettererDeskCanvas: React.FC<LettererDeskCanvasProps> = ({
+  page,
+  panels,
+  artworks,
+  isArtworksLoading,
+  zoom,
+  backgroundOpacity,
+  readOnly,
+  showKeepOut,
+  activeLang,
+  desk,
+}) => {
+  const { t } = useTranslation();
+  const pageWidth = page.widthPx || 1200;
+  const pageHeight = page.heightPx || 1800;
+  const { balloons, keepOut } = desk;
+  const panelArtworks = artworks?.panelArtworks ?? {};
+  const panelsWithArt = panels.filter((panel) => panelArtworks[panel.id]);
+
+  return (
+    <div
+      data-testid={LETTERER_CANVAS_SURFACE_ID}
+      className='relative mx-auto shrink-0 overflow-hidden rounded-sm border border-stone-300/80 bg-white shadow-md'
+      style={{
+        width: LETTERER_CANVAS_BASE_WIDTH * zoom,
+        aspectRatio: `${pageWidth} / ${pageHeight}`,
+      }}
+      onClick={() => balloons.setSelectedElementId(null)}
+      onDragOver={(e) => {
+        if (e.dataTransfer.types.includes('application/json')) e.preventDefault();
+      }}
+      onDrop={desk.handleDrop}
+    >
+      <div className='absolute inset-0' style={{ opacity: backgroundOpacity }}>
+        {isArtworksLoading ? (
+          <Skeleton className='h-full w-full rounded-none' />
+        ) : artworks?.fullPage ? (
+          <img
+            src={artworks.fullPage.imageUrl}
+            alt={artworks.fullPage.fileName}
+            width={pageWidth}
+            height={pageHeight}
+            className='pointer-events-none h-full w-full select-none object-contain'
+          />
+        ) : panelsWithArt.length > 0 ? (
+          panelsWithArt.map((panel) => {
+            const box = parseBoundingBox(panel.boundingBox, pageWidth, pageHeight);
+            const art = panelArtworks[panel.id];
+            return (
+              <img
+                key={panel.id}
+                src={art.imageUrl}
+                alt={art.fileName}
+                width={box.pixelW}
+                height={box.pixelH}
+                className='pointer-events-none absolute select-none object-cover'
+                style={{
+                  left: `${(box.pixelX / pageWidth) * 100}%`,
+                  top: `${(box.pixelY / pageHeight) * 100}%`,
+                  width: `${(box.pixelW / pageWidth) * 100}%`,
+                  height: `${(box.pixelH / pageHeight) * 100}%`,
+                }}
+              />
+            );
+          })
+        ) : (
+          <div className='flex h-full w-full flex-col items-center justify-center gap-2 text-xs text-stone-500'>
+            <ImageOff className='h-4 w-4' aria-hidden='true' />
+            {t('production.lettererDesk.noArtwork', 'Chưa có ảnh')}
+          </div>
+        )}
+      </div>
+      {(showKeepOut || keepOut.isDrawingMode) && (
+        <KeepOutZoneOverlay
+          zones={keepOut.zones}
+          pageWidth={pageWidth}
+          pageHeight={pageHeight}
+          isDrawingMode={keepOut.isDrawingMode}
+          readOnly={readOnly}
+          onAddZone={(rect) => void keepOut.addZone(rect)}
+          onDeleteZone={(id) => void keepOut.deleteZone(id)}
+          onExitDrawingMode={() => keepOut.setIsDrawingMode(false)}
+        />
+      )}
+      {balloons.pageElements.length > 0 && (
+        <LetteringBalloonOverlay
+          elements={balloons.pageElements}
+          pageWidth={pageWidth}
+          pageHeight={pageHeight}
+          activeLang={activeLang}
+          selectedId={balloons.selectedElementId}
+          activeGestureId={balloons.draggingId || balloons.resizingId}
+          readOnly={readOnly}
+          keepOutZones={keepOut.zones}
+          showOrder={desk.showBalloonOrder}
+          onSelect={balloons.setSelectedElementId}
+          onScale={balloons.scaleElement}
+          onCopy={balloons.copyElement}
+          onDelete={balloons.deleteElement}
+          onDragStart={balloons.onDragStart}
+          onDragMove={balloons.onDragMove}
+          onDragEnd={balloons.onDragEnd}
+          onResizeStart={balloons.onResizeStart}
+          onResizeMove={balloons.onResizeMove}
+          onResizeEnd={balloons.onResizeEnd}
+          onTailChange={(id, tail) => void balloons.updateElementTail(id, tail)}
+          outline='desk'
+        />
+      )}
+    </div>
+  );
+};

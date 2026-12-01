@@ -352,7 +352,10 @@
       "openFailed": "Mở ấn bản dịch thất bại.",
       "assignFailed": "Đổi người làm bản dịch thất bại.",
       "workspaceFailed": "Không tải được dữ liệu màn dịch.",
-      "tasksFailed": "Không tải được việc dịch của bạn."
+      "tasksFailed": "Không tải được việc dịch của bạn.",
+      "pagesFailed": "Không tải được trạng thái dịch theo trang.",
+      "submitPageFailed": "Không nộp được trang bản dịch.",
+      "recallPageFailed": "Không rút lại được trang bản dịch."
     },
     "user": {
       "getProfileFailed": "Không thể tải thông tin hồ sơ người dùng.",

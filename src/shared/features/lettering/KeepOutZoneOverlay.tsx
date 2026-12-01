@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ShieldAlert, X } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import type { KeepOutZone, Rect } from '@/shared/lib/lettering/keepOutZones';
+import { shouldIgnoreCanvasKey } from './keyboard';
 
 interface KeepOutZoneOverlayProps {
   zones: KeepOutZone[];
@@ -38,7 +39,7 @@ export const KeepOutZoneOverlay: React.FC<KeepOutZoneOverlayProps> = ({
       return;
     }
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && !shouldIgnoreCanvasKey(e)) {
         startRef.current = null;
         setDrawingRect(null);
         onExitDrawingMode?.();

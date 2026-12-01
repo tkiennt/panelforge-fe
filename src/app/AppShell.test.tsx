@@ -82,11 +82,12 @@ describe('AppShell Component', () => {
     expect(scriptLink).toHaveAttribute('title', expect.stringMatching(/chỉ đọc/i));
     expect(within(scriptLink).getByTestId('sidebar-item-readonly-icon')).toBeInTheDocument();
     expect(screen.getByText('Series Bible')).toBeInTheDocument();
-    // Artist không được thấy màn Letterer
-    expect(screen.queryByText('Chèn chữ & Bóng thoại')).not.toBeInTheDocument();
+    // Artist không được thấy điều hướng cấp series của Letterer
+    expect(screen.queryByText('← Việc của tôi')).not.toBeInTheDocument();
+    expect(within(sidebar).queryByText('TÀI NGUYÊN SERIES')).not.toBeInTheDocument();
   });
 
-  it('hiển thị mục "Chèn chữ & Bóng thoại" cho vai trò LETTERER trong ngữ cảnh Series', () => {
+  it('hiển thị mục "Sản xuất chương" cho vai trò LETTERER trong ngữ cảnh Series', () => {
     const lettererUser: CurrentUser = {
       name: 'Lê Văn Chữ',
       role: 'USER',
@@ -98,15 +99,12 @@ describe('AppShell Component', () => {
     renderInRouter(lettererUser, '/workspaces/ws-1/series/ser-1/my-work');
 
     const sidebar = screen.getByTestId('app-shell-sidebar');
-    expect(screen.getByText('Chèn chữ & Bóng thoại')).toBeInTheDocument();
-    expect(screen.getByText('Việc của tôi')).toBeInTheDocument();
+    expect(screen.getByText('Sản xuất chương')).toBeInTheDocument();
+    expect(screen.getByText('← Việc của tôi')).toBeInTheDocument();
     expect(within(sidebar).queryByText('TỔNG QUAN')).not.toBeInTheDocument();
-    expect(screen.queryByText('Kịch bản (chỉ đọc)')).not.toBeInTheDocument();
-    const scriptLink = within(sidebar).getByRole('link', { name: /Kịch bản/i });
-    expect(scriptLink).toHaveAttribute('title', expect.stringMatching(/chỉ đọc/i));
-    expect(within(scriptLink).getByTestId('sidebar-item-readonly-icon')).toBeInTheDocument();
     expect(screen.getByText('Series Bible')).toBeInTheDocument();
-    // Letterer không thấy màn Artist
+    // Letterer không thấy màn Artist hoặc màn cũ
+    expect(screen.queryByText('Chèn chữ & Bóng thoại')).not.toBeInTheDocument();
     expect(screen.queryByText('Bàn vẽ Khung tranh')).not.toBeInTheDocument();
   });
 
@@ -891,5 +889,44 @@ describe('AppShell Component', () => {
     expect(screen.getByText('Nhân sự')).toBeInTheDocument();
     expect(screen.getByText('Doanh thu')).toBeInTheDocument();
     expect(screen.getByText('Cài đặt studio')).toBeInTheDocument();
+  });
+
+  it('LETTERER ngoài Series thấy thanh bên cấp studio có "Việc của tôi", "Lịch hạn" và không có mục của Producer', () => {
+    const lettererUser: CurrentUser = {
+      name: 'Lê Văn Chữ',
+      role: 'USER',
+      workspaceRole: 'LETTERER' as any,
+      activeRoles: ['LETTERER'],
+      avatarInitials: 'LC',
+    };
+
+    renderInRouter(lettererUser, '/workspaces/ws-1/overview');
+
+    const sidebar = screen.getByTestId('app-shell-sidebar');
+    expect(within(sidebar).getByText('Việc của tôi')).toBeInTheDocument();
+    expect(within(sidebar).getByText('Lịch hạn')).toBeInTheDocument();
+    expect(within(sidebar).queryByText('Nhân sự')).not.toBeInTheDocument();
+    expect(within(sidebar).queryByText('Doanh thu')).not.toBeInTheDocument();
+    expect(within(sidebar).queryByText('Cài đặt studio')).not.toBeInTheDocument();
+  });
+
+  it('LETTERER trong Series hiển thị Series Bible và Sản xuất chương, không có mục của Producer', () => {
+    const lettererUser: CurrentUser = {
+      name: 'Lê Văn Chữ',
+      role: 'USER',
+      workspaceRole: 'LETTERER' as any,
+      activeRoles: ['LETTERER'],
+      avatarInitials: 'LC',
+    };
+
+    renderInRouter(lettererUser, '/workspaces/ws-1/series/ser-1/production');
+
+    const sidebar = screen.getByTestId('app-shell-sidebar');
+    expect(within(sidebar).getByText('Series Bible')).toBeInTheDocument();
+    expect(within(sidebar).getByText('Sản xuất chương')).toBeInTheDocument();
+    expect(within(sidebar).queryByText('Doanh thu')).not.toBeInTheDocument();
+    expect(within(sidebar).queryByText('Tổng quan series')).not.toBeInTheDocument();
+    expect(within(sidebar).queryByText('Nhân sự')).not.toBeInTheDocument();
+    expect(within(sidebar).queryByText('Tiền sản xuất')).not.toBeInTheDocument();
   });
 });

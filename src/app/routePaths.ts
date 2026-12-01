@@ -40,6 +40,20 @@ export const buildArtistDeskUrl = (
   return buildSeriesPath(workspaceId, seriesId, `artist/desk${qStr ? `?${qStr}` : ''}`);
 };
 
+/** Mẫu route của bàn chữ Letterer (L09), dùng với `matchPath`. */
+export const LETTERER_DESK_ROUTE = '/workspaces/:workspaceId/series/:seriesId/letterer/desk';
+
+/** Bàn chữ Letterer (L09): `letterer/desk?chapter=&page=` — `page` là số trang. */
+export const buildLettererDeskUrl = (
+  workspaceId: string,
+  seriesId: string,
+  params: { chapterId: string; page?: number | null },
+): string => {
+  const query = new URLSearchParams({ chapter: params.chapterId });
+  if (params.page != null) query.set('page', String(params.page));
+  return buildSeriesPath(workspaceId, seriesId, `letterer/desk?${query.toString()}`);
+};
+
 export const buildScriptEditorUrl = (
   workspaceId: string,
   seriesId: string,

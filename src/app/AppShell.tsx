@@ -25,7 +25,6 @@ import {
   LayoutTemplate,
   UploadCloud,
   AlertCircle,
-  Type,
   AlertTriangle,
   Settings2,
   Columns,
@@ -63,7 +62,7 @@ import { useQuery } from '@tanstack/react-query';
 import { SERIES_QUERY_KEYS } from '@/hooks/queries/useSeries';
 import { getSeriesToken } from '@/roles/producer/lib/seriesTokens';
 import { getProducerBreadcrumb } from './producerBreadcrumb';
-import { AppShellSidebar } from './AppShellSidebar';
+import { AppShellSidebar, type SidebarNavItem } from './AppShellSidebar';
 import { StudioHubTabBar } from './StudioHubTabBar';
 import { SIDEBAR_ID } from './sidebarTheme';
 import { useSidebarTheme } from './useSidebarTheme';
@@ -79,6 +78,8 @@ import { chapterService, type ChapterDto } from '@/services/chapter.service';
 import { chapterStatusToPhase } from '@/shared/ui/dashboard/statusTokens';
 import { useEditorQueue, filterEditorSeries } from '@/roles/editor/hooks';
 import { EditorBreadcrumb } from './editorBreadcrumb';
+import { LettererBreadcrumb } from './lettererBreadcrumb';
+import { useLettererTodos } from '@/roles/letterer/hooks/useLettererTodos';
 import { getAvatarColor } from '@/shared/ui/dashboard';
 import {
   buildChapterManagementUrl,
@@ -180,16 +181,6 @@ const getRoleNavConfig = (
       ],
     },
   ],
-  LETTERER: [
-    {
-      section: t('navigation.sections.desk'),
-      items: [
-        { icon: Layers, label: t('navigation.menu.myWork'), href: '/my-work' },
-        { icon: Type, label: t('navigation.menu.lettering'), href: '/letterer' },
-        { icon: BookMarked, label: t('navigation.menu.bible'), href: '/bible' },
-      ],
-    },
-  ],
   EDITOR: [
     {
       section: t('navigation.sections.desk'),
@@ -270,11 +261,15 @@ export function AppShell({
       : 'PRODUCER';
 
   const isEditor = effectiveRole === 'EDITOR';
+  const isLetterer = effectiveRole === 'LETTERER';
   const isEditorProductionRoute = isEditor && location.pathname.includes('/production');
+  const isLettererProductionRoute =
+    isLetterer &&
+    (location.pathname.includes('/production') || location.pathname.includes('/letterer'));
   const chapterId =
     params.chapterId ||
     searchParams.get('chapterId') ||
-    (isEditorProductionRoute ? searchParams.get('chapter') : null);
+    (isEditorProductionRoute || isLettererProductionRoute ? searchParams.get('chapter') : null);
   const chapterQuery = chapterId ? `?chapterId=${encodeURIComponent(chapterId)}` : '';
   const isProducer =
     effectiveRole === 'PRODUCER' ||
@@ -344,10 +339,12 @@ export function AppShell({
     workspaceRole: currentUser?.workspaceRole,
   });
 
+  const lettererTodos = useLettererTodos(isLetterer && workspaceId ? workspaceId : '');
+
   const { data: allWorkspaceSeries = [] } = useQuery({
     queryKey: ['app-shell-series-list', workspaceId],
     queryFn: () => seriesService.getSeriesList(workspaceId!),
-    enabled: Boolean(workspaceId && isEditor),
+    enabled: Boolean(workspaceId && (isEditor || isLetterer)),
     staleTime: 60 * 1000,
   });
 
@@ -367,7 +364,7 @@ export function AppShell({
   const { data: sidebarChaptersData } = useQuery({
     queryKey: ['chapters', seriesId],
     queryFn: () => (seriesId ? chapterService.getChaptersBySeries(seriesId, 1, 100) : null),
-    enabled: Boolean(isEditor && isSeriesContext && seriesId),
+    enabled: Boolean((isEditor || isLetterer) && isSeriesContext && seriesId),
   });
 
   const sidebarChapters: ChapterDto[] = useMemo(() => {
@@ -403,7 +400,7 @@ export function AppShell({
   const { data: bibleDesignQueue = [] } = useQuery({
     queryKey: ['bible-design-queue', seriesId],
     queryFn: () => bibleService.getBibleDesignQueue(seriesId!),
-    enabled: Boolean(isEditor && isSeriesContext && seriesId),
+    enabled: Boolean((isEditor || isLetterer) && isSeriesContext && seriesId),
     staleTime: 30 * 1000,
   });
   const hasPendingBibleItems = (bibleDesignQueue ?? []).some(
@@ -901,66 +898,103 @@ export function AppShell({
 
     if (effectiveRole === 'LETTERER') {
       if (isSeriesContext) {
+        const seriesPendingCount = seriesId ? (lettererTodos.seriesTodoCounts[seriesId] ?? 0) : 0;
         return [
           {
-            section: '',
-            items: [
-              {
-                icon: Layers,
-                label: t('navigation.menu.myWork', 'Việc của tôi'),
-                href: `/workspaces/${workspaceId}/series/${seriesId}/my-work`,
-              },
-              {
-                icon: Grid,
-                label: t('navigation.menu.taskGrid', 'Lưới việc'),
-                href: `/workspaces/${workspaceId}/series/${seriesId}/workspace?tab=progress`,
-              },
-            ],
-          },
-          {
-            section: t('navigation.sidebar.chapterProduction', 'SẢN XUẤT CHƯƠNG'),
-            items: [
-              {
-                icon: Type,
-                label: t('navigation.menu.letteringAndBalloons', 'Chèn chữ & Bóng thoại'),
-                href: `/workspaces/${workspaceId}/series/${seriesId}/letterer`,
-              },
-              {
-                icon: FileText,
-                label: t('navigation.menu.productionScript', 'Kịch bản'),
-                href: `/workspaces/${workspaceId}/series/${seriesId}/script`,
-                readOnly: true,
-                tooltip: t(
-                  'navigation.sidebar.scriptReadOnlyTooltip',
-                  'Kịch bản — chỉ đọc (chỉ xem, không chỉnh sửa)',
-                ),
-              },
-            ],
-          },
-          {
-            section: t('navigation.sections.seriesManagement', 'QUẢN LÝ SERIES'),
+            section: t('navigation.letterer.seriesResources', 'TÀI NGUYÊN SERIES'),
             items: [
               {
                 icon: BookMarked,
-                label: t('navigation.menu.bible', 'Series Bible'),
+                label: t('navigation.letterer.seriesBible', 'Series Bible'),
                 href: `/workspaces/${workspaceId}/series/${seriesId}/bible`,
+                badge: hasPendingBibleItems
+                  ? {
+                      type: 'text',
+                      text: t('navigation.badges.updating', 'đang cập nhật'),
+                      color: 'bg-amber-100 text-amber-800',
+                    }
+                  : undefined,
+              },
+            ],
+          },
+          {
+            section: t('navigation.letterer.production', 'SẢN XUẤT'),
+            items: [
+              {
+                icon: Kanban,
+                label: t('navigation.letterer.chapterProduction', 'Sản xuất chương'),
+                href: `/workspaces/${workspaceId}/series/${seriesId}/production`,
+                isActive:
+                  location.pathname.includes('/production') ||
+                  location.pathname.includes('/letterer'),
+                badge:
+                  seriesPendingCount > 0
+                    ? {
+                        type: 'count',
+                        count: seriesPendingCount,
+                        color: 'bg-rose-500 text-white',
+                      }
+                    : undefined,
               },
             ],
           },
         ];
       } else {
-        return [
+        const studioItems = [
           {
-            section: t('navigation.sections.desk'),
-            items: [
-              {
-                icon: LayoutDashboard,
-                label: t('navigation.menu.studioWorkspaces'),
-                href: seriesListHref,
-              },
-            ],
+            icon: Layers,
+            label: t('navigation.letterer.myWork', 'Việc của tôi'),
+            href: `/workspaces/${workspaceId}/overview`,
+            badge:
+              lettererTodos.todos.length > 0
+                ? {
+                    type: 'count',
+                    count: lettererTodos.todos.length,
+                    color: 'bg-rose-500 text-white',
+                  }
+                : undefined,
+          },
+          {
+            icon: Calendar,
+            label: t('navigation.letterer.schedule', 'Lịch hạn'),
+            href: `/workspaces/${workspaceId}/schedule`,
           },
         ];
+
+        const lettererSeries = allWorkspaceSeries.filter((s) =>
+          lettererTodos.seriesIdsWithWork.has(s.id),
+        );
+
+        const seriesItems = lettererSeries.map((s) => {
+          const count = lettererTodos.seriesTodoCounts[s.id] ?? 0;
+          return {
+            icon: () => (
+              <span
+                className={`w-2 h-2 rounded-[2px] shrink-0 ${getAvatarColor(s.id)}`}
+                aria-hidden='true'
+              />
+            ),
+            label: s.title,
+            href: `/workspaces/${workspaceId}/series/${s.id}/production`,
+            badge: count > 0 ? { type: 'count', count } : '›',
+          };
+        });
+
+        const sections: { section: string; items: SidebarNavItem[] }[] = [
+          {
+            section: t('navigation.letterer.myGroup', 'CỦA TÔI'),
+            items: studioItems,
+          },
+        ];
+
+        if (seriesItems.length > 0) {
+          sections.push({
+            section: t('navigation.letterer.seriesGroup', 'SERIES'),
+            items: seriesItems,
+          });
+        }
+
+        return sections;
       }
     }
 
@@ -1346,6 +1380,24 @@ export function AppShell({
                       seriesId,
                     ),
                   )
+                }
+              />
+            ) : effectiveRole === 'LETTERER' ? (
+              <LettererBreadcrumb
+                workspaceId={workspaceId}
+                activeWorkspace={activeWorkspace}
+                activeSeries={effectiveActiveSeries}
+                seriesId={seriesId}
+                chapterId={chapterId}
+                chapterNumberLabel={chapterNumberLabel}
+                location={location}
+                isStudioHome={isStudioHome}
+                onSelectStudio={(ws) => {
+                  navigate(`/workspaces/${ws.id}/overview`);
+                }}
+                onCreateNewStudio={() => navigate('/workspaces?create=true')}
+                onNavigateSeries={() =>
+                  navigate(`/workspaces/${workspaceId}/series/${seriesId}/production`)
                 }
               />
             ) : (

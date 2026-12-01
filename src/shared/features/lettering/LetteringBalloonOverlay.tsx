@@ -24,7 +24,7 @@ import {
   type TailPoint,
 } from '@/shared/lib/lettering/balloonRender';
 import { pageUnit, resolveTextStyle, textStyleCss } from '@/shared/lib/lettering/textStyle';
-import type { ResizeHandle } from '../../hooks/useLetteringBalloons';
+import type { ResizeHandle } from './useLetteringBalloons';
 
 const HANDLES: { id: ResizeHandle; position: string; cursor: string }[] = [
   { id: 'nw', position: '-top-2 -left-2', cursor: 'cursor-nwse-resize' },
@@ -222,7 +222,27 @@ interface LetteringBalloonOverlayProps {
   onResizeEnd: (e: React.PointerEvent) => void;
   /** Thả đầu đuôi bóng (toạ độ nội bộ của bóng, px trang). Không truyền thì không có tay nắm đuôi. */
   onTailChange?: (elementId: string, tail: TailPoint) => void;
+  /**
+   * Viền bóng: `classic` (bàn vẽ, mặc định) chỉ viền khi chọn / va vùng cấm;
+   * `desk` (bàn chữ) luôn viền — chọn = accent dày, va vùng cấm = rose, lệch kịch bản = amber, thường = mực.
+   */
+  outline?: 'classic' | 'desk';
 }
+
+const outlineClass = (
+  outline: 'classic' | 'desk',
+  state: { selected: boolean; collision: boolean; stale: boolean },
+) => {
+  if (outline === 'desk') {
+    if (state.selected) return 'ring-[3px] ring-orange-500 z-30';
+    if (state.collision) return 'ring-2 ring-rose-500 z-30';
+    if (state.stale) return 'ring-2 ring-amber-500 z-20';
+    return 'ring-1 ring-stone-900/60 z-20';
+  }
+  if (state.collision) return 'ring-2 ring-red-500 z-30';
+  if (state.selected) return 'ring-2 ring-orange-500 z-30';
+  return 'z-20 hover:ring-1 hover:ring-orange-400';
+};
 
 /** Vẽ lại khi font web tải xong: ngắt dòng đo bằng canvas, đo trước khi có font sẽ lệch. */
 function useFontsVersion(): number {
@@ -383,6 +403,7 @@ export const LetteringBalloonOverlay: React.FC<LetteringBalloonOverlayProps> = (
   onResizeMove,
   onResizeEnd,
   onTailChange,
+  outline = 'classic',
 }) => {
   const { t } = useTranslation('artist');
   useFontsVersion();
@@ -448,18 +469,17 @@ export const LetteringBalloonOverlay: React.FC<LetteringBalloonOverlayProps> = (
             onPointerUp={!readOnly ? onDragEnd : undefined}
             className={`absolute pointer-events-auto ${readOnly ? 'cursor-default' : 'cursor-move'} select-none touch-none ${
               isActive ? 'z-40 shadow-lg' : 'transition-shadow'
-            } ${
-              keepOutCollision
-                ? 'ring-2 ring-red-500 z-30'
-                : isSelected
-                  ? 'ring-2 ring-orange-500 z-30'
-                  : 'z-20 hover:ring-1 hover:ring-orange-400'
-            }`}
+            } ${outlineClass(outline, {
+              selected: isSelected,
+              collision: Boolean(keepOutCollision),
+              stale: Boolean(b.isStale),
+            })}`}
             style={{
               left: `${(b.x / pageWidth) * 100}%`,
               top: `${(b.y / pageHeight) * 100}%`,
               width: `${(b.width / pageWidth) * 100}%`,
               height: `${(b.height / pageHeight) * 100}%`,
+              transform: b.rotation ? `rotate(${b.rotation}deg)` : undefined,
             }}
           >
             {isSelected && !readOnly && (

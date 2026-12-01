@@ -15,7 +15,7 @@ import { EmptyState } from '@/shared/ui/EmptyState';
 import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
 import { useToast } from '@/shared/context/ToastContext';
 import { EDITOR_DASHBOARD_QUERY_KEY } from '@/roles/editor/hooks/useEditorQueue';
-import { toCategoryKey } from '@/roles/editor/views/production/ScriptBibleSubTab';
+import { toCategoryKey } from '@/shared/features/production/bibleCategory';
 import { BibleEntryReviewPanel } from './BibleEntryReviewPanel';
 
 const CATEGORIES = ['char', 'loc', 'prop', 'term', 'style', 'plot'] as const;
@@ -31,10 +31,15 @@ const isCanonEntry = (entry: BibleEntryDto) =>
 
 export interface EditorSeriesBibleViewProps {
   workspaceRole?: string | null;
+  /** Chỉ xem (Letterer L03): không có xác nhận canon / yêu cầu làm lại. */
+  readOnly?: boolean;
 }
 
 /** E05 · Series Bible phía Editor: danh sách theo loại + xác nhận canon / yêu cầu làm lại. */
-export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({ workspaceRole }) => {
+export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
+  workspaceRole,
+  readOnly = false,
+}) => {
   const { t } = useTranslation();
   const toast = useToast();
   const queryClient = useQueryClient();
@@ -43,7 +48,7 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({ wo
     seriesId: string;
   }>();
   const [searchParams, setSearchParams] = useSearchParams();
-  const isEditor = ['EDITOR', '4'].includes(String(workspaceRole ?? '').toUpperCase());
+  const isEditor = !readOnly && ['EDITOR', '4'].includes(String(workspaceRole ?? '').toUpperCase());
 
   const meQuery = useQuery({
     queryKey: ['auth', 'me'],
@@ -116,7 +121,15 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({ wo
     <div className='space-y-4 px-7 pb-10 pt-5 max-md:p-4' data-testid='editor-series-bible'>
       <PageHeader
         title={t('production.seriesBible.title', 'Series Bible')}
-        description={seriesQuery.data?.title ?? ''}
+        description={
+          readOnly
+            ? t(
+                'production.seriesBible.readOnlySubtitle',
+                { series: seriesQuery.data?.title ?? '' },
+                `${seriesQuery.data?.title ?? ''} · chỉ xem`,
+              )
+            : (seriesQuery.data?.title ?? '')
+        }
       />
 
       {isLoading ? (
@@ -196,7 +209,9 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({ wo
                         </span>
                         {pending ? (
                           <span className='shrink-0 rounded-full bg-amber-100 px-1.5 text-xs font-semibold text-amber-800'>
-                            {t('production.seriesBible.waitingYou', 'Chờ bạn xác nhận')}
+                            {readOnly
+                              ? t('production.seriesBible.waitingEditor', 'Chờ Editor xác nhận')
+                              : t('production.seriesBible.waitingYou', 'Chờ bạn xác nhận')}
                           </span>
                         ) : isCanonEntry(entry) ? (
                           <Check
