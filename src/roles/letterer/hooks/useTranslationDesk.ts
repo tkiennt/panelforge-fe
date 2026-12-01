@@ -139,6 +139,7 @@ export function useTranslationDesk({
   const [suggesting, setSuggesting] = useState<Record<string, boolean>>({});
   const [saveState, setSaveState] = useState<SaveState>({ kind: 'idle' });
   const [forbidden, setForbidden] = useState<string | null>(null);
+  useEffect(() => setForbidden(null), [pageId]);
   const [consentedPageIds, setConsentedPageIds] = useState<Set<string>>(() => new Set());
   const [pendingConsent, setPendingConsent] = useState<{ pageId: string; run: () => void } | null>(
     null,

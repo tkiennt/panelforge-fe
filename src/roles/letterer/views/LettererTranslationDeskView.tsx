@@ -46,7 +46,6 @@ const SUBMIT_BLOCK_KEY: Record<Exclude<SubmitBlock, 'untranslated'>, string> = {
   saveError: 'production.lettererLoc.blockSaveError',
   conflict: 'production.lettererLoc.blockConflict',
   overflow: 'production.lettererLoc.blockOverflow',
-  stale: 'production.lettererLoc.blockStale',
 };
 import {
   LettererDeskShell,
@@ -74,7 +73,7 @@ const PAGE_STATE_TONE: Record<PageTranslationStatus, DashboardTone> = {
 const errorText = (err: unknown) => (err instanceof Error ? err.message : undefined);
 
 const isUnfinished = (cell: TranslationCell, text: string, fit: CellFit | undefined) =>
-  !text.trim() || Boolean(fit?.overflow) || cell.element.isSourceChanged;
+  !text.trim() || Boolean(fit?.overflow);
 
 /** Hàm gọi tới bản mới nhất của `impl` nhưng giữ nguyên tham chiếu, để ô memo không render lại vì callback đổi. */
 function useStableHandlers<T extends Record<string, (...args: never[]) => unknown>>(impl: T): T {
@@ -387,14 +386,12 @@ export default function LettererTranslationDeskView() {
   const saveState = desk.saveState;
   const untranslatedCount = cells.filter((c) => !textOf(c).trim()).length;
   const overflowCount = cells.filter((c) => fits.get(c.key)?.overflow).length;
-  const staleCount = cells.filter((c) => c.element.isSourceChanged).length;
   const conflictCount = cells.filter((c) => desk.conflicts[c.key]).length;
   const submitBlock = submitBlockOf({
     saveKind: saveState.kind,
     conflicts: conflictCount,
     untranslated: untranslatedCount,
     overflow: overflowCount,
-    stale: staleCount,
   });
   const submitBlockedReason =
     submitBlock === null

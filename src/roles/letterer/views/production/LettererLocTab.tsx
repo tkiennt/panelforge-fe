@@ -129,7 +129,6 @@ const EditionCard: React.FC<EditionCardProps> = ({
         `Còn ${p.totalBalloons - p.translatedBalloons} câu chưa dịch`,
       );
     if (p.hasHardOverflow) return t('production.lettererLoc.blockOverflow', 'Còn bóng lố chữ');
-    if (p.hasStaleBalloons) return t('production.lettererLoc.blockStale', 'Còn bóng lệch bản gốc');
     return null;
   };
 

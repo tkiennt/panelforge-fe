@@ -82,9 +82,16 @@ describe('ChapterLanguageEditions (BR-34)', () => {
     await waitFor(() => expect(svc.openEdition).toHaveBeenCalledWith('c1', 'en', 'u-letter'));
   });
 
-  it('keeps the open button disabled while the original chapter is still in production', async () => {
+  it('enables the open button once the chapter is in production (pencil gate is checked by the backend)', async () => {
     svc.getChapterEditions.mockResolvedValue([edition()]);
     renderTabs('InProduction');
+
+    expect(await screen.findByTestId('edition-open-btn')).toBeEnabled();
+  });
+
+  it('keeps the open button disabled while the chapter is in pre-production', async () => {
+    svc.getChapterEditions.mockResolvedValue([edition()]);
+    renderTabs('PreProduction');
 
     expect(await screen.findByTestId('edition-open-btn')).toBeDisabled();
   });

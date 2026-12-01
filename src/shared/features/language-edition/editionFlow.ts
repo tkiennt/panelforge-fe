@@ -27,9 +27,12 @@ export const EDITION_STEP_TONE: Record<EditionStep, SurfaceTone> = {
   Published: 'success',
 };
 
-/** Chương gốc đã duyệt khóa thì Producer mới mở được ấn bản dịch. */
+/**
+ * Chương đã vào sản xuất thì Producer bấm mở được ấn bản dịch; điều kiện Pencil đã duyệt cho mọi trang do BE kiểm
+ * và báo lý do khi chưa đủ (QĐ 14, chốt lại 01/12).
+ */
 export const canOpenEditionFor = (chapterStatus?: string | null) =>
-  chapterStatus === 'ChapterApproved' || chapterStatus === 'HandedOffAndPublished';
+  Boolean(chapterStatus) && chapterStatus !== 'PreProduction';
 
 export const buildTranslationDeskUrl = (
   workspaceId: string,
