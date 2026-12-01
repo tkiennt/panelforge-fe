@@ -428,7 +428,12 @@ export default function LettererDeskView({ workspaceRole = 'LETTERER' }: Lettere
           : t('production.lettererDesk.hint', 'Kéo bóng để dời · kéo chấm cam đổi đuôi')}
       </span>
       {readOnly && data.readOnlyReason === 'notStarted' && (
-        <Button size='sm' variant='secondary' onClick={cellActions.start}>
+        <Button
+          size='sm'
+          variant='secondary'
+          disabled={cellActions.isBusy || data.selectedCell?.task.isStartable === false}
+          onClick={cellActions.start}
+        >
           {t('production.lettererDesk.startCell', 'Bắt đầu')}
         </Button>
       )}
