@@ -75,6 +75,7 @@ const element = (patch: Partial<TranslationElementDto>): TranslationElementDto =
 const workspace = (
   elements: TranslationElementDto[],
   untranslatedSourceElementIds: string[] = [],
+  pageCanEdit = true,
 ): TranslationWorkspaceDto => ({
   edition: {
     id: 'ed-1',
@@ -92,6 +93,7 @@ const workspace = (
   pages: [
     {
       pageId: 'p1',
+      canEdit: pageCanEdit,
       pageNumber: 1,
       widthPx: 1200,
       heightPx: 1800,
@@ -112,6 +114,9 @@ const pageStatus: PageTranslationStatusDto = {
   isGate2Approved: true,
   hasStaleBalloons: false,
   hasHardOverflow: false,
+  assigneeUserId: 'u1',
+  assigneeName: 'Linh',
+  isLeadAssignee: false,
 };
 
 const deferred = <T,>() => {
@@ -276,6 +281,19 @@ describe('useTranslationDesk', () => {
     );
     expect(result.current.cells.map((c) => c.key)).toEqual(['s1', 's2']);
     expect(cellOf(result.current.cells, 's2').element.elementId).toBe('e2');
+  });
+
+  it('is read-only and never saves on a page the user does not own', async () => {
+    service.getTranslationWorkspace.mockResolvedValueOnce(workspace([element({})], [], false));
+    const { result } = setup();
+    await waitFor(() => expect(result.current.cells).toHaveLength(1));
+    expect(result.current.readOnly).toBe(true);
+
+    act(() => result.current.typeText(cellOf(result.current.cells, 's1'), 'nope'));
+    await act(async () => {
+      await result.current.flushCell('s1');
+    });
+    expect(service.saveTranslationElement).not.toHaveBeenCalled();
   });
 
   it('ghi nhận saveState là error khi gọi saveTranslationElement thất bại', async () => {

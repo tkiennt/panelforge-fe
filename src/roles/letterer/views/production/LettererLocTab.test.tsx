@@ -92,6 +92,8 @@ describe('LettererLocTab (L06)', () => {
       isSourceOutdated: false,
       lastReviewComment: null,
       pageCount: 5,
+      isLead: false,
+      myPageNumbers: [],
     };
 
     const approvedTask: EditionTaskDto = {
@@ -108,6 +110,8 @@ describe('LettererLocTab (L06)', () => {
       isSourceOutdated: false,
       lastReviewComment: null,
       pageCount: 5,
+      isLead: false,
+      myPageNumbers: [],
     };
 
     const mockEditions: ChapterEditionDto[] = [
@@ -146,6 +150,59 @@ describe('LettererLocTab (L06)', () => {
     expect(viewDeskBtn.className).not.toMatch(/bg-\[#EA580C\]/);
   });
 
+  it('hiển thị dải trang của tôi và nhãn phụ trách chính', async () => {
+    const task: EditionTaskDto = {
+      editionId: 'ed-en',
+      chapterId: 'chap-1',
+      chapterNumber: 3,
+      chapterTitle: 'Chương 3',
+      seriesId: 'ser-1',
+      seriesTitle: 'Series 1',
+      workspaceId: 'ws-1',
+      languageCode: 'en',
+      originalLanguage: 'vi',
+      status: 'Draft',
+      isSourceOutdated: false,
+      lastReviewComment: null,
+      pageCount: 8,
+      isLead: true,
+      myPageNumbers: [1, 2, 3, 7],
+    };
+    vi.mocked(chapterEditionService.getChapterEditions).mockResolvedValue([]);
+    vi.mocked(chapterEditionService.getEditionPages).mockResolvedValue([]);
+
+    renderLocTab({ myEditionTasks: [task] });
+
+    expect(await screen.findByText('Trang của bạn: 1–3, 7')).toBeInTheDocument();
+    expect(screen.getByText('Phụ trách chính')).toBeInTheDocument();
+  });
+
+  it('hiển thị đã chia hết trang khi người phụ trách chính không còn trang nào', async () => {
+    const task: EditionTaskDto = {
+      editionId: 'ed-en',
+      chapterId: 'chap-1',
+      chapterNumber: 3,
+      chapterTitle: 'Chương 3',
+      seriesId: 'ser-1',
+      seriesTitle: 'Series 1',
+      workspaceId: 'ws-1',
+      languageCode: 'en',
+      originalLanguage: 'vi',
+      status: 'Draft',
+      isSourceOutdated: false,
+      lastReviewComment: null,
+      pageCount: 8,
+      isLead: true,
+      myPageNumbers: [],
+    };
+    vi.mocked(chapterEditionService.getChapterEditions).mockResolvedValue([]);
+    vi.mocked(chapterEditionService.getEditionPages).mockResolvedValue([]);
+
+    renderLocTab({ myEditionTasks: [task] });
+
+    expect(await screen.findByText('Đã chia hết trang cho người khác')).toBeInTheDocument();
+  });
+
   it('hiển thị khối "Editor yêu cầu sửa" khi ấn bản Draft có lastReviewComment', async () => {
     const reworkTask: EditionTaskDto = {
       editionId: 'ed-en',
@@ -161,6 +218,8 @@ describe('LettererLocTab (L06)', () => {
       isSourceOutdated: false,
       lastReviewComment: 'Bóng thoại trang 2 dịch sai nghĩa so với bản gốc',
       pageCount: 5,
+      isLead: false,
+      myPageNumbers: [],
     };
 
     const mockEditions: ChapterEditionDto[] = [

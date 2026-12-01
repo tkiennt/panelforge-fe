@@ -331,6 +331,7 @@ export default function LettererTranslationDeskView() {
       id: p.pageId,
       pageNumber: p.pageNumber,
       detail: t('production.lettererTranslate.pageDetail', { done, total }),
+      badge: p.canEdit ? t('production.lettererTranslate.mineBadge') : undefined,
       status: overflowing
         ? { label: t('production.lettererTranslate.pageOverflow'), tone: 'bad' }
         : status
@@ -484,7 +485,7 @@ export default function LettererTranslationDeskView() {
             </Button>
           </span>
         )}
-        {isAssignee && ws.canEdit && !desk.forbidden && pageStatus?.status === 'Submitted' && (
+        {isAssignee && page.canEdit && !desk.forbidden && pageStatus?.status === 'Submitted' && (
           <Button
             size='sm'
             variant='secondary'
@@ -495,7 +496,7 @@ export default function LettererTranslationDeskView() {
           </Button>
         )}
         {isAssignee &&
-          ws.canEdit &&
+          page.canEdit &&
           !desk.forbidden &&
           pageStatus &&
           pageStatus.status !== 'Submitted' &&
@@ -707,6 +708,14 @@ export default function LettererTranslationDeskView() {
         <Alert tone='warning' title={t('production.lettererTranslate.forbidden')}>
           {desk.forbidden}
         </Alert>
+      )}
+      {page && !page.canEdit && (
+        <Alert
+          tone='info'
+          title={t('production.lettererTranslate.notMyPage', {
+            name: pageStatus?.assigneeName ?? '',
+          })}
+        />
       )}
       {desk.isSubmitted && (
         <Alert tone='info' title={t('production.lettererTranslate.submittedLocked')} />

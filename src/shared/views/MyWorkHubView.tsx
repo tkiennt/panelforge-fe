@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ClipboardList, Languages } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
+import { formatPageRanges } from '@/shared/lib/taskGridSelection';
 import { assignmentService } from '@/services/assignment.service';
 import { panelService } from '@/services/panel.service';
 import { chapterEditionService, type EditionTaskDto } from '@/services/chapter-edition.service';
@@ -198,6 +199,11 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ currentUser, onLog
                             {task.originalLanguage.toUpperCase()} →{' '}
                             {task.languageCode.toUpperCase()} ·{' '}
                             {t('production.translationEdition.pageCount', { n: task.pageCount })}
+                            {task.myPageNumbers.length > 0
+                              ? ` · ${t('production.lettererLoc.myPages', {
+                                  pages: formatPageRanges(task.myPageNumbers, ''),
+                                })}`
+                              : ''}
                             {task.lastReviewComment && task.status === 'Draft'
                               ? ` · ${t('production.translationEdition.lastReview', {
                                   comment: task.lastReviewComment,

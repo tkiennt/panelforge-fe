@@ -39,6 +39,7 @@ const workspace = (ed: ChapterEditionDto): TranslationWorkspaceDto => ({
   pages: [
     {
       pageId: 'p-1',
+      canEdit: true,
       pageNumber: 1,
       widthPx: 800,
       heightPx: 1200,
