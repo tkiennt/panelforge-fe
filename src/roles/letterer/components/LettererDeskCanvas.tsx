@@ -4,6 +4,7 @@ import { useTranslation } from '@/lib/i18n';
 import type { PageDto } from '@/services/page.service';
 import type { PanelDto } from '@/types';
 import { parseBoundingBox } from '@/shared/utils/panelBoundingBox';
+import { PanelFrameOverlay } from '@/shared/components/PanelFrameOverlay';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { LetteringBalloonOverlay } from '@/shared/features/lettering/LetteringBalloonOverlay';
 import { KeepOutZoneOverlay } from '@/shared/features/lettering/KeepOutZoneOverlay';
@@ -24,6 +25,7 @@ export interface LettererDeskCanvasProps {
   backgroundOpacity: number;
   readOnly: boolean;
   showKeepOut: boolean;
+  showPanelFrames?: boolean;
   activeLang?: string;
   desk: LetteringDesk;
 }
@@ -38,6 +40,7 @@ export const LettererDeskCanvas: React.FC<LettererDeskCanvasProps> = ({
   backgroundOpacity,
   readOnly,
   showKeepOut,
+  showPanelFrames = true,
   activeLang,
   desk,
 }) => {
@@ -71,6 +74,7 @@ export const LettererDeskCanvas: React.FC<LettererDeskCanvasProps> = ({
             alt={artworks.fullPage.fileName}
             width={pageWidth}
             height={pageHeight}
+            fetchPriority='high'
             className='pointer-events-none h-full w-full select-none object-contain'
           />
         ) : panelsWithArt.length > 0 ? (
@@ -86,10 +90,13 @@ export const LettererDeskCanvas: React.FC<LettererDeskCanvasProps> = ({
                 height={box.pixelH}
                 className='pointer-events-none absolute select-none object-cover'
                 style={{
-                  left: `${(box.pixelX / pageWidth) * 100}%`,
-                  top: `${(box.pixelY / pageHeight) * 100}%`,
-                  width: `${(box.pixelW / pageWidth) * 100}%`,
-                  height: `${(box.pixelH / pageHeight) * 100}%`,
+                  left: `${box.percentX}%`,
+                  top: `${box.percentY}%`,
+                  width: `${box.percentW}%`,
+                  height: `${box.percentH}%`,
+                  clipPath: box.corners && box.corners.length >= 3
+                    ? `polygon(${box.corners.map(({ x, y }) => `${x * 100}% ${y * 100}%`).join(', ')})`
+                    : undefined,
                 }}
               />
             );
@@ -101,6 +108,20 @@ export const LettererDeskCanvas: React.FC<LettererDeskCanvasProps> = ({
           </div>
         )}
       </div>
+      {showPanelFrames && panels.length > 0 && (
+        <div inert>
+          <PanelFrameOverlay
+            panels={panels}
+            pageWidth={pageWidth}
+            pageHeight={pageHeight}
+            artworks={panelArtworks}
+            isLayoutSaved
+            mode='page'
+            canUploadArtwork={false}
+            canSelectPanel={false}
+          />
+        </div>
+      )}
       {(showKeepOut || keepOut.isDrawingMode) && (
         <KeepOutZoneOverlay
           zones={keepOut.zones}

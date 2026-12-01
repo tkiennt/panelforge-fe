@@ -64,6 +64,7 @@ export default function LettererDeskView({ workspaceRole = 'LETTERER' }: Lettere
   const [zoom, setZoom] = useState(1);
   const [backgroundOpacity, setBackgroundOpacity] = useState(1);
   const [showKeepOut, setShowKeepOut] = useState(true);
+  const [showPanelFrames, setShowPanelFrames] = useState(true);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [panelTab, setPanelTab] = useState<LetterPanelTab>('script');
 
@@ -405,6 +406,15 @@ export default function LettererDeskView({ workspaceRole = 'LETTERER' }: Lettere
           <Plus className='h-4 w-4' aria-hidden='true' />
         </Button>
       </div>
+      <Button
+        size='sm'
+        variant={showPanelFrames ? 'primary' : 'secondary'}
+        aria-pressed={showPanelFrames}
+        disabled={data.selectedPagePanels.length === 0}
+        onClick={() => setShowPanelFrames((visible) => !visible)}
+      >
+        {t('production.lettererDesk.panelFrames')}
+      </Button>
       <label className='flex items-center gap-1.5 text-xs font-medium text-stone-600'>
         {t('production.lettererDesk.background', 'Nền')}
         <input
@@ -573,6 +583,7 @@ export default function LettererDeskView({ workspaceRole = 'LETTERER' }: Lettere
         backgroundOpacity={backgroundOpacity}
         readOnly={readOnly}
         showKeepOut={showKeepOut}
+        showPanelFrames={showPanelFrames}
         activeLang={data.originalLang}
         desk={desk}
       />
