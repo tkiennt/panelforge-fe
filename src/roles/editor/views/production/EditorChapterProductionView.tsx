@@ -33,14 +33,16 @@ import { TranslationsTab } from './TranslationsTab';
 import { ChapterHistoryDrawer } from './ChapterHistoryDrawer';
 import { PageNotesSection } from './PageNotesSection';
 import { ReadTab } from '@/shared/features/production/ReadTab';
+import { GridTab } from '@/shared/features/production/GridTab';
 import { ChapterProvenanceModal } from '@/shared/features/provenance/ChapterProvenanceModal';
 import { resolveChapterPhase } from './chapterPhaseUtils';
 
-export type ProductionTabId = 'script' | 'pipeline' | 'review' | 'read' | 'translations';
+export type ProductionTabId = 'script' | 'pipeline' | 'grid' | 'review' | 'read' | 'translations';
 
 const VALID_TABS: readonly ProductionTabId[] = [
   'script',
   'pipeline',
+  'grid',
   'review',
   'read',
   'translations',
@@ -433,6 +435,15 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
     });
   };
 
+  const handleOpenReviewPage = (pageNumber: number) => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.set('tab', 'review');
+      next.set('page', String(pageNumber));
+      return next;
+    });
+  };
+
   const handlePageChange = (p: number, options?: { replace?: boolean }) => {
     setSearchParams(
       (prev) => {
@@ -451,6 +462,7 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
   const tabItems: SegTabItem[] = [
     { id: 'script', label: t('production.tabs.script', 'Kịch bản') },
     { id: 'pipeline', label: t('production.tabs.pipeline', 'Pipeline') },
+    { id: 'grid', label: t('production.tabs.grid', 'Phân công') },
     { id: 'review', label: t('production.tabs.review', 'Duyệt trang') },
     { id: 'read', label: t('production.tabs.read', 'Đọc chương') },
     { id: 'translations', label: t('production.tabs.translations', 'Bản dịch') },
@@ -753,6 +765,18 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
                 gate1StageId={gate1StageId}
                 onOpenReview={() => handleTabChange('review')}
                 onOpenScript={() => handleTabChange('script')}
+              />
+            )}
+
+            {activeTab === 'grid' && (
+              <GridTab
+                chapterInfo={{ chapter: selectedChapter, phase: currentChapterPhase }}
+                workspaceId={workspaceId}
+                seriesId={seriesId}
+                readOnly
+                taskGridQueryKey={['task-grid', selectedChapter.id]}
+                onNavigateTab={(tab) => handleTabChange(tab === 'pre' ? 'script' : tab)}
+                onOpenReviewPage={handleOpenReviewPage}
               />
             )}
 

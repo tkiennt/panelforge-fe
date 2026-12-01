@@ -1402,4 +1402,22 @@ describe('EditorChapterProductionView', () => {
     // Không hiện form duyệt
     expect(screen.queryByTestId('selected-panels-container')).not.toBeInTheDocument();
   });
+
+  it('tab Phân công chỉ xem: không có nút giao việc, bấm ô chờ duyệt mở trang ở tab Duyệt trang', async () => {
+    renderView('/workspaces/ws-1/series/ser-1/production?chapter=ch-2&tab=grid');
+
+    const reviewCell = await screen.findByRole('button', { name: /^Trang 2 Phác thảo/ });
+    expect(screen.getByRole('img', { name: /^Trang 1 Phác thảo/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Giao|^Lưu$/ })).not.toBeInTheDocument();
+    expect(document.querySelector('input[type="date"]')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Phác thảo$/ })).not.toBeInTheDocument();
+
+    fireEvent.click(reviewCell);
+
+    await waitFor(() => {
+      const params = new URLSearchParams(currentLocation.search);
+      expect(params.get('tab')).toBe('review');
+      expect(params.get('page')).toBe('2');
+    });
+  });
 });
