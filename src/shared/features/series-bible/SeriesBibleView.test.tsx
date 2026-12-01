@@ -2,14 +2,24 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render as rtlRender, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SeriesBibleView } from './SeriesBibleView';
 import { bibleService } from '@/services/bible.service';
 import { seriesService } from '@/services/series.service';
 import { aiAgentsService, AiApiError } from '@/services/aiAgents.service';
 import { ConfirmProvider } from '@/shared/context/ConfirmContext';
 
+const renderWithQuery = (children: React.ReactNode) => (
+  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    {children}
+  </QueryClientProvider>
+);
+
+const QueryRouterWrapper = ({ children }: { children: React.ReactNode }) =>
+  renderWithQuery(<MemoryRouter>{children}</MemoryRouter>);
+
 const render = (ui: React.ReactElement, options?: any) =>
-  rtlRender(ui, { wrapper: MemoryRouter, ...options });
+  rtlRender(ui, { wrapper: QueryRouterWrapper, ...options });
 
 vi.mock('@/services/bible.service', () => ({
   bibleService: {
@@ -282,8 +292,9 @@ describe('SeriesBibleView UX/UI improvements', () => {
 
     render(<SeriesBibleView activeProject={mockSeries as any} onShowToast={vi.fn()} />);
 
-    await waitFor(() => expect(screen.getByText('Tần Mục')).toBeDefined());
-    expect(screen.getByTestId('bible-readonly-badge')).toBeDefined();
+    await waitFor(() => expect(screen.getAllByText('Tần Mục').length).toBeGreaterThan(0));
+    // Producer dùng ProducerBibleLayout riêng, không còn badge chỉ-đọc của màn chung
+    expect(screen.getByTestId('producer-bible-view')).toBeDefined();
     expect(screen.queryByTestId('add-bible-entry-btn')).toBeNull();
     expect(screen.queryByTestId(/add-revision-btn-/i)).toBeNull();
   });
@@ -589,6 +600,9 @@ describe('SeriesBibleView UX/UI improvements', () => {
       if (role === 'WRITER' || role === 'EDITOR') {
         fireEvent.click(await screen.findByTestId('bible-card-entry-chr-1'));
         await screen.findByTestId('detail-rework-btn');
+      } else if (role === 'PRODUCER') {
+        // Producer dùng ProducerBibleLayout riêng; nút "Yêu cầu vẽ lại" nằm trong Workbench (ProducerBibleLayout.test)
+        await screen.findByTestId('producer-bible-view');
       } else {
         await screen.findAllByTitle('Yêu cầu Artist vẽ lại concept');
       }
@@ -799,15 +813,16 @@ describe('SeriesBibleView UX/UI improvements', () => {
       );
 
       rtlRender(<SeriesBibleView activeProject={mockSeries as any} onShowToast={onShowToast} />, {
-        wrapper: ({ children }) => (
-          <MemoryRouter
-            initialEntries={[
-              '/workspaces/ws-1/series/series-123/bible?search=H%E1%BA%AFc%20Y%20Nh%C3%A2n',
-            ]}
-          >
-            {children}
-          </MemoryRouter>
-        ),
+        wrapper: ({ children }) =>
+          renderWithQuery(
+            <MemoryRouter
+              initialEntries={[
+                '/workspaces/ws-1/series/series-123/bible?search=H%E1%BA%AFc%20Y%20Nh%C3%A2n',
+              ]}
+            >
+              {children}
+            </MemoryRouter>,
+          ),
       });
 
       // URL search param filters directly to Hắc Y Nhân (hides Tần Mục)
