@@ -100,6 +100,7 @@
       "users": "Người dùng & quyền",
       "aiConfig": "Cấu hình AI",
       "sessionPolicy": "Chính sách phiên",
+      "emailSettings": "Cấu hình email",
       "audit": "Nhật ký hệ thống",
       "analytics": "Thống kê độc giả",
       "resources": "Tài nguyên & hạn mức",
@@ -123,7 +124,8 @@
     "toast": {
       "producerGranted": "Đã cấp quyền tạo Studio.",
       "roleUpdated": "Đã cập nhật vai trò thành {role}.",
-      "updateFailed": "Không thể cập nhật vai trò người dùng."
+      "updateFailed": "Không thể cập nhật vai trò người dùng.",
+      "userCreated": "Đã tạo tài khoản {email}."
     },
     "table": {
       "loading": "Đang tải người dùng…",
@@ -157,7 +159,9 @@
       "producerDesc": "Có thể tạo Studio và quản lý dự án của mình.",
       "userLabel": "Người dùng",
       "userDesc": "Chỉ tham gia các Studio được mời.",
-      "projectRolesNote": "Vai trò trong từng dự án (Writer, Artist, Editor…) do Producer của Studio quản lý."
+      "projectRolesNote": "Vai trò trong từng dự án (Writer, Artist, Editor…) do Producer của Studio quản lý.",
+      "adminLabel": "Administrator",
+      "adminDesc": "Toàn quyền quản trị hệ thống. Không được là thành viên hay chủ của Studio nào (BR-07)."
     },
     "detailsModal": {
       "title": "Chi tiết tài khoản",
@@ -170,6 +174,21 @@
       "emailVerification": "Xác thực email",
       "createdAt": "Ngày tạo",
       "accountId": "Mã tài khoản"
+    },
+    "create": "Tạo tài khoản",
+    "createModal": {
+      "title": "Tạo tài khoản",
+      "description": "Tài khoản được kích hoạt và xác thực email ngay. Bạn tự gửi mật khẩu cho người nhận, họ nên đổi mật khẩu sau lần đăng nhập đầu.",
+      "email": "Email",
+      "fullName": "Họ và tên",
+      "password": "Mật khẩu tạm",
+      "passwordHint": "Ít nhất 6 ký tự.",
+      "submit": "Tạo tài khoản",
+      "errors": {
+        "email": "Email không hợp lệ.",
+        "fullName": "Nhập họ và tên.",
+        "password": "Mật khẩu phải có ít nhất {min} ký tự."
+      }
     }
   },
   "auditLog": {
@@ -888,5 +907,101 @@
     "cancel": "Hủy",
     "save": "Lưu gói",
     "saved": "Đã lưu gói {name}."
+  },
+  "emailSettings": {
+    "title": "Cấu hình email",
+    "description": "Tài khoản SMTP hệ thống dùng để gửi mã OTP xác thực tài khoản, đặt lại mật khẩu và lời mời vào Studio.",
+    "cardTitle": "Máy chủ gửi mail (SMTP)",
+    "cardDescription": "Mỗi lần lưu được ghi vào nhật ký hệ thống. Mật khẩu được mã hoá và không hiển thị lại.",
+    "statusConfigured": "Đang dùng cấu hình này",
+    "statusFallback": "Chưa cấu hình trong app",
+    "changed": "Lưu lần cuối {date} bởi {name}",
+    "server": "Máy chủ SMTP",
+    "serverHint": "Gmail: smtp.gmail.com",
+    "port": "Cổng",
+    "portHint": "Gmail dùng 587 (STARTTLS)",
+    "senderName": "Tên người gửi",
+    "senderEmail": "Email gửi đi",
+    "password": "Mật khẩu SMTP",
+    "passwordHint": "Với Gmail, dùng Mật khẩu ứng dụng (App Password), không dùng mật khẩu đăng nhập.",
+    "passwordKeep": "Để trống để giữ mật khẩu đã lưu.",
+    "save": "Lưu cấu hình",
+    "saved": "Đã lưu cấu hình email.",
+    "sendTest": "Gửi email thử",
+    "testSent": "Đã gửi email thử tới {email}.",
+    "errors": {
+      "server": "Nhập tên máy chủ, ví dụ smtp.gmail.com.",
+      "port": "Cổng phải từ 1 đến 65535.",
+      "senderName": "Nhập tên người gửi.",
+      "senderEmail": "Email gửi đi không hợp lệ.",
+      "passwordRequired": "Nhập mật khẩu SMTP cho lần cấu hình đầu tiên."
+    },
+    "history": {
+      "title": "Lịch sử cấu hình",
+      "description": "Các lần lưu gần nhất. Khôi phục sẽ dùng lại máy chủ, email gửi đi và mật khẩu của bản đó, rồi lưu thành một bản mới.",
+      "empty": "Chưa có lần lưu nào.",
+      "current": "Đang dùng",
+      "restore": "Khôi phục",
+      "confirmRestore": "Xác nhận khôi phục",
+      "cancel": "Hủy",
+      "restored": "Đã khôi phục cấu hình ngày {date}.",
+      "entry": "{sender} qua {server}:{port}",
+      "by": "{date} · {name}",
+      "loading": "Đang tải lịch sử…",
+      "retry": "Thử lại"
+    },
+    "templates": {
+      "title": "Mẫu nội dung email",
+      "description": "Sửa lời lẽ của từng email hệ thống. Bố cục, màu và ô mã OTP do hệ thống tự dựng, bạn chỉ cần điền chữ.",
+      "loading": "Đang tải mẫu email…",
+      "retry": "Thử lại",
+      "typesLabel": "Loại email",
+      "subject": "Tiêu đề",
+      "greeting": "Lời chào",
+      "intro": "Đoạn mở đầu",
+      "note": "Lưu ý cuối thư",
+      "signature": "Chữ ký",
+      "optional": "Có thể để trống.",
+      "codeBox": "Mã OTP sẽ hiện ở đây",
+      "codeBoxHint": "Hệ thống tự chèn mã và luôn giữ phần này.",
+      "insertLabel": "Chèn thông tin vào ô đang soạn:",
+      "preview": "Xem trước",
+      "previewHint": "Đúng như email sẽ gửi, dùng dữ liệu mẫu.",
+      "previewTitle": "Xem trước email",
+      "previewLoading": "Đang dựng bản xem trước…",
+      "useDefault": "Về mẫu mặc định",
+      "sendTest": "Gửi thử tới tôi",
+      "testSent": "Đã gửi email thử tới {email}.",
+      "save": "Lưu mẫu",
+      "saved": "Đã lưu mẫu email.",
+      "customized": "Đã tuỳ chỉnh",
+      "default": "Mặc định",
+      "changed": "Lưu lần cuối {date} bởi {name}",
+      "errors": {
+        "required": "Ô này bắt buộc.",
+        "subject": "Tiêu đề nằm trên một dòng.",
+        "unknown": "Email này không có thông tin {placeholders}."
+      },
+      "fields": {
+        "name": "Tên người nhận",
+        "validFor": "Thời hạn mã",
+        "studio": "Tên Studio",
+        "role": "Vai trò"
+      },
+      "keys": {
+        "EmailVerification": "Xác thực email khi đăng ký",
+        "PasswordReset": "Đặt lại mật khẩu",
+        "ChangePasswordOtp": "Mã OTP đổi mật khẩu",
+        "StudioInviteNewAccount": "Mời vào Studio (tài khoản mới)",
+        "StudioInviteExistingAccount": "Thêm vào Studio (đã có tài khoản)"
+      },
+      "when": {
+        "EmailVerification": "Gửi khi người dùng đăng ký tài khoản mới.",
+        "PasswordReset": "Gửi khi người dùng bấm Quên mật khẩu.",
+        "ChangePasswordOtp": "Gửi khi người dùng đổi mật khẩu trong Cài đặt.",
+        "StudioInviteNewAccount": "Gửi khi Producer mời một email chưa có tài khoản.",
+        "StudioInviteExistingAccount": "Gửi khi Producer thêm người đã có tài khoản vào Studio."
+      }
+    }
   }
 }

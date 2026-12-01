@@ -378,7 +378,15 @@
       "latestLabel": "Latest:",
       "readOnlineTitle": "Click to read online",
       "chapterCoverAlt": "Chapter {number} cover",
-      "chapterShortBadge": "CH."
+      "chapterShortBadge": "CH.",
+      "readNow": "Read now",
+      "chapterBadge": "Ch. {number}",
+      "recentChapter": "Chapter {number}",
+      "rankingPeriodLabel": "Ranking period",
+      "viewsShort": "{count} views",
+      "appStripTitle": "PanelForge on your phone",
+      "appStripDesc": "The PanelForge reading app for mobile is on its way. You can keep reading in your browser meanwhile.",
+      "appStripSoon": "Coming soon"
     },
     "layout": {
       "backToStudio": "Back to Studio",

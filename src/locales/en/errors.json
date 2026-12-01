@@ -274,7 +274,15 @@
       "studioPackageLoadFailed": "Could not load the studio package price.",
       "studioPackageSaveFailed": "Could not save the studio package price.",
       "studioResourcePriceLoadFailed": "Could not load studio resource prices.",
-      "studioResourcePriceSaveFailed": "Could not save studio resource prices."
+      "studioResourcePriceSaveFailed": "Could not save studio resource prices.",
+      "emailSettingsLoadFailed": "Could not load email settings.",
+      "emailSettingsSaveFailed": "Could not save email settings.",
+      "emailTestFailed": "Could not send the test email.",
+      "emailSettingsHistoryFailed": "Could not load the email settings history.",
+      "emailSettingsRestoreFailed": "Could not restore the email settings.",
+      "emailTemplatesLoadFailed": "Could not load the email templates.",
+      "emailTemplateSaveFailed": "Could not save the email template.",
+      "emailTemplatePreviewFailed": "Could not build the preview."
     },
     "auth": {
       "unauthorized": "Session expired or invalid token (401 Unauthorized). Please sign in again.",

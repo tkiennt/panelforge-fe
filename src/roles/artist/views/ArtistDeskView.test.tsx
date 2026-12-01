@@ -2457,5 +2457,4 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
       }
     });
   });
-
 });

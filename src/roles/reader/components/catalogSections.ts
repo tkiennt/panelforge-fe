@@ -1,4 +1,15 @@
-import type { PublicSeriesDto } from '@/services/catalog.service';
+import type { PublicChapterDto, PublicSeriesDto } from '@/services/catalog.service';
+
+/** Các chương đã phát hành gần nhất (mới nhất trước); ưu tiên số chương, hòa thì theo ngày xuất bản. */
+export function latestChapters(
+  chapters: PublicChapterDto[] | undefined,
+  limit = 3,
+): PublicChapterDto[] {
+  const time = (c: PublicChapterDto) => (c.publishedAt ? Date.parse(c.publishedAt) : 0);
+  return [...(chapters ?? [])]
+    .sort((a, b) => b.chapterNumber - a.chapterNumber || time(b) - time(a))
+    .slice(0, limit);
+}
 
 export type RankingPeriod = 'day' | 'week' | 'month';
 
