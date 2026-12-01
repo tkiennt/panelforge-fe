@@ -34,8 +34,8 @@ export const TermsPage: React.FC = () => {
   }, [t]);
 
   return (
-    <div className='min-h-screen bg-[#FAF8F5] text-[#171717]'>
-      <header className='sticky top-0 z-10 border-b border-stone-200/80 bg-[#FAF8F5]/95 backdrop-blur-sm'>
+    <div className='min-h-screen bg-studio-paper-warm text-studio-ink'>
+      <header className='sticky top-0 z-10 border-b border-studio-line-soft bg-studio-paper-warm/95 backdrop-blur-sm'>
         <div className='mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6'>
           <Link to='/' className='inline-flex items-center gap-2.5' aria-label='PanelForge'>
             <BrandMark size={28} className='shrink-0' />
@@ -45,7 +45,7 @@ export const TermsPage: React.FC = () => {
             <LanguageSwitcher />
             <Link
               to='/'
-              className='inline-flex items-center gap-1.5 text-sm font-semibold text-stone-600 hover:text-[#171717] focus-visible:underline underline-offset-4'
+              className='inline-flex items-center gap-1.5 text-sm font-semibold text-studio-ink-muted hover:text-studio-ink focus-visible:underline underline-offset-4'
             >
               <ArrowLeft className='w-4 h-4' aria-hidden='true' />
               {t('portal.terms.back')}
@@ -57,7 +57,7 @@ export const TermsPage: React.FC = () => {
       <main className='mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[220px_1fr] lg:py-16'>
         <nav aria-label={t('portal.terms.tocTitle')} className='hidden lg:block'>
           <div className='sticky top-24'>
-            <p className='mb-3 font-mono text-xs font-semibold uppercase tracking-[0.18em] text-stone-500'>
+            <p className='mb-3 text-sm font-semibold text-studio-ink-subtle'>
               {t('portal.terms.tocTitle')}
             </p>
             <ol className='space-y-2 text-sm'>
@@ -65,9 +65,9 @@ export const TermsPage: React.FC = () => {
                 <li key={key}>
                   <a
                     href={`#terms-${key}`}
-                    className='flex gap-2 text-stone-600 hover:text-[#171717] focus-visible:underline underline-offset-4'
+                    className='flex gap-2 text-studio-ink-muted hover:text-studio-ink focus-visible:underline underline-offset-4'
                   >
-                    <span className='font-mono text-xs text-stone-400 pt-0.5'>{i + 1}.</span>
+                    <span className='font-mono text-xs text-studio-ink-faint pt-0.5'>{i + 1}.</span>
                     {t(`portal.terms.sections.${key}.title`)}
                   </a>
                 </li>
@@ -80,10 +80,10 @@ export const TermsPage: React.FC = () => {
           <h1 className='font-serif text-4xl font-bold leading-tight sm:text-5xl'>
             {t('portal.terms.title')}
           </h1>
-          <p className='mt-3 font-mono text-xs text-stone-500'>
+          <p className='mt-3 font-mono text-xs text-studio-ink-subtle'>
             {t('portal.terms.updated', { date: updated })}
           </p>
-          <p className='mt-6 text-base leading-relaxed text-stone-700 [text-wrap:pretty]'>
+          <p className='mt-6 text-base leading-relaxed text-studio-ink-muted [text-wrap:pretty]'>
             {t('portal.terms.intro')}
           </p>
 
@@ -93,13 +93,13 @@ export const TermsPage: React.FC = () => {
                 key={key}
                 id={`terms-${key}`}
                 aria-labelledby={`terms-${key}-title`}
-                className='scroll-mt-24 border-t border-stone-200/80 pt-6'
+                className='scroll-mt-24 border-t border-studio-line-soft pt-6'
               >
                 <h2 id={`terms-${key}-title`} className='font-serif text-2xl font-bold'>
-                  <span className='mr-2 font-mono text-base text-stone-400'>{i + 1}.</span>
+                  <span className='mr-2 font-mono text-base text-studio-ink-faint'>{i + 1}.</span>
                   {t(`portal.terms.sections.${key}.title`)}
                 </h2>
-                <div className='mt-3 space-y-3 text-[15px] leading-relaxed text-stone-700'>
+                <div className='mt-3 space-y-3 text-[15px] leading-relaxed text-studio-ink-muted'>
                   {Array.from({ length: count }, (_, p) => (
                     <p key={p}>{t(`portal.terms.sections.${key}.p${p + 1}`)}</p>
                   ))}

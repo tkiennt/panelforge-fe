@@ -1,8 +1,8 @@
 import React from 'react';
 import { ChevronRight } from 'lucide-react';
-import { Button } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 import { useLandingGate } from '../LandingGate';
+import { CTA_PRIMARY, CTA_SECONDARY } from '../cta';
 import { LANDING_CONTAINER } from '../LandingSection';
 import { LANDING_SECTION_IDS, scrollToLandingSection } from '../sections';
 import { StudioValueStrip } from './StudioValueStrip';
@@ -21,30 +21,31 @@ export const LandingStudioSections: React.FC = () => {
         id={LANDING_SECTION_IDS.pricing}
         onBuyPlan={(planId) => requireAuth({ type: 'BUY_STUDIO_PLAN', planId })}
         onRegister={() => openAuth('register')}
-        onOpenStudio={() => requireAuth({ type: 'OPEN_STUDIO' })}
       />
       <section
         aria-label={t('portal.cta.title')}
-        className='border-t border-stone-200/80 bg-[#F3F3F3]'
+        className='pf-band-dark border-t border-studio-line bg-studio-paper'
       >
         <div
-          className={`${LANDING_CONTAINER} flex flex-col gap-4 py-6 sm:flex-row sm:items-center sm:justify-between`}
+          className={`${LANDING_CONTAINER} flex flex-col gap-4 py-8 sm:flex-row sm:items-center sm:justify-between`}
         >
-          <p className='font-serif text-lg font-bold text-[#171717]'>{t('portal.cta.title')}</p>
+          <p className='font-serif text-lg font-bold text-studio-ink'>{t('portal.cta.title')}</p>
           <div className='flex flex-wrap gap-3'>
-            <Button
-              variant='secondary'
+            <button
+              type='button'
+              className={CTA_SECONDARY}
               onClick={() => scrollToLandingSection(LANDING_SECTION_IDS.catalog)}
             >
               {t('portal.cta.read')}
-            </Button>
-            <Button
-              variant='primary'
-              trailingIcon={<ChevronRight className='w-4 h-4' />}
+            </button>
+            <button
+              type='button'
+              className={CTA_PRIMARY}
               onClick={() => requireAuth({ type: 'OPEN_STUDIO' })}
             >
               {t('portal.cta.studio')}
-            </Button>
+              <ChevronRight className='w-4 h-4' aria-hidden='true' />
+            </button>
           </div>
         </div>
       </section>

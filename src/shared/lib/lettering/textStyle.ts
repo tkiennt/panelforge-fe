@@ -38,6 +38,21 @@ export const TEXT_FONTS = [
 export const MAX_TEXT_FONT_PX = 160;
 export const LINE_HEIGHTS = [1.0, 1.15, 1.3] as const;
 
+/**
+ * Giá trị hex lưu trực tiếp vào `style.color` của backend (canvas/backend không nhận biến CSS).
+ * Tương ứng các token trong `src/styles/tokens/studio-tokens.css`:
+ * - `ink` (#1C1917): `--studio-ink`
+ * - `accent` (#F97316): `--studio-accent`
+ * - `red` (#DC2626): đỏ SFX mặc định (họ `--studio-danger`)
+ */
+export const SFX_COLORS = { ink: '#1C1917', accent: '#F97316', red: '#DC2626' } as const;
+export type SfxColorKey = keyof typeof SFX_COLORS;
+/**
+ * "Viền nền" của SFX: viền chữ trắng như kiểu SFX mặc định.
+ * Giá trị hex lưu vào backend, tương ứng `--studio-paper-pure` (#ffffff) trong studio-tokens.css.
+ */
+export const SFX_OUTLINE = { strokeColor: '#FFFFFF', strokeWidth: 4 } as const;
+
 /** Kiểu có sẵn (như "Kiểu" của Word): Letterer chọn kiểu thay vì chỉnh từng thông số, cả chương đồng nhất. */
 const PRESET_DEFS: { key: string; style: TextStyleDto }[] = [
   {

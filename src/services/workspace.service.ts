@@ -198,15 +198,30 @@ export interface AutomationActivityDto {
   items?: AutomationActivityItemDto[] | null;
 }
 
+type ErrorResponse = { status?: number; data?: unknown };
+
+// Đọc `response` theo hình dạng, không dựa vào cờ isAxiosError: lỗi giả lập trong
+// test và lỗi được bọc lại vẫn mang `response` nhưng không có cờ đó.
+function getErrorResponse(error: unknown): ErrorResponse | undefined {
+  if (typeof error !== 'object' || error === null || !('response' in error)) return undefined;
+  const response = (error as { response?: unknown }).response;
+  return typeof response === 'object' && response !== null
+    ? (response as ErrorResponse)
+    : undefined;
+}
+
 // Xử lý lỗi từ Axios
-async function parseErrorResponse(error: any, defaultMsg: string): Promise<string> {
-  if (error.response) {
-    const data = error.response.data;
-    const status = error.response.status;
+async function parseErrorResponse(error: unknown, defaultMsg: string): Promise<string> {
+  const response = getErrorResponse(error);
+  if (response) {
+    const data = response.data as Record<string, unknown> | string | undefined;
+    const status = response.status;
     if (typeof data === 'string' && data.trim()) return data;
-    if (data?.message) return data.message;
-    if (data?.error) return data.error;
-    if (data?.detail) return data.detail;
+    if (typeof data === 'object' && data !== null) {
+      if (typeof data.message === 'string') return data.message;
+      if (typeof data.error === 'string') return data.error;
+      if (typeof data.detail === 'string') return data.detail;
+    }
 
     if (status === 401) return translate('errors.services.workspace.unauthorized');
     if (status === 403) return translate('errors.services.workspace.forbidden');
@@ -261,10 +276,16 @@ export const workspaceService = {
     try {
       const response = await axiosClient.put(`/Workspaces/${id}`, request);
       return response.data;
-    } catch (error) {
-      throw new Error(
-        await parseErrorResponse(error, translate('errors.services.workspace.updateFailed')),
+    } catch (error: unknown) {
+      const message = await parseErrorResponse(
+        error,
+        translate('errors.services.workspace.updateFailed'),
       );
+      const err = new Error(message) as Error & { status?: number; code?: string };
+      const response = getErrorResponse(error);
+      err.status = response?.status;
+      err.code = (response?.data as { code?: string } | undefined)?.code;
+      throw err;
     }
   },
 
@@ -518,15 +539,16 @@ export const workspaceService = {
         `/workspaces/${workspaceId}/automation-settings`,
       );
       return response.data;
-    } catch (error: any) {
-      const err: any = new Error(
+    } catch (error: unknown) {
+      const err = new Error(
         await parseErrorResponse(
           error,
           translate('errors.services.workspace.getAutomationSettingsFailed'),
         ),
-      );
-      err.status = error?.response?.status;
-      err.code = error?.response?.data?.code;
+      ) as Error & { status?: number; code?: string };
+      const response = getErrorResponse(error);
+      err.status = response?.status;
+      err.code = (response?.data as { code?: string } | undefined)?.code;
       throw err;
     }
   },
@@ -544,15 +566,16 @@ export const workspaceService = {
         request,
       );
       return response.data;
-    } catch (error: any) {
-      const err: any = new Error(
+    } catch (error: unknown) {
+      const err = new Error(
         await parseErrorResponse(
           error,
           translate('errors.services.workspace.updateAutomationSettingsFailed'),
         ),
-      );
-      err.status = error?.response?.status;
-      err.code = error?.response?.data?.code;
+      ) as Error & { status?: number; code?: string };
+      const response = getErrorResponse(error);
+      err.status = response?.status;
+      err.code = (response?.data as { code?: string } | undefined)?.code;
       throw err;
     }
   },
@@ -567,15 +590,16 @@ export const workspaceService = {
         { params: { take } },
       );
       return response.data;
-    } catch (error: any) {
-      const err: any = new Error(
+    } catch (error: unknown) {
+      const err = new Error(
         await parseErrorResponse(
           error,
           translate('errors.services.workspace.getAutomationActivityFailed'),
         ),
-      );
-      err.status = error?.response?.status;
-      err.code = error?.response?.data?.code;
+      ) as Error & { status?: number; code?: string };
+      const response = getErrorResponse(error);
+      err.status = response?.status;
+      err.code = (response?.data as { code?: string } | undefined)?.code;
       throw err;
     }
   },

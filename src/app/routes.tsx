@@ -7,6 +7,7 @@ import {
   useNavigate,
   useLocation,
   useParams,
+  useSearchParams,
 } from 'react-router-dom';
 import { User } from 'firebase/auth';
 import { AppShell } from './AppShell';
@@ -53,6 +54,63 @@ const SeriesIndexRedirect: React.FC<SeriesIndexRedirectProps> = ({
   );
   const target = getRoleDefaultPath(effectiveRole, workspaceId, seriesId);
   return <Navigate to={target} replace />;
+};
+
+const StudioWorkspaceIndex: React.FC<SeriesIndexRedirectProps> = ({
+  currentWorkspaceRole,
+  activeProjectRoles,
+  currentRole,
+}) => {
+  const effectiveRole = resolveCurrentWorkspaceRole(
+    currentWorkspaceRole,
+    activeProjectRoles,
+    currentRole,
+  );
+  if (effectiveRole === 'EDITOR' || effectiveRole === 'LETTERER') {
+    return <Navigate to='overview' replace />;
+  }
+  return <StudioOverviewView />;
+};
+
+const SeriesEditorDeskRedirect: React.FC = () => {
+  const { seriesId = '' } = useParams<{ seriesId: string }>();
+  return <Navigate to={`../../review-queue?series=${encodeURIComponent(seriesId)}`} replace />;
+};
+
+/** Màn cấp series riêng của Editor (E04, E06); vai trò khác về trang mặc định của series. */
+const EditorSeriesScreen: React.FC<SeriesIndexRedirectProps & { screen: 'overview' | 'crew' }> = ({
+  currentWorkspaceRole,
+  activeProjectRoles,
+  currentRole,
+  screen,
+}) => {
+  const effectiveRole = resolveCurrentWorkspaceRole(
+    currentWorkspaceRole,
+    activeProjectRoles,
+    currentRole,
+  );
+  if (effectiveRole !== 'EDITOR') return <Navigate to='..' replace />;
+  return screen === 'overview' ? (
+    <EditorSeriesOverview workspaceRole={effectiveRole} />
+  ) : (
+    <EditorSeriesCrewView />
+  );
+};
+
+const ProductionRoleRouter: React.FC<SeriesIndexRedirectProps> = ({
+  currentWorkspaceRole,
+  activeProjectRoles,
+  currentRole,
+}) => {
+  const effectiveRole = resolveCurrentWorkspaceRole(
+    currentWorkspaceRole,
+    activeProjectRoles,
+    currentRole,
+  );
+  if (effectiveRole === 'EDITOR') {
+    return <EditorChapterProductionView workspaceRole={effectiveRole} />;
+  }
+  return <Navigate to='../overview' replace />;
 };
 
 interface ChapterReaderRoleBoundaryProps extends SeriesIndexRedirectProps {
@@ -106,6 +164,82 @@ const ChapterReaderRoleBoundary: React.FC<ChapterReaderRoleBoundaryProps> = ({
   return <>{children}</>;
 };
 
+/** Letterer: `letterer?chapter=&page=` cũ → `production?tab=letter` (giữ chương, trang). */
+const LettererProductionRedirect: React.FC = () => {
+  const [searchParams] = useSearchParams();
+  const next = new URLSearchParams();
+  next.set('tab', 'letter');
+  const chapter = searchParams.get('chapter') ?? searchParams.get('chapterId');
+  const page = searchParams.get('page');
+  if (chapter) next.set('chapter', chapter);
+  if (page) next.set('page', page);
+  return <Navigate to={`../production?${next.toString()}`} replace />;
+};
+
+/** Letterer mở `artist/desk?chapterId=&page=` cũ → bàn chữ riêng `letterer/desk?chapter=&page=`. */
+const LettererDeskRedirect: React.FC = () => {
+  const [searchParams] = useSearchParams();
+  const next = new URLSearchParams();
+  const chapter = searchParams.get('chapterId') ?? searchParams.get('chapter');
+  const page = searchParams.get('page');
+  if (chapter) next.set('chapter', chapter);
+  if (page && /^\d+$/.test(page)) next.set('page', page);
+  const qStr = next.toString();
+  return <Navigate to={`../letterer/desk${qStr ? `?${qStr}` : ''}`} replace />;
+};
+
+/** Chuyển hướng tạm thời từ production?chapter= sang chapters?chapterId= */
+const ProductionRedirect: React.FC = () => {
+  const [searchParams] = useSearchParams();
+  const nextParams = new URLSearchParams(searchParams);
+  const chapter = nextParams.get('chapter');
+  if (chapter) {
+    nextParams.delete('chapter');
+    nextParams.set('chapterId', chapter);
+  }
+  const qStr = nextParams.toString();
+  return <Navigate to={`../chapters${qStr ? `?${qStr}` : ''}`} replace />;
+};
+
+const ChapterProductionView = lazy(() =>
+  import('@/roles/producer/views/ChapterProductionView').then((m) => ({
+    default: m.ChapterProductionView,
+  })),
+);
+
+/**
+ * Component chọn view theo vai cho route `series/:seriesId/production`:
+ * - PRODUCER / ADMINISTRATOR: ChapterProductionView
+ * - (Editor sau này có thể gắn view của mình vào đây)
+ * - Các vai khác: giữ redirect sang chapters cũ
+ */
+const ProductionRoleDispatcher: React.FC<{
+  currentWorkspaceRole?: string | null;
+  currentRole?: string | null;
+  activeRoles?: string[];
+  onShowToast?: (title: string, desc: string) => void;
+  currentUserId?: string;
+}> = ({ currentWorkspaceRole, currentRole, activeRoles = [], onShowToast, currentUserId }) => {
+  const isProducerOrAdmin =
+    currentWorkspaceRole === 'PRODUCER' ||
+    currentWorkspaceRole === 'ADMINISTRATOR' ||
+    currentRole === 'ADMINISTRATOR' ||
+    activeRoles.includes('PRODUCER') ||
+    activeRoles.includes('ADMINISTRATOR');
+
+  if (isProducerOrAdmin) {
+    return (
+      <ChapterProductionView
+        onShowToast={onShowToast}
+        currentUserId={currentUserId}
+        currentUserRole={currentWorkspaceRole || currentRole}
+      />
+    );
+  }
+
+  return <ProductionRedirect />;
+};
+
 import { seriesService } from '@/services/series.service';
 const WorkspaceView = lazy(() =>
   import('@/shared/features/production-workspace/WorkspaceView').then((m) => ({
@@ -129,6 +263,10 @@ const AdminDashboard = lazy(() =>
 const ArtistDeskView = lazy(() =>
   import('@/roles/artist/views/ArtistDeskView').then((m) => ({ default: m.ArtistDeskView })),
 );
+const LettererDeskView = lazy(() => import('@/roles/letterer/views/LettererDeskView'));
+const LettererTranslationDeskView = lazy(
+  () => import('@/roles/letterer/views/LettererTranslationDeskView'),
+);
 const TranslationDeskView = lazy(
   () => import('@/shared/features/language-edition/TranslationDeskView'),
 );
@@ -146,12 +284,47 @@ const EditorSeriesDashboardView = lazy(
 const EditorChapterDashboardView = lazy(
   () => import('@/roles/editor/views/dashboard/EditorChapterDashboardView'),
 );
+const EditorStudioOverview = lazy(() =>
+  import('@/roles/editor/views/studio/EditorStudioOverview').then((m) => ({
+    default: m.EditorStudioOverview,
+  })),
+);
+const EditorReviewQueueView = lazy(() =>
+  import('@/roles/editor/views/studio/EditorReviewQueueView').then((m) => ({
+    default: m.EditorReviewQueueView,
+  })),
+);
 const EditorDeskView = lazy(() =>
   import('@/roles/editor/views/EditorDeskView').then((m) => ({ default: m.EditorDeskView })),
 );
 const ChapterScrollReviewView = lazy(() =>
   import('@/roles/editor/views/scroll-review/ChapterScrollReviewView').then((m) => ({
     default: m.ChapterScrollReviewView,
+  })),
+);
+const EditorScheduleView = lazy(() =>
+  import('@/roles/editor/views/studio/EditorScheduleView').then((m) => ({
+    default: m.EditorScheduleView,
+  })),
+);
+const EditorSeriesOverview = lazy(() =>
+  import('@/roles/editor/views/series/EditorSeriesOverview').then((m) => ({
+    default: m.EditorSeriesOverview,
+  })),
+);
+const EditorSeriesCrewView = lazy(() =>
+  import('@/roles/editor/views/series/EditorSeriesCrewView').then((m) => ({
+    default: m.EditorSeriesCrewView,
+  })),
+);
+const EditorSeriesBibleView = lazy(() =>
+  import('@/roles/editor/views/series/EditorSeriesBibleView').then((m) => ({
+    default: m.EditorSeriesBibleView,
+  })),
+);
+const EditorChapterProductionView = lazy(() =>
+  import('@/roles/editor/views/production/EditorChapterProductionView').then((m) => ({
+    default: m.EditorChapterProductionView,
   })),
 );
 const SeriesWorkBoardView = lazy(() => import('@/shared/features/work-board/SeriesWorkBoardView'));
@@ -239,14 +412,44 @@ const SeriesBibleView = lazy(() =>
 const MyWorkView = lazy(() =>
   import('@/shared/features/collaboration/MyWorkView').then((m) => ({ default: m.MyWorkView })),
 );
-const SeriesDashboardView = lazy(() =>
-  import('@/roles/producer/views/SeriesDashboardView').then((m) => ({
-    default: m.SeriesDashboardView,
+const SeriesOverviewView = lazy(() =>
+  import('@/roles/producer/views/SeriesOverviewView').then((m) => ({
+    default: m.SeriesOverviewView,
+  })),
+);
+const StudioScheduleView = lazy(() =>
+  import('@/roles/producer/views/StudioScheduleView').then((m) => ({
+    default: m.StudioScheduleView,
+  })),
+);
+const StudioMembersView = lazy(() =>
+  import('@/roles/producer/views/StudioMembersView').then((m) => ({
+    default: m.StudioMembersView,
+  })),
+);
+const SeriesCrewView = lazy(() =>
+  import('@/roles/producer/views/SeriesCrewView').then((m) => ({
+    default: m.SeriesCrewView,
   })),
 );
 const ProducerReaderStatsView = lazy(() =>
   import('@/roles/producer/views/ProducerReaderStatsView').then((m) => ({
     default: m.ProducerReaderStatsView,
+  })),
+);
+const StudioRevenueView = lazy(() =>
+  import('@/roles/producer/views/StudioRevenueView').then((m) => ({
+    default: m.StudioRevenueView,
+  })),
+);
+const StudioSettingsView = lazy(() =>
+  import('@/roles/producer/views/StudioSettingsView').then((m) => ({
+    default: m.StudioSettingsView,
+  })),
+);
+const SeriesSettingsView = lazy(() =>
+  import('@/roles/producer/views/SeriesSettingsView').then((m) => ({
+    default: m.SeriesSettingsView,
   })),
 );
 const PublisherRevenueView = lazy(() =>
@@ -297,6 +500,21 @@ const ScriptChapterSelectionView = lazy(() =>
 const LettererChapterSelectionView = lazy(() =>
   import('@/roles/letterer/views/LettererChapterSelectionView').then((m) => ({
     default: m.LettererChapterSelectionView,
+  })),
+);
+const LettererChapterProductionView = lazy(() =>
+  import('@/roles/letterer/views/production/LettererChapterProductionView').then((m) => ({
+    default: m.LettererChapterProductionView,
+  })),
+);
+const LettererStudioOverview = lazy(() =>
+  import('@/roles/letterer/views/LettererStudioOverview').then((m) => ({
+    default: m.LettererStudioOverview,
+  })),
+);
+const LettererScheduleView = lazy(() =>
+  import('@/roles/letterer/views/LettererScheduleView').then((m) => ({
+    default: m.LettererScheduleView,
   })),
 );
 import {
@@ -735,11 +953,138 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
             }
           >
             <Route path='workspaces/:workspaceId'>
-              <Route index element={<StudioOverviewView />} />
-              <Route path='overview' element={<Navigate to='..' replace />} />
+              <Route
+                index
+                element={
+                  <StudioWorkspaceIndex
+                    currentWorkspaceRole={currentWorkspaceRole}
+                    activeProjectRoles={activeProjectRoles}
+                    currentRole={currentRole}
+                  />
+                }
+              />
+              <Route
+                path='overview'
+                element={
+                  resolveCurrentWorkspaceRole(
+                    currentWorkspaceRole,
+                    activeProjectRoles,
+                    currentRole,
+                  ) === 'EDITOR' ? (
+                    <RequireWorkspaceRole
+                      allowedRoles={['EDITOR']}
+                      currentWorkspaceRole={currentWorkspaceRole}
+                      currentRole={currentRole}
+                      activeRoles={activeProjectRoles}
+                    >
+                      <EditorStudioOverview
+                        currentUserId={currentUserInfo?.id}
+                        currentUserName={currentUserInfo?.name}
+                        workspaceRole={currentWorkspaceRole}
+                      />
+                    </RequireWorkspaceRole>
+                  ) : resolveCurrentWorkspaceRole(
+                      currentWorkspaceRole,
+                      activeProjectRoles,
+                      currentRole,
+                    ) === 'LETTERER' ? (
+                    <RequireWorkspaceRole
+                      allowedRoles={['LETTERER']}
+                      currentWorkspaceRole={currentWorkspaceRole}
+                      currentRole={currentRole}
+                      activeRoles={activeProjectRoles}
+                    >
+                      <LettererStudioOverview />
+                    </RequireWorkspaceRole>
+                  ) : (
+                    <StudioOverviewView />
+                  )
+                }
+              />
+              <Route
+                path='review-queue'
+                element={
+                  <RequireWorkspaceRole
+                    allowedRoles={['EDITOR']}
+                    currentWorkspaceRole={currentWorkspaceRole}
+                    currentRole={currentRole}
+                    activeRoles={activeProjectRoles}
+                  >
+                    <EditorReviewQueueView
+                      currentUserId={currentUserInfo?.id}
+                      workspaceRole={currentWorkspaceRole}
+                    />
+                  </RequireWorkspaceRole>
+                }
+              />
               <Route path='series' element={<Navigate to='..' replace />} />
               <Route
-                path='reader-stats'
+                path='schedule'
+                element={
+                  resolveCurrentWorkspaceRole(
+                    currentWorkspaceRole,
+                    activeProjectRoles,
+                    currentRole,
+                  ) === 'EDITOR' ? (
+                    <RequireWorkspaceRole
+                      allowedRoles={['EDITOR']}
+                      currentWorkspaceRole={currentWorkspaceRole}
+                      currentRole={currentRole}
+                      activeRoles={activeProjectRoles}
+                    >
+                      <EditorScheduleView
+                        currentUserId={currentUserInfo?.id}
+                        workspaceRole={currentWorkspaceRole}
+                      />
+                    </RequireWorkspaceRole>
+                  ) : resolveCurrentWorkspaceRole(
+                      currentWorkspaceRole,
+                      activeProjectRoles,
+                      currentRole,
+                    ) === 'LETTERER' ? (
+                    <RequireWorkspaceRole
+                      allowedRoles={['LETTERER']}
+                      currentWorkspaceRole={currentWorkspaceRole}
+                      currentRole={currentRole}
+                      activeRoles={activeProjectRoles}
+                    >
+                      <LettererScheduleView />
+                    </RequireWorkspaceRole>
+                  ) : (
+                    <RequireWorkspaceRole
+                      allowedRoles={['PRODUCER', 'ADMINISTRATOR']}
+                      currentWorkspaceRole={currentWorkspaceRole}
+                      currentRole={currentRole}
+                      activeRoles={activeProjectRoles}
+                    >
+                      <StudioScheduleView />
+                    </RequireWorkspaceRole>
+                  )
+                }
+              />
+              <Route
+                path='members'
+                element={
+                  resolveCurrentWorkspaceRole(
+                    currentWorkspaceRole,
+                    activeProjectRoles,
+                    currentRole,
+                  ) === 'EDITOR' ? (
+                    <Navigate to='..?tab=members' replace />
+                  ) : (
+                    <RequireWorkspaceRole
+                      allowedRoles={['PRODUCER', 'ADMINISTRATOR']}
+                      currentWorkspaceRole={currentWorkspaceRole}
+                      currentRole={currentRole}
+                      activeRoles={activeProjectRoles}
+                    >
+                      <StudioMembersView />
+                    </RequireWorkspaceRole>
+                  )
+                }
+              />
+              <Route
+                path='settings'
                 element={
                   <RequireWorkspaceRole
                     allowedRoles={['PRODUCER']}
@@ -747,11 +1092,25 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                     currentRole={currentRole}
                     activeRoles={activeProjectRoles}
                   >
-                    <ProducerReaderStatsView />
+                    <StudioSettingsView />
                   </RequireWorkspaceRole>
                 }
               />
-              <Route path='payments' element={<Navigate to='../reader-stats' replace />} />
+              <Route
+                path='revenue'
+                element={
+                  <RequireWorkspaceRole
+                    allowedRoles={['PRODUCER', 'ADMINISTRATOR']}
+                    currentWorkspaceRole={currentWorkspaceRole}
+                    currentRole={currentRole}
+                    activeRoles={activeProjectRoles}
+                  >
+                    <StudioRevenueView />
+                  </RequireWorkspaceRole>
+                }
+              />
+              <Route path='reader-stats' element={<Navigate to='../revenue' replace />} />
+              <Route path='payments' element={<Navigate to='../revenue' replace />} />
 
               <Route path='series/:seriesId'>
                 <Route
@@ -765,16 +1124,81 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                   }
                 />
                 <Route
-                  path='dashboard'
+                  path='overview'
                   element={
-                    <RequireWorkspaceRole
-                      allowedRoles={['PRODUCER', 'ADMINISTRATOR']}
-                      currentWorkspaceRole={currentWorkspaceRole}
-                      currentRole={currentRole}
-                      activeRoles={activeProjectRoles}
-                    >
-                      <SeriesDashboardView />
-                    </RequireWorkspaceRole>
+                    resolveCurrentWorkspaceRole(
+                      currentWorkspaceRole,
+                      activeProjectRoles,
+                      currentRole,
+                    ) === 'EDITOR' ? (
+                      <RequireWorkspaceRole
+                        allowedRoles={['EDITOR']}
+                        currentWorkspaceRole={currentWorkspaceRole}
+                        currentRole={currentRole}
+                        activeRoles={activeProjectRoles}
+                      >
+                        <EditorSeriesScreen
+                          screen='overview'
+                          currentWorkspaceRole={currentWorkspaceRole}
+                          activeProjectRoles={activeProjectRoles}
+                          currentRole={currentRole}
+                        />
+                      </RequireWorkspaceRole>
+                    ) : (
+                      <RequireWorkspaceRole
+                        allowedRoles={['PRODUCER', 'ADMINISTRATOR']}
+                        currentWorkspaceRole={currentWorkspaceRole}
+                        currentRole={currentRole}
+                        activeRoles={activeProjectRoles}
+                      >
+                        <SeriesOverviewView />
+                      </RequireWorkspaceRole>
+                    )
+                  }
+                />
+                <Route path='dashboard' element={<Navigate to='../overview' replace />} />
+                <Route
+                  path='production'
+                  element={
+                    resolveCurrentWorkspaceRole(
+                      currentWorkspaceRole,
+                      activeProjectRoles,
+                      currentRole,
+                    ) === 'LETTERER' ? (
+                      <RequireWorkspaceRole
+                        allowedRoles={['LETTERER']}
+                        currentWorkspaceRole={currentWorkspaceRole}
+                        currentRole={currentRole}
+                        activeRoles={activeProjectRoles}
+                      >
+                        <LettererChapterProductionView />
+                      </RequireWorkspaceRole>
+                    ) : resolveCurrentWorkspaceRole(
+                        currentWorkspaceRole,
+                        activeProjectRoles,
+                        currentRole,
+                      ) === 'EDITOR' ? (
+                      <RequireWorkspaceRole
+                        allowedRoles={['EDITOR']}
+                        currentWorkspaceRole={currentWorkspaceRole}
+                        currentRole={currentRole}
+                        activeRoles={activeProjectRoles}
+                      >
+                        <ProductionRoleRouter
+                          currentWorkspaceRole={currentWorkspaceRole}
+                          activeProjectRoles={activeProjectRoles}
+                          currentRole={currentRole}
+                        />
+                      </RequireWorkspaceRole>
+                    ) : (
+                      <ProductionRoleDispatcher
+                        currentWorkspaceRole={currentWorkspaceRole}
+                        currentRole={currentRole}
+                        activeRoles={activeProjectRoles}
+                        onShowToast={showToast}
+                        currentUserId={currentUserInfo?.id}
+                      />
+                    )
                   }
                 />
                 <Route
@@ -821,19 +1245,66 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                       currentRole={currentRole}
                       activeRoles={activeProjectRoles}
                     >
-                      <SeriesBibleView
-                        activeProject={activeProject}
-                        onAddEntity={handleAddEntity}
-                        onSelectSeries={(p) => setActiveProject(p)}
-                        onEditEntity={(e) =>
-                          showToast(
-                            'Series Bible',
-                            t('navigation.app.openEntityDetail', { name: e.name }),
-                          )
-                        }
-                        onShowToast={showToast}
-                      />
+                      {resolveCurrentWorkspaceRole(
+                        currentWorkspaceRole,
+                        activeProjectRoles,
+                        currentRole,
+                      ) === 'EDITOR' ? (
+                        <EditorSeriesBibleView workspaceRole='EDITOR' />
+                      ) : resolveCurrentWorkspaceRole(
+                          currentWorkspaceRole,
+                          activeProjectRoles,
+                          currentRole,
+                        ) === 'LETTERER' ? (
+                        <EditorSeriesBibleView readOnly />
+                      ) : (
+                        <SeriesBibleView
+                          activeProject={activeProject}
+                          onAddEntity={handleAddEntity}
+                          onSelectSeries={(p) => setActiveProject(p)}
+                          onEditEntity={(e) =>
+                            showToast(
+                              'Series Bible',
+                              t('navigation.app.openEntityDetail', { name: e.name }),
+                            )
+                          }
+                          onShowToast={showToast}
+                        />
+                      )}
                     </RequireWorkspaceRole>
+                  }
+                />
+                <Route
+                  path='crew'
+                  element={
+                    resolveCurrentWorkspaceRole(
+                      currentWorkspaceRole,
+                      activeProjectRoles,
+                      currentRole,
+                    ) === 'EDITOR' ? (
+                      <RequireWorkspaceRole
+                        allowedRoles={['EDITOR']}
+                        currentWorkspaceRole={currentWorkspaceRole}
+                        currentRole={currentRole}
+                        activeRoles={activeProjectRoles}
+                      >
+                        <EditorSeriesScreen
+                          screen='crew'
+                          currentWorkspaceRole={currentWorkspaceRole}
+                          activeProjectRoles={activeProjectRoles}
+                          currentRole={currentRole}
+                        />
+                      </RequireWorkspaceRole>
+                    ) : (
+                      <RequireWorkspaceRole
+                        allowedRoles={['PRODUCER', 'ADMINISTRATOR']}
+                        currentWorkspaceRole={currentWorkspaceRole}
+                        currentRole={currentRole}
+                        activeRoles={activeProjectRoles}
+                      >
+                        <SeriesCrewView />
+                      </RequireWorkspaceRole>
+                    )
                   }
                 />
                 <Route
@@ -881,6 +1352,19 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                   }
                 />
                 <Route
+                  path='settings'
+                  element={
+                    <RequireWorkspaceRole
+                      allowedRoles={['PRODUCER', 'ADMINISTRATOR']}
+                      currentWorkspaceRole={currentWorkspaceRole}
+                      currentRole={currentRole}
+                      activeRoles={activeProjectRoles}
+                    >
+                      <SeriesSettingsView onShowToast={showToast} />
+                    </RequireWorkspaceRole>
+                  }
+                />
+                <Route
                   path='artist'
                   element={
                     <RequireWorkspaceRole
@@ -918,13 +1402,21 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                       currentRole={currentRole}
                       activeRoles={activeProjectRoles}
                     >
-                      <LettererChapterSelectionView onShowToast={showToast} />
+                      {resolveCurrentWorkspaceRole(
+                        currentWorkspaceRole,
+                        activeProjectRoles,
+                        currentRole,
+                      ) === 'LETTERER' ? (
+                        <LettererProductionRedirect />
+                      ) : (
+                        <LettererChapterSelectionView onShowToast={showToast} />
+                      )}
                     </RequireWorkspaceRole>
                   }
                 />
 
                 {/* Review workspace stays in AppShell for Editor and Producer fallback (BR-06 / Gate 2). */}
-                {/* TASK-390: Editor chỉ còn 1 màn Bàn duyệt (editor/desk); Producer giữ nguyên màn Tổng quan. */}
+                {/* Series editor/desk trỏ thẳng về review-queue (E02) */}
                 <Route
                   path='editor/dashboard'
                   element={
@@ -939,14 +1431,14 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                         activeProjectRoles,
                         currentRole,
                       ) === 'EDITOR' ? (
-                        <Navigate to='../editor/desk' replace />
+                        <SeriesEditorDeskRedirect />
                       ) : (
                         <EditorSeriesDashboardView />
                       )}
                     </RequireWorkspaceRole>
                   }
                 />
-                {/* Legacy route redirects to editor/dashboard?chapter=:chapterId (AG-12); Editor về editor/desk */}
+                {/* Legacy route redirects to review-queue for Editor */}
                 <Route
                   path='editor/dashboard/:chapterId'
                   element={
@@ -961,7 +1453,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                         activeProjectRoles,
                         currentRole,
                       ) === 'EDITOR' ? (
-                        <Navigate to='../../editor/desk' replace />
+                        <SeriesEditorDeskRedirect />
                       ) : (
                         <EditorChapterDashboardView />
                       )}
@@ -990,18 +1482,23 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                       currentRole={currentRole}
                       activeRoles={activeProjectRoles}
                     >
-                      <EditorDeskView
-                        currentUserId={currentUserInfo?.id}
-                        workspaceRole={currentWorkspaceRole}
-                        onShowToast={showToast}
-                      />
+                      {resolveCurrentWorkspaceRole(
+                        currentWorkspaceRole,
+                        activeProjectRoles,
+                        currentRole,
+                      ) === 'EDITOR' ? (
+                        <SeriesEditorDeskRedirect />
+                      ) : (
+                        <EditorDeskView
+                          currentUserId={currentUserInfo?.id}
+                          workspaceRole={currentWorkspaceRole}
+                          onShowToast={showToast}
+                        />
+                      )}
                     </RequireWorkspaceRole>
                   }
                 />
-                <Route
-                  path='editor/review-scroll'
-                  element={<Navigate to='../editor/desk' replace />}
-                />
+                <Route path='editor/review-scroll' element={<SeriesEditorDeskRedirect />} />
                 <Route
                   path='chapters/:chapterId/review/scroll'
                   element={
@@ -1267,7 +1764,34 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
               >
                 <Route
                   path='artist/desk'
-                  element={<ArtistDeskView workspaceRole={currentWorkspaceRole} />}
+                  element={
+                    resolveCurrentWorkspaceRole(
+                      currentWorkspaceRole,
+                      activeProjectRoles,
+                      currentRole,
+                    ) === 'LETTERER' ? (
+                      <LettererDeskRedirect />
+                    ) : (
+                      <ArtistDeskView workspaceRole={currentWorkspaceRole} />
+                    )
+                  }
+                />
+              </Route>
+
+              {/* L09: bàn chữ riêng của Letterer (BR-31: dùng chung logic đặt chữ với bàn vẽ) */}
+              <Route
+                element={
+                  <RequireWorkspaceRole
+                    allowedRoles={['LETTERER']}
+                    currentWorkspaceRole={currentWorkspaceRole}
+                    currentRole={currentRole}
+                    activeRoles={activeProjectRoles}
+                  />
+                }
+              >
+                <Route
+                  path='letterer/desk'
+                  element={<LettererDeskView workspaceRole={currentWorkspaceRole} />}
                 />
               </Route>
 
@@ -1292,11 +1816,19 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                 <Route
                   path='chapters/:chapterId/translate/:lang'
                   element={
-                    <TranslationDeskView
-                      workspaceRole={currentWorkspaceRole}
-                      userRoles={activeProjectRoles}
-                      onShowToast={showToast}
-                    />
+                    resolveCurrentWorkspaceRole(
+                      currentWorkspaceRole,
+                      activeProjectRoles,
+                      currentRole,
+                    ) === 'LETTERER' ? (
+                      <LettererTranslationDeskView />
+                    ) : (
+                      <TranslationDeskView
+                        workspaceRole={currentWorkspaceRole}
+                        userRoles={activeProjectRoles}
+                        onShowToast={showToast}
+                      />
+                    )
                   }
                 />
               </Route>

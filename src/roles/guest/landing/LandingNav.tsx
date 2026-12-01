@@ -4,6 +4,8 @@ import { BrandMark } from '@/shared/components/BrandMark';
 import { Drawer } from '@/shared/ui';
 import { LanguageSwitcher, useTranslation } from '@/lib/i18n';
 import { useLandingGate } from './LandingGate';
+import { CTA_PRIMARY, CTA_SECONDARY, CTA_SMALL } from './cta';
+import { cn } from '@/lib/utils';
 import { LANDING_SECTION_IDS, scrollToLandingSection } from './sections';
 import { LANDING_GENRES, type LandingGenre } from './reader/landingSeries';
 
@@ -99,7 +101,7 @@ export const LandingNav: React.FC<LandingNavProps> = ({ searchQuery, onSearch, o
         {t('portal.nav.searchLabel')}
       </label>
       <Search
-        className='pointer-events-none absolute left-3 top-1/2 w-4 h-4 -translate-y-1/2 text-stone-400'
+        className='pointer-events-none absolute left-3 top-1/2 w-4 h-4 -translate-y-1/2 text-studio-ink-faint'
         aria-hidden='true'
       />
       <input
@@ -108,16 +110,16 @@ export const LandingNav: React.FC<LandingNavProps> = ({ searchQuery, onSearch, o
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
         placeholder={t('portal.nav.searchPlaceholder')}
-        className='h-9 w-full rounded-full border border-stone-200/80 bg-white pl-9 pr-3 text-sm text-[#171717] placeholder:text-stone-400 focus-visible:border-[#171717] focus-visible:outline-none'
+        className='h-9 w-full rounded-full border border-studio-line-soft bg-studio-paper-pure pl-9 pr-3 text-sm text-studio-ink placeholder:text-studio-ink-faint focus-visible:border-studio-ink focus-visible:outline-none'
       />
     </form>
   );
 
   return (
     <header
-      className={`sticky top-0 z-40 border-b bg-[#FAF8F5]/95 backdrop-blur-sm transition-shadow ${
+      className={`sticky top-0 z-40 border-b bg-studio-paper-warm/95 backdrop-blur-sm transition-shadow ${
         scrolled
-          ? 'border-stone-200/80 shadow-[0_1px_12px_rgba(23,23,23,0.06)]'
+          ? 'border-studio-line-soft shadow-studio-1'
           : 'border-transparent'
       }`}
     >
@@ -125,18 +127,18 @@ export const LandingNav: React.FC<LandingNavProps> = ({ searchQuery, onSearch, o
         <a
           href='/'
           onClick={(e) => go(e, LANDING_SECTION_IDS.top)}
-          className='flex shrink-0 items-center gap-2 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#171717]'
+          className='flex shrink-0 items-center gap-2 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-studio-ink'
           aria-label={t('nav.homeAria')}
         >
           <BrandMark size={28} className='shrink-0' />
-          <span className='font-serif text-lg font-bold tracking-tight text-[#171717]'>
+          <span className='font-serif text-lg font-bold tracking-tight text-studio-ink'>
             PanelForge
           </span>
         </a>
 
         <nav
           aria-label={t('nav.mainNavAria')}
-          className='hidden items-center gap-1 whitespace-nowrap text-sm font-medium text-stone-600 lg:flex'
+          className='hidden items-center gap-1 whitespace-nowrap text-sm font-medium text-studio-ink-muted lg:flex'
         >
           {LINKS.map((link) =>
             link.key === 'genres' ? (
@@ -145,7 +147,7 @@ export const LandingNav: React.FC<LandingNavProps> = ({ searchQuery, onSearch, o
                 ref={genreButtonRef}
                 type='button'
                 popoverTarget='landing-genre-menu'
-                className='inline-flex items-center gap-1 rounded-full px-3 py-1 hover:text-[#171717]'
+                className='inline-flex items-center gap-1 rounded-full px-3 py-1 hover:text-studio-ink'
               >
                 {t('portal.nav.genres')}
                 <ChevronDown className='w-3.5 h-3.5' aria-hidden='true' />
@@ -158,8 +160,8 @@ export const LandingNav: React.FC<LandingNavProps> = ({ searchQuery, onSearch, o
                 aria-current={activeId === link.id ? 'location' : undefined}
                 className={
                   'pill' in link
-                    ? 'ml-1 rounded-full border border-orange-200 bg-orange-50 px-3 py-1 text-[#C2410C] hover:border-[#F97316] aria-[current=location]:border-[#F97316]'
-                    : 'rounded-full px-3 py-1 underline-offset-[6px] decoration-[#171717] decoration-2 hover:text-[#171717] aria-[current=location]:text-[#171717] aria-[current=location]:underline'
+                    ? 'ml-1 rounded-full px-3 py-1 font-semibold text-studio-ink underline-offset-[6px] decoration-studio-accent decoration-2 hover:underline aria-[current=location]:underline'
+                    : 'rounded-full px-3 py-1 underline-offset-[6px] decoration-studio-ink decoration-2 hover:text-studio-ink aria-[current=location]:text-studio-ink aria-[current=location]:underline'
                 }
               >
                 {t(`portal.nav.${link.key}`)}
@@ -175,7 +177,7 @@ export const LandingNav: React.FC<LandingNavProps> = ({ searchQuery, onSearch, o
           aria-label={t('portal.nav.genres')}
           onToggle={onGenreMenuToggle}
           style={genreMenuPos ? { top: genreMenuPos.top, left: genreMenuPos.left } : undefined}
-          className='fixed m-0 w-56 rounded-xl border border-stone-200/80 bg-white p-1.5 text-sm text-[#171717] shadow-[0_8px_24px_rgba(23,23,23,0.10)]'
+          className='fixed m-0 w-56 rounded-xl border border-studio-line-soft bg-studio-paper-pure p-1.5 text-sm text-studio-ink shadow-studio-2'
         >
           {(['', ...LANDING_GENRES] as const).map((genre) => (
             <button
@@ -183,7 +185,7 @@ export const LandingNav: React.FC<LandingNavProps> = ({ searchQuery, onSearch, o
               type='button'
               role='menuitem'
               onClick={() => pickGenre(genre)}
-              className='block w-full rounded-lg px-3 py-2 text-left hover:bg-[#FAF8F5] focus-visible:bg-[#FAF8F5] focus-visible:outline-none'
+              className='block w-full rounded-lg px-3 py-2 text-left hover:bg-studio-paper-warm focus-visible:bg-studio-paper-warm focus-visible:outline-none'
             >
               {t(`landingReader.genres.${genre || 'all'}`)}
             </button>
@@ -198,7 +200,7 @@ export const LandingNav: React.FC<LandingNavProps> = ({ searchQuery, onSearch, o
           <button
             type='button'
             onClick={() => openAuth('login')}
-            className='hidden h-9 whitespace-nowrap rounded-full border border-stone-300 px-4 text-sm font-medium text-[#171717] hover:border-[#171717] sm:inline-flex sm:items-center'
+            className='hidden h-9 whitespace-nowrap rounded-full border border-studio-line px-4 text-sm font-medium text-studio-ink hover:border-studio-ink sm:inline-flex sm:items-center'
           >
             {t('nav.login')}
           </button>
@@ -206,7 +208,7 @@ export const LandingNav: React.FC<LandingNavProps> = ({ searchQuery, onSearch, o
             type='button'
             onClick={openStudio}
             data-testid='nav-open-studio'
-            className='inline-flex h-9 items-center whitespace-nowrap rounded-full bg-[#F97316] px-4 text-sm font-semibold text-white hover:bg-orange-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F97316]'
+            className={cn(CTA_SECONDARY, CTA_SMALL, 'whitespace-nowrap')}
           >
             {t('portal.nav.openStudio')}
           </button>
@@ -217,7 +219,7 @@ export const LandingNav: React.FC<LandingNavProps> = ({ searchQuery, onSearch, o
             aria-expanded={menuOpen}
             aria-controls='landing-menu'
             aria-label={t('nav.openMenu')}
-            className='grid size-9 place-items-center rounded-full text-stone-700 hover:bg-stone-200/60 lg:hidden'
+            className='grid size-9 place-items-center rounded-full text-studio-ink-muted hover:bg-studio-paper-deckle lg:hidden'
           >
             <Menu className='w-4 h-4' aria-hidden='true' />
           </button>
@@ -238,20 +240,20 @@ export const LandingNav: React.FC<LandingNavProps> = ({ searchQuery, onSearch, o
       >
         <div className='flex flex-col gap-5 p-5'>
           {searchForm('relative', 'landing-search-mobile')}
-          <nav className='flex flex-col gap-1 text-base font-medium text-[#171717]'>
+          <nav className='flex flex-col gap-1 text-base font-medium text-studio-ink'>
             {LINKS.map((link) => (
               <a
                 key={link.id}
                 href={`#${link.id}`}
                 onClick={(e) => go(e, link.id)}
-                className='rounded-lg px-3 py-2.5 hover:bg-stone-100'
+                className='rounded-lg px-3 py-2.5 hover:bg-studio-paper'
               >
                 {t(`portal.nav.${link.key}`)}
               </a>
             ))}
           </nav>
-          <div className='flex items-center justify-between border-t border-stone-200/80 pt-4'>
-            <span className='font-mono text-xs text-stone-500'>{t('nav.languageLabel')}</span>
+          <div className='flex items-center justify-between border-t border-studio-line-soft pt-4'>
+            <span className='font-mono text-xs text-studio-ink-subtle'>{t('nav.languageLabel')}</span>
             <LanguageSwitcher />
           </div>
           <button
@@ -260,14 +262,14 @@ export const LandingNav: React.FC<LandingNavProps> = ({ searchQuery, onSearch, o
               setMenuOpen(false);
               openAuth('login');
             }}
-            className='h-11 rounded-full border border-stone-300 font-medium text-[#171717] hover:border-[#171717]'
+            className='h-11 rounded-full border border-studio-line font-medium text-studio-ink hover:border-studio-ink'
           >
             {t('nav.login')}
           </button>
           <button
             type='button'
             onClick={openStudio}
-            className='h-11 rounded-full bg-[#F97316] font-semibold text-white hover:bg-orange-600'
+            className={CTA_PRIMARY}
           >
             {t('portal.nav.openStudio')}
           </button>

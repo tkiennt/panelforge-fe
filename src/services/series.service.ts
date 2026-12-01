@@ -268,6 +268,14 @@ function extractError(err: any, defaultMsg: string): string {
 }
 
 export const seriesService = {
+  /** GET /workspaces/{workspaceId}/series — ném lỗi khi thất bại (dùng cho ProducerStudioOverview) */
+  async fetchSeriesList(workspaceId: string, search?: string): Promise<SeriesDto[]> {
+    const res = await axiosClient.get(`/workspaces/${workspaceId}/series`, {
+      params: search ? { search } : undefined,
+    });
+    return res.data;
+  },
+
   async getSeriesList(workspaceId: string, search?: string): Promise<SeriesDto[]> {
     try {
       const res = await axiosClient.get(`/workspaces/${workspaceId}/series`, {

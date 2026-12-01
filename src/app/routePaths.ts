@@ -40,6 +40,20 @@ export const buildArtistDeskUrl = (
   return buildSeriesPath(workspaceId, seriesId, `artist/desk${qStr ? `?${qStr}` : ''}`);
 };
 
+/** Mẫu route của bàn chữ Letterer (L09), dùng với `matchPath`. */
+export const LETTERER_DESK_ROUTE = '/workspaces/:workspaceId/series/:seriesId/letterer/desk';
+
+/** Bàn chữ Letterer (L09): `letterer/desk?chapter=&page=` — `page` là số trang. */
+export const buildLettererDeskUrl = (
+  workspaceId: string,
+  seriesId: string,
+  params: { chapterId: string; page?: number | null },
+): string => {
+  const query = new URLSearchParams({ chapter: params.chapterId });
+  if (params.page != null) query.set('page', String(params.page));
+  return buildSeriesPath(workspaceId, seriesId, `letterer/desk?${query.toString()}`);
+};
+
 export const buildScriptEditorUrl = (
   workspaceId: string,
   seriesId: string,
@@ -55,6 +69,41 @@ export const buildScriptEditorUrl = (
   return buildSeriesPath(workspaceId, seriesId, `script/editor${qStr ? `?${qStr}` : ''}`);
 };
 
+export const buildEditorOverviewUrl = (workspaceId: string): string =>
+  buildWorkspacePath(workspaceId, 'overview');
+
+export const buildEditorReviewQueueUrl = (workspaceId: string, seriesId?: string): string =>
+  buildWorkspacePath(
+    workspaceId,
+    seriesId ? `review-queue?series=${encodeURIComponent(seriesId)}` : 'review-queue',
+  );
+
+/**
+ * Route sản xuất chương của Editor (E07-E12).
+ * Query: chapter, tab, page, lang, sub
+ */
+export const buildEditorProductionUrl = (
+  workspaceId: string,
+  seriesId: string,
+  params?: {
+    chapterId?: string;
+    tab?: 'script' | 'pipeline' | 'review' | 'translations' | string;
+    page?: number | string;
+    lang?: string;
+    sub?: string;
+  },
+): string => {
+  const query = new URLSearchParams();
+  if (params?.chapterId) query.set('chapter', params.chapterId);
+  if (params?.tab) query.set('tab', params.tab);
+  if (params?.page !== undefined && params?.page !== null) query.set('page', String(params.page));
+  if (params?.lang) query.set('lang', params.lang);
+  if (params?.sub) query.set('sub', params.sub);
+  const qStr = query.toString();
+  return buildSeriesPath(workspaceId, seriesId, `production${qStr ? `?${qStr}` : ''}`);
+};
+
+/** Bàn duyệt cấp Series (Producer). Editor mở đường dẫn này sẽ được route chuyển sang review-queue. */
 export const buildEditorDeskUrl = (
   workspaceId: string,
   seriesId: string,
@@ -95,7 +144,7 @@ export const buildChapterScrollReviewUrl = (
   );
 };
 
-/** Tổng quan duyệt của Editor: cấp Series (không có chapterId) hoặc cấp chương (?chapter=<id>). */
+/** Tổng quan duyệt cấp Series/chương (Producer; Editor bị chuyển về review-queue ở route). */
 export const buildEditorDashboardUrl = (
   workspaceId: string,
   seriesId: string,
@@ -124,6 +173,30 @@ export const buildWorkBoardUrl = (
 };
 
 export const buildSeriesWorkBoardUrl = buildWorkBoardUrl;
+
+export type ProductionTab =
+  'pre' | 'script' | 'pipeline' | 'grid' | 'read' | 'postproduction' | 'languages';
+
+export const buildChapterProductionUrl = (
+  workspaceId: string,
+  seriesId: string,
+  params?: {
+    chapterId?: string;
+    tab?: ProductionTab | string;
+    page?: number | string;
+    lang?: string;
+    stage?: string;
+  },
+): string => {
+  const query = new URLSearchParams();
+  if (params?.chapterId) query.set('chapter', params.chapterId);
+  if (params?.tab) query.set('tab', params.tab);
+  if (params?.page !== undefined && params?.page !== null) query.set('page', String(params.page));
+  if (params?.lang) query.set('lang', params.lang);
+  if (params?.stage) query.set('stage', params.stage);
+  const qStr = query.toString();
+  return buildSeriesPath(workspaceId, seriesId, `production${qStr ? `?${qStr}` : ''}`);
+};
 
 export const buildProductionWorkspaceUrl = (
   workspaceId: string,
@@ -235,4 +308,27 @@ export const buildBibleUrl = (workspaceId: string, seriesId: string, search?: st
     seriesId,
     search ? `bible?search=${encodeURIComponent(search)}` : 'bible',
   );
+};
+
+export const buildSeriesBibleEntityUrl = (
+  workspaceId: string,
+  seriesId: string,
+  params: {
+    tab?: 'all' | 'characters' | 'locations' | 'terminology' | 'style' | 'review' | string;
+    entityId?: string;
+  },
+): string => {
+  const query = new URLSearchParams();
+  if (params.tab) {
+    const validTabs = ['all', 'characters', 'locations', 'terminology', 'style', 'review'];
+    const cleanTab = params.tab.toLowerCase();
+    if (validTabs.includes(cleanTab)) {
+      query.set('tab', cleanTab);
+    }
+  }
+  if (params.entityId) {
+    query.set('entityId', params.entityId);
+  }
+  const qStr = query.toString();
+  return buildSeriesPath(workspaceId, seriesId, `bible${qStr ? `?${qStr}` : ''}`);
 };

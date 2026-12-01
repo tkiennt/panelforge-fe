@@ -216,6 +216,22 @@ function AppContent() {
     readCachedWorkspace(),
   );
 
+  useEffect(() => {
+    const handleWorkspaceUpdated = (e: Event) => {
+      const customEvent = e as CustomEvent<WorkspaceDto>;
+      if (customEvent.detail && activeWorkspace?.id === customEvent.detail.id) {
+        const uid = currentUserInfo?.id ?? getStoredCurrentUserId();
+        const updated = { ...activeWorkspace, ...customEvent.detail };
+        writeCachedWorkspace(updated, uid);
+        setActiveWorkspace(updated);
+      }
+    };
+    window.addEventListener('workspace-updated', handleWorkspaceUpdated);
+    return () => {
+      window.removeEventListener('workspace-updated', handleWorkspaceUpdated);
+    };
+  }, [activeWorkspace, currentUserInfo?.id]);
+
   const handleSelectWorkspace = async (ws: WorkspaceDto) => {
     const uid = currentUserInfo?.id ?? getStoredCurrentUserId();
     const wsRole =

@@ -127,6 +127,15 @@ export const pageService = {
     }
   },
 
+  /**
+   * Lấy danh sách trang thật của chương không nuốt lỗi và không dùng MOCK_PAGES.
+   */
+  fetchPagesByChapter: async (chapterId: string): Promise<PageDto[]> => {
+    const validChapterId = toValidChapterGuid(chapterId);
+    const response = await axiosClient.get(`/chapters/${validChapterId}/pages`);
+    return response.data || [];
+  },
+
   getPageById: async (pageId: string): Promise<PageDetailDto> => {
     const validPageId = toValidPageGuid(pageId);
     try {

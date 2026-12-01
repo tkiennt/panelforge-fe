@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, Outlet, matchPath, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowRight,
@@ -33,6 +33,7 @@ import { useTranslation } from '@/lib/i18n';
 import { CurrentUser } from './AppShell';
 import { AppShellSidebar } from './AppShellSidebar';
 import { useSidebarTheme } from './useSidebarTheme';
+import { buildEditorReviewQueueUrl, LETTERER_DESK_ROUTE } from './routePaths';
 import {
   FocusHeaderContext,
   useFocusHeaderContext,
@@ -68,7 +69,10 @@ export interface FocusStudioHeaderBarProps {
   showFocusControls?: boolean;
 }
 
-function getReadableWorkspaceTitle(pathname: string, t: (k: string) => string): string {
+function getReadableWorkspaceTitle(
+  pathname: string,
+  t: (k: string, fallback?: string) => string,
+): string {
   if (pathname.includes('/artist')) return t('navigation.focus.workspaceTitle.artist');
   if (pathname.includes('/script/review')) return t('navigation.focus.workspaceTitle.scriptReview');
   if (pathname.includes('/script')) return t('navigation.focus.workspaceTitle.script');
@@ -76,7 +80,8 @@ function getReadableWorkspaceTitle(pathname: string, t: (k: string) => string): 
   if (pathname.includes('/chapter-review'))
     return t('navigation.focus.workspaceTitle.chapterReview');
   if (pathname.includes('/editor/bible')) return t('navigation.focus.workspaceTitle.bibleReview');
-  if (pathname.includes('/editor/desk')) return t('navigation.focus.workspaceTitle.editorDesk');
+  if (pathname.includes('/editor/desk') || pathname.includes('/review-queue'))
+    return t('navigation.menu.reviewQueue', 'Hàng chờ duyệt');
   if (pathname.includes('/review/')) return t('navigation.focus.workspaceTitle.review');
   if (pathname.includes('/task/')) return t('navigation.focus.workspaceTitle.task');
   return t('navigation.focus.workspaceTitle.default');
@@ -119,6 +124,7 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
     (pathname.includes('/script') &&
       !pathname.includes('/review') &&
       !pathname.includes('/editor/desk') &&
+      !pathname.includes('/review-queue') &&
       !pathname.includes('/artist'));
 
   const resolvedSeriesPath =
@@ -497,7 +503,10 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
     (location.pathname.includes('/script') &&
       !location.pathname.includes('/review') &&
       !location.pathname.includes('/editor/desk') &&
+      !location.pathname.includes('/review-queue') &&
       !location.pathname.includes('/artist'));
+  // L09: bàn chữ có header và cột riêng, chiếm trọn màn hình
+  const isLettererDesk = matchPath(LETTERER_DESK_ROUTE, location.pathname) !== null;
 
   useEffect(() => {
     let alive = true;
@@ -766,7 +775,7 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
             {
               icon: ShieldCheck,
               label: t('navigation.menu.reviewDesk', 'Bàn duyệt'),
-              href: `/workspaces/${workspaceId}/series/${seriesId}/editor/desk`,
+              href: buildEditorReviewQueueUrl(workspaceId!, seriesId!),
             },
           ],
         },
@@ -801,7 +810,7 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
           {
             icon: BookOpen,
             label: t('navigation.menu.artworkReview', 'Đọc duyệt tranh'),
-            href: `/workspaces/${workspaceId}/series/${seriesId}/editor/desk${chapterQuery}`,
+            href: buildEditorReviewQueueUrl(workspaceId!, seriesId!),
           },
         ],
       },
@@ -879,7 +888,7 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
         }`}
         data-testid='focus-workspace-layout'
       >
-        {isZenMode && !isWriterScriptEditor ? (
+        {isLettererDesk ? null : isZenMode && !isWriterScriptEditor ? (
           <div
             data-testid='focus-zen-pill'
             className='absolute top-3 right-4 z-50 animate-in fade-in zoom-in-95 duration-200'
@@ -915,7 +924,7 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
         )}
 
         <div className='flex-1 flex flex-col min-w-0 h-full bg-[#FAF9F5] relative overflow-hidden'>
-          {!isZenMode && (
+          {!isZenMode && !isLettererDesk && (
             <FocusStudioHeaderBar
               workspaceId={workspaceId}
               seriesId={seriesId}

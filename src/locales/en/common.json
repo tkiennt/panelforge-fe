@@ -640,11 +640,24 @@
   },
   "close": "Close",
   "cancel": "Cancel",
+  "clear": "Clear",
+  "error": "Error",
   "apply": "Apply",
   "success": "Success",
   "errorOccurred": "An error occurred",
   "noOpenSlotForPage": "No open task slot for this page.",
   "noOpenSlotForPageStage": "No open task slot for this stage on the page.",
   "details": "Details",
-  "noResults": "No results found"
+  "noResults": "No results found",
+  "loading": "Loading data...",
+  "retry": "Retry",
+  "delete": "Delete",
+  "empty": "No data available",
+  "untitled": "Untitled",
+  "today": "today",
+  "producer": {
+    "bible": {
+      "pendingReviewBadge": "pending review"
+    }
+  }
 }

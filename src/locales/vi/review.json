@@ -213,6 +213,11 @@
       "emptyBody": "Bản đã gửi duyệt chưa có dòng nào.",
       "viewerTitle": "Nội dung kịch bản & Góp ý biên tập",
       "viewerSubtitle": "Chế độ chỉ đọc (Read-only Script Viewer)",
+      "writerLabel": "Biên kịch:",
+      "artworkLocked": "Đã chốt artwork",
+      "noArtwork": "Chưa có artwork",
+      "notDefined": "Chưa định nghĩa",
+      "crowd": "Quần chúng",
       "itemCount": "{count} mục",
       "pageNumber": "Trang {page}",
       "panelCode": "Khung {page}.{panel}",
@@ -1338,6 +1343,29 @@
       "loadingImage": "Đang tải ảnh lần nộp...",
       "noImage": "Chưa có ảnh cho lần nộp này"
     }
-
+  },
+  "queue": {
+    "bibleDefaultTitle": "Mục thiết lập",
+    "bibleDefaultSubtitle": "Thiết lập Bible",
+    "bibleCategorySubtitle": "Thiết lập {category}",
+    "scriptChapterTitle": "Ch.{chapter} · Kịch bản",
+    "scriptDefaultTitle": "Kịch bản",
+    "scriptDefaultSubtitle": "Chờ duyệt kịch bản",
+    "gridPageTitle": "Ch.{chapter} · {pages}",
+    "gridStageTitle": "Ch.{chapter} · {stage}",
+    "layoutStagePagesSubtitle": "{count} trang phác thảo · {stage} đang chờ bạn duyệt",
+    "layoutPagesSubtitle": "{count} trang phác thảo",
+    "layoutDefaultSubtitle": "Bố cục chờ duyệt",
+    "pageStagePagesSubtitle": "{count} trang · {stage} đang chờ bạn duyệt",
+    "pagePagesSubtitle": "{count} trang chờ duyệt",
+    "pageDefaultSubtitle": "Trang hoàn thiện chờ duyệt",
+    "disputePageTitle": "Ch.{chapter} · Tr.{page}",
+    "disputeChapterTitle": "Ch.{chapter} · Tranh luận",
+    "disputeDefaultSubtitle": "Đang có tranh luận cần giải quyết",
+    "resubmittedTitle": "Ch.{chapter} · Nộp lại",
+    "resubmittedDefaultSubtitle": "Đã sửa theo yêu cầu, chờ bạn kiểm tra lại",
+    "translationTitle": "Ch.{chapter} · {lang}",
+    "translationDefaultSubtitle": "Chờ duyệt bản dịch",
+    "seriesDefaultTitle": "Bộ truyện"
   }
 }

@@ -3,8 +3,6 @@ import { catalogService } from '@/services/catalog.service';
 import {
   fromPublicDetail,
   fromPublicSeries,
-  LANDING_MOCK_SERIES,
-  mockChapters,
   type LandingChapter,
   type LandingSeries,
 } from './landingSeries';
@@ -14,38 +12,35 @@ const FETCH_SIZE = 24;
 export interface LandingCatalogState {
   series: LandingSeries[];
   loading: boolean;
-  /** true khi đang hiện truyện mẫu vì catalog công khai lỗi hoặc chưa có truyện. */
-  usingSamples: boolean;
+  /** true khi không tải được catalog công khai (hiện khung lỗi + Thử lại, không thay bằng dữ liệu mẫu). */
+  error: boolean;
+  reload: () => void;
 }
 
-/** Danh sách truyện công khai cho landing (BR-24); lỗi hoặc rỗng thì dùng truyện mẫu. */
+/** Danh sách truyện công khai cho landing (BR-24). Rỗng hoặc lỗi thì giao diện hiện khung trống, không dùng dữ liệu mẫu. */
 export function useLandingCatalog(): LandingCatalogState {
-  const [state, setState] = useState<LandingCatalogState>({
-    series: [],
-    loading: true,
-    usingSamples: false,
-  });
+  const [attempt, setAttempt] = useState(0);
+  const [state, setState] = useState({ series: [] as LandingSeries[], loading: true, error: false });
 
   useEffect(() => {
     let active = true;
+    setState((prev) => ({ ...prev, loading: true, error: false }));
     catalogService
       .getPublicSeries({ pageIndex: 1, pageSize: FETCH_SIZE })
-      .then((res) => res.items ?? [])
-      .catch(() => [])
-      .then((items) => {
-        if (!active) return;
-        setState(
-          items.length
-            ? { series: items.map(fromPublicSeries), loading: false, usingSamples: false }
-            : { series: LANDING_MOCK_SERIES, loading: false, usingSamples: true },
-        );
+      .then((res) => {
+        if (active)
+          setState({ series: (res.items ?? []).map(fromPublicSeries), loading: false, error: false });
+      })
+      .catch(() => {
+        if (active) setState({ series: [], loading: false, error: true });
       });
     return () => {
       active = false;
     };
-  }, []);
+  }, [attempt]);
 
-  return state;
+  const reload = useCallback(() => setAttempt((n) => n + 1), []);
+  return { ...state, reload };
 }
 
 export interface SeriesChaptersState {
@@ -64,11 +59,6 @@ export function useSeriesChapters() {
 
   const load = useCallback(async (base: LandingSeries): Promise<LandingChapter[]> => {
     const id = ++seq.current;
-    if (base.source === 'mock') {
-      const chapters = mockChapters(base.id);
-      setState({ series: base, chapters, loading: false, error: false });
-      return chapters;
-    }
     setState({ series: base, chapters: [], loading: true, error: false });
     try {
       const detail = await catalogService.getPublicSeriesDetail(base.id);

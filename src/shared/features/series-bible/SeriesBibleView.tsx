@@ -71,7 +71,10 @@ import {
 } from './bibleCategory';
 import { AddRevisionModal } from './AddRevisionModal';
 import { ReworkModal } from './ReworkModal';
+import { useQueryClient, useQuery } from '@tanstack/react-query';
+import { chapterService } from '@/services/chapter.service';
 import { ArtistBibleOverview } from './ArtistBibleOverview';
+import { ProducerBibleLayout } from './ProducerBibleLayout';
 
 interface SeriesBibleViewProps {
   activeProject?: MangaProject;
@@ -375,13 +378,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
     return availableSeries.find((s) => s.id === selectedSeriesId) || activeProject;
   }, [activeProject, selectedSeriesId, availableSeries]);
 
-  // Revision History Modal State
-  const [historyModalOpen, setHistoryModalOpen] = useState(false);
-  const [historyRevisions, setHistoryRevisions] = useState<BibleEntryRevisionDto[]>([]);
-  const [historyEntity, setHistoryEntity] = useState<BibleEntity | null>(null);
-  const [historyEntityName, setHistoryEntityName] = useState('');
-  const [loadingHistory, setLoadingHistory] = useState(false);
-  const [lockingRevisionId, setLockingRevisionId] = useState<string | null>(null);
+  const queryClient = useQueryClient();
 
   // User & Role checks
   const currentUserRole = useMemo(() => {
@@ -406,6 +403,24 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
       return false;
     }
   }, [currentUserRole]);
+
+  const { data: chaptersResult } = useQuery({
+    queryKey: ['series', effectiveSeries?.id, 'chapters'],
+    queryFn: () =>
+      effectiveSeries?.id
+        ? chapterService.getChaptersBySeries(effectiveSeries.id, 1, 100)
+        : Promise.resolve({ items: [], totalCount: 0, pageIndex: 1, pageSize: 100, totalPages: 1 }),
+    enabled: Boolean(effectiveSeries?.id) && isProducer,
+  });
+  const chaptersList = chaptersResult?.items || [];
+
+  // Revision History Modal State
+  const [historyModalOpen, setHistoryModalOpen] = useState(false);
+  const [historyRevisions, setHistoryRevisions] = useState<BibleEntryRevisionDto[]>([]);
+  const [historyEntity, setHistoryEntity] = useState<BibleEntity | null>(null);
+  const [historyEntityName, setHistoryEntityName] = useState('');
+  const [loadingHistory, setLoadingHistory] = useState(false);
+  const [lockingRevisionId, setLockingRevisionId] = useState<string | null>(null);
 
   const isArtist = currentUserRole === 'ARTIST';
   const isEditor = currentUserRole === 'EDITOR';
@@ -886,6 +901,9 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
     setLoadError(null);
     try {
       const bibleData = await bibleService.getSeriesBible(effectiveSeries.id);
+      if (effectiveSeries?.id) {
+        void queryClient.invalidateQueries({ queryKey: ['series', effectiveSeries.id, 'bible'] });
+      }
 
       if (bibleData?.entries) {
         const rawMap: Record<string, BibleEntryDto> = {};
@@ -1281,7 +1299,24 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
 
   return (
     <PageContainer className='space-y-6 pb-12 pt-2 font-sans'>
-      {!workbenchOpen && (
+      {isProducer ? (
+        !workbenchOpen && (
+          <ProducerBibleLayout
+            seriesTitle={effectiveSeries?.title}
+            entities={localEntities}
+            rawEntries={rawEntries}
+            chapters={chaptersList}
+            onAddEntity={() => setAddEntityOpen(true)}
+            onAddEra={(ent) => {
+              void handleOpenAddRevision(ent, null, false, undefined, false, true);
+            }}
+            onOpenDetail={(ent) => {
+              setSelectedEntity(ent);
+              setWorkbenchOpen(true);
+            }}
+          />
+        )
+      ) : !workbenchOpen ? (
         <>
           {/* Series selection hint if not configured */}
           {!effectiveSeries && (
@@ -2440,7 +2475,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
             </div>
           )}
         </>
-      )}
+      ) : null}
 
       {/* LIGHTBOX MODAL CHO PHÓNG TO ẢNH */}
       {selectedImageZoom && (

@@ -1,12 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useLandingGate } from '../LandingGate';
 import { LANDING_SECTION_IDS, scrollToLandingSection } from '../sections';
-import { HeroSpotlight } from './HeroSpotlight';
+import { HeroCarousel } from '../HeroCarousel';
 import { PreviewCatalogSection } from './PreviewCatalogSection';
-import { SamplePreviewReader } from './SamplePreviewReader';
 import { SeriesChapterDrawer } from './SeriesChapterDrawer';
 import { SeriesDetailPanel } from './SeriesDetailPanel';
-import { TrendingSection } from './TrendingSection';
+import { LatestRow, RankingAside } from './HeroRails';
 import type { LandingChapter, LandingGenre, LandingSeries } from './landingSeries';
 import { useLandingCatalog, useSeriesChapters } from './useLandingCatalog';
 
@@ -49,9 +48,6 @@ export const LandingReaderSections: React.FC<LandingReaderSectionsProps> = ({
   const [ownGenre, setOwnGenre] = useState<LandingGenre | ''>('');
   const genre = selectedGenre ?? ownGenre;
   const setGenre = onGenreChange ?? setOwnGenre;
-  const [sample, setSample] = useState<{ series: LandingSeries; chapter: LandingChapter } | null>(
-    null,
-  );
 
   // Nổi bật: bộ nhiều lượt đọc 7 ngày nhất (rồi tổng lượt đọc); BE chưa trả lượt đọc thì giữ thứ tự catalog.
   const featured = useMemo(
@@ -89,19 +85,10 @@ export const LandingReaderSections: React.FC<LandingReaderSectionsProps> = ({
     (series: LandingSeries, chapter: LandingChapter) => {
       // Đóng drawer trước để trình đọc / hộp đăng nhập không chồng lên lớp có focus trap khác.
       setDrawerOpen(false);
-      if (series.source === 'mock') {
-        if (chapter.isFree) {
-          setSample({ series, chapter });
-        } else {
-          setSample(null);
-          unlockChapter(series, chapter);
-        }
-        return;
-      }
       // Chương trả phí của truyện thật vẫn mở được: reader hiện trang xem trước + nút mở khóa (BR-33).
       openReader(series.id, chapter.id);
     },
-    [openReader, unlockChapter],
+    [openReader],
   );
 
   const openSeries = useCallback(
@@ -130,11 +117,6 @@ export const LandingReaderSections: React.FC<LandingReaderSectionsProps> = ({
     [detail, readChapter, openSeries],
   );
 
-  const sampleNext = useMemo(() => {
-    if (!sample) return null;
-    return detail.chapters.find((c) => c.number === sample.chapter.number + 1) ?? null;
-  }, [sample, detail.chapters]);
-
   const panelProps = detail.series && {
     series: detail.series,
     chapters: detail.chapters,
@@ -154,17 +136,30 @@ export const LandingReaderSections: React.FC<LandingReaderSectionsProps> = ({
 
   return (
     <>
-      <HeroSpotlight
+      <HeroCarousel
         featured={featured}
         loading={catalog.loading}
         onReadFirst={(s) => void readFirst(s)}
         onUnlockAll={unlockSeries}
         onOpenSeries={(s) => openSeries(s, true)}
+        onOpenStudio={() => requireAuth({ type: 'OPEN_STUDIO' })}
+        onSeePricing={() => scrollToLandingSection(LANDING_SECTION_IDS.pricing)}
+        aside={
+          <RankingAside
+            series={catalog.series}
+            loading={catalog.loading}
+            onOpenSeries={openSeries}
+          />
+        }
+        below={
+          <LatestRow series={catalog.series} loading={catalog.loading} onOpenSeries={openSeries} />
+        }
       />
       <PreviewCatalogSection
         series={catalog.series}
         loading={catalog.loading}
-        usingSamples={catalog.usingSamples}
+        error={catalog.error}
+        onRetry={catalog.reload}
         searchQuery={searchQuery}
         onSearchChange={onSearchChange}
         genre={genre}
@@ -176,26 +171,16 @@ export const LandingReaderSections: React.FC<LandingReaderSectionsProps> = ({
             <SeriesDetailPanel
               {...panelProps}
               onClose={() => setPanelOpen(false)}
-              className='sticky top-20 rounded-xl border border-stone-200/80 bg-white p-5 shadow-[0_12px_32px_-20px_rgba(63,42,29,0.35)]'
+              className='sticky top-20 rounded-xl border border-studio-line-soft bg-studio-paper-pure p-5 shadow-studio-2'
             />
           ) : undefined
         }
       />
-      {!catalog.loading && <TrendingSection series={catalog.series} onOpenSeries={openSeries} />}
       {!isDesktop && panelProps && (
         <SeriesChapterDrawer
           {...panelProps}
           series={drawerOpen ? panelProps.series : null}
           onClose={() => setDrawerOpen(false)}
-        />
-      )}
-      {sample && (
-        <SamplePreviewReader
-          series={sample.series}
-          chapter={sample.chapter}
-          nextChapter={sampleNext}
-          onOpenChapter={(c) => readChapter(sample.series, c)}
-          onClose={() => setSample(null)}
         />
       )}
     </>

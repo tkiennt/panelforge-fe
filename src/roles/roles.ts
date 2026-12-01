@@ -21,8 +21,8 @@ export const ROLE_MANIFEST = {
     label: 'Producer',
     scope: 'workspace',
     folder: 'roles/producer',
-    // Spec §5.3 Bước 4: vào Series mở Tổng quan chương, không nhảy vào tab Sản xuất.
-    defaultRoute: 'chapters',
+    // Spec §2.1/§2.2: vào Series mở Tổng quan series (overview)
+    defaultRoute: 'overview',
   },
   WRITER: {
     label: 'Writer',
@@ -46,7 +46,7 @@ export const ROLE_MANIFEST = {
     label: 'Editor',
     scope: 'workspace',
     folder: 'roles/editor',
-    defaultRoute: 'editor/desk',
+    defaultRoute: 'overview',
   },
   PUBLISHER: {
     label: 'Publisher',

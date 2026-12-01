@@ -22,7 +22,9 @@
     "unassignedPanel": "Chưa gán khung",
     "hasArtwork": "Đã có tranh",
     "notDrawn": "Chưa vẽ",
-    "unpagedScenes": "Phân cảnh chưa gán trang"
+    "unpagedScenes": "Phân cảnh chưa gán trang",
+    "directionLabel": "Chỉ dẫn",
+    "emptyPanelNotice": "Khung trống — chưa có mô tả/thoại"
   },
   "letteringScript": {
     "title": "Script truyện",
@@ -61,7 +63,10 @@
     "scopePage": "Trang này",
     "scopeChapter": "Cả chương",
     "scopeAriaLabel": "Phạm vi danh sách",
-    "noPage": "Chưa gán trang"
+    "noPage": "Chưa gán trang",
+    "place": "Đặt",
+    "remove": "Gỡ",
+    "staleChip": "lệch kịch bản"
   },
   "pipelineHeader": {
     "regionAriaLabel": "Tiến độ công đoạn và bàn giao",

@@ -83,7 +83,7 @@ const formatRelativeUpdated = (raw: string | null | undefined, lang: string): st
   return rtf.format(0, 'minute');
 };
 
-interface SeriesOptionsMenuProps {
+export interface SeriesOptionsMenuProps {
   series: SeriesDto;
   onOpenPipeline: SeriesCardItemProps['onOpenPipeline'];
   onOpenPresets: SeriesCardItemProps['onOpenPresets'];
@@ -95,7 +95,7 @@ interface SeriesOptionsMenuProps {
 }
 
 /** Nút ⋮ (luôn hiển thị) + menu Popover API; hành động giữ nguyên như trước. */
-const SeriesOptionsMenu: React.FC<SeriesOptionsMenuProps> = ({
+export const SeriesOptionsMenu: React.FC<SeriesOptionsMenuProps> = ({
   series: s,
   onOpenPipeline,
   onOpenPresets,

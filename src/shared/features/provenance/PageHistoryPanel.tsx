@@ -14,6 +14,7 @@ import { Alert } from '@/shared/ui';
 interface PageHistoryPanelProps {
   chapterId: string;
   viewerRole?: string | null;
+  initialPageId?: string | null;
 }
 
 const CHANGE_STYLE: Record<string, string> = {
@@ -26,7 +27,11 @@ const CHANGE_STYLE: Record<string, string> = {
  * CF4 4.3 (UC-18, US-12): lịch sử canvas từng trang. Xem các event (mới nhất trước), so sánh một version với hiện tại theo
  * elementId, và khôi phục (Producer/Artist) bằng event mới — không xoá lịch sử. Gửi expectedPageVersion; 409 thì nạp lại.
  */
-export const PageHistoryPanel: React.FC<PageHistoryPanelProps> = ({ chapterId, viewerRole }) => {
+export const PageHistoryPanel: React.FC<PageHistoryPanelProps> = ({
+  chapterId,
+  viewerRole,
+  initialPageId,
+}) => {
   const { t } = useTranslation('features');
   const confirm = useConfirm();
   const canRestore = canRestorePage(viewerRole);
@@ -44,12 +49,16 @@ export const PageHistoryPanel: React.FC<PageHistoryPanelProps> = ({ chapterId, v
       if (!alive) return;
       const sorted = [...list].sort((a, b) => a.pageNumber - b.pageNumber);
       setPages(sorted);
-      setPageId(sorted[0]?.id ?? '');
+      if (initialPageId && sorted.some((p) => p.id === initialPageId)) {
+        setPageId(initialPageId);
+      } else {
+        setPageId(sorted[0]?.id ?? '');
+      }
     });
     return () => {
       alive = false;
     };
-  }, [chapterId]);
+  }, [chapterId, initialPageId]);
 
   const loadHistory = useCallback(async (id: string) => {
     setHistory(null);

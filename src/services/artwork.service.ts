@@ -2,6 +2,9 @@
 import axiosClient from '../api/axiosClient';
 import { translate } from '@/lib/i18n';
 import { AssetReferenceDto, ArtworkAccessLinkDto } from '@/types';
+import { selectPageArtwork, type StageOrderInfo } from './selectPageArtwork';
+
+export type { StageOrderInfo };
 
 export async function computeFileSha256(file: File): Promise<string> {
   const raw = await file.arrayBuffer();
@@ -178,5 +181,25 @@ export const artworkService = {
         accessLinkCache.delete(assetReferenceId);
     });
     return request;
+  },
+
+  /**
+   * Lấy URL ảnh trang không nuốt lỗi: tải danh sách artwork của page, chọn bản cả trang ở công đoạn cao nhất, lấy access link.
+   */
+  fetchPageArtUrl: async (
+    chapterId: string,
+    pageId: string,
+    stages: StageOrderInfo[],
+  ): Promise<string | null> => {
+    if (!stages || stages.length === 0) return null;
+    const res = await axiosClient.get<AssetReferenceDto[]>(
+      `/chapters/${chapterId}/pages/${pageId}/artwork`,
+    );
+    const artworks = res.data || [];
+    if (artworks.length === 0) return null;
+    const selected = selectPageArtwork(artworks, stages);
+    if (!selected) return null;
+    const access = await artworkService.getArtworkAccessLink(chapterId, selected.id);
+    return access?.url ? resolveArtworkUrl(access.url) : null;
   },
 };

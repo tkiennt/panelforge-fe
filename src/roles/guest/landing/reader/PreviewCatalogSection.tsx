@@ -17,7 +17,9 @@ import {
 interface PreviewCatalogSectionProps {
   series: LandingSeries[];
   loading: boolean;
-  usingSamples: boolean;
+  /** Không tải được catalog công khai. */
+  error: boolean;
+  onRetry: () => void;
   searchQuery: string;
   onSearchChange: (query: string) => void;
   genre: LandingGenre | '';
@@ -32,15 +34,16 @@ const chip = (active: boolean) =>
   cn(
     'min-h-9 shrink-0 rounded-full border px-4 text-sm font-medium transition-colors',
     active
-      ? 'border-[#F97316] bg-[#F97316] text-white'
-      : 'border-stone-200/80 bg-white text-stone-600 hover:border-stone-300 hover:text-[#171717]',
+      ? 'border-studio-accent bg-studio-accent text-studio-accent-ink'
+      : 'border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted hover:border-studio-line hover:text-studio-ink',
   );
 
 /** Danh mục đọc thử: lọc thể loại / định dạng / có chương đọc thử, lưới bìa truyện. */
 export const PreviewCatalogSection: React.FC<PreviewCatalogSectionProps> = ({
   series,
   loading,
-  usingSamples,
+  error,
+  onRetry,
   searchQuery,
   onSearchChange,
   genre,
@@ -97,18 +100,17 @@ export const PreviewCatalogSection: React.FC<PreviewCatalogSectionProps> = ({
   return (
     <LandingSection id={LANDING_SECTION_IDS.explore} tone='white'>
       <div className='flex items-end justify-between gap-4'>
-        <h2 className='font-serif text-2xl font-bold text-[#171717] sm:text-[1.75rem]'>
+        <h2 className='font-serif text-2xl font-bold text-studio-ink sm:text-[1.75rem]'>
           {t('catalog.title')}
         </h2>
         <Link
           to='/catalog?tab=browse'
-          className='inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-stone-600 hover:text-[#171717]'
+          className='inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-studio-ink-muted hover:text-studio-ink'
         >
           {t('catalog.viewAll')}
           <ChevronRight className='w-4 h-4' aria-hidden='true' />
         </Link>
       </div>
-      {usingSamples && <p className='mt-2 text-xs text-stone-500'>{t('samplesNotice')}</p>}
 
       <div className='mt-6 space-y-3'>
         <div className='flex flex-wrap items-center justify-between gap-3'>
@@ -137,7 +139,7 @@ export const PreviewCatalogSection: React.FC<PreviewCatalogSectionProps> = ({
             id='landing-format-select'
             value={format}
             onChange={(e) => setFormat(e.target.value as LandingFormatFilter)}
-            className='min-h-9 rounded-lg border border-stone-200/80 bg-white px-3 text-sm text-[#171717] focus-visible:outline-2 focus-visible:outline-[#171717]'
+            className='min-h-9 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-3 text-sm text-studio-ink focus-visible:outline-2 focus-visible:outline-studio-ink'
           >
             <option value='all'>{t('catalog.formatAll')}</option>
             <option value='manga'>{t('catalog.formatManga')}</option>
@@ -161,8 +163,8 @@ export const PreviewCatalogSection: React.FC<PreviewCatalogSectionProps> = ({
                 className={cn(
                   'inline-flex min-h-9 items-center gap-2 rounded-lg border px-3 text-sm font-medium transition-colors',
                   format === value
-                    ? 'border-[#171717] bg-[#171717] text-white'
-                    : 'border-stone-200/80 bg-white text-stone-600 hover:text-[#171717]',
+                    ? 'border-studio-ink bg-studio-ink text-studio-paper-pure'
+                    : 'border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted hover:text-studio-ink',
                 )}
               >
                 <Icon className='w-4 h-4' aria-hidden='true' />
@@ -170,14 +172,14 @@ export const PreviewCatalogSection: React.FC<PreviewCatalogSectionProps> = ({
               </button>
             ))}
             {searchQuery.trim() && (
-              <span className='inline-flex items-center gap-2 rounded-full bg-[#FAF8F5] px-3 py-1 text-sm text-stone-600'>
+              <span className='inline-flex items-center gap-2 rounded-full bg-studio-paper-warm px-3 py-1 text-sm text-studio-ink-muted'>
                 <Search className='w-3.5 h-3.5' aria-hidden='true' />
                 {t('catalog.searchResult', { query: searchQuery.trim() })}
                 <button
                   type='button'
                   onClick={() => onSearchChange('')}
                   aria-label={t('catalog.clearSearch')}
-                  className='rounded-full p-0.5 hover:bg-stone-200'
+                  className='rounded-full p-0.5 hover:bg-studio-paper-deckle'
                 >
                   <X className='w-3.5 h-3.5' aria-hidden='true' />
                 </button>
@@ -189,20 +191,20 @@ export const PreviewCatalogSection: React.FC<PreviewCatalogSectionProps> = ({
             role='switch'
             aria-checked={previewOnly}
             onClick={() => setPreviewOnly((v) => !v)}
-            className='inline-flex min-h-9 items-center gap-3 text-sm font-medium text-stone-600'
+            className='inline-flex min-h-9 items-center gap-3 text-sm font-medium text-studio-ink-muted'
           >
             {t('catalog.previewOnly')}
             <span
               aria-hidden='true'
               className={cn(
                 'relative h-6 w-11 rounded-full transition-colors',
-                previewOnly ? 'bg-[#F97316]' : 'bg-stone-300',
+                previewOnly ? 'bg-studio-accent' : 'bg-studio-line',
               )}
             >
               <span
                 className={cn(
-                  'absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-[left]',
-                  previewOnly ? 'left-[22px]' : 'left-0.5',
+                  'absolute top-0.5 h-5 w-5 rounded-full bg-studio-paper-pure shadow-sm transition-transform',
+                  previewOnly ? 'left-0.5 translate-x-5' : 'left-0.5 translate-x-0',
                 )}
               />
             </span>
@@ -220,18 +222,36 @@ export const PreviewCatalogSection: React.FC<PreviewCatalogSectionProps> = ({
           <ul className='grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4' aria-busy='true'>
             {Array.from({ length: 8 }, (_, i) => (
               <li key={i} className='space-y-2'>
-                <div className='aspect-[3/4] animate-pulse rounded-md bg-stone-200/70' />
-                <div className='h-4 w-3/4 animate-pulse rounded bg-stone-200/70' />
+                <div className='aspect-[3/4] animate-pulse rounded-md bg-studio-paper-deckle' />
+                <div className='h-4 w-3/4 animate-pulse rounded bg-studio-paper-deckle' />
               </li>
             ))}
           </ul>
+        ) : error || series.length === 0 ? (
+          <div className='rounded-xl border border-dashed border-studio-line bg-studio-paper-warm px-6 py-12 text-center'>
+            <p className='font-serif text-lg font-bold text-studio-ink'>
+              {t(error ? 'catalog.loadFailed' : 'catalog.noneYet')}
+            </p>
+            <p className='mx-auto mt-2 max-w-md text-sm text-studio-ink-muted'>
+              {t(error ? 'catalog.loadFailedHint' : 'catalog.noneYetHint')}
+            </p>
+            {error && (
+              <button
+                type='button'
+                onClick={onRetry}
+                className='mt-4 min-h-11 rounded-full border border-studio-ink px-5 text-sm font-semibold text-studio-ink transition-colors hover:bg-studio-ink hover:text-studio-paper-pure active:translate-y-px'
+              >
+                {t('catalog.retry')}
+              </button>
+            )}
+          </div>
         ) : visible.length === 0 ? (
-          <div className='rounded-xl border border-dashed border-stone-200 bg-[#FAF8F5] px-6 py-12 text-center'>
-            <p className='text-sm text-stone-600'>{t('catalog.empty')}</p>
+          <div className='rounded-xl border border-dashed border-studio-line-soft bg-studio-paper-warm px-6 py-12 text-center'>
+            <p className='text-sm text-studio-ink-muted'>{t('catalog.empty')}</p>
             <button
               type='button'
               onClick={resetFilters}
-              className='mt-4 min-h-9 rounded-full border border-[#171717] px-4 text-sm font-semibold text-[#171717] hover:bg-[#171717] hover:text-white'
+              className='mt-4 min-h-9 rounded-full border border-studio-ink px-4 text-sm font-semibold text-studio-ink hover:bg-studio-ink hover:text-studio-paper-pure'
             >
               {t('catalog.resetFilters')}
             </button>
@@ -248,13 +268,13 @@ export const PreviewCatalogSection: React.FC<PreviewCatalogSectionProps> = ({
                     onClick={() => onOpenSeries(s)}
                     aria-label={t('catalog.openSeries', { title: s.title })}
                     aria-current={active ? 'true' : undefined}
-                    className='group block w-full rounded-xl text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#171717]'
+                    className='group block w-full rounded-xl text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-studio-ink'
                   >
                     <LandingCover
                       series={s}
                       className={cn(
-                        'rounded-md shadow-[0_1px_2px_rgba(63,42,29,0.08)] transition-[translate,box-shadow] duration-200 motion-safe:group-hover:-translate-y-0.5 group-hover:shadow-[0_10px_24px_-14px_rgba(63,42,29,0.35)]',
-                        active && 'ring-2 ring-[#F97316] ring-offset-2',
+                        'rounded-md shadow-studio-1 transition-[translate,box-shadow] duration-200 motion-safe:group-hover:-translate-y-0.5 group-hover:shadow-studio-2',
+                        active && 'ring-2 ring-studio-accent ring-offset-2',
                       )}
                     >
                       {b && (
@@ -268,15 +288,15 @@ export const PreviewCatalogSection: React.FC<PreviewCatalogSectionProps> = ({
                         </span>
                       )}
                     </LandingCover>
-                    <p className='mt-2 truncate text-sm font-bold text-[#171717]'>{s.title}</p>
-                    <p className='truncate text-xs text-stone-500'>{s.studioName}</p>
+                    <p className='mt-2 truncate text-sm font-bold text-studio-ink'>{s.title}</p>
+                    <p className='truncate text-xs text-studio-ink-subtle'>{s.studioName}</p>
                     {s.chapterCount > 0 && (
-                      <p className='font-mono text-xs text-stone-500'>
+                      <p className='font-mono text-xs text-studio-ink-subtle'>
                         {t('catalog.latestOf', { number: s.chapterCount })}
                       </p>
                     )}
                     {s.rating != null && (
-                      <p className='inline-flex items-center gap-1 text-xs font-semibold tabular-nums text-[#171717]'>
+                      <p className='inline-flex items-center gap-1 text-xs font-semibold tabular-nums text-studio-ink'>
                         <Star
                           className='w-3.5 h-3.5 fill-amber-400 text-amber-400'
                           aria-hidden='true'
