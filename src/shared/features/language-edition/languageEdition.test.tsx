@@ -61,7 +61,7 @@ const renderTabs = (chapterStatus: string) =>
 describe('ChapterLanguageEditions (BR-34)', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('opens the edition for a Letterer of the series once the chapter is approved', async () => {
+  it.each(['InProduction', 'ChapterApproved'])('opens an edition for the selected Letterer while %s', async (status) => {
     svc.getChapterEditions.mockResolvedValue([
       edition({ languageCode: 'vi', status: 'Approved' }),
       edition(),
@@ -71,7 +71,7 @@ describe('ChapterLanguageEditions (BR-34)', () => {
       { userId: 'u-letter', fullName: 'Linh', seriesRole: 'Letterer', status: 'Active' },
       { userId: 'u-editor', fullName: 'Emma', seriesRole: 'Editor', status: 'Active' },
     ] as any);
-    renderTabs('ChapterApproved');
+    renderTabs(status);
 
     fireEvent.click(await screen.findByTestId('edition-open-btn'));
     const select = await screen.findByTestId('edition-assignee-select');

@@ -3448,11 +3448,8 @@
     "singleLangDesc": "Cần thêm ngôn ngữ phát hành trong phần Cài đặt Series để bật tính năng dịch đa ngôn ngữ.",
     "addReleaseLangBtn": "Thêm ngôn ngữ phát hành",
     "notReadyTitle": "Chương {number} chưa sẵn sàng cho đa ngôn ngữ.",
-    "notReadyDesc": "Bản dịch được tạo sau khi chương đã chốt: tranh và bố cục giữ nguyên, chỉ sửa chữ trong bóng thoại.",
+    "notReadyDesc": "Đưa chương vào sản xuất và duyệt Pencil của tất cả các trang để mở bản dịch.",
     "viewProgressBtn": "Xem tiến độ",
-    "needLockTitle": "Chương cần được chốt trước khi tạo bản dịch.",
-    "needLockDesc": "Bản dịch được tạo sau khi chương đã chốt: tranh và bố cục giữ nguyên, chỉ sửa chữ trong bóng thoại.",
-    "goToPostBtn": "Đi tới Hậu kỳ",
     "loadingSeries": "Đang tải thông tin ngôn ngữ…",
     "errorSeries": "Không thể tải thông tin ngôn ngữ của series.",
     "retryBtn": "Thử lại"

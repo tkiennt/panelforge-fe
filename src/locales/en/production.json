@@ -3448,11 +3448,8 @@
     "singleLangDesc": "Add release languages in Series Settings to enable multi-language localization.",
     "addReleaseLangBtn": "Add release language",
     "notReadyTitle": "Chapter {number} is not ready for localization.",
-    "notReadyDesc": "Translations are created after chapter is locked: art and layout remain unchanged, only dialogue text is edited.",
+    "notReadyDesc": "Start production and approve Pencil for every page to open translations.",
     "viewProgressBtn": "View progress",
-    "needLockTitle": "Chapter must be signed off before creating translations.",
-    "needLockDesc": "Translations are created after chapter is locked: art and layout remain unchanged, only dialogue text is edited.",
-    "goToPostBtn": "Go to Post-production",
     "loadingSeries": "Loading language details…",
     "errorSeries": "Could not load series language details.",
     "retryBtn": "Retry"

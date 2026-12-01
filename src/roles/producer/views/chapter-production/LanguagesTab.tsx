@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from '@/lib/i18n';
 import { Languages, ArrowRight, RotateCcw, Loader2 } from 'lucide-react';
 import { ChapterLanguageEditions } from '@/shared/features/language-edition/ChapterLanguageEditions';
+import { canOpenEditionFor } from '@/shared/features/language-edition/editionFlow';
 import type { ProducerChapterInfo } from '../../lib/chapterProduction';
 
 export interface LanguagesTabProps {
@@ -36,7 +37,7 @@ export const LanguagesTab: React.FC<LanguagesTabProps> = ({
 }) => {
   const { t } = useTranslation('production');
   const navigate = useNavigate();
-  const { chapter, phase, locked } = chapterInfo;
+  const { chapter } = chapterInfo;
 
   if (isSeriesLoading) {
     return (
@@ -102,9 +103,7 @@ export const LanguagesTab: React.FC<LanguagesTabProps> = ({
     );
   }
 
-  if (phase === 'preProduction' || phase === 'production') {
-    const isPre = phase === 'preProduction';
-
+  if (!canOpenEditionFor(chapter.status)) {
     return (
       <div className='p-8 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 text-center'>
         <Languages className='w-10 h-10 mx-auto mb-3 text-stone-300 dark:text-stone-600' />
@@ -118,40 +117,15 @@ export const LanguagesTab: React.FC<LanguagesTabProps> = ({
         <p className='text-xs text-stone-500 dark:text-stone-400 mb-4 max-w-md mx-auto'>
           {t(
             'production.langTab.notReadyDesc',
-            'Bản dịch được tạo sau khi chương đã chốt: tranh và bố cục giữ nguyên, chỉ sửa chữ trong bóng thoại.',
+            'Đưa chương vào sản xuất và duyệt Pencil của tất cả các trang để mở bản dịch.',
           )}
         </p>
         <button
           type='button'
-          onClick={() => onNavigateTab(isPre ? 'pre' : 'pipeline')}
+          onClick={() => onNavigateTab('pre')}
           className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 text-xs font-medium cursor-pointer transition-colors'
         >
           <span>{t('production.langTab.viewProgressBtn', 'Xem tiến độ')}</span>
-          <ArrowRight className='w-3.5 h-3.5' />
-        </button>
-      </div>
-    );
-  }
-
-  if (phase === 'postProduction' && !locked) {
-    return (
-      <div className='p-8 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 text-center'>
-        <Languages className='w-10 h-10 mx-auto mb-3 text-stone-300 dark:text-stone-600' />
-        <h3 className='text-sm font-semibold text-stone-800 dark:text-stone-200 mb-1'>
-          {t('production.langTab.needLockTitle', 'Chương cần được chốt trước khi tạo bản dịch.')}
-        </h3>
-        <p className='text-xs text-stone-500 dark:text-stone-400 mb-4 max-w-md mx-auto'>
-          {t(
-            'production.langTab.needLockDesc',
-            'Bản dịch được tạo sau khi chương đã chốt: tranh và bố cục giữ nguyên, chỉ sửa chữ trong bóng thoại.',
-          )}
-        </p>
-        <button
-          type='button'
-          onClick={() => onNavigateTab('postproduction')}
-          className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-medium cursor-pointer transition-colors'
-        >
-          <span>{t('production.langTab.goToPostBtn', 'Đi tới Hậu kỳ')}</span>
           <ArrowRight className='w-3.5 h-3.5' />
         </button>
       </div>

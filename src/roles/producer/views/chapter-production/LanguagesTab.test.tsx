@@ -83,23 +83,22 @@ describe('LanguagesTab (P17/P18)', () => {
     expect(onNavigateTab).toHaveBeenCalledWith('pre');
   });
 
-  it('Sản xuất mở tab pipeline khi bấm Xem tiến độ', () => {
-    const onNavigateTab = vi.fn();
-    renderComponent({
-      chapterInfo: {
-        ...baseChapterInfo,
-        phase: 'production',
-      },
-      onNavigateTab,
-    });
+  it.each(['production', 'postProduction'] as const)(
+    'hiện ấn bản khi chương đang sản xuất, kể cả khi giao diện ở giai đoạn %s',
+    (phase) => {
+      renderComponent({
+        chapterInfo: {
+          ...baseChapterInfo,
+          chapter: { ...baseChapterInfo.chapter, status: 'InProduction', pagesCount: 1 },
+          phase,
+          pageCount: 1,
+        },
+      });
 
-    expect(screen.getByText(/Chương 1 chưa sẵn sàng cho đa ngôn ngữ\./i)).toBeInTheDocument();
-
-    const viewProgressBtn = screen.getByRole('button', { name: /Xem tiến độ/i });
-    fireEvent.click(viewProgressBtn);
-
-    expect(onNavigateTab).toHaveBeenCalledWith('pipeline');
-  });
+      expect(screen.getByTestId('chapter-language-editions')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Xem tiến độ/i })).not.toBeInTheDocument();
+    },
+  );
 
   it('đang tải chi tiết series không báo “một ngôn ngữ”', () => {
     renderComponent({
@@ -143,28 +142,11 @@ describe('LanguagesTab (P17/P18)', () => {
     expect(mockNavigate).toHaveBeenCalledWith('/workspaces/ws-1/series/series-1/settings');
   });
 
-  it('Hậu kỳ chưa chốt: hiện nút Đi tới Hậu kỳ', () => {
-    const onNavigateTab = vi.fn();
-    renderComponent({
-      chapterInfo: {
-        ...baseChapterInfo,
-        phase: 'postProduction',
-        locked: false,
-      },
-      onNavigateTab,
-    });
-
-    expect(screen.getByText(/Chương cần được chốt trước khi tạo bản dịch\./i)).toBeInTheDocument();
-
-    const postBtn = screen.getByRole('button', { name: /Đi tới Hậu kỳ/i });
-    fireEvent.click(postBtn);
-    expect(onNavigateTab).toHaveBeenCalledWith('postproduction');
-  });
-
   it('đã chốt: dùng ChapterLanguageEditions với isProducer=true, không có nút phát hành của Publisher', () => {
     renderComponent({
       chapterInfo: {
         ...baseChapterInfo,
+        chapter: { ...baseChapterInfo.chapter, status: 'ChapterApproved' },
         phase: 'postProduction',
         locked: true,
       },
