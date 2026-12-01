@@ -177,24 +177,60 @@ export const CatalogHero: React.FC<CatalogHeroProps> = ({
 
       {showRibbon && (
         <div className='pf-genre-ribbon-outer'>
-          <nav className='pf-genre-ribbon' aria-label={t('workspace.reader.catalog.exploreGenres')}>
-            <ul className='pf-genre-list'>
-              {genres.map((g) => (
-                <li key={g}>
-                  <button type='button' onClick={() => onSelectGenre?.(g)} className='pf-genre-btn'>
-                    {g}
-                  </button>
-                </li>
-              ))}
-            </ul>
-            {onBrowseAll && (
-              <button type='button' onClick={onBrowseAll} className='pf-genre-all-btn'>
-                {t('workspace.reader.catalog.genreAll')}
-              </button>
-            )}
-          </nav>
+          <GenreRibbon genres={genres} onSelect={onSelectGenre} onBrowseAll={onBrowseAll} />
         </div>
       )}
     </div>
+  );
+};
+
+interface GenreRibbonProps {
+  genres: string[];
+  /** Thể loại đang lọc; '' = tất cả. Không truyền thì không đánh dấu mục nào. */
+  active?: string;
+  onSelect?: (genre: string) => void;
+  onBrowseAll?: () => void;
+  className?: string;
+}
+
+/** Dải thể loại màu cam, dùng chung cho trang chủ và trang Tất cả truyện. */
+export const GenreRibbon: React.FC<GenreRibbonProps> = ({
+  genres,
+  active,
+  onSelect,
+  onBrowseAll,
+  className = '',
+}) => {
+  const { t } = useTranslation();
+  return (
+    <nav
+      className={`pf-genre-ribbon ${className}`}
+      aria-label={t('workspace.reader.catalog.exploreGenres')}
+    >
+      <ul className='pf-genre-list'>
+        {genres.map((g) => (
+          <li key={g}>
+            <button
+              type='button'
+              onClick={() => onSelect?.(g)}
+              aria-pressed={active === undefined ? undefined : active === g}
+              className='pf-genre-btn'
+            >
+              {g}
+            </button>
+          </li>
+        ))}
+      </ul>
+      {onBrowseAll && (
+        <button
+          type='button'
+          onClick={onBrowseAll}
+          aria-pressed={active === undefined ? undefined : active === ''}
+          className='pf-genre-all-btn'
+        >
+          {t('workspace.reader.catalog.genreAll')}
+        </button>
+      )}
+    </nav>
   );
 };

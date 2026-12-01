@@ -594,3 +594,21 @@
     transition: none;
   }
 }
+
+/* Mục đang lọc: nền trắng chữ cam đậm, giống nút "Tất cả". */
+.pf-genre-btn[aria-pressed='true'] {
+  background-color: var(--banner-ribbon-btn-bg);
+  color: var(--banner-ribbon-btn-ink);
+  font-weight: 700;
+}
+
+.pf-genre-all-btn[aria-pressed='false'] {
+  background-color: transparent;
+  color: var(--banner-ribbon-ink);
+}
+
+.pf-genre-ribbon--sticky {
+  position: sticky;
+  top: 7.5rem;
+  z-index: 15;
+}
