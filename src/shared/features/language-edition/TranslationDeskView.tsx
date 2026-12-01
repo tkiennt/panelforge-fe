@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -234,7 +234,10 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
   } = useParams<{ workspaceId: string; seriesId: string; chapterId: string; lang: string }>();
   const [ws, setWs] = useState<TranslationWorkspaceDto | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [searchParams] = useSearchParams();
+  const initialPageNumber = Number(searchParams.get('page'));
   const [pageIdx, setPageIdx] = useState(0);
+  const appliedInitialPageRef = useRef(false);
   const [artUrls, setArtUrls] = useState<Record<string, string | null>>({});
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [showOriginal, setShowOriginal] = useState(false);
@@ -278,6 +281,13 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
     () => () => Object.values(artRef.current).forEach((u) => u && URL.revokeObjectURL(u)),
     [],
   );
+
+  useEffect(() => {
+    if (!ws || appliedInitialPageRef.current) return;
+    appliedInitialPageRef.current = true;
+    const idx = ws.pages.findIndex((p) => p.pageNumber === initialPageNumber);
+    if (idx >= 0) setPageIdx(idx);
+  }, [ws, initialPageNumber]);
 
   const page = ws?.pages[pageIdx];
   useEffect(() => {

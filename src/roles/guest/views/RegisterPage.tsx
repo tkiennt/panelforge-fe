@@ -20,9 +20,17 @@ import { useTranslation } from '@/lib/i18n';
 
 export interface RegisterPageProps {
   onRegisterSuccess?: (authResponse: AuthResponse) => void;
+  /** Dùng trong modal có tab (trang chủ): đổi sang tab Đăng nhập thay vì chuyển trang. */
+  onSwitchMode?: () => void;
+  /** Ẩn dòng logo khi khung chứa đã có thương hiệu. */
+  hideBrand?: boolean;
 }
 
-export const RegisterPage: React.FC<RegisterPageProps> = ({ onRegisterSuccess }) => {
+export const RegisterPage: React.FC<RegisterPageProps> = ({
+  onRegisterSuccess,
+  onSwitchMode,
+  hideBrand,
+}) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
@@ -140,6 +148,9 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onRegisterSuccess })
       const landing = await authService.getLandingContext();
       if (landing?.suggestedLanding === 'AdminDashboard' || role === 'ADMINISTRATOR') {
         navigate('/admin');
+      } else if (landing?.suggestedLanding === 'PublicCatalog') {
+        // Độc giả (không thuộc Studio nào, không được tạo Studio) vào thẳng thư viện truyện.
+        navigate('/catalog');
       } else {
         navigate('/workspaces');
       }
@@ -291,7 +302,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onRegisterSuccess })
     <div className='w-full'>
       {/* Brand Header */}
       <div className='mb-7'>
-        <div className='flex items-center gap-3 mb-3'>
+        <div className={hideBrand ? 'hidden' : 'flex items-center gap-3 mb-3'}>
           <BrandMark size={36} className='shrink-0' />
           <div>
             <span className='font-serif text-2xl font-bold tracking-tight text-[#171717]'>
@@ -661,13 +672,23 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onRegisterSuccess })
           <div className='text-center pt-3'>
             <p className='text-xs text-[#777169]'>
               {t('common.auth.haveAccount', 'Đã có tài khoản?')}{' '}
-              <Link
-                to={`/login${location.search}`}
-                replace
-                className='font-semibold text-[#171717] hover:text-[#F97316] hover:underline'
-              >
-                {t('common.auth.signIn', 'Đăng nhập')}
-              </Link>
+              {onSwitchMode ? (
+                <button
+                  type='button'
+                  onClick={onSwitchMode}
+                  className='font-semibold text-[#171717] hover:text-[#F97316] hover:underline'
+                >
+                  {t('common.auth.signIn', 'Đăng nhập')}
+                </button>
+              ) : (
+                <Link
+                  to={`/login${location.search}`}
+                  replace
+                  className='font-semibold text-[#171717] hover:text-[#F97316] hover:underline'
+                >
+                  {t('common.auth.signIn', 'Đăng nhập')}
+                </Link>
+              )}
             </p>
           </div>
         </form>

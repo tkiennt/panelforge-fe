@@ -1,0 +1,271 @@
+import React from 'react';
+import { useTranslation } from '@/lib/i18n';
+import { RotateCw, AlertCircle, Loader2 } from 'lucide-react';
+import { SeriesDto } from '@/services/series.service';
+import { ChapterDto } from '@/services/chapter.service';
+import { chapterStatusToPhase, type ChapterProductionPhase } from '@/shared/lib/productionPhase';
+import { phaseTokens } from '@/shared/ui/dashboard/statusTokens';
+import {
+  calculateTimelineWindow,
+  getTimelinePercent,
+  getTimelineBarBounds,
+  isChapterOverdue,
+  isChapterDueSoon,
+  parseScheduleDate,
+  getChapterStartDate,
+  formatDayMonth,
+} from '@/shared/lib/schedule';
+
+export interface SeriesScheduleData {
+  series: SeriesDto;
+  chapters?: ChapterDto[];
+  isLoading?: boolean;
+  isError?: boolean;
+  onRetry?: () => void;
+}
+
+export interface GanttTimelineProps {
+  seriesData: SeriesScheduleData[];
+  now?: Date;
+  onSelectChapter?: (seriesId: string, chapter: ChapterDto, phase: ChapterProductionPhase) => void;
+  getWaitText?: (chapter: ChapterDto, phase: ChapterProductionPhase) => string | undefined;
+  className?: string;
+}
+
+export const GanttTimeline: React.FC<GanttTimelineProps> = ({
+  seriesData,
+  now = new Date(),
+  onSelectChapter,
+  getWaitText,
+  className = '',
+}) => {
+  const { t } = useTranslation('workspace');
+  const windowInfo = React.useMemo(() => calculateTimelineWindow(now), [now]);
+  const todayPct = getTimelinePercent(windowInfo.today, windowInfo.start, windowInfo.windowDays);
+
+  return (
+    <div className={`w-full overflow-x-auto ${className}`} data-testid='gantt-timeline'>
+      <div className='min-w-[700px] text-sm'>
+        {/* Timeline Axis Header */}
+        <div className='mb-2 grid grid-cols-[230px_1fr] border-b border-stone-200 pb-2 dark:border-stone-800'>
+          <div className='pl-1 text-xs font-medium uppercase tracking-wider text-stone-400 dark:text-stone-500'>
+            {t('producer.schedule.colChapter', 'Chương')}
+          </div>
+          <div className='relative h-6'>
+            {windowInfo.weeks.map((weekDate, i) => {
+              const pct = getTimelinePercent(weekDate, windowInfo.start, windowInfo.windowDays);
+              return (
+                <div
+                  key={i}
+                  className='absolute top-0 flex -translate-x-1/2 flex-col items-center'
+                  style={{ left: `${pct}%` }}
+                >
+                  <span className='text-xs font-medium tabular-nums text-stone-500 dark:text-stone-400'>
+                    {formatDayMonth(weekDate)}
+                  </span>
+                </div>
+              );
+            })}
+
+            {/* Today Label on Axis */}
+            <div className='absolute top-0 z-20 -translate-x-1/2' style={{ left: `${todayPct}%` }}>
+              <span className='shadow-2xs inline-block whitespace-nowrap rounded bg-white px-1 text-xs font-bold text-[var(--studio-accent)] dark:bg-stone-900'>
+                {t('producer.schedule.today', 'Hôm nay')}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Timeline Rows Grouped by Series */}
+        <div className='divide-y divide-stone-100 dark:divide-stone-800/60'>
+          {seriesData.map(({ series, chapters = [], isLoading, isError, onRetry }) => {
+            if (isLoading) {
+              return (
+                <div key={series.id} className='py-3'>
+                  <div className='mb-2 text-xs font-bold uppercase tracking-wider text-stone-400 dark:text-stone-500'>
+                    {series.title}
+                  </div>
+                  <div className='flex items-center gap-2 py-2 pl-4 text-xs text-stone-500'>
+                    <Loader2 className='size-3.5 animate-spin text-stone-400' />
+                    <span>{t('common.loading', 'Đang tải dữ liệu...')}</span>
+                  </div>
+                </div>
+              );
+            }
+
+            if (isError) {
+              return (
+                <div key={series.id} className='py-3' data-testid={`series-error-${series.id}`}>
+                  <div className='mb-2 text-xs font-bold uppercase tracking-wider text-stone-400 dark:text-stone-500'>
+                    {series.title}
+                  </div>
+                  <div className='flex items-center gap-2 py-2 pl-4 text-xs text-rose-600'>
+                    <AlertCircle className='size-4 shrink-0' />
+                    <span>{t('producer.schedule.seriesLoadError', 'Lỗi tải lịch chương')}</span>
+                    {onRetry && (
+                      <button
+                        type='button'
+                        onClick={onRetry}
+                        className='ml-2 inline-flex cursor-pointer items-center gap-1 rounded bg-stone-100 px-2 py-1 text-xs font-medium text-stone-700 transition-colors hover:bg-stone-200 hover:text-stone-900 dark:bg-stone-800 dark:text-stone-300'
+                      >
+                        <RotateCw className='size-3' />
+                        <span>{t('common.retry', 'Thử lại')}</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            }
+
+            const unreleasedChapters = chapters.filter((c) => {
+              const phase = chapterStatusToPhase(c.status);
+              return phase !== 'published';
+            });
+
+            if (unreleasedChapters.length === 0) {
+              return null;
+            }
+
+            return (
+              <div key={series.id} className='py-3'>
+                <div className='mb-1 pt-1 text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400'>
+                  {series.title}
+                </div>
+
+                <div className='space-y-1.5'>
+                  {unreleasedChapters.map((chapter) => {
+                    const phase = chapterStatusToPhase(chapter.status);
+                    const token = phaseTokens[phase] || phaseTokens.preProduction;
+                    const dueDate = parseScheduleDate(chapter.targetReleaseDate);
+                    const startDate = getChapterStartDate(chapter, dueDate);
+                    const overdue = isChapterOverdue(dueDate, now);
+                    const dueSoon = isChapterDueSoon(dueDate, now);
+                    const bounds = dueDate
+                      ? getTimelineBarBounds(
+                          startDate,
+                          dueDate,
+                          windowInfo.start,
+                          windowInfo.windowDays,
+                        )
+                      : null;
+
+                    const chapterTitleText = `Ch.${chapter.chapterNumber} · ${chapter.title || t('common.untitled', 'Chưa đặt tên')}`;
+                    const customWaitText = getWaitText?.(chapter, phase);
+                    const waitSuffix = customWaitText
+                      ? ` · ${customWaitText}`
+                      : dueDate
+                        ? ` · ${t(token.fullLabelKey, token.defaultFullLabel)}`
+                        : '';
+                    const tooltipText = dueDate
+                      ? `${chapterTitleText}\n${formatDayMonth(startDate)} → ${formatDayMonth(dueDate)}${waitSuffix}`
+                      : `${chapterTitleText} · ${t('producer.schedule.noDueDate', 'Chưa có hạn')}`;
+                    const ariaLabel = dueDate
+                      ? `Ch.${chapter.chapterNumber}: ${formatDayMonth(startDate)} đến ${formatDayMonth(dueDate)}${waitSuffix}`
+                      : `Ch.${chapter.chapterNumber}: ${t('producer.schedule.noDueDate', 'Chưa có hạn')}`;
+
+                    return (
+                      <div
+                        key={chapter.id}
+                        className='group grid grid-cols-[230px_1fr] items-center rounded-lg transition-colors hover:bg-stone-50/70 dark:hover:bg-stone-800/40'
+                      >
+                        <button
+                          type='button'
+                          onClick={() => onSelectChapter?.(series.id, chapter, phase)}
+                          className='focus-ring flex cursor-pointer items-center gap-1.5 truncate rounded px-1 py-1.5 text-left'
+                          title={chapterTitleText}
+                        >
+                          <span className='truncate text-xs font-semibold text-stone-900 transition-colors group-hover:text-[var(--studio-accent)] dark:text-stone-100'>
+                            {chapterTitleText}
+                          </span>
+
+                          {overdue ? (
+                            <span className='shrink-0 rounded-full border border-rose-200 bg-rose-50 px-1.5 py-px text-xs font-semibold text-rose-700 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-400'>
+                              {t('producer.schedule.overdue', 'Trễ')}
+                            </span>
+                          ) : dueSoon ? (
+                            <span className='shrink-0 rounded-full border border-amber-200 bg-amber-50 px-1.5 py-px text-xs font-semibold text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-400'>
+                              {t('producer.schedule.dueSoon', '≤ 7 ngày')}
+                            </span>
+                          ) : !dueDate ? (
+                            <span className='shrink-0 rounded-full bg-stone-100 px-1.5 py-px text-xs font-normal text-stone-400 dark:bg-stone-800'>
+                              {t('producer.schedule.noDueDateShort', 'Chưa có hạn')}
+                            </span>
+                          ) : null}
+                        </button>
+
+                        <div className='relative flex h-8 items-center'>
+                          {windowInfo.weeks.map((weekDate, i) => {
+                            const pct = getTimelinePercent(
+                              weekDate,
+                              windowInfo.start,
+                              windowInfo.windowDays,
+                            );
+                            return (
+                              <div
+                                key={i}
+                                className='pointer-events-none absolute bottom-0 top-0 w-px bg-stone-200/80 dark:bg-stone-800'
+                                style={{ left: `${pct}%` }}
+                              />
+                            );
+                          })}
+
+                          <div
+                            className='pointer-events-none absolute bottom-0 top-0 z-10 w-[2px] bg-[var(--studio-accent)]'
+                            style={{ left: `${todayPct}%` }}
+                          />
+
+                          {bounds && (
+                            <button
+                              type='button'
+                              onClick={() => onSelectChapter?.(series.id, chapter, phase)}
+                              className={`focus-ring z-5 absolute top-2 h-3.5 cursor-pointer rounded-sm transition-transform hover:scale-y-125 hover:shadow-xs ${
+                                phase === 'preProduction'
+                                  ? 'bg-violet-500 hover:bg-violet-600'
+                                  : phase === 'production'
+                                    ? 'bg-blue-500 hover:bg-blue-600'
+                                    : 'bg-emerald-500 hover:bg-emerald-600'
+                              }`}
+                              style={{
+                                left: `${bounds.left}%`,
+                                width: `${bounds.width}%`,
+                              }}
+                              title={tooltipText}
+                              aria-label={ariaLabel}
+                            />
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Legend */}
+        <div className='mt-3 flex flex-wrap items-center gap-4 border-t border-stone-200/80 pt-4 text-xs text-stone-500 dark:border-stone-800 dark:text-stone-400'>
+          <span className='inline-flex items-center gap-1.5'>
+            <span className='size-2.5 rounded-xs bg-violet-500' />
+            <span>{t('dashboard.phase.preProduction', 'Tiền sản xuất')}</span>
+          </span>
+          <span className='inline-flex items-center gap-1.5'>
+            <span className='size-2.5 rounded-xs bg-blue-500' />
+            <span>{t('dashboard.phase.production', 'Sản xuất')}</span>
+          </span>
+          <span className='inline-flex items-center gap-1.5'>
+            <span className='size-2.5 rounded-xs bg-emerald-500' />
+            <span>{t('dashboard.phase.postProduction', 'Hậu kỳ')}</span>
+          </span>
+          <span className='inline-flex items-center gap-1.5'>
+            <span className='h-[2px] w-3 bg-[var(--studio-accent)]' />
+            <span>
+              {t('producer.schedule.todayLegend', 'Hôm nay')} {formatDayMonth(windowInfo.today)}
+            </span>
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+};
+export default GanttTimeline;

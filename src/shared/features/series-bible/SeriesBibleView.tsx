@@ -61,6 +61,7 @@ import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { EmptyFolderState } from '@/shared/components/lucian';
 import { useConfirm } from '@/shared/context/ConfirmContext';
 import { useTranslation } from '@/lib/i18n';
+import { useUploadLimit } from '@/hooks/useUploadLimit';
 import { CollapsibleSidebar, Modal, PageHeader, SidebarSection } from '@/shared/ui';
 import {
   CATEGORIES,
@@ -71,8 +72,11 @@ import {
 } from './bibleCategory';
 import { AddRevisionModal } from './AddRevisionModal';
 import { ReworkModal } from './ReworkModal';
+import { useQueryClient, useQuery } from '@tanstack/react-query';
+import { chapterService } from '@/services/chapter.service';
 import { ArtistBibleOverview } from './ArtistBibleOverview';
 import { BibleGlossaryPanel } from './BibleGlossaryPanel';
+import { ProducerBibleLayout } from './ProducerBibleLayout';
 
 interface SeriesBibleViewProps {
   activeProject?: MangaProject;
@@ -204,6 +208,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
   const confirm = useConfirm();
   const { t } = useTranslation();
   const { seriesId: routeSeriesId } = useParams<{ seriesId?: string }>();
+  const referenceLimit = useUploadLimit('referenceImage');
   const [searchParams, setSearchParams] = useSearchParams();
   const [localEntities, setLocalEntities] = useState<BibleEntity[]>(entities);
   const [rawEntries, setRawEntries] = useState<Record<string, BibleEntryDto>>({});
@@ -396,13 +401,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
     return availableSeries.find((s) => s.id === selectedSeriesId) || activeProject;
   }, [activeProject, selectedSeriesId, availableSeries]);
 
-  // Revision History Modal State
-  const [historyModalOpen, setHistoryModalOpen] = useState(false);
-  const [historyRevisions, setHistoryRevisions] = useState<BibleEntryRevisionDto[]>([]);
-  const [historyEntity, setHistoryEntity] = useState<BibleEntity | null>(null);
-  const [historyEntityName, setHistoryEntityName] = useState('');
-  const [loadingHistory, setLoadingHistory] = useState(false);
-  const [lockingRevisionId, setLockingRevisionId] = useState<string | null>(null);
+  const queryClient = useQueryClient();
 
   // User & Role checks
   const currentUserRole = useMemo(() => {
@@ -427,6 +426,24 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
       return false;
     }
   }, [currentUserRole]);
+
+  const { data: chaptersResult } = useQuery({
+    queryKey: ['series', effectiveSeries?.id, 'chapters'],
+    queryFn: () =>
+      effectiveSeries?.id
+        ? chapterService.getChaptersBySeries(effectiveSeries.id, 1, 100)
+        : Promise.resolve({ items: [], totalCount: 0, pageIndex: 1, pageSize: 100, totalPages: 1 }),
+    enabled: Boolean(effectiveSeries?.id) && isProducer,
+  });
+  const chaptersList = chaptersResult?.items || [];
+
+  // Revision History Modal State
+  const [historyModalOpen, setHistoryModalOpen] = useState(false);
+  const [historyRevisions, setHistoryRevisions] = useState<BibleEntryRevisionDto[]>([]);
+  const [historyEntity, setHistoryEntity] = useState<BibleEntity | null>(null);
+  const [historyEntityName, setHistoryEntityName] = useState('');
+  const [loadingHistory, setLoadingHistory] = useState(false);
+  const [lockingRevisionId, setLockingRevisionId] = useState<string | null>(null);
 
   const isArtist = currentUserRole === 'ARTIST';
   const isEditor = currentUserRole === 'EDITOR';
@@ -907,6 +924,9 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
     setLoadError(null);
     try {
       const bibleData = await bibleService.getSeriesBible(effectiveSeries.id);
+      if (effectiveSeries?.id) {
+        void queryClient.invalidateQueries({ queryKey: ['series', effectiveSeries.id, 'bible'] });
+      }
 
       if (bibleData?.entries) {
         const rawMap: Record<string, BibleEntryDto> = {};
@@ -1302,7 +1322,24 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
 
   return (
     <PageContainer className='space-y-6 pb-12 pt-2 font-sans'>
-      {!workbenchOpen && (
+      {isProducer ? (
+        !workbenchOpen && (
+          <ProducerBibleLayout
+            seriesTitle={effectiveSeries?.title}
+            entities={localEntities}
+            rawEntries={rawEntries}
+            chapters={chaptersList}
+            onAddEntity={() => setAddEntityOpen(true)}
+            onAddEra={(ent) => {
+              void handleOpenAddRevision(ent, null, false, undefined, false, true);
+            }}
+            onOpenDetail={(ent) => {
+              setSelectedEntity(ent);
+              setWorkbenchOpen(true);
+            }}
+          />
+        )
+      ) : !workbenchOpen ? (
         <>
           {/* Series selection hint if not configured */}
           {!effectiveSeries && (
@@ -1508,67 +1545,67 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
 
               {/* Search, Filter & View Controls */}
               {activeTab !== 'glossary' && (
-              <div className='flex items-center gap-2.5 flex-1 md:max-w-md'>
-                <div className='relative flex-1'>
-                  <Search className='w-3.5 h-3.5 absolute left-2.5 top-2.5 text-stone-400' />
-                  <input
-                    data-testid='bible-search-input'
-                    type='text'
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder={getSearchPlaceholder()}
-                    className='w-full pl-8 pr-3 py-1.5 rounded-lg bg-stone-50 border border-stone-200/80 text-xs text-stone-800 placeholder-stone-400 focus:outline-none focus:bg-white focus:border-orange-500'
-                  />
+                <div className='flex items-center gap-2.5 flex-1 md:max-w-md'>
+                  <div className='relative flex-1'>
+                    <Search className='w-3.5 h-3.5 absolute left-2.5 top-2.5 text-stone-400' />
+                    <input
+                      data-testid='bible-search-input'
+                      type='text'
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder={getSearchPlaceholder()}
+                      className='w-full pl-8 pr-3 py-1.5 rounded-lg bg-stone-50 border border-stone-200/80 text-xs text-stone-800 placeholder-stone-400 focus:outline-none focus:bg-white focus:border-orange-500'
+                    />
+                  </div>
+
+                  <select
+                    data-testid='bible-status-filter'
+                    value={statusFilter}
+                    onChange={(e) => setStatusFilter(e.target.value as any)}
+                    className='px-2.5 py-1.5 rounded-lg bg-stone-50 border border-stone-200/80 text-xs text-stone-700 font-medium focus:outline-none focus:border-orange-500 cursor-pointer'
+                  >
+                    <option value='ALL'>{t('bible.view.statusAll', 'Tất cả trạng thái')}</option>
+                    <option value='ConceptSubmitted'>
+                      {t('bible.view.statusPending', 'Chờ khóa chuẩn')}
+                    </option>
+                    <option value='CanonLocked'>
+                      {t('bible.view.statusLocked', 'Đã khóa chuẩn')}
+                    </option>
+                    <option value='ReworkRequired'>
+                      {t('bible.view.statusFilterRework', 'Cần vẽ lại')}
+                    </option>
+                    <option value='Draft'>{t('bible.view.statusFilterDraft', 'Bản thảo')}</option>
+                  </select>
+
+                  {hasActiveFilters && (
+                    <button
+                      type='button'
+                      onClick={handleResetFilters}
+                      className='px-2 py-1.5 text-xs text-orange-600 hover:text-orange-700 font-semibold cursor-pointer'
+                    >
+                      {t('bible.view.resetFilters', 'Xóa bộ lọc')}
+                    </button>
+                  )}
+
+                  <div className='hidden sm:inline-flex p-0.5 rounded-lg bg-stone-100 border border-stone-200/80 text-xs'>
+                    <button
+                      type='button'
+                      onClick={() => handleToggleViewMode('grid')}
+                      className={`p-1 rounded ${viewMode === 'grid' ? 'bg-white shadow-xs text-stone-900' : 'text-stone-500 hover:text-stone-900'}`}
+                      aria-label={t('bible.view.gridViewAria', 'Xem dạng lưới')}
+                    >
+                      <LayoutGrid className='w-3.5 h-3.5' />
+                    </button>
+                    <button
+                      type='button'
+                      onClick={() => handleToggleViewMode('list')}
+                      className={`p-1 rounded ${viewMode === 'list' ? 'bg-white shadow-xs text-stone-900' : 'text-stone-500 hover:text-stone-900'}`}
+                      aria-label={t('bible.view.listViewAria', 'Xem dạng danh sách')}
+                    >
+                      <List className='w-3.5 h-3.5' />
+                    </button>
+                  </div>
                 </div>
-
-                <select
-                  data-testid='bible-status-filter'
-                  value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value as any)}
-                  className='px-2.5 py-1.5 rounded-lg bg-stone-50 border border-stone-200/80 text-xs text-stone-700 font-medium focus:outline-none focus:border-orange-500 cursor-pointer'
-                >
-                  <option value='ALL'>{t('bible.view.statusAll', 'Tất cả trạng thái')}</option>
-                  <option value='ConceptSubmitted'>
-                    {t('bible.view.statusPending', 'Chờ khóa chuẩn')}
-                  </option>
-                  <option value='CanonLocked'>
-                    {t('bible.view.statusLocked', 'Đã khóa chuẩn')}
-                  </option>
-                  <option value='ReworkRequired'>
-                    {t('bible.view.statusFilterRework', 'Cần vẽ lại')}
-                  </option>
-                  <option value='Draft'>{t('bible.view.statusFilterDraft', 'Bản thảo')}</option>
-                </select>
-
-                {hasActiveFilters && (
-                  <button
-                    type='button'
-                    onClick={handleResetFilters}
-                    className='px-2 py-1.5 text-xs text-orange-600 hover:text-orange-700 font-semibold cursor-pointer'
-                  >
-                    {t('bible.view.resetFilters', 'Xóa bộ lọc')}
-                  </button>
-                )}
-
-                <div className='hidden sm:inline-flex p-0.5 rounded-lg bg-stone-100 border border-stone-200/80 text-xs'>
-                  <button
-                    type='button'
-                    onClick={() => handleToggleViewMode('grid')}
-                    className={`p-1 rounded ${viewMode === 'grid' ? 'bg-white shadow-xs text-stone-900' : 'text-stone-500 hover:text-stone-900'}`}
-                    aria-label={t('bible.view.gridViewAria', 'Xem dạng lưới')}
-                  >
-                    <LayoutGrid className='w-3.5 h-3.5' />
-                  </button>
-                  <button
-                    type='button'
-                    onClick={() => handleToggleViewMode('list')}
-                    className={`p-1 rounded ${viewMode === 'list' ? 'bg-white shadow-xs text-stone-900' : 'text-stone-500 hover:text-stone-900'}`}
-                    aria-label={t('bible.view.listViewAria', 'Xem dạng danh sách')}
-                  >
-                    <List className='w-3.5 h-3.5' />
-                  </button>
-                </div>
-              </div>
               )}
             </div>
           </div>
@@ -2488,7 +2525,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
             </div>
           )}
         </>
-      )}
+      ) : null}
 
       {/* LIGHTBOX MODAL CHO PHÓNG TO ẢNH */}
       {selectedImageZoom && (
@@ -2623,6 +2660,13 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
         uploadingRevImage={uploadingRevImage}
         onUploadImage={async (file: File) => {
           if (!effectiveSeries?.id || !revisionTarget) return;
+          if (file.size > referenceLimit.maxBytes) {
+            onShowToast(
+              t('bible.view.revisionImageUploadErrorTitle', 'Lỗi tải ảnh tham chiếu'),
+              t('bible.view.revisionImageSizeExceededDesc', { max: referenceLimit.maxMb }),
+            );
+            return;
+          }
           setUploadingRevImage(true);
           try {
             const uploaded = await bibleService.uploadReferenceImage(effectiveSeries.id, file);

@@ -1,6 +1,6 @@
 {
-  "pageTitle": "PanelForge — Manga Production Collaboration Workspace",
-  "pageMetaDesc": "PanelForge — Structured comic production collaboration platform. Synchronize scripts, artwork, reviews, and version history in one unified workspace.",
+  "pageTitle": "PanelForge — Read comics and open your own Studio",
+  "pageMetaDesc": "Preview manga and webtoons for free on PanelForge. Unlock chapters with your Wallet, or open a Studio to produce and publish your own series.",
   "nav": {
     "workflow": "Workflow",
     "features": "Features",
@@ -411,5 +411,208 @@
     "pill1": "Structured panel scripting",
     "pill2": "Complete version provenance",
     "pill3": "AI consistency checks"
+  },
+  "portal": {
+    "studio": {
+      "title": "Not just for reading — where studios run and publish their comics.",
+      "script": {
+        "title": "Scripts & structured data",
+        "desc": "Manage story, characters and settings from series down to every panel."
+      },
+      "bible": {
+        "title": "A Series Bible that keeps designs on model",
+        "desc": "Characters, settings and style in one place, with AI help to check consistency across chapters."
+      },
+      "board": {
+        "title": "Production board",
+        "desc": "Track every page through Sketch, Inking, Coloring, Lettering and review."
+      },
+      "publish": {
+        "title": "Publish & share revenue",
+        "desc": "Bring your comics to readers on PanelForge and earn from chapter unlocks."
+      }
+    },
+    "pricing": {
+      "title": "Open your studio",
+      "subtitle": "Read for free, or buy a one-time package to run a studio and publish your own series.",
+      "freeName": "Reader",
+      "freeBadge": "Free",
+      "freeRead": "Read free preview chapters",
+      "freeBuyChapter": "Buy single chapters with your Wallet",
+      "freeShelf": "Library and reading progress",
+      "freeCta": "Sign up free",
+      "popular": "Recommended",
+      "oneTime": "one-time payment",
+      "studioRight": "Create many studios and split resources between them",
+      "storage": "{amount} artwork storage",
+      "aiTokens": "{amount} AI tokens",
+      "buyCta": "Buy & open Studio",
+      "notOnSale": "No Studio packages are on sale right now. Please check back later.",
+      "loadFailed": "Could not load Studio packages.",
+      "retry": "Try again",
+      "notePay": "Pay with your PanelForge Wallet, top up via VietQR.",
+      "placeholder": "Loading Studio packages…",
+      "compareTitle": "What you get",
+      "compareBenefit": "Benefit",
+      "compareReader": "Reader",
+      "compareStudio": "Studio package",
+      "rowRead": "Free previews and single-chapter purchases",
+      "rowShelf": "Library and reading history",
+      "rowStudios": "Create many studios",
+      "rowStorage": "Artwork storage",
+      "rowTokens": "AI tokens for consistency checks",
+      "rowPay": "How you pay",
+      "byPlan": "Per package",
+      "free": "Free",
+      "oncePay": "One-time purchase",
+      "yes": "Yes",
+      "no": "No",
+      "addOn": "Buy more storage and AI tokens when needed"
+    },
+    "footer": {
+      "desc": "A manga & webtoon portal connecting readers, artists and creative studios.",
+      "groupExplore": "Explore comics",
+      "groupStudio": "Open a studio",
+      "groupPricing": "Pricing",
+      "groupTerms": "Terms",
+      "featured": "Featured",
+      "genres": "Genres",
+      "previews": "Free previews",
+      "aboutStudio": "About studios",
+      "login": "Log in",
+      "register": "Create account",
+      "plans": "Studio packages",
+      "compare": "Compare benefits",
+      "terms": "Terms of Service",
+      "copyright": "© {year} PanelForge"
+    },
+    "nav": {
+      "explore": "Explore",
+      "genres": "Genres",
+      "studio": "Open a Studio & Pricing",
+      "openStudio": "Open Studio",
+      "searchLabel": "Search series",
+      "searchPlaceholder": "Search titles, authors, studios..."
+    },
+    "auth": {
+      "tabsAria": "Sign in or create an account",
+      "footnote": "Previews are always free, no account needed.",
+      "default": {
+        "title": "Sign in to PanelForge",
+        "lead": "Sign in to keep your library and continue reading on any device.",
+        "body": "Follow your favourite series, get new-chapter notifications and keep your reading history."
+      },
+      "chapter": {
+        "title": "Sign in to unlock this chapter",
+        "lead": "Sign in to unlock chapters and save your library.",
+        "body": "Unlocked chapters are yours for good. After signing in you return to the same chapter to pay with your Wallet."
+      },
+      "studio": {
+        "title": "Sign in to open a Studio",
+        "lead": "Sign in to activate a plan and set up your own Studio.",
+        "body": "After signing in you go straight to checkout for the plan you picked, then create your first Studio."
+      },
+      "benefits": {
+        "unlock": "Unlock paid chapters",
+        "progress": "Keep your reading progress on every device",
+        "library": "Manage your favourite library",
+        "studio": "Activate and use a Studio plan"
+      }
+    },
+    "terms": {
+      "metaTitle": "Terms of Service · PanelForge",
+      "back": "Back to home",
+      "title": "Terms of Service",
+      "updated": "Last updated {date}",
+      "intro": "By creating an account or using PanelForge, you agree to the terms below. Please read them before topping up your Wallet, unlocking chapters or buying a Studio package.",
+      "tocTitle": "Contents",
+      "sections": {
+        "service": {
+          "title": "The service",
+          "p1": "PanelForge is a platform for reading and producing comics. Readers find, read and unlock chapters released by studios. Studios use PanelForge to write scripts, manage a Series Bible, coordinate production and release their comics.",
+          "p2": "Comics are produced and released by studios. PanelForge provides the reading, payment, storage and copyright protection infrastructure."
+        },
+        "account": {
+          "title": "Your account",
+          "p1": "You can browse comics, view series details and read free preview chapters without signing in. Unlocking chapters, topping up your Wallet and buying Studio packages require an account with a verified email.",
+          "p2": "You are responsible for keeping your password and two-factor codes secret. Do not share, sell or rent accounts. Accounts that break these terms may be restricted or disabled."
+        },
+        "chapters": {
+          "title": "Free chapters, paid chapters and previews",
+          "p1": "Each chapter is released per language edition. Whether an edition is free or paid, its price and its number of preview pages are set by the Publisher.",
+          "p2": "For a paid edition you have not unlocked, you can read the preview pages. The remaining pages appear only after you unlock the whole chapter.",
+          "p3": "The price that applies is the one shown when you confirm payment. If the price has just changed, you will be asked to confirm again."
+        },
+        "wallet": {
+          "title": "PanelForge Wallet and payments",
+          "p1": "All prices, Wallet balances and transactions are in Vietnamese Dong (VND). There are no coins, points or virtual currencies.",
+          "p2": "You top up the Wallet by VietQR bank transfer. Funds are added only after the transfer is confirmed as received; until then the order is Pending.",
+          "p3": "Every transaction is recorded in an append-only ledger that is never edited or deleted, for transparency."
+        },
+        "unlock": {
+          "title": "Unlocking chapters",
+          "p1": "Unlocking with the Wallet deducts the current price of the edition. If your balance is too low, the transaction is declined and you are told how much is missing.",
+          "p2": "Once unlocked, you can read that language edition forever. Opening an edition you already bought is never charged again."
+        },
+        "studio": {
+          "title": "Studio packages and resources",
+          "p1": "Studio packages are paid once from your Wallet; they do not renew monthly or yearly. Your first purchase lets your account create studios.",
+          "p2": "Each package adds storage and AI tokens to your resource pool. Pooled resources do not expire monthly; you split them between the studios you own.",
+          "p3": "When you run out, buy add-on storage or AI token packs. If your remaining resources are not enough to create or grow a studio, you are warned first.",
+          "p4": "Package prices and contents are published on the Pricing page and may change. Packages already bought keep the resources they added."
+        },
+        "content": {
+          "title": "Studio content and AI tools",
+          "p1": "Studios keep the copyright to the comics, scripts and artwork they create, and allow PanelForge to store, display and distribute that content to run the service.",
+          "p2": "Studios are responsible for making sure released content does not infringe copyright or break the law. PanelForge may remove infringing content when there are grounds to do so.",
+          "p3": "Suggestions from AI tools take effect only when a studio member accepts them. The studio is responsible for content after accepting it.",
+          "p4": "Chapter sales revenue is shared according to the Publisher terms published to the studio."
+        },
+        "refund": {
+          "title": "Refunds",
+          "p1": "Because digital content and resources are delivered right after payment, completed chapter unlocks and Studio package purchases are not refundable, except for system errors (for example, you were charged but did not receive the chapter or resources).",
+          "p2": "If you sent a VietQR transfer but your Wallet was not credited after a reasonable time, contact support with the order code from your transaction history."
+        },
+        "copyright": {
+          "title": "Copyright and use of content",
+          "p1": "Comics and artwork belong to the studios that created them. Readers may read them only for personal, non-commercial use on PanelForge.",
+          "p2": "Copying, screenshotting or recording to redistribute, re-uploading elsewhere, reselling, or using the content to train AI models without the owner’s written permission is prohibited.",
+          "p3": "Drafts viewed through a preview link are unreleased content, watermarked with the viewer’s identity, and valid only for the duration of the invitation."
+        },
+        "deletion": {
+          "title": "Deleting your account",
+          "p1": "You can delete your account in settings. The account is disabled and can no longer sign in. Remaining Wallet balance, Studio resources and purchased reading rights are not refunded or transferred to another account.",
+          "p2": "Transaction history and audit logs are kept as required for accounting and reconciliation, even after the account is disabled."
+        },
+        "changes": {
+          "title": "Changes to these terms",
+          "p1": "PanelForge may update these terms when features or regulations change. The update date is shown at the top of the page; continuing to use the service means you accept the new version."
+        }
+      }
+    },
+    "cta": {
+      "title": "Read a preview chapter, or open your first studio.",
+      "read": "Start reading",
+      "studio": "Open a studio"
+    }
+  },
+  "split": {
+    "title": "Read comics. Make comics.",
+    "lead": "Read previews free, or open a studio and publish your series.",
+    "reader": {
+      "label": "For readers",
+      "fallbackTitle": "Series open for preview",
+      "desc": "First chapters are free to preview, no account needed. Paid chapters unlock with your Wallet.",
+      "cta": "Read chapter 1",
+      "browse": "Browse the catalog"
+    },
+    "studio": {
+      "label": "For studios",
+      "title": "From script to published chapter",
+      "desc": "Script, Series Bible, production board and publishing in one place.",
+      "cta": "Buy a plan & open a studio",
+      "pricing": "See pricing",
+      "imageAlt": "A script page: setting, action and dialogue beside sketched panels"
+    }
   }
 }

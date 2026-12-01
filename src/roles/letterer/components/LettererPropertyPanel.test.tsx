@@ -1,0 +1,306 @@
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { LettererPropertyPanel } from './LettererPropertyPanel';
+import type { ElementSnapshotDto } from '@/services/element.service';
+import { SFX_COLORS, SFX_OUTLINE } from '@/shared/utils/textStyle';
+
+vi.mock('@/shared/features/lettering/LetteringAiShorten', () => ({
+  LetteringAiShorten: ({ defaultMaxChars }: { defaultMaxChars?: (len: number) => number }) => (
+    <div data-testid='lettering-ai-shorten-mock'>AI Shorten Ready</div>
+  ),
+}));
+
+const makeBalloon = (over: Partial<ElementSnapshotDto> = {}): ElementSnapshotDto =>
+  ({
+    elementId: 'el-1',
+    elementType: 'SPEECH_BALLOON',
+    x: 100,
+    y: 100,
+    width: 200,
+    height: 120,
+    zIndex: 1,
+    readingOrder: 1,
+    content: 'Xin chào thế giới manga!',
+    currentLineText: 'Xin chào thế giới manga!',
+    scriptLineId: 'line-1',
+    version: 1,
+    isRemoved: false,
+    rotation: 0,
+    style: JSON.stringify({ fontSize: 16, balloonShape: 'oval' }),
+    ...over,
+  }) as ElementSnapshotDto;
+
+const makeSfx = (over: Partial<ElementSnapshotDto> = {}): ElementSnapshotDto =>
+  ({
+    elementId: 'sfx-1',
+    elementType: 'SOUND_EFFECT',
+    x: 150,
+    y: 150,
+    width: 120,
+    height: 60,
+    zIndex: 2,
+    readingOrder: 2,
+    content: 'BÙM!',
+    currentLineText: 'BÙM!',
+    scriptLineId: 'line-2',
+    version: 1,
+    isRemoved: false,
+    rotation: 15,
+    style: JSON.stringify({ fontSize: 24, color: SFX_COLORS.ink }),
+    ...over,
+  }) as ElementSnapshotDto;
+
+describe('LettererPropertyPanel (L10)', () => {
+  it('thay đổi loại bóng gọi onChangeStyle({ balloonShape })', () => {
+    const onChangeStyle = vi.fn();
+    render(
+      <LettererPropertyPanel
+        element={makeBalloon()}
+        originalLang='vi'
+        readOnly={false}
+        canUseAiShorten={true}
+        seriesId='ser-1'
+        pageId='p-1'
+        keepOutCollision={null}
+        onClose={vi.fn()}
+        onCommitText={vi.fn()}
+        onSyncScriptText={vi.fn()}
+        onChangeStyle={onChangeStyle}
+        onRotate={vi.fn()}
+        onPlaceInPanel={vi.fn()}
+        onFitBalloon={vi.fn()}
+        onDelete={vi.fn()}
+        onSuggestPosition={vi.fn()}
+        onReloadPage={vi.fn()}
+      />,
+    );
+
+    const select = screen.getByTestId('lettering-property-shape');
+    expect(select).toBeInTheDocument();
+    fireEvent.change(select, { target: { value: 'box' } });
+
+    expect(onChangeStyle).toHaveBeenCalledWith({ balloonShape: 'box' });
+  });
+
+  it('SFX: chọn màu gọi onChangeStyle({ color }), bật viền gọi onChangeStyle({ strokeColor, strokeWidth })', () => {
+    const onChangeStyle = vi.fn();
+    render(
+      <LettererPropertyPanel
+        element={makeSfx()}
+        originalLang='vi'
+        readOnly={false}
+        canUseAiShorten={true}
+        seriesId='ser-1'
+        pageId='p-1'
+        keepOutCollision={null}
+        onClose={vi.fn()}
+        onCommitText={vi.fn()}
+        onSyncScriptText={vi.fn()}
+        onChangeStyle={onChangeStyle}
+        onRotate={vi.fn()}
+        onPlaceInPanel={vi.fn()}
+        onFitBalloon={vi.fn()}
+        onDelete={vi.fn()}
+        onSuggestPosition={vi.fn()}
+        onReloadPage={vi.fn()}
+      />,
+    );
+
+    // Bật viền nền
+    const outlineBtn = screen.getByRole('button', { name: /Viền nền/ });
+    fireEvent.click(outlineBtn);
+    expect(onChangeStyle).toHaveBeenCalledWith(
+      expect.objectContaining({
+        strokeColor: SFX_OUTLINE.strokeColor,
+        strokeWidth: SFX_OUTLINE.strokeWidth,
+      }),
+    );
+
+    // Chọn màu SFX (ví dụ màu đỏ)
+    const colorGroup = screen.getByRole('group', { name: /Màu SFX/ });
+    expect(colorGroup).toBeInTheDocument();
+    const colorBtns = screen.getAllByRole('button');
+    const redBtn = colorBtns.find(
+      (b) => b.textContent?.includes('Đỏ') || b.textContent?.includes('red'),
+    );
+    if (redBtn) {
+      fireEvent.click(redBtn);
+      expect(onChangeStyle).toHaveBeenCalledWith(
+        expect.objectContaining({
+          color: expect.any(String),
+        }),
+      );
+    }
+  });
+
+  it('SFX: chỉnh góc nghiêng trong khoảng -45 đến 45 với bước 5 và commit gọi onRotate(deg)', () => {
+    const onRotate = vi.fn();
+    render(
+      <LettererPropertyPanel
+        element={makeSfx({ rotation: 0 })}
+        originalLang='vi'
+        readOnly={false}
+        canUseAiShorten={true}
+        seriesId='ser-1'
+        pageId='p-1'
+        keepOutCollision={null}
+        onClose={vi.fn()}
+        onCommitText={vi.fn()}
+        onSyncScriptText={vi.fn()}
+        onChangeStyle={vi.fn()}
+        onRotate={onRotate}
+        onPlaceInPanel={vi.fn()}
+        onFitBalloon={vi.fn()}
+        onDelete={vi.fn()}
+        onSuggestPosition={vi.fn()}
+        onReloadPage={vi.fn()}
+      />,
+    );
+
+    const slider = screen.getByTestId('lettering-sfx-rotation');
+    expect(slider).toHaveAttribute('min', '-45');
+    expect(slider).toHaveAttribute('max', '45');
+    expect(slider).toHaveAttribute('step', '5');
+
+    fireEvent.change(slider, { target: { value: '25' } });
+    fireEvent.pointerUp(slider);
+    expect(onRotate).toHaveBeenCalledWith(25);
+  });
+
+  it('AI rút gọn: chỉ hiện khi text > 20 ký tự, không phải SFX và canUseAiShorten=true', () => {
+    const { rerender } = render(
+      <LettererPropertyPanel
+        element={makeBalloon({ content: 'Một câu thoại rất dài vượt quá hai mươi ký tự' })}
+        originalLang='vi'
+        readOnly={false}
+        canUseAiShorten={true}
+        seriesId='ser-1'
+        pageId='p-1'
+        keepOutCollision={null}
+        onClose={vi.fn()}
+        onCommitText={vi.fn()}
+        onSyncScriptText={vi.fn()}
+        onChangeStyle={vi.fn()}
+        onRotate={vi.fn()}
+        onPlaceInPanel={vi.fn()}
+        onFitBalloon={vi.fn()}
+        onDelete={vi.fn()}
+        onSuggestPosition={vi.fn()}
+        onReloadPage={vi.fn()}
+      />,
+    );
+
+    // > 20 ký tự + thoại + canUseAiShorten = true -> hiện
+    expect(screen.getByTestId('lettering-ai-shorten-mock')).toBeInTheDocument();
+
+    // Câu ngắn <= 20 ký tự -> ẩn
+    rerender(
+      <LettererPropertyPanel
+        element={makeBalloon({ content: 'Chào bạn nhé!' })}
+        originalLang='vi'
+        readOnly={false}
+        canUseAiShorten={true}
+        seriesId='ser-1'
+        pageId='p-1'
+        keepOutCollision={null}
+        onClose={vi.fn()}
+        onCommitText={vi.fn()}
+        onSyncScriptText={vi.fn()}
+        onChangeStyle={vi.fn()}
+        onRotate={vi.fn()}
+        onPlaceInPanel={vi.fn()}
+        onFitBalloon={vi.fn()}
+        onDelete={vi.fn()}
+        onSuggestPosition={vi.fn()}
+        onReloadPage={vi.fn()}
+      />,
+    );
+    expect(screen.queryByTestId('lettering-ai-shorten-mock')).toBeNull();
+
+    // SFX -> ẩn
+    rerender(
+      <LettererPropertyPanel
+        element={makeSfx({ content: 'BÙM BÙM BÙM RẤT DÀI VƯỢT QUÁ HAI MƯƠI KÝ TỰ' })}
+        originalLang='vi'
+        readOnly={false}
+        canUseAiShorten={true}
+        seriesId='ser-1'
+        pageId='p-1'
+        keepOutCollision={null}
+        onClose={vi.fn()}
+        onCommitText={vi.fn()}
+        onSyncScriptText={vi.fn()}
+        onChangeStyle={vi.fn()}
+        onRotate={vi.fn()}
+        onPlaceInPanel={vi.fn()}
+        onFitBalloon={vi.fn()}
+        onDelete={vi.fn()}
+        onSuggestPosition={vi.fn()}
+        onReloadPage={vi.fn()}
+      />,
+    );
+    expect(screen.queryByTestId('lettering-ai-shorten-mock')).toBeNull();
+
+    // canUseAiShorten = false -> ẩn
+    rerender(
+      <LettererPropertyPanel
+        element={makeBalloon({ content: 'Một câu thoại rất dài vượt quá hai mươi ký tự' })}
+        originalLang='vi'
+        readOnly={false}
+        canUseAiShorten={false}
+        seriesId='ser-1'
+        pageId='p-1'
+        keepOutCollision={null}
+        onClose={vi.fn()}
+        onCommitText={vi.fn()}
+        onSyncScriptText={vi.fn()}
+        onChangeStyle={vi.fn()}
+        onRotate={vi.fn()}
+        onPlaceInPanel={vi.fn()}
+        onFitBalloon={vi.fn()}
+        onDelete={vi.fn()}
+        onSuggestPosition={vi.fn()}
+        onReloadPage={vi.fn()}
+      />,
+    );
+    expect(screen.queryByTestId('lettering-ai-shorten-mock')).toBeNull();
+  });
+
+  it('khối "Cập nhật theo kịch bản" hiện khi isStale=true, bấm nút gọi onSyncScriptText', async () => {
+    const onSync = vi.fn().mockResolvedValue(undefined);
+    render(
+      <LettererPropertyPanel
+        element={makeBalloon({
+          isStale: true,
+          currentLineText: 'Thoại mới từ Writer sau khi sửa kịch bản',
+          content: 'Thoại cũ trước đó',
+        })}
+        originalLang='vi'
+        readOnly={false}
+        canUseAiShorten={true}
+        seriesId='ser-1'
+        pageId='p-1'
+        keepOutCollision={null}
+        onClose={vi.fn()}
+        onCommitText={vi.fn()}
+        onSyncScriptText={onSync}
+        onChangeStyle={vi.fn()}
+        onRotate={vi.fn()}
+        onPlaceInPanel={vi.fn()}
+        onFitBalloon={vi.fn()}
+        onDelete={vi.fn()}
+        onSuggestPosition={vi.fn()}
+        onReloadPage={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByTestId('lettering-stale-diff')).toBeInTheDocument();
+    const syncBtn = screen.getByTestId('lettering-sync-script-btn');
+    expect(syncBtn).toBeInTheDocument();
+
+    fireEvent.click(syncBtn);
+    await waitFor(() => {
+      expect(onSync).toHaveBeenCalledTimes(1);
+    });
+  });
+});

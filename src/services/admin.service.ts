@@ -256,11 +256,10 @@ export interface WorkspaceAiConfigDto {
   usedImagesCurrentMonth: number;
 }
 
+/** Hạn mức token/ảnh/lượt gọi đặt ở màn Tài nguyên (OPS-23/24); không gửi ở đây thì BE giữ nguyên. */
 export interface UpdateWorkspaceAiConfigRequest {
   isEnabled: boolean;
-  monthlyTokenQuota: number;
   allowedModels: string[];
-  monthlyImageQuota?: number;
 }
 
 export interface AdminWorkspaceDto {
@@ -289,7 +288,51 @@ function extractError(error: any, defaultMsg: string): string {
   return defaultMsg;
 }
 
-export const MOCK_ADMIN_USERS: AdminUserItem[] = [];
+/** Gói mở Studio (spec D11) cho Admin: giá hiện hành (null = chưa bán) và số lượt đã mua. */
+/** D12: đơn giá tài nguyên Studio Admin bán cho Producer (null = chưa bán). */
+export interface AdminStudioResourcePriceDto {
+  pricePerGbVnd: number | null;
+  pricePerMillionTokensVnd: number | null;
+  changedAt: string | null;
+  changedByName: string | null;
+  minPriceVnd: number;
+  maxPriceVnd: number;
+}
+
+/** Gói Studio (D13) cho màn Admin: cả gói đã ẩn, kèm số lượt mua. */
+export interface AdminStudioPlanDto {
+  id: string;
+  name: string;
+  description: string | null;
+  priceVnd: number;
+  storageBytes: number;
+  aiTokens: number;
+  isHighlighted: boolean;
+  sortOrder: number;
+  isActive: boolean;
+  purchaseCount: number;
+  updatedAt: string;
+  changedByName: string | null;
+}
+
+export interface AdminStudioPlansDto {
+  plans: AdminStudioPlanDto[];
+  minPriceVnd: number;
+  maxPriceVnd: number;
+  nameMaxLength: number;
+  descriptionMaxLength: number;
+}
+
+export interface SaveStudioPlanRequest {
+  name: string;
+  description: string | null;
+  priceVnd: number;
+  storageBytes: number;
+  aiTokens: number;
+  isHighlighted: boolean;
+  sortOrder: number;
+  isActive: boolean;
+}
 
 export const adminService = {
   getAllUsers: async (page = 1, pageSize = 20): Promise<AdminUsersResponse> => {
@@ -658,6 +701,65 @@ export const adminService = {
     } catch (error) {
       throw new Error(
         extractError(error, translate('errors.services.admin.updateSessionPolicyFailed')),
+      );
+    }
+  },
+
+  /** GET /api/admin/studio-plans */
+  getStudioPlans: async (): Promise<AdminStudioPlansDto> => {
+    try {
+      const { data } = await axiosClient.get('/admin/studio-plans');
+      return data;
+    } catch (error: any) {
+      throw new Error(
+        extractError(error, translate('errors.services.admin.studioPackageLoadFailed')),
+      );
+    }
+  },
+
+  /** POST /api/admin/studio-plans (id trống) hoặc PUT /api/admin/studio-plans/{id} — có audit. */
+  saveStudioPlan: async (
+    id: string | null,
+    plan: SaveStudioPlanRequest,
+  ): Promise<AdminStudioPlansDto> => {
+    try {
+      const { data } = id
+        ? await axiosClient.put(`/admin/studio-plans/${encodeURIComponent(id)}`, plan)
+        : await axiosClient.post('/admin/studio-plans', plan);
+      return data;
+    } catch (error: any) {
+      throw new Error(
+        extractError(error, translate('errors.services.admin.studioPackageSaveFailed')),
+      );
+    }
+  },
+
+  /** GET /api/admin/studio-resources/price */
+  getStudioResourcePrice: async (): Promise<AdminStudioResourcePriceDto> => {
+    try {
+      const { data } = await axiosClient.get('/admin/studio-resources/price');
+      return data;
+    } catch (error: any) {
+      throw new Error(
+        extractError(error, translate('errors.services.admin.studioResourcePriceLoadFailed')),
+      );
+    }
+  },
+
+  /** PUT /api/admin/studio-resources/price — thêm một mức đơn giá mới (append-only, có audit). */
+  setStudioResourcePrice: async (
+    pricePerGbVnd: number,
+    pricePerMillionTokensVnd: number,
+  ): Promise<AdminStudioResourcePriceDto> => {
+    try {
+      const { data } = await axiosClient.put('/admin/studio-resources/price', {
+        pricePerGbVnd,
+        pricePerMillionTokensVnd,
+      });
+      return data;
+    } catch (error: any) {
+      throw new Error(
+        extractError(error, translate('errors.services.admin.studioResourcePriceSaveFailed')),
       );
     }
   },

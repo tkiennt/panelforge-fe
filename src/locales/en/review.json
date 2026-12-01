@@ -213,6 +213,11 @@
       "emptyBody": "The submitted version has no lines.",
       "viewerTitle": "Script content & Editorial notes",
       "viewerSubtitle": "Read-only Script Viewer",
+      "writerLabel": "Writer:",
+      "artworkLocked": "Artwork locked",
+      "noArtwork": "No artwork yet",
+      "notDefined": "Not defined",
+      "crowd": "Crowd",
       "itemCount": "{count} items",
       "pageNumber": "Page {page}",
       "panelCode": "Panel {page}.{panel}",
@@ -1345,5 +1350,29 @@
       "loadingImage": "Loading submission image...",
       "noImage": "No image for this attempt"
     }
+  },
+  "queue": {
+    "bibleDefaultTitle": "Bible Entry",
+    "bibleDefaultSubtitle": "Bible Configuration",
+    "bibleCategorySubtitle": "{category} Configuration",
+    "scriptChapterTitle": "Ch.{chapter} · Script",
+    "scriptDefaultTitle": "Script",
+    "scriptDefaultSubtitle": "Script pending review",
+    "gridPageTitle": "Ch.{chapter} · {pages}",
+    "gridStageTitle": "Ch.{chapter} · {stage}",
+    "layoutStagePagesSubtitle": "{count} draft pages · {stage} awaiting review",
+    "layoutPagesSubtitle": "{count} draft pages",
+    "layoutDefaultSubtitle": "Layout awaiting review",
+    "pageStagePagesSubtitle": "{count} pages · {stage} awaiting review",
+    "pagePagesSubtitle": "{count} pages awaiting review",
+    "pageDefaultSubtitle": "Finished pages awaiting review",
+    "disputePageTitle": "Ch.{chapter} · P.{page}",
+    "disputeChapterTitle": "Ch.{chapter} · Dispute",
+    "disputeDefaultSubtitle": "Open dispute requiring resolution",
+    "resubmittedTitle": "Ch.{chapter} · Resubmitted",
+    "resubmittedDefaultSubtitle": "Revisions addressed, awaiting re-check",
+    "translationTitle": "Ch.{chapter} · {lang}",
+    "translationDefaultSubtitle": "Translation pending review",
+    "seriesDefaultTitle": "Series"
   }
 }

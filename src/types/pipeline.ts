@@ -358,6 +358,10 @@ export interface ChangeRequestDto {
   layer?: ChangeRequestLayer;
   objectionReason?: string | null;
   objectedAt?: string | null;
+  /** C2b: số vòng tranh luận; chỉ có khi backend trả. */
+  disputeRound?: number | null;
+  keptAt?: string | null;
+  keepReason?: string | null;
 }
 
 export interface ChangeRequestItemRequest {

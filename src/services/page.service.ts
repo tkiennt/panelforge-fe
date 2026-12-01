@@ -105,9 +105,6 @@ export const toValidPageGuid = (id?: string): string => {
   return id || '';
 };
 
-// Fallback mock pages (empty)
-export const MOCK_PAGES: PageDto[] = [];
-
 export const pageService = {
   createPage: async (chapterId: string, body: CreatePageRequestBody): Promise<PageDto> => {
     const validChapterId = toValidChapterGuid(chapterId);
@@ -126,8 +123,17 @@ export const pageService = {
       return response.data;
     } catch (error: any) {
       console.warn('pageService.getPagesByChapter fallback:', error.message);
-      return MOCK_PAGES;
+      return [];
     }
+  },
+
+  /**
+   * Lấy danh sách trang thật của chương không nuốt lỗi và không dùng MOCK_PAGES.
+   */
+  fetchPagesByChapter: async (chapterId: string): Promise<PageDto[]> => {
+    const validChapterId = toValidChapterGuid(chapterId);
+    const response = await axiosClient.get(`/chapters/${validChapterId}/pages`);
+    return response.data || [];
   },
 
   getPageById: async (pageId: string): Promise<PageDetailDto> => {

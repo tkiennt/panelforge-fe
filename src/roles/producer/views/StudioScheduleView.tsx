@@ -1,0 +1,254 @@
+import React from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { useQuery, useQueries, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from '@/lib/i18n';
+import { PageHeader, Card } from '@/shared/ui/Surface';
+import { Panel } from '@/shared/ui/dashboard/Panel';
+import { seriesService, type SeriesDto } from '@/services/series.service';
+import { chapterService, type ChapterDto, type PagedResult } from '@/services/chapter.service';
+import { chapterStatusToPhase, type ChapterProductionPhase } from '@/shared/lib/productionPhase';
+import { phaseTokens } from '@/shared/ui/dashboard/statusTokens';
+import { buildChapterProductionUrl } from '@/app/routePaths';
+import { getDefaultTabForPhase } from '../lib/chapterProduction';
+import { GanttTimeline, type SeriesScheduleData } from '../components/GanttTimeline';
+import {
+  parseScheduleDate,
+  isChapterOverdue,
+  isChapterDueSoon,
+  formatScheduleWaitText,
+  sortAttentionChapters,
+  formatDayMonth,
+  type AttentionChapterItem,
+} from '../lib/schedule';
+
+export const StudioScheduleView: React.FC = () => {
+  const { workspaceId = '' } = useParams<{ workspaceId: string }>();
+  const navigate = useNavigate();
+  const { t } = useTranslation('workspace');
+  const queryClient = useQueryClient();
+
+  // Mốc thời gian render
+  const [renderNow] = React.useState(() => new Date());
+
+  // 1. Tải danh sách series của Studio
+  const {
+    data: seriesList = [],
+    isLoading: isSeriesLoading,
+    isError: isSeriesError,
+    refetch: refetchSeries,
+  } = useQuery({
+    queryKey: ['workspace', workspaceId, 'series'],
+    queryFn: () => seriesService.getSeriesList(workspaceId),
+    enabled: Boolean(workspaceId),
+  });
+
+  // 2. Tải danh sách chương theo từng series (useQueries)
+  const chaptersQueries = useQueries({
+    queries: seriesList.map((series) => ({
+      queryKey: ['series', series.id, 'chapters', 'schedule'],
+      queryFn: () => chapterService.getChaptersBySeries(series.id, 1, 100),
+      enabled: Boolean(series.id),
+      staleTime: 60_000,
+    })),
+  });
+
+  // 3. Tải thông tin progress/workload để hỗ trợ waitText
+  const progressQueries = useQueries({
+    queries: seriesList.map((series) => ({
+      queryKey: ['series', series.id, 'progress'],
+      queryFn: () => seriesService.getSeriesProgress(series.id),
+      enabled: Boolean(series.id),
+      staleTime: 60_000,
+    })),
+  });
+
+  // Điều hướng tới chương với tab mặc định theo giai đoạn
+  const handleSelectChapter = (
+    seriesId: string,
+    chapter: ChapterDto,
+    phase: ChapterProductionPhase,
+  ) => {
+    const defaultTab = getDefaultTabForPhase(phase);
+    const url = buildChapterProductionUrl(workspaceId, seriesId, {
+      chapterId: chapter.id,
+      tab: defaultTab,
+    });
+    navigate(url);
+  };
+
+  // Gom dữ liệu lịch cho GanttTimeline
+  const timelineSeriesData: SeriesScheduleData[] = React.useMemo(() => {
+    return seriesList.map((series, idx) => {
+      const q = chaptersQueries[idx];
+      const chaptersData = q?.data as PagedResult<ChapterDto> | ChapterDto[] | undefined;
+      const chapters = Array.isArray(chaptersData) ? chaptersData : chaptersData?.items || [];
+
+      return {
+        series,
+        chapters,
+        isLoading: q?.isLoading,
+        isError: q?.isError,
+        onRetry: () => q?.refetch(),
+      };
+    });
+  }, [seriesList, chaptersQueries]);
+
+  // Gom danh sách chương cần chú ý (trễ hoặc <= 7 ngày)
+  const attentionItems: AttentionChapterItem[] = React.useMemo(() => {
+    const items: AttentionChapterItem[] = [];
+
+    seriesList.forEach((series, sIdx) => {
+      const q = chaptersQueries[sIdx];
+      const chaptersData = q?.data as PagedResult<ChapterDto> | ChapterDto[] | undefined;
+      const chapters = Array.isArray(chaptersData) ? chaptersData : chaptersData?.items || [];
+
+      const progress = progressQueries[sIdx]?.data;
+
+      chapters.forEach((chapter) => {
+        const phase = chapterStatusToPhase(chapter.status);
+        if (phase === 'published') return;
+
+        const dueDate = parseScheduleDate(chapter.targetReleaseDate);
+        if (!dueDate) return;
+
+        const overdue = isChapterOverdue(dueDate, renderNow);
+        const dueSoon = isChapterDueSoon(dueDate, renderNow);
+
+        if (overdue || dueSoon) {
+          const chProg = progress?.chapters?.find((c) => c.chapterId === chapter.id);
+          const openCr = chProg?.overdueChangeRequests ?? 0;
+          const waitingReview = chProg?.assignmentsByStatus?.['Review'] ?? 0;
+
+          const waitText = formatScheduleWaitText({
+            phase,
+            openCr,
+            waitingReview,
+            isLocked: Boolean(chapter.isScriptFrozen),
+            isHandedOff: chapter.status === 'HandedOffAndPublished',
+          });
+
+          items.push({
+            seriesId: series.id,
+            seriesName: series.title,
+            chapter,
+            dueDate,
+            isOverdue: overdue,
+            isDueSoon: dueSoon,
+            phase,
+            waitText,
+          });
+        }
+      });
+    });
+
+    return sortAttentionChapters(items);
+  }, [seriesList, chaptersQueries, progressQueries, renderNow]);
+
+  return (
+    <div
+      className='flex flex-col gap-3.5 px-7 pt-5 pb-10 min-w-0 max-md:p-4'
+      data-testid='studio-schedule-view'
+    >
+      {/* Page Header (không action theo spec) */}
+      <PageHeader
+        title={t('producer.schedule.title', 'Lịch hạn')}
+        description={t(
+          'producer.schedule.subtitle',
+          'Các chương đang làm trên toàn studio · 6 tuần',
+        )}
+        accentRule
+      />
+
+      {/* Main Gantt Timeline Panel */}
+      <Panel className='p-4'>
+        {isSeriesLoading ? (
+          <div className='py-12 text-center text-sm text-stone-500'>
+            {t('common.loading', 'Đang tải dữ liệu...')}
+          </div>
+        ) : isSeriesError ? (
+          <div className='py-8 text-center text-sm text-rose-600 flex flex-col items-center gap-2'>
+            <span>{t('producer.schedule.loadError', 'Không thể tải danh sách series')}</span>
+            <button
+              type='button'
+              onClick={() => refetchSeries()}
+              className='px-3 py-1.5 text-xs font-medium text-stone-700 bg-stone-100 hover:bg-stone-200 rounded-lg cursor-pointer'
+            >
+              {t('common.retry', 'Thử lại')}
+            </button>
+          </div>
+        ) : (
+          <GanttTimeline
+            seriesData={timelineSeriesData}
+            now={renderNow}
+            onSelectChapter={handleSelectChapter}
+          />
+        )}
+      </Panel>
+
+      {/* Panel Cần chú ý (trễ hoặc còn <= 7 ngày) */}
+      <Panel
+        title={t('producer.schedule.attentionTitle', 'Cần chú ý')}
+        note={t('producer.schedule.attentionNote', 'trễ hoặc còn ≤ 7 ngày')}
+        className='mt-3.5'
+      >
+        {attentionItems.length > 0 ? (
+          <div
+            className='divide-y divide-stone-100 dark:divide-stone-800'
+            data-testid='attention-list'
+          >
+            {attentionItems.map((item) => {
+              const token = phaseTokens[item.phase] || phaseTokens.preProduction;
+              const phaseLabel = t(token.fullLabelKey, token.defaultFullLabel);
+              const actionLabel = item.isOverdue
+                ? t('producer.schedule.overdue', 'Trễ')
+                : `${t('producer.schedule.duePrefix', 'Hạn')} ${formatDayMonth(item.dueDate)}`;
+
+              return (
+                <div
+                  key={`${item.seriesId}-${item.chapter.id}`}
+                  className='grid grid-cols-[auto_1fr_auto] items-center gap-3 py-3 first:pt-1 last:pb-1 group'
+                >
+                  {/* Dot */}
+                  <span
+                    className={`size-2 rounded-full shrink-0 ${
+                      item.isOverdue ? 'bg-rose-500' : 'bg-amber-500'
+                    }`}
+                    aria-hidden='true'
+                  />
+
+                  {/* Title & Description */}
+                  <div className='min-w-0'>
+                    <div className='text-sm font-bold text-stone-900 dark:text-stone-100 truncate'>
+                      {item.seriesName} · Ch.{item.chapter.chapterNumber}
+                      {item.chapter.title ? ` · ${item.chapter.title}` : ''}
+                    </div>
+                    <div className='text-xs text-stone-500 dark:text-stone-400 truncate mt-0.5'>
+                      {phaseLabel} · {item.waitText}
+                    </div>
+                  </div>
+
+                  {/* Button */}
+                  <button
+                    type='button'
+                    onClick={() => handleSelectChapter(item.seriesId, item.chapter, item.phase)}
+                    className={`px-2.5 py-1 text-xs font-semibold rounded-lg border transition-colors cursor-pointer shrink-0 ${
+                      item.isOverdue
+                        ? 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800'
+                        : 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800'
+                    }`}
+                  >
+                    {actionLabel}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <p className='text-xs text-stone-500 dark:text-stone-400 py-2 m-0'>
+            {t('producer.schedule.noAttention', 'Không có chương nào sắp đến hạn.')}
+          </p>
+        )}
+      </Panel>
+    </div>
+  );
+};

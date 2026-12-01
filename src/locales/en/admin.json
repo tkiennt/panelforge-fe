@@ -34,8 +34,8 @@
         "desc": "Models, quotas, and AI usage history"
       },
       "storage": {
-        "label": "Storage & Quota",
-        "desc": "Storage usage and quotas per Studio"
+        "label": "Resources",
+        "desc": "Storage Quota, AI Quota and increase requests"
       },
       "sessionPolicy": {
         "label": "Session Policy",
@@ -49,6 +49,22 @@
         "label": "Reader Analytics",
         "desc": "Reads and readers across series"
       }
+    },
+    "resources": {
+      "storageUsed": "Storage used",
+      "tokensMonth": "AI tokens this month",
+      "imagesMonth": "{count} AI images",
+      "attention": "Studios near/over quota",
+      "pendingRequests": "Pending resource requests"
+    },
+    "attention": {
+      "title": "Requires attention",
+      "viewAll": "View resources",
+      "loading": "Loading…",
+      "none": "No Studio is near its quota and no requests are pending.",
+      "pending": "{count} resource increase requests pending",
+      "storage": "Storage",
+      "tokens": "AI"
     }
   },
   "ui": {
@@ -83,10 +99,11 @@
       "dashboard": "Overview",
       "users": "Users & Roles",
       "aiConfig": "AI Configuration",
-      "storage": "Storage & Quota",
       "sessionPolicy": "Session Policy",
       "audit": "Audit Logs",
-      "analytics": "Reader Analytics"
+      "analytics": "Reader Analytics",
+      "resources": "Resources & quotas",
+      "systemHealth": "System health"
     }
   },
   "users": {
@@ -235,53 +252,6 @@
       "description": "Description",
       "changesData": "Change data",
       "noChanges": "This record has no change data."
-    }
-  },
-  "storageBackup": {
-    "title": "Storage & Quota",
-    "description": "Storage usage and quotas for each Studio.",
-    "refresh": "Refresh",
-    "stats": {
-      "studios": "Studios",
-      "usedStorage": "Storage used",
-      "totalQuota": "Total allocated quota"
-    },
-    "searchPlaceholder": "Search Studio or owner",
-    "searchAriaLabel": "Search Studio",
-    "studioCount": "{filtered} / {total} Studios",
-    "unlimited": "Unlimited",
-    "unlimitedLower": "unlimited",
-    "table": {
-      "colStudio": "Studio",
-      "colOwner": "Owner",
-      "colMembers": "Members",
-      "colSeries": "Series",
-      "colStorage": "Storage",
-      "colActions": "Actions",
-      "loading": "Loading Studios…",
-      "loadError": "Failed to load Studios.",
-      "retry": "Retry",
-      "empty": "No Studios yet.",
-      "noResults": "No matching Studios.",
-      "clearSearch": "Clear search",
-      "createdAt": "Created {date}",
-      "progressAria": "{name}: {percent}% used",
-      "percentUsed": "{percent}% used",
-      "almostFull": " · almost full",
-      "editQuota": "Edit quota"
-    },
-    "modal": {
-      "title": "Edit Storage Quota",
-      "usedSuffix": "used",
-      "cancel": "Cancel",
-      "save": "Save quota",
-      "newQuotaLabel": "New quota (GB)",
-      "newQuotaHint": "Enter 0 for unlimited.",
-      "presetsAria": "Suggested values",
-      "overUsedWarning": "Quota is lower than currently used storage. The Studio will not be able to upload more files until space is freed or more quota is granted.",
-      "invalidQuota": "Enter a storage value of 0 GB or higher.",
-      "updateSuccess": "Updated quota for \"{name}\" to {value}.",
-      "updateFailed": "Failed to update quota."
     }
   },
   "sessionPolicy": {
@@ -470,10 +440,7 @@
       "imageCredentialInvalidSuffix": " (disabled or missing image model)",
       "imageCredentialMissingOption": "Image API unavailable",
       "sharedImageKeyUnavailable": "Dedicated image API is disabled, missing an image model, or deleted — please reselect",
-      "tokenQuotaLabel": "Monthly token quota",
-      "imageQuotaLabel": "Monthly image quota",
-      "zeroUnlimited": "0 = unlimited",
-      "nonNegativeIntError": "Enter a non-negative integer.",
+      "quotaMovedHint": "Token, image and AI request limits for this Studio are set on the Resources & quotas tab.",
       "allowedModels": "Allowed models",
       "allowedModelsEmptyHint": "Select an API above to display available models.",
       "allowedModelsNote": "Models are listed based on the selected API.",
@@ -531,5 +498,395 @@
       "quotaChartValueLabel": "Usage rate",
       "quotaChartAriaLabel": "Chart of AI quota usage by top 10 studios"
     }
+  },
+  "resources": {
+    "title": "Resources",
+    "description": "Allocate Storage Quota and AI Quota per Studio, set the default policy and review resource increase requests. Allocation only, no purchasing.",
+    "refresh": "Refresh",
+    "retry": "Retry",
+    "loading": "Loading…",
+    "save": "Save",
+    "cancel": "Cancel",
+    "unlimited": "Unlimited",
+    "aiDisabled": "AI disabled",
+    "tabsAria": "Resource sections",
+    "tabs": {
+      "allocation": "Studio allocation",
+      "policy": "Default policy",
+      "requests": "Increase requests",
+      "reconcile": "Storage reconcile"
+    },
+    "stats": {
+      "storageUsed": "Storage used",
+      "storageHint": "Actual stored bytes across all Studios",
+      "tokensMonth": "AI tokens this month",
+      "aiEnabledHint": "{enabled}/{total} Studios with AI enabled",
+      "attention": "Studios needing attention",
+      "attentionHint": "{near} near limit · {exhausted} exhausted",
+      "pendingRequests": "Pending requests"
+    },
+    "health": {
+      "Ok": "Normal",
+      "NearLimit": "Near limit",
+      "Exhausted": "Quota exhausted"
+    },
+    "type": {
+      "Storage": "Storage",
+      "AiTokens": "AI tokens / month",
+      "AiImages": "AI images / month",
+      "AiRequests": "AI requests / month"
+    },
+    "requestStatus": {
+      "Pending": "Pending",
+      "Approved": "Approved",
+      "Rejected": "Rejected",
+      "Cancelled": "Cancelled"
+    },
+    "allocation": {
+      "searchPlaceholder": "Search Studio, Producer, email",
+      "filterAria": "Filter by resource status",
+      "filterAll": "All Studios",
+      "filterAttention": "Needs attention",
+      "count": "{filtered}/{total} Studios",
+      "colStudio": "Studio",
+      "colStorage": "Storage Usage",
+      "colTokens": "AI tokens",
+      "colImages": "AI images",
+      "colRequests": "AI requests",
+      "colReset": "AI reset",
+      "colStatus": "Status",
+      "colActions": "Actions",
+      "membersSeries": "{members} members · {series} Series",
+      "storageAria": "Storage of {name}",
+      "tokensAria": "AI tokens of {name}",
+      "imagesAria": "AI images of {name}",
+      "requestsAria": "AI requests of {name}",
+      "perMinute": "Up to {count} requests/minute",
+      "perMinuteUnlimited": "No per-minute limit",
+      "pendingLink": "{count} pending",
+      "configure": "Configure",
+      "empty": "No Studios yet.",
+      "noResults": "No Studios match the filters.",
+      "clearFilters": "Clear filters",
+      "openDetail": "View studio {name}"
+    },
+    "configure": {
+      "title": "Configure Resource Allocation",
+      "zeroHint": "Enter 0 for unlimited.",
+      "storageLegend": "Storage Quota",
+      "aiLegend": "AI Quota",
+      "current": "Current",
+      "storageQuota": "Storage Quota (GB)",
+      "storageUsed": "In use: {used}",
+      "belowUsageWarning": "The new quota is below current usage. Existing files are kept, but the Studio cannot store new data until it cleans up or the quota is raised.",
+      "aiEnabled": "Enable AI for this Studio",
+      "tokenQuota": "AI tokens / month",
+      "imageQuota": "AI images / month",
+      "requestQuota": "AI requests / month",
+      "requestsPerMinute": "AI requests / minute",
+      "reason": "Adjustment reason",
+      "reasonHint": "Recorded in the Audit Log with the old and new values.",
+      "saved": "Updated resources of {name}."
+    },
+    "policy": {
+      "title": "Default resource policy",
+      "description": "Applies to newly created Studios. Existing Studio quotas are not changed.",
+      "notConfigured": "No policy saved yet: showing system defaults. Save to fix the policy.",
+      "storage": "Default Storage Quota (GB)",
+      "tokens": "AI tokens / month",
+      "images": "AI images / month",
+      "requests": "AI requests / month",
+      "perMinute": "AI requests / minute",
+      "warn": "Warning threshold (%)",
+      "warnHint": "Studios at this level are flagged \"Near limit\".",
+      "aiEnabled": "Enable AI for new Studios",
+      "resetNote": "AI Quota resets on the 1st of every month (UTC). Storage Quota does not reset.",
+      "discard": "Discard",
+      "updatedAt": "Last updated {time} by {name}",
+      "saved": "Default resource policy saved.",
+      "positiveHint": "Every value must be greater than 0. To remove a limit, edit that studio directly."
+    },
+    "requests": {
+      "searchPlaceholder": "Search Studio, requester, reason",
+      "statusFilter": "Filter by status",
+      "typeFilter": "Filter by resource type",
+      "allStatuses": "All statuses",
+      "allTypes": "All types",
+      "colStudio": "Studio",
+      "colChange": "Current → Requested",
+      "colReason": "Reason",
+      "colRequested": "Requested by",
+      "colStatus": "Status",
+      "colActions": "Actions",
+      "reviewNote": "{name}: {note}",
+      "approve": "Approve",
+      "reject": "Reject",
+      "approveTitle": "Approve resource increase",
+      "rejectTitle": "Reject resource increase",
+      "approveHint": "Grants the requested amount by default; you can grant less. Approving applies the new quota now, notifies the Producer and writes the audit log.",
+      "note": "Note",
+      "approved": "Approved the request of {name}.",
+      "rejected": "Rejected the request of {name}.",
+      "empty": "No requests.",
+      "noResults": "No requests match the search.",
+      "granted": "Granted {value}",
+      "grantedGb": "Amount to grant (GB)",
+      "grantedAmount": "Amount to grant"
+    },
+    "validation": {
+      "nonNegative": "Enter a non-negative number.",
+      "nonNegativeInt": "Enter a non-negative whole number.",
+      "threshold": "Threshold must be between 1 and 99.",
+      "reasonRequired": "Please enter a reason.",
+      "rejectNoteRequired": "A reason is required to reject.",
+      "positive": "Enter a number greater than 0.",
+      "positiveInt": "Enter a whole number greater than 0.",
+      "grantedAboveCurrent": "The granted amount must be higher than the current quota."
+    },
+    "reconcile": {
+      "title": "Storage reconciliation",
+      "description": "Scan file storage, recalculate each studio's usage from files still in use, and list orphan files. Scanning only reads; updating usage or deleting files needs confirmation.",
+      "scan": "Scan storage",
+      "rescan": "Scan again",
+      "apply": "Update usage",
+      "idle": "Not scanned yet. Select \"Scan storage\" to see the numbers; this step only reads.",
+      "scanned": "Scanned {files} files, {size} in total, at {time}.",
+      "applied": "Usage updated",
+      "unattributed": "{count} files ({size}) belong to no existing studio.",
+      "colStudio": "Studio",
+      "colRecorded": "Recorded",
+      "colComputed": "Recalculated",
+      "colOrphans": "Orphan files",
+      "colMissing": "Missing files",
+      "colDerived": "Thumbnails & exports",
+      "allMatch": "Every studio's usage matches storage, and there are no orphan files.",
+      "filesAndSize": "{count} files · {size}",
+      "samplesTitle": "Orphan files ({count})",
+      "samplesTruncated": "Only the first 200 files are shown.",
+      "confirmTitle": "Update recalculated usage?",
+      "confirmDescription": "{count} studios will get new usage based on files still in use.",
+      "confirmNote": "Orphan files stay in storage and are not deleted. Storage is scanned once more before saving; if a studio uploads during that time, run it again.",
+      "delete": "Delete orphan files",
+      "deleted": "Deleted {count} files ({size}).",
+      "deletedSkipped": "Kept {recent} files newer than {days} days, {unattributed} files with no known studio, {referenced} files that were just reused.",
+      "deletedFailed": "{count} files failed to delete; run it again.",
+      "deleteConfirmTitle": "Delete orphan files from storage?",
+      "deleteConfirmDescription": "The report shows {count} orphan files that belong to studios. Deleted files cannot be recovered.",
+      "deleteConfirmNote": "Only files older than 7 days that belong to active studios are deleted. Files with no known studio, thumbnails, exports and all history records are kept. After deleting, select \"Update usage\" if recorded usage still differs.",
+      "deleteConfirm": "Delete permanently"
+    },
+    "uploadLimits": {
+      "title": "Upload file size limits",
+      "description": "Applies to every Studio from the next upload. Files already stored are not affected.",
+      "notConfigured": "Not saved yet: using server defaults (artwork 25 MB, reference images 10 MB, cover images 5 MB).",
+      "artwork": "Page / panel artwork (MB)",
+      "artworkHint": "Includes page images sent for panel detection. Up to {max} MB.",
+      "reference": "Bible reference images (MB)",
+      "referenceHint": "Reference sheets and concept art. Up to {max} MB.",
+      "cover": "Covers, avatars, banners (MB)",
+      "coverHint": "Series, chapter and Studio covers; Series avatar and banner. Up to {max} MB.",
+      "range": "Enter a size above 0 and no more than {max} MB.",
+      "saved": "File size limits saved."
+    }
+  },
+  "details": {
+    "loading": "Loading…",
+    "retry": "Retry",
+    "refresh": "Refresh",
+    "openAudit": "View system log",
+    "recentActivity": "Recent activity",
+    "noActivity": "No activity recorded yet.",
+    "joinedAt": "Joined {time}",
+    "aiCallsHint": "{calls} calls · {failed} failed",
+    "memberStatus": {
+      "Pending": "Pending",
+      "Active": "Active",
+      "Rejected": "Rejected"
+    },
+    "user": {
+      "back": "Back to users",
+      "active": "Active",
+      "locked": "Locked",
+      "pendingInvitation": "Invitation not accepted",
+      "sessions": "Open sessions",
+      "lastActive": "Last active: {time}",
+      "studios": "Studios joined",
+      "walletBalance": "Wallet balance",
+      "walletHint": "Topped up {topUp} · {unlocked} editions unlocked",
+      "noWallet": "No wallet yet",
+      "aiThisMonth": "AI tokens this month",
+      "profile": "Account profile",
+      "pendingTopUps": "Top-ups awaiting approval",
+      "memberships": "Studios",
+      "noMemberships": "This account has not joined any studio.",
+      "openStudio": "Open studio",
+      "activeSessions": "Active sign-in sessions",
+      "colDevice": "Device",
+      "colIp": "IP",
+      "colStarted": "Started",
+      "colLastActive": "Last active",
+      "noSessions": "No open sessions.",
+      "unknownDevice": "Unknown device"
+    },
+    "studio": {
+      "back": "Back to resources & quotas",
+      "owner": "Studio owner: {name}",
+      "configure": "Configure resources",
+      "saved": "Resource settings saved.",
+      "resources": "Resources",
+      "storage": "Storage",
+      "aiTokens": "AI tokens / month",
+      "aiImages": "AI images / month",
+      "noAi": "AI not configured",
+      "ai30Tokens": "AI tokens, 30 days",
+      "ai30Calls": "AI calls, 30 days",
+      "ai30Failed": "Failed calls",
+      "ai30FailedRuns": "Failed AI runs",
+      "settings": "Settings",
+      "aiStatus": "AI",
+      "aiOn": "On",
+      "aiOff": "Off",
+      "aiProvider": "AI provider",
+      "aiReset": "AI counters reset at",
+      "sessionLifetime": "Session lifetime",
+      "sessionIdle": "Idle timeout",
+      "maxSessions": "Max sessions per person",
+      "defaultPolicy": "Default",
+      "minutes": "{n} min",
+      "createdAt": "Created",
+      "members": "Members ({n})",
+      "noMembers": "This studio has no members.",
+      "openUser": "View account",
+      "series": "Series ({n})",
+      "colTitle": "Title",
+      "colChapters": "Chapters",
+      "colPublished": "Published",
+      "colStatus": "Status",
+      "colCreated": "Created",
+      "noSeries": "This studio has no series yet.",
+      "completed": "Completed",
+      "ongoing": "Ongoing",
+      "requests": "Recent quota requests",
+      "noRequests": "This studio has not sent any request.",
+      "aiRequests": "AI requests / month",
+      "requestsPerMinute": "Max AI requests per minute"
+    }
+  },
+  "health": {
+    "title": "System health",
+    "description": "Probes the database, file storage and AI service, plus background work that is stuck or failing. Rechecks every minute while open.",
+    "recheck": "Recheck",
+    "checkedAt": "Checked {time}",
+    "startedAt": "Server up since {time}",
+    "version": "Version {version}",
+    "status": {
+      "Healthy": "Healthy",
+      "Degraded": "Degraded",
+      "Down": "Down"
+    },
+    "dependency": {
+      "database": "Database",
+      "storage": "File storage",
+      "ai": "AI service"
+    },
+    "latency": "Response time",
+    "queueDepth": "Queued jobs",
+    "reason": {
+      "SLOW": "Responded slower than 1.5 s.",
+      "TIMEOUT": "No response within 5 s.",
+      "UNREACHABLE": "Could not connect.",
+      "SERVICE_KEY_MISSING": "The service is up but the backend has no AI service key, so every AI job will be rejected."
+    },
+    "signalsTitle": "Background work",
+    "signalsDescription": "Counted from the database at check time.",
+    "noSignals": "The database could not be read, so background work was not counted.",
+    "colSignal": "Item",
+    "colCount": "Count",
+    "colOldest": "Oldest",
+    "colAction": "Action",
+    "open": "Open screen",
+    "signal": {
+      "aiRunsStuck": {
+        "label": "Stuck AI runs",
+        "hint": "Queued or running with no activity for over 15 minutes."
+      },
+      "aiRunsFailed24h": {
+        "label": "AI runs failed in 24h",
+        "hint": "Multi-agent runs that ended with an error or were interrupted."
+      },
+      "aiCallsFailed24h": {
+        "label": "AI calls failed in 24h",
+        "hint": "Provider error or no response. Quota limits are not counted."
+      },
+      "exportsStuck": {
+        "label": "Stuck exports",
+        "hint": "Queued or rendering for over 30 minutes."
+      },
+      "exportsFailed24h": {
+        "label": "Exports failed in 24h",
+        "hint": "CBZ / PDF / image render failed."
+      },
+      "pendingTopUps": {
+        "label": "Wallet top-ups awaiting approval",
+        "hint": "Approved by hand by the Publisher. Warns when one waits over 24 hours."
+      },
+      "pendingQuotaRequests": {
+        "label": "Quota requests awaiting review",
+        "hint": "Warns when one waits over 3 days."
+      }
+    }
+  },
+  "studioPackage": {
+    "notOnSale": "Not on sale",
+    "range": "From {min} to {max}",
+    "save": "Save price"
+  },
+  "studioResources": {
+    "title": "Studio resources sold to producers",
+    "description": "One-time storage and AI tokens. Producers buy them from their wallet at the prices below and split them between their studios; they buy more when they run out.",
+    "perGb": "Price per GB",
+    "perMillion": "Price per 1M tokens",
+    "newPerGb": "New price per GB (VND)",
+    "newPerMillion": "New price per 1M tokens (VND)",
+    "saved": "Studio resource prices saved."
+  },
+  "studioPlans": {
+    "title": "Studio plan catalog",
+    "description": "Plans sold on the Pricing page. The first purchase grants Studio creation, later ones add resources to the pool. Every change is logged.",
+    "add": "Add plan",
+    "loading": "Loading plans…",
+    "empty": "No plans yet",
+    "emptyHint": "The Pricing page shows 'not on sale' until a plan is active.",
+    "colName": "Plan",
+    "colPrice": "Price",
+    "colResources": "Resources",
+    "colStatus": "Status",
+    "colSold": "Sold",
+    "tokens": "{amount} AI tokens",
+    "active": "On sale",
+    "hidden": "Hidden",
+    "order": "Order {order}",
+    "highlighted": "Highlighted plan",
+    "edit": "Edit",
+    "addTitle": "Add Studio plan",
+    "editTitle": "Edit Studio plan",
+    "editSoldHint": "This plan has sold {count} times. Past buyers keep the price and resources they paid for.",
+    "name": "Plan name",
+    "nameInvalid": "Plan name must be 1 to {max} characters.",
+    "descriptionLabel": "Short description",
+    "descriptionHint": "Up to {max} characters, shown under the price on the Pricing page.",
+    "price": "Price (VND)",
+    "priceRange": "From {min} to {max}",
+    "priceInvalid": "Price must be a whole number within the allowed range.",
+    "storageGb": "Storage (GB)",
+    "tokenMillions": "AI tokens (millions)",
+    "resourcesInvalid": "A plan needs storage or AI tokens above 0.",
+    "sortOrder": "Display order",
+    "sortOrderHint": "Lower numbers show first.",
+    "highlightLabel": "Mark as Popular",
+    "activeLabel": "On sale",
+    "cancel": "Cancel",
+    "save": "Save plan",
+    "saved": "Saved plan {name}."
   }
 }

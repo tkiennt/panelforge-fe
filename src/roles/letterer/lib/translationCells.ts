@@ -1,0 +1,198 @@
+import type {
+  TextStyleDto as EditionTextStyleDto,
+  TranslationElementDto,
+  TranslationSourceElementDto,
+  TranslationWorkspaceDto,
+  TranslationWorkspacePageDto,
+} from '@/services/chapter-edition.service';
+import type { TextStyleDto } from '@/services/element.service';
+import type { BibleEntryDto } from '@/services/bible.service';
+import {
+  appearanceFromStyle,
+  fitFontSize,
+  layoutText,
+  resolveAppearance,
+} from '@/shared/lib/lettering/balloonRender';
+import { resolveTextStyle } from '@/shared/lib/lettering/textStyle';
+import { MIN_LETTERING_FONT_PX } from '@/shared/lib/lettering/letteringPrimitives';
+
+export const TEXT_OVERFLOW = 'TEXT_OVERFLOW';
+
+/** Một ô dịch của trang: một bóng trên lớp bản dịch, theo thứ tự đọc. */
+export interface TranslationCell {
+  /** Khoá ổn định qua lần rẽ nhánh lớp dịch: id bóng gốc, hoặc id bóng tự thêm. */
+  key: string;
+  /** Mã K theo thứ tự đọc của trang (1-based). */
+  order: number;
+  element: TranslationElementDto;
+  source: TranslationSourceElementDto | null;
+  speakerId: string | null;
+  isSfx: boolean;
+  /** Lớp ảo: trang chưa rẽ nhánh, id bóng = id bóng gốc, version 0. */
+  isVirtual: boolean;
+}
+
+export const cellKeyOf = (el: TranslationElementDto) => el.sourceElementId ?? el.elementId;
+
+const isSfxType = (elementType: string) => /SFX|SOUND/i.test(elementType);
+
+/** Bóng gốc chưa có trên lớp dịch (trang đã rẽ nhánh): chiếu thành lớp ảo, khoá = id bóng gốc, như BE làm với trang chưa rẽ nhánh. */
+const virtualFromSource = (src: TranslationSourceElementDto): TranslationElementDto => ({
+  elementId: src.elementId,
+  sourceElementId: src.elementId,
+  elementType: src.elementType,
+  x: src.x,
+  y: src.y,
+  width: src.width,
+  height: src.height,
+  rotation: src.rotation,
+  zIndex: src.zIndex,
+  text: null,
+  style: src.style ?? null,
+  scriptLineId: src.scriptLineId ?? null,
+  sourceText: src.text ?? null,
+  isSourceChanged: false,
+  overflowAckReason: null,
+  version: 0,
+});
+
+/** Mọi bóng gốc thành một ô theo thứ tự đọc (kể cả bóng chưa có lớp dịch); bóng thêm riêng ở bản dịch xếp theo zIndex của nó. */
+export function buildCells(page: TranslationWorkspacePageDto): TranslationCell[] {
+  const sourceById = new Map(page.sourceElements.map((s) => [s.elementId, s]));
+  const covered = new Set(page.elements.map(cellKeyOf));
+  const uncovered = page.untranslatedSourceElementIds
+    .filter((id) => !covered.has(id))
+    .map((id) => sourceById.get(id))
+    .filter((s): s is TranslationSourceElementDto => Boolean(s))
+    .map(virtualFromSource);
+  return [...page.elements, ...uncovered]
+    .sort((a, b) => a.zIndex - b.zIndex)
+    .map((element, i) => {
+      const source = element.sourceElementId
+        ? (sourceById.get(element.sourceElementId) ?? null)
+        : null;
+      return {
+        key: cellKeyOf(element),
+        order: i + 1,
+        element,
+        source,
+        speakerId: source?.speakerId ?? null,
+        isSfx: isSfxType(element.elementType),
+        isVirtual: element.version === 0 && element.elementId === element.sourceElementId,
+      };
+    });
+}
+
+export const findCellElement = (page: TranslationWorkspacePageDto | undefined, key: string) =>
+  page ? (buildCells(page).find((c) => c.key === key)?.element ?? null) : null;
+
+/** BE trả `TextStyle` (fontFamily, fontSize…) nhưng DTO ấn bản khai báo lỏng: chỉ nhận khi đủ hai trường bắt buộc. */
+export const textStyleOf = (style: EditionTextStyleDto | null | undefined): TextStyleDto | null =>
+  style && typeof style.fontFamily === 'string' && typeof style.fontSize === 'number'
+    ? { ...style, fontFamily: style.fontFamily, fontSize: style.fontSize }
+    : null;
+
+export const toEditionStyle = (style: TextStyleDto | null): EditionTextStyleDto | null =>
+  style ? { ...style } : null;
+
+export const cellStyle = (el: Pick<TranslationElementDto, 'elementType' | 'style'>) =>
+  resolveTextStyle({ elementType: el.elementType, style: textStyleOf(el.style) });
+
+export interface CellFit {
+  lines: number;
+  capacity: number;
+  /** QĐ 6: chữ bị cắt khỏi bóng ở cỡ chữ đã lưu. Một định nghĩa cho canvas, đồng hồ, "ô chưa xong" và chặn nộp. */
+  overflow: boolean;
+  fontSize: number;
+  chars: number;
+}
+
+/** Đồng hồ vừa bóng: số dòng ở cỡ chữ đã chọn so với sức chứa của bóng (cùng quy tắc với canvas và bản xuất). */
+export function measureCell(
+  text: string,
+  el: Pick<TranslationElementDto, 'elementType' | 'style' | 'width' | 'height'>,
+): CellFit {
+  const style = cellStyle(el);
+  const shape = resolveAppearance(el.elementType, appearanceFromStyle(style)).shape;
+  const layout = layoutText(text, style, shape, el.width, el.height);
+  return {
+    lines: layout.lines.length,
+    capacity: Math.max(1, Math.floor(layout.area.h / layout.lineHeightPx)),
+    overflow: layout.overflow,
+    fontSize: style.fontSize,
+    chars: Array.from(text).length,
+  };
+}
+
+const lastFit = new WeakMap<object, { text: string; fit: CellFit }>();
+
+/** Như `measureCell`, nhưng giữ kết quả theo đối tượng bóng: gõ một ô không đo lại các ô khác, và `fit` giữ nguyên tham chiếu. */
+export function measureCellCached(text: string, el: TranslationElementDto): CellFit {
+  const hit = lastFit.get(el);
+  if (hit && hit.text === text) return hit.fit;
+  const fit = measureCell(text, el);
+  lastFit.set(el, { text, fit });
+  return fit;
+}
+
+/** "Vừa bóng": cỡ chữ lớn nhất còn vừa, không nhỏ hơn sàn chung của bàn chữ. */
+export function fitCellFontSize(
+  text: string,
+  el: Pick<TranslationElementDto, 'elementType' | 'style' | 'width' | 'height'>,
+): number {
+  const style = cellStyle(el);
+  const shape = resolveAppearance(el.elementType, appearanceFromStyle(style)).shape;
+  return Math.max(MIN_LETTERING_FONT_PX, fitFontSize(text, style, shape, el.width, el.height));
+}
+
+const normalize = (text: string | null | undefined) =>
+  (text ?? '').replace(/\s+/g, ' ').trim().toLocaleLowerCase();
+
+/** Bộ nhớ dịch trong chương: câu gốc trùng hệt (sau chuẩn hoá khoảng trắng) đã dịch ở trang khác. */
+export function buildChapterMemory(ws: TranslationWorkspaceDto | null | undefined) {
+  const memory = new Map<string, { text: string; pageNumber: number; pageId: string }>();
+  for (const page of ws?.pages ?? []) {
+    for (const el of page.elements) {
+      const source = normalize(el.sourceText);
+      const text = el.text?.trim();
+      if (!source || !text || memory.has(source)) continue;
+      memory.set(source, { text, pageNumber: page.pageNumber, pageId: page.pageId });
+    }
+  }
+  return {
+    lookup: (sourceText: string | null | undefined, pageId: string) => {
+      const hit = memory.get(normalize(sourceText));
+      return hit && hit.pageId !== pageId ? hit : null;
+    },
+  };
+}
+
+const isTerminology = (entry: BibleEntryDto) =>
+  String(entry.category).toLowerCase() === 'terminology' && entry.isActive !== false;
+
+/** Thuật ngữ Bible có xuất hiện trong câu gốc của trang (không phân biệt hoa thường). */
+export function pageTerminology(entries: BibleEntryDto[], sourceTexts: string[]): BibleEntryDto[] {
+  const haystack = sourceTexts.map(normalize).join('\n');
+  if (!haystack) return [];
+  return entries.filter((e) => isTerminology(e) && e.name && haystack.includes(normalize(e.name)));
+}
+
+export type SubmitBlock =
+  'saving' | 'saveError' | 'conflict' | 'untranslated' | 'overflow' | 'stale';
+
+/** Lý do chặn nộp trang dịch, theo thứ tự ưu tiên hiển thị (chỉ báo lý do đầu tiên). */
+export function submitBlockOf(state: {
+  saveKind: 'idle' | 'saving' | 'saved' | 'error';
+  conflicts: number;
+  untranslated: number;
+  overflow: number;
+  stale: number;
+}): SubmitBlock | null {
+  if (state.saveKind === 'saving') return 'saving';
+  if (state.saveKind === 'error') return 'saveError';
+  if (state.conflicts > 0) return 'conflict';
+  if (state.untranslated > 0) return 'untranslated';
+  if (state.overflow > 0) return 'overflow';
+  if (state.stale > 0) return 'stale';
+  return null;
+}

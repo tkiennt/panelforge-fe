@@ -629,6 +629,21 @@ export const assignmentService = {
   },
 
   /**
+   * Lấy danh sách yêu cầu sửa đổi ChangeRequests không nuốt lỗi (để lỗi đi ra ngoài).
+   */
+  fetchChangeRequests: async (
+    chapterId: string,
+    params?: {
+      assignmentId?: string;
+      status?: ChangeRequestStatus;
+      responsibleUserId?: string;
+    },
+  ): Promise<ChangeRequestDto[]> => {
+    const response = await axiosClient.get(`/chapters/${chapterId}/change-requests`, { params });
+    return response.data || [];
+  },
+
+  /**
    * Đánh dấu đã sửa yêu cầu (POST /api/chapters/{chapterId}/change-requests/{changeRequestId}/resolve)
    * Chỉ người chịu trách nhiệm (assignee) mới có quyền gọi
    */

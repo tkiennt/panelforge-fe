@@ -36,9 +36,17 @@ const PanelLayers = () => (
 
 export interface LoginPageProps {
   onLoginSuccess?: (authResponse: AuthResponse) => void;
+  /** Dùng trong modal có tab (trang chủ): đổi sang tab Đăng ký thay vì chuyển trang. */
+  onSwitchMode?: () => void;
+  /** Ẩn dòng logo khi khung chứa đã có thương hiệu. */
+  hideBrand?: boolean;
 }
 
-export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
+export const LoginPage: React.FC<LoginPageProps> = ({
+  onLoginSuccess,
+  onSwitchMode,
+  hideBrand,
+}) => {
   const navigate = useNavigate();
   const location = useLocation();
   const { t } = useTranslation();
@@ -112,6 +120,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
         navigate('/admin');
       } else if (landing?.suggestedLanding === 'PublisherPortal' || role === 'PUBLISHER') {
         navigate('/publisher/series');
+      } else if (landing?.suggestedLanding === 'PublicCatalog') {
+        // Độc giả (không thuộc Studio nào, không được tạo Studio) vào thẳng thư viện truyện.
+        navigate('/catalog');
       } else {
         // Spec §5.3 Bước 2: sau đăng nhập luôn vào màn chọn Studio, không tự vào studio gần nhất.
         navigate('/workspaces');
@@ -311,7 +322,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
     <div className='w-full'>
       {/* Brand Header */}
       <div className='mb-7'>
-        <div className='flex items-center gap-2.5 mb-6'>
+        <div className={hideBrand ? 'hidden' : 'flex items-center gap-2.5 mb-6'}>
           <BrandMark size={32} className='shrink-0' />
           <span className='font-serif text-xl font-bold tracking-tight text-[#292524]'>
             PanelForge
@@ -343,7 +354,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
             <p className='text-sm text-[#57534E] mt-2.5'>{t('common.auth.loginSubtitle')}</p>
             {/* Doodles: empty speech bubble + pen strokes, kept in the empty top-right area */}
             <svg
-              className='pf-doodle -top-14 right-0 w-[72px] h-[52px]'
+              className={`pf-doodle -top-14 right-0 w-[72px] h-[52px] ${hideBrand ? 'hidden' : ''}`}
               viewBox='0 0 72 52'
               aria-hidden='true'
             >
@@ -615,13 +626,23 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
           <div className='text-center pt-2 space-y-2'>
             <p className='text-[13px] text-[#57534E]'>
               {t('common.auth.noAccount')}{' '}
-              <Link
-                to={`/register${location.search}`}
-                replace
-                className='font-semibold text-[#C2410C] hover:text-[#9A3412] hover:underline underline-offset-2'
-              >
-                {t('common.auth.createAccount')}
-              </Link>
+              {onSwitchMode ? (
+                <button
+                  type='button'
+                  onClick={onSwitchMode}
+                  className='font-semibold text-[#C2410C] hover:text-[#9A3412] hover:underline underline-offset-2'
+                >
+                  {t('common.auth.createAccount')}
+                </button>
+              ) : (
+                <Link
+                  to={`/register${location.search}`}
+                  replace
+                  className='font-semibold text-[#C2410C] hover:text-[#9A3412] hover:underline underline-offset-2'
+                >
+                  {t('common.auth.createAccount')}
+                </Link>
+              )}
             </p>
             <button
               type='button'

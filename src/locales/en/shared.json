@@ -152,7 +152,7 @@
     "cozyOrange": "Warm Orange Studio"
   },
   "seriesImagePresets": {
-    "rulesLabel": "PNG, JPEG or WebP · max 5 MB"
+    "rulesLabel": "PNG, JPEG or WebP · max {max} MB"
   },
   "systemImages": {
     "coverName": "Cover {index}",
@@ -164,5 +164,54 @@
   "serverConnectionError": "Unable to connect to the server.",
   "refresh": "Refresh",
   "clearFilter": "Clear filter",
-  "errorTitle": "Error"
+  "errorTitle": "Error",
+  "dashboard": {
+    "status": {
+      "todo": "To Do",
+      "doing": "In Progress",
+      "review": "In Review",
+      "fix": "Rework",
+      "done": "Done"
+    },
+    "phase": {
+      "preProduction": "Pre-Production",
+      "production": "Production",
+      "postProduction": "Post-Production",
+      "published": "Published"
+    },
+    "phaseShort": {
+      "preProduction": "Pre-Prod",
+      "production": "Production",
+      "postProduction": "Post-Prod",
+      "published": "Published"
+    },
+    "phaseLower": {
+      "preProduction": "pre-prod",
+      "production": "production",
+      "postProduction": "post-prod",
+      "published": "published"
+    },
+    "editorQueueKind": {
+      "Bible": "Bible",
+      "Script": "Script",
+      "Layout": "Layout",
+      "Page": "Page",
+      "Resubmitted": "Resubmitted",
+      "Dispute": "Dispute",
+      "Translation": "Translation"
+    },
+    "stageStack": {
+      "noTasks": "No tasks yet",
+      "donePercent": "% done",
+      "legendSuffix": "% = done"
+    },
+    "target": "Target {{n}}",
+    "wait": {
+      "ago": "waiting {{time}} ›",
+      "waitingPrefix": "waiting",
+      "minute": "{{count}} min",
+      "hour": "{{count}} hr",
+      "day": "{{count}} days"
+    }
+  }
 }

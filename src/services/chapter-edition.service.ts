@@ -140,6 +140,56 @@ export interface ReopenEditionRequest {
   reason: string;
 }
 
+export type PageTranslationStatus =
+  'NotStarted' | 'InProgress' | 'Submitted' | 'Approved' | 'ReworkRequired';
+
+/** GET /api/chapters/{chapterId}/editions/{lang}/pages — trạng thái dịch từng trang. */
+export interface PageTranslationStatusDto {
+  pageId: string;
+  pageNumber: number;
+  status: PageTranslationStatus;
+  submittedByUserId?: string | null;
+  submittedByName?: string | null;
+  submittedAt?: string | null;
+  reviewedByUserId?: string | null;
+  reviewedByName?: string | null;
+  reviewedAt?: string | null;
+  reviewNote?: string | null;
+  translatedBalloons: number;
+  totalBalloons: number;
+  isGate2Approved: boolean;
+  hasStaleBalloons: boolean;
+  hasHardOverflow: boolean;
+}
+
+/** Kết quả nộp / rút / duyệt một trang bản dịch. */
+export interface PageTranslationReviewDto {
+  id: string;
+  editionId: string;
+  chapterId: string;
+  pageId: string;
+  languageCode: string;
+  status: PageTranslationStatus;
+  submittedByUserId?: string | null;
+  submittedByName?: string | null;
+  submittedAt?: string | null;
+  reviewedByUserId?: string | null;
+  reviewedByName?: string | null;
+  reviewedAt?: string | null;
+  reviewNote?: string | null;
+}
+
+/** Lỗi gọi API ấn bản kèm mã HTTP để màn hình phân biệt 404 (backend chưa có) / 409. */
+export class EditionApiError extends Error {
+  readonly status?: number;
+
+  constructor(message: string, status?: number) {
+    super(message);
+    this.name = 'EditionApiError';
+    this.status = status;
+  }
+}
+
 function extractError(err: any, defaultMsg: string): string {
   const details = err.response?.data?.details;
   const msg = err.response?.data?.error || err.response?.data?.message || err.message || defaultMsg;
@@ -271,6 +321,21 @@ export const chapterEditionService = {
     }
   },
 
+  /** Tải blob tranh đã duyệt của trang: 404 trả null, lỗi khác để đi ra ngoài. */
+  fetchPageArtBlob: async (chapterId: string, pageId: string): Promise<Blob | null> => {
+    try {
+      const res = await axiosClient.get(`/chapters/${chapterId}/pages/${pageId}/edition-art`, {
+        responseType: 'blob',
+      });
+      return res.data as Blob;
+    } catch (err: any) {
+      if (err?.response?.status === 404) {
+        return null;
+      }
+      throw err;
+    }
+  },
+
   /** Thêm (elementId rỗng) hoặc sửa bóng trên lớp bản dịch. 409 = người khác vừa sửa (BR-11). */
   saveTranslationElement: async (
     pageId: string,
@@ -294,6 +359,54 @@ export const chapterEditionService = {
     await axiosClient.delete(`/pages/${pageId}/translations/${lang}/elements/${elementId}`, {
       params: expectedVersion != null ? { expectedVersion } : undefined,
     });
+  },
+
+  getEditionPages: async (chapterId: string, lang: string): Promise<PageTranslationStatusDto[]> => {
+    try {
+      const res = await axiosClient.get(`/chapters/${chapterId}/editions/${lang}/pages`);
+      return res.data ?? [];
+    } catch (err: any) {
+      throw new EditionApiError(
+        extractError(err, translate('errors.services.chapterEdition.pagesFailed')),
+        err?.response?.status,
+      );
+    }
+  },
+
+  submitEditionPage: async (
+    chapterId: string,
+    lang: string,
+    pageId: string,
+  ): Promise<PageTranslationReviewDto> => {
+    try {
+      const res = await axiosClient.post(
+        `/chapters/${chapterId}/editions/${lang}/pages/${pageId}/submit`,
+      );
+      return res.data;
+    } catch (err: any) {
+      throw new EditionApiError(
+        extractError(err, translate('errors.services.chapterEdition.submitPageFailed')),
+        err?.response?.status,
+      );
+    }
+  },
+
+  recallEditionPage: async (
+    chapterId: string,
+    lang: string,
+    pageId: string,
+  ): Promise<PageTranslationReviewDto> => {
+    try {
+      const res = await axiosClient.post(
+        `/chapters/${chapterId}/editions/${lang}/pages/${pageId}/recall`,
+      );
+      return res.data;
+    } catch (err: any) {
+      throw new EditionApiError(
+        extractError(err, translate('errors.services.chapterEdition.recallPageFailed')),
+        err?.response?.status,
+      );
+    }
   },
 
   reopenEdition: async (

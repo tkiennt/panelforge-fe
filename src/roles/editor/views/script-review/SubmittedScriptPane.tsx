@@ -67,6 +67,8 @@ interface SubmittedScriptPaneProps {
   writerName?: string | null;
   cast?: ChapterCastDto | null;
   bibleEntries?: BibleEntryDto[] | null;
+  /** Bấm tên nhân vật (đã có trong Bible) để mở mục đó; không truyền thì tên chỉ để xem. */
+  onSelectEntity?: (entryId: string) => void;
 }
 
 // Một màu = một nghĩa: cam = có góp ý, tím = phát hiện AI, hổ phách = phát hiện nhất quán khác
@@ -93,6 +95,7 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
   writerName,
   cast,
   bibleEntries,
+  onSelectEntity,
 }) => {
   const { t } = useTranslation('review');
 
@@ -166,7 +169,9 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
               </h3>
               {writerName && (
                 <span className='inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-stone-100 text-stone-700 border border-stone-200'>
-                  <span className='text-stone-400 font-normal'>Biên kịch:</span>
+                  <span className='text-stone-400 font-normal'>
+                    {t('scriptReview.manuscript.writerLabel', 'Biên kịch:')}
+                  </span>
                   <span className='text-stone-900 font-bold'>{writerName}</span>
                 </span>
               )}
@@ -177,20 +182,20 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
           </div>
           <div className='flex flex-wrap items-center gap-2 text-xs'>
             <span className='inline-flex items-center gap-1 px-2 py-0.5 rounded border border-emerald-300 bg-emerald-50 text-emerald-800 font-medium'>
-              <span className='w-1.5 h-1.5 rounded-full bg-emerald-500' aria-hidden='true' /> Đã
-              chốt artwork
+              <span className='w-1.5 h-1.5 rounded-full bg-emerald-500' aria-hidden='true' />{' '}
+              {t('scriptReview.manuscript.artworkLocked', 'Đã chốt artwork')}
             </span>
             <span className='inline-flex items-center gap-1 px-2 py-0.5 rounded border border-amber-300 bg-amber-50 text-amber-800 font-medium'>
-              <span className='w-1.5 h-1.5 rounded-full bg-amber-500' aria-hidden='true' /> Chưa có
-              artwork
+              <span className='w-1.5 h-1.5 rounded-full bg-amber-500' aria-hidden='true' />{' '}
+              {t('scriptReview.manuscript.noArtwork', 'Chưa có artwork')}
             </span>
             <span className='inline-flex items-center gap-1 px-2 py-0.5 rounded border border-orange-300 bg-orange-50 text-orange-800 font-medium'>
-              <span className='w-1.5 h-1.5 rounded-full bg-orange-500' aria-hidden='true' /> Chưa
-              định nghĩa
+              <span className='w-1.5 h-1.5 rounded-full bg-orange-500' aria-hidden='true' />{' '}
+              {t('scriptReview.manuscript.notDefined', 'Chưa định nghĩa')}
             </span>
             <span className='inline-flex items-center gap-1 px-2 py-0.5 rounded border border-stone-200 bg-stone-100 text-stone-600 font-medium'>
-              <span className='w-1.5 h-1.5 rounded-full bg-stone-400' aria-hidden='true' /> Quần
-              chúng
+              <span className='w-1.5 h-1.5 rounded-full bg-stone-400' aria-hidden='true' />{' '}
+              {t('scriptReview.manuscript.crowd', 'Quần chúng')}
             </span>
           </div>
         </div>
@@ -270,8 +275,19 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
                                       matchedEntry?.effectiveRevision?.conceptImageUrl ||
                                       matchedEntry?.effectiveRevision?.referenceImageUrl ||
                                       null;
+                                    const ChipTag =
+                                      onSelectEntity && matchedEntry ? 'button' : 'span';
                                     return (
-                                      <span
+                                      <ChipTag
+                                        {...(ChipTag === 'button'
+                                          ? {
+                                              type: 'button' as const,
+                                              onClick: (e: React.MouseEvent) => {
+                                                e.stopPropagation();
+                                                if (matchedEntry) onSelectEntity?.(matchedEntry.id);
+                                              },
+                                            }
+                                          : {})}
                                         className={`inline-flex items-center gap-1.5 font-semibold px-2 py-0.5 rounded mr-2 text-xs align-middle ${style.bg} ${style.text} border ${style.border}`}
                                         title={`${row.label} — ${style.label}`}
                                       >
@@ -295,7 +311,7 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
                                             ({t('scriptReview.manuscript.thoughtTag', 'nghĩ')})
                                           </span>
                                         )}
-                                      </span>
+                                      </ChipTag>
                                     );
                                   })()}
                                 {renderQuotedHighlight(

@@ -22,7 +22,9 @@
     "unassignedPanel": "Unassigned panel",
     "hasArtwork": "Has artwork",
     "notDrawn": "Not drawn",
-    "unpagedScenes": "Unassigned scenes"
+    "unpagedScenes": "Unassigned scenes",
+    "directionLabel": "Direction",
+    "emptyPanelNotice": "Empty panel — no description or dialogue yet"
   },
   "letteringScript": {
     "title": "Comic Script",
@@ -61,7 +63,10 @@
     "scopePage": "This page",
     "scopeChapter": "Whole chapter",
     "scopeAriaLabel": "List scope",
-    "noPage": "No page"
+    "noPage": "No page",
+    "place": "Place",
+    "remove": "Remove",
+    "staleChip": "out of sync"
   },
   "pipelineHeader": {
     "regionAriaLabel": "Stage progress and handoff",
@@ -297,7 +302,7 @@
     "discardCancel": "Keep editing",
     "fetchArtworkExpiredError": "Could not load artwork for detection (link may have expired), please try again.",
     "unsupportedTypeError": "Detection only supports PNG, JPEG, and WEBP images.",
-    "sizeLimitError": "Image {size} exceeds the 20 MB detection limit.",
+    "sizeLimitError": "Image {size} exceeds the {max} MB artwork limit.",
     "foundPanelsNotice": "Found {count} panel(s).",
     "detectFailedError": "Detection failed.",
     "fetchArtworkError": "Could not load artwork for detection.",

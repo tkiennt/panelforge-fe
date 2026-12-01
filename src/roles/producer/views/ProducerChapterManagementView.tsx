@@ -30,7 +30,6 @@ import {
   type ChapterLockGateDto,
   type ChapterReadinessDto,
   type ChapterReviewDto,
-  type CreateChapterRequest,
   type UpdateChapterRequest,
 } from '@/services/chapter.service';
 import { chapterCastService, type ChapterCastDto } from '@/services/chapterCast.service';
@@ -38,6 +37,7 @@ import { seriesService, type SeriesDetailDto } from '@/services/series.service';
 import { pipelineService, type PipelineStageDto } from '@/services/pipeline.service';
 import { pageService, type PageDto } from '@/services/page.service';
 import { StartProductionModal } from '@/shared/modals/StartProductionModal';
+import { CreateChapterModal } from '../modals/CreateChapterModal';
 import { ChapterAssignmentsModal } from '../modals/ChapterAssignmentsModal';
 import { ChapterLanguageEditions } from '@/shared/features/language-edition/ChapterLanguageEditions';
 import { PreviewLinksModal } from '../modals/PreviewLinksModal';
@@ -431,13 +431,18 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
   }, [cast]);
 
   // ── Chapter CRUD & Lifecycle Handlers ──
+  const nextChapterNumber = useMemo(() => {
+    if (chapters.length === 0) return 1;
+    return Math.max(...chapters.map((c) => c.chapterNumber)) + 1;
+  }, [chapters]);
+
   const openCreateModal = () => {
-    const nextNum = chapters.length > 0 ? Math.max(...chapters.map((c) => c.chapterNumber)) + 1 : 1;
-    setFormChapterNumber(nextNum);
-    setFormTitle('');
-    setFormTargetReleaseDate('');
-    setFormOutline('');
     setCreateChapterOpen(true);
+  };
+
+  const handleChapterCreated = async (created: ChapterDto) => {
+    await loadSeriesAndChapters();
+    handleSelectChapter(created.id);
   };
 
   const openEditModal = () => {
@@ -447,29 +452,6 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
     setFormTargetReleaseDate(chapter.targetReleaseDate || '');
     setFormOutline(chapter.outline || '');
     setEditChapterOpen(true);
-  };
-
-  const handleCreateChapter = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!seriesId || actionBusy) return;
-    try {
-      setActionBusy(true);
-      const payload: CreateChapterRequest = {
-        chapterNumber: formChapterNumber,
-        title: formTitle.trim() || undefined,
-        targetReleaseDate: formTargetReleaseDate || undefined,
-        outline: formOutline.trim() || undefined,
-      };
-      const created = await chapterService.createChapter(seriesId, payload);
-      setCreateChapterOpen(false);
-      onShowToast?.('Đã tạo chương mới', `Chương ${created.chapterNumber} đã sẵn sàng.`);
-      await loadSeriesAndChapters();
-      handleSelectChapter(created.id);
-    } catch (err: any) {
-      onShowToast?.('Lỗi tạo chương', err?.message || 'Không thể tạo chương.');
-    } finally {
-      setActionBusy(false);
-    }
   };
 
   const handleUpdateChapter = async (e: React.FormEvent) => {
@@ -649,62 +631,15 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
   }
 
   // Render ở cả màn trống (chưa có chương) lẫn màn chính.
-  const createChapterModal = createChapterOpen && (
-    <Modal
+  const renderCreateChapterModal = (
+    <CreateChapterModal
       isOpen={createChapterOpen}
       onClose={() => setCreateChapterOpen(false)}
-      title={t('chapterManagement.createTitle', 'Tạo chương mới')}
-      closeLabel='Đóng'
-    >
-      <form onSubmit={handleCreateChapter} className='space-y-3 text-xs'>
-        <div>
-          <label className='block font-semibold text-stone-700 mb-1'>Số chương</label>
-          <input
-            type='number'
-            min={1}
-            required
-            value={formChapterNumber}
-            onChange={(e) => setFormChapterNumber(Number(e.target.value))}
-            className='w-full px-3 py-2 rounded-lg border border-stone-200'
-          />
-        </div>
-        <div>
-          <label className='block font-semibold text-stone-700 mb-1'>Tên chương</label>
-          <input
-            type='text'
-            value={formTitle}
-            onChange={(e) => setFormTitle(e.target.value)}
-            placeholder='VD: Khởi đầu mới'
-            className='w-full px-3 py-2 rounded-lg border border-stone-200'
-          />
-        </div>
-        <div>
-          <label className='block font-semibold text-stone-700 mb-1'>Hạn phát hành dự kiến</label>
-          <input
-            type='date'
-            value={formTargetReleaseDate}
-            onChange={(e) => setFormTargetReleaseDate(e.target.value)}
-            className='w-full px-3 py-2 rounded-lg border border-stone-200'
-          />
-        </div>
-        <div className='flex justify-end gap-2 pt-2'>
-          <button
-            type='button'
-            onClick={() => setCreateChapterOpen(false)}
-            className='px-3 py-1.5 rounded-lg border border-stone-200 text-stone-700 cursor-pointer'
-          >
-            Hủy
-          </button>
-          <button
-            type='submit'
-            disabled={actionBusy}
-            className='px-4 py-1.5 rounded-lg bg-orange-600 text-white font-semibold cursor-pointer disabled:opacity-50'
-          >
-            {actionBusy ? 'Đang tạo...' : 'Tạo chương'}
-          </button>
-        </div>
-      </form>
-    </Modal>
+      seriesId={seriesId}
+      suggestedChapterNumber={nextChapterNumber}
+      onCreated={handleChapterCreated}
+      onShowToast={onShowToast}
+    />
   );
 
   if (chapters.length === 0) {
@@ -728,7 +663,7 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
             ) : undefined
           }
         />
-        {createChapterModal}
+        {renderCreateChapterModal}
       </div>
     );
   }
@@ -1266,7 +1201,7 @@ export const ProducerChapterManagementView: React.FC<ProducerChapterManagementVi
         />
       )}
 
-      {createChapterModal}
+      {renderCreateChapterModal}
 
       {editChapterOpen && chapter && (
         <Modal

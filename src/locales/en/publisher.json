@@ -133,7 +133,9 @@
     "filteredBySeriesClear": "Filtered by 1 series · View all (incl. Wallet Top-up & VIP)"
   },
   "revenue": {
-    "vipTopupBreakdown": "VIP: {vip} · Wallet Top-up: {topup}"
+    "topupBreakdown": "Wallet Top-up: {topup}",
+    "studioSales": "Studio package & resource sales",
+    "studioSalesBreakdown": "Open Studio package {package} · Resources {resources}"
   },
   "scheduleModal": {
     "title": "Publish & Schedule Release",

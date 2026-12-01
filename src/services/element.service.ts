@@ -225,8 +225,6 @@ export const toValidElementGuid = (id?: string): string => {
   return '99999999-9999-9999-9999-' + Math.floor(Math.random() * 899999999999 + 100000000000);
 };
 
-export const MOCK_ELEMENTS: ElementSnapshotDto[] = [];
-
 export const elementService = {
   /** `version`: dựng lại canvas tại version stream đó (bản Letter đã nộp); bỏ trống = hiện tại. */
   getPageSnapshot: async (
@@ -250,9 +248,17 @@ export const elementService = {
         pageId: validPageId,
         version: 1,
         pageNumber: 1,
-        elements: MOCK_ELEMENTS,
+        elements: [],
       };
     }
+  },
+
+  /** Như getPageSnapshot nhưng để lỗi đi ra ngoài (không trả snapshot rỗng giả). */
+  fetchPageSnapshot: async (pageId: string): Promise<PageSnapshotDto> => {
+    const response = await axiosClient.get(`/pages/${toValidPageGuid(pageId)}/elements`, {
+      params: { includeRemoved: false },
+    });
+    return response.data;
   },
 
   addElement: async (pageId: string, request: AddElementRequest): Promise<AddElementResponse> => {

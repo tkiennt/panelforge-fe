@@ -5,16 +5,11 @@ export const REFRESH_TOKEN_KEY = 'refreshToken';
 
 /**
  * Xóa sạch token cũ trong localStorage khi khởi động (chuyển sang cookie HttpOnly pf_access và pf_refresh).
- * Không xoá token giả dùng cho chế độ demo / mock trong test ('mock-...').
  */
 export function clearLegacyTokens() {
   if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
     // Tạm thời KHÔNG xoá token trong localStorage vì nếu cookie bị lỗi (CORS, SameSite),
     // chúng ta vẫn cần token làm fallback để tránh bị văng đăng nhập khi tải lại trang.
-    // const token = localStorage.getItem('token');
-    // if (token && !token.startsWith('mock-')) {
-    //   localStorage.removeItem('token');
-    // }
     localStorage.removeItem('jwt_token');
     // localStorage.removeItem(REFRESH_TOKEN_KEY);
   }
@@ -64,13 +59,11 @@ export function clearSession() {
       localStorage.getItem('pf_has_session') === 'true' ||
       localStorage.getItem('user') ||
       localStorage.getItem('userRole') ||
-      (token && !token.startsWith('mock-')) ||
+      token ||
       localStorage.getItem(REFRESH_TOKEN_KEY),
     );
-    // Phiên đã kết thúc: bỏ cả token fallback trong localStorage (trừ token demo 'mock-...')
-    if (token && !token.startsWith('mock-')) {
-      localStorage.removeItem('token');
-    }
+    // Phiên đã kết thúc: bỏ cả token fallback trong localStorage
+    localStorage.removeItem('token');
     localStorage.removeItem(REFRESH_TOKEN_KEY);
     localStorage.removeItem('user');
     localStorage.removeItem('userRole');
@@ -130,12 +123,11 @@ export function refreshAccessToken(): Promise<string | null> {
 axiosClient.interceptors.request.use(
   (config) => {
     // Hết phiên rồi thì huỷ các request cần đăng nhập (tránh chuỗi 401 notifications, workspace...)
-    // Ngoại lệ: Auth endpoints, Public endpoints (catalog, preview), và token demo trong test
+    // Ngoại lệ: Auth endpoints, Public endpoints (catalog, preview)
     if (
       sessionEnded &&
       !AUTH_ENDPOINTS.test(config.url ?? '') &&
-      !PUBLIC_ENDPOINTS.test(config.url ?? '') &&
-      !localStorage.getItem('token')?.startsWith('mock-')
+      !PUBLIC_ENDPOINTS.test(config.url ?? '')
     ) {
       return Promise.reject(new axios.CanceledError(translate('shared.api.sessionEnded')));
     }
@@ -156,7 +148,7 @@ axiosClient.interceptors.request.use(
       if (!config.headers['X-Requested-With']) {
         config.headers['X-Requested-With'] = 'XMLHttpRequest';
       }
-      // Hỗ trợ chế độ mock dev / demo token hoặc token set thủ công nếu có trong localStorage
+      // Token fallback trong localStorage khi cookie HttpOnly bị chặn (CORS, SameSite)
       const token = localStorage.getItem('token') || localStorage.getItem('jwt_token');
       if (token && !config.headers.Authorization) {
         config.headers.Authorization = `Bearer ${token}`;
@@ -169,12 +161,29 @@ axiosClient.interceptors.request.use(
   },
 );
 
+/**
+ * File vượt giới hạn upload: Backend trả FILE_TOO_LARGE (413), máy chủ web có thể trả 413 không kèm nội dung.
+ * Đổi nội dung lỗi sang câu theo ngôn ngữ đang dùng để mọi service hiển thị giống nhau.
+ */
+function localizeFileTooLarge(error: AxiosError) {
+  const response = error.response;
+  if (!response) return;
+  const data = (response.data && typeof response.data === 'object' ? response.data : {}) as Record<
+    string,
+    unknown
+  >;
+  if (response.status !== 413 && data.code !== 'FILE_TOO_LARGE') return;
+  const message = translate('errors.FILE_TOO_LARGE');
+  response.data = { ...data, code: 'FILE_TOO_LARGE', error: message, message };
+}
+
 axiosClient.interceptors.response.use(
   (response) => {
     if (SESSION_RESTORE_ENDPOINTS.test(response.config?.url ?? '')) sessionEnded = false;
     return response;
   },
   async (error: AxiosError) => {
+    localizeFileTooLarge(error);
     const original = error.config as RetriableConfig | undefined;
     if (
       error.response?.status !== 401 ||
@@ -187,11 +196,6 @@ axiosClient.interceptors.response.use(
 
     // Phiên đã kết thúc: không thử refresh lại cho từng request đang bay
     if (sessionEnded) {
-      return Promise.reject(error);
-    }
-
-    // Chế độ demo dùng token giả ('mock-...'): 401 không có nghĩa là hết phiên
-    if (localStorage.getItem('token')?.startsWith('mock-')) {
       return Promise.reject(error);
     }
 
