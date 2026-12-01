@@ -352,6 +352,7 @@
       "reopenFailed": "Mở lại ấn bản dịch thất bại.",
       "openFailed": "Mở ấn bản dịch thất bại.",
       "assignFailed": "Đổi người làm bản dịch thất bại.",
+      "assignPagesFailed": "Chia trang cho người dịch thất bại.",
       "workspaceFailed": "Không tải được dữ liệu màn dịch.",
       "tasksFailed": "Không tải được việc dịch của bạn.",
       "pagesFailed": "Không tải được trạng thái dịch theo trang.",

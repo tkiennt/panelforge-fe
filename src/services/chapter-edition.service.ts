@@ -91,6 +91,8 @@ export interface TranslationWorkspacePageDto {
   elements: TranslationElementDto[];
   warnings: ElementWarningDto[];
   untranslatedSourceElementIds: string[];
+  /** Người gọi là người dịch của trang này (được chia trang hoặc phụ trách chính) và ấn bản còn sửa được. */
+  canEdit: boolean;
 }
 
 export interface TranslationWorkspaceDto {
@@ -129,6 +131,10 @@ export interface EditionTaskDto {
   isSourceOutdated: boolean;
   lastReviewComment?: string | null;
   pageCount: number;
+  /** Người dùng là người phụ trách chính của ấn bản (nhận các trang chưa chia cho ai). */
+  isLead: boolean;
+  /** Số trang người dùng đang dịch (theo chia trang của Producer). */
+  myPageNumbers: number[];
 }
 
 export interface ReviewEditionRequest {
@@ -160,6 +166,11 @@ export interface PageTranslationStatusDto {
   isGate2Approved: boolean;
   hasStaleBalloons: boolean;
   hasHardOverflow: boolean;
+  /** Người dịch của trang: người được chia trang, không thì người phụ trách chính. */
+  assigneeUserId?: string | null;
+  assigneeName?: string | null;
+  /** true = trang chưa chia riêng, thuộc người phụ trách chính. */
+  isLeadAssignee: boolean;
 }
 
 /** Kết quả nộp / rút / duyệt một trang bản dịch. */
@@ -283,6 +294,25 @@ export const chapterEditionService = {
       return res.data;
     } catch (err: any) {
       throw new Error(extractError(err, translate('errors.services.chapterEdition.assignFailed')));
+    }
+  },
+
+  /** Producer chia trang cho một Letterer; `assigneeUserId` null = trả trang về người phụ trách chính. */
+  assignEditionPages: async (
+    chapterId: string,
+    lang: string,
+    pageIds: string[],
+    assigneeUserId: string | null,
+  ): Promise<void> => {
+    try {
+      await axiosClient.put(`/chapters/${chapterId}/editions/${lang}/pages/assignee`, {
+        pageIds,
+        assigneeUserId,
+      });
+    } catch (err: any) {
+      throw new Error(
+        extractError(err, translate('errors.services.chapterEdition.assignPagesFailed')),
+      );
     }
   },
 
