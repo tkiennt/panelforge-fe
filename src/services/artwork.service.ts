@@ -2,6 +2,8 @@
 import axiosClient from '../api/axiosClient';
 import { translate } from '@/lib/i18n';
 import { AssetReferenceDto, ArtworkAccessLinkDto } from '@/types';
+import { panelService } from './panel.service';
+import { pageService } from './page.service';
 import { selectPageArtwork, type StageOrderInfo } from './selectPageArtwork';
 
 export type { StageOrderInfo };
@@ -184,7 +186,7 @@ export const artworkService = {
   },
 
   /**
-   * Lấy URL ảnh trang không nuốt lỗi: tải danh sách artwork của page, chọn bản cả trang ở công đoạn cao nhất, lấy access link.
+   * Lấy ảnh ở công đoạn cao nhất có artwork. Khi Artist tải theo khung, ghép các ảnh của công đoạn đó.
    */
   fetchPageArtUrl: async (
     chapterId: string,
@@ -196,10 +198,41 @@ export const artworkService = {
       `/chapters/${chapterId}/pages/${pageId}/artwork`,
     );
     const artworks = res.data || [];
-    if (artworks.length === 0) return null;
-    const selected = selectPageArtwork(artworks, stages);
-    if (!selected) return null;
-    const access = await artworkService.getArtworkAccessLink(chapterId, selected.id);
-    return access?.url ? resolveArtworkUrl(access.url) : null;
+    const loadedStageIds = new Set(artworks.map((artwork) => artwork.pipelineStageId));
+    const stage = stages
+      .filter((item) => Number.isFinite(item.stageOrder) && loadedStageIds.has(item.id))
+      .sort((a, b) => b.stageOrder - a.stageOrder)[0];
+    if (!stage) return null;
+
+    const stageArtworks = artworks.filter((artwork) => artwork.pipelineStageId === stage.id);
+    const getAccessUrl = async (id: string) => {
+      const access = await artworkService.getArtworkAccessLink(chapterId, id);
+      if (!access?.url) throw new Error(translate('production.review.artworkErrorTitle'));
+      return resolveArtworkUrl(access.url);
+    };
+    const wholePage = selectPageArtwork(stageArtworks, [stage]);
+    if (wholePage) return getAccessUrl(wholePage.id);
+
+    const [panels, page] = await Promise.all([
+      panelService.getPanelsByPage(pageId),
+      pageService.getPageById(pageId),
+    ]);
+    const panelIds = new Set(panels.map((panel) => panel.id));
+    const drawable = stageArtworks.filter(
+      (artwork) => artwork.panelId && panelIds.has(artwork.panelId),
+    );
+    if (drawable.length === 0) throw new Error(translate('production.review.artworkErrorTitle'));
+
+    const { buildPageComposite } = await import('@/shared/utils/compositePageRenderer');
+    const composite = await buildPageComposite({
+      panels,
+      artworks: drawable,
+      getAccessUrl,
+      width: page.widthPx,
+      height: page.heightPx,
+    });
+    if (!composite.dataUrl || composite.failedImages > 0)
+      throw new Error(translate('production.review.artworkErrorTitle'));
+    return composite.dataUrl;
   },
 };

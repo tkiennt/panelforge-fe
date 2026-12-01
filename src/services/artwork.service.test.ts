@@ -6,8 +6,14 @@ import {
   toThumbnailUrl,
 } from './artwork.service';
 import axiosClient from '../api/axiosClient';
+import { panelService } from './panel.service';
+import { pageService } from './page.service';
+import { buildPageComposite } from '@/shared/utils/compositePageRenderer';
 
 vi.mock('../api/axiosClient');
+vi.mock('./panel.service');
+vi.mock('./page.service');
+vi.mock('@/shared/utils/compositePageRenderer', () => ({ buildPageComposite: vi.fn() }));
 
 describe('artworkService', () => {
   beforeEach(() => {
@@ -83,6 +89,39 @@ describe('artworkService', () => {
       params: { stageId: 'stage-pencil' },
     });
     expect(result).toEqual(mockArtworks);
+  });
+
+  it('ghép ảnh các khung ở stage mới hơn thay vì hiển thị ảnh cả trang của stage cũ', async () => {
+    const pencil = { id: 'pencil', stageOrder: 1 };
+    const ink = { id: 'ink', stageOrder: 2 };
+    const submitted = [{ id: 'ink-panel', panelId: 'panel-1', pipelineStageId: ink.id }];
+    const panels = [{ id: 'panel-1', boundingBox: '{"x":0,"y":0,"width":90,"height":90}' }];
+    vi.mocked(axiosClient.get).mockResolvedValueOnce({
+      data: [{ id: 'pencil-page', pipelineStageId: pencil.id }, ...submitted],
+    });
+    vi.mocked(panelService.getPanelsByPage).mockResolvedValueOnce(
+      panels as Awaited<ReturnType<typeof panelService.getPanelsByPage>>,
+    );
+    vi.mocked(pageService.getPageById).mockResolvedValueOnce(
+      { widthPx: 1920, heightPx: 1080 } as Awaited<ReturnType<typeof pageService.getPageById>>,
+    );
+    vi.mocked(buildPageComposite).mockImplementationOnce(async ({ getAccessUrl }) => {
+      await getAccessUrl('ink-panel');
+      return { mode: 'panels', dataUrl: 'data:image/png;base64,ink', failedImages: 0 };
+    });
+    vi.mocked(axiosClient.post).mockResolvedValueOnce({
+      data: { url: '/api/assets/download?token=ink' },
+    });
+
+    await expect(artworkService.fetchPageArtUrl('chap-1', 'page-1', [pencil, ink]))
+      .resolves.toBe('data:image/png;base64,ink');
+    expect(buildPageComposite).toHaveBeenCalledWith(expect.objectContaining({
+      panels,
+      artworks: submitted,
+      width: 1920,
+      height: 1080,
+    }));
+    expect(axiosClient.post).toHaveBeenCalledExactlyOnceWith('/chapters/chap-1/artwork/ink-panel/access-link');
   });
 
   it('getArtworkAccessLink gọi POST /access-link và trả về URL ngắn hạn', async () => {

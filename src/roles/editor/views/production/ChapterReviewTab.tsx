@@ -179,6 +179,12 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
     [effectiveStages],
   );
 
+  const artworkSubmissionKey = (taskGrid?.tasks ?? [])
+    .filter((task) => task.pageId === currentPageObj?.id)
+    .map((task) => `${task.id}:${task.attemptCount ?? 0}`)
+    .sort()
+    .join(',');
+
   const hasStages = effectiveStages.length > 0;
   const isStagesLoading = !hasStages && (isTaskGridLoading || isPipelineLoading);
   const isStagesError = !hasStages && !isStagesLoading && (isTaskGridError || isPipelineError);
@@ -231,7 +237,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
     };
   }, [editionArtBlob]);
 
-  // 2. Nếu là chương đang sản xuất: chọn ảnh cả trang ở công đoạn cao nhất qua artworkService.fetchPageArtUrl
+  // 2. Chương đang sản xuất: lấy ảnh cả trang hoặc ghép ảnh các khung ở công đoạn cao nhất.
   const {
     data: prodArtUrl,
     isLoading: isProdArtLoading,
@@ -239,7 +245,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
     error: prodArtError,
     refetch: refetchProdArt,
   } = useQuery({
-    queryKey: ['chapters', chapter.id, 'pages', currentPageObj?.id, 'prod-artwork', stagesKey],
+    queryKey: ['chapters', chapter.id, 'pages', currentPageObj?.id, 'prod-artwork', stagesKey, artworkSubmissionKey],
     queryFn: () =>
       chapter.id && currentPageObj?.id && effectiveStages.length > 0
         ? artworkService.fetchPageArtUrl(chapter.id, currentPageObj.id, effectiveStages)
@@ -659,7 +665,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
       { replace: true },
     );
 
-  const { data: artOnlyUrl, isLoading: isArtOnlyLoading } = useQuery({
+  const artOnlyQuery = useQuery({
     queryKey: [
       'chapters',
       chapter.id,
@@ -667,6 +673,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
       currentPageObj?.id,
       'prod-artwork',
       artOnlyStages.map((st) => st.id).join(','),
+      artworkSubmissionKey,
     ],
     queryFn: () =>
       chapter.id && currentPageObj?.id
@@ -676,8 +683,8 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
     staleTime: 60 * 1000,
   });
 
-  const { data: sketchUrl, isLoading: isSketchLoading } = useQuery({
-    queryKey: ['chapters', chapter.id, 'pages', currentPageObj?.id, 'sketch', sketchStage?.id],
+  const sketchQuery = useQuery({
+    queryKey: ['chapters', chapter.id, 'pages', currentPageObj?.id, 'sketch', sketchStage?.id, artworkSubmissionKey],
     queryFn: () =>
       chapter.id && currentPageObj?.id && sketchStage
         ? artworkService.fetchPageArtUrl(chapter.id, currentPageObj.id, [sketchStage])
@@ -707,11 +714,14 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
     },
   ];
 
-  const displayedArtUrl = viewMode === 'art' ? artOnlyUrl : artUrl;
-  const isDisplayedArtLoading =
-    isArtLoading ||
-    (viewMode === 'art' && isArtOnlyLoading) ||
-    (viewMode === 'compare' && isSketchLoading);
+  const displayedArtUrl = viewMode === 'art' ? artOnlyQuery.data : artUrl;
+  const isDisplayedArtLoading = viewMode === 'art' ? artOnlyQuery.isLoading
+    : isArtLoading || (viewMode === 'compare' && sketchQuery.isLoading);
+  const displayedArtError = viewMode === 'art' ? artOnlyQuery.error
+    : isArtError ? (artError ?? true)
+      : viewMode === 'compare' ? sketchQuery.error : null;
+  const retryDisplayedArt = viewMode === 'art' ? artOnlyQuery.refetch
+    : viewMode === 'compare' && !isArtError ? sketchQuery.refetch : refetchArt;
   const canMarkRegion = canReview && !stageReview.isSubmitting && viewMode !== 'compare';
 
   const isDirty = stageReview.isDirty;
@@ -1167,7 +1177,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
               </div>
             )}
 
-            {isArtError && (
+            {displayedArtError && (
               <div className='p-6 w-full' data-testid='page-artwork-error'>
                 <Alert
                   tone='danger'
@@ -1175,23 +1185,23 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
                   action={
                     <button
                       type='button'
-                      onClick={() => refetchArt()}
+                      onClick={() => retryDisplayedArt()}
                       className='text-xs font-bold underline hover:no-underline'
                     >
                       {t('production.retry', 'Thử lại')}
                     </button>
                   }
                 >
-                  {artError instanceof Error
-                    ? artError.message
-                    : typeof artError === 'string'
-                      ? artError
+                  {displayedArtError instanceof Error
+                    ? displayedArtError.message
+                    : typeof displayedArtError === 'string'
+                      ? displayedArtError
                       : t('common.errorOccurred', 'Đã có lỗi xảy ra.')}
                 </Alert>
               </div>
             )}
 
-            {!isDisplayedArtLoading && !isArtError && !displayedArtUrl && (
+            {!isDisplayedArtLoading && !displayedArtError && !displayedArtUrl && (
               <div
                 className='w-full max-w-[440px] py-12 px-4 border border-dashed border-stone-300 dark:border-stone-700 rounded-lg bg-white dark:bg-stone-900 text-center flex flex-col items-center justify-center'
                 data-testid='page-artwork-empty'
@@ -1206,7 +1216,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
               </div>
             )}
 
-            {!isDisplayedArtLoading && !isArtError && displayedArtUrl && (
+            {!isDisplayedArtLoading && !displayedArtError && displayedArtUrl && (
               <div className='w-full overflow-x-auto'>
                 <ArtworkCanvas
                   currentUrl={displayedArtUrl}
@@ -1215,7 +1225,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
                     { page: currentPageObj?.pageNumber },
                     `Trang ${currentPageObj?.pageNumber}`,
                   )}
-                  previousUrl={viewMode === 'compare' ? (sketchUrl ?? undefined) : undefined}
+                  previousUrl={viewMode === 'compare' ? (sketchQuery.data ?? undefined) : undefined}
                   previousCaption={
                     viewMode === 'compare'
                       ? t('production.review.sketchCaption', 'Phác thảo đã duyệt')
