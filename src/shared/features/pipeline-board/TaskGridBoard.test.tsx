@@ -403,7 +403,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
       expect(assignmentService.requestStageTaskChanges).toHaveBeenCalledWith(
         'chap-1',
         'task-p2-ink',
-        'Cần tỉa lại bóng đổ trang 2',
+        expect.objectContaining({ comment: 'Cần tỉa lại bóng đổ trang 2' }),
       );
     });
   });
@@ -885,7 +885,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
       expect(assignmentService.requestStageTaskChanges).toHaveBeenCalledWith(
         'chap-1',
         'task-chap-review',
-        'Cần chỉnh lại nhịp thoại trang cuối',
+        expect.objectContaining({ comment: 'Cần chỉnh lại nhịp thoại trang cuối' }),
       );
     });
   });
