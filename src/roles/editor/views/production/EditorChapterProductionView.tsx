@@ -1,12 +1,16 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useParams, useSearchParams, Link } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { MessageSquare } from 'lucide-react';
 import { chapterService, type ChapterDto } from '@/services/chapter.service';
-import { seriesService } from '@/services/series.service';
+import { isForbiddenError, retryUnlessForbidden, seriesService } from '@/services/series.service';
 import { pipelineService } from '@/services/pipeline.service';
 import { assignmentService } from '@/services/assignment.service';
 import { pageService } from '@/services/page.service';
 import { authService } from '@/services/auth.service';
+import { previewLinkService } from '@/services/previewLink.service';
+import { PreviewLinksModal } from '@/shared/modals/PreviewLinksModal';
+import { useToast } from '@/shared/context/ToastContext';
 import { useEditorQueue } from '@/roles/editor/hooks';
 import { SegTabs, type SegTabItem } from '@/shared/ui/dashboard/SegTabs';
 import { PhasePill } from '@/shared/ui/dashboard/PhasePill';
@@ -15,6 +19,8 @@ import { EmptyState } from '@/shared/ui/EmptyState';
 import { Alert } from '@/shared/ui/Alert';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { Button } from '@/shared/ui/Button';
+import { PageHeader } from '@/shared/ui/Surface';
+import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import { resolveApprovalGateStages } from '@/roles/editor/views/scroll-review/scrollReviewUtils';
 import { buildScriptReviewUrl, buildTaskReviewUrl } from '@/app/routePaths';
 import { useTranslation } from '@/lib/i18n';
@@ -25,14 +31,20 @@ import { PipelineTab } from './PipelineTab';
 import { ChapterReviewTab } from './ChapterReviewTab';
 import { TranslationsTab } from './TranslationsTab';
 import { ChapterHistoryDrawer } from './ChapterHistoryDrawer';
+import { PageNotesSection } from './PageNotesSection';
+import { ReadTab } from '@/shared/features/production/ReadTab';
+import { GridTab } from '@/shared/features/production/GridTab';
+import { ChapterProvenanceModal } from '@/shared/features/provenance/ChapterProvenanceModal';
 import { resolveChapterPhase } from './chapterPhaseUtils';
 
-export type ProductionTabId = 'script' | 'pipeline' | 'review' | 'translations';
+export type ProductionTabId = 'script' | 'pipeline' | 'grid' | 'review' | 'read' | 'translations';
 
 const VALID_TABS: readonly ProductionTabId[] = [
   'script',
   'pipeline',
+  'grid',
   'review',
+  'read',
   'translations',
 ] as const;
 
@@ -50,6 +62,16 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
   }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const [isChapterHistoryOpen, setIsChapterHistoryOpen] = useState(false);
+  const [historyPageNumber, setHistoryPageNumber] = useState<number | null>(null);
+  const [isProvenanceOpen, setIsProvenanceOpen] = useState(false);
+  const [isPreviewFeedbackOpen, setIsPreviewFeedbackOpen] = useState(false);
+  const queryClient = useQueryClient();
+  const toast = useToast();
+
+  const openChapterHistory = (pageNumber: number | null = null) => {
+    setHistoryPageNumber(pageNumber);
+    setIsChapterHistoryOpen(true);
+  };
 
   // 0. Thông tin người dùng hiện tại
   const {
@@ -109,11 +131,18 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
   }, [chaptersData]);
 
   // 4. Tiến độ series
-  const { data: seriesProgress } = useQuery({
+  const {
+    data: seriesProgress,
+    error: seriesProgressError,
+    refetch: refetchSeriesProgress,
+  } = useQuery({
     queryKey: ['series-progress', seriesId],
     queryFn: () => seriesService.getSeriesProgress(seriesId),
     enabled: Boolean(seriesId),
+    retry: retryUnlessForbidden,
   });
+  const seriesProgressFailed =
+    Boolean(seriesProgressError) && !isForbiddenError(seriesProgressError);
 
   // 5. Hàng đợi editor
   const { countsByChapter, queue } = useEditorQueue(workspaceId);
@@ -161,6 +190,23 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
   }, [selectedChapter]);
 
   const isCurrentChapterPublished = currentChapterPhase === 'published';
+  const isPreviewPhase =
+    currentChapterPhase === 'postProduction' || currentChapterPhase === 'published';
+  // Chương mở lại sản xuất vẫn có phản hồi cần chuyển thành yêu cầu sửa (BE chỉ cho khi InProduction)
+  const canLoadPreviewFeedback = isPreviewPhase || currentChapterPhase === 'production';
+
+  const previewFeedbackQuery = useQuery({
+    queryKey: ['chapters', selectedChapter?.id, 'previewFeedback'],
+    queryFn: () => previewLinkService.getPreviewFeedback(selectedChapter!.id),
+    enabled: Boolean(selectedChapter?.id) && canLoadPreviewFeedback,
+    staleTime: 30 * 1000,
+  });
+  const hasPreviewFeedback =
+    isPreviewPhase ||
+    (currentChapterPhase === 'production' && (previewFeedbackQuery.data?.length ?? 0) > 0);
+  const untriagedFeedbackCount = previewFeedbackQuery.data?.filter(
+    (f) => f.status === 'New',
+  ).length;
 
   // Tab mặc định theo giai đoạn: Tiền SX -> script, còn lại -> review
   const defaultTab: ProductionTabId = useMemo(() => {
@@ -246,7 +292,11 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
 
   // Xác thực page hợp lệ: tìm theo pageNumber, không theo vị trí mảng (có thể là 1, 3, 5)
   const rawPageParam = searchParams.get('page');
-  const parsedPage = rawPageParam ? parseInt(rawPageParam, 10) : 1;
+  const rawPageIdParam = searchParams.get('pageId');
+  const pageNumberFromId = rawPageIdParam
+    ? realPages.find((p) => p.id === rawPageIdParam)?.pageNumber
+    : undefined;
+  const parsedPage = pageNumberFromId ?? (rawPageParam ? parseInt(rawPageParam, 10) : 1);
   const activePage = useMemo(() => {
     if (realPages.length === 0) return 1;
     if (isNaN(parsedPage) || parsedPage < 1) return realPages[0].pageNumber;
@@ -280,8 +330,10 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
 
     // Không đổi page khi danh sách trang đang tải, bị lỗi hoặc rỗng. Chỉ sửa khi đã tải thành công và có ít nhất một trang.
     const isPagesReady = !isPagesLoading && !isPagesError && realPages.length > 0;
+    const hasPageIdQuery = searchParams.has('pageId');
     const shouldSetPage =
-      isPagesReady && (!currentPageQuery || parseInt(currentPageQuery, 10) !== activePage);
+      isPagesReady &&
+      (hasPageIdQuery || !currentPageQuery || parseInt(currentPageQuery, 10) !== activePage);
 
     if (shouldSetChapter || shouldSetTab || shouldSetPage) {
       setSearchParams(
@@ -295,6 +347,7 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
           }
           if (shouldSetPage) {
             next.set('page', String(activePage));
+            next.delete('pageId');
           }
           return next;
         },
@@ -320,6 +373,17 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
   }, [seriesPipeline?.stages, taskGrid]);
 
   // Chuyển chọn chương
+  // Nháp yêu cầu sửa chưa gửi ở tab Duyệt trang: hỏi trước khi đổi chương hoặc trang
+  const [isReviewDirty, setIsReviewDirty] = useState(false);
+  const [pendingNavigation, setPendingNavigation] = useState<(() => void) | null>(null);
+  const guardNavigation = (navigate: () => void) => {
+    if (isReviewDirty) {
+      setPendingNavigation(() => navigate);
+    } else {
+      navigate();
+    }
+  };
+
   const handleSelectChapter = (ch: ChapterDto) => {
     const ph = resolveChapterPhase(ch.status);
     const isRel = ph === 'published';
@@ -371,18 +435,36 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
     });
   };
 
-  const handlePageChange = (p: number) => {
+  const handleOpenReviewPage = (pageNumber: number) => {
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
-      next.set('page', String(p));
+      next.set('tab', 'review');
+      next.set('page', String(pageNumber));
       return next;
     });
   };
 
+  const handlePageChange = (p: number, options?: { replace?: boolean }) => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.set('page', String(p));
+        return next;
+      },
+      { replace: options?.replace },
+    );
+  };
+
+  const canManagePageNotes = ['EDITOR', '4', 'PRODUCER', '1'].includes(
+    String(workspaceRole ?? '').toUpperCase(),
+  );
+
   const tabItems: SegTabItem[] = [
     { id: 'script', label: t('production.tabs.script', 'Kịch bản') },
     { id: 'pipeline', label: t('production.tabs.pipeline', 'Pipeline') },
+    { id: 'grid', label: t('production.tabs.grid', 'Phân công') },
     { id: 'review', label: t('production.tabs.review', 'Duyệt trang') },
+    { id: 'read', label: t('production.tabs.read', 'Đọc chương') },
     { id: 'translations', label: t('production.tabs.translations', 'Bản dịch') },
   ];
 
@@ -411,6 +493,15 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
     if (!targetId) return null;
     return buildTaskReviewUrl(workspaceId, seriesId, targetId, selectedChapter?.id);
   }, [v2QueueItem, workspaceId, seriesId, selectedChapter?.id]);
+
+  // Chương V2 (assignment, không có ô lưới): không chuyển ghi chú trang thành yêu cầu sửa
+  const isV2Chapter =
+    currentChapterPhase === 'production' &&
+    Boolean(taskGrid) &&
+    !isTaskGridLoading &&
+    !isTaskGridError &&
+    (taskGrid?.tasks ?? []).every((task) => task.status === 'Cancelled') &&
+    Boolean(v2QueueItem || v2LegacyTaskUrl);
 
   // Tiến độ 3 giai đoạn
   const stepIdx = useMemo(() => {
@@ -459,16 +550,16 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
           tone='danger'
           title={t('production.errorLoadingTitle', 'Không thể tải thông tin sản xuất')}
           action={
-            <button
-              type='button'
+            <Button
+              size='sm'
+              variant='secondary'
               onClick={() => {
                 refetchChapters();
                 refetchSeries();
               }}
-              className='text-xs font-bold underline hover:no-underline'
             >
               {t('production.retry', 'Thử lại')}
-            </button>
+            </Button>
           }
         >
           {(chaptersError as Error)?.message ||
@@ -494,17 +585,24 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
   }
 
   return (
-    <div className='min-h-0 flex-1 bg-stone-50/50 font-sans text-stone-900 p-4 sm:p-6 space-y-5 overflow-y-auto'>
+    <div className='min-h-0 flex-1 bg-stone-50/50 dark:bg-stone-950 font-sans text-stone-900 dark:text-stone-100 p-4 sm:p-6 space-y-5 overflow-y-auto'>
       {/* 1. Page Header */}
-      <header className='space-y-0.5'>
-        <h1 className='text-xl font-bold font-serif tracking-tight text-stone-900'>
-          {t('production.title', 'Sản xuất chương')}
-        </h1>
-        <p className='text-xs text-stone-500'>
-          {seriesTitle} ·{' '}
-          {t('production.subtitle', 'Khung điều phối tiến độ & kiểm duyệt theo trang')}
-        </p>
-      </header>
+      <PageHeader
+        title={t('production.title', 'Sản xuất chương')}
+        description={`${seriesTitle} · ${t('production.subtitle', 'Khung điều phối tiến độ & kiểm duyệt theo trang')}`}
+      />
+
+      {seriesProgressFailed && (
+        <Alert
+          tone='danger'
+          title={t('production.progressErrorTitle', 'Không tải được tiến độ chương')}
+          action={
+            <Button size='sm' variant='secondary' onClick={() => void refetchSeriesProgress()}>
+              {t('production.retry', 'Thử lại')}
+            </Button>
+          }
+        />
+      )}
 
       {/* 2. Hàng thẻ chương (role="radiogroup") */}
       <ChapterCardList
@@ -512,19 +610,21 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
         publishedChapters={publishedChapters}
         selectedChapter={selectedChapter}
         seriesProgressChapters={seriesProgress?.chapters}
+        showProgress={Boolean(seriesProgress)}
         countsByChapter={countsByChapter}
-        onSelectChapter={handleSelectChapter}
-        onSelectPublishedChapter={handleSelectPublished}
+        onSelectChapter={(ch) => guardNavigation(() => handleSelectChapter(ch))}
+        onSelectPublishedChapter={(id) => guardNavigation(() => handleSelectPublished(id))}
       />
 
       {/* 3. Panel chương */}
       {selectedChapter && (
-        <div className='bg-white rounded-2xl border border-stone-200/90 p-4 sm:p-5 shadow-xs space-y-4'>
+        <div className='bg-white dark:bg-stone-900 rounded-2xl border border-stone-200/90 dark:border-stone-800 p-4 sm:p-5 shadow-xs space-y-4'>
           {/* Hàng thông tin chương + Nút lịch sử + Tabs */}
           <div className='flex flex-wrap items-center justify-between gap-3'>
             <div className='flex flex-wrap items-center gap-2.5'>
-              <h2 className='text-base font-bold text-stone-900'>
-                Ch.{selectedChapter.chapterNumber} ·{' '}
+              <h2 className='text-base font-bold text-stone-900 dark:text-stone-100'>
+                {t('production.chapterShort', 'Ch.')}
+                {selectedChapter.chapterNumber} ·{' '}
                 {selectedChapter.title ||
                   t(
                     'production.chapterCards.defaultChapterTitle',
@@ -533,7 +633,7 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
                   )}
               </h2>
               <PhasePill chapterStatus={selectedChapter.status} />
-              <span className='text-xs text-stone-500'>
+              <span className='text-xs text-stone-500 dark:text-stone-400'>
                 {t('production.totalPages', { count: totalPages }, `${totalPages} trang`)} ·{' '}
                 {isCurrentChapterPublished
                   ? t(
@@ -549,8 +649,25 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
               </span>
             </div>
 
-            <div className='flex items-center gap-3'>
-              <Button variant='secondary' size='sm' onClick={() => setIsChapterHistoryOpen(true)}>
+            <div className='flex flex-wrap items-center gap-3'>
+              {hasPreviewFeedback && (
+                <Button
+                  variant='secondary'
+                  size='sm'
+                  onClick={() => setIsPreviewFeedbackOpen(true)}
+                  data-testid='preview-feedback-button'
+                >
+                  <MessageSquare className='w-3.5 h-3.5 mr-1' aria-hidden='true' />
+                  {untriagedFeedbackCount !== undefined
+                    ? t(
+                        'production.previewFeedbackButtonCount',
+                        { count: untriagedFeedbackCount },
+                        `Phản hồi xem trước (${untriagedFeedbackCount})`,
+                      )
+                    : t('production.previewFeedbackButton', 'Phản hồi xem trước')}
+                </Button>
+              )}
+              <Button variant='secondary' size='sm' onClick={() => openChapterHistory()}>
                 {t('production.historyButton', 'Lịch sử')}
               </Button>
 
@@ -563,8 +680,24 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
             </div>
           </div>
 
+          {previewFeedbackQuery.isError && canLoadPreviewFeedback && (
+            <Alert
+              tone='danger'
+              title={t('production.previewFeedbackError', 'Không tải được phản hồi xem trước')}
+              action={
+                <Button
+                  size='sm'
+                  variant='secondary'
+                  onClick={() => void previewFeedbackQuery.refetch()}
+                >
+                  {t('production.retry', 'Thử lại')}
+                </Button>
+              }
+            />
+          )}
+
           {/* Thanh 3 giai đoạn */}
-          <div className='grid grid-cols-1 md:grid-cols-3 gap-3 p-3 bg-stone-50/70 rounded-xl border border-stone-200/80'>
+          <div className='grid grid-cols-1 md:grid-cols-3 gap-3 p-3 bg-stone-50/70 dark:bg-stone-800/50 rounded-xl border border-stone-200/80 dark:border-stone-800'>
             {threePhases.map((p, i) => {
               const isDone = stepIdx > i || stepIdx === 3;
               const isCurrent = stepIdx === i && stepIdx < 3;
@@ -574,10 +707,10 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
                   className={cn(
                     'flex items-center gap-2.5 p-2 rounded-lg border transition-all',
                     isCurrent
-                      ? 'bg-white border-orange-500 shadow-xs'
+                      ? 'bg-white dark:bg-stone-900 border-orange-500 shadow-xs'
                       : isDone
-                        ? 'bg-emerald-50/50 border-emerald-200'
-                        : 'bg-stone-100/40 border-transparent opacity-60',
+                        ? 'bg-emerald-50/50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800'
+                        : 'bg-stone-100/40 dark:bg-stone-800/40 border-transparent opacity-60',
                   )}
                 >
                   <span
@@ -587,14 +720,18 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
                         ? 'bg-emerald-500 text-white'
                         : isCurrent
                           ? 'bg-orange-500 text-white'
-                          : 'bg-stone-200 text-stone-500',
+                          : 'bg-stone-200 dark:bg-stone-700 text-stone-500 dark:text-stone-400',
                     )}
                   >
                     {isDone ? '✓' : i + 1}
                   </span>
                   <div className='min-w-0'>
-                    <div className='text-xs font-bold text-stone-900'>{p.name}</div>
-                    <div className='text-xs text-stone-500 truncate'>{p.subtitle}</div>
+                    <div className='text-xs font-bold text-stone-900 dark:text-stone-100'>
+                      {p.name}
+                    </div>
+                    <div className='text-xs text-stone-500 dark:text-stone-400 truncate'>
+                      {p.subtitle}
+                    </div>
                   </div>
                 </div>
               );
@@ -628,6 +765,39 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
                 gate1StageId={gate1StageId}
                 onOpenReview={() => handleTabChange('review')}
                 onOpenScript={() => handleTabChange('script')}
+              />
+            )}
+
+            {activeTab === 'grid' && (
+              <GridTab
+                chapterInfo={{ chapter: selectedChapter, phase: currentChapterPhase }}
+                workspaceId={workspaceId}
+                seriesId={seriesId}
+                readOnly
+                taskGridQueryKey={['task-grid', selectedChapter.id]}
+                onNavigateTab={(tab) => handleTabChange(tab === 'pre' ? 'script' : tab)}
+                onOpenReviewPage={handleOpenReviewPage}
+              />
+            )}
+
+            {activeTab === 'read' && (
+              <ReadTab
+                chapterInfo={{ chapter: selectedChapter, phase: currentChapterPhase }}
+                seriesId={seriesId}
+                currentPage={activePage}
+                role='editor'
+                onSelectPage={handlePageChange}
+                onNavigateTab={handleTabChange}
+                onOpenHistory={(pageNumber) => openChapterHistory(pageNumber ?? null)}
+                renderPageNotes={(ctx) => (
+                  <PageNotesSection
+                    {...ctx}
+                    canManage={canManagePageNotes}
+                    canRework={
+                      canManagePageNotes && currentChapterPhase === 'production' && !isV2Chapter
+                    }
+                  />
+                )}
               />
             )}
 
@@ -686,12 +856,32 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
                   scriptError={scriptError}
                   onRetryScript={refetchScript}
                   activePage={activePage}
-                  onPageChange={handlePageChange}
+                  onPageChange={(p) => guardNavigation(() => handlePageChange(p))}
+                  onDirtyChange={setIsReviewDirty}
+                  onOpenPageHistory={openChapterHistory}
                 />
               </div>
             )}
           </div>
         </div>
+      )}
+
+      {selectedChapter && hasPreviewFeedback && (
+        <PreviewLinksModal
+          isOpen={isPreviewFeedbackOpen}
+          onClose={() => {
+            setIsPreviewFeedbackOpen(false);
+            void queryClient.invalidateQueries({
+              queryKey: ['chapters', selectedChapter.id, 'previewFeedback'],
+            });
+          }}
+          chapterId={selectedChapter.id}
+          chapterNumber={selectedChapter.chapterNumber}
+          chapterTitle={selectedChapter.title}
+          chapterStatus={selectedChapter.status}
+          workspaceRole='EDITOR'
+          onShowToast={(title, desc) => toast.showToast(title, desc)}
+        />
       )}
 
       {/* Drawer Lịch sử chương */}
@@ -700,7 +890,41 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
           isOpen={isChapterHistoryOpen}
           onClose={() => setIsChapterHistoryOpen(false)}
           seriesId={seriesId}
-          chapter={selectedChapter}
+          chapterId={selectedChapter.id}
+          chapterNumber={selectedChapter.chapterNumber}
+          chapterTitle={selectedChapter.title}
+          initialPageNumber={historyPageNumber}
+          onOpenFullProvenance={() => setIsProvenanceOpen(true)}
+        />
+      )}
+
+      <ConfirmDialog
+        isOpen={pendingNavigation !== null}
+        variant='danger'
+        title={t('production.review.unsavedDraft.title', 'Rời trang khi nháp chưa gửi?')}
+        description={t(
+          'production.review.unsavedDraft.description',
+          'Nháp yêu cầu sửa vẫn được lưu trên máy này, chỉ là chưa gửi cho ai. Bạn có thể quay lại gửi sau.',
+        )}
+        confirmLabel={t('production.review.unsavedDraft.confirm', 'Vẫn rời đi')}
+        cancelLabel={t('production.review.unsavedDraft.cancel', 'Ở lại')}
+        closeLabel={t('common.close', 'Đóng')}
+        onConfirm={() => {
+          const navigate = pendingNavigation;
+          setPendingNavigation(null);
+          navigate?.();
+        }}
+        onCancel={() => setPendingNavigation(null)}
+      />
+
+      {isProvenanceOpen && selectedChapter && (
+        <ChapterProvenanceModal
+          seriesId={seriesId}
+          chapterId={selectedChapter.id}
+          chapterNumber={selectedChapter.chapterNumber}
+          chapterTitle={selectedChapter.title}
+          viewerRole={workspaceRole}
+          onClose={() => setIsProvenanceOpen(false)}
         />
       )}
     </div>

@@ -627,7 +627,9 @@ export default function LettererDeskView({ workspaceRole = 'LETTERER' }: Lettere
           isOpen={isHistoryOpen}
           onClose={() => setIsHistoryOpen(false)}
           seriesId={seriesId}
-          chapter={data.chapter}
+          chapterId={data.chapter.id}
+          chapterNumber={data.chapter.chapterNumber}
+          chapterTitle={data.chapter.title}
         />
       )}
     </>

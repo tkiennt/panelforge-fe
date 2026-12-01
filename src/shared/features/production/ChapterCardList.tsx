@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import type { ChapterDto } from '@/services/chapter.service';
 import type { ChapterProgressDto } from '@/services/series.service';
 import { PhasePill } from '@/shared/ui/dashboard/PhasePill';
@@ -13,6 +13,8 @@ export interface ChapterCardListProps {
   publishedChapters: ChapterDto[];
   selectedChapter: ChapterDto | null;
   seriesProgressChapters?: ChapterProgressDto[];
+  /** false khi chưa có số tiến độ (vd 403 với Editor): ẩn thanh tiến độ thay vì hiện 0%. */
+  showProgress?: boolean;
   countsByChapter: Record<string, number>;
   onSelectChapter: (chapter: ChapterDto) => void;
   onSelectPublishedChapter: (chapterId: string) => void;
@@ -27,6 +29,7 @@ export const ChapterCardList: React.FC<ChapterCardListProps> = ({
   publishedChapters,
   selectedChapter,
   seriesProgressChapters = [],
+  showProgress = true,
   countsByChapter,
   onSelectChapter,
   onSelectPublishedChapter,
@@ -35,6 +38,14 @@ export const ChapterCardList: React.FC<ChapterCardListProps> = ({
 }) => {
   const { t } = useTranslation();
   const radioRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  // Chỉ chuyển focus khi chương thật sự đổi: việc đổi có thể chờ hộp thoại giữ nháp hoặc bị huỷ
+  const focusOnSelectRef = useRef(false);
+  const selectedIndex = activeChapters.findIndex((c) => c.id === selectedChapter?.id);
+  useEffect(() => {
+    if (!focusOnSelectRef.current || selectedIndex < 0) return;
+    focusOnSelectRef.current = false;
+    radioRefs.current[selectedIndex]?.focus();
+  }, [selectedIndex]);
 
   const handleKeyDown = (e: React.KeyboardEvent, index: number) => {
     if (activeChapters.length <= 1) return;
@@ -50,8 +61,8 @@ export const ChapterCardList: React.FC<ChapterCardListProps> = ({
     if (nextIndex !== index) {
       const nextChapter = activeChapters[nextIndex];
       if (nextChapter) {
+        focusOnSelectRef.current = true;
         onSelectChapter(nextChapter);
-        radioRefs.current[nextIndex]?.focus();
       }
     }
   };
@@ -98,27 +109,33 @@ export const ChapterCardList: React.FC<ChapterCardListProps> = ({
             className={cn(
               'text-left p-3 rounded-xl border transition-all cursor-pointer flex flex-col justify-between gap-2.5',
               isSelected
-                ? 'border-orange-500 bg-orange-50/50 shadow-xs ring-1 ring-orange-400/50'
-                : 'border-stone-200/90 bg-white hover:border-stone-300 hover:bg-stone-50/50',
+                ? 'border-orange-500 bg-orange-50/50 dark:bg-orange-950/30 shadow-xs ring-1 ring-orange-400/50'
+                : 'border-stone-200/90 dark:border-stone-800 bg-white dark:bg-stone-900 hover:border-stone-300 dark:hover:border-stone-700 hover:bg-stone-50/50 dark:hover:bg-stone-800/50',
             )}
           >
             <div className='flex items-center justify-between gap-1'>
-              <span className='font-bold text-xs text-stone-900 truncate' title={ch.title || ''}>
-                Ch.{ch.chapterNumber} · {ch.title || defaultTitle}
+              <span
+                className='font-bold text-xs text-stone-900 dark:text-stone-100 truncate'
+                title={ch.title || ''}
+              >
+                {t('production.chapterShort', 'Ch.')}
+                {ch.chapterNumber} · {ch.title || defaultTitle}
               </span>
               <PhasePill chapterStatus={ch.status} variant='short' />
             </div>
 
-            <div>
-              <PhaseBar phases={phaseBarValues} />
-            </div>
+            {showProgress && (
+              <div>
+                <PhaseBar phases={phaseBarValues} />
+              </div>
+            )}
 
             {renderCardDetail?.(ch)}
 
-            <div className='flex items-center justify-between text-xs text-stone-500'>
+            <div className='flex items-center justify-between text-xs text-stone-500 dark:text-stone-400'>
               <span>
                 {pendingCount > 0 ? (
-                  <strong className='text-amber-600 font-bold'>
+                  <strong className='text-amber-600 dark:text-amber-400 font-bold'>
                     {formatPendingLabel
                       ? formatPendingLabel(pendingCount)
                       : t(
@@ -150,15 +167,15 @@ export const ChapterCardList: React.FC<ChapterCardListProps> = ({
           className={cn(
             'p-3 rounded-xl border flex flex-col justify-between gap-2.5 transition-all',
             isCurrentChapterPublished
-              ? 'border-orange-500 bg-orange-50/50 shadow-xs ring-1 ring-orange-400/50'
-              : 'border-stone-200/90 bg-white',
+              ? 'border-orange-500 bg-orange-50/50 dark:bg-orange-950/30 shadow-xs ring-1 ring-orange-400/50'
+              : 'border-stone-200/90 dark:border-stone-800 bg-white dark:bg-stone-900',
           )}
         >
           <div className='flex items-center justify-between'>
-            <span className='font-bold text-xs text-stone-900'>
+            <span className='font-bold text-xs text-stone-900 dark:text-stone-100'>
               {t('production.chapterCards.published', 'Đã phát hành')}
             </span>
-            <span className='px-2 py-0.5 text-xs font-semibold rounded-full bg-stone-100 text-stone-600 border border-stone-200'>
+            <span className='px-2 py-0.5 text-xs font-semibold rounded-full bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 border border-stone-200 dark:border-stone-700'>
               {publishedChapters.length}
             </span>
           </div>
@@ -171,7 +188,7 @@ export const ChapterCardList: React.FC<ChapterCardListProps> = ({
               )}
               value={isCurrentChapterPublished ? selectedChapter?.id : ''}
               onChange={(e) => onSelectPublishedChapter(e.target.value)}
-              className='w-full text-xs bg-stone-50 border border-stone-300 rounded-lg p-1.5 font-medium text-stone-800 focus:outline-hidden focus:ring-1 focus:ring-orange-500'
+              className='w-full text-xs bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-lg p-1.5 font-medium text-stone-800 dark:text-stone-200 focus:outline-hidden focus:ring-1 focus:ring-orange-500'
             >
               <option value='' disabled>
                 {t('production.chapterCards.selectPrompt', 'Chọn chương…')}
@@ -184,14 +201,15 @@ export const ChapterCardList: React.FC<ChapterCardListProps> = ({
                 );
                 return (
                   <option key={ch.id} value={ch.id}>
-                    Ch.{ch.chapterNumber} · {ch.title || defaultTitle}
+                    {t('production.chapterShort', 'Ch.')}
+                    {ch.chapterNumber} · {ch.title || defaultTitle}
                   </option>
                 );
               })}
             </select>
           </div>
 
-          <div className='text-xs text-stone-400'>
+          <div className='text-xs text-stone-400 dark:text-stone-500'>
             {t('production.chapterCards.archiveReference', 'Lưu trữ tham khảo')}
           </div>
         </div>

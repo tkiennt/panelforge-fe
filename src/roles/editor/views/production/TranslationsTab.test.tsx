@@ -224,4 +224,30 @@ describe('E12 · TranslationsTab', () => {
     expect(screen.getByText('— chưa sửa')).toBeInTheDocument();
     expect(screen.getByText('1/2')).toBeInTheDocument();
   });
+
+  it('đổi ngôn ngữ: page bị xoá khỏi URL (về trang 1)', async () => {
+    vi.mocked(chapterEditionService.getChapterEditions).mockResolvedValue([
+      edition({ languageCode: 'en', status: 'InReview' }),
+      edition({ languageCode: 'ja', status: 'Draft' }),
+    ]);
+
+    renderTab(
+      {},
+      '/workspaces/ws-1/series/ser-ksg/production?chapter=ch-12&tab=translations&lang=en&page=2',
+    );
+
+    // Chờ bản dịch Tiếng Anh nạp xong hoàn toàn
+    expect(await screen.findByText(/gốc Tiếng Việt → Tiếng Anh/)).toBeInTheDocument();
+
+    // Tìm tab Tiếng Nhật
+    const jaTab = screen.getByRole('tab', { name: /Tiếng Nhật|Japanese|ja/i });
+    fireEvent.click(jaTab);
+
+    // Sau khi đổi ngôn ngữ, lang=ja và page cũ (page=2) bị xoá khỏi URL
+    await waitFor(() => {
+      const locationText = screen.getByTestId('location').textContent ?? '';
+      expect(locationText).toContain('lang=ja');
+      expect(locationText).not.toContain('page=2');
+    });
+  });
 });

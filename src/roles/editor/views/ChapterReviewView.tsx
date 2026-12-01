@@ -65,7 +65,8 @@ import {
   isReopenConflictError,
 } from '@/shared/features/collaboration/ReopenStageTaskForm';
 import { Modal, PageHeader } from '@/shared/ui';
-import { buildChapterScrollReviewUrl } from '@/app/routePaths';
+import { ReasonForm } from '@/shared/components/ReasonForm';
+import { buildChapterScrollReviewUrl, buildEditorProductionUrl } from '@/app/routePaths';
 import {
   Box,
   CHECKLIST_ITEMS,
@@ -155,6 +156,11 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
   const [findings, setFindings] = useState<ConsistencyFindingDto[]>([]);
   const [visualReport, setVisualReport] = useState<VisualConsistencyReportDto | null>(null);
   const [visualThreshold, setVisualThreshold] = useState<number>(0.75);
+  const [reopenPromptCrId, setReopenPromptCrId] = useState<string | null>(null);
+  const [triagePrompt, setTriagePrompt] = useState<{
+    finding: ConsistencyFindingDto;
+    decision: 'Ignored' | 'NeedsClarification';
+  } | null>(null);
 
   // Active Page Details (panels, elements, composite)
   const [activePanels, setActivePanels] = useState<PanelDto[]>([]);
@@ -1160,19 +1166,22 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
   };
 
   // Handle Reopen Change Request
-  const handleReopenChangeRequest = async (crId: string) => {
-    const reason = window.prompt(t('chapterReview.prompts.reopenReason'));
+  const handleReopenChangeRequest = async (crId: string, reason: string) => {
     if (!reason || !reason.trim()) return;
     try {
+      setActionBusy(true);
       await assignmentService.reopenChangeRequest(chapterId, crId, reason.trim());
       toast(t('chapterReview.toast.reopenedCrTitle'), t('chapterReview.toast.reopenedCrDesc'));
       const crs = await assignmentService.getChangeRequests(chapterId);
       setChangeRequests(crs);
+      setReopenPromptCrId(null);
     } catch (err: any) {
       toast(
         t('chapterReview.toast.errorTitle'),
         extractError(err, t('chapterReview.toast.reopenErrorDesc')),
       );
+    } finally {
+      setActionBusy(false);
     }
   };
 
@@ -1257,22 +1266,25 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
   const handleTriageFinding = async (
     f: ConsistencyFindingDto,
     decision: 'Confirmed' | 'Rejected' | 'Ignored' | 'NeedsClarification',
+    note?: string,
   ) => {
-    let note: string | undefined = undefined;
-    if (decision === 'Ignored' || decision === 'NeedsClarification') {
-      note = window.prompt(t('chapterReview.prompts.triageReason', { decision })) || undefined;
-      if (!note) return;
+    if ((decision === 'Ignored' || decision === 'NeedsClarification') && (!note || !note.trim())) {
+      return;
     }
     try {
-      await assignmentService.triageConsistencyFinding(chapterId, f.id, decision, note);
+      setActionBusy(true);
+      await assignmentService.triageConsistencyFinding(chapterId, f.id, decision, note?.trim());
       toast(t('chapterReview.toast.triagedTitle'), `Finding ${f.ruleCode} -> ${decision}`);
       const updated = await assignmentService.getConsistencyFindings(chapterId);
       setFindings(updated);
+      setTriagePrompt(null);
     } catch (err: any) {
       toast(
         t('chapterReview.toast.errorTitle'),
         extractError(err, t('chapterReview.toast.triageErrorDesc')),
       );
+    } finally {
+      setActionBusy(false);
     }
   };
 
@@ -1570,7 +1582,14 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
 
             {effectiveWsId && seriesId && chapterId && (
               <Link
-                to={buildChapterScrollReviewUrl(effectiveWsId, seriesId, chapterId)}
+                to={
+                  String(effectiveRole || '').toUpperCase() === 'EDITOR'
+                    ? buildEditorProductionUrl(effectiveWsId, seriesId, {
+                        chapterId,
+                        tab: 'review',
+                      })
+                    : buildChapterScrollReviewUrl(effectiveWsId, seriesId, chapterId)
+                }
                 data-testid='open-chapter-scroll-review'
                 className='px-3 py-1.5 flex items-center gap-1.5 border border-orange-200 bg-orange-50 hover:bg-orange-100 text-orange-800 text-xs font-semibold rounded-full shadow-xs transition-colors shrink-0'
               >
@@ -2772,7 +2791,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                                     <div className='pt-2 border-t border-stone-100 flex items-center justify-end gap-2'>
                                       <button
                                         type='button'
-                                        onClick={() => void handleReopenChangeRequest(cr.id)}
+                                        onClick={() => setReopenPromptCrId(cr.id)}
                                         className='px-2 py-1 rounded bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold cursor-pointer'
                                       >
                                         {t('chapterReview.reopenBtn')}
@@ -2786,6 +2805,18 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                                         {t('chapterReview.verifyBtn')}
                                       </button>
                                     </div>
+                                  )}
+                                  {reopenPromptCrId === cr.id && (
+                                    <ReasonForm
+                                      label={t('chapterReview.prompts.reopenReason')}
+                                      confirmLabel={t('chapterReview.reopenBtn')}
+                                      busy={actionBusy}
+                                      tone='danger'
+                                      onCancel={() => setReopenPromptCrId(null)}
+                                      onConfirm={(reason) =>
+                                        void handleReopenChangeRequest(cr.id, reason)
+                                      }
+                                    />
                                   )}
                                 </div>
                               );
@@ -2916,7 +2947,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                             </button>
                             <button
                               type='button'
-                              onClick={() => void handleTriageFinding(f, 'Ignored')}
+                              onClick={() => setTriagePrompt({ finding: f, decision: 'Ignored' })}
                               className='p-1 rounded text-purple-600 hover:bg-purple-50 cursor-pointer'
                               title={t('chapterReview.triageIgnoreTitle')}
                             >
@@ -2924,13 +2955,33 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                             </button>
                             <button
                               type='button'
-                              onClick={() => void handleTriageFinding(f, 'NeedsClarification')}
+                              onClick={() =>
+                                setTriagePrompt({ finding: f, decision: 'NeedsClarification' })
+                              }
                               className='p-1 rounded text-amber-600 hover:bg-amber-50 cursor-pointer'
                               title={t('chapterReview.triageClarifyTitle')}
                             >
                               <HelpCircle className='w-4 h-4' />
                             </button>
                           </div>
+                        )}
+                        {triagePrompt?.finding.id === f.id && (
+                          <ReasonForm
+                            label={t('chapterReview.prompts.triageReason', {
+                              decision: triagePrompt.decision,
+                            })}
+                            confirmLabel={
+                              triagePrompt.decision === 'Ignored'
+                                ? t('chapterReview.triageIgnoreTitle')
+                                : t('chapterReview.triageClarifyTitle')
+                            }
+                            busy={actionBusy}
+                            tone='neutral'
+                            onCancel={() => setTriagePrompt(null)}
+                            onConfirm={(reason) =>
+                              void handleTriageFinding(f, triagePrompt.decision, reason)
+                            }
+                          />
                         )}
                       </div>
                     ))}

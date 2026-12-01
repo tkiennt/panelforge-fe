@@ -9,12 +9,16 @@ import * as editorHooks from '@/roles/editor/hooks/useEditorQueue';
 import { seriesService } from '@/services/series.service';
 import * as pendingAdapter from '@/services/pending/editorDashboard.adapter';
 
-vi.mock('@/services/series.service', () => ({
-  seriesService: {
-    getSeriesList: vi.fn(),
-    getSeriesProgress: vi.fn(),
-  },
-}));
+vi.mock('@/services/series.service', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/services/series.service')>();
+  return {
+    ...actual,
+    seriesService: {
+      getSeriesList: vi.fn(),
+      getSeriesProgress: vi.fn(),
+    },
+  };
+});
 
 vi.mock('@/services/pending/editorDashboard.adapter', () => ({
   getChangeRequestReasons: vi.fn(),
@@ -208,7 +212,7 @@ describe('E01 · EditorStudioOverview', () => {
     expect(await screen.findByTestId('editor-series-card-ser-ksg')).toBeInTheDocument();
   });
 
-  it('vẫn dựng KPI tranh luận và panel lý do khi endpoint chưa có, hiện trạng thái rỗng', async () => {
+  it('ẩn KPI tranh luận khi null và ẩn panel lý do khi rỗng', async () => {
     vi.mocked(pendingAdapter.getChangeRequestReasons).mockResolvedValue([]);
 
     renderView({
@@ -216,14 +220,13 @@ describe('E01 · EditorStudioOverview', () => {
       avgReviewHours: null,
     });
 
-    expect(screen.getByTestId('kpi-disputed')).toHaveTextContent('—');
+    expect(screen.queryByTestId('kpi-disputed')).not.toBeInTheDocument();
     expect(screen.getByTestId('kpi-avg-hours')).toHaveTextContent('—');
     expect(screen.getByTestId('panel-processed-by-day')).toBeInTheDocument();
-    expect(await screen.findByTestId('panel-reasons')).toBeInTheDocument();
-    expect(screen.queryByTestId('reasons-bar-list')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('panel-reasons')).not.toBeInTheDocument();
   });
 
-  it('sắp xếp "Làm ngay" theo chờ lâu nhất trước và link WaitChip trỏ đúng target', () => {
+  it('sắp xếp "Làm ngay" theo chờ lâu nhất trước và link dòng trỏ đúng target, wait chip là span', () => {
     renderView();
 
     const doNowList = screen.getByTestId('do-now-list');
@@ -234,12 +237,15 @@ describe('E01 · EditorStudioOverview', () => {
     expect(items[0]).toHaveTextContent('Kai');
     expect(items[1]).toHaveTextContent('Ch.12 · Tr.1–3');
 
-    // WaitChip trỏ đúng href (E05 cho Bible)
-    const chip1 = screen.getByTestId('wait-chip-0');
-    expect(chip1).toHaveAttribute(
+    // Dòng "Làm ngay" là thẻ Link (a) trỏ đúng href (E05 cho Bible)
+    expect(items[0]).toHaveAttribute(
       'href',
       expect.stringContaining('/workspaces/ws-test-1/series/ser-ksg/bible?entry=kai-1'),
     );
+
+    // Wait chip là span
+    const chip1 = screen.getByTestId('wait-chip-0');
+    expect(chip1.tagName.toLowerCase()).toBe('span');
   });
 
   it('không có nút hay hành động quản trị của Producer', () => {

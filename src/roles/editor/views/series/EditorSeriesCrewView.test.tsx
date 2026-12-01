@@ -4,6 +4,7 @@ import { screen, within } from '@testing-library/react';
 import { EditorSeriesCrewView } from './EditorSeriesCrewView';
 import {
   seriesService,
+  SeriesRequestError,
   type SeriesDetailDto,
   type SeriesMemberDto,
 } from '@/services/series.service';
@@ -20,9 +21,17 @@ import {
   renderWithProviders,
 } from '@/roles/editor/test-utils';
 
-vi.mock('@/services/series.service', () => ({
-  seriesService: { getSeriesById: vi.fn(), getSeriesMembers: vi.fn() },
-}));
+vi.mock('@/services/series.service', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/services/series.service')>();
+  return {
+    ...actual,
+    seriesService: {
+      getSeriesById: vi.fn(),
+      getSeriesMembers: vi.fn(),
+      getSeriesProgress: vi.fn(),
+    },
+  };
+});
 vi.mock('@/services/chapter.service', () => ({
   chapterService: { getChaptersBySeries: vi.fn(), getChapterReadiness: vi.fn() },
 }));
@@ -82,8 +91,31 @@ const lot = (overrides: Partial<StageTaskLotDto> & { id: string }): StageTaskLot
 const grid: TaskGridDto = {
   chapterId: 'ch-12',
   stages: [],
-  pages: [],
-  tasks: [],
+  pages: Array.from({ length: 28 }, (_, i) => ({ id: `p-${i + 1}`, pageNumber: i + 1 })),
+  tasks: [
+    ...Array.from({ length: 24 }, (_, i) => ({
+      id: `task-1-${i + 1}`,
+      pipelineStageId: 'stg-sketch',
+      assigneeUserId: 'artist-1',
+      pageId: `p-${i + 1}`,
+      lotId: 'lot-1',
+      status: 'Active' as any,
+      isInputOutdated: false,
+      isStartable: true,
+      rowVersion: 1,
+    })),
+    ...Array.from({ length: 4 }, (_, i) => ({
+      id: `task-2-${i + 1}`,
+      pipelineStageId: 'stg-sketch',
+      assigneeUserId: 'artist-1',
+      pageId: `p-${i + 25}`,
+      lotId: 'lot-2',
+      status: 'Active' as any,
+      isInputOutdated: false,
+      isStartable: true,
+      rowVersion: 1,
+    })),
+  ],
   lots: [
     lot({ id: 'lot-1' }),
     lot({ id: 'lot-2', taskCount: 4, approvedCount: 0, isOverdue: true }),
@@ -104,6 +136,7 @@ describe('E06 · EditorSeriesCrewView (chỉ xem)', () => {
       member('artist-1', 'Minh Anh', 'Artist'),
       member('writer-1', 'Thảo My', 'Writer'),
     ]);
+    vi.mocked(seriesService.getSeriesProgress).mockResolvedValue({ workload: [] } as any);
     vi.mocked(pipelineService.getSeriesPipeline).mockResolvedValue(pipeline);
     vi.mocked(chapterService.getChaptersBySeries).mockResolvedValue(
       paged([
@@ -151,9 +184,15 @@ describe('E06 · EditorSeriesCrewView (chỉ xem)', () => {
     renderView();
     const row = (await screen.findByText('Minh Anh')).closest('tr')!;
     expect(screen.getByRole('columnheader', { name: /Ch\.12/ })).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('columnheader', { name: /Ch\.12/ })).getByRole('link'),
+    ).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: /Ch\.13/ })).toBeInTheDocument();
     expect(screen.queryByRole('columnheader', { name: /Ch\.10/ })).not.toBeInTheDocument();
-    expect(await within(row).findByText('Phác thảo · 24 ô, Phác thảo · 4 ô')).toBeInTheDocument();
+    expect(within(row).getByText('Họa sĩ')).toBeInTheDocument();
+    expect(
+      await within(row).findByText('Phác thảo · Tr.1–24, Phác thảo · Tr.25–28'),
+    ).toBeInTheDocument();
     // open = (24-20) + (4-0) = 8; 1 lô trễ
     expect(within(row).getByText('8')).toBeInTheDocument();
     expect(within(row).getByText('1 trễ')).toBeInTheDocument();
@@ -176,5 +215,16 @@ describe('E06 · EditorSeriesCrewView (chỉ xem)', () => {
     await screen.findByText('Minh Anh');
     await screen.findByText('8');
     expect(screen.queryByText(/chưa phân công đủ/)).not.toBeInTheDocument();
+  });
+
+  it('getSeriesProgress reject với lỗi có status: 403 → không có panel khối lượng, không có Alert', async () => {
+    vi.mocked(seriesService.getSeriesProgress).mockRejectedValueOnce(
+      new SeriesRequestError('Forbidden', 403),
+    );
+    renderView();
+    await screen.findByText('Minh Anh');
+    expect(screen.queryByTestId('editor-workload')).not.toBeInTheDocument();
+    expect(screen.queryByText('Khối lượng theo người')).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });

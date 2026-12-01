@@ -733,6 +733,30 @@ export const assignmentService = {
   },
 
   /**
+   * Bác phản đối, giữ yêu cầu sửa mở (POST /api/chapters/{chapterId}/change-requests/{changeRequestId}/keep)
+   */
+  keepChangeRequest: async (
+    chapterId: string,
+    changeRequestId: string,
+    reason: string,
+  ): Promise<ChangeRequestDto> => {
+    try {
+      const response = await axiosClient.post(
+        `/chapters/${chapterId}/change-requests/${changeRequestId}/keep`,
+        { reason },
+      );
+      return response.data;
+    } catch (error: unknown) {
+      // Giữ status để màn duyệt xử lý riêng 409 (tải lại) và 403 (hiện lý do)
+      const wrapped: Error & { status?: number } = new Error(
+        extractError(error, translate('errors.services.assignment.keepChangeRequestFailed')),
+      );
+      wrapped.status = (error as { response?: { status?: number } })?.response?.status;
+      throw wrapped;
+    }
+  },
+
+  /**
    * B4 / BR-40: Người chịu trách nhiệm phản đối Change Request (POST /api/chapters/{chapterId}/change-requests/{changeRequestId}/object)
    */
   objectChangeRequest: async (
@@ -795,6 +819,12 @@ export const assignmentService = {
         extractError(error, translate('errors.services.assignment.runConsistencyCheckFailed')),
       );
     }
+  },
+
+  /** CF3: như getConsistencyFindings nhưng để lỗi nổi lên (màn cần Alert + thử lại). */
+  fetchConsistencyFindings: async (chapterId: string): Promise<ConsistencyFindingDto[]> => {
+    const response = await axiosClient.get(`/chapters/${chapterId}/consistency-findings`);
+    return response.data || [];
   },
 
   /** CF3: finding của chương (GET /api/chapters/{chapterId}/consistency-findings) */

@@ -1,4 +1,5 @@
 {
+  "chapterShort": "Ch.",
   "retry": "Retry",
   "loading": "Loading...",
   "error": "Error",
@@ -214,8 +215,16 @@
     "agreeCloseDefaultReason": "Agree with objection",
     "agreeClosePrompt": "Reason for agreeing to close",
     "keepCrBtn": "Keep request",
-    "keepCrPrompt": "Response to keep request",
-    "keepNotSupported": "Keep request feature is not yet supported on the system",
+    "keepCrPrompt": "Reason for keeping the request",
+    "keepCrSuccess": "Change request kept",
+    "keepCrError": "Could not keep the change request",
+    "keepCrDisabledHint": "To keep the request, reply in a note and wait for the Producer to decide.",
+    "rejectCrError": "Could not reject the change request",
+    "verifyCrError": "Could not verify the change request",
+    "reopenCrError": "Could not reopen the change request",
+    "triageError": "Could not update the finding triage",
+    "changeRequestsListHeading": "Change requests",
+    "disputeRoundLabel": "Dispute round {round}",
     "verifyCrBtn": "Pass, close",
     "verifyDefaultNote": "Pass",
     "reopenCrBtn": "Not passed",
@@ -245,13 +254,40 @@
     "sketchCaption": "Approved sketch",
     "regionOutsidePanel": "The marked area must be inside a panel",
     "removeRegion": "Remove area in panel {panel}",
-    "regionChip": "Area K{panel} ×"
+    "regionChip": "Area K{panel} ×",
+    "pageNotes": {
+      "title": "Page notes ({count})",
+      "empty": "No notes for this page yet.",
+      "loadError": "Could not load page notes",
+      "resolveBtn": "Seen, close",
+      "reopenBtn": "Reopen",
+      "reworkBtn": "Turn into change request",
+      "reworkPrompt": "Reason for the change request",
+      "reworkTarget": "Task to rework",
+      "resolveSuccess": "Note closed",
+      "reopenSuccess": "Note reopened",
+      "reworkSuccess": "Note turned into a change request",
+      "actionError": "Could not update the note",
+      "stripOpen": " · {count} open notes"
+    },
+    "unsavedDraft": {
+      "title": "Leave with an unsent draft?",
+      "description": "The change request draft stays saved on this device; it just has not been sent yet. You can come back and send it later.",
+      "confirm": "Leave anyway",
+      "cancel": "Stay"
+    },
+    "shortcutsHint": "Shortcuts: ←/→ or K/J change page · N next page to review · 1/2/3 view mode",
+    "approveSuccessTitle": "Page approved",
+    "conflictNotice": "Data just changed and was reloaded",
+    "requestChangesSuccessTitle": "Change request sent"
   },
   "tabs": {
     "script": "Script",
     "pipeline": "Pipeline",
     "review": "Page Review",
-    "translations": "Translations"
+    "translations": "Translations",
+    "read": "Read chapter",
+    "grid": "Assignments"
   },
   "canvas": {
     "title": "Panel Layout",
@@ -2889,7 +2925,24 @@
     "otherErasLabel": "Other eras",
     "selectACharacter": "Select a character to view Bible details.",
     "entriesUsedInChapter": "Entries used in Ch.{number}",
-    "emptyOtherCategory": "Ch.{number} does not use any {type} entries."
+    "emptyOtherCategory": "Ch.{number} does not use any {type} entries.",
+    "locationGeneral": "General comment",
+    "locationRow": "Page {page} · Panel {panel}",
+    "locationPage": "Page {page}",
+    "versionOption": "Version {n} · {date}",
+    "commentWithdrawn": "Comment withdrawn",
+    "withdrawFailed": "Could not withdraw the comment",
+    "checkFailed": "Could not run the consistency check",
+    "triageFailed": "Could not save the triage",
+    "versionLabel": "Version",
+    "viewModeAria": "Script view",
+    "viewRead": "Submission",
+    "viewCompare": "Compare with previous submission",
+    "versionsError": "Could not load script versions",
+    "oldVersionNotice": "Viewing an older submission · comments only on the latest one.",
+    "checksTitle": "Consistency check · {count} open",
+    "checksTitlePlain": "Consistency check",
+    "findingsError": "Could not load check results"
   },
   "scriptBible": {
     "castError": "Could not load the chapter cast",
@@ -2980,7 +3033,17 @@
     "emptyCategory": "No entries yet",
     "waitingYou": "Waiting for you",
     "readOnlySubtitle": "{series} · read only",
-    "waitingEditor": "Awaiting Editor"
+    "waitingEditor": "Awaiting Editor",
+    "searchPlaceholder": "Search by name or code",
+    "clearSearch": "Clear search",
+    "noMatch": "No matching entries",
+    "eraCount_one": "{count} era",
+    "eraCount_other": "{count} eras",
+    "erasAria": "Character eras",
+    "eraPending": "pending",
+    "historyTitle": "Version history",
+    "historyError": "Couldn't load version history",
+    "historyEmpty": "No versions yet"
   },
   "seriesOverview": {
     "direction": {
@@ -3002,7 +3065,9 @@
       "openCr": "Open change requests",
       "disputed": "Disputed",
       "avgRound": "Average revision round",
-      "avgRoundNote": "across open requests"
+      "avgRoundNote": "across open requests",
+      "statsError": "Could not load review stats",
+      "wholeSeriesNote": "counted for the whole series"
     },
     "allHandled": "All handled",
     "kind": {
@@ -3024,7 +3089,16 @@
       "BIBLE": "Series Bible",
       "SETUP": "Assignments"
     },
-    "throughput": "Pages finished per week · approved",
+    "weeklyDecisions": "Review decisions per week · 4 weeks",
+    "approved": "Approved",
+    "rejected": "Returned",
+    "sortAria": "Sort chapters",
+    "sort": {
+      "number": "Chapter",
+      "due": "Due",
+      "waiting": "Waiting for you",
+      "phase": "Phase"
+    },
     "noData": "No data yet",
     "reasons": "Change request reasons · this month",
     "chaptersTitle": "Chapters in progress · click to open",
@@ -3047,7 +3121,19 @@
     "openWork": "Open work",
     "lot": "{stage} · {n} cells",
     "overdue": "{n} overdue",
-    "missingSetup": "{list} not fully assigned."
+    "missingSetup": "{list} not fully assigned.",
+    "chapterShort": "Ch.{number}",
+    "lotPages": "{stage} · p.{pages}",
+    "emptyTitle": "This series has no members yet",
+    "emptyDesc": "The producer adds members and assigns work on the series Crew screen.",
+    "workloadTitle": "Workload by person",
+    "workloadNote": "whole series",
+    "workloadError": "Could not load workload",
+    "workloadEmpty": "No work assigned yet",
+    "colRole": "Role",
+    "colOverdue": "Overdue",
+    "colWaitingReview": "Awaiting review",
+    "colDone": "Done"
   },
   "schedule": {
     "title": "Schedule",
@@ -3062,7 +3148,13 @@
     "noAttention": "No chapters due soon",
     "due": "Due {date}",
     "nothingForYou": "Nothing waiting for you",
-    "waitingForYou": "{n} items waiting for you"
+    "waitingForYou": "{n} items waiting for you",
+    "allSeries": "All series",
+    "filterSeriesAria": "Filter schedule by series",
+    "unknownSeries": "This series is not one you review",
+    "noChapters": "No chapters in progress",
+    "seriesChaptersError": "Could not load chapters for {series}",
+    "chapterShort": "Ch.{number}"
   },
   "chapterProduction": {
     "title": "Chapter Production",
@@ -3195,7 +3287,10 @@
     "assignSuccessTitle": "Assignment updated",
     "assignSuccessDesc": "Assigned {count} tasks to {name}",
     "conflictTitle": "Data conflict",
-    "conflictDesc": "Task grid was updated by someone else. Reloading..."
+    "conflictDesc": "Task grid was updated by someone else. Reloading...",
+    "loading": "Loading task grid...",
+    "unassigned": "Unassigned",
+    "dueOn": "Due {date}"
   },
   "readTab": {
     "noPagesTitle": "Chapter {number} has no drawn pages yet.",
@@ -3244,7 +3339,10 @@
     "noPages": "No pages in this chapter yet.",
     "panelUnknown": "Panel",
     "errorLabel": "Error",
-    "editorRole": "Editor"
+    "editorRole": "Editor",
+    "commentStatusOpen": "Open",
+    "commentStatusResolved": "Closed",
+    "commentStatusConverted": "Turned into change request"
   },
   "historyDrawer": {
     "title": "History · Ch.{number}",
@@ -3264,7 +3362,8 @@
     "closeAria": "Close",
     "accepted": "accepted",
     "loadError": "Failed to load history",
-    "retryBtn": "Retry"
+    "retryBtn": "Retry",
+    "filterAria": "Filter event type"
   },
   "postTab": {
     "notReachedTitle": "Chapter {number} has not reached post-production.",
@@ -3786,5 +3885,9 @@
     "approvedEditConfirm": "Edit anyway",
     "kCode": "K{n}",
     "sfxChip": "SFX"
-  }
+  },
+  "progressErrorTitle": "Could not load chapter progress",
+  "previewFeedbackButton": "Preview feedback",
+  "previewFeedbackButtonCount": "Preview feedback ({count})",
+  "previewFeedbackError": "Could not load preview feedback"
 }

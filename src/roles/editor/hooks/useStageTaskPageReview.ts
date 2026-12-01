@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useMemo, useCallback } from 'react';
 import { useQuery, useQueries, useQueryClient } from '@tanstack/react-query';
 import { assignmentService, extractError } from '@/services/assignment.service';
-import { EDITOR_DASHBOARD_QUERY_KEY } from './useEditorQueue';
+import { EDITOR_DASHBOARD_QUERY_KEY, getSeriesReviewStatsQueryKey } from './useEditorQueue';
 import {
   getApprovablePageTasks,
   getTargetTaskForLayer,
@@ -418,6 +418,12 @@ export function useStageTaskPageReview({
   const draftsRef = useRef(draftsByTaskSubLayer);
   draftsRef.current = draftsByTaskSubLayer;
 
+  // Nháp nạp lại từ localStorage không tính là "đang sửa": chỉ hỏi khi người dùng sửa nháp trong lần mở trang này
+  const [isDraftTouched, setIsDraftTouched] = useState(false);
+  useEffect(() => {
+    setIsDraftTouched(false);
+  }, [chapterId, pageId]);
+
   const currentDraftKey =
     targetTask && targetTaskSubmissionId
       ? `${targetTask.id}:${targetTaskSubmissionId}:${selectedLayer}`
@@ -458,6 +464,7 @@ export function useStageTaskPageReview({
       draftsRef.current = { ...draftsRef.current, [currentDraftKey]: nextDraft };
       // Ghi localStorage ngoài hàm cập nhật state
       savePageDraft(targetTask.id, targetTaskSubmissionId, { ...nextDraft, layer: selectedLayer });
+      setIsDraftTouched(true);
       setDraftsByTaskSubLayer((prev) => ({ ...prev, [currentDraftKey]: nextDraft }));
     },
     [targetTask, targetTaskSubmissionId, currentDraftKey, currentDraft, selectedLayer],
@@ -729,6 +736,9 @@ export function useStageTaskPageReview({
           seriesId
             ? queryClient.invalidateQueries({ queryKey: ['series-progress', seriesId] })
             : Promise.resolve(),
+          seriesId
+            ? queryClient.invalidateQueries({ queryKey: getSeriesReviewStatsQueryKey(seriesId) })
+            : Promise.resolve(),
           workspaceId
             ? queryClient.invalidateQueries({ queryKey: [EDITOR_DASHBOARD_QUERY_KEY, workspaceId] })
             : Promise.resolve(),
@@ -870,6 +880,7 @@ export function useStageTaskPageReview({
       const isStillOnInitialPage = currentPageRef.current === initialPageNumber;
 
       if (isStillOnInitialPage) {
+        setIsDraftTouched(false);
         if (targetTaskSubmissionId) {
           clearPageDraft(targetTaskId, targetTaskSubmissionId);
         }
@@ -899,6 +910,9 @@ export function useStageTaskPageReview({
           }),
           seriesId
             ? queryClient.invalidateQueries({ queryKey: ['series-progress', seriesId] })
+            : Promise.resolve(),
+          seriesId
+            ? queryClient.invalidateQueries({ queryKey: getSeriesReviewStatsQueryKey(seriesId) })
             : Promise.resolve(),
           workspaceId
             ? queryClient.invalidateQueries({ queryKey: [EDITOR_DASHBOARD_QUERY_KEY, workspaceId] })
@@ -997,6 +1011,8 @@ export function useStageTaskPageReview({
     onRemoveRegion: handleRemoveRegion,
     comment,
     setComment: handleCommentChange,
+    /** Nháp yêu cầu sửa của trang được sửa trong lần mở này và chưa gửi (hỏi trước khi rời trang). */
+    isDirty: isDraftTouched && hasUnsubmittedDraft,
     targetTask,
     targetTaskResult,
     targetTaskSubmissionId,

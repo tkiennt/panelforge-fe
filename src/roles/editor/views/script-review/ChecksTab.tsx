@@ -34,7 +34,8 @@ interface ChecksTabProps {
   onFindingToComment: (finding: ConsistencyFindingDto) => void;
   openComments?: number;
   onOpenEntities?: () => void;
-  onFreeze: () => void;
+  /** Chỉ Producer bắt đầu sản xuất; bỏ trống thì không hiện nút. */
+  onFreeze?: () => void;
 }
 
 const OPEN_FINDING = new Set(OPEN_FINDING_STATUSES);
@@ -302,7 +303,7 @@ export const ChecksTab: React.FC<ChecksTabProps> = ({
           </p>
         )}
 
-        {isProducer && !isFrozen && (
+        {isProducer && onFreeze && !isFrozen && (
           <div className='mt-2'>
             {openComments !== undefined && openComments > 0 && (
               <p

@@ -14,6 +14,9 @@ import {
   type ChapterProductionPhase,
 } from '@/shared/lib/productionPhase';
 import type { ProductionTab } from '@/app/routePaths';
+import { mapGridTaskStatus } from '@/shared/lib/taskGridSelection';
+
+export { mapGridTaskStatus };
 
 export interface ProducerChapterInfo {
   chapter: ChapterDto;
@@ -272,30 +275,6 @@ export function resolveProductionSelection({
     tab: nextTab,
     shouldClearPageAndStage: isChapterChanged,
   };
-}
-
-/**
- * Ánh xạ trạng thái ô lưới (StageTaskStatus) -> TaskStatus (todo, doing, review, fix, done).
- * Được định nghĩa tập trung để prod-03 và prod-04 dùng lại.
- */
-export function mapGridTaskStatus(status?: string | null): TaskStatus {
-  if (!status) return 'todo';
-  switch (status) {
-    case 'Approved':
-      return 'done';
-    case 'Submitted':
-    case 'UnderReview':
-      return 'review';
-    case 'InProgress':
-      return 'doing';
-    case 'ReworkRequired':
-      return 'fix';
-    case 'Unassigned':
-    case 'Assigned':
-    case 'Cancelled':
-    default:
-      return 'todo';
-  }
 }
 
 export interface PipelineStageSummary {

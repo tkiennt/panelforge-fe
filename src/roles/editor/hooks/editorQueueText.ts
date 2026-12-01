@@ -62,6 +62,19 @@ export function describeQueueItem(
     return text;
   };
 
+  if (item.waitingReason === 'changeRequestOpen') {
+    return {
+      title: tr(
+        'changeRequestOpenTitle',
+        { chapter: item.chapterNumber ?? 0 },
+        `Ch.${item.chapterNumber} · Yêu cầu sửa`,
+      ),
+      subtitle: item.fromUserName
+        ? tr('waitingFixBy', { name: item.fromUserName }, `Chờ ${item.fromUserName} sửa`)
+        : tr('waitingFix', undefined, 'Chờ người nhận sửa'),
+    };
+  }
+
   switch (item.kind) {
     case 'Bible': {
       let title = item.entryName || tr('bibleDefaultTitle', undefined, 'Mục thiết lập');

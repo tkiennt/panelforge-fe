@@ -23,9 +23,26 @@ import {
 vi.mock('@/services/auth.service', () => ({
   authService: { getMe: vi.fn() },
 }));
-vi.mock('@/services/series.service', () => ({
-  seriesService: { getSeriesById: vi.fn(), getSeriesProgress: vi.fn() },
-}));
+vi.mock('@/services/series.service', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/services/series.service')>();
+  return {
+    ...actual,
+    seriesService: { getSeriesById: vi.fn(), getSeriesProgress: vi.fn() },
+  };
+});
+vi.mock('@/services/assignment.service', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/services/assignment.service')>();
+  return {
+    ...actual,
+    assignmentService: {
+      getSeriesReviewStats: vi.fn().mockResolvedValue({
+        seriesId: 'ser-ksg',
+        chapters: [],
+        decisions: [],
+      }),
+    },
+  };
+});
 vi.mock('@/services/chapter.service', () => ({
   chapterService: { getChapterReadiness: vi.fn() },
 }));

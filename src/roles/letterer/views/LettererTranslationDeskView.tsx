@@ -913,7 +913,9 @@ export default function LettererTranslationDeskView() {
           isOpen={isHistoryOpen}
           onClose={() => setIsHistoryOpen(false)}
           seriesId={seriesId}
-          chapter={frame.chapter}
+          chapterId={frame.chapter.id}
+          chapterNumber={frame.chapter.chapterNumber}
+          chapterTitle={frame.chapter.title}
         />
       )}
     </>

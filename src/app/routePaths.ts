@@ -87,8 +87,10 @@ export const buildEditorProductionUrl = (
   seriesId: string,
   params?: {
     chapterId?: string;
-    tab?: 'script' | 'pipeline' | 'review' | 'translations' | string;
+    tab?: 'script' | 'pipeline' | 'review' | 'read' | 'translations' | string;
     page?: number | string;
+    /** Trang theo id (link thông báo); màn sản xuất đổi ra ?page= khi đã tải trang. */
+    pageId?: string;
     lang?: string;
     sub?: string;
   },
@@ -97,6 +99,7 @@ export const buildEditorProductionUrl = (
   if (params?.chapterId) query.set('chapter', params.chapterId);
   if (params?.tab) query.set('tab', params.tab);
   if (params?.page !== undefined && params?.page !== null) query.set('page', String(params.page));
+  if (params?.pageId) query.set('pageId', params.pageId);
   if (params?.lang) query.set('lang', params.lang);
   if (params?.sub) query.set('sub', params.sub);
   const qStr = query.toString();

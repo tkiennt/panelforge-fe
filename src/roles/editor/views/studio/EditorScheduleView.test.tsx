@@ -125,21 +125,21 @@ describe('E03 · EditorScheduleView (lịch hạn chỉ xem)', () => {
     await screen.findByText('Ch.12 · Cơn bão đầu mùa');
 
     expect(screen.getByText(/chỉ xem/i)).toBeInTheDocument();
-    // Không có button nào ngoài Thử lại (chỉ xuất hiện khi lỗi): toàn bộ là link điều hướng.
-    expect(screen.queryAllByRole('button')).toHaveLength(0);
+    // Gantt chung dùng button cho chương điều hướng; không có nút sửa hạn hay kéo thả
+    expect(screen.queryByRole('button', { name: /sửa hạn|đổi hạn/i })).not.toBeInTheDocument();
     expect(document.querySelector('[draggable="true"]')).toBeNull();
   });
 
   it('gắn chip Trễ / ≤ 7 ngày và đưa chương vào Cần chú ý kèm tình trạng góc nhìn Editor', async () => {
     renderView();
     const ch12 = await screen.findByText('Ch.12 · Cơn bão đầu mùa');
-    expect(within(ch12.closest('a')!).getByText('≤ 7 ngày')).toBeInTheDocument();
+    expect(within(ch12.closest('button')!).getByText('≤ 7 ngày')).toBeInTheDocument();
     const ch11 = screen.getByText('Ch.11 · Lời thề');
-    expect(within(ch11.closest('a')!).getByText('Trễ')).toBeInTheDocument();
+    expect(within(ch11.closest('button')!).getByText('Trễ')).toBeInTheDocument();
 
-    expect(screen.getByText('Kiếm Sĩ Gió · Ch.12')).toBeInTheDocument();
-    expect(screen.getByText('Kiếm Sĩ Gió · Ch.11')).toBeInTheDocument();
-    expect(screen.queryByText('Kiếm Sĩ Gió · Ch.13')).not.toBeInTheDocument();
+    expect(screen.getByText(/Kiếm Sĩ Gió · Ch\.12/)).toBeInTheDocument();
+    expect(screen.getByText(/Kiếm Sĩ Gió · Ch\.11/)).toBeInTheDocument();
+    expect(screen.queryByText(/Kiếm Sĩ Gió · Ch\.13/)).not.toBeInTheDocument();
     expect(screen.getByText(/1 mục chờ bạn/)).toBeInTheDocument();
   });
 

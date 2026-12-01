@@ -1,19 +1,25 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery, useQueries } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { getStoredCurrentUserId } from '@/types/workspace';
-import { seriesService, type SeriesProgressDto } from '@/services/series.service';
+import {
+  isForbiddenError,
+  retryUnlessForbidden,
+  seriesService,
+  type SeriesProgressDto,
+} from '@/services/series.service';
 import {
   pickCurrentChapter,
   stageCountsOf,
   phasePercents,
   isUnpublished,
 } from '@/roles/editor/utils/chapterProgress';
-import { formatDate } from '@/shared/ui/dashboard/format';
+import { formatDate, formatRelativeWait } from '@/shared/ui/dashboard/format';
 import { useEditorQueue, filterEditorSeries, describeQueueItem } from '@/roles/editor/hooks';
 import { targetToHref } from '@/roles/editor/utils/targetToHref';
+import { buildEditorProductionUrl, buildEditorReviewQueueUrl } from '@/app/routePaths';
 import { getChangeRequestReasons } from '@/services/pending/editorDashboard.adapter';
 import {
   KpiCard,
@@ -23,7 +29,6 @@ import {
   StageLegend,
   StackedBarChart,
   HBarList,
-  WaitChip,
   PhaseBar,
   PhasePill,
   editorQueueKindTokens,
@@ -37,6 +42,13 @@ import { Button } from '@/shared/ui/Button';
 import { Alert } from '@/shared/ui/Alert';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
+import { SeriesFilterBar } from '@/shared/views/studio-overview/SeriesFilterBar';
+
+const SERIES_FILTER_THRESHOLD = 6;
+type EditorSeriesSort = 'waiting' | 'az';
+
+const KPI_LINK_CLASS = 'focus-ring block rounded-xl';
+const KPI_CARD_LINK_CLASS = 'h-full hover:border-stone-400 dark:hover:border-stone-600';
 
 export interface EditorStudioOverviewProps {
   currentUserId?: string | null;
@@ -55,6 +67,8 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
 }) => {
   const { workspaceId = '' } = useParams<{ workspaceId: string }>();
   const { t, lang } = useTranslation('workspace');
+  const [seriesSearch, setSeriesSearch] = useState('');
+  const [seriesSort, setSeriesSort] = useState<EditorSeriesSort>('waiting');
 
   const resolvedUserId = useMemo(() => {
     if (propUserId !== undefined) return propUserId;
@@ -98,13 +112,18 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
       queryKey: ['editor-overview-series-progress', s.id],
       queryFn: () => seriesService.getSeriesProgress(s.id),
       staleTime: 60 * 1000,
+      retry: retryUnlessForbidden,
     })),
   });
+  const progressRows = assignedSeries.flatMap((s, idx) => {
+    const q = progressQueries[idx];
+    return q && isForbiddenError(q.error) ? [] : [{ series: s, query: q }];
+  });
+  const progressForbidden = assignedSeries.length > 0 && progressRows.length === 0;
 
   // Nguồn lý do yêu cầu sửa (C2a)
   const {
     data: changeRequestReasons = [],
-    isLoading: isLoadingReasons,
     isError: isReasonsError,
     refetch: refetchReasons,
   } = useQuery({
@@ -113,6 +132,28 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
     enabled: Boolean(workspaceId),
     staleTime: 60 * 1000,
   });
+
+  const showSeriesFilter = assignedSeries.length > SERIES_FILTER_THRESHOLD;
+  const visibleSeries = useMemo(() => {
+    if (!showSeriesFilter) return assignedSeries;
+    const needle = seriesSearch.trim().toLocaleLowerCase(lang);
+    const collator = new Intl.Collator(lang);
+    return assignedSeries
+      .filter((s) => !needle || s.title.toLocaleLowerCase(lang).includes(needle))
+      .sort((a, b) =>
+        seriesSort === 'az'
+          ? collator.compare(a.title, b.title)
+          : (editorQueue.countsBySeries[b.id] ?? 0) - (editorQueue.countsBySeries[a.id] ?? 0) ||
+            collator.compare(a.title, b.title),
+      );
+  }, [
+    showSeriesFilter,
+    assignedSeries,
+    seriesSearch,
+    seriesSort,
+    editorQueue.countsBySeries,
+    lang,
+  ]);
 
   // Map progress theo seriesId
   const progressBySeriesId = useMemo(() => {
@@ -142,7 +183,7 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
   // Format dữ liệu biểu đồ xử lý theo ngày (7 ngày)
   const chartData: StackedBarDatum[] = useMemo(() => {
     const weekday = new Intl.DateTimeFormat(lang, { weekday: 'short' });
-    return editorQueue.processedByDay.map((d) => {
+    return (editorQueue.processedByDay ?? []).map((d) => {
       const date = new Date(`${d.date}T00:00:00`);
       return {
         label: Number.isNaN(date.getTime()) ? d.date : weekday.format(date),
@@ -156,7 +197,7 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
   }, [editorQueue.processedByDay, lang]);
 
   const totalProcessed7Days = useMemo(() => {
-    return editorQueue.processedByDay.reduce(
+    return (editorQueue.processedByDay ?? []).reduce(
       (acc, d) => acc + (d.approved || 0) + (d.changesRequested || 0),
       0,
     );
@@ -191,13 +232,16 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
   const disputed = editorQueue.disputedCount;
   const avgHours = editorQueue.avgReviewHours;
   const prevHours = editorQueue.avgReviewHoursPrevWeek;
+  const hasStatsError = Boolean(editorQueue.reviewStatsError);
+  const statsValue = (value: number | null) =>
+    value != null ? value : !hasStatsError && editorQueue.isReviewStatsLoading ? '…' : '—';
+  const showReasons = isReasonsError || totalReasonCount > 0;
 
-  // Nút mở hàng chờ duyệt
-  const reviewQueueHref = `/workspaces/${encodeURIComponent(workspaceId)}/review-queue`;
+  const reviewQueueHref = buildEditorReviewQueueUrl(workspaceId);
 
   return (
     <div
-      className='space-y-4 max-w-7xl mx-auto px-4 py-5 text-stone-900'
+      className='space-y-4 max-w-7xl mx-auto px-4 py-5 text-stone-900 dark:text-stone-100'
       data-testid='editor-studio-overview'
     >
       {/* 1. Header chào mừng & hành động */}
@@ -254,43 +298,61 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
         </div>
       ) : (
         <KpiRow data-testid='overview-kpi-row'>
-          {/* KPI 1: Chờ bạn duyệt */}
-          <KpiCard
-            label={t('editorOverview.kpi.waitingReview', 'Chờ bạn duyệt')}
-            value={editorQueue.queue.length}
-            subLine={kindSummary}
-            data-testid='kpi-waiting-review'
-          />
+          <Link to={reviewQueueHref} className={KPI_LINK_CLASS} data-testid='kpi-link-waiting'>
+            <KpiCard
+              className={KPI_CARD_LINK_CLASS}
+              label={t('editorOverview.kpi.waitingReview', 'Chờ bạn duyệt')}
+              value={editorQueue.queue.length}
+              subLine={kindSummary}
+              data-testid='kpi-waiting-review'
+            />
+          </Link>
 
-          {/* KPI 2: Yêu cầu sửa đang mở */}
-          <KpiCard
-            label={t('editorOverview.kpi.openChangeRequests', 'Yêu cầu sửa đang mở')}
-            value={editorQueue.openChangeRequests}
-            subLine={t(
-              'editorOverview.kpi.resubmittedNote',
-              { count: editorQueue.resubmittedCount },
-              '{count} đã nộp lại chờ bạn xem',
-            )}
-            data-testid='kpi-open-cr'
-          />
+          <Link
+            to={`${reviewQueueHref}?kind=Resubmitted`}
+            className={KPI_LINK_CLASS}
+            data-testid='kpi-link-open-cr'
+          >
+            <KpiCard
+              className={KPI_CARD_LINK_CLASS}
+              label={t('editorOverview.kpi.openChangeRequests', 'Yêu cầu sửa đang mở')}
+              value={statsValue(editorQueue.openChangeRequests)}
+              subLine={
+                <>
+                  {editorQueue.resubmittedCount != null &&
+                    t(
+                      'editorOverview.kpi.resubmittedNote',
+                      { count: editorQueue.resubmittedCount },
+                      '{count} đã nộp lại',
+                    )}
+                  <span className='block truncate text-stone-400 dark:text-stone-500'>
+                    {t('editorOverview.kpi.inYourSeries', 'trong các series bạn duyệt')}
+                  </span>
+                </>
+              }
+              data-testid='kpi-open-cr'
+            />
+          </Link>
 
-          <KpiCard
-            label={t('editorOverview.kpi.disputed', 'Đang tranh luận')}
-            value={disputed ?? '—'}
-            subLine={
-              disputed && disputed > 0
-                ? t('editorOverview.kpi.needDecision', 'Cần bạn quyết định')
-                : t('editorOverview.kpi.none', 'Không có')
-            }
-            subLineTone={disputed && disputed > 0 ? 'bad' : 'muted'}
-            data-testid='kpi-disputed'
-          />
+          {disputed != null && (
+            <KpiCard
+              label={t('editorOverview.kpi.disputed', 'Đang tranh luận')}
+              value={disputed}
+              subLine={
+                disputed > 0
+                  ? t('editorOverview.kpi.needDecision', 'Cần bạn quyết định')
+                  : t('editorOverview.kpi.none', 'Không có')
+              }
+              subLineTone={disputed > 0 ? 'bad' : 'muted'}
+              data-testid='kpi-disputed'
+            />
+          )}
 
           <KpiCard
             label={t('editorOverview.kpi.avgReviewHours', 'Thời gian duyệt TB')}
             value={
-              avgHours === null
-                ? '—'
+              avgHours == null
+                ? statsValue(null)
                 : t('editorOverview.kpi.hours', {
                     value: new Intl.NumberFormat(lang, { maximumFractionDigits: 1 }).format(
                       avgHours,
@@ -298,8 +360,8 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
                   })
             }
             subLine={
-              avgHours === null || prevHours === null
-                ? t('editorOverview.kpi.sevenDaysAvg', '7 ngày qua')
+              avgHours == null || prevHours == null
+                ? t('editorOverview.kpi.inYourSeries', 'trong các series bạn duyệt')
                 : avgHours < prevHours
                   ? t('editorOverview.kpi.fasterThanLastWeek', 'Nhanh hơn tuần trước')
                   : avgHours > prevHours
@@ -307,7 +369,7 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
                     : t('editorOverview.kpi.sameAsLastWeek', 'Bằng tuần trước')
             }
             subLineTone={
-              avgHours === null || prevHours === null || avgHours === prevHours
+              avgHours == null || prevHours == null || avgHours === prevHours
                 ? 'muted'
                 : avgHours < prevHours
                   ? 'ok'
@@ -318,8 +380,35 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
         </KpiRow>
       )}
 
+      {hasStatsError && (
+        <Alert
+          tone='warning'
+          title={t('editorOverview.loadStatsErrorTitle', 'Không tải được số liệu duyệt')}
+          action={
+            <Button
+              size='sm'
+              variant='secondary'
+              onClick={() => void editorQueue.refetchReviewStats?.()}
+            >
+              {t('common.retry', 'Thử lại')}
+            </Button>
+          }
+          data-testid='review-stats-error'
+        >
+          {t(
+            'editorOverview.loadStatsErrorDesc',
+            'Yêu cầu sửa, thời gian duyệt và biểu đồ 7 ngày tạm hiện "—".',
+          )}
+        </Alert>
+      )}
+
       {/* 4. Lưới 2 cột: Làm ngay & Tình trạng việc theo series */}
-      <div className='grid grid-cols-2 max-lg:grid-cols-1 gap-3.5 mt-3.5'>
+      <div
+        className={cn(
+          'grid gap-3.5 mt-3.5',
+          progressForbidden ? 'grid-cols-1' : 'grid-cols-2 max-lg:grid-cols-1',
+        )}
+      >
         {/* Panel 1: Làm ngay */}
         <Panel
           title={t('editorOverview.doNow', 'Làm ngay')}
@@ -333,7 +422,7 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
               <Skeleton className='h-12 w-full rounded-lg' />
             </div>
           ) : editorQueue.queue.length === 0 ? (
-            <div className='py-8 text-center text-xs text-stone-400'>
+            <div className='py-8 text-center text-xs text-stone-400 dark:text-stone-500'>
               {t('editorOverview.emptyQueue', 'Không còn mục nào cần duyệt.')}
             </div>
           ) : (
@@ -343,10 +432,15 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
                 const desc = describeQueueItem(item, t);
                 const targetHref = targetToHref(item.target, workspaceId, item.seriesId);
 
+                const waitText = item.waitingSince
+                  ? formatRelativeWait(item.waitingSince, undefined, lang)
+                  : '';
+
                 return (
-                  <div
+                  <Link
                     key={item.id ?? `do-now-${idx}`}
-                    className='flex items-center justify-between gap-3 p-2.5 rounded-lg border border-stone-200/80 bg-white hover:border-stone-300 transition-colors'
+                    to={targetHref}
+                    className='focus-ring flex items-center justify-between gap-3 p-2.5 rounded-lg border border-stone-200/80 dark:border-stone-800 bg-white dark:bg-stone-900 hover:border-stone-300 dark:hover:border-stone-600 transition-colors'
                     data-testid={`do-now-item-${idx}`}
                   >
                     <div className='flex items-center gap-2.5 min-w-0'>
@@ -358,117 +452,165 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
                       >
                         {t(kindToken.labelKey, kindToken.defaultLabel)}
                       </span>
+                      {item.isResubmission && (
+                        <span
+                          className={cn(
+                            'px-2 py-0.5 rounded text-xs font-semibold border shrink-0',
+                            editorQueueKindTokens.Resubmitted.chip,
+                          )}
+                          data-testid={`resubmitted-badge-${idx}`}
+                        >
+                          {t(
+                            editorQueueKindTokens.Resubmitted.labelKey,
+                            editorQueueKindTokens.Resubmitted.defaultLabel,
+                          )}
+                        </span>
+                      )}
                       <div className='min-w-0'>
-                        <div className='text-xs font-bold text-stone-900 truncate'>
+                        <div className='text-xs font-bold text-stone-900 dark:text-stone-100 truncate'>
                           {desc.title}
                         </div>
-                        <div className='text-xs text-stone-500 truncate'>
+                        <div className='text-xs text-stone-500 dark:text-stone-400 truncate'>
                           {item.seriesTitle ? `${item.seriesTitle} · ` : ''}
                           {desc.subtitle}
                         </div>
                       </div>
                     </div>
-                    {item.waitingSince ? (
-                      <WaitChip
-                        since={item.waitingSince}
-                        href={targetHref}
-                        data-testid={`wait-chip-${idx}`}
-                      />
-                    ) : (
-                      <Link
-                        to={targetHref}
-                        className='focus-ring shrink-0 rounded-full px-2 py-0.5 text-xs text-stone-500 hover:bg-stone-100'
-                        data-testid={`wait-chip-${idx}`}
-                      >
-                        ›
-                      </Link>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </Panel>
-
-        {/* Panel 2: Tình trạng việc theo series */}
-        <Panel
-          title={t('editorOverview.seriesStatus', 'Tình trạng việc theo series')}
-          note={t('editorOverview.seriesStatusSubtitle', 'trang × công đoạn đang mở')}
-          data-testid='panel-series-status'
-        >
-          {isLoadingSeries ? (
-            <div className='space-y-3 py-2'>
-              <Skeleton className='h-8 w-full rounded' />
-              <Skeleton className='h-8 w-full rounded' />
-            </div>
-          ) : isSeriesError ? (
-            <Alert
-              tone='warning'
-              title={t('editorOverview.loadSeriesErrorTitle', 'Lỗi tải danh sách series')}
-              action={
-                <Button size='sm' variant='secondary' onClick={() => refetchSeries()}>
-                  {t('common.retry', 'Thử lại')}
-                </Button>
-              }
-            >
-              {t('editorOverview.loadSeriesErrorDesc', 'Không thể nạp tiến độ series.')}
-            </Alert>
-          ) : assignedSeries.length === 0 ? (
-            <div className='py-8 text-center text-xs text-stone-400'>
-              {t(
-                'editorOverview.noAssignedSeries',
-                'Bạn chưa được phân công làm Editor cho series nào.',
-              )}
-            </div>
-          ) : (
-            <div className='space-y-2.5'>
-              {assignedSeries.map((s) => {
-                const stageCounts = stageCountsOf(
-                  pickCurrentChapter(progressBySeriesId.get(s.id)?.chapters),
-                );
-                const totalStages = Object.values(stageCounts).reduce(
-                  (sum, n) => sum + (n ?? 0),
-                  0,
-                );
-
-                if (totalStages === 0) {
-                  return (
-                    <div
-                      key={s.id}
-                      className='flex items-center justify-between py-1 text-xs text-stone-500'
+                    <span
+                      className='shrink-0 inline-flex items-center gap-1 whitespace-nowrap rounded border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 px-2 py-0.5 text-xs font-medium text-stone-600 dark:text-stone-300'
+                      data-testid={`wait-chip-${idx}`}
                     >
-                      <span className='font-medium text-stone-700 truncate'>{s.title}</span>
-                      <span className='text-stone-400'>
-                        {t('editorOverview.noActiveTasks', 'Chưa có việc')}
-                      </span>
-                    </div>
-                  );
-                }
-
-                return (
-                  <StageStackBar
-                    key={s.id}
-                    label={s.title}
-                    stages={stageCounts}
-                    data-testid={`series-progress-${s.id}`}
-                  />
+                      {waitText ? `${waitText} ›` : '›'}
+                    </span>
+                  </Link>
                 );
               })}
-
-              <StageLegend showDoneHint={true} />
             </div>
           )}
         </Panel>
+
+        {!progressForbidden && (
+          <Panel
+            title={t('editorOverview.seriesStatus', 'Tình trạng việc theo series')}
+            note={t('editorOverview.seriesStatusSubtitle', 'trang × công đoạn đang mở')}
+            data-testid='panel-series-status'
+          >
+            {isLoadingSeries ? (
+              <div className='space-y-3 py-2'>
+                <Skeleton className='h-8 w-full rounded' />
+                <Skeleton className='h-8 w-full rounded' />
+              </div>
+            ) : isSeriesError ? (
+              <Alert
+                tone='warning'
+                title={t('editorOverview.loadSeriesErrorTitle', 'Lỗi tải danh sách series')}
+                action={
+                  <Button size='sm' variant='secondary' onClick={() => refetchSeries()}>
+                    {t('common.retry', 'Thử lại')}
+                  </Button>
+                }
+              >
+                {t('editorOverview.loadSeriesErrorDesc', 'Không thể nạp tiến độ series.')}
+              </Alert>
+            ) : assignedSeries.length === 0 ? (
+              <div className='py-8 text-center text-xs text-stone-400 dark:text-stone-500'>
+                {t(
+                  'editorOverview.noAssignedSeries',
+                  'Bạn chưa được phân công làm Editor cho series nào.',
+                )}
+              </div>
+            ) : (
+              <div className='space-y-2.5'>
+                {progressRows.map(({ series: s, query }) => {
+                  if (query?.isLoading) {
+                    return <Skeleton key={s.id} className='h-8 w-full rounded' />;
+                  }
+                  if (query?.isError) {
+                    return (
+                      <div
+                        key={s.id}
+                        className='flex items-center justify-between gap-2 py-1 text-xs'
+                      >
+                        <span className='truncate font-medium text-stone-700 dark:text-stone-300'>
+                          {s.title}
+                        </span>
+                        <span className='flex shrink-0 items-center gap-2 text-rose-600 dark:text-rose-400'>
+                          {t('editorOverview.progressError', 'Không tải được tiến độ')}
+                          <Button
+                            size='sm'
+                            variant='secondary'
+                            onClick={() => void query.refetch()}
+                          >
+                            {t('common.retry', 'Thử lại')}
+                          </Button>
+                        </span>
+                      </div>
+                    );
+                  }
+                  const stageCounts = stageCountsOf(
+                    pickCurrentChapter(progressBySeriesId.get(s.id)?.chapters),
+                  );
+                  const totalStages = Object.values(stageCounts).reduce(
+                    (sum, n) => sum + (n ?? 0),
+                    0,
+                  );
+
+                  if (totalStages === 0) {
+                    return (
+                      <div
+                        key={s.id}
+                        className='flex items-center justify-between py-1 text-xs text-stone-500 dark:text-stone-400'
+                      >
+                        <span className='font-medium text-stone-700 dark:text-stone-300 truncate'>
+                          {s.title}
+                        </span>
+                        <span className='text-stone-400 dark:text-stone-500'>
+                          {t('editorOverview.noActiveTasks', 'Chưa có việc')}
+                        </span>
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <Link
+                      key={s.id}
+                      to={buildEditorProductionUrl(workspaceId, s.id)}
+                      className='focus-ring block rounded-md px-1 -mx-1 hover:bg-stone-50 dark:hover:bg-stone-800/60'
+                      data-testid={`series-progress-link-${s.id}`}
+                    >
+                      <StageStackBar
+                        label={s.title}
+                        stages={stageCounts}
+                        data-testid={`series-progress-${s.id}`}
+                      />
+                    </Link>
+                  );
+                })}
+
+                <StageLegend showDoneHint={true} />
+              </div>
+            )}
+          </Panel>
+        )}
       </div>
 
       {/* 5. Lưới 2 cột: Bạn đã xử lý theo ngày (7 ngày) & Lý do yêu cầu sửa (tháng này) */}
-      <div className='grid grid-cols-2 max-lg:grid-cols-1 gap-3.5 mt-3.5'>
+      <div
+        className={cn(
+          'grid gap-3.5 mt-3.5',
+          showReasons ? 'grid-cols-2 max-lg:grid-cols-1' : 'grid-cols-1',
+        )}
+      >
         <Panel
-          title={t('editorOverview.processedByDay', 'Bạn đã xử lý theo ngày')}
-          note={t('editorOverview.processedByDaySubtitle', '7 ngày')}
+          title={t('editorOverview.decisionsByDay', 'Lượt duyệt theo ngày')}
+          note={t('editorOverview.decisionsByDayNote', '7 ngày · trong các series bạn duyệt')}
           data-testid='panel-processed-by-day'
         >
-          {totalProcessed7Days > 0 ? (
+          {editorQueue.processedByDay == null ? (
+            <div className='py-8 text-center text-xs text-stone-400 dark:text-stone-500'>
+              {statsValue(null)}
+            </div>
+          ) : totalProcessed7Days > 0 ? (
             <StackedBarChart
               data={chartData}
               series={chartSeries}
@@ -476,53 +618,67 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
               data-testid='processed-by-day-chart'
             />
           ) : (
-            <div className='py-8 text-center text-xs text-stone-400'>
+            <div className='py-8 text-center text-xs text-stone-400 dark:text-stone-500'>
               {t('editorOverview.noData', 'Chưa có dữ liệu')}
             </div>
           )}
         </Panel>
 
-        <Panel
-          title={t('editorOverview.reasons', 'Lý do yêu cầu sửa')}
-          note={t('editorOverview.reasonsSubtitle', 'tháng này')}
-          data-testid='panel-reasons'
-        >
-          {isLoadingReasons ? (
-            <div className='space-y-2 py-2'>
-              <Skeleton className='h-6 w-full rounded' />
-              <Skeleton className='h-6 w-full rounded' />
-            </div>
-          ) : isReasonsError ? (
-            <Alert
-              tone='warning'
-              title={t('editorOverview.loadReasonsErrorTitle', 'Lỗi tải lý do')}
-              action={
-                <Button size='sm' variant='secondary' onClick={() => refetchReasons()}>
-                  {t('common.retry', 'Thử lại')}
-                </Button>
-              }
-            >
-              {t('editorOverview.loadReasonsErrorDesc', 'Không thể nạp thống kê lý do.')}
-            </Alert>
-          ) : totalReasonCount > 0 ? (
-            <HBarList items={reasonItems} data-testid='reasons-bar-list' />
-          ) : (
-            <div className='py-8 text-center text-xs text-stone-400'>
-              {t('editorOverview.noChangeRequests', 'Chưa có yêu cầu sửa.')}
-            </div>
-          )}
-        </Panel>
+        {showReasons && (
+          <Panel
+            title={t('editorOverview.reasons', 'Lý do yêu cầu sửa')}
+            note={t('editorOverview.reasonsSubtitle', 'tháng này')}
+            data-testid='panel-reasons'
+          >
+            {isReasonsError ? (
+              <Alert
+                tone='warning'
+                title={t('editorOverview.loadReasonsErrorTitle', 'Lỗi tải lý do')}
+                action={
+                  <Button size='sm' variant='secondary' onClick={() => refetchReasons()}>
+                    {t('common.retry', 'Thử lại')}
+                  </Button>
+                }
+              >
+                {t('editorOverview.loadReasonsErrorDesc', 'Không thể nạp thống kê lý do.')}
+              </Alert>
+            ) : (
+              <HBarList items={reasonItems} data-testid='reasons-bar-list' />
+            )}
+          </Panel>
+        )}
       </div>
 
       {/* 6. Danh sách Series phụ trách duyệt */}
       <div className='mt-6 pt-2'>
-        <h2 className='text-base font-bold text-stone-900 mb-3'>
+        <h2 className='text-base font-bold text-stone-900 dark:text-stone-100 mb-3'>
           {t('editorOverview.seriesSectionTitle', 'Series bạn phụ trách duyệt')}{' '}
-          <span className='font-normal text-stone-500 text-xs'>
+          <span className='font-normal text-stone-500 dark:text-stone-400 text-xs'>
             ·{' '}
             {t('editorOverview.seriesSectionSubtitle', 'chọn để mở tài nguyên và sản xuất chương')}
           </span>
         </h2>
+
+        {showSeriesFilter && (
+          <div className='mb-3'>
+            <SeriesFilterBar<EditorSeriesSort>
+              searchQuery={seriesSearch}
+              onSearchChange={setSeriesSearch}
+              onClearSearch={() => setSeriesSearch('')}
+              sortBy={seriesSort}
+              onSortByChange={setSeriesSort}
+              sortOptions={[
+                {
+                  value: 'waiting',
+                  label: t('editorOverview.sortWaiting', 'Chờ bạn nhiều nhất'),
+                },
+                { value: 'az', label: t('editorOverview.sortAz', 'A-Z') },
+              ]}
+              showFilters={false}
+              sticky={false}
+            />
+          </div>
+        )}
 
         {isLoadingSeries ? (
           <div className='grid grid-cols-3 max-lg:grid-cols-1 gap-3.5'>
@@ -531,7 +687,7 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
             ))}
           </div>
         ) : assignedSeries.length === 0 ? (
-          <div className='py-8 text-center text-xs text-stone-400 bg-white rounded-xl border border-stone-200/80 p-6'>
+          <div className='py-8 text-center text-xs text-stone-400 dark:text-stone-500 bg-white dark:bg-stone-900 rounded-xl border border-stone-200/80 dark:border-stone-800 p-6'>
             {t(
               'editorOverview.noAssignedSeries',
               'Bạn chưa được phân công làm Editor cho series nào.',
@@ -542,7 +698,12 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
             className='grid grid-cols-3 max-lg:grid-cols-1 gap-3.5'
             data-testid='editor-series-grid'
           >
-            {assignedSeries.map((s) => {
+            {visibleSeries.length === 0 && (
+              <div className='col-span-full py-6 text-center text-xs text-stone-400 dark:text-stone-500'>
+                {t('editorOverview.noSeriesMatch', 'Không có series khớp')}
+              </div>
+            )}
+            {visibleSeries.map((s) => {
               const waitingCount = editorQueue.countsBySeries[s.id] ?? 0;
               const chapters = progressBySeriesId.get(s.id)?.chapters ?? [];
               const activeChapters = chapters
@@ -556,12 +717,12 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
                 <Link
                   key={s.id}
                   to={seriesOverviewUrl}
-                  className='block p-4 rounded-xl border border-stone-200/80 bg-white hover:border-stone-400 hover:shadow-xs transition-all cursor-pointer group text-stone-900 focus-visible:outline-2 focus-visible:outline-orange-500'
+                  className='block p-4 rounded-xl border border-stone-200/80 dark:border-stone-800 bg-white dark:bg-stone-900 hover:border-stone-400 dark:hover:border-stone-600 hover:shadow-xs transition-all cursor-pointer group text-stone-900 dark:text-stone-100 focus-visible:outline-2 focus-visible:outline-orange-500'
                   data-testid={`editor-series-card-${s.id}`}
                 >
                   {/* Bìa series */}
                   {coverUrl ? (
-                    <div className='h-20 w-full rounded-lg overflow-hidden mb-3 bg-stone-100'>
+                    <div className='h-20 w-full rounded-lg overflow-hidden mb-3 bg-stone-100 dark:bg-stone-800'>
                       <AuthenticatedImage
                         src={coverUrl}
                         alt={s.title}
@@ -569,20 +730,22 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
                       />
                     </div>
                   ) : (
-                    <div className='h-20 w-full rounded-lg mb-3 flex items-center justify-center bg-stone-100 px-3 text-center font-bold text-sm text-stone-600'>
+                    <div className='h-20 w-full rounded-lg mb-3 flex items-center justify-center bg-stone-100 dark:bg-stone-800 px-3 text-center font-bold text-sm text-stone-600 dark:text-stone-300'>
                       {s.title}
                     </div>
                   )}
 
                   {/* Tên series & Badge Chờ bạn */}
                   <div className='flex items-center justify-between gap-2'>
-                    <span className='font-bold text-sm text-stone-900 truncate'>{s.title}</span>
+                    <span className='font-bold text-sm text-stone-900 dark:text-stone-100 truncate'>
+                      {s.title}
+                    </span>
                     {waitingCount > 0 ? (
-                      <span className='px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 shrink-0'>
+                      <span className='px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0'>
                         {t('editorOverview.waitingYou', { count: waitingCount }, 'Chờ bạn {count}')}
                       </span>
                     ) : (
-                      <span className='px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0'>
+                      <span className='px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 shrink-0'>
                         {t('editorOverview.allHandled', 'Đã xử lý hết')}
                       </span>
                     )}
@@ -594,7 +757,7 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
                       {activeChapters.slice(0, 3).map((c) => (
                         <span
                           key={c.chapterId}
-                          className='inline-flex items-center gap-1 text-xs text-stone-600'
+                          className='inline-flex items-center gap-1 text-xs text-stone-600 dark:text-stone-400'
                         >
                           {t('editorOverview.chapterShort', { number: c.chapterNumber })}
                           <PhasePill chapterStatus={c.status} variant='short' />
@@ -605,9 +768,9 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
 
                   {/* Thanh 3 giai đoạn của chương đang SX */}
                   {currentChap && (
-                    <div className='mt-3 pt-2.5 border-t border-stone-100'>
+                    <div className='mt-3 pt-2.5 border-t border-stone-100 dark:border-stone-800/60'>
                       <PhaseBar phases={phasePercents(currentChap)} />
-                      <div className='flex items-center justify-between text-xs text-stone-500 mt-1.5'>
+                      <div className='flex items-center justify-between text-xs text-stone-500 dark:text-stone-400 mt-1.5'>
                         <span className='truncate'>
                           {t('editorOverview.chapterShort', { number: currentChap.chapterNumber })}
                           {currentChap.title ? ` · ${currentChap.title}` : ''}

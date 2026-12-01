@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -10,47 +10,39 @@ import { PageHeader } from '@/shared/ui/Surface';
 import { Alert } from '@/shared/ui/Alert';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { Button } from '@/shared/ui/Button';
-import { Panel, phaseTokens } from '@/shared/ui/dashboard';
+import { EmptyState } from '@/shared/ui/EmptyState';
+import { FilterChips, Panel, phaseTokens } from '@/shared/ui/dashboard';
+import { GanttTimeline, type SeriesScheduleData } from '@/shared/ui/dashboard/GanttTimeline';
 import { formatDate } from '@/shared/ui/dashboard/format';
 import { chapterStatusToPhase } from '@/shared/lib/productionPhase';
+import { isChapterDueSoon, isChapterOverdue, parseScheduleDate } from '@/shared/lib/schedule';
 import { filterEditorSeries, useEditorQueue } from '@/roles/editor/hooks';
-
-const DAY = 24 * 60 * 60 * 1000;
-const WEEKS = 6;
-
-const startOfWeek = (d: Date) => {
-  const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-  const offset = (x.getDay() + 6) % 7;
-  return new Date(x.getTime() - offset * DAY);
-};
-
-const toDate = (value?: string | null) => {
-  if (!value) return null;
-  const d = new Date(value.length === 10 ? `${value}T00:00:00` : value);
-  return Number.isNaN(d.getTime()) ? null : d;
-};
 
 export interface EditorScheduleViewProps {
   currentUserId?: string | null;
   workspaceRole?: string | null;
 }
 
-interface Row {
+interface AttentionRow {
   chapter: ChapterDto;
   seriesId: string;
   seriesTitle: string;
-  start: Date;
   due: Date;
+  overdue: boolean;
 }
 
-/** E03 · Lịch hạn chỉ xem của Editor: Gantt 6 tuần, chỉ series mình là Editor, bấm mở chương. */
+/** E03 · Lịch hạn chỉ xem của Editor: Gantt dùng chung với Producer, chỉ series mình là Editor. */
 export const EditorScheduleView: React.FC<EditorScheduleViewProps> = ({
   currentUserId,
   workspaceRole,
 }) => {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const { workspaceId = '' } = useParams<{ workspaceId: string }>();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const selectedSeriesId = searchParams.get('series') || 'all';
   const editorQueue = useEditorQueue(workspaceId, { currentUserId, workspaceRole });
+  const [now] = React.useState(() => new Date());
 
   const seriesQuery = useQuery({
     queryKey: ['editor-studio-overview-series', workspaceId],
@@ -79,38 +71,45 @@ export const EditorScheduleView: React.FC<EditorScheduleViewProps> = ({
     })),
   });
 
-  const today = useMemo(() => new Date(), []);
-  const windowStart = useMemo(() => new Date(startOfWeek(today).getTime() - 7 * DAY), [today]);
-  const windowEnd = useMemo(() => new Date(windowStart.getTime() + WEEKS * 7 * DAY), [windowStart]);
-  const span = windowEnd.getTime() - windowStart.getTime();
-  const pct = (d: Date) =>
-    Math.min(100, Math.max(0, ((d.getTime() - windowStart.getTime()) / span) * 100));
-
-  const groups = useMemo(
+  const visibleIndexes = useMemo(
     () =>
-      editorSeries.map((s, idx) => {
-        const rows: Row[] = (chapterQueries[idx]?.data?.items ?? [])
-          .filter((c) => chapterStatusToPhase(c.status) !== 'published')
-          .flatMap((c) => {
-            const due = toDate(c.targetReleaseDate);
-            const start = toDate(c.createdAt);
-            return due && start
-              ? [{ chapter: c, seriesId: s.id, seriesTitle: s.title, start, due }]
-              : [];
-          })
-          .sort((a, b) => a.due.getTime() - b.due.getTime());
-        return { series: s, rows, query: chapterQueries[idx] };
-      }),
-    [editorSeries, chapterQueries],
+      editorSeries
+        .map((s, idx) => ({ s, idx }))
+        .filter(({ s }) => selectedSeriesId === 'all' || s.id === selectedSeriesId)
+        .map(({ idx }) => idx),
+    [editorSeries, selectedSeriesId],
   );
 
-  const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-  const daysLeft = (due: Date) => Math.ceil((due.getTime() - todayStart.getTime()) / DAY);
-  const isOverdue = (due: Date) => due.getTime() < todayStart.getTime();
+  const timelineData: SeriesScheduleData[] = visibleIndexes.map((idx) => {
+    const q = chapterQueries[idx];
+    return {
+      series: editorSeries[idx],
+      chapters: q?.data?.items ?? [],
+      isLoading: q?.isLoading,
+      isError: q?.isError,
+      onRetry: () => void q?.refetch(),
+    };
+  });
 
-  const attention = groups
-    .flatMap((g) => g.rows)
-    .filter((r) => isOverdue(r.due) || daysLeft(r.due) <= 7)
+  const attention: AttentionRow[] = visibleIndexes
+    .flatMap((idx) =>
+      (chapterQueries[idx]?.data?.items ?? []).flatMap((chapter) => {
+        if (chapterStatusToPhase(chapter.status) === 'published') return [];
+        const due = parseScheduleDate(chapter.targetReleaseDate);
+        if (!due) return [];
+        const overdue = isChapterOverdue(due, now);
+        if (!overdue && !isChapterDueSoon(due, now)) return [];
+        return [
+          {
+            chapter,
+            seriesId: editorSeries[idx].id,
+            seriesTitle: editorSeries[idx].title,
+            due,
+            overdue,
+          },
+        ];
+      }),
+    )
     .sort((a, b) => a.due.getTime() - b.due.getTime());
 
   const editorStatus = (chapterId: string) => {
@@ -123,12 +122,37 @@ export const EditorScheduleView: React.FC<EditorScheduleViewProps> = ({
     );
   };
 
-  const weekStarts = Array.from(
-    { length: WEEKS },
-    (_, i) => new Date(windowStart.getTime() + i * 7 * DAY),
-  );
-  const todayPct = pct(today);
-  const isLoading = seriesQuery.isLoading || chapterQueries.some((q) => q.isLoading);
+  const visibleQueries = visibleIndexes.map((idx) => ({
+    series: editorSeries[idx],
+    query: chapterQueries[idx],
+  }));
+  const attentionLoading = visibleQueries.some(({ query }) => query?.isLoading);
+  const failedQueries = visibleQueries.filter(({ query }) => query?.isError);
+  const unknownSeries =
+    selectedSeriesId !== 'all' && !editorSeries.some((s) => s.id === selectedSeriesId);
+  const hasNoChapters =
+    !attentionLoading &&
+    failedQueries.length === 0 &&
+    visibleQueries.every(({ query }) =>
+      (query?.data?.items ?? []).every((c) => chapterStatusToPhase(c.status) === 'published'),
+    );
+
+  const seriesOptions = [
+    { id: 'all', label: t('production.schedule.allSeries', 'Tất cả series') },
+    ...editorSeries.map((s) => ({ id: s.id, label: s.title })),
+  ];
+
+  const handleSeriesChange = (id: string) => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (id === 'all') next.delete('series');
+        else next.set('series', id);
+        return next;
+      },
+      { replace: true },
+    );
+  };
 
   return (
     <div className='space-y-3.5 px-7 pb-10 pt-5 max-md:p-4' data-testid='editor-schedule'>
@@ -147,154 +171,117 @@ export const EditorScheduleView: React.FC<EditorScheduleViewProps> = ({
             </Button>
           }
         />
-      ) : isLoading ? (
+      ) : seriesQuery.isLoading ? (
         <Skeleton className='h-64 w-full rounded-xl' />
       ) : (
         <>
-          <Panel>
-            <div className='overflow-x-auto'>
-              <div className='min-w-[760px]'>
-                <div className='grid grid-cols-[230px_1fr] border-b border-stone-200 pb-1 text-xs text-stone-500'>
-                  <span />
-                  <div className='relative h-5'>
-                    {weekStarts.map((w, i) => (
-                      <span key={i} className='absolute' style={{ left: `${(i / WEEKS) * 100}%` }}>
-                        {formatDate(w)}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-                {groups.map((g) => (
-                  <div key={g.series.id} className='mt-2'>
-                    <div className='text-xs font-semibold uppercase tracking-[.06em] text-stone-500'>
-                      {g.series.title}
-                    </div>
-                    {g.query?.isError ? (
-                      <p className='py-1 text-xs text-rose-600'>
-                        {t('production.schedule.chaptersError', 'Không tải được chương')}
-                      </p>
-                    ) : g.rows.length === 0 ? (
-                      <p className='py-1 text-xs text-stone-400'>
-                        {t('production.schedule.noRows', 'Chưa có chương có hạn')}
-                      </p>
-                    ) : (
-                      g.rows.map((r) => {
-                        const phase = chapterStatusToPhase(r.chapter.status);
-                        const href = buildEditorProductionUrl(workspaceId, r.seriesId, {
-                          chapterId: r.chapter.id,
-                        });
-                        const left = pct(r.start);
-                        const width = Math.max(1.5, pct(r.due) - left);
-                        const overdue = isOverdue(r.due);
-                        const soon = !overdue && daysLeft(r.due) <= 7;
-                        return (
-                          <div
-                            key={r.chapter.id}
-                            className='grid grid-cols-[230px_1fr] items-center py-1'
-                          >
-                            <Link
-                              to={href}
-                              className='flex min-w-0 items-center gap-1.5 pr-2 text-xs text-stone-800 hover:underline'
-                            >
-                              <span className='truncate'>
-                                {`Ch.${r.chapter.chapterNumber}${r.chapter.title ? ` · ${r.chapter.title}` : ''}`}
-                              </span>
-                              {overdue && (
-                                <span className='shrink-0 rounded-full border border-rose-200 bg-rose-50 px-1.5 text-rose-700'>
-                                  {t('production.schedule.overdue', 'Trễ')}
-                                </span>
-                              )}
-                              {soon && (
-                                <span className='shrink-0 rounded-full border border-amber-200 bg-amber-50 px-1.5 text-amber-800'>
-                                  {t('production.schedule.soon', '≤ 7 ngày')}
-                                </span>
-                              )}
-                            </Link>
-                            <div className='relative h-5'>
-                              <span
-                                className='absolute inset-y-0 w-px bg-[var(--studio-accent)]'
-                                style={{ left: `${todayPct}%` }}
-                                aria-hidden='true'
-                              />
-                              <Link
-                                to={href}
-                                title={`${formatDate(r.start)} → ${formatDate(r.due)} · ${t(phaseTokens[phase].fullLabelKey, phaseTokens[phase].defaultFullLabel)}`}
-                                className={cn('absolute top-1 h-3 rounded', phaseTokens[phase].dot)}
-                                style={{ left: `${left}%`, width: `${width}%` }}
-                              />
-                            </div>
-                          </div>
-                        );
-                      })
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-            <div className='mt-3 flex flex-wrap items-center gap-3 text-xs text-stone-500'>
-              {(['preProduction', 'production', 'postProduction'] as const).map((p) => (
-                <span key={p} className='inline-flex items-center gap-1.5'>
-                  <span className={cn('h-2.5 w-2.5 rounded-sm', phaseTokens[p].dot)} />
-                  {t(phaseTokens[p].fullLabelKey, phaseTokens[p].defaultFullLabel)}
-                </span>
-              ))}
-              <span className='inline-flex items-center gap-1.5'>
-                <span className='h-2.5 w-px bg-[var(--studio-accent)]' />
-                {t(
-                  'production.schedule.today',
-                  { date: formatDate(today) },
-                  `Hôm nay ${formatDate(today)}`,
-                )}
-              </span>
-            </div>
-          </Panel>
+          {editorSeries.length > 1 && (
+            <FilterChips
+              options={seriesOptions}
+              value={selectedSeriesId}
+              onChange={handleSeriesChange}
+              aria-label={t('production.schedule.filterSeriesAria', 'Lọc lịch hạn theo series')}
+            />
+          )}
 
-          <Panel title={t('production.schedule.attention', 'Cần chú ý · trễ hoặc còn ≤ 7 ngày')}>
-            {attention.length === 0 ? (
-              <p className='py-4 text-center text-xs text-stone-400'>
-                {t('production.schedule.noAttention', 'Không có chương nào sắp tới hạn')}
-              </p>
-            ) : (
-              <ul className='divide-y divide-stone-100'>
-                {attention.map((r) => {
-                  const phase = chapterStatusToPhase(r.chapter.status);
-                  const overdue = isOverdue(r.due);
-                  return (
-                    <li key={r.chapter.id} className='flex items-center gap-3 py-2 text-xs'>
-                      <span
-                        className={cn(
-                          'h-2 w-2 rounded-full',
-                          overdue ? 'bg-rose-500' : 'bg-amber-500',
-                        )}
-                      />
-                      <span className='min-w-0 flex-1'>
-                        <span className='block font-semibold text-stone-900'>
-                          {`${r.seriesTitle} · Ch.${r.chapter.chapterNumber}`}
-                        </span>
-                        <span className='block text-stone-500'>
-                          {`${t(phaseTokens[phase].fullLabelKey, phaseTokens[phase].defaultFullLabel)} · ${editorStatus(r.chapter.id)}`}
-                        </span>
-                      </span>
-                      <Link
-                        to={buildEditorProductionUrl(workspaceId, r.seriesId, {
-                          chapterId: r.chapter.id,
-                        })}
-                        className='rounded-lg border border-stone-200 px-2.5 py-1 font-medium text-stone-700 hover:bg-stone-50'
-                      >
-                        {overdue
-                          ? t('production.schedule.overdue', 'Trễ')
-                          : t(
-                              'production.schedule.due',
-                              { date: formatDate(r.due) },
-                              `Hạn ${formatDate(r.due)}`,
+          {unknownSeries ? (
+            <EmptyState
+              title={t(
+                'production.schedule.unknownSeries',
+                'Không có series này trong phần bạn duyệt',
+              )}
+              action={
+                <Button size='sm' variant='secondary' onClick={() => handleSeriesChange('all')}>
+                  {t('production.schedule.allSeries', 'Tất cả series')}
+                </Button>
+              }
+            />
+          ) : hasNoChapters ? (
+            <EmptyState title={t('production.schedule.noChapters', 'Chưa có chương đang làm')} />
+          ) : (
+            <>
+              <Panel>
+                <GanttTimeline
+                  seriesData={timelineData}
+                  now={now}
+                  onSelectChapter={(seriesId, chapter) =>
+                    navigate(
+                      buildEditorProductionUrl(workspaceId, seriesId, { chapterId: chapter.id }),
+                    )
+                  }
+                />
+              </Panel>
+
+              <Panel
+                title={t('production.schedule.attention', 'Cần chú ý · trễ hoặc còn ≤ 7 ngày')}
+              >
+                {failedQueries.map(({ series, query }) => (
+                  <Alert
+                    key={series.id}
+                    tone='danger'
+                    className='mb-2'
+                    title={t(
+                      'production.schedule.seriesChaptersError',
+                      { series: series.title },
+                      `Không tải được chương của ${series.title}`,
+                    )}
+                    action={
+                      <Button size='sm' variant='secondary' onClick={() => void query?.refetch()}>
+                        {t('production.retry', 'Thử lại')}
+                      </Button>
+                    }
+                  />
+                ))}
+                {attentionLoading ? (
+                  <Skeleton className='h-16 w-full rounded-lg' />
+                ) : attention.length === 0 ? (
+                  failedQueries.length === 0 && (
+                    <p className='py-4 text-center text-xs text-stone-400 dark:text-stone-500'>
+                      {t('production.schedule.noAttention', 'Không có chương nào sắp tới hạn')}
+                    </p>
+                  )
+                ) : (
+                  <ul className='divide-y divide-stone-100 dark:divide-stone-800'>
+                    {attention.map((r) => {
+                      const phase = chapterStatusToPhase(r.chapter.status);
+                      return (
+                        <li key={r.chapter.id} className='flex items-center gap-3 py-2 text-xs'>
+                          <span
+                            className={cn(
+                              'h-2 w-2 rounded-full',
+                              r.overdue ? 'bg-rose-500' : 'bg-amber-500',
                             )}
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </Panel>
+                          />
+                          <span className='min-w-0 flex-1'>
+                            <span className='block font-semibold text-stone-900 dark:text-stone-100'>
+                              {`${r.seriesTitle} · ${t('production.schedule.chapterShort', { number: r.chapter.chapterNumber })}`}
+                            </span>
+                            <span className='block text-stone-500 dark:text-stone-400'>
+                              {`${t(phaseTokens[phase].fullLabelKey, phaseTokens[phase].defaultFullLabel)} · ${editorStatus(r.chapter.id)}`}
+                            </span>
+                          </span>
+                          <Link
+                            to={buildEditorProductionUrl(workspaceId, r.seriesId, {
+                              chapterId: r.chapter.id,
+                            })}
+                            className='rounded-lg border border-stone-200 px-2.5 py-1 font-medium text-stone-700 hover:bg-stone-50 dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800'
+                          >
+                            {r.overdue
+                              ? t('production.schedule.overdue', 'Trễ')
+                              : t(
+                                  'production.schedule.due',
+                                  { date: formatDate(r.due) },
+                                  `Hạn ${formatDate(r.due)}`,
+                                )}
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </Panel>
+            </>
+          )}
         </>
       )}
     </div>

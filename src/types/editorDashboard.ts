@@ -49,6 +49,14 @@ export interface EditorQueueItem {
   fromUserId?: string | null;
   fromUserName?: string | null;
   heldByName?: string | null;
+  /** Người đang giữ mục để duyệt; chỉ hiện "đang duyệt" khi khác người dùng hiện tại. */
+  heldByUserId?: string | null;
+  /** Mục "Đang chờ người khác": yêu cầu sửa do bạn tạo còn mở. */
+  waitingReason?: 'changeRequestOpen' | null;
+  /** Ô lưới V3 gộp trong mục (để đối chiếu yêu cầu sửa theo stageTaskId). */
+  taskIds?: string[];
+  /** Mục lưới có ô vừa nộp lại sau yêu cầu sửa của bạn. */
+  isResubmission?: boolean;
   waitingSince: string | null; // UTC ISO 8601 string or null
   target: EditorQueueTarget;
 }
@@ -97,18 +105,24 @@ export interface EditorDashboardErrors {
 export interface EditorDashboard {
   queue: EditorQueueItem[];
   waitingOnOthers: EditorQueueItem[];
+  /** Ô lưới do Editor khác đang giữ (không tính vào số đếm). */
+  heldByOthers?: EditorQueueItem[];
   countsByKind: EditorDashboardCountsByKind;
   queueCountsBySeries: EditorDashboardSeriesCount[];
   queueCountsByChapter: EditorDashboardChapterCount[];
   countsBySeries: Record<string, number>;
   countsByChapter: Record<string, number>;
-  openChangeRequests: number;
-  resubmittedCount: number;
+  openChangeRequests: number | null;
+  resubmittedCount: number | null;
   disputedCount: number | null;
   avgReviewHours: number | null;
   avgReviewHoursPrevWeek: number | null;
-  processedByDay: EditorProcessedByDay[];
+  processedByDay: EditorProcessedByDay[] | null;
   errors: EditorDashboardErrors;
+  /** Series mà người dùng làm Editor (nguồn cho review-stats từng series). */
+  editorSeries?: Array<{ id: string; title: string }>;
+  /** Tên thành viên studio theo userId. */
+  memberNames?: Record<string, string>;
 }
 
 export type EditorDashboardDto = EditorDashboard;

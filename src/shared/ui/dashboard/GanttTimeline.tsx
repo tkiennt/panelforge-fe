@@ -46,7 +46,6 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
   return (
     <div className={`w-full overflow-x-auto ${className}`} data-testid='gantt-timeline'>
       <div className='min-w-[700px] text-sm'>
-        {/* Timeline Axis Header */}
         <div className='mb-2 grid grid-cols-[230px_1fr] border-b border-stone-200 pb-2 dark:border-stone-800'>
           <div className='pl-1 text-xs font-medium uppercase tracking-wider text-stone-400 dark:text-stone-500'>
             {t('producer.schedule.colChapter', 'Chương')}
@@ -67,7 +66,6 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
               );
             })}
 
-            {/* Today Label on Axis */}
             <div className='absolute top-0 z-20 -translate-x-1/2' style={{ left: `${todayPct}%` }}>
               <span className='shadow-2xs inline-block whitespace-nowrap rounded bg-white px-1 text-xs font-bold text-[var(--studio-accent)] dark:bg-stone-900'>
                 {t('producer.schedule.today', 'Hôm nay')}
@@ -76,7 +74,6 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
           </div>
         </div>
 
-        {/* Timeline Rows Grouped by Series */}
         <div className='divide-y divide-stone-100 dark:divide-stone-800/60'>
           {seriesData.map(({ series, chapters = [], isLoading, isError, onRetry }) => {
             if (isLoading) {
@@ -149,7 +146,12 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                         )
                       : null;
 
-                    const chapterTitleText = `Ch.${chapter.chapterNumber} · ${chapter.title || t('common.untitled', 'Chưa đặt tên')}`;
+                    const chapterShort = t(
+                      'producer.schedule.chapterShort',
+                      { number: chapter.chapterNumber },
+                      `Ch.${chapter.chapterNumber}`,
+                    );
+                    const chapterTitleText = `${chapterShort} · ${chapter.title || t('common.untitled', 'Chưa đặt tên')}`;
                     const customWaitText = getWaitText?.(chapter, phase);
                     const waitSuffix = customWaitText
                       ? ` · ${customWaitText}`
@@ -160,8 +162,17 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                       ? `${chapterTitleText}\n${formatDayMonth(startDate)} → ${formatDayMonth(dueDate)}${waitSuffix}`
                       : `${chapterTitleText} · ${t('producer.schedule.noDueDate', 'Chưa có hạn')}`;
                     const ariaLabel = dueDate
-                      ? `Ch.${chapter.chapterNumber}: ${formatDayMonth(startDate)} đến ${formatDayMonth(dueDate)}${waitSuffix}`
-                      : `Ch.${chapter.chapterNumber}: ${t('producer.schedule.noDueDate', 'Chưa có hạn')}`;
+                      ? `${t(
+                          'producer.schedule.barAria',
+                          {
+                            chapter: chapterShort,
+                            start: formatDayMonth(startDate),
+                            end: formatDayMonth(dueDate),
+                            phase: t(token.fullLabelKey, token.defaultFullLabel),
+                          },
+                          `${chapterShort}: ${formatDayMonth(startDate)} – ${formatDayMonth(dueDate)}`,
+                        )}${customWaitText ? ` · ${customWaitText}` : ''}`
+                      : `${chapterShort}: ${t('producer.schedule.noDueDate', 'Chưa có hạn')}`;
 
                     return (
                       <div
@@ -243,7 +254,6 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
           })}
         </div>
 
-        {/* Legend */}
         <div className='mt-3 flex flex-wrap items-center gap-4 border-t border-stone-200/80 pt-4 text-xs text-stone-500 dark:border-stone-800 dark:text-stone-400'>
           <span className='inline-flex items-center gap-1.5'>
             <span className='size-2.5 rounded-xs bg-violet-500' />

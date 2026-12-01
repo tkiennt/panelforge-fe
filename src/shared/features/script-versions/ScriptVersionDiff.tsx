@@ -28,6 +28,8 @@ export interface ScriptVersionDiffProps {
   defaultToId?: string | null;
   /** Cho chọn "Bản đang viết" (Writer). */
   allowWorkingCopy?: boolean;
+  /** Ẩn hai ô chọn bản khi màn gọi đã có bộ chọn riêng (so theo defaultFromId / defaultToId). */
+  hideSelectors?: boolean;
 }
 
 export const ScriptVersionDiff: React.FC<ScriptVersionDiffProps> = ({
@@ -35,6 +37,7 @@ export const ScriptVersionDiff: React.FC<ScriptVersionDiffProps> = ({
   defaultFromId = null,
   defaultToId = null,
   allowWorkingCopy = false,
+  hideSelectors = false,
 }) => {
   const { t, lang } = useTranslation('production');
   const [versions, setVersions] = useState<ScriptVersionSummaryDto[] | null>(null);
@@ -146,30 +149,38 @@ export const ScriptVersionDiff: React.FC<ScriptVersionDiffProps> = ({
   return (
     <div className='flex min-h-0 flex-col' data-testid='script-version-diff'>
       <div className='flex flex-wrap items-center gap-2 border-b border-stone-200 px-3 py-2 text-xs'>
-        <label className='flex min-w-0 flex-1 items-center gap-1.5'>
-          <span className='shrink-0 text-stone-500'>{t('scriptStudio.versions.from')}</span>
-          <select className={selectCls} value={fromId} onChange={(e) => setFromId(e.target.value)}>
-            <option value={EMPTY_BASE}>{t('scriptStudio.versions.emptyBase')}</option>
-            {versions.map((v) => (
-              <option key={v.id} value={v.id}>
-                {optionLabel(v)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className='flex min-w-0 flex-1 items-center gap-1.5'>
-          <span className='shrink-0 text-stone-500'>{t('scriptStudio.versions.to')}</span>
-          <select className={selectCls} value={toId} onChange={(e) => setToId(e.target.value)}>
-            {allowWorkingCopy && (
-              <option value={WORKING_COPY}>{t('scriptStudio.versions.working')}</option>
-            )}
-            {versions.map((v) => (
-              <option key={v.id} value={v.id}>
-                {optionLabel(v)}
-              </option>
-            ))}
-          </select>
-        </label>
+        {!hideSelectors && (
+          <>
+            <label className='flex min-w-0 flex-1 items-center gap-1.5'>
+              <span className='shrink-0 text-stone-500'>{t('scriptStudio.versions.from')}</span>
+              <select
+                className={selectCls}
+                value={fromId}
+                onChange={(e) => setFromId(e.target.value)}
+              >
+                <option value={EMPTY_BASE}>{t('scriptStudio.versions.emptyBase')}</option>
+                {versions.map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {optionLabel(v)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className='flex min-w-0 flex-1 items-center gap-1.5'>
+              <span className='shrink-0 text-stone-500'>{t('scriptStudio.versions.to')}</span>
+              <select className={selectCls} value={toId} onChange={(e) => setToId(e.target.value)}>
+                {allowWorkingCopy && (
+                  <option value={WORKING_COPY}>{t('scriptStudio.versions.working')}</option>
+                )}
+                {versions.map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {optionLabel(v)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </>
+        )}
         {stats && (
           <span className='shrink-0 font-mono'>
             <span className='text-emerald-700'>+{stats.added}</span>{' '}

@@ -34,20 +34,6 @@ export function getDisputeInfo(cr: ChangeRequestDto): ChangeRequestDisputeInfo {
     isDisputed: isRealDisputed,
     disputeReason: cr.objectionReason ?? null,
     disputedAt: cr.objectedAt ?? null,
-    disputeRound: null,
+    disputeRound: cr.disputeRound ?? null,
   };
-}
-
-/**
- * POST /api/chapters/{chapterId}/change-requests/{changeRequestId}/keep (C2b)
- * Giữ nguyên yêu cầu sửa sau khi bị phản đối.
- * Backend C2b chưa có nên hàm này báo "chưa hỗ trợ" và KHÔNG gọi API thật.
- */
-export async function keepChangeRequest(
-  _chapterId: string,
-  _changeRequestId: string,
-  _reply: string,
-): Promise<{ success: boolean; message: string }> {
-  // C2b chưa có ở backend, không gọi API thật
-  throw new Error('Chức năng giữ yêu cầu chưa được hỗ trợ trên hệ thống');
 }

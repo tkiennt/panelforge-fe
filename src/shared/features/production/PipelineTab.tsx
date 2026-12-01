@@ -57,7 +57,7 @@ export interface PipelineTabProps {
 }
 
 const StackBar: React.FC<{ counts: Counts; total: number }> = ({ counts, total }) => (
-  <div className='flex h-2.5 w-full gap-0.5 overflow-hidden rounded bg-stone-100'>
+  <div className='flex h-2.5 w-full gap-0.5 overflow-hidden rounded bg-stone-100 dark:bg-stone-800'>
     {total > 0 &&
       STATUS_ORDER.filter((s) => counts[s] > 0).map((s) => (
         <span
@@ -178,17 +178,17 @@ export const PipelineTab: React.FC<PipelineTabProps> = ({
 
   return (
     <section
-      className='rounded-xl border border-stone-200/80 bg-white p-4'
+      className='rounded-xl border border-stone-200/80 dark:border-stone-800 bg-white dark:bg-stone-900 p-4'
       data-testid='editor-pipeline-tab'
     >
-      <h3 className='mb-3 text-sm font-bold text-stone-900'>
+      <h3 className='mb-3 text-sm font-bold text-stone-900 dark:text-stone-100'>
         {t(
           'production.pipelineTab.title',
           { pages: pageCount },
           `Pipeline sản xuất · ${pageCount} trang · chỉ xem`,
         )}
       </h3>
-      <div className='flex items-stretch gap-2 overflow-x-auto pb-2'>
+      <div className='flex flex-wrap items-stretch gap-x-1 gap-y-2'>
         {orderedStages.map((st, idx) => {
           const counts = countsByStage.get(st.id) ?? emptyCounts();
           const total = STATUS_ORDER.reduce((sum, s) => sum + counts[s], 0);
@@ -196,11 +196,11 @@ export const PipelineTab: React.FC<PipelineTabProps> = ({
           const isParallel = parallelStageIds.includes(st.id);
           const CardTag = onOpenReview ? 'button' : 'div';
           return (
-            <React.Fragment key={st.id}>
+            <div key={st.id} className='flex items-stretch gap-1'>
               {idx > 0 &&
                 (isParallel ? (
                   <span
-                    className='shrink-0 self-center text-sm font-bold text-blue-600'
+                    className='shrink-0 self-center text-sm font-bold text-blue-600 dark:text-blue-400'
                     title={t(
                       'production.pipelineTab.parallelArrowTitle',
                       'Chữ làm song song với tranh',
@@ -210,26 +210,33 @@ export const PipelineTab: React.FC<PipelineTabProps> = ({
                   </span>
                 ) : (
                   <ArrowRight
-                    className='h-4 w-4 shrink-0 self-center text-stone-400'
+                    className='h-3.5 w-3.5 shrink-0 self-center text-stone-400 dark:text-stone-500'
                     aria-hidden='true'
                   />
                 ))}
               <CardTag
                 {...(onOpenReview ? { type: 'button' as const, onClick: onOpenReview } : {})}
                 className={cn(
-                  'w-44 shrink-0 space-y-2 rounded-lg border bg-white p-3 text-left',
-                  onOpenReview && 'hover:bg-stone-50',
-                  st.id === currentStageId ? 'border-2 border-orange-500' : 'border-stone-200',
+                  'w-32 shrink-0 space-y-1.5 rounded-lg border bg-white dark:bg-stone-900 p-2.5 text-left',
+                  onOpenReview && 'hover:bg-stone-50 dark:hover:bg-stone-800/60',
+                  st.id === currentStageId
+                    ? 'border-2 border-orange-500'
+                    : 'border-stone-200 dark:border-stone-800',
                 )}
               >
-                <div className='truncate text-xs font-bold text-stone-900'>{st.name}</div>
+                <div
+                  title={st.name}
+                  className='truncate text-xs font-bold text-stone-900 dark:text-stone-100'
+                >
+                  {st.name}
+                </div>
                 {isParallel && (
-                  <div className='text-xs text-stone-500'>
+                  <div className='text-xs text-stone-500 dark:text-stone-400'>
                     {t('production.pipelineTab.parallelSub', 'Song song · sau duyệt bố cục')}
                   </div>
                 )}
                 <StackBar counts={counts} total={total} />
-                <div className='flex flex-wrap items-center gap-1 text-xs text-stone-600'>
+                <div className='flex flex-wrap items-center gap-1 text-xs text-stone-600 dark:text-stone-400'>
                   <span>
                     {t(
                       'production.pipelineTab.done',
@@ -258,14 +265,17 @@ export const PipelineTab: React.FC<PipelineTabProps> = ({
               {isGate1 && idx < orderedStages.length - 1 && (
                 <>
                   <ArrowRight
-                    className='h-4 w-4 shrink-0 self-center text-stone-400'
+                    className='h-3.5 w-3.5 shrink-0 self-center text-stone-400 dark:text-stone-500'
                     aria-hidden='true'
                   />
-                  <div className='w-40 shrink-0 space-y-2 rounded-lg border border-dashed border-emerald-400 bg-emerald-50/40 p-3'>
-                    <div className='text-xs font-bold text-emerald-800'>
+                  <div className='w-32 shrink-0 space-y-1.5 rounded-lg border border-dashed border-emerald-400 dark:border-emerald-800 bg-emerald-50/40 dark:bg-emerald-950/20 p-2.5'>
+                    <div className='text-xs font-bold text-emerald-800 dark:text-emerald-300'>
                       {t('production.pipelineTab.layoutGate', 'Editor duyệt bố cục')}
                     </div>
-                    <div className='text-xs text-stone-500'>
+                    <div
+                      title={orderedStages[idx + 1].name}
+                      className='truncate text-xs text-stone-500 dark:text-stone-400'
+                    >
                       {t(
                         'production.pipelineTab.gateBefore',
                         { stage: orderedStages[idx + 1].name },
@@ -290,30 +300,40 @@ export const PipelineTab: React.FC<PipelineTabProps> = ({
                   </div>
                 </>
               )}
-            </React.Fragment>
+            </div>
           );
         })}
-        <ArrowRight className='h-4 w-4 shrink-0 self-center text-stone-400' aria-hidden='true' />
-        <div className='w-40 shrink-0 space-y-2 rounded-lg border border-dashed border-emerald-400 bg-emerald-50/40 p-3'>
-          <div className='text-xs font-bold text-emerald-800'>
-            {t('production.pipelineTab.finalGate', 'Editor duyệt trang cuối')}
-          </div>
-          <div className='text-xs text-stone-600'>
-            {t(
-              'production.pipelineTab.done',
-              { done: fullyApprovedPages, total: pageCount },
-              `${fullyApprovedPages}/${pageCount} xong`,
-            )}
+        <div className='flex items-stretch gap-1'>
+          <ArrowRight
+            className='h-3.5 w-3.5 shrink-0 self-center text-stone-400 dark:text-stone-500'
+            aria-hidden='true'
+          />
+          <div className='w-32 shrink-0 space-y-1.5 rounded-lg border border-dashed border-emerald-400 dark:border-emerald-800 bg-emerald-50/40 dark:bg-emerald-950/20 p-2.5'>
+            <div className='text-xs font-bold text-emerald-800 dark:text-emerald-300'>
+              {t('production.pipelineTab.finalGate', 'Editor duyệt trang cuối')}
+            </div>
+            <div className='text-xs text-stone-600 dark:text-stone-400'>
+              {t(
+                'production.pipelineTab.done',
+                { done: fullyApprovedPages, total: pageCount },
+                `${fullyApprovedPages}/${pageCount} xong`,
+              )}
+            </div>
           </div>
         </div>
-        <ArrowRight className='h-4 w-4 shrink-0 self-center text-stone-400' aria-hidden='true' />
-        <div className='w-36 shrink-0 space-y-2 rounded-lg border border-stone-200 bg-stone-50 p-3'>
-          <div className='text-xs font-bold text-stone-900'>
-            {t('production.pipelineTab.producerSignOff', 'Producer chốt')}
+        <div className='flex items-stretch gap-1'>
+          <ArrowRight
+            className='h-3.5 w-3.5 shrink-0 self-center text-stone-400 dark:text-stone-500'
+            aria-hidden='true'
+          />
+          <div className='w-32 shrink-0 space-y-1.5 rounded-lg border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-800/50 p-2.5'>
+            <div className='text-xs font-bold text-stone-900 dark:text-stone-100'>
+              {t('production.pipelineTab.producerSignOff', 'Producer chốt')}
+            </div>
+            <span className='inline-block rounded-full border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 px-1.5 text-xs text-stone-600 dark:text-stone-300'>
+              {producerChip}
+            </span>
           </div>
-          <span className='inline-block rounded-full border border-stone-200 bg-white px-1.5 text-xs text-stone-600'>
-            {producerChip}
-          </span>
         </div>
       </div>
       <StageLegend className='mt-3' />

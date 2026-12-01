@@ -611,7 +611,9 @@ export const LettererChapterProductionView: React.FC = () => {
           isOpen={isHistoryOpen}
           onClose={() => setIsHistoryOpen(false)}
           seriesId={seriesId}
-          chapter={selectedChapter}
+          chapterId={selectedChapter.id}
+          chapterNumber={selectedChapter.chapterNumber}
+          chapterTitle={selectedChapter.title}
         />
       )}
     </div>

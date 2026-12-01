@@ -68,10 +68,35 @@ vi.mock('@/services/artwork.service', () => ({
   resolveArtworkUrl: (url: string) => url,
 }));
 
-vi.mock('@/services/series.service', () => ({
-  seriesService: {
-    getSeriesById: vi.fn(),
-    getSeriesProgress: vi.fn(),
+vi.mock('@/services/series.service', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/services/series.service')>();
+  return {
+    ...actual,
+    seriesService: {
+      getSeriesById: vi.fn(),
+      getSeriesProgress: vi.fn(),
+    },
+  };
+});
+
+vi.mock('@/services/pageComment.service', () => ({
+  pageCommentService: {
+    listBySeries: vi.fn().mockResolvedValue([]),
+    create: vi.fn(),
+    resolve: vi.fn(),
+  },
+}));
+
+vi.mock('@/services/workspace.service', () => ({
+  workspaceService: {
+    getMembers: vi.fn().mockResolvedValue([]),
+  },
+}));
+
+vi.mock('@/services/previewLink.service', () => ({
+  previewLinkService: {
+    getPreviewFeedback: vi.fn().mockResolvedValue([]),
+    createPreviewLink: vi.fn(),
   },
 }));
 
@@ -102,20 +127,9 @@ vi.mock('@/services/aiAgents.service', () => ({
   },
 }));
 
-vi.mock('@/roles/editor/hooks/useEditorQueue', () => ({
+vi.mock('@/roles/editor/hooks/useEditorQueue', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/roles/editor/hooks/useEditorQueue')>()),
   useEditorQueue: vi.fn(),
-}));
-
-vi.mock('@/shared/features/provenance/PageHistoryPanel', () => ({
-  PageHistoryPanel: ({ chapterId, initialPageId }: any) => (
-    <div
-      data-testid='page-history-panel'
-      data-chapter-id={chapterId}
-      data-initial-page-id={initialPageId}
-    >
-      Lịch sử trang mock {initialPageId}
-    </div>
-  ),
 }));
 
 describe('EditorChapterProductionView', () => {
@@ -737,8 +751,8 @@ describe('EditorChapterProductionView', () => {
     const historyBtn = screen.getByRole('button', { name: 'Lịch sử' });
     fireEvent.click(historyBtn);
 
-    expect(await screen.findByTestId('history-error')).toBeInTheDocument();
-    expect(screen.getByText('Lỗi nạp báo cáo lịch sử')).toBeInTheDocument();
+    expect(await screen.findByText('Không thể tải lịch sử')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Thử lại/i })).toBeInTheDocument();
   });
 
   it('phiếu: ưu tiên pageId, phiếu không rõ trang, số phiếu mở không tính Resolved, không hiện UUID', async () => {
@@ -1387,5 +1401,23 @@ describe('EditorChapterProductionView', () => {
 
     // Không hiện form duyệt
     expect(screen.queryByTestId('selected-panels-container')).not.toBeInTheDocument();
+  });
+
+  it('tab Phân công chỉ xem: không có nút giao việc, bấm ô chờ duyệt mở trang ở tab Duyệt trang', async () => {
+    renderView('/workspaces/ws-1/series/ser-1/production?chapter=ch-2&tab=grid');
+
+    const reviewCell = await screen.findByRole('button', { name: /^Trang 2 Phác thảo/ });
+    expect(screen.getByRole('img', { name: /^Trang 1 Phác thảo/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Giao|^Lưu$/ })).not.toBeInTheDocument();
+    expect(document.querySelector('input[type="date"]')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Phác thảo$/ })).not.toBeInTheDocument();
+
+    fireEvent.click(reviewCell);
+
+    await waitFor(() => {
+      const params = new URLSearchParams(currentLocation.search);
+      expect(params.get('tab')).toBe('review');
+      expect(params.get('page')).toBe('2');
+    });
   });
 });

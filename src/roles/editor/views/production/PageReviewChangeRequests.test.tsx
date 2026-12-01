@@ -1,5 +1,5 @@
 import React from 'react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -11,9 +11,13 @@ import { ToastProvider } from '@/shared/context/ToastContext';
 import type { ChangeRequestDto, ConsistencyFindingDto } from '@/types/pipeline';
 import type { PanelDto } from '@/types';
 
+const featureFlags = vi.hoisted(() => ({ crKeep: true }));
+vi.mock('@/config/features', () => ({ features: featureFlags }));
+
 vi.mock('@/services/assignment.service', () => ({
   assignmentService: {
     rejectChangeRequest: vi.fn(),
+    keepChangeRequest: vi.fn(),
     verifyChangeRequest: vi.fn(),
     reopenChangeRequest: vi.fn(),
     triageConsistencyFinding: vi.fn(),
@@ -102,6 +106,10 @@ describe('PageReviewChangeRequests', () => {
         queries: { retry: false },
       },
     });
+  });
+
+  afterEach(() => {
+    featureFlags.crKeep = true;
   });
 
   const renderPanel = (props: Partial<PageReviewPanelProps> = {}) => {
@@ -211,9 +219,18 @@ describe('PageReviewChangeRequests', () => {
       createdAt: '2026-11-27T10:00:00Z',
     };
 
-    vi.mocked(assignmentService.rejectChangeRequest).mockResolvedValueOnce({} as any);
-    vi.mocked(assignmentService.reopenChangeRequest).mockResolvedValueOnce({} as any);
-    vi.mocked(assignmentService.verifyChangeRequest).mockResolvedValueOnce({} as any);
+    vi.mocked(assignmentService.rejectChangeRequest).mockResolvedValueOnce({
+      ...crOpen,
+      status: 'Rejected',
+    });
+    vi.mocked(assignmentService.reopenChangeRequest).mockResolvedValueOnce({
+      ...crResolved,
+      status: 'Open',
+    });
+    vi.mocked(assignmentService.verifyChangeRequest).mockResolvedValueOnce({
+      ...crResolved,
+      status: 'Verified',
+    });
 
     renderPanel({
       changeRequests: [crOpen, crResolved],
@@ -359,7 +376,7 @@ describe('PageReviewChangeRequests', () => {
     expect(screen.getByTestId('approval-block-reason')).toHaveTextContent('Còn 1 yêu cầu sửa mở');
   });
 
-  it('5. Tranh luận: mặc định không hiện; mock bật thì hiện chip + 2 nút; "Giữ yêu cầu" không gọi API thật', async () => {
+  it('5. Tranh luận: mặc định không hiện; mock bật thì hiện chip + 2 nút; "Giữ yêu cầu" gọi keepChangeRequest', async () => {
     const crOpen: ChangeRequestDto = {
       id: 'cr-open',
       assignmentId: 'task-1',
@@ -393,8 +410,6 @@ describe('PageReviewChangeRequests', () => {
       disputeRound: 1,
     });
 
-    const keepSpy = vi.spyOn(disputeAdapter, 'keepChangeRequest');
-
     renderPanel({
       changeRequests: [crOpen],
       canReview: true,
@@ -418,7 +433,10 @@ describe('PageReviewChangeRequests', () => {
     expect(textarea.value).toBe('Đồng ý với phản đối');
 
     // Confirm "Đồng ý, đóng" gọi rejectChangeRequest
-    vi.mocked(assignmentService.rejectChangeRequest).mockResolvedValueOnce({} as any);
+    vi.mocked(assignmentService.rejectChangeRequest).mockResolvedValueOnce({
+      ...crOpen,
+      status: 'Rejected',
+    });
     const confirmAgreeBtn = within(card).getByRole('button', { name: 'Đồng ý, đóng' });
     fireEvent.click(confirmAgreeBtn);
 
@@ -434,7 +452,11 @@ describe('PageReviewChangeRequests', () => {
       expect(within(card).getByText('Giữ yêu cầu')).toBeInTheDocument();
     });
 
-    // Bấm "Giữ yêu cầu" -> mở ReasonForm, confirm gọi keepChangeRequest (không gọi API thật)
+    // Bấm "Giữ yêu cầu" -> mở ReasonForm, confirm gọi keepChangeRequest
+    vi.mocked(assignmentService.keepChangeRequest).mockResolvedValueOnce({
+      ...crOpen,
+      status: 'Open',
+    });
     fireEvent.click(within(card).getByText('Giữ yêu cầu'));
     const textareaKeep = within(card).getByRole('textbox');
     fireEvent.change(textareaKeep, { target: { value: 'Vẫn yêu cầu sửa' } });
@@ -442,8 +464,40 @@ describe('PageReviewChangeRequests', () => {
     fireEvent.click(confirmKeepBtn);
 
     await waitFor(() => {
-      expect(keepSpy).toHaveBeenCalledWith('chapter-1', 'cr-open', 'Vẫn yêu cầu sửa');
+      expect(assignmentService.keepChangeRequest).toHaveBeenCalledWith(
+        'chapter-1',
+        'cr-open',
+        'Vẫn yêu cầu sửa',
+      );
     });
+  });
+
+  it('5b. Cờ crKeep tắt: chỉ còn "Đồng ý, đóng" và dòng giải thích', () => {
+    featureFlags.crKeep = false;
+    const crOpen: ChangeRequestDto = {
+      id: 'cr-open',
+      assignmentId: 'task-1',
+      chapterId: 'chapter-1',
+      responsibleUserId: 'user-artist',
+      createdByUserId: 'user-editor',
+      description: 'Sai màu tóc',
+      status: 'Open',
+      createdAt: '2026-11-27T10:00:00Z',
+    };
+    vi.spyOn(disputeAdapter, 'getDisputeInfo').mockReturnValue({
+      isDisputed: true,
+      disputeReason: 'Sai màu tóc',
+      disputedAt: '2026-11-27T12:00:00Z',
+      disputeRound: 2,
+    });
+
+    renderPanel({ changeRequests: [crOpen], canReview: true });
+
+    const card = screen.getByTestId('cr-item-cr-open');
+    expect(within(card).getByText('Đồng ý, đóng')).toBeInTheDocument();
+    expect(within(card).queryByText('Giữ yêu cầu')).not.toBeInTheDocument();
+    expect(within(card).getByTestId('keep-cr-disabled-hint')).toBeInTheDocument();
+    expect(within(card).getByTestId('dispute-note')).toHaveTextContent('Vòng tranh luận 2');
   });
 
   it('6. Kiểm tra nhất quán: Bỏ qua/Cần làm rõ bắt buộc lý do, gọi đúng service', async () => {
@@ -451,17 +505,29 @@ describe('PageReviewChangeRequests', () => {
       id: 'f-1',
       chapterId: 'chapter-1',
       ruleCode: 'SPEAKER_MISSING',
-      severity: 'Warning' as any,
+      severity: 'Warning',
       message: 'Thiếu người nói ở bóng thoại',
-      status: 'Open' as any,
+      status: 'Open',
       lastDetectedAt: '2026-11-27T10:00:00Z',
       createdAt: '2026-11-27T10:00:00Z',
     };
 
-    vi.mocked(assignmentService.triageConsistencyFinding).mockResolvedValueOnce({} as any);
-    vi.mocked(assignmentService.triageConsistencyFinding).mockResolvedValueOnce({} as any);
-    vi.mocked(assignmentService.triageConsistencyFinding).mockResolvedValueOnce({} as any);
-    vi.mocked(assignmentService.triageConsistencyFinding).mockResolvedValueOnce({} as any);
+    vi.mocked(assignmentService.triageConsistencyFinding).mockResolvedValueOnce({
+      ...finding1,
+      status: 'Confirmed',
+    });
+    vi.mocked(assignmentService.triageConsistencyFinding).mockResolvedValueOnce({
+      ...finding1,
+      status: 'Rejected',
+    });
+    vi.mocked(assignmentService.triageConsistencyFinding).mockResolvedValueOnce({
+      ...finding1,
+      status: 'Ignored',
+    });
+    vi.mocked(assignmentService.triageConsistencyFinding).mockResolvedValueOnce({
+      ...finding1,
+      status: 'NeedsClarification',
+    });
 
     renderPanel({
       consistencyFindings: [finding1],
