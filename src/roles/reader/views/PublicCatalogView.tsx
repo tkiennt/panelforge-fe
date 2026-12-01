@@ -615,6 +615,13 @@ export const PublicCatalogView: React.FC = () => {
     setPageIndex(1);
   };
 
+  // Đổi thể loại từ thanh cam: về đầu trang để thanh luôn ở cùng một vị trí, không bị nhảy.
+  const pickGenreFromRibbon = (g: string) => {
+    selectGenre(g);
+    setTab('browse');
+    window.scrollTo({ top: 0 });
+  };
+
   const browseTab = () => (
     <div className='space-y-6'>
       {withRanking(
@@ -736,12 +743,10 @@ export const PublicCatalogView: React.FC = () => {
             genres={genres}
             active={tab === 'browse' ? genre : undefined}
             onSelect={(g) => {
-              selectGenre(g);
-              setTab('browse');
+              pickGenreFromRibbon(g);
             }}
             onBrowseAll={() => {
-              selectGenre('');
-              setTab('browse');
+              pickGenreFromRibbon('');
             }}
           />
         </div>
