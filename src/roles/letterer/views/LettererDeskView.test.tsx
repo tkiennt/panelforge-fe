@@ -240,6 +240,44 @@ describe('LettererDeskView', () => {
     });
   });
 
+  const mockMyLetterCell = (status: string) =>
+    vi.mocked(assignmentService.getTaskGrid).mockResolvedValue({
+      chapterId: 'chap-1',
+      stages: [{ id: 'stage-letter', name: 'Letter', stageOrder: 4, allowedRole: 'Letterer' }],
+      pages: [{ id: 'page-1', pageNumber: 1 }],
+      tasks: [
+        {
+          id: 'task-letter-1',
+          pipelineStageId: 'stage-letter',
+          pageId: 'page-1',
+          status,
+          assigneeUserId: 'user-1',
+          isStartable: true,
+        },
+      ],
+      lots: [],
+    } as any);
+
+  it('ô Chữ của tôi chưa bắt đầu: nêu lý do chỉ xem và có nút Bắt đầu', async () => {
+    mockMyLetterCell('Assigned');
+
+    renderDesk('LETTERER');
+
+    expect(await screen.findByText('Bấm Bắt đầu để kéo và đổi cỡ bóng')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Bắt đầu' })).toBeInTheDocument();
+  });
+
+  it('ô Chữ đang làm: không hiện câu chỉ xem', async () => {
+    mockMyLetterCell('InProgress');
+
+    renderDesk('LETTERER');
+
+    expect(await screen.findByTestId('letterer-desk')).toBeInTheDocument();
+    expect(await screen.findByText(/Kéo bóng để dời/)).toBeInTheDocument();
+    expect(screen.queryByText('Bấm Bắt đầu để kéo và đổi cỡ bóng')).not.toBeInTheDocument();
+    expect(screen.queryByText('Chỉ xem')).not.toBeInTheDocument();
+  });
+
   it('khi chọn bóng thoại trên chương Frozen: Letterer nhập maxChars, bấm "Rút gọn bằng AI", xem SuggestionCard và tải lại trang sau Accept', async () => {
     vi.mocked(chapterService.getChaptersBySeries).mockResolvedValue({
       items: [

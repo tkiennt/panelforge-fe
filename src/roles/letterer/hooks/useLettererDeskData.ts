@@ -30,6 +30,28 @@ interface DeskPagesData {
 const isOpenCell = (task: StageTaskDto) =>
   task.status === 'InProgress' || task.status === 'ReworkRequired';
 
+export type LettererReadOnlyReason = 'noCell' | 'notMine' | 'notStarted' | 'submitted' | 'done';
+
+const getReadOnlyReason = (
+  cell: { task: StageTaskDto; isMine: boolean } | null,
+): LettererReadOnlyReason | null => {
+  if (!cell) return 'noCell';
+  if (!cell.isMine) return 'notMine';
+  switch (cell.task.status) {
+    case 'InProgress':
+    case 'ReworkRequired':
+      return null;
+    case 'Submitted':
+    case 'UnderReview':
+      return 'submitted';
+    case 'Approved':
+    case 'Cancelled':
+      return 'done';
+    default:
+      return 'notStarted';
+  }
+};
+
 export const lettererDeskKeys = {
   pages: (chapterId: string) => ['letterer-desk', 'pages', chapterId] as const,
   script: (chapterId: string) => ['letterer-desk', 'script', chapterId] as const,
@@ -150,6 +172,7 @@ export function useLettererDeskData(
 
   const selectedCell = selectedPage ? (letterTaskByPageId.get(selectedPage.id) ?? null) : null;
   const canEditSelectedPage = Boolean(selectedCell?.isMine && isOpenCell(selectedCell.task));
+  const readOnlyReason = getReadOnlyReason(selectedCell);
 
   const panelPageMap = useMemo(() => {
     const map: Record<string, PanelPageRef> = {};
@@ -230,6 +253,7 @@ export function useLettererDeskData(
     letterTaskByPageId,
     selectedCell,
     canEditSelectedPage,
+    readOnlyReason,
     artworks: artworksQuery.data ?? null,
     isArtworksLoading: artworksQuery.isLoading,
     originalLang,

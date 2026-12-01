@@ -3712,6 +3712,14 @@
       "props": "Properties",
       "script": "Dialogue & SFX"
     },
+    "readOnlyReason": {
+      "noCell": "This page has no Lettering cell yet",
+      "notMine": "This page's Lettering cell belongs to someone else",
+      "notStarted": "Press Start to drag and resize balloons",
+      "submitted": "Lettering cell submitted, awaiting review",
+      "done": "Lettering cell approved, no longer editable"
+    },
+    "startCell": "Start",
     "viewOnly": "View only",
     "waitingEditor": "Waiting for Editor",
     "withdraw": "Withdraw to edit",
