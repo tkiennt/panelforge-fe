@@ -23,6 +23,7 @@ import {
   editionStep,
   isTranslationAssigneeRole,
 } from './editionFlow';
+import { EditionPageAssignment } from './EditionPageAssignment';
 
 export interface ChapterLanguageEditionsProps {
   workspaceId: string;
@@ -191,7 +192,7 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
             title={t('translationEdition.panelTitle', { lang: langName(selectedLang) })}
             subtitle={
               edition?.assigneeName
-                ? t('translationEdition.assignee', { name: edition.assigneeName })
+                ? t('translationEdition.leadAssignee', { name: edition.assigneeName })
                 : t('translationEdition.noAssignee')
             }
             actions={
@@ -289,7 +290,7 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
                   data-testid='edition-reassign-btn'
                   leadingIcon={<UserRound aria-hidden='true' />}
                 >
-                  {t('translationEdition.reassignBtn')}
+                  {t('translationEdition.reassignLeadBtn')}
                 </Button>
               )}
 
@@ -324,6 +325,18 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
                 </Button>
               )}
             </div>
+
+            {step !== 'notOpened' && (
+              <EditionPageAssignment
+                workspaceId={workspaceId}
+                seriesId={seriesId}
+                chapterId={chapter.id}
+                lang={selectedLang}
+                leadName={edition?.assigneeName}
+                canAssign={isProducer && (step === 'Draft' || step === 'InReview')}
+                onShowToast={onShowToast}
+              />
+            )}
           </CardBody>
         </Card>
       )}

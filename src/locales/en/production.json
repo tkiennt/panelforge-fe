@@ -2784,7 +2784,7 @@
     "openTitle": "Open {lang} edition for Chapter {number}",
     "reassignTitle": "Change translation assignee",
     "openHint": "The edition branches from the approved original. Art and original text stay as they are and no stage is reopened; the original balloons are copied as a starting point.",
-    "assigneeLabel": "Assignee (Letterer, Writer or Artist of the series)",
+    "assigneeLabel": "Lead translator (series Letterer)",
     "assigneePlaceholder": "Choose an assignee",
     "openConfirm": "Open and assign",
     "reassignConfirm": "Change assignee",
@@ -2826,6 +2826,38 @@
       "reviewComment": "Comment for the translator",
       "reviewApprove": "Approve",
       "reviewRequestChange": "Request changes"
+    },
+    "leadAssignee": "Lead: {name}",
+    "reassignLeadBtn": "Change lead translator",
+    "pages": {
+      "title": "Split pages among translators",
+      "hint": "One translator per page. Pages not handed out stay with the lead ({lead}).",
+      "peopleAria": "Translators and their pages",
+      "gridAria": "Pages of the edition",
+      "lead": "lead",
+      "personPages": "p. {pages}",
+      "selectPersonHint": "Select this person’s pages that are not submitted yet",
+      "unassigned": "Nobody yet",
+      "pageLabel": "Page {n}",
+      "lockedHint": "Page is waiting for review or approved, it keeps its translator",
+      "lockedNote": "{n} pages are waiting for review or approved, so their translator cannot change.",
+      "selected": "{n} pages selected",
+      "assigneeLabel": "Assign to Letterer",
+      "assignBtn": "Assign {n} pages",
+      "toLeadBtn": "Return to lead",
+      "clear": "Clear selection",
+      "assignedToast": "Assigned {n} pages to {name}",
+      "loadError": "Could not load the pages.",
+      "retry": "Retry",
+      "noPages": "This chapter has no pages yet.",
+      "membersError": "Could not load the series letterers.",
+      "state": {
+        "NotStarted": "Not started",
+        "InProgress": "In progress",
+        "Submitted": "Waiting review",
+        "Approved": "Approved",
+        "ReworkRequired": "Needs changes"
+      }
     }
   },
   "scriptTab": {
