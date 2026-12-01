@@ -9,6 +9,7 @@ vi.mock('@/services/catalog.service', () => ({
   catalogService: {
     getPublicChapter: vi.fn(),
     recordChapterView: vi.fn(() => Promise.resolve()),
+    sendReadHeartbeat: vi.fn(() => Promise.resolve()),
   },
   resolveCatalogImageUrl: (url: string) => url,
 }));

@@ -615,7 +615,14 @@
       "shortcutMode": "Đổi lật trang / cuộn dọc",
       "shortcutFullscreen": "Toàn màn hình",
       "shortcutChrome": "Ẩn / hiện thanh công cụ",
-      "shortcutBack": "Về trang bộ truyện"
+      "shortcutBack": "Về trang bộ truyện",
+      "rateTitle": "Bạn thấy chương này thế nào?",
+      "rateStar": "{stars} sao",
+      "rateSummary": "{average} / 5 · {count} đánh giá",
+      "rateNone": "Chưa có đánh giá",
+      "rateLogin": "Đăng nhập để đánh giá",
+      "rateSaved": "Đã lưu đánh giá {stars} sao",
+      "rateError": "Không lưu được đánh giá, thử lại sau."
     }
   },
   "formatters": {

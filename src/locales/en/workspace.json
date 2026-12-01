@@ -615,7 +615,14 @@
       "shortcutMode": "Toggle paged / vertical",
       "shortcutFullscreen": "Fullscreen",
       "shortcutChrome": "Show / hide toolbar",
-      "shortcutBack": "Back to series"
+      "shortcutBack": "Back to series",
+      "rateTitle": "How was this chapter?",
+      "rateStar": "{stars} stars",
+      "rateSummary": "{average} / 5 · {count} ratings",
+      "rateNone": "No ratings yet",
+      "rateLogin": "Sign in to rate",
+      "rateSaved": "Saved your {stars}-star rating",
+      "rateError": "Couldn't save your rating. Try again later."
     }
   },
   "formatters": {

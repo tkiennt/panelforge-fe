@@ -491,6 +491,8 @@ const SeriesSettingsView = lazy(() =>
   import('@/roles/producer/views/SeriesSettingsView').then((m) => ({
     default: m.SeriesSettingsView,
   })),
+const ReaderStatsView = lazy(() =>
+  import('@/shared/views/ReaderStatsView').then((m) => ({ default: m.ReaderStatsView })),
 );
 const PublisherRevenueView = lazy(() =>
   import('@/roles/publisher/views/PublisherRevenueView').then((m) => ({
@@ -1772,6 +1774,10 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
               <Route
                 path='revenue/payments'
                 element={<PublisherBankSettingsView onShowToast={showToast} />}
+              />
+              <Route
+                path='revenue/workspaces/:workspaceId/dashboard'
+                element={<ReaderStatsView />}
               />
               <Route
                 path='revenue/workspaces/:workspaceId'
