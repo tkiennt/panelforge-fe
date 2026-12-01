@@ -190,7 +190,7 @@ interface GenreRibbonProps {
   active?: string;
   onSelect?: (genre: string) => void;
   onBrowseAll?: () => void;
-  variant?: 'ribbon' | 'filter';
+  className?: string;
 }
 
 /** Liên kết thể loại trên trang chủ và bộ lọc trong danh sách truyện. */
@@ -199,26 +199,14 @@ export const GenreRibbon: React.FC<GenreRibbonProps> = ({
   active,
   onSelect,
   onBrowseAll,
-  variant = 'ribbon',
+  className = '',
 }) => {
   const { t } = useTranslation();
-  const isFilter = variant === 'filter';
-  const browseAll = onBrowseAll && (
-    <button
-      type='button'
-      onClick={onBrowseAll}
-      aria-pressed={active === undefined ? undefined : active === ''}
-      className='pf-genre-all-btn'
-    >
-      {t('workspace.reader.catalog.genreAll')}
-    </button>
-  );
   return (
     <nav
-      className={`pf-genre-ribbon${isFilter ? ' pf-genre-ribbon--filter' : ''}`}
+      className={`pf-genre-ribbon ${className}`}
       aria-label={t('workspace.reader.catalog.exploreGenres')}
     >
-      {isFilter && browseAll}
       <ul className='pf-genre-list'>
         {genres.map((g) => (
           <li key={g}>
@@ -233,7 +221,16 @@ export const GenreRibbon: React.FC<GenreRibbonProps> = ({
           </li>
         ))}
       </ul>
-      {!isFilter && browseAll}
+      {onBrowseAll && (
+        <button
+          type='button'
+          onClick={onBrowseAll}
+          aria-pressed={active === undefined ? undefined : active === ''}
+          className='pf-genre-all-btn'
+        >
+          {t('workspace.reader.catalog.genreAll')}
+        </button>
+      )}
     </nav>
   );
 };

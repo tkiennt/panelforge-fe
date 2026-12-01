@@ -744,9 +744,9 @@ export const PublicCatalogView: React.FC = () => {
           </form>
         </div>
         {tab === 'browse' && genres.length > 0 && (
-          <div className='mx-auto max-w-7xl px-4 pb-2 sm:px-6'>
+          <div className='mx-auto flex max-w-7xl justify-center px-4 pb-2 sm:px-6'>
             <GenreRibbon
-              variant='filter'
+              className='min-w-0'
               genres={genres}
               active={genre}
               onSelect={selectGenre}

@@ -207,10 +207,12 @@ test('Thanh bộ lọc vẫn thấy rõ bên dưới thanh tab khi cuộn', asyn
   const filters = page.getByRole('navigation', { name: /thể loại/i });
   const cards = page.getByRole('main').getByRole('heading', { name: /Truyện mẫu/ });
   await expect(cards).toHaveCount(7);
-  await expect(filters.getByRole('button', { name: 'Tất cả' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  const allGenres = filters.getByRole('button', { name: 'Tất cả' });
+  await expect(filters).toHaveCSS('background-color', 'rgb(245, 158, 11)');
+  await expect(allGenres).toHaveCSS('background-color', 'rgb(255, 254, 250)');
+  await expect(allGenres).toHaveAttribute('aria-pressed', 'true');
+  const lastGenre = filters.getByRole('button', { name: 'Slice of Life' });
+  expect((await allGenres.boundingBox())!.x).toBeGreaterThan((await lastGenre.boundingBox())!.x);
 
   const firstCard = cards.first();
   const lastCard = cards.last();
