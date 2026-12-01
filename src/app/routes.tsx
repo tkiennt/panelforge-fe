@@ -502,6 +502,12 @@ const LettererChapterSelectionView = lazy(() =>
     default: m.LettererChapterSelectionView,
   })),
 );
+const AuthorChapterProductionView = lazy(() =>
+  import('@/shared/features/production/AuthorChapterProductionView').then((m) => ({
+    default: m.AuthorChapterProductionView,
+  })),
+);
+
 const LettererChapterProductionView = lazy(() =>
   import('@/roles/letterer/views/production/LettererChapterProductionView').then((m) => ({
     default: m.LettererChapterProductionView,
@@ -1194,11 +1200,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                         currentRole={currentRole}
                         activeRoles={activeProjectRoles}
                       >
-                        {seriesRole === 'WRITER' ? (
-                          <ScriptChapterSelectionView onShowToast={showToast} workspaceRole='WRITER' />
-                        ) : (
-                          <ArtistChapterSelectionView onShowToast={showToast} />
-                        )}
+                        <AuthorChapterProductionView role={seriesRole} />
                       </RequireWorkspaceRole>
                     ) : (
                       <ProductionRoleDispatcher

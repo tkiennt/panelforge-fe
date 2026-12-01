@@ -94,6 +94,17 @@
     "emptyDescription": "No history events found matching the filter.",
     "appendOnlyNotice": "Append-only history — cannot be edited or deleted."
   },
+  "author": {
+    "artwork": "Artwork",
+    "openArtist": "Open drawing desk",
+    "openWriter": "Open script editor",
+    "myTasks": "Your assignments",
+    "noTasks": "You have no assignments in this chapter.",
+    "page": "Page {page}",
+    "workLoadError": "Could not load your task lots",
+    "assignedChapters": "Assigned chapters",
+    "allChapters": "All chapters"
+  },
   "chapterCards": {
     "selectChapterAria": "Select chapter",
     "defaultChapterTitle": "Chapter {number}",
