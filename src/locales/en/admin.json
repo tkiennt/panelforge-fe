@@ -100,6 +100,7 @@
       "users": "Users & Roles",
       "aiConfig": "AI Configuration",
       "sessionPolicy": "Session Policy",
+      "emailSettings": "Email settings",
       "audit": "Audit Logs",
       "analytics": "Reader Analytics",
       "resources": "Resources & quotas",
@@ -123,7 +124,8 @@
     "toast": {
       "producerGranted": "Studio creation permission granted.",
       "roleUpdated": "Role updated to {role}.",
-      "updateFailed": "Failed to update user role."
+      "updateFailed": "Failed to update user role.",
+      "userCreated": "Created account {email}."
     },
     "table": {
       "loading": "Loading users…",
@@ -157,7 +159,9 @@
       "producerDesc": "Can create Studios and manage their own projects.",
       "userLabel": "User",
       "userDesc": "Can only join Studios they are invited to.",
-      "projectRolesNote": "Per-project roles (Writer, Artist, Editor…) are managed by the Studio Producer."
+      "projectRolesNote": "Per-project roles (Writer, Artist, Editor…) are managed by the Studio Producer.",
+      "adminLabel": "Administrator",
+      "adminDesc": "Full system administration. Must not be a member or owner of any Studio (BR-07)."
     },
     "detailsModal": {
       "title": "Account Details",
@@ -170,6 +174,21 @@
       "emailVerification": "Email verification",
       "createdAt": "Created at",
       "accountId": "Account ID"
+    },
+    "create": "Create account",
+    "createModal": {
+      "title": "Create account",
+      "description": "The account is activated and its email verified right away. Send the password to the person yourself; they should change it after first sign-in.",
+      "email": "Email",
+      "fullName": "Full name",
+      "password": "Temporary password",
+      "passwordHint": "At least 6 characters.",
+      "submit": "Create account",
+      "errors": {
+        "email": "Enter a valid email.",
+        "fullName": "Enter a full name.",
+        "password": "Password must be at least {min} characters."
+      }
     }
   },
   "auditLog": {
@@ -888,5 +907,101 @@
     "cancel": "Cancel",
     "save": "Save plan",
     "saved": "Saved plan {name}."
+  },
+  "emailSettings": {
+    "title": "Email settings",
+    "description": "System SMTP account used to send account verification codes, password resets and Studio invitations.",
+    "cardTitle": "Mail server (SMTP)",
+    "cardDescription": "Every save is recorded in the system log. The password is encrypted and never shown again.",
+    "statusConfigured": "In use",
+    "statusFallback": "Not configured in the app",
+    "changed": "Last saved {date} by {name}",
+    "server": "SMTP server",
+    "serverHint": "Gmail: smtp.gmail.com",
+    "port": "Port",
+    "portHint": "Gmail uses 587 (STARTTLS)",
+    "senderName": "Sender name",
+    "senderEmail": "Sender email",
+    "password": "SMTP password",
+    "passwordHint": "For Gmail, use an App Password, not your sign-in password.",
+    "passwordKeep": "Leave blank to keep the saved password.",
+    "save": "Save settings",
+    "saved": "Email settings saved.",
+    "sendTest": "Send test email",
+    "testSent": "Test email sent to {email}.",
+    "errors": {
+      "server": "Enter a server name, e.g. smtp.gmail.com.",
+      "port": "Port must be between 1 and 65535.",
+      "senderName": "Enter a sender name.",
+      "senderEmail": "Sender email is not valid.",
+      "passwordRequired": "Enter the SMTP password for the first setup."
+    },
+    "history": {
+      "title": "Settings history",
+      "description": "Most recent saves. Restoring reuses that version’s server, sender and password, and saves it as a new version.",
+      "empty": "Nothing saved yet.",
+      "current": "In use",
+      "restore": "Restore",
+      "confirmRestore": "Confirm restore",
+      "cancel": "Cancel",
+      "restored": "Restored the settings from {date}.",
+      "entry": "{sender} via {server}:{port}",
+      "by": "{date} · {name}",
+      "loading": "Loading history…",
+      "retry": "Retry"
+    },
+    "templates": {
+      "title": "Email templates",
+      "description": "Edit the wording of each system email. Layout, colors and the OTP code box are built by the system; you only fill in text.",
+      "loading": "Loading templates…",
+      "retry": "Retry",
+      "typesLabel": "Email type",
+      "subject": "Subject",
+      "greeting": "Greeting",
+      "intro": "Opening paragraph",
+      "note": "Closing note",
+      "signature": "Signature",
+      "optional": "Can be left empty.",
+      "codeBox": "The OTP code appears here",
+      "codeBoxHint": "The system inserts the code and always keeps this part.",
+      "insertLabel": "Insert into the field you are editing:",
+      "preview": "Preview",
+      "previewHint": "Exactly as the email will be sent, with sample data.",
+      "previewTitle": "Email preview",
+      "previewLoading": "Building preview…",
+      "useDefault": "Reset to default",
+      "sendTest": "Send test to me",
+      "testSent": "Sent a test email to {email}.",
+      "save": "Save template",
+      "saved": "Email template saved.",
+      "customized": "Customized",
+      "default": "Default",
+      "changed": "Last saved {date} by {name}",
+      "errors": {
+        "required": "This field is required.",
+        "subject": "Keep the subject on one line.",
+        "unknown": "This email has no {placeholders} information."
+      },
+      "fields": {
+        "name": "Recipient name",
+        "validFor": "Code validity",
+        "studio": "Studio name",
+        "role": "Role"
+      },
+      "keys": {
+        "EmailVerification": "Sign-up email verification",
+        "PasswordReset": "Password reset",
+        "ChangePasswordOtp": "Change-password OTP",
+        "StudioInviteNewAccount": "Studio invite (new account)",
+        "StudioInviteExistingAccount": "Added to Studio (existing account)"
+      },
+      "when": {
+        "EmailVerification": "Sent when someone signs up.",
+        "PasswordReset": "Sent when someone clicks Forgot password.",
+        "ChangePasswordOtp": "Sent when someone changes their password in Settings.",
+        "StudioInviteNewAccount": "Sent when a Producer invites an email without an account.",
+        "StudioInviteExistingAccount": "Sent when a Producer adds an existing user to a Studio."
+      }
+    }
   }
 }

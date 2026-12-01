@@ -334,6 +334,66 @@ export interface SaveStudioPlanRequest {
   isActive: boolean;
 }
 
+/**
+ * Cấu hình SMTP gửi email hệ thống. API không bao giờ trả mật khẩu; `hasPassword` cho biết đã lưu chưa.
+ * `isConfigured = false`: chưa lưu trong app, Backend dùng EmailConfiguration của appsettings / biến môi trường.
+ */
+export interface AdminEmailSettingsDto {
+  isConfigured: boolean;
+  smtpServer: string | null;
+  smtpPort: number | null;
+  senderName: string | null;
+  senderEmail: string | null;
+  hasPassword: boolean;
+  changedAt: string | null;
+  changedByName: string | null;
+}
+
+/**
+ * Một loại email hệ thống. Bố cục và ô mã OTP (`hasCode`) do hệ thống dựng; Admin chỉ sửa chữ.
+ * `isCustomized = false`: đang dùng nội dung mặc định.
+ */
+export interface AdminEmailTemplateDto {
+  key: string;
+  content: EmailTemplateContent;
+  defaultContent: EmailTemplateContent;
+  placeholders: string[];
+  hasCode: boolean;
+  isCustomized: boolean;
+  changedAt: string | null;
+  changedByName: string | null;
+}
+
+/** Phần chữ Admin sửa được của một email: chữ thường, xuống dòng bằng Enter, chèn biến dạng `{{name}}`. */
+export interface EmailTemplateContent {
+  subject: string;
+  greeting: string;
+  intro: string;
+  note: string;
+  signature: string;
+}
+
+/** Một phiên bản trong lịch sử cấu hình SMTP (append-only), không kèm mật khẩu. */
+export interface AdminEmailSettingsVersionDto {
+  id: string;
+  smtpServer: string;
+  smtpPort: number;
+  senderName: string;
+  senderEmail: string;
+  changedAt: string;
+  changedByName: string | null;
+  isCurrent: boolean;
+}
+
+/** `password` để trống = giữ mật khẩu đã lưu (bắt buộc ở lần lưu đầu). */
+export interface UpdateEmailSettingsRequest {
+  smtpServer: string;
+  smtpPort: number;
+  senderName: string;
+  senderEmail: string;
+  password: string | null;
+}
+
 export const adminService = {
   getAllUsers: async (page = 1, pageSize = 20): Promise<AdminUsersResponse> => {
     const currentRole = localStorage.getItem('userRole');
@@ -786,6 +846,129 @@ export const adminService = {
       throw new Error(
         extractError(error, translate('errors.services.admin.updateWorkspaceQuotaFailed')),
       );
+    }
+  },
+  /** GET /api/admin/email-settings */
+  getEmailSettings: async (): Promise<AdminEmailSettingsDto> => {
+    try {
+      const { data } = await axiosClient.get('/admin/email-settings');
+      return data;
+    } catch (error: any) {
+      throw new Error(
+        extractError(error, translate('errors.services.admin.emailSettingsLoadFailed')),
+      );
+    }
+  },
+
+  /** PUT /api/admin/email-settings — thêm một bản cấu hình mới (append-only, có audit). */
+  updateEmailSettings: async (
+    request: UpdateEmailSettingsRequest,
+  ): Promise<AdminEmailSettingsDto> => {
+    try {
+      const { data } = await axiosClient.put('/admin/email-settings', request);
+      return data;
+    } catch (error: any) {
+      throw new Error(
+        extractError(error, translate('errors.services.admin.emailSettingsSaveFailed')),
+      );
+    }
+  },
+
+  /** POST /api/admin/email-settings/test — gửi email thử tới chính Admin; 503 khi SMTP không gửi được. */
+  sendTestEmail: async (): Promise<{ sentTo: string }> => {
+    try {
+      const { data } = await axiosClient.post('/admin/email-settings/test');
+      return data;
+    } catch (error: any) {
+      throw new Error(extractError(error, translate('errors.services.admin.emailTestFailed')));
+    }
+  },
+
+  /** GET /api/admin/email-settings/history — các phiên bản cấu hình SMTP, mới nhất trước. */
+  getEmailSettingsHistory: async (): Promise<AdminEmailSettingsVersionDto[]> => {
+    try {
+      const { data } = await axiosClient.get('/admin/email-settings/history');
+      return data;
+    } catch (error: any) {
+      throw new Error(
+        extractError(error, translate('errors.services.admin.emailSettingsHistoryFailed')),
+      );
+    }
+  },
+
+  /** POST /api/admin/email-settings/history/{id}/restore — dùng lại phiên bản cũ (thêm bản mới, có audit). */
+  restoreEmailSettings: async (versionId: string): Promise<AdminEmailSettingsDto> => {
+    try {
+      const { data } = await axiosClient.post(`/admin/email-settings/history/${versionId}/restore`);
+      return data;
+    } catch (error: any) {
+      throw new Error(
+        extractError(error, translate('errors.services.admin.emailSettingsRestoreFailed')),
+      );
+    }
+  },
+
+  /** GET /api/admin/email-templates — mẫu đang dùng của từng loại email hệ thống. */
+  getEmailTemplates: async (): Promise<AdminEmailTemplateDto[]> => {
+    try {
+      const { data } = await axiosClient.get('/admin/email-templates');
+      return data;
+    } catch (error: any) {
+      throw new Error(
+        extractError(error, translate('errors.services.admin.emailTemplatesLoadFailed')),
+      );
+    }
+  },
+
+  /** PUT /api/admin/email-templates/{key} — lưu nội dung (append-only, có audit). */
+  updateEmailTemplate: async (
+    key: string,
+    content: EmailTemplateContent,
+  ): Promise<AdminEmailTemplateDto> => {
+    try {
+      const { data } = await axiosClient.put(
+        `/admin/email-templates/${encodeURIComponent(key)}`,
+        content,
+      );
+      return data;
+    } catch (error: any) {
+      throw new Error(
+        extractError(error, translate('errors.services.admin.emailTemplateSaveFailed')),
+      );
+    }
+  },
+
+  /** POST /api/admin/email-templates/{key}/preview — email dựng từ nội dung đang soạn với dữ liệu mẫu (không lưu). */
+  previewEmailTemplate: async (
+    key: string,
+    content: EmailTemplateContent,
+  ): Promise<{ subject: string; bodyHtml: string }> => {
+    try {
+      const { data } = await axiosClient.post(
+        `/admin/email-templates/${encodeURIComponent(key)}/preview`,
+        content,
+      );
+      return data;
+    } catch (error: any) {
+      throw new Error(
+        extractError(error, translate('errors.services.admin.emailTemplatePreviewFailed')),
+      );
+    }
+  },
+
+  /** POST /api/admin/email-templates/{key}/test — gửi nội dung đang soạn tới chính Admin; 503 khi SMTP lỗi. */
+  sendTestEmailTemplate: async (
+    key: string,
+    content: EmailTemplateContent,
+  ): Promise<{ sentTo: string }> => {
+    try {
+      const { data } = await axiosClient.post(
+        `/admin/email-templates/${encodeURIComponent(key)}/test`,
+        content,
+      );
+      return data;
+    } catch (error: any) {
+      throw new Error(extractError(error, translate('errors.services.admin.emailTestFailed')));
     }
   },
 };
