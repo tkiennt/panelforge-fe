@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { RevealGrid } from '../components/Reveal';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { CheckCircle2, Copy, QrCode, RefreshCw, Wallet } from 'lucide-react';
 import { Alert, Button, Card, CardBody, CardHeader, EmptyState, Skeleton } from '@/shared/ui';
 import {
@@ -11,6 +11,7 @@ import {
   walletService,
 } from '@/services/wallet.service';
 import { useTranslation } from '@/lib/i18n';
+import { catalogReadPath } from '../readerPaths';
 
 const PRESETS = [20_000, 50_000, 100_000, 200_000, 500_000];
 const POLL_MS = 3000;
@@ -63,6 +64,14 @@ export const ReaderWalletView: React.FC = () => {
     [lang],
   );
   const [params] = useSearchParams();
+  const chapterId = params.get('chapter');
+  const page = Number(params.get('page'));
+  const chapterLink = chapterId
+    ? catalogReadPath(chapterId, {
+        lang: params.get('lang'),
+        page: Number.isSafeInteger(page) && page > 0 ? page : undefined,
+      })
+    : null;
 
   const [wallet, setWallet] = useState<UserWalletDto | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -290,6 +299,15 @@ export const ReaderWalletView: React.FC = () => {
                     amount: money.format(order.amountVnd),
                   })}
                 </p>
+                {chapterLink && (
+                  <Link
+                    to={chapterLink}
+                    replace
+                    className='btn-cta-primary rounded-full px-4 py-2 text-sm font-semibold'
+                  >
+                    {t('workspace.reader.wallet.backToChapter')}
+                  </Link>
+                )}
               </div>
             ) : (
               <div className='space-y-3'>

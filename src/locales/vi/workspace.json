@@ -411,6 +411,7 @@
       "orderTitle": "Đơn nạp đang chờ",
       "orderEmpty": "Chọn số tiền rồi tạo mã QR để chuyển khoản.",
       "orderApproved": "Đã cộng {amount} vào Ví.",
+      "backToChapter": "Quay lại chương",
       "orderPending": "Đang chờ xác nhận thanh toán. Trang tự cập nhật khi tiền vào.",
       "orderPollError": "Chưa kiểm tra được trạng thái đơn ({message}). Trang sẽ thử lại.",
       "orderStalled": "Đã chờ 15 phút mà đơn chưa được xác nhận. Nếu bạn đã chuyển khoản, bấm kiểm tra lại sau ít phút.",

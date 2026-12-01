@@ -351,6 +351,7 @@
       "flipLeftAria": "Lật sang trái",
       "flipRightAria": "Lật sang phải",
       "noArtwork": "Trang {number} (Chưa có artwork)",
+      "imageLoadError": "Không tải được {page}.",
       "goToPageAria": "Tới trang {number}",
       "nextPageRtl": "← Trang kế (chuẩn Manga)",
       "nextPageLtr": "Trang kế →",

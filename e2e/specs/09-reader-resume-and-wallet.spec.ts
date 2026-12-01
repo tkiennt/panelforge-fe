@@ -1,0 +1,179 @@
+import { expect, test } from '@playwright/test';
+
+const seriesId = 'reader-test-series';
+const chapterId = 'reader-test-chapter';
+const orderId = 'reader-test-topup';
+const priceVnd = 20_000;
+const title = 'Reader test series';
+const user = {
+  id: 'reader-test-user',
+  email: 'reader@example.test',
+  fullName: 'Reader Test',
+  role: 'User',
+};
+const series = {
+  id: seriesId,
+  title,
+  studioName: 'Test Studio',
+  genre: 'Fantasy',
+  latestChapterNumber: 1,
+};
+const summary = { id: chapterId, chapterNumber: 1, title: 'Reader test chapter' };
+const image =
+  '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="900"><rect width="600" height="900" fill="#a35723"/></svg>';
+
+test.use({
+  video: 'off',
+  launchOptions: { executablePath: process.env.PANELFORGE_TEST_BROWSER },
+});
+
+test.beforeEach(async ({ page }, testInfo) => {
+  const paid = testInfo.title.includes('nạp ví');
+  const vertical = testInfo.title.includes('webtoon');
+  let balanceVnd = 0;
+  let unlocked = !paid;
+  await page.addInitScript((reader) => {
+    localStorage.setItem('user', JSON.stringify(reader));
+    localStorage.setItem('userRole', 'USER');
+    localStorage.setItem('pf_remember_device', 'true');
+    sessionStorage.setItem('pf_app_session_started', 'true');
+  }, user);
+  await page.route('**/reader-test-image/**', (route) =>
+    route.fulfill({
+      contentType: 'image/svg+xml',
+      body: image,
+    }),
+  );
+  await page.route((url) => url.pathname.toLowerCase().startsWith('/api/'), async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const path = url.pathname.toLowerCase();
+    const headers = {
+      'access-control-allow-origin': request.headers().origin ?? 'http://localhost:3000',
+      'access-control-allow-credentials': 'true',
+      'access-control-allow-headers': request.headers()['access-control-request-headers'] ?? '*',
+      'access-control-allow-methods': 'GET, POST, PUT, OPTIONS',
+    };
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+
+    let data: unknown = [];
+    if (path.endsWith('/auth/me')) data = user;
+    else if (path.endsWith('/landing-context')) data = { suggestedLanding: 'PublicCatalog' };
+    else if (path.endsWith('/catalog/series'))
+      data = { items: [series], totalCount: 1, totalPages: 1 };
+    else if (path.endsWith(`/catalog/series/${seriesId}`))
+      data = { ...series, chapters: [summary] };
+    else if (path.endsWith('/users/me/library'))
+      data = {
+        history: [
+          {
+            seriesId,
+            chapterId,
+            chapterNumber: 1,
+            lastPageNumber: 2,
+            totalPages: 3,
+            language: 'en',
+            readAt: new Date().toISOString(),
+          },
+        ],
+      };
+    else if (path.endsWith(`/catalog/chapters/${chapterId}`)) {
+      const origin = request.headers().origin ?? 'http://localhost:3000';
+      data = {
+        ...summary,
+        seriesId,
+        seriesTitle: title,
+        language: url.searchParams.get('lang') ?? 'vi',
+        readingDirection: vertical ? 'Vertical' : 'LeftToRight',
+        isLocked: paid,
+        isUnlocked: unlocked,
+        priceVnd,
+        pages: [1, 2, 3].map((pageNumber) => {
+          const available = unlocked || pageNumber === 1;
+          return {
+            id: `page-${pageNumber}`,
+            pageNumber,
+            imageUrl: available ? `${origin}/reader-test-image/${pageNumber}.svg` : null,
+            isLocked: !available,
+            isUnlocked: available,
+          };
+        }),
+      };
+    } else if (path.endsWith('/wallet/me')) {
+      data = { balanceVnd, transactions: [], unlockedChapterIds: [] };
+    } else if (path.endsWith('/wallet/topup')) {
+      expect(request.postDataJSON()).toMatchObject({
+        amountVnd: priceVnd,
+        paymentMethod: 'vietqr',
+      });
+      data = {
+        orderId,
+        amountVnd: priceVnd,
+        transferContent: 'TEST ONLY',
+        isCompleted: false,
+        status: 'Pending',
+      };
+    } else if (path.endsWith(`/wallet/transactions/${orderId}/status`)) {
+      balanceVnd = priceVnd;
+      data = { orderCode: orderId, amountVnd: priceVnd, isCompleted: true, status: 'Approved' };
+    } else if (path.endsWith('/wallet/unlock-chapter')) {
+      expect(request.postDataJSON()).toEqual({
+        chapterId,
+        language: 'en',
+        expectedPriceVnd: priceVnd,
+      });
+      unlocked = true;
+      balanceVnd = 0;
+      data = { chapterId, balanceVnd, isUnlocked: true };
+    }
+    await route.fulfill({ headers, json: data });
+  });
+});
+
+test('Đọc tiếp mở đúng trang và bản tiếng Anh', async ({ page }) => {
+  await page.goto('/catalog');
+  await page.getByRole('button', { name: /Đọc tiếp chương này/i }).click();
+  await expect(page).toHaveURL(new RegExp(`/catalog/read/${chapterId}\\?lang=en&page=2$`));
+  const secondPage = page.getByRole('img', { name: 'Trang 2', exact: true });
+  await expect(secondPage).toBeVisible();
+  await expect
+    .poll(() => secondPage.evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBe(600);
+});
+
+test('Đọc tiếp webtoon mở đúng trang và lưu trang theo vị trí cuộn', async ({ page }) => {
+  await page.goto('/catalog');
+  await page.getByRole('button', { name: /Đọc tiếp chương này/i }).click();
+  await expect(page.getByText('2 / 3', { exact: true }).first()).toBeVisible();
+  const thirdPage = page.getByRole('img', { name: 'Trang 3', exact: true });
+  await expect
+    .poll(() => thirdPage.evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBe(600);
+  const saved = page.waitForRequest(
+    (request) =>
+      request.method() === 'PUT' &&
+      request.url().endsWith('/users/me/library/history') &&
+      request.postDataJSON().lastPageNumber === 3,
+  );
+  await thirdPage.evaluate((img) => img.scrollIntoView({ block: 'center' }));
+  await saved;
+});
+
+test('Quay lại đúng chương và trang sau khi nạp ví bằng dữ liệu test', async ({ page }) => {
+  await page.goto('/catalog');
+  await page.getByRole('button', { name: /Đọc tiếp chương này/i }).click();
+  await page.getByRole('button', { name: /Mở khóa ·/ }).click();
+  await page.getByRole('button', { name: /Nạp thêm/ }).click();
+  await expect(page).toHaveURL(/\/catalog\/wallet\?/);
+  await page.getByRole('button', { name: 'Tạo mã QR' }).click();
+  await expect(page.getByText(/Đã cộng .* vào Ví/)).toBeVisible({ timeout: 12_000 });
+  await page.getByRole('link', { name: 'Quay lại chương' }).click();
+  await expect(page).toHaveURL(new RegExp(`/catalog/read/${chapterId}\\?lang=en&page=2$`));
+  await expect(page.getByText('2 / 3', { exact: true }).first()).toBeVisible();
+  await page.getByRole('button', { name: /Mở khóa ·/ }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /Mở khóa/ })
+    .click();
+  await expect(page.getByRole('img', { name: 'Trang 2', exact: true })).toBeVisible();
+});

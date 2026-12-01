@@ -411,6 +411,7 @@
       "orderTitle": "Pending top-up",
       "orderEmpty": "Pick an amount and create a QR code to transfer.",
       "orderApproved": "{amount} was added to your wallet.",
+      "backToChapter": "Back to chapter",
       "orderPending": "Waiting for the payment to be confirmed. This page updates on its own.",
       "orderPollError": "Could not check the order status ({message}). Retrying.",
       "orderStalled": "The order is still unconfirmed after 15 minutes. If you have already transferred, check again in a few minutes.",
