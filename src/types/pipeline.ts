@@ -779,6 +779,7 @@ export type StageTaskLotStatus = 'Active' | 'Completed' | 'Closed';
 export interface TaskGridStageDto {
   id: string;
   name: string;
+  slug?: string | null;
   stageOrder: number;
   track?: string | null;
   allowedRole?: WorkspaceRole | string | null;

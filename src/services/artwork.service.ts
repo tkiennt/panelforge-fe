@@ -4,6 +4,7 @@ import { translate } from '@/lib/i18n';
 import { AssetReferenceDto, ArtworkAccessLinkDto } from '@/types';
 import { panelService } from './panel.service';
 import { pageService } from './page.service';
+import { elementService } from './element.service';
 import { selectPageArtwork, type StageOrderInfo } from './selectPageArtwork';
 
 export type { StageOrderInfo };
@@ -192,6 +193,7 @@ export const artworkService = {
     chapterId: string,
     pageId: string,
     stages: StageOrderInfo[],
+    options?: { drawText: boolean },
   ): Promise<string | null> => {
     if (!stages || stages.length === 0) return null;
     const res = await axiosClient.get<AssetReferenceDto[]>(
@@ -211,14 +213,15 @@ export const artworkService = {
       return resolveArtworkUrl(access.url);
     };
     const wholePage = selectPageArtwork(stageArtworks, [stage]);
-    if (wholePage) return getAccessUrl(wholePage.id);
+    if (wholePage && !options?.drawText) return getAccessUrl(wholePage.id);
 
-    const [panels, page] = await Promise.all([
-      panelService.getPanelsByPage(pageId),
+    const [panels, page, snapshot] = await Promise.all([
+      wholePage ? [] : panelService.getPanelsByPage(pageId),
       pageService.getPageById(pageId),
+      options?.drawText ? elementService.fetchPageSnapshot(pageId) : null,
     ]);
     const panelIds = new Set(panels.map((panel) => panel.id));
-    const drawable = stageArtworks.filter(
+    const drawable = wholePage ? [wholePage] : stageArtworks.filter(
       (artwork) => artwork.panelId && panelIds.has(artwork.panelId),
     );
     if (drawable.length === 0) throw new Error(translate('production.review.artworkErrorTitle'));
@@ -228,6 +231,8 @@ export const artworkService = {
       panels,
       artworks: drawable,
       getAccessUrl,
+      elements: snapshot?.elements,
+      drawText: options?.drawText,
       width: page.widthPx,
       height: page.heightPx,
     });

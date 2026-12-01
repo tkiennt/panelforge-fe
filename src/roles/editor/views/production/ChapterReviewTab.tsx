@@ -26,7 +26,7 @@ import {
 } from '@/roles/editor/views/artwork-review/artworkModel';
 import { FilterChips } from '@/shared/ui/dashboard/FilterChips';
 import { parseBoundingBox } from '@/shared/utils/panelBoundingBox';
-import { isValidBoundingBox } from './pageReviewRules';
+import { isLetteringStage, isValidBoundingBox } from './pageReviewRules';
 import { PageReviewPanel } from './PageReviewPanel';
 import { PageNotesSection } from './PageNotesSection';
 import { useStageTaskPageReview } from '@/roles/editor/hooks/useStageTaskPageReview';
@@ -48,7 +48,7 @@ type PageViewMode = 'full' | 'art' | 'compare';
 export interface ChapterReviewTabProps {
   chapter: ChapterDto;
   taskGrid: TaskGridDto | null;
-  pipelineStages?: StageOrderInfo[];
+  pipelineStages?: (StageOrderInfo & { slug?: string | null })[];
   isTaskGridLoading: boolean;
   isTaskGridError: boolean;
   taskGridError?: unknown;
@@ -174,13 +174,39 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
     return pipelineStages || [];
   }, [taskGrid?.stages, pipelineStages]);
 
-  const stagesKey = useMemo(
-    () => effectiveStages.map((s) => `${s.id}:${s.stageOrder}`).join(','),
-    [effectiveStages],
+  const pageTasksForPreview = (taskGrid?.tasks ?? []).filter(
+    (task) => task.pageId === currentPageObj?.id,
   );
+  const laterArtworkStageIds = useMemo(() => new Set(
+    [...(pipelineStages ?? []), ...(taskGrid?.stages ?? [])]
+      .filter((stage) => ['ink', 'color'].includes(stage.slug?.toLowerCase() ?? ''))
+      .map((stage) => stage.id),
+  ), [pipelineStages, taskGrid?.stages]);
+  const letteringStageIds = useMemo(() => new Set(
+    (taskGrid?.stages ?? [])
+      .filter((stage) => isLetteringStage(stage, pipelineStages))
+      .map((stage) => stage.id),
+  ), [pipelineStages, taskGrid?.stages]);
+  const isReviewable = (task: StageTaskDto) =>
+    task.status === 'Submitted' || task.status === 'UnderReview' || task.status === 'Approved';
+  const isPencilReview = pageTasksForPreview.some(
+    (task) => task.pipelineStageId === gate1StageId &&
+      (task.status === 'Submitted' || task.status === 'UnderReview'),
+  );
+  const stagesForPreview = effectiveStages.filter((stage) =>
+    isPencilReview ? stage.id === gate1StageId :
+      !laterArtworkStageIds.has(stage.id) || pageTasksForPreview.some(
+        (task) => task.pipelineStageId === stage.id && isReviewable(task),
+      ),
+  );
+  const drawLettering = !isPencilReview && pageTasksForPreview.some((task) =>
+    isReviewable(task) && letteringStageIds.has(task.pipelineStageId),
+  );
+  const artOnlyStages = stagesForPreview.filter((stage) => !letteringStageIds.has(stage.id));
+  const fullPreviewStages = drawLettering ? artOnlyStages : stagesForPreview;
+  const stagesKey = fullPreviewStages.map((s) => `${s.id}:${s.stageOrder}`).join(',');
 
-  const artworkSubmissionKey = (taskGrid?.tasks ?? [])
-    .filter((task) => task.pageId === currentPageObj?.id)
+  const artworkSubmissionKey = pageTasksForPreview
     .map((task) => `${task.id}:${task.attemptCount ?? 0}`)
     .sort()
     .join(',');
@@ -245,10 +271,12 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
     error: prodArtError,
     refetch: refetchProdArt,
   } = useQuery({
-    queryKey: ['chapters', chapter.id, 'pages', currentPageObj?.id, 'prod-artwork', stagesKey, artworkSubmissionKey],
+    queryKey: ['chapters', chapter.id, 'pages', currentPageObj?.id, 'prod-artwork', stagesKey, artworkSubmissionKey, drawLettering],
     queryFn: () =>
-      chapter.id && currentPageObj?.id && effectiveStages.length > 0
-        ? artworkService.fetchPageArtUrl(chapter.id, currentPageObj.id, effectiveStages)
+      chapter.id && currentPageObj?.id && fullPreviewStages.length > 0
+        ? drawLettering
+          ? artworkService.fetchPageArtUrl(chapter.id, currentPageObj.id, fullPreviewStages, { drawText: true })
+          : artworkService.fetchPageArtUrl(chapter.id, currentPageObj.id, fullPreviewStages)
         : null,
     enabled: Boolean(
       !isPostProdOrPublished && chapter.id && currentPageObj?.id && effectiveStages.length > 0,
@@ -566,12 +594,18 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
 
   // Nút duyệt bị khoá khi còn phiếu Open hoặc Resolved chưa xác minh trên trang
   const approvalBlockingCrCount = useMemo(() => {
+    const deferredArtworkTasks = new Set(currentPageTasks.filter((task) =>
+      laterArtworkStageIds.has(task.pipelineStageId) && !isReviewable(task),
+    ).map((task) => task.id));
     const unverifiedCrs = currentPageCrs.filter((cr) => {
+      if (deferredArtworkTasks.has(cr.stageTaskId ?? cr.assignmentId ?? '')) return false;
       const s = String(cr.status);
       return s === 'Open' || s === 'Resolved';
     });
-    return unverifiedCrs.length + currentPageV3ReworkTasks.length;
-  }, [currentPageCrs, currentPageV3ReworkTasks]);
+    return unverifiedCrs.length + currentPageV3ReworkTasks.filter(
+      (task) => !deferredArtworkTasks.has(task.id),
+    ).length;
+  }, [currentPageCrs, currentPageTasks, currentPageV3ReworkTasks, laterArtworkStageIds]);
 
   // Luồng duyệt trang V3
   const stageReview = useStageTaskPageReview({
@@ -623,19 +657,6 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
   const rawView = searchParams.get('view');
   const requestedView: PageViewMode = rawView === 'art' || rawView === 'compare' ? rawView : 'full';
 
-  const letteringStageIds = useMemo(
-    () =>
-      new Set(
-        (taskGrid?.stages ?? [])
-          .filter((st) => String(st.allowedRole ?? '').toLowerCase() === 'letterer')
-          .map((st) => st.id),
-      ),
-    [taskGrid?.stages],
-  );
-  const artOnlyStages = useMemo(
-    () => effectiveStages.filter((st) => !letteringStageIds.has(st.id)),
-    [effectiveStages, letteringStageIds],
-  );
   const sketchStage = useMemo(
     () => effectiveStages.find((st) => st.id === gate1StageId) ?? null,
     [effectiveStages, gate1StageId],
