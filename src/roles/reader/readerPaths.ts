@@ -3,6 +3,20 @@
 export const catalogSeriesPath = (seriesId: string): string =>
   `/catalog/series/${encodeURIComponent(seriesId)}`;
 
+export const catalogBackPath = (state: unknown): string => {
+  if (state && typeof state === 'object' && 'catalogBackTo' in state) {
+    const { catalogBackTo } = state;
+    if (
+      typeof catalogBackTo === 'string' &&
+      (catalogBackTo === '/catalog/library' ||
+        /^\/catalog(?:\?tab=(?:home|updates|ranking|browse))?$/.test(catalogBackTo))
+    ) {
+      return catalogBackTo;
+    }
+  }
+  return '/catalog';
+};
+
 export const catalogReadPath = (
   chapterId: string,
   options: { lang?: string | null; page?: number | null } = {},

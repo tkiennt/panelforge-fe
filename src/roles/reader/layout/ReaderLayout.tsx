@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { MotionConfig, motion } from 'motion/react';
 import {
   ArrowLeft,
   Bell,
@@ -153,14 +154,25 @@ export const ReaderLayout: React.FC<ReaderLayoutProps> = ({
         </div>
       </header>
 
-      <Outlet
-        context={
-          {
-            isSignedIn: !!userName,
-            requestLogin: onLogin ?? (() => undefined),
-          } satisfies ReaderContextValue
-        }
-      />
+      {/* Hiệu ứng reader: tắt chuyển động khi hệ điều hành bật giảm chuyển động. */}
+      <MotionConfig reducedMotion='user'>
+        <motion.div
+          key={pathname}
+          className='flex flex-1 flex-col'
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.25, ease: 'easeOut' }}
+        >
+          <Outlet
+            context={
+              {
+                isSignedIn: !!userName,
+                requestLogin: onLogin ?? (() => undefined),
+              } satisfies ReaderContextValue
+            }
+          />
+        </motion.div>
+      </MotionConfig>
     </div>
   );
 };

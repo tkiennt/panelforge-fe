@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { RevealGrid } from '../components/Reveal';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { CheckCircle2, Copy, QrCode, RefreshCw, Wallet } from 'lucide-react';
 import { Alert, Button, Card, CardBody, CardHeader, EmptyState, Skeleton } from '@/shared/ui';
 import {
@@ -10,6 +11,7 @@ import {
   walletService,
 } from '@/services/wallet.service';
 import { useTranslation } from '@/lib/i18n';
+import { catalogBackPath, catalogReadPath } from '../readerPaths';
 
 const PRESETS = [20_000, 50_000, 100_000, 200_000, 500_000];
 const POLL_MS = 3000;
@@ -62,6 +64,15 @@ export const ReaderWalletView: React.FC = () => {
     [lang],
   );
   const [params] = useSearchParams();
+  const catalogBackTo = catalogBackPath(useLocation().state);
+  const chapterId = params.get('chapter');
+  const page = Number(params.get('page'));
+  const chapterLink = chapterId
+    ? catalogReadPath(chapterId, {
+        lang: params.get('lang'),
+        page: Number.isSafeInteger(page) && page > 0 ? page : undefined,
+      })
+    : null;
 
   const [wallet, setWallet] = useState<UserWalletDto | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -209,7 +220,7 @@ export const ReaderWalletView: React.FC = () => {
         </Alert>
       )}
 
-      <div className='grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]'>
+      <RevealGrid className='grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]'>
         <Card>
           <CardHeader
             icon={<Wallet className='w-4 h-4' aria-hidden='true' />}
@@ -289,6 +300,16 @@ export const ReaderWalletView: React.FC = () => {
                     amount: money.format(order.amountVnd),
                   })}
                 </p>
+                {chapterLink && (
+                  <Link
+                    to={chapterLink}
+                    replace
+                    state={{ catalogBackTo }}
+                    className='btn-cta-primary rounded-full px-4 py-2 text-sm font-semibold'
+                  >
+                    {t('workspace.reader.wallet.backToChapter')}
+                  </Link>
+                )}
               </div>
             ) : (
               <div className='space-y-3'>
@@ -347,7 +368,7 @@ export const ReaderWalletView: React.FC = () => {
             )}
           </CardBody>
         </Card>
-      </div>
+      </RevealGrid>
 
       <Card as='section'>
         <CardHeader title={t('workspace.reader.wallet.historyTitle')} />

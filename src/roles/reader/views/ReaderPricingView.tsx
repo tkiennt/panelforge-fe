@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { RevealGrid } from '../components/Reveal';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowRight,
@@ -280,11 +281,11 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
             {t('workspace.reader.pricing.plansTitle')}
           </h2>
           {plans === null ? (
-            <div className='grid gap-5 md:grid-cols-3'>
+            <RevealGrid className='grid gap-5 md:grid-cols-3'>
               {[0, 1, 2].map((i) => (
                 <Skeleton key={i} className='h-80 rounded-2xl' />
               ))}
-            </div>
+            </RevealGrid>
           ) : plans.length === 0 ? (
             <Alert tone='info' className='text-sm'>
               {t('workspace.reader.pricing.notOnSale')}

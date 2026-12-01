@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { RevealGrid } from '../components/Reveal';
 import { Link } from 'react-router-dom';
 import { X } from 'lucide-react';
 import { Alert, EmptyState, Skeleton, Tabs } from '@/shared/ui';
@@ -98,7 +99,11 @@ export const ReaderLibraryView: React.FC = () => {
     if (!info) return null;
     return (
       <li key={id} className='relative'>
-        <Link to={catalogSeriesPath(id)} className='group flex flex-col gap-2'>
+        <Link
+          to={catalogSeriesPath(id)}
+          state={{ catalogBackTo: '/catalog/library' }}
+          className='group flex flex-col gap-2'
+        >
           <SeriesCover title={info.title} coverUrl={info.coverUrl} className='shadow-xs' />
           <div className='min-w-0'>
             <p className='truncate text-sm font-semibold text-stone-900 group-hover:text-[#EA580C]'>
@@ -158,11 +163,11 @@ export const ReaderLibraryView: React.FC = () => {
         </Alert>
       )}
       {!library && !error ? (
-        <div className='grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-6'>
+        <RevealGrid className='grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-6'>
           {Array.from({ length: 6 }, (_, i) => (
             <Skeleton key={i} className='aspect-[3/4] w-full' />
           ))}
-        </div>
+        </RevealGrid>
       ) : tab === 'history' ? (
         grid(
           (library?.history ?? []).map((h) =>

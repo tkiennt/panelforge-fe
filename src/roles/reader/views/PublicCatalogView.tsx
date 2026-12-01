@@ -11,7 +11,8 @@ import {
 } from 'lucide-react';
 import { catalogService, PublicChapterDto, PublicSeriesDto } from '@/services/catalog.service';
 import { AppDownloadStrip } from '../components/AppDownloadStrip';
-import { CatalogHero } from '../components/CatalogHero';
+import { CatalogHero, GenreRibbon } from '../components/CatalogHero';
+import { Reveal, RevealGrid } from '../components/Reveal';
 import { ContinueReadingRow } from '../components/ContinueReadingRow';
 import { CreatorPlansBanner } from '../components/CreatorPlansBanner';
 import { EmptyState, Skeleton, Tabs } from '@/shared/ui';
@@ -46,6 +47,8 @@ const RANKING_SIDEBAR_SIZE = 10;
 const RECENT_CHAPTER_SERIES = 10;
 const RECENT_CHAPTERS_PER_SERIES = 3;
 const HOME_STUDIO_LIMIT = 4;
+const SUGGEST_THRESHOLD = 6;
+const SUGGEST_COUNT = 12;
 
 /** Trang chủ khu độc giả (`/catalog`); header và tài khoản do `ReaderLayout` dựng. */
 export const PublicCatalogView: React.FC = () => {
@@ -67,6 +70,7 @@ export const PublicCatalogView: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get('tab') as CatalogTab | null;
   const tab: CatalogTab = tabParam && CATALOG_TABS.includes(tabParam) ? tabParam : 'home';
+  const catalogBackTo = tab === 'home' ? '/catalog' : `/catalog?tab=${tab}`;
   const setTab = useCallback(
     (next: CatalogTab) =>
       setSearchParams(
@@ -179,11 +183,13 @@ export const PublicCatalogView: React.FC = () => {
   const legacySeries = searchParams.get('series');
   const legacyChapter = searchParams.get('chapter');
   useEffect(() => {
-    if (legacyChapter) navigate(catalogReadPath(legacyChapter), { replace: true });
-    else if (legacySeries) navigate(catalogSeriesPath(legacySeries), { replace: true });
-  }, [legacySeries, legacyChapter, navigate]);
+    const options = { replace: true, state: { catalogBackTo } };
+    if (legacyChapter) navigate(catalogReadPath(legacyChapter), options);
+    else if (legacySeries) navigate(catalogSeriesPath(legacySeries), options);
+  }, [legacySeries, legacyChapter, navigate, catalogBackTo]);
 
-  const openDetail = (seriesId: string) => navigate(catalogSeriesPath(seriesId));
+  const openDetail = (seriesId: string) =>
+    navigate(catalogSeriesPath(seriesId), { state: { catalogBackTo } });
 
   useEffect(() => {
     if (!isSignedIn) return;
@@ -243,51 +249,57 @@ export const PublicCatalogView: React.FC = () => {
 
   // ─── Khối hiển thị dùng lại ─────────────────────────────────────────────
 
-  const seriesCard = (item: PublicSeriesDto, priority = false) => (
+  const seriesCard = (item: PublicSeriesDto, priority = false, compact = false) => (
     <button
       key={item.id}
       type='button'
       onClick={() => openDetail(item.id)}
-      className='group flex flex-col gap-2 text-left'
+      className={`group flex min-w-0 text-left ${
+        compact
+          ? 'w-full items-center gap-3 rounded-xl border border-stone-200 bg-[#f3eee5] p-2.5 transition-colors hover:border-orange-300 hover:bg-orange-50 sm:gap-4 sm:p-3'
+          : 'flex-col gap-2'
+      }`}
     >
       <SeriesCover
         title={item.title}
         coverUrl={item.coverUrl}
         priority={priority}
-        className='shadow-xs'
+        className={compact ? 'w-20 shrink-0 shadow-xs' : 'shadow-xs'}
       >
-        <div className='absolute left-2 top-2 flex flex-col items-start gap-1'>
-          {isRecentlyUpdated(item, now) && (
-            <span className='rounded bg-studio-accent-hover px-1.5 py-0.5 text-xs font-bold text-paper-canvas'>
-              {t('workspace.reader.catalog.newBadge')}
-            </span>
-          )}
-          {item.isCompleted && (
-            <span className='rounded bg-studio-mint px-1.5 py-0.5 text-xs font-semibold text-paper-canvas'>
-              {t('workspace.reader.catalog.statusCompleted')}
-            </span>
-          )}
-        </div>
-        {item.publishedChapterCount > 0 && (
+        {!compact && (
+          <div className='absolute left-2 top-2 flex flex-col items-start gap-1'>
+            {isRecentlyUpdated(item, now) && (
+              <span className='rounded bg-studio-accent-hover px-1.5 py-0.5 text-xs font-bold text-paper-canvas'>
+                {t('workspace.reader.catalog.newBadge')}
+              </span>
+            )}
+            {item.isCompleted && (
+              <span className='rounded bg-studio-mint px-1.5 py-0.5 text-xs font-semibold text-paper-canvas'>
+                {t('workspace.reader.catalog.statusCompleted')}
+              </span>
+            )}
+          </div>
+        )}
+        {!compact && item.publishedChapterCount > 0 && (
           <span className='absolute bottom-2 left-2 rounded bg-stone-900/80 px-1.5 py-0.5 text-xs font-semibold text-white'>
             {t('workspace.reader.catalog.chapterBadge', { number: item.publishedChapterCount })}
           </span>
         )}
-        {(item.viewCount ?? 0) > 0 && (
+        {!compact && (item.viewCount ?? 0) > 0 && (
           <span className='absolute bottom-2 right-2 inline-flex items-center gap-1 rounded bg-stone-900/80 px-1.5 py-0.5 text-xs font-semibold text-white'>
             <Eye className='w-3 h-3' aria-hidden='true' />
             {compactFormat.format(item.viewCount ?? 0)}
           </span>
         )}
       </SeriesCover>
-      <div className='min-w-0'>
+      <div className='min-w-0 flex-1'>
         <h3 className='line-clamp-2 text-sm font-bold leading-snug text-studio-ink group-hover:text-studio-accent-hover'>
           {item.title}
         </h3>
         <p className='mt-0.5 truncate text-xs text-stone-500'>{item.studioName}</p>
         {recentChapters[item.id]?.length ? (
           <ul className='mt-1 space-y-0.5'>
-            {recentChapters[item.id].map((ch) => (
+            {(compact ? recentChapters[item.id].slice(0, 1) : recentChapters[item.id]).map((ch) => (
               <li
                 key={ch.id}
                 className='flex items-center justify-between gap-2 text-xs text-stone-600'
@@ -314,9 +326,9 @@ export const PublicCatalogView: React.FC = () => {
   );
 
   const coverGrid = (items: PublicSeriesDto[], priorityCount = 0) => (
-    <div className='grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6'>
+    <RevealGrid className='grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6'>
       {items.map((item, i) => seriesCard(item, i < priorityCount))}
-    </div>
+    </RevealGrid>
   );
 
   const gridSkeleton = (count: number) => (
@@ -329,6 +341,13 @@ export const PublicCatalogView: React.FC = () => {
         </div>
       ))}
     </div>
+  );
+
+  const browseGridClass = 'grid gap-3 sm:grid-cols-2';
+  const browseGrid = (items: PublicSeriesDto[]) => (
+    <RevealGrid className={browseGridClass}>
+      {items.map((item) => seriesCard(item, false, true))}
+    </RevealGrid>
   );
 
   const sectionHeader = (title: string, onSeeAll?: () => void, meta?: string) => (
@@ -428,6 +447,39 @@ export const PublicCatalogView: React.FC = () => {
 
   // ─── Các tab ────────────────────────────────────────────────────────────
 
+  // Cột xếp hạng có ảnh thu nhỏ, dùng chung cho Trang chủ, Mới cập nhật và Tất cả truyện.
+  const rankingAside = (
+    <aside
+      className={`rounded-2xl border border-stone-200/80 p-4 shadow-xs ${tab === 'browse' ? 'bg-[#f5efe6]' : 'bg-white'}`}
+    >
+      <div className='mb-2 flex flex-wrap items-center justify-between gap-2 px-2'>
+        <h2 className='font-serif text-lg font-bold text-stone-900'>
+          {t('workspace.reader.catalog.tabRanking')}
+        </h2>
+        <button
+          type='button'
+          onClick={() => setTab('ranking')}
+          className='rounded text-xs font-semibold text-studio-accent-hover hover:underline active:translate-y-px focus-visible:outline-2 focus-visible:outline-studio-accent focus-visible:outline-offset-2'
+        >
+          {t('workspace.reader.catalog.seeAll')}
+        </button>
+      </div>
+      <div className='mb-1 border-b border-stone-200/80'>{periodSwitch}</div>
+      <ol>
+        {ranking
+          .slice(0, RANKING_SIDEBAR_SIZE)
+          .map((item, i) => rankRow(item, i + 1, rankingPeriod, true))}
+      </ol>
+    </aside>
+  );
+
+  const withRanking = (content: React.ReactNode) => (
+    <div className='grid gap-6 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start'>
+      <div className='min-w-0'>{content}</div>
+      {ranking.length > 0 && rankingAside}
+    </div>
+  );
+
   const homeTab = () => {
     if (homeLoading) {
       return (
@@ -446,7 +498,9 @@ export const PublicCatalogView: React.FC = () => {
             history={library.history}
             seriesById={seriesById}
             onContinue={(h) =>
-              navigate(catalogReadPath(h.chapterId, { lang: h.language, page: h.lastPageNumber }))
+              navigate(catalogReadPath(h.chapterId, { lang: h.language, page: h.lastPageNumber }), {
+                state: { catalogBackTo },
+              })
             }
           />
         )}
@@ -454,31 +508,12 @@ export const PublicCatalogView: React.FC = () => {
         <div className='grid gap-6 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start'>
           <section className='min-w-0'>
             {sectionHeader(t('workspace.reader.catalog.latestUpdates'), () => setTab('updates'))}
-            <div className='grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5'>
+            <RevealGrid className='grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5'>
               {latestUpdates.slice(0, HOME_ROW_SIZE).map((item, i) => seriesCard(item, i < 5))}
-            </div>
+            </RevealGrid>
           </section>
 
-          <aside className='rounded-2xl border border-stone-200/80 bg-white p-4 shadow-xs'>
-            <div className='mb-2 flex flex-wrap items-center justify-between gap-2 px-2'>
-              <h2 className='font-serif text-lg font-bold text-stone-900'>
-                {t('workspace.reader.catalog.tabRanking')}
-              </h2>
-              <button
-                type='button'
-                onClick={() => setTab('ranking')}
-                className='rounded text-xs font-semibold text-studio-accent-hover hover:underline active:translate-y-px focus-visible:outline-2 focus-visible:outline-studio-accent focus-visible:outline-offset-2'
-              >
-                {t('workspace.reader.catalog.seeAll')}
-              </button>
-            </div>
-            <div className='mb-1 border-b border-stone-200/80'>{periodSwitch}</div>
-            <ol>
-              {ranking
-                .slice(0, RANKING_SIDEBAR_SIZE)
-                .map((item, i) => rankRow(item, i + 1, rankingPeriod, true))}
-            </ol>
-          </aside>
+          {rankingAside}
         </div>
 
         <CreatorPlansBanner />
@@ -493,14 +528,14 @@ export const PublicCatalogView: React.FC = () => {
             </p>
           </div>
           {studios.slice(0, HOME_STUDIO_LIMIT).map((studio) => (
-            <div key={studio.studioName}>
+            <Reveal key={studio.studioName}>
               {sectionHeader(
                 studio.studioName || t('workspace.reader.catalog.unknownStudio'),
                 studio.items.length > STUDIO_ROW_SIZE ? () => setTab('browse') : undefined,
                 t('workspace.reader.catalog.seriesCount', { count: studio.items.length }),
               )}
               {coverGrid(studio.items.slice(0, STUDIO_ROW_SIZE))}
-            </div>
+            </Reveal>
           ))}
         </section>
       </div>
@@ -510,62 +545,64 @@ export const PublicCatalogView: React.FC = () => {
   const updatesTab = () => {
     if (homeLoading) return gridSkeleton(12);
     if (dayGroups.length === 0) return catalogEmpty;
-    return (
+    return withRanking(
       <div className='space-y-10'>
         {dayGroups.map((group) => (
-          <section key={group.daysAgo}>
-            {sectionHeader(
-              dayLabel(group.daysAgo, group.date),
-              undefined,
-              t('workspace.reader.catalog.seriesCount', { count: group.items.length }),
-            )}
-            <ul className='grid gap-3 md:grid-cols-2'>
-              {group.items.map((item) => (
-                <li key={item.id}>
-                  <button
-                    type='button'
-                    onClick={() => openDetail(item.id)}
-                    className='group flex w-full gap-4 rounded-xl border border-stone-200/80 bg-white p-3 text-left shadow-xs hover:border-orange-300'
-                  >
-                    <SeriesCover
-                      title={item.title}
-                      coverUrl={item.coverUrl}
-                      className='w-20 shrink-0'
-                    />
-                    <div className='min-w-0 flex-1 py-0.5'>
-                      <div className='flex items-start justify-between gap-2'>
-                        <h3 className='line-clamp-2 text-sm font-bold text-studio-ink group-hover:text-studio-accent-hover'>
-                          {item.title}
-                        </h3>
-                        {isRecentlyUpdated(item, now) && (
-                          <span className='shrink-0 rounded bg-studio-accent-hover px-1.5 py-0.5 text-xs font-bold text-paper-canvas'>
-                            {t('workspace.reader.catalog.newBadge')}
+          <Reveal key={group.daysAgo}>
+            <section>
+              {sectionHeader(
+                dayLabel(group.daysAgo, group.date),
+                undefined,
+                t('workspace.reader.catalog.seriesCount', { count: group.items.length }),
+              )}
+              <ul className='grid gap-3 xl:grid-cols-2'>
+                {group.items.map((item) => (
+                  <li key={item.id}>
+                    <button
+                      type='button'
+                      onClick={() => openDetail(item.id)}
+                      className='group flex w-full gap-4 rounded-xl border border-stone-200/80 bg-white p-3 text-left shadow-xs hover:border-orange-300'
+                    >
+                      <SeriesCover
+                        title={item.title}
+                        coverUrl={item.coverUrl}
+                        className='w-20 shrink-0'
+                      />
+                      <div className='min-w-0 flex-1 py-0.5'>
+                        <div className='flex items-start justify-between gap-2'>
+                          <h3 className='line-clamp-2 text-sm font-bold text-studio-ink group-hover:text-studio-accent-hover'>
+                            {item.title}
+                          </h3>
+                          {isRecentlyUpdated(item, now) && (
+                            <span className='shrink-0 rounded bg-studio-accent-hover px-1.5 py-0.5 text-xs font-bold text-paper-canvas'>
+                              {t('workspace.reader.catalog.newBadge')}
+                            </span>
+                          )}
+                        </div>
+                        <p className='mt-1 truncate text-xs text-stone-500'>
+                          {item.studioName} · {item.genre}
+                        </p>
+                        <p className='mt-2 line-clamp-2 text-xs leading-relaxed text-stone-600'>
+                          {item.synopsis || t('workspace.reader.catalog.noSynopsis')}
+                        </p>
+                        <p className='mt-2 text-xs font-medium text-stone-700'>
+                          {t('workspace.reader.catalog.chapterUpTo', {
+                            count: item.publishedChapterCount,
+                          })}
+                          <span className='font-normal text-stone-500'>
+                            {' · '}
+                            {updatedAgo(item.latestPublishedAt)}
                           </span>
-                        )}
+                        </p>
                       </div>
-                      <p className='mt-1 truncate text-xs text-stone-500'>
-                        {item.studioName} · {item.genre}
-                      </p>
-                      <p className='mt-2 line-clamp-2 text-xs leading-relaxed text-stone-600'>
-                        {item.synopsis || t('workspace.reader.catalog.noSynopsis')}
-                      </p>
-                      <p className='mt-2 text-xs font-medium text-stone-700'>
-                        {t('workspace.reader.catalog.chapterUpTo', {
-                          count: item.publishedChapterCount,
-                        })}
-                        <span className='font-normal text-stone-500'>
-                          {' · '}
-                          {updatedAgo(item.latestPublishedAt)}
-                        </span>
-                      </p>
-                    </div>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </Reveal>
         ))}
-      </div>
+      </div>,
     );
   };
 
@@ -589,81 +626,105 @@ export const PublicCatalogView: React.FC = () => {
     );
   };
 
+  // Ít kết quả thì gợi ý thêm truyện khác để trang không trống.
+  const suggestions = useMemo(() => {
+    if (browseLoading || browseList.length >= SUGGEST_THRESHOLD) return [];
+    const shown = new Set(browseList.map((s) => s.id));
+    return latestUpdates.filter((s) => !shown.has(s.id)).slice(0, SUGGEST_COUNT);
+  }, [browseLoading, browseList, latestUpdates]);
+
+  const selectGenre = (g: string) => {
+    setGenre(g);
+    setPageIndex(1);
+  };
+
+  // Đi từ dải thể loại Trang chủ đến đầu danh sách lọc.
+  const pickGenreFromRibbon = (g: string) => {
+    selectGenre(g);
+    setTab('browse');
+    window.scrollTo({ top: 0 });
+  };
+
   const browseTab = () => (
-    <div className='space-y-6'>
-      <div className='flex flex-wrap items-center gap-2'>
-        {['', ...genres].map((g) => (
-          <button
-            key={g || 'all'}
-            type='button'
-            aria-pressed={genre === g}
-            onClick={() => {
-              setGenre(g);
-              setPageIndex(1);
-            }}
-            className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors active:translate-y-px focus-visible:outline-2 focus-visible:outline-studio-accent focus-visible:outline-offset-2 ${
-              genre === g
-                ? 'border border-studio-accent-border bg-studio-accent-soft text-studio-accent-dark'
-                : 'border border-studio-line-soft bg-paper-canvas text-studio-ink-muted hover:bg-studio-paper-warm'
-            }`}
-          >
-            {g || t('workspace.reader.catalog.genreAll')}
-          </button>
-        ))}
-      </div>
-      {appliedSearch && (
-        <p className='text-xs text-stone-600'>
-          {t('workspace.reader.catalog.searchResult', {
-            count: browseTotal,
-            query: appliedSearch,
-          })}
-        </p>
-      )}
-      {browseLoading ? (
-        gridSkeleton(12)
-      ) : browseList.length === 0 ? (
-        <EmptyState
-          icon={<Search />}
-          title={t('workspace.reader.catalog.noResultTitle')}
-          description={t('workspace.reader.catalog.noResultDesc')}
-        />
-      ) : (
-        coverGrid(browseList)
-      )}
-      {browseTotalPages > 1 && (
-        <nav
-          className='flex items-center justify-center gap-3'
-          aria-label={t('workspace.reader.catalog.pagination')}
-        >
-          <button
-            type='button'
-            disabled={pageIndex <= 1 || browseLoading}
-            onClick={() => setPageIndex((p) => p - 1)}
-            aria-label={t('workspace.reader.catalog.prevPage')}
-            className='grid size-9 place-items-center rounded-full border border-stone-200 bg-white text-stone-700 disabled:opacity-40'
-          >
-            <ChevronLeft className='w-4 h-4' />
-          </button>
-          <span className='text-xs text-stone-600'>
-            {t('workspace.reader.catalog.pageOf', { page: pageIndex, total: browseTotalPages })}
-          </span>
-          <button
-            type='button'
-            disabled={pageIndex >= browseTotalPages || browseLoading}
-            onClick={() => setPageIndex((p) => p + 1)}
-            aria-label={t('workspace.reader.catalog.nextPage')}
-            className='grid size-9 place-items-center rounded-full border border-stone-200 bg-white text-stone-700 disabled:opacity-40'
-          >
-            <ChevronRight className='w-4 h-4' />
-          </button>
-        </nav>
+    <div className='space-y-4'>
+      {withRanking(
+        <div className='space-y-4'>
+          {sectionHeader(
+            genre || t('workspace.reader.catalog.genreAll'),
+            undefined,
+            browseLoading
+              ? undefined
+              : t('workspace.reader.catalog.seriesCount', { count: browseTotal }),
+          )}
+          {appliedSearch && (
+            <p className='text-xs text-stone-600'>
+              {t('workspace.reader.catalog.searchResult', {
+                count: browseTotal,
+                query: appliedSearch,
+              })}
+            </p>
+          )}
+          {browseLoading ? (
+            <div className={browseGridClass}>
+              {Array.from({ length: 6 }, (_, i) => (
+                <Skeleton key={i} className='h-32 w-full rounded-xl' />
+              ))}
+            </div>
+          ) : browseList.length === 0 ? (
+            <EmptyState
+              icon={<Search />}
+              title={t('workspace.reader.catalog.noResultTitle')}
+              description={t('workspace.reader.catalog.noResultDesc')}
+            />
+          ) : (
+            browseGrid(browseList)
+          )}
+          {browseTotalPages > 1 && (
+            <nav
+              className='flex items-center justify-center gap-3'
+              aria-label={t('workspace.reader.catalog.pagination')}
+            >
+              <button
+                type='button'
+                disabled={pageIndex <= 1 || browseLoading}
+                onClick={() => setPageIndex((p) => p - 1)}
+                aria-label={t('workspace.reader.catalog.prevPage')}
+                className='grid size-9 place-items-center rounded-full border border-stone-200 bg-white text-stone-700 disabled:opacity-40'
+              >
+                <ChevronLeft className='w-4 h-4' />
+              </button>
+              <span className='text-xs text-stone-600'>
+                {t('workspace.reader.catalog.pageOf', { page: pageIndex, total: browseTotalPages })}
+              </span>
+              <button
+                type='button'
+                disabled={pageIndex >= browseTotalPages || browseLoading}
+                onClick={() => setPageIndex((p) => p + 1)}
+                aria-label={t('workspace.reader.catalog.nextPage')}
+                className='grid size-9 place-items-center rounded-full border border-stone-200 bg-white text-stone-700 disabled:opacity-40'
+              >
+                <ChevronRight className='w-4 h-4' />
+              </button>
+            </nav>
+          )}
+          {suggestions.length > 0 && (
+            <section className='pt-2'>
+              {sectionHeader(t('workspace.reader.catalog.youMayLike'))}
+              {browseGrid(suggestions)}
+            </section>
+          )}
+        </div>,
       )}
     </div>
   );
 
+  const heroShown = tab === 'home' && !homeLoading && homeList.length > 0 && !!featured;
+
   return (
     <>
-      <div className='sticky top-14 z-20 border-b border-stone-200/80 bg-white'>
+      <div
+        className={`sticky top-14 z-20 border-b border-stone-200/80 ${tab === 'browse' ? 'bg-[#f5efe6]' : 'bg-white'}`}
+      >
         <div className='mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 px-4 sm:px-6'>
           <Tabs
             items={tabs}
@@ -687,9 +748,20 @@ export const PublicCatalogView: React.FC = () => {
             />
           </form>
         </div>
+        {tab === 'browse' && genres.length > 0 && (
+          <div className='mx-auto flex max-w-7xl justify-center px-4 pb-2 sm:px-6'>
+            <GenreRibbon
+              className='min-w-0'
+              genres={genres}
+              active={genre}
+              onSelect={selectGenre}
+              onBrowseAll={() => selectGenre('')}
+            />
+          </div>
+        )}
       </div>
 
-      {tab === 'home' && !homeLoading && homeList.length > 0 && featured && (
+      {heroShown && (
         <CatalogHero
           items={heroItems}
           onOpen={openDetail}
@@ -698,28 +770,35 @@ export const PublicCatalogView: React.FC = () => {
               count: item.publishedChapterCount,
             })
           }
-          genres={genres}
-          onSelectGenre={(g) => {
-            setGenre(g);
-            setPageIndex(1);
-            setTab('browse');
-          }}
-          onBrowseAll={() => {
-            setGenre('');
-            setPageIndex(1);
-            setTab('browse');
-          }}
         />
       )}
 
-      <main className='mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6'>
+      {tab === 'home' && genres.length > 0 && (
+        <div className='pf-genre-ribbon-outer'>
+          <GenreRibbon
+            genres={genres}
+            onSelect={(g) => {
+              pickGenreFromRibbon(g);
+            }}
+            onBrowseAll={() => {
+              pickGenreFromRibbon('');
+            }}
+          />
+        </div>
+      )}
+
+      <main
+        className={`mx-auto w-full max-w-7xl flex-1 px-4 sm:px-6 ${tab === 'browse' ? 'py-4' : 'py-6'}`}
+      >
         {tab === 'home' && homeTab()}
         {tab === 'updates' && updatesTab()}
         {tab === 'ranking' && rankingTab()}
         {tab === 'browse' && browseTab()}
-        <div className='mt-12'>
-          <AppDownloadStrip />
-        </div>
+        {tab !== 'browse' && (
+          <div className='mt-12'>
+            <AppDownloadStrip />
+          </div>
+        )}
       </main>
     </>
   );

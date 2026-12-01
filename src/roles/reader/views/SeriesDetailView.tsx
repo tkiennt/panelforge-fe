@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import {
   ArrowDownUp,
   ArrowLeft,
@@ -34,7 +34,7 @@ import { SeriesCover } from '@/shared/components/SeriesCover';
 import { EmptyState, Skeleton } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 import { useReaderContext } from '../layout/readerContext';
-import { catalogReadPath } from '../readerPaths';
+import { catalogBackPath, catalogReadPath } from '../readerPaths';
 import '../components/catalog-banner.css';
 
 type ChapterOrder = 'newest' | 'oldest';
@@ -53,7 +53,7 @@ const readSavedLanguage = (): string => {
 /** Trang chi tiết bộ truyện của độc giả (`/catalog/series/:seriesId`). */
 export const SeriesDetailView: React.FC = () => {
   const { seriesId = '' } = useParams<{ seriesId: string }>();
-  const navigate = useNavigate();
+  const catalogBackTo = catalogBackPath(useLocation().state);
   const { t, lang } = useTranslation();
   const { isSignedIn } = useReaderContext();
 
@@ -215,14 +215,14 @@ export const SeriesDetailView: React.FC = () => {
         : t('workspace.reader.seriesPage.directionLtr');
 
   const backLink = (
-    <button
-      type='button'
-      onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/catalog'))}
+    <Link
+      to={catalogBackTo}
+      replace
       className='inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-xs font-semibold text-white/80 hover:bg-white/10 hover:text-white'
     >
       <ArrowLeft className='w-4 h-4' aria-hidden='true' />
       {t('workspace.reader.seriesPage.back')}
-    </button>
+    </Link>
   );
 
   // ─── Trạng thái tải / lỗi ───────────────────────────────────────────────
@@ -346,6 +346,7 @@ export const SeriesDetailView: React.FC = () => {
                   {progress ? (
                     <Link
                       to={readPath(progress.chapterId, progress.lastPageNumber)}
+                      state={{ catalogBackTo }}
                       className='btn-cta-primary inline-flex items-center gap-1.5 rounded-full px-5 py-2.5 text-sm font-semibold'
                     >
                       <Play className='w-4 h-4' aria-hidden='true' />
@@ -357,6 +358,7 @@ export const SeriesDetailView: React.FC = () => {
                   ) : (
                     <Link
                       to={readPath(firstChapter.id)}
+                      state={{ catalogBackTo }}
                       className='btn-cta-primary inline-flex items-center gap-1.5 rounded-full px-5 py-2.5 text-sm font-semibold'
                     >
                       <Play className='w-4 h-4' aria-hidden='true' />
@@ -367,6 +369,7 @@ export const SeriesDetailView: React.FC = () => {
                     latestChapter.id !== (progress?.chapterId ?? firstChapter.id) && (
                       <Link
                         to={readPath(latestChapter.id)}
+                        state={{ catalogBackTo }}
                         className='inline-flex items-center rounded-full border border-white/20 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white hover:bg-white/20'
                       >
                         {t('workspace.reader.catalog.readLatest', {
@@ -516,6 +519,7 @@ export const SeriesDetailView: React.FC = () => {
                     <li key={chap.id}>
                       <Link
                         to={readPath(chap.id, isCurrent ? progress.lastPageNumber : undefined)}
+                        state={{ catalogBackTo }}
                         className={`group flex w-full items-center gap-3 px-3 py-3 text-left transition-colors hover:bg-studio-paper-warm focus-visible:outline-2 focus-visible:outline-studio-accent focus-visible:outline-offset-[-2px] ${
                           isCurrent ? 'bg-studio-accent-soft/60' : ''
                         }`}

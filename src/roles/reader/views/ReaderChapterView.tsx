@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { TransformComponent, TransformWrapper } from 'react-zoom-pan-pinch';
 import {
   AlertCircle,
@@ -33,7 +33,7 @@ import { useTranslation } from '@/lib/i18n';
 import { UnlockEditionModal, type UnlockTarget } from '../components/UnlockEditionModal';
 import { ChapterRatingStars } from '../components/ChapterRatingStars';
 import { useReadHeartbeat } from '@/hooks/useReadHeartbeat';
-import { catalogReadPath, catalogSeriesPath } from '../readerPaths';
+import { catalogBackPath, catalogReadPath, catalogSeriesPath } from '../readerPaths';
 
 type ViewMode = 'single' | 'vertical';
 type FitMode = 'height' | 'width';
@@ -72,6 +72,43 @@ const pageUrl = (url?: string | null, lang?: string) => {
   return `${resolved}${separator}lang=${encodeURIComponent(lang)}`;
 };
 
+const ReaderPageImage = ({
+  vertical,
+  className,
+  ...props
+}: React.ImgHTMLAttributes<HTMLImageElement> & { vertical?: boolean }) => {
+  const { t } = useTranslation();
+  const [failed, setFailed] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  if (failed) {
+    return (
+      <div className='flex min-h-48 w-[min(36rem,90vw)] max-w-full flex-col items-center justify-center gap-2 bg-neutral-900 p-4 text-center text-neutral-300'>
+        <p className='text-sm'>
+          {t('common.modals.chapterReader.imageLoadError', { page: props.alt })}
+        </p>
+        <button
+          type='button'
+          onClick={(event) => {
+            event.stopPropagation();
+            setFailed(false);
+          }}
+          className='relative z-20 rounded-full bg-neutral-800 px-4 py-2 text-xs text-white hover:bg-neutral-700'
+        >
+          {t('workspace.reader.catalog.retry')}
+        </button>
+      </div>
+    );
+  }
+  return (
+    <img
+      {...props}
+      className={`${className ?? ''}${vertical && !loaded ? ' min-h-[min(125vw,75dvh)]' : ''}`}
+      onLoad={() => setLoaded(true)}
+      onError={() => setFailed(true)}
+    />
+  );
+};
+
 interface ReaderChapterViewProps {
   isSignedIn: boolean;
   onLogin: () => void;
@@ -85,10 +122,12 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
   const { chapterId = '' } = useParams<{ chapterId: string }>();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const catalogBackTo = catalogBackPath(useLocation().state);
   const { t, lang: uiLang } = useTranslation();
 
   const langParam = searchParams.get('lang');
-  const pageParam = Number(searchParams.get('page')) || 0;
+  const requestedPage = Number(searchParams.get('page'));
+  const pageParam = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
 
   const [readingLang, setReadingLang] = useState<string>(() => {
     if (langParam) return langParam;
@@ -112,7 +151,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
   const [showEnd, setShowEnd] = useState(false);
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [unlockTarget, setUnlockTarget] = useState<UnlockTarget | null>(null);
+  const [unlockTarget, setUnlockTarget] = useState<(UnlockTarget & { page: number }) | null>(null);
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const pageRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -146,13 +185,22 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
           const savedMode = readPref<ViewMode>(VIEW_MODE_KEY, ['single', 'vertical']);
           const mode: ViewMode =
             res.readingDirection === 'Vertical' ? 'vertical' : (savedMode ?? 'single');
-          const start = Math.min(Math.max(pageParam - 1, 0), Math.max(res.pages.length - 1, 0));
+          const match = res.pages.findIndex((page) => page.pageNumber >= pageParam);
+          const start = match < 0 ? Math.max(res.pages.length - 1, 0) : match;
           setViewMode(mode);
           setCurrentPageIndex(start);
           setShowEnd(false);
           setChromeVisible(true);
           pendingScrollIndex.current = mode === 'vertical' ? start : null;
           if (mode === 'single' && scrollRef.current) scrollRef.current.scrollTop = 0;
+        } else {
+          setCurrentPageIndex((index) => Math.min(index, Math.max(res.pages.length - 1, 0)));
+          if (scrollRef.current && viewMode === 'vertical') {
+            pendingScrollIndex.current = Math.min(
+              currentPageIndex,
+              Math.max(res.pages.length - 1, 0),
+            );
+          }
         }
         setLoading(false);
       })
@@ -165,7 +213,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
     return () => {
       mounted = false;
     };
-    // pageParam chỉ là trang bắt đầu khi mở chương, không làm tải lại.
+    // Vị trí trang và chế độ đọc chỉ dùng cho lần mở hoặc tải lại hiện tại.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chapterId, readingLang, reloadKey]);
 
@@ -217,11 +265,21 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
     enabled: !loading && !!data && data.pages.length > 0,
   });
 
-  // Tiến độ = trang đang xem, lưu sau khi dừng 1 giây (đồng bộ với app mobile).
+  const pendingProgress = useRef<(() => void) | null>(null);
+  const flushProgress = useCallback(() => {
+    const save = pendingProgress.current;
+    pendingProgress.current = null;
+    save?.();
+  }, []);
+  useEffect(() => () => flushProgress(), [flushProgress]);
+
+  // Gộp lần lật/cuộn liên tiếp và lưu ngay khi rời Reader.
   useEffect(() => {
-    if (!isSignedIn || loading || !data || data.pages.length === 0) return;
+    if (!isSignedIn || loading || error || !data || data.pages.length === 0) return;
+    if (loadedKey.current !== `${chapterId}|${readingLang}`) return;
     const page = data.pages[Math.min(currentPageIndex, data.pages.length - 1)];
-    const timer = window.setTimeout(() => {
+    const readAt = new Date().toISOString();
+    pendingProgress.current = () => {
       readerLibraryService
         .saveProgress({
           seriesId: data.seriesId,
@@ -229,13 +287,14 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
           chapterNumber: data.chapterNumber,
           lastPageNumber: page?.pageNumber ?? currentPageIndex + 1,
           totalPages: data.pages.length,
-          language: data.language ?? readingLang,
-          readAt: new Date().toISOString(),
+          language: data.language ?? data.currentLanguage ?? readingLang,
+          readAt,
         })
         .catch(() => undefined);
-    }, PROGRESS_SAVE_DELAY_MS);
+    };
+    const timer = window.setTimeout(flushProgress, PROGRESS_SAVE_DELAY_MS);
     return () => window.clearTimeout(timer);
-  }, [isSignedIn, loading, data, currentPageIndex, readingLang]);
+  }, [isSignedIn, loading, error, data, chapterId, currentPageIndex, readingLang, flushProgress]);
 
   const totalPages = data?.pages.length ?? 0;
   const isRTL = data?.readingDirection === 'RightToLeft';
@@ -249,15 +308,18 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
   const goToChapter = useCallback(
     (target: PublicChapterDto | null) => {
       if (!target) return;
-      navigate(catalogReadPath(target.id, { lang: activeLang }));
+      navigate(catalogReadPath(target.id, { lang: activeLang }), { state: { catalogBackTo } });
     },
-    [navigate, activeLang],
+    [navigate, activeLang, catalogBackTo],
   );
 
   const backToSeries = useCallback(() => {
-    if (seriesId) navigate(catalogSeriesPath(seriesId));
-    else navigate('/catalog');
-  }, [navigate, seriesId]);
+    if (seriesId) {
+      navigate(catalogSeriesPath(seriesId), { replace: true, state: { catalogBackTo } });
+    } else {
+      navigate(catalogBackTo, { replace: true });
+    }
+  }, [navigate, seriesId, catalogBackTo]);
 
   // ─── Điều hướng trang ───────────────────────────────────────────────────
   const scrollToPage = useCallback((index: number, smooth = true) => {
@@ -309,33 +371,32 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
     }
   }, [ready, viewMode, data, currentPageIndex, activeLang]);
 
-  // Cuộn dọc: trang đang xem = trang cắt ngang giữa màn hình.
-  useEffect(() => {
-    if (!ready || viewMode !== 'vertical' || !scrollRef.current) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting) return;
-          const index = Number((entry.target as HTMLElement).dataset.index);
-          if (!Number.isNaN(index)) setCurrentPageIndex(index);
-        });
-      },
-      { root: scrollRef.current, rootMargin: '-50% 0px -50% 0px' },
-    );
-    pageRefs.current.slice(0, totalPages).forEach((el) => el && observer.observe(el));
-    if (pendingScrollIndex.current !== null) {
-      const target = pendingScrollIndex.current;
-      pendingScrollIndex.current = null;
-      requestAnimationFrame(() => scrollToPage(target, false));
-    }
-    return () => observer.disconnect();
-  }, [ready, viewMode, totalPages, data, scrollToPage]);
+  const restoredScrollTop = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const viewport = scrollRef.current;
+    const target = pendingScrollIndex.current;
+    if (!ready || viewMode !== 'vertical' || !viewport || target === null) return;
+    pendingScrollIndex.current = null;
+    scrollToPage(target, false);
+    restoredScrollTop.current = viewport.scrollTop;
+  }, [ready, viewMode, data, scrollToPage]);
 
   // Cuộn dọc: cuộn xuống ẩn thanh công cụ, cuộn lên hiện lại.
   const lastScrollTop = useRef(0);
   const handleScroll = () => {
-    if (viewMode !== 'vertical' || !scrollRef.current) return;
-    const top = scrollRef.current.scrollTop;
+    const viewport = scrollRef.current;
+    if (!ready || viewMode !== 'vertical' || !viewport) return;
+    const top = viewport.scrollTop;
+    if (top === restoredScrollTop.current) {
+      lastScrollTop.current = top;
+      return;
+    }
+    restoredScrollTop.current = null;
+    const center = viewport.getBoundingClientRect().top + viewport.clientHeight / 2;
+    const index = pageRefs.current
+      .slice(0, totalPages)
+      .findIndex((page) => (page?.getBoundingClientRect().bottom ?? 0) > center);
+    if (index >= 0) setCurrentPageIndex(index);
     const delta = top - lastScrollTop.current;
     if (Math.abs(delta) > 24) {
       setChromeVisible(delta < 0 || top < 80);
@@ -360,9 +421,13 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
     setReadingLang(code);
     writePref(LANG_KEY, code);
     userService.updateReadingLanguage(code).catch(() => undefined);
-    navigate(catalogReadPath(chapterId, { lang: code, page: currentPageIndex + 1 }), {
-      replace: true,
-    });
+    navigate(
+      catalogReadPath(chapterId, { lang: code, page: data?.pages[currentPageIndex]?.pageNumber }),
+      {
+        replace: true,
+        state: { catalogBackTo },
+      },
+    );
   };
 
   useEffect(() => {
@@ -430,7 +495,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
       maximumFractionDigits: 0,
     }).format(vnd);
 
-  const lockedPanel = (compact: boolean) => (
+  const lockedPanel = (compact: boolean, page: number) => (
     <div
       className={`flex flex-col items-center justify-center gap-3 rounded-lg border border-neutral-800 bg-neutral-900 px-6 text-center ${
         compact ? 'w-full aspect-[2/3]' : 'w-[min(36rem,90vw)] aspect-[2/3]'
@@ -451,6 +516,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
               chapterId: data.id,
               language: activeLang,
               priceVnd: data.priceVnd ?? 0,
+              page,
             })
           }
           className='btn-cta-primary rounded-full px-4 py-2 text-xs font-semibold'
@@ -637,6 +703,8 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
             {seriesId ? (
               <Link
                 to={catalogSeriesPath(seriesId)}
+                replace
+                state={{ catalogBackTo }}
                 className='block truncate text-sm font-bold text-white hover:text-orange-300'
               >
                 {data?.seriesTitle}
@@ -839,7 +907,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
                         wrapperClass='!w-auto !h-auto max-w-[100vw]'
                         contentClass='flex items-center justify-center'
                       >
-                        <img
+                        <ReaderPageImage
                           src={currentPageUrl}
                           alt={t('common.modals.chapterReader.pageAlt', {
                             number: currentPage?.pageNumber ?? currentPageIndex + 1,
@@ -894,7 +962,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
               ) : (
                 <div className='relative'>
                   {isLockedPage(currentPage)
-                    ? lockedPanel(false)
+                    ? lockedPanel(false, currentPage?.pageNumber ?? currentPageIndex + 1)
                     : emptyPage(currentPage?.pageNumber ?? currentPageIndex + 1, false)}
                   {!isLockedPage(currentPage) && (
                     <>
@@ -943,7 +1011,9 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
                   className='scroll-mt-14'
                 >
                   {url ? (
-                    <img
+                    <ReaderPageImage
+                      key={url}
+                      vertical
                       src={url}
                       alt={t('common.modals.chapterReader.pageAlt', { number: p.pageNumber })}
                       loading={Math.abs(i - currentPageIndex) <= 2 ? 'eager' : 'lazy'}
@@ -951,7 +1021,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
                       className='block h-auto w-full bg-neutral-900'
                     />
                   ) : isLockedPage(p) ? (
-                    <div className='p-2'>{lockedPanel(true)}</div>
+                    <div className='p-2'>{lockedPanel(true, p.pageNumber)}</div>
                   ) : (
                     <div className='p-2'>{emptyPage(p.pageNumber, true)}</div>
                   )}
@@ -1015,7 +1085,16 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
         onClose={() => setUnlockTarget(null)}
         onChanged={() => setReloadKey((k) => k + 1)}
         onLogin={onLogin}
-        onTopup={(shortfall) => navigate(`/catalog/wallet?amount=${shortfall}`)}
+        onTopup={(shortfall) => {
+          if (!unlockTarget) return;
+          const params = new URLSearchParams({
+            amount: String(shortfall),
+            chapter: unlockTarget.chapterId,
+            lang: unlockTarget.language,
+            page: String(unlockTarget.page),
+          });
+          navigate(`/catalog/wallet?${params}`, { state: { catalogBackTo } });
+        }}
       />
     </div>
   );

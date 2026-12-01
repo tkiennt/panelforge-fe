@@ -51,9 +51,9 @@ const sampleSeries = {
   ],
 };
 
-const renderPage = (isSignedIn = true) =>
+const renderPage = (isSignedIn = true, state?: unknown) =>
   render(
-    <MemoryRouter initialEntries={['/catalog/series/series-1']}>
+    <MemoryRouter initialEntries={[{ pathname: '/catalog/series/series-1', state }]}>
       <Routes>
         <Route element={<Outlet context={{ isSignedIn, requestLogin: vi.fn() }} />}>
           <Route path='/catalog/series/:seriesId' element={<SeriesDetailView />} />
@@ -109,5 +109,13 @@ describe('SeriesDetailView', () => {
       expect(screen.getByText(/Bão tuyết/i)).toBeInTheDocument();
       expect(screen.queryByText(/Mở đầu/i)).not.toBeInTheDocument();
     });
+  });
+
+  it('quay lại Thư viện nếu mở bộ truyện từ Thư viện', async () => {
+    renderPage(true, { catalogBackTo: '/catalog/library' });
+    expect(await screen.findByRole('link', { name: 'Quay lại' })).toHaveAttribute(
+      'href',
+      '/catalog/library',
+    );
   });
 });

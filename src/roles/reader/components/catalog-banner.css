@@ -447,12 +447,10 @@
   color: var(--banner-text-muted);
 }
 
-/* Floating overlapping genre ribbon — aligned flush with max-w-7xl (80rem) */
+/* Genre links on the catalog home page. */
 .pf-genre-ribbon-outer {
-  position: relative;
-  z-index: 15;
   margin-inline: auto;
-  margin-top: -1.5rem;
+  margin-top: 1rem;
   max-width: 80rem;
   padding-inline: 1rem;
 }
@@ -593,4 +591,16 @@
   .pf-genre-all-btn {
     transition: none;
   }
+}
+
+/* Mục đang lọc: nền trắng chữ cam đậm, giống nút "Tất cả". */
+.pf-genre-btn[aria-pressed='true'] {
+  background-color: var(--banner-ribbon-btn-bg);
+  color: var(--banner-ribbon-btn-ink);
+  font-weight: 700;
+}
+
+.pf-genre-all-btn[aria-pressed='false'] {
+  background-color: transparent;
+  color: var(--banner-ribbon-ink);
 }
