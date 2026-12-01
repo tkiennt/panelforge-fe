@@ -564,7 +564,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
                 artworks = Array.isArray(fallbackRaw) ? fallbackRaw : [];
               }
               return { pageId: pg.id, artworks, stageArtworks };
-
             } catch {
               return {
                 pageId: pg.id,

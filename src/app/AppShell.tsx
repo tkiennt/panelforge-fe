@@ -444,7 +444,6 @@ export function AppShell({
       if (isSeriesContext) {
         return [
           {
-
             section: t('navigation.sidebar.chapterProduction', 'SẢN XUẤT CHƯƠNG'),
             items: [
               {
