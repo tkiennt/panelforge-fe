@@ -170,7 +170,7 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
               {writerName && (
                 <span className='inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-stone-100 text-stone-700 border border-stone-200'>
                   <span className='text-stone-400 font-normal'>
-                    {t('scriptReview.manuscript.writerLabel', 'Biên kịch:')}
+                    {t('scriptReview.manuscript.writerLabel')}
                   </span>
                   <span className='text-stone-900 font-bold'>{writerName}</span>
                 </span>
@@ -183,15 +183,15 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
           <div className='flex flex-wrap items-center gap-2 text-xs'>
             <span className='inline-flex items-center gap-1 px-2 py-0.5 rounded border border-emerald-300 bg-emerald-50 text-emerald-800 font-medium'>
               <span className='w-1.5 h-1.5 rounded-full bg-emerald-500' aria-hidden='true' />{' '}
-              {t('scriptReview.manuscript.artworkLocked', 'Đã chốt artwork')}
+              {t('scriptReview.manuscript.legendArtworkLocked')}
             </span>
             <span className='inline-flex items-center gap-1 px-2 py-0.5 rounded border border-amber-300 bg-amber-50 text-amber-800 font-medium'>
               <span className='w-1.5 h-1.5 rounded-full bg-amber-500' aria-hidden='true' />{' '}
-              {t('scriptReview.manuscript.noArtwork', 'Chưa có artwork')}
+              {t('scriptReview.manuscript.legendNoArtwork')}
             </span>
             <span className='inline-flex items-center gap-1 px-2 py-0.5 rounded border border-orange-300 bg-orange-50 text-orange-800 font-medium'>
               <span className='w-1.5 h-1.5 rounded-full bg-orange-500' aria-hidden='true' />{' '}
-              {t('scriptReview.manuscript.notDefined', 'Chưa định nghĩa')}
+              {t('scriptReview.manuscript.legendUndefined')}
             </span>
             <span className='inline-flex items-center gap-1 px-2 py-0.5 rounded border border-stone-200 bg-stone-100 text-stone-600 font-medium'>
               <span className='w-1.5 h-1.5 rounded-full bg-stone-400' aria-hidden='true' />{' '}

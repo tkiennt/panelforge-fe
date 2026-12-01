@@ -23,6 +23,12 @@ vi.mock('@/services/export.service', () => ({
   },
 }));
 
+vi.mock('../components/HandoffPagesStrip', () => ({
+  HandoffPagesStrip: ({ chapterId }: { chapterId: string }) => (
+    <div data-testid='handoff-pages-strip'>{chapterId}</div>
+  ),
+}));
+
 const job = (id: string, status: ExportJobDto['status'], format = 'PDF'): ExportJobDto => ({
   id,
   chapterId: 'chap-2',

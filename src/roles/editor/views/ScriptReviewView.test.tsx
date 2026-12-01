@@ -206,16 +206,21 @@ describe('ScriptReviewView', () => {
     ).toBeGreaterThanOrEqual(1);
   });
 
-  it('switches tabs between comments, changes, and checks', async () => {
+  it('shows three tabs and keeps automatic checks inside the references tab', async () => {
     renderView();
 
     await screen.findByText(/Chương 5: Hồi Kết Ở Đỉnh Núi Tuyết/);
 
-    const checksTab = screen.getByRole('tab', { name: /Kiểm tra/i });
-    fireEvent.click(checksTab);
+    const tabs = screen.getAllByRole('tab').map((el) => el.textContent ?? '');
+    expect(tabs).toHaveLength(3);
+    expect(tabs[0]).toMatch(/Tài liệu tham chiếu/);
+    expect(tabs[2]).toMatch(/Phiên bản/);
 
-    // Checks tab content is visible
-    expect(await screen.findByText(/Thực thể trong kịch bản/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: /Phiên bản/i }));
+    expect(screen.queryByRole('region', { name: /Kiểm tra/i })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: /Tài liệu tham chiếu/i }));
+    expect(await screen.findByRole('region', { name: /Kiểm tra/i })).toBeInTheDocument();
   });
 
   it('shows warning with 2 unresolved comments and button stays enabled; hidden when 0', async () => {

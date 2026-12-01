@@ -22,7 +22,7 @@ type MyWorkHubViewProps = Pick<StudioDirectoryHeaderProps, 'currentUser' | 'onLo
 
 /** UIQ-11q: "Việc của tôi" xuyên mọi Studio cho Writer / Artist / Letterer / Editor. */
 export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ currentUser, onLogout }) => {
-  const { t } = useTranslation();
+  const { t, lang } = useTranslation();
   const navigate = useNavigate();
   const [studios, setStudios] = useState<MyWorkStudioDto[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -329,7 +329,9 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ currentUser, onLog
                   ) : item.dueDate ? (
                     <span className='text-xs text-stone-500'>
                       {t('workspace.myWorkHub.due', {
-                        date: new Date(item.dueDate).toLocaleDateString(),
+                        date: new Date(item.dueDate).toLocaleDateString(lang, {
+                          dateStyle: 'medium',
+                        }),
                       })}
                     </span>
                   ) : null}

@@ -1,3 +1,4 @@
+import { getInitialLanguage, translate } from '@/lib/i18n';
 import { useCallback, useEffect, useState } from 'react';
 import {
   chapterService,
@@ -117,13 +118,38 @@ export const computeChapterLifecycleSteps = (
   }
 
   const ordered: Array<{ id: ChapterLifecycleStepId; label: string }> = [
-    { id: 'draft', label: 'Bản thảo' },
-    { id: 'pre_production', label: 'Tiền sản xuất' },
-    { id: 'ready_for_production', label: 'Sẵn sàng SX' },
-    { id: 'in_production', label: 'Đang sản xuất' },
-    { id: 'review', label: 'Kiểm duyệt' },
-    { id: 'approved', label: 'Đã duyệt' },
-    { id: 'delivered', label: 'Bàn giao' },
+    {
+      id: 'draft',
+      label: translate('production.lifecycleSteps.draft', undefined, getInitialLanguage()),
+    },
+    {
+      id: 'pre_production',
+      label: translate('production.lifecycleSteps.pre_production', undefined, getInitialLanguage()),
+    },
+    {
+      id: 'ready_for_production',
+      label: translate(
+        'production.lifecycleSteps.ready_for_production',
+        undefined,
+        getInitialLanguage(),
+      ),
+    },
+    {
+      id: 'in_production',
+      label: translate('production.lifecycleSteps.in_production', undefined, getInitialLanguage()),
+    },
+    {
+      id: 'review',
+      label: translate('production.lifecycleSteps.review', undefined, getInitialLanguage()),
+    },
+    {
+      id: 'approved',
+      label: translate('production.lifecycleSteps.approved', undefined, getInitialLanguage()),
+    },
+    {
+      id: 'delivered',
+      label: translate('production.lifecycleSteps.delivered', undefined, getInitialLanguage()),
+    },
   ];
 
   const currentIdx = ordered.findIndex((s) => s.id === currentStepId);
@@ -182,7 +208,14 @@ export const useChapterReadiness = (chapterId?: string | null) => {
       })
       .catch((err: any) => {
         if (!cancelled) {
-          setError(err?.message || 'Không thể tải trạng thái sẵn sàng của chương.');
+          setError(
+            err?.message ||
+              translate(
+                'production.lifecycleSteps.readinessLoadFailed',
+                undefined,
+                getInitialLanguage(),
+              ),
+          );
         }
       })
       .finally(() => {

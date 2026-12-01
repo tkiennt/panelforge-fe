@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import type { StageProgressBreakdownDto } from '@/services/chapter.service';
 import { useTranslation } from '@/lib/i18n';
+import { displayStageName } from '@/shared/lib/stageName';
 
 export interface StageProgressBarsProps {
   stages: StageProgressBreakdownDto[];
@@ -94,8 +95,8 @@ export const StageProgressBars: React.FC<StageProgressBarsProps> = ({ stages }) 
             : [];
 
           const ariaLabel = hasTasks
-            ? `${st.stageName}: ${formatNumber(st.approvedTasks)}/${formatNumber(st.totalTasks)} (${legendLabels.approved}: ${formatNumber(st.approvedTasks)}, ${legendLabels.submitted}: ${formatNumber(st.submittedTasks)}, ${legendLabels.inProgress}: ${formatNumber(st.inProgressTasks)}, ${legendLabels.rework}: ${formatNumber(st.reworkTasks)}, ${legendLabels.unassigned}: ${formatNumber(st.unassignedTasks)})`
-            : `${st.stageName}: ${t('producer.chapterManagement.overview.emptyTasks')}`;
+            ? `${displayStageName(st.stageName, t)}: ${formatNumber(st.approvedTasks)}/${formatNumber(st.totalTasks)} (${legendLabels.approved}: ${formatNumber(st.approvedTasks)}, ${legendLabels.submitted}: ${formatNumber(st.submittedTasks)}, ${legendLabels.inProgress}: ${formatNumber(st.inProgressTasks)}, ${legendLabels.rework}: ${formatNumber(st.reworkTasks)}, ${legendLabels.unassigned}: ${formatNumber(st.unassignedTasks)})`
+            : `${displayStageName(st.stageName, t)}: ${t('producer.chapterManagement.overview.emptyTasks')}`;
 
           return (
             <div
@@ -106,9 +107,9 @@ export const StageProgressBars: React.FC<StageProgressBarsProps> = ({ stages }) 
             >
               <span
                 className='w-36 shrink-0 truncate font-medium text-stone-700'
-                title={st.stageName}
+                title={displayStageName(st.stageName, t)}
               >
-                {st.stageName}
+                {displayStageName(st.stageName, t)}
               </span>
               {hasTasks ? (
                 <>
@@ -125,7 +126,7 @@ export const StageProgressBars: React.FC<StageProgressBarsProps> = ({ stages }) 
                       );
                     })}
                   </div>
-                  <span className='shrink-0 font-mono tabular-nums text-stone-600'>
+                  <span className='shrink-0 tabular-nums text-stone-600'>
                     {formatNumber(st.approvedTasks)}/{formatNumber(st.totalTasks)}
                   </span>
                 </>

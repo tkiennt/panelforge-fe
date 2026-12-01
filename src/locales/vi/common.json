@@ -72,12 +72,13 @@
     "blocking": "Chặn quy trình",
     "dismissed": "Đã bỏ qua",
     "conceptSubmitted": "Concept đã nộp",
-    "canonLocked": "Đã khóa Canon",
+    "canonLocked": "Đã khoá Canon",
     "latest": "Mới nhất",
     "superseded": "Đã thay thế",
     "expired": "Đã hết hạn",
     "revoked": "Đã thu hồi",
-    "unknown": "Không xác định"
+    "unknown": "Không xác định",
+    "handedOffPublished": "Đã bàn giao & phát hành"
   },
   "messages": {
     "loading": "Đang tải dữ liệu...",
@@ -661,5 +662,15 @@
     "bible": {
       "pendingReviewBadge": "chờ duyệt"
     }
+  },
+  "stageNames": {
+    "script": "Kịch bản",
+    "thumbnail": "Phân khung",
+    "pencil": "Phác thảo",
+    "ink": "Đi nét",
+    "color": "Tô màu",
+    "letter": "Chèn chữ",
+    "review": "Kiểm duyệt",
+    "approved": "Đã duyệt"
   }
 }

@@ -77,7 +77,8 @@
     "superseded": "Superseded",
     "expired": "Expired",
     "revoked": "Revoked",
-    "unknown": "Unknown"
+    "unknown": "Unknown",
+    "handedOffPublished": "Handed off & published"
   },
   "messages": {
     "loading": "Loading data...",
@@ -661,5 +662,15 @@
     "bible": {
       "pendingReviewBadge": "pending review"
     }
+  },
+  "stageNames": {
+    "script": "Script",
+    "thumbnail": "Thumbnail",
+    "pencil": "Pencil",
+    "ink": "Ink",
+    "color": "Color",
+    "letter": "Letter",
+    "review": "Review",
+    "approved": "Approved"
   }
 }

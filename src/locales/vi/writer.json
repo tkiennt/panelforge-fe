@@ -72,7 +72,7 @@
     "createErrorTitle": "Lỗi tạo chương",
     "createErrorFallback": "Không thể tạo chương mới.",
     "statusFrozen": "Kịch bản đã khóa (Frozen)",
-    "statusPreProduction": "Tiền kỳ (viết kịch bản)",
+    "statusPreProduction": "Tiền sản xuất",
     "statusApproved": "Nghiệm thu hoàn tất (Gate 3)",
     "statusPublished": "Đã phát hành",
     "statusInProgress": "Đang sản xuất (In Progress)",
@@ -171,7 +171,7 @@
     "commentsCount": "Nhận xét ({count})",
     "willCreateDraftParens": "(Sẽ tạo bản nháp)",
     "willCreateDraft": "Sẽ tạo bản nháp",
-    "defaultEntity": "Thực thể"
+    "defaultEntity": "Tài liệu tham chiếu"
   },
   "narrativeDrawer": {
     "title": "Định hướng cốt truyện & đề cương",
@@ -183,8 +183,8 @@
   "quickView": {
     "panelCategory": "Khung tranh",
     "defaultCategory": "Mục",
-    "canonLockedTooltip": "Đã khóa chuẩn (Canon Locked)",
-    "canonLockedBadge": "🔒 Đã khóa chuẩn",
+    "canonLockedTooltip": "Đã khoá Canon",
+    "canonLockedBadge": "Đã khoá Canon",
     "stubBadge": "Mã tạm",
     "pagePanelTitle": "Trang {page} · Khung #{panel}",
     "pagePanelAlt": "Trang {page} Khung {panel}",
@@ -229,15 +229,15 @@
       "backspaceShortcut": "[Backspace] Hoàn nguyên Action"
     },
     "sidebar": {
-      "subtitle": "Nhận diện thực thể tự động",
+      "subtitle": "Nhận diện tài liệu tham chiếu tự động",
       "closeTooltip": "Đóng thanh tra cứu",
       "currentFrame": "Khung {page}.{panel}",
       "wholeChapter": "Toàn chương ({count})",
-      "searchPlaceholder": "Tìm trong các thực thể phát hiện...",
+      "searchPlaceholder": "Tìm trong các tài liệu tham chiếu phát hiện...",
       "unregisteredHeading": "Nhân vật mới phát hiện ({count})",
       "notInBible": "Chưa có trong Series Bible",
       "createStub": "Tạo Stub",
-      "registeredHeading": "Thực thể Canon đã khớp ({count})",
+      "registeredHeading": "Tài liệu tham chiếu Canon đã khớp ({count})",
       "emptyRegistered": "Chưa phát hiện nhân vật hoặc địa danh nào trong ngữ cảnh hiện tại.",
       "defaultVariant": "Mặc định"
     },
@@ -615,7 +615,7 @@
     "createErrorTitle": "Lỗi tạo chương",
     "createErrorDesc": "Không thể tạo chương mới.",
     "badgeFrozen": "Kịch bản đã khóa (Frozen)",
-    "badgePreProduction": "Tiền kỳ (viết kịch bản)",
+    "badgePreProduction": "Tiền sản xuất",
     "badgeApproved": "Nghiệm thu hoàn tất (Gate 3)",
     "badgePublished": "Đã phát hành",
     "badgeInProgress": "Đang sản xuất (In Progress)",
@@ -692,7 +692,7 @@
     "chapterDeleteErrorTitle": "Không thể xoá chương",
     "stubAutoDesc": "Tạo tự động từ kịch bản (Chờ cập nhật mô tả)",
     "defaultVariant": "Mặc định",
-    "stubCreatedTitle": "Đã tạo thực thể tạm",
+    "stubCreatedTitle": "Đã tạo tài liệu tham chiếu tạm",
     "stubCreatedDesc": "Đã lưu tạm \"{name}\" vào Series Bible để biên kịch tiếp tục.",
     "defaultSceneHeading": "CẢNH 1: MỞ ĐẦU",
     "loadScriptErrorTitle": "Lỗi tải kịch bản",
@@ -828,7 +828,7 @@
   },
   "cast": {
     "affectedChaptersInherit": "Các chương phía sau sẽ kế thừa: Ch. {chapters}",
-    "crowdUnblockNotice": "Thực thể này không còn chặn Gửi duyệt hay Bắt đầu sản xuất.",
+    "crowdUnblockNotice": "Tài liệu tham chiếu này không còn chặn Gửi duyệt hay Bắt đầu sản xuất.",
     "cancelReplacementConfirmTitle": "Huỷ bản thay thế",
     "cancelReplacementConfirmBody": "Bạn có chắc muốn huỷ bản thay thế này không?",
     "noMatchingCharacterFound": "Không tìm thấy nhân vật nào phù hợp.",
@@ -867,7 +867,7 @@
     "chapterDeleteErrorTitle": "Không thể xoá chương",
     "stubAutoDesc": "Tạo tự động từ kịch bản (Chờ cập nhật mô tả)",
     "defaultVariantLabel": "Mặc định",
-    "stubCreatedTitle": "Đã tạo thực thể tạm",
+    "stubCreatedTitle": "Đã tạo tài liệu tham chiếu tạm",
     "stubCreatedDesc": "Đã lưu tạm \"{name}\" vào Series Bible để biên kịch tiếp tục.",
     "defaultSceneHeading": "CẢNH 1: MỞ ĐẦU",
     "loadScriptErrorTitle": "Lỗi tải kịch bản",

@@ -294,14 +294,6 @@ export const ChecksTab: React.FC<ChecksTabProps> = ({
           )}
           {isFrozen ? t('scriptReview.checks.frozen') : t('scriptReview.checks.notFrozen')}
         </p>
-        {isFrozen && chapter.scriptContentHash && (
-          <p
-            className='mt-1 truncate font-mono text-xs text-stone-500'
-            title={chapter.scriptContentHash}
-          >
-            SHA-256 {chapter.scriptContentHash}
-          </p>
-        )}
 
         {isProducer && onFreeze && !isFrozen && (
           <div className='mt-2'>

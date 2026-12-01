@@ -178,7 +178,7 @@ export const ScriptCommentItemCard: React.FC<ScriptCommentItemCardProps> = ({
   isSelected = false,
   className = '',
 }) => {
-  const { t } = useTranslation('features');
+  const { t, lang } = useTranslation('features');
   const [pendingResolution, setPendingResolution] = useState<ScriptCommentResolution | null>(null);
   const [replyText, setReplyText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -214,7 +214,7 @@ export const ScriptCommentItemCard: React.FC<ScriptCommentItemCardProps> = ({
                 hour: '2-digit',
                 minute: '2-digit',
               })}{' '}
-              · {new Date(comment.createdAt).toLocaleDateString()}
+              · {new Date(comment.createdAt).toLocaleDateString(lang, { dateStyle: 'medium' })}
             </p>
           </div>
         </div>

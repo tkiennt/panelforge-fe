@@ -187,7 +187,9 @@
       "notes": "Notes ({count})",
       "checks": "Checks",
       "changes": "Changes",
-      "entities": "Entities"
+      "entities": "Entities",
+      "references": "References",
+      "versions": "Versions"
     },
     "sidePanel": {
       "expand": "Expand reference panel",
@@ -222,7 +224,10 @@
       "pageNumber": "Page {page}",
       "panelCode": "Panel {page}.{panel}",
       "defaultAuthor": "Editor",
-      "thoughtTag": "thought"
+      "thoughtTag": "thought",
+      "legendArtworkLocked": "Artwork locked",
+      "legendNoArtwork": "No artwork yet",
+      "legendUndefined": "Not defined"
     },
     "location": {
       "line": "Scene {scene} · line {line}",
@@ -292,7 +297,7 @@
       "rejectReopen": "Decline",
       "recheck": "Check again",
       "checkedAt": "Checked at {time} · code rules, no AI",
-      "codeRules": "Code rules, no AI. Runs when the review opens.",
+      "codeRules": "Automatic checks, run when the review opens.",
       "entitiesTitle": "Entities in script ({count})",
       "entitiesSubtitle": "Check artwork & character sheet readiness (Bible Gate)",
       "filterAll": "All ({count})",
@@ -406,7 +411,8 @@
       "none": "The Writer has not submitted a version of this chapter yet.",
       "firstSubmit": "First submission: compared with an empty script.",
       "sincePrevious": "Compared with the previous submission.",
-      "workingCopyDraft": "Writing draft"
+      "workingCopyDraft": "Writing draft",
+      "firstSubmitVsSaved": "First submission: compared with the previous saved version."
     },
     "entities": {
       "title": "Entities in Script",

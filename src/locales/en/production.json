@@ -868,7 +868,12 @@
       "restoreConflict": "Script modified. Reloaded latest data; review before restoring.",
       "restoreConflictHint": "Reload the script to view the latest version or check if the script is frozen before restoring.",
       "reloadBtn": "Reload",
-      "restoreWarningsTitle": "Restore warnings"
+      "restoreWarningsTitle": "Restore warnings",
+      "unchangedGap": "⋯ unchanged lines ⋯",
+      "addedLine": "Added line:",
+      "removedLine": "Removed line:",
+      "addedCount": "+{count} lines",
+      "removedCount": "−{count} lines"
     },
     "chapters": {
       "title": "Chapters"
@@ -1475,7 +1480,7 @@
       "readyToHandOff": "Ready for handoff",
       "notEligibleHandoff": "Not eligible",
       "previewBtn": "Preview",
-      "prodBoardShortBtn": "Board",
+      "prodBoardShortBtn": "Production board",
       "inProgressChaptersTitle": "Chapters in progress ({count})",
       "openOverviewBtn": "Open Overview",
       "openProdBoardBtn": "Open Production Board",
@@ -1485,7 +1490,13 @@
       "notEligibleInProduction": "This chapter is still In Production. Complete all tasks and pass Chapter Approval (Gate 3) before packaging.",
       "notEligibleGeneric": "This chapter is currently {status}. Only Approved (Gate 3) or Published chapters can be packaged.",
       "readinessProductionDetail": "Current progress: {approved}/{total} tasks approved · {submitted} pending review · {rework} rework required.",
-      "createPackageDisabledHint": "Create package is disabled until the chapter is Approved."
+      "createPackageDisabledHint": "Create package is disabled until the chapter is Approved.",
+      "pagesTitle": "Chapter pages ({count})",
+      "pagesMissingArt": "{count} pages have no artwork yet",
+      "pagesLoading": "Loading pages…",
+      "pagesEmpty": "This chapter has no pages yet.",
+      "pageOpenAria": "Preview page {number}",
+      "pageLabel": "Page {number}"
     },
     "chapterEditionsModal": {
       "status": {
@@ -3950,5 +3961,15 @@
     "numberLocked": "The chapter is in production; its number is locked.",
     "chapterLabel": "Chapter {n}",
     "close": "Close"
+  },
+  "lifecycleSteps": {
+    "draft": "Draft",
+    "pre_production": "Pre-production",
+    "ready_for_production": "Ready",
+    "in_production": "In production",
+    "review": "Review",
+    "approved": "Approved",
+    "delivered": "Delivered",
+    "readinessLoadFailed": "Could not load the chapter readiness."
   }
 }

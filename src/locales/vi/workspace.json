@@ -1158,7 +1158,7 @@
     "leadHoursLabel": "Nhắc trước hạn (giờ)",
     "leadHoursHint": "Từ 1 đến 168 giờ trước hạn nộp (mặc định 24 giờ).",
     "escalationToggleLabel": "Báo Producer khi trễ quá hạn",
-    "escalationToggleDesc": "Tự báo động cho Producer khi lô việc quá hạn hoặc ô đã giao bị ngâm quá lâu chưa bắt đầu.",
+    "escalationToggleDesc": "Tự báo động cho Producer khi lcông việc quá hạn hoặc ô đã giao bị ngâm quá lâu chưa bắt đầu.",
     "escalationHoursLabel": "Báo Producer sau khi trễ (giờ)",
     "escalationHoursPlaceholder": "Đang tắt (gạt công tắc hoặc nhập giờ để bật)",
     "escalationHoursHint": "Từ 1 đến 168 giờ kể từ lúc quá hạn hoặc đủ điều kiện bắt đầu.",

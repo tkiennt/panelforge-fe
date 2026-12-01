@@ -2714,14 +2714,6 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
           <Lock className='w-3.5 h-3.5 mt-0.5 shrink-0 text-stone-600' aria-hidden='true' />
           <div className='min-w-0'>
             <span className='font-bold'>{t('writer.statusDrawer.frozenBadge')}</span>
-            {currentChapter?.scriptContentHash && (
-              <span
-                className='ml-2 font-mono text-xs text-stone-600'
-                title={`SHA-256: ${currentChapter.scriptContentHash}`}
-              >
-                #{currentChapter.scriptContentHash.slice(0, 8)}
-              </span>
-            )}
             <span className='ml-2'>{t('writer.statusDrawer.frozenHandoffDesc')}</span>{' '}
             <span className='text-stone-600'>{t('writer.statusDrawer.frozenReadOnlyDesc')}</span>
           </div>

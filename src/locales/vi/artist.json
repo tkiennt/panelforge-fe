@@ -362,7 +362,7 @@
     "statusPublishedFull": "Đã bàn giao và phát hành",
     "statusPublishedShort": "Đã phát hành",
     "statusScriptFrozen": "Kịch bản đã chốt",
-    "statusPreProduction": "Tiền kỳ (viết kịch bản)",
+    "statusPreProduction": "Tiền sản xuất",
     "statusInProduction": "Đang sản xuất",
     "eyebrow": "Sản xuất truyện",
     "pageTitlePrefix": "Bàn vẽ truyện — {series}",
@@ -933,7 +933,7 @@
   "pageDetailModal": {
     "sceneDetails": "{pageType} • Chi Tiết Phân Cảnh",
     "approveToastTitle": "Duyệt Trang Thành Công",
-    "approveToastDesc": "{pageNumber} đã được ký duyệt bản in Tankōbon.",
+    "approveToastDesc": "{pageNumber} đã được ký duyệt bản in bản in.",
     "approveButton": "Ký Duyệt & Hoàn Tất Trang",
     "stageAssignee": "Công đoạn: {stage} • Phụ trách: {assignee}",
     "overdue": "Trễ Hạn: {dueText}",

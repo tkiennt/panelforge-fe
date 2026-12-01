@@ -53,7 +53,7 @@ export const RecentActivityCard: React.FC<RecentActivityCardProps> = ({
                     )}
                   </div>
                   <span
-                    className='text-stone-500 font-mono tabular-nums whitespace-nowrap shrink-0 ml-auto'
+                    className='text-stone-500 tabular-nums whitespace-nowrap shrink-0 ml-auto'
                     title={fullDateTime}
                   >
                     {relativeTime}

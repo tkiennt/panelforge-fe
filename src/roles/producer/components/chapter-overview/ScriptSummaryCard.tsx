@@ -64,23 +64,19 @@ export const ScriptSummaryCard: React.FC<ScriptSummaryCardProps> = ({
             <dt className='text-stone-500 truncate'>
               {t('producer.chapterManagement.overview.latestVersion')}
             </dt>
-            <dd className='font-mono font-bold text-stone-900 tabular-nums shrink-0'>
-              {latestVersion}
-            </dd>
+            <dd className='font-bold text-stone-900 tabular-nums shrink-0'>{latestVersion}</dd>
           </div>
           <div className='flex items-center justify-between py-1 border-b border-stone-100/80 gap-2'>
             <dt className='text-stone-500 truncate'>
               {t('producer.chapterManagement.overview.submittedVersion')}
             </dt>
-            <dd className='font-mono font-bold text-stone-900 tabular-nums shrink-0'>
-              {submittedVersion}
-            </dd>
+            <dd className='font-bold text-stone-900 tabular-nums shrink-0'>{submittedVersion}</dd>
           </div>
           <div className='flex items-center justify-between py-1 border-b border-stone-100/80 gap-2'>
             <dt className='text-stone-500 truncate'>
               {t('producer.chapterManagement.overview.productionVersion')}
             </dt>
-            <dd className='font-mono font-bold text-accent-dark tabular-nums shrink-0'>
+            <dd className='font-bold text-accent-dark tabular-nums shrink-0'>
               {productionVersion}
             </dd>
           </div>
@@ -88,23 +84,19 @@ export const ScriptSummaryCard: React.FC<ScriptSummaryCardProps> = ({
             <dt className='text-stone-500 truncate'>
               {t('producer.chapterManagement.overview.scenesLabel')}
             </dt>
-            <dd className='font-mono font-bold text-stone-900 tabular-nums shrink-0'>
-              {sceneCount}
-            </dd>
+            <dd className='font-bold text-stone-900 tabular-nums shrink-0'>{sceneCount}</dd>
           </div>
           <div className='flex items-center justify-between py-1 border-b border-stone-100/80 gap-2'>
             <dt className='text-stone-500 truncate'>
               {t('producer.chapterManagement.overview.pagesPanelsLabel')}
             </dt>
-            <dd className='font-mono font-bold text-stone-900 tabular-nums shrink-0'>
-              {pagesPanels}
-            </dd>
+            <dd className='font-bold text-stone-900 tabular-nums shrink-0'>{pagesPanels}</dd>
           </div>
           <div className='flex items-center justify-between py-1 border-b border-stone-100/80 gap-2'>
             <dt className='text-stone-500 truncate'>
               {t('producer.chapterManagement.overview.openCommentsLabel')}
             </dt>
-            <dd className='font-mono font-bold text-stone-900 tabular-nums shrink-0 flex items-center gap-1'>
+            <dd className='font-bold text-stone-900 tabular-nums shrink-0 flex items-center gap-1'>
               <MessageSquare className='w-3.5 h-3.5 text-stone-400' aria-hidden='true' />
               {openComments}
             </dd>
@@ -113,9 +105,7 @@ export const ScriptSummaryCard: React.FC<ScriptSummaryCardProps> = ({
             <dt className='text-stone-500 truncate'>
               {t('producer.chapterManagement.overview.consistencyAlertsLabel')}
             </dt>
-            <dd className='font-mono font-bold text-stone-900 tabular-nums shrink-0'>
-              {consistencyAlerts}
-            </dd>
+            <dd className='font-bold text-stone-900 tabular-nums shrink-0'>{consistencyAlerts}</dd>
           </div>
         </dl>
 

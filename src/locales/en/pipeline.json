@@ -567,7 +567,13 @@
     "trackBadge": "Track {track}",
     "selectColumnBtn": "Select column ({count} empty)",
     "pageRowLabel": "Page {number}",
-    "chapterScopeCell": "Chapter-level"
+    "chapterScopeCell": "Chapter-level",
+    "latestPreviewTitle": "Latest submission (attempt #{count})",
+    "latestPreviewTitleShort": "Latest submission",
+    "latestPreviewLoading": "Rendering preview…",
+    "latestPreviewEmpty": "This submission has no images to preview.",
+    "latestPreviewOpenAria": "Open the latest submission full screen",
+    "latestPreviewPageCount": "{count} pages"
   },
   "boardColumns": {
     "Assigned": {
@@ -944,7 +950,8 @@
     "chapterCount": "{count} chapters",
     "emptyChapters": "No chapters in this series yet.",
     "chapterMeta": "Chapter {number} • {status}",
-    "cumulativeTotalWithCount": "Cumulative total ({count} chapters):"
+    "cumulativeTotalWithCount": "Cumulative total ({count} chapters):",
+    "thUniqueReaders": "Unique readers"
   },
   "lettering": {
     "keepOut": {
@@ -952,5 +959,8 @@
       "button": "Keep-out",
       "reload": "Reload"
     }
+  },
+  "workspace": {
+    "backToOverviewStart": "Back to Overview to start production"
   }
 }
