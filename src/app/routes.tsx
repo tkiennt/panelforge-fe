@@ -491,6 +491,7 @@ const SeriesSettingsView = lazy(() =>
   import('@/roles/producer/views/SeriesSettingsView').then((m) => ({
     default: m.SeriesSettingsView,
   })),
+);
 const ReaderStatsView = lazy(() =>
   import('@/shared/views/ReaderStatsView').then((m) => ({ default: m.ReaderStatsView })),
 );
