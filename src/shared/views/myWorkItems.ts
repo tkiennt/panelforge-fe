@@ -1,4 +1,5 @@
 import type { MyTaskLotDto, MyWorkStudioDto, TaskGridReviewItemDto } from '@/types/pipeline';
+import { isLettererLot } from '@/roles/letterer/hooks/useLettererTodos';
 import {
   buildArtistDeskUrl,
   buildEditorDeskUrl,
@@ -29,7 +30,7 @@ interface WorkItem {
 
 const roleKey = (role: unknown) => String(role ?? '').toUpperCase();
 
-/** Bàn làm việc đúng vai trò của lô (Writer → kịch bản, Artist/Letterer → bàn vẽ, Editor → bàn duyệt). */
+/** Công đoạn Letter dùng bàn chữ, kể cả khi người được giao là Artist. */
 export const lotHref = (workspaceId: string, lot: MyTaskLotDto): string => {
   const role = roleKey(lot.assignedRole);
   if (role === 'WRITER')
@@ -37,7 +38,7 @@ export const lotHref = (workspaceId: string, lot: MyTaskLotDto): string => {
   if (role === 'EDITOR' || role === 'PRODUCER')
     return buildEditorDeskUrl(workspaceId, lot.seriesId, { chapterId: lot.chapterId });
   const firstPage = lot.tasks.find((c) => c.pageNumber != null)?.pageNumber ?? undefined;
-  if (role === 'LETTERER')
+  if (isLettererLot(lot))
     return buildLettererDeskUrl(workspaceId, lot.seriesId, {
       chapterId: lot.chapterId,
       page: firstPage,

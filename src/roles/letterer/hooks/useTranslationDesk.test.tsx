@@ -312,4 +312,19 @@ describe('useTranslationDesk', () => {
       expect((result.current.saveState as any).message).toBe('Network error on save');
     });
   });
+
+  it('refreshes the artwork on focus without changing the saved translation box', async () => {
+    const saved = element({ x: 417, y: 185, width: 245, height: 110, rotation: 3 });
+    service.getTranslationWorkspace.mockResolvedValue(workspace([saved]));
+    const { result } = setup();
+    await waitFor(() => expect(service.getPageArtUrl).toHaveBeenCalledTimes(1));
+
+    act(() => window.dispatchEvent(new Event('focus')));
+    await waitFor(() => expect(service.getPageArtUrl).toHaveBeenCalledTimes(2));
+
+    expect(cellOf(result.current.cells, 's1').element).toMatchObject({
+      x: 417, y: 185, width: 245, height: 110, rotation: 3,
+    });
+    expect(service.saveTranslationElement).not.toHaveBeenCalled();
+  });
 });

@@ -46,7 +46,7 @@ export interface UseLetteringDeskOptions {
 }
 
 /**
- * Logic đặt chữ dùng chung cho bàn vẽ Artist (sidetab Letter) và bàn chữ Letterer (BR-31):
+ * Logic đặt chữ của bàn Letterer (kể cả Artist được giao công đoạn Letter, BR-31):
  * bóng thoại, vùng cấm, thứ tự đọc, gợi ý vị trí, kéo thả dòng kịch bản, kiểm tra đủ chữ.
  */
 export function useLetteringDesk(chapterId: string | null, options: UseLetteringDeskOptions) {

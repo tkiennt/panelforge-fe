@@ -30,6 +30,7 @@ export interface LettererLetterPanelsProps {
   scriptLines: ScriptLineItem[];
   chapterPanels: ChapterPanelRef[];
   desk: LetteringDesk;
+  dialogueTools?: React.ReactNode;
   readOnly: boolean;
   canUseAiShorten: boolean;
   originalLang: string;
@@ -54,6 +55,7 @@ export const LettererLetterPanels: React.FC<LettererLetterPanelsProps> = ({
   scriptLines,
   chapterPanels,
   desk,
+  dialogueTools,
   readOnly,
   canUseAiShorten,
   originalLang,
@@ -223,6 +225,7 @@ export const LettererLetterPanels: React.FC<LettererLetterPanelsProps> = ({
                 activePageNumber={page.pageNumber}
                 pageId={page.id}
                 elements={balloons.pageElements}
+                headerSlot={dialogueTools}
                 selectedElementId={balloons.selectedElementId}
                 pendingElementIds={balloons.pendingElementIds}
                 onSelectElementId={(id) => {

@@ -1,25 +1,16 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { chapterCastService, type ChapterCastDto } from '@/services/chapterCast.service';
 import { buildCastVariantLookup } from '@/shared/lib/castVariant';
-import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { buildLettererDeskUrl } from '@/app/routePaths';
 import {
   AlertTriangle,
   Flag,
-  ListOrdered,
   Loader2,
-  RefreshCw,
-  Send,
-  ShieldAlert,
 } from 'lucide-react';
 import { pageService, PageDto, PageHistoryDto, isGuid } from '@/services/page.service';
 import { panelService } from '@/services/panel.service';
 import { chapterService, ChapterDto } from '@/services/chapter.service';
-import {
-  chapterEditionService,
-  type ChapterEditionDto,
-  type EditionStatus,
-} from '@/services/chapter-edition.service';
-import { IMAGE_LAYER_TYPES } from '@/services/element.service';
 import { scriptLineService } from '@/services/scriptLine.service';
 import { bibleService, BibleEntryDto } from '@/services/bible.service';
 import { seriesService } from '@/services/series.service';
@@ -78,10 +69,9 @@ import { ChangeRequestRegionOverlay } from '../components/desk/ChangeRequestRegi
 import { SplitPanelStrip } from '../components/desk/SplitPanelStrip';
 import { ArtworkVersionStrip } from '../components/desk/ArtworkVersionStrip';
 import { LetteringBalloonOverlay } from '@/shared/features/lettering/LetteringBalloonOverlay';
-import { KeepOutZoneOverlay } from '@/shared/features/lettering/KeepOutZoneOverlay';
 import { ArtworkPreviewDialog } from '../components/desk/ArtistDeskDialogs';
 import { scriptPanelCounts } from '../lib/scriptPanelCounts';
-import { useLetteringDesk } from '@/shared/features/lettering/useLetteringDesk';
+import { useLetteringBalloons } from '@/shared/features/lettering/useLetteringBalloons';
 import {
   buildCharacterLookup,
   buildScriptLinesFromScenes,
@@ -90,7 +80,6 @@ import {
   sortPanelsByReadingOrder,
 } from '@/shared/features/lettering/deskScript';
 import { fetchPageArtworks, type FullPageArtwork } from '@/shared/features/lettering/pageArtworks';
-import { LetteringPropertyPanel } from '@/shared/features/lettering/LetteringPropertyPanel';
 import { PanelAiTools } from '@/shared/features/ai-agents/PanelAiTools';
 import {
   DEFAULT_ARTIST_STAGES,
@@ -120,62 +109,6 @@ export interface ArtistDeskViewProps {
   initialSidebarTab?: CanvaSidebarTab;
 }
 
-const EDITION_STATUS_STYLES: Record<
-  string,
-  { fallbackLabel: string; bg: string; text: string; border: string }
-> = {
-  Draft: {
-    fallbackLabel: 'Draft',
-    bg: 'bg-stone-100',
-    text: 'text-stone-700',
-    border: 'border-stone-300',
-  },
-  ReworkRequired: {
-    fallbackLabel: 'Rework Required',
-    bg: 'bg-rose-50',
-    text: 'text-rose-700',
-    border: 'border-rose-200',
-  },
-  InReview: {
-    fallbackLabel: 'In Review',
-    bg: 'bg-amber-50',
-    text: 'text-amber-800',
-    border: 'border-amber-200',
-  },
-  EditorApproved: {
-    fallbackLabel: 'Editor Approved',
-    bg: 'bg-orange-50',
-    text: 'text-orange-800',
-    border: 'border-orange-300',
-  },
-  Approved: {
-    fallbackLabel: 'Approved',
-    bg: 'bg-emerald-50',
-    text: 'text-emerald-800',
-    border: 'border-emerald-300',
-  },
-  Published: {
-    fallbackLabel: 'Published',
-    bg: 'bg-stone-900',
-    text: 'text-stone-50',
-    border: 'border-stone-800',
-  },
-};
-
-function normalizeEditionStatus(status?: EditionStatus | string | number | null): string {
-  if (status === null || status === undefined || status === 0) return 'Draft';
-  if (status === 1) return 'InReview';
-  if (status === 2) return 'EditorApproved';
-  if (status === 3) return 'Approved';
-  if (status === 4) return 'Published';
-  return String(status).trim() || 'Draft';
-}
-
-function isEditionEditableStatus(status?: EditionStatus | string | number | null): boolean {
-  const norm = normalizeEditionStatus(status);
-  return norm === 'Draft' || norm === 'ReworkRequired' || norm === 'ChangesRequested';
-}
-
 /**
  * Artist desk: script and bible reference on the left, a B5 manga sheet in the centre,
  * the page filmstrip along the bottom. Stage submission lives in the focus header.
@@ -203,7 +136,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   const focusHeader = useFocusHeaderContext();
   const { t } = useTranslation('pipeline');
   // Gán sau khi có hook bóng thoại (khai báo phía dưới); trả thông báo lỗi hoặc null nếu đủ chữ
-  const letteringCheckRef = useRef<(() => Promise<string | null>) | null>(null);
 
   const chapterIdFromUrl = chapterIdFromParam || searchParams.get('chapterId');
   const assignmentIdFromUrl = searchParams.get('assignmentId');
@@ -277,12 +209,8 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   const [previewArtwork, setPreviewArtwork] = useState<{ imageUrl: string; title: string } | null>(
     null,
   );
-  const [seriesLanguages, setSeriesLanguages] = useState<string[]>(['vi', 'en']);
   const [originalLang, setOriginalLang] = useState<string>('vi');
-  const [activeLang, setActiveLang] = useState<string>('vi');
   const [isRTL, setIsRTL] = useState<boolean>(true);
-  const [chapterEditions, setChapterEditions] = useState<ChapterEditionDto[]>([]);
-  const [isSubmittingEdition, setIsSubmittingEdition] = useState<boolean>(false);
 
   const [selectedPanelId, setSelectedPanelId] = useState<string | null>(null);
   const [artworkUploadModeByPageId, setArtworkUploadModeByPageId] = useState<
@@ -298,8 +226,8 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   }, []);
 
   const tabFromUrl = searchParams.get('tab') as CanvaSidebarTab | null;
-  const isLettererRoute = location.pathname.includes('/letterer');
-  const defaultTab = initialSidebarTab || tabFromUrl || (isLettererRoute ? 'lettering' : 'script');
+  const requestedTab = initialSidebarTab || tabFromUrl;
+  const defaultTab = requestedTab === 'lettering' ? 'script' : requestedTab || 'script';
 
   const [activeSidebarTab, setActiveSidebarTab] = useState<CanvaSidebarTab | undefined>(defaultTab);
   const [isSidebarDrawerOpen, setIsSidebarDrawerOpen] = useState<boolean | undefined>(
@@ -722,19 +650,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     }
   }, []);
 
-  // Tải danh sách ấn bản ngôn ngữ của chương (BR-34)
-  const loadChapterEditions = useCallback(async (chapId: string) => {
-    if (!chapId || !chapterEditionService?.getChapterEditions) return;
-    try {
-      const list = await chapterEditionService.getChapterEditions(chapId);
-      if (Array.isArray(list)) {
-        setChapterEditions(list);
-      }
-    } catch {
-      // Giữ danh sách ấn bản hiện có nếu chưa kết nối backend
-    }
-  }, []);
-
   // Tải lịch sử phiên bản của trang được chọn
   const loadPageHistory = useCallback(async (pgId: string) => {
     if (!pageService?.getPageHistory || !isGuid(pgId)) {
@@ -846,12 +761,8 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
         .then((ser) => {
           if (alive && ser) {
             if (ser.title) setSeriesTitle(ser.title);
-            if (ser.releaseLanguages && ser.releaseLanguages.length > 0) {
-              setSeriesLanguages(ser.releaseLanguages);
-            }
             if (ser.originalLanguage) {
               setOriginalLang(ser.originalLanguage);
-              setActiveLang(ser.originalLanguage);
             }
             if (ser.readingDirection !== undefined && ser.readingDirection !== null) {
               setIsRTL(ser.readingDirection === 0 || ser.readingDirection === 'RightToLeft');
@@ -930,11 +841,9 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       loadPages(currentChapterId);
       loadScriptLines(currentChapterId);
       loadChangeRequests(currentChapterId);
-      loadChapterEditions(currentChapterId);
     } else {
-      setChapterEditions([]);
     }
-  }, [currentChapterId, loadPages, loadScriptLines, loadChangeRequests, loadChapterEditions]);
+  }, [currentChapterId, loadPages, loadScriptLines, loadChangeRequests]);
 
   const activeStageIndex = viewStageIndex !== null ? viewStageIndex : currentStageIndex;
   const isViewingPreviousStage = viewStageIndex !== null && viewStageIndex !== currentStageIndex;
@@ -1083,7 +992,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     if (isSubmittingStage || isStageFlowCompleted || artistStages.length === 0) return;
 
     const currentStage = artistStages[currentStageIndex];
-    if (!currentStage) return;
+    if (!currentStage || currentStage.key === 'lettering') return;
 
     if (currentStage.key === 'pencil' && scriptCoverage.percent < 100) {
       toast.warning(
@@ -1112,15 +1021,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           );
           return;
         }
-      }
-    }
-
-    // Công đoạn Letter: kiểm tra đủ chữ trước khi nộp (mọi dòng thoại đã có bóng, không bóng trống)
-    if (currentStage.label === 'Letter' && letteringCheckRef.current) {
-      const problem = await letteringCheckRef.current();
-      if (problem) {
-        toast.warning(t('artist.deskView.submitLetterBlockedTitle'), problem);
-        return;
       }
     }
 
@@ -1814,13 +1714,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   }, [isStageFlowCompleted, artistStages, currentStageIndex]);
 
   const isLetterStage = activeStageKey === 'lettering';
-
-  useEffect(() => {
-    if (isLetterStage) {
-      setActiveSidebarTab('lettering');
-      setIsSidebarDrawerOpen(true);
-    }
-  }, [isLetterStage]);
 
   // Tổng hợp khung toàn bộ chương từ db.Panels (Left-join SSOT cho ArtistScriptReader và LetteringScriptPanel)
   const allChapterPanels = useMemo(() => {
@@ -3085,47 +2978,16 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     }
   };
 
-  const handleBalloonCheckAcknowledged = useCallback((pageId: string) => {
-    setPanelsByPageId((prev) => ({
-      ...prev,
-      [pageId]: (prev[pageId] || []).map((p) => ({ ...p, balloonCheckRequired: false })),
-    }));
-  }, []);
-  const reloadLetteringPages = useCallback(async () => {
-    if (currentChapterId) {
-      await loadPages(currentChapterId);
-    }
-  }, [currentChapterId, loadPages]);
-  const lettering = useLetteringDesk(currentChapterId, {
+  const balloons = useLetteringBalloons(
     selectedPage,
-    pages,
-    pagePanels: currentPagePanels,
-    scriptLines: resolvedScriptLines,
-    hasLoadedScript: hasLoadedRealScript,
+    currentPagePanels,
     zoomScale,
     toast,
-    readOnly: isPageReadOnly,
-    activeLang,
+    true,
     originalLang,
-    isRTL,
-    prefetchChapter: activeSidebarTab === 'lettering',
-    surfaceTestId: 'artist-canvas-surface',
-    reloadPages: reloadLetteringPages,
-    onBalloonCheckAcknowledged: handleBalloonCheckAcknowledged,
-  });
-  const {
-    balloons,
-    keepOut,
-    showBalloonOrder,
-    toggleBalloonOrder,
-    selectedBalloon,
-    selectedKeepOutCollision,
-    selectedLineNumber,
-    linkedScriptLineIds,
-    balloonCheckCount,
-    isAckingBalloonCheck,
-  } = lettering;
-  letteringCheckRef.current = lettering.checkLettering;
+    originalLang,
+    { keyboardNudge: false },
+  );
   const currentVisualImpactCell = useMemo(() => {
     if (gridTasks.length === 0 || isLettererRole) return null;
     const me = getStoredCurrentUserId();
@@ -3143,176 +3005,17 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     );
   }, [gridTasks, isLettererRole, selectedPage, currentStage?.id]);
 
-  const isTranslationMode = Boolean(
-    activeLang && originalLang && activeLang.toLowerCase() !== originalLang.toLowerCase(),
-  );
-  const activeEdition = useMemo(
-    () =>
-      chapterEditions.find(
-        (ed) => ed.languageCode.toLowerCase() === (activeLang || '').toLowerCase(),
-      ) ?? null,
-    [chapterEditions, activeLang],
-  );
-  const activeEditionStatus = normalizeEditionStatus(activeEdition?.status);
-  const isActiveEditionEditable = isEditionEditableStatus(activeEdition?.status);
-  const canEditCurrentTranslation = isTranslationMode && isActiveEditionEditable;
 
   // UIQ-11e: bỏ nút "Bắt đầu làm" — mở trang đến lượt mình thì tự chuyển nhiệm vụ sang InProgress
   // (BE vẫn yêu cầu InProgress trước khi nộp). Mỗi ô chỉ tự thử một lần để không lặp khi lỗi.
   const autoStartedCellRef = useRef<string | null>(null);
   useEffect(() => {
-    if (!startableCurrentCell || canEditCurrentTranslation) return;
+    if (!startableCurrentCell || isLetterStage || requestedTab === 'lettering') return;
     if (autoStartedCellRef.current === startableCurrentCell.id) return;
     autoStartedCellRef.current = startableCurrentCell.id;
     void handleStartCurrentCell();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [startableCurrentCell?.id, canEditCurrentTranslation]);
-  const editionBadgeStyle =
-    EDITION_STATUS_STYLES[activeEditionStatus] || EDITION_STATUS_STYLES.Draft;
-
-  // Tính số bóng thoại chưa có bản dịch trên các trang đã nạp của chương hiện tại (theo từng ngôn ngữ phát hành khác ngôn ngữ gốc)
-  const currentChapterPageIds = useMemo(() => new Set(pages.map((p) => p.id)), [pages]);
-  const chapterLoadedBalloons = useMemo(() => {
-    const entries = Object.entries(balloons.elementsByPageId || {});
-    const matching = entries.filter(([pageId]) => currentChapterPageIds.has(pageId));
-    const list = (matching.length > 0 ? matching : entries).flatMap(([, els]) => els);
-    return list.filter(
-      (el) =>
-        !el.isRemoved &&
-        !IMAGE_LAYER_TYPES.includes(el.elementType as any) &&
-        el.elementType !== 'KEY_ARTWORK_REGION',
-    );
-  }, [balloons.elementsByPageId, currentChapterPageIds]);
-
-  const untranslatedCounts = useMemo<Record<string, number>>(() => {
-    const counts: Record<string, number> = {};
-    const origLower = (originalLang || 'vi').toLowerCase();
-    for (const lang of seriesLanguages) {
-      if (!lang || lang.toLowerCase() === origLower) continue;
-      const missing = chapterLoadedBalloons.filter((el) => {
-        const val =
-          el.texts?.[lang] ?? el.texts?.[lang.toLowerCase()] ?? el.texts?.[lang.toUpperCase()];
-        return !val || !val.trim();
-      }).length;
-      counts[lang] = missing;
-    }
-    return counts;
-  }, [seriesLanguages, originalLang, chapterLoadedBalloons]);
-
-  const handleSubmitEditionTranslation = useCallback(async () => {
-    if (
-      !currentChapterId ||
-      !isTranslationMode ||
-      !isActiveEditionEditable ||
-      isSubmittingEdition
-    ) {
-      return;
-    }
-    const langUpper = activeLang.toUpperCase();
-    const missingCount =
-      untranslatedCounts[activeLang] ??
-      untranslatedCounts[activeLang.toLowerCase()] ??
-      chapterLoadedBalloons.filter((el) => {
-        const val =
-          el.texts?.[activeLang] ??
-          el.texts?.[activeLang.toLowerCase()] ??
-          el.texts?.[activeLang.toUpperCase()];
-        return !val || !val.trim();
-      }).length;
-
-    const description =
-      chapterLoadedBalloons.length === 0
-        ? t(
-            'production.lettering.edition.confirmNoBalloons',
-            { lang: langUpper },
-            `Chương chưa có bóng thoại nào để dịch. Vẫn gửi ấn bản ${langUpper} cho Editor thẩm định?`,
-          )
-        : missingCount > 0
-          ? t(
-              'production.lettering.edition.confirmMissingWarning',
-              { count: missingCount, lang: langUpper },
-              `Cảnh báo: Còn ${missingCount} bóng thoại chưa có bản dịch cho ngôn ngữ ${langUpper}. Bạn có chắc muốn nộp ấn bản ${langUpper} không?`,
-            )
-          : t(
-              'production.lettering.edition.confirmDescription',
-              { lang: langUpper },
-              `Tất cả bóng thoại đã có bản dịch ${langUpper}. Gửi ấn bản này cho Editor thẩm định?`,
-            );
-
-    const accepted = await confirm({
-      title: t(
-        'production.lettering.edition.confirmTitle',
-        { lang: langUpper },
-        `Nộp ấn bản ${langUpper}?`,
-      ),
-      description,
-      confirmLabel: t(
-        'production.lettering.edition.submitBtn',
-        { lang: langUpper },
-        `Nộp ấn bản ${langUpper}`,
-      ),
-      cancelLabel: t('common.actions.cancel', 'Hủy'),
-      variant: missingCount > 0 ? 'warning' : 'default',
-    });
-    if (!accepted) return;
-
-    setIsSubmittingEdition(true);
-    try {
-      const updated = await chapterEditionService.submitEditionTranslation(
-        currentChapterId,
-        activeLang,
-      );
-      if (updated && updated.languageCode) {
-        setChapterEditions((prev) => {
-          const exists = prev.some(
-            (e) => e.languageCode.toLowerCase() === updated.languageCode.toLowerCase(),
-          );
-          return exists
-            ? prev.map((e) =>
-                e.languageCode.toLowerCase() === updated.languageCode.toLowerCase() ? updated : e,
-              )
-            : [...prev, updated];
-        });
-      }
-      await loadChapterEditions(currentChapterId);
-      toast.success(
-        t(
-          'production.lettering.edition.submitSuccessTitle',
-          { lang: langUpper },
-          `Đã nộp ấn bản ${langUpper}`,
-        ),
-        t(
-          'production.lettering.edition.submitSuccessDesc',
-          { lang: langUpper },
-          `Ấn bản ${langUpper} đã chuyển sang trạng thái chờ Editor thẩm định.`,
-        ),
-      );
-    } catch (err: any) {
-      const serverMsg =
-        err?.response?.data?.error ||
-        err?.response?.data?.message ||
-        err?.message ||
-        t('production.lettering.edition.submitErrorTitle', 'Không thể nộp ấn bản');
-      toast.error(
-        t('production.lettering.edition.submitErrorTitle', 'Không thể nộp ấn bản'),
-        serverMsg,
-      );
-    } finally {
-      setIsSubmittingEdition(false);
-    }
-  }, [
-    currentChapterId,
-    isTranslationMode,
-    isActiveEditionEditable,
-    isSubmittingEdition,
-    activeLang,
-    untranslatedCounts,
-    chapterLoadedBalloons,
-    confirm,
-    t,
-    loadChapterEditions,
-    toast,
-  ]);
+  }, [startableCurrentCell?.id, isLetterStage, requestedTab]);
 
   // Bật/tắt toàn màn hình
   const handleToggleFullscreen = () => {
@@ -3324,6 +3027,18 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       setIsFullscreen(false);
     }
   };
+  if (workspaceId && seriesId && currentChapterId && (isLetterStage || requestedTab === 'lettering')) {
+    return (
+      <Navigate
+        replace
+        to={buildLettererDeskUrl(workspaceId, seriesId, {
+          chapterId: currentChapterId,
+          page: selectedPage?.pageNumber,
+          pageId: isGuid(searchParams.get('page') ?? '') ? searchParams.get('page') : undefined,
+        })}
+      />
+    );
+  }
 
   return (
     <div
@@ -3383,27 +3098,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
         />
       )}
 
-      {balloonCheckCount > 0 && (
-        <div
-          data-testid='balloon-check-banner'
-          role='status'
-          className='shrink-0 border-b border-orange-200 bg-orange-50 px-4 py-2 text-xs font-medium text-orange-900 flex items-center gap-2'
-        >
-          <AlertTriangle className='w-4 h-4 text-orange-600 shrink-0' aria-hidden='true' />
-          <span className='flex-1'>
-            {t('artist.deskView.balloonCheckBanner', { count: balloonCheckCount })}
-          </span>
-          <Button
-            size='sm'
-            data-testid='balloon-check-ack'
-            onClick={lettering.acknowledgeBalloonCheck}
-            disabled={isAckingBalloonCheck}
-          >
-            {t('artist.deskView.balloonCheckAck')}
-          </Button>
-        </div>
-      )}
-
       {isViewingPreviousStage && (
         <div
           data-testid='artist-viewing-previous-stage-banner'
@@ -3434,15 +3128,9 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           role='status'
           className='shrink-0 border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs font-semibold text-amber-900'
         >
-          {canEditCurrentTranslation
-            ? t(
-                'production.lettering.edition.translationModeAllowedBanner',
-                { lang: activeLang.toUpperCase() },
-                `Chế độ dịch (${activeLang.toUpperCase()}) — Cho phép chỉnh sửa bản dịch; khung tranh và chữ gốc chỉ đọc`,
-              )
-            : startableCurrentCell
-              ? t('artist.deskView.readyToStartBanner', { stage: currentStage?.label ?? '' })
-              : t('artist.deskView.readOnlyBanner')}
+          {startableCurrentCell
+            ? t('artist.deskView.readyToStartBanner', { stage: currentStage?.label ?? '' })
+            : t('artist.deskView.readOnlyBanner')}
           {startableCurrentCell && isStartingCell && (
             <span className='ml-3'>{t('artist.deskView.startingCell')}</span>
           )}
@@ -3557,10 +3245,8 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           layoutLocked={isInkOrColorStage || isLetterStage}
           canEditPages={!isLetterStage}
           activeTab={activeSidebarTab}
-          onTabChange={(tab) => {
-            setActiveSidebarTab(tab);
-            balloons.setSelectedElementId(null);
-          }}
+          onTabChange={setActiveSidebarTab}
+          showLetteringTab={false}
           isDrawerOpen={isSidebarDrawerOpen}
           onToggleDrawer={(open) => setIsSidebarDrawerOpen(open)}
           changeRequests={myChangeRequests}
@@ -3578,12 +3264,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
               loadPageHistory(selectedPageId);
             }
           }}
-          letteringElements={balloons.pageElements}
-          onAddLetteringElement={balloons.addElement}
-          onDeleteLetteringElement={balloons.deleteElement}
-          selectedElementId={balloons.selectedElementId}
-          pendingElementIds={balloons.pendingElementIds}
-          onSelectElementId={balloons.setSelectedElementId}
           artworkPanelKeys={artworkPanelKeys}
           onSelectPanel={(pageNumber, panelNumber) => {
             const targetPage = pages.find((page) => page.pageNumber === pageNumber);
@@ -3595,156 +3275,11 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
             setSelectedPanelId(targetPanel?.id || null);
             setSelectedPanelNumberOverride(panelNumber);
           }}
-          activeLang={activeLang}
-          originalLang={originalLang}
-          translationReadOnly={isTranslationMode && !isActiveEditionEditable}
-          letteringReadOnly={isPageReadOnly}
-          onUpdateElementText={balloons.updateElementText}
-          onUpdateElementTranslation={balloons.updateElementText}
-          linkedScriptLineIds={linkedScriptLineIds}
-          letteringHeaderSlot={
-            <div className='w-full flex flex-col gap-2'>
-              <div className='flex flex-wrap items-center justify-between gap-2'>
-                <div className='flex items-center gap-1.5'>
-                  <button
-                    type='button'
-                    data-testid='tool-keepout'
-                    onClick={keepOut.toggleDrawingMode}
-                    disabled={isPageReadOnly || keepOut.isSaving}
-                    aria-pressed={keepOut.isDrawingMode}
-                    title={
-                      isPageReadOnly
-                        ? t(
-                            'lettering.keepOut.disabledReadOnly',
-                            'Trang đang khoá — không thể vẽ vùng cấm',
-                          )
-                        : keepOut.isSaving
-                          ? t('lettering.keepOut.disabledSaving', 'Đang lưu...')
-                          : t(
-                              'lettering.keepOut.title',
-                              'Vẽ vùng cấm chữ trên tranh (tránh mặt/tay nhân vật)',
-                            )
-                    }
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap shrink-0 ${
-                      keepOut.isDrawingMode
-                        ? 'bg-red-600 text-white border-red-700 shadow-2xs'
-                        : 'bg-white text-stone-700 border-stone-200 hover:bg-red-50 hover:text-red-700 hover:border-red-200'
-                    }`}
-                  >
-                    <ShieldAlert className='w-3.5 h-3.5 shrink-0' aria-hidden='true' />
-                    <span>{t('lettering.keepOut.button', 'Vùng cấm')}</span>
-                    {keepOut.zones.length > 0 && (
-                      <span
-                        data-testid='keepout-count-badge'
-                        className={`px-1.5 py-0.5 rounded-full text-xs font-bold ${
-                          keepOut.isDrawingMode
-                            ? 'bg-white/20 text-white'
-                            : 'bg-red-100 text-red-700'
-                        }`}
-                      >
-                        {keepOut.zones.length}
-                      </span>
-                    )}
-                  </button>
-                  <button
-                    type='button'
-                    data-testid='tool-reading-order'
-                    onClick={toggleBalloonOrder}
-                    aria-pressed={showBalloonOrder}
-                    title={t('artist.lettering.readingOrder')}
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
-                      showBalloonOrder
-                        ? 'bg-orange-600 text-white border-orange-700 shadow-2xs'
-                        : 'bg-white text-stone-700 border-stone-200 hover:bg-stone-50 hover:text-stone-900 hover:border-stone-300'
-                    }`}
-                  >
-                    <ListOrdered className='w-3.5 h-3.5 shrink-0' aria-hidden='true' />
-                    <span>{t('artist.lettering.readingOrder')}</span>
-                  </button>
-                </div>
-              </div>
-              {keepOut.conflictMessage && (
-                <div
-                  role='alert'
-                  data-testid='keepout-conflict-banner'
-                  className='flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-300 text-xs text-amber-900'
-                >
-                  <span className='leading-snug'>{keepOut.conflictMessage}</span>
-                  <button
-                    type='button'
-                    data-testid='keepout-reload-btn'
-                    onClick={() => void keepOut.reload()}
-                    disabled={keepOut.isLoading}
-                    className='inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shrink-0 cursor-pointer disabled:opacity-50'
-                  >
-                    <RefreshCw
-                      className={`w-3 h-3 ${keepOut.isLoading ? 'animate-spin' : ''}`}
-                      aria-hidden='true'
-                    />
-                    {t('lettering.keepOut.reload', 'Tải lại')}
-                  </button>
-                </div>
-              )}
-              {isTranslationMode && (
-                <div
-                  data-testid='lettering-edition-bar'
-                  className='flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-white border border-stone-200 shadow-2xs'
-                >
-                  <div className='flex items-center gap-1.5 min-w-0'>
-                    <span className='text-xs text-stone-500 font-medium'>
-                      {t('production.lettering.edition.label', 'Ấn bản')}:
-                    </span>
-                    <span
-                      data-testid='lettering-edition-status'
-                      data-edition-status={activeEditionStatus}
-                      className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold border ${editionBadgeStyle.bg} ${editionBadgeStyle.text} ${editionBadgeStyle.border}`}
-                    >
-                      {t(
-                        `production.lettering.edition.status.${activeEditionStatus}`,
-                        editionBadgeStyle.fallbackLabel,
-                      )}
-                    </span>
-                  </div>
-                  <button
-                    type='button'
-                    data-testid='lettering-submit-edition-btn'
-                    onClick={handleSubmitEditionTranslation}
-                    disabled={!isActiveEditionEditable || isSubmittingEdition || !currentChapterId}
-                    className='inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-orange-600 hover:bg-orange-700 disabled:bg-stone-200 disabled:text-stone-500 text-white text-xs font-semibold transition-colors cursor-pointer disabled:cursor-not-allowed shadow-2xs shrink-0'
-                  >
-                    {isSubmittingEdition ? (
-                      <>
-                        <Loader2 className='w-3.5 h-3.5 animate-spin' aria-hidden='true' />
-                        <span>
-                          {t('production.lettering.edition.submittingBtn', 'Đang nộp...')}
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        <Send className='w-3.5 h-3.5' aria-hidden='true' />
-                        <span>
-                          {t(
-                            'production.lettering.edition.submitBtn',
-                            { lang: activeLang.toUpperCase() },
-                            `Nộp ấn bản ${activeLang.toUpperCase()}`,
-                          )}
-                        </span>
-                      </>
-                    )}
-                  </button>
-                </div>
-              )}
-            </div>
-          }
           theme='paper'
         />
 
         <div
           className='flex-1 min-h-0 min-w-0 h-full flex flex-col overflow-hidden relative'
-          onDragOver={(e) => {
-            if (e.dataTransfer.types.includes('application/json')) e.preventDefault();
-          }}
-          onDrop={lettering.handleDrop}
         >
           <div className='flex-1 min-h-0 min-w-0 flex'>
             <ArtistCanvasViewport
@@ -3761,10 +3296,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
               hideArtTools={isLetterStage}
               uploadMode={artworkUploadMode}
               onUploadModeChange={handleArtworkUploadModeChange}
-              onCanvasClick={() => {
-                balloons.setSelectedElementId(null);
-                handleSelectPanelById(null);
-              }}
+              onCanvasClick={() => handleSelectPanelById(null)}
               onUploadSketch={handleUploadFullPageSketch}
               onSplitPanels={handleAutoDetectPanels}
               onOpenTemplates={() => {
@@ -3804,51 +3336,31 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
                   focusedId={focusedChangeRequestId}
                 />
               )}
-              {selectedPage && (activeSidebarTab === 'lettering' || keepOut.zones.length > 0) && (
-                <KeepOutZoneOverlay
-                  zones={keepOut.zones}
-                  pageWidth={selectedPage.widthPx || 1200}
-                  pageHeight={selectedPage.heightPx || 1800}
-                  isDrawingMode={keepOut.isDrawingMode}
-                  readOnly={isPageReadOnly}
-                  onAddZone={(rect) => {
-                    void keepOut.addZone(rect);
-                  }}
-                  onDeleteZone={(id) => {
-                    void keepOut.deleteZone(id);
-                  }}
-                  onExitDrawingMode={() => keepOut.setIsDrawingMode(false)}
-                />
-              )}
               {selectedPage && balloons.pageElements.length > 0 && (
-                <LetteringBalloonOverlay
-                  elements={balloons.pageElements}
-                  pageWidth={selectedPage.widthPx || 1200}
-                  pageHeight={selectedPage.heightPx || 1800}
-                  activeLang={activeLang}
-                  selectedId={balloons.selectedElementId}
-                  activeGestureId={balloons.draggingId || balloons.resizingId}
-                  readOnly={isPageReadOnly}
-                  keepOutZones={keepOut.zones}
-                  showOrder={showBalloonOrder}
-                  onSelect={balloons.setSelectedElementId}
-                  onScale={balloons.scaleElement}
-                  onCopy={balloons.copyElement}
-                  onDelete={balloons.deleteElement}
-                  onDragStart={balloons.onDragStart}
-                  onDragMove={balloons.onDragMove}
-                  onDragEnd={balloons.onDragEnd}
-                  onResizeStart={balloons.onResizeStart}
-                  onResizeMove={balloons.onResizeMove}
-                  onResizeEnd={balloons.onResizeEnd}
-                  onTailChange={(id, tail) => void balloons.updateElementTail(id, tail)}
-                />
+                <div inert className='absolute inset-0 pointer-events-none'>
+                  <LetteringBalloonOverlay
+                    elements={balloons.pageElements}
+                    pageWidth={selectedPage.widthPx || 1200}
+                    pageHeight={selectedPage.heightPx || 1800}
+                    activeLang={originalLang}
+                    selectedId={null}
+                    activeGestureId={null}
+                    readOnly
+                    onSelect={balloons.setSelectedElementId}
+                    onScale={balloons.scaleElement}
+                    onCopy={balloons.copyElement}
+                    onDelete={balloons.deleteElement}
+                    onDragStart={balloons.onDragStart}
+                    onDragMove={balloons.onDragMove}
+                    onDragEnd={balloons.onDragEnd}
+                    onResizeStart={balloons.onResizeStart}
+                    onResizeMove={balloons.onResizeMove}
+                    onResizeEnd={balloons.onResizeEnd}
+                  />
+                </div>
               )}
             </ArtistCanvasViewport>
-            {!isLetterStage &&
-              currentPagePanels.length > 0 &&
-              activeSidebarTab !== 'lettering' &&
-              !selectedBalloon && (
+            {currentPagePanels.length > 0 && (
                 <SplitPanelStrip
                   panels={currentPagePanels}
                   artworks={currentPageArtworks}
@@ -3868,47 +3380,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
                   onSave={handleSaveLayout}
                 />
               )}
-            {selectedBalloon && (
-              <LetteringPropertyPanel
-                element={selectedBalloon}
-                scriptLine={resolvedScriptLines?.find((l) => l.id === selectedBalloon.scriptLineId)}
-                activeLang={activeLang}
-                originalLang={originalLang}
-                textReadOnly={isTranslationMode ? !isActiveEditionEditable : isPageReadOnly}
-                styleReadOnly={isPageReadOnly}
-                onCommitText={(text) => balloons.updateElementText(selectedBalloon.elementId, text)}
-                onSyncScriptText={() => balloons.syncElementText(selectedBalloon.elementId)}
-                onChangeStyle={(patch) =>
-                  balloons.updateElementStyle(selectedBalloon.elementId, patch)
-                }
-                onFitBalloon={() => void balloons.fitElementToText(selectedBalloon.elementId)}
-                lineNumber={selectedLineNumber}
-                displayNumber={
-                  (selectedBalloon.readingOrder ??
-                    balloons.pageElements.indexOf(selectedBalloon) + 1) ||
-                  undefined
-                }
-                onDelete={
-                  !isPageReadOnly
-                    ? () => balloons.deleteElement(selectedBalloon.elementId)
-                    : undefined
-                }
-                onClose={() => balloons.setSelectedElementId(null)}
-                seriesId={seriesId}
-                pageId={selectedPage?.id}
-                canUseAiShorten={Boolean(
-                  isLettererRole &&
-                  seriesId &&
-                  selectedPage?.id &&
-                  !selectedPage.id.startsWith('page-default-'),
-                )}
-                onReloadPage={lettering.reloadPage}
-                keepOutCollision={selectedKeepOutCollision}
-                onSuggestPosition={
-                  !isPageReadOnly ? lettering.suggestSelectedBalloonPosition : undefined
-                }
-              />
-            )}
           </div>
 
           {currentChapterId &&

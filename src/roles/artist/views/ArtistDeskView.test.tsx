@@ -391,7 +391,7 @@ describe('ArtistDeskView - Real API Series Bible & Continuous Script Integration
 });
 
 describe('ArtistDeskView - Header Colors, Stage Progression & Series/Chapter Paths', () => {
-  it('displays system warm-paper header with series link, chapter switcher, and advances Pencil -> Ink -> Letter on Submit', async () => {
+  it('keeps the artwork steps in Artist and opens the dedicated desk for Letter', async () => {
     vi.spyOn(seriesService, 'getSeriesById').mockResolvedValue({
       id: 'ser-1',
       workspaceId: 'ws-1',
@@ -568,6 +568,10 @@ describe('ArtistDeskView - Header Colors, Stage Progression & Series/Chapter Pat
               path='/workspaces/:workspaceId/series/:seriesId/chapters/:chapterId/artist'
               element={<ArtistDeskView workspaceRole='ARTIST' />}
             />
+            <Route
+              path='/workspaces/:workspaceId/series/:seriesId/letterer/desk'
+              element={<div data-testid='letterer-destination' />}
+            />
           </Route>
         </Routes>
       </MemoryRouter>,
@@ -589,6 +593,7 @@ describe('ArtistDeskView - Header Colors, Stage Progression & Series/Chapter Pat
 
     const chapterSelect = await screen.findByTestId('focus-chapter-select');
     expect(chapterSelect).toHaveValue('chap-1');
+    expect(pagesSpy).toHaveBeenCalledWith('chap-1');
     expect(chapterSelect).toHaveTextContent('Chương 1: Khởi Hành');
     expect(chapterSelect).toHaveTextContent('Chương 2: Cơn Bão Đêm');
 
@@ -634,33 +639,9 @@ describe('ArtistDeskView - Header Colors, Stage Progression & Series/Chapter Pat
     );
     expect(screen.getByTestId('focus-stage-step-1')).toHaveAttribute('data-stage-state', 'current');
 
-    // Submit 2: Ink -> Letter
+    // Submit 2: Ink -> dedicated Letter desk
     fireEvent.click(screen.getByTestId('focus-submit-stage-btn'));
-    await waitFor(() => {
-      expect(screen.getByTestId('focus-stage-step-1')).toHaveAttribute(
-        'data-stage-state',
-        'completed',
-      );
-      expect(screen.getByTestId('focus-stage-step-2')).toHaveAttribute(
-        'data-stage-state',
-        'current',
-      );
-    });
-
-    // Submit 3: Letter -> Completed
-    expect(screen.getByTestId('focus-submit-stage-btn')).toHaveTextContent('Nộp bản thảo');
-    fireEvent.click(screen.getByTestId('focus-submit-stage-btn'));
-    await waitFor(() => {
-      expect(screen.getByTestId('focus-stage-completed-badge')).toHaveTextContent(
-        'Đã nộp chờ duyệt',
-      );
-    });
-
-    // Switching chapter reloads the selected chapter
-    fireEvent.change(screen.getByTestId('focus-chapter-select'), { target: { value: 'chap-2' } });
-    await waitFor(() => {
-      expect(pagesSpy).toHaveBeenCalledWith('chap-2');
-    });
+    expect(await screen.findByTestId('letterer-destination')).toBeInTheDocument();
   });
 
   it('warns instead of advancing when the active stage has no matching assignment', async () => {
@@ -685,7 +666,7 @@ describe('ArtistDeskView - Header Colors, Stage Progression & Series/Chapter Pat
     expect(screen.getByTestId('focus-stage-step-0')).toHaveAttribute('data-stage-state', 'current');
   });
 
-  it('Letterer desk opens on the grid cell assigned to the viewer and does not report success when submit is rejected', async () => {
+  it('redirects a legacy Artist Lettering entry without submitting a Letter cell', async () => {
     localStorage.setItem('user', JSON.stringify({ id: 'letterer-1' }));
     vi.spyOn(pipelineService, 'getSeriesPipeline').mockResolvedValue({
       id: 'pipe-1',
@@ -770,24 +751,18 @@ describe('ArtistDeskView - Header Colors, Stage Progression & Series/Chapter Pat
                     />
                   }
                 />
+                <Route
+                  path='/workspaces/:workspaceId/series/:seriesId/letterer/desk'
+                  element={<div data-testid='letterer-destination' />}
+                />
               </Routes>
             </ConfirmProvider>
           </ToastProvider>
         </MemoryRouter>,
       );
 
-      // Không bị kéo vào ô Pencil của Artist khác: Desk mở đúng ô Letter của người xem.
-      await waitFor(() =>
-        expect(screen.getByTestId('focus-stage-step-2')).toHaveAttribute(
-          'data-stage-state',
-          'current',
-        ),
-      );
-
-      fireEvent.click(screen.getByTestId('focus-submit-stage-btn'));
-      expect(await screen.findByText('Không nộp được công đoạn')).toBeInTheDocument();
-      expect(submitSpy).toHaveBeenCalledWith('chap-1', ['c-letter']);
-      expect(screen.queryByTestId('focus-stage-completed-badge')).not.toBeInTheDocument();
+      expect(await screen.findByTestId('letterer-destination')).toBeInTheDocument();
+      expect(submitSpy).not.toHaveBeenCalled();
     } finally {
       localStorage.removeItem('user');
     }
@@ -1344,7 +1319,7 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
   });
 
   describe('ArtistDeskView - Artwork Persistence & Error Notification (CF2 / WAITING_FE Fix)', () => {
-    it('ART-06: shows Check Balloon Fit banner and clears it after acknowledging', async () => {
+    it('keeps the Lettering drawer and its actions out of the Artist desk', async () => {
       const mockPageId = '11111111-1111-1111-1111-111111111111';
       const mockChapterId = 'chap-1';
       vi.spyOn(pageService, 'getPagesByChapter').mockResolvedValue([
@@ -1383,21 +1358,17 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
             <Routes>
               <Route
                 path='/workspaces/:workspaceId/series/:seriesId/artist'
-                element={<ArtistDeskView workspaceRole='LETTERER' />}
+                element={<ArtistDeskView workspaceRole='ARTIST' />}
               />
             </Routes>
           </MemoryRouter>
         </ToastProvider>,
       );
 
-      const banner = await screen.findByTestId('balloon-check-banner');
-      expect(banner).toHaveTextContent('1 khung');
-      fireEvent.click(screen.getByTestId('balloon-check-ack'));
-
-      await waitFor(() => expect(ackSpy).toHaveBeenCalledWith(mockChapterId, mockPageId));
-      await waitFor(() =>
-        expect(screen.queryByTestId('balloon-check-banner')).not.toBeInTheDocument(),
-      );
+      await screen.findByTestId('artist-desk');
+      expect(screen.queryByTestId('canva-tab-lettering')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('balloon-check-ack')).not.toBeInTheDocument();
+      expect(ackSpy).not.toHaveBeenCalled();
     });
 
     it('loads existing artworks from R2 on page load and hydrates panels with latest version', async () => {

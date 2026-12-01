@@ -212,6 +212,7 @@ const LettererDeskRedirect: React.FC = () => {
   const page = searchParams.get('page');
   if (chapter) next.set('chapter', chapter);
   if (page && /^\d+$/.test(page)) next.set('page', page);
+  else if (page) next.set('pageId', page);
   const qStr = next.toString();
   return <Navigate to={`../letterer/desk${qStr ? `?${qStr}` : ''}`} replace />;
 };
@@ -1809,7 +1810,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
               <Route
                 element={
                   <RequireWorkspaceRole
-                    allowedRoles={['LETTERER']}
+                    allowedRoles={['LETTERER', 'ARTIST']}
                     currentWorkspaceRole={currentWorkspaceRole}
                     currentRole={currentRole}
                     activeRoles={activeProjectRoles}

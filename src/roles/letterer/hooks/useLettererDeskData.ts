@@ -66,6 +66,7 @@ export function useLettererDeskData(
   seriesId: string,
   chapterId: string | null,
   pageNumber: number | null,
+  pageId?: string | null,
 ) {
   const { t } = useTranslation('pipeline');
   const queryClient = useQueryClient();
@@ -124,8 +125,8 @@ export function useLettererDeskData(
   const pages = useMemo(() => pagesQuery.data?.pages ?? [], [pagesQuery.data]);
   const panelsByPageId = useMemo(() => pagesQuery.data?.panelsByPageId ?? {}, [pagesQuery.data]);
   const selectedPage = useMemo(
-    () => pages.find((p) => p.pageNumber === pageNumber) ?? pages[0] ?? null,
-    [pages, pageNumber],
+    () => pages.find((p) => (pageId ? p.id === pageId : p.pageNumber === pageNumber)) ?? pages[0] ?? null,
+    [pages, pageId, pageNumber],
   );
   const selectedPagePanels = useMemo(
     () => (selectedPage ? (panelsByPageId[selectedPage.id] ?? []) : []),

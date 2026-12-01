@@ -47,9 +47,10 @@ export const LETTERER_DESK_ROUTE = '/workspaces/:workspaceId/series/:seriesId/le
 export const buildLettererDeskUrl = (
   workspaceId: string,
   seriesId: string,
-  params: { chapterId: string; page?: number | null },
+  params: { chapterId: string; page?: number | null; pageId?: string | null },
 ): string => {
   const query = new URLSearchParams({ chapter: params.chapterId });
+  if (params.pageId) query.set('pageId', params.pageId);
   if (params.page != null) query.set('page', String(params.page));
   return buildSeriesPath(workspaceId, seriesId, `letterer/desk?${query.toString()}`);
 };

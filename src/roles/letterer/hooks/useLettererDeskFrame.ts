@@ -39,6 +39,7 @@ export function useLettererDeskFrame(
     queryKey: ['letterer-edition-tasks'],
     queryFn: () => chapterEditionService.getMyEditionTasks(),
     staleTime: 30 * 1000,
+    refetchOnMount: 'always',
   });
 
   const chapters: ChapterDto[] = useMemo(() => {

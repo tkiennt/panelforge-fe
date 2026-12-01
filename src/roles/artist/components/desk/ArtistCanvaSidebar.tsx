@@ -157,6 +157,7 @@ export interface ArtistCanvaSidebarProps {
   originalLang?: string;
   translationReadOnly?: boolean;
   letteringReadOnly?: boolean;
+  showLetteringTab?: boolean;
   onUpdateElementText?: (id: string, text: string) => Promise<void> | void;
   onUpdateElementTranslation?: (id: string, text: string) => Promise<void> | void;
   /** Dòng script đã có bóng trên toàn chương (không chỉ trang hiện tại). */
@@ -236,6 +237,7 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
   originalLang = 'vi',
   translationReadOnly = false,
   letteringReadOnly = false,
+  showLetteringTab = true,
   onUpdateElementText,
   onUpdateElementTranslation,
   linkedScriptLineIds,
@@ -678,23 +680,24 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
             </span>
           </button>
 
-          {/* Nút Tab: Chèn thoại & Bóng thoại (Thoại) */}
-          <button
-            type='button'
-            {...toolButtonProps('lettering')}
-            onClick={() => handleTabClick('lettering')}
-            data-testid='canva-tab-lettering'
-            className={`w-12 h-12 rounded-lg flex flex-col items-center justify-center transition-colors motion-reduce:transition-none cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 ${
-              activeTab === 'lettering' && isDrawerOpen
-                ? 'bg-orange-50 text-[#EA580C] border border-orange-200 font-semibold'
-                : 'text-stone-500 hover:bg-stone-100 hover:text-stone-900'
-            }`}
-          >
-            <MessageSquare className='w-4 h-4 mb-0.5' aria-hidden='true' />
-            <span className='text-xs leading-tight tracking-tight'>
-              {t('canvaSidebar.tabLettering')}
-            </span>
-          </button>
+          {showLetteringTab && (
+            <button
+              type='button'
+              {...toolButtonProps('lettering')}
+              onClick={() => handleTabClick('lettering')}
+              data-testid='canva-tab-lettering'
+              className={`w-12 h-12 rounded-lg flex flex-col items-center justify-center transition-colors motion-reduce:transition-none cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 ${
+                activeTab === 'lettering' && isDrawerOpen
+                  ? 'bg-orange-50 text-[#EA580C] border border-orange-200 font-semibold'
+                  : 'text-stone-500 hover:bg-stone-100 hover:text-stone-900'
+              }`}
+            >
+              <MessageSquare className='w-4 h-4 mb-0.5' aria-hidden='true' />
+              <span className='text-xs leading-tight tracking-tight'>
+                {t('canvaSidebar.tabLettering')}
+              </span>
+            </button>
+          )}
 
           {/* Nút Tab 5: Yêu cầu chỉnh sửa (Sửa đổi) */}
           <button
@@ -1896,7 +1899,7 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
           </div>
         )}
         {/* 7. NGĂN NỘI DUNG TAB 7: CHÈN THOẠI & BÓNG THOẠI (LETTERING SIDETAB P0) */}
-        {activeTab === 'lettering' && (
+        {showLetteringTab && activeTab === 'lettering' && (
           <LetteringScriptPanel
             chapterTitle={chapterTitle}
             scriptLines={scriptLines}

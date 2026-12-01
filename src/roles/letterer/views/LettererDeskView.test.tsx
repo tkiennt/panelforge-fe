@@ -234,6 +234,7 @@ describe('LettererDeskView', () => {
     renderDesk('LETTERER', `${DESK_URL}&page=2`);
 
     expect(await screen.findByTestId('letterer-desk')).toBeInTheDocument();
+    expect(await screen.findByTestId('letterer-dialogue-tools')).toBeInTheDocument();
     expect(await screen.findByRole('option', { name: /Ch\.1 · Khởi đầu/i })).toBeInTheDocument();
     await waitFor(() => {
       expect(screen.getByRole('button', { current: 'page' })).toHaveTextContent('Trang 2');

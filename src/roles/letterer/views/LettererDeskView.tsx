@@ -67,7 +67,9 @@ export default function LettererDeskView({ workspaceRole = 'LETTERER' }: Lettere
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [panelTab, setPanelTab] = useState<LetterPanelTab>('script');
 
-  const data = useLettererDeskData(workspaceId, seriesId, chapterParam, pageNumber);
+  const data = useLettererDeskData(
+    workspaceId, seriesId, chapterParam, pageNumber, searchParams.get('pageId'),
+  );
   const chapterId = data.chapter?.id ?? null;
   const page = data.selectedPage;
   const readOnly = !data.canEditSelectedPage;
@@ -168,6 +170,7 @@ export default function LettererDeskView({ workspaceRole = 'LETTERER' }: Lettere
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
+        next.delete('pageId');
         next.set('page', String(target.pageNumber));
         return next;
       },
@@ -327,32 +330,8 @@ export default function LettererDeskView({ workspaceRole = 'LETTERER' }: Lettere
     />
   ) : null;
 
-  const zoomIndex = ZOOM_STEPS.indexOf(zoom);
-  const toolbar = page ? (
-    <>
-      <div className='flex items-center gap-1'>
-        <Button
-          size='sm'
-          variant='ghost'
-          aria-label={t('production.lettererDesk.zoomOut', 'Thu nhỏ')}
-          disabled={zoomIndex <= 0}
-          onClick={() => setZoom(ZOOM_STEPS[zoomIndex - 1])}
-        >
-          <Minus className='h-4 w-4' aria-hidden='true' />
-        </Button>
-        <span className='w-12 text-center text-xs font-semibold text-stone-700'>
-          {Math.round(zoom * 100)}%
-        </span>
-        <Button
-          size='sm'
-          variant='ghost'
-          aria-label={t('production.lettererDesk.zoomIn', 'Phóng to')}
-          disabled={zoomIndex >= ZOOM_STEPS.length - 1}
-          onClick={() => setZoom(ZOOM_STEPS[zoomIndex + 1])}
-        >
-          <Plus className='h-4 w-4' aria-hidden='true' />
-        </Button>
-      </div>
+  const dialogueTools = (
+    <div className='flex flex-wrap items-center gap-1.5' data-testid='letterer-dialogue-tools'>
       <Button
         size='sm'
         variant={desk.showBalloonOrder ? 'primary' : 'secondary'}
@@ -397,6 +376,35 @@ export default function LettererDeskView({ workspaceRole = 'LETTERER' }: Lettere
           {t('production.lettererDesk.suggestPosition', 'Gợi ý vị trí thoáng')}
         </Button>
       )}
+    </div>
+  );
+
+  const zoomIndex = ZOOM_STEPS.indexOf(zoom);
+  const toolbar = page ? (
+    <>
+      <div className='flex items-center gap-1'>
+        <Button
+          size='sm'
+          variant='ghost'
+          aria-label={t('production.lettererDesk.zoomOut', 'Thu nhỏ')}
+          disabled={zoomIndex <= 0}
+          onClick={() => setZoom(ZOOM_STEPS[zoomIndex - 1])}
+        >
+          <Minus className='h-4 w-4' aria-hidden='true' />
+        </Button>
+        <span className='w-12 text-center text-xs font-semibold text-stone-700'>
+          {Math.round(zoom * 100)}%
+        </span>
+        <Button
+          size='sm'
+          variant='ghost'
+          aria-label={t('production.lettererDesk.zoomIn', 'Phóng to')}
+          disabled={zoomIndex >= ZOOM_STEPS.length - 1}
+          onClick={() => setZoom(ZOOM_STEPS[zoomIndex + 1])}
+        >
+          <Plus className='h-4 w-4' aria-hidden='true' />
+        </Button>
+      </div>
       <label className='flex items-center gap-1.5 text-xs font-medium text-stone-600'>
         {t('production.lettererDesk.background', 'Nền')}
         <input
@@ -609,6 +617,7 @@ export default function LettererDeskView({ workspaceRole = 'LETTERER' }: Lettere
                 })),
               )}
               desk={desk}
+              dialogueTools={dialogueTools}
               readOnly={readOnly}
               canUseAiShorten={
                 normalizeWorkspaceRole(workspaceRole) === 'LETTERER' && Boolean(seriesId)

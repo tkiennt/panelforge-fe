@@ -149,9 +149,7 @@ export function useTranslationDesk({
   conflictsRef.current = conflicts;
   const [undoStack, setUndoStack] = useState<UndoEntry[]>([]);
   const [redoStack, setRedoStack] = useState<UndoEntry[]>([]);
-  const [artUrls, setArtUrls] = useState<Record<string, string | null>>({});
-  const artRef = useRef(artUrls);
-  artRef.current = artUrls;
+  const [art, setArt] = useState<{ key: string; url: string | null }>();
 
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   const queue = useRef<Promise<unknown>>(Promise.resolve());
@@ -161,20 +159,31 @@ export function useTranslationDesk({
   /** Đã ghi từ lần tải workspace gần nhất: cảnh báo tràn chữ của BE chỉ làm mới khi rời trang. */
   const wroteSinceLoad = useRef(false);
 
+  const artKey = chapterId && pageId ? `${chapterId}/${pageId}` : null;
   useEffect(() => {
-    if (!chapterId || !pageId || pageId in artUrls) return;
+    if (!enabled || !chapterId || !pageId || !artKey) return;
     let cancelled = false;
-    void chapterEditionService.getPageArtUrl(chapterId, pageId).then((url) => {
-      if (cancelled) {
+    let loadedUrl: string | null = null;
+    let request = 0;
+    const load = async () => {
+      const id = ++request;
+      const url = await chapterEditionService.getPageArtUrl(chapterId, pageId).catch(() => null);
+      if (cancelled || id !== request) {
         if (url) URL.revokeObjectURL(url);
         return;
       }
-      setArtUrls((prev) => ({ ...prev, [pageId]: url }));
-    });
+      if (loadedUrl) URL.revokeObjectURL(loadedUrl);
+      loadedUrl = url;
+      setArt({ key: artKey, url });
+    };
+    void load();
+    window.addEventListener('focus', load);
     return () => {
       cancelled = true;
+      window.removeEventListener('focus', load);
+      if (loadedUrl) URL.revokeObjectURL(loadedUrl);
     };
-  }, [chapterId, pageId, artUrls]);
+  }, [enabled, chapterId, pageId, artKey]);
 
   useEffect(() => {
     setUndoStack([]);
@@ -407,7 +416,6 @@ export function useTranslationDesk({
 
   useEffect(
     () => () => {
-      Object.values(artRef.current).forEach((u) => u && URL.revokeObjectURL(u));
       if (pageIdRef.current) {
         for (const key of timers.current.keys()) {
           void flushCell(pageIdRef.current, key);
@@ -651,7 +659,7 @@ export function useTranslationDesk({
     errorStatus: httpStatus(workspaceQuery.error),
     retry: () => void workspaceQuery.refetch(),
     reload,
-    artUrl: pageId ? artUrls[pageId] : undefined,
+    artUrl: art && art.key === artKey ? art.url : undefined,
     saveState,
     typeText,
     revertText,

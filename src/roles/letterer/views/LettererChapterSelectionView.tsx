@@ -21,6 +21,7 @@ import { PageHeader, StatusBadge } from '@/shared/ui';
 import { chapterService, ChapterDto } from '@/services/chapter.service';
 import { seriesService, SeriesDetailDto } from '@/services/series.service';
 import { useTranslation } from '@/lib/i18n';
+import { buildLettererDeskUrl } from '@/app/routePaths';
 
 interface LettererChapterSelectionViewProps {
   onShowToast?: (title: string, desc: string) => void;
@@ -145,7 +146,7 @@ export const LettererChapterSelectionView: React.FC<LettererChapterSelectionView
       return;
     }
     navigate(
-      `/workspaces/${workspaceId}/series/${seriesId}/artist/desk?chapterId=${chapter.id}&tab=lettering`,
+      buildLettererDeskUrl(workspaceId, seriesId, { chapterId: chapter.id }),
     );
   };
 
