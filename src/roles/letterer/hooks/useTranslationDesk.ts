@@ -12,7 +12,6 @@ import {
   type UpsertTranslationElementRequest,
 } from '@/services/chapter-edition.service';
 import type { TextStyleDto } from '@/services/element.service';
-import { translateText } from '@/services/translation.service';
 import {
   buildCells,
   cellKeyOf,
@@ -548,13 +547,20 @@ export function useTranslationDesk({
   const revertText = (cell: TranslationCell) => dropDraft(cell.key);
 
   const requestSuggestion = async (cell: TranslationCell) => {
-    const sourceText = cell.element.sourceText?.trim();
-    if (!ws || !sourceText) return;
+    const sourceId = cell.element.sourceElementId;
+    if (!chapterId || !page || !sourceId || readOnly || suggesting[cell.key]) return;
+    const sourceText = page.sourceElements.find((source) => source.elementId === sourceId)?.text?.trim();
+    if (!sourceText) return;
     setSuggesting((s) => ({ ...s, [cell.key]: true }));
     try {
-      const res = await translateText(sourceText, ws.originalLanguage, lang);
-      if (res.isFallback) toast.warning(t('production.lettererTranslate.mtUnavailable'));
-      else setSuggestions((s) => ({ ...s, [cell.key]: res.text }));
+      const result = await chapterEditionService.suggestTranslation(chapterId, lang, page.pageId, sourceId);
+      if (pageIdRef.current !== page.pageId) return;
+      if (result.sourceText !== sourceText) {
+        void workspaceQuery.refetch();
+        toast.warning(t('production.lettererTranslate.sourceChanged'));
+        return;
+      }
+      setSuggestions((s) => ({ ...s, [cell.key]: result.text }));
     } catch (err) {
       toast.danger(t('production.lettererTranslate.mtUnavailable'), errorMessage(err));
     } finally {

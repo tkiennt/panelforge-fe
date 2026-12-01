@@ -22,11 +22,10 @@ vi.mock('@/services/chapter-edition.service', async (importActual) => {
       getPageArtUrl: vi.fn(),
       saveTranslationElement: vi.fn(),
       removeTranslationElement: vi.fn(),
+      suggestTranslation: vi.fn(),
     },
   };
 });
-
-vi.mock('@/services/translation.service', () => ({ translateText: vi.fn() }));
 
 const mockToast = {
   success: vi.fn(),
@@ -157,6 +156,23 @@ describe('useTranslationDesk', () => {
     vi.clearAllMocks();
     service.getEditionPages.mockResolvedValue([pageStatus]);
     service.getPageArtUrl.mockResolvedValue(null);
+  });
+
+  it('shows a contextual suggestion without saving it and lets the Letterer edit before use', async () => {
+    service.getTranslationWorkspace.mockResolvedValue(workspace([element({})]));
+    service.suggestTranslation.mockResolvedValue({ text: 'Hello', provider: 'Gemini', sourceText: 'src s1' });
+    const { result } = setup();
+    await waitFor(() => expect(result.current.cells).toHaveLength(1));
+    const cell = cellOf(result.current.cells, 's1');
+
+    await act(() => result.current.requestSuggestion(cell));
+
+    expect(service.suggestTranslation).toHaveBeenCalledWith('ch-1', 'en', 'p1', 's1');
+    expect(result.current.suggestions[cell.key]).toBe('Hello');
+    expect(service.saveTranslationElement).not.toHaveBeenCalled();
+    act(() => result.current.acceptSuggestion(cell, true));
+    expect(result.current.drafts[cell.key]).toBe('Hello');
+    expect(service.saveTranslationElement).not.toHaveBeenCalled();
   });
 
   it('keeps the saved version when a workspace reload started earlier lands after the save', async () => {

@@ -171,6 +171,7 @@ export interface PageTranslationStatusDto {
   assigneeName?: string | null;
   /** true = trang chưa chia riêng, thuộc người phụ trách chính. */
   isLeadAssignee: boolean;
+  hasMissingDialogueBalloons?: boolean;
 }
 
 /** Kết quả nộp / rút / duyệt một trang bản dịch. */
@@ -398,6 +399,25 @@ export const chapterEditionService = {
     } catch (err: any) {
       throw new EditionApiError(
         extractError(err, translate('errors.services.chapterEdition.pagesFailed')),
+        err?.response?.status,
+      );
+    }
+  },
+
+  suggestTranslation: async (
+    chapterId: string,
+    lang: string,
+    pageId: string,
+    sourceElementId: string,
+  ): Promise<{ text: string; provider: string; sourceText: string }> => {
+    try {
+      const res = await axiosClient.post(
+        `/chapters/${chapterId}/editions/${lang}/pages/${pageId}/suggestions/${sourceElementId}`,
+      );
+      return res.data;
+    } catch (err: any) {
+      throw new EditionApiError(
+        extractError(err, translate('production.lettererTranslate.mtUnavailable')),
         err?.response?.status,
       );
     }

@@ -24,7 +24,6 @@ import {
   chapterEditionService,
   type PageTranslationStatus,
 } from '@/services/chapter-edition.service';
-import { isAutoTranslateSupportedPair } from '@/services/translation.service';
 import { clampFontSize } from '@/shared/lib/lettering/textStyle';
 import { useLettererDeskFrame } from '@/roles/letterer/hooks/useLettererDeskFrame';
 import { useTranslationDesk } from '@/roles/letterer/hooks/useTranslationDesk';
@@ -384,8 +383,9 @@ export default function LettererTranslationMode({
     untranslated: untranslatedCount,
     overflow: overflowCount,
   });
-  const submitBlockedReason =
-    submitBlock === null
+  const submitBlockedReason = desk.pageStatus?.hasMissingDialogueBalloons
+    ? t('production.lettererTranslate.missingDialogueBalloons')
+    : submitBlock === null
       ? null
       : submitBlock === 'untranslated'
         ? t('production.lettererLoc.blockUntranslated', { n: untranslatedCount })
@@ -841,7 +841,7 @@ export default function LettererTranslationMode({
               memoryFor={(cell) => memory.lookup(cell.element.sourceText, page.pageId)}
               terminology={terminology}
               reviewNote={reviewNote}
-              canSuggest={isAutoTranslateSupportedPair(ws.originalLanguage, lang)}
+              canSuggest={!readOnly}
               suggestions={desk.suggestions}
               suggesting={desk.suggesting}
               search={search}

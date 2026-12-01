@@ -93,11 +93,13 @@ function getProviderModelOptions(
 const DEFAULT_TEXT_MODEL: Record<AiProviderType, string> = {
   Gemini: 'gemini-3.8-flash',
   Cloudflare: '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
+  OpenAI: 'gpt-4.1-mini',
 };
 
 const DEFAULT_IMAGE_PLACEHOLDER: Record<AiProviderType, string> = {
   Gemini: 'gemini-2.5-flash-image',
   Cloudflare: '@cf/black-forest-labs/flux-1-schnell',
+  OpenAI: '',
 };
 
 type ShowToast = (m: string, t?: 'success' | 'warning' | 'error') => void;
@@ -354,7 +356,8 @@ const AiProvidersPanel: React.FC<{
   };
 
   const openEdit = (item: AiProviderCredentialDto) => {
-    const type: AiProviderType = item.providerType === 'Cloudflare' ? 'Cloudflare' : 'Gemini';
+    const type = item.providerType === 'Cloudflare' || item.providerType === 'OpenAI'
+      ? item.providerType : 'Gemini';
     setName(item.name);
     setProviderType(type);
     setAccountId(item.accountId ?? '');
@@ -380,7 +383,9 @@ const AiProvidersPanel: React.FC<{
     if (!textModel.trim() || textModel === prevDefaultText) {
       setTextModel(DEFAULT_TEXT_MODEL[next]);
     }
-    if (next === 'Cloudflare' && (!imageModel.trim() || imageModel === prevDefaultImg)) {
+    if (next === 'OpenAI') {
+      setImageModel('');
+    } else if (next === 'Cloudflare' && (!imageModel.trim() || imageModel === prevDefaultImg)) {
       setImageModel(DEFAULT_IMAGE_PLACEHOLDER.Cloudflare);
     } else if (next === 'Gemini' && imageModel === DEFAULT_IMAGE_PLACEHOLDER.Cloudflare) {
       setImageModel('');
@@ -419,7 +424,7 @@ const AiProvidersPanel: React.FC<{
     setSubmitting(true);
     try {
       const cleanAccount = providerType === 'Cloudflare' ? accountId.trim() || null : null;
-      const cleanImage = imageModel.trim() || null;
+      const cleanImage = providerType === 'OpenAI' ? null : imageModel.trim() || null;
       if (modal.kind === 'add') {
         const targetWsIds = [...assignWorkspaceIds];
         const created = await adminService.createAiProvider({
@@ -846,6 +851,7 @@ const AiProvidersPanel: React.FC<{
                 >
                   <option value='Gemini'>Gemini</option>
                   <option value='Cloudflare'>Cloudflare</option>
+                  <option value='OpenAI'>OpenAI (ChatGPT)</option>
                 </select>
               </AdminField>
             </div>
@@ -939,38 +945,40 @@ const AiProvidersPanel: React.FC<{
                 )}
               </AdminField>
 
-              <AdminField
-                label={t('admin.aiConfig.providers.fieldImageModel')}
-                htmlFor='aip-image-model'
-                required={modal.kind === 'edit' && !!modal.item.isDefaultImage}
-                hint={t('admin.aiConfig.providers.fieldImageModelHint')}
-                error={fieldErrors.imageModel}
-              >
-                {modal.kind === 'edit' &&
-                providerType === 'Cloudflare' &&
-                !cfModelsLoading &&
-                !cfModelsError &&
-                cfModels.some((m) => m.kind === 'image') ? (
-                  <CloudflareModelPicker
-                    id='aip-image-model'
-                    value={imageModel}
-                    allowEmpty={!modal.item.isDefaultImage}
-                    options={cfModels.filter((m) => m.kind === 'image')}
-                    placeholder={DEFAULT_IMAGE_PLACEHOLDER.Cloudflare}
-                    onChange={setImageModel}
-                  />
-                ) : (
-                  <input
-                    id='aip-image-model'
-                    type='text'
-                    maxLength={200}
-                    value={imageModel}
-                    onChange={(e) => setImageModel(e.target.value)}
-                    placeholder={DEFAULT_IMAGE_PLACEHOLDER[providerType]}
-                    className={cn(adminFieldClass, 'font-mono')}
-                  />
-                )}
-              </AdminField>
+              {providerType !== 'OpenAI' && (
+                <AdminField
+                  label={t('admin.aiConfig.providers.fieldImageModel')}
+                  htmlFor='aip-image-model'
+                  required={modal.kind === 'edit' && !!modal.item.isDefaultImage}
+                  hint={t('admin.aiConfig.providers.fieldImageModelHint')}
+                  error={fieldErrors.imageModel}
+                >
+                  {modal.kind === 'edit' &&
+                  providerType === 'Cloudflare' &&
+                  !cfModelsLoading &&
+                  !cfModelsError &&
+                  cfModels.some((m) => m.kind === 'image') ? (
+                    <CloudflareModelPicker
+                      id='aip-image-model'
+                      value={imageModel}
+                      allowEmpty={!modal.item.isDefaultImage}
+                      options={cfModels.filter((m) => m.kind === 'image')}
+                      placeholder={DEFAULT_IMAGE_PLACEHOLDER.Cloudflare}
+                      onChange={setImageModel}
+                    />
+                  ) : (
+                    <input
+                      id='aip-image-model'
+                      type='text'
+                      maxLength={200}
+                      value={imageModel}
+                      onChange={(e) => setImageModel(e.target.value)}
+                      placeholder={DEFAULT_IMAGE_PLACEHOLDER[providerType]}
+                      className={cn(adminFieldClass, 'font-mono')}
+                    />
+                  )}
+                </AdminField>
+              )}
             </div>
 
             {providerType === 'Cloudflare' && (

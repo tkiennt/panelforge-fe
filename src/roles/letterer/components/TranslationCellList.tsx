@@ -505,7 +505,7 @@ const TranslationCellItem = memo(function TranslationCellItem({
 
       {selected && !readOnly && (
         <div className='flex flex-wrap items-center gap-1.5 border-t border-stone-200/80 pt-2 text-xs'>
-          {canSuggest && el.sourceText && (
+          {canSuggest && el.sourceElementId && el.sourceText && (
             <Button
               size='sm'
               variant='ghost'

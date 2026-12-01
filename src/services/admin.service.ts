@@ -188,7 +188,7 @@ export interface UpdateWorkspaceSessionPolicyRequest {
   maxConcurrentSessions?: number | null;
 }
 
-export type AiProviderType = 'Gemini' | 'Cloudflare';
+export type AiProviderType = 'Gemini' | 'Cloudflare' | 'OpenAI';
 
 export interface AiProviderCredentialDto {
   id: string;
