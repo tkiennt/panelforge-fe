@@ -1723,7 +1723,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                       </span>
                     ) : (
                       <span
-                        className={`text-xs px-1.5 py-0.2 rounded font-medium border ${
+                        className={`text-xs px-1.5 py-px rounded font-medium border ${
                           isActive
                             ? 'bg-stone-800 text-stone-300 border-stone-700'
                             : 'bg-stone-100 text-stone-600 border-stone-200'

@@ -222,7 +222,7 @@ export const ScriptCommentItemCard: React.FC<ScriptCommentItemCardProps> = ({
           {comment.isLineDeleted && (
             <span
               data-testid='comment-line-deleted-badge'
-              className='inline-flex items-center gap-1 text-[11px] font-medium text-amber-800 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200 shrink-0'
+              className='inline-flex items-center gap-1 text-xs font-medium text-amber-800 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200 shrink-0'
             >
               {t('scriptReview.comment.lineDeleted', 'Dòng đã xóa')}
             </span>
@@ -230,7 +230,7 @@ export const ScriptCommentItemCard: React.FC<ScriptCommentItemCardProps> = ({
           {isWithdrawn && (
             <span
               data-testid='comment-withdrawn-badge'
-              className='inline-flex items-center gap-1 text-[11px] font-medium text-stone-600 bg-stone-100 px-2 py-0.5 rounded-full border border-stone-200 shrink-0'
+              className='inline-flex items-center gap-1 text-xs font-medium text-stone-600 bg-stone-100 px-2 py-0.5 rounded-full border border-stone-200 shrink-0'
             >
               {t('scriptReview.comment.withdrawn', 'Đã rút')}
             </span>
@@ -238,7 +238,7 @@ export const ScriptCommentItemCard: React.FC<ScriptCommentItemCardProps> = ({
           {!isWithdrawn && isResolved && (
             <span
               data-testid='comment-resolved-badge'
-              className={`inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full border shrink-0 ${
+              className={`inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full border shrink-0 ${
                 comment.resolution === 'Kept'
                   ? 'text-blue-700 bg-blue-50 border-blue-200'
                   : 'text-emerald-700 bg-emerald-50 border-emerald-200'

@@ -309,7 +309,7 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
                       ? 'Webtoon'
                       : 'Comic (LTR)'}
                 </span>
-                <span className='hidden sm:inline-flex shrink-0 px-1.5 py-0.5 rounded bg-neutral-800 text-neutral-200 border border-neutral-700 text-[10px] font-medium'>
+                <span className='hidden sm:inline-flex shrink-0 px-1.5 py-0.5 rounded bg-neutral-800 text-neutral-200 border border-neutral-700 text-xs font-medium'>
                   {formatContentLanguageName(activeLang, uiLang)}
                 </span>
               </div>

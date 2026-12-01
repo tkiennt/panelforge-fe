@@ -1229,7 +1229,7 @@ export const AiAssistPanel: React.FC<Props> = ({
                   <SlidersHorizontal className='h-3.5 w-3.5 text-orange-600' />
                   {t('scriptStudio.aiPanel.optionsToggle')}
                   {activeOptionalCount > 0 && (
-                    <span className='rounded-full bg-orange-100 px-1.5 py-0.2 text-xs font-bold text-orange-700'>
+                    <span className='rounded-full bg-orange-100 px-1.5 py-px text-xs font-bold text-orange-700'>
                       {t('scriptStudio.aiPanel.optionsActiveCount', {
                         count: activeOptionalCount,
                       })}

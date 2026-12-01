@@ -214,7 +214,7 @@ export const BibleReviewView: React.FC<BibleReviewViewProps> = ({ workspaceRole,
                       {isProducer && (itemRev?.reworkRound ?? 0) >= 3 && (
                         <span
                           data-testid='item-rework-round-badge'
-                          className='rounded bg-amber-100 text-amber-800 px-1.5 py-0.2 text-[10px] font-semibold shrink-0'
+                          className='rounded bg-amber-100 text-amber-800 px-1.5 py-px text-xs font-semibold shrink-0'
                         >
                           V{itemRev?.reworkRound}
                         </span>
