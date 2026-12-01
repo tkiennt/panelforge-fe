@@ -36,7 +36,7 @@ export const getNotificationBadge = (type: string): NotificationBadgeConfig => {
         containerClass: 'bg-orange-50 text-orange-600 border-orange-200',
       };
 
-    // 2. "ÄÃ£ sá»­a xong" (Resolved / Revised): DÃ¹ng icon cÃ´ng cá»¥ chá»‰nh sá»­a (FileEdit) tÃ´ng mÃ u xanh dÆ°Æ¡ng (blue)
+    // 2. "ÄÃ£ sá»­a xong" (Resolved / Revised): DÃ¹ng icon cÃ´ng cá»¥ chá»‰nh sá»­a (FileEdit) tÃ´ng mÃ u xanh dÆ°Æ¡ng (blue)
     case 'ChangeRequestResolved':
       return {
         icon: FileEdit,
@@ -76,7 +76,7 @@ export const getNotificationBadge = (type: string): NotificationBadgeConfig => {
         containerClass: 'bg-rose-50 text-rose-600 border-rose-200',
       };
 
-    // Sáº¯p Ä‘áº¿n háº¡n: TÃ´ng vÃ ng há»• phÃ¡ch (amber)
+    // Sáº¯p Ä‘áº¿n háº¡n: TÃ´ng vÃ ng há»• phÃ¡ch (amber)
     case 'AssignmentDueSoon':
     case 'ChangeRequestDueSoon':
     case 'AiRunWaitingForHuman':
@@ -98,7 +98,7 @@ export const getNotificationBadge = (type: string): NotificationBadgeConfig => {
         containerClass: 'bg-indigo-50 text-indigo-600 border-indigo-200',
       };
 
-    // GÃ³p Ã½ (ká»‹ch báº£n, trang, concept) vÃ  tráº£ lá»i: dÃ¹ng icon tin nháº¯n tÃ´ng xanh da trá»i
+    // GÃ³p Ã½ (ká»‹ch báº£n, trang, concept) vÃ  tráº£ lá»i: dÃ¹ng icon tin nháº¯n tÃ´ng xanh da trá»i
     case 'ScriptCommentAdded':
     case 'PageCommentAdded':
     case 'ConceptCommentAdded':
@@ -133,13 +133,13 @@ export const getNotificationBadge = (type: string): NotificationBadgeConfig => {
 };
 
 /**
- * XÃ¡c Ä‘á»‹nh Ä‘Æ°á»ng dáº«n Ä‘iá»u hÆ°á»›ng khi ngÆ°á»i dÃ¹ng báº¥m vÃ o má»™t thÃ´ng bÃ¡o:
- * - ThÃ´ng bÃ¡o 'cÃ³ trang chá» duyá»‡t' (`AssignmentSubmitted`, TASK-390): má»Ÿ tháº³ng mÃ n cuá»™n dá»c Ä‘Ãºng chÆ°Æ¡ng + cÃ´ng Ä‘oáº¡n + trang
- *   (Æ°u tiÃªn `pageId`/`stageId` cÃ³ sáºµn trÃªn thÃ´ng bÃ¡o hoáº·c tra Ã´ cá»•ng duyá»‡t chá» duyá»‡t trÃªn lÆ°á»›i chÆ°Æ¡ng; thiáº¿u thÃ¬ má»Ÿ BÃ n duyá»‡t).
+ * XÃ¡c Ä‘á»‹nh Ä‘Æ°á»ng dáº«n Ä‘iá»u hÆ°á»›ng khi ngÆ°á»i dÃ¹ng báº¥m vÃ o má»™t thÃ´ng bÃ¡o:
+ * - ThÃ´ng bÃ¡o 'cÃ³ trang chá» duyá»‡t' (`AssignmentSubmitted`, TASK-390): má»Ÿ tháº³ng mÃ n cuá»™n dá»c Ä‘Ãºng chÆ°Æ¡ng + cÃ´ng Ä‘oáº¡n + trang
+ *   (Æ°u tiÃªn `pageId`/`stageId` cÃ³ sáºµn trÃªn thÃ´ng bÃ¡o hoáº·c tra Ã´ cá»•ng duyá»‡t chá» duyá»‡t trÃªn lÆ°á»›i chÆ°Æ¡ng; thiáº¿u thÃ¬ má»Ÿ BÃ n duyá»‡t).
  * - ThÃ´ng bÃ¡o LÆ°á»›i V3 (`assignmentId == null`, cÃ³ `chapterId`): má»Ÿ tháº³ng LÆ°á»›i V3 cá»§a chÆ°Æ¡ng (`.../workspace?chapterId=...&board=grid-v3`),
  *   tuyá»‡t Ä‘á»‘i khÃ´ng Ä‘iá»u hÆ°á»›ng sang trang Assignment V2 vá»›i id null.
  * - ThÃ´ng bÃ¡o Assignment V2 (cÃ³ `assignmentId` + `chapterId`): má»Ÿ `.../my-work?chapterId=...&assignmentId=...`.
- * - Tá»± Ä‘á»™ng tra cá»©u `seriesId` / `workspaceId` qua `chapterService` / `seriesService` khi ngÆ°á»i dÃ¹ng Ä‘ang Ä‘á»©ng ngoÃ i mÃ n Series.
+ * - Tá»± Ä‘á»™ng tra cá»©u `seriesId` / `workspaceId` qua `chapterService` / `seriesService` khi ngÆ°á»i dÃ¹ng Ä‘ang Ä‘á»©ng ngoÃ i mÃ n Series.
  */
 export async function resolveNotificationTargetPath(
   n: NotificationDto,
@@ -160,7 +160,7 @@ export async function resolveNotificationTargetPath(
     }
   }
 
-  // ThÃ´ng bÃ¡o chá» duyá»‡t nhÆ°ng thiáº¿u chapterId: má»Ÿ BÃ n duyá»‡t náº¿u Ä‘Ã£ cÃ³ ngá»¯ cáº£nh Series
+  // ThÃ´ng bÃ¡o chá» duyá»‡t nhÆ°ng thiáº¿u chapterId: má»Ÿ BÃ n duyá»‡t náº¿u Ä‘Ã£ cÃ³ ngá»¯ cáº£nh Series
   if (!n.chapterId) {
     if (n.type === 'AssignmentSubmitted' && resolvedWsId && resolvedSeriesId) {
       return buildEditorDeskUrl(resolvedWsId, resolvedSeriesId);
@@ -201,7 +201,7 @@ export async function resolveNotificationTargetPath(
     return `/workspaces/${resolvedWsId}/series/${resolvedSeriesId}/artist?chapterId=${encodeURIComponent(n.chapterId)}`;
   }
 
-  // TASK-390 (D): ThÃ´ng bÃ¡o 'cÃ³ trang chá» duyá»‡t' â†’ má»Ÿ tháº³ng mÃ n cuá»™n dá»c Ä‘Ãºng chÆ°Æ¡ng + cÃ´ng Ä‘oáº¡n + trang; khÃ´ng cÃ³ thÃ¬ má»Ÿ BÃ n duyá»‡t.
+  // TASK-390 (D): ThÃ´ng bÃ¡o 'cÃ³ trang chá» duyá»‡t' â†’ má»Ÿ tháº³ng mÃ n cuá»™n dá»c Ä‘Ãºng chÆ°Æ¡ng + cÃ´ng Ä‘oáº¡n + trang; khÃ´ng cÃ³ thÃ¬ má»Ÿ BÃ n duyá»‡t.
   if (n.type === 'AssignmentSubmitted') {
     let targetPageId = n.pageId ?? null;
     let targetStageId = n.stageId ?? null;

@@ -9,7 +9,8 @@ import {
   RefreshCw,
   Search,
 } from 'lucide-react';
-import { catalogService, PublicSeriesDto } from '@/services/catalog.service';
+import { catalogService, PublicChapterDto, PublicSeriesDto } from '@/services/catalog.service';
+import { AppDownloadStrip } from '../components/AppDownloadStrip';
 import { CatalogHero } from '../components/CatalogHero';
 import { ContinueReadingRow } from '../components/ContinueReadingRow';
 import { CreatorPlansBanner } from '../components/CreatorPlansBanner';
@@ -24,6 +25,7 @@ import {
   groupByStudio,
   groupByUpdateDay,
   isRecentlyUpdated,
+  latestChapters,
   pickFeatured,
   rankByViews,
   RankingPeriod,
@@ -39,6 +41,10 @@ const HOME_FETCH_SIZE = 50;
 const BROWSE_PAGE_SIZE = 24;
 const HOME_ROW_SIZE = 12;
 const STUDIO_ROW_SIZE = 6;
+const RANKING_SIDEBAR_SIZE = 10;
+/** Số truyện ở "Mới cập nhật" được nạp thêm danh sách chương (mỗi truyện một lượt gọi chi tiết). */
+const RECENT_CHAPTER_SERIES = 10;
+const RECENT_CHAPTERS_PER_SERIES = 3;
 const HOME_STUDIO_LIMIT = 4;
 
 /** Trang chủ khu độc giả (`/catalog`); header và tài khoản do `ReaderLayout` dựng. */
@@ -47,6 +53,7 @@ export const PublicCatalogView: React.FC = () => {
   const navigate = useNavigate();
   const { isSignedIn } = useReaderContext();
   const numberFormat = useMemo(() => new Intl.NumberFormat(lang), [lang]);
+  const compactFormat = useMemo(() => new Intl.NumberFormat(lang, { notation: 'compact' }), [lang]);
   const relativeFormat = useMemo(
     () => new Intl.RelativeTimeFormat(lang, { numeric: 'auto' }),
     [lang],
@@ -111,6 +118,31 @@ export const PublicCatalogView: React.FC = () => {
   useEffect(() => {
     loadHome();
   }, [loadHome]);
+
+  // Chương gần nhất theo từng truyện: danh sách catalog không kèm chương nên nạp từ chi tiết truyện.
+  const [recentChapters, setRecentChapters] = useState<Record<string, PublicChapterDto[]>>({});
+  useEffect(() => {
+    if (tab !== 'home' || homeList.length === 0) return;
+    const ids = sortByLatestUpdate(homeList)
+      .slice(0, RECENT_CHAPTER_SERIES)
+      .map((s) => s.id);
+    let active = true;
+    Promise.allSettled(ids.map((id) => catalogService.getPublicSeriesDetail(id))).then(
+      (results) => {
+        if (!active) return;
+        const next: Record<string, PublicChapterDto[]> = {};
+        results.forEach((r, i) => {
+          if (r.status === 'fulfilled') {
+            next[ids[i]] = latestChapters(r.value.chapters, RECENT_CHAPTERS_PER_SERIES);
+          }
+        });
+        setRecentChapters(next);
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [tab, homeList]);
 
   useEffect(() => {
     if (tab !== 'browse') return;
@@ -196,7 +228,7 @@ export const PublicCatalogView: React.FC = () => {
     return (ranked.length > 0 ? ranked : sortByLatestUpdate(homeList)).slice(0, 4);
   }, [homeList]);
   const seriesById = useMemo(() => new Map(homeList.map((s) => [s.id, s])), [homeList]);
-  const weeklyTop = useMemo(() => rankByViews(homeList, 'week').slice(0, 5), [homeList]);
+  // TODO(backend): khi chưa có số liệu theo kỳ thì viewsInPeriod = 0 và xếp theo chương mới nhất.
   const ranking = useMemo(() => rankByViews(homeList, rankingPeriod), [homeList, rankingPeriod]);
   const dayGroups = useMemo(() => groupByUpdateDay(homeList, now), [homeList, now]);
   const studios = useMemo(() => groupByStudio(homeList), [homeList]);
@@ -236,18 +268,47 @@ export const PublicCatalogView: React.FC = () => {
             </span>
           )}
         </div>
+        {item.publishedChapterCount > 0 && (
+          <span className='absolute bottom-2 left-2 rounded bg-stone-900/80 px-1.5 py-0.5 text-xs font-semibold text-white'>
+            {t('workspace.reader.catalog.chapterBadge', { number: item.publishedChapterCount })}
+          </span>
+        )}
+        {(item.viewCount ?? 0) > 0 && (
+          <span className='absolute bottom-2 right-2 inline-flex items-center gap-1 rounded bg-stone-900/80 px-1.5 py-0.5 text-xs font-semibold text-white'>
+            <Eye className='w-3 h-3' aria-hidden='true' />
+            {compactFormat.format(item.viewCount ?? 0)}
+          </span>
+        )}
       </SeriesCover>
       <div className='min-w-0'>
         <h3 className='line-clamp-2 text-sm font-bold leading-snug text-studio-ink group-hover:text-studio-accent-hover'>
           {item.title}
         </h3>
         <p className='mt-0.5 truncate text-xs text-stone-500'>{item.studioName}</p>
-        <p className='mt-0.5 text-xs text-stone-500'>
-          {t('workspace.reader.catalog.publishedChaptersCount', {
-            count: item.publishedChapterCount,
-          })}
-          {item.latestPublishedAt && ` · ${updatedAgo(item.latestPublishedAt)}`}
-        </p>
+        {recentChapters[item.id]?.length ? (
+          <ul className='mt-1 space-y-0.5'>
+            {recentChapters[item.id].map((ch) => (
+              <li
+                key={ch.id}
+                className='flex items-center justify-between gap-2 text-xs text-stone-600'
+              >
+                <span className='truncate'>
+                  {t('workspace.reader.catalog.recentChapter', { number: ch.chapterNumber })}
+                </span>
+                {ch.publishedAt && (
+                  <span className='shrink-0 text-stone-500'>{updatedAgo(ch.publishedAt)}</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className='mt-0.5 text-xs text-stone-500'>
+            {t('workspace.reader.catalog.publishedChaptersCount', {
+              count: item.publishedChapterCount,
+            })}
+            {item.latestPublishedAt && ` · ${updatedAgo(item.latestPublishedAt)}`}
+          </p>
+        )}
       </div>
     </button>
   );
@@ -289,46 +350,61 @@ export const PublicCatalogView: React.FC = () => {
     </div>
   );
 
-  const rankBadgeClass = (rank: number) => {
-    if (rank === 1) return 'bg-studio-danger text-paper-canvas';
-    if (rank === 2) return 'bg-studio-accent-hover text-paper-canvas';
-    if (rank === 3) return 'bg-studio-amber text-paper-canvas';
-    return 'bg-studio-paper text-studio-ink-muted';
-  };
+  const rankNumberClass = (rank: number) =>
+    rank <= 3 ? 'text-orange-600' : 'text-stone-400 group-hover:text-stone-600';
 
-  const rankRow = (item: PublicSeriesDto, rank: number, period: RankingPeriod, compact = false) => (
-    <li key={item.id}>
-      <button
-        type='button'
-        onClick={() => openDetail(item.id)}
-        className='group flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left transition-colors hover:bg-studio-paper-warm active:translate-y-px focus-visible:outline-2 focus-visible:outline-studio-accent focus-visible:outline-offset-2'
-      >
-        <span
-          className={`grid size-6 shrink-0 place-items-center rounded font-mono text-xs font-bold tabular-nums ${rankBadgeClass(rank)}`}
-        >
-          {rank}
-        </span>
-        <SeriesCover
-          title={item.title}
-          coverUrl={item.coverUrl}
-          className={compact ? 'w-11 shrink-0' : 'w-14 shrink-0'}
-        />
-        <div className='min-w-0 flex-1'>
-          <p className='line-clamp-2 text-sm font-semibold text-studio-ink group-hover:text-studio-accent-hover'>
-            {item.title}
-          </p>
-          <p className='truncate text-xs text-studio-ink-muted'>
-            {item.studioName}
-            {!compact && ` · ${item.genre}`}
-          </p>
-        </div>
-        <span className='inline-flex shrink-0 items-center gap-1 text-xs text-studio-ink-muted'>
-          <Eye className='w-3.5 h-3.5' aria-hidden='true' />
-          {numberFormat.format(viewsInPeriod(item, period))}
-        </span>
-      </button>
-    </li>
+  const periodSwitch = (
+    <Tabs
+      items={[
+        { id: 'day', label: t('workspace.reader.catalog.periodDay') },
+        { id: 'week', label: t('workspace.reader.catalog.periodWeek') },
+        { id: 'month', label: t('workspace.reader.catalog.periodMonth') },
+      ]}
+      value={rankingPeriod}
+      onChange={(id) => setRankingPeriod(id as RankingPeriod)}
+      aria-label={t('workspace.reader.catalog.rankingPeriodLabel')}
+      className='border-b-0'
+    />
   );
+
+  const rankRow = (item: PublicSeriesDto, rank: number, period: RankingPeriod, compact = false) => {
+    const views = viewsInPeriod(item, period);
+    return (
+      <li key={item.id}>
+        <button
+          type='button'
+          onClick={() => openDetail(item.id)}
+          className='group flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left transition-colors hover:bg-studio-paper-warm active:translate-y-px focus-visible:outline-2 focus-visible:outline-studio-accent focus-visible:outline-offset-2'
+        >
+          <span
+            className={`w-8 shrink-0 text-center font-serif text-2xl font-bold tabular-nums ${rankNumberClass(rank)}`}
+          >
+            {rank}
+          </span>
+          <SeriesCover
+            title={item.title}
+            coverUrl={item.coverUrl}
+            className={compact ? 'w-11 shrink-0' : 'w-14 shrink-0'}
+          />
+          <div className='min-w-0 flex-1'>
+            <p className='line-clamp-2 text-sm font-semibold text-studio-ink group-hover:text-studio-accent-hover'>
+              {item.title}
+            </p>
+            <p className='truncate text-xs text-studio-ink-muted'>
+              {t('workspace.reader.catalog.chapterBadge', { number: item.publishedChapterCount })}
+              {!compact && ` · ${item.genre}`}
+            </p>
+          </div>
+          {views > 0 && (
+            <span className='inline-flex shrink-0 items-center gap-1 text-xs text-studio-ink-muted'>
+              <Eye className='w-3.5 h-3.5' aria-hidden='true' />
+              {numberFormat.format(views)}
+            </span>
+          )}
+        </button>
+      </li>
+    );
+  };
 
   const catalogEmpty = (
     <EmptyState
@@ -384,9 +460,9 @@ export const PublicCatalogView: React.FC = () => {
           </section>
 
           <aside className='rounded-2xl border border-stone-200/80 bg-white p-4 shadow-xs'>
-            <div className='mb-2 flex items-center justify-between px-2'>
+            <div className='mb-2 flex flex-wrap items-center justify-between gap-2 px-2'>
               <h2 className='font-serif text-lg font-bold text-stone-900'>
-                {t('workspace.reader.catalog.weeklyTop')}
+                {t('workspace.reader.catalog.tabRanking')}
               </h2>
               <button
                 type='button'
@@ -396,7 +472,12 @@ export const PublicCatalogView: React.FC = () => {
                 {t('workspace.reader.catalog.seeAll')}
               </button>
             </div>
-            <ol>{weeklyTop.map((item, i) => rankRow(item, i + 1, 'week', true))}</ol>
+            <div className='mb-1 border-b border-stone-200/80'>{periodSwitch}</div>
+            <ol>
+              {ranking
+                .slice(0, RANKING_SIDEBAR_SIZE)
+                .map((item, i) => rankRow(item, i + 1, rankingPeriod, true))}
+            </ol>
           </aside>
         </div>
 
@@ -489,36 +570,11 @@ export const PublicCatalogView: React.FC = () => {
   };
 
   const rankingTab = () => {
-    const periods: { id: RankingPeriod; label: string }[] = [
-      { id: 'day', label: t('workspace.reader.catalog.periodDay') },
-      { id: 'week', label: t('workspace.reader.catalog.periodWeek') },
-      { id: 'month', label: t('workspace.reader.catalog.periodMonth') },
-    ];
     return (
       <div className='space-y-4'>
         <div className='flex flex-wrap items-center justify-between gap-3'>
           <p className='text-xs text-stone-500'>{t('workspace.reader.catalog.rankingDesc')}</p>
-          <div
-            role='group'
-            aria-label={t('workspace.reader.catalog.tabRanking')}
-            className='inline-flex rounded-full border border-stone-200 bg-white p-0.5'
-          >
-            {periods.map((p) => (
-              <button
-                key={p.id}
-                type='button'
-                aria-pressed={rankingPeriod === p.id}
-                onClick={() => setRankingPeriod(p.id)}
-                className={`rounded-full px-3 py-1 text-xs font-medium ${
-                  rankingPeriod === p.id
-                    ? 'bg-stone-900 text-white'
-                    : 'text-stone-600 hover:text-stone-900'
-                }`}
-              >
-                {p.label}
-              </button>
-            ))}
-          </div>
+          <div className='rounded-full border border-stone-200 bg-white px-1'>{periodSwitch}</div>
         </div>
         {homeLoading ? (
           <Skeleton className='h-96 w-full rounded-2xl' />
@@ -661,6 +717,9 @@ export const PublicCatalogView: React.FC = () => {
         {tab === 'updates' && updatesTab()}
         {tab === 'ranking' && rankingTab()}
         {tab === 'browse' && browseTab()}
+        <div className='mt-12'>
+          <AppDownloadStrip />
+        </div>
       </main>
     </>
   );

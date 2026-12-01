@@ -109,7 +109,7 @@ export const CatalogHero: React.FC<CatalogHeroProps> = ({
               </p>
               <div className='pf-banner-actions'>
                 <button type='button' onClick={() => onOpen(current.id)} className='pf-banner-cta'>
-                  {t('workspace.reader.catalog.viewSeries')}
+                  {t('workspace.reader.catalog.readNow')}
                 </button>
                 <span className='pf-banner-stat'>
                   <Layers className='w-3.5 h-3.5' aria-hidden='true' />

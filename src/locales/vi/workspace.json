@@ -378,7 +378,15 @@
       "latestLabel": "Mới nhất:",
       "readOnlineTitle": "Bấm để đọc trực tuyến",
       "chapterCoverAlt": "Bìa chương {number}",
-      "chapterShortBadge": "TẬP"
+      "chapterShortBadge": "TẬP",
+      "readNow": "Đọc ngay",
+      "chapterBadge": "Chương {number}",
+      "recentChapter": "Chương {number}",
+      "rankingPeriodLabel": "Kỳ xếp hạng",
+      "viewsShort": "{count} lượt đọc",
+      "appStripTitle": "PanelForge trên điện thoại",
+      "appStripDesc": "Ứng dụng đọc truyện PanelForge cho di động đang được hoàn thiện. Bạn vẫn có thể đọc ngay trên trình duyệt.",
+      "appStripSoon": "Sắp ra mắt"
     },
     "layout": {
       "backToStudio": "Về Studio",
