@@ -200,7 +200,7 @@ describe('ExportView (UC-12)', () => {
     renderView(vi.fn(), '/workspaces/ws-1/series/series-1/export?chapterId=chap-1');
 
     const approveBtn = await screen.findByTestId('chapter-approve-submit');
-    expect(approveBtn).toBeEnabled();
+    await waitFor(() => expect(approveBtn).toBeEnabled());
 
     fireEvent.click(approveBtn);
 
