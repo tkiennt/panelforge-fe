@@ -76,6 +76,7 @@ import {
 import { aiAgentsService, type AiSuggestionDto } from '@/services/aiAgents.service';
 import { SuggestionCard } from '@/shared/features/ai-agents/SuggestionCard';
 import { useConfirm } from '@/shared/context/ConfirmContext';
+import { useChapterLiveUpdates } from '@/shared/features/production-workspace/useChapterLiveUpdates';
 import { AutoAssignModal } from './AutoAssignModal';
 
 const SCRIPT_CHANGED_REASON = 'Kịch bản của trang đã được sửa sau khi mở lại kịch bản.';
@@ -365,6 +366,9 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
   useEffect(() => {
     loadGrid();
   }, [loadGrid, refreshKey]);
+
+  // ASG-05: người khác giao/nộp/duyệt việc của chương này thì bảng tự tải lại
+  useChapterLiveUpdates(chapterId, () => void loadGrid(true));
 
   useEffect(() => {
     if (!workspaceId || typeof workspaceService.getAutomationSettings !== 'function') {
