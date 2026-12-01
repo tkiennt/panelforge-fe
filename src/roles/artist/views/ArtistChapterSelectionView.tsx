@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { buildArtistDeskUrl } from '@/app/routePaths';
 import {
   Palette,
   LayoutTemplate,
@@ -50,6 +51,8 @@ export const ArtistChapterSelectionView: React.FC<ArtistChapterSelectionViewProp
   const { t, lang } = useTranslation('artist');
   const { workspaceId, seriesId } = useParams<{ workspaceId: string; seriesId: string }>();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const currentChapterId = searchParams.get('chapter');
 
   const [seriesDetail, setSeriesDetail] = useState<SeriesDetailDto | null>(null);
   const [chapters, setChapters] = useState<ChapterDto[]>([]);
@@ -165,7 +168,7 @@ export const ArtistChapterSelectionView: React.FC<ArtistChapterSelectionViewProp
       onShowToast?.(t('chapterSelection.cannotOpenDeskTitle'), blockReason);
       return;
     }
-    const targetUrl = `/workspaces/${workspaceId}/series/${seriesId}/artist/desk?chapterId=${encodeURIComponent(chapter.id)}`;
+    const targetUrl = buildArtistDeskUrl(workspaceId, seriesId, { chapterId: chapter.id });
 
     // Tận dụng View Transition API nếu trình duyệt hỗ trợ để chuyển cảnh êm ái
     if (typeof document !== 'undefined' && 'startViewTransition' in document) {
@@ -438,9 +441,10 @@ export const ArtistChapterSelectionView: React.FC<ArtistChapterSelectionViewProp
                 key={chapter.id}
                 data-testid={`artist-chapter-card-${chapter.chapterNumber}`}
                 onClick={() => !blockReason && handleOpenArtistDesk(chapter)}
+                aria-current={chapter.id === currentChapterId ? 'true' : undefined}
                 aria-disabled={blockReason ? 'true' : undefined}
                 title={blockReason || undefined}
-                className={`group relative rounded-2xl p-5 bg-white border shadow-2xs transition-all duration-200 flex flex-col justify-between overflow-hidden ${
+                className={`group relative rounded-2xl p-5 bg-white border shadow-2xs aria-[current=true]:ring-2 aria-[current=true]:ring-orange-500 transition-all duration-200 flex flex-col justify-between overflow-hidden ${
                   blockReason
                     ? 'cursor-not-allowed border-stone-300'
                     : 'border-stone-200/80 hover:border-[#F97316]/60 hover:shadow-md cursor-pointer'
@@ -584,9 +588,10 @@ export const ArtistChapterSelectionView: React.FC<ArtistChapterSelectionViewProp
                       key={chapter.id}
                       data-testid={`artist-chapter-row-${chapter.chapterNumber}`}
                       onClick={() => !blockReason && handleOpenArtistDesk(chapter)}
+                      aria-current={chapter.id === currentChapterId ? 'true' : undefined}
                       aria-disabled={blockReason ? 'true' : undefined}
                       title={blockReason || undefined}
-                      className={`transition-colors group ${
+                      className={`transition-colors group aria-[current=true]:bg-orange-50 ${
                         blockReason
                           ? 'cursor-not-allowed bg-stone-50'
                           : 'hover:bg-[#FFF8F2] cursor-pointer'

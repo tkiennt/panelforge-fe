@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AppRoutes } from './routes';
@@ -107,6 +107,39 @@ vi.mock('@/roles/editor/views/studio/EditorStudioOverview', () => ({
   EditorStudioOverview: () => <div data-testid='editor-studio-overview'>Editor Overview</div>,
 }));
 
+vi.mock('@/services/chapter.service', async (importOriginal) => {
+  const { chapterService, ...original } = await importOriginal<typeof import('@/services/chapter.service')>();
+  return {
+    ...original,
+    chapterService: {
+      ...chapterService,
+      getChaptersBySeries: vi.fn().mockResolvedValue({
+        items: [{ id: 'c1', chapterNumber: 1, title: 'Chapter 1', status: 'InProduction', isScriptFrozen: true }],
+        total: 1,
+      }),
+    },
+  };
+});
+
+vi.mock('@/roles/writer/views/ScriptEditorView', () => ({
+  default: () => <div data-testid='script-editor'>{useLocation().search}</div>,
+}));
+
+vi.mock('@/roles/artist/views/ArtistDeskView', () => ({
+  ArtistDeskView: () => <div data-testid='artist-desk'>{useLocation().search}</div>,
+}));
+
+vi.mock('@/roles/letterer/views/production/LettererChapterProductionView', () => ({
+  LettererChapterProductionView: () => {
+    const location = useLocation();
+    return <div data-testid='letterer-chapter-production'>{location.search}</div>;
+  },
+}));
+
+vi.mock('@/shared/features/production-workspace/WorkspaceView', () => ({
+  WorkspaceView: () => <div data-testid='shared-production-workspace' />,
+}));
+
 describe('Producer Routes & Redirects (prod-01)', () => {
   const defaultProps = {
     isAuthenticated: true,
@@ -175,14 +208,37 @@ describe('Producer Routes & Redirects (prod-01)', () => {
     expect(el).toHaveTextContent('tab=pipeline');
   });
 
-  it('redirects production?chapter=c1 → chapters?chapterId=c1 for non-producer', async () => {
-    renderRoutes('/workspaces/ws-1/series/ser-1/production?chapter=c1&tab=pipeline', {
-      currentWorkspaceRole: 'ARTIST' as any,
+  it.each([
+    ['ARTIST', 'artist-chapter-card-1', 'artist-desk'],
+    ['WRITER', 'chapter-card-1', 'script-editor'],
+  ])('opens the selected chapter in the focused desk for %s', async (role, cardId, deskId) => {
+    renderRoutes('/workspaces/ws-1/series/ser-1/production?chapter=c1', {
+      currentWorkspaceRole: role,
+      activeProjectRoles: [role],
+    });
+    const card = await screen.findByTestId(cardId);
+    expect(card).toHaveAttribute('aria-current', 'true');
+    fireEvent.click(card);
+    expect(await screen.findByTestId(deskId)).toHaveTextContent('chapterId=c1');
+    expect(screen.getByTestId('focus-workspace-layout')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('focus-series-link'));
+    expect(await screen.findByTestId(cardId)).toHaveAttribute('aria-current', 'true');
+  });
+
+  it('keeps the Letterer production entry and its chapter query', async () => {
+    renderRoutes('/workspaces/ws-1/series/ser-1/production?chapter=c1', {
+      currentWorkspaceRole: 'LETTERER',
+      activeProjectRoles: ['LETTERER'],
+    });
+    expect(await screen.findByTestId('letterer-chapter-production')).toHaveTextContent('chapter=c1');
+  });
+
+  it('keeps the shared grid accessible for Artist', async () => {
+    renderRoutes('/workspaces/ws-1/series/ser-1/workspace?tab=progress&chapterId=c1', {
+      currentWorkspaceRole: 'ARTIST',
       activeProjectRoles: ['ARTIST'],
     });
-    const el = await screen.findByTestId('producer-chapters-view');
-    expect(el).toHaveTextContent('chapterId=c1');
-    expect(el).toHaveTextContent('tab=pipeline');
+    expect(await screen.findByTestId('shared-production-workspace')).toBeInTheDocument();
   });
 
   it('renders StudioScheduleView on schedule route for PRODUCER', async () => {

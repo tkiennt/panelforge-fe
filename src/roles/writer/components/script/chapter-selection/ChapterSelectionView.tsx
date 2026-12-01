@@ -28,6 +28,7 @@ import { useTranslation } from '@/lib/i18n';
 
 interface ChapterSelectionViewProps {
   chapters: ChapterDto[];
+  currentChapterId?: string | null;
   seriesDetail?: SeriesDetailDto | null;
   canCreateChapter?: boolean;
   loadingChapters?: boolean;
@@ -44,6 +45,7 @@ type ViewModeType = 'grid' | 'table';
 
 export const ChapterSelectionView: React.FC<ChapterSelectionViewProps> = ({
   chapters,
+  currentChapterId,
   seriesDetail,
   canCreateChapter = false,
   loadingChapters = false,
@@ -584,7 +586,8 @@ export const ChapterSelectionView: React.FC<ChapterSelectionViewProps> = ({
                 key={chapter.id}
                 data-testid={`chapter-card-${chapter.chapterNumber}`}
                 onClick={() => onSelectChapter(chapter)}
-                className='group flex h-full cursor-pointer flex-col rounded-2xl shadow-xs transition-all duration-200 hover:border-[#EA580C]/50 hover:shadow-md'
+                aria-current={chapter.id === currentChapterId ? 'true' : undefined}
+                className='aria-[current=true]:ring-2 aria-[current=true]:ring-orange-500 group flex h-full cursor-pointer flex-col rounded-2xl shadow-xs transition-all duration-200 hover:border-[#EA580C]/50 hover:shadow-md'
               >
                 <CardBody className='flex flex-1 flex-col gap-4 p-5'>
                   {/* Header card: Số thứ tự chương, định dạng & phiên bản */}
@@ -741,9 +744,10 @@ export const ChapterSelectionView: React.FC<ChapterSelectionViewProps> = ({
                 {filteredChapters.map((chapter) => (
                   <tr
                     key={chapter.id}
+                    aria-current={chapter.id === currentChapterId ? 'true' : undefined}
                     data-testid={`chapter-card-${chapter.chapterNumber}`}
                     onClick={() => onSelectChapter(chapter)}
-                    className='hover:bg-[#FFF8F2] transition-colors cursor-pointer group'
+                    className='hover:bg-[#FFF8F2] aria-[current=true]:bg-orange-50 transition-colors cursor-pointer group'
                   >
                     <td className='py-3.5 px-3 pl-4 whitespace-nowrap'>
                       <span className='inline-flex font-mono text-xs font-bold px-2 py-0.5 rounded-md bg-orange-50 border border-orange-200 text-[#C2410C]'>

@@ -62,7 +62,7 @@ import { bibleService, BibleEntryDto } from '@/services/bible.service';
 import { mapCategoryToTab } from '@/shared/features/series-bible/bibleCategory';
 import { seriesService, SeriesDetailDto } from '@/services/series.service';
 import { assignmentService } from '@/services/assignment.service';
-import { buildRoleChapterReaderUrl } from '@/app/routePaths';
+import { buildChapterProductionUrl, buildRoleChapterReaderUrl } from '@/app/routePaths';
 import { normalizeWorkspaceRole } from '@/types/auth';
 import { SuggestionCard } from '@/shared/features/ai-agents/SuggestionCard';
 import { ScriptDiffPreview } from '../components/script/flow/ScriptDiffPreview';
@@ -2358,7 +2358,9 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
       seriesTitle: seriesDetail?.title,
       seriesPath:
         workspaceId && seriesId
-          ? `/workspaces/${workspaceId}/series/${seriesId}/script`
+          ? isWriterRole
+            ? buildChapterProductionUrl(workspaceId, seriesId, { chapterId: currentChapter.id })
+            : `/workspaces/${workspaceId}/series/${seriesId}/script`
           : undefined,
       chapters: headerChapters,
       currentChapterId: currentChapter.id,

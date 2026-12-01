@@ -33,7 +33,11 @@ import { useTranslation } from '@/lib/i18n';
 import { CurrentUser } from './AppShell';
 import { AppShellSidebar } from './AppShellSidebar';
 import { useSidebarTheme } from './useSidebarTheme';
-import { buildEditorReviewQueueUrl, LETTERER_DESK_ROUTE } from './routePaths';
+import {
+  buildChapterProductionUrl,
+  buildEditorReviewQueueUrl,
+  LETTERER_DESK_ROUTE,
+} from './routePaths';
 import {
   FocusHeaderContext,
   useFocusHeaderContext,
@@ -127,10 +131,16 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
       !pathname.includes('/review-queue') &&
       !pathname.includes('/artist'));
 
+  const normalizedRole = String(userRole ?? '').toUpperCase();
+  const isAuthoringDesk =
+    (normalizedRole === 'WRITER' && isWriterScriptEditor) ||
+    (normalizedRole === 'ARTIST' && pathname.includes('/artist'));
   const resolvedSeriesPath =
     headerConfig?.seriesPath ||
     (workspaceId && seriesId
-      ? getRoleDefaultPath(userRole || 'ARTIST', workspaceId, seriesId)
+      ? isAuthoringDesk
+        ? buildChapterProductionUrl(workspaceId, seriesId, { chapterId: chapterId ?? undefined })
+        : getRoleDefaultPath(userRole || 'ARTIST', workspaceId, seriesId)
       : workspaceId
         ? `/workspaces/${workspaceId}/series`
         : '/workspaces');
@@ -628,6 +638,11 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
             : 'WRITER';
 
   const chapterQuery = chapterId ? `?chapterId=${encodeURIComponent(chapterId)}` : '';
+  const activeChapterId = headerConfig?.currentChapterId ?? chapterId ?? undefined;
+  const productionHref =
+    workspaceId && seriesId
+      ? buildChapterProductionUrl(workspaceId, seriesId, { chapterId: activeChapterId })
+      : '/workspaces';
 
   const navSections = useMemo(() => {
     if (effectiveRole === 'WRITER') {
@@ -648,7 +663,8 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
             {
               icon: FileText,
               label: t('navigation.menu.chapterScript', 'Kịch bản Chương'),
-              href: `/workspaces/${workspaceId}/series/${seriesId}/script`,
+              href: productionHref,
+              isActive: isWriterScriptEditor,
             },
           ],
         },
@@ -694,7 +710,7 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
             {
               icon: LayoutTemplate,
               label: t('navigation.menu.artistDesk', 'Bàn vẽ truyện'),
-              href: `/workspaces/${workspaceId}/series/${seriesId}/artist`,
+              href: productionHref,
               isActive: location.pathname.includes('/artist'),
             },
             {
@@ -825,7 +841,16 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
         ],
       },
     ];
-  }, [t, workspaceId, seriesId, effectiveRole, chapterQuery, location.pathname]);
+  }, [
+    t,
+    workspaceId,
+    seriesId,
+    effectiveRole,
+    chapterQuery,
+    productionHref,
+    isWriterScriptEditor,
+    location.pathname,
+  ]);
 
   const handleNavClick = useCallback(
     (e: React.MouseEvent, href: string) => {
@@ -930,7 +955,7 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
               seriesId={seriesId}
               chapterId={chapterId}
               pathname={location.pathname}
-              userRole={currentUser.workspaceRole || currentUser.role}
+              userRole={currentUser.workspaceRole || currentUser.activeRoles?.[0] || currentUser.role}
               userName={currentUser.name}
               userInitials={currentUser.avatarInitials}
               workspaceName={activeWorkspace?.name}

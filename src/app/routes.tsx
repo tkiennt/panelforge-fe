@@ -679,6 +679,11 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
   const navigate = useNavigate();
   const location = useLocation();
 
+  const seriesRole = resolveCurrentWorkspaceRole(
+    currentWorkspaceRole,
+    activeProjectRoles,
+    currentRole,
+  );
   const appCurrentUser = {
     name:
       currentUserInfo?.name ||
@@ -1160,11 +1165,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                 <Route
                   path='production'
                   element={
-                    resolveCurrentWorkspaceRole(
-                      currentWorkspaceRole,
-                      activeProjectRoles,
-                      currentRole,
-                    ) === 'LETTERER' ? (
+                    seriesRole === 'LETTERER' ? (
                       <RequireWorkspaceRole
                         allowedRoles={['LETTERER']}
                         currentWorkspaceRole={currentWorkspaceRole}
@@ -1173,11 +1174,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                       >
                         <LettererChapterProductionView />
                       </RequireWorkspaceRole>
-                    ) : resolveCurrentWorkspaceRole(
-                        currentWorkspaceRole,
-                        activeProjectRoles,
-                        currentRole,
-                      ) === 'EDITOR' ? (
+                    ) : seriesRole === 'EDITOR' ? (
                       <RequireWorkspaceRole
                         allowedRoles={['EDITOR']}
                         currentWorkspaceRole={currentWorkspaceRole}
@@ -1189,6 +1186,19 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                           activeProjectRoles={activeProjectRoles}
                           currentRole={currentRole}
                         />
+                      </RequireWorkspaceRole>
+                    ) : seriesRole === 'WRITER' || seriesRole === 'ARTIST' ? (
+                      <RequireWorkspaceRole
+                        allowedRoles={['WRITER', 'ARTIST']}
+                        currentWorkspaceRole={currentWorkspaceRole}
+                        currentRole={currentRole}
+                        activeRoles={activeProjectRoles}
+                      >
+                        {seriesRole === 'WRITER' ? (
+                          <ScriptChapterSelectionView onShowToast={showToast} workspaceRole='WRITER' />
+                        ) : (
+                          <ArtistChapterSelectionView onShowToast={showToast} />
+                        )}
                       </RequireWorkspaceRole>
                     ) : (
                       <ProductionRoleDispatcher
@@ -1772,7 +1782,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                     ) === 'LETTERER' ? (
                       <LettererDeskRedirect />
                     ) : (
-                      <ArtistDeskView workspaceRole={currentWorkspaceRole} />
+                      <ArtistDeskView workspaceRole={seriesRole} />
                     )
                   }
                 />
@@ -1850,7 +1860,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                     <ScriptEditorView
                       currentUserId={currentUserInfo?.id}
                       onShowToast={showToast}
-                      workspaceRole={currentWorkspaceRole}
+                      workspaceRole={seriesRole}
                     />
                   }
                 />

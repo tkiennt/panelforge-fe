@@ -784,7 +784,7 @@ export function AppShell({
               {
                 icon: FileText,
                 label: t('navigation.menu.chapterScript', 'Kịch bản Chương'),
-                href: `/workspaces/${workspaceId}/series/${seriesId}/script`,
+                href: buildChapterProductionUrl(workspaceId!, seriesId!),
               },
             ],
           },
@@ -855,7 +855,7 @@ export function AppShell({
               {
                 icon: LayoutTemplate,
                 label: t('navigation.menu.artistDesk', 'Bàn vẽ truyện'),
-                href: `/workspaces/${workspaceId}/series/${seriesId}/artist`,
+                href: buildChapterProductionUrl(workspaceId!, seriesId!),
               },
               {
                 icon: FileText,
