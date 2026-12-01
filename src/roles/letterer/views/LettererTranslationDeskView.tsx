@@ -35,9 +35,19 @@ import {
   measureCell,
   measureCellCached,
   pageTerminology,
+  submitBlockOf,
   type CellFit,
+  type SubmitBlock,
   type TranslationCell,
 } from '@/roles/letterer/lib/translationCells';
+
+const SUBMIT_BLOCK_KEY: Record<Exclude<SubmitBlock, 'untranslated'>, string> = {
+  saving: 'production.lettererLoc.blockSaving',
+  saveError: 'production.lettererLoc.blockSaveError',
+  conflict: 'production.lettererLoc.blockConflict',
+  overflow: 'production.lettererLoc.blockOverflow',
+  stale: 'production.lettererLoc.blockStale',
+};
 import {
   LettererDeskShell,
   type LettererDeskPageItem,
@@ -379,20 +389,19 @@ export default function LettererTranslationDeskView() {
   const overflowCount = cells.filter((c) => fits.get(c.key)?.overflow).length;
   const staleCount = cells.filter((c) => c.element.isSourceChanged).length;
   const conflictCount = cells.filter((c) => desk.conflicts[c.key]).length;
+  const submitBlock = submitBlockOf({
+    saveKind: saveState.kind,
+    conflicts: conflictCount,
+    untranslated: untranslatedCount,
+    overflow: overflowCount,
+    stale: staleCount,
+  });
   const submitBlockedReason =
-    saveState.kind === 'saving'
-      ? t('production.lettererLoc.blockSaving')
-      : saveState.kind === 'error'
-        ? t('production.lettererLoc.blockSaveError')
-        : conflictCount > 0
-          ? t('production.lettererLoc.blockConflict')
-          : untranslatedCount > 0
-            ? t('production.lettererLoc.blockUntranslated', { n: untranslatedCount })
-            : overflowCount > 0
-              ? t('production.lettererLoc.blockOverflow')
-              : staleCount > 0
-                ? t('production.lettererLoc.blockStale')
-                : null;
+    submitBlock === null
+      ? null
+      : submitBlock === 'untranslated'
+        ? t('production.lettererLoc.blockUntranslated', { n: untranslatedCount })
+        : t(SUBMIT_BLOCK_KEY[submitBlock]);
 
   const runPageAction = async (action: 'submit' | 'recall') => {
     if (!page) return;
