@@ -20,6 +20,7 @@ import { ReaderLayout } from '@/roles/reader/layout/ReaderLayout';
 import { getRoleDefaultPath } from '@/roles/roles';
 import {
   buildEditorProductionUrl,
+  buildLettererDeskUrl,
   buildRoleChapterReaderUrl,
   buildSeriesReaderUrl,
   type StudioReaderRole,
@@ -293,9 +294,22 @@ const ArtistDeskView = lazy(() =>
   import('@/roles/artist/views/ArtistDeskView').then((m) => ({ default: m.ArtistDeskView })),
 );
 const LettererDeskView = lazy(() => import('@/roles/letterer/views/LettererDeskView'));
-const LettererTranslationDeskView = lazy(
-  () => import('@/roles/letterer/views/LettererTranslationDeskView'),
-);
+
+function LettererTranslationRedirect() {
+  const { workspaceId = '', seriesId = '', chapterId = '', lang } = useParams();
+  const [searchParams] = useSearchParams();
+  const page = Number(searchParams.get('page'));
+  return (
+    <Navigate
+      replace
+      to={buildLettererDeskUrl(workspaceId, seriesId, {
+        chapterId,
+        lang,
+        page: Number.isInteger(page) && page > 0 ? page : null,
+      })}
+    />
+  );
+}
 const TranslationDeskView = lazy(
   () => import('@/shared/features/language-edition/TranslationDeskView'),
 );
@@ -1849,7 +1863,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                       activeProjectRoles,
                       currentRole,
                     ) === 'LETTERER' ? (
-                      <LettererTranslationDeskView />
+                      <LettererTranslationRedirect />
                     ) : (
                       <TranslationDeskView
                         workspaceRole={currentWorkspaceRole}

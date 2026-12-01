@@ -58,6 +58,7 @@ import {
   type ChapterSearchHit,
   type TranslationCellHandlers,
 } from '@/roles/letterer/components/TranslationCellList';
+import type { LettererModeProps } from './LettererDeskView';
 
 const ZOOM_STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 const LETTER_MODE = 'letter';
@@ -91,24 +92,27 @@ function useStableHandlers<T extends Record<string, (...args: never[]) => unknow
   );
 }
 
-/** L12 · Bàn dịch của Letterer: vỏ bàn chữ chung, lớp bản dịch theo trang, nộp từng trang (QĐ 9). */
-export default function LettererTranslationDeskView() {
+/** Chế độ dịch trong bàn Letterer, dùng lớp bản dịch và nộp theo trang. */
+export default function LettererTranslationMode({
+  chapterId,
+  lang: requestedLanguage,
+  zoom,
+  setZoom,
+  selectMode,
+}: LettererModeProps & { chapterId: string; lang: string }) {
   const { t, lang: uiLang } = useTranslation();
   const navigate = useNavigate();
   const toast = useToast();
   const queryClient = useQueryClient();
   const shortcutsId = useId();
-  const {
-    workspaceId = '',
-    seriesId = '',
-    chapterId = '',
-    lang = '',
-  } = useParams<{ workspaceId: string; seriesId: string; chapterId: string; lang: string }>();
+  const { workspaceId = '', seriesId = '' } = useParams<{
+    workspaceId: string;
+    seriesId: string;
+  }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const pageParam = Number(searchParams.get('page'));
   const pageNumber = Number.isInteger(pageParam) && pageParam > 0 ? pageParam : null;
 
-  const [zoom, setZoom] = useState(1);
   const [sideBySide, setSideBySide] = useState(false);
   const [showSourceText, setShowSourceText] = useState(false);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
@@ -126,8 +130,9 @@ export default function LettererTranslationDeskView() {
 
   const frame = useLettererDeskFrame(workspaceId, seriesId, chapterId);
   const myEdition = frame.chapterEditions.find(
-    (ed) => ed.languageCode.toLowerCase() === lang.toLowerCase(),
+    (ed) => ed.languageCode.toLowerCase() === requestedLanguage.toLowerCase(),
   );
+  const lang = myEdition?.languageCode ?? requestedLanguage;
   /** `GET /me/edition-tasks` chỉ trả ấn bản giao cho tôi: có ấn bản ở đây = người được giao. */
   const isAssignee = Boolean(myEdition);
   const desk = useTranslationDesk({
@@ -352,31 +357,16 @@ export default function LettererTranslationDeskView() {
     [frame.chapterEditions, uiLang, t],
   );
 
-  const pageQuery = page ? `page=${page.pageNumber}` : '';
-  const selectMode = (mode: string) => {
+  const changeMode = (mode: string) => {
     if (mode === lang) return;
     void desk
       .flushAll()
-      .then(() =>
-        navigate(
-          mode === LETTER_MODE
-            ? buildSeriesPath(
-                workspaceId,
-                seriesId,
-                `letterer/desk?chapter=${chapterId}${pageQuery ? `&${pageQuery}` : ''}`,
-              )
-            : buildSeriesPath(
-                workspaceId,
-                seriesId,
-                `chapters/${chapterId}/translate/${mode}${pageQuery ? `?${pageQuery}` : ''}`,
-              ),
-        ),
-      );
+      .then(() => selectMode(mode, chapterId, page?.pageNumber ?? pageNumber));
   };
   const selectChapter = (id: string) =>
     void desk
       .flushAll()
-      .then(() => navigate(buildSeriesPath(workspaceId, seriesId, `letterer/desk?chapter=${id}`)));
+      .then(() => selectMode(LETTER_MODE, id));
   const exit = () =>
     void desk
       .flushAll()
@@ -824,7 +814,7 @@ export default function LettererTranslationDeskView() {
         onSelectChapter={selectChapter}
         modes={modes}
         mode={lang}
-        onSelectMode={selectMode}
+        onSelectMode={changeMode}
         headerActions={headerActions}
         onOpenHistory={() => setIsHistoryOpen(true)}
         pages={pageItems}

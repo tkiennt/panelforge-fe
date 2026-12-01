@@ -306,7 +306,10 @@ export function useLettererTodos(workspaceId: string): UseLettererTodosResult {
 
       if (ed.status === 'Draft') {
         draftEditionsCount++;
-        const targetUrl = `/workspaces/${workspaceId}/series/${ed.seriesId}/chapters/${ed.chapterId}/translate/${ed.languageCode}`;
+        const targetUrl = buildLettererDeskUrl(workspaceId, ed.seriesId, {
+          chapterId: ed.chapterId,
+          lang: ed.languageCode,
+        });
 
         if (ed.lastReviewComment) {
           const todo: LettererTodo = {

@@ -12,7 +12,7 @@ import {
   type PageTranslationStatus,
   type PageTranslationStatusDto,
 } from '@/services/chapter-edition.service';
-import { buildSeriesPath } from '@/app/routePaths';
+import { buildLettererDeskUrl } from '@/app/routePaths';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { Alert } from '@/shared/ui/Alert';
 import { Skeleton } from '@/shared/ui/Skeleton';
@@ -116,11 +116,11 @@ const EditionCard: React.FC<EditionCardProps> = ({
   const nextPage =
     pages.find((p) => p.status !== 'Approved' && p.status !== 'Submitted')?.pageNumber ??
     pages[0]?.pageNumber;
-  const deskUrl = `${buildSeriesPath(
-    workspaceId,
-    seriesId,
-    `chapters/${chapter.id}/translate/${languageCode}`,
-  )}${nextPage != null ? `?page=${nextPage}` : ''}`;
+  const deskUrl = buildLettererDeskUrl(workspaceId, seriesId, {
+    chapterId: chapter.id,
+    page: nextPage,
+    lang: languageCode,
+  });
 
   const submitBlockReason = (p: PageTranslationStatusDto): string | null => {
     if (p.translatedBalloons < p.totalBalloons)

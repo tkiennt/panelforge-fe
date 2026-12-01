@@ -43,15 +43,16 @@ export const buildArtistDeskUrl = (
 /** Mẫu route của bàn chữ Letterer (L09), dùng với `matchPath`. */
 export const LETTERER_DESK_ROUTE = '/workspaces/:workspaceId/series/:seriesId/letterer/desk';
 
-/** Bàn chữ Letterer (L09): `letterer/desk?chapter=&page=` — `page` là số trang. */
+/** Bàn chữ Letterer. `page` là số trang, `lang` mở chế độ dịch. */
 export const buildLettererDeskUrl = (
   workspaceId: string,
   seriesId: string,
-  params: { chapterId: string; page?: number | null; pageId?: string | null },
+  params: { chapterId: string; page?: number | null; pageId?: string | null; lang?: string },
 ): string => {
   const query = new URLSearchParams({ chapter: params.chapterId });
   if (params.pageId) query.set('pageId', params.pageId);
   if (params.page != null) query.set('page', String(params.page));
+  if (params.lang) query.set('lang', params.lang);
   return buildSeriesPath(workspaceId, seriesId, `letterer/desk?${query.toString()}`);
 };
 

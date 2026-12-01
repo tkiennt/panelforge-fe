@@ -37,6 +37,7 @@ import {
 } from '@/roles/letterer/components/LettererLetterPanels';
 import { LettererCellStatus } from '@/roles/letterer/components/LettererCellStatus';
 import type { LettererCrItem } from '@/roles/letterer/components/LettererChangeRequestList';
+import LettererTranslationMode from './LettererTranslationMode';
 
 const ZOOM_STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 const LETTER_MODE = 'letter';
@@ -47,8 +48,44 @@ export interface LettererDeskViewProps {
   workspaceRole?: string | null;
 }
 
-/** L09 · Bàn chữ của Letterer (BR-31): vỏ riêng, logic đặt chữ dùng chung với bàn vẽ Artist. */
-export default function LettererDeskView({ workspaceRole = 'LETTERER' }: LettererDeskViewProps) {
+/** Bàn Letterer dùng chung điểm vào cho đặt chữ và các ấn bản dịch. */
+export default function LettererDeskView(props: LettererDeskViewProps) {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const chapterId = searchParams.get('chapter') ?? searchParams.get('chapterId');
+  const editionLanguage = searchParams.get('lang');
+  const [zoom, setZoom] = useState(1);
+  const selectMode = (mode: string, chapter: string, page?: number | null) => {
+    const next = new URLSearchParams({ chapter });
+    if (page != null) next.set('page', String(page));
+    if (mode !== LETTER_MODE) next.set('lang', mode);
+    setSearchParams(next);
+  };
+  const modeProps = { zoom, setZoom, selectMode };
+
+  return chapterId && editionLanguage ? (
+    <LettererTranslationMode
+      key={`${chapterId}:${editionLanguage}`}
+      chapterId={chapterId}
+      lang={editionLanguage}
+      {...modeProps}
+    />
+  ) : (
+    <LettererLetterMode {...props} {...modeProps} />
+  );
+}
+
+export interface LettererModeProps {
+  zoom: number;
+  setZoom: React.Dispatch<React.SetStateAction<number>>;
+  selectMode: (mode: string, chapter: string, page?: number | null) => void;
+}
+
+function LettererLetterMode({
+  workspaceRole = 'LETTERER',
+  zoom,
+  setZoom,
+  selectMode,
+}: LettererDeskViewProps & LettererModeProps) {
   const { t, lang } = useTranslation();
   const navigate = useNavigate();
   const toast = useToast();
@@ -61,7 +98,6 @@ export default function LettererDeskView({ workspaceRole = 'LETTERER' }: Lettere
   const pageParam = Number(searchParams.get('page'));
   const pageNumber = Number.isInteger(pageParam) && pageParam > 0 ? pageParam : null;
 
-  const [zoom, setZoom] = useState(1);
   const [backgroundOpacity, setBackgroundOpacity] = useState(1);
   const [showKeepOut, setShowKeepOut] = useState(true);
   const [showPanelFrames, setShowPanelFrames] = useState(true);
@@ -228,14 +264,6 @@ export default function LettererDeskView({ workspaceRole = 'LETTERER' }: Lettere
     ],
     [data.chapterEditions, lang, t],
   );
-
-  const selectMode = (mode: string) => {
-    if (mode === LETTER_MODE || !chapterId) return;
-    const query = page ? `?page=${page.pageNumber}` : '';
-    navigate(
-      buildSeriesPath(workspaceId, seriesId, `chapters/${chapterId}/translate/${mode}${query}`),
-    );
-  };
 
   const selectChapter = (id: string) =>
     setSearchParams(new URLSearchParams({ chapter: id }), { replace: true });
@@ -603,7 +631,9 @@ export default function LettererDeskView({ workspaceRole = 'LETTERER' }: Lettere
         onSelectChapter={selectChapter}
         modes={modes}
         mode={LETTER_MODE}
-        onSelectMode={selectMode}
+        onSelectMode={(mode) => {
+          if (mode !== LETTER_MODE && chapterId) selectMode(mode, chapterId, page?.pageNumber);
+        }}
         headerActions={headerActions}
         onOpenHistory={() => setIsHistoryOpen(true)}
         pages={pageItems}

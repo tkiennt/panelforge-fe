@@ -1,7 +1,7 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, beforeAll } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { MemoryRouter, Routes, Route, useSearchParams } from 'react-router-dom';
+import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
 import LettererDeskView from './LettererDeskView';
 import { chapterService } from '@/services/chapter.service';
 import { pageService } from '@/services/page.service';
@@ -59,9 +59,9 @@ beforeAll(() => {
 
 const DESK_URL = '/workspaces/ws-1/series/series-1/letterer/desk?chapter=chap-1';
 
-const DummyTranslateTarget = () => {
-  const [params] = useSearchParams();
-  return <div data-testid='translate-target'>Page: {params.get('page')}</div>;
+const DeskLocation = () => {
+  const { pathname, search } = useLocation();
+  return <output data-testid='desk-location'>{pathname}{search}</output>;
 };
 
 const renderDesk = (role: string, url = DESK_URL) =>
@@ -73,11 +73,12 @@ const renderDesk = (role: string, url = DESK_URL) =>
         <Routes>
           <Route
             path='/workspaces/:workspaceId/series/:seriesId/letterer/desk'
-            element={<LettererDeskView workspaceRole={role} />}
-          />
-          <Route
-            path='/workspaces/:workspaceId/series/:seriesId/chapters/:chapterId/translate/:mode'
-            element={<DummyTranslateTarget />}
+            element={
+              <>
+                <DeskLocation />
+                <LettererDeskView workspaceRole={role} />
+              </>
+            }
           />
         </Routes>
       </MemoryRouter>
@@ -108,6 +109,8 @@ describe('LettererDeskView', () => {
       readingDirection: 'RightToLeft',
     } as any);
     vi.mocked(chapterEditionService.getMyEditionTasks).mockResolvedValue([]);
+    vi.mocked(chapterEditionService.getEditionPages).mockResolvedValue([]);
+    vi.mocked(chapterEditionService.getPageArtUrl).mockResolvedValue(null);
     vi.mocked(bibleService.getSeriesBible).mockResolvedValue({ entries: [] } as any);
     vi.mocked(chapterCastService.getChapterCast).mockResolvedValue({ entities: [] } as any);
     vi.mocked(pipelineService.getSeriesPipeline).mockResolvedValue({
@@ -749,7 +752,7 @@ describe('LettererDeskView', () => {
     unmountWithdraw();
   });
 
-  it('chuyển sang chế độ dịch qua thanh chế độ giữ nguyên trang đang mở', async () => {
+  it('đổi giữa đặt chữ và dịch ngay tại bàn Letterer, giữ số trang và mức thu phóng', async () => {
     vi.mocked(chapterEditionService.getMyEditionTasks).mockResolvedValue([
       {
         id: 'ed-task-1',
@@ -760,6 +763,32 @@ describe('LettererDeskView', () => {
         status: 'InProgress',
       } as any,
     ]);
+    vi.mocked(chapterEditionService.getTranslationWorkspace).mockResolvedValue({
+      edition: {
+        id: 'ed-1',
+        chapterId: 'chap-1',
+        languageCode: 'en',
+        status: 'Draft',
+        isPaid: false,
+        priceVnd: 0,
+        freePreviewPages: 0,
+        version: 1,
+        createdAt: '2026-11-01T00:00:00Z',
+      },
+      originalLanguage: 'vi',
+      canEdit: true,
+      pages: [{
+        pageId: 'page-1',
+        pageNumber: 1,
+        widthPx: 1200,
+        heightPx: 1800,
+        canEdit: true,
+        sourceElements: [],
+        elements: [],
+        warnings: [],
+        untranslatedSourceElementIds: [],
+      }],
+    });
 
     renderDesk('LETTERER');
 
@@ -767,9 +796,21 @@ describe('LettererDeskView', () => {
       name: /Dịch · Tiếng Anh|Dịch · English/i,
     });
     expect(translateTab).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Phóng to/ }));
     fireEvent.click(translateTab);
 
-    expect(await screen.findByTestId('translate-target')).toHaveTextContent('Page: 1');
+    expect(await screen.findByRole('tab', { name: /Dịch · Tiếng Anh|Dịch · English/i, selected: true }))
+      .toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByTestId('desk-location')).toHaveTextContent(`${DESK_URL}&page=1&lang=en`);
+      expect(chapterEditionService.getTranslationWorkspace).toHaveBeenCalledWith('chap-1', 'en');
+    });
+    expect(await screen.findByText('125%')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'Đặt chữ' }));
+
+    expect(await screen.findByRole('tab', { name: 'Đặt chữ', selected: true }))
+      .toBeInTheDocument();
+    expect(screen.getByTestId('desk-location').textContent).toBe(`${DESK_URL}&page=1`);
   });
 
   it('bấm phím Esc bỏ chọn phần tử; phím tắt không chạy khi đang gõ hoặc IME', async () => {
