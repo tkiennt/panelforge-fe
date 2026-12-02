@@ -3484,7 +3484,7 @@
     "preDesc": "Chapter is in pre-production. Production must complete before post-production.",
     "viewPreBtn": "View pre-production",
     "inProductionDesc": "Production stages are in progress ({percent}% complete). Once all pages finish, the chapter moves to post-production.",
-    "viewPipelineBtn": "View pipeline",
+    "viewPipelineBtn": "View stage grid",
     "panelTitle": "Post-production Chapter {number}",
     "lockedStatus": "Locked",
     "readyStatus": "Ready for sign-off",

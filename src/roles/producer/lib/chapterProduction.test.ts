@@ -165,7 +165,7 @@ describe('chapterProduction lib (§3.11.1 & P01 §3)', () => {
   describe('getDefaultTabForPhase', () => {
     it('trả về đúng tab theo 4 giai đoạn', () => {
       expect(getDefaultTabForPhase('preProduction')).toBe('pre');
-      expect(getDefaultTabForPhase('production')).toBe('pipeline');
+      expect(getDefaultTabForPhase('production')).toBe('grid');
       expect(getDefaultTabForPhase('postProduction')).toBe('postproduction');
       expect(getDefaultTabForPhase('published')).toBe('read');
     });
@@ -187,10 +187,10 @@ describe('chapterProduction lib (§3.11.1 & P01 §3)', () => {
     const chapters = [chapPre, chapIn, chapPost, chapPub];
 
     it('vào từ nơi khác không chỉ tab: mặc định theo giai đoạn chương được chọn', () => {
-      // Không có tab, không có chapter -> chọn chương mặc định (in1) và tab mặc định (pipeline)
+      // Không có tab, không có chapter -> chọn chương mặc định (in1) và tab mặc định (grid)
       const res1 = resolveProductionSelection({ chapters });
       expect(res1.chapter?.chapter.id).toBe('in1');
-      expect(res1.tab).toBe('pipeline');
+      expect(res1.tab).toBe('grid');
 
       // Chỉ có chapter=pre1, không có tab -> tab mặc định của pre1 (pre)
       const res2 = resolveProductionSelection({ chapters, selectedChapterId: 'pre1' });
@@ -219,7 +219,7 @@ describe('chapterProduction lib (§3.11.1 & P01 §3)', () => {
       expect(res1.tab).toBe('grid');
       expect(res1.shouldClearPageAndStage).toBe(true);
 
-      // Đang ở tab pre, bấm sang chương Sản xuất (đã qua Tiền SX) -> chuyển sang tab mặc định của chương đó (pipeline)
+      // Đang ở tab pre, bấm sang chương Sản xuất (đã qua Tiền SX) -> chuyển sang tab mặc định của chương đó (grid)
       const res2 = resolveProductionSelection({
         chapters,
         selectedChapterId: 'pre1',
@@ -228,7 +228,7 @@ describe('chapterProduction lib (§3.11.1 & P01 §3)', () => {
         targetChapterId: 'in1',
       });
       expect(res2.chapter?.chapter.id).toBe('in1');
-      expect(res2.tab).toBe('pipeline');
+      expect(res2.tab).toBe('grid');
 
       // Đang ở tab pre, bấm sang chương Hậu kỳ -> chuyển sang postproduction
       const res3 = resolveProductionSelection({
@@ -255,7 +255,7 @@ describe('chapterProduction lib (§3.11.1 & P01 §3)', () => {
     });
 
     it('chọn trong “Đã phát hành”: giữ tab; nếu đang pre -> read', () => {
-      // Đang ở tab pipeline, chọn chương đã phát hành -> giữ tab pipeline
+      // Link cũ tab pipeline, chọn chương đã phát hành -> đổi sang tab grid
       const res1 = resolveProductionSelection({
         chapters,
         selectedChapterId: 'in1',
@@ -264,7 +264,7 @@ describe('chapterProduction lib (§3.11.1 & P01 §3)', () => {
         targetChapterId: 'pub1',
       });
       expect(res1.chapter?.chapter.id).toBe('pub1');
-      expect(res1.tab).toBe('pipeline');
+      expect(res1.tab).toBe('grid');
 
       // Đang ở tab pre, chọn chương đã phát hành -> chuyển sang tab read
       const res2 = resolveProductionSelection({

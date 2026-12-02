@@ -154,7 +154,7 @@ describe('PostProductionTab (§3.11.7 & P16/P19)', () => {
       expect(onNavigateTab).toHaveBeenCalledWith('pre');
     });
 
-    it('giai đoạn Sản xuất: hiện tiến độ các trang và nút Xem pipeline', async () => {
+    it('giai đoạn Sản xuất: hiện tiến độ các trang và nút Xem lưới công đoạn', async () => {
       const onNavigateTab = vi.fn();
       const chapterInfo = createChapterInfo({
         phase: 'production',
@@ -210,10 +210,10 @@ describe('PostProductionTab (§3.11.7 & P16/P19)', () => {
         ).toBeInTheDocument();
       });
 
-      const btn = screen.getByRole('button', { name: 'Xem pipeline' });
+      const btn = screen.getByRole('button', { name: 'Xem lưới công đoạn' });
       expect(btn).toBeInTheDocument();
       fireEvent.click(btn);
-      expect(onNavigateTab).toHaveBeenCalledWith('pipeline');
+      expect(onNavigateTab).toHaveBeenCalledWith('grid');
     });
   });
 

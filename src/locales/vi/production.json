@@ -3484,7 +3484,7 @@
     "preDesc": "Chương đang ở giai đoạn tiền sản xuất. Cần sản xuất xong trước khi chuyển sang hậu kỳ.",
     "viewPreBtn": "Xem tiền sản xuất",
     "inProductionDesc": "Các công đoạn sản xuất đang được tiến hành ({percent}% hoàn thành). Khi xong tất cả các trang sẽ chuyển sang hậu kỳ.",
-    "viewPipelineBtn": "Xem pipeline",
+    "viewPipelineBtn": "Xem lưới công đoạn",
     "panelTitle": "Hậu kỳ chương {number}",
     "lockedStatus": "Đã chốt",
     "readyStatus": "Sẵn sàng chốt",

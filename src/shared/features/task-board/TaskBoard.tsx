@@ -44,7 +44,6 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ scope, viewerRole }) => {
   const [searchParams, setSearchParams] = useSearchParams();
   const { t } = useBoardFormat();
   const [now] = useState(() => Date.now());
-  const [showApproved, setShowApproved] = useState(false);
   const [collapsedLanes, setCollapsedLanes] = useState<ReadonlySet<string>>(() => new Set());
   const [openTask, setOpenTask] = useState<{ key: string; opener: HTMLElement } | null>(null);
 
@@ -147,11 +146,6 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ scope, viewerRole }) => {
     () => applyFlags(selectFiltered, filters.flags, now),
     [selectFiltered, filters.flags, now],
   );
-  const shown = useMemo(
-    () => (showApproved ? visible : visible.filter((task) => task.columnId !== 'approved')),
-    [visible, showApproved],
-  );
-  const hiddenApproved = visible.length - shown.length;
 
   const flagCounts = useMemo(() => {
     if (data.isLoading) return null;
@@ -164,11 +158,11 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ scope, viewerRole }) => {
   }, [data.isLoading, selectFiltered, now]);
 
   const lanes = useMemo(
-    () => (group === 'none' ? null : groupTasks([...shown].sort(compareCell), group)),
-    [shown, group],
+    () => (group === 'none' ? null : groupTasks([...visible].sort(compareCell), group)),
+    [visible, group],
   );
   const boardTasks = useMemo(() => [...visible].sort(compareCell), [visible]);
-  const listTasks = useMemo(() => sortByDue(shown), [shown]);
+  const listTasks = useMemo(() => sortByDue(visible), [visible]);
 
   const laneLabel = (lane: BoardLane): React.ReactNode => {
     const task = lane.task;
@@ -180,15 +174,28 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ scope, viewerRole }) => {
             {task.seriesTitle}
           </span>
         );
-      case 'chapter': {
-        const chapter = task.chapterTitle
-          ? t('taskBoard.drawer.chapterTitled', {
-              chapter: task.chapterNumber,
-              title: task.chapterTitle,
-            })
-          : t('taskBoard.cell.chapter', { chapter: task.chapterNumber });
-        return showSeries ? `${task.seriesTitle} · ${chapter}` : chapter;
-      }
+      case 'chapter':
+        return (
+          <span className='inline-flex min-w-0 items-center gap-1.5'>
+            {showSeries && (
+              <>
+                <span
+                  className={cn('size-2 shrink-0 rounded-full', task.seriesColorClass)}
+                  aria-hidden='true'
+                />
+                <span className='font-medium text-stone-600 dark:text-stone-400'>
+                  {task.seriesTitle}
+                </span>
+              </>
+            )}
+            <span>{t('taskBoard.cell.chapter', { chapter: task.chapterNumber })}</span>
+            {task.chapterTitle && (
+              <span className='truncate font-medium text-stone-600 dark:text-stone-400'>
+                · {task.chapterTitle}
+              </span>
+            )}
+          </span>
+        );
       case 'assignee':
         return task.assigneeName ? (
           <span className='inline-flex items-center gap-1.5'>
@@ -234,7 +241,7 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ scope, viewerRole }) => {
   const canClear = hasActiveFilters(filters, scope);
   const allForbidden = data.forbiddenCount > 0 && data.forbiddenCount === data.series.length;
   const noTasksAtAll = !data.isLoading && data.tasks.length === 0;
-  const noMatches = !data.isLoading && data.tasks.length > 0 && shown.length === 0;
+  const noMatches = !data.isLoading && data.tasks.length > 0 && visible.length === 0;
 
   return (
     <div
@@ -355,49 +362,21 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ scope, viewerRole }) => {
           ) : noMatches ? (
             <EmptyState
               icon={<SearchX />}
-              title={
-                hiddenApproved > 0 && !canClear
-                  ? t('taskBoard.empty.onlyApproved')
-                  : t('taskBoard.empty.filteredTitle')
-              }
+              title={t('taskBoard.empty.filteredTitle')}
               action={
-                hiddenApproved > 0 || canClear ? (
-                  <div className='flex flex-wrap justify-center gap-2'>
-                    {hiddenApproved > 0 && (
-                      <Button onClick={() => setShowApproved(true)}>
-                        {t('taskBoard.empty.showApproved', { count: hiddenApproved })}
-                      </Button>
-                    )}
-                    {canClear && (
-                      <Button onClick={clearFilters}>{t('taskBoard.filters.clear')}</Button>
-                    )}
-                  </div>
+                canClear ? (
+                  <Button onClick={clearFilters}>{t('taskBoard.filters.clear')}</Button>
                 ) : undefined
               }
             />
           ) : view === 'list' ? (
-            <div className='flex flex-col gap-2'>
-              <div>
-                <Button
-                  size='sm'
-                  variant='ghost'
-                  aria-pressed={showApproved}
-                  onClick={() => setShowApproved((v) => !v)}
-                  data-testid='task-board-list-toggle-approved'
-                >
-                  {showApproved
-                    ? t('taskBoard.columns.hideApproved')
-                    : t('taskBoard.columns.showApproved')}
-                </Button>
-              </div>
-              <TaskBoardList
-                tasks={listTasks}
-                isLoading={data.isLoading}
-                now={now}
-                showSeries={showSeries}
-                onOpen={openDrawer}
-              />
-            </div>
+            <TaskBoardList
+              tasks={listTasks}
+              isLoading={data.isLoading}
+              now={now}
+              showSeries={showSeries}
+              onOpen={openDrawer}
+            />
           ) : (
             <TaskBoardColumns
               tasks={boardTasks}
@@ -405,8 +384,6 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ scope, viewerRole }) => {
               laneLabel={laneLabel}
               collapsedLanes={collapsedLanes}
               onToggleLane={toggleLane}
-              showApproved={showApproved}
-              onToggleApproved={() => setShowApproved((v) => !v)}
               isLoading={data.isLoading}
               now={now}
               showSeries={showSeries}

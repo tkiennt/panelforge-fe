@@ -32,16 +32,14 @@ import { ChapterHistoryDrawer } from './ChapterHistoryDrawer';
 import { PageNotesSection } from './PageNotesSection';
 import { ReadTab } from '@/shared/features/production/ReadTab';
 import { GridTab } from '@/shared/features/production/GridTab';
-import { PipelineTab } from '@/shared/features/production/PipelineTab';
 import { ChapterPicker, type ChapterPickerItem } from '@/shared/features/production/ChapterPicker';
 import { ChapterProvenanceModal } from '@/shared/features/provenance/ChapterProvenanceModal';
 import { computePhaseProgress, isChapterLocked, resolveChapterPhase } from './chapterPhaseUtils';
 
-export type ProductionTabId = 'script' | 'pipeline' | 'grid' | 'review' | 'read' | 'translations';
+export type ProductionTabId = 'script' | 'grid' | 'review' | 'read' | 'translations';
 
 const VALID_TABS: readonly ProductionTabId[] = [
   'script',
-  'pipeline',
   'grid',
   'review',
   'read',
@@ -232,7 +230,9 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
   }, [currentChapterPhase]);
 
   // Xác thực tab hợp lệ
-  const rawTabParam = searchParams.get('tab');
+  // Tab Pipeline đã gộp vào Lưới công đoạn; link cũ vẫn mở đúng chỗ.
+  const tabParam = searchParams.get('tab');
+  const rawTabParam = tabParam === 'pipeline' ? 'grid' : tabParam;
   const activeTab: ProductionTabId = useMemo(() => {
     if (rawTabParam && (VALID_TABS as readonly string[]).includes(rawTabParam)) {
       return rawTabParam as ProductionTabId;
@@ -481,7 +481,6 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
 
   const tabItems: SegTabItem[] = [
     { id: 'script', label: t('production.tabs.script', 'Kịch bản') },
-    { id: 'pipeline', label: t('production.tabs.pipeline', 'Pipeline') },
     { id: 'grid', label: t('production.tabs.grid', 'Lưới công đoạn') },
     { id: 'review', label: t('production.tabs.review', 'Duyệt trang') },
     { id: 'read', label: t('production.tabs.read', 'Đọc chương') },
@@ -772,28 +771,6 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
                 seriesId={seriesId}
                 currentUserId={me?.id}
                 isEditor={isEditorRole}
-              />
-            )}
-
-            {activeTab === 'pipeline' && (
-              <PipelineTab
-                chapterInfo={{
-                  chapter: selectedChapter,
-                  phase: currentChapterPhase,
-                  locked: isChapterLocked(selectedChapter.status),
-                }}
-                onNavigateTab={(tab, stageId) =>
-                  handleTabChange(tab === 'pre' ? 'script' : tab, stageId)
-                }
-                readOnly
-                taskGridQueryKey={['task-grid', selectedChapter.id]}
-                gateStageId={gate1StageId}
-                pipelineStages={{
-                  stages: seriesPipeline?.stages ?? [],
-                  isLoading: isPipelineLoading,
-                  isError: isPipelineError,
-                  onRetry: () => void refetchPipeline(),
-                }}
               />
             )}
 

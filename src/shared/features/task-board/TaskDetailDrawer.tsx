@@ -6,6 +6,7 @@ import { Alert, Badge, Button, Drawer } from '@/shared/ui';
 import { AvatarInitials } from '@/shared/ui/dashboard/AvatarInitials';
 import { DueChip } from './TaskCard';
 import type { BoardTask } from './taskBoardModel';
+import { StageBadge } from './StageBadge';
 import { STATUS_TONES, useBoardFormat } from './useBoardFormat';
 
 export interface TaskDetailDrawerProps {
@@ -44,12 +45,20 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
 
   if (!task) return null;
 
-  const gridUrl = buildChapterProductionUrl(workspaceId, task.seriesId, {
-    chapterId: task.chapterId,
-    tab: 'grid',
-    stage: task.pipelineStageId,
-  });
-  const canOpenReview = isEditor && task.columnId === 'review' && Boolean(task.pageId);
+  const isTranslation = Boolean(task.languageCode);
+  const gridUrl = isTranslation
+    ? buildChapterProductionUrl(workspaceId, task.seriesId, {
+        chapterId: task.chapterId,
+        tab: 'languages',
+        lang: task.languageCode,
+      })
+    : buildChapterProductionUrl(workspaceId, task.seriesId, {
+        chapterId: task.chapterId,
+        tab: 'grid',
+        stage: task.pipelineStageId,
+      });
+  const canOpenReview =
+    isEditor && !isTranslation && task.columnId === 'review' && Boolean(task.pageId);
   const reviewUrl = canOpenReview
     ? buildChapterProductionUrl(workspaceId, task.seriesId, {
         chapterId: task.chapterId,
@@ -57,7 +66,7 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
         pageId: task.pageId ?? undefined,
       })
     : null;
-  const canAssign = !isEditor && task.columnId === 'unassigned';
+  const canAssign = !isEditor && task.status === 'Unassigned';
 
   const milestones = [
     { key: 'readyAt', value: task.readyAt },
@@ -84,7 +93,9 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
             leadingIcon={<Grid3x3 className='size-4' />}
             onClick={() => go(gridUrl)}
           >
-            {t('taskBoard.drawer.openGrid')}
+            {isTranslation
+              ? t('taskBoard.drawer.openTranslations')
+              : t('taskBoard.drawer.openGrid')}
           </Button>
           {canAssign && (
             <Button
@@ -127,7 +138,10 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
           </Row>
           <Row label={t('taskBoard.drawer.stage')}>
             <span className='inline-flex flex-wrap items-center gap-1.5'>
-              {task.stageName}
+              <StageBadge
+                stageName={task.stageName}
+                kind={task.languageCode ? 'translate' : undefined}
+              />
               {task.isApprovalGate && (
                 <Badge tone='warning'>{t('taskBoard.drawer.approvalGate')}</Badge>
               )}

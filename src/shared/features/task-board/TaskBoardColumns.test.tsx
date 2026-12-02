@@ -1,0 +1,122 @@
+import React from 'react';
+import { describe, expect, it, vi } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
+import { I18nProvider } from '@/lib/i18n';
+import { TaskBoardColumns } from './TaskBoardColumns';
+import { columnOf, groupTasks, type BoardTask } from './taskBoardModel';
+
+const makeTask = (over: Partial<BoardTask>): BoardTask => {
+  const status = over.status ?? 'InProgress';
+  const task: BoardTask = {
+    taskId: 't-1',
+    chapterId: 'c-1',
+    chapterNumber: 1,
+    chapterTitle: 'Khởi đầu',
+    pageId: 'p-1',
+    pageNumber: 1,
+    pipelineStageId: 's-1',
+    stageName: 'Pencil',
+    stageOrder: 1,
+    isApprovalGate: false,
+    status,
+    assigneeUserId: 'u-1',
+    assigneeName: 'Chloe Artist',
+    isOverdue: false,
+    openChangeRequests: 0,
+    isInputOutdated: false,
+    seriesId: 'ser-1',
+    seriesTitle: 'Dragonball',
+    seriesColorClass: 'bg-orange-500',
+    columnId: 'pencil',
+    ...over,
+  };
+  return { ...task, columnId: columnOf(task) };
+};
+
+const renderBoard = (tasks: BoardTask[]) =>
+  render(
+    <I18nProvider>
+      <TaskBoardColumns
+        tasks={tasks}
+        lanes={groupTasks(tasks, 'chapter')}
+        laneLabel={(lane) => `Ch.${lane.task.chapterNumber}`}
+        collapsedLanes={new Set()}
+        onToggleLane={vi.fn()}
+        isLoading={false}
+        now={Date.now()}
+        showSeries={false}
+        onOpen={vi.fn()}
+      />
+    </I18nProvider>,
+  );
+
+describe('TaskBoardColumns', () => {
+  it('thẻ việc hiện badge trạng thái và badge công đoạn có màu theo loại công đoạn', () => {
+    renderBoard([
+      makeTask({ taskId: 't-1', stageName: 'Pencil', status: 'InProgress' }),
+      makeTask({ taskId: 't-2', stageName: 'Letter', status: 'Submitted' }),
+    ]);
+
+    const pencil = screen.getByTestId('task-card-t-1');
+    expect(within(pencil).getByTestId('task-card-status-t-1')).toHaveTextContent('Đang làm');
+    expect(within(pencil).getByText('Pencil').closest('[data-stage-kind]')).toHaveAttribute(
+      'data-stage-kind',
+      'pencil',
+    );
+
+    const letter = screen.getByTestId('task-card-t-2');
+    expect(within(letter).getByTestId('task-card-status-t-2')).toHaveTextContent('Đã nộp');
+    expect(within(letter).getByText('Letter').closest('[data-stage-kind]')).toHaveAttribute(
+      'data-stage-kind',
+      'letter',
+    );
+  });
+
+  it('cột là công đoạn; việc đã nộp vào Kiểm duyệt, việc dịch vào Translate', () => {
+    renderBoard([
+      makeTask({ taskId: 't-1', stageName: 'Ink', status: 'InProgress' }),
+      makeTask({ taskId: 't-2', stageName: 'Color', status: 'Submitted' }),
+      makeTask({
+        taskId: 't-3',
+        stageName: 'Translate · EN',
+        status: 'Assigned',
+        languageCode: 'en',
+      }),
+    ]);
+
+    const headers = screen.getAllByTestId(/^task-board-column-/).map((el) => el.textContent);
+    expect(headers.map((h) => h?.replace(/\d+$/, ''))).toEqual([
+      'Pencil',
+      'Ink',
+      'Color',
+      'Letter',
+      'Translate',
+      'Kiểm duyệt',
+    ]);
+    expect(screen.getByTestId('task-board-count-ink')).toHaveTextContent('1');
+    expect(screen.getByTestId('task-board-count-color')).toHaveTextContent('0');
+    expect(screen.getByTestId('task-board-count-review')).toHaveTextContent('1');
+    expect(screen.getByTestId('task-board-count-translate')).toHaveTextContent('1');
+    expect(
+      within(screen.getByTestId('task-card-t-3'))
+        .getByText('Translate · EN')
+        .closest('[data-stage-kind]'),
+    ).toHaveAttribute('data-stage-kind', 'translate');
+  });
+
+  it('mỗi chương là một khối riêng, có tóm tắt số việc theo trạng thái', () => {
+    renderBoard([
+      makeTask({ taskId: 't-1', chapterId: 'c-1', chapterNumber: 1, status: 'InProgress' }),
+      makeTask({ taskId: 't-2', chapterId: 'c-1', chapterNumber: 1, status: 'InProgress' }),
+      makeTask({ taskId: 't-3', chapterId: 'c-4', chapterNumber: 4, status: 'Submitted' }),
+    ]);
+
+    const ch1 = screen.getByTestId('task-board-lane-section-c-1');
+    expect(within(ch1).getByText('2', { selector: 'li span' })).toBeInTheDocument();
+    expect(within(ch1).getAllByTestId(/^task-card-t-/)).toHaveLength(2);
+
+    const ch4 = screen.getByTestId('task-board-lane-section-c-4');
+    expect(within(ch4).getByRole('list')).toHaveTextContent('1Đã nộp');
+    expect(within(ch4).getAllByTestId(/^task-card-t-/)).toHaveLength(1);
+  });
+});
