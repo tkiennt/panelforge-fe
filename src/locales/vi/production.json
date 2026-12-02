@@ -3991,7 +3991,6 @@
     "writerHint": "khoá kịch bản để chương được chuyển sang sản xuất",
     "openArtistDesk": "Mở bàn vẽ · Trang {page}",
     "openScriptEditor": "Mở soạn kịch bản",
-    "fixWithoutCr": "Trang {pages} bị trả về cần sửa nhưng chưa kèm ghi chú. Mở bàn vẽ để xem bình luận trên trang.",
     "writer": {
       "scriptState": "Kịch bản",
       "frozen": "Đã khoá",

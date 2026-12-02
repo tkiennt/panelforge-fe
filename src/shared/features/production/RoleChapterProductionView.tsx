@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { ArrowRight, ChevronDown, FileText, History } from 'lucide-react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { chapterService, type ChapterDto } from '@/services/chapter.service';
@@ -18,7 +19,7 @@ import type { StageTaskDto, TaskGridDto } from '@/types';
 import { PageHeader } from '@/shared/ui/Surface';
 import { SegTabs, type SegTabItem } from '@/shared/ui/dashboard/SegTabs';
 import { PhasePill } from '@/shared/ui/dashboard/PhasePill';
-import { formatDate, formatPageRange } from '@/shared/ui/dashboard/format';
+import { formatDate } from '@/shared/ui/dashboard/format';
 import { toneTokens } from '@/shared/ui/dashboard/statusTokens';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { Alert } from '@/shared/ui/Alert';
@@ -79,7 +80,7 @@ const isRoleLot = (role: ProductionRole, lot: { assignedRole: string; stageName:
  * thẻ chương → stepper công đoạn → việc của bạn theo trang + yêu cầu sửa. Bàn làm việc giữ nguyên.
  */
 export const RoleChapterProductionView: React.FC<{ role: ProductionRole }> = ({ role }) => {
-  const { t, lang } = useTranslation();
+  const { t } = useTranslation();
   const { workspaceId = '', seriesId = '' } = useParams<{
     workspaceId: string;
     seriesId: string;
@@ -417,6 +418,7 @@ export const RoleChapterProductionView: React.FC<{ role: ProductionRole }> = ({ 
     pagesByState.get('doing')?.[0] ??
     pagesByState.get('ready')?.[0];
   const fixPages = pagesByState.get('fix') ?? [];
+  const pendingCount = selectedChapter ? (countsByChapter[selectedChapter.id] ?? 0) : 0;
 
   const renderArtistWork = (chapter: ChapterDto) => {
     if (phase === 'preProduction') {
@@ -462,39 +464,34 @@ export const RoleChapterProductionView: React.FC<{ role: ProductionRole }> = ({ 
             )}
           </p>
         ) : (
-          <div className='grid grid-cols-[repeat(auto-fit,minmax(110px,1fr))] gap-2'>
+          <ul className='flex flex-wrap gap-x-4 gap-y-2 border-y border-stone-200 py-2.5'>
             {STATE_ORDER.map((state) => {
-              const pages = pagesByState.get(state) ?? [];
+              const count = pagesByState.get(state)?.length ?? 0;
               return (
-                <div
-                  key={state}
-                  className='rounded-lg border border-stone-200/80 bg-stone-50/60 p-2.5'
-                >
-                  <div className='flex items-center gap-1.5 text-xs font-semibold text-stone-600'>
-                    <span
-                      className={cn('size-2 rounded-full', toneTokens[STATE_TONE[state]].dot)}
-                      aria-hidden='true'
-                    />
-                    {stateLabel[state]}
-                  </div>
-                  <div className='mt-1 text-xl font-bold text-stone-900'>{pages.length}</div>
-                  <div className='truncate text-xs text-stone-500'>
-                    {pages.length > 0 ? formatPageRange(pages, lang) : '—'}
-                  </div>
-                </div>
+                <li key={state} className='flex items-center gap-1.5 text-xs text-stone-600'>
+                  <span
+                    className={cn(
+                      'size-2 shrink-0 rounded-full',
+                      toneTokens[count ? STATE_TONE[state] : 'todo'].dot,
+                    )}
+                    aria-hidden='true'
+                  />
+                  {stateLabel[state]}
+                  <strong className='tabular-nums text-stone-900'>{count}</strong>
+                </li>
               );
             })}
-          </div>
+          </ul>
         )}
         <div className='space-y-2'>
           <p className='text-xs text-stone-500'>
             {t('production.roleProduction.stripHint', 'Bấm một trang để mở bàn vẽ tại trang đó')}
           </p>
-          <div className='flex flex-wrap gap-1.5'>
+          <div className='grid grid-cols-[repeat(auto-fill,minmax(min(100%,9rem),1fr))] gap-2'>
             {pageStates.map((p) => {
-              const label = p.state
-                ? stateLabel[p.state]
-                : t('production.roleProduction.noTask', 'Không có việc của bạn');
+              const label = !p.state
+                ? t('production.roleProduction.noTask', 'Không có việc của bạn')
+                : stateLabel[p.state];
               const canOpen = p.isMine && p.state !== null && p.state !== 'locked';
               const title = t(
                 'production.lettererLetter.pageTitle',
@@ -510,19 +507,26 @@ export const RoleChapterProductionView: React.FC<{ role: ProductionRole }> = ({ 
                   aria-label={title}
                   onClick={() => navigate(deskUrl(p.pageNumber))}
                   className={cn(
-                    'flex w-9 flex-col items-center gap-1 rounded-md border bg-white px-1 py-1 text-xs font-semibold text-stone-800',
-                    p.state === 'locked' ? 'border-dashed border-stone-300' : 'border-stone-200/80',
-                    canOpen ? 'hover:border-orange-400' : 'cursor-default opacity-70',
+                    'flex min-w-0 flex-col items-start gap-2 rounded-lg border p-2.5 text-left text-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500',
+                    p.pageNumber === firstPage
+                      ? 'border-orange-300 bg-orange-50'
+                      : 'border-stone-200 bg-white',
+                    canOpen
+                      ? 'cursor-pointer hover:border-orange-400 hover:bg-orange-50'
+                      : 'border-dashed bg-stone-50',
                   )}
                 >
-                  {p.pageNumber}
-                  <span
-                    className={cn(
-                      'h-1 w-full rounded-full',
-                      p.state ? toneTokens[STATE_TONE[p.state]].dot : toneTokens.todo.dot,
+                  <span className='flex w-full items-center gap-1.5 font-semibold text-stone-900'>
+                    <FileText className='size-3.5 shrink-0 text-stone-500' aria-hidden='true' />
+                    {t('production.lettererDesk.pageHeading', { page: p.pageNumber })}
+                    {canOpen && (
+                      <ArrowRight
+                        className='ml-auto size-3.5 shrink-0 text-stone-500'
+                        aria-hidden='true'
+                      />
                     )}
-                    aria-hidden='true'
-                  />
+                  </span>
+                  <span className='text-stone-600'>{label}</span>
                 </button>
               );
             })}
@@ -564,23 +568,18 @@ export const RoleChapterProductionView: React.FC<{ role: ProductionRole }> = ({ 
     ] as const;
     return (
       <>
-        <div className='grid grid-cols-[repeat(auto-fit,minmax(110px,1fr))] gap-2'>
+        <ul className='flex flex-wrap gap-x-4 gap-y-2 border-y border-stone-200 py-2.5'>
           {cells.map((cell) => (
-            <div
-              key={cell.key}
-              className='rounded-lg border border-stone-200/80 bg-stone-50/60 p-2.5'
-            >
-              <div className='flex items-center gap-1.5 text-xs font-semibold text-stone-600'>
-                <span
-                  className={cn('size-2 rounded-full', toneTokens[cell.tone].dot)}
-                  aria-hidden='true'
-                />
-                {cell.label}
-              </div>
-              <div className='mt-1 text-xl font-bold text-stone-900'>{cell.value}</div>
-            </div>
+            <li key={cell.key} className='flex items-center gap-1.5 text-xs text-stone-600'>
+              <span
+                className={cn('size-2 shrink-0 rounded-full', toneTokens[cell.tone].dot)}
+                aria-hidden='true'
+              />
+              {cell.label}
+              <strong className='tabular-nums text-stone-900'>{cell.value}</strong>
+            </li>
           ))}
-        </div>
+        </ul>
         <div className='flex flex-wrap gap-2'>
           <Button
             size='sm'
@@ -606,7 +605,7 @@ export const RoleChapterProductionView: React.FC<{ role: ProductionRole }> = ({ 
   const renderWork = (chapter: ChapterDto) => {
     const canOpenDesk = isArtist ? phase === 'production' && firstPage != null : true;
     return (
-      <div className='grid grid-cols-1 items-start gap-4 min-[1101px]:grid-cols-[1fr_320px]'>
+      <div className='grid grid-cols-1 items-start gap-4 min-[1101px]:grid-cols-[minmax(0,1fr)_18rem]'>
         <section className='space-y-4 rounded-xl border border-stone-200/80 bg-white p-4'>
           <div className='flex flex-wrap items-start justify-between gap-3'>
             <div>
@@ -639,6 +638,7 @@ export const RoleChapterProductionView: React.FC<{ role: ProductionRole }> = ({ 
               <Button
                 size='sm'
                 variant='primary'
+                trailingIcon={<ArrowRight className='size-4' aria-hidden='true' />}
                 onClick={() => navigate(deskUrl(firstPage ?? null))}
               >
                 {isArtist
@@ -684,9 +684,8 @@ export const RoleChapterProductionView: React.FC<{ role: ProductionRole }> = ({ 
               emptyText={
                 fixPages.length > 0
                   ? t(
-                      'production.roleProduction.fixWithoutCr',
-                      { pages: fixPages.join(', ') },
-                      `Trang ${fixPages.join(', ')} bị trả về cần sửa nhưng chưa kèm ghi chú. Mở bàn vẽ để xem bình luận trên trang.`,
+                      'production.lettererLetter.fixWithoutNotes',
+                      'Có trang cần sửa. Chưa có ghi chú sửa được gửi kèm.',
                     )
                   : undefined
               }
@@ -741,10 +740,10 @@ export const RoleChapterProductionView: React.FC<{ role: ProductionRole }> = ({ 
       />
 
       {selectedChapter && (
-        <section className='space-y-4 rounded-2xl border border-stone-200/80 bg-white p-4 shadow-xs sm:p-5'>
+        <section className='min-w-0 space-y-4 rounded-2xl border border-stone-200/80 bg-white p-4 shadow-xs sm:p-5'>
           <div className='flex flex-wrap items-center justify-between gap-3'>
             <div className='flex min-w-0 flex-wrap items-center gap-2.5'>
-              <h2 className='text-base font-bold text-stone-900'>
+              <h2 className='text-lg font-bold text-stone-900'>
                 Ch.{selectedChapter.chapterNumber} ·{' '}
                 {selectedChapter.title ||
                   t(
@@ -768,31 +767,57 @@ export const RoleChapterProductionView: React.FC<{ role: ProductionRole }> = ({ 
                   )}`}
               </span>
             </div>
-            <div className='flex flex-wrap items-center gap-3'>
-              <Button variant='secondary' size='sm' onClick={() => setIsHistoryOpen(true)}>
-                {t('production.historyButton', 'Lịch sử')}
-              </Button>
-              <SegTabs
-                items={tabItems}
-                value={activeTab}
-                onChange={(id) => setParams({ tab: id })}
-                aria-label={t('production.segTabsAria', 'Phân đoạn sản xuất chương')}
-              />
-            </div>
+            {visibleChapters.length === 1 && pendingCount > 0 && (
+              <span className='rounded-full bg-orange-50 px-2.5 py-1 text-xs font-semibold text-orange-800'>
+                {t('production.lettererProduction.myWorkCount', { count: pendingCount })}
+              </span>
+            )}
+          </div>
+          <div className='flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 pb-3'>
+            <SegTabs
+              items={tabItems}
+              value={activeTab}
+              onChange={(id) => setParams({ tab: id })}
+              aria-label={t('production.segTabsAria', 'Phân đoạn sản xuất chương')}
+            />
+            <Button
+              variant='secondary'
+              size='sm'
+              leadingIcon={<History className='size-4' aria-hidden='true' />}
+              onClick={() => setIsHistoryOpen(true)}
+            >
+              {t('production.historyButton', 'Lịch sử')}
+            </Button>
           </div>
 
-          {pipelineQuery.isLoading || (phase !== 'preProduction' && taskGridQuery.isLoading) ? (
-            <Skeleton className='h-14 w-full rounded-lg' />
-          ) : (
-            <ChapterStageStepper
-              phase={phase}
-              isScriptFrozen={
-                Boolean(selectedChapter.isScriptFrozen) || selectedChapter.scriptStatus === 'Frozen'
-              }
-              stages={stepperStages}
-              gateStageId={gateStageId}
-              tasks={taskGrid?.tasks ?? []}
-            />
+          {activeTab !== 'pipe' && (
+            <details className='group rounded-lg border border-stone-200 bg-stone-50/70'>
+              <summary className='flex cursor-pointer list-none items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold text-stone-700 focus-visible:outline-2 focus-visible:outline-orange-500 [&::-webkit-details-marker]:hidden'>
+                <ChevronDown
+                  className='size-4 transition-transform group-open:rotate-180'
+                  aria-hidden='true'
+                />
+                {t('production.stageStepper.aria', 'Công đoạn của chương')}
+              </summary>
+              <div className='px-3 pb-2'>
+                {pipelineQuery.isLoading ||
+                (phase !== 'preProduction' && taskGridQuery.isLoading) ? (
+                  <Skeleton className='h-14 w-full rounded-lg' />
+                ) : (
+                  <ChapterStageStepper
+                    className='flex-wrap'
+                    phase={phase}
+                    isScriptFrozen={
+                      Boolean(selectedChapter.isScriptFrozen) ||
+                      selectedChapter.scriptStatus === 'Frozen'
+                    }
+                    stages={stepperStages}
+                    gateStageId={gateStageId}
+                    tasks={taskGrid?.tasks ?? []}
+                  />
+                )}
+              </div>
+            </details>
           )}
 
           <div className='space-y-3 pt-1'>

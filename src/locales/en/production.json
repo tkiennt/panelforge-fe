@@ -3991,7 +3991,6 @@
     "writerHint": "freeze the script so the chapter can move into production",
     "openArtistDesk": "Open art desk · Page {page}",
     "openScriptEditor": "Open script editor",
-    "fixWithoutCr": "Page {pages} was sent back for fixes without a note. Open the art desk to see comments on the page.",
     "writer": {
       "scriptState": "Script",
       "frozen": "Frozen",
