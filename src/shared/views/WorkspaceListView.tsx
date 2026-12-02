@@ -52,16 +52,6 @@ interface WorkspaceListViewProps {
   recentWorkspaceId?: string | null;
 }
 
-const getStudioMonogram = (name: string): string => {
-  const trimmed = name.trim();
-  if (!trimmed) return 'S';
-  const words = trimmed.split(/[\s_-]+/).filter(Boolean);
-  if (words.length >= 2) {
-    return `${words[0][0]}${words[1][0]}`.toUpperCase();
-  }
-  return trimmed.slice(0, 2).toUpperCase();
-};
-
 export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
   onSelectWorkspace,
   onCreateWorkspace,
@@ -494,11 +484,13 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
         </div>
       );
     }
+    // Chưa có ảnh nào: nền screentone kiểu manga (cố định theo id) + tên studio như logo tựa truyện
     return (
-      <div className={`ws-poster ws-tone-${studioTone(ws.id)}`} aria-hidden='true'>
-        <span className={size === 'hero' ? 'ws-poster-mono ws-poster-mono-lg' : 'ws-poster-mono'}>
-          {getStudioMonogram(ws.name)}
-        </span>
+      <div
+        className={`ws-tone-art ws-tone-${studioTone(ws.id)} ws-pattern-${studioTone(`${ws.id}#pattern`) % 4}${size === 'hero' ? ' ws-tone-art-hero' : ''}`}
+        aria-hidden='true'
+      >
+        <span className='ws-tone-title' data-title={ws.name} />
       </div>
     );
   };
