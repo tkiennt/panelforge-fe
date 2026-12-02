@@ -12,12 +12,20 @@ import {
 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { authService } from '@/services/auth.service';
-import { seriesService, type SeriesDto, type ChapterProgressDto } from '@/services/series.service';
+import {
+  isForbiddenError,
+  retryUnlessForbidden,
+  seriesService,
+  type SeriesDto,
+  type ChapterProgressDto,
+} from '@/services/series.service';
+import { assignmentService } from '@/services/assignment.service';
+import { pickCurrentChapter, stageCountsOf } from '@/shared/lib/chapterProgress';
 import { useLettererTodos, type LettererTodo } from '../hooks/useLettererTodos';
 import { getEditionProgress } from '@/services/pending/editionProgress.adapter';
 import { type EditionTaskDto, type EditionStatus } from '@/services/chapter-edition.service';
 import { PageHeader, Card, CardHeader, CardBody } from '@/shared/ui/Surface';
-import { KpiCard, KpiRow } from '@/shared/ui/dashboard';
+import { KpiCard, KpiRow, Panel, StageLegend, StageStackBar } from '@/shared/ui/dashboard';
 import { Button } from '@/shared/ui/Button';
 import { Badge } from '@/shared/ui/Badge';
 import { Alert } from '@/shared/ui/Alert';
@@ -185,33 +193,47 @@ export const LettererStudioOverview: React.FC<LettererStudioOverviewProps> = ({
     staleTime: 60 * 1000,
   });
 
-  const relevantSeries = useMemo(() => {
-    return seriesList.filter((s) => todosData.seriesIdsWithWork.has(s.id));
-  }, [seriesList, todosData.seriesIdsWithWork]);
+  // Mọi lô việc từng giao (cả đã xong), để biết series mình tham gia chứ không chỉ series còn việc.
+  const allLotsQuery = useQuery({
+    queryKey: ['letterer-overview-all-lots', workspaceId],
+    queryFn: () => assignmentService.getMyTaskLots(workspaceId, { includeCompleted: true }),
+    enabled: Boolean(workspaceId),
+    staleTime: 60 * 1000,
+  });
 
+  const relevantSeries = useMemo(() => {
+    const mine = new Set(todosData.seriesIdsWithWork);
+    for (const lot of allLotsQuery.data ?? []) mine.add(lot.seriesId);
+    return seriesList.filter((s) => mine.has(s.id));
+  }, [seriesList, todosData.seriesIdsWithWork, allLotsQuery.data]);
+
+  // Tiến độ của mọi series trong studio (việc tổng). Backend cũ chỉ cho Producer xem: 403 thì ẩn phần này.
   const progressQueries = useQueries({
-    queries: relevantSeries.map((s) => ({
+    queries: seriesList.map((s) => ({
       queryKey: ['letterer-overview-series-progress', s.id],
       queryFn: () => seriesService.getSeriesProgress(s.id),
       staleTime: 60 * 1000,
       enabled: Boolean(s.id),
+      retry: retryUnlessForbidden,
     })),
   });
 
   const progressBySeriesId = useMemo(() => {
     const map = new Map<string, ChapterProgressDto[]>();
-    relevantSeries.forEach((s, idx) => {
+    seriesList.forEach((s, idx) => {
       const q = progressQueries[idx];
       if (q && q.data && q.data.chapters) {
         map.set(s.id, q.data.chapters);
       }
     });
     return map;
-  }, [relevantSeries, progressQueries]);
+  }, [seriesList, progressQueries]);
 
-  const isAnyProgressError = useMemo(() => {
-    return progressQueries.some((q) => q.isError);
-  }, [progressQueries]);
+  const studioRows = seriesList.flatMap((s, idx) => {
+    const q = progressQueries[idx];
+    return q && isForbiddenError(q.error) ? [] : [{ series: s, query: q }];
+  });
+  const progressForbidden = seriesList.length > 0 && studioRows.length === 0;
 
   const groupedTodos = useMemo(() => {
     const groups: Record<
@@ -455,6 +477,66 @@ export const LettererStudioOverview: React.FC<LettererStudioOverviewProps> = ({
         </div>
       </div>
 
+      {!progressForbidden && seriesList.length > 0 && (
+        <Panel
+          title={t('letterer.overview.studioWorkTitle', 'Việc chung của studio')}
+          note={t(
+            'letterer.overview.studioWorkNote',
+            'chương đang làm của từng series · trang × công đoạn',
+          )}
+          data-testid='letterer-studio-work'
+        >
+          <div className='space-y-2.5'>
+            {studioRows.map(({ series: s, query }) => {
+              if (query?.isLoading) return <Skeleton key={s.id} className='h-8 w-full rounded' />;
+              if (query?.isError) {
+                return (
+                  <div key={s.id} className='flex items-center justify-between gap-2 py-1 text-xs'>
+                    <span className='truncate font-medium text-stone-700'>{s.title}</span>
+                    <span className='flex shrink-0 items-center gap-2 text-rose-600'>
+                      {t('letterer.overview.progressError', 'Không tải được tiến độ')}
+                      <Button size='sm' variant='secondary' onClick={() => void query.refetch()}>
+                        {t('common.retry', 'Thử lại')}
+                      </Button>
+                    </span>
+                  </div>
+                );
+              }
+              const current = pickCurrentChapter(progressBySeriesId.get(s.id));
+              const stageCounts = stageCountsOf(current);
+              const total = Object.values(stageCounts).reduce((sum, n) => sum + (n ?? 0), 0);
+              const isMine = relevantSeries.some((r) => r.id === s.id);
+              const label = current ? `${s.title} · Ch.${current.chapterNumber}` : s.title;
+              if (total === 0) {
+                return (
+                  <div
+                    key={s.id}
+                    className='flex items-center justify-between py-1 text-xs text-stone-500'
+                  >
+                    <span className='truncate font-medium text-stone-700'>{s.title}</span>
+                    <span className='text-stone-400'>
+                      {t('letterer.overview.noActiveStudioWork', 'Chưa có việc đang mở')}
+                    </span>
+                  </div>
+                );
+              }
+              return isMine ? (
+                <Link
+                  key={s.id}
+                  to={`/workspaces/${workspaceId}/series/${s.id}/production`}
+                  className='focus-ring -mx-1 block rounded-md px-1 hover:bg-stone-50'
+                >
+                  <StageStackBar label={label} stages={stageCounts} />
+                </Link>
+              ) : (
+                <StageStackBar key={s.id} label={label} stages={stageCounts} />
+              );
+            })}
+            <StageLegend showDoneHint={true} />
+          </div>
+        </Panel>
+      )}
+
       <div className='flex flex-col gap-4'>
         <div className='flex items-center justify-between'>
           <h3 className='text-lg font-bold text-stone-900'>
@@ -462,25 +544,18 @@ export const LettererStudioOverview: React.FC<LettererStudioOverviewProps> = ({
           </h3>
         </div>
 
-        {isSeriesError || isAnyProgressError ? (
+        {isSeriesError ? (
           <Alert
             tone='danger'
             title={t('letterer.overview.seriesError', 'Không tải được danh sách series')}
             action={
-              <Button
-                size='sm'
-                variant='secondary'
-                onClick={() => {
-                  void refetchSeries();
-                  progressQueries.forEach((q) => void q.refetch());
-                }}
-              >
+              <Button size='sm' variant='secondary' onClick={() => void refetchSeries()}>
                 <RefreshCw className='mr-1.5 size-3.5' />
                 {t('common.retry', 'Thử lại')}
               </Button>
             }
           />
-        ) : isLoadingSeries || lotsUnknown ? (
+        ) : isLoadingSeries || (lotsUnknown && allLotsQuery.isLoading) ? (
           <div className='grid grid-cols-3 gap-4 max-md:grid-cols-1'>
             <Skeleton className='h-40 rounded-xl' />
             <Skeleton className='h-40 rounded-xl' />
