@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import React, { useState, useMemo, useEffect, useCallback, useSyncExternalStore } from 'react';
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
@@ -45,6 +45,14 @@ export interface ChapterProductionViewProps {
 }
 
 const RAIL_OPEN_KEY = 'pf.chapterProduction.railOpen';
+/** Từ lg (danh sách chương thành cột bên trái) đến dưới 1440px. */
+const MID_SCREEN_QUERY = '(min-width: 64rem) and (max-width: 89.999rem)';
+const subscribeMidScreen = (onChange: () => void) => {
+  const query = window.matchMedia(MID_SCREEN_QUERY);
+  query.addEventListener('change', onChange);
+  return () => query.removeEventListener('change', onChange);
+};
+const isMidScreen = () => window.matchMedia(MID_SCREEN_QUERY).matches;
 
 export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
   onShowToast,
@@ -70,12 +78,9 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
 
   // Modal states
   const [createChapterOpen, setCreateChapterOpen] = useState(false);
-  const [railOpen, setRailOpen] = useState(() => localStorage.getItem(RAIL_OPEN_KEY) !== 'false');
-  const toggleRail = () =>
-    setRailOpen((open) => {
-      localStorage.setItem(RAIL_OPEN_KEY, String(!open));
-      return !open;
-    });
+  const [railPref, setRailPref] = useState(() => localStorage.getItem(RAIL_OPEN_KEY) !== 'false');
+  const [gridRailOpen, setGridRailOpen] = useState(false);
+  const midScreen = useSyncExternalStore(subscribeMidScreen, isMidScreen);
   const [provenanceOpen, setProvenanceOpen] = useState(false);
   const [historyDrawerOpen, setHistoryDrawerOpen] = useState(false);
   const [historyDrawerPage, setHistoryDrawerPage] = useState<number | null>(null);
@@ -150,6 +155,21 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
 
   const selectedChapter = selection.chapter;
   const activeTab: ProductionTab = selection.tab;
+
+  // Bảng việc cần đủ chỗ cho 6-7 cột công đoạn: màn 1024-1439px đóng danh sách chương ở tab Phân
+  // công; mở lại chỉ trong phiên, không ghi đè lựa chọn đã lưu cho màn rộng và các tab khác.
+  const gridAutoCollapse = midScreen && activeTab === 'grid';
+  const railOpen = gridAutoCollapse ? gridRailOpen : railPref;
+  const toggleRail = () => {
+    if (gridAutoCollapse) {
+      setGridRailOpen((open) => !open);
+      return;
+    }
+    setRailPref((open) => {
+      localStorage.setItem(RAIL_OPEN_KEY, String(!open));
+      return !open;
+    });
+  };
 
   const { data: pagesForPageId } = useQuery({
     queryKey: ['chapters', selectedChapter?.chapter.id, 'pages', 'strict'],
