@@ -43,6 +43,7 @@ import {
 import {
   SeriesFilterBar,
   type SeriesStatusFilter,
+  type SeriesViewMode,
 } from '@/shared/views/studio-overview/SeriesFilterBar';
 import { SeriesOptionsMenu } from '@/shared/views/studio-overview/SeriesCardItem';
 import { StudioUsageChips } from '@/shared/views/studio-overview/StudioUsageChips';
@@ -56,6 +57,8 @@ import {
   type SeriesCompactRow,
 } from '@/shared/features/series-list/SeriesCompactList';
 import { NeedsYouPanel, type NeedsYouItem } from '@/shared/features/needs-you/NeedsYouPanel';
+
+const SERIES_VIEW_STORAGE_KEY = 'pf.studioSeriesView';
 
 export interface ProducerStudioOverviewProps {
   workspaceId: string;
@@ -128,6 +131,22 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
   const [statusFilter, setStatusFilter] = useState<SeriesStatusFilter>('ALL');
   const [sortBy, setSortBy] = useState<'recent' | 'az' | 'za' | 'chapters'>('recent');
   const [resendingMemberId, setResendingMemberId] = useState<string | null>(null);
+  // Danh sách (mặc định) hoặc lưới bìa như trang chọn truyện; dùng chung khoá nhớ với thư viện series.
+  const [seriesViewMode, setSeriesViewMode] = useState<SeriesViewMode>(() => {
+    try {
+      return localStorage.getItem(SERIES_VIEW_STORAGE_KEY) === 'grid' ? 'grid' : 'list';
+    } catch {
+      return 'list';
+    }
+  });
+  const handleSeriesViewMode = (mode: SeriesViewMode) => {
+    setSeriesViewMode(mode);
+    try {
+      localStorage.setItem(SERIES_VIEW_STORAGE_KEY, mode);
+    } catch {
+      /* localStorage có thể bị chặn: chỉ nhớ trong phiên */
+    }
+  };
 
   // 1. Series List
   const {
@@ -698,6 +717,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
     return {
       id: s.id,
       title: s.title,
+      coverUrl: s.coverUrl || s.avatarUrl || null,
       colorClass: getSeriesToken(s.id, seriesIds).bgClass,
       status: isCompleted ? 'completed' : isPreProd ? 'pre-prod' : 'in-prod',
       statusLabel: isCompleted
@@ -1047,6 +1067,8 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
         </div>
 
         <SeriesFilterBar
+          viewMode={seriesViewMode}
+          onViewModeChange={handleSeriesViewMode}
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
           onClearSearch={() => setSearchQuery('')}
@@ -1065,7 +1087,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
         />
 
         {isPendingSeriesList ? (
-          <SeriesCompactListSkeleton />
+          <SeriesCompactListSkeleton variant={seriesViewMode} />
         ) : isErrorSeriesList ? (
           <div className='p-4 rounded-xl border border-rose-200 dark:border-rose-900/50 bg-rose-50 dark:bg-rose-950/20 text-rose-700 dark:text-rose-300 flex items-center justify-between gap-3'>
             <span>{t('producerStudioOverview.kpi.seriesListError')}</span>
@@ -1117,6 +1139,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
         ) : (
           <SeriesCompactList
             rows={seriesRows}
+            variant={seriesViewMode}
             onOpen={handleOpen}
             renderMenu={(seriesId) => {
               const s = seriesById.get(seriesId);

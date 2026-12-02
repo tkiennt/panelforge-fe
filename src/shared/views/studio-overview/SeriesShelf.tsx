@@ -26,7 +26,9 @@ interface SeriesShelfProps extends CardActions {
 }
 
 const SHELF_GRID_LIST = 'grid grid-cols-1 lg:grid-cols-2 gap-5 items-stretch';
-const SHELF_GRID_CARDS = 'grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-5 items-stretch';
+// Lưới bìa như trang chọn truyện của Reader
+const SHELF_GRID_CARDS =
+  'grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 items-start';
 
 const ShelfSkeleton: React.FC<{ viewMode: SeriesViewMode }> = ({ viewMode }) => {
   const { t } = useTranslation();

@@ -1,0 +1,62 @@
+import React from 'react';
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
+import { SeriesCompactList, type SeriesCompactRow } from './SeriesCompactList';
+
+const row = (over: Partial<SeriesCompactRow> = {}): SeriesCompactRow => ({
+  id: 's1',
+  title: 'Trang Giấy Trắng',
+  colorClass: 'bg-orange-500',
+  status: 'in-prod',
+  statusLabel: 'Đang sản xuất',
+  formatLabel: 'Manga',
+  views: 1200,
+  isPending: false,
+  isError: false,
+  currentChapter: { chapterNumber: 3, prog: [100, 40, 0] },
+  activeCount: 2,
+  nearestDue: null,
+  isDueOverdue: false,
+  openCr: 1,
+  ...over,
+});
+
+describe('SeriesCompactList grid variant', () => {
+  it('renders cover cards that open the series and keep the menu', () => {
+    const onOpen = vi.fn();
+    render(
+      <SeriesCompactList
+        rows={[row()]}
+        variant='grid'
+        onOpen={onOpen}
+        renderMenu={() => <button type='button'>menu</button>}
+      />,
+    );
+
+    expect(screen.getByTestId('series-cover-fallback-s1')).toBeInTheDocument();
+    expect(screen.getByTestId('series-views-s1')).toBeInTheDocument();
+    expect(screen.getByTestId('series-menu-s1')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('series-cover-btn-s1'));
+    fireEvent.click(screen.getByTestId('series-title-btn-s1'));
+    expect(onOpen).toHaveBeenCalledTimes(2);
+    expect(onOpen).toHaveBeenCalledWith('s1');
+  });
+
+  it('falls back to the screentone cover when the image fails to load', () => {
+    const { container } = render(
+      <SeriesCompactList
+        rows={[row({ coverUrl: 'https://example.invalid/c.jpg' })]}
+        variant='grid'
+        onOpen={() => {}}
+      />,
+    );
+
+    const img = container.querySelector('img');
+    expect(img).not.toBeNull();
+    expect(screen.queryByTestId('series-cover-fallback-s1')).not.toBeInTheDocument();
+
+    fireEvent.error(img!);
+    expect(screen.getByTestId('series-cover-fallback-s1')).toBeInTheDocument();
+  });
+});

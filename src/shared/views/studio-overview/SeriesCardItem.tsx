@@ -15,11 +15,8 @@ import {
 } from 'lucide-react';
 import { SeriesDto } from '@/services/series.service';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
-import {
-  SeriesAvatarFallback,
-  SeriesBannerFallback,
-} from '@/shared/features/series-identity/SeriesImageFallbacks';
 import { Card } from '@/shared/ui';
+import { ScreentoneCover } from './ScreentoneCover';
 import { useTranslation } from '@/lib/i18n';
 import { formatGenre, formatReadingDirection } from './formatters';
 import {
@@ -53,13 +50,8 @@ export interface SeriesCardItemProps {
   variant?: SeriesCardVariant;
 }
 
-const SeriesCoverFallback: React.FC<{ title: string }> = ({ title }) => (
-  <div className='relative w-full h-full flex items-center justify-center'>
-    <SeriesBannerFallback />
-    <div className='relative z-10 w-20 h-28 shadow-xs transition-studio-transform group-hover/cover:scale-[1.03]'>
-      <SeriesAvatarFallback title={title} />
-    </div>
-  </div>
+const SeriesCoverFallback: React.FC<{ id: string; title: string }> = ({ id, title }) => (
+  <ScreentoneCover id={id} title={title} testId={`series-cover-fallback-${id}`} />
 );
 
 /** "3 ngày trước" / "hôm qua" theo ngôn ngữ i18n hiện hành (Intl, không ghi cứng locale). */
@@ -311,8 +303,10 @@ export const SeriesCardItem: React.FC<SeriesCardItemProps> = ({
       aria-label={`${resolvedOpenLabel}: ${s.title}`}
       title={`${resolvedOpenLabel}: ${s.title}`}
       data-testid={`open-series-btn-${s.id}`}
-      className={`focus-ring group/cover block shrink-0 overflow-hidden bg-head-wash text-left cursor-pointer ring-1 ring-inset ring-black/10 ${
-        isGrid ? 'w-full aspect-[4/5]' : 'w-32 sm:w-36 aspect-[3/4]'
+      className={`focus-ring group/cover relative block shrink-0 overflow-hidden bg-head-wash text-left cursor-pointer ${
+        isGrid
+          ? 'w-full aspect-[3/4] rounded-xl border border-stone-200/80 shadow-xs transition-studio group-hover:border-orange-300 group-hover:shadow-md'
+          : 'w-32 sm:w-36 aspect-[3/4] rounded-lg ring-1 ring-inset ring-black/10'
       }`}
     >
       {displayCoverUrl ? (
@@ -323,10 +317,42 @@ export const SeriesCardItem: React.FC<SeriesCardItemProps> = ({
           height={640}
           loading='lazy'
           className='w-full h-full object-cover transition-studio-transform group-hover/cover:scale-[1.03]'
-          fallback={<SeriesCoverFallback title={s.title} />}
+          fallback={<SeriesCoverFallback id={s.id} title={s.title} />}
         />
       ) : (
-        <SeriesCoverFallback title={s.title} />
+        <SeriesCoverFallback id={s.id} title={s.title} />
+      )}
+      {isGrid && (
+        <>
+          {displayCoverUrl && <span className='ws-tile-scrim' aria-hidden='true' />}
+          {/* Nhãn nổi trên bìa như thẻ truyện bên Reader */}
+          <span className='absolute left-2 top-2 flex flex-col items-start gap-1'>
+            <span
+              className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-xs font-semibold ${seriesStatus.badgeClass}`}
+            >
+              {seriesStatus.icon}
+              <span>{seriesStatus.label}</span>
+            </span>
+            {languagesText && (
+              <span className='rounded bg-stone-900/80 px-1.5 py-0.5 text-xs font-semibold text-white tabular-nums'>
+                {languagesText}
+              </span>
+            )}
+          </span>
+          <span className='absolute bottom-2 left-2 inline-flex items-center gap-1 rounded bg-stone-900/80 px-1.5 py-0.5 text-xs font-semibold text-white tabular-nums'>
+            <Layers className='w-3 h-3' aria-hidden='true' />
+            {chaptersText}
+          </span>
+          {viewsText !== null && isProducerOrAdmin && (
+            <span
+              className='absolute bottom-2 right-2 inline-flex items-center gap-1 rounded bg-stone-900/80 px-1.5 py-0.5 text-xs font-semibold text-white tabular-nums'
+              data-testid={`series-views-${s.id}`}
+            >
+              <Eye className='w-3 h-3' aria-hidden='true' />
+              {t('workspace.studioHub.series.viewsCount', { views: viewsText })}
+            </span>
+          )}
+        </>
       )}
     </button>
   );
@@ -391,29 +417,27 @@ export const SeriesCardItem: React.FC<SeriesCardItemProps> = ({
 
   if (isGrid) {
     return (
-      <Card
-        as='article'
-        className='series-card group flex h-full min-w-0 flex-col transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0'
+      // Thẻ bìa kiểu trang chọn truyện của Reader: bìa 3:4 có nhãn nổi, tên và thông tin bên dưới
+      <article
+        className='series-card group relative flex min-w-0 flex-col gap-2.5'
         {...cardDataAttrs}
       >
-        {coverButton}
-        <div className='flex flex-1 flex-col gap-2 p-3.5'>
-          <div className='flex items-start gap-2'>
-            <h3 className='min-w-0 flex-1'>{titleButton}</h3>
-            {optionsMenu}
-          </div>
-          <div className='flex flex-wrap items-center gap-1.5'>
-            {statusBadge}
-            {languagesChip}
-          </div>
-          <p className='truncate text-xs text-stone-500'>{genreText}</p>
-          {viewsEl}
-          <div className='mt-auto flex items-center justify-between gap-3 border-t border-stone-100 pt-2.5 text-xs text-stone-500 tabular-nums'>
-            <span className='whitespace-nowrap'>{chaptersText}</span>
-            {updatedText && <span className='whitespace-nowrap'>{updatedText}</span>}
-          </div>
+        <div className='relative'>
+          {coverButton}
+          {optionsMenu && (
+            <div className='absolute right-1.5 top-1.5 rounded-lg bg-white/90 shadow-xs'>
+              {optionsMenu}
+            </div>
+          )}
         </div>
-      </Card>
+        <div className='min-w-0 space-y-1 px-0.5'>
+          <h3 className='min-w-0'>{titleButton}</h3>
+          <p className='truncate text-xs text-stone-500'>{genreText}</p>
+          {updatedText && (
+            <p className='truncate text-xs text-stone-500 tabular-nums'>{updatedText}</p>
+          )}
+        </div>
+      </article>
     );
   }
 

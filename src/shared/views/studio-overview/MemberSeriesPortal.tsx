@@ -20,6 +20,7 @@ import { useTranslation } from '@/lib/i18n';
 import { formatGenre, formatReadingDirection } from './formatters';
 // Dùng chung banner / lớp mờ đáy thẻ với màn chọn Studio
 import '../workspaceShelf.css';
+import { ScreentoneCover } from './ScreentoneCover';
 
 export interface MemberSeriesPortalProps {
   workspaceId?: string;
@@ -70,22 +71,8 @@ const getRoleBadgeClass = (role: string | null): string => {
   return 'bg-kraft text-kraft-ink border-head-line';
 };
 
-// Tông / kiểu screentone cố định theo id, giống thẻ studio chưa có ảnh
-const toneIndex = (key: string, mod: number) => {
-  let h = 0;
-  for (let i = 0; i < key.length; i += 1) h = (h * 31 + key.charCodeAt(i)) >>> 0;
-  return h % mod;
-};
-
-/** Bìa khi bộ truyện chưa có ảnh: nền screentone kiểu manga + tên truyện như logo tựa truyện. */
 const PortalSeriesCoverFallback: React.FC<{ id: string; title: string }> = ({ id, title }) => (
-  <div
-    className={`ws-tone-art ws-tone-art-portrait ws-tone-${toneIndex(id, 6)} ws-pattern-${toneIndex(`${id}#pattern`, 4)}`}
-    data-testid='portal-cover-fallback'
-    aria-hidden='true'
-  >
-    <span className='ws-tone-title' data-title={title} />
-  </div>
+  <ScreentoneCover id={id} title={title} testId='portal-cover-fallback' />
 );
 
 export const MemberSeriesPortal: React.FC<MemberSeriesPortalProps> = ({
