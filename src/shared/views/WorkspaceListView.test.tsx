@@ -139,7 +139,7 @@ describe('WorkspaceListView Component', () => {
 
     renderView();
     await waitFor(() => {
-      expect(screen.getByText('Owner Studio')).toBeInTheDocument();
+      expect(screen.getAllByText('Owner Studio')[0]).toBeInTheDocument();
       expect(screen.getByText('Artist Studio')).toBeInTheDocument();
     });
 
@@ -334,7 +334,7 @@ describe('WorkspaceListView Component', () => {
     ] as any);
     renderView();
 
-    await waitFor(() => expect(screen.getByText('Invited Studio')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getAllByText('Invited Studio')[0]).toBeInTheDocument());
     expect(screen.getByTestId('ws-summary').textContent).toMatch(
       /2 studio.*1 studio|2 studios and own 1/,
     );
@@ -343,7 +343,7 @@ describe('WorkspaceListView Component', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Tôi là Họa sĩ|I am Artist/i }));
     expect(screen.queryByText('Own Studio')).not.toBeInTheDocument();
-    expect(screen.getByText('Invited Studio')).toBeInTheDocument();
+    expect(screen.getAllByText('Invited Studio')[0]).toBeInTheDocument();
   });
 
   it('hides redundant role filter when all studios share one role, and shows only active role pills when spanning multiple roles', async () => {
@@ -355,7 +355,7 @@ describe('WorkspaceListView Component', () => {
       currentUser: { name: 'Brian Writer', email: 'w@x.com', role: 'USER', canCreateStudio: false },
     });
 
-    await waitFor(() => expect(screen.getByText('Writer One')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getAllByText('Writer One')[0]).toBeInTheDocument());
     expect(
       screen.queryByRole('group', { name: /Lọc theo vai trò|Filter by role/i }),
     ).not.toBeInTheDocument();
@@ -514,7 +514,7 @@ describe('WorkspaceListView Component', () => {
     renderView();
 
     await waitFor(() => expect(screen.getByText('Art Studio')).toBeInTheDocument());
-    expect(screen.getByText('4 series')).toBeInTheDocument();
+    expect(screen.getAllByText('4 series')[0]).toBeInTheDocument();
     expect(screen.getByTitle('Mưa')).toBeInTheDocument();
     expect(screen.getByText(/Chưa có series|No series yet/)).toBeInTheDocument();
     expect(screen.getAllByTestId('ws-card-storage')).toHaveLength(1);
@@ -532,7 +532,7 @@ describe('WorkspaceListView Component', () => {
 
     const search = await screen.findByRole('searchbox');
     fireEvent.change(search, { target: { value: 'khoa' } });
-    expect(screen.getByText('Zeta Studio')).toBeInTheDocument();
+    expect(screen.getAllByText('Zeta Studio')[0]).toBeInTheDocument();
     expect(screen.queryByText('Alpha Studio')).not.toBeInTheDocument();
 
     fireEvent.change(search, { target: { value: 'không có' } });
@@ -573,6 +573,14 @@ describe('WorkspaceListView Component', () => {
         isOwner: false,
         ownerName: 'Bao',
         currentUserRole: 'ARTIST',
+      }),
+      // Hai người mời khác nhau thì thẻ mới ghi "Được mời bởi …"
+      ws({
+        id: 'joined-2',
+        name: 'Other Studio',
+        isOwner: false,
+        ownerName: 'Chi',
+        currentUserRole: 'WRITER',
       }),
     ] as any);
     renderView({ currentUser: { name: 'P', email: 'p@x', role: 'USER', canCreateStudio: true } });

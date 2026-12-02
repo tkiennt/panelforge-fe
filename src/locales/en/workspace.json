@@ -128,8 +128,11 @@
     "hero": {
       "eyebrow": "Pick up where you left off",
       "noDescription": "This studio has no description yet. Open it to see its series and team work.",
-      "openStudio": "Open studio"
-    }
+      "openStudio": "Open studio",
+      "pendingEyebrow": "Studio with work waiting for you"
+    },
+    "createdOn": "Created {date}",
+    "waitingBadge": "{count} waiting"
   },
   "hub": "Studio Hub",
   "loading": "Loading Workspaces...",

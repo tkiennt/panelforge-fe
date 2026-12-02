@@ -106,7 +106,9 @@ export const TodayTasks: React.FC<{
   now: number;
   t: T;
   onOpen: (ws: WorkspaceDto) => void;
-}> = ({ tasks, total, error, now, t, onOpen }) => (
+  /** Cột hẹp bên phải lưới studio: mỗi việc xếp dọc, nhãn hạn và nút mở xuống dòng dưới. */
+  compact?: boolean;
+}> = ({ tasks, total, error, now, t, onOpen, compact = false }) => (
   <Card as='section' tone='info' aria-labelledby='ws-today-title' data-testid='ws-today'>
     <CardHeader
       icon={<ListTodo className='w-4 h-4' aria-hidden='true' />}
@@ -131,9 +133,22 @@ export const TodayTasks: React.FC<{
             const tone = dueTone(a.dueDate, now);
             const date = a.dueDate ? new Date(a.dueDate).toLocaleDateString('vi-VN') : '';
             return (
-              <li key={a.id} className='py-2.5 flex flex-wrap items-center justify-between gap-3'>
-                <div className='min-w-0 flex-1'>
-                  <p className='text-sm font-semibold text-stone-900 truncate'>
+              <li
+                key={a.id}
+                className={
+                  compact
+                    ? 'py-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5'
+                    : 'py-2.5 flex flex-wrap items-center justify-between gap-3'
+                }
+              >
+                <div className={compact ? 'min-w-0 basis-full' : 'min-w-0 flex-1'}>
+                  <p
+                    className={
+                      compact
+                        ? 'text-sm font-semibold text-stone-900 line-clamp-2'
+                        : 'text-sm font-semibold text-stone-900 truncate'
+                    }
+                  >
                     {a.stageName}
                     <span className='font-normal text-stone-600'>
                       {' '}
@@ -164,7 +179,7 @@ export const TodayTasks: React.FC<{
                 <button
                   type='button'
                   onClick={() => onOpen(workspace)}
-                  className='ws-focus inline-flex items-center gap-1 text-xs font-semibold text-orange-700 hover:text-orange-800 rounded cursor-pointer'
+                  className='ws-focus ml-auto inline-flex items-center gap-1 text-xs font-semibold text-orange-700 hover:text-orange-800 rounded cursor-pointer'
                   aria-label={`${t('workspace.shelf.today.open')}: ${workspace.name}`}
                 >
                   {t('workspace.shelf.today.open')}
