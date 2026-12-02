@@ -469,9 +469,9 @@ export const StudioAutomationTab: React.FC<StudioAutomationTabProps> = ({
 
   return (
     <div
-      role='tabpanel'
-      id='tabpanel-automation'
-      aria-labelledby='tab-automation'
+      {...(compact
+        ? {}
+        : { role: 'tabpanel', id: 'tabpanel-automation', 'aria-labelledby': 'tab-automation' })}
       data-testid='studio-automation-tab'
       className='flex w-full flex-col gap-5 animate-in fade-in duration-200'
     >

@@ -47,6 +47,8 @@ export interface StudioTodoItem {
   chapterId?: string;
   memberId?: string;
   memberEmail?: string;
+  /** Không tải được điều kiện tiền sản xuất của chương (start-production). */
+  readinessFailed?: boolean;
 }
 
 export interface BuildTodosParams {
@@ -128,6 +130,7 @@ export function buildStudioTodos(params: BuildTodosParams): StudioTodoItem[] {
           ),
           targetUrl: `/workspaces/${workspaceId}/series/${s.id}/production?chapter=${c.chapter.id}&tab=pre`,
           seriesId: s.id,
+          readinessFailed: isReadinessError,
           chapterId: c.chapter.id,
         });
       }

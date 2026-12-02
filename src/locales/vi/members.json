@@ -235,7 +235,8 @@
       "InProduction": "Đang sản xuất",
       "ChapterApproved": "Đã nghiệm thu",
       "HandedOffAndPublished": "Đã phát hành"
-    }
+    },
+    "openChapterLateAria": "Mở {series} – chương {number} (quá hạn)"
   },
   "audit": {
     "title": "Nhật ký hoạt động",

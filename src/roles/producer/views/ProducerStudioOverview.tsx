@@ -57,6 +57,7 @@ import { SeriesOptionsMenu } from '@/shared/views/studio-overview/SeriesCardItem
 import { StudioUsageChips } from '@/shared/views/studio-overview/StudioUsageChips';
 import { formatBytes, formatReadingDirection } from '@/shared/views/studio-overview/formatters';
 import { useToast } from '@/shared/context/ToastContext';
+import { parseScheduleDate } from '@/shared/lib/schedule';
 
 export interface ProducerStudioOverviewProps {
   workspaceId: string;
@@ -865,9 +866,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
                 {visibleTodos.map((todo) => {
                   const isLockedResending =
                     todo.action === 'resend-invite' && resendingMemberId === todo.memberId;
-                  const readinessFailed =
-                    todo.kind === 'start-production' &&
-                    todo.description.includes(t('producerStudioOverview.todos.readinessError'));
+                  const readinessFailed = todo.readinessFailed === true;
 
                   const handleAction = () => {
                     if (todo.action === 'resend-invite') {
@@ -1185,8 +1184,8 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
               const currentChapter =
                 actChapters.find((c) => c.phase === 'production') || actChapters[0];
               const dueTimes = actChapters
-                .map((c) => (c.targetReleaseDate ? new Date(c.targetReleaseDate).getTime() : NaN))
-                .filter((v) => !Number.isNaN(v));
+                .map((c) => parseScheduleDate(c.targetReleaseDate)?.getTime())
+                .filter((v): v is number => v !== undefined);
               const nearestDue = dueTimes.length > 0 ? Math.min(...dueTimes) : null;
               const isDueOverdue = nearestDue !== null && nearestDue < today;
 

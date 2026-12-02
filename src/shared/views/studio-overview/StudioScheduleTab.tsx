@@ -146,10 +146,13 @@ export const StudioScheduleTab: React.FC<StudioScheduleTabProps> = ({
         key={chapter.id}
         type='button'
         onClick={() => openChapter(item)}
-        aria-label={t('members.schedule.openChapterAria', {
-          series: series.title,
-          number: chapter.chapterNumber,
-        })}
+        aria-label={t(
+          late ? 'members.schedule.openChapterLateAria' : 'members.schedule.openChapterAria',
+          {
+            series: series.title,
+            number: chapter.chapterNumber,
+          },
+        )}
         title={chapter.title ? `${statusLabel} · ${chapter.title}` : statusLabel}
         className={`focus-ring inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-studio cursor-pointer ${
           late
