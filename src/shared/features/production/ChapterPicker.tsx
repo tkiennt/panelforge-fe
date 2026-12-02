@@ -26,6 +26,8 @@ export interface ChapterPickerProps {
   /** Items waiting for the viewer, keyed by chapter id; shown as an amber chip on the pill. */
   pendingCounts?: Record<string, number>;
   pendingLabel?: (count: number) => string;
+  /** False hides the phase bars, e.g. while chapter progress is still loading. */
+  showProgress?: boolean;
 }
 
 export const ChapterPicker: React.FC<ChapterPickerProps> = ({
@@ -37,6 +39,7 @@ export const ChapterPicker: React.FC<ChapterPickerProps> = ({
   onSelectPublished,
   pendingCounts,
   pendingLabel,
+  showProgress = true,
 }) => {
   const { t } = useTranslation('production');
   const pillRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -93,7 +96,7 @@ export const ChapterPicker: React.FC<ChapterPickerProps> = ({
                 <span className='max-w-[180px] truncate text-xs font-semibold text-stone-900 dark:text-stone-100'>
                   Ch.{item.chapter.chapterNumber} · {item.chapter.title || untitled}
                 </span>
-                <PhaseBar phases={item.prog} className='w-12 shrink-0' />
+                {showProgress && <PhaseBar phases={item.prog} className='w-12 shrink-0' />}
                 {item.targetReleaseDate && (
                   <span
                     className={cn(

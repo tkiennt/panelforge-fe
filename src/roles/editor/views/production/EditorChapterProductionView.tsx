@@ -445,10 +445,12 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
 
   const isEditorRole = ['EDITOR', '4'].includes(String(workspaceRole ?? '').toUpperCase());
 
-  const handleTabChange = (tabId: string) => {
+  const handleTabChange = (tabId: string, stageId?: string) => {
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
       next.set('tab', tabId);
+      if (stageId) next.set('stage', stageId);
+      else next.delete('stage');
       return next;
     });
   };
@@ -628,6 +630,7 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
         selectedId={selectedChapter?.id}
         now={renderTime}
         pendingCounts={countsByChapter}
+        showProgress={Boolean(seriesProgress)}
         pendingLabel={(count) =>
           t('production.chapterCards.waitingCount', { count }, `Chờ bạn ${count}`)
         }
@@ -779,9 +782,18 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
                   phase: currentChapterPhase,
                   locked: isChapterLocked(selectedChapter.status),
                 }}
-                onNavigateTab={(tab) => handleTabChange(tab === 'pre' ? 'script' : tab)}
+                onNavigateTab={(tab, stageId) =>
+                  handleTabChange(tab === 'pre' ? 'script' : tab, stageId)
+                }
                 readOnly
                 taskGridQueryKey={['task-grid', selectedChapter.id]}
+                gateStageId={gate1StageId}
+                pipelineStages={{
+                  stages: seriesPipeline?.stages ?? [],
+                  isLoading: isPipelineLoading,
+                  isError: isPipelineError,
+                  onRetry: () => void refetchPipeline(),
+                }}
               />
             )}
 

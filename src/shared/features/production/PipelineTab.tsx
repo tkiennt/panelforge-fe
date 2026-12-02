@@ -8,7 +8,7 @@ import { Panel } from '@/shared/ui/dashboard/Panel';
 import { StageLegend } from '@/shared/ui/dashboard/StageLegend';
 import { toneTokens } from '@/shared/ui/dashboard/statusTokens';
 import { assignmentService } from '@/services/assignment.service';
-import { pipelineService } from '@/services/pipeline.service';
+import { pipelineService, type PipelineStageDto } from '@/services/pipeline.service';
 import type { ChapterDto } from '@/services/chapter.service';
 import type { ChapterProductionPhase } from '@/shared/lib/productionPhase';
 import { InlineRetry } from '@/shared/features/needs-you/InlineRetry';
@@ -40,6 +40,17 @@ export interface PipelineTabProps {
   stageNavigation?: boolean;
   /** Stages running in parallel after the layout gate (shown with "∥" instead of an arrow). */
   parallelStageIds?: readonly string[];
+  /** Stage after which the layout gate sits; omitted = first stage, null = no gate. */
+  gateStageId?: string | null;
+  /** Series pipeline stages already loaded by the host view; skips the component's own fetch. */
+  pipelineStages?: PipelineTabStagesSource;
+}
+
+export interface PipelineTabStagesSource {
+  stages: PipelineStageDto[];
+  isLoading: boolean;
+  isError: boolean;
+  onRetry: () => void;
 }
 
 export const PipelineTab: React.FC<PipelineTabProps> = ({
@@ -49,6 +60,8 @@ export const PipelineTab: React.FC<PipelineTabProps> = ({
   taskGridQueryKey,
   stageNavigation = true,
   parallelStageIds = [],
+  gateStageId,
+  pipelineStages: providedStages,
 }) => {
   const { t } = useTranslation('production');
   const { chapter, phase, locked = false } = chapterInfo;
@@ -65,24 +78,27 @@ export const PipelineTab: React.FC<PipelineTabProps> = ({
     enabled: Boolean(chapter.id) && !isPreProduction,
   });
 
-  const {
-    data: pipelineStages = [],
-    isPending: isPendingStages,
-    isError: isErrorStages,
-    refetch: refetchStages,
-  } = useQuery({
+  const stagesQuery = useQuery({
     queryKey: ['series', chapter.seriesId, 'pipelineStages', 'strict'],
     queryFn: () => pipelineService.fetchPipelineStages(chapter.seriesId),
-    enabled: Boolean(chapter.seriesId) && !isPreProduction,
+    enabled: Boolean(chapter.seriesId) && !isPreProduction && !providedStages,
   });
+  const providedStageList = providedStages?.stages;
+  const pipelineStages = useMemo(
+    () => providedStageList ?? stagesQuery.data ?? [],
+    [providedStageList, stagesQuery.data],
+  );
+  const isPendingStages = providedStages ? providedStages.isLoading : stagesQuery.isPending;
+  const isErrorStages = providedStages ? providedStages.isError : stagesQuery.isError;
+  const refetchStages = providedStages ? providedStages.onRetry : () => void stagesQuery.refetch();
 
   const stages = useMemo(() => {
     return taskGrid?.stages?.length ? taskGrid.stages : pipelineStages;
   }, [taskGrid?.stages, pipelineStages]);
 
   const summary = useMemo(() => {
-    return buildPipelineSummary(taskGrid, stages, phase, locked);
-  }, [taskGrid, stages, phase, locked]);
+    return buildPipelineSummary(taskGrid, stages, phase, locked, gateStageId);
+  }, [taskGrid, stages, phase, locked, gateStageId]);
 
   const totalPages = summary.totalPages || chapter.pagesCount || 0;
 
@@ -108,7 +124,11 @@ export const PipelineTab: React.FC<PipelineTabProps> = ({
           onClick={() => onNavigateTab('pre')}
           className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 text-xs font-medium cursor-pointer transition-colors'
         >
-          <span>{t('production.pipelineTab.viewPreBtn', 'Xem tiền sản xuất')}</span>
+          <span>
+            {readOnly
+              ? t('production.pipelineTab.viewScript')
+              : t('production.pipelineTab.viewPreBtn', 'Xem tiền sản xuất')}
+          </span>
           <ArrowRight className='w-3.5 h-3.5' />
         </button>
       </div>
@@ -185,6 +205,18 @@ export const PipelineTab: React.FC<PipelineTabProps> = ({
     />
   );
 
+  const separator = (stageId: string) =>
+    parallelStageIds.includes(stageId) ? (
+      <span
+        className='shrink-0 self-center text-sm font-bold text-blue-600 dark:text-blue-400'
+        title={t('production.pipelineTab.parallelArrowTitle')}
+      >
+        ∥
+      </span>
+    ) : (
+      arrow
+    );
+
   const renderBody = () => {
     if (isErrorGrid) {
       return (
@@ -196,10 +228,7 @@ export const PipelineTab: React.FC<PipelineTabProps> = ({
     }
     if (!taskGrid?.stages?.length && isErrorStages) {
       return (
-        <InlineRetry
-          message={t('production.pipelineTab.stagesError')}
-          onRetry={() => void refetchStages()}
-        />
+        <InlineRetry message={t('production.pipelineTab.stagesError')} onRetry={refetchStages} />
       );
     }
     if (isPendingGrid || (!taskGrid?.stages?.length && isPendingStages)) {
@@ -221,7 +250,7 @@ export const PipelineTab: React.FC<PipelineTabProps> = ({
     }
 
     const gate = summary.layoutGate;
-    const nextStageName = summary.remainingStages[0]?.name;
+    const nextStageName = summary.stagesAfterGate[0]?.name;
     const gateLabel = [
       t('production.pipelineTab.layoutGate'),
       nextStageName ? t('production.pipelineTab.gateBefore', { stage: nextStageName }) : '',
@@ -233,7 +262,12 @@ export const PipelineTab: React.FC<PipelineTabProps> = ({
 
     return (
       <div className='flex items-stretch gap-1.5 pt-1 max-xl:overflow-x-auto max-xl:pb-2'>
-        {summary.stage1 && renderStageCell(summary.stage1)}
+        {summary.stagesBeforeGate.map((st, idx) => (
+          <React.Fragment key={st.id}>
+            {idx > 0 && separator(st.id)}
+            {renderStageCell(st)}
+          </React.Fragment>
+        ))}
 
         {gate && (
           <>
@@ -270,18 +304,9 @@ export const PipelineTab: React.FC<PipelineTabProps> = ({
           </>
         )}
 
-        {summary.remainingStages.map((st) => (
+        {summary.stagesAfterGate.map((st) => (
           <React.Fragment key={st.id}>
-            {parallelStageIds.includes(st.id) ? (
-              <span
-                className='shrink-0 self-center text-sm font-bold text-blue-600 dark:text-blue-400'
-                title={t('production.pipelineTab.parallelArrowTitle')}
-              >
-                ∥
-              </span>
-            ) : (
-              arrow
-            )}
+            {separator(st.id)}
             {renderStageCell(st)}
           </React.Fragment>
         ))}
@@ -360,9 +385,19 @@ export const PipelineTab: React.FC<PipelineTabProps> = ({
   return (
     <div className='space-y-4'>
       <Panel
-        title={t('production.pipelineTab.panelTitle')}
+        title={
+          readOnly
+            ? t('production.pipelineTab.title', { pages: totalPages })
+            : t('production.pipelineTab.panelTitle')
+        }
         note={
-          isPendingGrid ? undefined : t('production.pipelineTab.panelNote', { count: totalPages })
+          isPendingGrid
+            ? undefined
+            : readOnly
+              ? stageNavigation
+                ? t('production.pipelineTab.clickStageHint')
+                : undefined
+              : t('production.pipelineTab.panelNote', { count: totalPages })
         }
       >
         {renderBody()}

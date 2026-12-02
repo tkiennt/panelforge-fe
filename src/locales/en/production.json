@@ -3097,6 +3097,7 @@
     "handedOff": "Handed off",
     "waitProducer": "Waiting for producer sign-off",
     "waitHandOff": "Waiting for producer hand-off",
+    "clickStageHint": "click a stage to view the task grid",
     "waitReview": "Review not finished",
     "title": "Production pipeline · {pages} pages · view only",
     "done": "{done}/{total} done",

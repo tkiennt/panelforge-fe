@@ -43,6 +43,9 @@ export interface PipelineSummary {
   stage1: PipelineStageSummary | null;
   layoutGate: PipelineGateSummary | null;
   remainingStages: PipelineStageSummary[];
+  /** Stages up to and including the gate stage (all stages when there is no gate). */
+  stagesBeforeGate: PipelineStageSummary[];
+  stagesAfterGate: PipelineStageSummary[];
   finalReview: FinalReviewSummary;
   producerSignOff: ProducerSignOffSummary;
   allStages: PipelineStageSummary[];
@@ -50,14 +53,19 @@ export interface PipelineSummary {
 
 /**
  * Hàm thuần tính toán số liệu và trạng thái các thẻ trong tab Pipeline (P13).
+ * `gateStageId`: undefined → cổng duyệt bố cục sau công đoạn đầu; null hoặc id không có → không có cổng.
  */
 export function buildPipelineSummary(
   grid: Partial<TaskGridDto> | null | undefined,
   stages: (PipelineStageDto | TaskGridStageDto)[],
   phase: ChapterProductionPhase,
   locked = false,
+  gateStageId?: string | null,
 ): PipelineSummary {
-  const sortedStages = [...(stages || [])].sort((a, b) => a.stageOrder - b.stageOrder);
+  const sortedStages = (stages || [])
+    .filter((s) => !('isEnabled' in s) || s.isEnabled !== false)
+    .sort((a, b) => a.stageOrder - b.stageOrder);
+  const enabledStageIds = new Set(sortedStages.map((s) => s.id));
   const totalPages = grid?.pages?.length ?? 0;
   const tasks = grid?.tasks ?? [];
 
@@ -116,18 +124,27 @@ export function buildPipelineSummary(
   });
 
   const stage1 = allStages[0] || null;
-  const stage2 = sortedStages[1] || null;
   const remainingStages = allStages.slice(1);
+  const gateIndex =
+    gateStageId === undefined
+      ? allStages.length > 0
+        ? 0
+        : -1
+      : allStages.findIndex((s) => s.id === gateStageId);
+  const stagesBeforeGate = gateIndex >= 0 ? allStages.slice(0, gateIndex + 1) : allStages;
+  const stagesAfterGate = gateIndex >= 0 ? allStages.slice(gateIndex + 1) : [];
 
   // Layout gate: Editor duyệt bố cục
   let layoutGate: PipelineGateSummary | null = null;
-  if (stage1) {
-    const waitingReviewCount = stage1.review;
+  if (gateIndex >= 0) {
+    const gateStage = allStages[gateIndex];
+    const nextStage = stagesAfterGate[0];
+    const waitingReviewCount = gateStage.review;
     layoutGate = {
       name: 'Editor duyệt bố cục',
-      subTitle: stage2 ? `Cổng trước ${stage2.name}` : 'Cổng duyệt bố cục',
-      approvedCount: stage1.done,
-      total: stage1.total,
+      subTitle: nextStage ? `Cổng trước ${nextStage.name}` : 'Cổng duyệt bố cục',
+      approvedCount: gateStage.done,
+      total: gateStage.total,
       waitingReviewCount,
       hasAccentBorder: waitingReviewCount > 0,
     };
@@ -139,11 +156,16 @@ export function buildPipelineSummary(
     pagesAllStagesDone = totalPages;
   } else if (totalPages > 0 && sortedStages.length > 0) {
     const pages = grid?.pages ?? [];
+    // Công đoạn tắt và ô đã huỷ không tính; công đoạn chưa có ô nào ở trang thì trang chưa xong.
     for (const page of pages) {
-      const pageTasks = tasks.filter((t) => t.pageId === page.id);
+      const pageTasks = tasks.filter(
+        (t) => t.pageId === page.id && enabledStageIds.has(t.pipelineStageId),
+      );
       const isPageDone = sortedStages.every((s) => {
-        const pt = pageTasks.find((t) => t.pipelineStageId === s.id);
-        return pt && mapGridTaskStatus(pt.status) === 'done';
+        const stageTasks = pageTasks.filter((t) => t.pipelineStageId === s.id);
+        const active = stageTasks.filter((t) => t.status !== 'Cancelled');
+        if (stageTasks.length === 0) return false;
+        return active.every((t) => mapGridTaskStatus(t.status) === 'done');
       });
       if (isPageDone) pagesAllStagesDone++;
     }
@@ -179,6 +201,8 @@ export function buildPipelineSummary(
     stage1,
     layoutGate,
     remainingStages,
+    stagesBeforeGate,
+    stagesAfterGate,
     finalReview,
     producerSignOff,
     allStages,

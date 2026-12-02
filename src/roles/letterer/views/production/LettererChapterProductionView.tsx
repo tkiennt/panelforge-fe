@@ -602,6 +602,13 @@ export const LettererChapterProductionView: React.FC = () => {
                 stageNavigation={false}
                 taskGridQueryKey={['task-grid', selectedChapter.id]}
                 parallelStageIds={letterStageIds}
+                gateStageId={gateStageId}
+                pipelineStages={{
+                  stages: pipelineStages,
+                  isLoading: pipelineQuery.isLoading,
+                  isError: pipelineQuery.isError,
+                  onRetry: () => void pipelineQuery.refetch(),
+                }}
               />
             )}
           </div>
