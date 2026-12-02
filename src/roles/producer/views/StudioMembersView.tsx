@@ -17,7 +17,8 @@ import { getStoredCurrentUserId } from '@/types';
 import { isMemberPending } from '../lib/studioOverview';
 import { InviteMemberModal } from '../modals/InviteMemberModal';
 
-const ROLES = ['Producer', 'Editor', 'Writer', 'Artist', 'Letterer'] as const;
+// Member = studio member with no craft role yet (spec D10); without it the select shows Producer.
+const ROLES = ['Producer', 'Editor', 'Writer', 'Artist', 'Letterer', 'Member'] as const;
 
 export const StudioMembersView: React.FC = () => {
   const { workspaceId = '' } = useParams<{ workspaceId: string }>();

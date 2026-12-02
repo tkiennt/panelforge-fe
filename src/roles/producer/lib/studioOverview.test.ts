@@ -3,6 +3,7 @@ import {
   buildStudioTodos,
   calculateStudioTotals,
   countTaskGridStages,
+  sumStageCounts,
   findSingleHighestFixChapter,
   formatWorkspaceRole,
   isMemberPending,
@@ -469,6 +470,16 @@ describe('studioOverview.ts', () => {
       expect(totals.missingSeriesCount).toBe(0);
       expect(totals.inProgressCount).toBe(2);
       expect(totals.openCrCount).toBeNull();
+    });
+  });
+
+  describe('sumStageCounts', () => {
+    it('cộng việc của mọi chương sản xuất trong series, chương rỗng không xoá số của chương khác', () => {
+      expect(sumStageCounts([{}, { doing: 4, todo: 2 }, { doing: 1, fix: 1 }])).toEqual({
+        doing: 5,
+        todo: 2,
+        fix: 1,
+      });
     });
   });
 

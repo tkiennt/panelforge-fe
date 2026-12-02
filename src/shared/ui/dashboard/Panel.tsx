@@ -19,11 +19,10 @@ export const Panel = forwardRef<HTMLDivElement, PanelProps>(function Panel(
     <Card ref={ref} className={cn('p-4 min-w-0', className)} {...props}>
       {hasHeader && (
         <div className={cn('flex items-center justify-between gap-2 mb-3', headerClassName)}>
-          <div className='flex items-baseline gap-2 min-w-0'>
+          {/* Wraps instead of truncating, so a narrow panel moves its note below a full title. */}
+          <div className='flex flex-wrap items-baseline gap-x-2 gap-y-0.5 min-w-0'>
             {title && (
-              <h3 className='text-sm font-bold text-stone-900 dark:text-stone-100 truncate'>
-                {title}
-              </h3>
+              <h3 className='text-sm font-bold text-stone-900 dark:text-stone-100'>{title}</h3>
             )}
             {note && (
               <span className='text-xs font-normal text-stone-500 dark:text-stone-400 truncate'>

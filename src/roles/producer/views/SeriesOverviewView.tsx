@@ -625,7 +625,10 @@ export const SeriesOverviewView: React.FC = () => {
   }
 
   return (
-    <div className='space-y-4 text-xs' data-testid='series-overview-view'>
+    <div
+      className='space-y-4 px-7 pt-5 pb-10 min-w-0 text-xs max-md:p-4'
+      data-testid='series-overview-view'
+    >
       {/* Header */}
       <PageHeader
         title={series?.title}

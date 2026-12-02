@@ -381,6 +381,16 @@ export function countTaskGridStages(grid: Partial<TaskGridDto> | null | undefine
   return { done, review, doing, fix, todo };
 }
 
+export function sumStageCounts(counts: StageCounts[]): StageCounts {
+  const total: StageCounts = {};
+  for (const c of counts) {
+    for (const key of Object.keys(c) as (keyof StageCounts)[]) {
+      total[key] = (total[key] ?? 0) + (c[key] ?? 0);
+    }
+  }
+  return total;
+}
+
 export interface ProductionChapterFixInfo {
   seriesId: string;
   seriesTitle: string;

@@ -34,6 +34,7 @@ import {
   buildStudioTodos,
   calculateStudioTotals,
   countTaskGridStages,
+  sumStageCounts,
   findSingleHighestFixChapter,
   type StudioTodoItem,
   type SeriesDataStatus,
@@ -314,23 +315,20 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
     return map;
   }, [seriesIds, chapterQueries, progressQueries, reviewStatsQueries]);
 
-  // Production chapters across series for task grid queries
+  // Every production chapter, not only the first: a series' open work is often spread over chapters.
   const productionChapterTargets = useMemo(() => {
     const list: { seriesId: string; seriesTitle: string; chapter: ProducerChapterInfo }[] = [];
     for (const s of seriesList) {
       const data = seriesDataMap.get(s.id);
-      if (data?.productionChapter) {
-        list.push({
-          seriesId: s.id,
-          seriesTitle: s.title,
-          chapter: data.productionChapter,
-        });
+      if (!data?.productionChapter) continue;
+      for (const chapter of data.chapters) {
+        if (chapter.phase !== 'production') continue;
+        list.push({ seriesId: s.id, seriesTitle: s.title, chapter });
       }
     }
     return list;
   }, [seriesList, seriesDataMap]);
 
-  // TaskGrid queries for first production chapter of each series
   const taskGridQueries = useQueries({
     queries: productionChapterTargets.map((target) => ({
       queryKey: ['series', target.seriesId, 'chapters', target.chapter.chapter.id, 'taskGrid'],
@@ -921,8 +919,15 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
             <div className='space-y-2'>
               {seriesList.map((s) => {
                 const data = seriesDataMap.get(s.id);
-                const targetIdx = productionChapterTargets.findIndex((pt) => pt.seriesId === s.id);
-                const tq = targetIdx >= 0 ? taskGridQueries[targetIdx] : null;
+                const seriesGrids = taskGridQueries.filter(
+                  (_, i) => productionChapterTargets[i]?.seriesId === s.id,
+                );
+                const tq = {
+                  isPending: seriesGrids.some((q) => q.isPending),
+                  isError: seriesGrids.some((q) => q.isError),
+                  refetch: () =>
+                    Promise.all(seriesGrids.filter((q) => q.isError).map((q) => q.refetch())),
+                };
 
                 const statusRow = (content: React.ReactNode) => (
                   <div
@@ -991,7 +996,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
                   <StageStackBar
                     key={s.id}
                     label={s.title}
-                    stages={countTaskGridStages(tq?.data)}
+                    stages={sumStageCounts(seriesGrids.map((q) => countTaskGridStages(q.data)))}
                   />
                 );
               })}

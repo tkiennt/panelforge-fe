@@ -82,7 +82,8 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
           <div className='pl-1 text-xs font-medium uppercase tracking-wider text-stone-400 dark:text-stone-500'>
             {t('producer.schedule.colChapter', 'Chương')}
           </div>
-          <div className='relative h-6'>
+          {/* Week dates on the first line, Today on the second, so they never overlap. */}
+          <div className='relative h-11'>
             {windowInfo.weeks.map((weekDate, i) => {
               const pct = getTimelinePercent(weekDate, windowInfo.start, windowInfo.windowDays);
               return (
@@ -98,7 +99,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
               );
             })}
 
-            <div className='absolute top-0 z-20 -translate-x-1/2' style={{ left: `${todayPct}%` }}>
+            <div className='absolute top-5 z-20 -translate-x-1/2' style={{ left: `${todayPct}%` }}>
               <span className='shadow-2xs inline-block whitespace-nowrap rounded bg-white px-1 text-xs font-bold text-[var(--studio-accent)] dark:bg-stone-900'>
                 {t('producer.schedule.today', 'Hôm nay')}
               </span>
