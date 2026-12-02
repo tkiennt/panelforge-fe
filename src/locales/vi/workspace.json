@@ -1613,7 +1613,11 @@
       "auditLogTitle": "Nhật ký hoạt động",
       "ownerLabel": "Chủ sở hữu:",
       "loadError": "Không thể tải thông tin studio",
-      "auditError": "Không thể tải nhật ký hoạt động"
+      "auditError": "Không thể tải nhật ký hoạt động",
+      "sectionAria": "Chọn mục cài đặt",
+      "tabInfo": "Thông tin",
+      "tabAutomation": "Automation",
+      "tabAudit": "Nhật ký hoạt động"
     }
   },
   "charts": {

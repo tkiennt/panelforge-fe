@@ -1613,7 +1613,11 @@
       "auditLogTitle": "Activity Log",
       "ownerLabel": "Owner:",
       "loadError": "Could not load studio information",
-      "auditError": "Could not load activity log"
+      "auditError": "Could not load activity log",
+      "sectionAria": "Choose settings section",
+      "tabInfo": "Details",
+      "tabAutomation": "Automation",
+      "tabAudit": "Activity log"
     }
   },
   "charts": {
