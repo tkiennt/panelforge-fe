@@ -67,6 +67,10 @@ export const StudioScheduleView: React.FC = () => {
     () => (filteredSeries ? [filteredSeries] : allSeries),
     [filteredSeries, allSeries],
   );
+  const autoExpandUndated = React.useMemo(
+    () => (filteredSeries ? [filteredSeries.id] : undefined),
+    [filteredSeries],
+  );
   const clearSeriesFilter = () =>
     setSearchParams(
       (prev) => {
@@ -277,7 +281,8 @@ export const StudioScheduleView: React.FC = () => {
                 now={renderNow}
                 onSelectChapter={handleSelectChapter}
                 collapseUndated
-                initialExpandedUndated={seriesFilterId ? [seriesFilterId] : undefined}
+                highlightOverdue
+                autoExpandUndated={autoExpandUndated}
                 renderUndatedAction={(seriesId, chapter) => (
                   <ChapterDueDateForm seriesId={seriesId} chapter={chapter} />
                 )}

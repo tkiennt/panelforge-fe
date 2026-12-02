@@ -32,11 +32,16 @@ export interface GanttTimelineProps {
   className?: string;
   /** Gom các chương chưa có hạn của mỗi series thành một dòng thu gọn (bấm để mở). */
   collapseUndated?: boolean;
-  /** Nội dung đặt ở cột thời gian của chương chưa có hạn (vd. ô đặt hạn). */
+  /** Nội dung ở cột thời gian của chương chưa có hạn còn sửa được (PreProduction/InProduction). */
   renderUndatedAction?: (seriesId: string, chapter: ChapterDto) => React.ReactNode;
-  /** Series mở sẵn dòng chương chưa có hạn khi mount. */
-  initialExpandedUndated?: readonly string[];
+  /** Series cần mở dòng chương chưa có hạn; đổi giá trị thì mở thêm các series mới. */
+  autoExpandUndated?: readonly string[];
+  /** Tô đỏ thanh quá hạn và thêm mục chú giải "quá hạn". */
+  highlightOverdue?: boolean;
 }
+
+const isChapterEditable = (chapter: ChapterDto) =>
+  chapter.status === 'PreProduction' || chapter.status === 'InProduction';
 
 export const GanttTimeline: React.FC<GanttTimelineProps> = ({
   seriesData,
@@ -46,12 +51,20 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
   className = '',
   collapseUndated = false,
   renderUndatedAction,
-  initialExpandedUndated,
+  autoExpandUndated,
+  highlightOverdue = false,
 }) => {
   const { t } = useTranslation('workspace');
   const [expandedUndated, setExpandedUndated] = React.useState<ReadonlySet<string>>(
-    () => new Set(initialExpandedUndated),
+    () => new Set(autoExpandUndated),
   );
+  const autoExpandKey = autoExpandUndated?.join('|') ?? '';
+  const [lastAutoExpandKey, setLastAutoExpandKey] = React.useState(autoExpandKey);
+  if (autoExpandKey !== lastAutoExpandKey) {
+    setLastAutoExpandKey(autoExpandKey);
+    if (autoExpandUndated?.length)
+      setExpandedUndated((prev) => new Set([...prev, ...autoExpandUndated]));
+  }
   const toggleUndated = (seriesId: string) =>
     setExpandedUndated((prev) => {
       const next = new Set(prev);
@@ -231,7 +244,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                           ) : null}
                         </button>
 
-                        <div className='relative flex h-8 items-center'>
+                        <div className='relative flex min-h-8 items-center'>
                           {windowInfo.weeks.map((weekDate, i) => {
                             const pct = getTimelinePercent(
                               weekDate,
@@ -257,7 +270,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                               type='button'
                               onClick={() => onSelectChapter?.(series.id, chapter, phase)}
                               className={`focus-ring z-5 absolute top-2 h-3.5 cursor-pointer rounded-sm transition-transform hover:scale-y-125 hover:shadow-xs ${
-                                overdue
+                                highlightOverdue && overdue
                                   ? 'bg-rose-500 hover:bg-rose-600'
                                   : phase === 'preProduction'
                                     ? 'bg-violet-500 hover:bg-violet-600'
@@ -273,7 +286,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                               aria-label={ariaLabel}
                             />
                           )}
-                          {!dueDate && renderUndatedAction && (
+                          {!dueDate && renderUndatedAction && isChapterEditable(chapter) && (
                             <div className='relative z-20 pl-2'>
                               {renderUndatedAction(series.id, chapter)}
                             </div>
@@ -318,10 +331,12 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
             <span className='size-2.5 rounded-xs bg-emerald-500' />
             <span>{t('dashboard.phase.postProduction', 'Hậu kỳ')}</span>
           </span>
-          <span className='inline-flex items-center gap-1.5'>
-            <span className='size-2.5 rounded-xs bg-rose-500' />
-            <span>{t('producer.schedule.overdueLegend')}</span>
-          </span>
+          {highlightOverdue && (
+            <span className='inline-flex items-center gap-1.5'>
+              <span className='size-2.5 rounded-xs bg-rose-500' />
+              <span>{t('producer.schedule.overdueLegend')}</span>
+            </span>
+          )}
           <span className='inline-flex items-center gap-1.5'>
             <span className='h-[2px] w-3 bg-[var(--studio-accent)]' />
             <span>

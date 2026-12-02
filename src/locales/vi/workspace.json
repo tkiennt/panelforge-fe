@@ -1492,7 +1492,9 @@
       "filteredBySeries": "Đang lọc theo series: {title}",
       "clearSeriesFilter": "Xem tất cả series",
       "setDueAria": "Hạn phát hành Ch.{number}",
-      "setDueSave": "Đặt hạn"
+      "setDueSave": "Đặt hạn",
+      "setDueConflict": "Chương vừa được người khác cập nhật. Đã tải lại, hãy đặt hạn lại.",
+      "setDueFailed": "Không đặt được hạn chương."
     },
     "members": {
       "title": "Nhân sự",

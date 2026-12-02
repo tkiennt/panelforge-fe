@@ -1492,7 +1492,9 @@
       "filteredBySeries": "Filtered to series: {title}",
       "clearSeriesFilter": "Show all series",
       "setDueAria": "Release date for Ch.{number}",
-      "setDueSave": "Set date"
+      "setDueSave": "Set date",
+      "setDueConflict": "Someone else just updated this chapter. It has been reloaded; set the date again.",
+      "setDueFailed": "Could not set the chapter date."
     },
     "members": {
       "title": "Team",

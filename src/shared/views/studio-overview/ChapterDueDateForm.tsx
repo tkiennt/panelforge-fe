@@ -3,13 +3,21 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
 import { chapterService, type ChapterDto } from '@/services/chapter.service';
 import { useTranslation } from '@/lib/i18n';
+import { Alert } from '@/shared/ui';
 
 export interface ChapterDueDateFormProps {
   seriesId: string;
   chapter: ChapterDto;
 }
 
-/** Đặt TargetReleaseDate cho chương chưa có hạn qua PUT /api/chapters/{id}. */
+const isConflict = (error: Error) =>
+  (error as Error & { status?: number }).status === 409 ||
+  (error as Error & { code?: string }).code === 'CONFLICT';
+
+/**
+ * Đặt TargetReleaseDate qua PUT /api/chapters/{id}. BE ghi đè Title bằng giá trị gửi lên
+ * (Chapter.UpdateDetails), nên phải gửi lại tên hiện tại để không xoá tên chương.
+ */
 export const ChapterDueDateForm: React.FC<ChapterDueDateFormProps> = ({ seriesId, chapter }) => {
   const { t } = useTranslation('workspace');
   const queryClient = useQueryClient();
@@ -18,11 +26,22 @@ export const ChapterDueDateForm: React.FC<ChapterDueDateFormProps> = ({ seriesId
   const mutation = useMutation({
     mutationFn: (targetReleaseDate: string) =>
       chapterService.updateChapter(chapter.id, {
+        title: chapter.title ?? null,
         targetReleaseDate,
         expectedChapterVersion: chapter.versionVector,
       }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['series', seriesId, 'chapters'] }),
+    onError: (error) => {
+      if (isConflict(error))
+        void queryClient.invalidateQueries({ queryKey: ['series', seriesId, 'chapters'] });
+    },
   });
+
+  const errorText = mutation.error
+    ? isConflict(mutation.error)
+      ? t('producer.schedule.setDueConflict')
+      : mutation.error.message || t('producer.schedule.setDueFailed')
+    : null;
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -32,7 +51,7 @@ export const ChapterDueDateForm: React.FC<ChapterDueDateFormProps> = ({ seriesId
   return (
     <form
       onSubmit={submit}
-      className='flex min-w-0 items-center gap-1.5'
+      className='flex min-w-0 flex-wrap items-center gap-1.5'
       data-testid={`chapter-due-form-${chapter.id}`}
     >
       <input
@@ -50,10 +69,10 @@ export const ChapterDueDateForm: React.FC<ChapterDueDateFormProps> = ({ seriesId
         {mutation.isPending && <Loader2 className='size-3.5 animate-spin' aria-hidden='true' />}
         {t('producer.schedule.setDueSave')}
       </button>
-      {mutation.isError && (
-        <span role='alert' className='truncate text-xs text-rose-700 dark:text-rose-400'>
-          {mutation.error.message}
-        </span>
+      {errorText && (
+        <Alert tone='danger' className='text-xs'>
+          {errorText}
+        </Alert>
       )}
     </form>
   );

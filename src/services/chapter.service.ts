@@ -541,8 +541,14 @@ export const chapterService = {
     try {
       const response = await axiosClient.put(`/chapters/${chapterId}`, data);
       return response.data;
-    } catch (error) {
-      throw new Error(extractError(error, translate('errors.services.chapter.updateFailed')));
+    } catch (error: any) {
+      const err: any = new Error(
+        extractError(error, translate('errors.services.chapter.updateFailed')),
+      );
+      err.status = error.response?.status;
+      err.code =
+        error.response?.data?.code || (error.response?.status === 409 ? 'CONFLICT' : undefined);
+      throw err;
     }
   },
 
