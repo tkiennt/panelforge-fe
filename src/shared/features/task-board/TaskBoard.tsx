@@ -61,6 +61,8 @@ export interface TaskBoardProps {
   lockedChapter?: LockedChapter;
   /** Người xem; bảng vai sáng tác dùng để lọc "việc của tôi" và chọn hành động trong drawer. */
   currentUserId?: string | null;
+  /** Chỉ bảng Producer nhúng truyền vào; vai sáng tác không có thao tác giao việc. */
+  columnActions?: Partial<Record<BoardColumnId, React.ReactNode>>;
 }
 
 /**
@@ -96,6 +98,7 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
   viewerRole,
   lockedChapter,
   currentUserId,
+  columnActions,
 }) => {
   const { workspaceId = '', seriesId } = useParams<{ workspaceId: string; seriesId: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -603,6 +606,7 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
               selectedIds={canSelect ? selectedIds : undefined}
               onToggleSelect={canSelect ? (task) => toggleMany([task]) : undefined}
               onSelectColumn={canSelect ? toggleMany : undefined}
+              columnActions={columnActions}
             />
           )}
         </>

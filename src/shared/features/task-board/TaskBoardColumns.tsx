@@ -34,6 +34,8 @@ export interface TaskBoardColumnsProps {
   /** Có thì thẻ còn giao được hiện ô chọn; khoá theo `taskId`. */
   selectedIds?: ReadonlySet<string>;
   onToggleSelect?: (task: BoardTask) => void;
+  /** Nút thao tác cạnh tiêu đề cột (vd. giao việc dịch ở cột Translate của bảng Producer). */
+  columnActions?: Partial<Record<BoardColumnId, React.ReactNode>>;
 }
 
 const gridClass = (columnCount: number) =>
@@ -103,6 +105,7 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
   onSelectColumn,
   selectedIds,
   onToggleSelect,
+  columnActions,
 }) => {
   const { t } = useBoardFormat();
 
@@ -191,8 +194,17 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
                 )}
               </>
             );
+            const action = columnActions?.[column];
             return (
-              <div key={column} data-testid={`task-board-column-${column}`} className='min-w-0'>
+              <div
+                key={column}
+                data-testid={`task-board-column-${column}`}
+                className={cn('min-w-0', action && 'relative')}
+              >
+                {action && (
+                  // Đặt cạnh khung tiêu đề, không lồng trong nút chọn cột.
+                  <div className='absolute right-1.5 top-1 z-10'>{action}</div>
+                )}
                 {pickable ? (
                   <button
                     type='button'
@@ -203,12 +215,12 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
                       count: selectable.length,
                     })}
                     data-testid={`task-board-select-${column}`}
-                    className={boxClass}
+                    className={cn(boxClass, action && 'pr-36')}
                   >
                     {header}
                   </button>
                 ) : (
-                  <div className={boxClass}>{header}</div>
+                  <div className={cn(boxClass, action && 'pr-36')}>{header}</div>
                 )}
               </div>
             );

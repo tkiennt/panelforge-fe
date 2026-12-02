@@ -27,6 +27,7 @@ import { isChapterArchived, normalizeOverviewChapters } from '../lib/seriesOverv
 import { CreateChapterModal } from '../modals/CreateChapterModal';
 import { ChapterRail } from '@/shared/features/production/ChapterRail';
 import { TaskBoard } from '@/shared/features/task-board/TaskBoard';
+import { AssignTranslationButton } from '@/shared/features/language-edition/AssignTranslationButton';
 import { InlineRetry } from '@/shared/features/needs-you/InlineRetry';
 import { ProductionStageStepper } from './chapter-production/ProductionStageStepper';
 import { PreProductionTab } from './chapter-production/PreProductionTab';
@@ -579,6 +580,18 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
                     scope='series'
                     viewerRole={currentUserRole}
                     lockedChapter={selectedChapter.chapter}
+                    columnActions={{
+                      translate: (
+                        <AssignTranslationButton
+                          workspaceId={workspaceId}
+                          seriesId={seriesId}
+                          chapter={selectedChapter.chapter}
+                          originalLanguage={seriesDetail?.originalLanguage || 'vi'}
+                          releaseLanguages={seriesDetail?.releaseLanguages || []}
+                          onShowToast={onShowToast}
+                        />
+                      ),
+                    }}
                   />
                 ))}
               {activeTab === 'read' && (
