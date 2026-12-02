@@ -298,6 +298,10 @@ export function formatReadingDirection(direction?: string | number | null): stri
   return null;
 }
 
+export function isChapterArchived(chapter: ChapterDto): boolean {
+  return chapter.status === 'Archived';
+}
+
 export type SeriesTodoSeverity = 'bad' | 'warn' | 'info';
 
 export interface SeriesTodoItem {
@@ -335,7 +339,8 @@ function groupByChapter<T extends { chapterId: string }>(items: T[]): Map<string
 }
 
 export function buildSeriesTodos(params: BuildSeriesTodosParams): SeriesTodoItem[] {
-  const { workspaceId, series, chapters, progress, disputedCrCount, tStudio, t } = params;
+  const { workspaceId, series, progress, disputedCrCount, tStudio, t } = params;
+  const chapters = params.chapters.filter((c) => !isChapterArchived(c.chapter));
   const chapterById = new Map(chapters.map((c) => [c.chapter.id, c]));
   const chapterLabel = (chapterId: string) => {
     const info = chapterById.get(chapterId);
@@ -368,7 +373,7 @@ export function buildSeriesTodos(params: BuildSeriesTodosParams): SeriesTodoItem
     if (!item.targetUrl || item.seriesId !== series.id) continue;
     todos.push({
       id: item.id,
-      severity: item.severity === 'todo' ? 'info' : item.severity,
+      severity: item.severity === 'todo' ? 'info' : 'warn',
       title: item.title,
       description: item.description.startsWith(seriesPrefix)
         ? item.description.slice(seriesPrefix.length)
@@ -414,7 +419,14 @@ export function buildSeriesTodos(params: BuildSeriesTodosParams): SeriesTodoItem
   }
 
   const withoutDue = chapters
-    .filter((c) => c.phase !== 'published' && !c.targetReleaseDate)
+    .filter(
+      (c) =>
+        c.phase !== 'published' &&
+        !c.targetReleaseDate &&
+        !c.chapter.isHandedOff &&
+        c.chapter.status !== 'HandedOffAndPublished' &&
+        !c.chapter.publishedAt,
+    )
     .sort((a, b) => a.chapter.chapterNumber - b.chapter.chapterNumber);
   if (withoutDue.length > 0) {
     todos.push({
@@ -423,7 +435,7 @@ export function buildSeriesTodos(params: BuildSeriesTodosParams): SeriesTodoItem
       title: t('producerOverview.todos.noDueDateTitle', { count: withoutDue.length }),
       description: withoutDue.map((c) => `Ch.${c.chapter.chapterNumber}`).join(', '),
       actionLabel: t('producerOverview.todos.openScheduleBtn'),
-      targetUrl: `/workspaces/${workspaceId}/schedule`,
+      targetUrl: `/workspaces/${workspaceId}/schedule?series=${encodeURIComponent(series.id)}`,
     });
   }
 

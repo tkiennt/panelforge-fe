@@ -52,8 +52,8 @@ export const PipelineTab: React.FC<PipelineTabProps> = ({ chapterInfo, onNavigat
     isError: isErrorStages,
     refetch: refetchStages,
   } = useQuery({
-    queryKey: ['series', chapter.seriesId, 'pipelineStages'],
-    queryFn: () => pipelineService.getPipelineStages(chapter.seriesId),
+    queryKey: ['series', chapter.seriesId, 'pipelineStages', 'strict'],
+    queryFn: () => pipelineService.fetchPipelineStages(chapter.seriesId),
     enabled: Boolean(chapter.seriesId) && !isPreProduction,
   });
 
@@ -180,6 +180,14 @@ export const PipelineTab: React.FC<PipelineTabProps> = ({ chapterInfo, onNavigat
             <Skeleton key={i} className='h-[76px] flex-1' />
           ))}
         </div>
+      );
+    }
+
+    if (summary.allStages.length === 0) {
+      return (
+        <p className='py-6 text-center text-xs text-stone-500 dark:text-stone-400'>
+          {t('production.pipelineTab.noStages')}
+        </p>
       );
     }
 

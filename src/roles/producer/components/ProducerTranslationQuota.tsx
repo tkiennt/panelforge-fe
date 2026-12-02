@@ -7,6 +7,8 @@ import { workspaceService, type WorkspaceUsageDto } from '@/services/workspace.s
 import { Panel } from '@/shared/ui/dashboard/Panel';
 import { toneTokens, type DashboardTone } from '@/shared/ui/dashboard/statusTokens';
 
+export const TRANSLATION_QUOTA_ANCHOR = 'translation-quota';
+
 interface ProducerTranslationQuotaProps {
   workspaceId: string;
   usage?: WorkspaceUsageDto | null;

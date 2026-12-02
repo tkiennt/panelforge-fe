@@ -21,6 +21,7 @@ import {
   resolveProductionSelection,
   type ProducerChapterInfo,
 } from '../lib/chapterProduction';
+import { isChapterArchived, normalizeOverviewChapters } from '../lib/seriesOverview';
 import { CreateChapterModal } from '../modals/CreateChapterModal';
 import { ChapterPicker } from '../components/series/ChapterPicker';
 import { InlineRetry } from '../components/series/InlineRetry';
@@ -267,18 +268,20 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
     [workspaceId, seriesId, refetchChapters, navigate],
   );
 
-  // Group chapters
-  const unpublishedChapters = useMemo(() => {
-    return chaptersList
-      .filter((c) => c.phase !== 'published')
-      .sort((a, b) => b.chapter.chapterNumber - a.chapter.chapterNumber);
-  }, [chaptersList]);
-
-  const publishedChapters = useMemo(() => {
-    return chaptersList
-      .filter((c) => c.phase === 'published')
-      .sort((a, b) => b.chapter.chapterNumber - a.chapter.chapterNumber);
-  }, [chaptersList]);
+  // Same phase rule as the series overview: only truly published chapters go to the select.
+  const { unpublishedChapters, publishedChapters } = useMemo(() => {
+    const byNumberDesc = (a: ProducerChapterInfo, b: ProducerChapterInfo) =>
+      b.chapter.chapterNumber - a.chapter.chapterNumber;
+    const normalized = normalizeOverviewChapters(chaptersList, new Date(renderTime));
+    return {
+      unpublishedChapters: normalized
+        .filter((c) => c.phase !== 'published' && !isChapterArchived(c.chapter))
+        .sort(byNumberDesc),
+      publishedChapters: normalized
+        .filter((c) => c.phase === 'published' || isChapterArchived(c.chapter))
+        .sort(byNumberDesc),
+    };
+  }, [chaptersList, renderTime]);
 
   // Tab definitions
   const tabItems: SegTabItem[] = useMemo(

@@ -3124,7 +3124,8 @@
     "signOffBtn": "Chốt chương",
     "waitingReviewComplete": "Chờ duyệt xong",
     "parallelArrowTitle": "Chữ làm song song với tranh",
-    "parallelSub": "Song song · sau duyệt bố cục"
+    "parallelSub": "Song song · sau duyệt bố cục",
+    "noStages": "Series chưa có công đoạn sản xuất."
   },
   "seriesBible": {
     "title": "Series Bible",
@@ -3577,7 +3578,8 @@
       "noInProgressChapters": "Không có chương đang làm.",
       "publishedChaptersHeader": "Chương đã phát hành",
       "publishedChaptersCount": "{count} chương đã phát hành",
-      "noPublishedChapters": "Chưa có chương đã phát hành."
+      "noPublishedChapters": "Chưa có chương đã phát hành.",
+      "openStageGrid": "Mở lưới công đoạn {stage}"
     },
     "table": {
       "colChapter": "Chương",

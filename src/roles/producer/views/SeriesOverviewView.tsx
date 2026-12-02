@@ -1,5 +1,8 @@
 import React, { useState, useMemo, useCallback } from 'react';
-import { ProducerTranslationQuota } from '../components/ProducerTranslationQuota';
+import {
+  ProducerTranslationQuota,
+  TRANSLATION_QUOTA_ANCHOR,
+} from '../components/ProducerTranslationQuota';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useQuery, useQueries, type UseQueryResult } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
@@ -384,7 +387,7 @@ export const SeriesOverviewView: React.FC = () => {
     if (!targetChapter) return null;
     return buildPipelineSummary(
       taskGrid,
-      pipelineStages,
+      taskGrid?.stages?.length ? taskGrid.stages : pipelineStages,
       targetChapter.phase,
       targetChapter.locked,
     );
@@ -569,7 +572,7 @@ export const SeriesOverviewView: React.FC = () => {
             <ProducerTranslationQuota
               workspaceId={workspaceId}
               variant='chip'
-              href={buildSeriesPath(workspaceId, seriesId, 'settings')}
+              href={`${buildSeriesPath(workspaceId, seriesId, 'settings')}#${TRANSLATION_QUOTA_ANCHOR}`}
             />
           </span>
         }
@@ -830,7 +833,16 @@ export const SeriesOverviewView: React.FC = () => {
                       <StageStackBar
                         key={stg.id}
                         data-testid={`stage-bar-${stg.id}`}
-                        label={stg.name}
+                        label={
+                          <button
+                            type='button'
+                            onClick={() => openStageGrid(targetChapter.chapter.id, stg.id)}
+                            title={t('producerOverview.panels.openStageGrid', { stage: stg.name })}
+                            className='focus-ring max-w-full truncate rounded text-left hover:text-stone-900 hover:underline dark:hover:text-stone-100 cursor-pointer'
+                          >
+                            {stg.name}
+                          </button>
+                        }
                         tooltipTitle={stg.name}
                         stages={{
                           done: stg.done,
