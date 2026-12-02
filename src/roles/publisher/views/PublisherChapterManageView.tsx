@@ -369,7 +369,11 @@ const EditionsSection: React.FC<{
   const isOriginalBeforeRelease = !manage.isPublished && language === originalLanguage;
   const canPublish =
     !edition?.isAvailable && edition?.editionStatus === 'Approved' && !isOriginalBeforeRelease;
+  const pricingConfigured = edition?.isPricingConfigured ?? edition?.isMonetizationConfigured ?? false;
+  const publishBlockers = edition?.publishBlockers ?? [];
+  const readyToPublish = canPublish && pricingConfigured && publishBlockers.length === 0;
   const publish = async () => {
+    if (!readyToPublish) return;
     setPublishing(true);
     try {
       await monetizationService.publishLanguageEdition(manage.chapterId, language);
@@ -618,9 +622,14 @@ const EditionsSection: React.FC<{
               {t('edition.publishWithChapterHint')}
             </span>
           )}
+          {publishBlockers.length > 0 && (
+            <ul className='space-y-1 text-xs text-amber-800' aria-label={t('edition.publishBlockers.title')}>
+              {publishBlockers.map((reason) => <li key={reason}>{t(`edition.publishBlockers.${reason}`)}</li>)}
+            </ul>
+          )}
           {canPublish && (
             <div className='flex flex-wrap items-center gap-2'>
-              {!edition?.isMonetizationConfigured && (
+              {!pricingConfigured && publishBlockers.length === 0 && (
                 <span className='text-xs text-amber-800'>{t('edition.publishBlocked')}</span>
               )}
               {confirmPublishOpen ? (
@@ -632,7 +641,7 @@ const EditionsSection: React.FC<{
                   </span>
                   <button
                     type='button'
-                    disabled={publishing}
+                    disabled={publishing || !readyToPublish}
                     onClick={async () => {
                       await publish();
                       setConfirmPublishOpen(false);
@@ -653,7 +662,7 @@ const EditionsSection: React.FC<{
               ) : (
                 <button
                   type='button'
-                  disabled={publishing || !edition?.isMonetizationConfigured}
+                  disabled={publishing || !readyToPublish}
                   onClick={() => setConfirmPublishOpen(true)}
                   className='px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1.5'
                 >

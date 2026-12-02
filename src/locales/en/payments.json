@@ -253,6 +253,14 @@
     "lockedBadge": "Locked"
   },
   "edition": {
+    "publishBlockers": {
+      "title": "Outstanding publication requirements",
+      "RequiresHandoff": "The Producer has not handed off this chapter.",
+      "RequiresApproval": "This edition has not been approved.",
+      "MissingPricing": "Choose free or paid access.",
+      "InvalidPrice": "Enter a valid VND price.",
+      "InvalidPreview": "Enter a valid number of preview pages."
+    },
     "navLabel": "Editions & pricing",
     "hint": "Each language edition has its own type (Free or Paid), price and number of preview pages. Readers unlock only the language they buy; price changes never affect past buyers.",
     "languageTabs": "Language editions",
