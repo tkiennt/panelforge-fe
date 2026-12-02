@@ -4,6 +4,11 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AppRoutes } from './routes';
+import type { WorkspaceRole } from '@/types';
+
+vi.mock('@/shared/features/collaboration/MyWorkView', () => ({
+  MyWorkView: () => <div data-testid='series-my-work' />,
+}));
 
 vi.mock('@/services/series.service', () => ({
   seriesService: {
@@ -216,7 +221,10 @@ describe('Producer Routes & Redirects (prod-01)', () => {
     handleAddEntity: vi.fn(),
   };
 
-  const renderRoutes = (initialUrl: string, propOverrides: Partial<typeof defaultProps> = {}) => {
+  const renderRoutes = (
+    initialUrl: string,
+    propOverrides: Partial<React.ComponentProps<typeof AppRoutes>> = {},
+  ) => {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
@@ -232,6 +240,32 @@ describe('Producer Routes & Redirects (prod-01)', () => {
   it('redirects series dashboard → overview', async () => {
     renderRoutes('/workspaces/ws-1/series/ser-1/dashboard');
     expect(await screen.findByTestId('series-overview-view')).toBeInTheDocument();
+  });
+
+  it.each<WorkspaceRole>(['WRITER', 'ARTIST', 'LETTERER'])(
+    'opens My Work for a verified %s in the series',
+    async (role) => {
+      renderRoutes('/workspaces/ws-1/series/ser-1', {
+        currentWorkspaceRole: role,
+        activeProjectRoles: [role],
+        activeWorkspace: { id: 'ws-1', name: 'Studio Test', currentUserRole: null } as React.ComponentProps<
+          typeof AppRoutes
+        >['activeWorkspace'],
+        verifiedSeriesRole: role,
+      });
+      expect(await screen.findByTestId('series-my-work')).toBeInTheDocument();
+    },
+  );
+
+  it('offers a return to the studio when the server confirms there is no series role', async () => {
+    renderRoutes('/workspaces/ws-1/series/ser-1', {
+      currentWorkspaceRole: null,
+      activeProjectRoles: [],
+      verifiedSeriesRole: null,
+    });
+    expect(await screen.findByText('Bạn chưa được phân vai trong bộ truyện này.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Quay lại studio' }));
+    expect(await screen.findByTestId('studio-overview-view')).toBeInTheDocument();
   });
 
   it('redirects reader-stats → revenue', async () => {
@@ -266,7 +300,7 @@ describe('Producer Routes & Redirects (prod-01)', () => {
     view.unmount();
   });
 
-  it.each([
+  it.each<[WorkspaceRole, RegExp, string]>([
     ['ARTIST', /mở bàn vẽ/i, 'artist-desk'],
     ['WRITER', /mở trình soạn kịch bản/i, 'script-editor'],
   ])('opens the selected chapter in the existing desk for %s', async (role, openLabel, deskId) => {

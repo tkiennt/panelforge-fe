@@ -1,3 +1,4 @@
+import { formatWorkDeadline, workStageLabel } from '@/shared/lib/workDisplay';
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -15,7 +16,6 @@ import {
 import { workspaceService, type WorkspaceMemberDto } from '@/services/workspace.service';
 import { seriesService } from '@/services/series.service';
 import { buildChapterProductionUrl } from '@/app/routePaths';
-import { formatDate } from '@/shared/ui/dashboard/format';
 import type { StageTaskDto, TaskGridDto } from '@/types/pipeline';
 import type { ChapterDto } from '@/services/chapter.service';
 import type { ChapterProductionPhase } from '@/shared/lib/productionPhase';
@@ -78,7 +78,7 @@ export const GridTab: React.FC<GridTabProps> = ({
   taskGridQueryKey,
   onOpenReviewPage,
 }) => {
-  const { t } = useTranslation('production');
+  const { t, lang } = useTranslation('production');
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -334,7 +334,7 @@ export const GridTab: React.FC<GridTabProps> = ({
       }
     }
 
-    const selectedStageNames = sortedStages.filter((s) => stageIdSet.has(s.id)).map((s) => s.name);
+    const selectedStageNames = sortedStages.filter((s) => stageIdSet.has(s.id)).map((s) => workStageLabel(s.name, lang));
 
     const selectedPageNumbers = sortedPages
       .filter((p) => pageIdSet.has(p.id))
@@ -599,10 +599,10 @@ export const GridTab: React.FC<GridTabProps> = ({
                       {readOnly ? (
                         <div className='max-w-40'>
                           <div
-                            title={stage.name}
+                            title={workStageLabel(stage.name, lang)}
                             className='truncate px-1.5 py-1 text-xs font-semibold text-stone-700 dark:text-stone-300'
                           >
-                            {stage.name}
+                            {workStageLabel(stage.name, lang)}
                           </div>
                           {(stageAssigneeNames.get(stage.id)?.length ?? 0) > 0 && (
                             <div
@@ -620,11 +620,11 @@ export const GridTab: React.FC<GridTabProps> = ({
                           title={t(
                             'production.gridTab.selectColTitle',
                             { name: stage.name },
-                            `Chọn cả cột ${stage.name}`,
+                            `Chọn cả cột ${workStageLabel(stage.name, lang)}`,
                           )}
                           className='text-xs font-semibold text-stone-700 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100 hover:bg-stone-100 dark:hover:bg-stone-800 rounded px-1.5 py-1 cursor-pointer transition-colors'
                         >
-                          {stage.name}
+                          {workStageLabel(stage.name, lang)}
                         </button>
                       )}
                     </th>
@@ -681,7 +681,7 @@ export const GridTab: React.FC<GridTabProps> = ({
                             stage: stage.name,
                             status: statusLabel,
                           },
-                          `Trang ${page.pageNumber} ${stage.name} ${statusLabel}`,
+                          `Trang ${page.pageNumber} ${workStageLabel(stage.name, lang)} ${statusLabel}`,
                         ) +
                         (isBlocked
                           ? t('production.gridTab.layoutGateAriaSuffix', ' · chờ duyệt bố cục')
@@ -704,8 +704,8 @@ export const GridTab: React.FC<GridTabProps> = ({
                           dueIso
                             ? t(
                                 'production.gridTab.dueOn',
-                                { date: formatDate(dueIso) },
-                                `Hạn ${formatDate(dueIso)}`,
+                                { date: formatWorkDeadline(dueIso, lang) },
+                                `Hạn ${formatWorkDeadline(dueIso, lang)}`,
                               )
                             : '',
                         ]

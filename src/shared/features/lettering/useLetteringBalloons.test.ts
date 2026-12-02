@@ -45,11 +45,36 @@ const line = {
 
 describe('useLetteringBalloons – đặt bóng từ script (BR-05)', () => {
   beforeEach(() => {
+    vi.mocked(elementService.getPageSnapshot).mockClear();
     vi.mocked(elementService.getPageSnapshot).mockImplementation(
       async (id: string) => ({ elements: id === 'p2' ? [linkedOnPage2] : [] }) as never,
     );
     vi.mocked(elementService.addElement).mockClear();
     toast.info.mockClear();
+  });
+
+  it('does not fetch element snapshots for placeholder pages', async () => {
+    const { result } = renderHook(() =>
+      useLetteringBalloons(page('page-default-1', 1), [], 1, toast),
+    );
+    await act(async () => {
+      await result.current.reloadElements();
+      await result.current.prefetchPages(['page-default-1', 'default-page-2', 'p3']);
+    });
+    expect(vi.mocked(elementService.getPageSnapshot).mock.calls.map(([id]) => id)).toEqual(['p3']);
+  });
+
+  it('rejects a new balloon for a line on a different page in the lettering desk', async () => {
+    const { result } = renderHook(() =>
+      useLetteringBalloons(page('p1', 1), [], 1, toast, false, 'vi', 'vi', {
+        strictScriptPage: true,
+      }),
+    );
+    await act(async () => {
+      expect(await result.current.addElement('SPEECH_BALLOON', line)).toMatchObject({ ok: false });
+    });
+    expect(elementService.addElement).not.toHaveBeenCalled();
+    expect(toast.info).toHaveBeenCalledWith('Dòng thoại thuộc trang khác');
   });
 
   it('chặn đặt trùng dòng đã có bóng ở trang khác', async () => {

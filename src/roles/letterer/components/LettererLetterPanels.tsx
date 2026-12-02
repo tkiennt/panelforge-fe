@@ -9,7 +9,7 @@ import { EmptyState } from '@/shared/ui/EmptyState';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { toCategoryKey } from '@/shared/features/production/bibleCategory';
 import { LetteringScriptPanel } from '@/shared/features/lettering/LetteringScriptPanel';
-import { suggestBalloonType } from '@/shared/features/lettering/letteringScript';
+import { pageLetteringProgress, suggestBalloonType } from '@/shared/features/lettering/letteringScript';
 import type { ChapterPanelRef, ScriptLineItem } from '@/shared/features/lettering/types';
 import type { LetteringDesk } from '@/shared/features/lettering/useLetteringDesk';
 import {
@@ -89,17 +89,14 @@ export const LettererLetterPanels: React.FC<LettererLetterPanelsProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [balloons.selectedElementId]);
 
-  const pageLines = useMemo(
-    () =>
-      scriptLines
-        .filter((l) => l.pageNumber === page.pageNumber || l.pageId === page.id)
-        .map((line) => ({ line, ...suggestBalloonType(line) }))
-        .filter((x) => x.letterable),
-    [scriptLines, page],
+  const pageProgress = useMemo(
+    () => pageLetteringProgress(page, scriptLines, balloons.pageElements),
+    [page, scriptLines, balloons.pageElements],
   );
-  const placedCount = pageLines.filter((x) => desk.linkedScriptLineIds.has(x.line.id)).length;
+  const pageLines = pageProgress.lines.map((line) => ({ line, ...suggestBalloonType(line) }));
+  const placedCount = pageProgress.placed;
   const unplacedSfx = pageLines.filter(
-    (x) => x.type === 'SOUND_EFFECT' && !desk.linkedScriptLineIds.has(x.line.id),
+    (x) => x.type === 'SOUND_EFFECT' && !pageProgress.placedIds.has(x.line.id),
   );
 
   useEffect(() => {
@@ -224,6 +221,7 @@ export const LettererLetterPanels: React.FC<LettererLetterPanelsProps> = ({
                 chapterPanels={chapterPanels}
                 activePageNumber={page.pageNumber}
                 pageId={page.id}
+                strictPageScope
                 elements={balloons.pageElements}
                 headerSlot={dialogueTools}
                 selectedElementId={balloons.selectedElementId}

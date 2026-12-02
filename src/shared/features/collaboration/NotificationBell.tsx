@@ -1,3 +1,4 @@
+import { workNotificationCopy } from '@/shared/lib/workDisplay';
 // Lucian UX/UI Prompt #074 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#074
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -58,7 +59,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
   seriesId,
   pollIntervalMs = 30_000,
 }) => {
-  const { t } = useTranslation('collaboration');
+  const { t, lang } = useTranslation('collaboration');
   const navigate = useNavigate();
   const rootRef = useRef<HTMLDivElement>(null);
   const bellRef = useRef<HTMLButtonElement>(null);
@@ -308,6 +309,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
             </li>
           ) : (
             filteredItems.map((n) => {
+              const copy = workNotificationCopy(n, lang);
               const badge = getNotificationBadge(n.type);
               const BadgeIcon = badge.icon;
               const isOverdue = n.type === 'AssignmentOverdue' || n.type === 'ChangeRequestOverdue';
@@ -370,7 +372,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                             color: n.readAt ? '#44403C' : '#1C1917',
                           }}
                         >
-                          {n.title}
+                          {copy.title}
                         </b>
                         <p
                           style={{
@@ -380,7 +382,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                             lineHeight: '1.4',
                           }}
                         >
-                          {n.message}
+                          {copy.message}
                         </p>
                       </div>
 

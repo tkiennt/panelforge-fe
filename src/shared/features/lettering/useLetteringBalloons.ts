@@ -27,6 +27,8 @@ import {
 import { classifyScriptLine, patchTextStyle, resolveTextStyle } from '@/shared/utils/textStyle';
 import { nudgeDelta } from '@/roles/letterer/lib/lettererView';
 import { shouldIgnoreCanvasKey } from './keyboard';
+import { isPlaceholderPage } from './pageArtworks';
+import { isOnScriptPage } from './letteringScript';
 
 export type BalloonType = 'SPEECH_BALLOON' | 'THOUGHT_BALLOON' | 'NARRATION_BOX' | 'SOUND_EFFECT';
 export type ResizeHandle = 'se' | 'sw' | 'ne' | 'nw';
@@ -61,6 +63,7 @@ const NUDGE_STEP = 2;
 export interface UseLetteringBalloonsOptions {
   /** Mũi tên dời bóng đang chọn, lưu một lần khi nhả phím. Mặc định bật. */
   keyboardNudge?: boolean;
+  strictScriptPage?: boolean;
 }
 
 // BE nhận clientElementId là Guid (NFR-09) → phải là UUID, không phải chuỗi tự đặt
@@ -98,7 +101,7 @@ export function useLetteringBalloons(
   originalLang: string = 'vi',
   options: UseLetteringBalloonsOptions = {},
 ) {
-  const { keyboardNudge = true } = options;
+  const { keyboardNudge = true, strictScriptPage = false } = options;
   const { t } = useTranslation('artist');
   const [elementsByPageId, setElementsByPageId] = useState<Record<string, ElementSnapshotDto[]>>(
     {},
@@ -139,8 +142,8 @@ export function useLetteringBalloons(
 
   const reloadSeq = useRef(0);
   const reloadElements = useCallback(async () => {
-    if (!selectedPage?.id) return;
     const seq = ++reloadSeq.current;
+    if (!selectedPage?.id || isPlaceholderPage(selectedPage.id)) return;
     try {
       const snapshot = await elementService.getPageSnapshot(
         selectedPage.id,
@@ -163,7 +166,7 @@ export function useLetteringBalloons(
   // trạng thái Đã gắn/Chưa gắn toàn chương, chặn đặt trùng, kiểm tra đủ chữ trước khi nộp.
   const prefetchPages = useCallback(
     async (pageIds: string[]): Promise<Record<string, ElementSnapshotDto[]>> => {
-      const missing = pageIds.filter((id) => id && !(id in elementsByPageId));
+      const missing = pageIds.filter((id) => !isPlaceholderPage(id) && !(id in elementsByPageId));
       if (missing.length === 0) return elementsByPageId;
       const loaded = await Promise.all(
         missing.map(async (id) => {
@@ -425,9 +428,15 @@ export function useLetteringBalloons(
       return { ok: false, error: t('lettering.balloons.forbidden') };
     }
     const pageId = selectedPage.id;
+    if (strictScriptPage && scriptLine && (scriptLine.pageId || scriptLine.pageNumber != null) &&
+        !isOnScriptPage(scriptLine, selectedPage)) {
+      const error = t('production.lettererDesk.lineOnAnotherPage');
+      if (!options?.suppressToast) toast.info(error);
+      return { ok: false, error };
+    }
 
     // Trang giả lập (chương chưa có trang thật trên server) không lưu được bóng
-    if (pageId.startsWith('page-default-')) {
+    if (isPlaceholderPage(pageId)) {
       if (!options?.suppressToast) {
         toast.error?.(
           t('lettering.balloons.pageNotCreated'),

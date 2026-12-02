@@ -65,7 +65,11 @@ import {
   OverviewRow,
 } from './WorkspaceOverview';
 import { useTranslation } from '@/lib/i18n';
-import { buildArtistTaskGridUrl, buildBibleUrl } from '@/app/routePaths';
+import { buildArtistTaskGridUrl, buildBibleUrl, buildScriptEditorUrl } from '@/app/routePaths';
+import { isOpenTaskLot, isOpenWorkCell, writableChapters } from '@/shared/lib/personalWork';
+import { lotHref } from '@/shared/views/myWorkItems';
+import { formatWorkDeadline, workDeadlineBucket, workStageLabel } from '@/shared/lib/workDisplay';
+import { formatChapterLabel, stageKindOf } from '@/shared/features/pipeline-board/productionBoard.utils';
 
 interface MyWorkViewProps {
   currentUserId?: string | null;
@@ -73,7 +77,8 @@ interface MyWorkViewProps {
   onShowToast?: (title: string, desc: string) => void;
 }
 
-type Tab = 'mine' | 'review' | 'all' | 'studio';
+type Tab = 'mine' | 'review' | 'all' | 'studio' | 'completed';
+const deadlineBuckets = ['overdue', 'soon', 'later', 'undated'] as const;
 
 /**
  * "Công việc của tôi" theo Series (CF2 + CF3): mọi vai trò làm nội dung vào đây để bắt đầu, tải artwork, nộp, xử lý yêu cầu sửa;
@@ -108,7 +113,9 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
   const [assignments, setAssignments] = useState<AssignmentDto[]>([]);
   const [progress, setProgress] = useState<StageProgressDto[]>([]);
   const [tab, setTab] = useState<Tab>(() => (reviewer ? 'review' : 'mine'));
+  const [deadlineFilter, setDeadlineFilter] = useState<(typeof deadlineBuckets)[number] | null>(null);
   const [loadingChapters, setLoadingChapters] = useState(true);
+  const [chapterReload, setChapterReload] = useState(0);
   const [loadingWork, setLoadingWork] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [studioWork, setStudioWork] = useState<WorkspaceAssignmentDto[]>([]);
@@ -184,7 +191,13 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
           workspaceId ? workspaceService.getMembers(workspaceId) : Promise.resolve([]),
         ]);
         if (cancelled) return;
-        setChapters(chapterPage.items);
+        const extraPages = isWriter && chapterPage.totalPages > 1
+          ? await Promise.all(Array.from({ length: chapterPage.totalPages - 1 }, (_, index) =>
+              chapterService.getChaptersBySeries(seriesId, index + 2, 50),
+            ))
+          : [];
+        if (cancelled) return;
+        setChapters([...chapterPage.items, ...extraPages.flatMap((page) => page.items)]);
         if (pipeline?.stages) setStages(pipeline.stages);
         setMembers(memberList ?? []);
         setChapterId((current) => current || 'ALL_STUDIO');
@@ -197,7 +210,7 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [seriesId, workspaceId, t]);
+  }, [seriesId, workspaceId, chapterReload, isWriter, t]);
 
   const loadWork = useCallback(
     async (silent = false) => {
@@ -502,12 +515,24 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
       ),
     [gridLots, currentUserId],
   );
+  const openGridLots = useMemo(() => mineGridLots.filter(isOpenTaskLot), [mineGridLots]);
+  const completedLots = useMemo(
+    () => mineGridLots.filter((lot) => lot.status === 'Completed'),
+    [mineGridLots],
+  );
+  const artistDeadlineGroups = deadlineBuckets.map((id) => ({
+    id,
+    lots: openGridLots.filter((lot) => workDeadlineBucket(lot.dueDate) === id),
+  }));
 
   const visibleGridLots = useMemo(() => {
-    if (tab === 'mine') return mineGridLots;
+    if (tab === 'mine') {
+      return deadlineFilter ? openGridLots.filter((lot) => workDeadlineBucket(lot.dueDate) === deadlineFilter) : openGridLots;
+    }
+    if (tab === 'completed') return completedLots;
     if (tab === 'all') return gridLots;
     return [];
-  }, [tab, mineGridLots, gridLots]);
+  }, [tab, openGridLots, gridLots, deadlineFilter, completedLots]);
 
   const visibleGridReviews = useMemo(() => {
     if (tab === 'review') return gridReviewItems;
@@ -515,17 +540,27 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
     return [];
   }, [tab, gridReviewItems, chapterId]);
 
+  const { approvedLegacyAssignments, openLegacyAssignments } = useMemo(() => {
+    const assigned = assignments.filter((assignment) => assignment.assigneeUserId === currentUserId);
+    const isApproved = (assignment: AssignmentDto) => ['Approved', '4'].includes(String(assignment.status));
+    return {
+      approvedLegacyAssignments: assigned.filter(isApproved),
+      openLegacyAssignments: seriesId && chapterId === 'ALL_STUDIO' && !reviewer
+        ? []
+        : assigned.filter((assignment) => !isApproved(assignment)),
+    };
+  }, [assignments, chapterId, currentUserId, reviewer, seriesId]);
   const visible = useMemo(() => {
     const status = (a: AssignmentDto) => String(a.status);
-    if (tab === 'mine') return assignments.filter((a) => a.assigneeUserId === currentUserId);
+    if (tab === 'completed') return approvedLegacyAssignments;
+    if (tab === 'mine') return openLegacyAssignments;
     if (tab === 'review')
       return assignments.filter((a) => status(a) === 'Submitted' || status(a) === 'UnderReview');
     return assignments;
-  }, [assignments, tab, currentUserId]);
+  }, [assignments, tab, approvedLegacyAssignments, openLegacyAssignments]);
 
   const counts = {
-    mine:
-      mineGridLots.length + assignments.filter((a) => a.assigneeUserId === currentUserId).length,
+    mine: openGridLots.length + openLegacyAssignments.length,
     review:
       gridReviewItems.length +
       assignments.filter((a) => ['Submitted', 'UnderReview'].includes(String(a.status))).length,
@@ -534,6 +569,7 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
       (chapterId === 'ALL_STUDIO' ? gridReviewItems.length : 0) +
       assignments.length,
     studio: studioLots.length + studioWork.length,
+    completed: completedLots.length + approvedLegacyAssignments.length,
   };
 
   const hasHighlightedInData = useMemo(() => {
@@ -788,9 +824,13 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
           tooltip: t('myWork.tabs.allTooltip'),
         },
       ];
+  const workTabs: TabItem[] = isArtist
+    ? [...baseTabs, { key: 'completed', label: t('workLabels.completed'), tooltip: t('workLabels.completed'),
+        icon: <CheckCircle2 className='w-3.5 h-3.5' /> }]
+    : baseTabs;
   const tabs: TabItem[] = workspaceId
     ? [
-        ...baseTabs,
+        ...workTabs,
         {
           key: 'studio' as Tab,
           label: t('myWork.tabs.studio'),
@@ -798,22 +838,19 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
           tooltip: t('myWork.tabs.studioTooltip'),
         },
       ]
-    : baseTabs;
+    : workTabs;
   const isStudioTab = tab === 'studio';
   const currentMember = members.find((m) => m.userId === currentUserId);
   const currentMemberName =
     currentMember?.fullName ||
     (typeof window !== 'undefined' ? localStorage.getItem('userName') : null) ||
     '—';
-  const artistCells = mineGridLots.flatMap((lot) => lot.tasks);
-  const artistAssignments = artistCells.length
-    ? []
-    : assignments.filter((assignment) => assignment.assigneeUserId === currentUserId);
+  const artistCells = openGridLots.flatMap((lot) => lot.tasks.filter(isOpenWorkCell));
   const artistPrimaryLot =
-    mineGridLots.find((lot) =>
+    openGridLots.find((lot) =>
       lot.tasks.some((cell) => ['ReworkRequired', 'InProgress', 'Assigned'].includes(cell.status)),
-    ) || mineGridLots[0];
-  const artistProductionReworks = mineGridLots.flatMap((lot) =>
+    ) || openGridLots[0];
+  const artistProductionReworks = openGridLots.flatMap((lot) =>
     lot.tasks.filter((cell) => cell.status === 'ReworkRequired').map((cell) => ({ lot, cell })),
   );
   const artistRevisionCells = artistProductionReworks.map(({ cell }) => cell);
@@ -821,17 +858,10 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
     (item) => item.isPriorityRework || item.reviewStatus === 'ReworkRequired',
   );
   const artistSummary = {
-    assigned: artistCells.length + artistAssignments.length,
+    assigned: openGridLots.length,
     pendingReview:
-      artistCells.filter((cell) => ['Submitted', 'UnderReview'].includes(cell.status)).length +
-      artistAssignments.filter((assignment) =>
-        ['Submitted', 'UnderReview'].includes(String(assignment.status)),
-      ).length,
-    revisions:
-      artistRevisionCells.length +
-      artistAssignments.filter((assignment) => String(assignment.status) === 'ReworkRequired')
-        .length +
-      artistDesignReworks.length,
+      artistCells.filter((cell) => ['Submitted', 'UnderReview'].includes(cell.status)).length,
+    revisions: artistRevisionCells.length + artistDesignReworks.length,
   };
 
   const scrollToSection = (id: string) => {
@@ -841,45 +871,19 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
       ?.scrollIntoView?.({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
   };
 
-  const writerActiveChapter = useMemo(
-    () =>
-      [...chapters]
-        .filter((chapter) => !chapter.isScriptFrozen && chapter.scriptStatus !== 'Frozen')
-        .sort((a, b) => {
-          const aTime = new Date(a.updatedAt || a.createdAt || 0).getTime();
-          const bTime = new Date(b.updatedAt || b.createdAt || 0).getTime();
-          return bTime - aTime;
-        })[0] ?? null,
-    [chapters],
-  );
-
-  const writerAssignedChapterCount = useMemo(() => {
-    const assignedChapterIds = new Set<string>();
-    gridLots.forEach((lot) => {
-      if (lot.status !== 'Completed') assignedChapterIds.add(lot.chapterId);
-    });
-    assignments.forEach((assignment) => {
-      if (!currentUserId || assignment.assigneeUserId === currentUserId) {
-        assignedChapterIds.add(assignment.chapterId);
-      }
-    });
-    return assignedChapterIds.size;
-  }, [assignments, currentUserId, gridLots]);
+  const writerOpenChapters = useMemo(() => writableChapters(chapters), [chapters]);
+  const writerActiveChapter = writerOpenChapters.find((chapter) => chapter.scriptStatus !== 'InReview');
+  const writerAssignedChapterCount = writerOpenChapters.length;
 
   const writerWritingCount = useMemo(
     () =>
-      chapters.filter(
-        (chapter) =>
-          !chapter.isScriptFrozen &&
-          chapter.scriptStatus !== 'Frozen' &&
-          chapter.scriptStatus !== 'InReview',
-      ).length,
-    [chapters],
+      writerOpenChapters.filter((chapter) => chapter.scriptStatus !== 'InReview').length,
+    [writerOpenChapters],
   );
 
   const writerWaitingReviewCount = useMemo(
-    () => chapters.filter((chapter) => chapter.scriptStatus === 'InReview').length,
-    [chapters],
+    () => writerOpenChapters.filter((chapter) => chapter.scriptStatus === 'InReview').length,
+    [writerOpenChapters],
   );
 
   const writerCharactersMissingNotes = useMemo(
@@ -906,6 +910,20 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
     [writerDesignQueue],
   );
 
+  if (isWriter && (loadingChapters || error)) {
+    return (
+      <PageContainer className='py-6'>
+        {error ? (
+          <Alert tone='danger' title={error} action={
+            <Button onClick={() => { setChapterReload((attempt) => attempt + 1); void loadWork(); }}>
+              {t('common.retry')}
+            </Button>
+          } />
+        ) : <p role='status'>{t('common.loading')}</p>}
+      </PageContainer>
+    );
+  }
+
   if (isWriter) {
     const firstMissingNotes = writerCharactersMissingNotes[0];
     const activeChapterHref = writerActiveChapter
@@ -915,10 +933,14 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
       ? buildBibleUrl(workspaceId, seriesId, { search: firstMissingNotes.name })
       : buildBibleUrl(workspaceId, seriesId);
     const feedbackCount = writerReworkCells.length + writerBibleRework.length;
+    const deadline = writerActiveChapter?.targetReleaseDate;
+    const due = workDeadlineBucket(deadline);
     const lastEdited = writerActiveChapter?.updatedAt || writerActiveChapter?.createdAt;
 
     const scriptListHref = `/workspaces/${workspaceId}/series/${seriesId}/script`;
-    const writerPendingCount = writerCharactersMissingNotes.length + feedbackCount;
+    const writerPendingCount = Number(writerCharactersMissingNotes.length > 0) +
+      Number(Boolean(writerActiveChapter)) + Math.min(writerBibleRework.length, 3) +
+      Number(writerReworkCells.length > 0);
 
     return (
       <PageContainer
@@ -949,9 +971,9 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
           ariaLabel={t('writerStudio.summaryAria')}
           items={[
             {
-              key: 'assigned',
-              value: writerAssignedChapterCount,
-              label: t('writerStudio.assignedChapters'),
+              key: 'locked',
+              value: chapters.length - writerAssignedChapterCount,
+              label: t('writer.scriptEditor.status.Frozen'),
               icon: <ClipboardList />,
               to: scriptListHref,
               testId: 'writer-metric-assigned',
@@ -965,18 +987,18 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
               testId: 'writer-metric-writing',
             },
             {
-              key: 'collaborating',
-              value: writerDesignQueue.length,
-              label: t('writerStudio.collaborating'),
+              key: 'feedback',
+              value: feedbackCount,
+              label: t('navigation.menu.writerFeedback'),
               icon: <Palette />,
               tone: 'info',
-              onClick: () => scrollToSection('writer-collaboration'),
+              onClick: () => scrollToSection('writer-action-center'),
               testId: 'writer-metric-collaborating',
             },
             {
               key: 'review',
               value: writerWaitingReviewCount,
-              label: t('writerStudio.awaitingReview'),
+              label: t('writer.scriptEditor.status.InReview'),
               icon: <CheckCircle2 />,
               tone: 'warning',
               attention: true,
@@ -990,10 +1012,7 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
           eyebrow={t('writerStudio.continueSection')}
           title={
             writerActiveChapter
-              ? t('writerStudio.chapterTitle', {
-                  number: writerActiveChapter.chapterNumber,
-                  title: writerActiveChapter.title || t('writerStudio.untitledChapter'),
-                })
+              ? formatChapterLabel(writerActiveChapter.chapterNumber, writerActiveChapter.title)
               : t('writerStudio.noActiveChapter')
           }
           badge={
@@ -1018,6 +1037,13 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
         >
           {writerActiveChapter ? (
             <>
+              <div className='flex flex-wrap items-center gap-2 text-sm'>
+                <span>{deadline ? t('production.dueDate', { date: formatWorkDeadline(deadline, locale) })
+                  : t('writer.scriptEditor.noDueDate')}</span>
+                {(due === 'overdue' || due === 'soon') && (
+                  <Badge tone={due === 'overdue' ? 'danger' : 'warning'}>{t(`workLabels.${due}`)}</Badge>
+                )}
+              </div>
               <p className='max-w-3xl text-sm leading-relaxed text-stone-700'>
                 {writerActiveChapter.outline || t('myWork.noOutline')}
               </p>
@@ -1057,6 +1083,45 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
           )}
         </ContinueCard>
 
+        {writerOpenChapters.length > 0 && workspaceId && seriesId && (
+          <OverviewPanel id='writer-open-chapters' title={t('writerStudio.assignedChapters')} count={writerAssignedChapterCount} icon={<PenLine />}>
+            <OverviewList>
+              {writerOpenChapters.map((chapter) => (
+                <OverviewRow
+                  key={chapter.id}
+                  to={buildScriptEditorUrl(workspaceId, seriesId, { chapterId: chapter.id })}
+                  leading={<PenLine aria-hidden='true' />}
+                  title={formatChapterLabel(chapter.chapterNumber, chapter.title)}
+                  meta={chapter.targetReleaseDate
+                    ? t('production.dueDate', { date: formatWorkDeadline(chapter.targetReleaseDate, locale) })
+                    : t('writer.scriptEditor.noDueDate')}
+                  status={t(`writer.scriptEditor.status.${chapter.scriptStatus ?? 'Draft'}`)}
+                />
+              ))}
+            </OverviewList>
+          </OverviewPanel>
+        )}
+        {chapters.length > writerAssignedChapterCount && workspaceId && seriesId && (
+          <details className='rounded-xl border border-head-line px-4 py-3'>
+            <summary className='cursor-pointer text-sm font-semibold'>
+              {t('writer.scriptEditor.status.Frozen')} · {chapters.length - writerAssignedChapterCount}
+            </summary>
+            <OverviewList>
+              {chapters
+                .filter((chapter) => chapter.isScriptFrozen || chapter.scriptStatus === 'Frozen')
+                .map((chapter) => (
+                  <OverviewRow
+                    key={chapter.id}
+                    to={buildScriptEditorUrl(workspaceId, seriesId, { chapterId: chapter.id })}
+                    leading={<BookOpen aria-hidden='true' />}
+                    title={formatChapterLabel(chapter.chapterNumber, chapter.title)}
+                    meta={t('writer.chapterSelectionView.viewScript')}
+                  />
+                ))}
+            </OverviewList>
+          </details>
+        )}
+
         <div className='grid grid-cols-1 gap-5 xl:grid-cols-2'>
           <OverviewPanel
             id='writer-action-center'
@@ -1076,14 +1141,14 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
                   })}
                 />
               )}
-              <OverviewRow
+              {writerActiveChapter && <OverviewRow
                 to={activeChapterHref}
                 leading={<BookOpen className='text-accent-dark' aria-hidden='true' />}
                 title={t('writerStudio.checkScriptReadiness')}
                 meta={t('writerStudio.scriptReadinessDesc', {
                   chapter: writerActiveChapter?.chapterNumber ?? '—',
                 })}
-              />
+              />}
               {writerBibleRework.slice(0, 3).map((item) => (
                 <OverviewRow
                   key={item.revisionId}
@@ -1148,10 +1213,12 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
 
   const deskHref = `/workspaces/${workspaceId}/series/${seriesId}/artist`;
   const bibleListHref = buildBibleUrl(workspaceId, seriesId);
+  const drawingStages = stages.filter((stage) => ['pencil', 'ink', 'color'].includes(stageKindOf(stage.slug || stage.name)));
   const artistActiveStageIndex = artistPrimaryLot
-    ? stages.findIndex((stage) => stage.id === artistPrimaryLot.pipelineStageId)
+    ? drawingStages.findIndex((stage) => stage.id === artistPrimaryLot.pipelineStageId)
     : -1;
-  const showTaskList = (nextTab: Tab) => {
+  const showTaskList = (nextTab: Tab, filter: (typeof deadlineBuckets)[number] | null = null) => {
+    setDeadlineFilter(filter);
     setTab(nextTab);
     scrollToSection('my-work-list');
   };
@@ -1201,6 +1268,14 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
               onClick: () => showTaskList('mine'),
               testId: 'artist-metric-assigned',
             },
+            ...artistDeadlineGroups.slice(0, 2).map(({ id, lots }) => ({
+              key: id,
+              value: lots.length,
+              label: t(`workLabels.${id}`),
+              icon: <CalendarClock />,
+              onClick: () => showTaskList('mine', id),
+              testId: `artist-metric-${id}`,
+            })),
             {
               key: 'design',
               value: artistDesignQueue.length,
@@ -1233,267 +1308,179 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
         />
       )}
 
-      {isArtist && workspaceId && seriesId && (
-        <ContinueCard
-          testId='artist-continue-production'
-          eyebrow={t('myWork.artistOverview.continueProduction')}
-          title={
-            artistPrimaryLot
-              ? t('myWork.artistOverview.chapterTitle', {
-                  number: artistPrimaryLot.chapterNumber,
-                  title: artistPrimaryLot.chapterTitle || t('writerStudio.untitledChapter'),
-                })
-              : t('myWork.artistOverview.noActiveProduction')
-          }
-          badge={artistPrimaryLot && <Badge tone='brand'>{artistPrimaryLot.stageName}</Badge>}
-          action={
-            <OverviewLinkButton
-              to={
-                artistPrimaryLot
-                  ? `${deskHref}?chapterId=${encodeURIComponent(artistPrimaryLot.chapterId)}`
-                  : deskHref
-              }
-              trailingIcon={<ChevronRight aria-hidden='true' />}
-            >
-              {t('myWork.artistOverview.openDesk')}
-            </OverviewLinkButton>
-          }
+      <div className={isArtist && workspaceId && seriesId ? 'grid items-start gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]' : undefined}>
+        <section
+          id='my-work-list'
+          className='scroll-mt-6 space-y-3'
+          aria-labelledby='my-work-list-title'
         >
-          {artistPrimaryLot ? (
-            <>
-              <p className='max-w-3xl text-sm leading-relaxed text-stone-700'>
-                {artistPrimaryLot.brief || t('myWork.artistOverview.checkAssignment')}
-              </p>
-              <dl className='flex flex-wrap gap-x-5 gap-y-2 text-xs text-stone-600'>
-                <div className='flex items-center gap-1.5'>
-                  <BookOpen className='h-3.5 w-3.5 text-accent-dark' aria-hidden='true' />
-                  <dt className='sr-only'>{t('writerStudio.pagesMetric')}</dt>
-                  <dd>
-                    {t('myWork.artistOverview.productionScope', {
-                      pages:
-                        artistPrimaryLot.tasks
-                          .map((task) => task.pageNumber)
-                          .filter((page): page is number => page != null)
-                          .join(', ') || '—',
-                      stage: artistPrimaryLot.stageName,
-                    })}
-                  </dd>
-                </div>
-                <div className='flex items-center gap-1.5'>
-                  <ClipboardList className='h-3.5 w-3.5 text-accent-dark' aria-hidden='true' />
-                  <dt className='sr-only'>{t('myWork.artistOverview.assigned')}</dt>
-                  <dd>{t('myWork.tasksCount', { count: artistPrimaryLot.tasks.length })}</dd>
-                </div>
-              </dl>
-              {stages.length > 0 && (
-                <ol
-                  className='flex flex-wrap items-center gap-1.5'
-                  aria-label={t('myWork.artistOverview.stageAria')}
-                >
-                  {stages.map((stage, index) => {
-                    const state =
-                      index === artistActiveStageIndex
-                        ? 'active'
-                        : artistActiveStageIndex >= 0 && index < artistActiveStageIndex
-                          ? 'done'
-                          : 'upcoming';
-                    return (
-                      <li key={stage.id} className='flex items-center gap-1.5'>
-                        <span
-                          aria-current={state === 'active' ? 'step' : undefined}
-                          className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-semibold ${
-                            state === 'active'
-                              ? 'border-accent bg-accent-soft text-accent-dark'
-                              : state === 'done'
-                                ? 'border-stone-200 bg-white text-stone-600'
-                                : 'border-stone-200 bg-stone-50 text-stone-500'
-                          }`}
-                        >
-                          {state === 'done' && (
-                            <CheckCircle2 className='h-3 w-3 text-emerald-600' aria-hidden='true' />
-                          )}
-                          {stage.name}
-                        </span>
-                        {index < stages.length - 1 && (
-                          <ChevronRight className='h-3 w-3 text-stone-300' aria-hidden='true' />
-                        )}
-                      </li>
-                    );
-                  })}
-                </ol>
-              )}
-            </>
-          ) : (
-            <p className='text-sm text-stone-600'>
-              {t('myWork.artistOverview.noActiveProductionDesc')}
-            </p>
-          )}
-        </ContinueCard>
-      )}
-
-      {isArtist && workspaceId && seriesId && (
-        <div className='grid grid-cols-1 gap-5 xl:grid-cols-2'>
-          <OverviewPanel
-            id='artist-revisions'
-            icon={<RotateCcw />}
-            tone={artistSummary.revisions > 0 ? 'danger' : 'brand'}
-            title={t('myWork.artistOverview.revisionSectionTitle')}
-            count={artistProductionReworks.length + artistDesignReworks.length}
-            emphasized={isFeedbackView}
-          >
-            {artistProductionReworks.length + artistDesignReworks.length === 0 ? (
-              <OverviewEmpty
-                icon={<CheckCircle2 className='h-5 w-5 text-emerald-600' aria-hidden='true' />}
+          <div className='flex flex-col gap-3 border-b border-head-line pb-3 sm:flex-row sm:items-center sm:justify-between'>
+            <h2 id='my-work-list-title' className='font-serif text-lg font-bold text-stone-900'>
+              {t('myWork.taskListTitle')}
+            </h2>
+            <div className='flex items-center gap-2'>
+              <select
+                value={chapterId}
+                onChange={(e) => selectChapter(e.target.value)}
+                aria-label={t('collaboration.myWork.selectChapterAria')}
+                disabled={loadingChapters && chapters.length === 0}
+                className='h-9 min-w-0 max-w-full cursor-pointer rounded-lg border border-stone-300 bg-white px-3 text-xs font-semibold text-stone-900 focus:border-accent focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-dark'
               >
-                {t('myWork.artistOverview.noRevisions')}
-              </OverviewEmpty>
-            ) : (
-              <OverviewList>
-                {artistProductionReworks.map(({ lot, cell }) => (
-                  <OverviewRow
-                    key={cell.id}
-                    tone='danger'
-                    to={`${deskHref}?chapterId=${encodeURIComponent(lot.chapterId)}&taskId=${encodeURIComponent(cell.id)}`}
-                    leading={<Film className='text-rose-700' aria-hidden='true' />}
-                    title={t('myWork.artistOverview.revisionProductionTitle', {
-                      chapter: lot.chapterNumber,
-                      page: cell.pageNumber ?? '—',
-                    })}
-                    meta={cell.lastDecisionComment || lot.stageName}
-                  />
+                <option value='ALL_STUDIO'>{t('collaboration.myWork.allStudioOption')}</option>
+                {chapters.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {t('myWork.chapterOption', { number: c.chapterNumber })}
+                    {c.title ? `: ${c.title}` : ''}
+                  </option>
                 ))}
-                {artistDesignReworks.map((item) => (
-                  <OverviewRow
-                    key={item.revisionId || item.entryId}
-                    tone='danger'
-                    to={`${bibleListHref}?entityId=${encodeURIComponent(item.entryId)}`}
-                    leading={<DesignThumb item={item} />}
-                    title={item.name}
-                    meta={item.reworkFeedback || t('myWork.artistOverview.designRevisionFallback')}
-                    status={<DesignStatus status={item.reviewStatus} />}
+              </select>
+              <IconButton
+                size='sm'
+                variant='secondary'
+                aria-label={t('collaboration.myWork.reload')}
+                onClick={() => void (isStudioTab ? loadStudioWork() : loadWork())}
+                icon={
+                  <RefreshCw
+                    aria-hidden='true'
+                    className={(isStudioTab ? loadingStudio : loadingWork) ? 'animate-spin' : ''}
                   />
-                ))}
-              </OverviewList>
-            )}
-          </OverviewPanel>
-
-          <OverviewPanel
-            id='artist-design-requests'
-            icon={<Palette />}
-            tone='info'
-            title={t('myWork.artistOverview.designSectionTitle')}
-            count={artistDesignQueue.length}
-            action={
-              artistDesignQueue.length > 0 ? (
-                <Link
-                  to={bibleListHref}
-                  className='text-xs font-semibold text-accent-dark hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-dark'
-                >
-                  {t('myWork.artistOverview.viewAllDesignRequests')}
-                </Link>
-              ) : undefined
-            }
-          >
-            {artistDesignQueue.length > 0 ? (
-              <OverviewList>
-                {artistDesignQueue.slice(0, 5).map((item) => (
-                  <OverviewRow
-                    key={item.revisionId || item.entryId}
-                    to={`${bibleListHref}?entityId=${encodeURIComponent(item.entryId)}`}
-                    leading={<DesignThumb item={item} />}
-                    title={item.name}
-                    meta={t('myWork.artistOverview.designRequestMeta', {
-                      variant: item.variantLabel || t('myWork.artistOverview.defaultVariant'),
-                      chapters: item.waitingChapterNumbers?.join(', ') || '—',
-                    })}
-                    status={<DesignStatus status={item.reviewStatus} />}
-                  />
-                ))}
-              </OverviewList>
-            ) : (
-              <OverviewEmpty
-                icon={<Palette className='h-5 w-5 text-stone-400' aria-hidden='true' />}
-              >
-                {t('myWork.artistOverview.noDesignRequests')}
-              </OverviewEmpty>
-            )}
-          </OverviewPanel>
-        </div>
-      )}
-
-      <section
-        id='my-work-list'
-        className='scroll-mt-6 space-y-3'
-        aria-labelledby='my-work-list-title'
-      >
-        <div className='flex flex-col gap-3 border-b border-head-line pb-3 sm:flex-row sm:items-center sm:justify-between'>
-          <h2 id='my-work-list-title' className='font-serif text-lg font-bold text-stone-900'>
-            {t('myWork.taskListTitle')}
-          </h2>
-          <div className='flex items-center gap-2'>
-            <select
-              value={chapterId}
-              onChange={(e) => selectChapter(e.target.value)}
-              aria-label={t('collaboration.myWork.selectChapterAria')}
-              disabled={loadingChapters && chapters.length === 0}
-              className='h-9 min-w-0 max-w-full cursor-pointer rounded-lg border border-stone-300 bg-white px-3 text-xs font-semibold text-stone-900 focus:border-accent focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-dark'
-            >
-              <option value='ALL_STUDIO'>{t('collaboration.myWork.allStudioOption')}</option>
-              {chapters.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {t('myWork.chapterOption', { number: c.chapterNumber })}
-                  {c.title ? `: ${c.title}` : ''}
-                </option>
-              ))}
-            </select>
-            <IconButton
-              size='sm'
-              variant='secondary'
-              aria-label={t('collaboration.myWork.reload')}
-              onClick={() => void (isStudioTab ? loadStudioWork() : loadWork())}
-              icon={
-                <RefreshCw
-                  aria-hidden='true'
-                  className={(isStudioTab ? loadingStudio : loadingWork) ? 'animate-spin' : ''}
-                />
-              }
-            />
+                }
+              />
+            </div>
           </div>
-        </div>
 
-        <nav className='flex flex-wrap gap-2' aria-label={t('myWork.filterAria')}>
-          {tabs.map((tabItem) => (
-            <button
-              key={tabItem.key}
-              type='button'
-              onClick={() => setTab(tabItem.key)}
-              title={tabItem.tooltip}
-              aria-pressed={tab === tabItem.key}
-              className={`inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border px-3.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-dark ${
-                tab === tabItem.key
-                  ? 'border-accent bg-accent-soft text-stone-900'
-                  : 'border-stone-200 bg-white text-stone-600 hover:bg-head-wash hover:text-stone-900'
-              }`}
-            >
-              <span className={tab === tabItem.key ? 'text-accent-dark' : 'text-stone-500'}>
-                {tabItem.icon}
-              </span>
-              <span>{tabItem.label}</span>
-              <span
-                className={`rounded-full px-2 py-0.5 font-mono text-xs font-semibold leading-none ${
-                  tabItem.badgeAlert
-                    ? 'bg-amber-100 text-amber-900'
-                    : tab === tabItem.key
-                      ? 'bg-accent text-white'
-                      : 'bg-kraft text-kraft-ink'
+          <nav className='flex flex-wrap gap-2' aria-label={t('myWork.filterAria')}>
+            {tabs.map((tabItem) => (
+              <button
+                key={tabItem.key}
+                type='button'
+                onClick={() => { setDeadlineFilter(null); setTab(tabItem.key); }}
+                title={tabItem.tooltip}
+                aria-pressed={tab === tabItem.key}
+                className={`inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border px-3.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-dark ${
+                  tab === tabItem.key
+                    ? 'border-accent bg-accent-soft text-stone-900'
+                    : 'border-stone-200 bg-white text-stone-600 hover:bg-head-wash hover:text-stone-900'
                 }`}
               >
-                {counts[tabItem.key]}
-              </span>
-            </button>
-          ))}
-        </nav>
-      </section>
+                <span className={tab === tabItem.key ? 'text-accent-dark' : 'text-stone-500'}>
+                  {tabItem.icon}
+                </span>
+                <span>{tabItem.label}</span>
+                <span
+                  className={`rounded-full px-2 py-0.5 font-mono text-xs font-semibold leading-none ${
+                    tabItem.badgeAlert
+                      ? 'bg-amber-100 text-amber-900'
+                      : tab === tabItem.key
+                        ? 'bg-accent text-white'
+                        : 'bg-kraft text-kraft-ink'
+                  }`}
+                >
+                  {counts[tabItem.key]}
+                </span>
+              </button>
+            ))}
+          </nav>
+        </section>
+
+        {isArtist && workspaceId && seriesId && (
+          <ContinueCard
+            testId='artist-continue-production'
+            eyebrow={t('myWork.artistOverview.continueProduction')}
+            title={
+              artistPrimaryLot
+                ? formatChapterLabel(artistPrimaryLot.chapterNumber, artistPrimaryLot.chapterTitle)
+                : t('myWork.artistOverview.noActiveProduction')
+            }
+            badge={artistPrimaryLot && <Badge tone='brand'>{workStageLabel(artistPrimaryLot.stageName, locale)}</Badge>}
+            action={
+              <OverviewLinkButton
+                to={
+                  artistPrimaryLot
+                    ? lotHref(workspaceId, artistPrimaryLot)
+                    : deskHref
+                }
+                trailingIcon={<ChevronRight aria-hidden='true' />}
+              >
+                {t('myWork.artistOverview.openDesk')}
+              </OverviewLinkButton>
+            }
+          >
+            {artistPrimaryLot ? (
+              <>
+                {artistPrimaryLot.dueDate && (
+                  <p className='text-sm text-stone-700'>
+                    {t('production.dueDate', { date: formatWorkDeadline(artistPrimaryLot.dueDate, locale) })}
+                  </p>
+                )}
+                {artistPrimaryLot.brief && <p className='text-sm text-stone-700'>{artistPrimaryLot.brief}</p>}
+                <dl className='flex flex-wrap gap-x-5 gap-y-2 text-xs text-stone-600'>
+                  <div className='flex items-center gap-1.5'>
+                    <BookOpen className='h-3.5 w-3.5 text-accent-dark' aria-hidden='true' />
+                    <dt className='sr-only'>{t('writerStudio.pagesMetric')}</dt>
+                    <dd>
+                      {t('myWork.artistOverview.productionScope', {
+                        pages:
+                          artistPrimaryLot.tasks
+                            .map((task) => task.pageNumber)
+                            .filter((page): page is number => page != null)
+                            .join(', ') || '—',
+                        stage: workStageLabel(artistPrimaryLot.stageName, locale),
+                      })}
+                    </dd>
+                  </div>
+                  <div className='flex items-center gap-1.5'>
+                    <ClipboardList className='h-3.5 w-3.5 text-accent-dark' aria-hidden='true' />
+                    <dt className='sr-only'>{t('myWork.artistOverview.assigned')}</dt>
+                    <dd>{t('myWork.tasksCount', { count: artistPrimaryLot.tasks.length })}</dd>
+                  </div>
+                </dl>
+                {drawingStages.length > 0 && (
+                  <ol
+                    className='flex flex-wrap items-center gap-1.5'
+                    aria-label={t('myWork.artistOverview.stageAria')}
+                  >
+                    {drawingStages.map((stage, index) => {
+                      const state =
+                        index === artistActiveStageIndex
+                          ? 'active'
+                          : artistActiveStageIndex >= 0 && index < artistActiveStageIndex
+                            ? 'done'
+                            : 'upcoming';
+                      return (
+                        <li key={stage.id} className='flex items-center gap-1.5'>
+                          <span
+                            aria-current={state === 'active' ? 'step' : undefined}
+                            className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-semibold ${
+                              state === 'active'
+                                ? 'border-accent bg-accent-soft text-accent-dark'
+                                : state === 'done'
+                                  ? 'border-stone-200 bg-white text-stone-600'
+                                  : 'border-stone-200 bg-stone-50 text-stone-500'
+                            }`}
+                          >
+                            {state === 'done' && (
+                              <CheckCircle2 className='h-3 w-3 text-emerald-600' aria-hidden='true' />
+                            )}
+                            {workStageLabel(stage.name, locale)}
+                          </span>
+                          {index < drawingStages.length - 1 && (
+                            <ChevronRight className='h-3 w-3 text-stone-300' aria-hidden='true' />
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ol>
+                )}
+              </>
+            ) : (
+              <p className='text-sm text-stone-600'>
+                {t('myWork.artistOverview.noActiveProductionDesc')}
+              </p>
+            )}
+          </ContinueCard>
+        )}
+      </div>
 
       {/* Lọc theo Phân cảnh trong Chương (CF2 & CF3) */}
       {chapterId !== 'ALL_STUDIO' && scenes.length > 0 && !isStudioTab && (
@@ -1726,7 +1713,16 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
 
           {visibleGridLots.length > 0 && (
             <div className='space-y-3' data-testid='grid-lots-list'>
-              {visibleGridLots.map((lot) => {
+              {(isArtist && tab === 'mine'
+                ? deadlineBuckets.map((id) => ({
+                    id,
+                    lots: visibleGridLots.filter((lot) => workDeadlineBucket(lot.dueDate) === id),
+                  }))
+                : [{ id: null, lots: visibleGridLots }]
+              ).filter(({ lots }) => lots.length > 0).map(({ id, lots }) => (
+                <section className='space-y-3' key={id ?? 'all'}>
+                {id && <h3 className='text-sm font-semibold text-stone-800'>{t(`workLabels.${id}`)}</h3>}
+                {lots.map((lot) => {
                 const isOwner =
                   !currentUserId || !lot.assigneeUserId || lot.assigneeUserId === currentUserId;
                 return (
@@ -1737,13 +1733,16 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
                     isOwner={isOwner}
                     assigneeName={lot.assigneeUserId ? memberName(lot.assigneeUserId) : undefined}
                     highlightedId={highlightedId}
+                    hideCompletedCells={tab === 'mine'}
                     showSeriesHeader={chapterId === 'ALL_STUDIO'}
                     onChanged={() => void loadWork(true)}
                     onCellsUpdated={applyLotCellUpdates}
                     onToast={onShowToast}
                   />
                 );
-              })}
+                })}
+                </section>
+              ))}
             </div>
           )}
 
@@ -1893,6 +1892,96 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
                 })}
               </div>
             ))}
+        </div>
+      )}
+
+      {isArtist && workspaceId && seriesId && (
+        <div className='grid grid-cols-1 gap-5 xl:grid-cols-2'>
+          <OverviewPanel
+            id='artist-revisions'
+            icon={<RotateCcw />}
+            tone={artistSummary.revisions > 0 ? 'danger' : 'brand'}
+            title={t('myWork.artistOverview.revisionSectionTitle')}
+            count={artistProductionReworks.length + artistDesignReworks.length}
+            emphasized={isFeedbackView}
+          >
+            {artistProductionReworks.length + artistDesignReworks.length === 0 ? (
+              <OverviewEmpty
+                icon={<CheckCircle2 className='h-5 w-5 text-emerald-600' aria-hidden='true' />}
+              >
+                {t('myWork.artistOverview.noRevisions')}
+              </OverviewEmpty>
+            ) : (
+              <OverviewList>
+                {artistProductionReworks.map(({ lot, cell }) => (
+                  <OverviewRow
+                    key={cell.id}
+                    tone='danger'
+                    to={`${deskHref}?chapterId=${encodeURIComponent(lot.chapterId)}&taskId=${encodeURIComponent(cell.id)}`}
+                    leading={<Film className='text-rose-700' aria-hidden='true' />}
+                    title={t('myWork.artistOverview.revisionProductionTitle', {
+                      chapter: lot.chapterNumber,
+                      page: cell.pageNumber ?? '—',
+                    })}
+                    meta={cell.lastDecisionComment || workStageLabel(lot.stageName, locale)}
+                  />
+                ))}
+                {artistDesignReworks.map((item) => (
+                  <OverviewRow
+                    key={item.revisionId || item.entryId}
+                    tone='danger'
+                    to={`${bibleListHref}?entityId=${encodeURIComponent(item.entryId)}`}
+                    leading={<DesignThumb item={item} />}
+                    title={item.name}
+                    meta={item.reworkFeedback || t('myWork.artistOverview.designRevisionFallback')}
+                    status={<DesignStatus status={item.reviewStatus} />}
+                  />
+                ))}
+              </OverviewList>
+            )}
+          </OverviewPanel>
+
+          <OverviewPanel
+            id='artist-design-requests'
+            icon={<Palette />}
+            tone='info'
+            title={t('myWork.artistOverview.designSectionTitle')}
+            count={artistDesignQueue.length}
+            action={
+              artistDesignQueue.length > 0 ? (
+                <Link
+                  to={bibleListHref}
+                  className='text-xs font-semibold text-accent-dark hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-dark'
+                >
+                  {t('myWork.artistOverview.viewAllDesignRequests')}
+                </Link>
+              ) : undefined
+            }
+          >
+            {artistDesignQueue.length > 0 ? (
+              <OverviewList>
+                {artistDesignQueue.slice(0, 5).map((item) => (
+                  <OverviewRow
+                    key={item.revisionId || item.entryId}
+                    to={`${bibleListHref}?entityId=${encodeURIComponent(item.entryId)}`}
+                    leading={<DesignThumb item={item} />}
+                    title={item.name}
+                    meta={t('myWork.artistOverview.designRequestMeta', {
+                      variant: item.variantLabel || t('myWork.artistOverview.defaultVariant'),
+                      chapters: item.waitingChapterNumbers?.join(', ') || '—',
+                    })}
+                    status={<DesignStatus status={item.reviewStatus} />}
+                  />
+                ))}
+              </OverviewList>
+            ) : (
+              <OverviewEmpty
+                icon={<Palette className='h-5 w-5 text-stone-400' aria-hidden='true' />}
+              >
+                {t('myWork.artistOverview.noDesignRequests')}
+              </OverviewEmpty>
+            )}
+          </OverviewPanel>
         </div>
       )}
     </PageContainer>

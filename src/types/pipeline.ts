@@ -1126,6 +1126,17 @@ export interface MyWorkStudioDto {
   workspaceName: string;
   lots: MyTaskLotDto[];
   reviewQueue: TaskGridReviewItemDto[];
+  scriptChapters?: MyScriptChapterDto[] | null;
+}
+
+export interface MyScriptChapterDto {
+  seriesId: string;
+  seriesTitle: string;
+  chapterId: string;
+  chapterNumber: number;
+  chapterTitle?: string | null;
+  dueDate?: string | null;
+  status: 'Draft' | 'InReview';
 }
 
 /** Ô chờ duyệt (Submitted / UnderReview) trong Workspace (GET /api/workspaces/{workspaceId}/task-grid/review-queue). */

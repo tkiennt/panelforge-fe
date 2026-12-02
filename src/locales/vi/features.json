@@ -362,7 +362,7 @@
       "loadingManifest": "Đang tải manifest bản duyệt...",
       "hashVerified": "Manifest còn nguyên vẹn: hash khớp chính xác với lúc duyệt.",
       "hashMismatch": "Cảnh báo: hash manifest không khớp, bản duyệt có thể đã bị can thiệp ngoài nền tảng.",
-      "versionLabel": "Version",
+      "versionLabel": "Phiên bản",
       "hashManifestLabel": "Hash Manifest",
       "scriptRevisionsLabel": "Script Revisions",
       "sceneVersionsCount": "{count} bản cảnh",
@@ -370,7 +370,7 @@
       "lockedItemsCount": "{count} mục khoá",
       "colPage": "Trang",
       "colArtwork": "Artwork (SHA-256)",
-      "colCanvasVersion": "Version Canvas",
+      "colCanvasVersion": "Phiên bản khung vẽ",
       "pageNumber": "Trang {number}",
       "noFullPageArt": "Chưa có ảnh cả trang"
     },
@@ -475,7 +475,7 @@
     "chapterStatus": {
       "PreProduction": "Tiền sản xuất",
       "InProduction": "Đang sản xuất",
-      "ChapterApproved": "Đã nghiệm thu (Gate 3)",
+      "ChapterApproved": "Đã nghiệm thu",
       "HandedOffAndPublished": "Đã bàn giao & phát hành"
     },
     "workspace": {

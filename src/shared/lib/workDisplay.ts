@@ -1,0 +1,126 @@
+import { formatDate } from '@/lib/format';
+import { translate } from '@/lib/i18n';
+import { normalizeWorkspaceRole } from '@/types/auth';
+import type { NotificationDto } from '@/types/pipeline';
+
+const workTimeZone = 'Asia/Ho_Chi_Minh';
+const workDayFormat = new Intl.DateTimeFormat('en-CA', {
+  timeZone: workTimeZone,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+const workDateParts = (date: Date) => {
+  const parts = Object.fromEntries(workDayFormat.formatToParts(date).map(({ type, value }) => [type, value]));
+  return { year: Number(parts.year), month: Number(parts.month) - 1, day: Number(parts.day) };
+};
+
+const dayNumber = (date: Date) => {
+  const { year, month, day } = workDateParts(date);
+  return Date.UTC(year, month, day) / 86_400_000;
+};
+
+export const parseWorkCalendarDate = (value?: string | null) => {
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  const { year, month, day } = workDateParts(date);
+  // Calendar geometry uses local day boundaries, after resolving the business date.
+  return new Date(year, month, day);
+};
+
+export const formatWorkDeadline = (value?: Date | string | null, lang?: string) =>
+  formatDate(value, { year: 'numeric', day: '2-digit', month: '2-digit', timeZone: workTimeZone }, lang);
+
+export const workDaysRemaining = (date: Date, now = new Date()) => dayNumber(date) - dayNumber(now);
+
+export const workDeadlineBucket = (value?: string | null, now = new Date()) => {
+  if (!value) return 'undated';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return 'undated';
+  const days = workDaysRemaining(date, now);
+  return days < 0 ? 'overdue' : days <= 7 ? 'soon' : 'later';
+};
+
+const stageKeys: Record<string, string> = {
+  script: 'script',
+  'kịch bản': 'script',
+  pencil: 'pencil',
+  'phác thảo': 'pencil',
+  'nét chì': 'pencil',
+  ink: 'ink',
+  'đi nét': 'ink',
+  'đi nét mực': 'ink',
+  color: 'color',
+  colour: 'color',
+  'lên màu': 'color',
+  letter: 'letter',
+  lettering: 'letter',
+  'đặt chữ': 'letter',
+  'chèn chữ': 'letter',
+  review: 'review',
+  'duyệt': 'review',
+  approved: 'approved',
+  'đã duyệt': 'approved',
+  layout: 'layout',
+  'bố cục': 'layout',
+};
+
+export const workStageLabel = (stage: string, lang?: 'vi' | 'en') => {
+  const match = /^(\d+\.\s+)?(.+?)(?:\s*\(([^)]+)\))?$/.exec(stage.trim());
+  if (!match) return stage;
+  const [, order = '', name, alias] = match;
+  const key = stageKeys[name.toLowerCase()];
+  // Localize shipped bilingual titles, while preserving custom stage names and qualifiers.
+  if (typeof key !== 'string' || (alias && stageKeys[alias.toLowerCase()] !== key)) return stage;
+  return order + translate(`collaboration.workLabels.${key}`, undefined, lang);
+};
+
+export const workRoleLabel = (role: string | number, lang?: 'vi' | 'en') => {
+  const key = (normalizeWorkspaceRole(role) ?? String(role)).trim().toLowerCase();
+  return translate(`navigation.roles.${key}`, String(role), lang);
+};
+
+export const trimNotificationChapterNumber = (message: string) =>
+  message.replace(/((?:chương|chapter)\s+)(\d+)[.,]0+(?!\d)/giu, '$1$2');
+
+export const workNotificationCopy = (
+  notification: Pick<NotificationDto, 'type' | 'title' | 'message'>,
+  lang?: 'vi' | 'en',
+) => {
+  const title = trimNotificationChapterNumber(notification.title);
+  const message = trimNotificationChapterNumber(notification.message);
+  if (notification.type === 'AssignmentApproved' && title === 'Ô việc của bạn đã được duyệt') {
+    const pageApproval = /^Trang (\d+) · (.+) đã duyệt$/u.exec(message);
+    if (pageApproval) {
+      const [, page, stage] = pageApproval;
+      return {
+        title: translate('collaboration.notifications.taskGridApproved', undefined, lang),
+        message: translate(
+          'collaboration.notifications.taskGridPageApproved',
+          { page, stage: workStageLabel(stage, lang) },
+          lang,
+        ),
+      };
+    }
+  }
+  if (notification.type !== 'AssignmentAssigned') return { title, message };
+
+  // Stored task-grid notifications contain the original server template and UTC suffix.
+  const assignment = /^Bạn được giao (\d+) ô – (.+)$/u.exec(title);
+  if (!assignment) return { title, message };
+
+  const [, count, stageName] = assignment;
+  const stage = workStageLabel(stageName, lang);
+  const due = / \(hạn (\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}) UTC\)$/u.exec(message);
+  const date = due ? formatWorkDeadline(`${due[1]}T${due[2]}:00Z`, lang) : '';
+  const summary = date && due ? message.slice(0, due.index) : message;
+  const description = summary === stageName ? stage : summary;
+  return {
+    title: translate('collaboration.notifications.taskGridAssigned', { count, stage }, lang),
+    message: date
+      ? translate('collaboration.notifications.taskGridAssignedWithDeadline', { description, date }, lang)
+      : description,
+  };
+};

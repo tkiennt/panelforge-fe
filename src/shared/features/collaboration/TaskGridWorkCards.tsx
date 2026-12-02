@@ -34,6 +34,9 @@ import {
 } from '@/types';
 import { useTranslation } from '@/lib/i18n';
 import { describeStartError, errorMessage } from './collaborationRules';
+import { lotHref } from '@/shared/views/myWorkItems';
+import { isOpenWorkCell } from '@/shared/lib/personalWork';
+import { formatWorkDeadline, workRoleLabel, workStageLabel } from '@/shared/lib/workDisplay';
 
 export interface MyTaskLotViewItem extends MyTaskLotDto {
   assigneeUserId?: string | null;
@@ -67,6 +70,7 @@ interface TaskLotWorkCardProps {
   assigneeName?: string;
   highlightedId?: string | null;
   showSeriesHeader?: boolean;
+  hideCompletedCells?: boolean;
   onChanged: () => void;
   onCellsUpdated?: (
     chapterId: string,
@@ -82,6 +86,7 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
   assigneeName,
   highlightedId,
   showSeriesHeader = false,
+  hideCompletedCells = false,
   onChanged,
   onCellsUpdated,
   onToast,
@@ -161,7 +166,7 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
         cell.status === 'ReworkRequired'
           ? t('collaboration.taskGrid.startedReworkToast')
           : t('collaboration.taskGrid.startedToast'),
-        `${lot.stageName} · ${cellScopeLabel(cell.pageNumber, t)}`,
+        `${workStageLabel(lot.stageName, lang)} · ${cellScopeLabel(cell.pageNumber, t)}`,
       );
       if (onCellsUpdated) {
         onCellsUpdated(lot.chapterId, [
@@ -185,7 +190,7 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
     setError(null);
     try {
       const updated = await assignmentService.submitStageTasks(lot.chapterId, taskIds);
-      onToast?.(t('collaboration.taskGrid.submittedGridToast'), `${lot.stageName} · ${scopeDesc}`);
+      onToast?.(t('collaboration.taskGrid.submittedGridToast'), `${workStageLabel(lot.stageName, lang)} · ${scopeDesc}`);
       if (
         onCellsUpdated &&
         Array.isArray(updated) &&
@@ -224,7 +229,7 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
       const updated = await assignmentService.withdrawStageTask(lot.chapterId, cell.id);
       onToast?.(
         t('taskGridV3.withdrawSuccessTitle', 'Đã rút bài'),
-        `${lot.stageName} · ${cellScopeLabel(cell.pageNumber, t)}`,
+        `${workStageLabel(lot.stageName, lang)} · ${cellScopeLabel(cell.pageNumber, t)}`,
       );
       if (onCellsUpdated) {
         onCellsUpdated(lot.chapterId, [
@@ -272,7 +277,7 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
           )}
           <div className='flex flex-wrap items-center gap-2'>
             <span className='px-2.5 py-0.5 rounded-lg bg-[#1C1917] text-white text-xs font-bold'>
-              {lot.stageOrder}. {lot.stageName}
+              {lot.stageOrder}. {workStageLabel(lot.stageName, lang)}
             </span>
             <span className='px-2 py-0.5 rounded-md bg-[#F3F0E9] border border-[#D8D2C5] text-xs font-mono font-semibold text-[#1C1917]'>
               {t('collaboration.taskGrid.approvedCells', {
@@ -331,18 +336,18 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
               </span>
             </Link>
           )}
-          {isOwner && baseSeriesPath && roleUpper === 'ARTIST' && (
+          {isOwner && workspaceId && baseSeriesPath && roleUpper === 'ARTIST' && (
             <Link
-              to={`${baseSeriesPath}/artist?chapterId=${encodeURIComponent(lot.chapterId)}&stageId=${encodeURIComponent(lot.pipelineStageId)}`}
-              className='h-8 px-3 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-semibold inline-flex items-center gap-1.5'
+              to={lotHref(workspaceId, lot)}
+              className='h-8 px-3 rounded-xl bg-accent text-white hover:bg-accent-dark text-xs font-semibold inline-flex items-center gap-1.5'
             >
-              <Palette className='w-3.5 h-3.5 text-amber-600' />
+              <Palette className='w-3.5 h-3.5' />
               <span>{t('collaboration.taskGrid.openArtistDesk')}</span>
             </Link>
           )}
-          {isOwner && baseSeriesPath && roleUpper === 'LETTERER' && (
+          {isOwner && workspaceId && baseSeriesPath && roleUpper === 'LETTERER' && (
             <Link
-              to={`${baseSeriesPath}/letterer?chapterId=${encodeURIComponent(lot.chapterId)}`}
+              to={lotHref(workspaceId, lot)}
               className='h-8 px-3 rounded-xl border border-pink-200 bg-pink-50 hover:bg-pink-100 text-pink-900 text-xs font-semibold inline-flex items-center gap-1.5'
             >
               <Type className='w-3.5 h-3.5 text-pink-600' />
@@ -366,18 +371,14 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
           <span className='inline-flex items-center gap-1'>
             <User className='w-3.5 h-3.5 text-[#F97316]' />
             <strong>{t('collaboration.taskGrid.assigneeLabel')}</strong> {assigneeName} (
-            {lot.assignedRole})
+            {workRoleLabel(lot.assignedRole, lang)})
           </span>
         )}
         {lot.dueDate && (
           <span className='inline-flex items-center gap-1'>
             <Calendar className='w-3.5 h-3.5 text-stone-400' />
             <strong>{t('collaboration.taskGrid.dueLabel')}</strong>{' '}
-            {new Intl.DateTimeFormat(undefined, {
-              day: '2-digit',
-              month: '2-digit',
-              year: 'numeric',
-            }).format(new Date(lot.dueDate))}
+            {formatWorkDeadline(lot.dueDate, lang)}
           </span>
         )}
       </div>
@@ -405,7 +406,7 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
       )}
 
       <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 pt-1'>
-        {lot.tasks.map((cell) => {
+        {lot.tasks.filter((cell) => !hideCompletedCells || isOpenWorkCell(cell)).map((cell) => {
           const metaCls =
             CELL_STATUS_CLS[cell.status] ?? 'bg-stone-100 text-stone-700 border-stone-300';
           const metaLabel = t(`collaboration.taskGrid.status.${cell.status}`, cell.status);
@@ -657,7 +658,7 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
     setError(null);
     try {
       await assignmentService.approveStageTask(item.chapterId, item.taskId);
-      onToast?.(t('collaboration.taskGrid.approvedCellToast'), `${item.stageName} · ${scope}`);
+      onToast?.(t('collaboration.taskGrid.approvedCellToast'), `${workStageLabel(item.stageName, lang)} · ${scope}`);
       onChanged();
     } catch (err: any) {
       const msg = errorMessage(err, t('collaboration.taskGrid.approveCellError'));
@@ -690,7 +691,7 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
       });
       setRejectOpen(false);
       setComment('');
-      onToast?.(t('collaboration.taskGrid.reworkRequestedToast'), `${item.stageName} · ${scope}`);
+      onToast?.(t('collaboration.taskGrid.reworkRequestedToast'), `${workStageLabel(item.stageName, lang)} · ${scope}`);
       onChanged();
     } catch (err: any) {
       const msg = errorMessage(err, t('collaboration.taskGrid.requestChangesError'));
@@ -709,7 +710,7 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
       await assignmentService.releaseStageTaskReview(item.chapterId, item.taskId);
       onToast?.(
         t('taskGridV3.releaseReviewSuccessTitle', 'Đã nhả khoá duyệt'),
-        `${item.stageName} · ${scope}`,
+        `${workStageLabel(item.stageName, lang)} · ${scope}`,
       );
       onChanged();
     } catch (err: any) {
@@ -758,7 +759,7 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
           </div>
           <div className='flex flex-wrap items-center gap-2'>
             <span className='px-2.5 py-0.5 rounded-lg bg-[#1C1917] text-white text-xs font-bold'>
-              {item.stageName}
+              {workStageLabel(item.stageName, lang)}
             </span>
             <span className='px-2 py-0.5 rounded-md bg-stone-100 border border-stone-300 text-xs font-semibold text-stone-800'>
               {scope}

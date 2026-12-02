@@ -108,7 +108,7 @@ describe('WorkspaceView (Quy trình sản xuất)', () => {
 
     fireEvent.change(screen.getByLabelText('Chương:'), { target: { value: 'chap-2' } });
     await waitFor(() => expect(screen.getByText('Board chapter: chap-2')).toBeInTheDocument());
-    expect(screen.getByText('Đã nghiệm thu (Gate 3)')).toBeInTheDocument();
+    expect(screen.getByText('Đã nghiệm thu')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Làm mới dữ liệu' }));
     await waitFor(() => expect(screen.getByText('Refresh: 1')).toBeInTheDocument());

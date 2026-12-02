@@ -78,7 +78,7 @@ export function useLetteringDesk(chapterId: string | null, options: UseLettering
     readOnly,
     activeLang,
     originalLang,
-    { keyboardNudge },
+    { keyboardNudge, strictScriptPage: true },
   );
   const keepOut = useKeepOutZones(selectedPage, pagePanels, toast, readOnly);
   const [showBalloonOrder, setShowBalloonOrder] = useState<boolean>(() => {

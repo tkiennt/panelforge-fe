@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { MyWorkHubView } from './MyWorkHubView';
 import { flattenMyWork, lotHref } from './myWorkItems';
@@ -24,6 +24,7 @@ const lot = (id: string, role: string, statuses: string[]) =>
     chapterNumber: 2,
     stageName: role === 'WRITER' ? 'Script' : 'Pencil',
     assignedRole: role,
+    status: 'Active',
     isOverdue: false,
     tasks: statuses.map((status, i) => ({ id: `${id}-t${i}`, pageNumber: i + 1, status })),
   }) as any;
@@ -88,7 +89,7 @@ describe('MyWorkHubView', () => {
         <MyWorkHubView currentUser={{ name: 'Alex Producer', role: 'USER' }} onLogout={onLogout} />
       </MemoryRouter>,
     );
-    expect(await screen.findByRole('link', { name: /Workspaces/ })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: 'Danh sách studio' })).toHaveAttribute(
       'href',
       '/workspaces',
     );
@@ -232,6 +233,7 @@ describe('MyWorkHubView', () => {
             chapterNumber: 2,
             stageName: 'Pencil',
             assignedRole: 'ARTIST',
+            status: 'Active',
             isOverdue: false,
             tasks: [
               {
@@ -257,8 +259,8 @@ describe('MyWorkHubView', () => {
     );
 
     fireEvent.click(await screen.findByTestId('my-work-bucket-rework'));
-    expect(await screen.findByTestId('my-work-flagged-panels-lot-lot-flagged')).toHaveTextContent(
-      'Panel 2, 4',
-    );
+    await waitFor(() => {
+      expect(screen.getByTestId('my-work-flagged-panels-lot-lot-flagged')).toHaveTextContent('Panel 2, 4');
+    });
   });
 });

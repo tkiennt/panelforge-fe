@@ -1,6 +1,7 @@
 import React from 'react';
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import { I18nProvider } from '@/lib/i18n';
 import {
   ChapterStageStepper,
   buildChapterStageSteps,
@@ -10,6 +11,35 @@ import {
 import type { StageTaskDto } from '@/types';
 
 describe('ChapterStageStepper (L04)', () => {
+  it.each([
+    ['vi', 'Đi nét', 'Đặt chữ (song song)'],
+    ['en', 'Ink', 'Lettering (parallel)'],
+  ])('localizes stages in %s and preserves studio-defined names', (lang, ink, lettering) => {
+    localStorage.setItem('panelforge_lang', lang);
+    try {
+      render(
+        <I18nProvider>
+          <ChapterStageStepper
+            phase='production'
+            isScriptFrozen
+            stages={[
+              { id: 'ink', name: 'Đi nét mực (Ink)' },
+              { id: 'letter', name: 'Letter', isParallel: true },
+              { id: 'custom', name: 'Ink (special edition)' },
+            ]}
+            gateStageId='ink'
+            tasks={[]}
+          />
+        </I18nProvider>,
+      );
+      expect(screen.getByText(ink)).toBeInTheDocument();
+      expect(screen.getByText(lettering)).toBeInTheDocument();
+      expect(screen.getByText('Ink (special edition)')).toBeInTheDocument();
+    } finally {
+      localStorage.removeItem('panelforge_lang');
+    }
+  });
+
   const dummyStages: StepperStage[] = [
     { id: 'st-sketch', name: 'Phác thảo' },
     { id: 'st-ink', name: 'Nét & Màu' },

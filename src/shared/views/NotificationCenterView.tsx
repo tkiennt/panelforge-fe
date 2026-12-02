@@ -1,3 +1,4 @@
+import { workNotificationCopy } from '@/shared/lib/workDisplay';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -131,7 +132,7 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
   onNavigateToWorkspace,
   onClose,
 }) => {
-  const { t } = useTranslation();
+  const { t, lang } = useTranslation();
   const navigate = useNavigate();
   const [notifications, setNotifications] = useState<NotificationDto[]>([]);
   const [unreadCount, setUnreadCount] = useState<number>(0);
@@ -338,6 +339,7 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
         ) : (
           <div className='divide-y divide-[#E7E2D9]'>
             {displayedNotifications.map((n) => {
+              const copy = workNotificationCopy(n, lang);
               const isUnread = !n.readAt;
               const config = TYPE_CONFIG[String(n.type)] || {
                 labelKey: 'notifications.types.default',
@@ -378,7 +380,7 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
                             isUnread ? 'text-[#1C1917]' : 'text-[#57534E]'
                           }`}
                         >
-                          {n.title}
+                          {copy.title}
                         </h2>
                       </div>
                       <span className='text-xs text-[#78716C] font-mono whitespace-nowrap shrink-0 flex items-center gap-1'>
@@ -388,7 +390,7 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
                     </div>
 
                     <p className='text-xs sm:text-sm text-[#57534E] leading-relaxed mb-2.5 line-clamp-2'>
-                      {n.message}
+                      {copy.message}
                     </p>
 
                     <div className='flex items-center justify-between text-xs'>

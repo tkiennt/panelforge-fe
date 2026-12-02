@@ -15,14 +15,12 @@ import {
   RotateCcw,
   Send,
   UploadCloud,
-  Layers,
   LayoutTemplate,
   Type,
   ShieldCheck,
   BookMarked,
   Kanban,
   Users,
-  MessageSquare,
 } from 'lucide-react';
 import { BrandMark } from '@/shared/components/BrandMark';
 import { MangaProject } from '@/types';
@@ -33,6 +31,8 @@ import { useTranslation } from '@/lib/i18n';
 import { CurrentUser } from './AppShell';
 import { AppShellSidebar } from './AppShellSidebar';
 import { useSidebarTheme } from './useSidebarTheme';
+import { contributorWorkNav } from './contributorWorkNav';
+import { workStageLabel } from '@/shared/lib/workDisplay';
 import {
   buildChapterProductionUrl,
   buildEditorReviewQueueUrl,
@@ -212,7 +212,7 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
                 >
                   {chapters.map((ch) => {
                     const baseLabel = formatChapterLabel(ch.chapterNumber, ch.title);
-                    const displayLabel = isWriterScriptEditor
+                    const displayLabel = isWriterScriptEditor && headerConfig?.showScriptSuffix !== false
                       ? `${baseLabel} ${t('navigation.breadcrumbs.scriptSuffix', '(Kịch bản)')}`
                       : baseLabel;
                     return (
@@ -234,13 +234,18 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
                       : activeChapterId
                         ? formatFallbackChapterText(activeChapterId, t)
                         : t('navigation.header.currentChapter', 'Chương đang mở');
-                    return isWriterScriptEditor
+                    return isWriterScriptEditor && headerConfig?.showScriptSuffix !== false
                       ? `${base} ${t('navigation.breadcrumbs.scriptSuffix', '(Kịch bản)')}`
                       : base;
                   })()}
                 </Link>
               )}
             </div>
+            {headerConfig?.chapterMeta && (
+              <span className='text-xs text-stone-600' data-testid='focus-chapter-meta'>
+                {headerConfig.chapterMeta}
+              </span>
+            )}
           </>
         )}
 
@@ -289,7 +294,9 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
                     />
                   )}
                   <span>
-                    {idx + 1}. {stage.label}
+                    {idx + 1}. {normalizedRole === 'ARTIST' || normalizedRole === 'LETTERER'
+                      ? workStageLabel(stage.label)
+                      : stage.label}
                     {isCurrent ? ` (${t('navigation.focus.inProgressTag', 'đang làm')})` : ''}
                     {isViewing && !isCurrent
                       ? ` (${t('navigation.focus.viewingTag', 'đang xem')})`
@@ -655,16 +662,7 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
         'Kịch bản — chỉ đọc (chỉ xem, không chỉnh sửa)',
       ),
     };
-    const myWorkSection = {
-      section: '',
-      items: [
-        {
-          icon: Layers,
-          label: t('navigation.menu.myWork', 'Việc của tôi'),
-          href: `/workspaces/${workspaceId}/series/${seriesId}/my-work`,
-        },
-      ],
-    };
+    const myWorkSections = workspaceId ? [contributorWorkNav(workspaceId, seriesId, t)] : [];
     const seriesManagementSection = {
       section: t('navigation.sections.seriesManagement', 'QUẢN LÝ SERIES'),
       items: [
@@ -679,7 +677,7 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
     // Writer/Artist đi cùng luồng với Letterer: Việc của tôi → Sản xuất chương → Quản lý series.
     if (effectiveRole === 'WRITER') {
       return [
-        myWorkSection,
+        ...myWorkSections,
         {
           section: t('navigation.sidebar.chapterProduction', 'SẢN XUẤT CHƯƠNG'),
           items: [
@@ -689,11 +687,6 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
               href: productionHref,
               isActive: isWriterScriptEditor,
             },
-            {
-              icon: MessageSquare,
-              label: t('navigation.menu.writerFeedback', 'Góp ý & Yêu cầu chỉnh sửa'),
-              href: `/workspaces/${workspaceId}/series/${seriesId}/my-work?view=feedback`,
-            },
           ],
         },
         seriesManagementSection,
@@ -702,7 +695,7 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
 
     if (effectiveRole === 'ARTIST') {
       return [
-        myWorkSection,
+        ...myWorkSections,
         {
           section: t('navigation.sidebar.chapterProduction', 'SẢN XUẤT CHƯƠNG'),
           items: [
@@ -721,16 +714,7 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
 
     if (effectiveRole === 'LETTERER') {
       return [
-        {
-          section: '',
-          items: [
-            {
-              icon: Layers,
-              label: t('navigation.menu.myWork', 'Việc của tôi'),
-              href: `/workspaces/${workspaceId}/series/${seriesId}/my-work`,
-            },
-          ],
-        },
+        ...myWorkSections,
         {
           section: t('navigation.sidebar.chapterProduction', 'SẢN XUẤT CHƯƠNG'),
           items: [

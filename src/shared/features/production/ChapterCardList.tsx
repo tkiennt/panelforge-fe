@@ -1,9 +1,9 @@
+import { formatWorkDeadline } from '@/shared/lib/workDisplay';
 import React, { useEffect, useRef } from 'react';
 import type { ChapterDto } from '@/services/chapter.service';
 import type { ChapterProgressDto } from '@/services/series.service';
 import { PhasePill } from '@/shared/ui/dashboard/PhasePill';
 import { PhaseBar } from '@/shared/ui/dashboard/PhaseBar';
-import { formatDate } from '@/shared/ui/dashboard/format';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { resolveChapterPhase, computePhaseProgress } from './chapterPhaseUtils';
@@ -36,7 +36,7 @@ export const ChapterCardList: React.FC<ChapterCardListProps> = ({
   formatPendingLabel,
   renderCardDetail,
 }) => {
-  const { t } = useTranslation();
+  const { t, lang } = useTranslation();
   const radioRefs = useRef<Array<HTMLButtonElement | null>>([]);
   // Chỉ chuyển focus khi chương thật sự đổi: việc đổi có thể chờ hộp thoại giữ nháp hoặc bị huỷ
   const focusOnSelectRef = useRef(false);
@@ -92,7 +92,7 @@ export const ChapterCardList: React.FC<ChapterCardListProps> = ({
           { count: ch.pagesCount || 0 },
           `${ch.pagesCount || 0} trang`,
         );
-        const formattedDate = ch.targetReleaseDate ? formatDate(ch.targetReleaseDate) : '';
+        const formattedDate = ch.targetReleaseDate ? formatWorkDeadline(ch.targetReleaseDate, lang) : '';
 
         return (
           <button

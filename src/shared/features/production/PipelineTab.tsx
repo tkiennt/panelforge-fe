@@ -1,3 +1,4 @@
+import { workStageLabel } from '@/shared/lib/workDisplay';
 import React, { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
@@ -63,7 +64,7 @@ export const PipelineTab: React.FC<PipelineTabProps> = ({
   gateStageId,
   pipelineStages: providedStages,
 }) => {
-  const { t } = useTranslation('production');
+  const { t, lang } = useTranslation('production');
   const { chapter, phase, locked = false } = chapterInfo;
   const isPreProduction = phase === 'preProduction';
 
@@ -168,7 +169,7 @@ export const PipelineTab: React.FC<PipelineTabProps> = ({
         )}
       >
         <span className='font-bold text-xs text-stone-900 dark:text-stone-100 truncate'>
-          {stage.name}
+          {workStageLabel(stage.name, lang)}
         </span>
         {parallelStageIds.includes(stage.id) && (
           <span className='text-xs text-stone-500 dark:text-stone-400 truncate'>
@@ -250,7 +251,7 @@ export const PipelineTab: React.FC<PipelineTabProps> = ({
     }
 
     const gate = summary.layoutGate;
-    const nextStageName = summary.stagesAfterGate[0]?.name;
+    const nextStageName = workStageLabel(summary.stagesAfterGate[0]?.name ?? '', lang);
     const gateLabel = [
       t('production.pipelineTab.layoutGate'),
       nextStageName ? t('production.pipelineTab.gateBefore', { stage: nextStageName }) : '',

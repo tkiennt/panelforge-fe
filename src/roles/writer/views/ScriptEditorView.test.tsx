@@ -305,7 +305,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
     renderView();
 
     expect(
-      await screen.findByText('Biên Soạn Kịch Bản Phân Cảnh (Script Editor)'),
+      await screen.findByText('Bàn viết kịch bản'),
     ).toBeInTheDocument();
     // Tiêu đề cảnh nằm trong ngăn kéo phân cảnh; bàn viết hiện thoại và chỉ dẫn cảnh của dòng
     expect(await screen.findByText(/Họ đang di chuyển/)).toBeInTheDocument();
@@ -500,7 +500,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
 
     renderView({ onShowToast });
 
-    await screen.findByText('Biên Soạn Kịch Bản Phân Cảnh (Script Editor)');
+    await screen.findByText('Bàn viết kịch bản');
     await screen.findByText(/Họ đang di chuyển/);
 
     // Chèn mẫu định dạng nhanh để tạo thay đổi chưa lưu
@@ -558,7 +558,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
     ]);
 
     renderView();
-    await screen.findByText('Biên Soạn Kịch Bản Phân Cảnh (Script Editor)');
+    await screen.findByText('Bàn viết kịch bản');
     await screen.findByText(/Họ đang di chuyển/);
     await user.click(await screen.findByTestId('script-actions-trigger'));
     await user.click(screen.getByTestId('rail-ai-btn'));
@@ -803,7 +803,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
     });
 
     renderView({ onShowToast });
-    await screen.findByText('Biên Soạn Kịch Bản Phân Cảnh (Script Editor)');
+    await screen.findByText('Bàn viết kịch bản');
     await screen.findByText(/Họ đang di chuyển/);
 
     fireEvent.click(await screen.findByTestId('script-actions-trigger'));
@@ -1458,6 +1458,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
         ...mockChapters[0],
         status: 'PreProduction' as const,
         scriptStatus: 'Draft' as const,
+        targetReleaseDate: '2026-12-27',
       };
       vi.mocked(chapterService.getChaptersBySeries).mockResolvedValueOnce({
         items: [draftChapter],
@@ -1481,6 +1482,11 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
         );
         return (
           <FocusHeaderContext.Provider value={headerCtx}>
+            <div data-testid='test-header-script-status'>{config?.chapterMeta}</div>
+            {config?.onWithdrawStage && <button type='button'>Rút về bản thảo</button>}
+            {config && !config.showScriptSuffix && (
+              <div data-testid='test-header-script-title'>{config.chapters?.[0]?.title}</div>
+            )}
             {config?.onSubmitStage && (
               <button
                 type='button'
@@ -1508,6 +1514,9 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
       await screen.findByText(/Họ đang di chuyển/);
 
       const submitBtn = await screen.findByTestId('test-header-submit-script-btn');
+      expect(screen.getByTestId('test-header-script-status')).toHaveTextContent(/Đang viết.*27\/12/);
+      expect(screen.getByTestId('test-header-script-title')).not.toHaveTextContent('(Kịch bản)');
+      expect(screen.queryByRole('button', { name: 'Rút về bản thảo' })).not.toBeInTheDocument();
       await user.click(submitBtn);
 
       const banner = await screen.findByTestId('unsaved-draft-submit-banner');

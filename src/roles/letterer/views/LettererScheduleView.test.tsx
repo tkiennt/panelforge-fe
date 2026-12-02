@@ -3,12 +3,13 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { describe, expect, it, vi } from 'vitest';
-import { formatDate } from '@/shared/ui/dashboard/format';
+import { I18nProvider } from '@/lib/i18n';
+import { formatWorkDeadline } from '@/shared/lib/workDisplay';
 import { LettererScheduleView } from './LettererScheduleView';
 
 const { deadline, release } = vi.hoisted(() => ({
   deadline: new Date(Date.now() + 2 * 86400000),
-  release: new Date(Date.now() + 30 * 86400000),
+  release: new Date(Date.now() + 14 * 86400000),
 }));
 
 vi.mock('../hooks/useLettererTodos', () => ({
@@ -43,29 +44,34 @@ vi.mock('@/services/chapter.service', () => ({
     }),
   },
 }));
-vi.mock('@/shared/ui/dashboard', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/shared/ui/dashboard')>()),
-  GanttTimeline: () => <div data-testid='release-timeline' />,
-}));
-
 describe('Letterer deadline schedule', () => {
-  it('surfaces the active lettering deadline even when the release date is later', async () => {
-    render(
-      <QueryClientProvider
-        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-      >
-        <MemoryRouter initialEntries={['/workspaces/w1/schedule']}>
-          <Routes>
-            <Route path='/workspaces/:workspaceId/schedule' element={<LettererScheduleView />} />
-          </Routes>
-        </MemoryRouter>
-      </QueryClientProvider>,
-    );
-    expect(await screen.findByText('Hạn đặt chữ ' + formatDate(deadline))).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Mở chương.*Bão Cát/i })).toHaveAttribute(
-      'href',
-      '/workspaces/w1/series/s1/production?chapter=c1',
-    );
-    expect(screen.getByTestId('release-timeline')).toBeInTheDocument();
+  it.each([
+    ['vi', 'Hạn đặt chữ', /Mở chương.*Bão Cát/i],
+    ['en', 'Lettering due', /Open chapter.*Bão Cát/i],
+  ] as const)('shows the active lettering deadline in %s', async (lang, label, linkName) => {
+    localStorage.setItem('panelforge_lang', lang);
+    try {
+      render(
+        <I18nProvider>
+          <QueryClientProvider
+            client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+          >
+            <MemoryRouter initialEntries={['/workspaces/w1/schedule']}>
+              <Routes>
+                <Route path='/workspaces/:workspaceId/schedule' element={<LettererScheduleView />} />
+              </Routes>
+            </MemoryRouter>
+          </QueryClientProvider>
+        </I18nProvider>,
+      );
+      expect(await screen.findByText(label + ' ' + formatWorkDeadline(deadline, lang))).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: linkName })).toHaveAttribute(
+        'href',
+        '/workspaces/w1/series/s1/production?chapter=c1',
+      );
+      expect(screen.getByTitle(new RegExp(String.raw`\d{2}/\d{2} → ` + formatWorkDeadline(release, lang)))).toBeInTheDocument();
+    } finally {
+      localStorage.removeItem('panelforge_lang');
+    }
   });
 });

@@ -1230,6 +1230,8 @@
     "modeKeepStageHolderDesc": "Whoever already holds that stage in the chapter takes the remaining pages. Fits the by-stage split."
   },
   "portal": {
+    "filterHasWork": "Assigned to me",
+    "actionableShort": "ready",
     "title": "Choose a series to work on",
     "greeting": "Welcome back, {name}. Pick a series to see the work assigned to you.",
     "openTasks_one": "{count} open task",
@@ -1246,6 +1248,7 @@
     "formatWebtoon": "Vertical webtoon",
     "chapterLabel": "Chapter {number}: {title}",
     "chapterCount": "{count} chapters",
+    "chapterCountOne": "{count} chapter",
     "completed": "Completed",
     "inProduction": "In production",
     "dueOn": "Due {date}",

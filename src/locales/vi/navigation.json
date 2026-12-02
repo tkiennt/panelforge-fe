@@ -65,7 +65,7 @@
     "aiQuota": "AI Provider & Quota",
     "auditLog": "Global Audit Log",
     "provenance": "Truy vết nguồn gốc",
-    "studioWorkspaces": "Studio Workspaces",
+    "studioWorkspaces": "Danh sách studio",
     "seriesList": "Danh sách Series",
     "publicCatalog": "Public Catalog",
     "settings": "Cài đặt Studio",
@@ -113,14 +113,14 @@
   },
   "header": {
     "searchPlaceholder": "Tìm kiếm khung tranh, thoại, tư liệu...",
-    "workspaces": "Workspaces",
+    "workspaces": "Danh sách studio",
     "menuTitle": "Menu điều hướng",
     "chapter": "Chương",
     "openMenu": "Mở menu điều hướng",
     "closeMenu": "Đóng menu điều hướng",
-    "backToWorkspaces": "Quay lại danh sách Workspace (Workspaces Catalog)",
-    "openSeriesList": "Mở danh sách Series của Workspace",
-    "goToSeries": "Chuyển đến Series Workspace",
+    "backToWorkspaces": "Quay lại danh sách studio",
+    "openSeriesList": "Mở danh sách bộ truyện của studio",
+    "goToSeries": "Mở bộ truyện",
     "currentChapter": "Chương đang mở",
     "quickSearch": "Tìm kiếm nhanh hoặc mở bảng lệnh (⌘K / Ctrl+K)",
     "publisherPortal": "PanelForge // Cổng Xuất Bản",
@@ -131,13 +131,14 @@
     "openStudioOverview": "Mở tổng quan studio"
   },
   "breadcrumbs": {
+    "directory": "Điều hướng danh sách studio",
     "studios": "Studio",
     "series": "Tác phẩm",
     "chapters": "Chương",
     "pages": "Trang",
     "scriptSuffix": "(Kịch bản)",
     "activeSeries": "Active Series",
-    "letterer": "Letterer breadcrumb",
+    "letterer": "Điều hướng bàn thoại và chữ",
     "scriptReview": "Duyệt kịch bản",
     "taskReview": "Duyệt bài nộp"
   },
@@ -176,6 +177,7 @@
     "crew": "Đội ngũ",
     "profileAndSettings": "Hồ sơ & cài đặt",
     "readOnlyBadge": "Chỉ đọc",
+    "statusBadge": "trạng thái",
     "scriptReadOnlyTooltip": "Kịch bản — chỉ đọc (chỉ xem, không chỉnh sửa)",
     "seriesLevel": "SERIES",
     "chapterLevel": "CHƯƠNG",
@@ -227,6 +229,9 @@
     "readChapterTooltip": "Đọc thử toàn bộ chương"
   },
   "guard": {
+    "noSeriesRole": "Bạn chưa được phân vai trong bộ truyện này.",
+    "seriesUnavailable": "Hiện không thể mở bộ truyện này.",
+    "backToStudio": "Quay lại studio",
     "forbiddenTitle": "403 - Không có quyền truy cập",
     "forbiddenDesc": "Bạn không có quyền truy cập vào khu vực này với vai trò hiện tại ({role})."
   },

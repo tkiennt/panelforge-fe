@@ -843,11 +843,11 @@
       "completedBadge": "{completed}/{total} panels done",
       "reworkAlert": "{rework} need rework, {flags} warnings ⚑",
       "scriptSize": "{scenes} scenes · {pages} pages",
-      "scriptFrozen": "Script frozen",
-      "scriptNotFrozen": "Script not frozen",
+      "scriptFrozen": "Script locked",
+      "scriptNotFrozen": "Script unlocked",
       "scriptStatusDraft": "Drafting",
       "scriptStatusInReview": "Awaiting script review",
-      "scriptStatusFrozen": "Frozen",
+      "scriptStatusFrozen": "Locked",
       "bibleEmpty": "No Bible entries yet",
       "pageLoad": "{pages} pages · {panels} panels"
     },
@@ -930,7 +930,7 @@
     "chapterStatus": {
       "PreProduction": "Pre-production (scripting)",
       "InProduction": "In production",
-      "ChapterApproved": "Accepted (Gate 3)",
+      "ChapterApproved": "Accepted",
       "Approved": "Fully approved",
       "HandedOffAndPublished": "Handed off & released",
       "Published": "Published"

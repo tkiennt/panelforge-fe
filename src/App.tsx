@@ -32,7 +32,7 @@ import { useReaderAccount } from './app/readerAccount';
 import { userService } from './services/user.service';
 import { refreshAccessToken } from './api/axiosClient';
 import { startSessionKeepAlive } from './api/sessionKeepAlive';
-import { seriesService } from './services/series.service';
+import { isForbiddenError, seriesService } from './services/series.service';
 import { workspaceService } from './services/workspace.service';
 import { offlineQueueService } from './services/offlineQueue.service';
 import { TwoFactorSetupModal } from '@/shared/features/account/TwoFactorSetupModal';
@@ -78,7 +78,11 @@ function AppContent() {
   // Vai trong studio/series của URL hiện tại đã được kiểm tra với Backend (kể cả khi lỗi);
   // route chuyển hướng theo vai chờ tín hiệu này để không chọn đích theo vai cũ trong localStorage.
   const [checkedWorkspaceKey, setCheckedWorkspaceKey] = useState<string | null>(null);
-  const [checkedSeriesId, setCheckedSeriesId] = useState<string | null>(null);
+  const [checkedSeries, setCheckedSeries] = useState<{
+    id: string;
+    role: WorkspaceRole | null;
+    unavailable?: boolean;
+  } | null>(null);
   const seriesRoleAppliedForRef = useRef<string | null>(null);
   const markWorkspaceVerified = (key: string | null) => {
     verifiedWorkspaceKeyRef.current = key;
@@ -224,7 +228,7 @@ function AppContent() {
     !workspaceIdInPath ||
     workspaceIdInPath === 'resources' ||
     (!!checkedWorkspaceKey?.endsWith(`:${workspaceIdInPath}`) &&
-      (!seriesIdInPath || checkedSeriesId === seriesIdInPath));
+      (!seriesIdInPath || checkedSeries?.id === seriesIdInPath));
 
   useEffect(() => {
     if (location.pathname === '/workspaces' || location.pathname === '/') {
@@ -571,6 +575,7 @@ function AppContent() {
   useEffect(() => {
     if (currentRole === 'ADMINISTRATOR') return;
     if (!seriesIdInPath) {
+      setCheckedSeries(null);
       // Rời series về trang studio: bỏ vai series, trả lại vai studio đã kiểm với Backend.
       // Thành viên thường không có vai studio (null), giống trạng thái khi tải lại trang studio.
       if (!seriesRoleAppliedForRef.current) return;
@@ -589,13 +594,14 @@ function AppContent() {
       return;
     }
     let cancelled = false;
+    setCheckedSeries(null);
     seriesRoleAppliedForRef.current = null;
     seriesService
       .getSeriesById(seriesIdInPath)
       .then((detail) => {
         if (cancelled) return;
-        setCheckedSeriesId(seriesIdInPath);
         const seriesRole = normalizeWorkspaceRole(detail?.currentUserRole);
+        setCheckedSeries({ id: seriesIdInPath, role: seriesRole });
         if (!seriesRole) return;
         seriesRoleAppliedForRef.current = seriesIdInPath;
         setCurrentWorkspaceRole(seriesRole);
@@ -608,7 +614,13 @@ function AppContent() {
       })
       .catch((err) => {
         console.warn('Failed to load series role:', err);
-        if (!cancelled) setCheckedSeriesId(seriesIdInPath);
+        if (!cancelled) {
+          setCheckedSeries({
+            id: seriesIdInPath,
+            role: null,
+            unavailable: !isForbiddenError(err),
+          });
+        }
       });
     return () => {
       cancelled = true;
@@ -929,6 +941,8 @@ function AppContent() {
         currentWorkspaceRole={currentWorkspaceRole}
         activeProjectRoles={activeProjectRoles}
         roleResolved={isRoleResolved}
+        verifiedSeriesRole={checkedSeries?.id === seriesIdInPath ? checkedSeries?.role : undefined}
+        seriesUnavailable={checkedSeries?.id === seriesIdInPath && checkedSeries?.unavailable}
         activeWorkspace={activeWorkspace}
         activeProject={activeProject}
         setActiveProject={setActiveProject}

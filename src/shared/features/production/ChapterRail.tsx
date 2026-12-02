@@ -1,9 +1,9 @@
+import { formatWorkDeadline } from '@/shared/lib/workDisplay';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { PhaseBar } from '@/shared/ui/dashboard/PhaseBar';
-import { formatDate } from '@/shared/ui/dashboard/format';
 import { phaseTokens, toneTokens } from '@/shared/ui/dashboard/statusTokens';
 import type { ChapterProductionPhase } from '@/shared/lib/productionPhase';
 import type { ChapterPickerProps, ChapterPickerItem } from './ChapterPicker';
@@ -40,7 +40,7 @@ export const ChapterRail: React.FC<ChapterRailProps> = ({
   className,
   open = true,
 }) => {
-  const { t } = useTranslation('production');
+  const { t, lang } = useTranslation('production');
   const { t: tShared } = useTranslation('shared');
   const untitled = t('production.chapterProduction.untitled');
   const publishedSelected = published.some((c) => c.chapter.id === selectedId);
@@ -190,7 +190,7 @@ export const ChapterRail: React.FC<ChapterRailProps> = ({
                         : 'text-stone-500 dark:text-stone-400',
                     )}
                   >
-                    {formatDate(item.targetReleaseDate)}
+                    {formatWorkDeadline(item.targetReleaseDate, lang)}
                   </span>
                 )}
               </span>

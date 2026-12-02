@@ -9,6 +9,7 @@ export type TodayTaskItem = Pick<
   brief?: string | null;
   seriesId?: string;
   chapterId?: string;
+  href?: string;
   reworkCount?: number;
   startableCount?: number;
   outdatedCount?: number;

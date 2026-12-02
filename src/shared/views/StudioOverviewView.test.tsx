@@ -97,6 +97,10 @@ const renderWithRouter = (workspaceId = 'ws-test') => {
       <MemoryRouter initialEntries={[`/workspaces/${workspaceId}/series`]}>
         <Routes>
           <Route path='/workspaces/:workspaceId/series' element={<StudioOverviewView />} />
+          <Route
+            path='/workspaces/:workspaceId/series/:seriesId'
+            element={<div data-testid='series-entry' />}
+          />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -357,6 +361,18 @@ describe('StudioOverviewView Library UX/UI', () => {
     expect(usageSpy).not.toHaveBeenCalled();
     expect(screen.queryByText(/Tài nguyên Studio/i)).not.toBeInTheDocument();
     expect(screen.queryByTestId('producer-studio-overview')).not.toBeInTheDocument();
+  });
+
+  it('opens the series role entry when a studio member clicks My Work', async () => {
+    const memberWorkspace = { ...mockWorkspace, isOwner: false, currentUserRole: null };
+    localStorage.setItem('activeWorkspace', JSON.stringify(memberWorkspace));
+    vi.spyOn(workspaceService, 'getMyWorkspaces').mockResolvedValue([memberWorkspace]);
+
+    renderWithRouter();
+
+    const buttons = await screen.findAllByRole('button', { name: /Xem việc của tôi/i });
+    fireEvent.click(buttons[0]);
+    expect(await screen.findByTestId('series-entry')).toBeInTheDocument();
   });
 
   it('calls getWorkspaceUsage only once for Producer even under StrictMode and when activeWorkspace updates', async () => {

@@ -2,6 +2,7 @@ import React from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, BookOpen, Calendar, Lock, Rocket, Unlock } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
+import { formatWorkDeadline } from '@/shared/lib/workDisplay';
 import { ChapterDto, ChapterReadinessDto } from '@/services/chapter.service';
 import { formatChapterLabel } from '@/shared/features/pipeline-board/productionBoard.utils';
 import { Badge, Button, type SurfaceTone } from '@/shared/ui';
@@ -79,7 +80,7 @@ export const ProducerSharedHeader: React.FC<ProducerSharedHeaderProps> = ({
   loadingChapters = false,
   hideBackLink = false,
 }) => {
-  const { t } = useTranslation('pipeline');
+  const { t, lang } = useTranslation('pipeline');
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -117,6 +118,7 @@ export const ProducerSharedHeader: React.FC<ProducerSharedHeaderProps> = ({
     readiness?.script?.latestVersionNumber ??
     null;
   const deadlineStr = readiness?.targetReleaseDate ?? resolvedChapter?.targetReleaseDate;
+  const deadlineLabel = formatWorkDeadline(deadlineStr, lang);
   const remainingDays = daysUntil(deadlineStr);
 
   const isScriptReview = location.pathname.includes('/script/review');
@@ -229,12 +231,12 @@ export const ProducerSharedHeader: React.FC<ProducerSharedHeaderProps> = ({
                       {scriptVersionNum ? ` · v${scriptVersionNum}` : ''}
                     </Badge>
                   )}
-                  {deadlineStr && (
+                  {deadlineLabel && (
                     <Badge
                       tone={remainingDays !== null && remainingDays < 0 ? 'danger' : 'neutral'}
                       icon={<Calendar aria-hidden='true' />}
                     >
-                      {t('workbench.header.deadline', { date: deadlineStr })}
+                      {t('workbench.header.deadline', { date: deadlineLabel })}
                     </Badge>
                   )}
                 </div>

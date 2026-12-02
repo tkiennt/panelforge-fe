@@ -1,3 +1,4 @@
+import { formatWorkDeadline, workRoleLabel } from '@/shared/lib/workDisplay';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from '@/lib/i18n';
@@ -38,7 +39,6 @@ import { bibleService, BibleEntryDto } from '@/services/bible.service';
 import { StartProductionModal } from '@/shared/modals/StartProductionModal';
 import { Badge, Button, Card, CardHeader, ProgressBar } from '@/shared/ui';
 import { SeriesMembersModal } from '@/roles/producer/modals/SeriesMembersModal';
-import { formatDate } from '@/lib/format';
 import { ProducerSharedHeader } from './ProducerSharedHeader';
 import { notifyChapterHubChanged, useChapterReadiness } from './useChapterProductionHub';
 import {
@@ -85,7 +85,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
   onShowToast,
   isReaderMode = false,
 }) => {
-  const { t } = useTranslation('pipeline');
+  const { t, lang } = useTranslation('pipeline');
   const { t: tf } = useTranslation('features');
   const navigate = useNavigate();
   const { workspaceId, seriesId } = useParams();
@@ -344,7 +344,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
   );
 
   const formatShortDate = (iso?: string | null) =>
-    iso ? formatDate(iso, { day: '2-digit', month: '2-digit' }) : '';
+    formatWorkDeadline(iso, lang);
   const deadlineHint = (iso?: string | null) => {
     const days = daysUntil(iso);
     if (days === null) return t('workbench.chaptersOverview.noDeadline');
@@ -1288,7 +1288,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                                     : 'bg-blue-50 text-blue-700 border border-blue-200'
                                 }`}
                               >
-                                {member.seriesRole || 'Artist'}
+                                {workRoleLabel(member.seriesRole || 'Member', lang)}
                               </span>
                             </td>
                             <td className='py-3 px-4 text-stone-600'>

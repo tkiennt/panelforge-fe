@@ -1,5 +1,6 @@
 import { translate } from '@/lib/i18n';
 import type { PageDto } from '@/services/page.service';
+import type { ChapterDto } from '@/services/chapter.service';
 import type { BibleEntryDto } from '@/services/bible.service';
 import type { PipelineStageDto } from '@/services/pipeline.service';
 import type { FocusStageItem } from '@/app/FocusWorkspaceLayout';
@@ -8,6 +9,13 @@ import { getArtistStageKind } from '../utils/artistStage';
 
 export { getDeterministicColor } from '@/shared/features/lettering/deskScript';
 import type { PageStage } from '../components/desk/ArtistPageSidebar';
+
+export const getArtistChapterBlockKey = (chapter: ChapterDto): string | null => {
+  const status = String(chapter.status);
+  if (status === 'PreProduction' || status === '1') return 'chapterSelection.blockPreProduction';
+  if (!chapter.isScriptFrozen) return 'chapterSelection.blockNotFrozen';
+  return null;
+};
 
 export const DEFAULT_ARTIST_STAGES: FocusStageItem[] = [
   { id: 'stage-pencil', label: 'Pencil', key: 'pencil' },

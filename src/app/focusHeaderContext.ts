@@ -18,6 +18,8 @@ export interface FocusHeaderConfig {
   seriesPath?: string;
   chapters?: FocusChapterOption[];
   currentChapterId?: string | null;
+  chapterMeta?: string;
+  showScriptSuffix?: boolean;
   chapterPath?: string;
   onSelectChapter?: (chapterId: string) => void;
   stages?: FocusStageItem[];

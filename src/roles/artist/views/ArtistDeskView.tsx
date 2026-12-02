@@ -25,6 +25,8 @@ import {
 } from '@/shared/features/production/stageTaskSubmit';
 import { Modal } from '@/shared/ui/Modal';
 import { Badge } from '@/shared/ui/Badge';
+import { EmptyState } from '@/shared/ui/EmptyState';
+import { formatWorkDeadline } from '@/shared/lib/workDisplay';
 import { useConfirm } from '@/shared/context/ConfirmContext';
 import {
   detectPanelsFromSketchImage,
@@ -97,6 +99,7 @@ import {
   DEFAULT_INITIAL_PAGES,
   buildArtistFocusStages,
   extractBibleVisualDetails,
+  getArtistChapterBlockKey,
   getBibleCategoryTag,
   getDeterministicColor,
   localizeArtistStageLabel,
@@ -145,7 +148,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   const toast = useToast();
   const confirm = useConfirm();
   const focusHeader = useFocusHeaderContext();
-  const { t } = useTranslation('pipeline');
+  const { t, lang } = useTranslation('pipeline');
   // Gán sau khi có hook bóng thoại (khai báo phía dưới); trả thông báo lỗi hoặc null nếu đủ chữ
 
   const normalizedDeskRole =
@@ -181,6 +184,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   const [isWithdrawingStage, setIsWithdrawingStage] = useState<boolean>(false);
   const [chapterAssignments, setChapterAssignments] = useState<AssignmentDto[]>([]);
   const [gridTasks, setGridTasks] = useState<StageTaskDto[]>([]);
+  const [gridLotDeadlines, setGridLotDeadlines] = useState<Record<string, string | null>>({});
   const [gridStages, setGridStages] = useState<
     Array<{ id: string; name: string; allowedRole?: string | null; isEnabled?: boolean }>
   >([]);
@@ -383,6 +387,9 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           const fetchedGridTasks = (grid?.tasks ?? []).filter((t) => t.status !== 'Cancelled');
           if (alive) {
             setGridStages(grid?.stages ?? []);
+            setGridLotDeadlines(
+              Object.fromEntries((grid?.lots ?? []).map((lot) => [lot.id, lot.dueDate ?? null])),
+            );
           }
           if (alive && fetchedGridTasks.length > 0) {
             setGridTasks(fetchedGridTasks);
@@ -1561,14 +1568,41 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     }
   }, [isWithdrawingStage, currentChapterId, withdrawableCell, artistStages, toast, t]);
 
+  const chapterBlockKey =
+    activeChapter && (activeChapter.status != null || activeChapter.isScriptFrozen != null)
+      ? getArtistChapterBlockKey(activeChapter)
+      : null;
+  const viewedTask = gridTasks.find(
+    (task) =>
+      task.pipelineStageId === currentStageId && task.pageId === selectedPage?.id && task.lotId,
+  );
+  const legacyDeadline = chapterAssignments.find(
+    (task) =>
+      task.pipelineStageId === currentStageId &&
+      (task.pageId === selectedPage?.id || task.entityType === 'Chapter') &&
+      task.dueDate,
+  )?.dueDate;
+  const viewedTaskDeadline = viewedTask?.lotId
+    ? gridLotDeadlines[viewedTask.lotId]
+    : legacyDeadline;
+  const viewedTaskDueDate = formatWorkDeadline(viewedTaskDeadline, lang);
+  const chapterMeta = viewedTaskDueDate
+    ? t('production.dueDate', { date: viewedTaskDueDate })
+    : undefined;
+
   // Đồng bộ thông tin Header lên FocusWorkspaceLayout (đường dẫn Series/Chương + công đoạn + nút Nộp / Rút bài)
   useEffect(() => {
     if (!focusHeader?.isInsideFocusLayout) return;
+    if (chapterBlockKey) {
+      focusHeader.setHeaderConfig(null);
+      return;
+    }
     focusHeader.setHeaderConfig({
       seriesTitle,
       seriesPath,
       chapters,
       currentChapterId,
+      chapterMeta,
       chapterPath,
       onSelectChapter: handleSelectChapter,
       stages: artistStages,
@@ -1602,6 +1636,8 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     seriesPath,
     chapters,
     currentChapterId,
+    chapterBlockKey,
+    chapterMeta,
     chapterPath,
     handleSelectChapter,
     artistStages,
@@ -3347,6 +3383,15 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       setIsFullscreen(false);
     }
   };
+  if (chapterBlockKey) {
+    return (
+      <EmptyState
+        className='m-6 self-start'
+        title={t(`artist.${chapterBlockKey}`)}
+        data-testid='artist-desk-chapter-blocked'
+      />
+    );
+  }
   if (
     workspaceId &&
     seriesId &&
@@ -3385,6 +3430,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
             seriesPath,
             chapters,
             currentChapterId,
+            chapterMeta,
             chapterPath,
             onSelectChapter: handleSelectChapter,
             stages: artistStages,
@@ -3549,9 +3595,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           sceneTitle={firstSceneMeta.title}
           sceneSlugline={firstSceneMeta.slugline}
           chapterTitle={activeChapterTitle}
-          chapters={chapters}
-          selectedChapterId={currentChapterId}
-          onSelectChapter={handleSelectChapter}
           isLoadingScript={isLoadingScript}
           selectedPanelId={selectedPanelId}
           selectedPanelNumber={selectedPanelNumber}

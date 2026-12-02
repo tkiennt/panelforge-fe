@@ -29,6 +29,7 @@ import {
 } from './chapterReviewStatus';
 import type { AssignmentDto, PanelDto, StageProgressDto } from '@/types';
 import { useTranslation } from '@/lib/i18n';
+import { workStageLabel } from '@/shared/lib/workDisplay';
 
 export interface ChapterReviewArtworkOverviewProps {
   chapterId: string;
@@ -71,7 +72,7 @@ export const ChapterReviewArtworkOverview: React.FC<ChapterReviewArtworkOverview
   seriesId,
   assignmentId,
 }) => {
-  const { t } = useTranslation('collaboration');
+  const { t, lang } = useTranslation('collaboration');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [pagesData, setPagesData] = useState<PageCardData[]>([]);
@@ -496,11 +497,11 @@ export const ChapterReviewArtworkOverview: React.FC<ChapterReviewArtworkOverview
                         <div
                           key={stage.id}
                           data-testid={`stage-cell-${page.id}-${stage.id}`}
-                          title={`${stage.stageOrder}. ${stage.name}: ${statusLabel}`}
+                          title={`${stage.stageOrder}. ${workStageLabel(stage.name, lang)}: ${statusLabel}`}
                           className={`px-1 py-1 rounded border flex flex-col items-center justify-center text-center transition-all ${style.badgeClass}`}
                         >
                           <span className='text-xs font-bold truncate max-w-full leading-tight'>
-                            {stage.name}
+                            {workStageLabel(stage.name, lang)}
                           </span>
                           <div className='flex items-center gap-1 mt-0.5'>
                             <span

@@ -6,6 +6,7 @@ import type { StageTaskDto } from '@/types';
 import type { StageBreakdownDto } from '@/services/series.service';
 import type { ChapterProductionPhase } from '@/shared/lib/productionPhase';
 import { toneTokens } from '@/shared/ui/dashboard/statusTokens';
+import { workStageLabel } from '@/shared/lib/workDisplay';
 
 type TranslateFn = (
   key: string,
@@ -61,6 +62,7 @@ const countStage = (stageId: string, tasks: StageTaskDto[]): StageCounts => {
 export function buildChapterStageSteps(
   { phase, isScriptFrozen, stages, gateStageId, tasks }: BuildStageStepsInput,
   t: TranslateFn,
+  lang?: 'vi' | 'en',
 ): StageStep[] {
   const isPre = phase === 'preProduction';
   const isPublished = phase === 'published';
@@ -81,6 +83,7 @@ export function buildChapterStageSteps(
   let hasCurrent = isPre;
   let allStagesDone = true;
   for (const stage of stages) {
+    const name = workStageLabel(stage.name, lang);
     const counts = countStage(stage.id, tasks);
     const isDone = isAfterProduction || (counts.total > 0 && counts.approved === counts.total);
     if (!isDone) allStagesDone = false;
@@ -94,8 +97,8 @@ export function buildChapterStageSteps(
     steps.push({
       key: stage.id,
       label: stage.isParallel
-        ? t('production.stageStepper.parallel', { name: stage.name }, `${stage.name} (song song)`)
-        : stage.name,
+        ? t('production.stageStepper.parallel', { name }, `${name} (song song)`)
+        : name,
       state,
       progress:
         counts.total > 0
@@ -151,17 +154,25 @@ export function stageLabel(
   phase: ChapterProductionPhase,
   stages: StageBreakdownDto[] | null | undefined,
   t: TranslateFn,
+  preferLatestWorked = false,
+  lang?: 'vi' | 'en',
 ): string {
   if (phase === 'preProduction') return t('production.stageStepper.script', 'Kịch bản');
   if (phase === 'postProduction') return t('production.stageStepper.post', 'Hậu kỳ');
   if (phase === 'published') return t('production.stageStepper.publish', 'Phát hành');
   const ordered = [...(stages ?? [])].sort((a, b) => a.stageOrder - b.stageOrder);
+  if (preferLatestWorked) {
+    const latest = [...ordered].reverse().find(
+      (s) => s.inProgress + s.submitted + s.inReview + s.changesRequested + s.approved > 0,
+    );
+    if (latest) return workStageLabel(latest.name, lang);
+  }
   const current = ordered.find((s) => {
     const total =
       s.notStarted + s.inProgress + s.submitted + s.inReview + s.changesRequested + s.approved;
     return total === 0 || s.approved < total;
   });
-  return current?.name ?? t('production.stageStepper.finalReview', 'Duyệt trang cuối');
+  return current ? workStageLabel(current.name, lang) : t('production.stageStepper.finalReview', 'Duyệt trang cuối');
 }
 
 export interface ChapterStageStepperProps extends BuildStageStepsInput {
@@ -172,8 +183,8 @@ export const ChapterStageStepper: React.FC<ChapterStageStepperProps> = ({
   className,
   ...input
 }) => {
-  const { t } = useTranslation();
-  const steps = buildChapterStageSteps(input, t);
+  const { t, lang } = useTranslation();
+  const steps = buildChapterStageSteps(input, t, lang);
 
   return (
     <ol

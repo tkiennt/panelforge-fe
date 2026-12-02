@@ -106,7 +106,7 @@ describe('AppShell Component', () => {
 
     const sidebar = screen.getByTestId('app-shell-sidebar');
     expect(screen.getByText('Sản xuất chương')).toBeInTheDocument();
-    expect(screen.getByText('Việc của tôi')).toBeInTheDocument();
+    expect(within(sidebar).getByRole('link', { name: 'Việc của tôi' })).toBeInTheDocument();
     expect(within(sidebar).queryByText('TỔNG QUAN')).not.toBeInTheDocument();
     expect(screen.getByText('Series Bible')).toBeInTheDocument();
     // Letterer không thấy màn Artist hoặc màn cũ
@@ -114,7 +114,7 @@ describe('AppShell Component', () => {
     expect(screen.queryByText('Bàn vẽ Khung tranh')).not.toBeInTheDocument();
   });
 
-  it('vai trò WRITER dùng đúng 4 workspace, không lặp hồ sơ nhân vật', () => {
+  it('vai trò WRITER có mục kịch bản và điều hướng công việc trong series', () => {
     const writerUser: CurrentUser = {
       name: 'Trần Văn Kịch Bản',
       role: 'USER',
@@ -125,20 +125,44 @@ describe('AppShell Component', () => {
 
     renderInRouter(writerUser, '/workspaces/ws-1/series/ser-1/my-work');
 
-    expect(screen.getByRole('link', { name: 'Sản xuất chương' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Kịch bản' })).toHaveAttribute(
       'href',
       expect.stringContaining('/workspaces/ws-1/series/ser-1/script'),
     );
     expect(screen.getByText('Đọc bộ truyện')).toBeInTheDocument();
     expect(screen.getByText('Series Bible')).toBeInTheDocument();
-    expect(screen.getByText('Góp ý & Yêu cầu chỉnh sửa')).toBeInTheDocument();
-    expect(screen.queryByText('Hồ sơ Nhân vật & Lore')).not.toBeInTheDocument();
     expect(
-      screen.getByRole('link', { name: 'Góp ý & Yêu cầu chỉnh sửa' }).getAttribute('href'),
-    ).toContain('/workspaces/ws-1/series/ser-1/my-work?view=feedback');
+      screen.queryByRole('link', { name: 'Góp ý & Yêu cầu chỉnh sửa' }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText('Hồ sơ Nhân vật & Lore')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Việc của tôi' }).getAttribute('href')).toContain(
+      '/workspaces/ws-1/series/ser-1/my-work',
+    );
     expect(screen.queryByText('Bàn vẽ Khung tranh')).not.toBeInTheDocument();
     expect(screen.queryByText('Chèn chữ & Bóng thoại')).not.toBeInTheDocument();
   });
+
+  it.each(['WRITER', 'ARTIST', 'LETTERER'] as const)(
+    'hiển thị lịch hạn lọc theo series và quay lại việc của tôi cho %s',
+    (workspaceRole) => {
+      renderInRouter(
+        {
+          name: 'Thành viên',
+          role: 'USER',
+          workspaceRole,
+          activeRoles: [workspaceRole],
+          avatarInitials: 'TV',
+        },
+        '/workspaces/ws-1/series/ser-1/production',
+      );
+      const sidebar = screen.getByTestId('app-shell-sidebar');
+      expect(within(sidebar).getByRole('link', { name: 'Lịch' })).toHaveAttribute(
+        'href',
+        expect.stringContaining('/workspaces/ws-1/schedule?series=ser-1'),
+      );
+      expect(screen.getByTestId('sidebar-workspace-switcher')).toHaveTextContent(/^Việc của tôi/);
+    },
+  );
 
   it('hiển thị sidebar cho vai trò EDITOR trong ngữ cảnh Series theo chuẩn E07-E12', () => {
     const editorUser: CurrentUser = {

@@ -697,11 +697,13 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
     return 'overview';
   };
   const backToStudioHref = workspaceId
-    ? isEditor || isMemberRole
-      ? `/workspaces/${workspaceId}/overview`
-      : isProducer
-        ? buildStudioOverviewUrl(workspaceId)
-        : `/workspaces/${workspaceId}/series`
+    ? isMemberRole && seriesId
+      ? buildSeriesPath(workspaceId, seriesId, 'my-work')
+      : isEditor || isMemberRole
+        ? `/workspaces/${workspaceId}/overview`
+        : isProducer
+          ? buildStudioOverviewUrl(workspaceId)
+          : `/workspaces/${workspaceId}/series`
     : '/workspaces';
 
   // Một nhãn cho lối về cấp studio, dùng ở đầu thanh bên và trong menu đổi series.
@@ -1218,7 +1220,7 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
                         ? `${item.label}: ${
                             typeof item.badge === 'string' || typeof item.badge === 'number'
                               ? item.badge
-                              : 'status'
+                              : t('navigation.sidebar.statusBadge')
                           }`
                         : item.readOnly
                           ? t('navigation.sidebar.readOnlyBadge', 'Chỉ đọc')
