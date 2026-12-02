@@ -176,4 +176,10 @@ describe('TaskBoardColumns', () => {
     );
     expect(onAssignColumn.mock.calls[0][1]).toHaveLength(2);
   });
+
+  it('việc công đoạn Review của cả chương vào cột Kiểm duyệt, kể cả khi chưa giao', () => {
+    expect(columnOf({ status: 'Unassigned', stageName: 'Review' })).toBe('review');
+    expect(columnOf({ status: 'Assigned', stageName: 'Kiểm duyệt chương' })).toBe('review');
+    expect(columnOf({ status: 'InProgress', stageName: 'Kịch bản' })).toBe('other');
+  });
 });

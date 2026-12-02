@@ -2,7 +2,8 @@ import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
-import { Plus, History } from 'lucide-react';
+import { Plus, History, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import { PageHeader } from '@/shared/ui/Surface';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { Panel } from '@/shared/ui/dashboard/Panel';
@@ -42,6 +43,8 @@ export interface ChapterProductionViewProps {
   currentUserRole?: string | null;
 }
 
+const RAIL_OPEN_KEY = 'pf.chapterProduction.railOpen';
+
 export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
   onShowToast,
   currentUserId,
@@ -66,6 +69,12 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
 
   // Modal states
   const [createChapterOpen, setCreateChapterOpen] = useState(false);
+  const [railOpen, setRailOpen] = useState(() => localStorage.getItem(RAIL_OPEN_KEY) !== 'false');
+  const toggleRail = () =>
+    setRailOpen((open) => {
+      localStorage.setItem(RAIL_OPEN_KEY, String(!open));
+      return !open;
+    });
   const [provenanceOpen, setProvenanceOpen] = useState(false);
   const [historyDrawerOpen, setHistoryDrawerOpen] = useState(false);
   const [historyDrawerPage, setHistoryDrawerPage] = useState<number | null>(null);
@@ -419,8 +428,17 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
         }
       />
 
-      <div className='grid gap-4 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start'>
-        <aside className='min-w-0 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto'>
+      <div
+        className={cn(
+          'grid gap-4 lg:items-start',
+          railOpen && 'lg:grid-cols-[15rem_minmax(0,1fr)]',
+        )}
+      >
+        <aside
+          id='chapter-rail-panel'
+          hidden={!railOpen}
+          className='min-w-0 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto'
+        >
           {isErrorChapters ? (
             <InlineRetry
               message={t('production.chapterProduction.loadChaptersFailed')}
@@ -451,6 +469,30 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
             {/* Header row */}
             <div className='flex flex-wrap items-center gap-3 mb-3'>
               <div className='flex items-center gap-2.5 min-w-0'>
+                <button
+                  type='button'
+                  onClick={toggleRail}
+                  aria-expanded={railOpen}
+                  aria-controls='chapter-rail-panel'
+                  aria-label={t(
+                    railOpen
+                      ? 'production.chapterProduction.hideChapters'
+                      : 'production.chapterProduction.showChapters',
+                  )}
+                  title={t(
+                    railOpen
+                      ? 'production.chapterProduction.hideChapters'
+                      : 'production.chapterProduction.showChapters',
+                  )}
+                  data-testid='chapter-rail-toggle'
+                  className='focus-ring inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-stone-200 text-stone-600 hover:bg-stone-50 dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800'
+                >
+                  {railOpen ? (
+                    <PanelLeftClose className='size-4' aria-hidden='true' />
+                  ) : (
+                    <PanelLeftOpen className='size-4' aria-hidden='true' />
+                  )}
+                </button>
                 <h2 className='text-sm sm:text-base font-bold text-stone-900 dark:text-stone-100 truncate'>
                   Ch.{selectedChapter.chapter.chapterNumber} ·{' '}
                   {selectedChapter.chapter.title ||

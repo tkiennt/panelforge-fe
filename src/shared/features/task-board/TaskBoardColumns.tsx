@@ -134,9 +134,7 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
             const cells = byColumn(tasks, column);
             const overdue = cells.filter((task) => task.isOverdue).length;
             const unassigned =
-              onAssignColumn && column !== 'review' && column !== 'translate'
-                ? unassignedGridTasks(cells)
-                : [];
+              onAssignColumn && column !== 'translate' ? unassignedGridTasks(cells) : [];
             const columnName = t(`taskBoard.columns.${column}`);
             return (
               <div

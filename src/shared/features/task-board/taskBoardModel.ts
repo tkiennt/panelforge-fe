@@ -21,6 +21,8 @@ export const BOARD_COLUMNS: readonly BoardColumnId[] = [
 export const EXTRA_COLUMN: BoardColumnId = 'other';
 
 const REVIEW_STATUSES: readonly string[] = ['Submitted', 'UnderReview'];
+/** Công đoạn duyệt cả chương (Review, Approved) thuộc cột Kiểm duyệt dù chưa nộp. */
+const REVIEW_STAGE = /review|kiểm duyệt|kiem duyet|approv|phê duyệt/i;
 
 export const QUICK_FLAGS: readonly QuickFlag[] = ['overdue', 'dueWeek', 'openCr', 'outdated'];
 export const BOARD_GROUPS: readonly BoardGroup[] = [
@@ -72,6 +74,7 @@ export function columnOf(task: {
 }): BoardColumnId {
   if (REVIEW_STATUSES.includes(task.status)) return 'review';
   if (task.languageCode) return 'translate';
+  if (REVIEW_STAGE.test(task.stageName)) return 'review';
   const kind = stageKindOf(task.stageName);
   return kind === 'script' || kind === 'other' ? 'other' : kind;
 }

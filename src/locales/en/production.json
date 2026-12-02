@@ -3257,6 +3257,8 @@
     "chapterShort": "Ch.{number}"
   },
   "chapterProduction": {
+    "hideChapters": "Hide chapter list",
+    "showChapters": "Show chapter list",
     "assigneeOption": "{name} · {open} open",
     "assigneeOverdue": "{count} overdue",
     "title": "Chapter Production",

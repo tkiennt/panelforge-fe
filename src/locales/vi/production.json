@@ -3257,6 +3257,8 @@
     "chapterShort": "Ch.{number}"
   },
   "chapterProduction": {
+    "hideChapters": "Ẩn danh sách chương",
+    "showChapters": "Hiện danh sách chương",
     "assigneeOption": "{name} · {open} việc",
     "assigneeOverdue": "{count} trễ",
     "title": "Sản xuất chương",
