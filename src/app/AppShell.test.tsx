@@ -683,7 +683,14 @@ describe('AppShell Component', () => {
   });
 
   describe('Studio Hub header & sub-navigation tab bar (TASK-369 / BR-07)', () => {
-    const renderStudioRoute = (user: CurrentUser, route = '/workspaces/ws-1/series') =>
+    const renderStudioRoute = (
+      user: CurrentUser,
+      route = '/workspaces/ws-1/series',
+      workspace: React.ComponentProps<typeof AppShell>['activeWorkspace'] = {
+        id: 'ws-1',
+        name: 'PanelForge Studio',
+      },
+    ) =>
       render(
         <QueryClientProvider
           client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
@@ -694,10 +701,7 @@ describe('AppShell Component', () => {
                 <Route
                   path='/workspaces/:workspaceId/series'
                   element={
-                    <AppShell
-                      currentUser={user}
-                      activeWorkspace={{ id: 'ws-1', name: 'PanelForge Studio' }}
-                    >
+                    <AppShell currentUser={user} activeWorkspace={workspace}>
                       <div data-testid='outlet-content'>Studio Content</div>
                     </AppShell>
                   }
@@ -752,6 +756,26 @@ describe('AppShell Component', () => {
       };
       renderStudioRoute(artistUser);
       expect(screen.queryByTestId('studio-hub-tabs')).not.toBeInTheDocument();
+    });
+
+    it('thành viên thường (không vai studio) không thấy menu Producer ở trang chủ studio', () => {
+      const memberUser: CurrentUser = {
+        name: 'David Letterer',
+        role: 'USER',
+        workspaceRole: null as any,
+        activeRoles: [],
+        avatarInitials: 'DL',
+      };
+      renderStudioRoute(memberUser, '/workspaces/ws-1/series', {
+        id: 'ws-1',
+        name: 'PanelForge Studio',
+        isOwner: false,
+        currentUserRole: null,
+      });
+      expect(screen.getByTestId('outlet-content')).toBeInTheDocument();
+      expect(screen.queryByText('Doanh thu')).not.toBeInTheDocument();
+      expect(screen.queryByText('Cài đặt studio')).not.toBeInTheDocument();
+      expect(screen.queryByText('Bảng việc')).not.toBeInTheDocument();
     });
   });
 

@@ -261,17 +261,18 @@ function AppContent() {
       navigate('/admin');
       return;
     }
-    const wsRole =
-      normalizeWorkspaceRole(ws.currentUserRole) || (ws.isOwner ? 'PRODUCER' : 'ARTIST');
+    // Thành viên thường không có vai studio (null); vai Series được nạp khi vào series.
+    const wsRole = normalizeWorkspaceRole(ws.currentUserRole) || (ws.isOwner ? 'PRODUCER' : null);
     const tagged = writeCachedWorkspace({ ...ws, currentUserRole: wsRole }, uid);
     setActiveWorkspace(tagged);
     setCurrentWorkspaceRole(wsRole);
     try {
-      localStorage.setItem('workspaceRole', wsRole);
+      if (wsRole) localStorage.setItem('workspaceRole', wsRole);
+      else localStorage.removeItem('workspaceRole');
     } catch {
       // ignore
     }
-    setActiveProjectRoles([wsRole]);
+    setActiveProjectRoles(wsRole ? [wsRole] : []);
     markWorkspaceVerified(`${uid || 'anon'}:${ws.id}`);
     setViewScope('project');
 
@@ -310,7 +311,7 @@ function AppContent() {
     }
 
     // Strict UI flow: Workspaces list (/workspaces) -> Select a Workspace -> Series Selection Screen (/workspaces/{id}/series)
-    navigateToWorkspaceRoleView(wsRole);
+    if (wsRole) navigateToWorkspaceRoleView(wsRole);
     navigate(`/workspaces/${ws.id}/series`);
   };
 

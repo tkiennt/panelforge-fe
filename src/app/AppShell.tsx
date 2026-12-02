@@ -111,7 +111,12 @@ export interface CurrentUser {
 
 interface GlobalAppShellProps {
   currentUser: CurrentUser;
-  activeWorkspace?: { id?: string; name: string } | null;
+  activeWorkspace?: {
+    id?: string;
+    name: string;
+    isOwner?: boolean;
+    currentUserRole?: string | null;
+  } | null;
   activeSeries?: MangaProject | { id?: string; title: string; subtitle?: string } | null;
   aiState?: 'active' | 'degraded' | 'unavailable';
   children?: React.ReactNode;
@@ -233,11 +238,19 @@ export function AppShell({
     currentUser.role === 'PUBLISHER' || location.pathname.startsWith('/publisher');
   const isAdminPortal = location.pathname === '/admin' || location.pathname.startsWith('/admin/');
 
+  // Thành viên thường của studio không có vai studio: không được rơi về menu Producer.
+  const isPlainStudioMember =
+    !!params.workspaceId &&
+    activeWorkspace?.id === params.workspaceId &&
+    activeWorkspace.isOwner === false &&
+    !activeWorkspace.currentUserRole;
   const effectiveRole = currentUser.workspaceRole
     ? String(currentUser.workspaceRole).toUpperCase()
     : currentUser.activeRoles && currentUser.activeRoles.length > 0
       ? String(currentUser.activeRoles[0]).toUpperCase()
-      : 'PRODUCER';
+      : isPlainStudioMember && currentUser.role !== 'ADMINISTRATOR'
+        ? 'MEMBER'
+        : 'PRODUCER';
 
   const isEditor = effectiveRole === 'EDITOR';
   const isLetterer = effectiveRole === 'LETTERER';
