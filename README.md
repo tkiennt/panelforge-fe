@@ -70,6 +70,8 @@ One-time setup:
 4. The workflow file must exist on the repo's **default branch**: GitHub only fires `workflow_run` triggers from there.
 5. Add the Pages domain (`panelforge-fe.pages.dev` or a custom domain) to Firebase Auth **Authorized domains** and to the backend CORS allow-list.
 
+Backup host: Netlify builds `main` from `netlify.toml` with the same `VITE_*` values. Setup and failover steps: `PanelForge_FA26SE251/deploy/standby/README.md`.
+
 ---
 
 ## Project Structure
