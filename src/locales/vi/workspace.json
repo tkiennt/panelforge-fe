@@ -1268,7 +1268,9 @@
       "Approved": "Đã duyệt",
       "ReworkRequired": "Cần sửa",
       "Blocked": "Bị chặn"
-    }
+    },
+    "heroEyebrow": "Bộ truyện cần làm tiếp",
+    "heroTasks": "{count} việc đang mở"
   },
   "myWorkHub": {
     "title": "Việc của tôi",

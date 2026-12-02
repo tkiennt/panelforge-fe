@@ -540,3 +540,35 @@
     transform: none;
   }
 }
+
+/* Portrait (3:4) cover in the banner, used by the series picker */
+@media (min-width: 640px) {
+  .ws-hero-inner-portrait {
+    grid-template-columns: 9.5rem minmax(0, 1fr);
+  }
+}
+
+.ws-hero-art-portrait {
+  display: block;
+  aspect-ratio: 3 / 4;
+  max-width: 9.5rem;
+  padding: 0;
+  background: #201c18;
+}
+
+.ws-hero-art-portrait:focus-visible {
+  outline: 2px solid #fb923c;
+  outline-offset: 3px;
+}
+
+/* Portrait series cover: title sits lower, room for the status chip above */
+.ws-tone-art-portrait {
+  align-items: flex-end;
+  padding: 2.5rem 0.9rem 3rem;
+}
+
+.ws-tone-art-portrait .ws-tone-title {
+  max-width: 100%;
+  -webkit-line-clamp: 4;
+  font-size: clamp(1.05rem, 12cqi, 1.9rem);
+}
