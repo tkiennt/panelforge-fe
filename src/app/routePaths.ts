@@ -21,6 +21,14 @@ export const buildSeriesPath = (
   return `${base}/${cleanSub}`;
 };
 
+export const buildEditorTranslationReviewUrl = (
+  workspaceId: string, seriesId: string, chapterId: string, lang: string, page?: string | null,
+): string => {
+  const query = new URLSearchParams({ chapter: chapterId, tab: 'translations', lang });
+  if (page) query.set('page', page);
+  return buildSeriesPath(workspaceId, seriesId, `production?${query}`);
+};
+
 export const buildArtistDeskUrl = (
   workspaceId: string,
   seriesId: string,

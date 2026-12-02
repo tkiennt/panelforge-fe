@@ -28,11 +28,10 @@ export const EDITION_STEP_TONE: Record<EditionStep, SurfaceTone> = {
 };
 
 /**
- * Chương đã vào sản xuất thì Producer bấm mở được ấn bản dịch; điều kiện Pencil đã duyệt cho mọi trang do BE kiểm
- * và báo lý do khi chưa đủ (QĐ 14, chốt lại 01/12).
+ * Producer có thể mở ấn bản trước khi trang đủ điều kiện dịch.
  */
 export const canOpenEditionFor = (chapterStatus?: string | null) =>
-  Boolean(chapterStatus) && chapterStatus !== 'PreProduction';
+  Boolean(chapterStatus) && chapterStatus !== 'Archived';
 
 export const buildTranslationDeskUrl = (
   workspaceId: string,

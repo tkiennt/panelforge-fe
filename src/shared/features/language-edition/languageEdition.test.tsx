@@ -89,11 +89,11 @@ describe('ChapterLanguageEditions (BR-34)', () => {
     expect(await screen.findByTestId('edition-open-btn')).toBeEnabled();
   });
 
-  it('keeps the open button disabled while the chapter is in pre-production', async () => {
+  it('lets Producer open the translation edition in pre-production', async () => {
     svc.getChapterEditions.mockResolvedValue([edition()]);
     renderTabs('PreProduction');
 
-    expect(await screen.findByTestId('edition-open-btn')).toBeDisabled();
+    expect(await screen.findByTestId('edition-open-btn')).toBeEnabled();
   });
 });
 

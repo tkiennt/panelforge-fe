@@ -16,6 +16,7 @@ import { Button } from '@/shared/ui/Button';
 import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
 import { getLangToken, getLanguageName } from '@/shared/ui/dashboard/statusTokens';
 import { useToast } from '@/shared/context/ToastContext';
+import { editionPagesKey } from '@/shared/features/language-edition/editionFlow';
 import {
   EDITOR_DASHBOARD_QUERY_KEY,
   getSeriesReviewStatsQueryKey,
@@ -27,6 +28,7 @@ export interface TranslationsTabProps {
   originalLanguage: string;
   releaseLanguages: string[];
   isEditor: boolean;
+  currentUserId?: string;
 }
 
 const errorText = (err: unknown, fallback: string) =>
@@ -125,6 +127,7 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
   originalLanguage,
   releaseLanguages,
   isEditor,
+  currentUserId,
 }) => {
   const { t, lang: uiLang } = useTranslation();
   const toast = useToast();
@@ -188,6 +191,12 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
     enabled: Boolean(selected),
     staleTime: 30 * 1000,
   });
+  const pageReviews = useQuery({
+    queryKey: editionPagesKey(chapter.id, selected?.languageCode ?? ''),
+    queryFn: () => chapterEditionService.getEditionPages(chapter.id, selected!.languageCode),
+    enabled: Boolean(selected) && selected?.isOpened !== false,
+    refetchInterval: 15_000,
+  });
 
   const pages = useMemo(
     () => [...(workspaceQuery.data?.pages ?? [])].sort((a, b) => a.pageNumber - b.pageNumber),
@@ -237,6 +246,16 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
   };
 
   const page = pages[Math.min(pageIdx, Math.max(0, pages.length - 1))];
+  const pageReview = pageReviews.data?.find((item) => item.pageId === page?.pageId);
+  const selfReview = Boolean(currentUserId &&
+    (pageReview?.submittedByUserId === currentUserId || pageReview?.assigneeUserId === currentUserId));
+  const canDecide = isEditor && !!currentUserId && pageReview?.status === 'Submitted' && !selfReview;
+  const waitingForReview = pageReviews.data?.filter((item) => item.status === 'Submitted') ?? [];
+  useEffect(() => {
+    setRejectComment('');
+    setRejectError(null);
+    setActionError(null);
+  }, [page?.pageId, selected?.languageCode]);
 
   const hasTableData = useMemo(() => {
     return Boolean(
@@ -352,7 +371,7 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
   };
 
   const decide = async (action: 'Approve' | 'RequestChange') => {
-    if (busy) return;
+    if (busy || !page || !canDecide) return;
     if (action === 'RequestChange' && !rejectComment.trim()) {
       setRejectError(t('production.translationsTab.commentRequired', 'Cần ghi bóng nào, sửa gì'));
       return;
@@ -361,17 +380,19 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
     setRejectError(null);
     setActionError(null);
     try {
-      await chapterEditionService.reviewEdition(chapter.id, selected.languageCode, {
-        action,
-        comment: action === 'RequestChange' ? rejectComment.trim() : undefined,
+      await chapterEditionService.reviewEditionPage(chapter.id, selected.languageCode, page.pageId, {
+        action: action === 'RequestChange' ? 'ReworkRequired' : action,
+        note: action === 'RequestChange' ? rejectComment.trim() : undefined,
       });
       setRejectComment('');
       toast.success(
         action === 'Approve'
-          ? t('production.translationsTab.approved', 'Đã duyệt bản dịch')
+          ? t('production.translationsTab.pageApproved')
           : t('production.translationsTab.rejected', 'Đã yêu cầu sửa chữ'),
       );
       await Promise.all([
+        queryClient.invalidateQueries({ queryKey: editionPagesKey(chapter.id, selected.languageCode) }),
+        queryClient.invalidateQueries({ queryKey: ['translation-workspace', chapter.id, selected.languageCode] }),
         queryClient.invalidateQueries({ queryKey: ['chapter-editions', chapter.id] }),
         queryClient.invalidateQueries({ queryKey: [EDITOR_DASHBOARD_QUERY_KEY, workspaceId] }),
         queryClient.invalidateQueries({
@@ -660,7 +681,21 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
             </p>
           )}
 
-          {selected.status === 'InReview' && isEditor ? (
+          {pageReviews.isError && <Alert tone='warning' title={t('production.translationsTab.pageStatusesFailed')}>
+            <Button size='sm' variant='secondary' onClick={() => void pageReviews.refetch()}>{t('production.retry')}</Button>
+          </Alert>}
+          {!!waitingForReview.length && <p className='text-xs'>{t('production.translationsTab.waitingPages', { count: waitingForReview.length })}</p>}
+          {pageReview && (
+            <div className='space-y-1 text-xs'>
+              <p>{t(`production.producerTranslation.pageStates.${pageReview.status}`)}</p>
+              {pageReview.submittedByName && <p>{t('production.translationsTab.pageSubmittedBy', { name: pageReview.submittedByName })}</p>}
+              {pageReview.reviewNote && <p className='whitespace-pre-wrap'>{pageReview.reviewNote}</p>}
+            </div>
+          )}
+          {selfReview && pageReview?.status === 'Submitted' && isEditor && (
+            <p className='text-xs'>{t('production.translationsTab.selfReview')}</p>
+          )}
+          {canDecide ? (
             <div className='space-y-2.5 pt-2 border-t border-stone-200/80 dark:border-stone-800'>
               <Button
                 variant='success'
@@ -668,7 +703,7 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
                 disabled={busy}
                 onClick={() => void decide('Approve')}
               >
-                {t('production.translationsTab.approve', 'Duyệt bản dịch')}
+                {t('production.translationsTab.approvePage')}
               </Button>
               <details className='text-xs group'>
                 <summary className='cursor-pointer font-semibold text-rose-700 dark:text-rose-400 hover:text-rose-800 dark:hover:text-rose-300'>
