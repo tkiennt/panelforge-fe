@@ -89,7 +89,9 @@ describe('ReaderChapterView', () => {
     );
 
     expect(await screen.findByAltText('Trang 2')).toBeInTheDocument();
-    expect(catalogService.recordChapterView).toHaveBeenCalledWith('chap-1', 'vi');
+    await waitFor(() => {
+      expect(catalogService.recordChapterView).toHaveBeenCalledWith('chap-1', 'vi');
+    });
 
     // Lật tiếp ở trang cuối sẽ hiện màn hết chương có nút sang Chương 2
     fireEvent.click(screen.getByRole('button', { name: /Lật sang phải/i }));
