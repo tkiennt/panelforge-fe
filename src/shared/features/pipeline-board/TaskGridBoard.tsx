@@ -89,6 +89,7 @@ import { HandoverForm, type HandoverSummary, type HandoverValues } from './Hando
 import {
   activityTone,
   handoverInfo,
+  effectiveDue,
   pickMovableCells,
   suggestReworkDue,
 } from '@/shared/lib/handover';
@@ -1842,7 +1843,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
       .join(' · ');
     const tone = activityTone(
       task,
-      task.lotId ? lotById.get(task.lotId)?.dueDate : null,
+      effectiveDue(task, task.lotId ? lotById.get(task.lotId)?.dueDate : null),
       new Date(),
     );
     const dimmed = onlyNotStarted && handover.group !== 'free';
@@ -3000,7 +3001,11 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                 {/* ASG-11: tình hình ô đang làm để Producer quyết định bàn giao */}
                 {handoverInfo(drawerTask).group === 'handover' &&
                   (() => {
-                    const tone = activityTone(drawerTask, drawerLot?.dueDate, new Date());
+                    const tone = activityTone(
+                      drawerTask,
+                      effectiveDue(drawerTask, drawerLot?.dueDate),
+                      new Date(),
+                    );
                     const fmt = (iso?: string | null) =>
                       iso
                         ? new Intl.DateTimeFormat(lang === 'en' ? 'en-US' : 'vi-VN', {

@@ -49,6 +49,12 @@ export const activityTone = (
   return 'red';
 };
 
+/** ASG-12: ô đang Cần sửa tính quá hạn theo hạn sửa (nếu có), không theo hạn lô. */
+export const effectiveDue = (
+  task: Pick<StageTaskDto, 'status' | 'reworkDueDate'>,
+  lotDue: string | null | undefined,
+): string | null => (task.status === 'ReworkRequired' && task.reworkDueDate) || lotDue || null;
+
 /** ASG-12: hạn sửa gợi ý (mặc định sau 2 ngày), dạng yyyy-mm-dd theo giờ máy cho ô nhập ngày. */
 export const suggestReworkDue = (now: Date, days = 2): string => {
   const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + days);

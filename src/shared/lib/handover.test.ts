@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { activityTone, handoverInfo, pickMovableCells, suggestReworkDue } from './handover';
+import {
+  activityTone,
+  effectiveDue,
+  handoverInfo,
+  pickMovableCells,
+  suggestReworkDue,
+} from './handover';
 
 const cell = (status: string, extra: Record<string, unknown> = {}) =>
   ({ id: status, status, isInputOutdated: false, ...extra }) as never;
@@ -26,6 +32,16 @@ describe('handover', () => {
 
   it('hạn sửa gợi ý sau 2 ngày, dạng ngày cho ô nhập', () => {
     expect(suggestReworkDue(new Date(2026, 11, 30, 15))).toBe('2027-01-01');
+  });
+
+  it('ô Cần sửa tính hạn theo hạn sửa, ô khác theo hạn lô', () => {
+    const lot = '2026-12-20T00:00:00Z';
+    const rework = '2026-12-05T00:00:00Z';
+    expect(effectiveDue({ status: 'ReworkRequired', reworkDueDate: rework } as never, lot)).toBe(
+      rework,
+    );
+    expect(effectiveDue({ status: 'InProgress', reworkDueDate: rework } as never, lot)).toBe(lot);
+    expect(effectiveDue({ status: 'ReworkRequired' } as never, lot)).toBe(lot);
   });
 
   it('tick cả cột bỏ ô khoá và đếm số ô bỏ qua', () => {
