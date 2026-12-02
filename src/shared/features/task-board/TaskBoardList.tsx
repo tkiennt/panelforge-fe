@@ -3,6 +3,7 @@ import { cn } from '@/lib/utils';
 import { Badge, Skeleton } from '@/shared/ui';
 import { DueChip } from './TaskCard';
 import type { BoardTask } from './taskBoardModel';
+import { StageBadge } from './StageBadge';
 import { STATUS_TONES, useBoardFormat } from './useBoardFormat';
 
 export interface TaskBoardListProps {
@@ -82,7 +83,9 @@ export const TaskBoardList: React.FC<TaskBoardListProps> = ({
                   {cellLabel(task)}
                 </button>
               </td>
-              <td className={cn(td, 'text-stone-700 dark:text-stone-300')}>{task.stageName}</td>
+              <td className={td}>
+                <StageBadge stageName={task.stageName} />
+              </td>
               <td className={cn(td, 'max-w-40 truncate text-stone-700 dark:text-stone-300')}>
                 {task.assigneeName ?? (
                   <span className='text-xs text-stone-500'>{t('taskBoard.cell.unassigned')}</span>

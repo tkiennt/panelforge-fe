@@ -6,6 +6,7 @@ import { Alert, Badge, Button, Drawer } from '@/shared/ui';
 import { AvatarInitials } from '@/shared/ui/dashboard/AvatarInitials';
 import { DueChip } from './TaskCard';
 import type { BoardTask } from './taskBoardModel';
+import { StageBadge } from './StageBadge';
 import { STATUS_TONES, useBoardFormat } from './useBoardFormat';
 
 export interface TaskDetailDrawerProps {
@@ -127,7 +128,7 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
           </Row>
           <Row label={t('taskBoard.drawer.stage')}>
             <span className='inline-flex flex-wrap items-center gap-1.5'>
-              {task.stageName}
+              <StageBadge stageName={task.stageName} />
               {task.isApprovalGate && (
                 <Badge tone='warning'>{t('taskBoard.drawer.approvalGate')}</Badge>
               )}

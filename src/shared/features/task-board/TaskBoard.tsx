@@ -180,15 +180,28 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ scope, viewerRole }) => {
             {task.seriesTitle}
           </span>
         );
-      case 'chapter': {
-        const chapter = task.chapterTitle
-          ? t('taskBoard.drawer.chapterTitled', {
-              chapter: task.chapterNumber,
-              title: task.chapterTitle,
-            })
-          : t('taskBoard.cell.chapter', { chapter: task.chapterNumber });
-        return showSeries ? `${task.seriesTitle} · ${chapter}` : chapter;
-      }
+      case 'chapter':
+        return (
+          <span className='inline-flex min-w-0 items-center gap-1.5'>
+            {showSeries && (
+              <>
+                <span
+                  className={cn('size-2 shrink-0 rounded-full', task.seriesColorClass)}
+                  aria-hidden='true'
+                />
+                <span className='font-medium text-stone-600 dark:text-stone-400'>
+                  {task.seriesTitle}
+                </span>
+              </>
+            )}
+            <span>{t('taskBoard.cell.chapter', { chapter: task.chapterNumber })}</span>
+            {task.chapterTitle && (
+              <span className='truncate font-medium text-stone-600 dark:text-stone-400'>
+                · {task.chapterTitle}
+              </span>
+            )}
+          </span>
+        );
       case 'assignee':
         return task.assigneeName ? (
           <span className='inline-flex items-center gap-1.5'>

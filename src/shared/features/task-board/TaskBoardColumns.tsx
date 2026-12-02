@@ -39,6 +39,32 @@ const SkeletonCards: React.FC<{ count: number }> = ({ count }) => (
   </>
 );
 
+/** Số việc theo trạng thái của một làn, để thấy tình hình chương khi làn đang thu gọn. */
+const LaneStatusSummary: React.FC<{ tasks: BoardTask[] }> = ({ tasks }) => {
+  const { t } = useBoardFormat();
+  const parts = BOARD_COLUMNS.map((column) => ({
+    column,
+    count: tasks.filter((task) => task.columnId === column.id).length,
+  })).filter((part) => part.count > 0);
+  if (parts.length === 0) return null;
+  return (
+    <ul className='flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-600 dark:text-stone-400'>
+      {parts.map(({ column, count }) => (
+        <li key={column.id} className='inline-flex items-center gap-1'>
+          <span
+            className={cn('size-2 shrink-0 rounded-full', taskStatusTokens[column.tone].dot)}
+            aria-hidden='true'
+          />
+          <span className='font-semibold tabular-nums text-stone-800 dark:text-stone-200'>
+            {count}
+          </span>
+          {t(`taskBoard.columns.${column.id}`)}
+        </li>
+      ))}
+    </ul>
+  );
+};
+
 export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
   tasks,
   lanes,
@@ -89,7 +115,7 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
 
   return (
     <div className='overflow-x-auto pb-2' data-testid='task-board-columns'>
-      <div className='flex min-w-max flex-col gap-3'>
+      <div className='flex min-w-max flex-col gap-4'>
         <div className={gridClass(showApproved)}>
           {BOARD_COLUMNS.map((column) => {
             const cells = byColumn(tasks, column.id);
@@ -159,22 +185,29 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
           : lanes.map((lane) => {
               const open = !collapsedLanes.has(lane.key);
               return (
-                <section key={lane.key} className='flex flex-col gap-1.5'>
-                  <button
-                    type='button'
-                    aria-expanded={open}
-                    onClick={() => onToggleLane(lane.key)}
-                    data-testid={`task-board-lane-${lane.key || 'none'}`}
-                    className='sticky left-0 inline-flex w-fit items-center gap-1.5 rounded-md px-1 py-0.5 text-sm font-semibold text-stone-800 hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-orange-500 dark:text-stone-200 dark:hover:bg-stone-800'
-                  >
-                    {open ? (
-                      <ChevronDown className='size-4' aria-hidden='true' />
-                    ) : (
-                      <ChevronRight className='size-4' aria-hidden='true' />
-                    )}
-                    {laneLabel(lane)}
-                    <CountChip>{lane.tasks.length}</CountChip>
-                  </button>
+                <section
+                  key={lane.key}
+                  data-testid={`task-board-lane-section-${lane.key || 'none'}`}
+                  className='flex flex-col gap-2 rounded-xl border border-stone-200/80 bg-white p-2 shadow-xs dark:border-stone-700 dark:bg-stone-900'
+                >
+                  <div className='sticky left-2 flex w-fit max-w-[calc(100vw-4rem)] flex-wrap items-center gap-x-3 gap-y-1'>
+                    <button
+                      type='button'
+                      aria-expanded={open}
+                      onClick={() => onToggleLane(lane.key)}
+                      data-testid={`task-board-lane-${lane.key || 'none'}`}
+                      className='inline-flex items-center gap-1.5 rounded-md px-1 py-0.5 text-sm font-bold text-stone-900 hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-orange-500 dark:text-stone-100 dark:hover:bg-stone-800'
+                    >
+                      {open ? (
+                        <ChevronDown className='size-4' aria-hidden='true' />
+                      ) : (
+                        <ChevronRight className='size-4' aria-hidden='true' />
+                      )}
+                      {laneLabel(lane)}
+                      <CountChip>{lane.tasks.length}</CountChip>
+                    </button>
+                    <LaneStatusSummary tasks={lane.tasks} />
+                  </div>
                   {open && renderCells(lane.tasks, 0)}
                 </section>
               );

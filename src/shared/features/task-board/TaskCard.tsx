@@ -4,7 +4,8 @@ import { cn } from '@/lib/utils';
 import { Badge } from '@/shared/ui';
 import { AvatarInitials } from '@/shared/ui/dashboard/AvatarInitials';
 import { isDueSoon, type BoardTask } from './taskBoardModel';
-import { useBoardFormat } from './useBoardFormat';
+import { StageBadge } from './StageBadge';
+import { STATUS_TONES, useBoardFormat } from './useBoardFormat';
 
 export interface TaskCardProps {
   task: BoardTask;
@@ -33,11 +34,10 @@ export const DueChip: React.FC<{ task: BoardTask; now: number }> = ({ task, now 
 };
 
 export const TaskCard: React.FC<TaskCardProps> = ({ task, now, showSeries, onOpen }) => {
-  const { t, cellLabel } = useBoardFormat();
+  const { t, cellLabel, statusLabel } = useBoardFormat();
   const isWaiting =
     Boolean(task.awaitingStageName) &&
     (task.columnId === 'unassigned' || task.columnId === 'assigned');
-  const hasFlags = task.openChangeRequests > 0 || task.isInputOutdated || isWaiting;
 
   return (
     <button
@@ -59,9 +59,33 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task, now, showSeries, onOpe
         <span className='shrink-0 font-mono text-xs font-semibold text-stone-900 dark:text-stone-100'>
           {cellLabel(task)}
         </span>
-        <span className='ml-auto truncate rounded-full border border-stone-200 bg-stone-100 px-2 text-xs text-stone-600 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300'>
-          {task.stageName}
-        </span>
+        <Badge
+          tone={STATUS_TONES[task.status] ?? 'neutral'}
+          className='ml-auto'
+          data-testid={`task-card-status-${task.taskId}`}
+        >
+          {statusLabel(task.status)}
+        </Badge>
+      </span>
+      <span className='flex min-w-0 flex-wrap items-center gap-1'>
+        <StageBadge stageName={task.stageName} />
+        {task.openChangeRequests > 0 && (
+          <Badge tone='danger' icon={<GitPullRequestArrow className='size-3.5' />}>
+            {t('taskBoard.cell.openCr', { count: task.openChangeRequests })}
+          </Badge>
+        )}
+        {task.isInputOutdated && (
+          <Badge tone='warning' icon={<RefreshCcw className='size-3.5' />}>
+            {t('taskBoard.cell.outdated')}
+          </Badge>
+        )}
+        {isWaiting && (
+          <Badge tone='neutral' icon={<Hourglass className='size-3.5' />} className='max-w-full'>
+            <span className='min-w-0 truncate'>
+              {t('taskBoard.cell.awaiting', { stage: task.awaitingStageName ?? '' })}
+            </span>
+          </Badge>
+        )}
       </span>
       <span className='flex min-w-0 items-center gap-1.5'>
         {task.assigneeName ? (
@@ -84,27 +108,6 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task, now, showSeries, onOpe
           <DueChip task={task} now={now} />
         </span>
       </span>
-      {hasFlags && (
-        <span className='flex flex-wrap gap-1'>
-          {task.openChangeRequests > 0 && (
-            <Badge tone='danger' icon={<GitPullRequestArrow className='size-3.5' />}>
-              {t('taskBoard.cell.openCr', { count: task.openChangeRequests })}
-            </Badge>
-          )}
-          {task.isInputOutdated && (
-            <Badge tone='warning' icon={<RefreshCcw className='size-3.5' />}>
-              {t('taskBoard.cell.outdated')}
-            </Badge>
-          )}
-          {isWaiting && (
-            <Badge tone='neutral' icon={<Hourglass className='size-3.5' />} className='max-w-full'>
-              <span className='truncate'>
-                {t('taskBoard.cell.awaiting', { stage: task.awaitingStageName ?? '' })}
-              </span>
-            </Badge>
-          )}
-        </span>
-      )}
     </button>
   );
 };
