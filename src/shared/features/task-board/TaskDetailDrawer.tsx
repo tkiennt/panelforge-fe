@@ -1,0 +1,194 @@
+import React from 'react';
+import { useNavigate } from 'react-router-dom';
+import { ClipboardCheck, ExternalLink, Grid3x3, UserPlus } from 'lucide-react';
+import { buildChapterProductionUrl, buildEditorProductionUrl } from '@/app/routePaths';
+import { Alert, Badge, Button, Drawer } from '@/shared/ui';
+import { AvatarInitials } from '@/shared/ui/dashboard/AvatarInitials';
+import { DueChip } from './TaskCard';
+import type { BoardTask } from './taskBoardModel';
+import { STATUS_TONES, useBoardFormat } from './useBoardFormat';
+
+export interface TaskDetailDrawerProps {
+  workspaceId: string;
+  task: BoardTask | null;
+  now: number;
+  isEditor: boolean;
+  showSeries: boolean;
+  onClose: () => void;
+}
+
+const Row: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
+  <div className='grid grid-cols-[8rem_1fr] items-start gap-3 py-2'>
+    <dt className='text-xs text-stone-500 dark:text-stone-400'>{label}</dt>
+    <dd className='min-w-0 text-sm text-stone-900 dark:text-stone-100'>{children}</dd>
+  </div>
+);
+
+const Person: React.FC<{ id?: string | null; name: string }> = ({ id, name }) => (
+  <span className='inline-flex min-w-0 items-center gap-1.5'>
+    <AvatarInitials id={id ?? name} name={name} size={20} />
+    <span className='truncate'>{name}</span>
+  </span>
+);
+
+export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
+  workspaceId,
+  task,
+  now,
+  isEditor,
+  showSeries,
+  onClose,
+}) => {
+  const navigate = useNavigate();
+  const { t, cellLabel, formatLong, statusLabel } = useBoardFormat();
+
+  if (!task) return null;
+
+  const gridUrl = buildChapterProductionUrl(workspaceId, task.seriesId, {
+    chapterId: task.chapterId,
+    tab: 'grid',
+    stage: task.pipelineStageId,
+  });
+  const canOpenReview = isEditor && task.columnId === 'review' && Boolean(task.pageId);
+  const reviewUrl = canOpenReview
+    ? buildEditorProductionUrl(workspaceId, task.seriesId, {
+        chapterId: task.chapterId,
+        tab: 'review',
+        pageId: task.pageId ?? undefined,
+      })
+    : null;
+  const canAssign = !isEditor && task.columnId === 'unassigned';
+
+  const milestones = [
+    { key: 'readyAt', value: task.readyAt },
+    { key: 'startedAt', value: task.startedAt },
+    { key: 'submittedAt', value: task.submittedAt },
+  ].filter((m): m is { key: string; value: string } => Boolean(m.value));
+
+  const go = (url: string) => {
+    onClose();
+    navigate(url);
+  };
+
+  return (
+    <Drawer
+      isOpen
+      title={`${cellLabel(task)} · ${task.stageName}`}
+      closeLabel={t('taskBoard.drawer.close')}
+      onClose={onClose}
+      data-testid='task-board-drawer'
+      footer={
+        <div className='flex flex-wrap justify-end gap-2'>
+          <Button
+            variant={reviewUrl || canAssign ? 'secondary' : 'primary'}
+            leadingIcon={<Grid3x3 className='size-4' />}
+            onClick={() => go(gridUrl)}
+          >
+            {t('taskBoard.drawer.openGrid')}
+          </Button>
+          {canAssign && (
+            <Button
+              variant='primary'
+              leadingIcon={<UserPlus className='size-4' />}
+              onClick={() => go(gridUrl)}
+            >
+              {t('taskBoard.drawer.assign')}
+            </Button>
+          )}
+          {reviewUrl && (
+            <Button
+              variant='primary'
+              leadingIcon={<ClipboardCheck className='size-4' />}
+              trailingIcon={<ExternalLink className='size-3.5' />}
+              onClick={() => go(reviewUrl)}
+            >
+              {t('taskBoard.drawer.openReview')}
+            </Button>
+          )}
+        </div>
+      }
+    >
+      <div className='flex flex-col gap-4'>
+        {task.isInputOutdated && (
+          <Alert tone='warning'>{t('taskBoard.drawer.outdatedNotice')}</Alert>
+        )}
+        <dl className='divide-y divide-stone-100 dark:divide-stone-800'>
+          {showSeries && <Row label={t('taskBoard.drawer.series')}>{task.seriesTitle}</Row>}
+          <Row label={t('taskBoard.drawer.chapter')}>
+            {task.chapterTitle
+              ? t('taskBoard.drawer.chapterTitled', {
+                  chapter: task.chapterNumber,
+                  title: task.chapterTitle,
+                })
+              : t('taskBoard.cell.chapter', { chapter: task.chapterNumber })}
+          </Row>
+          <Row label={t('taskBoard.drawer.page')}>
+            {task.pageNumber != null ? String(task.pageNumber) : t('taskBoard.drawer.wholeChapter')}
+          </Row>
+          <Row label={t('taskBoard.drawer.stage')}>
+            <span className='inline-flex flex-wrap items-center gap-1.5'>
+              {task.stageName}
+              {task.isApprovalGate && (
+                <Badge tone='warning'>{t('taskBoard.drawer.approvalGate')}</Badge>
+              )}
+            </span>
+          </Row>
+          <Row label={t('taskBoard.drawer.status')}>
+            <Badge tone={STATUS_TONES[task.status] ?? 'neutral'}>{statusLabel(task.status)}</Badge>
+          </Row>
+          <Row label={t('taskBoard.drawer.assignee')}>
+            {task.assigneeName ? (
+              <Person id={task.assigneeUserId} name={task.assigneeName} />
+            ) : (
+              <span className='text-stone-500'>{t('taskBoard.cell.unassigned')}</span>
+            )}
+          </Row>
+          {task.reviewerName && (
+            <Row label={t('taskBoard.drawer.reviewer')}>
+              <Person id={task.reviewerUserId} name={task.reviewerName} />
+            </Row>
+          )}
+          <Row label={t('taskBoard.drawer.due')}>
+            {task.dueDate ? (
+              <span className='inline-flex items-center gap-2'>
+                <DueChip task={task} now={now} />
+                {task.isOverdue && <Badge tone='danger'>{t('taskBoard.cell.overdue')}</Badge>}
+              </span>
+            ) : (
+              <span className='text-stone-500'>{t('taskBoard.drawer.noDue')}</span>
+            )}
+          </Row>
+          {task.openChangeRequests > 0 && (
+            <Row label={t('taskBoard.drawer.openCr')}>
+              <Badge tone='danger'>
+                {t('taskBoard.cell.openCr', { count: task.openChangeRequests })}
+              </Badge>
+            </Row>
+          )}
+          {task.awaitingStageName && (
+            <Row label={t('taskBoard.drawer.awaiting')}>{task.awaitingStageName}</Row>
+          )}
+        </dl>
+        {milestones.length > 0 && (
+          <section>
+            <h3 className='mb-2 text-xs font-semibold uppercase tracking-wide text-sienna'>
+              {t('taskBoard.drawer.history')}
+            </h3>
+            <ol className='flex flex-col gap-1.5 border-l border-stone-200 pl-3 dark:border-stone-700'>
+              {milestones.map((m) => (
+                <li key={m.key} className='text-sm text-stone-700 dark:text-stone-300'>
+                  <span className='font-medium text-stone-900 dark:text-stone-100'>
+                    {t(`taskBoard.drawer.${m.key}`)}
+                  </span>{' '}
+                  <time dateTime={m.value} className='text-xs text-stone-500'>
+                    {formatLong(m.value)}
+                  </time>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+      </div>
+    </Drawer>
+  );
+};

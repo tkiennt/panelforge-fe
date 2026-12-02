@@ -1828,5 +1828,133 @@
       "statusPublished": "Đã phát hành",
       "actionContinue": "Tiếp tục"
     }
+  },
+  "taskBoard": {
+    "title": "Bảng việc",
+    "scopeNote": "Chỉ gồm các chương đang sản xuất.",
+    "columns": {
+      "unassigned": "Chưa giao",
+      "assigned": "Đã giao",
+      "inProgress": "Đang làm",
+      "review": "Chờ duyệt",
+      "rework": "Cần sửa",
+      "approved": "Đã duyệt",
+      "overdue": "{count} quá hạn",
+      "showApproved": "Hiện việc đã duyệt",
+      "hideApproved": "Thu gọn việc đã duyệt"
+    },
+    "status": {
+      "Unassigned": "Chưa giao",
+      "Assigned": "Đã giao",
+      "InProgress": "Đang làm",
+      "Submitted": "Đã nộp",
+      "UnderReview": "Đang duyệt",
+      "Approved": "Đã duyệt",
+      "ReworkRequired": "Cần sửa",
+      "Cancelled": "Đã huỷ"
+    },
+    "filters": {
+      "aria": "Lọc bảng việc",
+      "series": "Series",
+      "allSeries": "Tất cả series",
+      "chapter": "Chương",
+      "allChapters": "Tất cả chương",
+      "chapterNeedsSeries": "Chọn series trước",
+      "stage": "Công đoạn",
+      "allStages": "Tất cả công đoạn",
+      "assignee": "Người làm",
+      "allAssignees": "Tất cả mọi người",
+      "search": "Tìm ô",
+      "searchPlaceholder": "Ch.3 tr.5",
+      "quickAria": "Lọc nhanh",
+      "clear": "Xoá lọc"
+    },
+    "flags": {
+      "overdue": "Quá hạn",
+      "dueWeek": "Hạn tuần này",
+      "openCr": "Có yêu cầu sửa",
+      "outdated": "Đầu vào đã đổi"
+    },
+    "view": {
+      "aria": "Chế độ xem",
+      "board": "Bảng",
+      "list": "Danh sách"
+    },
+    "group": {
+      "label": "Nhóm theo",
+      "none": "Không nhóm",
+      "series": "Series",
+      "chapter": "Chương",
+      "assignee": "Người làm",
+      "stage": "Công đoạn"
+    },
+    "lane": {
+      "unassigned": "Chưa có người làm"
+    },
+    "cell": {
+      "chapterPage": "Ch.{chapter} · Tr.{page}",
+      "chapter": "Ch.{chapter}",
+      "unassigned": "Chưa giao",
+      "openCr_one": "{count} yêu cầu sửa",
+      "openCr_other": "{count} yêu cầu sửa",
+      "openCr": "{count} yêu cầu sửa",
+      "outdated": "Đầu vào đã đổi",
+      "awaiting": "Chờ {stage}",
+      "due": "Hạn",
+      "overdue": "Quá hạn"
+    },
+    "list": {
+      "caption": "Danh sách việc, sắp theo hạn",
+      "series": "Series",
+      "cell": "Ô",
+      "stage": "Công đoạn",
+      "assignee": "Người làm",
+      "status": "Trạng thái",
+      "due": "Hạn",
+      "cr": "Yêu cầu sửa"
+    },
+    "drawer": {
+      "close": "Đóng",
+      "series": "Series",
+      "chapter": "Chương",
+      "chapterTitled": "Ch.{chapter} · {title}",
+      "page": "Trang",
+      "wholeChapter": "Cả chương",
+      "stage": "Công đoạn",
+      "approvalGate": "Cổng duyệt",
+      "status": "Trạng thái",
+      "assignee": "Người làm",
+      "reviewer": "Người duyệt",
+      "due": "Hạn",
+      "noDue": "Chưa đặt hạn",
+      "openCr": "Yêu cầu sửa",
+      "awaiting": "Đang chờ công đoạn",
+      "outdatedNotice": "Đầu vào của ô này đã thay đổi sau khi giao việc.",
+      "history": "Mốc thời gian",
+      "readyAt": "Sẵn sàng",
+      "startedAt": "Bắt đầu",
+      "submittedAt": "Nộp bài",
+      "openGrid": "Mở lưới chương",
+      "assign": "Giao việc",
+      "openReview": "Mở duyệt trang"
+    },
+    "errors": {
+      "seriesList": "Không tải được danh sách series.",
+      "series": "Không tải được việc của {series}.",
+      "seriesUnnamed": "Không tải được việc của series này.",
+      "retry": "Thử lại",
+      "forbidden_one": "{count} series không hiện vì bạn không có quyền xem việc.",
+      "forbidden_other": "{count} series không hiện vì bạn không có quyền xem việc.",
+      "forbidden": "{count} series không hiện vì bạn không có quyền xem việc."
+    },
+    "empty": {
+      "title": "Chưa có việc nào",
+      "description": "Các chương đang sản xuất chưa có ô việc.",
+      "filteredTitle": "Không có việc khớp bộ lọc",
+      "onlyApproved": "Mọi việc ở đây đã được duyệt",
+      "showApproved": "Hiện {count} việc đã duyệt",
+      "showApproved_one": "Hiện {count} việc đã duyệt",
+      "showApproved_other": "Hiện {count} việc đã duyệt"
+    }
   }
 }

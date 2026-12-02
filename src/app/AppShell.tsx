@@ -28,6 +28,7 @@ import {
   AlertTriangle,
   Settings2,
   Columns,
+  Columns3,
   CheckSquare,
   MessageSquare,
   Server,
@@ -567,6 +568,12 @@ export function AppShell({
                       }
                     : undefined,
               },
+              {
+                icon: Columns3,
+                label: t('navigation.producer.taskBoard', 'Bảng việc'),
+                href: buildSeriesPath(workspaceId!, seriesId!, 'work'),
+                isActive: location.pathname === buildSeriesPath(workspaceId!, seriesId!, 'work'),
+              },
             ],
           },
         ];
@@ -608,6 +615,12 @@ export function AppShell({
                   location.pathname === `${studioOverviewPath}/` ||
                   location.pathname === `${studioOverviewPath}/overview` ||
                   location.pathname === `${studioOverviewPath}/series`,
+              },
+              {
+                icon: Columns3,
+                label: t('navigation.producer.taskBoard', 'Bảng việc'),
+                href: `/workspaces/${workspaceId}/board`,
+                isActive: location.pathname === `/workspaces/${workspaceId}/board`,
               },
               {
                 icon: Calendar,
@@ -708,6 +721,11 @@ export function AppShell({
                       }
                     : undefined,
               },
+              {
+                icon: Columns3,
+                label: t('navigation.menu.taskBoard', 'Bảng việc'),
+                href: `/workspaces/${workspaceId}/series/${seriesId}/work`,
+              },
             ],
           },
         ];
@@ -730,6 +748,11 @@ export function AppShell({
                     color: 'bg-rose-500 text-white',
                   }
                 : undefined,
+          },
+          {
+            icon: Columns3,
+            label: t('navigation.menu.taskBoard', 'Bảng việc'),
+            href: `/workspaces/${workspaceId}/board`,
           },
           {
             icon: Calendar,

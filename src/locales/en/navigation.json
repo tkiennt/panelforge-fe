@@ -108,7 +108,8 @@
     "handoff": "Handoff",
     "seriesOverview": "Series overview",
     "backToStudio": "Studio overview",
-    "seriesCrew": "Crew"
+    "seriesCrew": "Crew",
+    "taskBoard": "Task board"
   },
   "header": {
     "searchPlaceholder": "Search frames, dialogues, assets...",
@@ -262,7 +263,8 @@
     "switchSeries": "Switch series",
     "resources": "Resources",
     "studioGroup": "Studio",
-    "seriesGroup": "Series"
+    "seriesGroup": "Series",
+    "taskBoard": "Task board"
   },
   "letterer": {
     "myWork": "My Work",

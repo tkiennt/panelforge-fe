@@ -91,6 +91,13 @@ export function getProducerBreadcrumb({
       ];
     }
 
+    if (path.endsWith('/work')) {
+      return [
+        { label: title, href: seriesOverviewUrl },
+        { label: t('navigation.producer.taskBoard', 'Bảng việc'), current: true },
+      ];
+    }
+
     // Sản xuất: production / chapters
     if (path.includes('/production')) {
       const productionUrl = seriesPrefix ? `${seriesPrefix}/production` : undefined;
@@ -139,6 +146,10 @@ export function getProducerBreadcrumb({
   // Cấp Studio (ngoài series)
   if (path.endsWith('/schedule')) {
     return [{ label: t('navigation.producer.schedule', 'Lịch hạn'), current: true }];
+  }
+
+  if (path.endsWith('/board')) {
+    return [{ label: t('navigation.producer.taskBoard', 'Bảng việc'), current: true }];
   }
 
   if (path.endsWith('/members')) {

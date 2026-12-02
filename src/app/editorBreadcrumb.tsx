@@ -40,6 +40,7 @@ export const EditorBreadcrumb: React.FC<EditorBreadcrumbProps> = ({
   const isSeriesContext = Boolean(workspaceId && seriesId);
   const isProduction = location.pathname.includes('/production');
   const isBible = location.pathname.includes('/bible');
+  const isTaskBoard = /\/work\/?$/.test(location.pathname);
 
   const searchParams = new URLSearchParams(location.search);
   const defaultTab = chapterPhase === 'preProduction' ? 'script' : 'review';
@@ -88,6 +89,8 @@ export const EditorBreadcrumb: React.FC<EditorBreadcrumbProps> = ({
     studioSubpageLabel = t('navigation.menu.reviewQueue', 'Cần duyệt');
   } else if (location.pathname.includes('/schedule')) {
     studioSubpageLabel = t('navigation.menu.schedule', 'Lịch hạn');
+  } else if (/\/board\/?$/.test(location.pathname)) {
+    studioSubpageLabel = t('navigation.menu.taskBoard', 'Bảng việc');
   }
 
   return (
@@ -117,7 +120,7 @@ export const EditorBreadcrumb: React.FC<EditorBreadcrumbProps> = ({
             type='button'
             onClick={onNavigateSeries}
             className={`font-semibold min-w-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg hover:bg-stone-100 transition-colors cursor-pointer ${
-              isProduction || isBible || chapterId
+              isProduction || isBible || isTaskBoard || chapterId
                 ? 'text-stone-600 hover:text-stone-900'
                 : 'text-stone-900'
             }`}
@@ -172,6 +175,18 @@ export const EditorBreadcrumb: React.FC<EditorBreadcrumbProps> = ({
               </span>
               <span className='font-bold text-stone-900 truncate'>
                 {t('navigation.menu.bible', 'Series Bible')}
+              </span>
+            </>
+          ) : isTaskBoard ? (
+            <>
+              <span
+                className='mx-1.5 text-stone-300 font-bold select-none shrink-0'
+                aria-hidden='true'
+              >
+                ›
+              </span>
+              <span className='font-bold text-stone-900 truncate'>
+                {t('navigation.menu.taskBoard', 'Bảng việc')}
               </span>
             </>
           ) : chapterNumberLabel ? (
