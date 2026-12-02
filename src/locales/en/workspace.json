@@ -1571,7 +1571,22 @@
       "pendingInvitesSub": "{count} pending invitations",
       "kpiOpen": "Open Tasks",
       "filterLate": "Has overdue tasks",
-      "filterInvited": "Pending invitation"
+      "filterInvited": "Pending invitation",
+      "workloadTargetNote": "mark = {limit} tasks",
+      "workloadAria": "{open} open tasks, {overdue} overdue, overload limit {limit}",
+      "decide": {
+        "title": "Team issues to handle",
+        "note": "late first, then overloaded",
+        "empty": "No one is late or overloaded",
+        "showAll": "Show all {count}",
+        "showLess": "Show less",
+        "lateTitle": "{name} has {count} late tasks",
+        "lateDesc": "{open} open tasks",
+        "lateAction": "View late tasks",
+        "overloadTitle": "{name} is overloaded",
+        "overloadDesc": "{open} open · limit {limit}",
+        "overloadAction": "Review to reassign"
+      }
     },
     "revenue": {
       "title": "Studio Revenue",
@@ -1616,7 +1631,9 @@
       "emptyLangTitle": "No revenue by language",
       "emptyLangDesc": "Revenue data by release language will appear here.",
       "readerPanelTitle": "Readership",
-      "readerPanelSubtitle": "Unique readers, trend over time and chapter reads"
+      "readerPanelSubtitle": "Unique readers, trend over time and chapter reads",
+      "kpiNoPublishedSub": "No chapters published yet",
+      "kpiNoRevenueSub": "No paid unlocks yet"
     },
     "settings": {
       "title": "Studio Settings",

@@ -1571,7 +1571,22 @@
       "pendingInvitesSub": "{count} lời mời chưa nhận",
       "kpiOpen": "Việc đang mở",
       "filterLate": "Có việc trễ",
-      "filterInvited": "Chờ nhận lời mời"
+      "filterInvited": "Chờ nhận lời mời",
+      "workloadTargetNote": "vạch = {limit} việc",
+      "workloadAria": "{open} việc mở, {overdue} trễ, ngưỡng quá tải {limit}",
+      "decide": {
+        "title": "Cần bạn xử lý về nhân sự",
+        "note": "trễ hạn trước, rồi quá tải",
+        "empty": "Không ai trễ hạn hay quá tải",
+        "showAll": "Xem tất cả {count}",
+        "showLess": "Thu gọn",
+        "lateTitle": "{name} có {count} việc trễ",
+        "lateDesc": "{open} việc đang mở",
+        "lateAction": "Xem việc trễ",
+        "overloadTitle": "{name} đang quá tải",
+        "overloadDesc": "{open} việc mở · ngưỡng {limit}",
+        "overloadAction": "Xem để chia lại"
+      }
     },
     "revenue": {
       "title": "Doanh thu studio",
@@ -1616,7 +1631,9 @@
       "emptyLangTitle": "Chưa có doanh thu theo ngôn ngữ",
       "emptyLangDesc": "Dữ liệu doanh thu phân bổ theo ngôn ngữ phát hành sẽ xuất hiện tại đây.",
       "readerPanelTitle": "Lượt đọc",
-      "readerPanelSubtitle": "Độc giả riêng biệt, biểu đồ thời gian và lượt đọc từng chương"
+      "readerPanelSubtitle": "Độc giả riêng biệt, biểu đồ thời gian và lượt đọc từng chương",
+      "kpiNoPublishedSub": "Chưa có chương phát hành",
+      "kpiNoRevenueSub": "Chưa có lượt mở khoá có phí"
     },
     "settings": {
       "title": "Cài đặt studio",

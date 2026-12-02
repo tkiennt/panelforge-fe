@@ -38,10 +38,11 @@ export const buildSeriesOverviewUrl = (workspaceId: string, seriesId: string): s
 /** Bảng việc cấp studio. `flags` là bộ lọc nhanh của TaskBoard (vd `overdue`). */
 export const buildStudioBoardUrl = (
   workspaceId: string,
-  params?: { seriesId?: string; flags?: string },
+  params?: { seriesId?: string; flags?: string; assigneeId?: string },
 ): string => {
   const query = new URLSearchParams();
   if (params?.seriesId) query.set('series', params.seriesId);
+  if (params?.assigneeId) query.set('assignee', params.assigneeId);
   if (params?.flags) query.set('flags', params.flags);
   return withQuery(buildWorkspacePath(workspaceId, 'board'), query);
 };

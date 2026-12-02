@@ -176,10 +176,9 @@ describe('StudioRevenueView (P04)', () => {
     // Verify main container renders
     expect(await screen.findByTestId('studio-revenue-view')).toBeInTheDocument();
 
-    // Verify period select is present
-    const select = screen.getByLabelText(/Chọn kỳ doanh thu/i);
-    expect(select).toBeInTheDocument();
-    expect(select).toHaveValue('6');
+    // Verify period tabs are present, 6 months selected
+    expect(screen.getByRole('tablist', { name: /Chọn kỳ doanh thu/i })).toBeInTheDocument();
+    expect(screen.getByTestId('revenue-period-6')).toHaveAttribute('aria-selected', 'true');
 
     // Verify KPI cards content appears
     // Tháng hiện tại = 5tr + 2,5tr (định dạng vi-VN dùng dấu phẩy thập phân)
@@ -189,8 +188,7 @@ describe('StudioRevenueView (P04)', () => {
   it('đổi kỳ sang "Năm hiện tại" gọi API với số tháng từ đầu năm', async () => {
     renderComponent();
 
-    const select = await screen.findByLabelText(/Chọn kỳ doanh thu/i);
-    fireEvent.change(select, { target: { value: '12' } });
+    fireEvent.click(await screen.findByTestId('revenue-period-12'));
 
     await waitFor(() => {
       expect(revenuePendingAdapter.getStudioRevenueMonthly).toHaveBeenCalledWith(

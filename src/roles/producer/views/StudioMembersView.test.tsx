@@ -238,6 +238,40 @@ describe('StudioMembersView (P03)', () => {
     expect(screen.queryByText('Hà Vy')).not.toBeInTheDocument();
   });
 
+  it('lists late members before overloaded ones in the decision block, with a threshold mark', async () => {
+    vi.mocked(workspaceService.getMembers).mockResolvedValue([mockSelfMember, mockOtherMember]);
+    vi.mocked(seriesService.getSeriesList).mockResolvedValue([mockSeries1]);
+    vi.mocked(seriesService.getSeriesProgress).mockResolvedValue({
+      seriesId: 's1',
+      generatedAt: '2026-11-29T00:00:00Z',
+      chapters: [],
+      workload: [
+        {
+          userId: 'u-other',
+          fullName: 'Minh Anh',
+          role: 'Artist',
+          open: 10,
+          overdue: 2,
+          waitingReview: 0,
+          done: 0,
+        },
+      ],
+      overdue: [],
+      burndown: [],
+    });
+
+    renderComponent();
+
+    const panel = await screen.findByTestId('panel-members-decide');
+    const rows = panel.querySelectorAll('[data-severity]');
+    expect(Array.from(rows).map((r) => r.getAttribute('data-severity'))).toEqual(['bad', 'warn']);
+    expect(rows[0].textContent).toContain('Minh Anh có 2 việc trễ');
+    expect(rows[1].textContent).toContain('Minh Anh đang quá tải');
+    // Target mark sits at 8 on the shared scale (max of 12 and the busiest member = 12).
+    const marks = screen.getAllByTestId('bullet-bar-target');
+    expect(marks.some((m) => m.style.left.startsWith('66.6'))).toBe(true);
+  });
+
   it('disables role select on current user row', async () => {
     vi.mocked(workspaceService.getMembers).mockResolvedValue([mockSelfMember, mockOtherMember]);
     vi.mocked(seriesService.getSeriesList).mockResolvedValue([]);

@@ -1,9 +1,11 @@
 import React, { useState, useMemo } from 'react';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueries, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { UserPlus, Trash2 } from 'lucide-react';
+import { buildStudioBoardUrl } from '@/app/routePaths';
+import { NeedsYouPanel, type NeedsYouItem } from '@/shared/features/needs-you/NeedsYouPanel';
 import { PageHeader } from '@/shared/ui/Surface';
 import { Panel } from '@/shared/ui/dashboard/Panel';
 import { DashboardErrorState } from '@/shared/ui/dashboard/DashboardErrorState';
@@ -11,6 +13,7 @@ import { KpiRow } from '@/shared/ui/dashboard/KpiRow';
 import { KpiCard } from '@/shared/ui/dashboard/KpiCard';
 import { FilterChips } from '@/shared/ui/dashboard/FilterChips';
 import { AvatarInitials } from '@/shared/ui/dashboard/AvatarInitials';
+import { BulletBar } from '@/shared/ui/dashboard/BulletBar';
 import { workspaceService, type WorkspaceMemberDto } from '@/services/workspace.service';
 import { seriesService, type SeriesDto } from '@/services/series.service';
 import { useConfirm } from '@/shared/context/ConfirmContext';
@@ -20,12 +23,16 @@ import { isMemberPending } from '../lib/studioOverview';
 import { InviteMemberModal } from '../modals/InviteMemberModal';
 
 // Member = studio member with no craft role yet (spec D10); without it the select shows Producer.
+/** Open tasks above this count mark a member as overloaded. */
+const OVERLOAD_THRESHOLD = 8;
+
 const ROLES = ['Producer', 'Editor', 'Writer', 'Artist', 'Letterer', 'Member'] as const;
 
 export const StudioMembersView: React.FC = () => {
   const { workspaceId = '' } = useParams<{ workspaceId: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const { t } = useTranslation('workspace');
+  const navigate = useNavigate();
   const confirm = useConfirm();
   const { showToast } = useToast();
   const queryClient = useQueryClient();
@@ -113,6 +120,53 @@ export const StudioMembersView: React.FC = () => {
     return map;
   }, [progressQueries, seriesList]);
 
+  // One shared scale so the threshold mark sits at the same spot on every row.
+  const workloadScale = useMemo(() => {
+    let maxOpen = 0;
+    memberWorkloadMap.forEach((wl) => {
+      maxOpen = Math.max(maxOpen, wl.open);
+    });
+    return Math.max(OVERLOAD_THRESHOLD * 1.5, maxOpen);
+  }, [memberWorkloadMap]);
+
+  // Decisions first: who is late or over the limit, each with a way into their tasks.
+  const decideItems = useMemo<NeedsYouItem[]>(() => {
+    const items: NeedsYouItem[] = [];
+    members.forEach((m) => {
+      if (isMemberPending(m)) return;
+      const wl = memberWorkloadMap.get(m.userId);
+      if (!wl) return;
+      const name = m.fullName || m.email;
+      if (wl.overdue > 0) {
+        items.push({
+          id: `late-${m.userId}`,
+          severity: 'bad',
+          title: t('producer.members.decide.lateTitle', { name, count: wl.overdue }),
+          description: t('producer.members.decide.lateDesc', { open: wl.open }),
+          actionLabel: t('producer.members.decide.lateAction'),
+          href: buildStudioBoardUrl(workspaceId, { assigneeId: m.userId, flags: 'overdue' }),
+        });
+      }
+      if (wl.open > OVERLOAD_THRESHOLD) {
+        items.push({
+          id: `overload-${m.userId}`,
+          severity: 'warn',
+          title: t('producer.members.decide.overloadTitle', { name }),
+          description: t('producer.members.decide.overloadDesc', {
+            open: wl.open,
+            limit: OVERLOAD_THRESHOLD,
+          }),
+          actionLabel: t('producer.members.decide.overloadAction'),
+          href: buildStudioBoardUrl(workspaceId, { assigneeId: m.userId }),
+        });
+      }
+    });
+    return items.sort((a, b) => (a.severity === b.severity ? 0 : a.severity === 'bad' ? -1 : 1));
+  }, [members, memberWorkloadMap, workspaceId, t]);
+  // Stay mounted once shown, so clearing the last item plays the "all done" line.
+  const [decideShown, setDecideShown] = useState(false);
+  if (decideItems.length > 0 && !decideShown) setDecideShown(true);
+
   // Tính toán 4 thẻ KPI
   const kpiData = useMemo(() => {
     const totalMembers = members.length;
@@ -138,7 +192,7 @@ export const StudioMembersView: React.FC = () => {
       totalOpen += wl.open;
       totalOverdue += wl.overdue;
       if (wl.overdue > 0) overdueCount++;
-      if (wl.open > 8) overloadedCount++;
+      if (wl.open > OVERLOAD_THRESHOLD) overloadedCount++;
     });
 
     return {
@@ -358,6 +412,28 @@ export const StudioMembersView: React.FC = () => {
         />
       </KpiRow>
 
+      {decideShown && (
+        <NeedsYouPanel
+          emphasis
+          className='mb-3.5'
+          items={decideItems}
+          isLoading={false}
+          limit={6}
+          labels={{
+            title: t('producer.members.decide.title'),
+            note: t('producer.members.decide.note'),
+            empty: t('producer.members.decide.empty'),
+            showAll: t('producer.members.decide.showAll', { count: decideItems.length }),
+            showLess: t('producer.members.decide.showLess'),
+          }}
+          testIds={{
+            panel: 'panel-members-decide',
+            item: (id) => `members-decide-${id}`,
+            empty: 'members-decide-empty',
+          }}
+        />
+      )}
+
       {/* Filter Chips 8 options */}
       <div className='mb-3.5' data-testid='members-filter-chips'>
         <FilterChips
@@ -384,6 +460,9 @@ export const StudioMembersView: React.FC = () => {
               </th>
               <th scope='col' className='py-2.5 px-3 w-[24%]'>
                 {t('producer.members.colWorkload', 'Khối lượng')}
+                <span className='ml-1.5 font-normal text-stone-400 dark:text-stone-500'>
+                  {t('producer.members.workloadTargetNote', { limit: OVERLOAD_THRESHOLD })}
+                </span>
               </th>
               <th scope='col' className='py-2.5 px-3'>
                 {t('producer.members.colStatus', 'Trạng thái')}
@@ -431,10 +510,6 @@ export const StudioMembersView: React.FC = () => {
 
                 // Series tham gia
                 const seriesNames = Array.from(wl.seriesMap.values());
-
-                // Khối lượng thanh
-                const openBarWidth = Math.min(100, Math.max(0, (wl.open - wl.overdue) * 8));
-                const overdueBarWidth = Math.min(100, Math.max(0, wl.overdue * 8));
 
                 // Ngày mời
                 let invitedDaysText = t('producer.members.invitedPending', 'Chờ nhận lời mời');
@@ -517,13 +592,23 @@ export const StudioMembersView: React.FC = () => {
                         <span className='text-stone-400'>—</span>
                       ) : (
                         <div className='flex items-center gap-2'>
-                          <div className='flex-1 h-2 rounded-full bg-stone-100 dark:bg-stone-800 overflow-hidden flex'>
-                            <div
-                              className={wl.open > 8 ? 'bg-amber-500' : 'bg-blue-500'}
-                              style={{ width: `${openBarWidth}%` }}
-                            />
-                            <div className='bg-rose-500' style={{ width: `${overdueBarWidth}%` }} />
-                          </div>
+                          <BulletBar
+                            segments={[
+                              {
+                                value: wl.open - wl.overdue,
+                                className:
+                                  wl.open > OVERLOAD_THRESHOLD ? 'bg-amber-500' : 'bg-blue-500',
+                              },
+                              { value: wl.overdue, className: 'bg-rose-500' },
+                            ]}
+                            target={OVERLOAD_THRESHOLD}
+                            max={workloadScale}
+                            label={t('producer.members.workloadAria', {
+                              open: wl.open,
+                              overdue: wl.overdue,
+                              limit: OVERLOAD_THRESHOLD,
+                            })}
+                          />
                           <span className='text-xs text-stone-500 dark:text-stone-400 tabular-nums w-[72px] text-right shrink-0'>
                             {wl.open} {t('producer.members.tasksUnit', 'việc')}
                             {wl.overdue > 0 && (
@@ -543,7 +628,7 @@ export const StudioMembersView: React.FC = () => {
                         <span className='inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-800'>
                           {invitedDaysText}
                         </span>
-                      ) : wl.open > 8 ? (
+                      ) : wl.open > OVERLOAD_THRESHOLD ? (
                         <span className='inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-800'>
                           {t('producer.members.overloaded', 'Quá tải')}
                         </span>
@@ -568,12 +653,11 @@ export const StudioMembersView: React.FC = () => {
                         ) : isSelf ? null : (
                           <button
                             type='button'
-                            onClick={() => {
-                              showToast(
-                                t('producer.members.viewWorkMockTitle', 'Mở việc của thành viên'),
-                                member.fullName || member.email,
-                              );
-                            }}
+                            onClick={() =>
+                              navigate(
+                                buildStudioBoardUrl(workspaceId, { assigneeId: member.userId }),
+                              )
+                            }
                             className='px-2.5 py-1 text-xs font-medium rounded-lg border border-stone-200 hover:bg-stone-100 dark:border-stone-700 dark:hover:bg-stone-800 transition-colors cursor-pointer'
                           >
                             {t('producer.members.viewWorkBtn', 'Xem việc')}

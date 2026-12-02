@@ -1,10 +1,16 @@
 import React, { useMemo, useState } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { ChevronRight, ChevronDown, Eye, Users, BookOpen, CalendarDays } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { PageHeader } from '@/shared/ui/Surface';
-import { KpiRow, KpiCard, DashboardEmptyState, DashboardErrorState } from '@/shared/ui/dashboard';
+import {
+  KpiRow,
+  KpiCard,
+  DashboardEmptyState,
+  DashboardErrorState,
+  SegTabs,
+} from '@/shared/ui/dashboard';
 import { Panel } from '@/shared/ui/dashboard/Panel';
 import { fmt, money, mil, formatMonth } from '@/shared/ui/dashboard/format';
 import { EmptyState, Card, CardHeader, CardBody } from '@/shared/ui';
@@ -72,6 +78,8 @@ export const StudioRevenueView: React.FC = () => {
     queryKey: ['workspace', workspaceId, 'revenue', 'monthly', monthsCount],
     queryFn: () => revenuePendingAdapter.getStudioRevenueMonthly(workspaceId, monthsCount),
     enabled: Boolean(workspaceId),
+    // Keep the old months on screen while the new period loads, so bars and KPI digits morph.
+    placeholderData: keepPreviousData,
   });
 
   // 3. Tải số liệu doanh thu theo ngôn ngữ từ pending adapter
@@ -195,6 +203,31 @@ export const StudioRevenueView: React.FC = () => {
     return 0;
   }, [readerStats]);
 
+  // A dash alone reads as "broken"; say why the revenue cards are empty.
+  const publishedChapterCount = useMemo(
+    () =>
+      readerStats?.series.reduce(
+        (sum, s) => sum + s.chapters.filter((c) => c.isPublished).length,
+        0,
+      ) ?? 0,
+    [readerStats],
+  );
+  const emptyReason =
+    publishedChapterCount === 0
+      ? t('producer.revenue.kpiNoPublishedSub')
+      : t('producer.revenue.kpiNoRevenueSub');
+  const revenueEmptyReason =
+    !isMonthlyLoading &&
+    !monthlyFailed &&
+    !isReaderLoading &&
+    (!monthlyData || totalPeriodVnd === 0)
+      ? emptyReason
+      : undefined;
+  const readsEmptyReason =
+    !isReaderLoading && !readerFailed && totalReads === 0 && publishedChapterCount === 0
+      ? t('producer.revenue.kpiNoPublishedSub')
+      : undefined;
+
   // Series dẫn đầu tháng hiện tại
   const leadingSeries = useMemo(() => {
     if (!monthlyData || currentMonthIdx < 0) return null;
@@ -287,15 +320,24 @@ export const StudioRevenueView: React.FC = () => {
         description={t('producer.revenue.subtitle', 'Tổng hợp từ các chương đã phát hành')}
         actions={
           <div className='flex items-center gap-2'>
-            <select
+            <SegTabs
+              sliding
               aria-label={t('producer.revenue.selectPeriodAria', 'Chọn kỳ doanh thu')}
-              value={monthsParam}
-              onChange={(e) => handlePeriodChange(e.target.value)}
-              className='text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-800 dark:text-stone-200 focus-ring cursor-pointer shadow-2xs'
-            >
-              <option value='6'>{t('producer.revenue.period6m', '6 tháng gần nhất')}</option>
-              <option value='12'>{t('producer.revenue.periodYear', { year: currentYear })}</option>
-            </select>
+              value={isYearPeriod ? '12' : '6'}
+              onChange={handlePeriodChange}
+              items={[
+                {
+                  id: '6',
+                  label: t('producer.revenue.period6m', '6 tháng gần nhất'),
+                  testId: 'revenue-period-6',
+                },
+                {
+                  id: '12',
+                  label: t('producer.revenue.periodYear', { year: currentYear }),
+                  testId: 'revenue-period-12',
+                },
+              ]}
+            />
           </div>
         }
         accentRule
@@ -331,7 +373,9 @@ export const StudioRevenueView: React.FC = () => {
                   {t('producer.revenue.growthSuffix', { month: prevMonthLabel })}
                 </span>
               </span>
-            ) : undefined
+            ) : (
+              revenueEmptyReason
+            )
           }
         />
 
@@ -347,6 +391,7 @@ export const StudioRevenueView: React.FC = () => {
               '—'
             )
           }
+          subLine={revenueEmptyReason}
         />
 
         {/* 3. Lượt đọc toàn bộ */}
@@ -361,6 +406,7 @@ export const StudioRevenueView: React.FC = () => {
               '—'
             )
           }
+          subLine={readsEmptyReason}
         />
 
         {/* 4. Series dẫn đầu */}
@@ -383,7 +429,9 @@ export const StudioRevenueView: React.FC = () => {
                   month: formatMonth(currentMonthNumber, locale),
                 })}
               </span>
-            ) : undefined
+            ) : (
+              revenueEmptyReason
+            )
           }
         />
       </KpiRow>

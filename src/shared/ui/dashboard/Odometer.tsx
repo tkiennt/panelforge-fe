@@ -17,6 +17,8 @@ export const Odometer: React.FC<OdometerProps> = ({ value, className }) => {
   const inView = useInView(ref, { once: true, amount: 0.5 });
   const text = String(value);
   const chars = text.split('');
+  // A zero has nothing to count up to; a full lap would flash 1–9 and read as a wrong number.
+  const roll = inView && /[1-9]/.test(text);
 
   let digitIndex = 0;
   return (
@@ -29,7 +31,7 @@ export const Odometer: React.FC<OdometerProps> = ({ value, className }) => {
           if (!/\d/.test(ch)) return <i key={key} className='u426-sep' data-c={ch} />;
           const k = digitIndex++;
           const style = {
-            '--d': inView ? Number(ch) + 10 : 0,
+            '--d': roll ? Number(ch) + 10 : 0,
             '--k': k,
           } as React.CSSProperties;
           return <span key={key} className='u426-col' style={style} />;

@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  CheckCircle2,
   ChevronDown,
   CircleAlert,
   CircleCheck,
@@ -17,6 +16,7 @@ import { Skeleton } from '@/shared/ui/Skeleton';
 import { Panel } from '@/shared/ui/dashboard/Panel';
 import { toneTokens } from '@/shared/ui/dashboard/statusTokens';
 import { InlineRetry } from './InlineRetry';
+import '@/styles/modules/lucian/lucian-093.css';
 
 export type NeedsYouSeverity = 'bad' | 'warn' | 'info';
 
@@ -142,6 +142,20 @@ export const NeedsYouPanel: React.FC<NeedsYouPanelProps> = ({
   const navigate = useNavigate();
   const { t } = useTranslation('shared');
   const [expanded, setExpanded] = useState(false);
+  // Lucian #093: celebrate only when a list that had items is cleared, not when it loads empty.
+  const [hadItems, setHadItems] = useState(false);
+  if (items.length > 0 && !hadItems) setHadItems(true);
+  const celebrate = hadItems && items.length === 0 && !isLoading;
+  const doneLine = (iconClass: string) => (
+    <>
+      <span className='u093' data-play={celebrate || undefined}>
+        <CircleCheck className={cn('u093-ck shrink-0', iconClass)} aria-hidden='true' />
+      </span>
+      <span className='u093-text' data-play={celebrate || undefined}>
+        {labels.empty}
+      </span>
+    </>
+  );
   const compact = variant === 'compact';
   const emphasis = emphasisProp && !compact;
   const visible = expanded ? items : items.slice(0, limit);
@@ -153,8 +167,7 @@ export const NeedsYouPanel: React.FC<NeedsYouPanelProps> = ({
         data-testid={testIds.empty}
         className='flex items-center gap-2 px-1 text-xs font-medium text-emerald-700 dark:text-emerald-300'
       >
-        <CircleCheck className='size-4 shrink-0' aria-hidden='true' />
-        {labels.empty}
+        {doneLine('size-4')}
       </p>
     );
   }
@@ -340,8 +353,7 @@ export const NeedsYouPanel: React.FC<NeedsYouPanelProps> = ({
           data-testid={testIds.empty}
           className='flex items-center gap-2 py-2 text-xs text-emerald-700 dark:text-emerald-300 font-medium'
         >
-          <CheckCircle2 className='size-4 shrink-0' aria-hidden='true' />
-          {labels.empty}
+          {doneLine('size-4')}
         </p>
       );
     }

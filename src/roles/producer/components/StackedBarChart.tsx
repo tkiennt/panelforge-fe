@@ -1,6 +1,7 @@
 import React from 'react';
 import { getSeriesToken } from '../lib/seriesTokens';
 import { mil } from '@/shared/ui/dashboard/format';
+import '@/styles/modules/lucian/lucian-095.css';
 
 export interface StackedBarSeriesItem {
   id: string;
@@ -46,7 +47,8 @@ export const StackedBarChart: React.FC<StackedBarChartProps> = ({
           return (
             <div
               key={col.label || idx}
-              className='flex-1 flex flex-col items-center justify-end h-full max-w-[60px]'
+              className='u095-col flex-1 flex flex-col items-center justify-end h-full max-w-[60px]'
+              style={{ ['--u095-i' as string]: idx }}
             >
               {/* Total label above bar */}
               <span className='text-xs text-stone-500 dark:text-stone-400 mb-1 tabular-nums font-mono whitespace-nowrap'>
@@ -55,7 +57,7 @@ export const StackedBarChart: React.FC<StackedBarChartProps> = ({
 
               {/* Stacked bar */}
               <div
-                className='w-full max-w-[44px] flex flex-col-reverse rounded-xs overflow-hidden bg-stone-100 dark:bg-stone-800'
+                className='u095-bar w-full max-w-[44px] flex flex-col-reverse rounded-xs overflow-hidden bg-stone-100 dark:bg-stone-800'
                 style={{ height: `${Math.max(colHeightPct, 4)}%` }}
               >
                 {seriesList.map((series) => {
@@ -67,7 +69,7 @@ export const StackedBarChart: React.FC<StackedBarChartProps> = ({
                   return (
                     <div
                       key={series.id}
-                      className={`w-full transition-all ${token.bgClass}`}
+                      className={`u095-seg w-full ${token.bgClass}`}
                       style={{ height: `${segPct}%` }}
                       title={`${series.title}: ${mil(amt)}`}
                     />
