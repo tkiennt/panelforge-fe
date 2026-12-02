@@ -106,7 +106,9 @@ export function useTranslationDesk({
     queryKey: wsKey,
     queryFn: () => chapterEditionService.getTranslationWorkspace(chapterId ?? '', lang),
     enabled: enabled && Boolean(chapterId && lang),
-    refetchOnWindowFocus: false,
+    refetchOnWindowFocus: true,
+    refetchInterval: (query) =>
+      query.state.data?.pages.some((page) => page.editLockReason) ? 15_000 : false,
   });
   const pageStatusQuery = useQuery({
     queryKey: pagesKey,
@@ -135,7 +137,17 @@ export function useTranslationDesk({
   const draftsRef = useRef(drafts);
   draftsRef.current = drafts;
   const [suggestions, setSuggestions] = useState<Record<string, string>>({});
+  const suggestionTokens = useRef<Record<string, string>>({});
+  const acceptedTokens = useRef<Record<string, string>>({});
+  const suggestionScope = `${chapterId}/${lang}/${pageId}`;
+  const suggestionScopeRef = useRef(suggestionScope);
+  suggestionScopeRef.current = suggestionScope;
   const [suggesting, setSuggesting] = useState<Record<string, boolean>>({});
+  useEffect(() => {
+    suggestionTokens.current = {};
+    setSuggestions({});
+    setSuggesting({});
+  }, [suggestionScope]);
   const [saveState, setSaveState] = useState<SaveState>({ kind: 'idle' });
   const [forbidden, setForbidden] = useState<string | null>(null);
   useEffect(() => setForbidden(null), [pageId]);
@@ -277,6 +289,8 @@ export function useTranslationDesk({
         const status = httpStatus(err);
         const message = errorMessage(err);
         if (status === 409) {
+          if (key && job.req.acceptanceToken)
+            delete acceptedTokens.current[`${chapterId}/${lang}/${targetPageId}/${key}`];
           toast.warning(t('production.lettererTranslate.conflictReloaded'), message);
           if (key && patch) markConflict(targetPageId, key, patch);
           setUndoStack([]);
@@ -354,6 +368,8 @@ export function useTranslationDesk({
     );
 
   const saveCell = async (targetPageId: string, key: string, patch: CellPatch) => {
+    const tokenKey = `${chapterId}/${lang}/${targetPageId}/${key}`;
+    const acceptanceToken = acceptedTokens.current[tokenKey];
     const draft = draftsRef.current[key];
     const withText =
       patch.text === undefined && draft !== undefined ? { ...patch, text: draft } : patch;
@@ -363,11 +379,13 @@ export function useTranslationDesk({
       () => {
         const current = currentElement(targetPageId, key);
         return current
-          ? { elementId: current.elementId, req: requestFor(current, withText) }
+          ? { elementId: current.elementId, req: { ...requestFor(current, withText), acceptanceToken } }
           : null;
       },
       withText,
     );
+    if (saved && acceptedTokens.current[tokenKey] === acceptanceToken)
+      delete acceptedTokens.current[tokenKey];
     if (saved && withText.text !== undefined) {
       setDrafts((d) => {
         if (d[key] !== withText.text) return d;
@@ -402,7 +420,8 @@ export function useTranslationDesk({
     if (conflictsRef.current[key]) return Promise.resolve();
     const draft = draftsRef.current[key];
     const current = currentElement(targetPageId, key);
-    if (draft === undefined || !current || draft === (current.text ?? '')) return Promise.resolve();
+    const hasToken = acceptedTokens.current[`${chapterId}/${lang}/${targetPageId}/${key}`];
+    if (draft === undefined || !current || (draft === (current.text ?? '') && !hasToken)) return Promise.resolve();
     return saveCell(targetPageId, key, { text: draft });
   };
 
@@ -520,6 +539,7 @@ export function useTranslationDesk({
     });
 
   const dropDraft = (key: string) => {
+    delete acceptedTokens.current[`${suggestionScope}/${key}`];
     cancelTimer(key);
     const { [key]: _dropped, ...rest } = draftsRef.current;
     draftsRef.current = rest;
@@ -554,33 +574,43 @@ export function useTranslationDesk({
     setSuggesting((s) => ({ ...s, [cell.key]: true }));
     try {
       const result = await chapterEditionService.suggestTranslation(chapterId, lang, page.pageId, sourceId);
-      if (pageIdRef.current !== page.pageId) return;
+      if (suggestionScopeRef.current !== suggestionScope) return;
       if (result.sourceText !== sourceText) {
         void workspaceQuery.refetch();
         toast.warning(t('production.lettererTranslate.sourceChanged'));
         return;
       }
+      suggestionTokens.current[cell.key] = result.acceptanceToken;
       setSuggestions((s) => ({ ...s, [cell.key]: result.text }));
     } catch (err) {
       toast.danger(t('production.lettererTranslate.mtUnavailable'), errorMessage(err));
     } finally {
-      setSuggesting((s) => ({ ...s, [cell.key]: false }));
+      if (suggestionScopeRef.current === suggestionScope)
+        setSuggesting((s) => ({ ...s, [cell.key]: false }));
     }
   };
-  const dropSuggestion = (key: string) =>
+  const dropSuggestion = (key: string) => {
+    delete suggestionTokens.current[key];
     setSuggestions((s) => {
       const { [key]: _dropped, ...rest } = s;
       return rest;
     });
+  };
   const acceptSuggestion = (cell: TranslationCell, toDraftOnly = false) => {
     const text = suggestions[cell.key];
-    if (text === undefined) return;
-    if (toDraftOnly) {
-      setDrafts((d) => ({ ...d, [cell.key]: text }));
-    } else {
-      editCell(cell, 'text', { text });
-    }
-    dropSuggestion(cell.key);
+    const token = suggestionTokens.current[cell.key];
+    if (text === undefined || !token) return;
+    guardEdit(() => {
+      if (suggestionScopeRef.current !== suggestionScope) return;
+      acceptedTokens.current[`${suggestionScope}/${cell.key}`] = token;
+      if (toDraftOnly) {
+        setDrafts((d) => ({ ...d, [cell.key]: text }));
+      } else {
+        pushUndo({ key: cell.key, kind: 'text', before: snapshot(cell, 'text'), after: { text }, at: Date.now() });
+        applyPatch(cell.key, { text });
+      }
+      dropSuggestion(cell.key);
+    });
   };
 
   /** Bóng chỉ có ở bản dịch. Bóng gốc chưa có lớp dịch đã là một ô (lớp ảo), gõ vào là Upsert theo id bóng gốc. */

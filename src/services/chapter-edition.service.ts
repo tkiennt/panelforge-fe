@@ -91,8 +91,9 @@ export interface TranslationWorkspacePageDto {
   elements: TranslationElementDto[];
   warnings: ElementWarningDto[];
   untranslatedSourceElementIds: string[];
-  /** Người gọi là người dịch của trang này (được chia trang hoặc phụ trách chính) và ấn bản còn sửa được. */
+  /** Trang đủ điều kiện dịch, còn sửa được và người gọi được giao dịch. */
   canEdit: boolean;
+  editLockReason?: 'waitingForPencil' | 'waitingForOriginalLetter' | null;
 }
 
 export interface TranslationWorkspaceDto {
@@ -114,6 +115,20 @@ export interface UpsertTranslationElementRequest {
   style?: TextStyleDto | null;
   overflowAckReason?: string | null;
   expectedVersion?: number | null;
+  acceptanceToken?: string;
+}
+
+export interface TranslationSuggestionDto {
+  elementId: string;
+  text: string;
+  sourceText: string;
+  acceptanceToken: string;
+}
+
+export interface TranslationSuggestionBatchDto {
+  provider: string;
+  isFallbackUsed: boolean;
+  elements: TranslationSuggestionDto[];
 }
 
 export interface EditionTaskDto {
@@ -404,15 +419,16 @@ export const chapterEditionService = {
     }
   },
 
-  suggestTranslation: async (
+  requestTranslationBatch: async (
     chapterId: string,
     lang: string,
     pageId: string,
-    sourceElementId: string,
-  ): Promise<{ text: string; provider: string; sourceText: string }> => {
+    elementIds?: string[],
+  ): Promise<TranslationSuggestionBatchDto> => {
     try {
-      const res = await axiosClient.post(
-        `/chapters/${chapterId}/editions/${lang}/pages/${pageId}/suggestions/${sourceElementId}`,
+      const res = await axiosClient.post<TranslationSuggestionBatchDto>(
+        `/chapters/${chapterId}/editions/${lang}/auto-translate`,
+        { pageId, requestId: crypto.randomUUID(), elementIds },
       );
       return res.data;
     } catch (err: any) {
@@ -421,6 +437,16 @@ export const chapterEditionService = {
         err?.response?.status,
       );
     }
+  },
+
+  suggestTranslation: async (
+    chapterId: string,
+    lang: string,
+    pageId: string,
+    sourceElementId: string,
+  ): Promise<TranslationSuggestionDto & { provider: string }> => {
+    const result = await chapterEditionService.requestTranslationBatch(chapterId, lang, pageId, [sourceElementId]);
+    return { ...result.elements[0], provider: result.provider };
   },
 
   submitEditionPage: async (

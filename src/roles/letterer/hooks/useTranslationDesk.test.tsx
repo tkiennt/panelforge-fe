@@ -160,7 +160,7 @@ describe('useTranslationDesk', () => {
 
   it('shows a contextual suggestion without saving it and lets the Letterer edit before use', async () => {
     service.getTranslationWorkspace.mockResolvedValue(workspace([element({})]));
-    service.suggestTranslation.mockResolvedValue({ text: 'Hello', provider: 'Gemini', sourceText: 'src s1' });
+    service.suggestTranslation.mockResolvedValue({ text: 'Hello', provider: 'Gemini', sourceText: 'src s1', elementId: 's1', acceptanceToken: 'ticket' });
     const { result } = setup();
     await waitFor(() => expect(result.current.cells).toHaveLength(1));
     const cell = cellOf(result.current.cells, 's1');
@@ -173,6 +173,12 @@ describe('useTranslationDesk', () => {
     act(() => result.current.acceptSuggestion(cell, true));
     expect(result.current.drafts[cell.key]).toBe('Hello');
     expect(service.saveTranslationElement).not.toHaveBeenCalled();
+    service.saveTranslationElement.mockResolvedValueOnce(element({ text: 'Hello!', version: 4 }));
+    act(() => result.current.typeText(cell, 'Hello!'));
+    await act(async () => { await result.current.flushCell(cell.key); });
+    expect(service.saveTranslationElement).toHaveBeenCalledWith(
+      'p1', 'en', cell.element.elementId, expect.objectContaining({ text: 'Hello!', acceptanceToken: 'ticket' }),
+    );
   });
 
   it('keeps the saved version when a workspace reload started earlier lands after the save', async () => {
