@@ -3840,6 +3840,19 @@
     "tiltReset": "Về 0°"
   },
   "lettererTranslate": {
+    "fastDraftPage": "Dịch nhanh trang",
+    "fastDraftSelected": "Dịch nhanh bóng đã chọn",
+    "contextRefinePage": "Tinh chỉnh AI cho trang",
+    "contextRefineSelected": "Tinh chỉnh AI cho bóng đã chọn",
+    "fallbackUsed": "Dự phòng",
+    "humanEdited": "Đã sửa tay",
+    "disposition": {
+      "label": "Cách xử lý",
+      "KeepOriginal": "Giữ nguyên gốc",
+      "NotApplicable": "Không cần dịch",
+      "reason": "Lý do",
+      "apply": "Áp dụng"
+    },
     "conflictReloaded": "Dữ liệu vừa thay đổi, đã tải lại — nháp của bạn vẫn giữ",
     "conflictTitle": "Bóng này vừa được sửa ở nơi khác",
     "conflictServer": "Bản trên máy chủ: {text}",
@@ -3939,6 +3952,8 @@
     "kCode": "K{n}",
     "sfxChip": "SFX",
     "notMyPage": "Trang này do {name} dịch",
+    "waitingForPencil": "Chờ Editor duyệt Pencil",
+    "waitingForOriginalLetter": "Chờ Letterer bản gốc nộp trang",
     "mineBadge": "Của bạn"
   },
   "progressErrorTitle": "Không tải được tiến độ chương",

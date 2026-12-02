@@ -23,6 +23,7 @@ vi.mock('@/services/chapter-edition.service', async (importActual) => {
       saveTranslationElement: vi.fn(),
       removeTranslationElement: vi.fn(),
       suggestTranslation: vi.fn(),
+      requestTranslationBatch: vi.fn(),
     },
   };
 });
@@ -180,6 +181,44 @@ describe('useTranslationDesk', () => {
       'p1', 'en', cell.element.elementId, expect.objectContaining({ text: 'Hello!', acceptanceToken: 'ticket' }),
     );
   });
+
+  it('requests a page batch without writing suggestions and can keep editing when quota runs out', async () => {
+    service.getTranslationWorkspace.mockResolvedValue({ ...workspace([element({})], ['s2']), strategy: 'Ai' });
+    service.requestTranslationBatch.mockResolvedValueOnce({
+      provider: 'Gemini', isFallbackUsed: false,
+      elements: [
+        { elementId: 's1', text: 'Hello', sourceText: 'src s1', acceptanceToken: 'first' },
+        { elementId: 's2', text: 'Goodbye', sourceText: 'src s2', acceptanceToken: 'second' },
+      ],
+    }).mockRejectedValueOnce(new EditionApiError('Quota exhausted', 429));
+    const { result } = setup();
+    await waitFor(() => expect(result.current.cells).toHaveLength(2));
+    await act(() => result.current.requestBatchSuggestions(result.current.cells));
+    expect(service.requestTranslationBatch).toHaveBeenCalledWith('ch-1', 'en', 'p1', ['s1', 's2']);
+    expect(Object.values(result.current.suggestions)).toEqual(['Hello', 'Goodbye']);
+    expect(service.saveTranslationElement).not.toHaveBeenCalled();
+
+    await act(() => result.current.requestBatchSuggestions(result.current.cells));
+    expect(mockToast.danger).toHaveBeenCalledWith(expect.any(String), 'Quota exhausted');
+    service.saveTranslationElement.mockResolvedValueOnce(element({ text: 'Manual', version: 4 }));
+    const cell = cellOf(result.current.cells, 's1');
+    act(() => result.current.typeText(cell, 'Manual'));
+    await act(async () => { await result.current.flushCell(cell.key); });
+    expect(service.saveTranslationElement).toHaveBeenCalledWith('p1', 'en', cell.element.elementId,
+      expect.objectContaining({ text: 'Manual', acceptanceToken: undefined }));
+  });
+
+  it('saves the explicit disposition and reason through the current versioned edit route', async () => {
+    service.getTranslationWorkspace.mockResolvedValue(workspace([element({})]));
+    service.saveTranslationElement.mockResolvedValueOnce(element({ text: null, disposition: 'NotApplicable', version: 4 }));
+    const { result } = setup();
+    await waitFor(() => expect(result.current.cells).toHaveLength(1));
+    const cell = cellOf(result.current.cells, 's1');
+    act(() => result.current.setDisposition(cell, 'NotApplicable', 'Lettered in artwork'));
+    await waitFor(() => expect(service.saveTranslationElement).toHaveBeenCalledWith('p1', 'en', cell.element.elementId,
+      expect.objectContaining({ disposition: 'NotApplicable', dispositionReason: 'Lettered in artwork' })));
+  });
+
 
   it('keeps the saved version when a workspace reload started earlier lands after the save', async () => {
     service.getTranslationWorkspace.mockResolvedValueOnce(workspace([element({})], ['s2']));

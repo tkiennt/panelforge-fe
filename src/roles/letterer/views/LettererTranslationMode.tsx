@@ -128,18 +128,16 @@ export default function LettererTranslationMode({
   const inputs = useRef(new Map<string, HTMLTextAreaElement>());
 
   const frame = useLettererDeskFrame(workspaceId, seriesId, chapterId);
-  const myEdition = frame.chapterEditions.find(
+  const openedEdition = frame.chapterEditions.find(
     (ed) => ed.languageCode.toLowerCase() === requestedLanguage.toLowerCase(),
   );
-  const lang = myEdition?.languageCode ?? requestedLanguage;
-  /** `GET /me/edition-tasks` chỉ trả ấn bản giao cho tôi: có ấn bản ở đây = người được giao. */
-  const isAssignee = Boolean(myEdition);
+  const lang = openedEdition?.languageCode ?? requestedLanguage;
   const desk = useTranslationDesk({
     chapterId,
     lang,
     pageNumber,
-    enabled: !frame.isFrameLoading && isAssignee,
-    canWrite: isAssignee,
+    enabled: Boolean(openedEdition),
+    canWrite: true,
   });
   const { ws, page, cells, drafts } = desk;
   const readOnly = desk.readOnly;
@@ -374,8 +372,13 @@ export default function LettererTranslationMode({
       );
 
   const saveState = desk.saveState;
-  const untranslatedCount = cells.filter((c) => !textOf(c).trim()).length;
-  const overflowCount = cells.filter((c) => fits.get(c.key)?.overflow).length;
+  const applicableCells = cells.filter((c) => c.element.disposition !== 'NotApplicable' || desk.drafts[c.key]?.trim());
+  const untranslatedCount = applicableCells.filter((c) => !textOf(c).trim()).length;
+  const overflowCount = applicableCells.filter((c) => fits.get(c.key)?.overflow).length;
+  const canSuggest = !readOnly && desk.ws?.strategy !== 'Manual';
+  const suggestionBusy = Object.values(desk.suggesting).some(Boolean);
+  const suggestionAction = desk.ws?.strategy === 'Machine' ? 'fastDraft' : 'contextRefine';
+  const selectedCell = cells.find((c) => c.key === selectedKey);
   const conflictCount = cells.filter((c) => desk.conflicts[c.key]).length;
   const submitBlock = submitBlockOf({
     saveKind: saveState.kind,
@@ -472,7 +475,7 @@ export default function LettererTranslationMode({
             </Button>
           </span>
         )}
-        {isAssignee && page.canEdit && !desk.forbidden && pageStatus?.status === 'Submitted' && (
+        {page.canEdit && !desk.forbidden && pageStatus?.status === 'Submitted' && (
           <Button
             size='sm'
             variant='secondary'
@@ -482,8 +485,7 @@ export default function LettererTranslationMode({
             {t('production.lettererDesk.withdraw')}
           </Button>
         )}
-        {isAssignee &&
-          page.canEdit &&
+        {page.canEdit &&
           !desk.forbidden &&
           pageStatus &&
           pageStatus.status !== 'Submitted' &&
@@ -558,6 +560,18 @@ export default function LettererTranslationMode({
       </Button>
       {!readOnly && (
         <>
+          {canSuggest && cells.some((cell) => cell.source?.text?.trim()) && (
+            <>
+              <Button size='sm' variant='secondary' disabled={suggestionBusy}
+                onClick={() => void desk.requestBatchSuggestions(cells.filter((c) => c.element.disposition !== 'NotApplicable'))}>
+                {t(`production.lettererTranslate.${suggestionAction}Page`)}
+              </Button>
+              <Button size='sm' variant='ghost' disabled={suggestionBusy || !selectedCell?.source?.text?.trim()}
+                onClick={() => selectedCell && void desk.requestBatchSuggestions([selectedCell])}>
+                {t(`production.lettererTranslate.${suggestionAction}Selected`)}
+              </Button>
+            </>
+          )}
           <Button
             size='sm'
             variant='ghost'
@@ -699,9 +713,11 @@ export default function LettererTranslationMode({
       {page && !page.canEdit && (
         <Alert
           tone='info'
-          title={t('production.lettererTranslate.notMyPage', {
-            name: pageStatus?.assigneeName ?? '',
-          })}
+          title={page.editLockReason
+            ? t(`production.lettererTranslate.${page.editLockReason}`)
+            : pageStatus?.assigneeName
+              ? t('production.lettererTranslate.notMyPage', { name: pageStatus.assigneeName })
+              : t('production.lettererDesk.viewOnly')}
         />
       )}
       {desk.isSubmitted && (
@@ -728,15 +744,12 @@ export default function LettererTranslationMode({
     </>
   ) : null;
 
-  const notMine = !frame.isFrameLoading && !frame.frameError && !myEdition;
   const canvas = frame.frameError ? (
     <TranslationLoadAlert
       title={t('production.errorLoadingTitle')}
       message={errorText(frame.frameError)}
       onRetry={frame.retryFrame}
     />
-  ) : notMine ? (
-    <EmptyState title={t('production.lettererTranslate.notAssigned')} />
   ) : desk.error ? (
     <TranslationLoadAlert
       title={t('production.lettererTranslate.loadError')}
@@ -790,6 +803,7 @@ export default function LettererTranslationMode({
       }
     },
     onDropSuggestion: desk.dropSuggestion,
+    onDisposition: desk.setDisposition,
     onUseMemory: (cell, text) => desk.editCell(cell, 'text', { text }),
     onFontSize: (cell, size) => desk.editCell(cell, 'fontSize', { fontSize: clampFontSize(size) }),
     onFit: (cell) =>
@@ -800,7 +814,7 @@ export default function LettererTranslationMode({
     onResolveConflict: (cell, choice) => desk.resolveConflict(cell.key, choice),
   });
 
-  const isLoading = frame.isFrameLoading || (Boolean(myEdition) && desk.isLoading);
+  const isLoading = frame.isFrameLoading || (Boolean(openedEdition) && desk.isLoading);
   const speakerName = (cell: TranslationCell) =>
     cell.speakerId ? (characterById.get(cell.speakerId)?.name ?? null) : null;
 
@@ -841,7 +855,7 @@ export default function LettererTranslationMode({
               memoryFor={(cell) => memory.lookup(cell.element.sourceText, page.pageId)}
               terminology={terminology}
               reviewNote={reviewNote}
-              canSuggest={!readOnly}
+              canSuggest={canSuggest}
               suggestions={desk.suggestions}
               suggesting={desk.suggesting}
               search={search}

@@ -6,6 +6,7 @@ import { useToast } from '@/shared/context/ToastContext';
 import {
   chapterEditionService,
   EditionApiError,
+  type TranslationDisposition,
   type PageTranslationStatusDto,
   type TranslationElementDto,
   type TranslationWorkspaceDto,
@@ -36,6 +37,8 @@ export interface CellPatch {
   text?: string;
   box?: Box;
   fontSize?: number;
+  disposition?: TranslationDisposition;
+  dispositionReason?: string;
 }
 
 interface UndoEntry {
@@ -352,6 +355,8 @@ export function useTranslationDesk({
       text: patch.text ?? current.text ?? null,
       style: toEditionStyle(style),
       overflowAckReason: null,
+      disposition: patch.disposition,
+      dispositionReason: patch.dispositionReason,
       expectedVersion:
         current.version === 0 && current.elementId === current.sourceElementId
           ? null
@@ -589,6 +594,50 @@ export function useTranslationDesk({
         setSuggesting((s) => ({ ...s, [cell.key]: false }));
     }
   };
+  const requestBatchSuggestions = async (selected: TranslationCell[]) => {
+    if (!chapterId || !page || readOnly || ws?.strategy === 'Manual') return;
+    const keysById = new Map<string, string>();
+    for (const cell of selected) {
+      const sourceId = cell.element.sourceElementId;
+      if (sourceId && !suggesting[cell.key] && page.sourceElements.some((s) => s.elementId === sourceId && s.text?.trim()))
+        keysById.set(sourceId, cell.key);
+    }
+    if (keysById.size === 0) return;
+    const keys = [...keysById.values()];
+    setSuggesting((s) => ({ ...s, ...Object.fromEntries(keys.map((key) => [key, true])) }));
+    try {
+      const batch = await chapterEditionService.requestTranslationBatch(chapterId, lang, page.pageId, [...keysById.keys()]);
+      if (suggestionScopeRef.current !== suggestionScope) return;
+      const next: Record<string, string> = {};
+      for (const item of batch.elements) {
+        const key = keysById.get(item.elementId);
+        if (!key || page.sourceElements.find((s) => s.elementId === item.elementId)?.text?.trim() !== item.sourceText) {
+          void workspaceQuery.refetch();
+          toast.warning(t('production.lettererTranslate.sourceChanged'));
+          return;
+        }
+        next[key] = item.text;
+      }
+      for (const item of batch.elements) suggestionTokens.current[keysById.get(item.elementId)!] = item.acceptanceToken;
+      setSuggestions((s) => ({ ...s, ...next }));
+    } catch (err) {
+      toast.danger(t('production.lettererTranslate.mtUnavailable'), errorMessage(err));
+    } finally {
+      if (suggestionScopeRef.current === suggestionScope)
+        setSuggesting((s) => ({ ...s, ...Object.fromEntries(keys.map((key) => [key, false])) }));
+    }
+  };
+  const setDisposition = (cell: TranslationCell, disposition: TranslationDisposition, dispositionReason: string) =>
+    guardEdit(() => {
+      if (!pageId) return;
+      dropDraft(cell.key);
+      dropSuggestion(cell.key);
+      void saveCell(pageId, cell.key, {
+        disposition,
+        dispositionReason,
+        text: disposition === 'KeepOriginal' ? cell.element.sourceText ?? '' : '',
+      });
+    });
   const dropSuggestion = (key: string) => {
     delete suggestionTokens.current[key];
     setSuggestions((s) => {
@@ -709,6 +758,8 @@ export function useTranslationDesk({
     suggestions,
     suggesting,
     requestSuggestion,
+    requestBatchSuggestions,
+    setDisposition,
     acceptSuggestion,
     dropSuggestion,
     addBalloon,
