@@ -1828,5 +1828,129 @@
       "statusPublished": "Published",
       "actionContinue": "Continue"
     }
+  },
+  "taskBoard": {
+    "title": "Task board",
+    "scopeNote": "Only chapters in production are included.",
+    "columns": {
+      "unassigned": "Unassigned",
+      "assigned": "Assigned",
+      "inProgress": "In progress",
+      "review": "Awaiting review",
+      "rework": "Needs rework",
+      "approved": "Approved",
+      "overdue": "{count} overdue",
+      "showApproved": "Show approved tasks",
+      "hideApproved": "Collapse approved tasks"
+    },
+    "status": {
+      "Unassigned": "Unassigned",
+      "Assigned": "Assigned",
+      "InProgress": "In progress",
+      "Submitted": "Submitted",
+      "UnderReview": "Under review",
+      "Approved": "Approved",
+      "ReworkRequired": "Needs rework",
+      "Cancelled": "Cancelled"
+    },
+    "filters": {
+      "aria": "Filter task board",
+      "series": "Series",
+      "allSeries": "All series",
+      "chapter": "Chapter",
+      "allChapters": "All chapters",
+      "chapterNeedsSeries": "Pick a series first",
+      "stage": "Stage",
+      "allStages": "All stages",
+      "assignee": "Assignee",
+      "allAssignees": "Everyone",
+      "search": "Find cell",
+      "searchPlaceholder": "Ch.3 p.5",
+      "quickAria": "Quick filters",
+      "clear": "Clear filters"
+    },
+    "flags": {
+      "overdue": "Overdue",
+      "dueWeek": "Due this week",
+      "openCr": "Has change requests",
+      "outdated": "Input changed"
+    },
+    "view": {
+      "aria": "View",
+      "board": "Board",
+      "list": "List"
+    },
+    "group": {
+      "label": "Group by",
+      "none": "No grouping",
+      "series": "Series",
+      "chapter": "Chapter",
+      "assignee": "Assignee",
+      "stage": "Stage"
+    },
+    "lane": {
+      "unassigned": "No assignee"
+    },
+    "cell": {
+      "chapterPage": "Ch.{chapter} · p.{page}",
+      "chapter": "Ch.{chapter}",
+      "unassigned": "Unassigned",
+      "openCr_one": "{count} change request",
+      "openCr_other": "{count} change requests",
+      "openCr": "{count} change requests",
+      "outdated": "Input changed",
+      "awaiting": "Waiting for {stage}",
+      "due": "Due",
+      "overdue": "Overdue"
+    },
+    "list": {
+      "caption": "Task list sorted by due date",
+      "series": "Series",
+      "cell": "Cell",
+      "stage": "Stage",
+      "assignee": "Assignee",
+      "status": "Status",
+      "due": "Due",
+      "cr": "Change requests"
+    },
+    "drawer": {
+      "close": "Close",
+      "series": "Series",
+      "chapter": "Chapter",
+      "chapterTitled": "Ch.{chapter} · {title}",
+      "page": "Page",
+      "wholeChapter": "Whole chapter",
+      "stage": "Stage",
+      "approvalGate": "Approval gate",
+      "status": "Status",
+      "assignee": "Assignee",
+      "reviewer": "Reviewer",
+      "due": "Due",
+      "noDue": "No due date",
+      "openCr": "Change requests",
+      "awaiting": "Waiting for stage",
+      "outdatedNotice": "The input for this cell changed after it was assigned.",
+      "history": "Timeline",
+      "readyAt": "Ready",
+      "startedAt": "Started",
+      "submittedAt": "Submitted",
+      "openGrid": "Open chapter grid",
+      "assign": "Assign",
+      "openReview": "Open page review"
+    },
+    "errors": {
+      "seriesList": "Could not load the series list.",
+      "series": "Could not load tasks for {series}.",
+      "seriesUnnamed": "Could not load tasks for this series.",
+      "retry": "Retry",
+      "forbidden_one": "{count} series is hidden because you cannot view its tasks.",
+      "forbidden_other": "{count} series are hidden because you cannot view their tasks.",
+      "forbidden": "{count} series are hidden because you cannot view their tasks."
+    },
+    "empty": {
+      "title": "No tasks yet",
+      "description": "Chapters in production have no task cells yet.",
+      "filteredTitle": "No tasks match the filters"
+    }
   }
 }

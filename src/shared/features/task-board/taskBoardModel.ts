@@ -1,0 +1,273 @@
+import type { TaskStatus } from '@/shared/ui/dashboard/statusTokens';
+import type { SeriesActiveTaskDto, StageTaskStatus } from '@/types/pipeline';
+
+export type BoardScope = 'studio' | 'series';
+export type BoardColumnId =
+  'unassigned' | 'assigned' | 'inProgress' | 'review' | 'rework' | 'approved';
+export type QuickFlag = 'overdue' | 'dueWeek' | 'openCr' | 'outdated';
+export type BoardGroup = 'none' | 'series' | 'chapter' | 'assignee' | 'stage';
+export type BoardView = 'board' | 'list';
+
+export interface BoardColumn {
+  id: BoardColumnId;
+  statuses: readonly StageTaskStatus[];
+  tone: TaskStatus;
+}
+
+export const BOARD_COLUMNS: readonly BoardColumn[] = [
+  { id: 'unassigned', statuses: ['Unassigned'], tone: 'todo' },
+  { id: 'assigned', statuses: ['Assigned'], tone: 'doing' },
+  { id: 'inProgress', statuses: ['InProgress'], tone: 'doing' },
+  { id: 'review', statuses: ['Submitted', 'UnderReview'], tone: 'review' },
+  { id: 'rework', statuses: ['ReworkRequired'], tone: 'fix' },
+  { id: 'approved', statuses: ['Approved'], tone: 'done' },
+];
+
+export const QUICK_FLAGS: readonly QuickFlag[] = ['overdue', 'dueWeek', 'openCr', 'outdated'];
+export const BOARD_GROUPS: readonly BoardGroup[] = [
+  'none',
+  'series',
+  'chapter',
+  'assignee',
+  'stage',
+];
+
+export interface BoardSeries {
+  id: string;
+  title: string;
+  colorClass: string;
+}
+
+export interface BoardTask extends SeriesActiveTaskDto {
+  seriesId: string;
+  seriesTitle: string;
+  seriesColorClass: string;
+  columnId: BoardColumnId;
+}
+
+export interface BoardFilters {
+  seriesId: string | null;
+  chapterId: string | null;
+  stage: string | null;
+  assigneeId: string | null;
+  flags: QuickFlag[];
+  query: string;
+}
+
+export interface BoardParams {
+  filters: BoardFilters;
+  view: BoardView;
+  group: BoardGroup;
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export function columnOf(status: string): BoardColumnId | null {
+  return BOARD_COLUMNS.find((c) => (c.statuses as readonly string[]).includes(status))?.id ?? null;
+}
+
+export function readBoardParams(
+  params: URLSearchParams,
+  scope: BoardScope,
+  lockedSeriesId?: string,
+): BoardParams {
+  const flags = (params.get('flags') ?? '')
+    .split(',')
+    .filter((f): f is QuickFlag => (QUICK_FLAGS as readonly string[]).includes(f));
+  const groupParam = params.get('group');
+  const allowed = BOARD_GROUPS.filter((g) => scope === 'studio' || g !== 'series');
+  const group = (allowed as readonly string[]).includes(groupParam ?? '')
+    ? (groupParam as BoardGroup)
+    : scope === 'studio'
+      ? 'series'
+      : 'chapter';
+  return {
+    filters: {
+      seriesId: scope === 'series' ? (lockedSeriesId ?? null) : params.get('series'),
+      chapterId: params.get('chapter'),
+      stage: params.get('stage'),
+      assigneeId: params.get('assignee'),
+      flags,
+      query: params.get('q') ?? '',
+    },
+    view: params.get('view') === 'list' ? 'list' : 'board',
+    group,
+  };
+}
+
+function dueTime(task: SeriesActiveTaskDto): number | null {
+  if (!task.dueDate) return null;
+  const time = new Date(task.dueDate).getTime();
+  return Number.isNaN(time) ? null : time;
+}
+
+export function isDueSoon(task: SeriesActiveTaskDto, now: number): boolean {
+  const due = dueTime(task);
+  return !task.isOverdue && due !== null && due - now <= 2 * DAY_MS;
+}
+
+function isDueThisWeek(task: SeriesActiveTaskDto, now: number): boolean {
+  const due = dueTime(task);
+  return due !== null && due >= now && due - now <= 7 * DAY_MS;
+}
+
+export function matchesFlag(task: SeriesActiveTaskDto, flag: QuickFlag, now: number): boolean {
+  switch (flag) {
+    case 'overdue':
+      return task.isOverdue;
+    case 'dueWeek':
+      return isDueThisWeek(task, now);
+    case 'openCr':
+      return task.openChangeRequests > 0;
+    case 'outdated':
+      return task.isInputOutdated;
+  }
+}
+
+/** "Ch.3 tr.5", "chương 3 trang 5", "ch3 p5" → số chương/trang; phần còn lại khớp theo chữ. */
+export function parseTaskQuery(query: string): {
+  chapter: number | null;
+  page: number | null;
+  text: string;
+} {
+  let rest = query.trim().toLowerCase();
+  const take = (pattern: RegExp): number | null => {
+    const match = rest.match(pattern);
+    if (!match) return null;
+    rest = rest.replace(match[0], ' ');
+    return Number(match[1]);
+  };
+  const chapter = take(/(?:chương|chapter|ch)\.?\s*(\d+)/u);
+  const page = take(/(?:trang|page|tr|p)\.?\s*(\d+)/u);
+  return { chapter, page, text: rest.replace(/[·,]/g, ' ').trim() };
+}
+
+export function applySelectFilters(tasks: BoardTask[], filters: BoardFilters): BoardTask[] {
+  const { chapter, page, text } = parseTaskQuery(filters.query);
+  return tasks.filter((task) => {
+    if (filters.seriesId && task.seriesId !== filters.seriesId) return false;
+    if (filters.chapterId && task.chapterId !== filters.chapterId) return false;
+    if (filters.stage && task.stageName !== filters.stage) return false;
+    if (filters.assigneeId && task.assigneeUserId !== filters.assigneeId) return false;
+    if (chapter !== null && task.chapterNumber !== chapter) return false;
+    if (page !== null && task.pageNumber !== page) return false;
+    if (text) {
+      const haystack = [task.chapterTitle, task.stageName, task.assigneeName, task.seriesTitle]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      if (!haystack.includes(text)) return false;
+    }
+    return true;
+  });
+}
+
+export function applyFlags(tasks: BoardTask[], flags: QuickFlag[], now: number): BoardTask[] {
+  if (flags.length === 0) return tasks;
+  return tasks.filter((task) => flags.every((flag) => matchesFlag(task, flag, now)));
+}
+
+export function hasActiveFilters(filters: BoardFilters, scope: BoardScope): boolean {
+  return Boolean(
+    (scope === 'studio' && filters.seriesId) ||
+    filters.chapterId ||
+    filters.stage ||
+    filters.assigneeId ||
+    filters.flags.length > 0 ||
+    filters.query.trim(),
+  );
+}
+
+export function sortByDue(tasks: BoardTask[]): BoardTask[] {
+  return [...tasks].sort((a, b) => {
+    const da = dueTime(a);
+    const db = dueTime(b);
+    if (da !== db) {
+      if (da === null) return 1;
+      if (db === null) return -1;
+      return da - db;
+    }
+    return compareCell(a, b);
+  });
+}
+
+export function compareCell(a: BoardTask, b: BoardTask): number {
+  return (
+    a.seriesTitle.localeCompare(b.seriesTitle) ||
+    a.chapterNumber - b.chapterNumber ||
+    (a.pageNumber ?? 0) - (b.pageNumber ?? 0) ||
+    a.stageOrder - b.stageOrder
+  );
+}
+
+export interface BoardLane {
+  key: string;
+  task: BoardTask;
+  tasks: BoardTask[];
+}
+
+function laneKey(task: BoardTask, group: BoardGroup): string {
+  switch (group) {
+    case 'none':
+      return 'all';
+    case 'series':
+      return task.seriesId;
+    case 'chapter':
+      return task.chapterId;
+    case 'assignee':
+      return task.assigneeUserId ?? '';
+    case 'stage':
+      return task.stageName;
+  }
+}
+
+function compareLanes(a: BoardTask, b: BoardTask, group: BoardGroup): number {
+  switch (group) {
+    case 'series':
+      return a.seriesTitle.localeCompare(b.seriesTitle);
+    case 'chapter':
+      return a.seriesTitle.localeCompare(b.seriesTitle) || a.chapterNumber - b.chapterNumber;
+    case 'assignee':
+      if (!a.assigneeUserId || !b.assigneeUserId) {
+        return Number(!a.assigneeUserId) - Number(!b.assigneeUserId);
+      }
+      return (a.assigneeName ?? '').localeCompare(b.assigneeName ?? '');
+    case 'stage':
+      return a.stageOrder - b.stageOrder || a.stageName.localeCompare(b.stageName);
+    case 'none':
+      return 0;
+  }
+}
+
+/** Mỗi làn giữ một ô đại diện (`task`) để dựng nhãn làn. */
+export function groupTasks(tasks: BoardTask[], group: BoardGroup): BoardLane[] {
+  const lanes = new Map<string, BoardLane>();
+  for (const task of tasks) {
+    const key = laneKey(task, group);
+    const lane = lanes.get(key);
+    if (lane) lane.tasks.push(task);
+    else lanes.set(key, { key, task, tasks: [task] });
+  }
+  return [...lanes.values()].sort((a, b) => compareLanes(a.task, b.task, group));
+}
+
+export interface SelectOption {
+  value: string;
+  label: string;
+}
+
+export function uniqueOptions<T>(
+  items: T[],
+  value: (item: T) => string | null | undefined,
+  label: (item: T) => string,
+  order: (a: T, b: T) => number,
+): SelectOption[] {
+  const seen = new Map<string, T>();
+  for (const item of items) {
+    const v = value(item);
+    if (v && !seen.has(v)) seen.set(v, item);
+  }
+  return [...seen.entries()]
+    .sort(([, a], [, b]) => order(a, b))
+    .map(([v, item]) => ({ value: v, label: label(item) }));
+}
