@@ -167,4 +167,32 @@ describe('LanguagesTab (P17/P18)', () => {
       screen.queryByRole('button', { name: /^Phát hành$|^Publish$|^Publish edition$/i }),
     ).not.toBeInTheDocument();
   });
+
+  it('nằm trong Phân công: series một ngôn ngữ hoặc chương lưu trữ không hiện gì', () => {
+    const { container, rerender } = renderComponent({ embedded: true, releaseLanguages: ['vi'] });
+    expect(container).toBeEmptyDOMElement();
+
+    rerender(
+      <MemoryRouter>
+        <LanguagesTab
+          embedded
+          chapterInfo={{
+            ...baseChapterInfo,
+            chapter: { ...baseChapterInfo.chapter, status: 'Archived' },
+          }}
+          workspaceId='ws-1'
+          seriesId='series-1'
+          releaseLanguages={['vi', 'en']}
+          onSelectLang={vi.fn()}
+          onNavigateTab={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('nằm trong Phân công: series nhiều ngôn ngữ hiện ấn bản dịch', () => {
+    renderComponent({ embedded: true });
+    expect(screen.getByTestId('chapter-language-editions')).toBeInTheDocument();
+  });
 });

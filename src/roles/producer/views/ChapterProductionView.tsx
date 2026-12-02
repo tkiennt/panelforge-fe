@@ -323,7 +323,6 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
       { id: 'grid', label: t('production.productionTabs.grid', 'Phân công') },
       { id: 'read', label: t('production.productionTabs.read', 'Đọc chương') },
       { id: 'postproduction', label: t('production.productionTabs.postproduction', 'Hậu kỳ') },
-      { id: 'languages', label: t('production.productionTabs.languages', 'Đa ngôn ngữ') },
     ],
     [t],
   );
@@ -582,6 +581,32 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
                     lockedChapter={selectedChapter.chapter}
                   />
                 ))}
+              {activeTab === 'grid' && (
+                <div className='mt-4'>
+                  <LanguagesTab
+                    embedded
+                    chapterInfo={selectedChapter}
+                    workspaceId={workspaceId}
+                    seriesId={seriesId}
+                    originalLanguage={seriesDetail?.originalLanguage || 'vi'}
+                    releaseLanguages={seriesDetail?.releaseLanguages || []}
+                    isSeriesLoading={isSeriesLoading}
+                    isSeriesError={isSeriesError}
+                    onRetrySeries={() => void refetchSeries()}
+                    selectedLang={urlLang}
+                    onSelectLang={(lang) => {
+                      const url = buildChapterProductionUrl(workspaceId, seriesId, {
+                        chapterId: selectedChapter.chapter.id,
+                        tab: 'grid',
+                        lang: lang || undefined,
+                      });
+                      navigate(url);
+                    }}
+                    onNavigateTab={handleTabChange}
+                    onShowToast={onShowToast}
+                  />
+                </div>
+              )}
               {activeTab === 'read' && (
                 <ReadTab
                   chapterInfo={selectedChapter}
@@ -605,29 +630,6 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
                   )}
                   onNavigateTab={handleTabChange}
                   onOpenPage={handleOpenPage}
-                  onShowToast={onShowToast}
-                />
-              )}
-              {activeTab === 'languages' && (
-                <LanguagesTab
-                  chapterInfo={selectedChapter}
-                  workspaceId={workspaceId}
-                  seriesId={seriesId}
-                  originalLanguage={seriesDetail?.originalLanguage || 'vi'}
-                  releaseLanguages={seriesDetail?.releaseLanguages || []}
-                  isSeriesLoading={isSeriesLoading}
-                  isSeriesError={isSeriesError}
-                  onRetrySeries={() => void refetchSeries()}
-                  selectedLang={urlLang}
-                  onSelectLang={(lang) => {
-                    const url = buildChapterProductionUrl(workspaceId, seriesId, {
-                      chapterId: selectedChapter.chapter.id,
-                      tab: 'languages',
-                      lang: lang || undefined,
-                    });
-                    navigate(url);
-                  }}
-                  onNavigateTab={handleTabChange}
                   onShowToast={onShowToast}
                 />
               )}

@@ -165,7 +165,6 @@ export const VALID_PRODUCTION_TABS: ProductionTab[] = [
   'grid',
   'read',
   'postproduction',
-  'languages',
 ];
 
 export function isValidProductionTab(tab: string | null | undefined): tab is ProductionTab {
@@ -201,7 +200,8 @@ export function resolveProductionSelection({
   targetChapterId,
 }: ResolveProductionSelectionParams): ResolvedProductionSelection {
   // Tab Pipeline đã gộp vào Lưới công đoạn; link cũ vẫn mở đúng chỗ.
-  if (currentTab === 'pipeline') currentTab = 'grid';
+  // Tab Đa ngôn ngữ đã gộp vào Phân công (ấn bản dịch nằm dưới bảng việc).
+  if (currentTab === 'pipeline' || currentTab === 'languages') currentTab = 'grid';
   if (chapters.length === 0) {
     return {
       chapter: null,

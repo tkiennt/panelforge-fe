@@ -19,6 +19,8 @@ export interface LanguagesTabProps {
   onSelectLang: (lang: string | null) => void;
   onNavigateTab: (tab: string) => void;
   onShowToast?: (title: string, desc: string) => void;
+  /** Nằm dưới bảng việc của Phân công: không chiếm chỗ khi series một ngôn ngữ, chương lưu trữ hay đang tải. */
+  embedded?: boolean;
 }
 
 export const LanguagesTab: React.FC<LanguagesTabProps> = ({
@@ -34,12 +36,14 @@ export const LanguagesTab: React.FC<LanguagesTabProps> = ({
   onSelectLang,
   onNavigateTab,
   onShowToast,
+  embedded = false,
 }) => {
   const { t } = useTranslation('production');
   const navigate = useNavigate();
   const { chapter } = chapterInfo;
 
   if (isSeriesLoading) {
+    if (embedded) return null;
     return (
       <div className='p-12 text-center text-xs text-stone-500'>
         <Loader2 className='w-8 h-8 mx-auto mb-2 animate-spin text-orange-500' />
@@ -79,6 +83,7 @@ export const LanguagesTab: React.FC<LanguagesTabProps> = ({
   const isSingleLanguageSeries = uniqueOtherLanguages.length === 0;
 
   if (isSingleLanguageSeries) {
+    if (embedded) return null;
     return (
       <div className='p-8 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 text-center'>
         <Languages className='w-10 h-10 mx-auto mb-3 text-stone-300 dark:text-stone-600' />
@@ -104,6 +109,7 @@ export const LanguagesTab: React.FC<LanguagesTabProps> = ({
   }
 
   if (!canOpenEditionFor(chapter.status)) {
+    if (embedded) return null;
     return (
       <div className='p-8 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 text-center'>
         <Languages className='w-10 h-10 mx-auto mb-3 text-stone-300 dark:text-stone-600' />

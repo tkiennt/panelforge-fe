@@ -340,7 +340,7 @@ export const PostProductionTab: React.FC<PostProductionTabProps> = ({
               </>
             )}
             {(locked || published) && multiLanguage && (
-              <Button className='w-full' onClick={() => onNavigateTab('languages')}>
+              <Button className='w-full' onClick={() => onNavigateTab('grid')}>
                 {t('production.postTab.languagesBtn', 'Bản đa ngôn ngữ')}
               </Button>
             )}

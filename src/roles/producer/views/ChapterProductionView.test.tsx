@@ -307,7 +307,7 @@ describe('ChapterProductionView (§3.11.1 & prod-02)', () => {
     expect(screen.getAllByText('+ Chương mới').length).toBeGreaterThanOrEqual(1);
   });
 
-  it('render hàng thẻ chương, cả 6 tab luôn hiện và thanh 3 giai đoạn', async () => {
+  it('render hàng thẻ chương, cả 5 tab luôn hiện và thanh 3 giai đoạn', async () => {
     renderComponent();
 
     // 1. Cột chương: chương chưa phát hành (Ch.13, Ch.12, Ch.11) và nhóm Đã phát hành (Ch.10)
@@ -323,14 +323,14 @@ describe('ChapterProductionView (§3.11.1 & prod-02)', () => {
       within(screen.getByTestId('chapter-rail')).getByText('Đã phát hành'),
     ).toBeInTheDocument();
 
-    // 2. Cả 6 tab luôn có mặt trong SegTabs; tab Pipeline đã gộp vào Phân công
+    // 2. Cả 5 tab luôn có mặt trong SegTabs; tab Pipeline và Đa ngôn ngữ đã gộp vào Phân công
     expect(screen.getByRole('tab', { name: 'Tiền sản xuất' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Kịch bản' })).toBeInTheDocument();
     expect(screen.queryByRole('tab', { name: 'Pipeline' })).not.toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Phân công' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Đọc chương' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Hậu kỳ' })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Đa ngôn ngữ' })).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Đa ngôn ngữ' })).not.toBeInTheDocument();
 
     // 3. Mặc định chọn chương Sản xuất (Ch.12) và tab mặc định theo giai đoạn (Phân công)
     const gridTab = screen.getByRole('tab', { name: 'Phân công' });
