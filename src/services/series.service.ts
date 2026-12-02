@@ -2,6 +2,33 @@
 import axiosClient from '../api/axiosClient';
 import { translate } from '@/lib/i18n';
 import type { ChapterStatus } from './chapter.service';
+import type { TranslationStrategy } from './chapter-edition.service';
+import type { TranslationProvider } from './quota.service';
+
+export interface SeriesTranslationSettings {
+  strategy: TranslationStrategy;
+  primaryProvider: TranslationProvider | null;
+  fallbackProvider: TranslationProvider | null;
+  autoFallback: boolean;
+  timeoutSeconds: number;
+  retries: number;
+  useBibleContext: boolean;
+  enforceBalloonFit: boolean;
+}
+
+export interface SeriesTranslationConfigDto {
+  settings: SeriesTranslationSettings;
+  version: number | null;
+  availableProviders: TranslationProvider[];
+  releaseLanguages: string[];
+}
+
+export interface TranslationProviderHealthDto {
+  provider: TranslationProvider;
+  configured: boolean;
+  healthy: boolean;
+  latencyMs: number;
+}
 
 // axiosClient mặc định Content-Type JSON → axios 1.x đổi FormData thành JSON (415). Upload file phải ghi rõ multipart (axios tự thêm boundary).
 const MULTIPART = { headers: { 'Content-Type': 'multipart/form-data' } };
@@ -286,6 +313,12 @@ export const retryUnlessForbidden = (failureCount: number, error: unknown): bool
   !isForbiddenError(error) && failureCount < 3;
 
 export const seriesService = {
+  getTranslationConfig: async (seriesId: string) =>
+    (await axiosClient.get<SeriesTranslationConfigDto>(`/series/${seriesId}/translation-config`)).data,
+  updateTranslationConfig: async (seriesId: string, settings: SeriesTranslationSettings, expectedVersion: number | null) =>
+    (await axiosClient.put<SeriesTranslationConfigDto>(`/series/${seriesId}/translation-config`, { settings, expectedVersion })).data,
+  testTranslationProvider: async (seriesId: string, provider: TranslationProvider) =>
+    (await axiosClient.post<TranslationProviderHealthDto>(`/series/${seriesId}/translation-config/test`, { provider })).data,
   /** GET /workspaces/{workspaceId}/series — ném lỗi khi thất bại (dùng cho ProducerStudioOverview) */
   async fetchSeriesList(workspaceId: string, search?: string): Promise<SeriesDto[]> {
     const res = await axiosClient.get(`/workspaces/${workspaceId}/series`, {

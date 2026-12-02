@@ -16,6 +16,7 @@ import { getLanguageToken } from '../lib/langTokens';
 import { SeriesPipelineModal } from '../modals/SeriesPipelineModal';
 import { SeriesPresetsModal } from '../modals/SeriesPresetsModal';
 import { PreviewLinksModal } from '../modals/PreviewLinksModal';
+import { SeriesTranslationSettingsPanel } from '../components/SeriesTranslationSettingsPanel';
 
 export interface SeriesSettingsViewProps {
   onShowToast?: (title: string, desc: string) => void;
@@ -417,6 +418,8 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
           </div>
         )}
       </div>
+
+      <SeriesTranslationSettingsPanel key={seriesId} seriesId={seriesId} />
 
       {/* Modals */}
       {isPipelineModalOpen && (

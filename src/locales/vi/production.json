@@ -1,4 +1,52 @@
 {
+  "producerTranslation": {
+    "settings": {
+      "title": "Cài đặt dịch",
+      "loading": "Đang tải cấu hình dịch",
+      "loadError": "Không tải được cấu hình dịch",
+      "reload": "Tải lại cấu hình",
+      "strategy": "Chiến lược",
+      "strategies": {
+        "Manual": "Dịch tay",
+        "Machine": "Dịch nhanh",
+        "Ai": "Tinh chỉnh AI"
+      },
+      "primary": "Nhà cung cấp chính",
+      "choose": "Chọn nhà cung cấp",
+      "autoFallback": "Tự chuyển sang nhà cung cấp dự phòng",
+      "fallback": "Nhà cung cấp dự phòng",
+      "context": "Dùng ngữ cảnh Bible",
+      "balloonFit": "Ưu tiên vừa bóng thoại",
+      "advanced": "Nâng cao",
+      "timeout": "Thời gian chờ (giây)",
+      "retries": "Số lần thử lại",
+      "conflict": "Cấu hình trên máy chủ đã đổi. Tải lại trước khi lưu.",
+      "saveError": "Không lưu được cấu hình dịch",
+      "saved": "Đã lưu cấu hình dịch",
+      "probeError": "Nhà cung cấp không trả được bản dịch mẫu",
+      "probeOk": "Dịch mẫu thành công · {ms} ms",
+      "save": "Lưu cấu hình dịch",
+      "probe": "Kiểm tra nhà cung cấp"
+    },
+    "quota": {
+      "title": "Quota dịch của Studio",
+      "TranslationCharacters": "Ký tự",
+      "TranslationTokens": "Token",
+      "notGranted": "Chưa cấp",
+      "unlimited": "Không giới hạn",
+      "balance": "Còn {remaining} / {limit}",
+      "usage": "Đã dùng {used} · Đang giữ {held}",
+      "resets": "Đặt lại ngày {date}"
+    },
+    "progress": "Đã duyệt {approved}/{pages} trang · {percent}%",
+    "pageStates": {
+      "NotStarted": "Chưa bắt đầu",
+      "InProgress": "Đang dịch",
+      "Submitted": "Chờ duyệt",
+      "Approved": "Đã duyệt",
+      "ReworkRequired": "Cần sửa"
+    }
+  },
   "chapterShort": "Ch.",
   "retry": "Thử lại",
   "loading": "Đang tải...",

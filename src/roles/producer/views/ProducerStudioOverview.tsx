@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useQueries, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
+import { ProducerTranslationQuota } from '../components/ProducerTranslationQuota';
 import {
   Plus,
   AlertCircle,
@@ -1199,6 +1200,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
             storageQuota={storageQuota}
             usage={workspaceUsage}
           />
+          <ProducerTranslationQuota workspaceId={workspaceId} usage={workspaceUsage} />
 
           <SeriesFilterBar
             viewMode={seriesViewMode}

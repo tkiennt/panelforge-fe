@@ -59,6 +59,7 @@ export const EditionPageAssignment: React.FC<EditionPageAssignmentProps> = ({
   const pagesQuery = useQuery({
     queryKey: editionPagesKey(chapterId, lang),
     queryFn: () => chapterEditionService.getEditionPages(chapterId, lang),
+    refetchInterval: 15_000,
   });
   const membersQuery = useQuery({
     queryKey: ['series-members', workspaceId, seriesId],
@@ -158,9 +159,18 @@ export const EditionPageAssignment: React.FC<EditionPageAssignmentProps> = ({
   }
 
   const lockedCount = pages.filter(isLocked).length;
+  const approvedCount = pages.filter((page) => page.status === 'Approved').length;
 
   return (
     <section className='space-y-3' data-testid='edition-page-assignment'>
+      <div className='flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums'>
+        <strong>{t('producerTranslation.progress', { approved: approvedCount, pages: pages.length,
+          percent: Math.round(approvedCount / pages.length * 100) })}</strong>
+        {Object.entries(STATE_TONE).map(([status, tone]) => {
+          const count = pages.filter((page) => page.status === status).length;
+          return count ? <Badge key={status} tone={tone}>{t(`producerTranslation.pageStates.${status}`)} {count}</Badge> : null;
+        })}
+      </div>
       <div className='flex flex-wrap items-baseline justify-between gap-2'>
         <h3 className='flex items-center gap-1.5 text-sm font-bold text-stone-900'>
           <Users className='h-4 w-4 text-stone-500' aria-hidden='true' />

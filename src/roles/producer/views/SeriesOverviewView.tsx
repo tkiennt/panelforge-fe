@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { ProducerTranslationQuota } from '../components/ProducerTranslationQuota';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
@@ -484,6 +485,8 @@ export const SeriesOverviewView: React.FC = () => {
           </div>
         }
       />
+
+      <ProducerTranslationQuota workspaceId={workspaceId} />
 
       {/* KPI Row */}
       <KpiRow>
