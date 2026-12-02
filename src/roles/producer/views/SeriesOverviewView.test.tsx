@@ -253,10 +253,9 @@ describe('SeriesOverviewView.test.tsx', () => {
     expect(inProgressKpi).toHaveTextContent('Thử lại');
     expect(inProgressKpi.querySelector('.tabular-nums')).toBeNull();
 
-    // Biểu đồ lượt đọc không hiện "Chưa phát hành chương nào" mà hiện thông báo lỗi
-    const readsPanel = screen.getByTestId('panel-chapter-reads');
-    expect(readsPanel).not.toHaveTextContent('Chưa phát hành chương nào.');
-    expect(readsPanel).toHaveTextContent('Không thể tải thông tin series');
+    // Producer v2: không có dữ liệu chương thì ẩn hẳn biểu đồ lượt đọc, không hiện "Chưa phát hành chương nào"
+    expect(screen.queryByTestId('panel-chapter-reads')).not.toBeInTheDocument();
+    expect(screen.queryByText('Chưa phát hành chương nào.')).not.toBeInTheDocument();
 
     // Bảng các chương đang làm hiển thị lỗi
     const inProgressPanel = screen.getByTestId('panel-in-progress-chapters');
@@ -325,7 +324,7 @@ describe('SeriesOverviewView.test.tsx', () => {
     expect(screen.getByTestId('table-review-stats-error')).toBeInTheDocument();
   });
 
-  it('chưa có API lý do: hiện "Chưa có số liệu"', async () => {
+  it('chưa có API lý do: ẩn panel lý do yêu cầu sửa', async () => {
     // Adapter trả về null khi chưa có API
     vi.mocked(seriesOverviewPendingAdapter.getChangeRequestReasons).mockResolvedValue(null);
 
@@ -335,9 +334,8 @@ describe('SeriesOverviewView.test.tsx', () => {
       expect(screen.getByText('Thần Thoại Kiếm Khách')).toBeInTheDocument();
     });
 
-    const crReasonsPanel = screen.getByTestId('panel-cr-reasons');
-    expect(crReasonsPanel).toHaveTextContent('Chưa có số liệu');
-    expect(crReasonsPanel).not.toHaveTextContent('Chưa có yêu cầu sửa.');
+    expect(screen.queryByTestId('panel-cr-reasons')).not.toBeInTheDocument();
+    expect(screen.queryByText('Chưa có yêu cầu sửa.')).not.toBeInTheDocument();
   });
 
   it('chương đã bàn giao nằm trong bảng và ngày phát hành lấy từ publishedAt', async () => {

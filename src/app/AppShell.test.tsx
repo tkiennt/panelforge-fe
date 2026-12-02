@@ -708,7 +708,7 @@ describe('AppShell Component', () => {
         </QueryClientProvider>,
       );
 
-    it('đặt thanh tab Studio tách dưới <header> không thanh cuộn cho Producer và chuyển tab đúng', () => {
+    it('Producer v2 không còn thanh tab Studio trên đầu; điều hướng nằm ở thanh trái', () => {
       const producerUser: CurrentUser = {
         name: 'Alex Producer',
         role: 'USER',
@@ -720,33 +720,10 @@ describe('AppShell Component', () => {
       renderStudioRoute(producerUser, '/workspaces/ws-1/series');
 
       const header = screen.getByRole('banner');
-      const tabsNav = screen.getByTestId('studio-hub-tabs');
-
-      // Thanh tab nằm ngoài <header>, không còn overflow-x-auto và nút Tạo Series không nằm trên header
-      expect(header).not.toContainElement(tabsNav);
+      expect(screen.queryByTestId('studio-hub-tabs')).not.toBeInTheDocument();
       expect(within(header).queryByTestId('studio-hub-create-series')).not.toBeInTheDocument();
-      expect(tabsNav.className).not.toContain('overflow-x-auto');
-
-      // Producer thấy đủ 5 tab Studio
-      expect(within(tabsNav).getByRole('button', { name: 'Danh sách Series' })).toHaveAttribute(
-        'aria-current',
-        'page',
-      );
-      expect(within(tabsNav).getByRole('button', { name: 'Nhân sự Studio' })).toBeInTheDocument();
-      expect(
-        within(tabsNav).getByRole('button', { name: 'Lịch phát hành tổng' }),
-      ).toBeInTheDocument();
-      expect(
-        within(tabsNav).getByRole('button', { name: 'Nhật ký hoạt động' }),
-      ).toBeInTheDocument();
-      expect(within(tabsNav).getByRole('button', { name: 'Automation' })).toBeInTheDocument();
-
-      // Chuyển tab sang Nhân sự Studio cập nhật aria-current
-      fireEvent.click(within(tabsNav).getByRole('button', { name: 'Nhân sự Studio' }));
-      expect(within(tabsNav).getByRole('button', { name: 'Nhân sự Studio' })).toHaveAttribute(
-        'aria-current',
-        'page',
-      );
+      const sidebar = screen.getByTestId('app-shell-sidebar');
+      expect(within(sidebar).getByText('Bảng việc')).toBeInTheDocument();
     });
 
     it('Editor chỉ thấy 2 tab (Danh sách Series, Automation) và Artist không thấy thanh tab Studio (BR-07)', () => {
@@ -786,7 +763,7 @@ describe('AppShell Component', () => {
       Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
         configurable: true,
         get() {
-          return this.getAttribute?.('data-testid') === 'studio-hub-tabs' ? 420 : 0;
+          return this.getAttribute?.('data-testid') === 'studio-hub-tabs' ? 200 : 0;
         },
       });
       Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {
@@ -797,14 +774,15 @@ describe('AppShell Component', () => {
       });
 
       try {
-        const producerUser: CurrentUser = {
-          name: 'Alex Producer',
+        // Producer v2 không còn thanh tab; Editor vẫn có (2 tab) nên kiểm tra menu Thêm với Editor
+        const editorUser: CurrentUser = {
+          name: 'Elena Editor',
           role: 'USER',
-          workspaceRole: 'PRODUCER' as any,
-          activeRoles: ['PRODUCER'],
-          avatarInitials: 'AP',
+          workspaceRole: 'EDITOR' as any,
+          activeRoles: ['EDITOR'],
+          avatarInitials: 'EE',
         };
-        renderStudioRoute(producerUser, '/workspaces/ws-1/series');
+        renderStudioRoute(editorUser, '/workspaces/ws-1/series');
 
         const moreBtn = screen.getByTestId('studio-hub-tabs-more-btn');
         const moreMenu = screen.getByTestId('studio-hub-tabs-more-menu');
@@ -885,7 +863,8 @@ describe('AppShell Component', () => {
     renderInRouter(producerUser, '/workspaces/ws-1/overview');
 
     expect(screen.getByText('Tổng quan')).toBeInTheDocument();
-    expect(screen.getByText('Lịch hạn')).toBeInTheDocument();
+    expect(screen.getByText('Bảng việc')).toBeInTheDocument();
+    expect(screen.getByText('Lịch')).toBeInTheDocument();
     expect(screen.getByText('Nhân sự')).toBeInTheDocument();
     expect(screen.getByText('Doanh thu')).toBeInTheDocument();
     expect(screen.getByText('Cài đặt studio')).toBeInTheDocument();
