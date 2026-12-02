@@ -148,11 +148,26 @@ export const MemberSeriesPortal: React.FC<MemberSeriesPortalProps> = ({
     () => new Intl.DateTimeFormat(lang, { day: '2-digit', month: '2-digit' }),
     [lang],
   );
+  const prioritizedOpenTasks = useMemo(
+    () =>
+      [...openTasks].sort((x, y) => {
+        const u = Number(isUrgentTask(y)) - Number(isUrgentTask(x));
+        if (u !== 0) return u;
+        return (x.dueDate ?? '9999').localeCompare(y.dueDate ?? '9999');
+      }),
+    [openTasks],
+  );
+
+  const seriesTitleById = useMemo(
+    () => new Map(seriesList.map((s) => [s.id, s.title])),
+    [seriesList],
+  );
+
   const roleKey = workspaceRole ?? 'default';
   const roleBadgeClass = getRoleBadgeClass(workspaceRole);
-  // Lưới bìa 3:4 như trang chọn truyện của Reader
+  // Lưới bìa 4:3 gọn gàng hơn để thấy nhiều series và việc cần làm trong một màn hình
   const gridClass =
-    'grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 items-start';
+    'grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 items-start';
 
   const renderCover = (s: SeriesDto) => {
     const displayCoverUrl = s.coverUrl || s.avatarUrl;
@@ -179,61 +194,103 @@ export const MemberSeriesPortal: React.FC<MemberSeriesPortalProps> = ({
       ? (visibleSeries.find((s) => s.id === featuredSeriesId) ?? null)
       : null;
 
-  const renderHero = (s: SeriesDto) => {
-    const tasks = tasksBySeries.get(s.id) ?? [];
-    const lead = tasks[0];
-    const status = getSeriesStatusBadge(s);
+  // Khối "Việc cần làm" nổi bật ngay đầu trang để thành viên (đặc biệt là Artist) thấy việc ưu tiên trước khi chọn series
+  const renderMyTasksHighlight = () => {
+    if (prioritizedOpenTasks.length === 0) return null;
+    const urgentCount = prioritizedOpenTasks.filter(isUrgentTask).length;
+    const visibleTasks = prioritizedOpenTasks.slice(0, 5);
     return (
-      <section aria-label={t('workspace.portal.heroEyebrow')} className='ws-hero'>
-        <div className='ws-hero-scrim' aria-hidden='true' />
-        <div className='ws-hero-inner ws-hero-inner-portrait'>
-          <button
-            type='button'
-            onClick={() => onOpenSeries(s.id)}
-            aria-label={`${t('workspace.library.open.default')}: ${s.title}`}
-            className='ws-hero-art ws-hero-art-portrait group cursor-pointer'
-          >
-            {renderCover(s)}
-          </button>
-          <div className='flex min-w-0 flex-col gap-2.5'>
-            <span className='ws-hero-pill'>
-              <ClipboardList className='w-3.5 h-3.5' aria-hidden='true' />
-              {t('workspace.portal.heroEyebrow')}
+      <section
+        aria-label={t('workspace.portal.tasksHeading')}
+        data-testid='portal-my-tasks'
+        className='rounded-xl border border-stone-200/90 border-l-4 border-l-orange-500 bg-white shadow-xs overflow-hidden'
+      >
+        <div className='flex flex-wrap items-center justify-between gap-2 border-b border-orange-100/80 bg-orange-50/70 px-4 py-2.5'>
+          <div className='flex flex-wrap items-center gap-2'>
+            <ClipboardList className='w-4 h-4 text-orange-600' aria-hidden='true' />
+            <h2 className='text-sm font-bold text-stone-900'>
+              {t('workspace.portal.tasksHeading')}
+            </h2>
+            <span className='rounded-full bg-orange-600 px-2 py-0.5 font-mono text-xs font-bold text-white tabular-nums'>
+              {prioritizedOpenTasks.length}
             </span>
-            <h2 className='ws-hero-title'>{s.title}</h2>
-            <div className='flex flex-wrap items-center gap-2 text-xs'>
-              <span className='ws-hero-tag'>{formatGenre(s.genre)}</span>
-              <span className='ws-hero-tag'>
-                {formatReadingDirection(s.readingDirection).label}
+            {urgentCount > 0 && (
+              <span className='inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-800 tabular-nums'>
+                <AlertCircle className='w-3 h-3' aria-hidden='true' />
+                {t('workspace.portal.priority')}: {urgentCount}
               </span>
-              <span className='ws-hero-tag'>{status.label}</span>
-            </div>
-            <p className='line-clamp-2 max-w-2xl text-sm leading-relaxed text-[#d6d0c7]'>
-              {s.synopsis?.trim() || t('workspace.studioHub.series.defaultSynopsis')}
-            </p>
-            <div className='mt-1 flex flex-wrap items-center gap-3'>
-              <button
-                type='button'
-                onClick={() => onOpenSeries(s.id)}
-                data-testid='portal-hero-cta'
-                className='ws-hero-cta'
-              >
-                {t('workspace.portal.openMyWork')}
-                <ArrowRight className='w-4 h-4' aria-hidden='true' />
-              </button>
-              <span className='inline-flex items-center gap-1.5 text-xs font-semibold text-amber-300'>
-                <ClipboardList className='w-3.5 h-3.5' aria-hidden='true' />
-                {t('workspace.portal.heroTasks', { count: tasks.length })}
-              </span>
-              {lead?.dueDate && (
-                <span className='inline-flex items-center gap-1.5 text-xs font-semibold text-[#d6d0c7]'>
-                  <Clock className='w-3.5 h-3.5' aria-hidden='true' />
-                  {t('workspace.portal.dueOn', { date: dateFmt.format(new Date(lead.dueDate)) })}
-                </span>
-              )}
-            </div>
+            )}
           </div>
+          {heroSeries && (
+            <button
+              type='button'
+              onClick={() => onOpenSeries(heroSeries.id)}
+              data-testid='portal-hero-cta'
+              className='focus-ring inline-flex items-center gap-1.5 rounded-full bg-orange-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-orange-700 cursor-pointer'
+            >
+              <span>
+                {t('workspace.portal.openMyWork')} · {heroSeries.title}
+              </span>
+              <ArrowRight className='w-3.5 h-3.5' aria-hidden='true' />
+            </button>
+          )}
         </div>
+        <ul className='divide-y divide-stone-100 px-4' role='list'>
+          {visibleTasks.map((a) => {
+            const status = toStatusKey(a.status);
+            const urgent = isUrgentTask(a);
+            const seriesTitle = seriesTitleById.get(a.seriesId) ?? '';
+            return (
+              <li key={a.id} className='py-2'>
+                <button
+                  type='button'
+                  onClick={() => onOpenSeries(a.seriesId)}
+                  className='focus-ring group flex w-full flex-wrap items-center justify-between gap-2 rounded-lg px-1.5 py-1 text-left transition-colors hover:bg-orange-50/60 cursor-pointer'
+                >
+                  <div className='min-w-0 flex-1'>
+                    <p
+                      className={`truncate text-xs sm:text-sm ${
+                        urgent ? 'font-bold text-rose-900' : 'font-semibold text-stone-900'
+                      }`}
+                    >
+                      {a.scopeLabel || a.stageName}
+                      {seriesTitle ? (
+                        <span className='font-normal text-stone-600'> · {seriesTitle}</span>
+                      ) : null}
+                      {a.brief ? (
+                        <span className='font-normal text-stone-500'> · {a.brief}</span>
+                      ) : null}
+                    </p>
+                  </div>
+                  <div className='flex items-center gap-2 shrink-0'>
+                    {a.dueDate && (
+                      <span className='inline-flex items-center gap-1 text-xs font-medium text-amber-800 tabular-nums'>
+                        <Clock className='w-3 h-3 text-amber-600' aria-hidden='true' />
+                        {dateFmt.format(new Date(a.dueDate))}
+                      </span>
+                    )}
+                    <span
+                      className={`rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap ${STATUS_PILL[status]}`}
+                    >
+                      {t(`workspace.portal.status.${status}`)}
+                    </span>
+                    <ArrowRight
+                      className='w-3.5 h-3.5 text-stone-400 transition-transform group-hover:translate-x-0.5 group-hover:text-orange-600'
+                      aria-hidden='true'
+                    />
+                  </div>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        {prioritizedOpenTasks.length > visibleTasks.length && (
+          <p className='border-t border-stone-100 bg-stone-50/60 px-4 py-1.5 text-xs text-stone-500'>
+            {t('workspace.portal.moreTasks', {
+              count: prioritizedOpenTasks.length - visibleTasks.length,
+            })}
+          </p>
+        )}
       </section>
     );
   };
@@ -263,7 +320,7 @@ export const MemberSeriesPortal: React.FC<MemberSeriesPortalProps> = ({
   return (
     <div
       data-testid='member-series-portal'
-      className='flex-1 bg-[#FAF9F5] min-h-full px-4 md:px-8 xl:px-12 py-6 space-y-6 text-stone-900 font-sans'
+      className='flex-1 bg-[#FAF9F5] min-h-full px-4 md:px-8 xl:px-10 py-4 space-y-4 text-stone-900 font-sans'
     >
       <PageHeader
         icon={<BookOpen className='w-5 h-5' aria-hidden='true' />}
@@ -332,7 +389,7 @@ export const MemberSeriesPortal: React.FC<MemberSeriesPortalProps> = ({
         >
           {[0, 1, 2, 3].map((i) => (
             <div key={i} className='space-y-2 animate-pulse'>
-              <div className='aspect-[3/4] w-full rounded-xl bg-stone-200/70' />
+              <div className='aspect-[4/3] w-full rounded-xl bg-stone-200/70' />
               <div className='h-4 w-4/5 rounded bg-stone-200/70' />
               <div className='h-3 w-1/2 rounded bg-stone-200/70' />
             </div>
@@ -368,7 +425,7 @@ export const MemberSeriesPortal: React.FC<MemberSeriesPortalProps> = ({
         </div>
       ) : (
         <>
-          {heroSeries && renderHero(heroSeries)}
+          {renderMyTasksHighlight()}
           <div className={gridClass}>
             {visibleSeries.map((s) => {
               const tasks = tasksBySeries.get(s.id) ?? [];
@@ -387,14 +444,14 @@ export const MemberSeriesPortal: React.FC<MemberSeriesPortalProps> = ({
                   data-testid={`portal-series-${s.id}`}
                   data-featured={isFeatured ? 'true' : undefined}
                   data-urgent={hasUrgent ? 'true' : undefined}
-                  className='group relative flex min-w-0 flex-col gap-2.5'
+                  className='group relative flex min-w-0 flex-col gap-2'
                 >
                   <button
                     type='button'
                     onClick={() => onOpenSeries(s.id)}
                     aria-label={openCoverAria}
                     title={openCoverAria}
-                    className={`focus-ring relative block aspect-[3/4] w-full cursor-pointer overflow-hidden rounded-xl border bg-head-wash text-left shadow-xs transition-studio group-hover:shadow-md ${
+                    className={`focus-ring relative block aspect-[4/3] w-full cursor-pointer overflow-hidden rounded-xl border bg-head-wash text-left shadow-xs transition-studio group-hover:shadow-md ${
                       hasUrgent
                         ? 'border-rose-400 ring-2 ring-rose-200'
                         : isFeatured

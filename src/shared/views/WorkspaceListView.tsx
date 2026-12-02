@@ -550,17 +550,19 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
         aria-label={ws.name}
         data-role={ws.currentUserRole || 'Member'}
         data-title={ws.name.toLowerCase()}
-        className='studio-dir-card group relative flex min-w-0 flex-col gap-2.5'
+        className='studio-dir-card group relative flex min-w-0 flex-col gap-2'
       >
         <div className='relative'>
           <button
             type='button'
             onClick={() => onSelectWorkspace(ws)}
             aria-label={`${t('workspace.shelf.enter')}: ${ws.name}`}
-            className={`focus-ring relative block aspect-[2/1] w-full cursor-pointer overflow-hidden rounded-xl border bg-head-wash shadow-xs transition-studio group-hover:shadow-md ${
-              isFeatured
-                ? 'border-orange-400 ring-2 ring-orange-200'
-                : 'border-stone-200/80 group-hover:border-orange-300'
+            className={`focus-ring relative block aspect-[5/2] w-full cursor-pointer overflow-hidden rounded-xl border bg-head-wash shadow-xs transition-studio group-hover:shadow-md ${
+              waiting > 0
+                ? 'border-amber-400 ring-1 ring-amber-200'
+                : isFeatured
+                  ? 'border-orange-400 ring-2 ring-orange-200'
+                  : 'border-stone-200/80 group-hover:border-orange-300'
             }`}
           >
             {studioArt(ws)}
@@ -760,70 +762,66 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
     );
   };
 
-  // Banner nổi bật theo kiểu băng truyện của Reader: studio gần nhất, không có thì studio đang có việc chờ
+  // Dải truy cập nhanh gọn nhẹ (thay banner tối màu lớn để nhường chỗ cho danh sách studio & việc cần làm)
   const studioHero = (ws: WorkspaceDto, isRecent: boolean) => {
     const isEditor = String(ws.currentUserRole || '').toUpperCase() === 'EDITOR';
     const eyebrow = isRecent
       ? t('workspace.shelf.hero.eyebrow')
       : t('workspace.shelf.hero.pendingEyebrow');
     return (
-      <section aria-label={eyebrow} className='ws-hero'>
-        {hasImage(ws) && (
-          <div className='ws-hero-backdrop' aria-hidden='true'>
+      <section
+        aria-label={eyebrow}
+        className='flex flex-wrap items-center justify-between gap-3 rounded-xl border border-stone-200/90 bg-white px-3.5 py-2.5 shadow-2xs'
+      >
+        <div className='flex min-w-0 flex-1 items-center gap-3'>
+          <div className='relative hidden h-11 w-20 shrink-0 overflow-hidden rounded-lg border border-stone-200 bg-head-wash sm:block'>
             {studioArt(ws, 'hero')}
           </div>
-        )}
-        <div className='ws-hero-scrim' aria-hidden='true' />
-        <div className='ws-hero-inner'>
-          <div className='ws-hero-art'>{studioArt(ws, 'hero')}</div>
-          <div className='flex min-w-0 flex-col gap-2.5'>
-            <span className='ws-hero-pill'>
-              {isRecent ? (
-                <Clock className='w-3.5 h-3.5' aria-hidden='true' />
-              ) : (
-                <ListTodo className='w-3.5 h-3.5' aria-hidden='true' />
-              )}
-              {eyebrow}
-            </span>
-            <h2 className='ws-hero-title'>{ws.name}</h2>
-            <div className='flex flex-wrap items-center gap-2 text-xs text-[#d6d0c7]'>
-              <span className='ws-hero-tag'>
+          <div className='min-w-0 flex-1'>
+            <div className='flex flex-wrap items-center gap-1.5 text-xs text-stone-500'>
+              <span className='inline-flex items-center gap-1 font-semibold text-orange-700'>
+                {isRecent ? (
+                  <Clock className='w-3.5 h-3.5' aria-hidden='true' />
+                ) : (
+                  <ListTodo className='w-3.5 h-3.5' aria-hidden='true' />
+                )}
+                {eyebrow}
+              </span>
+              <span>·</span>
+              <span>
                 {ws.isOwner ? t('workspace.shelf.ownerBadge') : roleLabel(ws.currentUserRole)}
               </span>
-              <span className='ws-hero-tag'>
+              <span>·</span>
+              <span>
                 {ws.seriesCount
                   ? t('workspace.shelf.series', { count: ws.seriesCount })
                   : t('workspace.shelf.noSeries')}
               </span>
-              <span className='ws-hero-tag'>
-                {t('workspace.shelf.members', { count: ws.memberCount ?? 1 })}
-              </span>
-              {!ws.isOwner && ws.ownerName && (
-                <span>{t('workspace.shelf.invitedBy', { name: ws.ownerName })}</span>
-              )}
             </div>
-            <p className='line-clamp-2 max-w-2xl text-sm leading-relaxed text-[#d6d0c7]'>
-              {ws.description?.trim() || t('workspace.shelf.hero.noDescription')}
-            </p>
-            <div className='mt-1 flex flex-wrap items-center gap-3'>
-              <button type='button' onClick={() => onSelectWorkspace(ws)} className='ws-hero-cta'>
-                {isRecent ? t('workspace.shelf.continue') : t('workspace.shelf.hero.openStudio')}
-                <ArrowRight className='w-4 h-4' aria-hidden='true' />
-              </button>
-              {(ws.pendingTasks ?? 0) > 0 && !isEditor && (
-                <span className='inline-flex items-center gap-1.5 text-xs font-semibold text-amber-300'>
-                  <ListTodo className='w-3.5 h-3.5' aria-hidden='true' />
-                  {t('workspace.shelf.pendingForYou', { count: ws.pendingTasks ?? 0 })}
-                </span>
-              )}
-              {(ws.pendingEditorReviews ?? 0) > 0 && (
-                <span className='inline-flex items-center gap-1.5 text-xs font-semibold text-amber-300'>
-                  <ShieldCheck className='w-3.5 h-3.5' aria-hidden='true' />
-                  {t('workspace.shelf.pendingReviews', { count: ws.pendingEditorReviews ?? 0 })}
-                </span>
-              )}
-            </div>
+            <h2 className='truncate font-serif text-base font-bold text-stone-900'>{ws.name}</h2>
           </div>
+        </div>
+        <div className='flex flex-wrap items-center gap-2.5 shrink-0'>
+          {(ws.pendingTasks ?? 0) > 0 && !isEditor && (
+            <span className='inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800 tabular-nums'>
+              <ListTodo className='w-3.5 h-3.5' aria-hidden='true' />
+              {t('workspace.shelf.pendingForYou', { count: ws.pendingTasks ?? 0 })}
+            </span>
+          )}
+          {(ws.pendingEditorReviews ?? 0) > 0 && (
+            <span className='inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800 tabular-nums'>
+              <ShieldCheck className='w-3.5 h-3.5' aria-hidden='true' />
+              {t('workspace.shelf.pendingReviews', { count: ws.pendingEditorReviews ?? 0 })}
+            </span>
+          )}
+          <button
+            type='button'
+            onClick={() => onSelectWorkspace(ws)}
+            className='focus-ring inline-flex items-center gap-1.5 rounded-full bg-orange-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-orange-700 cursor-pointer'
+          >
+            {isRecent ? t('workspace.shelf.continue') : t('workspace.shelf.hero.openStudio')}
+            <ArrowRight className='w-3.5 h-3.5' aria-hidden='true' />
+          </button>
         </div>
       </section>
     );
@@ -887,8 +885,8 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
 
   const hasTaskAside = todayTasks.length > 0 || todayError;
   const studioGridClass = hasTaskAside
-    ? 'grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 xl:grid-cols-3 items-start'
-    : 'grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 items-start';
+    ? 'grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 items-start'
+    : 'grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 items-start';
 
   const ownedVisible = visibleWorkspaces.filter((w) => w.isOwner);
   const joinedVisible = visibleWorkspaces.filter((w) => !w.isOwner);
@@ -976,7 +974,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
 
       {/* 2. MAIN DIRECTORY CONTENT */}
       <main className='w-full flex-1 bg-[#FAF9F5]'>
-        <PageContainer className='py-6 md:py-8 flex flex-col gap-6 max-w-[1840px] mx-auto'>
+        <PageContainer className='py-4 md:py-5 flex flex-col gap-4 max-w-[1840px] mx-auto'>
           {/* Admin Role Limitation Notice */}
           {isAdmin && (
             <LucianInlineAlert
@@ -1271,7 +1269,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
                 </div>
 
                 {hasTaskAside && (
-                  <div className='lg:sticky lg:top-20'>
+                  <div className='order-first lg:order-last lg:sticky lg:top-20'>
                     <TodayTasks
                       compact
                       tasks={todayTasks.slice(0, 6)}

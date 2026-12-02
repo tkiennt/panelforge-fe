@@ -109,15 +109,22 @@ export const TodayTasks: React.FC<{
   /** Cột hẹp bên phải lưới studio: mỗi việc xếp dọc, nhãn hạn và nút mở xuống dòng dưới. */
   compact?: boolean;
 }> = ({ tasks, total, error, now, t, onOpen, compact = false }) => (
-  <Card as='section' tone='info' aria-labelledby='ws-today-title' data-testid='ws-today'>
+  <Card
+    as='section'
+    featured
+    aria-labelledby='ws-today-title'
+    data-testid='ws-today'
+    className='border-l-4 border-l-orange-500 shadow-sm'
+  >
     <CardHeader
-      icon={<ListTodo className='w-4 h-4' aria-hidden='true' />}
+      icon={<ListTodo className='w-4 h-4 text-orange-600' aria-hidden='true' />}
+      className='bg-orange-50/70 border-b border-orange-100/80'
       title={
         <div className='flex items-center gap-2'>
           <h2 id='ws-today-title' className='text-sm font-bold text-stone-900'>
             {t('workspace.shelf.today.title')}
           </h2>
-          <span className='rounded-full bg-kraft px-2 py-0.5 font-mono text-xs font-semibold text-kraft-ink tabular-nums'>
+          <span className='rounded-full bg-orange-600 px-2 py-0.5 font-mono text-xs font-bold text-white tabular-nums'>
             {total}
           </span>
         </div>
@@ -137,7 +144,7 @@ export const TodayTasks: React.FC<{
                 key={a.id}
                 className={
                   compact
-                    ? 'py-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5'
+                    ? 'py-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1.5'
                     : 'py-2.5 flex flex-wrap items-center justify-between gap-3'
                 }
               >
@@ -162,7 +169,7 @@ export const TodayTasks: React.FC<{
                   </p>
                 </div>
                 <span
-                  className={`px-2.5 py-0.5 rounded-full text-xs font-medium border whitespace-nowrap ${
+                  className={`px-2 py-0.5 rounded-full text-xs font-semibold border whitespace-nowrap ${
                     tone === 'overdue'
                       ? 'bg-rose-50 text-rose-800 border-rose-200'
                       : tone === 'soon'
@@ -179,11 +186,11 @@ export const TodayTasks: React.FC<{
                 <button
                   type='button'
                   onClick={() => onOpen(workspace)}
-                  className='ws-focus ml-auto inline-flex items-center gap-1 text-xs font-semibold text-orange-700 hover:text-orange-800 rounded cursor-pointer'
+                  className='ws-focus ml-auto inline-flex items-center gap-1 rounded-full border border-orange-200 bg-orange-50 px-2.5 py-1 text-xs font-semibold text-orange-800 transition-colors hover:bg-orange-600 hover:text-white cursor-pointer'
                   aria-label={`${t('workspace.shelf.today.open')}: ${workspace.name}`}
                 >
                   {t('workspace.shelf.today.open')}
-                  <ArrowRight className='w-4 h-4' aria-hidden='true' />
+                  <ArrowRight className='w-3.5 h-3.5' aria-hidden='true' />
                 </button>
               </li>
             );
