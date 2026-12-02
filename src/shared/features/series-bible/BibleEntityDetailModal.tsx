@@ -2168,6 +2168,43 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                   <div className='p-4 sm:p-5 xl:min-h-0 xl:flex-1 xl:overflow-y-auto custom-scrollbar'>
                     {isArtistUser ? (
                       <div className='space-y-4 rounded-lg bg-stone-50 px-4 py-4'>
+                        {/* Một thẻ duy nhất: dòng đầu là tên · vai trò · tag, thân là ghi chú biên kịch. */}
+                        <div className='space-y-1.5' data-testid='artist-entry-summary'>
+                          <p className='text-sm font-semibold text-stone-900'>
+                            {entity.name}
+                            {entity.subtitle && (
+                              <span className='font-normal text-stone-500'>
+                                {' '}
+                                · {entity.subtitle}
+                              </span>
+                            )}
+                          </p>
+                          {(entity.tags ?? []).filter(Boolean).length > 0 && (
+                            <ul className='flex flex-wrap gap-1.5'>
+                              {(entity.tags ?? []).filter(Boolean).map((tag) => (
+                                <li
+                                  key={tag}
+                                  className='rounded-full border border-stone-200 bg-white px-2 py-0.5 text-xs text-stone-600'
+                                >
+                                  {tag}
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                          {(() => {
+                            const desc = entity.description?.trim();
+                            if (!desc) return null;
+                            const notes = Object.values(variantAttributes.raw)
+                              .map((v) => String(v ?? ''))
+                              .join('\n');
+                            // Mô tả trùng ghi chú biên kịch thì không lặp lại.
+                            return notes.includes(desc) ? null : (
+                              <p className='whitespace-pre-line break-words text-sm leading-relaxed text-stone-700'>
+                                {desc}
+                              </p>
+                            );
+                          })()}
+                        </div>
                         {SPEC_SCHEMA[normalizedCategory]
                           .flatMap((group) => group.fields)
                           .map((field) => ({
@@ -2406,9 +2443,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                     )}
                   </div>
                 </div>
-                {isArtistUser && (
-                  <ArtistEntryContext entity={entity} usages={usages} seriesId={seriesId} />
-                )}
+                {isArtistUser && <ArtistEntryContext usages={usages} seriesId={seriesId} />}
               </section>
 
               {isVisualDesign && (

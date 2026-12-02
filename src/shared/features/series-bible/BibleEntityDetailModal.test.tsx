@@ -704,6 +704,9 @@ describe('BibleEntityDetailModal UX/UI', () => {
       const chapters = await screen.findByTestId('artist-entry-chapters');
       expect(within(chapters).getByText('Biến cố')).toBeInTheDocument();
       expect(screen.getByTestId('artist-entry-next-step')).toBeInTheDocument();
+      // Tên/vai trò/tag gộp vào thẻ ghi chú, không còn thẻ thông tin riêng.
+      expect(screen.getByTestId('artist-entry-summary')).toBeInTheDocument();
+      expect(screen.queryByTestId('artist-entry-info')).not.toBeInTheDocument();
       expect(screen.queryByTestId('bible-workbench-sidebar')).not.toBeInTheDocument();
       localStorage.removeItem('activeWorkspace');
     });

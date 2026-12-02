@@ -1,9 +1,8 @@
 import React from 'react';
-import { ArrowRight, BookOpen, CheckCircle2, History, ListTodo, Upload, User } from 'lucide-react';
+import { ArrowRight, BookOpen, CheckCircle2, History, ListTodo, Upload } from 'lucide-react';
 import { Link, useInRouterContext, useParams } from 'react-router-dom';
 import { useTranslation } from '@/lib/i18n';
 import { buildSeriesPath } from '@/app/routePaths';
-import type { BibleEntity } from '@/types';
 import type { BibleEntryUsageDto, BibleReviewStatus } from '@/services/bible.service';
 
 const cardClass =
@@ -26,54 +25,17 @@ const RouterAwareLink: React.FC<{ to: string; className: string; children: React
     </a>
   );
 
-/** Cột trái của Artist (dưới Ghi chú của biên kịch): thông tin mục + các chương có mục này. */
+/** Cột trái của Artist (dưới Ghi chú của biên kịch): các chương có mục này. */
 export const ArtistEntryContext: React.FC<{
-  entity: BibleEntity;
   usages: BibleEntryUsageDto[] | null | 'error';
   seriesId?: string;
-}> = ({ entity, usages, seriesId }) => {
+}> = ({ usages, seriesId }) => {
   const { t } = useTranslation();
   const { workspaceId } = useParams<{ workspaceId: string }>();
-  const tags = (entity.tags ?? []).filter(Boolean);
-  const hasInfo = Boolean(entity.subtitle || entity.description?.trim() || tags.length > 0);
   const chapters = Array.isArray(usages) ? usages : [];
 
   return (
     <>
-      {hasInfo && (
-        <section className={cardClass} data-testid='artist-entry-info'>
-          <div className={headClass}>
-            <User className='size-4 shrink-0 text-accent-dark' aria-hidden='true' />
-            {t('bible.detailModal.artistInfoTitle', 'Thông tin cơ bản')}
-          </div>
-          <div className='space-y-2 p-4 text-sm'>
-            <p className='font-semibold text-stone-900'>
-              {entity.name}
-              {entity.subtitle && (
-                <span className='font-normal text-stone-500'> · {entity.subtitle}</span>
-              )}
-            </p>
-            {entity.description?.trim() && (
-              <p className='whitespace-pre-line break-words leading-relaxed text-stone-700'>
-                {entity.description}
-              </p>
-            )}
-            {tags.length > 0 && (
-              <ul className='flex flex-wrap gap-1.5'>
-                {tags.map((tag) => (
-                  <li
-                    key={tag}
-                    className='rounded-full border border-stone-200 bg-stone-50 px-2 py-0.5 text-xs text-stone-600'
-                  >
-                    {tag}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </section>
-      )}
-
       {chapters.length > 0 && (
         <section className={cardClass} data-testid='artist-entry-chapters'>
           <div className={headClass}>
