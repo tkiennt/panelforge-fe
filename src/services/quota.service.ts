@@ -136,6 +136,8 @@ export interface UpdateWorkspaceResourcesRequest {
   reason: string;
   monthlyRequestQuota?: number | null;
   requestsPerMinute?: number | null;
+  monthlyTranslationCharacterQuota?: number;
+  monthlyTranslationTokenQuota?: number;
 }
 
 export interface QuotaRequestFilter {

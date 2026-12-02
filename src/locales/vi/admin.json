@@ -1,4 +1,24 @@
 {
+  "translationProviders": {
+    "title": "Nhà cung cấp dịch",
+    "loading": "Đang tải nhà cung cấp dịch",
+    "loadError": "Không tải được nhà cung cấp dịch",
+    "retry": "Thử lại",
+    "available": "Khả dụng",
+    "disabled": "Tắt hoặc chưa khả dụng",
+    "secretReady": "Đã cấu hình khóa",
+    "secretMissing": "Chưa cấu hình khóa",
+    "probeOk": "Dịch mẫu thành công · {ms} ms",
+    "probeFailed": "Dịch mẫu thất bại · {ms} ms",
+    "disable": "Tắt",
+    "enable": "Bật",
+    "test": "Kiểm tra",
+    "actionFailed": "Không thực hiện được thao tác với nhà cung cấp dịch",
+    "quotaTitle": "Hạn mức dịch",
+    "characterQuota": "Hạn mức ký tự dịch",
+    "tokenQuota": "Hạn mức token dịch",
+    "quotaHint": "Để trống để giữ nguyên. Nhập 0 để cấp không giới hạn."
+  },
   "dashboard": {
     "title": "Quản Trị Hệ Thống",
     "subtitle": "Quản lý người dùng, phân quyền vai trò và giám sát tài nguyên",

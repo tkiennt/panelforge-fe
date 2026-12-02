@@ -1,4 +1,24 @@
 {
+  "translationProviders": {
+    "title": "Translation providers",
+    "loading": "Loading translation providers",
+    "loadError": "Could not load translation providers",
+    "retry": "Retry",
+    "available": "Available",
+    "disabled": "Disabled or unavailable",
+    "secretReady": "Key configured",
+    "secretMissing": "Key not configured",
+    "probeOk": "Sample translated · {ms} ms",
+    "probeFailed": "Sample failed · {ms} ms",
+    "disable": "Disable",
+    "enable": "Enable",
+    "test": "Test",
+    "actionFailed": "Could not complete the translation provider action",
+    "quotaTitle": "Translation limits",
+    "characterQuota": "Translation character limit",
+    "tokenQuota": "Translation token limit",
+    "quotaHint": "Leave blank to keep the current limit. Enter 0 for unlimited."
+  },
   "dashboard": {
     "title": "System Administration",
     "subtitle": "User administration, role assignment, and resource monitoring",

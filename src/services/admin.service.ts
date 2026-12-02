@@ -1,6 +1,16 @@
 // src/services/admin.service.ts
 import axiosClient from '../api/axiosClient';
 import { translate } from '@/lib/i18n';
+import type { TranslationMeterType, TranslationProvider } from './quota.service';
+import type { TranslationProviderHealthDto } from './series.service';
+
+export interface AdminTranslationProviderDto {
+  provider: TranslationProvider;
+  enabled: boolean;
+  secretConfigured: boolean;
+  available: boolean;
+  meter: TranslationMeterType | null;
+}
 
 export interface AdminUserItem {
   id: string;
@@ -490,6 +500,12 @@ export interface UpdateEmailSettingsRequest {
 }
 
 export const adminService = {
+  getTranslationProviders: async () =>
+    (await axiosClient.get<AdminTranslationProviderDto[]>('/admin/translation-providers')).data,
+  setTranslationProviderEnabled: async (provider: TranslationProvider, enabled: boolean) =>
+    (await axiosClient.put<AdminTranslationProviderDto>(`/admin/translation-providers/${provider}`, { enabled })).data,
+  testTranslationProvider: async (provider: TranslationProvider) =>
+    (await axiosClient.post<TranslationProviderHealthDto>(`/admin/translation-providers/${provider}/test`)).data,
   getAllUsers: async (page = 1, pageSize = 20): Promise<AdminUsersResponse> => {
     const currentRole = localStorage.getItem('userRole');
     if (

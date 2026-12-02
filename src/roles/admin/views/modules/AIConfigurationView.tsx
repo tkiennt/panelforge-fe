@@ -25,6 +25,7 @@ import {
 } from '@/services/admin.service';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
+import { AdminTranslationProviders } from './AdminTranslationProviders';
 import { Card, CardBody, CardHeader } from '@/shared/ui';
 import { StatBarChart, type StatBarDatum } from '@/shared/ui/charts/StatBarChart';
 import { hasAnyValue } from '@/shared/ui/charts/chartData';
@@ -2146,7 +2147,10 @@ export const AIConfigurationView: React.FC = () => {
       </div>
 
       {activeSubTab === 'credentials' ? (
-        <CredentialsTabPanel key={reloadKey} showToast={showToast} />
+        <>
+          <AdminTranslationProviders key={`translation-${reloadKey}`} />
+          <CredentialsTabPanel key={reloadKey} showToast={showToast} />
+        </>
       ) : (
         <UsageReportsPanel key={reloadKey} showToast={showToast} />
       )}
