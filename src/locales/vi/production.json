@@ -3610,7 +3610,7 @@
       "done": "Đã duyệt",
       "locked": "Đang khoá"
     },
-    "fixWithoutCr": "Trang {{pages}} bị trả về cần sửa nhưng chưa kèm ghi chú. Mở bàn chữ để xem bình luận trên trang."
+    "fixWithoutCr": "Trang {pages} bị trả về cần sửa nhưng chưa kèm ghi chú. Mở bàn chữ để xem bình luận trên trang."
   },
   "lettererCr": {
     "empty": "Không có yêu cầu sửa.",
@@ -3972,5 +3972,32 @@
     "approved": "Đã duyệt",
     "delivered": "Bàn giao",
     "readinessLoadFailed": "Không thể tải trạng thái sẵn sàng của chương."
+  },
+  "roleProduction": {
+    "tabs": {
+      "draw": "Vẽ",
+      "write": "Viết kịch bản"
+    },
+    "artistSubtitle": "{series} · phác thảo, đi nét và tô màu theo từng trang",
+    "writerSubtitle": "{series} · viết và hoàn thiện kịch bản từng chương",
+    "noChapters": "Series chưa có chương nào.",
+    "stripHint": "Bấm một trang để mở bàn vẽ tại trang đó",
+    "noTask": "Không có việc của bạn",
+    "artistTitle": "Vẽ Ch.{n}",
+    "writerTitle": "Kịch bản Ch.{n}",
+    "artistHint": "Pencil → Ink → Color; chèn chữ do Letterer làm ở bàn chữ riêng",
+    "writerHint": "khoá kịch bản để chương được chuyển sang sản xuất",
+    "openArtistDesk": "Mở bàn vẽ · Trang {page}",
+    "openScriptEditor": "Mở soạn kịch bản",
+    "fixWithoutCr": "Trang {pages} bị trả về cần sửa nhưng chưa kèm ghi chú. Mở bàn vẽ để xem bình luận trên trang.",
+    "writer": {
+      "scriptState": "Kịch bản",
+      "frozen": "Đã khoá",
+      "draft": "Đang viết",
+      "scenes": "Phân cảnh",
+      "pages": "Trang",
+      "read": "Đọc chương",
+      "feedback": "Góp ý & yêu cầu chỉnh sửa"
+    }
   }
 }
