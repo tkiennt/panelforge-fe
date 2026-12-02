@@ -38,10 +38,14 @@ export interface TaskBoardColumnsProps {
   columnActions?: Partial<Record<BoardColumnId, React.ReactNode>>;
 }
 
+/**
+ * Từ lg (1024px) các cột chia đều bề ngang, không phải trượt ngang; màn hẹp hơn giữ bề rộng tối
+ * thiểu và trượt ngang.
+ */
 const gridClass = (columnCount: number) =>
   columnCount > BOARD_COLUMNS.length
-    ? 'grid grid-cols-[repeat(7,minmax(14rem,1fr))] gap-2'
-    : 'grid grid-cols-[repeat(6,minmax(14rem,1fr))] gap-2';
+    ? 'grid grid-cols-[repeat(7,minmax(11rem,1fr))] gap-1.5 lg:grid-cols-[repeat(7,minmax(0,1fr))]'
+    : 'grid grid-cols-[repeat(6,minmax(11rem,1fr))] gap-1.5 lg:grid-cols-[repeat(6,minmax(0,1fr))]';
 
 const columnDot = (id: BoardColumnId) =>
   id === 'review' ? taskStatusTokens.review.dot : STAGE_KIND_DOTS[id];
@@ -122,7 +126,7 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
         return (
           <div
             key={column}
-            className='flex min-h-16 flex-col gap-1.5 rounded-lg bg-stone-100/70 p-1.5 dark:bg-stone-800/50'
+            className='flex min-h-16 min-w-0 flex-col gap-1.5 rounded-lg bg-stone-100/70 p-1 dark:bg-stone-800/50'
           >
             {cells.map((task) => (
               <TaskCard
@@ -145,7 +149,7 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
 
   return (
     <div className='overflow-x-auto pb-2' data-testid='task-board-columns'>
-      <div className='flex min-w-max flex-col gap-4'>
+      <div className='flex min-w-max flex-col gap-4 lg:min-w-0'>
         <div className={gridClass(columns.length)}>
           {columns.map((column) => {
             const cells = byColumn(tasks, column);
@@ -155,7 +159,7 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
             const columnName = t(`taskBoard.columns.${column}`);
             const pickable = !isLoading && selectable.length > 0;
             const boxClass = cn(
-              'flex w-full min-w-0 flex-col gap-1 rounded-lg border bg-white px-2.5 py-2 text-left shadow-xs dark:bg-stone-900',
+              'flex h-full w-full min-w-0 flex-col gap-1 rounded-lg border bg-white px-2 py-1.5 text-left shadow-xs dark:bg-stone-900',
               selectedCount > 0
                 ? 'border-orange-300 dark:border-orange-800'
                 : 'border-stone-200/80 dark:border-stone-700',
@@ -164,12 +168,15 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
             );
             const header = (
               <>
-                <span className='flex items-center gap-1.5'>
+                <span className='flex min-w-0 items-center gap-1.5'>
                   <span
                     className={cn('size-2 shrink-0 rounded-full', columnDot(column))}
                     aria-hidden='true'
                   />
-                  <span className='truncate text-sm font-bold text-stone-900 dark:text-stone-100'>
+                  <span
+                    className='truncate text-sm font-bold text-stone-900 dark:text-stone-100'
+                    title={columnName}
+                  >
                     {columnName}
                   </span>
                   {isLoading ? (
@@ -202,8 +209,10 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
                 className={cn('min-w-0', action && 'relative')}
               >
                 {action && (
-                  // Đặt cạnh khung tiêu đề, không lồng trong nút chọn cột.
-                  <div className='absolute right-1.5 top-1 z-10'>{action}</div>
+                  // Đặt ở đáy khung tiêu đề, không lồng trong nút chọn cột; cột hẹp nên không đặt cạnh tên.
+                  <div className='absolute right-1.5 bottom-1.5 left-1.5 z-10 flex justify-end'>
+                    {action}
+                  </div>
                 )}
                 {pickable ? (
                   <button
@@ -215,12 +224,12 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
                       count: selectable.length,
                     })}
                     data-testid={`task-board-select-${column}`}
-                    className={cn(boxClass, action && 'pr-36')}
+                    className={cn(boxClass, action && 'pb-10')}
                   >
                     {header}
                   </button>
                 ) : (
-                  <div className={cn(boxClass, action && 'pr-36')}>{header}</div>
+                  <div className={cn(boxClass, action && 'pb-10')}>{header}</div>
                 )}
               </div>
             );

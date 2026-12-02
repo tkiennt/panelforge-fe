@@ -59,14 +59,14 @@ export const TaskCard: React.FC<TaskCardProps> = ({
       data-testid={`task-card-${task.taskId}`}
       onClick={(event) => onOpen(task, event.currentTarget)}
       className={cn(
-        'flex w-full flex-col gap-1.5 rounded-lg border border-stone-200/80 bg-white px-2.5 py-2 text-left shadow-xs transition-colors hover:border-orange-300 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-orange-500 dark:border-stone-700 dark:bg-stone-900',
+        'flex w-full min-w-0 flex-col gap-1 rounded-lg border border-stone-200/80 bg-white px-2 py-1.5 text-left shadow-xs transition-colors hover:border-orange-300 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-orange-500 dark:border-stone-700 dark:bg-stone-900',
         onToggleSelect && 'pl-8',
         mine && 'border-l-[3px] border-l-orange-500 dark:border-l-orange-400',
         selected &&
           'border-orange-400 bg-orange-50/60 shadow-md ring-1 ring-orange-400 dark:bg-orange-950/30',
       )}
     >
-      <span className='flex min-w-0 items-center gap-1.5'>
+      <span className='flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1'>
         {showSeries && (
           <>
             <span
@@ -82,10 +82,11 @@ export const TaskCard: React.FC<TaskCardProps> = ({
         {mine && <span className='sr-only'>{t('taskBoard.cell.mine')}</span>}
         <Badge
           tone={STATUS_TONES[task.status] ?? 'neutral'}
-          className='ml-auto'
+          className='ml-auto max-w-full'
+          title={statusLabel(task.status)}
           data-testid={`task-card-status-${task.taskId}`}
         >
-          {statusLabel(task.status)}
+          <span className='min-w-0 truncate'>{statusLabel(task.status)}</span>
         </Badge>
       </span>
       <span className='flex min-w-0 flex-wrap items-center gap-1'>
@@ -116,7 +117,10 @@ export const TaskCard: React.FC<TaskCardProps> = ({
               name={task.assigneeName}
               size={18}
             />
-            <span className='truncate text-xs text-stone-700 dark:text-stone-300'>
+            <span
+              className='min-w-0 truncate text-xs text-stone-700 dark:text-stone-300'
+              title={task.assigneeName}
+            >
               {task.assigneeName}
             </span>
           </>
