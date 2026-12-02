@@ -3411,6 +3411,8 @@
     "dueOn": "Due {date}"
   },
   "readTab": {
+    "panelHeading": "Panel {number}",
+    "pageShort": "P.{page}",
     "noPagesTitle": "Chapter {number} has no drawn pages yet.",
     "noPagesDesc": "The chapter is in pre-production, no artwork is available to read.",
     "panelTitle": "Read chapter {number}",

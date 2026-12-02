@@ -270,7 +270,12 @@ export const ReadTab: React.FC<ReadTabProps> = ({
   const pageScriptRows: ScriptVersionRow[] = useMemo(() => {
     if (!scriptCopy?.rows || !currentPageObj) return [];
     return scriptCopy.rows
-      .filter((r) => Number(r.page) === currentPageObj.pageNumber)
+      .filter(
+        (r) =>
+          Number(r.page) === currentPageObj.pageNumber &&
+          Boolean(r.text?.trim()) &&
+          !['page', 'panel'].includes(r.type.toLowerCase()),
+      )
       .sort((a, b) => (Number(a.panel) || 0) - (Number(b.panel) || 0));
   }, [scriptCopy, currentPageObj]);
 
@@ -451,7 +456,7 @@ export const ReadTab: React.FC<ReadTabProps> = ({
     return (
       <div className='space-y-4'>
         <Skeleton className='h-12 w-full rounded-xl' />
-        <div className='grid grid-cols-1 min-[901px]:grid-cols-2 min-[1101px]:grid-cols-[1fr_minmax(240px,360px)_280px] gap-3'>
+        <div className='grid grid-cols-1 min-[901px]:grid-cols-2 min-[1101px]:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_260px] gap-3'>
           <Skeleton className='h-80 w-full rounded-xl' />
           <Skeleton className='h-80 w-full rounded-xl' />
           <Skeleton className='h-80 w-full rounded-xl' />
@@ -610,7 +615,7 @@ export const ReadTab: React.FC<ReadTabProps> = ({
       </div>
 
       {/* 3. Lưới 3 cột: Kịch bản · Ảnh vẽ · Nhận xét (Responsive §1.4: <=900px 1 cột, 901-1100px 2 cột với Nhận xét ở hàng riêng, >=1101px 3 cột) */}
-      <div className='grid grid-cols-1 min-[901px]:grid-cols-2 min-[1101px]:grid-cols-[1fr_minmax(240px,360px)_280px] gap-3 items-start [&>*:nth-child(3)]:min-[901px]:col-span-2 [&>*:nth-child(3)]:min-[1101px]:col-span-1 min-w-0'>
+      <div className='grid grid-cols-1 min-[901px]:grid-cols-2 min-[1101px]:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_260px] gap-3 items-start [&>*:nth-child(3)]:min-[901px]:col-span-2 [&>*:nth-child(3)]:min-[1101px]:col-span-1 min-w-0'>
         {/* CỘT 1: KỊCH BẢN */}
         <Panel
           title={t('production.readTab.scriptTitle', 'Kịch bản')}
@@ -642,8 +647,10 @@ export const ReadTab: React.FC<ReadTabProps> = ({
               {t('production.readTab.noScriptForPage', 'Chưa có kịch bản cho trang này.')}
             </p>
           ) : (
-            <div className='divide-y divide-stone-100 dark:divide-stone-800/80 px-1'>
+            <div className='flex flex-col px-1'>
               {pageScriptRows.map((row, idx) => {
+                const panelChanged =
+                  Boolean(row.panel) && row.panel !== pageScriptRows[idx - 1]?.panel;
                 const isDesc =
                   !row.label ||
                   row.label === 'Mô tả' ||
@@ -651,26 +658,35 @@ export const ReadTab: React.FC<ReadTabProps> = ({
                   row.type.toLowerCase() === 'description';
 
                 return (
-                  <div
-                    key={row.key || idx}
-                    className='grid grid-cols-[34px_1fr] gap-2 py-2 text-xs items-start'
-                  >
-                    <span className='text-xs font-mono text-stone-400 dark:text-stone-500 pt-0.5'>
-                      {row.panel ? `K${row.panel}` : ''}
-                    </span>
-                    <div className='min-w-0 text-stone-800 dark:text-stone-200'>
-                      {isDesc ? (
-                        <i className='text-xs text-stone-500 dark:text-stone-400 italic'>
-                          {row.text}
-                        </i>
-                      ) : (
-                        <div>
-                          <b className='font-semibold'>{row.label}: </b>
-                          <span>{row.text}</span>
-                        </div>
-                      )}
+                  <React.Fragment key={row.key || idx}>
+                    {panelChanged && (
+                      <div
+                        className={cn(
+                          'flex items-center gap-2 pb-1 text-xs font-semibold text-stone-700 dark:text-stone-300',
+                          idx > 0 && 'mt-2 border-t border-stone-100 pt-2.5 dark:border-stone-800',
+                        )}
+                      >
+                        <span className='inline-flex size-5 items-center justify-center rounded-full bg-stone-900 text-xs font-bold text-white dark:bg-stone-100 dark:text-stone-900'>
+                          {row.panel}
+                        </span>
+                        {t('production.readTab.panelHeading', { number: row.panel })}
+                      </div>
+                    )}
+                    <div className='py-1 pl-7 text-xs'>
+                      <div className='min-w-0 text-stone-800 dark:text-stone-200'>
+                        {isDesc ? (
+                          <i className='text-xs text-stone-500 dark:text-stone-400 italic'>
+                            {row.text}
+                          </i>
+                        ) : (
+                          <div>
+                            <b className='font-semibold'>{row.label}: </b>
+                            <span>{row.text}</span>
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  </div>
+                  </React.Fragment>
                 );
               })}
             </div>
@@ -685,10 +701,10 @@ export const ReadTab: React.FC<ReadTabProps> = ({
               t('production.readTab.stageLoadError', 'Lỗi tải tiến độ')
             ) : isLoadingTaskGrid || isLoadingStages ? (
               <Skeleton className='h-3.5 w-14 rounded' />
-            ) : lastDoneStage ? (
-              lastDoneStage.name
             ) : (
-              t('production.readTab.notDrawn', 'chưa vẽ')
+              `${t('production.readTab.pageShort', { page: activePageNumber })} · ${
+                lastDoneStage ? lastDoneStage.name : t('production.readTab.notDrawn', 'chưa vẽ')
+              }`
             )
           }
           className='min-w-0'
@@ -782,6 +798,8 @@ export const ReadTab: React.FC<ReadTabProps> = ({
                     const box = parseBoundingBox(panel.boundingBox, pageW, pageH);
                     const rect = getPanelRectCoords(box, panel.boundingBox, pageW, pageH);
                     const isBad = isPanelBorderRed(panel.id, changeRequests);
+                    // Bán kính theo bề ngang trang để số khung đọc được ở mọi độ phân giải ảnh.
+                    const badge = Math.max(10, pageW * 0.045);
                     return (
                       <g key={panel.id}>
                         <rect
@@ -796,16 +814,17 @@ export const ReadTab: React.FC<ReadTabProps> = ({
                           }
                         />
                         <circle
-                          cx={rect.x + 14}
-                          cy={rect.y + 14}
-                          r='9'
+                          cx={rect.x + badge * 1.4}
+                          cy={rect.y + badge * 1.4}
+                          r={badge}
                           className={isBad ? 'fill-rose-500' : 'fill-stone-900 dark:fill-stone-100'}
                         />
                         <text
-                          x={rect.x + 14}
-                          y={rect.y + 18}
+                          x={rect.x + badge * 1.4}
+                          y={rect.y + badge * 1.4}
+                          dominantBaseline='central'
                           textAnchor='middle'
-                          fontSize='12'
+                          fontSize={badge * 1.25}
                           fontWeight='700'
                           className='fill-white'
                         >

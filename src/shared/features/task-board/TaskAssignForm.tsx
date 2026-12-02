@@ -57,11 +57,25 @@ export const TaskAssignForm: React.FC<TaskAssignFormProps> = ({
     [assignable],
   );
 
-  const { data: members = [] } = useQuery({
+  const { data: workspaceMembers = [] } = useQuery({
     queryKey: workspaceMembersQueryKey(workspaceId),
     queryFn: () => workspaceService.getMembers(workspaceId),
     enabled: Boolean(workspaceId),
   });
+  const { data: seriesMembers = [] } = useQuery({
+    queryKey: ['series', seriesId, 'members'],
+    queryFn: () => seriesService.getSeriesMembers(workspaceId, seriesId),
+    enabled: Boolean(workspaceId && seriesId),
+  });
+  /** Vai trong series quyết định ai làm được công đoạn; vai workspace (vd. Member) chỉ là dự phòng. */
+  const members = useMemo(() => {
+    const seriesRole = new Map(
+      seriesMembers
+        .filter((m) => !m.status || m.status.toLowerCase() === 'active')
+        .map((m) => [m.userId, m.seriesRole]),
+    );
+    return workspaceMembers.map((m) => ({ ...m, role: seriesRole.get(m.userId) ?? m.role }));
+  }, [workspaceMembers, seriesMembers]);
   const { data: progress } = useQuery({
     queryKey: ['series', seriesId, 'progress'],
     queryFn: () => seriesService.getSeriesProgress(seriesId),
@@ -76,15 +90,18 @@ export const TaskAssignForm: React.FC<TaskAssignFormProps> = ({
     [stageIds, grid.stages, members],
   );
 
-  const current = assignable.length === 1 ? assignable[0].assigneeUserId : null;
+  const assignees = new Set(assignable.map((task) => task.assigneeUserId ?? ''));
+  const current = assignees.size === 1 ? [...assignees][0] : '';
   const [picked, setPicked] = useState<string | null>(null);
   const [dueDate, setDueDate] = useState(() => initialDueDate(grid, assignable));
   const [isSaving, setIsSaving] = useState(false);
-  const selected =
-    picked ??
-    (current && candidates.some((c) => c.userId === current)
+  const isCandidate = (userId: string | null) =>
+    Boolean(userId) && candidates.some((c) => c.userId === userId);
+  const selected = isCandidate(picked)
+    ? picked!
+    : isCandidate(current)
       ? current
-      : (candidates[0]?.userId ?? ''));
+      : (candidates[0]?.userId ?? '');
 
   const nameOf = (userId: string) => {
     const member = members.find((m) => m.userId === userId);

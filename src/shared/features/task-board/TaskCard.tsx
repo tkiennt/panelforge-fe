@@ -12,6 +12,9 @@ export interface TaskCardProps {
   now: number;
   showSeries: boolean;
   onOpen: (task: BoardTask, opener: HTMLElement) => void;
+  /** Có thì thẻ có ô chọn để giao nhiều việc một lần. */
+  onToggleSelect?: (task: BoardTask, anchor: HTMLElement) => void;
+  selected?: boolean;
 }
 
 export const DueChip: React.FC<{ task: BoardTask; now: number }> = ({ task, now }) => {
@@ -33,17 +36,29 @@ export const DueChip: React.FC<{ task: BoardTask; now: number }> = ({ task, now 
   );
 };
 
-export const TaskCard: React.FC<TaskCardProps> = ({ task, now, showSeries, onOpen }) => {
+export const TaskCard: React.FC<TaskCardProps> = ({
+  task,
+  now,
+  showSeries,
+  onOpen,
+  onToggleSelect,
+  selected = false,
+}) => {
   const { t, cellLabel, statusLabel } = useBoardFormat();
   const isWaiting =
     Boolean(task.awaitingStageName) && (task.status === 'Unassigned' || task.status === 'Assigned');
 
-  return (
+  const card = (
     <button
       type='button'
       data-testid={`task-card-${task.taskId}`}
       onClick={(event) => onOpen(task, event.currentTarget)}
-      className='flex w-full flex-col gap-1.5 rounded-lg border border-stone-200/80 bg-white px-2.5 py-2 text-left shadow-xs transition-colors hover:border-orange-300 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-orange-500 dark:border-stone-700 dark:bg-stone-900'
+      className={cn(
+        'flex w-full flex-col gap-1.5 rounded-lg border border-stone-200/80 bg-white px-2.5 py-2 text-left shadow-xs transition-colors hover:border-orange-300 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-orange-500 dark:border-stone-700 dark:bg-stone-900',
+        onToggleSelect && 'pl-8',
+        selected &&
+          'border-orange-400 bg-orange-50/60 ring-1 ring-orange-400 dark:bg-orange-950/30',
+      )}
     >
       <span className='flex min-w-0 items-center gap-1.5'>
         {showSeries && (
@@ -108,5 +123,25 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task, now, showSeries, onOpe
         </span>
       </span>
     </button>
+  );
+
+  if (!onToggleSelect) return card;
+  return (
+    <div className='relative'>
+      {card}
+      <input
+        type='checkbox'
+        checked={selected}
+        onChange={(event) =>
+          onToggleSelect(task, event.currentTarget.parentElement ?? event.currentTarget)
+        }
+        aria-label={t('taskBoard.selection.toggle', {
+          cell: cellLabel(task),
+          stage: task.stageName,
+        })}
+        data-testid={`task-card-select-${task.taskId}`}
+        className='absolute top-2.5 left-2.5 size-4 cursor-pointer accent-orange-600'
+      />
+    </div>
   );
 };

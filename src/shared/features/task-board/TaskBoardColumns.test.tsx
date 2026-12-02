@@ -173,6 +173,7 @@ describe('TaskBoardColumns', () => {
         expect.objectContaining({ taskId: 'u-1' }),
         expect.objectContaining({ taskId: 'u-2' }),
       ]),
+      expect.any(HTMLElement),
     );
     expect(onAssignColumn.mock.calls[0][1]).toHaveLength(2);
   });
@@ -181,5 +182,44 @@ describe('TaskBoardColumns', () => {
     expect(columnOf({ status: 'Unassigned', stageName: 'Review' })).toBe('review');
     expect(columnOf({ status: 'Assigned', stageName: 'Kiểm duyệt chương' })).toBe('review');
     expect(columnOf({ status: 'InProgress', stageName: 'Kịch bản' })).toBe('other');
+  });
+
+  it('thẻ còn giao được có ô chọn, thẻ đã nộp thì không', () => {
+    const gridTask = {
+      id: 'g',
+      pipelineStageId: 's-1',
+      status: 'Assigned',
+      isInputOutdated: false,
+      isStartable: false,
+      rowVersion: 1,
+    } as const;
+    const onToggleSelect = vi.fn();
+    render(
+      <I18nProvider>
+        <TaskBoardColumns
+          tasks={[
+            makeTask({ taskId: 'a-1', status: 'Assigned', gridTask }),
+            makeTask({ taskId: 's-1', status: 'Submitted', gridTask }),
+          ]}
+          lanes={null}
+          laneLabel={() => null}
+          collapsedLanes={new Set()}
+          onToggleLane={vi.fn()}
+          isLoading={false}
+          now={Date.now()}
+          showSeries={false}
+          onOpen={vi.fn()}
+          selectedIds={new Set()}
+          onToggleSelect={onToggleSelect}
+        />
+      </I18nProvider>,
+    );
+
+    expect(screen.queryByTestId('task-card-select-s-1')).not.toBeInTheDocument();
+    screen.getByTestId('task-card-select-a-1').click();
+    expect(onToggleSelect).toHaveBeenCalledWith(
+      expect.objectContaining({ taskId: 'a-1' }),
+      expect.any(HTMLElement),
+    );
   });
 });

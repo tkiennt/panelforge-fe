@@ -79,6 +79,18 @@ export function columnOf(task: {
   return kind === 'script' || kind === 'other' ? 'other' : kind;
 }
 
+const ASSIGNABLE_STATUSES: readonly string[] = [
+  'Unassigned',
+  'Assigned',
+  'InProgress',
+  'ReworkRequired',
+];
+
+/** Ô lưới còn giao lại được: chưa nộp, chưa duyệt. Bài đã nộp phải chờ duyệt xong. */
+export function isAssignable(task: BoardTask): boolean {
+  return Boolean(task.gridTask) && ASSIGNABLE_STATUSES.includes(task.status);
+}
+
 /** Ô chưa giao của lưới công đoạn trong một cột, nhóm được để giao cả công đoạn. */
 export function unassignedGridTasks(cells: BoardTask[]): BoardTask[] {
   return cells.filter((task) => task.status === 'Unassigned' && task.gridTask);

@@ -6,7 +6,7 @@ import { Alert, Badge, Button, Drawer } from '@/shared/ui';
 import { AvatarInitials } from '@/shared/ui/dashboard/AvatarInitials';
 import { DueChip } from './TaskCard';
 import type { TaskGridDto } from '@/types/pipeline';
-import type { BoardTask } from './taskBoardModel';
+import { isAssignable, type BoardTask } from './taskBoardModel';
 import { TaskAssignForm } from './TaskAssignForm';
 import { StageBadge } from './StageBadge';
 import { STATUS_TONES, useBoardFormat } from './useBoardFormat';
@@ -71,7 +71,7 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
         pageId: task.pageId ?? undefined,
       })
     : null;
-  const assignInPlace = !isEditor && Boolean(grid && task.gridTask) && task.status !== 'Approved';
+  const assignInPlace = !isEditor && Boolean(grid) && isAssignable(task);
   const canAssign = !isEditor && !grid && task.status === 'Unassigned';
   const showGridLink = isTranslation || !grid;
 
@@ -130,7 +130,7 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
         )
       }
     >
-      <div className='flex flex-col gap-4'>
+      <div className='flex flex-col gap-4 px-5 py-4'>
         {task.isInputOutdated && (
           <Alert tone='warning'>{t('taskBoard.drawer.outdatedNotice')}</Alert>
         )}

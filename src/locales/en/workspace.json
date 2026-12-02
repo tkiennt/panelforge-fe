@@ -1833,6 +1833,12 @@
     }
   },
   "taskBoard": {
+    "selection": {
+      "count": "{count} tasks selected",
+      "clear": "Clear selection",
+      "assign": "Assign {count} tasks",
+      "toggle": "Select {cell} · {stage}"
+    },
     "assignColumn": "Assign whole stage",
     "assignColumnAria": "Assign whole stage {stage}",
     "assignColumnTitle": "Assign {stage} · {count} unassigned pages",

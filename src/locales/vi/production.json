@@ -3411,6 +3411,8 @@
     "dueOn": "Hạn {date}"
   },
   "readTab": {
+    "panelHeading": "Khung {number}",
+    "pageShort": "Tr.{page}",
     "noPagesTitle": "Chương {number} chưa có trang vẽ.",
     "noPagesDesc": "Chương đang ở giai đoạn tiền sản xuất, chưa có bản vẽ để đọc.",
     "panelTitle": "Đọc chương {number}",

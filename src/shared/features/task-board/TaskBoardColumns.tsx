@@ -11,6 +11,7 @@ import {
   type BoardColumnId,
   type BoardLane,
   type BoardTask,
+  isAssignable,
   unassignedGridTasks,
 } from './taskBoardModel';
 import { useBoardFormat } from './useBoardFormat';
@@ -26,7 +27,10 @@ export interface TaskBoardColumnsProps {
   showSeries: boolean;
   onOpen: (task: BoardTask, opener: HTMLElement) => void;
   /** Có thì cột công đoạn có ô chưa giao hiện nút giao cả cột (bảng nhúng trong tab Phân công). */
-  onAssignColumn?: (column: BoardColumnId, tasks: BoardTask[]) => void;
+  onAssignColumn?: (column: BoardColumnId, tasks: BoardTask[], anchor: HTMLElement) => void;
+  /** Có thì thẻ còn giao được hiện ô chọn; khoá theo `taskId`. */
+  selectedIds?: ReadonlySet<string>;
+  onToggleSelect?: (task: BoardTask, anchor: HTMLElement) => void;
 }
 
 const gridClass = (columnCount: number) =>
@@ -92,6 +96,8 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
   showSeries,
   onOpen,
   onAssignColumn,
+  selectedIds,
+  onToggleSelect,
 }) => {
   const { t } = useBoardFormat();
 
@@ -117,6 +123,8 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
                 now={now}
                 showSeries={showSeries}
                 onOpen={onOpen}
+                onToggleSelect={onToggleSelect && isAssignable(task) ? onToggleSelect : undefined}
+                selected={selectedIds?.has(task.taskId)}
               />
             ))}
             {isLoading && <SkeletonCards count={skeletonCount} />}
@@ -158,7 +166,7 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
                   {!isLoading && unassigned.length > 0 && (
                     <button
                       type='button'
-                      onClick={() => onAssignColumn?.(column, unassigned)}
+                      onClick={(event) => onAssignColumn?.(column, unassigned, event.currentTarget)}
                       aria-label={t('taskBoard.assignColumnAria', { stage: columnName })}
                       title={t('taskBoard.assignColumnTitle', {
                         stage: columnName,

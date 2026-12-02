@@ -2,7 +2,8 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { Columns3, Inbox, List, SearchX } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Alert, Button, EmptyState, Modal, PageHeader } from '@/shared/ui';
+import { Alert, Button, EmptyState, PageHeader } from '@/shared/ui';
+import { AssignPopover } from './AssignPopover';
 import { formatPageRanges } from '@/shared/lib/taskGridSelection';
 import { TaskAssignForm } from './TaskAssignForm';
 import { AvatarInitials } from '@/shared/ui/dashboard/AvatarInitials';
@@ -18,6 +19,7 @@ import {
   compareCell,
   groupTasks,
   hasActiveFilters,
+  isAssignable,
   matchesFlag,
   QUICK_FLAGS,
   readBoardParams,
@@ -59,7 +61,7 @@ const BoardHeader: React.FC<React.ComponentProps<typeof PageHeader> & { embedded
   embedded ? (
     <div className='flex flex-wrap items-center gap-x-3 gap-y-2'>
       <h3 className='text-sm font-bold text-stone-900 dark:text-stone-100'>{props.title}</h3>
-      <p className='text-xs text-stone-500 dark:text-stone-400'>{props.description}</p>
+      <div className='text-xs text-stone-500 dark:text-stone-400'>{props.description}</div>
       <div className='ml-auto'>{props.actions}</div>
     </div>
   ) : (
@@ -75,10 +77,18 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ scope, viewerRole, lockedC
   const [now] = useState(() => Date.now());
   const [collapsedLanes, setCollapsedLanes] = useState<ReadonlySet<string>>(() => new Set());
   const [openTask, setOpenTask] = useState<{ key: string; opener: HTMLElement } | null>(null);
-  const [assignColumn, setAssignColumn] = useState<{
-    column: BoardColumnId;
+  /** Panel giao cả công đoạn, mở cạnh nút đầu cột. */
+  const [columnTarget, setColumnTarget] = useState<{
+    title: string;
     tasks: BoardTask[];
+    anchor: HTMLElement;
   } | null>(null);
+  /** Thẻ đã tích; panel giao việc mở cạnh thẻ vừa tích. */
+  const [selection, setSelection] = useState<{
+    chapterId?: string;
+    ids: ReadonlySet<string>;
+    anchor?: HTMLElement;
+  }>(() => ({ ids: new Set() }));
 
   const lockedSeriesId = scope === 'series' ? seriesId : undefined;
   const lockedChapterId = lockedChapter?.id;
@@ -303,6 +313,37 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ scope, viewerRole, lockedC
       return next;
     });
 
+  const canSelect = embedded && !isEditor && Boolean(chapterData.grid);
+  const selectedTasks = useMemo(
+    () =>
+      canSelect && selection.chapterId === lockedChapterId
+        ? data.tasks.filter((task) => selection.ids.has(task.taskId) && isAssignable(task))
+        : [],
+    [canSelect, selection, lockedChapterId, data.tasks],
+  );
+  const toggleSelect = (task: BoardTask, anchor: HTMLElement) => {
+    setColumnTarget(null);
+    setSelection((prev) => {
+      const ids = new Set(prev.chapterId === lockedChapterId ? prev.ids : []);
+      const adding = !ids.has(task.taskId);
+      if (adding) ids.add(task.taskId);
+      else ids.delete(task.taskId);
+      return { chapterId: lockedChapterId, ids, anchor: adding ? anchor : prev.anchor };
+    });
+  };
+  const clearSelection = () => setSelection({ ids: new Set() });
+  const assignPanel = columnTarget
+    ? columnTarget
+    : selectedTasks.length > 0 && selection.anchor
+      ? { title: t('taskBoard.drawer.assignTitle'), tasks: selectedTasks, anchor: selection.anchor }
+      : null;
+  const closeAssignPanel = () => {
+    setColumnTarget(null);
+    clearSelection();
+  };
+  const assignTitle = (column: BoardColumnId) =>
+    `${t('taskBoard.assignColumn')} · ${t(`taskBoard.columns.${column}`)}`;
+
   const taskKey = (task: BoardTask) => `${task.seriesId}:${task.taskId}`;
   const drawerTask = openTask
     ? (data.tasks.find((task) => taskKey(task) === openTask.key) ?? null)
@@ -332,7 +373,30 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ scope, viewerRole, lockedC
         icon={<Columns3 className='size-5' />}
         eyebrow={lockedSeries?.title || undefined}
         title={t('taskBoard.title')}
-        description={embedded ? t('taskBoard.chapterNote') : t('taskBoard.scopeNote')}
+        description={
+          selectedTasks.length > 0 ? (
+            <span
+              className='inline-flex flex-wrap items-center gap-x-2'
+              data-testid='task-board-selection-bar'
+            >
+              <span className='font-semibold text-stone-800 dark:text-stone-200'>
+                {t('taskBoard.selection.count', { count: selectedTasks.length })}
+              </span>
+              <span>·</span>
+              <button
+                type='button'
+                onClick={clearSelection}
+                className='cursor-pointer underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-orange-500'
+              >
+                {t('taskBoard.selection.clear')}
+              </button>
+            </span>
+          ) : embedded ? (
+            t('taskBoard.chapterNote')
+          ) : (
+            t('taskBoard.scopeNote')
+          )
+        }
         actions={
           <div className='flex flex-wrap items-center gap-2'>
             {view === 'board' && (
@@ -470,10 +534,17 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ scope, viewerRole, lockedC
               showSeries={showSeries}
               onOpen={openDrawer}
               onAssignColumn={
-                embedded && !isEditor && chapterData.grid
-                  ? (column, tasks) => setAssignColumn({ column, tasks })
+                canSelect
+                  ? (column, tasks, anchor) => {
+                      clearSelection();
+                      setColumnTarget({ title: assignTitle(column), tasks, anchor });
+                    }
                   : undefined
               }
+              selectedIds={
+                canSelect ? new Set(selectedTasks.map((task) => task.taskId)) : undefined
+              }
+              onToggleSelect={canSelect ? toggleSelect : undefined}
             />
           )}
         </>
@@ -488,26 +559,27 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ scope, viewerRole, lockedC
         grid={embedded && !isEditor ? chapterData.grid : null}
         onClose={closeDrawer}
       />
-      {assignColumn && chapterData.grid && (
-        <Modal
-          isOpen
-          size='sm'
-          title={`${t('taskBoard.assignColumn')} · ${t(`taskBoard.columns.${assignColumn.column}`)}`}
-          description={formatPageRanges(
-            assignColumn.tasks.map((task) => task.pageNumber ?? Number.NaN),
-          )}
+      {chapterData.grid && assignPanel && assignPanel.anchor.isConnected && (
+        <AssignPopover
+          anchor={assignPanel.anchor}
+          title={assignPanel.title}
+          description={[
+            [...new Set(assignPanel.tasks.map((task) => task.stageName))].join(', '),
+            formatPageRanges(assignPanel.tasks.map((task) => task.pageNumber ?? Number.NaN)),
+          ]
+            .filter(Boolean)
+            .join(' · ')}
           closeLabel={t('taskBoard.drawer.close')}
-          onClose={() => setAssignColumn(null)}
-          data-testid='task-board-assign-modal'
+          onClose={closeAssignPanel}
         >
           <TaskAssignForm
             workspaceId={workspaceId}
-            seriesId={assignColumn.tasks[0].seriesId}
+            seriesId={assignPanel.tasks[0].seriesId}
             grid={chapterData.grid}
-            tasks={assignColumn.tasks.flatMap((task) => (task.gridTask ? [task.gridTask] : []))}
-            onAssigned={() => setAssignColumn(null)}
+            tasks={assignPanel.tasks.flatMap((task) => (task.gridTask ? [task.gridTask] : []))}
+            onAssigned={closeAssignPanel}
           />
-        </Modal>
+        </AssignPopover>
       )}
     </div>
   );
