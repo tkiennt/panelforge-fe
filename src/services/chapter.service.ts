@@ -86,8 +86,19 @@ export interface ProductionPageAssignmentRequest {
   pageTo: number;
 }
 
+/** ASG-09: một dải trang của một công đoạn giao cho một người, kèm hạn lô. */
+export interface ProductionStageAssignmentRequest {
+  pipelineStageId: string;
+  assigneeId: string;
+  pageFrom: number;
+  pageTo: number;
+  dueDate?: string | null;
+}
+
 export interface StartChapterProductionRequest {
-  pageAssignments: ProductionPageAssignmentRequest[];
+  /** Đường cũ; khi có stageAssignments thì backend bỏ qua. */
+  pageAssignments?: ProductionPageAssignmentRequest[];
+  stageAssignments?: ProductionStageAssignmentRequest[];
   lettererAssignments?: ProductionPageAssignmentRequest[] | null;
   firstStageOnly?: boolean;
   /** Q26: id bản kịch bản Producer đang xem. Backend trả 409 SCRIPT_VERSION_OUTDATED nếu Writer đã nộp bản mới. */

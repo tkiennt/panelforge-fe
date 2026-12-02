@@ -1064,17 +1064,8 @@
       "bibleGateReady": "Series Bible sẵn sàng (Canon đã khóa)",
       "openCommentsWarning": "Còn {count} góp ý kịch bản chưa giải quyết (góp ý không chặn tiến độ).",
       "noPagesWarning": "Chương chưa có trang nào để phân công.",
-      "artistSection": "Phân công Artist (Bắt buộc)",
-      "lettererSection": "Phân công Letterer (Tuỳ chọn)",
-      "modeWholeChapter": "Toàn bộ chương",
-      "modePageRanges": "Theo dải trang",
-      "selectArtist": "Chọn Artist...",
-      "selectLetterer": "Chọn Letterer...",
-      "wholeChapterArtistDesc": "Giao toàn bộ {count} trang (Trang {from} - Trang {to}) cho Artist được chọn.",
-      "wholeChapterLettererDesc": "Giao toàn bộ {count} trang (Trang {from} - Trang {to}) cho Letterer được chọn.",
       "fromPage": "Từ trang",
       "toPage": "Đến trang",
-      "addRange": "Thêm dải trang",
       "conflictFromGreaterTo": "Trang bắt đầu không thể lớn hơn trang kết thúc.",
       "conflictOutsideRange": "Dải trang nằm ngoài phạm vi trang của chương.",
       "conflictOverlap": "Dải trang {from1}-{to1} chồng lấn với dải {from2}-{to2}.",
@@ -1102,7 +1093,33 @@
       "crowdMarkedTitle": "Đã đánh dấu Quần chúng",
       "crowdMarkFailed": "Không thể đánh dấu Quần chúng",
       "firstStageOnlyLabel": "Chỉ giao công đoạn đầu",
-      "firstStageOnlyHint": "Các công đoạn sau để trống; bật 'Tự giao công đoạn kế tiếp' ở tab Automation để hệ thống tự giao khi đến lượt."
+      "firstStageOnlyHint": "Các công đoạn sau để trống; bật 'Tự giao công đoạn kế tiếp' ở tab Automation để hệ thống tự giao khi đến lượt.",
+      "split": {
+        "title": "Chia việc sản xuất",
+        "mode": {
+          "byPage": "Theo trang",
+          "byStage": "Theo công đoạn",
+          "combined": "Kết hợp"
+        },
+        "modeHint": {
+          "byPage": "Các công đoạn Artist dùng chung người và cùng cách chia trang. Letter giao riêng.",
+          "byStage": "Mỗi công đoạn một người làm cả chương.",
+          "combined": "Từng công đoạn tự chọn người, chia đều trang cho những người được chọn."
+        },
+        "personChip": "{name} · {role} · {open} việc mở",
+        "noCandidates": "Series chưa có người nhận được công đoạn này.",
+        "pageCount": "{count} trang",
+        "resplit": "Chia đều lại",
+        "dueDate": "Hạn {stage}",
+        "autoLater": "Giao sau (R1)",
+        "unassignedTitle": "Còn trang chưa có người. Vẫn bắt đầu được, giao bổ sung trên lưới sau.",
+        "unassignedLine": "{stage}: trang {pages}",
+        "previewTitle": "Xem trước",
+        "pageColumn": "Trang",
+        "noOne": "Chưa giao",
+        "personSummary": "{name}: {pages} trang, {cells} ô mới, đang có {open} việc mở",
+        "noStages": "Pipeline của Series chưa có công đoạn Artist hoặc Letterer đang bật."
+      }
     },
     "pagination": "Trang {current} / {total} (Tổng {count} chương)",
     "footerNote": "* Ngày phát hành dự kiến hỗ trợ ban biên tập đối chiếu và điều phối tiến độ sản xuất kịp thời.",

@@ -1,23 +1,11 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useTranslation } from '@/lib/i18n';
-import {
-  AlertCircle,
-  AlertTriangle,
-  CheckCircle2,
-  Loader2,
-  Play,
-  Plus,
-  Trash2,
-  Users,
-  ShieldAlert,
-  Layers,
-} from 'lucide-react';
+import { AlertCircle, AlertTriangle, CheckCircle2, Loader2, Play, ShieldAlert } from 'lucide-react';
 import { Modal } from '@/shared/ui';
 import {
   chapterService,
   StartChapterProductionRequest,
   StartChapterProductionResultDto,
-  ProductionPageAssignmentRequest,
   ScriptVersionOutdatedDetails,
   ScriptManifestOutdatedDetails,
   ManifestBibleChangeDto,
@@ -32,8 +20,10 @@ import { workspaceService } from '@/services/workspace.service';
 import { pageService, PageDto } from '@/services/page.service';
 import { panelService } from '@/services/panel.service';
 import { SeriesMemberDto, seriesService } from '@/services/series.service';
-import { canHoldStageRole } from '@/shared/features/pipeline-board/productionBoard.utils';
+import { pipelineService, PipelineStageDto } from '@/services/pipeline.service';
 import { seriesAssignableMembers } from '@/shared/lib/taskGridSelection';
+import { gate1Stages } from '@/shared/lib/gate1SplitPlan';
+import { Gate1SplitPlanner, Gate1Workload, useGate1SplitPlan } from './Gate1SplitPlanner';
 import { ScriptVersionDiff } from '@/shared/features/script-versions/ScriptVersionDiff';
 
 export interface StartProductionModalProps {
@@ -50,13 +40,6 @@ export interface StartProductionModalProps {
   onShowToast?: (title: string, desc: string) => void;
   /** Q26: 409 SCRIPT_VERSION_OUTDATED → cha tải lại dữ liệu chương để Producer thấy bản mới. */
   onVersionOutdated?: () => void;
-}
-
-interface RangeItem {
-  id: string;
-  artistId: string;
-  pageFrom: number;
-  pageTo: number;
 }
 
 export const StartProductionModal: React.FC<StartProductionModalProps> = ({
@@ -81,27 +64,12 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
   const [openCommentsCount, setOpenCommentsCount] = useState(0);
   const [members, setMembers] = useState<SeriesMemberDto[]>([]);
   const [pages, setPages] = useState<PageDto[]>([]);
-  const artistOptions = useMemo(
-    () => members.filter((m) => canHoldStageRole('ARTIST', m.seriesRole)),
-    [members],
-  );
-  // BR-31: Artist nhận được công đoạn Letter
-  const lettererOptions = useMemo(
-    () => members.filter((m) => canHoldStageRole('LETTERER', m.seriesRole)),
-    [members],
-  );
-
-  // Artist assignment
-  const [artistMode, setArtistMode] = useState<'whole' | 'ranges'>('whole');
-  const [singleArtistId, setSingleArtistId] = useState('');
-  const [artistRanges, setArtistRanges] = useState<RangeItem[]>([]);
-  const [firstStageOnly, setFirstStageOnly] = useState(false);
-
-  // Letterer assignment
-  const [assignLetterer, setAssignLetterer] = useState(false);
-  const [lettererMode, setLettererMode] = useState<'whole' | 'ranges'>('whole');
-  const [singleLettererId, setSingleLettererId] = useState('');
-  const [lettererRanges, setLettererRanges] = useState<RangeItem[]>([]);
+  const [stages, setStages] = useState<PipelineStageDto[]>([]);
+  const [releaseDate, setReleaseDate] = useState<string | null>(null);
+  const [workload, setWorkload] = useState<Map<string, Gate1Workload>>(new Map());
+  const pageNumbers = useMemo(() => pages.map((p) => p.pageNumber), [pages]);
+  // ASG-09: chia việc theo mode Theo trang / Theo công đoạn / Kết hợp
+  const plan = useGate1SplitPlan(stages, pageNumbers, members, releaseDate);
 
   // Inline submit error (409)
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -153,25 +121,7 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
     return { panels, revisions };
   }, [cast]);
 
-  const minPage = useMemo(() => {
-    if (pages.length === 0) return 1;
-    return Math.min(...pages.map((p) => p.pageNumber));
-  }, [pages]);
-
-  const maxPage = useMemo(() => {
-    if (pages.length === 0) return 1;
-    return Math.max(...pages.map((p) => p.pageNumber));
-  }, [pages]);
-
   const resetForm = useCallback(() => {
-    setArtistMode('whole');
-    setSingleArtistId('');
-    setArtistRanges([]);
-    setFirstStageOnly(false);
-    setAssignLetterer(false);
-    setLettererMode('whole');
-    setSingleLettererId('');
-    setLettererRanges([]);
     setSubmitError(null);
     setSubmitBlockers([]);
     setTogglingCrowdId(null);
@@ -214,28 +164,46 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
             .catch(() => [] as SeriesMemberDto[])
         : Promise.resolve([] as SeriesMemberDto[]),
       pageService.getPagesByChapter(chapterId).catch(() => []),
+      seriesId
+        ? Promise.resolve()
+            .then(() => pipelineService.getPipelineStages(seriesId))
+            .catch(() => [] as PipelineStageDto[])
+        : Promise.resolve([] as PipelineStageDto[]),
+      Promise.resolve()
+        .then(() => chapterService.getChapterById(chapterId))
+        .catch(() => null),
+      seriesId
+        ? Promise.resolve()
+            .then(() => seriesService.getSeriesProgress(seriesId))
+            .catch(() => null)
+        : Promise.resolve(null),
     ])
-      .then(([castData, commentsData, membersData, pagesData]) => {
-        if (!isMounted) return;
+      .then(
+        ([castData, commentsData, membersData, pagesData, stagesData, chapterData, progress]) => {
+          if (!isMounted) return;
 
-        setCast(castData);
-        const unresolved = (commentsData || []).filter(
-          (c) => !c.resolvedAt && !c.withdrawnAt,
-        ).length;
-        setOpenCommentsCount(unresolved);
+          setCast(castData);
+          const unresolved = (commentsData || []).filter(
+            (c) => !c.resolvedAt && !c.withdrawnAt,
+          ).length;
+          setOpenCommentsCount(unresolved);
 
-        setMembers(membersData || []);
+          setMembers(membersData || []);
 
-        const loadedPages = (pagesData || []).slice().sort((a, b) => a.pageNumber - b.pageNumber);
-        setPages(loadedPages);
-
-        if (loadedPages.length > 0) {
-          const lo = loadedPages[0].pageNumber;
-          const hi = loadedPages[loadedPages.length - 1].pageNumber;
-          setArtistRanges([{ id: 'artist-range-1', artistId: '', pageFrom: lo, pageTo: hi }]);
-          setLettererRanges([{ id: 'letterer-range-1', artistId: '', pageFrom: lo, pageTo: hi }]);
-        }
-      })
+          const loadedPages = (pagesData || []).slice().sort((a, b) => a.pageNumber - b.pageNumber);
+          setPages(loadedPages);
+          setStages(gate1Stages(Array.isArray(stagesData) ? stagesData : []));
+          setReleaseDate(chapterData?.targetReleaseDate ?? null);
+          setWorkload(
+            new Map(
+              (progress?.workload ?? []).map((w) => [
+                w.userId,
+                { open: w.open, overdue: w.overdue },
+              ]),
+            ),
+          );
+        },
+      )
       .catch((err) => {
         if (!isMounted) return;
         setSubmitError(err?.message || t('common.modals.startProduction.loadError'));
@@ -250,116 +218,9 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- t chỉ dùng cho thông báo lỗi; thêm vào sẽ tải lại và xoá phân công đang nhập khi đổi ngôn ngữ
   }, [isOpen, chapterId, workspaceId, seriesId, resetForm]);
 
-  // Client validation for ranges
-  const validateRanges = useCallback(
-    (ranges: RangeItem[]): { conflict: string | null; allAssigned: boolean } => {
-      if (ranges.length === 0) return { conflict: null, allAssigned: false };
-
-      let allAssigned = true;
-      for (const r of ranges) {
-        if (!r.artistId) {
-          allAssigned = false;
-        }
-        if (r.pageFrom > r.pageTo) {
-          return {
-            conflict: t(
-              'seriesChaptersModal.startProductionModal.conflictFromGreaterTo',
-              'Trang bắt đầu không thể lớn hơn trang kết thúc.',
-            ),
-            allAssigned,
-          };
-        }
-        if (r.pageFrom < minPage || r.pageTo > maxPage) {
-          return {
-            conflict: t(
-              'seriesChaptersModal.startProductionModal.conflictOutsideRange',
-              'Dải trang nằm ngoài phạm vi trang của chương.',
-            ),
-            allAssigned,
-          };
-        }
-      }
-
-      for (let i = 0; i < ranges.length; i++) {
-        for (let j = i + 1; j < ranges.length; j++) {
-          if (ranges[i].pageFrom <= ranges[j].pageTo && ranges[j].pageFrom <= ranges[i].pageTo) {
-            return {
-              conflict: t('seriesChaptersModal.startProductionModal.conflictOverlap', {
-                from1: ranges[i].pageFrom,
-                to1: ranges[i].pageTo,
-                from2: ranges[j].pageFrom,
-                to2: ranges[j].pageTo,
-                defaultValue: `Dải trang ${ranges[i].pageFrom}-${ranges[i].pageTo} chồng lấn với dải ${ranges[j].pageFrom}-${ranges[j].pageTo}.`,
-              }),
-              allAssigned,
-            };
-          }
-        }
-      }
-
-      return { conflict: null, allAssigned };
-    },
-    [t, minPage, maxPage],
-  );
-
-  const artistValidation = useMemo(() => {
-    if (artistMode === 'whole') {
-      return { conflict: null, isValid: Boolean(singleArtistId) };
-    }
-    const { conflict, allAssigned } = validateRanges(artistRanges);
-    return { conflict, isValid: !conflict && allAssigned };
-  }, [artistMode, singleArtistId, artistRanges, validateRanges]);
-
-  const lettererValidation = useMemo(() => {
-    if (!assignLetterer) return { conflict: null, isValid: true };
-    if (lettererMode === 'whole') {
-      return { conflict: null, isValid: Boolean(singleLettererId) };
-    }
-    const { conflict, allAssigned } = validateRanges(lettererRanges);
-    return { conflict, isValid: !conflict && allAssigned };
-  }, [assignLetterer, lettererMode, singleLettererId, lettererRanges, validateRanges]);
-
   const isBibleBlocked = Boolean(cast?.gate && !cast.gate.canStart);
 
-  const canSubmit =
-    !loading &&
-    !submitting &&
-    !isBibleBlocked &&
-    artistValidation.isValid &&
-    lettererValidation.isValid &&
-    pages.length > 0;
-
-  const handleAddArtistRange = () => {
-    setArtistRanges((prev) => [
-      ...prev,
-      {
-        id: `artist-range-${Date.now()}`,
-        artistId: '',
-        pageFrom: minPage,
-        pageTo: maxPage,
-      },
-    ]);
-  };
-
-  const handleRemoveArtistRange = (id: string) => {
-    setArtistRanges((prev) => prev.filter((r) => r.id !== id));
-  };
-
-  const handleAddLettererRange = () => {
-    setLettererRanges((prev) => [
-      ...prev,
-      {
-        id: `letterer-range-${Date.now()}`,
-        artistId: '',
-        pageFrom: minPage,
-        pageTo: maxPage,
-      },
-    ]);
-  };
-
-  const handleRemoveLettererRange = (id: string) => {
-    setLettererRanges((prev) => prev.filter((r) => r.id !== id));
-  };
+  const canSubmit = !loading && !submitting && !isBibleBlocked && plan.isValid && pages.length > 0;
 
   const handleQuickMarkCrowd = async (bibleEntryId: string) => {
     if (!seriesId || !bibleEntryId) return;
@@ -404,31 +265,9 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
     setManifestOutdated(null);
 
     try {
-      const pageAssignments: ProductionPageAssignmentRequest[] =
-        artistMode === 'whole'
-          ? [{ artistId: singleArtistId, pageFrom: minPage, pageTo: maxPage }]
-          : artistRanges.map((r) => ({
-              artistId: r.artistId,
-              pageFrom: r.pageFrom,
-              pageTo: r.pageTo,
-            }));
-
-      let lettererAssignments: ProductionPageAssignmentRequest[] | null = null;
-      if (assignLetterer) {
-        lettererAssignments =
-          lettererMode === 'whole'
-            ? [{ artistId: singleLettererId, pageFrom: minPage, pageTo: maxPage }]
-            : lettererRanges.map((r) => ({
-                artistId: r.artistId,
-                pageFrom: r.pageFrom,
-                pageTo: r.pageTo,
-              }));
-      }
-
       const body: StartChapterProductionRequest = {
-        pageAssignments,
-        lettererAssignments,
-        ...(firstStageOnly ? { firstStageOnly: true } : {}),
+        stageAssignments: plan.assignments,
+        ...(plan.firstStageOnly ? { firstStageOnly: true } : {}),
         ...(expectedSubmittedVersionId ? { expectedSubmittedVersionId } : {}),
       };
 
@@ -753,457 +592,16 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
                 </div>
               )}
 
-              {/* 3. Artist Assignment (Mandatory) */}
-              <div className='rounded-xl border border-stone-200 bg-white p-4 space-y-3 shadow-2xs'>
-                <div className='flex items-center justify-between'>
-                  <div className='flex items-center gap-2'>
-                    <Users className='w-4 h-4 text-[#F97316]' />
-                    <label className='font-bold text-xs text-stone-900'>
-                      {t(
-                        'seriesChaptersModal.startProductionModal.artistSection',
-                        'Phân công Artist (Bắt buộc)',
-                      )}
-                    </label>
-                  </div>
-
-                  {/* Mode switch */}
-                  <div className='flex items-center gap-1 p-0.5 bg-stone-100 rounded-lg border border-stone-200'>
-                    <button
-                      type='button'
-                      onClick={() => setArtistMode('whole')}
-                      data-testid='gate1-artist-mode-whole'
-                      className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-all ${
-                        artistMode === 'whole'
-                          ? 'bg-white text-stone-900 shadow-2xs'
-                          : 'text-stone-500 hover:text-stone-700'
-                      }`}
-                    >
-                      {t(
-                        'seriesChaptersModal.startProductionModal.modeWholeChapter',
-                        'Toàn bộ chương',
-                      )}
-                    </button>
-                    <button
-                      type='button'
-                      onClick={() => setArtistMode('ranges')}
-                      data-testid='gate1-artist-mode-ranges'
-                      className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-all ${
-                        artistMode === 'ranges'
-                          ? 'bg-white text-stone-900 shadow-2xs'
-                          : 'text-stone-500 hover:text-stone-700'
-                      }`}
-                    >
-                      {t(
-                        'seriesChaptersModal.startProductionModal.modePageRanges',
-                        'Theo dải trang',
-                      )}
-                    </button>
-                  </div>
-                </div>
-
-                {artistMode === 'whole' ? (
-                  <div className='space-y-2'>
-                    <select
-                      value={singleArtistId}
-                      onChange={(e) => setSingleArtistId(e.target.value)}
-                      data-testid='gate1-artist-select'
-                      aria-label={t(
-                        'seriesChaptersModal.startProductionModal.selectArtist',
-                        'Chọn Artist...',
-                      )}
-                      className='w-full rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs font-medium text-stone-800'
-                    >
-                      <option value=''>
-                        {t(
-                          'seriesChaptersModal.startProductionModal.selectArtist',
-                          'Chọn Artist...',
-                        )}
-                      </option>
-                      {artistOptions.map((m) => (
-                        <option key={m.userId} value={m.userId}>
-                          {m.fullName} ({m.seriesRole})
-                        </option>
-                      ))}
-                    </select>
-                    {pages.length > 0 && (
-                      <p className='text-xs text-stone-500'>
-                        {t('seriesChaptersModal.startProductionModal.wholeChapterArtistDesc', {
-                          count: pages.length,
-                          from: minPage,
-                          to: maxPage,
-                          defaultValue: `Giao toàn bộ ${pages.length} trang (Trang ${minPage} - Trang ${maxPage}) cho Artist được chọn.`,
-                        })}
-                      </p>
-                    )}
-                  </div>
-                ) : (
-                  <div className='space-y-2.5'>
-                    {artistRanges.map((r, index) => (
-                      <div
-                        key={r.id}
-                        data-testid={`gate1-artist-range-${index}`}
-                        className='flex items-center gap-2 p-2.5 rounded-lg border border-stone-200 bg-[#FAF9F5]'
-                      >
-                        <select
-                          value={r.artistId}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setArtistRanges((prev) =>
-                              prev.map((item) =>
-                                item.id === r.id ? { ...item, artistId: val } : item,
-                              ),
-                            );
-                          }}
-                          aria-label={t('common.modals.startProduction.artistRangeAria', {
-                            index: index + 1,
-                          })}
-                          className='flex-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-medium text-stone-800'
-                        >
-                          <option value=''>
-                            {t(
-                              'seriesChaptersModal.startProductionModal.selectArtist',
-                              'Chọn Artist...',
-                            )}
-                          </option>
-                          {artistOptions.map((m) => (
-                            <option key={m.userId} value={m.userId}>
-                              {m.fullName} ({m.seriesRole})
-                            </option>
-                          ))}
-                        </select>
-
-                        <div className='flex items-center gap-1.5 shrink-0'>
-                          <span className='text-xs text-stone-500'>
-                            {t('seriesChaptersModal.startProductionModal.fromPage', 'Từ trang')}
-                          </span>
-                          <input
-                            type='number'
-                            min={minPage}
-                            max={maxPage}
-                            value={r.pageFrom}
-                            aria-label={t('common.modals.startProduction.fromPageRangeAria', {
-                              index: index + 1,
-                            })}
-                            onChange={(e) => {
-                              const val = Number(e.target.value);
-                              setArtistRanges((prev) =>
-                                prev.map((item) =>
-                                  item.id === r.id ? { ...item, pageFrom: val } : item,
-                                ),
-                              );
-                            }}
-                            className='w-14 rounded-lg border border-stone-200 bg-white px-2 py-1.5 text-xs text-center font-mono font-bold'
-                          />
-                          <span className='text-xs text-stone-500'>
-                            {t('seriesChaptersModal.startProductionModal.toPage', 'Đến trang')}
-                          </span>
-                          <input
-                            type='number'
-                            min={minPage}
-                            max={maxPage}
-                            value={r.pageTo}
-                            aria-label={t('common.modals.startProduction.toPageRangeAria', {
-                              index: index + 1,
-                            })}
-                            onChange={(e) => {
-                              const val = Number(e.target.value);
-                              setArtistRanges((prev) =>
-                                prev.map((item) =>
-                                  item.id === r.id ? { ...item, pageTo: val } : item,
-                                ),
-                              );
-                            }}
-                            className='w-14 rounded-lg border border-stone-200 bg-white px-2 py-1.5 text-xs text-center font-mono font-bold'
-                          />
-                        </div>
-
-                        {artistRanges.length > 1 && (
-                          <button
-                            type='button'
-                            onClick={() => handleRemoveArtistRange(r.id)}
-                            aria-label={t('common.modals.startProduction.removeRangeAria', {
-                              index: index + 1,
-                            })}
-                            className='p-1.5 text-stone-400 hover:text-rose-600 transition-colors cursor-pointer'
-                          >
-                            <Trash2 className='w-4 h-4' />
-                          </button>
-                        )}
-                      </div>
-                    ))}
-
-                    <button
-                      type='button'
-                      onClick={handleAddArtistRange}
-                      data-testid='gate1-add-artist-range-btn'
-                      className='text-xs font-bold text-[#EA580C] hover:text-[#C2410C] flex items-center gap-1 cursor-pointer'
-                    >
-                      <Plus className='w-3.5 h-3.5' />
-                      <span>
-                        {t('seriesChaptersModal.startProductionModal.addRange', 'Thêm dải trang')}
-                      </span>
-                    </button>
-
-                    {artistValidation.conflict && (
-                      <div
-                        role='alert'
-                        data-testid='gate1-artist-conflict-alert'
-                        className='p-2.5 rounded-lg border border-rose-200 bg-rose-50 text-rose-800 text-xs flex items-center gap-2'
-                      >
-                        <AlertCircle className='w-4 h-4 text-rose-600 shrink-0' />
-                        <span>{artistValidation.conflict}</span>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                <div className='pt-3 border-t border-stone-100 space-y-1'>
-                  <label className='inline-flex items-center gap-2 cursor-pointer font-semibold text-xs text-stone-900'>
-                    <input
-                      type='checkbox'
-                      checked={firstStageOnly}
-                      onChange={(e) => setFirstStageOnly(e.target.checked)}
-                      data-testid='gate1-first-stage-only-checkbox'
-                      className='rounded border-stone-300 text-[#F97316] focus:ring-[#F97316] accent-[#F97316]'
-                    />
-                    <span>
-                      {t(
-                        'seriesChaptersModal.startProductionModal.firstStageOnlyLabel',
-                        'Chỉ giao công đoạn đầu',
-                      )}
-                    </span>
-                  </label>
-                  <p className='text-xs text-stone-500 pl-6 leading-relaxed'>
-                    {t(
-                      'seriesChaptersModal.startProductionModal.firstStageOnlyHint',
-                      "Các công đoạn sau để trống; bật 'Tự giao công đoạn kế tiếp' ở tab Automation để hệ thống tự giao khi đến lượt.",
-                    )}
-                  </p>
-                </div>
-              </div>
-
-              {/* 4. Letterer Assignment (Optional) */}
-              <div className='rounded-xl border border-stone-200 bg-white p-4 space-y-3 shadow-2xs'>
-                <div className='flex items-center justify-between'>
-                  <label className='flex items-center gap-2 cursor-pointer font-bold text-xs text-stone-900'>
-                    <input
-                      type='checkbox'
-                      checked={assignLetterer}
-                      onChange={(e) => setAssignLetterer(e.target.checked)}
-                      data-testid='gate1-letterer-checkbox'
-                      className='rounded border-stone-300 text-[#F97316] focus:ring-[#F97316]'
-                    />
-                    <Layers className='w-4 h-4 text-[#F97316]' />
-                    <span>
-                      {t(
-                        'seriesChaptersModal.startProductionModal.lettererSection',
-                        'Phân công Letterer (Tuỳ chọn)',
-                      )}
-                    </span>
-                  </label>
-
-                  {assignLetterer && (
-                    <div className='flex items-center gap-1 p-0.5 bg-stone-100 rounded-lg border border-stone-200'>
-                      <button
-                        type='button'
-                        onClick={() => setLettererMode('whole')}
-                        className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-all ${
-                          lettererMode === 'whole'
-                            ? 'bg-white text-stone-900 shadow-2xs'
-                            : 'text-stone-500 hover:text-stone-700'
-                        }`}
-                      >
-                        {t(
-                          'seriesChaptersModal.startProductionModal.modeWholeChapter',
-                          'Toàn bộ chương',
-                        )}
-                      </button>
-                      <button
-                        type='button'
-                        onClick={() => setLettererMode('ranges')}
-                        className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-all ${
-                          lettererMode === 'ranges'
-                            ? 'bg-white text-stone-900 shadow-2xs'
-                            : 'text-stone-500 hover:text-stone-700'
-                        }`}
-                      >
-                        {t(
-                          'seriesChaptersModal.startProductionModal.modePageRanges',
-                          'Theo dải trang',
-                        )}
-                      </button>
-                    </div>
-                  )}
-                </div>
-
-                {assignLetterer && (
-                  <>
-                    {lettererMode === 'whole' ? (
-                      <div className='space-y-2'>
-                        <select
-                          value={singleLettererId}
-                          onChange={(e) => setSingleLettererId(e.target.value)}
-                          data-testid='gate1-letterer-select'
-                          aria-label={t(
-                            'seriesChaptersModal.startProductionModal.selectLetterer',
-                            'Chọn Letterer...',
-                          )}
-                          className='w-full rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs font-medium text-stone-800'
-                        >
-                          <option value=''>
-                            {t(
-                              'seriesChaptersModal.startProductionModal.selectLetterer',
-                              'Chọn Letterer...',
-                            )}
-                          </option>
-                          {lettererOptions.map((m) => (
-                            <option key={m.userId} value={m.userId}>
-                              {m.fullName} ({m.seriesRole})
-                            </option>
-                          ))}
-                        </select>
-                        {pages.length > 0 && (
-                          <p className='text-xs text-stone-500'>
-                            {t(
-                              'seriesChaptersModal.startProductionModal.wholeChapterLettererDesc',
-                              {
-                                count: pages.length,
-                                from: minPage,
-                                to: maxPage,
-                                defaultValue: `Giao toàn bộ ${pages.length} trang (Trang ${minPage} - Trang ${maxPage}) cho Letterer được chọn.`,
-                              },
-                            )}
-                          </p>
-                        )}
-                      </div>
-                    ) : (
-                      <div className='space-y-2.5'>
-                        {lettererRanges.map((r, index) => (
-                          <div
-                            key={r.id}
-                            data-testid={`gate1-letterer-range-${index}`}
-                            className='flex items-center gap-2 p-2.5 rounded-lg border border-stone-200 bg-[#FAF9F5]'
-                          >
-                            <select
-                              value={r.artistId}
-                              onChange={(e) => {
-                                const val = e.target.value;
-                                setLettererRanges((prev) =>
-                                  prev.map((item) =>
-                                    item.id === r.id ? { ...item, artistId: val } : item,
-                                  ),
-                                );
-                              }}
-                              aria-label={t('common.modals.startProduction.lettererRangeAria', {
-                                index: index + 1,
-                              })}
-                              className='flex-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-medium text-stone-800'
-                            >
-                              <option value=''>
-                                {t(
-                                  'seriesChaptersModal.startProductionModal.selectLetterer',
-                                  'Chọn Letterer...',
-                                )}
-                              </option>
-                              {lettererOptions.map((m) => (
-                                <option key={m.userId} value={m.userId}>
-                                  {m.fullName} ({m.seriesRole})
-                                </option>
-                              ))}
-                            </select>
-
-                            <div className='flex items-center gap-1.5 shrink-0'>
-                              <span className='text-xs text-stone-500'>
-                                {t('seriesChaptersModal.startProductionModal.fromPage', 'Từ trang')}
-                              </span>
-                              <input
-                                type='number'
-                                min={minPage}
-                                max={maxPage}
-                                value={r.pageFrom}
-                                aria-label={t(
-                                  'common.modals.startProduction.lettererFromPageAria',
-                                  { index: index + 1 },
-                                )}
-                                onChange={(e) => {
-                                  const val = Number(e.target.value);
-                                  setLettererRanges((prev) =>
-                                    prev.map((item) =>
-                                      item.id === r.id ? { ...item, pageFrom: val } : item,
-                                    ),
-                                  );
-                                }}
-                                className='w-14 rounded-lg border border-stone-200 bg-white px-2 py-1.5 text-xs text-center font-mono font-bold'
-                              />
-                              <span className='text-xs text-stone-500'>
-                                {t('seriesChaptersModal.startProductionModal.toPage', 'Đến trang')}
-                              </span>
-                              <input
-                                type='number'
-                                min={minPage}
-                                max={maxPage}
-                                value={r.pageTo}
-                                aria-label={t('common.modals.startProduction.lettererToPageAria', {
-                                  index: index + 1,
-                                })}
-                                onChange={(e) => {
-                                  const val = Number(e.target.value);
-                                  setLettererRanges((prev) =>
-                                    prev.map((item) =>
-                                      item.id === r.id ? { ...item, pageTo: val } : item,
-                                    ),
-                                  );
-                                }}
-                                className='w-14 rounded-lg border border-stone-200 bg-white px-2 py-1.5 text-xs text-center font-mono font-bold'
-                              />
-                            </div>
-
-                            {lettererRanges.length > 1 && (
-                              <button
-                                type='button'
-                                onClick={() => handleRemoveLettererRange(r.id)}
-                                aria-label={t(
-                                  'common.modals.startProduction.removeLettererRangeAria',
-                                  { index: index + 1 },
-                                )}
-                                className='p-1.5 text-stone-400 hover:text-rose-600 transition-colors cursor-pointer'
-                              >
-                                <Trash2 className='w-4 h-4' />
-                              </button>
-                            )}
-                          </div>
-                        ))}
-
-                        <button
-                          type='button'
-                          onClick={handleAddLettererRange}
-                          data-testid='gate1-add-letterer-range-btn'
-                          className='text-xs font-bold text-[#EA580C] hover:text-[#C2410C] flex items-center gap-1 cursor-pointer'
-                        >
-                          <Plus className='w-3.5 h-3.5' />
-                          <span>
-                            {t(
-                              'seriesChaptersModal.startProductionModal.addRange',
-                              'Thêm dải trang',
-                            )}
-                          </span>
-                        </button>
-
-                        {lettererValidation.conflict && (
-                          <div
-                            role='alert'
-                            data-testid='gate1-letterer-conflict-alert'
-                            className='p-2.5 rounded-lg border border-rose-200 bg-rose-50 text-rose-800 text-xs flex items-center gap-2'
-                          >
-                            <AlertCircle className='w-4 h-4 text-rose-600 shrink-0' />
-                            <span>{lettererValidation.conflict}</span>
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </>
-                )}
-              </div>
+              {/* 3. ASG-09: chia việc theo mode */}
+              {pages.length > 0 && (
+                <Gate1SplitPlanner
+                  plan={plan}
+                  stages={stages}
+                  pageNumbers={pageNumbers}
+                  members={members}
+                  workload={workload}
+                />
+              )}
 
               {/* 5a. Q26: kịch bản đã có bản nộp mới hơn bản đang xem */}
               {outdated && (

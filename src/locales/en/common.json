@@ -393,15 +393,7 @@
     },
     "startProduction": {
       "loadError": "Failed to load Gate 1 check data",
-      "submitError": "Unable to start chapter production.",
-      "artistRangeAria": "Artist for page range {index}",
-      "fromPageRangeAria": "From page for range {index}",
-      "toPageRangeAria": "To page for range {index}",
-      "removeRangeAria": "Remove range {index}",
-      "lettererRangeAria": "Letterer for page range {index}",
-      "lettererFromPageAria": "Letterer from page for range {index}",
-      "lettererToPageAria": "Letterer to page for range {index}",
-      "removeLettererRangeAria": "Remove letterer range {index}"
+      "submitError": "Unable to start chapter production."
     },
     "previewLinks": {
       "toastCreatedTitle": "Preview link created",

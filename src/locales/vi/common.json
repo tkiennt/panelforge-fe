@@ -393,15 +393,7 @@
     },
     "startProduction": {
       "loadError": "Lỗi nạp dữ liệu kiểm tra Gate 1",
-      "submitError": "Không thể bắt đầu sản xuất chương.",
-      "artistRangeAria": "Artist dải trang {index}",
-      "fromPageRangeAria": "Từ trang dải {index}",
-      "toPageRangeAria": "Đến trang dải {index}",
-      "removeRangeAria": "Xóa dải {index}",
-      "lettererRangeAria": "Letterer dải trang {index}",
-      "lettererFromPageAria": "Letterer từ trang dải {index}",
-      "lettererToPageAria": "Letterer đến trang dải {index}",
-      "removeLettererRangeAria": "Xóa dải Letterer {index}"
+      "submitError": "Không thể bắt đầu sản xuất chương."
     },
     "previewLinks": {
       "toastCreatedTitle": "Đã tạo link xem thử",
