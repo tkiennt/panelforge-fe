@@ -428,16 +428,13 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
         }
       />
 
-      <div
-        className={cn(
-          'grid gap-4 lg:items-start',
-          railOpen && 'lg:grid-cols-[15rem_minmax(0,1fr)]',
-        )}
-      >
+      {/* Lucian #040: the rail column widens and narrows (lucian-040-chapter-rail.css) instead of snapping. */}
+      <div className='u040c-layout grid gap-4 lg:items-start' data-open={railOpen}>
         <aside
           id='chapter-rail-panel'
-          hidden={!railOpen}
-          className='min-w-0 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto'
+          inert={!railOpen}
+          aria-hidden={!railOpen || undefined}
+          className='u040c-aside min-w-0 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto'
         >
           {isErrorChapters ? (
             <InlineRetry
@@ -458,6 +455,7 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
               now={renderTime}
               onSelectInProgress={handleSelectCard}
               onSelectPublished={handleSelectPublished}
+              open={railOpen}
               className='max-lg:max-h-64 max-lg:overflow-y-auto'
             />
           )}
