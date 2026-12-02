@@ -12,7 +12,11 @@ import {
 } from '@/services/assignment.service';
 import { workspaceService } from '@/services/workspace.service';
 import { seriesService } from '@/services/series.service';
-import { eligibleAssignees } from '@/shared/lib/taskGridSelection';
+import {
+  eligibleAssignees,
+  initialDueDate,
+  seriesAssignableMembers,
+} from '@/shared/lib/taskGridSelection';
 import type { StageTaskDto, TaskGridDto } from '@/types/pipeline';
 import { taskGridQueryKey, workspaceMembersQueryKey } from './useChapterBoardTasks';
 
@@ -27,15 +31,8 @@ export interface TaskAssignFormProps {
   inline?: boolean;
 }
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 const inputClass =
   'h-9 w-full rounded-lg border border-stone-200 bg-white px-2 text-sm text-stone-900 focus-visible:outline-2 focus-visible:outline-orange-500 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100';
-
-function initialDueDate(grid: TaskGridDto, tasks: StageTaskDto[]): string {
-  const lotId = tasks.length === 1 ? tasks[0].lotId : null;
-  const lotDue = lotId ? grid.lots.find((l) => l.id === lotId)?.dueDate : null;
-  return (lotDue ?? new Date(Date.now() + 7 * DAY_MS).toISOString()).slice(0, 10);
-}
 
 /** Giao một hoặc nhiều ô của lưới công đoạn cho một người, gom theo công đoạn thành lô. */
 export const TaskAssignForm: React.FC<TaskAssignFormProps> = ({
@@ -61,25 +58,20 @@ export const TaskAssignForm: React.FC<TaskAssignFormProps> = ({
     [assignable],
   );
 
-  const { data: workspaceMembers = [] } = useQuery({
+  const { data: workspaceMembers = [], isSuccess: workspaceMembersLoaded } = useQuery({
     queryKey: workspaceMembersQueryKey(workspaceId),
     queryFn: () => workspaceService.getMembers(workspaceId),
     enabled: Boolean(workspaceId),
   });
-  const { data: seriesMembers = [] } = useQuery({
+  const { data: seriesMembers = [], isSuccess: seriesMembersLoaded } = useQuery({
     queryKey: ['series', seriesId, 'members'],
     queryFn: () => seriesService.getSeriesMembers(workspaceId, seriesId),
     enabled: Boolean(workspaceId && seriesId),
   });
-  /** Vai trong series quyết định ai làm được công đoạn; vai workspace (vd. Member) chỉ là dự phòng. */
-  const members = useMemo(() => {
-    const seriesRole = new Map(
-      seriesMembers
-        .filter((m) => !m.status || m.status.toLowerCase() === 'active')
-        .map((m) => [m.userId, m.seriesRole]),
-    );
-    return workspaceMembers.map((m) => ({ ...m, role: seriesRole.get(m.userId) ?? m.role }));
-  }, [workspaceMembers, seriesMembers]);
+  const members = useMemo(
+    () => seriesAssignableMembers(workspaceMembers, seriesMembers),
+    [workspaceMembers, seriesMembers],
+  );
   const { data: progress } = useQuery({
     queryKey: ['series', seriesId, 'progress'],
     queryFn: () => seriesService.getSeriesProgress(seriesId),
@@ -178,7 +170,7 @@ export const TaskAssignForm: React.FC<TaskAssignFormProps> = ({
         >
           {t('production.gridTab.assignToLabel')}
         </label>
-        {candidates.length === 0 && members.length > 0 ? (
+        {candidates.length === 0 && workspaceMembersLoaded && seriesMembersLoaded ? (
           <p className='text-xs font-medium text-rose-600 dark:text-rose-400'>
             {t('production.gridTab.noEligibleAssignee', { count: stageIds.length })}
           </p>

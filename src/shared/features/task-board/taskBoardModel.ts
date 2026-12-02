@@ -86,9 +86,16 @@ const ASSIGNABLE_STATUSES: readonly string[] = [
   'ReworkRequired',
 ];
 
-/** Ô lưới còn giao lại được: chưa nộp, chưa duyệt. Bài đã nộp phải chờ duyệt xong. */
+/**
+ * Ô lưới còn giao lại được: chưa nộp, chưa duyệt. Bài đã nộp phải chờ duyệt xong. Ô lỗi thời phải
+ * qua Impact Review trước, backend từ chối cả lô nếu có một ô như vậy.
+ */
 export function isAssignable(task: BoardTask): boolean {
-  return Boolean(task.gridTask) && ASSIGNABLE_STATUSES.includes(task.status);
+  return (
+    Boolean(task.gridTask) &&
+    !task.gridTask?.isInputOutdated &&
+    ASSIGNABLE_STATUSES.includes(task.status)
+  );
 }
 
 export function readBoardParams(

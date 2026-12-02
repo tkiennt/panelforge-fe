@@ -1,4 +1,4 @@
-import type { TaskGridDto } from '@/types/pipeline';
+import type { StageTaskDto, TaskGridDto } from '@/types/pipeline';
 import { canHoldStageRole } from '@/shared/features/pipeline-board/productionBoard.utils';
 import type { TaskStatus } from '@/shared/ui/dashboard/statusTokens';
 
@@ -177,4 +177,40 @@ export function eligibleAssignees<TMember extends AssignableMember>(
   return activeMembers.filter((member) =>
     matchedStages.every((stage) => canHoldStageRole(stage.allowedRole, member.role)),
   );
+}
+
+const isActive = (status?: string | null) => !status || status.toLowerCase() === 'active';
+
+/**
+ * Người nhận việc được của một series, khớp với backend: vai trò lấy theo series; người chưa có vai
+ * trong series chỉ nhận được nếu là Producer của Studio. Vai trò Workspace khác (Member, vai cũ)
+ * không đủ, backend sẽ từ chối.
+ */
+export function seriesAssignableMembers<TMember extends AssignableMember & { userId: string }>(
+  workspaceMembers: TMember[],
+  seriesMembers: { userId: string; seriesRole: string; status?: string | null }[],
+): TMember[] {
+  const seriesRole = new Map(
+    seriesMembers.filter((m) => isActive(m.status)).map((m) => [m.userId, m.seriesRole]),
+  );
+  return workspaceMembers.flatMap((member) => {
+    const role =
+      seriesRole.get(member.userId) ??
+      (String(member.role ?? '').toUpperCase() === 'PRODUCER' ? member.role : null);
+    return role ? [{ ...member, role }] : [];
+  });
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+const localDate = (date: Date) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+
+/** Hạn mặc định theo ngày địa phương: hạn chung của các lô đang giữ ô, không có thì 7 ngày nữa. */
+export function initialDueDate(grid: TaskGridDto, tasks: StageTaskDto[], now = Date.now()): string {
+  const lotDues = new Set(
+    tasks.map((task) => grid.lots.find((l) => l.id === task.lotId)?.dueDate ?? null),
+  );
+  const [shared] = lotDues;
+  return localDate(new Date(lotDues.size === 1 && shared ? shared : now + 7 * DAY_MS));
 }
