@@ -80,6 +80,8 @@ export const SeriesPipelineModal: React.FC<SeriesPipelineModalProps> = ({
   const [isEnabled, setIsEnabled] = useState(true);
   const [stageTrack, setStageTrack] = useState<string>('');
   const [editingStageInitialOrTerminal, setEditingStageInitialOrTerminal] = useState(false);
+  // BR-34 / quyết định 29/11: Pencil luôn có cổng Editor duyệt, BE cũng ép như vậy.
+  const pencilGateLocked = stageSlug.trim().toLowerCase() === 'pencil';
   const [showAddForm, setShowAddForm] = useState(false);
 
   const fetchPipeline = async () => {
@@ -232,7 +234,7 @@ export const SeriesPipelineModal: React.FC<SeriesPipelineModalProps> = ({
           name: stageName.trim(),
           colorCode: stageColor || null,
           allowedRole: (stageRole as PipelineRole) || null,
-          isApprovalGate,
+          isApprovalGate: isApprovalGate || pencilGateLocked,
           estimatedDurationDays: typeof estimatedDuration === 'number' ? estimatedDuration : null,
           isEnabled,
           track: stageTrack,
@@ -256,7 +258,7 @@ export const SeriesPipelineModal: React.FC<SeriesPipelineModalProps> = ({
           slug: stageSlug.trim() || undefined,
           colorCode: stageColor || undefined,
           allowedRole: (stageRole as PipelineRole) || undefined,
-          isApprovalGate,
+          isApprovalGate: isApprovalGate || pencilGateLocked,
           estimatedDurationDays:
             typeof estimatedDuration === 'number' ? estimatedDuration : undefined,
         };
@@ -606,20 +608,29 @@ export const SeriesPipelineModal: React.FC<SeriesPipelineModalProps> = ({
                     />
                   </div>
 
-                  <div className='flex items-center gap-2 pt-5'>
-                    <input
-                      type='checkbox'
-                      id='isApprovalGate'
-                      checked={isApprovalGate}
-                      onChange={(e) => setIsApprovalGate(e.target.checked)}
-                      className='w-4 h-4 accent-[#F97316] cursor-pointer'
-                    />
-                    <label
-                      htmlFor='isApprovalGate'
-                      className='font-bold text-[#171717] cursor-pointer select-none'
-                    >
-                      {t('producer.seriesPipelineModal.approvalGateLabel')}
-                    </label>
+                  <div className='pt-5'>
+                    <div className='flex items-center gap-2'>
+                      <input
+                        type='checkbox'
+                        id='isApprovalGate'
+                        checked={isApprovalGate || pencilGateLocked}
+                        disabled={pencilGateLocked}
+                        aria-describedby={pencilGateLocked ? 'pencilGateLockedHint' : undefined}
+                        onChange={(e) => setIsApprovalGate(e.target.checked)}
+                        className='w-4 h-4 accent-[#F97316] cursor-pointer disabled:cursor-not-allowed'
+                      />
+                      <label
+                        htmlFor='isApprovalGate'
+                        className='font-bold text-[#171717] cursor-pointer select-none'
+                      >
+                        {t('producer.seriesPipelineModal.approvalGateLabel')}
+                      </label>
+                    </div>
+                    {pencilGateLocked && (
+                      <p id='pencilGateLockedHint' className='mt-1 text-xs text-stone-500'>
+                        {t('producer.seriesPipelineModal.pencilGateLocked')}
+                      </p>
+                    )}
                   </div>
 
                   {isEditing && (
