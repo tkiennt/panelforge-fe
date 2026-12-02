@@ -285,10 +285,9 @@ describe('SeriesOverviewView.test.tsx', () => {
     expect(inProgressKpi).not.toHaveTextContent('Thử lại');
     expect(inProgressKpi).toHaveTextContent('2');
 
-    // KPI Yêu cầu sửa đang mở vẫn hiển thị đúng số liệu từ reviewStats
-    const openCrKpi = screen.getByTestId('kpi-open-cr');
-    expect(openCrKpi).not.toHaveTextContent('Thử lại');
-    expect(openCrKpi).toHaveTextContent('4');
+    // KPI dựa trên tiến độ báo lỗi riêng, KPI khác vẫn đọc được
+    expect(screen.getByTestId('kpi-overdue')).toHaveTextContent('Thử lại');
+    expect(screen.getByTestId('kpi-waiting-review')).toHaveTextContent('—');
 
     // Bảng Các chương đang làm vẫn hiển thị các hàng chương
     expect(screen.getByTestId('chapter-row-chap-2')).toBeInTheDocument();
@@ -310,15 +309,9 @@ describe('SeriesOverviewView.test.tsx', () => {
       expect(screen.getByText('Thần Thoại Kiếm Khách')).toBeInTheDocument();
     });
 
-    // KPI Yêu cầu sửa đang mở hiển thị lỗi kèm nút thử lại
-    const openCrKpi = screen.getByTestId('kpi-open-cr');
-    expect(openCrKpi).toHaveTextContent('Thử lại');
-    expect(openCrKpi.querySelector('.tabular-nums')).toBeNull();
-
-    // KPI Trang xong không hiện "Chưa có chương đang sản xuất"
-    const pagesDoneKpi = screen.getByTestId('kpi-pages-done');
-    expect(pagesDoneKpi.textContent).not.toContain('Chưa có chương đang sản xuất');
-    expect(pagesDoneKpi).toHaveTextContent('Thử lại');
+    // KPI việc trễ/chờ duyệt lấy từ tiến độ nên không bị lỗi thống kê duyệt kéo theo
+    expect(screen.getByTestId('kpi-overdue')).not.toHaveTextContent('Thử lại');
+    expect(screen.getByTestId('kpi-waiting-review')).not.toHaveTextContent('—');
 
     // Bảng có nút thử lại
     expect(screen.getByTestId('table-review-stats-error')).toBeInTheDocument();

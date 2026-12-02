@@ -1012,8 +1012,6 @@ export const StudioOverviewView: React.FC = () => {
                   <ProducerStudioOverview
                     key={workspaceId || activeWorkspace?.id || ''}
                     workspaceId={activeWorkspace?.id || workspaceId || ''}
-                    storageUsed={storageUsed}
-                    storageQuota={storageQuota}
                     workspaceUsage={workspaceUsage}
                     isPendingUsage={isPendingUsage}
                     isErrorUsage={isErrorUsage}

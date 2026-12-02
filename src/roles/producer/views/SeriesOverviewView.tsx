@@ -18,7 +18,6 @@ import { BarChart, type BarChartDatum } from '@/shared/ui/dashboard/BarChart';
 import { HBarList } from '@/shared/ui/dashboard/HBarList';
 import { StageStackBar } from '@/shared/ui/dashboard/StageStackBar';
 import { StageLegend } from '@/shared/ui/dashboard/StageLegend';
-import { ProgressRing } from '@/shared/ui/dashboard/ProgressRing';
 import { MiniBars } from '@/shared/ui/dashboard/MiniBars';
 import { formatDate } from '@/shared/ui/dashboard/format';
 import { toneTokens } from '@/shared/ui/dashboard/statusTokens';
@@ -48,8 +47,6 @@ import {
 import {
   calculateInProgressKpi,
   selectPagesDoneChapter,
-  calculatePagesDoneKpi,
-  calculateOpenCrKpi,
   calculateReaderKpi,
   getRecentPublishedChaptersForChart,
   formatReadingDirection,
@@ -60,6 +57,8 @@ import {
   buildSeriesTodos,
   isDueDatePassed,
 } from '../lib/seriesOverview';
+import { computeAttentionKpis } from '../lib/studioOverview';
+import { cn } from '@/lib/utils';
 import { CreateChapterModal } from '../modals/CreateChapterModal';
 import { InlineRetry } from '@/shared/features/needs-you/InlineRetry';
 import { NeedsYouPanel, type NeedsYouSourceError } from '@/shared/features/needs-you/NeedsYouPanel';
@@ -373,14 +372,9 @@ export const SeriesOverviewView: React.FC = () => {
   // KPI Calculations
   const inProgressKpi = useMemo(() => calculateInProgressKpi(overviewChapters), [overviewChapters]);
 
-  const pagesDoneKpi = useMemo(
-    () => calculatePagesDoneKpi(targetChapter, taskGrid),
-    [targetChapter, taskGrid],
-  );
-
-  const openCrKpi = useMemo(
-    () => calculateOpenCrKpi(overviewChapters, disputedCrCount),
-    [overviewChapters, disputedCrCount],
+  const attention = useMemo(
+    () => computeAttentionKpis([progress], overviewChapters, new Date(renderTime)),
+    [progress, overviewChapters, renderTime],
   );
 
   const seriesReaderStats = useMemo(() => {
@@ -595,7 +589,6 @@ export const SeriesOverviewView: React.FC = () => {
 
   const reviewDataReady =
     !isPendingChapters && !isErrorChapters && !isPendingReviewStats && !isErrorReviewStats;
-  const showPagesDoneKpi = !reviewDataReady || Boolean(targetChapter);
 
   if (isPendingSeries) {
     return (
@@ -667,6 +660,60 @@ export const SeriesOverviewView: React.FC = () => {
 
       {/* KPI Row */}
       <KpiRow>
+        <KpiCard
+          data-testid='kpi-overdue'
+          label={tStudio('producerStudioOverview.kpi.overdue')}
+          value={
+            isErrorProgress ? (
+              <InlineRetry onRetry={() => void refetchProgress()} />
+            ) : isPendingProgress ? (
+              '…'
+            ) : (
+              <span className={cn(attention.overdueTasks > 0 && toneTokens.bad.text)}>
+                {attention.overdueTasks}
+              </span>
+            )
+          }
+          subLine={
+            !isPendingProgress && attention.overdueCr > 0
+              ? tStudio('producerStudioOverview.kpi.overdueCr', { count: attention.overdueCr })
+              : tStudio('producerStudioOverview.kpi.overdueSub')
+          }
+          subLineTone={!isPendingProgress && attention.overdueCr > 0 ? 'bad' : undefined}
+          onClick={() => navigate(buildSeriesWorkBoardUrl(workspaceId, seriesId))}
+        />
+
+        <KpiCard
+          data-testid='kpi-waiting-review'
+          label={tStudio('producerStudioOverview.kpi.waitingReview')}
+          value={isErrorProgress ? '—' : isPendingProgress ? '…' : attention.waitingReview}
+          subLine={tStudio('producerStudioOverview.kpi.waitingReviewSub')}
+          onClick={() => navigate(buildSeriesWorkBoardUrl(workspaceId, seriesId))}
+        />
+
+        <KpiCard
+          data-testid='kpi-due-soon'
+          label={tStudio('producerStudioOverview.kpi.dueSoon')}
+          value={
+            isErrorChapters ? (
+              '—'
+            ) : isPendingChapters ? (
+              '…'
+            ) : (
+              <span className={cn(attention.dueSoon > 0 && toneTokens.warn.text)}>
+                {attention.dueSoon}
+              </span>
+            )
+          }
+          subLine={
+            !isPendingChapters && attention.noDue > 0
+              ? tStudio('producerStudioOverview.kpi.noDue', { count: attention.noDue })
+              : tStudio('producerStudioOverview.kpi.dueSoonSub')
+          }
+          subLineTone={!isPendingChapters && attention.noDue > 0 ? 'warn' : undefined}
+          onClick={() => navigate(`/workspaces/${workspaceId}/schedule`)}
+        />
+
         {/* KPI 1: Chương đang làm */}
         <KpiCard
           data-testid='kpi-in-progress'
@@ -697,104 +744,6 @@ export const SeriesOverviewView: React.FC = () => {
               />
             ) : undefined
           }
-        />
-
-        {/* KPI 2: Trang xong · Ch.n — ẩn khi không có chương đang sản xuất */}
-        {showPagesDoneKpi && (
-          <KpiCard
-            data-testid='kpi-pages-done'
-            label={
-              targetChapter
-                ? t(
-                    'producerOverview.kpi.pagesDone',
-                    { number: targetChapter.chapter.chapterNumber },
-                    `Trang xong · Ch.${targetChapter.chapter.chapterNumber}`,
-                  )
-                : t('producerOverview.kpi.pagesDoneNoChapter', 'Trang xong')
-            }
-            value={
-              isErrorChapters ? (
-                <InlineRetry onRetry={() => void refetchChapters()} />
-              ) : isErrorReviewStats ? (
-                <InlineRetry onRetry={() => void refetchReviewStats()} />
-              ) : isPendingChapters || isPendingReviewStats ? (
-                '…'
-              ) : !targetChapter ? (
-                '—'
-              ) : isErrorTaskGrid ? (
-                <InlineRetry onRetry={() => void refetchTaskGrid()} />
-              ) : isPendingTaskGrid ? (
-                '…'
-              ) : pagesDoneKpi.donePages != null ? (
-                pagesDoneKpi.donePages
-              ) : (
-                '—'
-              )
-            }
-            subValue={
-              targetChapter && !isErrorTaskGrid && pagesDoneKpi.totalPages != null
-                ? `/ ${pagesDoneKpi.totalPages}`
-                : undefined
-            }
-            subLine={
-              !isPendingChapters &&
-              !isErrorChapters &&
-              !isPendingReviewStats &&
-              !isErrorReviewStats &&
-              !targetChapter
-                ? t('producerOverview.kpi.noChapterInProd', 'Chưa có chương đang sản xuất')
-                : undefined
-            }
-            visual={
-              targetChapter && !isErrorTaskGrid && pagesDoneKpi.percent != null ? (
-                <span className='relative inline-flex shrink-0 items-center justify-center'>
-                  <ProgressRing
-                    value={pagesDoneKpi.percent}
-                    tone='ok'
-                    label={t('producerOverview.kpi.pagesDonePercent', {
-                      percent: pagesDoneKpi.percent,
-                    })}
-                  />
-                  <span className='absolute text-xs font-semibold tabular-nums text-emerald-700 dark:text-emerald-300'>
-                    {pagesDoneKpi.percent}%
-                  </span>
-                </span>
-              ) : undefined
-            }
-          />
-        )}
-
-        {/* KPI 3: Yêu cầu sửa đang mở */}
-        <KpiCard
-          data-testid='kpi-open-cr'
-          label={t('producerOverview.kpi.openCr', 'Yêu cầu sửa đang mở')}
-          value={
-            isErrorChapters ? (
-              <InlineRetry onRetry={() => void refetchChapters()} />
-            ) : isErrorReviewStats ? (
-              <InlineRetry onRetry={() => void refetchReviewStats()} />
-            ) : isPendingChapters || isPendingReviewStats ? (
-              '…'
-            ) : openCrKpi.openCount != null ? (
-              <span className={openCrKpi.openCount > 0 ? 'text-rose-600 dark:text-rose-400' : ''}>
-                {openCrKpi.openCount}
-              </span>
-            ) : (
-              '—'
-            )
-          }
-          subLine={
-            !isErrorChapters && !isErrorReviewStats && openCrKpi.hasDisputedData
-              ? openCrKpi.disputedCount && openCrKpi.disputedCount > 0
-                ? t(
-                    'producerOverview.kpi.crDisputed',
-                    { count: openCrKpi.disputedCount },
-                    `${openCrKpi.disputedCount} đang tranh luận`,
-                  )
-                : t('producerOverview.kpi.crNoDispute', 'Không có tranh luận')
-              : undefined
-          }
-          subLineTone={openCrKpi.disputedCount && openCrKpi.disputedCount > 0 ? 'bad' : undefined}
         />
 
         {/* KPI 4: Lượt đọc · Ch.n — chỉ khi đã có chương phát hành */}
@@ -1076,14 +1025,13 @@ export const SeriesOverviewView: React.FC = () => {
                             : t('producerOverview.table.waitPostPending', 'Chờ bạn chốt');
                         }
                       } else if (c.phase === 'production' && c.reviewStats) {
-                        waitText = t(
-                          'producerOverview.table.waitProdReview',
-                          {
-                            cr: c.reviewStats.openChangeRequests,
-                            review: c.reviewStats.waitingReview,
-                          },
-                          `${c.reviewStats.openChangeRequests} yêu cầu sửa · ${c.reviewStats.waitingReview} việc chờ duyệt`,
-                        );
+                        // Chỉ nêu phần khác 0; cả hai bằng 0 thì ô để trống thay vì lặp "0 … · 0 …".
+                        const { openChangeRequests: cr, waitingReview: review } = c.reviewStats;
+                        const parts = [
+                          cr > 0 && t('producerOverview.table.waitCr', { count: cr }),
+                          review > 0 && t('producerOverview.table.waitReview', { count: review }),
+                        ].filter(Boolean);
+                        waitText = parts.length > 0 ? parts.join(' · ') : '';
                       } else if (c.phase === 'preProduction') {
                         waitText = '—';
                       }
@@ -1096,12 +1044,11 @@ export const SeriesOverviewView: React.FC = () => {
                           { count: overdueCount },
                           `${overdueCount} việc trễ`,
                         );
-                        waitText = waitText !== '—' ? `${waitText} · ${overdueStr}` : overdueStr;
+                        waitText =
+                          waitText && waitText !== '—' ? `${waitText} · ${overdueStr}` : overdueStr;
                       }
 
-                      const dueDateStr = c.targetReleaseDate
-                        ? formatDate(c.targetReleaseDate)
-                        : '—';
+                      const progressPercent = Math.round((c.prog[0] + c.prog[1] + c.prog[2]) / 3);
                       const isOverdue = isDueDatePassed(c.targetReleaseDate, renderTime);
 
                       const handleRowClick = () => {
@@ -1125,7 +1072,8 @@ export const SeriesOverviewView: React.FC = () => {
                               }}
                               className='font-semibold text-stone-900 dark:text-stone-100 hover:text-accent focus-ring rounded transition-colors inline-block'
                             >
-                              Ch.{c.chapter.chapterNumber} · {c.chapter.title}
+                              Ch.{c.chapter.chapterNumber}
+                              {c.chapter.title ? ` · ${c.chapter.title}` : ''}
                             </Link>
                             <div className='text-stone-500 dark:text-stone-400'>
                               {c.pageCount > 0
@@ -1173,7 +1121,12 @@ export const SeriesOverviewView: React.FC = () => {
                               ) : c.phase === 'production' && !c.progress ? (
                                 <span className='text-stone-400'>—</span>
                               ) : (
-                                <PhaseBar phases={c.prog} />
+                                <div className='flex items-center gap-2'>
+                                  <PhaseBar phases={c.prog} className='flex-1' />
+                                  <span className='w-9 shrink-0 text-right text-xs font-medium tabular-nums text-stone-600 dark:text-stone-300'>
+                                    {progressPercent}%
+                                  </span>
+                                </div>
                               )}
                             </div>
                           </td>
@@ -1186,7 +1139,23 @@ export const SeriesOverviewView: React.FC = () => {
                             }`}
                             title={isOverdue ? t('producerOverview.table.overdueDue') : undefined}
                           >
-                            {dueDateStr}
+                            {c.targetReleaseDate ? (
+                              formatDate(c.targetReleaseDate)
+                            ) : (
+                              <button
+                                type='button'
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  navigate(`/workspaces/${workspaceId}/schedule`);
+                                }}
+                                className={cn(
+                                  'cursor-pointer whitespace-nowrap rounded font-medium underline-offset-2 hover:underline focus-ring',
+                                  toneTokens.warn.text,
+                                )}
+                              >
+                                {t('producerOverview.table.noDue')}
+                              </button>
+                            )}
                           </td>
                         </tr>
                       );
@@ -1247,7 +1216,8 @@ export const SeriesOverviewView: React.FC = () => {
                           return (
                             <tr key={c.chapter.id} className='py-2'>
                               <td className='py-2 font-medium text-stone-800 dark:text-stone-200'>
-                                Ch.{c.chapter.chapterNumber} · {c.chapter.title}
+                                Ch.{c.chapter.chapterNumber}
+                                {c.chapter.title ? ` · ${c.chapter.title}` : ''}
                               </td>
                               <td className='py-2 text-stone-500 dark:text-stone-400'>
                                 {relDate

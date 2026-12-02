@@ -11,10 +11,10 @@ import { KpiRow } from '@/shared/ui/dashboard/KpiRow';
 import { KpiCard } from '@/shared/ui/dashboard/KpiCard';
 import { Panel } from '@/shared/ui/dashboard/Panel';
 import { PhaseBar } from '@/shared/ui/dashboard/PhaseBar';
-import { ProgressRing } from '@/shared/ui/dashboard/ProgressRing';
 import { StageStackBar } from '@/shared/ui/dashboard/StageStackBar';
 import { StageLegend } from '@/shared/ui/dashboard/StageLegend';
 import { toneTokens } from '@/shared/ui/dashboard/statusTokens';
+import { cn } from '@/lib/utils';
 import { getSeriesToken } from '@/roles/producer/lib/seriesTokens';
 import { seriesService, type SeriesDto } from '@/services/series.service';
 import {
@@ -34,6 +34,7 @@ import {
   buildStudioTodos,
   calculateStudioTotals,
   countTaskGridStages,
+  computeAttentionKpis,
   sumStageCounts,
   findSingleHighestFixChapter,
   type StudioTodoItem,
@@ -48,7 +49,7 @@ import {
 } from '@/shared/views/studio-overview/SeriesFilterBar';
 import { SeriesOptionsMenu } from '@/shared/views/studio-overview/SeriesCardItem';
 import { StudioUsageChips } from '@/shared/views/studio-overview/StudioUsageChips';
-import { formatBytes, formatReadingDirection } from '@/shared/views/studio-overview/formatters';
+import { formatReadingDirection } from '@/shared/views/studio-overview/formatters';
 import { useToast } from '@/shared/context/ToastContext';
 import { parseScheduleDate } from '@/shared/lib/schedule';
 import { InlineRetry } from '@/shared/features/needs-you/InlineRetry';
@@ -63,8 +64,6 @@ const SERIES_VIEW_STORAGE_KEY = 'pf.studioSeriesView';
 
 export interface ProducerStudioOverviewProps {
   workspaceId: string;
-  storageUsed?: number;
-  storageQuota?: number;
   workspaceUsage?: WorkspaceUsageDto | null;
   isPendingUsage?: boolean;
   isErrorUsage?: boolean;
@@ -84,8 +83,6 @@ export interface ProducerStudioOverviewProps {
 
 export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
   workspaceId,
-  storageUsed,
-  storageQuota,
   workspaceUsage: initialUsage,
   isPendingUsage = false,
   isErrorUsage: initialErrorUsage,
@@ -415,17 +412,6 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
     return sum;
   }, [progressQueries]);
 
-  const overdueCrCount = useMemo(() => {
-    if (progressQueries.some((pq) => pq.isPending || pq.isError)) return null;
-    let sum: number | null = null;
-    for (const pq of progressQueries) {
-      for (const ch of pq.data?.chapters ?? []) {
-        if (ch.overdueChangeRequests != null) sum = (sum ?? 0) + ch.overdueChangeRequests;
-      }
-    }
-    return sum;
-  }, [progressQueries]);
-
   const hasOverdueError = useMemo(() => {
     return progressQueries.some((pq) => pq.isError);
   }, [progressQueries]);
@@ -676,23 +662,17 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
     studioTotals.postProductionCount ?? 0,
   ];
 
-  const storageMeter = workspaceUsage?.storage;
-  const storageUnlimited = storageMeter
-    ? storageMeter.isUnlimited
-    : storageQuota !== undefined && storageQuota <= 0;
-  const storageUsedBytes = storageMeter?.used ?? storageUsed;
-  const storageQuotaBytes = storageMeter?.quota ?? storageQuota;
-  const storagePercent =
-    !storageUnlimited && storageUsedBytes !== undefined && storageQuotaBytes
-      ? (storageMeter?.percentUsed ?? (storageUsedBytes / storageQuotaBytes) * 100)
-      : null;
-  const hasStorageSource = storageMeter !== undefined || storageUsed !== undefined;
-  const storageTone =
-    storagePercent !== null && storagePercent >= 95
-      ? 'bad'
-      : storagePercent !== null && storagePercent >= 80
-        ? 'warn'
-        : 'brand';
+  const attention = useMemo(
+    () =>
+      computeAttentionKpis(
+        progressQueries.map((q) => q.data),
+        [...seriesDataMap.values()].flatMap((d) => d.chapters),
+      ),
+    [progressQueries, seriesDataMap],
+  );
+  const progressReady = !progressQueries.some((q) => q.isPending || q.isError);
+  const attentionValue = (count: number) =>
+    hasOverdueError ? '—' : progressReady ? numberFmt.format(count) : '…';
 
   const subtitleParts = t('producerStudioOverview.header.subtitle', {
     count: '\u0000',
@@ -801,6 +781,52 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
 
       <KpiRow>
         <KpiCard
+          data-testid='kpi-overdue-studio'
+          label={t('producerStudioOverview.kpi.overdue')}
+          value={
+            <span
+              className={cn(progressReady && attention.overdueTasks > 0 && toneTokens.bad.text)}
+            >
+              {attentionValue(attention.overdueTasks)}
+            </span>
+          }
+          subLine={
+            progressReady && attention.overdueCr > 0
+              ? t('producerStudioOverview.kpi.overdueCr', {
+                  count: numberFmt.format(attention.overdueCr),
+                })
+              : t('producerStudioOverview.kpi.overdueSub')
+          }
+          subLineTone={progressReady && attention.overdueCr > 0 ? 'bad' : undefined}
+          onClick={() => navigate(`/workspaces/${workspaceId}/board`)}
+        />
+
+        <KpiCard
+          data-testid='kpi-waiting-review-studio'
+          label={t('producerStudioOverview.kpi.waitingReview')}
+          value={attentionValue(attention.waitingReview)}
+          subLine={t('producerStudioOverview.kpi.waitingReviewSub')}
+          onClick={() => navigate(`/workspaces/${workspaceId}/board`)}
+        />
+
+        <KpiCard
+          data-testid='kpi-due-soon-studio'
+          label={t('producerStudioOverview.kpi.dueSoon')}
+          value={
+            <span className={cn(totalsReady && attention.dueSoon > 0 && toneTokens.warn.text)}>
+              {kpiValue(attention.dueSoon)}
+            </span>
+          }
+          subLine={
+            totalsReady && attention.noDue > 0
+              ? t('producerStudioOverview.kpi.noDue', { count: numberFmt.format(attention.noDue) })
+              : t('producerStudioOverview.kpi.dueSoonSub')
+          }
+          subLineTone={totalsReady && attention.noDue > 0 ? 'warn' : undefined}
+          onClick={() => navigate(`/workspaces/${workspaceId}/schedule`)}
+        />
+
+        <KpiCard
           data-testid='kpi-in-progress-studio'
           label={t('producerStudioOverview.kpi.inProgress')}
           value={kpiValue(studioTotals.inProgressCount)}
@@ -820,68 +846,6 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
             ) : undefined
           }
         />
-
-        <KpiCard
-          data-testid='kpi-open-cr-studio'
-          label={t('producerStudioOverview.kpi.openCr')}
-          value={kpiValue(studioTotals.openCrCount)}
-          subLine={
-            kpiError ??
-            (totalsReady && overdueCrCount !== null && overdueCrCount > 0 ? (
-              <span className='inline-flex items-center gap-1.5 text-rose-700 dark:text-rose-300 font-medium'>
-                <span className={`size-2 rounded-full ${toneTokens.bad.dot}`} aria-hidden='true' />
-                {t('producerStudioOverview.kpi.openCrOverdue', {
-                  count: numberFmt.format(overdueCrCount),
-                })}
-              </span>
-            ) : undefined)
-          }
-        />
-
-        {(hasStorageSource || isPendingUsage || isErrorUsage) && (
-          <KpiCard
-            data-testid='kpi-storage-studio'
-            label={t('producerStudioOverview.kpi.storage')}
-            value={
-              isErrorUsage
-                ? '—'
-                : isPendingUsage && !storageMeter
-                  ? '…'
-                  : storagePercent !== null
-                    ? `${numberFmt.format(Math.round(storagePercent))}%`
-                    : formatBytes(storageUsedBytes)
-            }
-            visual={
-              !isErrorUsage && storagePercent !== null ? (
-                <ProgressRing
-                  value={storagePercent}
-                  tone={storageTone}
-                  label={t('producerStudioOverview.kpi.storage')}
-                />
-              ) : undefined
-            }
-            subLine={
-              isErrorUsage ? (
-                onRetryUsage ? (
-                  <InlineRetry
-                    message={t('producerStudioOverview.kpi.storageError')}
-                    retryLabel={retryLabel}
-                    onRetry={onRetryUsage}
-                  />
-                ) : (
-                  t('producerStudioOverview.kpi.storageError')
-                )
-              ) : isPendingUsage && !storageMeter ? undefined : storageUnlimited ? (
-                t('producerStudioOverview.kpi.storageUnlimited')
-              ) : (
-                t('producerStudioOverview.kpi.storageUsed', {
-                  used: formatBytes(storageUsedBytes),
-                  quota: formatBytes(storageQuotaBytes),
-                })
-              )
-            }
-          />
-        )}
       </KpiRow>
 
       <div className='grid grid-cols-1 lg:grid-cols-12 gap-4 items-start'>

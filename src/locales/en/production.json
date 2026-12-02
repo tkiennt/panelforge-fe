@@ -3602,6 +3602,9 @@
       "openStageGrid": "Open the {stage} stage grid"
     },
     "table": {
+      "waitCr": "{count} change requests",
+      "waitReview": "{count} waiting for review",
+      "noDue": "No due date",
       "colChapter": "Chapter",
       "colPhase": "Phase",
       "colProgress": "Progress",

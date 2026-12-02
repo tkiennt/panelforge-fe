@@ -4,6 +4,7 @@ import {
   calculateStudioTotals,
   countTaskGridStages,
   sumStageCounts,
+  computeAttentionKpis,
   findSingleHighestFixChapter,
   formatWorkspaceRole,
   isMemberPending,
@@ -470,6 +471,38 @@ describe('studioOverview.ts', () => {
       expect(totals.missingSeriesCount).toBe(0);
       expect(totals.inProgressCount).toBe(2);
       expect(totals.openCrCount).toBeNull();
+    });
+  });
+
+  describe('computeAttentionKpis', () => {
+    it('cộng việc trễ, chờ duyệt, chương sắp đến hạn và chưa đặt hạn; bỏ chương đã phát hành', () => {
+      const now = new Date('2026-12-02T09:00:00');
+      const chap = (phase: string, due: string | null) =>
+        ({ phase, targetReleaseDate: due, chapter: { targetReleaseDate: due } }) as never;
+      const progress = [
+        {
+          chapters: [
+            { overdueAssignments: 2, overdueChangeRequests: 1 },
+            { overdueAssignments: 1 },
+          ],
+          workload: [{ waitingReview: 3 }, { waitingReview: 1 }],
+        },
+        undefined,
+      ] as never;
+
+      expect(
+        computeAttentionKpis(
+          progress,
+          [
+            chap('production', '2026-12-05'),
+            chap('production', '2026-12-20'),
+            chap('preProduction', null),
+            chap('published', null),
+            chap('postProduction', '2026-12-01'),
+          ],
+          now,
+        ),
+      ).toEqual({ overdueTasks: 3, overdueCr: 1, waitingReview: 4, dueSoon: 1, noDue: 1 });
     });
   });
 

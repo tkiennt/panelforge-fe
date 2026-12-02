@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueries, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
 import { UserPlus, Trash2 } from 'lucide-react';
 import { PageHeader } from '@/shared/ui/Surface';
 import { Panel } from '@/shared/ui/dashboard/Panel';
@@ -308,7 +309,9 @@ export const StudioMembersView: React.FC = () => {
           label={t('producer.members.kpiOverdue', 'Việc trễ')}
           value={
             kpiData.totalOverdue !== null ? (
-              <span className='text-rose-600 dark:text-rose-400'>{kpiData.totalOverdue}</span>
+              <span className={cn(kpiData.totalOverdue > 0 && 'text-rose-600 dark:text-rose-400')}>
+                {kpiData.totalOverdue}
+              </span>
             ) : (
               '—'
             )
@@ -324,7 +327,9 @@ export const StudioMembersView: React.FC = () => {
                   )
                 : undefined
           }
-          subLineTone={hasProgressError ? 'warn' : 'bad'}
+          subLineTone={
+            hasProgressError ? 'warn' : (kpiData.overdueCount ?? 0) > 0 ? 'bad' : undefined
+          }
         />
 
         {/* Thẻ 4: Quá tải */}

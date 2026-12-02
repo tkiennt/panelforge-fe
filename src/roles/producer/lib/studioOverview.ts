@@ -1,5 +1,6 @@
 import type { ChapterReadinessDto } from '@/services/chapter.service';
-import type { SeriesDto } from '@/services/series.service';
+import type { SeriesDto, SeriesProgressDto } from '@/services/series.service';
+import { isChapterDueSoon, parseScheduleDate } from '@/shared/lib/schedule';
 import type { TaskGridDto } from '@/types/pipeline';
 import type { WorkspaceMemberDto, WorkspaceUsageDto } from '@/services/workspace.service';
 import { isReadyForSignOff } from '@/shared/lib/productionPhase';
@@ -295,6 +296,46 @@ export interface StudioTotals {
   postProductionCount: number | null;
   openCrCount: number | null;
   missingSeriesCount: number;
+}
+
+export interface AttentionKpis {
+  overdueTasks: number;
+  overdueCr: number;
+  waitingReview: number;
+  dueSoon: number;
+  noDue: number;
+}
+
+/**
+ * Các số cần Producer ra quyết định: việc trễ hạn, việc chờ duyệt, chương sắp đến hạn (≤ 7 ngày)
+ * và chương chưa đặt hạn. Chương đã phát hành không tính.
+ */
+export function computeAttentionKpis(
+  progress: (SeriesProgressDto | undefined)[],
+  chapters: ProducerChapterInfo[],
+  now: Date = new Date(),
+): AttentionKpis {
+  const kpis: AttentionKpis = {
+    overdueTasks: 0,
+    overdueCr: 0,
+    waitingReview: 0,
+    dueSoon: 0,
+    noDue: 0,
+  };
+  for (const p of progress) {
+    for (const ch of p?.chapters ?? []) {
+      kpis.overdueTasks += ch.overdueAssignments ?? 0;
+      kpis.overdueCr += ch.overdueChangeRequests ?? 0;
+    }
+    for (const w of p?.workload ?? []) kpis.waitingReview += w.waitingReview ?? 0;
+  }
+  for (const c of chapters) {
+    if (c.phase === 'published') continue;
+    const due = parseScheduleDate(c.targetReleaseDate ?? c.chapter.targetReleaseDate);
+    if (!due) kpis.noDue++;
+    else if (isChapterDueSoon(due, now)) kpis.dueSoon++;
+  }
+  return kpis;
 }
 
 export function calculateStudioTotals(seriesDataList: SeriesDataStatus[]): StudioTotals {

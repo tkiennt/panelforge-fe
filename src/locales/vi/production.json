@@ -3602,6 +3602,9 @@
       "openStageGrid": "Mở lưới công đoạn {stage}"
     },
     "table": {
+      "waitCr": "{count} yêu cầu sửa",
+      "waitReview": "{count} việc chờ duyệt",
+      "noDue": "Chưa đặt hạn",
       "colChapter": "Chương",
       "colPhase": "Giai đoạn",
       "colProgress": "Tiến độ",
