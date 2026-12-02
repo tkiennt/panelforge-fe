@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react';
 import { TransformWrapper, TransformComponent } from 'react-zoom-pan-pinch';
 import {
   X,
@@ -21,7 +21,7 @@ import {
   PublicPageReadDto,
   resolveCatalogImageUrl,
 } from '@/services/catalog.service';
-import { readerLibraryService } from '@/services/readerLibrary.service';
+import { readerLibraryService, type ReadingProgressDto } from '@/services/readerLibrary.service';
 import { Modal } from '@/shared/ui';
 import { LanguageSelector } from '@/shared/components/LanguageSelector';
 import { userService } from '@/services/user.service';
@@ -35,15 +35,22 @@ interface ChapterReaderModalProps {
   chapterNumber?: number;
   chapterTitle?: string | null;
   initialLanguage?: string;
+  initialPageNumber?: number;
   /**
    * Khu độc giả: trang ngoài phần xem trước hiện nút mở khóa ấn bản (BR-33).
    * Không truyền (Publisher xem chương) thì trang khóa chỉ hiện ô trống như trước.
    */
-  onUnlock?: (edition: { chapterId: string; language: string; priceVnd: number }) => void;
+  onUnlock?: (edition: {
+    chapterId: string;
+    language: string;
+    priceVnd: number;
+    pageNumber: number;
+  }) => void;
   /** Khu độc giả: ghi lượt đọc thật (BR-32). Nhân sự Studio / Publisher xem chương thì không ghi. */
   trackReading?: boolean;
   /** Độc giả đã đăng nhập: lưu tiến độ vào thư viện (đồng bộ với app mobile). */
   saveProgress?: boolean;
+  onProgress?: (progress: ReadingProgressDto) => void;
   /** Tăng lên để tải lại chương, vd sau khi mở khóa. */
   reloadKey?: number;
 }
@@ -61,6 +68,41 @@ const pageUrl = (url?: string | null, lang?: string) => {
 
 const PROGRESS_SAVE_DELAY_MS = 1000;
 
+const ReaderPageImage = ({
+  className,
+  loading,
+  ...props
+}: React.ImgHTMLAttributes<HTMLImageElement>) => {
+  const { t } = useTranslation();
+  const [failed, setFailed] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  if (failed) {
+    return (
+      <div className='flex min-h-48 w-[min(36rem,80vw)] max-w-full flex-col items-center justify-center gap-2 bg-neutral-900 p-4 text-center text-neutral-300'>
+        <p className='text-sm'>
+          {t('common.modals.chapterReader.imageLoadError', { page: props.alt })}
+        </p>
+        <button
+          type='button'
+          onClick={() => setFailed(false)}
+          className='relative z-20 rounded-lg bg-neutral-800 px-4 py-2 text-xs font-semibold text-white hover:bg-neutral-700'
+        >
+          {t('common.modals.chapterReader.retry')}
+        </button>
+      </div>
+    );
+  }
+  return (
+    <img
+      {...props}
+      loading={loading}
+      className={`${className ?? ''}${loading === 'lazy' && !loaded ? ' min-h-[min(125vw,75dvh)]' : ''}`}
+      onLoad={() => setLoaded(true)}
+      onError={() => setFailed(true)}
+    />
+  );
+};
+
 export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
   isOpen,
   onClose,
@@ -68,15 +110,18 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
   chapterNumber,
   chapterTitle,
   initialLanguage,
+  initialPageNumber,
   onUnlock,
   trackReading = false,
   saveProgress = false,
+  onProgress,
   reloadKey = 0,
 }) => {
   const { t, lang: uiLang } = useTranslation();
   const [data, setData] = useState<PublicChapterReadDto | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [retryKey, setRetryKey] = useState(0);
   const [currentPageIndex, setCurrentPageIndex] = useState(0);
   const [viewMode, setViewMode] = useState<'single' | 'vertical'>('single');
   // Lật trang: 'height' = cả trang vừa màn hình; 'width' = rộng theo khung đọc, cuộn dọc để xem hết trang cao
@@ -110,7 +155,7 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
   // Lỗi tải hiển thị theo ngôn ngữ giao diện hiện hành nhưng không làm effect tải lại chương khi đổi ngôn ngữ.
   const tRef = useRef(t);
   tRef.current = t;
-  // Chỉ về trang 1 khi đổi chương / ngôn ngữ đọc; tải lại sau khi mở khóa (reloadKey) giữ nguyên trang.
+  // Tải lại sau khi mở khóa hoặc gặp lỗi giữ nguyên trang và chế độ đọc.
   const loadedKey = useRef<string | null>(null);
 
   useEffect(() => {
@@ -120,17 +165,24 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
     setLoading(true);
     setError(null);
     const key = `${chapterId}|${readingLang}`;
-    if (loadedKey.current !== key) {
-      loadedKey.current = key;
-      setCurrentPageIndex(0);
-    }
-
     catalogService
       .getPublicChapter(chapterId, readingLang)
       .then((res) => {
         if (!mounted) return;
+        const previousKey = loadedKey.current;
+        let savedIndex = 0;
+        if (previousKey === null && initialPageNumber !== undefined && res.pages.length > 0) {
+          const match = res.pages.findIndex((page) => page.pageNumber >= initialPageNumber);
+          savedIndex = match < 0 ? res.pages.length - 1 : match;
+        }
+        setCurrentPageIndex((index) =>
+          previousKey === key ? Math.min(index, Math.max(0, res.pages.length - 1)) : savedIndex,
+        );
+        if (previousKey !== key) {
+          setViewMode(res.readingDirection === 'Vertical' ? 'vertical' : 'single');
+        }
+        loadedKey.current = key;
         setData(res);
-        setViewMode(res.readingDirection === 'Vertical' ? 'vertical' : 'single');
         setLoading(false);
       })
       .catch((err) => {
@@ -143,7 +195,7 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
     return () => {
       mounted = false;
     };
-  }, [isOpen, chapterId, readingLang, reloadKey]);
+  }, [isOpen, chapterId, readingLang, initialPageNumber, reloadKey, retryKey]);
 
   useEffect(() => {
     if (!isOpen) loadedKey.current = null;
@@ -156,50 +208,114 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
       viewedKeys.current.clear();
       return;
     }
-    if (!trackReading || !data || data.isUnlocked === false) return;
-    const language = data.language ?? readingLang;
+    if (!trackReading || loading || error || !data || data.isUnlocked === false) return;
+    if (loadedKey.current !== `${chapterId}|${readingLang}`) return;
+    const language = data.language ?? data.currentLanguage ?? readingLang;
     const key = `${data.id}|${language}`;
     if (viewedKeys.current.has(key)) return;
     viewedKeys.current.add(key);
     // Lượt đọc là số liệu phụ: lỗi mạng không được chặn việc đọc.
     catalogService.recordChapterView(data.id, language).catch(() => undefined);
-  }, [isOpen, trackReading, data, readingLang]);
+  }, [isOpen, trackReading, loading, error, data, chapterId, readingLang]);
 
-  // Tiến độ = trang đang xem, lưu sau khi dừng lật 1 giây để không gửi mỗi lần lật.
+  const pendingProgress = useRef<(() => void) | null>(null);
+  const flushProgress = useCallback(() => {
+    const save = pendingProgress.current;
+    pendingProgress.current = null;
+    save?.();
+  }, []);
+  useEffect(() => () => flushProgress(), [flushProgress]);
+
+  // Gộp các lần lật/cuộn liên tiếp. Khi đóng Reader, lưu ngay trang cuối cùng.
   useEffect(() => {
-    // Đang tải chương khác thì `data` còn là chương cũ: không ghi đè tiến độ của chương cũ về trang 1.
-    if (!isOpen || !saveProgress || loading || !data || data.pages.length === 0) return;
+    if (!isOpen) {
+      flushProgress();
+      return;
+    }
+    if (!saveProgress || loading || error || !data || data.pages.length === 0) return;
+    if (loadedKey.current !== `${chapterId}|${readingLang}`) return;
     const page = data.pages[Math.min(currentPageIndex, data.pages.length - 1)];
-    const timer = window.setTimeout(() => {
-      readerLibraryService
-        .saveProgress({
-          seriesId: data.seriesId,
-          chapterId: data.id,
-          chapterNumber: data.chapterNumber,
-          lastPageNumber: page?.pageNumber ?? currentPageIndex + 1,
-          totalPages: data.pages.length,
-          language: data.language ?? readingLang,
-          readAt: new Date().toISOString(),
-        })
-        .catch(() => undefined);
-    }, PROGRESS_SAVE_DELAY_MS);
+    const progress = {
+      seriesId: data.seriesId,
+      chapterId: data.id,
+      chapterNumber: data.chapterNumber,
+      lastPageNumber: page.pageNumber,
+      totalPages: data.pages.length,
+      language: data.language ?? data.currentLanguage ?? readingLang,
+      readAt: new Date().toISOString(),
+    };
+    pendingProgress.current = () => {
+      onProgress?.(progress);
+      readerLibraryService.saveProgress(progress).catch(() => undefined);
+    };
+    const timer = window.setTimeout(flushProgress, PROGRESS_SAVE_DELAY_MS);
     return () => window.clearTimeout(timer);
-  }, [isOpen, saveProgress, loading, data, currentPageIndex, readingLang]);
+  }, [
+    isOpen,
+    saveProgress,
+    loading,
+    error,
+    data,
+    chapterId,
+    currentPageIndex,
+    readingLang,
+    onProgress,
+    flushProgress,
+  ]);
 
   const totalPages = data?.pages.length || 0;
   const isRTL = data?.readingDirection === 'RightToLeft';
+  const ready = isOpen && !loading && !error && data !== null && totalPages > 0;
+  const viewport = useRef<HTMLDivElement>(null);
+  const pageIndex = useRef(currentPageIndex);
+  const restoredScrollTop = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    pageIndex.current = currentPageIndex;
+  }, [currentPageIndex]);
+
+  useLayoutEffect(() => {
+    const root = viewport.current;
+    if (!ready || !root) return;
+    const page =
+      viewMode === 'vertical'
+        ? root.querySelector<HTMLElement>(`[data-reader-page='${pageIndex.current}']`)
+        : null;
+    root.scrollTop = page
+      ? root.scrollTop + page.getBoundingClientRect().top - root.getBoundingClientRect().top
+      : 0;
+    restoredScrollTop.current = page ? root.scrollTop : null;
+  }, [ready, viewMode, data]);
+
+  const trackVisiblePage = (event: React.UIEvent<HTMLDivElement>) => {
+    if (viewMode !== 'vertical') return;
+    const root = event.currentTarget;
+    // A restored page near the end can only align as far as the viewport can scroll.
+    if (root.scrollTop === restoredScrollTop.current) return;
+    restoredScrollTop.current = null;
+    if (root.scrollTop === 0) {
+      setCurrentPageIndex(0);
+      return;
+    }
+    const marker = root.getBoundingClientRect().top + root.clientHeight / 4;
+    const pages = root.querySelectorAll<HTMLElement>('[data-reader-page]');
+    const atEnd = root.scrollTop + root.clientHeight >= root.scrollHeight - 1;
+    const visibleIndex = atEnd
+      ? pages.length - 1
+      : Array.from(pages).findIndex((page) => page.getBoundingClientRect().bottom > marker);
+    if (visibleIndex >= 0) setCurrentPageIndex(visibleIndex);
+  };
 
   const handleNext = useCallback(() => {
-    if (currentPageIndex < totalPages - 1) setCurrentPageIndex((prev) => prev + 1);
-  }, [currentPageIndex, totalPages]);
+    setCurrentPageIndex((prev) => Math.min(prev + 1, Math.max(0, totalPages - 1)));
+  }, [totalPages]);
 
   const handlePrev = useCallback(() => {
-    if (currentPageIndex > 0) setCurrentPageIndex((prev) => prev - 1);
-  }, [currentPageIndex]);
+    setCurrentPageIndex((prev) => Math.max(0, prev - 1));
+  }, []);
 
   // Keyboard navigation
   useEffect(() => {
-    if (!isOpen) return;
+    if (!ready || viewMode !== 'single') return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'ArrowRight') {
@@ -213,7 +329,7 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, handleNext, handlePrev, isRTL]);
+  }, [ready, viewMode, handleNext, handlePrev, isRTL]);
 
   const toggleFullscreen = () => {
     if (!document.fullscreenElement) {
@@ -231,7 +347,7 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
   const activeLang = data?.language ?? data?.currentLanguage ?? readingLang;
   const currentPageUrl = pageUrl(data?.pages[currentPageIndex]?.imageUrl, activeLang);
   const currentPageLocked = isLockedPage(data?.pages[currentPageIndex]);
-  const lockedPanel = (compact: boolean) => (
+  const lockedPanel = (compact: boolean, pageNumber: number) => (
     <div
       className={`flex flex-col items-center justify-center gap-3 bg-neutral-900 border border-neutral-800 text-center px-6 ${
         compact ? 'w-full aspect-[2/3]' : 'w-[min(36rem,80vw)] aspect-[2/3]'
@@ -248,7 +364,12 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
         <button
           type='button'
           onClick={() =>
-            onUnlock({ chapterId: data.id, language: activeLang, priceVnd: data.priceVnd ?? 0 })
+            onUnlock({
+              chapterId: data.id,
+              language: activeLang,
+              priceVnd: data.priceVnd ?? 0,
+              pageNumber,
+            })
           }
           className='btn-cta-primary rounded-full px-4 py-2 text-xs font-semibold'
         >
@@ -263,7 +384,6 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
       )}
     </div>
   );
-  const ready = !loading && !error && data && totalPages > 0;
   const toolBtn =
     'h-8 px-2.5 rounded-lg border border-[#27272A] transition-colors cursor-pointer text-xs flex items-center gap-1.5';
 
@@ -415,7 +535,11 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
 
       {/* Vùng đọc: không căn giữa bằng flex trên khung cuộn (sẽ cắt mép trên khi trang cao hơn màn hình);
           dùng m-auto ở con để vừa căn giữa khi nhỏ, vừa cuộn được từ đầu khi lớn */}
-      <div className='flex-1 min-h-0 overflow-auto bg-black custom-scrollbar flex'>
+      <div
+        ref={viewport}
+        onScroll={trackVisiblePage}
+        className='flex-1 min-h-0 overflow-auto bg-black custom-scrollbar flex'
+      >
         {loading && (
           <div className='m-auto flex flex-col items-center gap-3 text-neutral-400'>
             <Loader2 className='w-8 h-8 animate-spin text-orange-500' />
@@ -432,12 +556,22 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
               {t('common.modals.chapterReader.errorHeading')}
             </h3>
             <p className='text-xs text-neutral-400 leading-relaxed'>{error}</p>
-            <button
-              onClick={onClose}
-              className='px-4 py-2 bg-neutral-800 hover:bg-neutral-700 text-white text-xs font-semibold rounded-xl transition-colors cursor-pointer'
-            >
-              {t('common.actions.back')}
-            </button>
+            <div className='flex justify-center gap-2'>
+              <button
+                type='button'
+                onClick={onClose}
+                className={`${toolBtn} text-white hover:bg-neutral-800`}
+              >
+                {t('common.actions.back')}
+              </button>
+              <button
+                type='button'
+                onClick={() => setRetryKey((key) => key + 1)}
+                className={`${toolBtn} bg-neutral-800 text-white hover:bg-neutral-700`}
+              >
+                {t('common.modals.chapterReader.retry')}
+              </button>
+            </div>
           </div>
         )}
 
@@ -467,10 +601,10 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
                       wrapperClass='!w-auto !h-auto max-w-[calc(100vw-1.5rem)]'
                       contentClass='flex items-center justify-center'
                     >
-                      <img
+                      <ReaderPageImage
                         src={currentPageUrl}
                         alt={t('common.modals.chapterReader.pageAlt', {
-                          number: currentPageIndex + 1,
+                          number: data.pages[currentPageIndex].pageNumber,
                         })}
                         className={`block shadow-2xl rounded-sm bg-white ${
                           fitMode === 'height'
@@ -513,7 +647,7 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
                 )}
               </TransformWrapper>
             ) : currentPageLocked ? (
-              lockedPanel(false)
+              lockedPanel(false, data.pages[currentPageIndex].pageNumber)
             ) : (
               <div className='w-[min(36rem,80vw)] aspect-[2/3] bg-neutral-900 border border-neutral-800 flex flex-col items-center justify-center text-neutral-500 gap-2'>
                 <BookOpen className='w-12 h-12 opacity-30' />
@@ -528,24 +662,25 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
         {/* Vertical scroll (webtoon) */}
         {ready && viewMode === 'vertical' && (
           <div className='mx-auto w-full max-w-3xl flex flex-col gap-2 py-4 px-2'>
-            {data.pages.map((p) => {
+            {data.pages.map((p, index) => {
               const url = pageUrl(p.imageUrl, activeLang);
-              return url ? (
-                <img
-                  key={p.id}
-                  src={url}
-                  alt={t('common.modals.chapterReader.pageAlt', { number: p.pageNumber })}
-                  loading='lazy'
-                  className='block w-full h-auto shadow-lg bg-white'
-                />
-              ) : isLockedPage(p) ? (
-                <React.Fragment key={p.id}>{lockedPanel(true)}</React.Fragment>
-              ) : (
-                <div
-                  key={p.id}
-                  className='w-full aspect-[2/3] bg-neutral-900 flex items-center justify-center text-neutral-600 text-xs font-mono'
-                >
-                  {t('common.modals.chapterReader.pageAlt', { number: p.pageNumber })}
+              return (
+                <div key={p.id} data-reader-page={index} className='flex justify-center'>
+                  {url ? (
+                    <ReaderPageImage
+                      key={url}
+                      src={url}
+                      alt={t('common.modals.chapterReader.pageAlt', { number: p.pageNumber })}
+                      loading='lazy'
+                      className='block w-full h-auto shadow-lg bg-white'
+                    />
+                  ) : isLockedPage(p) ? (
+                    lockedPanel(true, p.pageNumber)
+                  ) : (
+                    <div className='w-full aspect-[2/3] bg-neutral-900 flex items-center justify-center text-neutral-600 text-xs font-mono'>
+                      {t('common.modals.chapterReader.pageAlt', { number: p.pageNumber })}
+                    </div>
+                  )}
                 </div>
               );
             })}

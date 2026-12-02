@@ -95,7 +95,12 @@ describe('ChapterReaderModal Component', () => {
     await waitFor(() => expect(screen.getByAltText('Trang 1')).toBeInTheDocument());
     fireEvent.click(screen.getByRole('button', { name: /Tới trang 2/i }));
     fireEvent.click(await screen.findByRole('button', { name: /Mở khóa/i }));
-    expect(onUnlock).toHaveBeenCalledWith({ chapterId: 'chap-2', language: 'vi', priceVnd: 5000 });
+    expect(onUnlock).toHaveBeenCalledWith({
+      chapterId: 'chap-2',
+      language: 'vi',
+      priceVnd: 5000,
+      pageNumber: 2,
+    });
     // Chưa mở khóa thì không ghi lượt đọc (server cũng trả 403).
     expect(catalogService.recordChapterView).not.toHaveBeenCalled();
   });
@@ -158,6 +163,67 @@ describe('ChapterReaderModal Component', () => {
     );
     expect(readerLibraryService.saveProgress).not.toHaveBeenCalledWith(
       expect.objectContaining({ lastPageNumber: 1 }),
+    );
+  });
+
+  it('mở đúng trang và ấn bản khi đọc tiếp, thử lại ảnh tại chỗ', async () => {
+    vi.mocked(catalogService.getPublicChapter).mockResolvedValueOnce({
+      ...paidChapter,
+      language: 'en',
+      isUnlocked: true,
+      pages: [
+        paidChapter.pages[0],
+        { id: 'p2', pageNumber: 2, imageUrl: 'https://cdn.example.com/p2.jpg' },
+      ],
+    });
+    render(
+      <ChapterReaderModal
+        isOpen
+        onClose={vi.fn()}
+        chapterId='chap-2'
+        initialLanguage='en'
+        initialPageNumber={2}
+      />,
+    );
+    fireEvent.error(await screen.findByAltText('Trang 2'));
+    expect(screen.getByText('Không tải được Trang 2.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Tải lại' }));
+    expect(screen.getByAltText('Trang 2')).toHaveAttribute(
+      'src',
+      'https://cdn.example.com/p2.jpg?lang=en',
+    );
+    expect(catalogService.getPublicChapter).toHaveBeenCalledExactlyOnceWith('chap-2', 'en');
+  });
+
+  it('thử lại cả chương sau khi API báo lỗi', async () => {
+    vi.mocked(catalogService.getPublicChapter)
+      .mockRejectedValueOnce(new Error('Mất kết nối'))
+      .mockResolvedValueOnce(paidChapter);
+    render(<ChapterReaderModal isOpen onClose={vi.fn()} chapterId='chap-2' />);
+    expect(await screen.findByText('Mất kết nối')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Tải lại' }));
+    expect(await screen.findByAltText('Trang 1')).toBeInTheDocument();
+  });
+
+  it('lưu trang webtoon đang thấy khi đóng ngay sau khi cuộn', async () => {
+    vi.mocked(catalogService.getPublicChapter).mockResolvedValueOnce({
+      ...paidChapter,
+      readingDirection: 'Vertical',
+    });
+    const { unmount } = render(
+      <ChapterReaderModal isOpen onClose={vi.fn()} chapterId='chap-2' saveProgress />,
+    );
+    const image = await screen.findByAltText('Trang 1');
+    const viewport = image.closest<HTMLElement>('.overflow-auto')!;
+    Object.defineProperties(viewport, {
+      clientHeight: { value: 600 },
+      scrollHeight: { value: 1200 },
+      scrollTop: { value: 600 },
+    });
+    fireEvent.scroll(viewport);
+    unmount();
+    expect(readerLibraryService.saveProgress).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ chapterId: 'chap-2', lastPageNumber: 2 }),
     );
   });
 });

@@ -112,4 +112,24 @@ describe('ReaderWalletView', () => {
     await flush();
     expect(screen.getByRole('spinbutton')).toHaveValue(TOPUP_MAX_VND);
   });
+
+  it('links back to the same chapter, page and edition once payment is approved', async () => {
+    const reader = 'series=story-1&chapter=chap-2&lang=en&page=3';
+    vi.mocked(walletService.getTransactionStatus).mockResolvedValue({
+      ...pending,
+      status: 'Approved',
+      isCompleted: true,
+    });
+    renderView(`/catalog/wallet?${new URLSearchParams({ amount: '50000', reader })}`);
+    await flush();
+    await createOrder();
+    expect(screen.queryByRole('link', { name: 'Quay lại chương' })).not.toBeInTheDocument();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3000);
+    });
+    expect(screen.getByRole('link', { name: 'Quay lại chương' })).toHaveAttribute(
+      'href',
+      `/catalog?${reader}`,
+    );
+  });
 });

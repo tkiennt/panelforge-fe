@@ -8,7 +8,7 @@ import { SeriesCover } from './SeriesCover';
 interface ContinueReadingRowProps {
   history: ReadingProgressDto[];
   seriesById: Map<string, PublicSeriesDto>;
-  onContinue: (chapterId: string) => void;
+  onContinue: (progress: ReadingProgressDto) => void;
 }
 
 const MAX_ITEMS = 4;
@@ -43,7 +43,7 @@ export const ContinueReadingRow: React.FC<ContinueReadingRowProps> = ({
             <li key={h.seriesId}>
               <button
                 type='button'
-                onClick={() => onContinue(h.chapterId)}
+                onClick={() => onContinue(h)}
                 className='group flex w-full items-center gap-3 rounded-xl border border-stone-200/80 bg-white p-3 text-left shadow-xs hover:border-orange-300'
               >
                 <SeriesCover

@@ -351,6 +351,8 @@
       "flipLeftAria": "Flip left",
       "flipRightAria": "Flip right",
       "noArtwork": "Page {number} (No artwork yet)",
+      "imageLoadError": "Could not load {page}.",
+      "retry": "Retry",
       "goToPageAria": "Go to page {number}",
       "nextPageRtl": "← Next page (Manga RTL)",
       "nextPageLtr": "Next page →",

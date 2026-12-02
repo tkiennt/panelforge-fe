@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { CheckCircle2, Copy, QrCode, RefreshCw, Wallet } from 'lucide-react';
 import { Alert, Button, Card, CardBody, CardHeader, EmptyState, Skeleton } from '@/shared/ui';
 import {
@@ -62,6 +62,10 @@ export const ReaderWalletView: React.FC = () => {
     [lang],
   );
   const [params] = useSearchParams();
+  const readerParams = new URLSearchParams(params.get('reader') ?? '');
+  const chapterLink = readerParams.get('chapter')
+    ? { pathname: '/catalog', search: `?${readerParams}` }
+    : null;
 
   const [wallet, setWallet] = useState<UserWalletDto | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -289,6 +293,15 @@ export const ReaderWalletView: React.FC = () => {
                     amount: money.format(order.amountVnd),
                   })}
                 </p>
+                {chapterLink && (
+                  <Link
+                    to={chapterLink}
+                    replace
+                    className='btn-cta-primary rounded-full px-4 py-2 text-sm font-semibold'
+                  >
+                    {t('workspace.reader.wallet.backToChapter')}
+                  </Link>
+                )}
               </div>
             ) : (
               <div className='space-y-3'>

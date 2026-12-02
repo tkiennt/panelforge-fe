@@ -21,6 +21,7 @@ import {
   readerLibraryService,
   type LibraryList,
   type ReaderLibraryDto,
+  type ReadingProgressDto,
 } from '@/services/readerLibrary.service';
 import { useReaderContext } from '../layout/readerContext';
 import { UnlockEditionModal, type UnlockTarget } from '../components/UnlockEditionModal';
@@ -79,6 +80,9 @@ export const PublicCatalogView: React.FC = () => {
   const tabParam = searchParams.get('tab') as CatalogTab | null;
   const tab: CatalogTab = tabParam && CATALOG_TABS.includes(tabParam) ? tabParam : 'home';
   const seriesParam = searchParams.get('series');
+  const chapterParam = searchParams.get('chapter');
+  const chapterLanguage = searchParams.get('lang');
+  const pageParam = Number(searchParams.get('page'));
   const setSeriesParam = useCallback(
     (seriesId: string | null) =>
       setSearchParams((prev) => {
@@ -123,12 +127,44 @@ export const PublicCatalogView: React.FC = () => {
   const [selectedSeries, setSelectedSeries] = useState<PublicSeriesDetailDto | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState<string | null>(null);
-  const [readingChapterId, setReadingChapterId] = useState<string | null>(null);
-  const [unlockTarget, setUnlockTarget] = useState<UnlockTarget | null>(null);
+  const [unlockTarget, setUnlockTarget] = useState<(UnlockTarget & { pageNumber: number }) | null>(
+    null,
+  );
   const [readerReloadKey, setReaderReloadKey] = useState(0);
   const [library, setLibrary] = useState<ReaderLibraryDto | null>(null);
   const [libraryError, setLibraryError] = useState<string | null>(null);
   const [contentLang, setContentLang] = useState<string>(readSavedLanguage);
+
+  const openChapter = (chapterId: string, language?: string | null, pageNumber?: number) => {
+    const params = new URLSearchParams(searchParams);
+    params.set('chapter', chapterId);
+    if (language) params.set('lang', language);
+    else params.delete('lang');
+    if (pageNumber) params.set('page', String(pageNumber));
+    else params.delete('page');
+    setSearchParams(params, { replace: true });
+  };
+
+  const closeChapter = () => {
+    const params = new URLSearchParams(searchParams);
+    params.delete('chapter');
+    params.delete('lang');
+    params.delete('page');
+    setSearchParams(params, { replace: true });
+  };
+
+  const updateHistory = useCallback((progress: ReadingProgressDto) => {
+    setLibrary(
+      (current) =>
+        current && {
+          ...current,
+          history: [
+            progress,
+            ...current.history.filter((item) => item.seriesId !== progress.seriesId),
+          ],
+        },
+    );
+  }, []);
 
   const loadHome = useCallback(async () => {
     setHomeLoading(true);
@@ -471,7 +507,7 @@ export const PublicCatalogView: React.FC = () => {
           <ContinueReadingRow
             history={library.history}
             seriesById={seriesById}
-            onContinue={setReadingChapterId}
+            onContinue={(h) => openChapter(h.chapterId, h.language, h.lastPageNumber)}
           />
         )}
 
@@ -749,12 +785,12 @@ export const PublicCatalogView: React.FC = () => {
       </main>
 
       <SeriesDetailModal
-        series={selectedSeries}
+        series={chapterParam ? null : selectedSeries}
         loading={detailLoading}
         error={detailError}
         activeLanguage={contentLang}
         onSelectLanguage={selectLanguage}
-        onReadChapter={setReadingChapterId}
+        onReadChapter={(id) => openChapter(id, selectedSeries?.language || contentLang)}
         onClose={() => setSeriesParam(null)}
         library={
           isSignedIn && selectedSeries && library
@@ -768,14 +804,19 @@ export const PublicCatalogView: React.FC = () => {
         }
       />
 
-      {readingChapterId && (
+      {chapterParam && (
         <ChapterReaderModal
-          isOpen={!!readingChapterId}
-          chapterId={readingChapterId}
-          initialLanguage={selectedSeries?.language || contentLang}
-          onClose={() => setReadingChapterId(null)}
+          key={`${chapterParam}:${chapterLanguage}:${pageParam}`}
+          isOpen
+          chapterId={chapterParam}
+          initialLanguage={chapterLanguage || contentLang}
+          initialPageNumber={
+            Number.isSafeInteger(pageParam) && pageParam > 0 ? pageParam : undefined
+          }
+          onClose={closeChapter}
           trackReading
           saveProgress={isSignedIn}
+          onProgress={updateHistory}
           reloadKey={readerReloadKey}
           onUnlock={setUnlockTarget}
         />
@@ -790,7 +831,19 @@ export const PublicCatalogView: React.FC = () => {
           if (seriesParam) void loadDetail(seriesParam, contentLang);
         }}
         onLogin={requestLogin}
-        onTopup={(shortfall) => navigate(`/catalog/wallet?amount=${shortfall}`)}
+        onTopup={(shortfall) => {
+          if (!unlockTarget) return;
+          const returnParams = new URLSearchParams(searchParams);
+          returnParams.set('chapter', unlockTarget.chapterId);
+          returnParams.set('lang', unlockTarget.language);
+          returnParams.set('page', String(unlockTarget.pageNumber));
+          navigate(
+            `/catalog/wallet?${new URLSearchParams({
+              amount: String(shortfall),
+              reader: returnParams.toString(),
+            })}`,
+          );
+        }}
       />
     </>
   );
