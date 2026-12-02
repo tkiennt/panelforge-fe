@@ -13,10 +13,12 @@ import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { Alert } from '@/shared/ui/Alert';
 import { Button } from '@/shared/ui/Button';
+import { Input, Select } from '@/shared/ui/Field';
 import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
 import { toneTokens } from '@/shared/ui/dashboard/statusTokens';
 import type {
   ElementWarningDto,
+  TranslationDisposition,
   TranslationWorkspacePageDto,
 } from '@/services/chapter-edition.service';
 import type { BibleEntryDto } from '@/services/bible.service';
@@ -51,6 +53,7 @@ export type TranslationCellHandlers = {
   onSuggest: (cell: TranslationCell) => void;
   onAcceptSuggestion: (cell: TranslationCell, focusAfter: boolean) => void;
   onDropSuggestion: (key: string) => void;
+  onDisposition?: (cell: TranslationCell, disposition: TranslationDisposition, reason: string) => void;
   onUseMemory: (cell: TranslationCell, text: string) => void;
   onFontSize: (cell: TranslationCell, size: number) => void;
   onFit: (cell: TranslationCell) => void;
@@ -319,7 +322,9 @@ const TranslationCellItem = memo(function TranslationCellItem({
   } = handlers;
   const { t } = useTranslation();
   const el = cell.element;
-  const isEmpty = !value.trim();
+  const [disposition, setDisposition] = useState<'KeepOriginal' | 'NotApplicable' | ''>('');
+  const [reason, setReason] = useState('');
+  const isEmpty = !value.trim() && el.disposition !== 'NotApplicable';
   const source = cell.source;
   const reshaped =
     source != null &&
@@ -380,6 +385,12 @@ const TranslationCellItem = memo(function TranslationCellItem({
             {t('production.lettererTranslate.reshaped')}
           </span>
         )}
+        {el.providerUsed && <span className={cn('rounded-full border px-1.5', toneTokens.muted.chip)}>{el.providerUsed}</span>}
+        {el.isFallbackUsed && <span>{t('production.lettererTranslate.fallbackUsed')}</span>}
+        {el.isHumanEdited && <span>{t('production.lettererTranslate.humanEdited')}</span>}
+        {(el.disposition === 'KeepOriginal' || el.disposition === 'NotApplicable') && (
+          <span title={el.dispositionReason ?? undefined}>{t(`production.lettererTranslate.disposition.${el.disposition}`)}</span>
+        )}
       </div>
       <p className='text-xs text-stone-500'>
         {el.sourceText ?? t('production.lettererTranslate.addedBalloon')}
@@ -389,6 +400,33 @@ const TranslationCellItem = memo(function TranslationCellItem({
         <div className='rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-xs text-amber-900'>
           <p className='font-semibold'>{t('production.lettererTranslate.staleTitle')}</p>
           <p>{t('production.lettererTranslate.staleNew', { text: source?.text ?? '—' })}</p>
+        </div>
+      )}
+      {selected && !readOnly && handlers.onDisposition && (
+        <div className='flex flex-wrap items-center gap-2'>
+          <Select
+            className='w-auto text-xs'
+            aria-label={t('production.lettererTranslate.disposition.label')}
+            value={disposition}
+            onChange={(event) => setDisposition(event.currentTarget.value as typeof disposition)}
+          >
+            <option value=''>{t('production.lettererTranslate.disposition.label')}</option>
+            {!!el.sourceText?.trim() && <option value='KeepOriginal'>{t('production.lettererTranslate.disposition.KeepOriginal')}</option>}
+            <option value='NotApplicable'>{t('production.lettererTranslate.disposition.NotApplicable')}</option>
+          </Select>
+          {disposition && (
+            <>
+              <Input className='min-w-24 flex-1 text-xs' maxLength={500} value={reason}
+                aria-label={t('production.lettererTranslate.disposition.reason')}
+                placeholder={t('production.lettererTranslate.disposition.reason')}
+                onChange={(event) => setReason(event.currentTarget.value)} />
+              <Button size='sm' variant='secondary' disabled={!reason.trim()} onClick={() => {
+                handlers.onDisposition?.(cell, disposition, reason.trim());
+                setDisposition('');
+                setReason('');
+              }}>{t('production.lettererTranslate.disposition.apply')}</Button>
+            </>
+          )}
         </div>
       )}
 

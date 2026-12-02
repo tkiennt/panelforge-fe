@@ -3840,6 +3840,19 @@
     "tiltReset": "Reset to 0°"
   },
   "lettererTranslate": {
+    "fastDraftPage": "Quick translate page",
+    "fastDraftSelected": "Quick translate selected",
+    "contextRefinePage": "Refine page with AI",
+    "contextRefineSelected": "Refine selected with AI",
+    "fallbackUsed": "Fallback",
+    "humanEdited": "Edited by Letterer",
+    "disposition": {
+      "label": "Disposition",
+      "KeepOriginal": "Keep original",
+      "NotApplicable": "No translation needed",
+      "reason": "Reason",
+      "apply": "Apply"
+    },
     "conflictReloaded": "Data just changed and was reloaded — your draft is kept",
     "conflictTitle": "This balloon was just changed elsewhere",
     "conflictServer": "Server version: {text}",
@@ -3939,6 +3952,8 @@
     "kCode": "K{n}",
     "sfxChip": "SFX",
     "notMyPage": "{name} is translating this page",
+    "waitingForPencil": "Waiting for the Editor to approve Pencil",
+    "waitingForOriginalLetter": "Waiting for the Original Letterer to submit the page",
     "mineBadge": "Yours"
   },
   "progressErrorTitle": "Could not load chapter progress",

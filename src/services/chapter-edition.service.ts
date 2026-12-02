@@ -39,6 +39,9 @@ export interface TextStyleDto {
 }
 
 /** Bóng chữ trên lớp bản dịch. sourceElementId null = bóng thêm mới ở bản dịch. */
+export type TranslationDisposition = 'Pending' | 'Translated' | 'KeepOriginal' | 'NotApplicable';
+export type TranslationStrategy = 'Manual' | 'Machine' | 'Ai';
+
 export interface TranslationElementDto {
   elementId: string;
   sourceElementId?: string | null;
@@ -56,6 +59,11 @@ export interface TranslationElementDto {
   isSourceChanged: boolean;
   overflowAckReason?: string | null;
   version: number;
+  disposition?: TranslationDisposition;
+  dispositionReason?: string | null;
+  providerUsed?: 'Azure' | 'Gemini' | 'OpenAI' | null;
+  isFallbackUsed?: boolean | null;
+  isHumanEdited?: boolean | null;
 }
 
 export interface TranslationSourceElementDto {
@@ -101,6 +109,7 @@ export interface TranslationWorkspaceDto {
   originalLanguage: string;
   canEdit: boolean;
   pages: TranslationWorkspacePageDto[];
+  strategy?: TranslationStrategy;
 }
 
 export interface UpsertTranslationElementRequest {
@@ -116,6 +125,8 @@ export interface UpsertTranslationElementRequest {
   overflowAckReason?: string | null;
   expectedVersion?: number | null;
   acceptanceToken?: string;
+  disposition?: TranslationDisposition;
+  dispositionReason?: string;
 }
 
 export interface TranslationSuggestionDto {
