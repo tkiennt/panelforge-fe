@@ -1833,6 +1833,9 @@
     }
   },
   "taskBoard": {
+    "assignColumn": "Assign whole stage",
+    "assignColumnAria": "Assign whole stage {stage}",
+    "assignColumnTitle": "Assign {stage} · {count} unassigned pages",
     "title": "Task board",
     "scopeNote": "Only chapters in production are included.",
     "chapterNote": "Active tasks in this chapter",
@@ -1917,6 +1920,7 @@
       "cr": "Change requests"
     },
     "drawer": {
+      "assignTitle": "Assign",
       "close": "Close",
       "series": "Series",
       "chapter": "Chapter",

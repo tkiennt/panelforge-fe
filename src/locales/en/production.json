@@ -3268,6 +3268,8 @@
     "chapterShort": "Ch.{number}"
   },
   "chapterProduction": {
+    "assigneeOption": "{name} · {open} open",
+    "assigneeOverdue": "{count} overdue",
     "title": "Chapter Production",
     "subtitle": "{series} · script, assignments, reading, post-production and translations per chapter",
     "defaultSeriesTitle": "Series",

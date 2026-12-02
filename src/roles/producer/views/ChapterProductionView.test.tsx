@@ -78,8 +78,8 @@ vi.mock('@/shared/features/provenance/ChapterProvenanceModal', () => ({
 }));
 
 vi.mock('@/shared/features/task-board/TaskBoard', () => ({
-  TaskBoard: ({ lockedChapterId }: { lockedChapterId?: string }) => (
-    <div data-testid='mock-task-board' data-chapter={lockedChapterId} />
+  TaskBoard: ({ lockedChapter }: { lockedChapter?: { id: string } }) => (
+    <div data-testid='mock-task-board' data-chapter={lockedChapter?.id} />
   ),
 }));
 
@@ -346,15 +346,15 @@ describe('ChapterProductionView (§3.11.1 & prod-02)', () => {
   it('link cũ tab=pipeline mở tab Phân công', async () => {
     renderComponent('/workspaces/ws-1/series/ser-1/production?chapter=chap-12&tab=pipeline');
 
-    expect(await screen.findByTestId('mock-task-grid')).toBeInTheDocument();
+    expect(await screen.findByTestId('mock-task-board')).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Phân công' })).toHaveAttribute('aria-selected', 'true');
   });
 
-  it('tab Phân công ở chương Ch.12 (Sản xuất) hiển thị lưới và bảng việc của chương', async () => {
+  it('tab Phân công ở chương Ch.12 (Sản xuất) chỉ hiển thị bảng việc của chương', async () => {
     renderComponent('/workspaces/ws-1/series/ser-1/production?chapter=chap-12&tab=grid');
 
-    expect(await screen.findByTestId('mock-task-grid')).toBeInTheDocument();
-    expect(screen.getByTestId('mock-task-board')).toHaveAttribute('data-chapter', 'chap-12');
+    expect(await screen.findByTestId('mock-task-board')).toHaveAttribute('data-chapter', 'chap-12');
+    expect(screen.queryByTestId('mock-task-grid')).not.toBeInTheDocument();
   });
 
   it('nút "Lịch sử" mở drawer cả chương, và "Truy vết đầy đủ" mở modal Provenance', async () => {

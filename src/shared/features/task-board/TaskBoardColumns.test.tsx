@@ -119,4 +119,61 @@ describe('TaskBoardColumns', () => {
     expect(within(ch4).getByRole('list')).toHaveTextContent('1Đã nộp');
     expect(within(ch4).getAllByTestId(/^task-card-t-/)).toHaveLength(1);
   });
+
+  it('cột công đoạn có ô chưa giao hiện nút giao cả công đoạn, trao đúng các ô đó', () => {
+    const gridTask = (id: string) =>
+      ({
+        id,
+        pipelineStageId: 's-1',
+        status: 'Unassigned',
+        isInputOutdated: false,
+        isStartable: false,
+        rowVersion: 1,
+      }) as const;
+    const tasks = [
+      makeTask({
+        taskId: 'u-1',
+        status: 'Unassigned',
+        assigneeUserId: null,
+        gridTask: gridTask('u-1'),
+      }),
+      makeTask({
+        taskId: 'u-2',
+        status: 'Unassigned',
+        assigneeUserId: null,
+        gridTask: gridTask('u-2'),
+      }),
+      makeTask({ taskId: 'a-1', status: 'Assigned' }),
+      makeTask({ taskId: 'r-1', stageName: 'Letter', status: 'Submitted' }),
+    ];
+    const onAssignColumn = vi.fn();
+    render(
+      <I18nProvider>
+        <TaskBoardColumns
+          tasks={tasks}
+          lanes={null}
+          laneLabel={() => null}
+          collapsedLanes={new Set()}
+          onToggleLane={vi.fn()}
+          isLoading={false}
+          now={Date.now()}
+          showSeries={false}
+          onOpen={vi.fn()}
+          onAssignColumn={onAssignColumn}
+        />
+      </I18nProvider>,
+    );
+
+    expect(screen.queryByTestId('task-board-assign-review')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('task-board-assign-letter')).not.toBeInTheDocument();
+    screen.getByTestId('task-board-assign-pencil').click();
+    expect(onAssignColumn).toHaveBeenCalledWith(
+      'pencil',
+      expect.arrayContaining([
+        expect.objectContaining({ taskId: 'u-1' }),
+        expect.objectContaining({ taskId: 'u-2' }),
+      ]),
+    );
+    expect(onAssignColumn.mock.calls[0][1]).toHaveLength(2);
+  });
 });

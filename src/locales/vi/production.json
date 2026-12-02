@@ -3268,6 +3268,8 @@
     "chapterShort": "Ch.{number}"
   },
   "chapterProduction": {
+    "assigneeOption": "{name} · {open} việc",
+    "assigneeOverdue": "{count} trễ",
     "title": "Sản xuất chương",
     "subtitle": "{series} · kịch bản, phân công, đọc chương, hậu kỳ và bản dịch của từng chương",
     "defaultSeriesTitle": "Series",

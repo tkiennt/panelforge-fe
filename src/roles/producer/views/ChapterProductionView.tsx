@@ -519,8 +519,8 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
                   onNavigateTab={handleTabChange}
                 />
               )}
-              {activeTab === 'grid' && (
-                <div className='flex flex-col gap-6'>
+              {activeTab === 'grid' &&
+                (selectedChapter.phase === 'preProduction' ? (
                   <GridTab
                     chapterInfo={selectedChapter}
                     workspaceId={workspaceId}
@@ -530,15 +530,13 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
                     onNavigateTab={handleTabChange}
                     onShowToast={onShowToast}
                   />
-                  {selectedChapter.phase !== 'preProduction' && (
-                    <TaskBoard
-                      scope='series'
-                      viewerRole={currentUserRole}
-                      lockedChapterId={selectedChapter.chapter.id}
-                    />
-                  )}
-                </div>
-              )}
+                ) : (
+                  <TaskBoard
+                    scope='series'
+                    viewerRole={currentUserRole}
+                    lockedChapter={selectedChapter.chapter}
+                  />
+                ))}
               {activeTab === 'read' && (
                 <ReadTab
                   chapterInfo={selectedChapter}
