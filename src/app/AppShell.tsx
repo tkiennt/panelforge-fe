@@ -87,9 +87,11 @@ import {
   buildArtistTaskGridUrl,
   buildChapterProductionUrl,
   buildEditorReviewQueueUrl,
+  buildSeriesOverviewUrl,
   buildSeriesPath,
   buildSeriesWorkBoardUrl,
   buildStudioBoardUrl,
+  buildStudioOverviewUrl,
   buildStudioScheduleUrl,
   buildWorkspacePath,
 } from './routePaths';
@@ -445,7 +447,7 @@ export function AppShell({
 
     if (effectiveRole === 'PRODUCER') {
       if (isSeriesContext) {
-        const overviewPath = buildSeriesPath(workspaceId!, seriesId!, 'overview');
+        const overviewPath = buildSeriesOverviewUrl(workspaceId!, seriesId!);
         const biblePath = buildSeriesPath(workspaceId!, seriesId!, 'bible');
         const crewPath = buildSeriesPath(workspaceId!, seriesId!, 'crew');
         const revenuePath = buildSeriesPath(workspaceId!, seriesId!, 'revenue');
@@ -541,7 +543,7 @@ export function AppShell({
           },
         ];
       } else {
-        const studioOverviewPath = `/workspaces/${workspaceId}`;
+        const studioOverviewPath = buildStudioOverviewUrl(workspaceId!);
         const fallbackSeriesId =
           ('id' in (activeSeries || {}) ? (activeSeries as { id?: string })?.id : undefined) ||
           seriesId;
@@ -559,7 +561,7 @@ export function AppShell({
 
         const seriesItems = seriesSource.map((s) => ({
           label: s.title,
-          href: `/workspaces/${workspaceId}/series/${s.id}/overview`,
+          href: buildSeriesOverviewUrl(workspaceId!, s.id),
           isActive: false,
           colorClass: getSeriesToken(s.id, orderedSeriesIds).bgClass,
           showChevron: true,
@@ -1377,8 +1379,13 @@ export function AppShell({
                       ? '[&_[data-testid=studio-switcher-trigger]]:max-w-[180px] sm:[&_[data-testid=studio-switcher-trigger]]:max-w-[260px] lg:[&_[data-testid=studio-switcher-trigger]]:max-w-[320px]'
                       : ''
                   }
+                  overviewHref={
+                    isProducer && workspaceId && !isStudioHome
+                      ? buildStudioOverviewUrl(workspaceId)
+                      : undefined
+                  }
                   onSelectStudio={(ws) => {
-                    navigate(`/workspaces/${ws.id}`);
+                    navigate(buildStudioOverviewUrl(ws.id));
                   }}
                   onCreateNewStudio={() => navigate('/workspaces?create=true')}
                 />

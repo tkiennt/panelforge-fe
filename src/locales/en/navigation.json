@@ -127,7 +127,8 @@
     "adminPortal": "PanelForge // Admin Portal",
     "scriptManagement": "Script Management",
     "lettererDesk": "Lettering & Dialogue Desk",
-    "switchStudio": "Switch Studio Workspace"
+    "switchStudio": "Switch Studio Workspace",
+    "openStudioOverview": "Open studio overview"
   },
   "breadcrumbs": {
     "studios": "Studio",

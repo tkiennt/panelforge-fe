@@ -11,6 +11,11 @@ export interface StudioSwitcherProps {
   className?: string;
   onCreateNewStudio?: () => void;
   onSelectStudio?: (workspace: WorkspaceDto) => void;
+  /**
+   * Khi có: tên studio là link về trang tổng quan studio, mũi tên riêng mở menu đổi studio.
+   * Bỏ trống ở chính trang tổng quan (mắt xích hiện tại không là link).
+   */
+  overviewHref?: string;
 }
 
 export const StudioSwitcher: React.FC<StudioSwitcherProps> = ({
@@ -19,6 +24,7 @@ export const StudioSwitcher: React.FC<StudioSwitcherProps> = ({
   className = '',
   onCreateNewStudio,
   onSelectStudio,
+  overviewHref,
 }) => {
   const navigate = useNavigate();
   const { t } = useTranslation();
@@ -113,6 +119,13 @@ export const StudioSwitcher: React.FC<StudioSwitcherProps> = ({
     }
   };
 
+  const toggleOpen = () => {
+    if (!isOpen) {
+      void fetchWorkspaces();
+    }
+    setIsOpen(!isOpen);
+  };
+
   const handleViewAll = () => {
     setIsOpen(false);
     navigate('/workspaces');
@@ -121,27 +134,52 @@ export const StudioSwitcher: React.FC<StudioSwitcherProps> = ({
   return (
     <div ref={dropdownRef} className={`relative inline-block text-left ${className}`}>
       {/* Trigger Button */}
-      <button
-        type='button'
-        data-testid='studio-switcher-trigger'
-        aria-haspopup='true'
-        aria-expanded={isOpen}
-        onClick={() => {
-          if (!isOpen) {
-            void fetchWorkspaces();
-          }
-          setIsOpen(!isOpen);
-        }}
-        className='flex items-center gap-1.5 px-2.5 py-1 rounded-md hover:bg-stone-100 transition-colors text-stone-900 font-semibold text-xs cursor-pointer border border-transparent hover:border-stone-200 select-none max-w-[280px] sm:max-w-[340px]'
-        title={t('navigation.header.switchStudio', 'Chuyển đổi Studio làm việc')}
-      >
-        <span className='font-semibold text-stone-900 truncate'>{displayName}</span>
-        <ChevronDown
-          className={`w-4 h-4 text-stone-400 shrink-0 transition-transform duration-200 ${
-            isOpen ? 'rotate-180 text-orange-600' : ''
-          }`}
-        />
-      </button>
+      {overviewHref ? (
+        <div className='flex items-center max-w-[280px] sm:max-w-[340px]'>
+          <button
+            type='button'
+            data-testid='studio-switcher-overview-link'
+            onClick={() => navigate(overviewHref)}
+            className='min-w-0 px-2.5 py-1 rounded-md hover:bg-stone-100 transition-colors text-stone-500 hover:text-stone-900 font-medium text-xs cursor-pointer select-none'
+            title={t('navigation.header.openStudioOverview', 'Mở tổng quan studio')}
+          >
+            <span className='block truncate'>{displayName}</span>
+          </button>
+          <button
+            type='button'
+            data-testid='studio-switcher-trigger'
+            aria-haspopup='true'
+            aria-expanded={isOpen}
+            aria-label={t('navigation.header.switchStudio', 'Chuyển đổi Studio làm việc')}
+            onClick={toggleOpen}
+            className='shrink-0 p-1 rounded-md hover:bg-stone-100 transition-colors cursor-pointer border border-transparent hover:border-stone-200'
+            title={t('navigation.header.switchStudio', 'Chuyển đổi Studio làm việc')}
+          >
+            <ChevronDown
+              className={`w-4 h-4 text-stone-400 transition-transform duration-200 ${
+                isOpen ? 'rotate-180 text-orange-600' : ''
+              }`}
+            />
+          </button>
+        </div>
+      ) : (
+        <button
+          type='button'
+          data-testid='studio-switcher-trigger'
+          aria-haspopup='true'
+          aria-expanded={isOpen}
+          onClick={toggleOpen}
+          className='flex items-center gap-1.5 px-2.5 py-1 rounded-md hover:bg-stone-100 transition-colors text-stone-900 font-semibold text-xs cursor-pointer border border-transparent hover:border-stone-200 select-none max-w-[280px] sm:max-w-[340px]'
+          title={t('navigation.header.switchStudio', 'Chuyển đổi Studio làm việc')}
+        >
+          <span className='font-semibold text-stone-900 truncate'>{displayName}</span>
+          <ChevronDown
+            className={`w-4 h-4 text-stone-400 shrink-0 transition-transform duration-200 ${
+              isOpen ? 'rotate-180 text-orange-600' : ''
+            }`}
+          />
+        </button>
+      )}
 
       {/* Flyout Popover */}
       {isOpen && (

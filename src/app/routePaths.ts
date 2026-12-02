@@ -27,6 +27,14 @@ export const buildSeriesPath = (
   return `${base}/${cleanSub}`;
 };
 
+/** Tổng quan studio: trang chủ studio là gốc workspace (`/overview` cũ được chuyển về đây). */
+export const buildStudioOverviewUrl = (workspaceId: string): string =>
+  buildWorkspacePath(workspaceId);
+
+/** Tổng quan series: đích của mắt xích series và mọi link "mở series". */
+export const buildSeriesOverviewUrl = (workspaceId: string, seriesId: string): string =>
+  buildSeriesPath(workspaceId, seriesId, 'overview');
+
 /** Bảng việc cấp studio. `flags` là bộ lọc nhanh của TaskBoard (vd `overdue`). */
 export const buildStudioBoardUrl = (
   workspaceId: string,

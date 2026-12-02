@@ -127,7 +127,8 @@
     "adminPortal": "PanelForge // Cổng Quản Trị",
     "scriptManagement": "Quản lý Kịch bản",
     "lettererDesk": "Bàn làm việc Chữ & Thoại",
-    "switchStudio": "Chuyển đổi Studio làm việc"
+    "switchStudio": "Chuyển đổi Studio làm việc",
+    "openStudioOverview": "Mở tổng quan studio"
   },
   "breadcrumbs": {
     "studios": "Studio",

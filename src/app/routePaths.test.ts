@@ -6,12 +6,22 @@ import {
   buildEditorReviewQueueUrl,
   buildRoleChapterReaderUrl,
   buildScriptReviewUrl,
+  buildSeriesOverviewUrl,
   buildSeriesWorkBoardUrl,
   buildStudioBoardUrl,
+  buildStudioOverviewUrl,
   buildStudioScheduleUrl,
 } from './routePaths';
 
 describe('canonical studio routes', () => {
+  it('builds the studio and series overviews of the studio › series hierarchy', () => {
+    expect(buildStudioOverviewUrl('ws-1')).toBe('/workspaces/ws-1');
+    expect(buildSeriesOverviewUrl('ws-1', 'ser-1')).toBe('/workspaces/ws-1/series/ser-1/overview');
+    expect(buildSeriesOverviewUrl('workspace 1', 'series/1')).toBe(
+      '/workspaces/workspace%201/series/series%2F1/overview',
+    );
+  });
+
   it('builds the studio board, review queue and schedule', () => {
     expect(buildStudioBoardUrl('ws-1')).toBe('/workspaces/ws-1/board');
     expect(buildStudioBoardUrl('ws-1', { seriesId: 'ser-1', flags: 'overdue' })).toBe(
@@ -23,6 +33,9 @@ describe('canonical studio routes', () => {
     );
     expect(buildStudioScheduleUrl('ws-1', { view: 'release' })).toBe(
       '/workspaces/ws-1/schedule?view=release',
+    );
+    expect(buildStudioScheduleUrl('ws-1', { seriesId: 'ser-1' })).toBe(
+      '/workspaces/ws-1/schedule?series=ser-1',
     );
   });
 });

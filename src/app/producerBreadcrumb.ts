@@ -2,7 +2,12 @@
  * Helper thuần tính breadcrumb cho vai Producer theo ROUTES_V2 §2.4:
  * mọi mắt xích trừ mắt cuối đều là link, tab dùng đúng nhãn của tab.
  */
-import { buildChapterProductionUrl, type ProductionTab } from './routePaths';
+import {
+  buildChapterProductionUrl,
+  buildSeriesOverviewUrl,
+  buildSeriesPath,
+  type ProductionTab,
+} from './routePaths';
 
 export interface BreadcrumbItem {
   label: string;
@@ -47,12 +52,10 @@ export function getProducerBreadcrumb({
   const title = seriesTitle?.trim() || t('navigation.breadcrumbs.activeSeries', 'Active Series');
 
   if (seriesId && path.includes(`/series/${seriesId}`)) {
-    const seriesPrefix = workspaceId
-      ? `/workspaces/${encodeURIComponent(workspaceId)}/series/${encodeURIComponent(seriesId)}`
-      : undefined;
+    const seriesPrefix = workspaceId ? buildSeriesPath(workspaceId, seriesId) : undefined;
     const seriesCrumb: BreadcrumbItem = {
       label: title,
-      href: seriesPrefix ? `${seriesPrefix}/overview` : undefined,
+      href: workspaceId ? buildSeriesOverviewUrl(workspaceId, seriesId) : undefined,
     };
     const productionLabel = t('navigation.producer.chapterProduction', 'Sản xuất chương');
     const productionCrumb = (productionTab?: ProductionTab): BreadcrumbItem => ({

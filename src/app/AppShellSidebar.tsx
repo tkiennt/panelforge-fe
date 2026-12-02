@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { CurrentUser } from './AppShell';
 import { getRoleDefaultPath } from '@/roles/roles';
-import { buildSeriesPath } from './routePaths';
+import { buildSeriesPath, buildStudioOverviewUrl } from './routePaths';
 import { SeriesDto, seriesService } from '@/services/series.service';
 import { useTranslation } from '@/lib/i18n';
 import { SidebarItem } from '@/shared/ui';
@@ -569,6 +569,10 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
       sub = 'bible';
     } else if (location.pathname.includes('/revenue')) {
       sub = 'revenue';
+    } else if (location.pathname.endsWith('/crew')) {
+      sub = 'crew';
+    } else if (location.pathname.endsWith('/settings')) {
+      sub = 'settings';
     } else if (
       location.pathname.includes('/production') ||
       location.pathname.includes('/chapters') ||
@@ -583,7 +587,7 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
     ? isEditor || isMemberRole
       ? `/workspaces/${workspaceId}/overview`
       : isProducer
-        ? `/workspaces/${workspaceId}`
+        ? buildStudioOverviewUrl(workspaceId)
         : `/workspaces/${workspaceId}/series`
     : '/workspaces';
 
