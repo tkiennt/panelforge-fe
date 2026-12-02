@@ -54,7 +54,7 @@ export const StageStackBar = forwardRef<HTMLDivElement, StageStackBarProps>(func
       <div className='min-w-0'>
         {total === 0 ? (
           <div
-            className='h-3.5 rounded bg-stone-100/70 dark:bg-stone-800/50 border border-dashed border-stone-200 dark:border-stone-700 flex items-center justify-center text-[11px] text-stone-500 dark:text-stone-400 px-2'
+            className='h-3.5 rounded bg-stone-100/70 dark:bg-stone-800/50 border border-dashed border-stone-200 dark:border-stone-700 flex items-center justify-center text-xs text-stone-500 dark:text-stone-400 px-2'
             data-testid='stage-stack-empty'
           >
             {t('dashboard.stageStack.noTasks', 'Chưa có việc')}

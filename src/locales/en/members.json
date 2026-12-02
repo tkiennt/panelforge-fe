@@ -235,7 +235,8 @@
       "InProduction": "In production",
       "ChapterApproved": "Approved",
       "HandedOffAndPublished": "Released"
-    }
+    },
+    "openChapterLateAria": "Open {series} – chapter {number} (overdue)"
   },
   "audit": {
     "title": "Activity log",

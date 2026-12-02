@@ -17,3 +17,4 @@ export * from './FilterChips';
 export * from './AvatarInitials';
 export * from './WaitChip';
 export * from './GanttTimeline';
+export * from './ProgressRing';

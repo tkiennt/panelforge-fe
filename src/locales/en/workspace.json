@@ -1386,7 +1386,13 @@
       "inProgressSub": "{pre} pre-prod · {prod} production · {post} post-prod",
       "openCr": "Open Change Requests",
       "missingData": "Missing data for {count} series",
-      "retry": "Retry"
+      "retry": "Retry",
+      "seriesListError": "Could not load the series list",
+      "openCrOverdue": "{count} overdue",
+      "storage": "Storage",
+      "storageUsed": "{used} / {quota}",
+      "storageUnlimited": "Unlimited storage",
+      "storageError": "Could not load storage usage"
     },
     "todos": {
       "panelTitle": "Needs Your Action",
@@ -1409,14 +1415,20 @@
       "inviteDaysAgo": "sent {days} days ago",
       "inviteBtn": "Resend",
       "inviteSuccess": "Invitation resent",
-      "inviteError": "Failed to resend invitation"
+      "inviteError": "Failed to resend invitation",
+      "partialWarning": "This list may be incomplete",
+      "readyToStartProduction": "Ready to start production",
+      "overdueTitleIncomplete": "Some tasks are overdue",
+      "viewAll": "View all ({count})",
+      "showLess": "Show less"
     },
     "status": {
       "panelTitle": "Work Status by Series",
       "panelNote": "open pages × stages",
       "noProdChapter": "No chapter in production",
       "mostFix": "{series} Ch.{chapter} currently has the most rework required.",
-      "loadError": "Failed to load progress"
+      "loadError": "Failed to load progress",
+      "gridError": "Failed to load"
     },
     "series": {
       "sectionTitle": "Studio Series",
@@ -1427,7 +1439,26 @@
       "phasePost": "Post-prod",
       "due": "Due {date}",
       "empty": "No series yet.",
-      "emptyFiltered": "No matching series found."
+      "emptyFiltered": "No matching series found.",
+      "chapterShort": "Ch.{number}",
+      "activeCount": "{count} in progress",
+      "noDue": "No due date",
+      "openCr": "{count} change requests",
+      "noOpenCr": "No change requests"
+    },
+    "formats": {
+      "manga": "Manga",
+      "webtoon": "Webtoon",
+      "comic": "Comic"
+    },
+    "usage": {
+      "translation": "Translation",
+      "translationTitle": "Studio translation quota (characters · tokens)",
+      "chars": "{remaining}/{limit} characters left",
+      "tokens": "{remaining}/{limit} tokens left",
+      "notGranted": "not granted",
+      "unlimited": "unlimited",
+      "exhausted": "used up"
     }
   },
   "producer": {
@@ -1449,7 +1480,21 @@
       "noDueDateShort": "No due date",
       "chapterShort": "Ch.{number}",
       "barAria": "{chapter}: {start} to {end}, {phase}",
-      "todayLegend": "Today"
+      "todayLegend": "Today",
+      "pageTitle": "Calendar",
+      "releaseSubtitle": "Planned chapter release dates, by week",
+      "viewAria": "Choose calendar view",
+      "tabProduction": "Production deadlines",
+      "tabRelease": "Release calendar",
+      "undatedCollapsed": "{count} chapters without a due date",
+      "undatedHide": "Hide chapters without a due date",
+      "overdueLegend": "Overdue",
+      "filteredBySeries": "Filtered to series: {title}",
+      "clearSeriesFilter": "Show all series",
+      "setDueAria": "Release date for Ch.{number}",
+      "setDueSave": "Set date",
+      "setDueConflict": "Someone else just updated this chapter. It has been reloaded; set the date again.",
+      "setDueFailed": "Could not set the chapter date."
     },
     "members": {
       "title": "Team",
@@ -1574,7 +1619,11 @@
       "auditLogTitle": "Activity Log",
       "ownerLabel": "Owner:",
       "loadError": "Could not load studio information",
-      "auditError": "Could not load activity log"
+      "auditError": "Could not load activity log",
+      "sectionAria": "Choose settings section",
+      "tabInfo": "Details",
+      "tabAutomation": "Automation",
+      "tabAudit": "Activity log"
     }
   },
   "charts": {

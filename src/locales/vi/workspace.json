@@ -1386,7 +1386,13 @@
       "inProgressSub": "{pre} tiền SX · {prod} sản xuất · {post} hậu kỳ",
       "openCr": "Yêu cầu sửa đang mở",
       "missingData": "Thiếu dữ liệu của {count} series",
-      "retry": "Thử lại"
+      "retry": "Thử lại",
+      "seriesListError": "Không tải được danh sách series",
+      "openCrOverdue": "{count} quá hạn",
+      "storage": "Lưu trữ",
+      "storageUsed": "{used} / {quota}",
+      "storageUnlimited": "Không giới hạn dung lượng",
+      "storageError": "Không tải được dung lượng"
     },
     "todos": {
       "panelTitle": "Cần bạn làm",
@@ -1409,14 +1415,20 @@
       "inviteDaysAgo": "gửi {days} ngày trước",
       "inviteBtn": "Gửi lại",
       "inviteSuccess": "Đã gửi lại lời mời",
-      "inviteError": "Không thể gửi lại lời mời"
+      "inviteError": "Không thể gửi lại lời mời",
+      "partialWarning": "Danh sách có thể chưa đầy đủ",
+      "readyToStartProduction": "Sẵn sàng bắt đầu sản xuất",
+      "overdueTitleIncomplete": "Có việc trễ hạn",
+      "viewAll": "Xem tất cả ({count})",
+      "showLess": "Thu gọn"
     },
     "status": {
       "panelTitle": "Tình trạng việc theo series",
       "panelNote": "trang × công đoạn đang mở",
       "noProdChapter": "Chưa có chương sản xuất",
       "mostFix": "{series} Ch.{chapter} đang có nhiều việc cần sửa nhất.",
-      "loadError": "Không thể tải tiến độ"
+      "loadError": "Không thể tải tiến độ",
+      "gridError": "Lỗi tải"
     },
     "series": {
       "sectionTitle": "Series của studio",
@@ -1427,7 +1439,26 @@
       "phasePost": "Hậu kỳ",
       "due": "Hạn {date}",
       "empty": "Không có series nào.",
-      "emptyFiltered": "Không tìm thấy bộ truyện phù hợp."
+      "emptyFiltered": "Không tìm thấy bộ truyện phù hợp.",
+      "chapterShort": "Ch.{number}",
+      "activeCount": "{count} đang làm",
+      "noDue": "Chưa có hạn",
+      "openCr": "{count} yêu cầu sửa",
+      "noOpenCr": "Không có yêu cầu sửa"
+    },
+    "formats": {
+      "manga": "Manga",
+      "webtoon": "Webtoon",
+      "comic": "Comic"
+    },
+    "usage": {
+      "translation": "Dịch",
+      "translationTitle": "Hạn mức dịch của studio (ký tự · token)",
+      "chars": "còn {remaining}/{limit} ký tự",
+      "tokens": "còn {remaining}/{limit} token",
+      "notGranted": "chưa cấp",
+      "unlimited": "không giới hạn",
+      "exhausted": "đã hết"
     }
   },
   "producer": {
@@ -1449,7 +1480,21 @@
       "noDueDateShort": "Chưa có hạn",
       "chapterShort": "Ch.{number}",
       "barAria": "{chapter}: {start} đến {end}, {phase}",
-      "todayLegend": "Hôm nay"
+      "todayLegend": "Hôm nay",
+      "pageTitle": "Lịch",
+      "releaseSubtitle": "Ngày phát hành dự kiến của các chương, theo tuần",
+      "viewAria": "Chọn loại lịch",
+      "tabProduction": "Hạn sản xuất",
+      "tabRelease": "Lịch phát hành",
+      "undatedCollapsed": "{count} chương chưa có hạn",
+      "undatedHide": "Ẩn chương chưa có hạn",
+      "overdueLegend": "Quá hạn",
+      "filteredBySeries": "Đang lọc theo series: {title}",
+      "clearSeriesFilter": "Xem tất cả series",
+      "setDueAria": "Hạn phát hành Ch.{number}",
+      "setDueSave": "Đặt hạn",
+      "setDueConflict": "Chương vừa được người khác cập nhật. Đã tải lại, hãy đặt hạn lại.",
+      "setDueFailed": "Không đặt được hạn chương."
     },
     "members": {
       "title": "Nhân sự",
@@ -1574,7 +1619,11 @@
       "auditLogTitle": "Nhật ký hoạt động",
       "ownerLabel": "Chủ sở hữu:",
       "loadError": "Không thể tải thông tin studio",
-      "auditError": "Không thể tải nhật ký hoạt động"
+      "auditError": "Không thể tải nhật ký hoạt động",
+      "sectionAria": "Chọn mục cài đặt",
+      "tabInfo": "Thông tin",
+      "tabAutomation": "Automation",
+      "tabAudit": "Nhật ký hoạt động"
     }
   },
   "charts": {

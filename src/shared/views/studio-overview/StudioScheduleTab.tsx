@@ -9,6 +9,8 @@ export interface StudioScheduleTabProps {
   seriesList: SeriesDto[];
   workspaceId?: string;
   isProducer: boolean;
+  /** Đặt trong trang Lịch (đã có tiêu đề riêng): bỏ tiêu đề, đưa tóm tắt lên hàng công cụ. */
+  embedded?: boolean;
 }
 
 interface ScheduledChapter {
@@ -20,13 +22,6 @@ interface ScheduledChapter {
 
 const WEEKS_SHOWN = 4;
 const DAY_MS = 86_400_000;
-
-const STATUS_STYLE: Record<string, string> = {
-  PreProduction: 'bg-amber-50 text-amber-800 border-amber-200',
-  InProduction: 'bg-blue-50 text-blue-700 border-blue-200',
-  ChapterApproved: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  HandedOffAndPublished: 'bg-stone-100 text-stone-600 border-stone-200',
-};
 
 /** "YYYY-MM-DD" → Date theo giờ địa phương (tránh lệch ngày do UTC). */
 const parseLocalDate = (value?: string | null): Date | null => {
@@ -48,11 +43,12 @@ const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), 
 export const StudioScheduleTab: React.FC<StudioScheduleTabProps> = ({
   seriesList,
   workspaceId,
+  embedded = false,
 }) => {
   const { t, lang } = useTranslation();
   const navigate = useNavigate();
   const [items, setItems] = React.useState<ScheduledChapter[]>([]);
-  const [loading, setLoading] = React.useState(false);
+  const [loading, setLoading] = React.useState(() => seriesList.length > 0);
   const [failedSeries, setFailedSeries] = React.useState<string[]>([]);
   const [seriesFilter, setSeriesFilter] = React.useState('ALL');
   // Mốc "hôm nay" cố định cho một lần mount, để render thuần.
@@ -123,84 +119,108 @@ export const StudioScheduleTab: React.FC<StudioScheduleTabProps> = ({
     navigate(`/workspaces/${workspaceId}/series/${i.series.id}/chapters?chapterId=${i.chapter.id}`);
   };
 
-  const renderChapter = (item: ScheduledChapter, showDate = true) => {
+  const renderSummary = () => (
+    <>
+      {overdue.length > 0 && (
+        <span className='inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 font-semibold text-rose-700'>
+          <AlertTriangle className='size-3.5' aria-hidden='true' />
+          {t('members.schedule.summaryOverdue', { count: overdue.length })}
+        </span>
+      )}
+      <span className='rounded-full border border-stone-200 bg-white px-2.5 py-1 text-stone-600'>
+        {t('members.schedule.summaryThisWeek', { count: thisWeekCount })}
+      </span>
+      <span className='rounded-full border border-stone-200 bg-white px-2.5 py-1 text-stone-600'>
+        {t('members.schedule.summaryUnscheduled', { count: unscheduled.length })}
+      </span>
+    </>
+  );
+
+  const renderChapter = (item: ScheduledChapter, showDate = true, showSeries = true) => {
     const { chapter, series, date } = item;
     const late = !!date && date < today && !isReleased(chapter);
     const status = chapter.status ?? 'PreProduction';
+    const statusLabel = t(`members.schedule.status.${status}`, status);
     return (
       <button
         key={chapter.id}
         type='button'
         onClick={() => openChapter(item)}
-        aria-label={t('members.schedule.openChapterAria', {
-          series: series.title,
-          number: chapter.chapterNumber,
-        })}
-        className={`focus-ring w-full rounded-lg border p-2.5 text-left transition-studio cursor-pointer hover:shadow-xs ${
+        aria-label={t(
+          late ? 'members.schedule.openChapterLateAria' : 'members.schedule.openChapterAria',
+          {
+            series: series.title,
+            number: chapter.chapterNumber,
+          },
+        )}
+        title={chapter.title ? `${statusLabel} · ${chapter.title}` : statusLabel}
+        className={`focus-ring inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-studio cursor-pointer ${
           late
-            ? 'border-rose-200 bg-rose-50/60 hover:border-rose-300'
-            : 'border-stone-200/80 bg-white hover:border-head-line'
+            ? 'border-rose-200 bg-rose-50 text-rose-800 hover:border-rose-300'
+            : 'border-stone-200/80 bg-white text-stone-700 hover:border-head-line'
         }`}
       >
-        <div className='flex items-center justify-between gap-2'>
-          <span className='truncate text-xs font-semibold text-[#C2410C]'>{series.title}</span>
-          {showDate && date && (
-            <span
-              className={`shrink-0 text-xs tabular-nums ${late ? 'font-semibold text-rose-700' : 'text-stone-500'}`}
-            >
-              {weekdayDay(date)}
-            </span>
-          )}
-        </div>
-        <div className='mt-0.5 line-clamp-2 text-sm font-semibold text-stone-900'>
+        <span
+          className={`size-2 shrink-0 rounded-full ${STATUS_DOT[status] ?? STATUS_DOT.PreProduction}`}
+          aria-hidden='true'
+        />
+        {showSeries && (
+          <span className='truncate font-semibold text-accent-dark'>{series.title}</span>
+        )}
+        <span className='shrink-0 font-semibold tabular-nums'>
           {t('members.schedule.chapterLabel', { number: chapter.chapterNumber })}
-          {chapter.title ? `: ${chapter.title}` : ''}
-        </div>
-        <div className='mt-1.5 flex flex-wrap items-center gap-1.5'>
+        </span>
+        {showDate && date && (
           <span
-            className={`rounded-md border px-1.5 py-0.5 text-xs font-medium ${STATUS_STYLE[status] ?? STATUS_STYLE.PreProduction}`}
+            className={`shrink-0 tabular-nums ${late ? 'font-semibold text-rose-700' : 'text-stone-500'}`}
           >
-            {t(`members.schedule.status.${status}`, status)}
+            {weekdayDay(date)}
           </span>
-          {late && (
-            <span className='inline-flex items-center gap-1 text-xs font-semibold text-rose-700'>
-              <AlertTriangle className='size-3' aria-hidden='true' />
-              {t('members.schedule.overdue')}
-            </span>
-          )}
-        </div>
+        )}
+        {late && <AlertTriangle className='size-3.5 shrink-0' aria-hidden='true' />}
       </button>
     );
   };
 
   if (seriesList.length === 0) {
     return (
-      <div className='bg-white border border-stone-200/80 rounded-2xl p-10 text-center space-y-3'>
-        <div className='w-12 h-12 rounded-2xl bg-orange-50 text-orange-600 mx-auto flex items-center justify-center'>
-          <Calendar className='w-6 h-6' aria-hidden='true' />
-        </div>
-        <h3 className='font-serif text-lg font-bold text-stone-900'>
-          {t('members.schedule.empty')}
-        </h3>
+      <div className='bg-white border border-stone-200/80 rounded-xl p-6 text-center space-y-2'>
+        <Calendar className='size-5 text-accent-dark mx-auto' aria-hidden='true' />
+        <h3 className='text-sm font-bold text-stone-900'>{t('members.schedule.empty')}</h3>
         <p className='text-xs text-stone-600 max-w-md mx-auto'>{t('members.schedule.emptyDesc')}</p>
       </div>
     );
   }
+
+  const unscheduledBySeries = seriesList
+    .map((series) => ({
+      series,
+      items: unscheduled
+        .filter((i) => i.series.id === series.id)
+        .sort((a, b) => a.chapter.chapterNumber - b.chapter.chapterNumber),
+    }))
+    .filter((g) => g.items.length > 0);
 
   return (
     <div
       role='tabpanel'
       id='tabpanel-schedule'
       aria-labelledby='tab-schedule'
-      className='flex flex-col gap-4 animate-in fade-in duration-200'
+      className='flex flex-col gap-3'
     >
-      <div className='flex flex-wrap items-start justify-between gap-4'>
-        <div>
-          <h2 className='font-serif text-2xl font-bold text-stone-900'>
-            {t('members.schedule.title')}
-          </h2>
-          <p className='mt-1 text-sm text-stone-600'>{t('members.schedule.subtitle')}</p>
-        </div>
+      <div className='flex flex-wrap items-center justify-between gap-3'>
+        {embedded ? (
+          !loading && (
+            <div className='flex flex-wrap items-center gap-2 text-xs'>{renderSummary()}</div>
+          )
+        ) : (
+          <div>
+            <h2 className='font-serif text-xl font-bold text-stone-900'>
+              {t('members.schedule.title')}
+            </h2>
+            <p className='mt-0.5 text-xs text-stone-600'>{t('members.schedule.subtitle')}</p>
+          </div>
+        )}
         <div className='flex flex-wrap items-center gap-2'>
           {seriesList.length > 1 && (
             <select
@@ -251,21 +271,8 @@ export const StudioScheduleTab: React.FC<StudioScheduleTabProps> = ({
         </div>
       </div>
 
-      {!loading && (
-        <div className='flex flex-wrap items-center gap-2 text-xs'>
-          {overdue.length > 0 && (
-            <span className='inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 font-semibold text-rose-700'>
-              <AlertTriangle className='size-3.5' aria-hidden='true' />
-              {t('members.schedule.summaryOverdue', { count: overdue.length })}
-            </span>
-          )}
-          <span className='rounded-full border border-stone-200 bg-white px-2.5 py-1 text-stone-600'>
-            {t('members.schedule.summaryThisWeek', { count: thisWeekCount })}
-          </span>
-          <span className='rounded-full border border-stone-200 bg-white px-2.5 py-1 text-stone-600'>
-            {t('members.schedule.summaryUnscheduled', { count: unscheduled.length })}
-          </span>
-        </div>
+      {!embedded && !loading && (
+        <div className='flex flex-wrap items-center gap-2 text-xs'>{renderSummary()}</div>
       )}
 
       {failedSeries.length > 0 && (
@@ -279,77 +286,87 @@ export const StudioScheduleTab: React.FC<StudioScheduleTabProps> = ({
         </div>
       )}
 
-      <div className='grid gap-3 sm:grid-cols-2 xl:grid-cols-4' aria-busy={loading}>
-        {weeks.map((week) => (
-          <section
-            key={week.from.toISOString()}
-            aria-label={`${dayMonth(week.from)} – ${dayMonth(week.to)}`}
-            className={`flex min-h-48 flex-col rounded-xl border bg-white shadow-2xs ${
-              week.isCurrent ? 'border-orange-300 ring-1 ring-orange-200' : 'border-stone-200/80'
-            }`}
-          >
-            <header
-              className={`flex items-center justify-between gap-2 rounded-t-xl border-b px-3 py-2.5 ${
-                week.isCurrent
-                  ? 'border-orange-100 bg-accent-soft'
-                  : 'border-stone-100 bg-stone-50/70'
-              }`}
+      <ol
+        className='divide-y divide-stone-100 rounded-xl border border-stone-200/80 bg-white'
+        aria-busy={loading}
+      >
+        {weeks.map((week) => {
+          const range = `${dayMonth(week.from)} – ${dayMonth(week.to)}`;
+          const isEmpty = !loading && week.chapters.length === 0;
+          return (
+            <li
+              key={week.from.toISOString()}
+              aria-label={range}
+              className={`grid grid-cols-[8.5rem_1fr] items-center gap-3 px-3 ${
+                isEmpty ? 'py-1.5' : 'py-2.5'
+              } ${week.isCurrent ? 'bg-accent-soft/60' : ''}`}
             >
-              <span
-                className={`text-xs font-semibold tabular-nums ${week.isCurrent ? 'text-accent-dark' : 'text-stone-700'}`}
-              >
-                {dayMonth(week.from)} – {dayMonth(week.to)}
-              </span>
-              {week.isCurrent && (
-                <span className='rounded-full bg-orange-600 px-2 py-0.5 text-xs font-semibold text-white'>
-                  {t('members.schedule.thisWeek')}
+              <span className='flex items-center gap-1.5'>
+                <span
+                  className={`text-xs font-semibold tabular-nums ${
+                    week.isCurrent
+                      ? 'text-accent-dark'
+                      : isEmpty
+                        ? 'text-stone-500'
+                        : 'text-stone-700'
+                  }`}
+                >
+                  {range}
                 </span>
-              )}
-            </header>
-            <div className='flex flex-1 flex-col gap-2 p-3'>
+                {week.isCurrent && (
+                  <span className='rounded-full bg-orange-600 px-1.5 py-0.5 text-xs font-semibold text-white'>
+                    {t('members.schedule.thisWeek')}
+                  </span>
+                )}
+              </span>
               {loading ? (
-                <>
-                  <span className='h-16 animate-pulse rounded-lg bg-stone-100' />
+                <span className='h-6 w-48 animate-pulse rounded-full bg-stone-100'>
                   <span className='sr-only'>{t('members.schedule.loading')}</span>
-                </>
-              ) : week.chapters.length === 0 ? (
-                <p className='m-auto text-xs text-stone-400'>
+                </span>
+              ) : isEmpty ? (
+                <span className='text-xs text-stone-500'>
                   {t('members.schedule.noChaptersInWeek')}
-                </p>
+                </span>
               ) : (
-                week.chapters.map((item) => renderChapter(item))
+                <div className='flex flex-wrap gap-1.5'>
+                  {week.chapters.map((item) => renderChapter(item))}
+                </div>
               )}
-            </div>
-          </section>
-        ))}
-      </div>
+            </li>
+          );
+        })}
+      </ol>
 
-      {!loading && unscheduled.length > 0 && (
-        <section className='rounded-xl border border-dashed border-stone-300 bg-white/60 p-4'>
-          <div className='flex items-start gap-2.5'>
-            <CalendarX className='mt-0.5 size-4 shrink-0 text-stone-500' aria-hidden='true' />
-            <div>
-              <h3 className='text-sm font-semibold text-stone-900'>
-                {t('members.schedule.unscheduled')}{' '}
-                <span className='font-normal text-stone-500'>({unscheduled.length})</span>
-              </h3>
-              <p className='mt-0.5 text-xs text-stone-500'>
-                {t('members.schedule.unscheduledHint')}
-              </p>
-            </div>
-          </div>
-          <div className='mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'>
-            {unscheduled
-              .slice()
-              .sort(
-                (a, b) =>
-                  a.series.title.localeCompare(b.series.title) ||
-                  a.chapter.chapterNumber - b.chapter.chapterNumber,
-              )
-              .map((item) => renderChapter(item, false))}
-          </div>
+      {!loading && unscheduledBySeries.length > 0 && (
+        <section
+          className='rounded-xl border border-dashed border-stone-300 bg-white/60 px-3 py-2.5'
+          aria-labelledby='schedule-unscheduled-heading'
+        >
+          <h3
+            id='schedule-unscheduled-heading'
+            className='flex items-center gap-1.5 text-xs font-semibold text-stone-800'
+          >
+            <CalendarX className='size-3.5 shrink-0 text-stone-500' aria-hidden='true' />
+            {t('members.schedule.unscheduled')}
+            <span className='font-normal text-stone-500 tabular-nums'>({unscheduled.length})</span>
+          </h3>
+          <ul className='mt-2 space-y-1.5'>
+            {unscheduledBySeries.map(({ series, items: seriesItems }) => (
+              <li key={series.id} className='flex flex-wrap items-center gap-1.5'>
+                <span className='mr-1 text-xs font-semibold text-accent-dark'>{series.title}</span>
+                {seriesItems.map((item) => renderChapter(item, false, false))}
+              </li>
+            ))}
+          </ul>
         </section>
       )}
     </div>
   );
+};
+
+const STATUS_DOT: Record<string, string> = {
+  PreProduction: 'bg-violet-500',
+  InProduction: 'bg-blue-500',
+  ChapterApproved: 'bg-emerald-500',
+  HandedOffAndPublished: 'bg-stone-400',
 };

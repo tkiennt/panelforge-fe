@@ -1,9 +1,13 @@
 import React from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { useQuery, useQueries, useQueryClient } from '@tanstack/react-query';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { useQuery, useQueries } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
 import { PageHeader, Card } from '@/shared/ui/Surface';
 import { Panel } from '@/shared/ui/dashboard/Panel';
+import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
+import { X } from 'lucide-react';
+import { StudioScheduleTab } from '@/shared/views/studio-overview/StudioScheduleTab';
+import { ChapterDueDateForm } from '@/shared/views/studio-overview/ChapterDueDateForm';
 import { seriesService, type SeriesDto } from '@/services/series.service';
 import { chapterService, type ChapterDto, type PagedResult } from '@/services/chapter.service';
 import { chapterStatusToPhase, type ChapterProductionPhase } from '@/shared/lib/productionPhase';
@@ -21,18 +25,31 @@ import {
   type AttentionChapterItem,
 } from '../lib/schedule';
 
+type ScheduleView = 'production' | 'release';
+
 export const StudioScheduleView: React.FC = () => {
   const { workspaceId = '' } = useParams<{ workspaceId: string }>();
   const navigate = useNavigate();
   const { t } = useTranslation('workspace');
-  const queryClient = useQueryClient();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const view: ScheduleView = searchParams.get('view') === 'release' ? 'release' : 'production';
+  const setView = (next: string) =>
+    setSearchParams(
+      (prev) => {
+        const params = new URLSearchParams(prev);
+        if (next === 'release') params.set('view', 'release');
+        else params.delete('view');
+        return params;
+      },
+      { replace: true },
+    );
 
   // Mốc thời gian render
   const [renderNow] = React.useState(() => new Date());
 
   // 1. Tải danh sách series của Studio
   const {
-    data: seriesList = [],
+    data: allSeries = [],
     isLoading: isSeriesLoading,
     isError: isSeriesError,
     refetch: refetchSeries,
@@ -41,6 +58,28 @@ export const StudioScheduleView: React.FC = () => {
     queryFn: () => seriesService.getSeriesList(workspaceId),
     enabled: Boolean(workspaceId),
   });
+
+  const seriesFilterId = searchParams.get('series');
+  const filteredSeries = seriesFilterId
+    ? allSeries.find((series) => series.id === seriesFilterId)
+    : undefined;
+  const seriesList = React.useMemo(
+    () => (filteredSeries ? [filteredSeries] : allSeries),
+    [filteredSeries, allSeries],
+  );
+  const autoExpandUndated = React.useMemo(
+    () => (filteredSeries ? [filteredSeries.id] : undefined),
+    [filteredSeries],
+  );
+  const clearSeriesFilter = () =>
+    setSearchParams(
+      (prev) => {
+        const params = new URLSearchParams(prev);
+        params.delete('series');
+        return params;
+      },
+      { replace: true },
+    );
 
   // 2. Tải danh sách chương theo từng series (useQueries)
   const chaptersQueries = useQueries({
@@ -149,106 +188,173 @@ export const StudioScheduleView: React.FC = () => {
       className='flex flex-col gap-3.5 px-7 pt-5 pb-10 min-w-0 max-md:p-4'
       data-testid='studio-schedule-view'
     >
-      {/* Page Header (không action theo spec) */}
       <PageHeader
-        title={t('producer.schedule.title', 'Lịch hạn')}
-        description={t(
-          'producer.schedule.subtitle',
-          'Các chương đang làm trên toàn studio · 6 tuần',
-        )}
+        title={t('producer.schedule.pageTitle')}
+        description={
+          view === 'release'
+            ? t('producer.schedule.releaseSubtitle')
+            : t('producer.schedule.subtitle')
+        }
+        actions={
+          <SegTabs
+            aria-label={t('producer.schedule.viewAria')}
+            value={view}
+            onChange={setView}
+            items={[
+              {
+                id: 'production',
+                label: t('producer.schedule.tabProduction'),
+                testId: 'schedule-tab-production',
+              },
+              {
+                id: 'release',
+                label: t('producer.schedule.tabRelease'),
+                testId: 'schedule-tab-release',
+              },
+            ]}
+          />
+        }
         accentRule
       />
 
-      {/* Main Gantt Timeline Panel */}
-      <Panel className='p-4'>
-        {isSeriesLoading ? (
-          <div className='py-12 text-center text-sm text-stone-500'>
-            {t('common.loading', 'Đang tải dữ liệu...')}
-          </div>
-        ) : isSeriesError ? (
-          <div className='py-8 text-center text-sm text-rose-600 flex flex-col items-center gap-2'>
-            <span>{t('producer.schedule.loadError', 'Không thể tải danh sách series')}</span>
-            <button
-              type='button'
-              onClick={() => refetchSeries()}
-              className='px-3 py-1.5 text-xs font-medium text-stone-700 bg-stone-100 hover:bg-stone-200 rounded-lg cursor-pointer'
-            >
-              {t('common.retry', 'Thử lại')}
-            </button>
-          </div>
-        ) : (
-          <GanttTimeline
-            seriesData={timelineSeriesData}
-            now={renderNow}
-            onSelectChapter={handleSelectChapter}
-          />
-        )}
-      </Panel>
-
-      {/* Panel Cần chú ý (trễ hoặc còn <= 7 ngày) */}
-      <Panel
-        title={t('producer.schedule.attentionTitle', 'Cần chú ý')}
-        note={t('producer.schedule.attentionNote', 'trễ hoặc còn ≤ 7 ngày')}
-        className='mt-3.5'
-      >
-        {attentionItems.length > 0 ? (
-          <div
-            className='divide-y divide-stone-100 dark:divide-stone-800'
-            data-testid='attention-list'
+      {filteredSeries && (
+        <div
+          className='flex items-center gap-2 text-xs text-stone-600 dark:text-stone-300'
+          data-testid='schedule-series-filter'
+        >
+          <span>{t('producer.schedule.filteredBySeries', { title: filteredSeries.title })}</span>
+          <button
+            type='button'
+            onClick={clearSeriesFilter}
+            className='focus-ring inline-flex cursor-pointer items-center gap-1 rounded-full border border-stone-200/80 bg-white px-2 py-0.5 font-medium text-stone-700 hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200'
           >
-            {attentionItems.map((item) => {
-              const token = phaseTokens[item.phase] || phaseTokens.preProduction;
-              const phaseLabel = t(token.fullLabelKey, token.defaultFullLabel);
-              const actionLabel = item.isOverdue
-                ? t('producer.schedule.overdue', 'Trễ')
-                : `${t('producer.schedule.duePrefix', 'Hạn')} ${formatDayMonth(item.dueDate)}`;
+            <X className='size-3.5' aria-hidden='true' />
+            {t('producer.schedule.clearSeriesFilter')}
+          </button>
+        </div>
+      )}
 
-              return (
-                <div
-                  key={`${item.seriesId}-${item.chapter.id}`}
-                  className='grid grid-cols-[auto_1fr_auto] items-center gap-3 py-3 first:pt-1 last:pb-1 group'
+      {view === 'release' ? (
+        <Panel className='p-4'>
+          {isSeriesLoading ? (
+            <div className='py-8 text-center text-sm text-stone-500'>{t('common.loading')}</div>
+          ) : isSeriesError ? (
+            <div className='py-6 text-center text-sm text-rose-700 flex flex-col items-center gap-2'>
+              <span>{t('producer.schedule.loadError')}</span>
+              <button
+                type='button'
+                onClick={() => refetchSeries()}
+                className='focus-ring px-3 py-1.5 text-xs font-medium text-stone-700 bg-stone-100 hover:bg-stone-200 rounded-lg cursor-pointer'
+              >
+                {t('common.retry')}
+              </button>
+            </div>
+          ) : (
+            <StudioScheduleTab
+              seriesList={seriesList}
+              workspaceId={workspaceId}
+              isProducer
+              embedded
+            />
+          )}
+        </Panel>
+      ) : (
+        <>
+          {/* Main Gantt Timeline Panel */}
+          <Panel className='p-4'>
+            {isSeriesLoading ? (
+              <div className='py-12 text-center text-sm text-stone-500'>{t('common.loading')}</div>
+            ) : isSeriesError ? (
+              <div className='py-8 text-center text-sm text-rose-700 flex flex-col items-center gap-2'>
+                <span>{t('producer.schedule.loadError')}</span>
+                <button
+                  type='button'
+                  onClick={() => refetchSeries()}
+                  className='focus-ring px-3 py-1.5 text-xs font-medium text-stone-700 bg-stone-100 hover:bg-stone-200 rounded-lg cursor-pointer'
                 >
-                  {/* Dot */}
-                  <span
-                    className={`size-2 rounded-full shrink-0 ${
-                      item.isOverdue ? 'bg-rose-500' : 'bg-amber-500'
-                    }`}
-                    aria-hidden='true'
-                  />
+                  {t('common.retry')}
+                </button>
+              </div>
+            ) : (
+              <GanttTimeline
+                seriesData={timelineSeriesData}
+                now={renderNow}
+                onSelectChapter={handleSelectChapter}
+                collapseUndated
+                highlightOverdue
+                autoExpandUndated={autoExpandUndated}
+                renderUndatedAction={(seriesId, chapter) => (
+                  <ChapterDueDateForm seriesId={seriesId} chapter={chapter} />
+                )}
+              />
+            )}
+          </Panel>
 
-                  {/* Title & Description */}
-                  <div className='min-w-0'>
-                    <div className='text-sm font-bold text-stone-900 dark:text-stone-100 truncate'>
-                      {item.seriesName} · Ch.{item.chapter.chapterNumber}
-                      {item.chapter.title ? ` · ${item.chapter.title}` : ''}
-                    </div>
-                    <div className='text-xs text-stone-500 dark:text-stone-400 truncate mt-0.5'>
-                      {phaseLabel} · {item.waitText}
-                    </div>
-                  </div>
+          {/* Panel Cần chú ý (trễ hoặc còn <= 7 ngày) */}
+          <Panel
+            title={t('producer.schedule.attentionTitle')}
+            note={t('producer.schedule.attentionNote')}
+          >
+            {attentionItems.length > 0 ? (
+              <div
+                className='divide-y divide-stone-100 dark:divide-stone-800'
+                data-testid='attention-list'
+              >
+                {attentionItems.map((item) => {
+                  const token = phaseTokens[item.phase] || phaseTokens.preProduction;
+                  const phaseLabel = t(token.fullLabelKey, token.defaultFullLabel);
+                  const actionLabel = item.isOverdue
+                    ? t('producer.schedule.overdue')
+                    : `${t('producer.schedule.duePrefix')} ${formatDayMonth(item.dueDate)}`;
 
-                  {/* Button */}
-                  <button
-                    type='button'
-                    onClick={() => handleSelectChapter(item.seriesId, item.chapter, item.phase)}
-                    className={`px-2.5 py-1 text-xs font-semibold rounded-lg border transition-colors cursor-pointer shrink-0 ${
-                      item.isOverdue
-                        ? 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800'
-                        : 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800'
-                    }`}
-                  >
-                    {actionLabel}
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          <p className='text-xs text-stone-500 dark:text-stone-400 py-2 m-0'>
-            {t('producer.schedule.noAttention', 'Không có chương nào sắp đến hạn.')}
-          </p>
-        )}
-      </Panel>
+                  return (
+                    <div
+                      key={`${item.seriesId}-${item.chapter.id}`}
+                      className='grid grid-cols-[auto_1fr_auto] items-center gap-3 py-3 first:pt-1 last:pb-1 group'
+                    >
+                      {/* Dot */}
+                      <span
+                        className={`size-2 rounded-full shrink-0 ${
+                          item.isOverdue ? 'bg-rose-500' : 'bg-amber-500'
+                        }`}
+                        aria-hidden='true'
+                      />
+
+                      {/* Title & Description */}
+                      <div className='min-w-0'>
+                        <div className='text-sm font-bold text-stone-900 dark:text-stone-100 truncate'>
+                          {item.seriesName} · Ch.{item.chapter.chapterNumber}
+                          {item.chapter.title ? ` · ${item.chapter.title}` : ''}
+                        </div>
+                        <div className='text-xs text-stone-500 dark:text-stone-400 truncate mt-0.5'>
+                          {phaseLabel} · {item.waitText}
+                        </div>
+                      </div>
+
+                      {/* Button */}
+                      <button
+                        type='button'
+                        onClick={() => handleSelectChapter(item.seriesId, item.chapter, item.phase)}
+                        className={`px-2.5 py-1 text-xs font-semibold rounded-lg border transition-colors cursor-pointer shrink-0 ${
+                          item.isOverdue
+                            ? 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800'
+                            : 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800'
+                        }`}
+                      >
+                        {actionLabel}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className='text-xs text-stone-500 dark:text-stone-400 py-2 m-0'>
+                {t('producer.schedule.noAttention')}
+              </p>
+            )}
+          </Panel>
+        </>
+      )}
     </div>
   );
 };

@@ -611,30 +611,22 @@ export function AppShell({
               },
               {
                 icon: Calendar,
-                label: t('navigation.producer.schedule', 'Lịch hạn'),
+                label: t('navigation.producer.schedule', 'Lịch'),
                 href: `/workspaces/${workspaceId}/schedule`,
-                isActive:
-                  location.pathname === `/workspaces/${workspaceId}/schedule` ||
-                  (location.pathname.startsWith(studioOverviewPath) &&
-                    searchParams.get('tab') === 'schedule'),
+                isActive: location.pathname === `/workspaces/${workspaceId}/schedule`,
               },
               {
                 icon: Users,
                 label: t('navigation.producer.people', 'Nhân sự'),
                 href: `/workspaces/${workspaceId}/members`,
-                isActive:
-                  location.pathname === `/workspaces/${workspaceId}/members` ||
-                  (location.pathname.startsWith(studioOverviewPath) &&
-                    searchParams.get('tab') === 'members'),
+                isActive: location.pathname === `/workspaces/${workspaceId}/members`,
                 badge:
                   workspaceMembers.length > 0
                     ? {
                         type: 'count',
                         count: workspaceMembers.length,
                         className:
-                          location.pathname === `/workspaces/${workspaceId}/members` ||
-                          (location.pathname.startsWith(studioOverviewPath) &&
-                            searchParams.get('tab') === 'members')
+                          location.pathname === `/workspaces/${workspaceId}/members`
                             ? 'bg-[var(--studio-accent,#f97316)] text-white'
                             : 'bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-300',
                       }
@@ -652,10 +644,7 @@ export function AppShell({
                 icon: Settings,
                 label: t('navigation.producer.studioSettings', 'Cài đặt studio'),
                 href: `/workspaces/${workspaceId}/settings`,
-                isActive:
-                  location.pathname === `/workspaces/${workspaceId}/settings` ||
-                  (location.pathname.startsWith(studioOverviewPath) &&
-                    searchParams.get('tab') === 'audit'),
+                isActive: location.pathname === `/workspaces/${workspaceId}/settings`,
               },
             ],
           },
@@ -1673,7 +1662,7 @@ export function AppShell({
           </div>
         </header>
 
-        {isStudioHome && canViewStudioAutomation && (
+        {isStudioHome && canViewStudioAutomation && !canManageStudio && (
           <StudioHubTabBar
             activeTab={studioTab}
             canManageStudio={canManageStudio}

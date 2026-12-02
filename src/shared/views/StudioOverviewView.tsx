@@ -932,10 +932,14 @@ export const StudioOverviewView: React.FC = () => {
 
   const storageUsed = workspaceUsage
     ? workspaceUsage.storage.used
-    : activeWorkspace?.usedStorageBytes || 0;
+    : activeWorkspace?.usedStorageBytes;
   const storageQuota = workspaceUsage
     ? workspaceUsage.storage.quota
-    : activeWorkspace?.storageQuotaBytes || 0;
+    : activeWorkspace?.storageQuotaBytes;
+  const seriesPanelA11y =
+    wsRole === 'EDITOR'
+      ? { role: 'tabpanel', id: 'tabpanel-series', 'aria-labelledby': 'tab-series' }
+      : {};
   const numberFmt = new Intl.NumberFormat(lang);
 
   const totalChapters = seriesList.reduce((acc, s) => acc + (s.chaptersCount ?? 0), 0);
@@ -998,12 +1002,7 @@ export const StudioOverviewView: React.FC = () => {
               {isSwitchingWorkspace ? (
                 <div className='py-12 text-center text-stone-400 animate-pulse'>…</div>
               ) : isProducerOrAdmin ? (
-                <div
-                  role='tabpanel'
-                  id='tabpanel-series'
-                  aria-labelledby='tab-series'
-                  className='space-y-5'
-                >
+                <div className='space-y-5'>
                   <ProducerStudioOverview
                     key={workspaceId || activeWorkspace?.id || ''}
                     workspaceId={activeWorkspace?.id || workspaceId || ''}
@@ -1023,17 +1022,11 @@ export const StudioOverviewView: React.FC = () => {
                     onClearCover={(sId) => void handleClearCover(sId)}
                     onEditSeries={handleOpenEditSeries}
                     onDeleteSeries={handleDeleteSeries}
-                    onSwitchTab={setActiveTab}
                     onOpenSeries={handleOpenSeries}
                   />
                 </div>
               ) : (
-                <div
-                  role='tabpanel'
-                  id='tabpanel-series'
-                  aria-labelledby='tab-series'
-                  className='space-y-5'
-                >
+                <div {...seriesPanelA11y} className='space-y-5'>
                   <Card className='px-4 py-3 sm:px-5'>
                     <div className='flex flex-wrap items-center justify-between gap-x-4 gap-y-3'>
                       <div className='flex min-w-0 items-center gap-3.5'>
@@ -1082,8 +1075,8 @@ export const StudioOverviewView: React.FC = () => {
 
                       <div className='flex flex-1 flex-wrap items-center justify-between gap-3 sm:justify-end xl:flex-initial xl:shrink-0'>
                         <SeriesResourceStrip
-                          storageUsed={storageUsed}
-                          storageQuota={storageQuota}
+                          storageUsed={storageUsed ?? 0}
+                          storageQuota={storageQuota ?? 0}
                           usage={workspaceUsage}
                         />
                       </div>
