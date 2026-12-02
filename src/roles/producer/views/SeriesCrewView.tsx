@@ -278,7 +278,7 @@ export const SeriesCrewView: React.FC = () => {
               className='focus-ring inline-flex items-center gap-1.5 text-xs text-stone-600 hover:text-stone-900 px-2.5 py-1.5 rounded-lg border border-stone-200 bg-white hover:bg-stone-50 transition-colors shadow-2xs'
             >
               <Kanban className='w-3.5 h-3.5' />
-              <span>{t('producer.crew.workBoard', 'Việc đang làm')}</span>
+              <span>{t('producer.crew.workBoard', 'Bảng việc')}</span>
             </Link>
             <button
               type='button'
@@ -432,7 +432,7 @@ export const SeriesCrewView: React.FC = () => {
         )}
       </Panel>
 
-      {/* Panel 2: Khối lượng theo người (đưa từ SeriesDashboardView vào đây) */}
+      {/* Panel 2: Khối lượng theo người */}
       <Panel
         title={t('producer.crew.workload.title', 'Khối lượng theo người')}
         className='p-0 overflow-x-auto'

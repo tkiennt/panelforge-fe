@@ -342,7 +342,7 @@
     "review": "Page Review",
     "translations": "Translations",
     "read": "Read chapter",
-    "grid": "Assignments"
+    "grid": "Task grid"
   },
   "canvas": {
     "title": "Panel Layout",
@@ -2468,7 +2468,7 @@
       "missingAssignmentWarning": "underassigned",
       "stageFallback": "Stage",
       "defaultMemberName": "Member",
-      "workBoard": "Work Board",
+      "workBoard": "Task board",
       "workload": {
         "title": "Workload by Member",
         "colName": "Member",
@@ -2699,7 +2699,7 @@
     "pendingStatus": "Pending lock"
   },
   "seriesDashboard": {
-    "workBoard": "Work board",
+    "workBoard": "Task board",
     "eyebrow": "Series · {title}",
     "title": "Series overview",
     "subtitle": "Progress of every chapter in this series. Pick a chapter for details.",
@@ -2745,7 +2745,7 @@
     }
   },
   "workBoard": {
-    "title": "Work board",
+    "title": "Task board",
     "subtitle": "Track and act on work across all production phases.",
     "phases": {
       "pre": "Pre-production",
@@ -3628,7 +3628,7 @@
       "openGridBtn": "Open stage grid",
       "disputedTitle": "{count} disputed change requests",
       "disputedDesc": "Needs your ruling",
-      "openWorkBoardBtn": "Open work board",
+      "openWorkBoardBtn": "Open task board",
       "noDueDateTitle": "{count} chapters without a due date",
       "openScheduleBtn": "Open schedule"
     }

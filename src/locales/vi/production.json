@@ -342,7 +342,7 @@
     "review": "Duyệt trang",
     "translations": "Bản dịch",
     "read": "Đọc chương",
-    "grid": "Phân công"
+    "grid": "Lưới công đoạn"
   },
   "canvas": {
     "title": "Bố Cục Khung Tranh (Panels)",
@@ -2468,7 +2468,7 @@
       "missingAssignmentWarning": "chưa phân công đủ",
       "stageFallback": "Công đoạn",
       "defaultMemberName": "Thành viên",
-      "workBoard": "Việc đang làm",
+      "workBoard": "Bảng việc",
       "workload": {
         "title": "Khối lượng theo người",
         "colName": "Thành viên",
@@ -2699,7 +2699,7 @@
     "pendingStatus": "Chờ khóa"
   },
   "seriesDashboard": {
-    "workBoard": "Việc đang làm",
+    "workBoard": "Bảng việc",
     "eyebrow": "Series · {title}",
     "title": "Tổng quan series",
     "subtitle": "Tiến độ mọi chương của bộ truyện. Chọn một chương để xem chi tiết.",
@@ -2745,7 +2745,7 @@
     }
   },
   "workBoard": {
-    "title": "Việc đang làm",
+    "title": "Bảng việc",
     "subtitle": "Theo dõi và xử lý việc trên toàn bộ các giai đoạn sản xuất.",
     "phases": {
       "pre": "Tiền sản xuất",
@@ -3237,7 +3237,7 @@
     "colDone": "Đã xong"
   },
   "schedule": {
-    "title": "Lịch hạn",
+    "title": "Lịch",
     "subtitle": "Các chương đang làm · 6 tuần · chỉ xem",
     "loadError": "Không tải được lịch hạn",
     "chaptersError": "Không tải được chương",
@@ -3628,9 +3628,9 @@
       "openGridBtn": "Mở lưới công đoạn",
       "disputedTitle": "{count} yêu cầu sửa đang tranh luận",
       "disputedDesc": "Cần bạn phân xử",
-      "openWorkBoardBtn": "Mở việc đang làm",
+      "openWorkBoardBtn": "Mở Bảng việc",
       "noDueDateTitle": "{count} chương chưa có hạn",
-      "openScheduleBtn": "Mở lịch hạn"
+      "openScheduleBtn": "Mở Lịch"
     }
   },
   "stageStepper": {

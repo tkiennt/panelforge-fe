@@ -1408,7 +1408,7 @@
       "handoffBtn": "Open Post-production",
       "overdueTitle": "{count} overdue tasks",
       "overdueDesc": "Tasks are past due date",
-      "overdueBtn": "View Members",
+      "overdueBtn": "Open task board",
       "storageTitle": "Studio storage nearing capacity",
       "storageDesc": "Used {used}/{quota} GB ({percent}%)",
       "inviteTitle": "Pending Invitation",

@@ -284,7 +284,7 @@ describe('SeriesCrewView (P08)', () => {
     expect(await screen.findByText(/chưa phân công đủ Phác thảo \/ Đi nét/i)).toBeInTheDocument();
   });
 
-  it('renders workload table by person transferred from SeriesDashboardView', async () => {
+  it('renders workload table by person', async () => {
     vi.mocked(assignmentService.getAssignments).mockResolvedValue([]);
 
     renderComponent();
@@ -292,8 +292,8 @@ describe('SeriesCrewView (P08)', () => {
     // Header bảng khối lượng
     expect(await screen.findByText('Khối lượng theo người')).toBeInTheDocument();
 
-    // Link "Việc đang làm"
-    expect(screen.getByText('Việc đang làm')).toBeInTheDocument();
+    // Link "Bảng việc"
+    expect(screen.getByText('Bảng việc')).toBeInTheDocument();
 
     // Dữ liệu từ workload trong bảng workload
     const rows = screen.getByTestId('workload-table-body');

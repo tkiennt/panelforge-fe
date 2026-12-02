@@ -1408,7 +1408,7 @@
       "handoffBtn": "Mở hậu kỳ",
       "overdueTitle": "{count} việc trễ hạn",
       "overdueDesc": "Có công đoạn trễ hạn hoàn thành",
-      "overdueBtn": "Xem nhân sự",
+      "overdueBtn": "Mở Bảng việc",
       "storageTitle": "Studio sắp đầy lưu trữ",
       "storageDesc": "Đã dùng {used}/{quota} GB ({percent}%)",
       "inviteTitle": "Lời mời chưa nhận",
@@ -1463,7 +1463,7 @@
   },
   "producer": {
     "schedule": {
-      "title": "Lịch hạn",
+      "title": "Lịch",
       "subtitle": "Các chương đang làm trên toàn studio · 6 tuần",
       "description": "Các chương đang làm trên toàn studio · 6 tuần",
       "loadError": "Không thể tải danh sách series",
@@ -1780,7 +1780,7 @@
       "none": "Không có"
     },
     "schedule": {
-      "title": "Lịch hạn",
+      "title": "Lịch",
       "subtitle": "Các chương đang làm · 6 tuần · chỉ xem",
       "loadError": "Không tải được lịch hạn",
       "emptySchedule": "Chưa có chương nào có việc của bạn trong lịch hạn.",
