@@ -5,6 +5,8 @@ import { buildChapterProductionUrl, buildSeriesWorkBoardUrl } from '@/app/routeP
 import type { ProducerChapterInfo } from './chapterProduction';
 import { buildStudioTodos, type TranslationFn } from './studioOverview';
 
+export { isDueDatePassed } from '@/shared/features/production/dueDate';
+
 export function isChapterTrulyPublished(chapter: ChapterDto, now: Date = new Date()): boolean {
   if (chapter.status !== 'HandedOffAndPublished') return false;
   if (!chapter.publishedAt) return false;
@@ -440,16 +442,4 @@ export function buildSeriesTodos(params: BuildSeriesTodosParams): SeriesTodoItem
   }
 
   return todos.sort((a, b) => severityWeight[a.severity] - severityWeight[b.severity]);
-}
-
-/** A due date counts as passed only after its whole calendar day (local time) has ended. */
-export function isDueDatePassed(date: string | null | undefined, now: number): boolean {
-  if (!date) return false;
-  const dateOnly = /^(\d{4})-(\d{2})-(\d{2})/.exec(date);
-  const day = dateOnly
-    ? new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3]))
-    : new Date(date);
-  if (Number.isNaN(day.getTime())) return false;
-  const dayEnd = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1).getTime();
-  return dayEnd <= now;
 }

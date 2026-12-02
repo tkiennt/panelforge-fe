@@ -38,9 +38,9 @@ import { pipelineService } from '@/services/pipeline.service';
 import { seriesOverviewPendingAdapter } from '@/services/pending/seriesOverviewPending.adapter';
 import {
   computeProducerChaptersList,
-  buildPipelineSummary,
   evaluateChapterPreProductionConditions,
 } from '../lib/chapterProduction';
+import { buildPipelineSummary } from '@/shared/features/production/pipelineSummary';
 import {
   calculateInProgressKpi,
   selectPagesDoneChapter,
@@ -57,8 +57,8 @@ import {
   isDueDatePassed,
 } from '../lib/seriesOverview';
 import { CreateChapterModal } from '../modals/CreateChapterModal';
-import { InlineRetry } from '../components/series/InlineRetry';
-import { SeriesTodoPanel, type SeriesTodoSourceError } from '../components/series/SeriesTodoPanel';
+import { InlineRetry } from '@/shared/features/needs-you/InlineRetry';
+import { NeedsYouPanel, type NeedsYouSourceError } from '@/shared/features/needs-you/NeedsYouPanel';
 
 interface PreProductionRowProps {
   chapter: ChapterDto;
@@ -442,7 +442,7 @@ export const SeriesOverviewView: React.FC = () => {
     t,
   ]);
 
-  const todoErrors: SeriesTodoSourceError[] = [];
+  const todoErrors: NeedsYouSourceError[] = [];
   if (isErrorChapters) {
     todoErrors.push({
       key: 'chapters',
@@ -599,7 +599,26 @@ export const SeriesOverviewView: React.FC = () => {
         }
       />
 
-      <SeriesTodoPanel items={seriesTodos} isLoading={isTodoLoading} errors={todoErrors} />
+      <NeedsYouPanel
+        variant='compact'
+        items={seriesTodos.map(({ targetUrl, ...item }) => ({ ...item, href: targetUrl }))}
+        isLoading={isTodoLoading}
+        sourceErrors={todoErrors}
+        labels={{
+          title: t('producerOverview.todos.title'),
+          note: isTodoLoading
+            ? undefined
+            : t('producerOverview.todos.note', { count: seriesTodos.length }),
+          empty: t('producerOverview.todos.empty'),
+          showAll: t('producerOverview.todos.showAll', { count: seriesTodos.length }),
+          showLess: t('producerOverview.todos.showLess'),
+        }}
+        testIds={{
+          panel: 'panel-series-todos',
+          item: (id) => `series-todo-${id}`,
+          empty: 'series-todo-empty',
+        }}
+      />
 
       {/* KPI Row */}
       <KpiRow>

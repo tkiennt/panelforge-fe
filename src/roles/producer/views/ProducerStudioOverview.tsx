@@ -2,16 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useQueries, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
-import {
-  Plus,
-  AlertCircle,
-  Users,
-  ChevronDown,
-  ChevronRight,
-  Eye,
-  CheckCircle2,
-  X,
-} from 'lucide-react';
+import { Plus, Users, ChevronRight, X } from 'lucide-react';
 import { PageHeader } from '@/shared/ui/Surface';
 import { Button } from '@/shared/ui/Button';
 import { Card } from '@/shared/ui';
@@ -58,6 +49,13 @@ import { StudioUsageChips } from '@/shared/views/studio-overview/StudioUsageChip
 import { formatBytes, formatReadingDirection } from '@/shared/views/studio-overview/formatters';
 import { useToast } from '@/shared/context/ToastContext';
 import { parseScheduleDate } from '@/shared/lib/schedule';
+import { InlineRetry } from '@/shared/features/needs-you/InlineRetry';
+import {
+  SeriesCompactList,
+  SeriesCompactListSkeleton,
+  type SeriesCompactRow,
+} from '@/shared/features/series-list/SeriesCompactList';
+import { NeedsYouPanel, type NeedsYouItem } from '@/shared/features/needs-you/NeedsYouPanel';
 
 export interface ProducerStudioOverviewProps {
   workspaceId: string;
@@ -130,7 +128,6 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
   const [statusFilter, setStatusFilter] = useState<SeriesStatusFilter>('ALL');
   const [sortBy, setSortBy] = useState<'recent' | 'az' | 'za' | 'chapters'>('recent');
   const [resendingMemberId, setResendingMemberId] = useState<string | null>(null);
-  const [showAllTodos, setShowAllTodos] = useState(false);
 
   // 1. Series List
   const {
@@ -623,16 +620,11 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
   };
 
   const numberFmt = useMemo(() => new Intl.NumberFormat(lang), [lang]);
-  const dayMonthFmt = useMemo(
-    () => new Intl.DateTimeFormat(lang, { day: '2-digit', month: '2-digit' }),
-    [lang],
-  );
   const [today] = useState(() => {
     const now = new Date();
     return new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
   });
 
-  const openLabel = t('workspace.library.open.default');
   const retryLabel = t('producerStudioOverview.kpi.retry');
 
   const kpiValue = (count: number | null) =>
@@ -689,7 +681,66 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
     count: '\u0000',
   }).split('\u0000');
 
-  const visibleTodos = showAllTodos ? todos : todos.slice(0, TODO_LIMIT);
+  const seriesById = new Map(seriesList.map((s) => [s.id, s]));
+  const seriesRows: SeriesCompactRow[] = filteredAndSortedSeries.map((s) => {
+    const sData = seriesDataMap.get(s.id);
+    const chapters = sData?.chapters || [];
+    const isChaptersPending = sData?.isChaptersPending || false;
+    const isChaptersError = sData?.isChaptersError || false;
+    const actChapters = chapters.filter((c) => !isChapterTrulyPublished(c.chapter));
+    const currentChapter = actChapters.find((c) => c.phase === 'production') || actChapters[0];
+    const dueTimes = actChapters
+      .map((c) => parseScheduleDate(c.targetReleaseDate)?.getTime())
+      .filter((v): v is number => v !== undefined);
+    const nearestDue = dueTimes.length > 0 ? Math.min(...dueTimes) : null;
+    const isCompleted = Boolean(s.isCompleted);
+    const isPreProd = !isCompleted && (s.chaptersCount ?? 0) === 0;
+    return {
+      id: s.id,
+      title: s.title,
+      colorClass: getSeriesToken(s.id, seriesIds).bgClass,
+      status: isCompleted ? 'completed' : isPreProd ? 'pre-prod' : 'in-prod',
+      statusLabel: isCompleted
+        ? t('workspace.studioHub.series.statusCompleted')
+        : isPreProd
+          ? t('workspace.studioHub.series.statusPreProd')
+          : t('workspace.studioHub.series.statusInProd'),
+      formatLabel: s.format
+        ? t(`producerStudioOverview.formats.${s.format.toLowerCase()}`, s.format)
+        : null,
+      views: viewsBySeries?.[s.id],
+      isPending: isChaptersPending,
+      isError: isChaptersError,
+      currentChapter:
+        !isChaptersError && !sData?.isProgressError && currentChapter?.prog
+          ? { chapterNumber: currentChapter.chapter.chapterNumber, prog: currentChapter.prog }
+          : null,
+      activeCount: actChapters.length,
+      nearestDue,
+      isDueOverdue: nearestDue !== null && nearestDue < today,
+      openCr: sData?.openCrCount ?? null,
+    };
+  });
+
+  const todoItems: NeedsYouItem[] = todos.map((todo) => ({
+    id: todo.id,
+    severity: todo.severity === 'todo' ? 'info' : todo.severity,
+    title: todo.title,
+    description: todo.description,
+    actionLabel: todo.buttonText || undefined,
+    href: todo.targetUrl,
+    onClick:
+      todo.action === 'resend-invite' ? () => void handleResendInvite(todo.memberId) : undefined,
+    actionDisabled: todo.action === 'resend-invite' && resendingMemberId === todo.memberId,
+    onRetryDescription: todo.readinessFailed
+      ? () => {
+          const idx = preProductionChapterTargets.findIndex(
+            (pt) => pt.chapterId === todo.chapterId,
+          );
+          if (idx >= 0) void readinessQueries[idx]?.refetch();
+        }
+      : undefined,
+  }));
 
   return (
     <div className='space-y-5 text-xs' data-testid='producer-studio-overview'>
@@ -816,136 +867,34 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
       </KpiRow>
 
       <div className='grid grid-cols-1 lg:grid-cols-12 gap-4 items-start'>
-        <Panel
-          data-testid='panel-todos'
+        <NeedsYouPanel
           className='lg:col-span-8'
-          title={t('producerStudioOverview.todos.panelTitle')}
-          note={t('producerStudioOverview.todos.panelNote')}
+          items={todoItems}
+          isLoading={hasTodosPending}
+          error={hasTodosError ? { onRetry: refetchAllErrored } : null}
+          labels={{
+            title: t('producerStudioOverview.todos.panelTitle'),
+            note: t('producerStudioOverview.todos.panelNote'),
+            empty: t('producerStudioOverview.todos.empty'),
+            showAll: t('producerStudioOverview.todos.viewAll', {
+              count: numberFmt.format(todos.length),
+            }),
+            showLess: t('producerStudioOverview.todos.showLess'),
+            loadError: t('producerStudioOverview.todos.loadError'),
+            partialError: t('producerStudioOverview.todos.partialWarning'),
+            retry: retryLabel,
+          }}
           actions={
             todos.length > 0 ? (
               <CountChip className='tabular-nums'>{numberFmt.format(todos.length)}</CountChip>
             ) : undefined
           }
-        >
-          {hasTodosPending && todos.length === 0 ? (
-            <div className='space-y-2' aria-busy='true'>
-              {[0, 1, 2].map((n) => (
-                <div
-                  key={n}
-                  className='h-10 rounded-lg bg-stone-100 dark:bg-stone-800 animate-pulse'
-                />
-              ))}
-            </div>
-          ) : hasTodosError && todos.length === 0 ? (
-            <InlineRetry
-              message={t('producerStudioOverview.todos.loadError')}
-              retryLabel={retryLabel}
-              onRetry={refetchAllErrored}
-              block
-            />
-          ) : todos.length === 0 ? (
-            <p className='flex items-center gap-2 py-2 text-emerald-700 dark:text-emerald-300 font-medium'>
-              <CheckCircle2 className='size-4 shrink-0' aria-hidden='true' />
-              {t('producerStudioOverview.todos.empty')}
-            </p>
-          ) : (
-            <div>
-              {hasTodosError && (
-                <div className='mb-2 px-2.5 py-1.5 rounded-lg border border-amber-200 dark:border-amber-900/50 bg-amber-50 dark:bg-amber-950/20 text-amber-800 dark:text-amber-200 flex items-center justify-between gap-2'>
-                  <span>{t('producerStudioOverview.todos.partialWarning')}</span>
-                  <button
-                    type='button'
-                    onClick={refetchAllErrored}
-                    className='focus-ring underline font-medium cursor-pointer'
-                  >
-                    {retryLabel}
-                  </button>
-                </div>
-              )}
-              <ul className='divide-y divide-stone-100 dark:divide-stone-800'>
-                {visibleTodos.map((todo) => {
-                  const isLockedResending =
-                    todo.action === 'resend-invite' && resendingMemberId === todo.memberId;
-                  const readinessFailed = todo.readinessFailed === true;
-
-                  const handleAction = () => {
-                    if (todo.action === 'resend-invite') {
-                      void handleResendInvite(todo.memberId);
-                    } else if (todo.targetUrl) {
-                      navigate(todo.targetUrl);
-                    }
-                  };
-
-                  return (
-                    <li
-                      key={todo.id}
-                      data-testid={`todo-item-${todo.id}`}
-                      data-severity={todo.severity}
-                      className='flex items-center gap-3 py-2 first:pt-0 last:pb-0'
-                    >
-                      <span
-                        className={`size-2.5 rounded-full shrink-0 ${TODO_DOT[todo.severity]}`}
-                        aria-hidden='true'
-                      />
-                      <div className='min-w-0 flex-1'>
-                        <div className='font-semibold text-stone-900 dark:text-stone-100 truncate'>
-                          {todo.title}
-                        </div>
-                        <div className='text-stone-500 dark:text-stone-400 truncate'>
-                          <span>{todo.description}</span>
-                          {readinessFailed && (
-                            <button
-                              type='button'
-                              onClick={() => {
-                                const idx = preProductionChapterTargets.findIndex(
-                                  (pt) => pt.chapterId === todo.chapterId,
-                                );
-                                if (idx >= 0) void readinessQueries[idx]?.refetch();
-                              }}
-                              className='focus-ring underline text-rose-700 hover:text-rose-800 cursor-pointer ml-1.5 font-medium'
-                            >
-                              {retryLabel}
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                      {todo.buttonText && (
-                        <Button
-                          size='sm'
-                          variant={todo.severity === 'bad' ? 'primary' : 'secondary'}
-                          disabled={isLockedResending}
-                          onClick={handleAction}
-                          className='shrink-0'
-                        >
-                          {todo.buttonText}
-                        </Button>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-              {todos.length > TODO_LIMIT && (
-                <button
-                  type='button'
-                  onClick={() => setShowAllTodos((v) => !v)}
-                  aria-expanded={showAllTodos}
-                  data-testid='todos-toggle-all'
-                  className='focus-ring mt-2 inline-flex items-center gap-1 rounded-sm font-semibold text-accent-dark hover:underline cursor-pointer'
-                >
-                  {showAllTodos
-                    ? t('producerStudioOverview.todos.showLess')
-                    : t('producerStudioOverview.todos.viewAll', {
-                        count: numberFmt.format(todos.length),
-                      })}
-                  <ChevronDown
-                    className={`size-3.5 transition-transform ${showAllTodos ? 'rotate-180' : ''}`}
-                    aria-hidden='true'
-                  />
-                </button>
-              )}
-            </div>
-          )}
-        </Panel>
+          testIds={{
+            panel: 'panel-todos',
+            item: (id) => `todo-item-${id}`,
+            toggle: 'todos-toggle-all',
+          }}
+        />
 
         <Panel
           data-testid='panel-work-status'
@@ -1116,15 +1065,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
         />
 
         {isPendingSeriesList ? (
-          <Card className='divide-y divide-stone-100 dark:divide-stone-800' aria-busy='true'>
-            {[0, 1, 2].map((n) => (
-              <div key={n} className='flex items-center gap-3 px-4 py-3 animate-pulse'>
-                <span className='size-2.5 rounded-full bg-stone-200 dark:bg-stone-700' />
-                <span className='h-3.5 w-40 rounded bg-stone-200 dark:bg-stone-700' />
-                <span className='h-2 w-24 rounded bg-stone-100 dark:bg-stone-800' />
-              </div>
-            ))}
-          </Card>
+          <SeriesCompactListSkeleton />
         ) : isErrorSeriesList ? (
           <div className='p-4 rounded-xl border border-rose-200 dark:border-rose-900/50 bg-rose-50 dark:bg-rose-950/20 text-rose-700 dark:text-rose-300 flex items-center justify-between gap-3'>
             <span>{t('producerStudioOverview.kpi.seriesListError')}</span>
@@ -1174,196 +1115,27 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
             </div>
           </Card>
         ) : (
-          <Card className='divide-y divide-stone-100 dark:divide-stone-800'>
-            {filteredAndSortedSeries.map((s) => {
-              const sData = seriesDataMap.get(s.id);
-              const chapters = sData?.chapters || [];
-              const isChaptersPending = sData?.isChaptersPending || false;
-              const isChaptersError = sData?.isChaptersError || false;
-              const actChapters = chapters.filter((c) => !isChapterTrulyPublished(c.chapter));
-              const currentChapter =
-                actChapters.find((c) => c.phase === 'production') || actChapters[0];
-              const dueTimes = actChapters
-                .map((c) => parseScheduleDate(c.targetReleaseDate)?.getTime())
-                .filter((v): v is number => v !== undefined);
-              const nearestDue = dueTimes.length > 0 ? Math.min(...dueTimes) : null;
-              const isDueOverdue = nearestDue !== null && nearestDue < today;
-
-              const isCompleted = Boolean(s.isCompleted);
-              const isPreProd = !isCompleted && (s.chaptersCount ?? 0) === 0;
-              const statusLabel = isCompleted
-                ? t('workspace.studioHub.series.statusCompleted')
-                : isPreProd
-                  ? t('workspace.studioHub.series.statusPreProd')
-                  : t('workspace.studioHub.series.statusInProd');
-              const formatLabel = s.format
-                ? t(`producerStudioOverview.formats.${s.format.toLowerCase()}`, s.format)
-                : null;
-              const views = viewsBySeries?.[s.id];
-              const openCr = sData?.openCrCount ?? null;
-              const colorToken = getSeriesToken(s.id, seriesIds);
-
-              return (
-                <div
-                  key={s.id}
-                  role='article'
-                  aria-label={s.title}
-                  data-status={isCompleted ? 'completed' : isPreProd ? 'pre-prod' : 'in-prod'}
-                  data-testid={`series-card-${s.id}`}
-                  className='flex flex-wrap md:grid md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_7rem_6.5rem_7rem_auto] items-center gap-x-4 gap-y-1.5 px-4 py-2.5 hover:bg-stone-50/70 dark:hover:bg-stone-800/40 transition-colors'
-                >
-                  <div className='flex items-center gap-2.5 min-w-0 basis-full md:basis-auto'>
-                    <span
-                      className={`size-2.5 rounded-full shrink-0 ${colorToken.bgClass}`}
-                      aria-hidden='true'
-                    />
-                    <div className='min-w-0'>
-                      <button
-                        type='button'
-                        onClick={() => handleOpen(s.id)}
-                        title={`${openLabel}: ${s.title}`}
-                        data-testid={`series-title-btn-${s.id}`}
-                        className='focus-ring block max-w-full truncate rounded-sm text-left font-serif text-sm font-bold text-stone-900 dark:text-stone-100 hover:text-accent-dark transition-colors cursor-pointer'
-                      >
-                        {s.title}
-                      </button>
-                      <div className='flex items-center gap-1.5 text-stone-500 dark:text-stone-400 truncate'>
-                        <span>{statusLabel}</span>
-                        {formatLabel && (
-                          <>
-                            <span aria-hidden='true'>·</span>
-                            <span>{formatLabel}</span>
-                          </>
-                        )}
-                        {views !== undefined && views > 0 && (
-                          <span
-                            className='inline-flex items-center gap-1 tabular-nums'
-                            data-testid={`series-views-${s.id}`}
-                          >
-                            <span aria-hidden='true'>·</span>
-                            <Eye className='size-3.5 text-stone-400' aria-hidden='true' />
-                            {t('workspace.studioHub.series.viewsCount', {
-                              views: numberFmt.format(views),
-                            })}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className='min-w-0 w-32 md:w-auto'>
-                    {isChaptersPending ? (
-                      <span className='block h-2 rounded-full bg-stone-100 dark:bg-stone-800 animate-pulse' />
-                    ) : !isChaptersError && !sData?.isProgressError && currentChapter?.prog ? (
-                      <div className='flex items-center gap-2'>
-                        <span className='shrink-0 text-stone-500 tabular-nums'>
-                          {t('producerStudioOverview.series.chapterShort', {
-                            number: currentChapter.chapter.chapterNumber,
-                          })}
-                        </span>
-                        <PhaseBar phases={currentChapter.prog} />
-                      </div>
-                    ) : (
-                      <span className='text-stone-500'>—</span>
-                    )}
-                  </div>
-
-                  <span className='text-stone-600 dark:text-stone-300 tabular-nums'>
-                    {isChaptersPending
-                      ? '…'
-                      : isChaptersError
-                        ? '—'
-                        : t('producerStudioOverview.series.activeCount', {
-                            count: numberFmt.format(actChapters.length),
-                          })}
-                  </span>
-
-                  <span
-                    className={`tabular-nums ${
-                      isDueOverdue
-                        ? 'text-rose-700 dark:text-rose-300 font-semibold'
-                        : 'text-stone-600 dark:text-stone-300'
-                    }`}
-                  >
-                    {isChaptersPending
-                      ? '…'
-                      : nearestDue !== null
-                        ? t('producerStudioOverview.series.due', {
-                            date: dayMonthFmt.format(new Date(nearestDue)),
-                          })
-                        : t('producerStudioOverview.series.noDue')}
-                  </span>
-
-                  <span className='tabular-nums'>
-                    {openCr === null ? (
-                      <span className='text-stone-500'>—</span>
-                    ) : openCr > 0 ? (
-                      <span
-                        className={`inline-flex items-center rounded-full border px-2 py-0.5 font-medium ${toneTokens.bad.chip}`}
-                      >
-                        {t('producerStudioOverview.series.openCr', {
-                          count: numberFmt.format(openCr),
-                        })}
-                      </span>
-                    ) : (
-                      <span className='text-stone-500'>
-                        {t('producerStudioOverview.series.noOpenCr')}
-                      </span>
-                    )}
-                  </span>
-
-                  <div className='ml-auto md:ml-0' data-testid={`series-menu-${s.id}`}>
-                    <SeriesOptionsMenu
-                      series={s}
-                      onOpenPipeline={onOpenPipeline}
-                      onOpenPresets={onOpenPresets}
-                      onOpenMembers={onOpenMembers}
-                      onPickCover={onPickCover}
-                      onClearCover={onClearCover}
-                      onEditSeries={onEditSeries}
-                      onDeleteSeries={onDeleteSeries}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </Card>
+          <SeriesCompactList
+            rows={seriesRows}
+            onOpen={handleOpen}
+            renderMenu={(seriesId) => {
+              const s = seriesById.get(seriesId);
+              return s ? (
+                <SeriesOptionsMenu
+                  series={s}
+                  onOpenPipeline={onOpenPipeline}
+                  onOpenPresets={onOpenPresets}
+                  onOpenMembers={onOpenMembers}
+                  onPickCover={onPickCover}
+                  onClearCover={onClearCover}
+                  onEditSeries={onEditSeries}
+                  onDeleteSeries={onDeleteSeries}
+                />
+              ) : null;
+            }}
+          />
         )}
       </section>
     </div>
   );
 };
-
-const TODO_LIMIT = 8;
-
-const TODO_DOT: Record<StudioTodoItem['severity'], string> = {
-  bad: toneTokens.bad.dot,
-  warn: toneTokens.warn.dot,
-  todo: toneTokens.doing.dot,
-};
-
-const InlineRetry: React.FC<{
-  message: string;
-  retryLabel: string;
-  onRetry: () => void;
-  block?: boolean;
-}> = ({ message, retryLabel, onRetry, block = false }) => (
-  <span
-    role='alert'
-    className={`flex items-center gap-1.5 text-xs font-normal text-rose-700 dark:text-rose-300 ${
-      block ? 'justify-between py-2' : ''
-    }`}
-  >
-    <span className='inline-flex items-center gap-1 min-w-0'>
-      <AlertCircle className='size-3.5 shrink-0' aria-hidden='true' />
-      <span className='truncate'>{message}</span>
-    </span>
-    <button
-      type='button'
-      onClick={onRetry}
-      className='focus-ring underline hover:text-rose-800 cursor-pointer font-medium shrink-0'
-    >
-      {retryLabel}
-    </button>
-  </span>
-);

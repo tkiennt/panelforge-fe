@@ -15,7 +15,8 @@ import { previewLinkService } from '@/services/previewLink.service';
 import { chapterEditionService } from '@/services/chapter-edition.service';
 import { PreviewLinksModal } from '../../modals/PreviewLinksModal';
 import { ChapterExportPanel } from '../../components/ChapterExportPanel';
-import { buildPipelineSummary, type ProducerChapterInfo } from '../../lib/chapterProduction';
+import type { ProducerChapterInfo } from '../../lib/chapterProduction';
+import { buildPipelineSummary } from '@/shared/features/production/pipelineSummary';
 import { buildGateRows } from '../../lib/postProduction';
 import { CheckRow } from './CheckRow';
 

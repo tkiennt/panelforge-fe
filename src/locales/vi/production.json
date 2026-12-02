@@ -3096,6 +3096,8 @@
     "gridError": "Không tải được lưới công đoạn",
     "handedOff": "Đã bàn giao",
     "waitProducer": "Chờ Producer chốt",
+    "waitHandOff": "Chờ Producer bàn giao",
+    "clickStageHint": "bấm công đoạn để xem lưới",
     "waitReview": "Chờ duyệt xong",
     "title": "Pipeline sản xuất · {pages} trang · chỉ xem",
     "done": "{done}/{total} xong",

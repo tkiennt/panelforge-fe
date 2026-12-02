@@ -23,3 +23,8 @@ export function computePhaseProgress(
   }
   return [0, 0, 0];
 }
+
+/** Producer has signed the chapter off (approved or already handed off). */
+export function isChapterLocked(status?: string | null): boolean {
+  return status === 'ChapterApproved' || status === 'HandedOffAndPublished';
+}

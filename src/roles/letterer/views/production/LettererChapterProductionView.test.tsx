@@ -79,6 +79,7 @@ describe('LettererChapterProductionView (L04/L14)', () => {
         },
       ],
     } as any);
+    vi.mocked(pipelineService.fetchPipelineStages).mockResolvedValue([]);
     vi.mocked(assignmentService.getTaskGrid).mockResolvedValue({
       chapterId: 'chap-1',
       stages: [{ id: 'st-letter', name: 'Letter', stageOrder: 3, allowedRole: 'Letterer' }],
