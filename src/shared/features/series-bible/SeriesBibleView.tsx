@@ -1299,7 +1299,9 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
   const activeEffRev = activeEntityRaw?.effectiveRevision;
 
   return (
-    <PageContainer className='space-y-6 pb-12 pt-2 font-sans'>
+    <PageContainer
+      className={`space-y-5 pb-12 font-sans ${isArtist || isWriter || isEditor ? 'min-h-full bg-stone-200/50 pt-4' : 'pt-2'}`}
+    >
       {isProducer ? (
         !workbenchOpen && (
           <ProducerBibleLayout
@@ -1332,242 +1334,254 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
             </div>
           )}
 
-          {/* PAGE HEADER */}
-          <PageHeader
-            icon={<BookOpen className='w-5 h-5' />}
-            eyebrow={isArtist ? undefined : t('bible.view.canonHub', 'Canon Hub')}
-            titleAriaLabel={t('bible.view.seriesBible', 'Series Bible')}
-            title={
-              isArtist ? (
-                t('bible.view.artistPageTitle')
-              ) : (
-                <div className='flex items-center gap-2'>
-                  <span>{t('bible.view.pageTitle', 'Hồ sơ thiết kế & Model Sheets')}</span>
-                  <span className='text-xs font-mono font-semibold px-2 py-0.5 rounded-full bg-kraft text-kraft-ink'>
-                    {t(
-                      'bible.view.knowledgeEntries',
-                      { count: localEntities.length },
-                      `${localEntities.length} mục tri thức`,
-                    )}
-                  </span>
-                </div>
-              )
+          {/* PAGE HEADER + bộ lọc: Artist/Writer/Editor gộp thành một khối để đỡ một tầng chiều cao */}
+          <div
+            className={
+              isArtist || isWriter || isEditor
+                ? 'overflow-hidden rounded-xl border border-stone-300/80 bg-white shadow-sm'
+                : 'contents'
             }
-            description={
-              isArtist
-                ? t('bible.view.artistPageSubtitle')
-                : t(
-                    'bible.view.pageSubtitle',
-                    'Kho quy chuẩn tạo hình, tính cách và bối cảnh chuẩn cho toàn bộ họa sĩ xưởng.',
-                  )
-            }
-            actions={
-              <div className='flex items-center gap-2 shrink-0'>
-                {availableSeries.length > 1 && (
-                  <select
-                    value={effectiveSeries?.id || ''}
-                    onChange={(e) => {
-                      const found = availableSeries.find((x) => x.id === e.target.value);
-                      if (found) {
-                        setSelectedSeriesId(found.id);
-                        if (onSelectSeries) onSelectSeries(found);
-                      }
-                    }}
-                    aria-label={t('bible.view.selectSeriesAria', 'Chọn Series')}
-                    className='px-2.5 py-1.5 bg-stone-50 border border-stone-200/80 rounded-lg text-xs font-semibold text-stone-700 focus:outline-none focus:border-orange-500 cursor-pointer'
-                  >
-                    {availableSeries.map((x) => (
-                      <option key={x.id} value={x.id}>
-                        {x.title}
-                      </option>
-                    ))}
-                  </select>
-                )}
+            data-testid='bible-header-block'
+          >
+            <PageHeader
+              variant={isArtist || isWriter || isEditor ? 'card' : 'page'}
+              icon={<BookOpen className='w-5 h-5' />}
+              eyebrow={isArtist ? undefined : t('bible.view.canonHub', 'Canon Hub')}
+              titleAriaLabel={t('bible.view.seriesBible', 'Series Bible')}
+              title={
+                isArtist ? (
+                  t('bible.view.artistPageTitle')
+                ) : (
+                  <div className='flex items-center gap-2'>
+                    <span>{t('bible.view.pageTitle', 'Hồ sơ thiết kế & Model Sheets')}</span>
+                    <span className='text-xs font-mono font-semibold px-2 py-0.5 rounded-full bg-kraft text-kraft-ink'>
+                      {t(
+                        'bible.view.knowledgeEntries',
+                        { count: localEntities.length },
+                        `${localEntities.length} mục tri thức`,
+                      )}
+                    </span>
+                  </div>
+                )
+              }
+              description={
+                isArtist
+                  ? t('bible.view.artistPageSubtitle')
+                  : t(
+                      'bible.view.pageSubtitle',
+                      'Kho quy chuẩn tạo hình, tính cách và bối cảnh chuẩn cho toàn bộ họa sĩ xưởng.',
+                    )
+              }
+              actions={
+                <div className='flex items-center gap-2 shrink-0'>
+                  {availableSeries.length > 1 && (
+                    <select
+                      value={effectiveSeries?.id || ''}
+                      onChange={(e) => {
+                        const found = availableSeries.find((x) => x.id === e.target.value);
+                        if (found) {
+                          setSelectedSeriesId(found.id);
+                          if (onSelectSeries) onSelectSeries(found);
+                        }
+                      }}
+                      aria-label={t('bible.view.selectSeriesAria', 'Chọn Series')}
+                      className='px-2.5 py-1.5 bg-stone-50 border border-stone-200/80 rounded-lg text-xs font-semibold text-stone-700 focus:outline-none focus:border-orange-500 cursor-pointer'
+                    >
+                      {availableSeries.map((x) => (
+                        <option key={x.id} value={x.id}>
+                          {x.title}
+                        </option>
+                      ))}
+                    </select>
+                  )}
 
-                {canCreateDraft ? (
+                  {canCreateDraft ? (
+                    <button
+                      type='button'
+                      onClick={() => setAddEntityOpen(true)}
+                      className='px-3.5 py-1.5 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer'
+                      data-testid='add-bible-entry-btn'
+                    >
+                      <Plus className='w-4 h-4' />
+                      <span>
+                        {isProducer
+                          ? t('bible.view.addEntityBtn', 'Thêm mục mới')
+                          : t('bible.view.createDraftBtn', 'Tạo mục nháp')}
+                      </span>
+                    </button>
+                  ) : (
+                    <span
+                      className='px-3 py-1.5 rounded-lg bg-stone-100 border border-stone-200/80 text-stone-600 text-xs font-medium flex items-center gap-1.5'
+                      data-testid='bible-readonly-badge'
+                    >
+                      <Lock className='w-3.5 h-3.5 text-stone-500' />
+                      <span>{t('bible.view.readOnlyBadge', 'Chế độ chỉ xem')}</span>
+                    </span>
+                  )}
+                </div>
+              }
+            />
+
+            {/* CATEGORY & FILTER TOOLBAR */}
+            <div
+              className={`select-none p-3 ${isArtist || isWriter || isEditor ? '' : 'rounded-xl border border-stone-300/80 bg-white shadow-sm'}`}
+            >
+              <div className='flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3'>
+                {/* Segmented Tabs (acts as sidebar for test assertions) */}
+                <div
+                  className='inline-flex p-1 rounded-lg bg-stone-100 border border-stone-200/80 text-xs flex-wrap gap-0.5'
+                  data-testid='bible-sidebar'
+                >
                   <button
                     type='button'
-                    onClick={() => setAddEntityOpen(true)}
-                    className='px-3.5 py-1.5 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer'
-                    data-testid='add-bible-entry-btn'
+                    onClick={() => setActiveTab('all')}
+                    className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
+                      activeTab === 'all'
+                        ? 'bg-white font-semibold text-stone-900 shadow-xs'
+                        : `text-stone-600 hover:text-stone-900 ${categoryCounts.all === 0 ? 'opacity-50' : ''}`
+                    }`}
+                    data-testid='tab-category-all'
                   >
-                    <Plus className='w-4 h-4' />
+                    <LayoutGrid
+                      className={`w-3.5 h-3.5 ${activeTab === 'all' ? 'text-orange-600' : 'text-stone-500'}`}
+                    />
                     <span>
-                      {isProducer
-                        ? t('bible.view.addEntityBtn', 'Thêm mục mới')
-                        : t('bible.view.createDraftBtn', 'Tạo mục nháp')}
+                      {t('bible.view.tabAll', 'Tất cả')} ({categoryCounts.all})
                     </span>
                   </button>
-                ) : (
-                  <span
-                    className='px-3 py-1.5 rounded-lg bg-stone-100 border border-stone-200/80 text-stone-600 text-xs font-medium flex items-center gap-1.5'
-                    data-testid='bible-readonly-badge'
+                  <button
+                    type='button'
+                    onClick={() => setActiveTab('characters')}
+                    className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
+                      activeTab === 'characters'
+                        ? 'bg-white font-semibold text-stone-900 shadow-xs'
+                        : `text-stone-600 hover:text-stone-900 ${categoryCounts.characters === 0 ? 'opacity-50' : ''}`
+                    }`}
+                    data-testid='tab-category-characters'
                   >
-                    <Lock className='w-3.5 h-3.5 text-stone-500' />
-                    <span>{t('bible.view.readOnlyBadge', 'Chế độ chỉ xem')}</span>
-                  </span>
-                )}
-              </div>
-            }
-          />
-
-          {/* CATEGORY & FILTER TOOLBAR */}
-          <div className='p-3 rounded-xl bg-white border border-stone-300/80 shadow-sm select-none'>
-            <div className='flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3'>
-              {/* Segmented Tabs (acts as sidebar for test assertions) */}
-              <div
-                className='inline-flex p-1 rounded-lg bg-stone-100 border border-stone-200/80 text-xs flex-wrap gap-0.5'
-                data-testid='bible-sidebar'
-              >
-                <button
-                  type='button'
-                  onClick={() => setActiveTab('all')}
-                  className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
-                    activeTab === 'all'
-                      ? 'bg-white font-semibold text-stone-900 shadow-xs'
-                      : `text-stone-600 hover:text-stone-900 ${categoryCounts.all === 0 ? 'opacity-50' : ''}`
-                  }`}
-                  data-testid='tab-category-all'
-                >
-                  <LayoutGrid
-                    className={`w-3.5 h-3.5 ${activeTab === 'all' ? 'text-orange-600' : 'text-stone-500'}`}
-                  />
-                  <span>
-                    {t('bible.view.tabAll', 'Tất cả')} ({categoryCounts.all})
-                  </span>
-                </button>
-                <button
-                  type='button'
-                  onClick={() => setActiveTab('characters')}
-                  className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
-                    activeTab === 'characters'
-                      ? 'bg-white font-semibold text-stone-900 shadow-xs'
-                      : `text-stone-600 hover:text-stone-900 ${categoryCounts.characters === 0 ? 'opacity-50' : ''}`
-                  }`}
-                  data-testid='tab-category-characters'
-                >
-                  <User
-                    className={`w-3.5 h-3.5 ${activeTab === 'characters' ? 'text-orange-600' : 'text-stone-500'}`}
-                  />
-                  <span>
-                    {t('bible.view.tabCharacters', 'Nhân vật')} ({categoryCounts.characters})
-                  </span>
-                </button>
-                <button
-                  type='button'
-                  onClick={() => setActiveTab('locations')}
-                  className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
-                    activeTab === 'locations'
-                      ? 'bg-white font-semibold text-stone-900 shadow-xs'
-                      : `text-stone-600 hover:text-stone-900 ${categoryCounts.locations === 0 ? 'opacity-50' : ''}`
-                  }`}
-                  data-testid='tab-category-locations'
-                >
-                  <MapPin
-                    className={`w-3.5 h-3.5 ${activeTab === 'locations' ? 'text-orange-600' : 'text-stone-500'}`}
-                  />
-                  <span>
-                    {t('bible.view.tabLocations', 'Địa điểm')} ({categoryCounts.locations})
-                  </span>
-                </button>
-                <button
-                  type='button'
-                  onClick={() => setActiveTab('terminology')}
-                  className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
-                    activeTab === 'terminology'
-                      ? 'bg-white font-semibold text-stone-900 shadow-xs'
-                      : `text-stone-600 hover:text-stone-900 ${categoryCounts.terminology === 0 ? 'opacity-50' : ''}`
-                  }`}
-                  data-testid='tab-category-terminology'
-                >
-                  <Wrench
-                    className={`w-3.5 h-3.5 ${activeTab === 'terminology' ? 'text-orange-600' : 'text-stone-500'}`}
-                  />
-                  <span>
-                    {t('bible.view.tabProps', 'Đạo cụ')} ({categoryCounts.terminology})
-                  </span>
-                </button>
-                <button
-                  type='button'
-                  onClick={() => setActiveTab('style')}
-                  className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
-                    activeTab === 'style'
-                      ? 'bg-white font-semibold text-stone-900 shadow-xs'
-                      : `text-stone-600 hover:text-stone-900 ${categoryCounts.style === 0 ? 'opacity-50' : ''}`
-                  }`}
-                  data-testid='tab-category-style'
-                >
-                  <ShieldCheck
-                    className={`w-3.5 h-3.5 ${activeTab === 'style' ? 'text-orange-600' : 'text-stone-500'}`}
-                  />
-                  <span>
-                    {t('bible.view.tabRules', 'Quy tắc')} ({categoryCounts.style})
-                  </span>
-                </button>
-              </div>
-
-              {/* Search, Filter & View Controls */}
-              <div className='flex items-center gap-2.5 flex-1 lg:max-w-lg'>
-                <div className='relative flex-1'>
-                  <Search className='w-3.5 h-3.5 absolute left-2.5 top-2.5 text-stone-400' />
-                  <input
-                    data-testid='bible-search-input'
-                    type='text'
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder={getSearchPlaceholder()}
-                    className='w-full pl-8 pr-3 py-1.5 rounded-lg bg-stone-50 border border-stone-200/80 text-xs text-stone-800 placeholder-stone-400 focus:outline-none focus:bg-white focus:border-orange-500'
-                  />
+                    <User
+                      className={`w-3.5 h-3.5 ${activeTab === 'characters' ? 'text-orange-600' : 'text-stone-500'}`}
+                    />
+                    <span>
+                      {t('bible.view.tabCharacters', 'Nhân vật')} ({categoryCounts.characters})
+                    </span>
+                  </button>
+                  <button
+                    type='button'
+                    onClick={() => setActiveTab('locations')}
+                    className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
+                      activeTab === 'locations'
+                        ? 'bg-white font-semibold text-stone-900 shadow-xs'
+                        : `text-stone-600 hover:text-stone-900 ${categoryCounts.locations === 0 ? 'opacity-50' : ''}`
+                    }`}
+                    data-testid='tab-category-locations'
+                  >
+                    <MapPin
+                      className={`w-3.5 h-3.5 ${activeTab === 'locations' ? 'text-orange-600' : 'text-stone-500'}`}
+                    />
+                    <span>
+                      {t('bible.view.tabLocations', 'Địa điểm')} ({categoryCounts.locations})
+                    </span>
+                  </button>
+                  <button
+                    type='button'
+                    onClick={() => setActiveTab('terminology')}
+                    className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
+                      activeTab === 'terminology'
+                        ? 'bg-white font-semibold text-stone-900 shadow-xs'
+                        : `text-stone-600 hover:text-stone-900 ${categoryCounts.terminology === 0 ? 'opacity-50' : ''}`
+                    }`}
+                    data-testid='tab-category-terminology'
+                  >
+                    <Wrench
+                      className={`w-3.5 h-3.5 ${activeTab === 'terminology' ? 'text-orange-600' : 'text-stone-500'}`}
+                    />
+                    <span>
+                      {t('bible.view.tabProps', 'Đạo cụ')} ({categoryCounts.terminology})
+                    </span>
+                  </button>
+                  <button
+                    type='button'
+                    onClick={() => setActiveTab('style')}
+                    className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
+                      activeTab === 'style'
+                        ? 'bg-white font-semibold text-stone-900 shadow-xs'
+                        : `text-stone-600 hover:text-stone-900 ${categoryCounts.style === 0 ? 'opacity-50' : ''}`
+                    }`}
+                    data-testid='tab-category-style'
+                  >
+                    <ShieldCheck
+                      className={`w-3.5 h-3.5 ${activeTab === 'style' ? 'text-orange-600' : 'text-stone-500'}`}
+                    />
+                    <span>
+                      {t('bible.view.tabRules', 'Quy tắc')} ({categoryCounts.style})
+                    </span>
+                  </button>
                 </div>
 
-                <select
-                  data-testid='bible-status-filter'
-                  value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value as any)}
-                  className='px-2.5 py-1.5 rounded-lg bg-stone-50 border border-stone-200/80 text-xs text-stone-700 font-medium focus:outline-none focus:border-orange-500 cursor-pointer'
-                >
-                  <option value='ALL'>{t('bible.view.statusAll', 'Tất cả trạng thái')}</option>
-                  <option value='ConceptSubmitted'>
-                    {t('bible.view.statusPending', 'Chờ khóa chuẩn')}
-                  </option>
-                  <option value='CanonLocked'>
-                    {t('bible.view.statusLocked', 'Đã khóa chuẩn')}
-                  </option>
-                  <option value='ReworkRequired'>
-                    {t('bible.view.statusFilterRework', 'Cần vẽ lại')}
-                  </option>
-                  <option value='Draft'>{t('bible.view.statusFilterDraft', 'Bản thảo')}</option>
-                </select>
+                {/* Search, Filter & View Controls */}
+                <div className='flex items-center gap-2.5 flex-1 lg:max-w-lg'>
+                  <div className='relative flex-1'>
+                    <Search className='w-3.5 h-3.5 absolute left-2.5 top-2.5 text-stone-400' />
+                    <input
+                      data-testid='bible-search-input'
+                      type='text'
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder={getSearchPlaceholder()}
+                      className='w-full pl-8 pr-3 py-1.5 rounded-lg bg-stone-50 border border-stone-200/80 text-xs text-stone-800 placeholder-stone-400 focus:outline-none focus:bg-white focus:border-orange-500'
+                    />
+                  </div>
 
-                {hasActiveFilters && (
-                  <button
-                    type='button'
-                    onClick={handleResetFilters}
-                    className='px-2 py-1.5 text-xs text-orange-600 hover:text-orange-700 font-semibold cursor-pointer'
+                  <select
+                    data-testid='bible-status-filter'
+                    value={statusFilter}
+                    onChange={(e) => setStatusFilter(e.target.value as any)}
+                    className='px-2.5 py-1.5 rounded-lg bg-stone-50 border border-stone-200/80 text-xs text-stone-700 font-medium focus:outline-none focus:border-orange-500 cursor-pointer'
                   >
-                    {t('bible.view.resetFilters', 'Xóa bộ lọc')}
-                  </button>
-                )}
+                    <option value='ALL'>{t('bible.view.statusAll', 'Tất cả trạng thái')}</option>
+                    <option value='ConceptSubmitted'>
+                      {t('bible.view.statusPending', 'Chờ khóa chuẩn')}
+                    </option>
+                    <option value='CanonLocked'>
+                      {t('bible.view.statusLocked', 'Đã khóa chuẩn')}
+                    </option>
+                    <option value='ReworkRequired'>
+                      {t('bible.view.statusFilterRework', 'Cần vẽ lại')}
+                    </option>
+                    <option value='Draft'>{t('bible.view.statusFilterDraft', 'Bản thảo')}</option>
+                  </select>
 
-                <div
-                  className={`${isArtist || isWriter || isEditor ? 'hidden' : 'hidden sm:inline-flex'} p-0.5 rounded-lg bg-stone-100 border border-stone-200/80 text-xs`}
-                >
-                  <button
-                    type='button'
-                    onClick={() => handleToggleViewMode('grid')}
-                    className={`p-1 rounded ${viewMode === 'grid' ? 'bg-white shadow-xs text-stone-900' : 'text-stone-500 hover:text-stone-900'}`}
-                    aria-label={t('bible.view.gridViewAria', 'Xem dạng lưới')}
+                  {hasActiveFilters && (
+                    <button
+                      type='button'
+                      onClick={handleResetFilters}
+                      className='px-2 py-1.5 text-xs text-orange-600 hover:text-orange-700 font-semibold cursor-pointer'
+                    >
+                      {t('bible.view.resetFilters', 'Xóa bộ lọc')}
+                    </button>
+                  )}
+
+                  <div
+                    className={`${isArtist || isWriter || isEditor ? 'hidden' : 'hidden sm:inline-flex'} p-0.5 rounded-lg bg-stone-100 border border-stone-200/80 text-xs`}
                   >
-                    <LayoutGrid className='w-3.5 h-3.5' />
-                  </button>
-                  <button
-                    type='button'
-                    onClick={() => handleToggleViewMode('list')}
-                    className={`p-1 rounded ${viewMode === 'list' ? 'bg-white shadow-xs text-stone-900' : 'text-stone-500 hover:text-stone-900'}`}
-                    aria-label={t('bible.view.listViewAria', 'Xem dạng danh sách')}
-                  >
-                    <List className='w-3.5 h-3.5' />
-                  </button>
+                    <button
+                      type='button'
+                      onClick={() => handleToggleViewMode('grid')}
+                      className={`p-1 rounded ${viewMode === 'grid' ? 'bg-white shadow-xs text-stone-900' : 'text-stone-500 hover:text-stone-900'}`}
+                      aria-label={t('bible.view.gridViewAria', 'Xem dạng lưới')}
+                    >
+                      <LayoutGrid className='w-3.5 h-3.5' />
+                    </button>
+                    <button
+                      type='button'
+                      onClick={() => handleToggleViewMode('list')}
+                      className={`p-1 rounded ${viewMode === 'list' ? 'bg-white shadow-xs text-stone-900' : 'text-stone-500 hover:text-stone-900'}`}
+                      aria-label={t('bible.view.listViewAria', 'Xem dạng danh sách')}
+                    >
+                      <List className='w-3.5 h-3.5' />
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>

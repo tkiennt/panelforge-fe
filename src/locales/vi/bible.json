@@ -784,7 +784,8 @@
       "noDescription": "Chưa có mô tả cho hồ sơ này.",
       "openEntity": "Mở hồ sơ",
       "designNow": "Thiết kế ngay",
-      "variantCount": "{count} biến thể"
+      "variantCount": "{count} biến thể",
+      "libraryHint": "Mục mới do Biên kịch hoặc Producer thêm vào Bible sẽ hiện ở đây."
     },
     "writerOverview": {
       "summaryAria": "Tổng quan công việc Series Bible của Writer",
@@ -804,7 +805,8 @@
       "libraryCount": "{count} hồ sơ",
       "libraryEmpty": "Không có hồ sơ phù hợp với bộ lọc hiện tại.",
       "openEntity": "Mở Workbench",
-      "variantCount": "{count} biến thể"
+      "variantCount": "{count} biến thể",
+      "libraryHint": "Bấm \"Tạo mục nháp\" ở đầu trang để thêm hồ sơ mới."
     },
     "editorOverview": {
       "summaryAria": "Tổng quan công việc Series Bible của Editor",
@@ -824,7 +826,8 @@
       "libraryCount": "{count} hồ sơ",
       "libraryEmpty": "Không có hồ sơ phù hợp với bộ lọc hiện tại.",
       "openEntity": "Mở Workbench",
-      "variantCount": "{count} biến thể"
+      "variantCount": "{count} biến thể",
+      "libraryHint": "Mục mới được thêm vào Bible sẽ hiện ở đây để bạn duyệt."
     },
     "clearSearchAria": "Xóa từ khóa tìm kiếm",
     "statusFilterConceptSubmitted": "Concept đã nộp",

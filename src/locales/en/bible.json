@@ -784,7 +784,8 @@
       "noDescription": "No description is available for this record.",
       "openEntity": "Open record",
       "designNow": "Design now",
-      "variantCount": "{count} variants"
+      "variantCount": "{count} variants",
+      "libraryHint": "New entries added to the Bible by the Writer or Producer will appear here."
     },
     "writerOverview": {
       "summaryAria": "Writer Series Bible work overview",
@@ -804,7 +805,8 @@
       "libraryCount": "{count} records",
       "libraryEmpty": "No records match the current filters.",
       "openEntity": "Open Workbench",
-      "variantCount": "{count} variants"
+      "variantCount": "{count} variants",
+      "libraryHint": "Use \"Create Draft Entry\" at the top to add a new entry."
     },
     "editorOverview": {
       "summaryAria": "Editor Series Bible work overview",
@@ -824,7 +826,8 @@
       "libraryCount": "{count} profiles",
       "libraryEmpty": "No profiles match the current filter.",
       "openEntity": "Open Workbench",
-      "variantCount": "{count} variants"
+      "variantCount": "{count} variants",
+      "libraryHint": "New Bible entries will appear here for your review."
     },
     "clearSearchAria": "Clear search keyword",
     "statusFilterConceptSubmitted": "Concept Submitted",
