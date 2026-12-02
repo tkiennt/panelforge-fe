@@ -255,6 +255,32 @@ describe('assignmentService', () => {
     expect(result).toEqual(mockCR);
   });
 
+  it('fetchChangeRequests gọi GET /change-requests và trả về danh sách', async () => {
+    const mockCrs = [{ id: 'cr-1', status: 'Open', description: 'Sửa mắt' }];
+    vi.mocked(axiosClient.get).mockResolvedValueOnce({ data: mockCrs });
+
+    const result = await assignmentService.fetchChangeRequests('chap-1', { status: 'Open' });
+    expect(axiosClient.get).toHaveBeenCalledWith('/chapters/chap-1/change-requests', {
+      params: { status: 'Open' },
+    });
+    expect(result).toEqual(mockCrs);
+  });
+
+  it('fetchChangeRequests ném lỗi ra ngoài khi API thất bại', async () => {
+    vi.mocked(axiosClient.get).mockRejectedValueOnce(new Error('500 Internal Server Error'));
+
+    await expect(assignmentService.fetchChangeRequests('chap-1')).rejects.toThrow(
+      '500 Internal Server Error',
+    );
+  });
+
+  it('getChangeRequests bắt lỗi và trả về mảng rỗng khi API thất bại', async () => {
+    vi.mocked(axiosClient.get).mockRejectedValueOnce(new Error('Network error'));
+
+    const result = await assignmentService.getChangeRequests('chap-1');
+    expect(result).toEqual([]);
+  });
+
   it('extractError trích xuất lỗi ASP.NET ProblemDetails errors (Point c)', () => {
     const errorWithProblemDetails = {
       response: {
@@ -500,6 +526,33 @@ describe('assignmentService', () => {
   // ==========================================
   // Assignment Grid V3 (Lát cắt 2 & 2b)
   // ==========================================
+  it('requestStageTaskChanges gửi kèm vùng khoanh theo khung và lớp lỗi (REV-01)', async () => {
+    vi.mocked(axiosClient.post).mockResolvedValueOnce({
+      data: { id: 't-1', status: 'ReworkRequired' },
+    });
+    const changes = [
+      {
+        description: 'Thoại tràn bóng',
+        regionJson: '{"x":0,"y":0,"w":0.1,"h":0.1}',
+        panelId: 'p-1',
+        layer: 'Lettering' as const,
+      },
+    ];
+    await assignmentService.requestStageTaskChanges(
+      'chap-1',
+      't-1',
+      'Xem vùng khoanh',
+      changes as any,
+    );
+    expect(axiosClient.post).toHaveBeenCalledWith(
+      '/chapters/chap-1/task-grid/tasks/t-1/request-changes',
+      {
+        comment: 'Xem vùng khoanh',
+        changes,
+      },
+    );
+  });
+
   it('requestStageTaskChanges (kèm comment), getStageTaskSubmissions, reopenStageTask, resolveStageTaskImpact và unassignStageTasks gọi đúng các route Lát cắt 2/2b', async () => {
     const mockTask = { id: 't-1', pipelineStageId: 'stg-1', status: 'ReworkRequired' };
     vi.mocked(axiosClient.post).mockResolvedValueOnce({ data: mockTask });
@@ -804,6 +857,30 @@ describe('assignmentService', () => {
     ).rejects.toMatchObject({
       message: 'Hạn mới phải ở tương lai.',
       status: 400,
+    });
+  });
+
+  describe('fetchChangeRequests', () => {
+    it('gọi đúng endpoint và trả về dữ liệu khi thành công', async () => {
+      const mockCrs = [
+        { id: 'cr-1', chapterId: 'chap-1', status: 'Open', description: 'Sửa mắt nhân vật' },
+      ];
+      vi.mocked(axiosClient.get).mockResolvedValueOnce({ data: mockCrs });
+
+      const result = await assignmentService.fetchChangeRequests('chap-1', { status: 'Open' });
+      expect(axiosClient.get).toHaveBeenCalledWith('/chapters/chap-1/change-requests', {
+        params: { status: 'Open' },
+      });
+      expect(result).toEqual(mockCrs);
+    });
+
+    it('ném lỗi ra ngoài khi API gặp lỗi (không nuốt lỗi thành mảng rỗng)', async () => {
+      const error = new Error('Network error 500');
+      vi.mocked(axiosClient.get).mockRejectedValueOnce(error);
+
+      await expect(assignmentService.fetchChangeRequests('chap-1')).rejects.toThrow(
+        'Network error 500',
+      );
     });
   });
 });

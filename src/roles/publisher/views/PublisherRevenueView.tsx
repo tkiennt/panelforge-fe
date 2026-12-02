@@ -5,6 +5,14 @@ import { useTranslation } from '@/lib/i18n';
 import { getApiErrorMessage } from '@/lib/api-error';
 import { monetizationService, type PublisherRevenueDto } from '@/services/payment.service';
 import { publisherService } from '@/services/publisher.service';
+import { Card, CardBody, CardHeader } from '@/shared/ui';
+import { StatBarChart } from '@/shared/ui/charts/StatBarChart';
+import { hasAnyValue, rankWithOther } from '@/shared/ui/charts/chartData';
+import type { ReaderTimeseriesDto } from '@/services/workspace.service';
+import { TimeseriesPresetTabs, TrendCard } from '@/shared/ui/charts/TrendCard';
+import { rangeForPreset, type TimeseriesPreset } from '@/shared/ui/charts/timeseriesRange';
+
+const TOP_SERIES = 8;
 
 interface WorkspaceOption {
   id: string;
@@ -54,36 +62,89 @@ export const PublisherRevenueView: React.FC = () => {
     };
   }, [workspaceId, search, t]);
 
+  const [preset, setPreset] = useState<TimeseriesPreset>('30d');
+  const [trend, setTrend] = useState<ReaderTimeseriesDto | null>(null);
+  const [trendError, setTrendError] = useState<string | null>(null);
+  const [trendLoading, setTrendLoading] = useState(true);
+
+  useEffect(() => {
+    let mounted = true;
+    setTrendLoading(true);
+    setTrendError(null);
+    monetizationService
+      .getRevenueTimeseries({ ...rangeForPreset(preset), workspaceId: workspaceId || undefined })
+      .then((res) => mounted && setTrend(res))
+      .catch(
+        (err) => mounted && setTrendError(getApiErrorMessage(err) || t('charts.trendLoadError')),
+      )
+      .finally(() => mounted && setTrendLoading(false));
+    return () => {
+      mounted = false;
+    };
+  }, [workspaceId, preset, t]);
+
+  const trendPoints = trend?.points ?? [];
+  const trendGranularity = trend?.granularity ?? rangeForPreset(preset).granularity;
+
   const s = data?.summary;
+  const revenueBySeries = rankWithOther(
+    (data?.series ?? []).map((r) => ({
+      key: r.seriesId,
+      label: r.seriesTitle,
+      value: r.totalRevenueVnd,
+    })),
+    TOP_SERIES,
+    t('charts.other'),
+  );
 
   return (
     <div className='p-6 max-w-7xl mx-auto space-y-6'>
-      <div className='flex items-center gap-2.5 pb-5 border-b border-[#E7E7E7]'>
-        <div className='p-2 rounded-xl bg-[#F97316]/10 text-[#F97316]'>
-          <CreditCard className='w-6 h-6' />
+      <div className='flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-5 border-b border-[#E7E7E7]'>
+        <div className='flex items-center gap-2.5'>
+          <div className='p-2 rounded-xl bg-[#F97316]/10 text-[#F97316]'>
+            <CreditCard className='w-6 h-6' />
+          </div>
+          <div>
+            <h1 className='text-xl font-bold text-[#171717] tracking-tight'>
+              {t('revenue.title')}
+            </h1>
+            <p className='text-xs text-[#737373] mt-0.5'>{t('revenue.subtitle')}</p>
+          </div>
         </div>
-        <div>
-          <h1 className='text-xl font-bold text-[#171717] tracking-tight'>{t('revenue.title')}</h1>
-          <p className='text-xs text-[#737373] mt-0.5'>{t('revenue.subtitle')}</p>
+        <div className='flex flex-wrap items-center gap-2'>
+          <span className='px-2.5 py-1 rounded-lg bg-[#FAF8F4] border border-[#E7E7E7] text-xs font-mono text-[#525252]'>
+            {lang === 'en' ? 'Currency: VND' : 'Đơn vị tiền tệ: VND'}
+          </span>
         </div>
       </div>
 
+      <p className='text-xs text-[#737373] -mt-2'>
+        {lang === 'en'
+          ? 'Select a series below to inspect revenue, purchases, and reads broken down by language edition (VI / EN).'
+          : 'Chọn một bộ truyện bên dưới để xem chi tiết doanh thu, lượt mua và lượt đọc tách riêng theo từng ấn bản ngôn ngữ (VI / EN).'}
+      </p>
+
       {s && (
-        <div className='grid grid-cols-2 lg:grid-cols-4 gap-4'>
+        <div className='grid grid-cols-2 lg:grid-cols-5 gap-4'>
           <Kpi
             label={t('revenue.total')}
             value={vnd(s.totalRevenueVnd)}
             sub={
-              (s.vipRevenueVnd ?? 0) > 0 || (s.topupRevenueVnd ?? 0) > 0
-                ? t('publisher.revenue.vipTopupBreakdown', {
-                    vip: vnd(s.vipRevenueVnd ?? 0),
-                    topup: vnd(s.topupRevenueVnd ?? 0),
-                  })
+              (s.topupRevenueVnd ?? 0) > 0
+                ? t('publisher.revenue.topupBreakdown', { topup: vnd(s.topupRevenueVnd ?? 0) })
                 : undefined
             }
             highlight
           />
           <Kpi label={t('revenue.chapterRevenue')} value={vnd(s.chapterRevenueVnd)} />
+          <Kpi
+            label={t('publisher.revenue.studioSales')}
+            value={vnd((s.studioPackageRevenueVnd ?? 0) + (s.studioResourcesRevenueVnd ?? 0))}
+            sub={t('publisher.revenue.studioSalesBreakdown', {
+              package: vnd(s.studioPackageRevenueVnd ?? 0),
+              resources: vnd(s.studioResourcesRevenueVnd ?? 0),
+            })}
+          />
           <Kpi
             label={t('revenue.pending')}
             value={fmt(s.pendingCount)}
@@ -120,13 +181,27 @@ export const PublisherRevenueView: React.FC = () => {
         {workspaceId && (
           <button
             type='button'
-            onClick={() => navigate(`/publisher/revenue/workspaces/${workspaceId}`)}
-            className='inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#F97316] hover:bg-[#EA580C] text-white text-xs font-semibold cursor-pointer'
+            onClick={() => navigate(`/publisher/revenue/workspaces/${workspaceId}/dashboard`)}
+            className='inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-stone-800 text-xs font-semibold cursor-pointer'
           >
-            <span>{t('insights.transactions')}</span>
+            <span>{t('insights.readerDashboard')}</span>
             <ChevronRight className='w-3.5 h-3.5' />
           </button>
         )}
+        <button
+          type='button'
+          onClick={() =>
+            navigate(
+              workspaceId
+                ? `/publisher/revenue/workspaces/${workspaceId}`
+                : '/publisher/revenue/payments',
+            )
+          }
+          className='inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#F97316] hover:bg-[#EA580C] text-white text-xs font-semibold cursor-pointer'
+        >
+          <span>{workspaceId ? t('insights.transactions') : t('bank.platformPayments')}</span>
+          <ChevronRight className='w-3.5 h-3.5' />
+        </button>
       </div>
 
       {error && (
@@ -134,6 +209,52 @@ export const PublisherRevenueView: React.FC = () => {
           <AlertTriangle className='w-4 h-4' />
           {error}
         </div>
+      )}
+
+      <div className='space-y-3'>
+        <TimeseriesPresetTabs value={preset} onChange={setPreset} />
+        <div className='grid grid-cols-1 lg:grid-cols-2 gap-4'>
+          <TrendCard
+            title={t('charts.viewsOverTime')}
+            points={trendPoints.map((p) => ({ periodStart: p.periodStart, value: p.views }))}
+            granularity={trendGranularity}
+            valueLabel={t('revenue.views')}
+            formatValue={fmt}
+            loading={trendLoading}
+            error={trendError}
+          />
+          <TrendCard
+            title={t('charts.revenueOverTime')}
+            points={trendPoints.map((p) => ({ periodStart: p.periodStart, value: p.revenueVnd }))}
+            granularity={trendGranularity}
+            valueLabel={t('revenue.chapterRevenue')}
+            formatValue={fmt}
+            loading={trendLoading}
+            error={trendError}
+          />
+        </div>
+      </div>
+
+      {!loading && hasAnyValue(revenueBySeries) && (
+        <Card>
+          <CardHeader
+            title={t('charts.revenueBySeries')}
+            subtitle={
+              (data?.series.length ?? 0) > TOP_SERIES
+                ? t('charts.topNote', { count: TOP_SERIES })
+                : undefined
+            }
+          />
+          <CardBody>
+            <StatBarChart
+              data={revenueBySeries}
+              variant='ranked'
+              valueLabel={t('revenue.total')}
+              formatValue={fmt}
+              ariaLabel={t('charts.ariaLabel', { title: t('charts.revenueBySeries') })}
+            />
+          </CardBody>
+        </Card>
       )}
 
       {loading ? (
@@ -220,7 +341,7 @@ const Kpi: React.FC<{ label: string; value: string; sub?: string; highlight?: bo
   >
     <div className='text-xs text-[#737373]'>{label}</div>
     <div className='text-xl font-bold text-[#171717] mt-1 tabular-nums'>{value}</div>
-    {sub && <div className='text-[11px] text-[#737373] mt-1'>{sub}</div>}
+    {sub && <div className='text-xs text-[#737373] mt-1'>{sub}</div>}
   </div>
 );
 

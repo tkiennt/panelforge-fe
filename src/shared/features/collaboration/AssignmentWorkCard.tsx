@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Alert } from '@/shared/ui';
 import { Link, useParams } from 'react-router-dom';
-import { buildArtistDeskUrl, buildScriptEditorUrl } from '@/app/routePaths';
+import { buildArtistDeskUrl, buildLettererDeskUrl, buildScriptEditorUrl } from '@/app/routePaths';
+import { isLettererLot } from '@/roles/letterer/hooks/useLettererTodos';
 import {
   AlertTriangle,
   BookOpen,
@@ -134,7 +135,7 @@ export const AssignmentWorkCard: React.FC<AssignmentWorkCardProps> = ({
   const [selectedBiblePanelId, setSelectedBiblePanelId] = useState<string | null>(null);
 
   const pageId = resolvePageId(assignment, stageProgress);
-  const artworkRelevant = needsArtwork(assignment);
+  const artworkRelevant = needsArtwork(assignment, stageName);
 
   const handleSelectChangeRequest = (cr: ChangeRequestDto) => {
     setHighlightedCrId(cr.id);
@@ -189,6 +190,7 @@ export const AssignmentWorkCard: React.FC<AssignmentWorkCardProps> = ({
     workspaceRole,
     changeRequests,
     hasCurrentArtwork: artworkOk,
+    stageName,
   });
 
   const isChapterAssignment = String(assignment.entityType) === 'Chapter';
@@ -241,7 +243,7 @@ export const AssignmentWorkCard: React.FC<AssignmentWorkCardProps> = ({
     ? { label: t(statusStyle.labelKey), className: statusStyle.className }
     : {
         label: status,
-        className: 'bg-zinc-100 text-zinc-700 border-zinc-200',
+        className: 'bg-stone-100 text-stone-700 border-stone-200',
       };
   const openCrCount = changeRequests.filter((c) => String(c.status) === 'Open').length;
 
@@ -493,7 +495,8 @@ export const AssignmentWorkCard: React.FC<AssignmentWorkCardProps> = ({
                   </span>
                 </Link>
               )}
-              {String(assignment.assignedRole).toUpperCase() === 'ARTIST' && (
+              {String(assignment.assignedRole).toUpperCase() === 'ARTIST' &&
+                !isLettererLot({ assignedRole: assignment.assignedRole, stageName }) && (
                 <Link
                   to={
                     workspaceId && seriesId
@@ -512,17 +515,12 @@ export const AssignmentWorkCard: React.FC<AssignmentWorkCardProps> = ({
                   <span>{t('card.openArtistDesk')}</span>
                 </Link>
               )}
-              {String(assignment.assignedRole).toUpperCase() === 'LETTERER' && (
+              {isLettererLot({ assignedRole: assignment.assignedRole, stageName }) && (
                 <Link
                   to={
                     workspaceId && seriesId
-                      ? buildArtistDeskUrl(workspaceId, seriesId, {
-                          chapterId,
-                          assignmentId: assignment.id,
-                          tab: 'lettering',
-                          page: pageId ?? undefined,
-                        })
-                      : `../artist/desk?chapterId=${chapterId}&assignmentId=${assignment.id}&tab=lettering${pageId ? `&page=${pageId}` : ''}`
+                      ? buildLettererDeskUrl(workspaceId, seriesId, { chapterId, pageId })
+                      : `../letterer/desk?${new URLSearchParams({ chapter: chapterId, ...(pageId ? { pageId } : {}) })}`
                   }
                   relative={workspaceId && seriesId ? undefined : 'path'}
                   data-testid='open-letterer-desk'

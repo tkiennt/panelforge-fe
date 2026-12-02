@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   MoreVertical,
   Sliders,
@@ -8,20 +8,35 @@ import {
   Edit2,
   Trash2,
   Users,
-  ArrowRight,
-  PenTool,
-  Lock,
+  CheckCircle2,
+  Clock,
+  Layers,
+  Eye,
 } from 'lucide-react';
 import { SeriesDto } from '@/services/series.service';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
+import {
+  SeriesAvatarFallback,
+  SeriesBannerFallback,
+} from '@/shared/features/series-identity/SeriesImageFallbacks';
+import { Card } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 import { formatGenre, formatReadingDirection } from './formatters';
+import {
+  hasNativeInvoker,
+  invokerAttrs,
+  positionPopoverFallback,
+  safeHidePopover,
+  safeShowPopover,
+} from './popoverMenu';
+
+export type SeriesCardVariant = 'list' | 'grid';
 
 export interface SeriesCardItemProps {
   series: SeriesDto;
   isProducerOrAdmin: boolean;
-  isOpenMenu: boolean;
-  onToggleMenu: (e: React.MouseEvent) => void;
+  isOpenMenu?: boolean;
+  onToggleMenu?: (e: React.MouseEvent) => void;
   onOpenSeries: (seriesId: string) => void;
   onOpenPipeline: (series: { id: string; title: string }) => void;
   onOpenPresets: (series: { id: string; title: string }) => void;
@@ -30,16 +45,207 @@ export interface SeriesCardItemProps {
   onClearCover: (seriesId: string) => void;
   onEditSeries: (series: SeriesDto) => void;
   onDeleteSeries: (series: SeriesDto) => void;
-  /** Nhãn mở theo vai trò (DESIGN_RULES 5.1); mặc định "Mở không gian truyện". */
+  /** Nhãn mở theo vai trò (DESIGN_RULES 5.1); mặc định "Mở bộ truyện". */
   openLabel?: string;
+  /** Lượt xem của bộ truyện (chỉ Producer có dữ liệu thống kê); hiển thị khi > 0. */
+  views?: number;
+  /** 'list' = thẻ ngang (mặc định); 'grid' = thẻ bìa dọc. */
+  variant?: SeriesCardVariant;
 }
 
-/** Thẻ bộ truyện Stitch phong cách Manga Studio Editorial */
+const SeriesCoverFallback: React.FC<{ title: string }> = ({ title }) => (
+  <div className='relative w-full h-full flex items-center justify-center'>
+    <SeriesBannerFallback />
+    <div className='relative z-10 w-20 h-28 shadow-xs transition-studio-transform group-hover/cover:scale-[1.03]'>
+      <SeriesAvatarFallback title={title} />
+    </div>
+  </div>
+);
+
+/** "3 ngày trước" / "hôm qua" theo ngôn ngữ i18n hiện hành (Intl, không ghi cứng locale). */
+const formatRelativeUpdated = (raw: string | null | undefined, lang: string): string | null => {
+  if (!raw) return null;
+  const time = new Date(raw).getTime();
+  if (Number.isNaN(time)) return null;
+  const diffSec = Math.round((time - Date.now()) / 1000);
+  const rtf = new Intl.RelativeTimeFormat(lang, { numeric: 'auto' });
+  const units: Array<[Intl.RelativeTimeFormatUnit, number]> = [
+    ['year', 31536000],
+    ['month', 2592000],
+    ['week', 604800],
+    ['day', 86400],
+    ['hour', 3600],
+    ['minute', 60],
+  ];
+  for (const [unit, seconds] of units) {
+    if (Math.abs(diffSec) >= seconds) return rtf.format(Math.round(diffSec / seconds), unit);
+  }
+  return rtf.format(0, 'minute');
+};
+
+export interface SeriesOptionsMenuProps {
+  series: SeriesDto;
+  onOpenPipeline: SeriesCardItemProps['onOpenPipeline'];
+  onOpenPresets: SeriesCardItemProps['onOpenPresets'];
+  onOpenMembers?: SeriesCardItemProps['onOpenMembers'];
+  onPickCover: SeriesCardItemProps['onPickCover'];
+  onClearCover: SeriesCardItemProps['onClearCover'];
+  onEditSeries: SeriesCardItemProps['onEditSeries'];
+  onDeleteSeries: SeriesCardItemProps['onDeleteSeries'];
+}
+
+/** Nút ⋮ (luôn hiển thị) + menu Popover API; hành động giữ nguyên như trước. */
+export const SeriesOptionsMenu: React.FC<SeriesOptionsMenuProps> = ({
+  series: s,
+  onOpenPipeline,
+  onOpenPresets,
+  onOpenMembers,
+  onPickCover,
+  onClearCover,
+  onEditSeries,
+  onDeleteSeries,
+}) => {
+  const { t } = useTranslation();
+  const menuId = useId();
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    const menu = menuRef.current;
+    if (!menu) return;
+    const onToggle = (e: Event) => {
+      const open = (e as ToggleEvent).newState === 'open';
+      setMenuOpen(open);
+      if (open) {
+        positionPopoverFallback(triggerRef.current, menu);
+      }
+    };
+    menu.addEventListener('toggle', onToggle);
+    return () => menu.removeEventListener('toggle', onToggle);
+  }, []);
+
+  const handleToggleMenuClick = () => {
+    if (hasNativeInvoker()) return;
+    const menu = menuRef.current;
+    const nextOpen = !menuOpen;
+    if (nextOpen) {
+      positionPopoverFallback(triggerRef.current, menu);
+      safeShowPopover(menu, triggerRef.current);
+      setMenuOpen(true);
+    } else {
+      safeHidePopover(menu);
+      setMenuOpen(false);
+    }
+  };
+
+  const runMenuAction = (action: () => void) => {
+    safeHidePopover(menuRef.current);
+    setMenuOpen(false);
+    action();
+  };
+
+  return (
+    <div className='shrink-0' data-series-options-menu>
+      <button
+        ref={triggerRef}
+        type='button'
+        data-testid={`series-options-btn-${s.id}`}
+        aria-label={t('workspace.seriesCard.optionsForSeries', { title: s.title })}
+        aria-expanded={menuOpen}
+        aria-controls={menuId}
+        {...invokerAttrs(menuId)}
+        onClick={handleToggleMenuClick}
+        className='focus-ring inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-stone-400 transition-studio hover:bg-head-wash hover:text-stone-900 cursor-pointer'
+      >
+        <MoreVertical className='size-4' aria-hidden='true' />
+      </button>
+
+      <div
+        ref={menuRef}
+        id={menuId}
+        popover='auto'
+        data-placement='bottom-end'
+        data-testid={`series-options-menu-${s.id}`}
+        aria-label={t('workspace.seriesCard.optionsMenuAria', { title: s.title })}
+        className={`pf-sb-popover-menu w-52 bg-white rounded-xl shadow-xl border border-stone-200 p-1.5 text-stone-900 ${
+          !hasNativeInvoker() && !menuOpen ? 'hidden' : ''
+        }`}
+      >
+        <button
+          type='button'
+          onClick={() => runMenuAction(() => onOpenPipeline({ id: s.id, title: s.title }))}
+          className='focus-ring w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-stone-700 hover:bg-head-wash hover:text-stone-900 flex items-center gap-2 transition-studio cursor-pointer'
+        >
+          <Sliders className='w-3.5 h-3.5 text-blue-600 shrink-0' aria-hidden='true' />
+          <span>{t('workspace.studioHub.series.menuPipeline')}</span>
+        </button>
+        <button
+          type='button'
+          onClick={() => runMenuAction(() => onOpenPresets({ id: s.id, title: s.title }))}
+          className='focus-ring w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-stone-700 hover:bg-head-wash hover:text-stone-900 flex items-center gap-2 transition-studio cursor-pointer'
+        >
+          <ListOrdered className='w-3.5 h-3.5 text-stone-600 shrink-0' aria-hidden='true' />
+          <span>{t('workspace.studioHub.series.menuTypography')}</span>
+        </button>
+        {onOpenMembers && (
+          <button
+            type='button'
+            onClick={() => runMenuAction(() => onOpenMembers({ id: s.id, title: s.title }))}
+            className='focus-ring w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-stone-700 hover:bg-head-wash hover:text-stone-900 flex items-center gap-2 transition-studio cursor-pointer'
+          >
+            <Users className='w-3.5 h-3.5 text-emerald-600 shrink-0' aria-hidden='true' />
+            <span>{t('workspace.studioHub.series.menuCrew')}</span>
+          </button>
+        )}
+        <hr className='border-stone-100 my-1' />
+        <button
+          type='button'
+          onClick={() => runMenuAction(() => onPickCover({ id: s.id, title: s.title }))}
+          className='focus-ring w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-stone-700 hover:bg-head-wash hover:text-stone-900 flex items-center gap-2 transition-studio cursor-pointer'
+        >
+          <ImagePlus className='w-3.5 h-3.5 text-accent-dark shrink-0' aria-hidden='true' />
+          <span>
+            {s.coverUrl
+              ? t('workspace.studioHub.series.menuChangeCover')
+              : t('workspace.studioHub.series.menuAddCover')}
+          </span>
+        </button>
+        {s.coverUrl && (
+          <button
+            type='button'
+            onClick={() => runMenuAction(() => onClearCover(s.id))}
+            className='focus-ring w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-stone-700 hover:bg-head-wash hover:text-stone-900 flex items-center gap-2 transition-studio cursor-pointer'
+          >
+            <ImageOff className='w-3.5 h-3.5 text-stone-500 shrink-0' aria-hidden='true' />
+            <span>{t('workspace.studioHub.series.menuClearCover')}</span>
+          </button>
+        )}
+        <button
+          type='button'
+          onClick={() => runMenuAction(() => onEditSeries(s))}
+          className='focus-ring w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-stone-700 hover:bg-head-wash hover:text-stone-900 flex items-center gap-2 transition-studio cursor-pointer'
+        >
+          <Edit2 className='w-3.5 h-3.5 text-stone-600 shrink-0' aria-hidden='true' />
+          <span>{t('workspace.studioHub.series.menuEdit')}</span>
+        </button>
+        <button
+          type='button'
+          onClick={() => runMenuAction(() => onDeleteSeries(s))}
+          className='focus-ring w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-rose-700 hover:bg-rose-50 flex items-center gap-2 transition-studio cursor-pointer'
+        >
+          <Trash2 className='w-3.5 h-3.5 shrink-0' aria-hidden='true' />
+          <span>{t('workspace.studioHub.series.menuDelete')}</span>
+        </button>
+      </div>
+    </div>
+  );
+};
+
+/** Thẻ bộ truyện (DESIGN_RULES §4.8 Surface primitives): thẻ ngang mặc định, hoặc thẻ bìa dọc. */
 export const SeriesCardItem: React.FC<SeriesCardItemProps> = ({
   series: s,
   isProducerOrAdmin,
-  isOpenMenu,
-  onToggleMenu,
   onOpenSeries,
   onOpenPipeline,
   onOpenPresets,
@@ -49,307 +255,230 @@ export const SeriesCardItem: React.FC<SeriesCardItemProps> = ({
   onEditSeries,
   onDeleteSeries,
   openLabel,
+  views,
+  variant = 'list',
 }) => {
-  const { t } = useTranslation();
+  const { t, lang } = useTranslation();
   const resolvedOpenLabel = openLabel ?? t('workspace.library.open.default');
   const displayCoverUrl = s.coverUrl || s.avatarUrl;
-  const initial = (
-    <span className='font-serif text-5xl font-bold text-stone-400 select-none'>
-      {s.title.trim().charAt(0).toUpperCase()}
+  const isGrid = variant === 'grid';
+
+  const isCompleted = Boolean(s.isCompleted);
+  const isPreProd = !isCompleted && (s.chaptersCount ?? 0) === 0;
+  const readingDir = formatReadingDirection(s.readingDirection);
+
+  const seriesStatus = isCompleted
+    ? {
+        label: t('workspace.studioHub.series.statusCompleted'),
+        badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+        icon: <CheckCircle2 className='w-3.5 h-3.5 text-emerald-600' aria-hidden='true' />,
+      }
+    : isPreProd
+      ? {
+          label: t('workspace.studioHub.series.statusPreProd'),
+          badgeClass: 'bg-stone-50 text-stone-700 border-stone-200',
+          icon: <Clock className='w-3.5 h-3.5 text-stone-500' aria-hidden='true' />,
+        }
+      : {
+          label: t('workspace.studioHub.series.statusInProd'),
+          badgeClass: 'bg-blue-50 text-blue-800 border-blue-200',
+          icon: <Layers className='w-3.5 h-3.5 text-blue-600' aria-hidden='true' />,
+        };
+
+  const formattedUpdated = useMemo(
+    () => formatRelativeUpdated(s.updatedAt || s.createdAt, lang),
+    [s.updatedAt, s.createdAt, lang],
+  );
+
+  // Chỉ hiện lượt xem khi > 0 (không hiện "0 lượt xem").
+  const viewsText = useMemo(
+    () => (views !== undefined && views > 0 ? new Intl.NumberFormat(lang).format(views) : null),
+    [views, lang],
+  );
+
+  const chaptersText = t('workspace.portal.chapterCount', { count: s.chaptersCount ?? 0 });
+  const updatedText = formattedUpdated
+    ? t('workspace.shelf.updated', { days: formattedUpdated })
+    : null;
+  const genreText = `${formatGenre(s.genre || s.format)} · ${readingDir.label}`;
+  const languagesText = (s.releaseLanguages ?? []).map((l) => l.toUpperCase()).join(' · ');
+  const synopsis = s.synopsis?.trim();
+
+  const coverButton = (
+    <button
+      type='button'
+      onClick={() => onOpenSeries(s.id)}
+      aria-label={`${resolvedOpenLabel}: ${s.title}`}
+      title={`${resolvedOpenLabel}: ${s.title}`}
+      data-testid={`open-series-btn-${s.id}`}
+      className={`focus-ring group/cover block shrink-0 overflow-hidden bg-head-wash text-left cursor-pointer ring-1 ring-inset ring-black/10 ${
+        isGrid ? 'w-full aspect-[4/5]' : 'w-32 sm:w-36 aspect-[3/4]'
+      }`}
+    >
+      {displayCoverUrl ? (
+        <AuthenticatedImage
+          src={displayCoverUrl}
+          alt=''
+          width={480}
+          height={640}
+          loading='lazy'
+          className='w-full h-full object-cover transition-studio-transform group-hover/cover:scale-[1.03]'
+          fallback={<SeriesCoverFallback title={s.title} />}
+        />
+      ) : (
+        <SeriesCoverFallback title={s.title} />
+      )}
+    </button>
+  );
+
+  const titleButton = (
+    <button
+      type='button'
+      onClick={() => onOpenSeries(s.id)}
+      data-testid={`series-title-btn-${s.id}`}
+      className={`focus-ring block w-full text-left font-serif font-bold leading-snug text-balance text-stone-900 line-clamp-2 hover:text-accent-dark transition-studio cursor-pointer ${
+        isGrid ? 'text-base' : 'text-lg'
+      }`}
+    >
+      {s.title}
+    </button>
+  );
+
+  const statusBadge = (
+    <span
+      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap ${seriesStatus.badgeClass}`}
+    >
+      {seriesStatus.icon}
+      <span>{seriesStatus.label}</span>
     </span>
   );
 
-  const isCompleted = s.isCompleted;
-  const isPreProd = !isCompleted && (s.chaptersCount ?? 0) === 0;
+  const languagesChip = languagesText ? (
+    <span className='inline-flex items-center rounded-full bg-kraft px-2 py-0.5 text-xs font-medium text-kraft-ink whitespace-nowrap tabular-nums'>
+      {languagesText}
+    </span>
+  ) : null;
 
-  const pct = isCompleted
-    ? 100
-    : isPreProd
-      ? 15
-      : Math.min(95, Math.max(30, (s.chaptersCount ?? 1) * 16));
+  const viewsEl =
+    viewsText !== null && isProducerOrAdmin ? (
+      <span
+        className='inline-flex items-center gap-1 whitespace-nowrap text-xs text-stone-600 tabular-nums'
+        data-testid={`series-views-${s.id}`}
+      >
+        <Eye className='w-3.5 h-3.5 text-stone-400 shrink-0' aria-hidden='true' />
+        <span>{t('workspace.studioHub.series.viewsCount', { views: viewsText })}</span>
+      </span>
+    ) : null;
 
-  const progressColor = isCompleted ? 'bg-emerald-600' : 'bg-orange-600';
+  const optionsMenu = isProducerOrAdmin ? (
+    <SeriesOptionsMenu
+      series={s}
+      onOpenPipeline={onOpenPipeline}
+      onOpenPresets={onOpenPresets}
+      onOpenMembers={onOpenMembers}
+      onPickCover={onPickCover}
+      onClearCover={onClearCover}
+      onEditSeries={onEditSeries}
+      onDeleteSeries={onDeleteSeries}
+    />
+  ) : null;
 
-  const statusBadgeColor = isCompleted
-    ? 'bg-stone-700 text-white'
-    : isPreProd
-      ? 'bg-amber-500 text-white'
-      : 'bg-emerald-600 text-white';
+  const cardDataAttrs = {
+    'data-status': isCompleted ? 'completed' : isPreProd ? 'pre-prod' : 'in-prod',
+    'data-title': s.title.toLowerCase(),
+    'data-variant': variant,
+  };
 
-  const statusText = isCompleted
-    ? t('workspace.studioHub.series.statusCompleted')
-    : isPreProd
-      ? t('workspace.studioHub.series.statusPreProd')
-      : t('workspace.studioHub.series.statusInProd');
-
-  const seriesCode = (s as any).code || s.id.substring(0, 6).toUpperCase();
-  const buttonLabel = openLabel;
+  if (isGrid) {
+    return (
+      <Card
+        as='article'
+        className='series-card group flex h-full min-w-0 flex-col transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0'
+        {...cardDataAttrs}
+      >
+        {coverButton}
+        <div className='flex flex-1 flex-col gap-2 p-3.5'>
+          <div className='flex items-start gap-2'>
+            <h3 className='min-w-0 flex-1'>{titleButton}</h3>
+            {optionsMenu}
+          </div>
+          <div className='flex flex-wrap items-center gap-1.5'>
+            {statusBadge}
+            {languagesChip}
+          </div>
+          <p className='truncate text-xs text-stone-500'>{genreText}</p>
+          {viewsEl}
+          <div className='mt-auto flex items-center justify-between gap-3 border-t border-stone-100 pt-2.5 text-xs text-stone-500 tabular-nums'>
+            <span className='whitespace-nowrap'>{chaptersText}</span>
+            {updatedText && <span className='whitespace-nowrap'>{updatedText}</span>}
+          </div>
+        </div>
+      </Card>
+    );
+  }
 
   return (
-    <article
-      className='series-card group relative bg-white border border-stone-200 rounded-xl shadow-xs overflow-hidden flex flex-col justify-between hover:shadow-md transition-shadow min-w-0'
-      data-status={isCompleted ? 'completed' : isPreProd ? 'pre-prod' : 'in-prod'}
-      data-title={s.title.toLowerCase()}
+    <Card
+      as='article'
+      className='series-card group flex h-full min-w-0 gap-4 p-3.5 sm:p-4 transition-shadow duration-200 hover:shadow-md motion-reduce:transition-none'
+      {...cardDataAttrs}
     >
-      <div>
-        {/* Cover Header Banner */}
-        <div className='relative w-full h-48 bg-stone-100 overflow-hidden'>
-          <button
-            type='button'
-            onClick={() => onOpenSeries(s.id)}
-            aria-label={`${buttonLabel}: ${s.title}`}
-            title={`${buttonLabel}: ${s.title}`}
-            className='focus-ring block w-full h-full relative cursor-pointer text-left'
-          >
-            {displayCoverUrl ? (
-              <AuthenticatedImage
-                src={displayCoverUrl}
-                alt=''
-                loading='lazy'
-                className='w-full h-full object-cover group-hover:scale-105 transition-transform duration-300'
-                fallback={
-                  <div className='w-full h-full bg-gradient-to-br from-stone-200 via-stone-100 to-orange-50 flex items-center justify-center'>
-                    {initial}
-                  </div>
-                }
-              />
-            ) : (
-              <div className='w-full h-full bg-gradient-to-br from-stone-200 via-stone-100 to-orange-50 flex items-center justify-center'>
-                {initial}
-              </div>
+      {coverButton}
+      <div className='flex min-w-0 flex-1 flex-col gap-2'>
+        <div className='flex items-start gap-2'>
+          <h3 className='min-w-0 flex-1'>{titleButton}</h3>
+          {optionsMenu}
+        </div>
+        <div className='flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs text-stone-500'>
+          {statusBadge}
+          {languagesChip}
+          <span className='min-w-0 truncate'>{genreText}</span>
+          {viewsEl}
+        </div>
+        {synopsis && (
+          <p className='line-clamp-2 text-sm leading-relaxed text-stone-600'>{synopsis}</p>
+        )}
+        <div className='mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-stone-100 pt-2.5'>
+          <p className='flex min-w-0 flex-wrap items-center gap-x-2 text-xs text-stone-500 tabular-nums'>
+            <span className='whitespace-nowrap'>{chaptersText}</span>
+            {updatedText && (
+              <>
+                <span aria-hidden='true'>·</span>
+                <span className='whitespace-nowrap'>{updatedText}</span>
+              </>
             )}
-            <div className='absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent pointer-events-none' />
-
-            {/* Bottom Title & Subtitle Over Cover */}
-            <div className='absolute bottom-3 left-3 right-3 pointer-events-none'>
-              <h3 className='text-xl text-white font-bold drop-shadow-sm line-clamp-1'>
-                {s.title}
-              </h3>
-              <span className='text-xs text-stone-200 line-clamp-1 mt-0.5'>
-                {s.synopsis || t('workspace.studioHub.series.defaultSynopsis')} •{' '}
-                {t('workspace.studioHub.series.codeLabel')}: {seriesCode}
-              </span>
-            </div>
-          </button>
-
-          {/* Top Left Badges */}
-          <div className='absolute top-3 left-3 flex flex-wrap gap-1.5 z-10 pointer-events-none'>
-            <span className='px-2 py-0.5 rounded-md bg-white/95 backdrop-blur text-xs font-semibold text-stone-800 shadow-xs'>
-              {formatGenre(s.genre || s.format)}
-            </span>
-            <span className='px-2 py-0.5 rounded-md bg-white/95 backdrop-blur text-xs font-medium text-stone-600 shadow-xs'>
-              {s.format === 'WEBTOON'
-                ? t('workspace.studioHub.series.verticalOption')
-                : formatReadingDirection(s.readingDirection).label}
-            </span>
-          </div>
-
-          {/* Top Right Status Badge & Menu */}
-          <div className='absolute top-3 right-3 flex items-center gap-1.5 z-10'>
-            <span
-              className={`px-2 py-0.5 rounded-md text-xs font-semibold shadow-xs flex items-center gap-1 ${statusBadgeColor}`}
-            >
-              {statusText}
-            </span>
-
-            {/* Accessible 3-dots Menu for Producer / Admin */}
+          </p>
+          <div className='flex items-center gap-1.5'>
+            {isProducerOrAdmin && onOpenMembers && (
+              <button
+                type='button'
+                onClick={() => onOpenMembers({ id: s.id, title: s.title })}
+                className='focus-ring inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-stone-200 bg-white px-2.5 text-xs font-medium text-stone-700 transition-studio hover:bg-head-wash hover:text-stone-900 cursor-pointer'
+              >
+                <Users className='w-3.5 h-3.5 text-emerald-600 shrink-0' aria-hidden='true' />
+                <span>{t('workspace.studioHub.series.crewQuick')}</span>
+              </button>
+            )}
             {isProducerOrAdmin && (
-              <div className='relative shrink-0' data-series-options-menu>
-                <button
-                  type='button'
-                  onClick={onToggleMenu}
-                  className='p-1.5 rounded-lg bg-white/90 hover:bg-white text-stone-700 hover:text-stone-900 shadow-xs transition-colors cursor-pointer min-w-[32px] min-h-[32px] flex items-center justify-center'
-                  aria-label={t('workspace.seriesCard.optionsForSeries', { title: s.title })}
-                  aria-haspopup='menu'
-                  aria-expanded={isOpenMenu}
-                >
-                  <MoreVertical className='w-4 h-4' />
-                </button>
-
-                {isOpenMenu && (
-                  <div
-                    role='menu'
-                    aria-label={t('workspace.seriesCard.optionsMenuAria', { title: s.title })}
-                    className='absolute right-0 top-full mt-1.5 w-52 bg-white rounded-xl shadow-xl border border-stone-200 z-30 py-1 overflow-hidden animate-in fade-in-50 zoom-in-95'
-                  >
-                    <button
-                      type='button'
-                      role='menuitem'
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onOpenPipeline({ id: s.id, title: s.title });
-                      }}
-                      className='w-full text-left px-3.5 py-2 text-xs font-medium text-stone-700 hover:bg-stone-50 hover:text-stone-900 flex items-center gap-2 transition-colors cursor-pointer'
-                    >
-                      <Sliders className='w-3.5 h-3.5 text-blue-500' />
-                      <span>{t('workspace.studioHub.series.menuPipeline')}</span>
-                    </button>
-                    <button
-                      type='button'
-                      role='menuitem'
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onOpenPresets({ id: s.id, title: s.title });
-                      }}
-                      className='w-full text-left px-3.5 py-2 text-xs font-medium text-stone-700 hover:bg-stone-50 hover:text-stone-900 flex items-center gap-2 transition-colors cursor-pointer'
-                    >
-                      <ListOrdered className='w-3.5 h-3.5 text-purple-500' />
-                      <span>{t('workspace.studioHub.series.menuTypography')}</span>
-                    </button>
-                    {onOpenMembers && (
-                      <button
-                        type='button'
-                        role='menuitem'
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onOpenMembers({ id: s.id, title: s.title });
-                        }}
-                        className='w-full text-left px-3.5 py-2 text-xs font-medium text-stone-700 hover:bg-stone-50 hover:text-stone-900 flex items-center gap-2 transition-colors cursor-pointer'
-                      >
-                        <Users className='w-3.5 h-3.5 text-emerald-600' />
-                        <span>{t('workspace.studioHub.series.menuCrew')}</span>
-                      </button>
-                    )}
-                    <div className='border-t border-stone-100 my-1' />
-                    <button
-                      type='button'
-                      role='menuitem'
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onPickCover({ id: s.id, title: s.title });
-                      }}
-                      className='w-full text-left px-3.5 py-2 text-xs font-medium text-stone-700 hover:bg-stone-50 hover:text-stone-900 flex items-center gap-2 transition-colors cursor-pointer'
-                    >
-                      <ImagePlus className='w-3.5 h-3.5 text-orange-500' />
-                      <span>
-                        {s.coverUrl
-                          ? t('workspace.studioHub.series.menuChangeCover')
-                          : t('workspace.studioHub.series.menuAddCover')}
-                      </span>
-                    </button>
-                    {s.coverUrl && (
-                      <button
-                        type='button'
-                        role='menuitem'
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onClearCover(s.id);
-                        }}
-                        className='w-full text-left px-3.5 py-2 text-xs font-medium text-stone-700 hover:bg-stone-50 hover:text-stone-900 flex items-center gap-2 transition-colors cursor-pointer'
-                      >
-                        <ImageOff className='w-3.5 h-3.5 text-stone-500' />
-                        <span>{t('workspace.studioHub.series.menuClearCover')}</span>
-                      </button>
-                    )}
-                    <button
-                      type='button'
-                      role='menuitem'
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onEditSeries(s);
-                      }}
-                      className='w-full text-left px-3.5 py-2 text-xs font-medium text-stone-700 hover:bg-stone-50 hover:text-stone-900 flex items-center gap-2 transition-colors cursor-pointer'
-                    >
-                      <Edit2 className='w-3.5 h-3.5 text-stone-600' />
-                      <span>{t('workspace.studioHub.series.menuEdit')}</span>
-                    </button>
-                    <button
-                      type='button'
-                      role='menuitem'
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onDeleteSeries(s);
-                      }}
-                      className='w-full text-left px-3.5 py-2 text-xs font-medium text-red-600 hover:bg-red-50 flex items-center gap-2 transition-colors cursor-pointer'
-                    >
-                      <Trash2 className='w-3.5 h-3.5' />
-                      <span>{t('workspace.studioHub.series.menuDelete')}</span>
-                    </button>
-                  </div>
-                )}
-              </div>
+              <button
+                type='button'
+                onClick={() => onOpenPipeline({ id: s.id, title: s.title })}
+                className='focus-ring inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-stone-200 bg-white px-2.5 text-xs font-medium text-stone-700 transition-studio hover:bg-head-wash hover:text-stone-900 cursor-pointer'
+              >
+                <Sliders className='w-3.5 h-3.5 text-blue-600 shrink-0' aria-hidden='true' />
+                <span>{t('workspace.studioHub.series.pipelineQuick')}</span>
+              </button>
             )}
-          </div>
-        </div>
-
-        {/* Card Body */}
-        <div className='p-4 flex flex-col gap-3.5'>
-          {/* Progress Block */}
-          <div className='flex flex-col gap-1.5'>
-            <div className='flex items-center justify-between text-xs'>
-              <span className='font-semibold text-stone-800 flex items-center gap-1'>
-                <PenTool className='w-3.5 h-3.5 text-orange-600' />
-                {t('workspace.studioHub.series.progress', { pct })}
-              </span>
-              <span className='text-stone-500'>
-                {s.chaptersCount
-                  ? t('workspace.studioHub.series.chapterCount', { count: s.chaptersCount })
-                  : t('workspace.studioHub.series.draftName')}
-              </span>
-            </div>
-            <div className='w-full bg-stone-100 h-2 rounded-full overflow-hidden'>
-              <div
-                className={`${progressColor} h-full rounded-full transition-all duration-500`}
-                style={{ width: `${pct}%` }}
-              />
-            </div>
-            <div className='flex items-center justify-between text-xs text-stone-500'>
-              <span className='text-stone-700 font-medium truncate'>
-                {isCompleted
-                  ? t('workspace.studioHub.series.completedDesc')
-                  : isPreProd
-                    ? t('workspace.studioHub.series.preProdDesc')
-                    : t('workspace.studioHub.series.inProdDesc', { count: s.chaptersCount ?? 1 })}
-              </span>
-            </div>
-          </div>
-
-          {/* Metadata Box */}
-          <div className='flex items-center justify-between bg-[#FAF9F5] px-3 py-2 rounded-lg border border-stone-200 text-xs'>
-            <div className='flex items-center gap-1.5 text-stone-700 font-medium truncate'>
-              <Lock className='w-3.5 h-3.5 text-sky-600 shrink-0' />
-              <span className='truncate'>
-                {s.format || t('workspace.studioHub.series.standardFormat')} •{' '}
-                {formatGenre(s.genre)}
-              </span>
-            </div>
-            <span className='text-xs text-stone-600 font-medium shrink-0'>
-              {s.chaptersCount ?? 0} {t('workspace.studioHub.series.chapterUnit')} ·{' '}
-              {formatReadingDirection(s.readingDirection).label}
-            </span>
-          </div>
-
-          {/* Team / Ê-kíp row */}
-          <div className='flex items-center justify-between text-xs'>
-            <span className='text-stone-500'>{t('workspace.studioHub.series.team')}</span>
-            <div className='flex items-center -space-x-1.5'>
-              <div className='w-6 h-6 rounded-full bg-stone-200 text-stone-700 font-bold text-xs flex items-center justify-center border-2 border-white select-none'>
-                {s.title.charAt(0).toUpperCase()}
-              </div>
-              <div className='w-6 h-6 rounded-full bg-orange-100 text-orange-700 font-bold text-xs flex items-center justify-center border-2 border-white select-none'>
-                PD
-              </div>
-              <div className='w-6 h-6 rounded-full bg-sky-100 text-sky-700 font-bold text-xs flex items-center justify-center border-2 border-white select-none'>
-                ED
-              </div>
-            </div>
+            <button
+              type='button'
+              onClick={() => onOpenSeries(s.id)}
+              className='focus-ring inline-flex min-h-9 items-center whitespace-nowrap rounded-lg bg-orange-600 px-3.5 text-xs font-semibold text-white shadow-xs transition-studio hover:bg-orange-700 active:scale-[0.98] cursor-pointer'
+            >
+              {t('workspace.studioHub.series.openQuick')}
+            </button>
           </div>
         </div>
       </div>
-
-      {/* Card Bottom CTA */}
-      <div className='p-4 pt-0'>
-        <button
-          type='button'
-          onClick={() => onOpenSeries(s.id)}
-          aria-label={`${buttonLabel}: ${s.title}`}
-          className='w-full bg-orange-600 hover:bg-orange-700 text-white py-2 px-3 rounded-lg text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 shadow-xs cursor-pointer'
-          data-testid={`open-series-btn-${s.id}`}
-        >
-          <span>{buttonLabel}</span>
-          <ArrowRight className='w-4 h-4' />
-        </button>
-      </div>
-    </article>
+    </Card>
   );
 };

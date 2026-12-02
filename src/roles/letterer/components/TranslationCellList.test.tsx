@@ -1,0 +1,428 @@
+import React from 'react';
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
+import {
+  TranslationCellList,
+  type TranslationCellListProps,
+  type TranslationCellHandlers,
+} from './TranslationCellList';
+import {
+  buildCells,
+  type TranslationCell,
+  type CellFit,
+} from '@/roles/letterer/lib/translationCells';
+import type {
+  TranslationWorkspacePageDto,
+  TranslationSourceElementDto,
+  TranslationElementDto,
+} from '@/services/chapter-edition.service';
+
+const createHandlers = (
+  overrides: Partial<TranslationCellHandlers> = {},
+): TranslationCellHandlers => ({
+  onSelect: vi.fn(),
+  onHover: vi.fn(),
+  registerInput: vi.fn(),
+  onType: vi.fn(),
+  onBlurCell: vi.fn(),
+  onCellKeyDown: vi.fn(),
+  onSuggest: vi.fn(),
+  onAcceptSuggestion: vi.fn(),
+  onDropSuggestion: vi.fn(),
+  onUseMemory: vi.fn(),
+  onFontSize: vi.fn(),
+  onFit: vi.fn(),
+  onApplyFontToSameType: vi.fn(),
+  onScaleBox: vi.fn(),
+  onRemove: vi.fn(),
+  onResolveConflict: vi.fn(),
+  ...overrides,
+});
+
+const makeSourceElement = (
+  over: Partial<TranslationSourceElementDto> = {},
+): TranslationSourceElementDto => ({
+  elementId: 'src-1',
+  elementType: 'SPEECH_BALLOON',
+  x: 50,
+  y: 50,
+  width: 200,
+  height: 100,
+  zIndex: 1,
+  rotation: 0,
+  text: 'Lời thoại gốc 1',
+  ...over,
+});
+
+export const makeElement = (over: Partial<TranslationElementDto> = {}): TranslationElementDto => ({
+  elementId: 'tr-1',
+  sourceElementId: 'src-1',
+  elementType: 'SPEECH_BALLOON',
+  x: 50,
+  y: 50,
+  width: 200,
+  height: 100,
+  zIndex: 1,
+  rotation: 0,
+  text: 'Bản dịch 1',
+  sourceText: 'Lời thoại gốc 1',
+  isSourceChanged: false,
+  version: 1,
+  ...over,
+});
+
+const mockPage: TranslationWorkspacePageDto = {
+  pageId: 'p-1',
+  canEdit: true,
+  pageNumber: 1,
+  widthPx: 1200,
+  heightPx: 1800,
+  sourceElements: [
+    makeSourceElement({ elementId: 'src-1', text: 'Lời thoại gốc 1' }),
+    makeSourceElement({
+      elementId: 'src-2',
+      x: 100,
+      y: 200,
+      width: 250,
+      height: 120,
+      zIndex: 2,
+      text: 'Lời thoại gốc 2',
+    }),
+  ],
+  elements: [
+    makeElement({
+      elementId: 'tr-1',
+      sourceElementId: 'src-1',
+      text: 'Bản dịch 1',
+      sourceText: 'Lời thoại gốc 1',
+    }),
+  ],
+  warnings: [],
+  untranslatedSourceElementIds: ['src-2'],
+};
+
+describe('TranslationCellList (L12)', () => {
+  it('ô bóng gốc chưa có lớp dịch vẫn nằm trong danh sách theo thứ tự đọc (K1, K2)', () => {
+    const cells = buildCells(mockPage);
+    expect(cells).toHaveLength(2);
+    expect(cells[0].order).toBe(1);
+    expect(cells[0].key).toBe('src-1');
+    expect(cells[0].isVirtual).toBe(false);
+
+    expect(cells[1].order).toBe(2);
+    expect(cells[1].key).toBe('src-2');
+    expect(cells[1].isVirtual).toBe(true);
+
+    const handlers = createHandlers();
+    render(
+      <TranslationCellList
+        page={mockPage}
+        cells={cells}
+        drafts={{ 'src-1': 'Bản dịch 1', 'src-2': '' }}
+        fits={new Map()}
+        conflicts={{}}
+        selectedKey={null}
+        readOnly={false}
+        langName='Tiếng Anh'
+        speakerName={() => null}
+        memoryFor={() => null}
+        terminology={[]}
+        canSuggest={true}
+        suggestions={{}}
+        suggesting={{}}
+        search=''
+        onSearchChange={vi.fn()}
+        searchScope='page'
+        onSearchScopeChange={vi.fn()}
+        chapterHits={[]}
+        onJump={vi.fn()}
+        onAcceptAllSuggestions={vi.fn()}
+        onDropAllSuggestions={vi.fn()}
+        handlers={handlers}
+      />,
+    );
+
+    expect(screen.getByText('K1')).toBeInTheDocument();
+    expect(screen.getByText('K2')).toBeInTheDocument();
+    expect(screen.getByText('Lời thoại gốc 2')).toBeInTheDocument();
+  });
+
+  it('đồng hồ hiển thị "Vừa bóng" khi vừa, "Lố chữ" khi fit.overflow = true, và "Chưa dịch" khi trống', () => {
+    const cell1: TranslationCell = {
+      key: 'c-1',
+      order: 1,
+      element: makeElement({
+        elementId: 'el-1',
+        text: 'Vừa vặn',
+      }),
+      source: null,
+      speakerId: null,
+      isSfx: false,
+      isVirtual: false,
+    };
+
+    const cell2: TranslationCell = {
+      key: 'c-2',
+      order: 2,
+      element: makeElement({
+        elementId: 'el-2',
+        zIndex: 2,
+        text: 'Nội dung rất dài làm tràn bóng thoại nhiều dòng',
+      }),
+      source: null,
+      speakerId: null,
+      isSfx: false,
+      isVirtual: false,
+    };
+
+    const cell3: TranslationCell = {
+      key: 'c-3',
+      order: 3,
+      element: makeElement({
+        elementId: 'el-3',
+        zIndex: 3,
+        text: '',
+      }),
+      source: null,
+      speakerId: null,
+      isSfx: false,
+      isVirtual: false,
+    };
+
+    const fits = new Map<string, CellFit>([
+      ['c-1', { overflow: false, lines: 2, capacity: 3, chars: 7, fontSize: 14 }],
+      ['c-2', { overflow: true, lines: 6, capacity: 3, chars: 45, fontSize: 14 }],
+    ]);
+
+    render(
+      <TranslationCellList
+        page={mockPage}
+        cells={[cell1, cell2, cell3]}
+        drafts={{
+          'c-1': 'Vừa vặn',
+          'c-2': 'Nội dung rất dài làm tràn bóng thoại nhiều dòng',
+          'c-3': '',
+        }}
+        fits={fits}
+        conflicts={{}}
+        selectedKey={null}
+        readOnly={false}
+        langName='Tiếng Anh'
+        speakerName={() => null}
+        memoryFor={() => null}
+        terminology={[]}
+        canSuggest={true}
+        suggestions={{}}
+        suggesting={{}}
+        search=''
+        onSearchChange={vi.fn()}
+        searchScope='page'
+        onSearchScopeChange={vi.fn()}
+        chapterHits={[]}
+        onJump={vi.fn()}
+        onAcceptAllSuggestions={vi.fn()}
+        onDropAllSuggestions={vi.fn()}
+        handlers={createHandlers()}
+      />,
+    );
+
+    // c-1: Vừa bóng
+    expect(screen.getByText(/Vừa bóng · 2\/3 dòng/i)).toBeInTheDocument();
+    // c-2: Lố chữ
+    expect(screen.getByText(/Lố chữ · 6\/3 dòng/i)).toBeInTheDocument();
+    // c-3: Chưa dịch
+    expect(screen.getByText(/Chưa dịch/i)).toBeInTheDocument();
+  });
+
+  it('bấm phím Enter gọi onCellKeyDown', () => {
+    const onCellKeyDown = vi.fn();
+    const handlers = createHandlers({ onCellKeyDown });
+
+    const cell: TranslationCell = {
+      key: 'c-1',
+      order: 1,
+      element: makeElement({
+        elementId: 'el-1',
+        text: 'Text',
+      }),
+      source: null,
+      speakerId: null,
+      isSfx: false,
+      isVirtual: false,
+    };
+
+    render(
+      <TranslationCellList
+        page={mockPage}
+        cells={[cell]}
+        drafts={{ 'c-1': 'Text' }}
+        fits={new Map()}
+        conflicts={{}}
+        selectedKey='c-1'
+        readOnly={false}
+        langName='Tiếng Anh'
+        speakerName={() => null}
+        memoryFor={() => null}
+        terminology={[]}
+        canSuggest={true}
+        suggestions={{}}
+        suggesting={{}}
+        search=''
+        onSearchChange={vi.fn()}
+        searchScope='page'
+        onSearchScopeChange={vi.fn()}
+        chapterHits={[]}
+        onJump={vi.fn()}
+        onAcceptAllSuggestions={vi.fn()}
+        onDropAllSuggestions={vi.fn()}
+        handlers={handlers}
+      />,
+    );
+
+    const textarea = screen.getByRole('textbox');
+    fireEvent.keyDown(textarea, { key: 'Enter', keyCode: 13 });
+
+    expect(onCellKeyDown).toHaveBeenCalled();
+  });
+
+  it('gợi ý AI hiển thị các nút Dùng / Bỏ qua cho từng ô và Dùng tất cả / Bỏ tất cả trên đầu', () => {
+    const onAcceptSuggestion = vi.fn();
+    const onDropSuggestion = vi.fn();
+    const onAcceptAllSuggestions = vi.fn();
+    const onDropAllSuggestions = vi.fn();
+    const handlers = createHandlers({ onAcceptSuggestion, onDropSuggestion });
+
+    const cell: TranslationCell = {
+      key: 'c-1',
+      order: 1,
+      element: makeElement({
+        elementId: 'el-1',
+        text: '',
+      }),
+      source: null,
+      speakerId: null,
+      isSfx: false,
+      isVirtual: false,
+    };
+
+    render(
+      <TranslationCellList
+        page={mockPage}
+        cells={[cell]}
+        drafts={{ 'c-1': '' }}
+        fits={new Map()}
+        conflicts={{}}
+        selectedKey='c-1'
+        readOnly={false}
+        langName='Tiếng Anh'
+        speakerName={() => null}
+        memoryFor={() => null}
+        terminology={[]}
+        canSuggest={true}
+        suggestions={{ 'c-1': 'Suggested translation' }}
+        suggesting={{}}
+        search=''
+        onSearchChange={vi.fn()}
+        searchScope='page'
+        onSearchScopeChange={vi.fn()}
+        chapterHits={[]}
+        onJump={vi.fn()}
+        onAcceptAllSuggestions={onAcceptAllSuggestions}
+        onDropAllSuggestions={onDropAllSuggestions}
+        handlers={handlers}
+      />,
+    );
+
+    // Gợi ý cấp ô
+    expect(screen.getByText('Suggested translation')).toBeInTheDocument();
+    const useBtn = screen.getByRole('button', { name: 'Dùng' });
+    fireEvent.click(useBtn);
+    expect(onAcceptSuggestion).toHaveBeenCalledWith(cell, false);
+
+    const skipBtn = screen.getByRole('button', { name: 'Bỏ qua' });
+    fireEvent.click(skipBtn);
+    expect(onDropSuggestion).toHaveBeenCalledWith('c-1');
+
+    // Nút dùng tất cả / bỏ tất cả trên thanh công cụ
+    const useAllBtn = screen.getByRole('button', { name: /Dùng tất cả/i });
+    const dropAllBtn = screen.getByRole('button', { name: /Bỏ tất cả/i });
+
+    fireEvent.click(useAllBtn);
+    expect(onAcceptAllSuggestions).toHaveBeenCalled();
+
+    fireEvent.click(dropAllBtn);
+    expect(onDropAllSuggestions).toHaveBeenCalled();
+  });
+
+  it('ô xung đột hiển thị 2 nút "Dùng bản của tôi" và "Lấy bản máy chủ"', () => {
+    const onResolveConflict = vi.fn();
+    const handlers = createHandlers({ onResolveConflict });
+
+    const cell: TranslationCell = {
+      key: 'c-conflict',
+      order: 1,
+      element: makeElement({
+        elementId: 'el-conflict',
+        text: 'Bản của máy chủ',
+        version: 5,
+      }),
+      source: null,
+      speakerId: null,
+      isSfx: false,
+      isVirtual: false,
+    };
+
+    const conflicts = {
+      'c-conflict': {
+        key: 'c-conflict',
+        pageId: 'p-1',
+        server: cell.element,
+        mine: {
+          ...cell.element,
+          text: 'Bản của tôi',
+          version: 4,
+        },
+      },
+    };
+
+    render(
+      <TranslationCellList
+        page={mockPage}
+        cells={[cell]}
+        drafts={{ 'c-conflict': 'Bản của tôi' }}
+        fits={new Map()}
+        conflicts={conflicts}
+        selectedKey='c-conflict'
+        readOnly={false}
+        langName='Tiếng Anh'
+        speakerName={() => null}
+        memoryFor={() => null}
+        terminology={[]}
+        canSuggest={true}
+        suggestions={{}}
+        suggesting={{}}
+        search=''
+        onSearchChange={vi.fn()}
+        searchScope='page'
+        onSearchScopeChange={vi.fn()}
+        chapterHits={[]}
+        onJump={vi.fn()}
+        onAcceptAllSuggestions={vi.fn()}
+        onDropAllSuggestions={vi.fn()}
+        handlers={handlers}
+      />,
+    );
+
+    const useMineBtn = screen.getByRole('button', { name: /Dùng bản của tôi/i });
+    const useServerBtn = screen.getByRole('button', { name: /Lấy bản máy chủ/i });
+
+    expect(useMineBtn).toBeInTheDocument();
+    expect(useServerBtn).toBeInTheDocument();
+
+    fireEvent.click(useMineBtn);
+    expect(onResolveConflict).toHaveBeenCalledWith(cell, 'mine');
+
+    fireEvent.click(useServerBtn);
+    expect(onResolveConflict).toHaveBeenCalledWith(cell, 'server');
+  });
+});

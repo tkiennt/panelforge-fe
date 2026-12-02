@@ -28,6 +28,7 @@ import { ToastItemData, ToastOptions, ToastType } from '@/shared/components/Toas
 import { useToast, ToastProvider } from '@/shared/context/ToastContext';
 import { ConfirmProvider } from '@/shared/context/ConfirmContext';
 import { authService } from './services/auth.service';
+import { useReaderAccount } from './app/readerAccount';
 import { userService } from './services/user.service';
 import { refreshAccessToken } from './api/axiosClient';
 import { startSessionKeepAlive } from './api/sessionKeepAlive';
@@ -56,9 +57,9 @@ function AppContent() {
   const [authMode, setAuthMode] = useState<'landing' | 'login' | 'register'>('landing');
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
 
-  // Giữ phiên khi người dùng còn thao tác (không áp dụng cho token demo 'mock-...').
+  // Giữ phiên khi người dùng còn thao tác.
   useEffect(() => {
-    if (!isAuthenticated || localStorage.getItem('token')?.startsWith('mock-')) return;
+    if (!isAuthenticated) return;
     return startSessionKeepAlive();
   }, [isAuthenticated]);
 
@@ -86,9 +87,11 @@ function AppContent() {
     role: SystemRole;
     canCreateStudio?: boolean;
     isTwoFactorEnabled?: boolean;
+    twoFactorRecoveryCodesLeft?: number;
     avatarUrl?: string | null;
   } | null>(null);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
+  const readerAccount = useReaderAccount(isAuthenticated, currentRole, currentUserInfo?.id);
 
   useEffect(() => {
     const handleProfileUpdate = (event: Event) => {
@@ -213,6 +216,22 @@ function AppContent() {
     readCachedWorkspace(),
   );
 
+  useEffect(() => {
+    const handleWorkspaceUpdated = (e: Event) => {
+      const customEvent = e as CustomEvent<WorkspaceDto>;
+      if (customEvent.detail && activeWorkspace?.id === customEvent.detail.id) {
+        const uid = currentUserInfo?.id ?? getStoredCurrentUserId();
+        const updated = { ...activeWorkspace, ...customEvent.detail };
+        writeCachedWorkspace(updated, uid);
+        setActiveWorkspace(updated);
+      }
+    };
+    window.addEventListener('workspace-updated', handleWorkspaceUpdated);
+    return () => {
+      window.removeEventListener('workspace-updated', handleWorkspaceUpdated);
+    };
+  }, [activeWorkspace, currentUserInfo?.id]);
+
   const handleSelectWorkspace = async (ws: WorkspaceDto) => {
     const uid = currentUserInfo?.id ?? getStoredCurrentUserId();
     const wsRole =
@@ -298,7 +317,8 @@ function AppContent() {
           email: u.email || '',
           role,
           canCreateStudio: !!u.canCreateStudio,
-          isTwoFactorEnabled: !!u.isTwoFactorEnabled,
+          // 'isTwoFactorEnabled' do FE ghi (getMe + modal bật/tắt) nên mới nhất; 'twoFactorEnabled' là bản BE
+          isTwoFactorEnabled: !!(u.isTwoFactorEnabled ?? u.twoFactorEnabled),
           avatarUrl: u.avatarUrl || u.avatar || null,
         });
         setCurrentRole(role);
@@ -309,10 +329,6 @@ function AppContent() {
       } catch {
         // bỏ qua lỗi parse
       }
-    }
-
-    if (token && token.startsWith('mock-')) {
-      return;
     }
 
     // Gọi GET /Auth/me để xác thực phiên với Backend qua cookie HttpOnly pf_access
@@ -346,8 +362,12 @@ function AppContent() {
           email: me.email,
           role,
           canCreateStudio: !!me.canCreateStudio,
+          // Trạng thái 2FA thật từ BE (trước đây không có → modal 2FA tưởng chưa bật sau khi tải lại trang)
+          isTwoFactorEnabled: !!me.twoFactorEnabled,
+          twoFactorRecoveryCodesLeft: me.twoFactorRecoveryCodesLeft,
           avatarUrl: avatar,
         });
+        const isTwoFactorEnabled = !!me.twoFactorEnabled;
         try {
           const currentStored = JSON.parse(localStorage.getItem('user') || '{}');
           localStorage.setItem(
@@ -355,12 +375,16 @@ function AppContent() {
             JSON.stringify({
               ...currentStored,
               ...me,
+              isTwoFactorEnabled,
               avatar,
               avatarUrl: avatar,
             }),
           );
         } catch {
-          localStorage.setItem('user', JSON.stringify({ ...me, avatar, avatarUrl: avatar }));
+          localStorage.setItem(
+            'user',
+            JSON.stringify({ ...me, isTwoFactorEnabled, avatar, avatarUrl: avatar }),
+          );
         }
         // LỖI 1: Nếu bản cache activeWorkspace thuộc user khác (hoặc không khớp me.id), xoá bỏ ngay
         const validCachedWs = readCachedWorkspace(me.id);
@@ -508,6 +532,30 @@ function AppContent() {
     };
   }, [location.pathname, currentUserInfo?.id]);
 
+  // Spec D10: trong một Series, vai trò hiệu lực là vai trò Series (Studio chỉ có Producer / Thành viên)
+  const seriesIdInPath = location.pathname.match(/\/workspaces\/[^/]+\/series\/([^/]+)/)?.[1];
+  useEffect(() => {
+    if (!seriesIdInPath || currentRole === 'ADMINISTRATOR') return;
+    let cancelled = false;
+    seriesService
+      .getSeriesById(seriesIdInPath)
+      .then((detail) => {
+        const seriesRole = normalizeWorkspaceRole(detail?.currentUserRole);
+        if (cancelled || !seriesRole) return;
+        setCurrentWorkspaceRole(seriesRole);
+        setActiveProjectRoles([seriesRole]);
+        try {
+          localStorage.setItem('workspaceRole', seriesRole);
+        } catch {
+          /* ignore */
+        }
+      })
+      .catch((err) => console.warn('Failed to load series role:', err));
+    return () => {
+      cancelled = true;
+    };
+  }, [seriesIdInPath, currentRole]);
+
   const [cards, setCards] = useState<KanbanCard[]>([]);
   const [entities, setEntities] = useState<BibleEntity[]>([]);
   const [members, setMembers] = useState<StudioMember[]>([]);
@@ -547,7 +595,7 @@ function AppContent() {
           localStorage.getItem('pf_has_session') === 'true' ||
           localStorage.getItem('user') ||
           localStorage.getItem('userRole') ||
-          (localStorage.getItem('token') && !localStorage.getItem('token')?.startsWith('mock-')),
+          localStorage.getItem('token'),
         );
 
       verifiedWorkspaceKeyRef.current = null;
@@ -713,7 +761,9 @@ function AppContent() {
       ? '/admin'
       : isAuthenticated && (verifiedRole === 'PUBLISHER' || currentRole === 'PUBLISHER')
         ? '/publisher/series'
-        : '/workspaces';
+        : readerAccount.isReader
+          ? '/catalog'
+          : '/workspaces';
 
   const handleApiLoginSuccess = (authResponse: any, customRedirect?: string) => {
     verifiedWorkspaceKeyRef.current = null;
@@ -734,7 +784,9 @@ function AppContent() {
       email: authResponse?.user?.email || '',
       role,
       canCreateStudio: authResponse?.user?.canCreateStudio,
-      isTwoFactorEnabled: authResponse?.user?.isTwoFactorEnabled,
+      isTwoFactorEnabled: !!(
+        authResponse?.user?.twoFactorEnabled ?? authResponse?.user?.isTwoFactorEnabled
+      ),
       avatarUrl: apiAvatar,
     });
     if (authResponse?.user) {
@@ -771,26 +823,16 @@ function AppContent() {
     authService
       .getLandingContext()
       .then(async (landing) => {
+        readerAccount.setFromLanding(landing);
         if (landing?.suggestedLanding === 'AdminDashboard' || role === 'ADMINISTRATOR') {
           navigate('/admin');
         } else if (landing?.suggestedLanding === 'PublisherPortal' || role === 'PUBLISHER') {
           navigate('/publisher/series');
+        } else if (landing?.suggestedLanding === 'PublicCatalog') {
+          // Độc giả (không thuộc Studio nào, không được tạo Studio) vào thẳng thư viện truyện.
+          navigate('/catalog');
         } else {
-          try {
-            const list = await workspaceService.getMyWorkspaces();
-            const lastActiveId =
-              localStorage.getItem('activeWorkspaceId') ||
-              localStorage.getItem('lastActiveWorkspaceId');
-            const target = (lastActiveId && list.find((w) => w.id === lastActiveId)) || list[0];
-            if (target) {
-              localStorage.setItem('activeWorkspaceId', target.id);
-              setActiveWorkspace(target as any);
-              navigate(`/workspaces/${target.id}`);
-              return;
-            }
-          } catch {
-            // fallback if api error
-          }
+          // Spec §5.3 Bước 2: sau đăng nhập luôn vào màn chọn Studio, không tự vào studio gần nhất.
           navigate('/workspaces');
         }
       })
@@ -800,21 +842,6 @@ function AppContent() {
         } else if (role === 'PUBLISHER') {
           navigate('/publisher/series');
         } else {
-          try {
-            const list = await workspaceService.getMyWorkspaces();
-            const lastActiveId =
-              localStorage.getItem('activeWorkspaceId') ||
-              localStorage.getItem('lastActiveWorkspaceId');
-            const target = (lastActiveId && list.find((w) => w.id === lastActiveId)) || list[0];
-            if (target) {
-              localStorage.setItem('activeWorkspaceId', target.id);
-              setActiveWorkspace(target as any);
-              navigate(`/workspaces/${target.id}`);
-              return;
-            }
-          } catch {
-            // fallback
-          }
           navigate('/workspaces');
         }
       });
@@ -858,6 +885,32 @@ function AppContent() {
         isDevMode={IS_DEV_MODE}
         onApiLoginSuccess={handleApiLoginSuccess}
         onRegisterSuccess={handleRegisterSuccess}
+        isReader={readerAccount.isReader}
+        onReaderJoinedStudio={async (invitation) => {
+          // Nhận lời mời = thành viên Studio, landing-context chắc chắn không còn PublicCatalog.
+          // Qua màn chào theo vai trò trước khi vào khu Studio.
+          readerAccount.markStudioMember();
+          navigate(`/catalog/welcome/${invitation.workspaceId}`, {
+            state: {
+              workspaceName: invitation.workspaceName,
+              role: invitation.role,
+              ownerName: invitation.ownerName,
+            },
+          });
+        }}
+        onStudioUnlocked={async () => {
+          // Có quyền tạo Studio (D11) thì không còn là độc giả: mở khu Studio ngay, không chờ thêm request.
+          setCurrentUserInfo((prev) => (prev ? { ...prev, canCreateStudio: true } : prev));
+          try {
+            const saved = JSON.parse(localStorage.getItem('user') || '{}');
+            localStorage.setItem('user', JSON.stringify({ ...saved, canCreateStudio: true }));
+          } catch {
+            // bản lưu tạm hỏng: /Auth/me lần sau sẽ ghi lại
+          }
+          readerAccount.markStudioMember();
+          // D12: vào sảnh và mở ngay hộp tạo Studio đầu tiên
+          navigate('/workspaces?create=1');
+        }}
       />
 
       {/* Các Modals dùng chung */}
@@ -898,12 +951,15 @@ function AppContent() {
         onClose={() => setIsTwoFactorModalOpen(false)}
         twoFactorEnabled={currentUserInfo?.isTwoFactorEnabled ?? false}
         isTwoFactorEnabled={currentUserInfo?.isTwoFactorEnabled ?? false}
+        recoveryCodesLeft={currentUserInfo?.twoFactorRecoveryCodesLeft}
         onSuccess={() => {
           showToast(
             t('navigation.app.twoFactorUpdatedTitle'),
             t('navigation.app.twoFactorEnabledDesc'),
           );
-          setCurrentUserInfo((prev) => (prev ? { ...prev, isTwoFactorEnabled: true } : prev));
+          setCurrentUserInfo((prev) =>
+            prev ? { ...prev, isTwoFactorEnabled: true, twoFactorRecoveryCodesLeft: 10 } : prev,
+          );
           const savedUser = localStorage.getItem('user');
           if (savedUser) {
             try {

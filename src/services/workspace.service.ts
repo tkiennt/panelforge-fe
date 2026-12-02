@@ -4,7 +4,9 @@ import { translate } from '@/lib/i18n';
 
 export interface CreateWorkspaceRequest {
   name: string;
+  /** D12: phần chia từ kho Producer; bỏ trống = hạn mức mặc định. Server bỏ qua khi chưa có kho. */
   storageQuotaBytes?: number;
+  tokenQuota?: number;
 }
 
 export interface UpdateWorkspaceRequest {
@@ -54,6 +56,10 @@ export interface WorkspaceUsageDto {
   activeSessions?: UsageMeterDto | null;
   activeMemberCount?: number | null;
   maxConcurrentSessionsPerUser?: number | null;
+  /** OPS-24: lượt gọi AI trong tháng; null = chưa có cấu hình AI. */
+  aiRequests?: UsageMeterDto | null;
+  /** Lượt gọi AI tối đa mỗi phút, 0 = không giới hạn. */
+  requestsPerMinuteLimit?: number | null;
 }
 
 export interface WorkspaceSessionDto {
@@ -87,10 +93,92 @@ export interface SeriesReaderStatsDto {
   chapters: ChapterReaderStatsDto[];
 }
 
+/** RDR-06 — khớp `ReadershipStatsDto` của Backend (GET /api/workspaces/{id}/readership-dashboard). */
+export interface ReadershipStatsDto {
+  views: number;
+  uniqueReaders: number;
+  /** Phiên đọc có gửi beacon — mẫu số của tỷ lệ đọc hết, thời gian đọc, Web/Mobile. */
+  trackedSessions: number;
+  completedReads: number;
+  completionRate: number;
+  avgReadingTimeSeconds: number;
+  webSessions: number;
+  mobileSessions: number;
+  webShare: number;
+  mobileShare: number;
+  ratingAverage: number;
+  ratingCount: number;
+  unlocks: number;
+  revenueVnd: number;
+  /** Doanh thu (VNĐ) trên 1.000 lượt đọc. */
+  rpm: number;
+}
+
+export interface ReadershipChapterDto {
+  chapterId: string;
+  chapterNumber: number;
+  title?: string | null;
+  isPublished: boolean;
+  stats: ReadershipStatsDto;
+}
+
+export interface ReadershipSeriesDto {
+  seriesId: string;
+  title: string;
+  stats: ReadershipStatsDto;
+  chapters: ReadershipChapterDto[];
+}
+
+export interface ReadershipDashboardDto {
+  from?: string | null;
+  to?: string | null;
+  language?: string | null;
+  totals: ReadershipStatsDto;
+  byLanguage: { language: string; stats: ReadershipStatsDto }[];
+  series: ReadershipSeriesDto[];
+}
+
+export interface ReadershipDashboardParams {
+  seriesId?: string;
+  chapterId?: string;
+  /** vi | en; bỏ trống = mọi ấn bản. */
+  language?: string;
+  from?: string;
+  to?: string;
+}
+
 export interface WorkspaceReaderStatsDto {
   totalViews: number;
   totalUniqueReaders: number;
   series: SeriesReaderStatsDto[];
+}
+
+/** Khớp enum TimeseriesGranularity (BE GetReaderTimeseriesQuery). */
+export type TimeseriesGranularity = 'Day' | 'Week' | 'Month';
+
+export interface ReaderTimeseriesPointDto {
+  /** Đầu kỳ (UTC, ISO); tuần bắt đầu thứ Hai. */
+  periodStart: string;
+  views: number;
+  uniqueReaders: number;
+  /** Luôn 0 ở endpoint Producer (doanh thu thuộc Publisher). */
+  revenueVnd: number;
+}
+
+export interface ReaderTimeseriesDto {
+  granularity: TimeseriesGranularity;
+  from: string;
+  to: string;
+  points: ReaderTimeseriesPointDto[];
+}
+
+export interface ReaderTimeseriesParams {
+  /** ISO, bao gồm. */
+  from: string;
+  /** ISO, không bao gồm. */
+  to: string;
+  granularity: TimeseriesGranularity;
+  seriesId?: string;
 }
 
 export interface WorkspaceMemberDto {
@@ -116,15 +204,78 @@ export interface UpdateMemberRoleRequest {
   newRole: string | number;
 }
 
+export type AutoAssignMode = 'KeepPageOwner' | 'BalanceOnly';
+
+export interface AutomationSettingsDto {
+  workspaceId: string;
+  autoNextStage: boolean;
+  assignMode: AutoAssignMode;
+  autoRouteReview: boolean;
+  leadHours: number;
+  escalationHours: number | null;
+  rowVersion: number | null;
+}
+
+export interface UpdateAutomationSettingsRequest {
+  autoNextStage: boolean;
+  assignMode: AutoAssignMode;
+  autoRouteReview: boolean;
+  leadHours: number;
+  escalationHours: number | null;
+  rowVersion: number | null;
+}
+
+export type AutomationActivityKind = 'AutoAssigned' | 'Skipped' | 'Escalated';
+
+export interface AutomationActivitySummaryDto {
+  autoAssigned: number;
+  skipped: number;
+  escalated: number;
+}
+
+export interface AutomationActivityItemDto {
+  kind: AutomationActivityKind | string;
+  occurredAt: string;
+  seriesId: string;
+  seriesTitle?: string | null;
+  chapterId: string;
+  chapterNumber: number;
+  stageName?: string | null;
+  pageNumbers?: number[] | null;
+  assigneeUserId?: string | null;
+  assigneeName?: string | null;
+  reason?: string | null;
+}
+
+export interface AutomationActivityDto {
+  last7Days: AutomationActivitySummaryDto;
+  items?: AutomationActivityItemDto[] | null;
+}
+
+type ErrorResponse = { status?: number; data?: unknown };
+
+// Đọc `response` theo hình dạng, không dựa vào cờ isAxiosError: lỗi giả lập trong
+// test và lỗi được bọc lại vẫn mang `response` nhưng không có cờ đó.
+function getErrorResponse(error: unknown): ErrorResponse | undefined {
+  if (typeof error !== 'object' || error === null || !('response' in error)) return undefined;
+  const response = (error as { response?: unknown }).response;
+  return typeof response === 'object' && response !== null
+    ? (response as ErrorResponse)
+    : undefined;
+}
+
 // Xử lý lỗi từ Axios
-async function parseErrorResponse(error: any, defaultMsg: string): Promise<string> {
-  if (error.response) {
-    const data = error.response.data;
-    const status = error.response.status;
+async function parseErrorResponse(error: unknown, defaultMsg: string): Promise<string> {
+  const response = getErrorResponse(error);
+  if (response) {
+    const data = response.data as Record<string, unknown> | string | undefined;
+    const status = response.status;
     if (typeof data === 'string' && data.trim()) return data;
-    if (data?.message) return data.message;
-    if (data?.error) return data.error;
-    if (data?.detail) return data.detail;
+    if (typeof data === 'object' && data !== null) {
+      if (typeof data.message === 'string') return data.message;
+      if (typeof data.error === 'string') return data.error;
+      if (typeof data.detail === 'string') return data.detail;
+    }
 
     if (status === 401) return translate('errors.services.workspace.unauthorized');
     if (status === 403) return translate('errors.services.workspace.forbidden');
@@ -134,15 +285,17 @@ async function parseErrorResponse(error: any, defaultMsg: string): Promise<strin
   return defaultMsg;
 }
 
-export const MOCK_WORKSPACES: WorkspaceDto[] = [];
-export const MOCK_WORKSPACE_MEMBERS: WorkspaceMemberDto[] = [];
-
 export const workspaceService = {
   createWorkspace: async (request: CreateWorkspaceRequest): Promise<WorkspaceDto> => {
     try {
       const response = await axiosClient.post('/Workspaces', request);
       return response.data;
-    } catch (error) {
+    } catch (error: any) {
+      if (error?.response?.data?.code === 'INSUFFICIENT_STUDIO_RESOURCES') {
+        throw Object.assign(new Error(error.response.data.message), {
+          code: 'INSUFFICIENT_STUDIO_RESOURCES',
+        });
+      }
       throw new Error(
         await parseErrorResponse(error, translate('errors.services.workspace.createFailed')),
       );
@@ -150,14 +303,9 @@ export const workspaceService = {
   },
 
   getMyWorkspaces: async (): Promise<WorkspaceDto[]> => {
-    // Chưa đăng nhập thì không gọi API (tránh 401 làm phát 'auth:unauthorized')
-    if (
-      typeof window !== 'undefined' &&
-      !localStorage.getItem('user') &&
-      !localStorage.getItem('token')
-    ) {
-      return [];
-    }
+    // Luôn gọi API: phiên nằm ở cookie HttpOnly, localStorage 'user' có thể chưa kịp ghi lúc
+    // App vừa khôi phục phiên (trước đây chặn ở đây làm danh sách Studio rỗng khi mới mở app).
+    // 401 khi chưa đăng nhập không phát 'auth:unauthorized' (clearSession chỉ phát khi đã có phiên).
     try {
       const response = await axiosClient.get('/Workspaces');
       return response.data;
@@ -182,10 +330,16 @@ export const workspaceService = {
     try {
       const response = await axiosClient.put(`/Workspaces/${id}`, request);
       return response.data;
-    } catch (error) {
-      throw new Error(
-        await parseErrorResponse(error, translate('errors.services.workspace.updateFailed')),
+    } catch (error: unknown) {
+      const message = await parseErrorResponse(
+        error,
+        translate('errors.services.workspace.updateFailed'),
       );
+      const err = new Error(message) as Error & { status?: number; code?: string };
+      const response = getErrorResponse(error);
+      err.status = response?.status;
+      err.code = (response?.data as { code?: string } | undefined)?.code;
+      throw err;
     }
   },
 
@@ -367,6 +521,30 @@ export const workspaceService = {
     }
   },
 
+  /** GET /api/workspaces/{id}/reader-stats/timeseries (Producer, BR-32) — lượt đọc theo ngày/tuần/tháng. */
+  getReaderTimeseries: async (
+    workspaceId: string,
+    params: ReaderTimeseriesParams,
+  ): Promise<ReaderTimeseriesDto> => {
+    const response = await axiosClient.get<ReaderTimeseriesDto>(
+      `/workspaces/${workspaceId}/reader-stats/timeseries`,
+      { params },
+    );
+    return response.data;
+  },
+
+  /** GET /api/workspaces/{id}/readership-dashboard (Producer; Publisher, Admin chỉ xem) — Owner 360° Dashboard (RDR-06, BR-32). */
+  getReadershipDashboard: async (
+    workspaceId: string,
+    params: ReadershipDashboardParams = {},
+  ): Promise<ReadershipDashboardDto> => {
+    const response = await axiosClient.get<ReadershipDashboardDto>(
+      `/workspaces/${workspaceId}/readership-dashboard`,
+      { params },
+    );
+    return response.data;
+  },
+
   /**
    * Lấy số liệu lượt đọc & độc giả thực tế của Studio (GET /api/workspaces/{id}/reader-stats)
    */
@@ -415,6 +593,80 @@ export const workspaceService = {
       throw new Error(
         await parseErrorResponse(error, translate('errors.services.workspace.clearCoverFailed')),
       );
+    }
+  },
+
+  /**
+   * Lấy cấu hình Assign Automation của Studio (GET /api/workspaces/{workspaceId}/automation-settings)
+   */
+  getAutomationSettings: async (workspaceId: string): Promise<AutomationSettingsDto> => {
+    try {
+      const response = await axiosClient.get<AutomationSettingsDto>(
+        `/workspaces/${workspaceId}/automation-settings`,
+      );
+      return response.data;
+    } catch (error: unknown) {
+      const err = new Error(
+        await parseErrorResponse(
+          error,
+          translate('errors.services.workspace.getAutomationSettingsFailed'),
+        ),
+      ) as Error & { status?: number; code?: string };
+      const response = getErrorResponse(error);
+      err.status = response?.status;
+      err.code = (response?.data as { code?: string } | undefined)?.code;
+      throw err;
+    }
+  },
+
+  /**
+   * Lưu cấu hình Assign Automation của Studio (PUT /api/workspaces/{workspaceId}/automation-settings)
+   */
+  updateAutomationSettings: async (
+    workspaceId: string,
+    request: UpdateAutomationSettingsRequest,
+  ): Promise<AutomationSettingsDto> => {
+    try {
+      const response = await axiosClient.put<AutomationSettingsDto>(
+        `/workspaces/${workspaceId}/automation-settings`,
+        request,
+      );
+      return response.data;
+    } catch (error: unknown) {
+      const err = new Error(
+        await parseErrorResponse(
+          error,
+          translate('errors.services.workspace.updateAutomationSettingsFailed'),
+        ),
+      ) as Error & { status?: number; code?: string };
+      const response = getErrorResponse(error);
+      err.status = response?.status;
+      err.code = (response?.data as { code?: string } | undefined)?.code;
+      throw err;
+    }
+  },
+
+  /**
+   * Lấy nhật ký hoạt động Assign Automation gần đây + số đếm 7 ngày (GET /api/workspaces/{workspaceId}/automation-activity?take=20)
+   */
+  getAutomationActivity: async (workspaceId: string, take = 20): Promise<AutomationActivityDto> => {
+    try {
+      const response = await axiosClient.get<AutomationActivityDto>(
+        `/workspaces/${workspaceId}/automation-activity`,
+        { params: { take } },
+      );
+      return response.data;
+    } catch (error: unknown) {
+      const err = new Error(
+        await parseErrorResponse(
+          error,
+          translate('errors.services.workspace.getAutomationActivityFailed'),
+        ),
+      ) as Error & { status?: number; code?: string };
+      const response = getErrorResponse(error);
+      err.status = response?.status;
+      err.code = (response?.data as { code?: string } | undefined)?.code;
+      throw err;
     }
   },
 };

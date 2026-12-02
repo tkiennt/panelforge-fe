@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { FocusWorkspaceLayout } from './FocusWorkspaceLayout';
 import { CurrentUser } from './AppShell';
@@ -86,6 +86,21 @@ describe('FocusWorkspaceLayout Component', () => {
     expect(screen.queryByTestId('focus-zen-pill')).not.toBeInTheDocument();
   });
 
+  it('reuses and updates the persisted sidebar theme in focus routes', () => {
+    localStorage.setItem('pf.sidebar.theme', 'ocean');
+    renderLayout();
+
+    const sidebar = screen.getByTestId('app-shell-sidebar');
+    expect(sidebar).toHaveAttribute('data-sb-theme', 'ocean');
+
+    fireEvent.click(within(sidebar).getByTestId('sidebar-user-menu-btn'));
+    fireEvent.click(screen.getByTestId('sidebar-theme-paper'));
+
+    expect(sidebar).toHaveAttribute('data-sb-theme', 'paper');
+    expect(localStorage.getItem('pf.sidebar.theme')).toBe('paper');
+    localStorage.removeItem('pf.sidebar.theme');
+  });
+
   it('hides focus mode button and zen toggle UI for writer script editor, and renders clean breadcrumb with suffix', () => {
     const writerUser: CurrentUser = {
       name: 'Arata K.',
@@ -136,5 +151,46 @@ describe('FocusWorkspaceLayout Component', () => {
 
     // No stage stepper when stages is empty
     expect(screen.queryByTestId('focus-stage-stepper')).not.toBeInTheDocument();
+  });
+
+  it('renders slimmed 3-item Editor sidebar without duplicate dashboard/work/my-work/script links (TASK-390)', () => {
+    const editorUser: CurrentUser = {
+      name: 'Vũ Biên Tập',
+      role: 'USER',
+      workspaceRole: 'EDITOR' as any,
+      activeRoles: ['EDITOR'],
+      avatarInitials: 'VB',
+    };
+
+    render(
+      <MemoryRouter initialEntries={['/workspaces/ws-1/series/ser-1/chapters/ch-1/review/scroll']}>
+        <Routes>
+          <Route
+            element={
+              <FocusWorkspaceLayout
+                currentUser={editorUser}
+                activeWorkspace={{ id: 'ws-1', name: 'Studio Moonlight' }}
+                activeSeries={{ id: 'ser-1', title: 'Demo Duyệt Editor' }}
+              />
+            }
+          >
+            <Route
+              path='/workspaces/:workspaceId/series/:seriesId/chapters/:chapterId/review/scroll'
+              element={<div data-testid='scroll-review-content'>Scroll Review</div>}
+            />
+          </Route>
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    const sidebar = screen.getByTestId('app-shell-sidebar');
+    expect(within(sidebar).getByText('Bàn duyệt')).toBeInTheDocument();
+    expect(within(sidebar).getByText('Đọc bộ truyện')).toBeInTheDocument();
+    expect(within(sidebar).getByText('Series Bible')).toBeInTheDocument();
+    expect(within(sidebar).queryByText('Kiểm tra & Hiệu đính')).not.toBeInTheDocument();
+    expect(within(sidebar).queryByText('Tổng quan series')).not.toBeInTheDocument();
+    expect(within(sidebar).queryByText('Việc đang làm')).not.toBeInTheDocument();
+    expect(within(sidebar).queryByText('Việc của tôi')).not.toBeInTheDocument();
+    expect(within(sidebar).queryByText(/Kịch bản/i)).not.toBeInTheDocument();
   });
 });

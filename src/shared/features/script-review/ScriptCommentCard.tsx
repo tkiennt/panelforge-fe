@@ -2,18 +2,32 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { translate, useTranslation } from '@/lib/i18n';
 import { Check, CheckCircle2, MessageSquare, X } from 'lucide-react';
-import type { ScriptCommentDto } from '@/services/chapter.service';
+import type { ScriptCommentDto, ScriptCommentResolution } from '@/services/chapter.service';
 
 /** Lấy chữ cái đầu làm avatar */
-export function getAuthorInitial(name?: string | null): string {
+function getAuthorInitial(name?: string | null): string {
   if (!name || !name.trim()) return 'U';
   const parts = name.trim().split(/\s+/);
   const lastPart = parts[parts.length - 1];
   return (lastPart[0] || parts[0][0] || 'U').toUpperCase();
 }
 
+/** Lấy id của người dùng hiện tại */
+function getCurrentUserId(): string | null {
+  try {
+    const raw = localStorage.getItem('user');
+    if (raw) {
+      const u = JSON.parse(raw);
+      return u.id || u.userId || null;
+    }
+  } catch {
+    // fallback
+  }
+  return null;
+}
+
 /** Lấy tên hiển thị của người dùng hiện tại */
-export function getCurrentUserName(): string {
+function getCurrentUserName(): string {
   try {
     const raw = localStorage.getItem('user');
     if (raw) {
@@ -25,33 +39,6 @@ export function getCurrentUserName(): string {
     // fallback
   }
   return translate('features.scriptReview.comment.editorFallback');
-}
-
-/** Render văn bản có highlight đoạn trích màu vàng giống Google Docs / mẫu thiết kế */
-export function renderQuotedHighlight(
-  fullText: string,
-  quotedText?: string | null,
-): React.ReactNode {
-  if (!quotedText || !quotedText.trim() || !fullText.includes(quotedText.trim())) {
-    return fullText;
-  }
-  const needle = quotedText.trim();
-  const idx = fullText.indexOf(needle);
-  if (idx === -1) return fullText;
-
-  const before = fullText.slice(0, idx);
-  const match = fullText.slice(idx, idx + needle.length);
-  const after = fullText.slice(idx + needle.length);
-
-  return (
-    <>
-      {before}
-      <mark className='bg-[#FDE047] text-stone-900 px-0.5 rounded-xs font-inherit select-text'>
-        {match}
-      </mark>
-      {after}
-    </>
-  );
 }
 
 export interface ScriptCommentComposerProps {
@@ -80,7 +67,7 @@ export const ScriptCommentComposer: React.FC<ScriptCommentComposerProps> = ({
 }) => {
   const { t } = useTranslation('features');
   const [text, setText] = useState(initialText);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     inputRef.current?.focus();
@@ -110,7 +97,7 @@ export const ScriptCommentComposer: React.FC<ScriptCommentComposerProps> = ({
 
       {quotedText && (
         <div className='mb-2 text-xs text-stone-600 bg-amber-50/90 border-l-2 border-amber-400 px-2 py-1 rounded-r'>
-          <span className='italic bg-[#FDE047] text-stone-900 px-1 py-0.5 rounded text-[11px] font-medium'>
+          <span className='italic bg-[#FDE047] text-stone-900 px-1 py-0.5 rounded text-xs font-medium'>
             {quotedText}
           </span>
         </div>
@@ -118,15 +105,15 @@ export const ScriptCommentComposer: React.FC<ScriptCommentComposerProps> = ({
 
       {/* Ô nhập bo góc capsule viền xanh */}
       <div className='mb-3'>
-        <input
+        <textarea
           ref={inputRef}
-          type='text'
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder={t('scriptReview.comment.inputPlaceholder')}
-          className='w-full rounded-2xl border-2 border-[#1976D2] bg-white px-3.5 py-2 text-sm text-stone-800 outline-none focus:ring-2 focus:ring-blue-100 transition-all placeholder:text-stone-400 select-text'
+          rows={3}
+          className='w-full rounded-2xl border-2 border-[#1976D2] bg-white px-3.5 py-2 text-sm text-stone-800 outline-none focus:ring-2 focus:ring-blue-100 transition-all placeholder:text-stone-400 select-text resize-none'
           onKeyDown={(e) => {
-            if (e.key === 'Enter') {
+            if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
               if (e.nativeEvent?.isComposing || (e as any).keyCode === 229) return;
               e.preventDefault();
               handleSave();
@@ -161,8 +148,16 @@ export const ScriptCommentComposer: React.FC<ScriptCommentComposerProps> = ({
 
 export interface ScriptCommentItemCardProps {
   comment: ScriptCommentDto;
+  currentUserId?: string;
+  isWriter?: boolean;
   canResolve?: boolean;
   onResolve?: (commentId: string) => void;
+  onCloseComment?: (
+    commentId: string,
+    resolution: ScriptCommentResolution,
+    reply?: string,
+  ) => Promise<void> | void;
+  onWithdrawComment?: (commentId: string) => Promise<void> | void;
   onSelect?: (comment: ScriptCommentDto) => void;
   isSelected?: boolean;
   className?: string;
@@ -173,16 +168,29 @@ export interface ScriptCommentItemCardProps {
  */
 export const ScriptCommentItemCard: React.FC<ScriptCommentItemCardProps> = ({
   comment,
+  currentUserId,
+  isWriter = false,
   canResolve = false,
   onResolve,
+  onCloseComment,
+  onWithdrawComment,
   onSelect,
   isSelected = false,
   className = '',
 }) => {
-  const { t } = useTranslation('features');
+  const { t, lang } = useTranslation('features');
+  const [pendingResolution, setPendingResolution] = useState<ScriptCommentResolution | null>(null);
+  const [replyText, setReplyText] = useState('');
+  const [busy, setBusy] = useState(false);
+
   const authorName = comment.authorName || t('scriptReview.comment.editorFallback');
   const initial = getAuthorInitial(authorName);
-  const isResolved = Boolean(comment.resolvedAt);
+  const isWithdrawn = Boolean(comment.withdrawnAt);
+  const isResolved = Boolean(comment.resolvedAt || comment.resolution);
+  const effectiveUserId = currentUserId || getCurrentUserId();
+  const isAuthor = Boolean(effectiveUserId && comment.authorUserId === effectiveUserId);
+  const canClose = Boolean((isWriter || canResolve) && !isResolved && !isWithdrawn);
+  const canWithdraw = Boolean(isAuthor && !isResolved && !isWithdrawn);
 
   return (
     <div
@@ -201,26 +209,53 @@ export const ScriptCommentItemCard: React.FC<ScriptCommentItemCardProps> = ({
           </div>
           <div>
             <p className='font-semibold text-stone-900 text-sm leading-tight'>{authorName}</p>
-            <p className='text-[11px] text-stone-400 mt-0.5'>
+            <p className='text-xs text-stone-400 mt-0.5'>
               {new Date(comment.createdAt).toLocaleTimeString([], {
                 hour: '2-digit',
                 minute: '2-digit',
               })}{' '}
-              · {new Date(comment.createdAt).toLocaleDateString()}
+              · {new Date(comment.createdAt).toLocaleDateString(lang, { dateStyle: 'medium' })}
             </p>
           </div>
         </div>
-        {isResolved && (
-          <span className='inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 shrink-0'>
-            <CheckCircle2 className='w-3 h-3' />
-            {t('scriptReview.comment.resolved')}
-          </span>
-        )}
+        <div className='flex items-center gap-1.5 flex-wrap justify-end'>
+          {comment.isLineDeleted && (
+            <span
+              data-testid='comment-line-deleted-badge'
+              className='inline-flex items-center gap-1 text-xs font-medium text-amber-800 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200 shrink-0'
+            >
+              {t('scriptReview.comment.lineDeleted', 'Dòng đã xóa')}
+            </span>
+          )}
+          {isWithdrawn && (
+            <span
+              data-testid='comment-withdrawn-badge'
+              className='inline-flex items-center gap-1 text-xs font-medium text-stone-600 bg-stone-100 px-2 py-0.5 rounded-full border border-stone-200 shrink-0'
+            >
+              {t('scriptReview.comment.withdrawn', 'Đã rút')}
+            </span>
+          )}
+          {!isWithdrawn && isResolved && (
+            <span
+              data-testid='comment-resolved-badge'
+              className={`inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full border shrink-0 ${
+                comment.resolution === 'Kept'
+                  ? 'text-blue-700 bg-blue-50 border-blue-200'
+                  : 'text-emerald-700 bg-emerald-50 border-emerald-200'
+              }`}
+            >
+              <CheckCircle2 className='w-3 h-3' />
+              {comment.resolution === 'Kept'
+                ? t('scriptReview.comment.kept', 'Giữ nguyên')
+                : t('scriptReview.comment.fixed', 'Đã sửa')}
+            </span>
+          )}
+        </div>
       </div>
 
       {comment.quotedText && (
         <div className='mb-2 text-xs text-stone-600 bg-amber-50/80 border-l-2 border-amber-400 px-2.5 py-1.5 rounded-r'>
-          <span className='italic bg-[#FDE047] text-stone-900 px-1 py-0.5 rounded text-[11px] font-medium'>
+          <span className='italic bg-[#FDE047] text-stone-900 px-1 py-0.5 rounded text-xs font-medium'>
             {comment.quotedText}
           </span>
         </div>
@@ -230,19 +265,134 @@ export const ScriptCommentItemCard: React.FC<ScriptCommentItemCardProps> = ({
         {comment.body}
       </p>
 
-      {canResolve && !isResolved && onResolve && (
-        <div className='mt-3 pt-2 border-t border-stone-100 flex items-center justify-end'>
-          <button
-            type='button'
-            onClick={(e) => {
-              e.stopPropagation();
-              onResolve(comment.id);
-            }}
-            className='inline-flex items-center gap-1 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs px-3.5 py-1 shadow-xs cursor-pointer transition-colors'
-          >
-            <Check className='w-3.5 h-3.5' />
-            {t('scriptReview.comment.resolve')}
-          </button>
+      {comment.resolutionReply && (
+        <div
+          data-testid='comment-resolution-reply'
+          className='mt-2 text-xs text-stone-600 bg-stone-50 border-l-2 border-stone-300 px-2.5 py-1.5 rounded-r select-text'
+        >
+          <span className='font-semibold text-stone-700'>
+            {t('scriptReview.comment.replyPrefix', 'Phản hồi')}:
+          </span>{' '}
+          {comment.resolutionReply}
+        </div>
+      )}
+
+      {/* Actions (Chỉ khi chưa rút và chưa đóng) */}
+      {!isWithdrawn && !isResolved && (canClose || canWithdraw) && (
+        <div className='mt-3 pt-2 border-t border-stone-100 flex flex-col gap-2'>
+          {pendingResolution ? (
+            <div className='flex flex-col gap-2'>
+              <input
+                type='text'
+                value={replyText}
+                onChange={(e) => setReplyText(e.target.value)}
+                placeholder={t(
+                  'scriptReview.comment.replyPlaceholder',
+                  'Phản hồi ngắn (tùy chọn)...',
+                )}
+                className='w-full rounded-lg border border-stone-300 px-2.5 py-1.5 text-xs text-stone-800 outline-none focus:border-blue-500'
+                autoFocus
+              />
+              <div className='flex items-center justify-end gap-2'>
+                <button
+                  type='button'
+                  disabled={busy}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setPendingResolution(null);
+                    setReplyText('');
+                  }}
+                  className='text-xs text-stone-500 hover:text-stone-700 px-2 py-1 cursor-pointer'
+                >
+                  {t('scriptReview.comment.cancel', 'Hủy')}
+                </button>
+                <button
+                  type='button'
+                  data-testid='comment-confirm-close-btn'
+                  disabled={busy}
+                  onClick={async (e) => {
+                    e.stopPropagation();
+                    setBusy(true);
+                    try {
+                      if (onCloseComment) {
+                        await onCloseComment(comment.id, pendingResolution, replyText);
+                      } else if (onResolve) {
+                        onResolve(comment.id);
+                      }
+                      setPendingResolution(null);
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                  className={`inline-flex items-center gap-1 rounded-full text-white text-xs font-medium px-3 py-1 cursor-pointer disabled:opacity-50 ${
+                    pendingResolution === 'Kept'
+                      ? 'bg-blue-600 hover:bg-blue-700'
+                      : 'bg-emerald-600 hover:bg-emerald-700'
+                  }`}
+                >
+                  <Check className='w-3 h-3' />
+                  {pendingResolution === 'Kept'
+                    ? t('scriptReview.comment.kept', 'Giữ nguyên')
+                    : t('scriptReview.comment.fixed', 'Đã sửa')}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className='flex items-center justify-between gap-2'>
+              {canWithdraw && (
+                <button
+                  type='button'
+                  data-testid='comment-withdraw-btn'
+                  disabled={busy}
+                  onClick={async (e) => {
+                    e.stopPropagation();
+                    if (onWithdrawComment) {
+                      setBusy(true);
+                      try {
+                        await onWithdrawComment(comment.id);
+                      } finally {
+                        setBusy(false);
+                      }
+                    }
+                  }}
+                  className='text-xs font-medium text-rose-600 hover:text-rose-800 px-1 py-0.5 cursor-pointer disabled:opacity-50'
+                >
+                  {t('scriptReview.comment.withdraw', 'Rút góp ý')}
+                </button>
+              )}
+              <div className='ml-auto flex items-center gap-2'>
+                {canClose && (
+                  <>
+                    <button
+                      type='button'
+                      data-testid='comment-close-kept-btn'
+                      disabled={busy}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setPendingResolution('Kept');
+                      }}
+                      className='inline-flex items-center gap-1 rounded-full border border-stone-300 bg-white hover:bg-stone-50 text-stone-700 font-medium text-xs px-2.5 py-1 cursor-pointer transition-colors disabled:opacity-50'
+                    >
+                      {t('scriptReview.comment.kept', 'Giữ nguyên')}
+                    </button>
+                    <button
+                      type='button'
+                      data-testid='comment-close-fixed-btn'
+                      disabled={busy}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setPendingResolution('Fixed');
+                      }}
+                      className='inline-flex items-center gap-1 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs px-2.5 py-1 shadow-xs cursor-pointer transition-colors disabled:opacity-50'
+                    >
+                      <Check className='w-3 h-3' />
+                      {t('scriptReview.comment.fixed', 'Đã sửa')}
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>

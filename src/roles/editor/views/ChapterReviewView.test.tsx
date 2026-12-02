@@ -240,7 +240,7 @@ describe('ChapterReviewView Component', () => {
     expect(screen.getByText(/Editor duyệt/i)).toBeInTheDocument();
     expect(screen.getByText(/Producer duyệt/i)).toBeInTheDocument();
     expect(screen.getByText(/Publisher phát hành/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Duyệt Gate 2' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Hoàn tất duyệt/i })).toBeInTheDocument();
   });
 
   it('allows switching active page', async () => {
@@ -491,20 +491,28 @@ describe('ChapterReviewView Component', () => {
       await waitFor(() => {
         expect(approveStageTaskMock).toHaveBeenCalledWith('chap-1', 'grid-cell-ink-p1');
         expect(getTaskGridMock).toHaveBeenCalledTimes(2);
+        expect(
+          screen.getByTestId('gate2-request-changes-toggle-grid-cell-ink-p1'),
+        ).not.toBeDisabled();
       });
 
       // 2) Yêu cầu sửa kèm comment bắt buộc gọi requestStageTaskChanges + refetch getTaskGrid
       fireEvent.click(screen.getByTestId('gate2-request-changes-toggle-grid-cell-ink-p1'));
-      fireEvent.change(screen.getByTestId('gate2-request-changes-input-grid-cell-ink-p1'), {
+      const input = await screen.findByTestId('gate2-request-changes-input-grid-cell-ink-p1');
+      fireEvent.change(input, {
         target: { value: 'Nét mực khung 2 bị đứt nét' },
       });
-      fireEvent.click(screen.getByTestId('gate2-confirm-request-changes-grid-cell-ink-p1'));
+      const confirmBtn = screen.getByTestId('gate2-confirm-request-changes-grid-cell-ink-p1');
+      expect(confirmBtn).not.toBeDisabled();
+      fireEvent.click(confirmBtn);
 
       await waitFor(() => {
         expect(requestStageTaskChangesMock).toHaveBeenCalledWith(
           'chap-1',
           'grid-cell-ink-p1',
-          'Nét mực khung 2 bị đứt nét',
+          expect.objectContaining({
+            comment: 'Nét mực khung 2 bị đứt nét',
+          }),
         );
         expect(screen.getByTestId('gate2-cell-last-comment-grid-cell-ink-p1')).toHaveTextContent(
           'Nét mực khung 2 bị đứt nét',

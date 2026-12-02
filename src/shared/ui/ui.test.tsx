@@ -4,11 +4,32 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Home } from 'lucide-react';
 import {
   Alert,
+  Avatar,
+  Badge,
+  Button,
+  Card,
+  CardBody,
+  CardHeader,
   ConfirmDialog,
+  CountChip,
   Drawer,
+  EmptyState,
+  Field,
+  IconButton,
+  Input,
+  Metric,
   Modal,
+  PageHeader,
+  ProgressBar,
+  SearchInput,
+  SectionHeader,
   SidebarItem,
   SidebarSection,
+  Skeleton,
+  StatusBadge,
+  Tabs,
+  Textarea,
+  Select,
   Toast,
   ToastStack,
 } from './index';
@@ -261,5 +282,239 @@ describe('Sidebar', () => {
     );
     expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('tooltip')).toHaveTextContent('Home');
+  });
+});
+
+describe('Surface primitives', () => {
+  it('renders PageHeader with page and toolbar variants, heading levels, and data-testid passthrough', () => {
+    const { rerender } = render(
+      <PageHeader
+        data-testid='page-header'
+        icon={<span data-testid='ph-icon'>Icon</span>}
+        eyebrow='Eyebrow text'
+        title='Page Title'
+        description='Page Description'
+        actions={<button>Action</button>}
+      />,
+    );
+
+    const header = screen.getByTestId('page-header');
+    expect(header).toHaveClass('border-head-line');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Page Title');
+    expect(screen.getByText('Eyebrow text')).toHaveClass('text-sienna');
+    expect(screen.getByText('Page Description')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Action' })).toBeInTheDocument();
+    // ink rule span
+    expect(header.querySelector('span[aria-hidden="true"]')).toHaveClass('bg-accent');
+
+    // Test heading level override and toolbar/card variants
+    rerender(
+      <PageHeader data-testid='page-header' variant='toolbar' as='h2' title='Toolbar Title' />,
+    );
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Toolbar Title');
+    expect(screen.getByTestId('page-header')).toHaveClass('bg-white/95');
+    expect(screen.getByTestId('page-header').querySelector('span[aria-hidden="true"]')).toBeNull();
+
+    rerender(
+      <PageHeader data-testid='page-header' variant='card' eyebrow='Studio' title='Card Title' />,
+    );
+    expect(screen.getByTestId('page-header')).toHaveClass('bg-head-wash');
+    expect(screen.getByTestId('page-header').querySelector('span[aria-hidden="true"]')).toBeNull();
+  });
+
+  it('renders SectionHeader with count chip, heading level, and data-testid', () => {
+    render(
+      <SectionHeader
+        data-testid='section-header'
+        eyebrow='Overview'
+        title='Section Title'
+        count={5}
+        actions={<button>Filter</button>}
+      />,
+    );
+    expect(screen.getByTestId('section-header')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Section Title');
+    const chip = screen.getByText('5');
+    expect(chip).toHaveClass('bg-kraft');
+    expect(chip).toHaveClass('text-kraft-ink');
+    expect(screen.getByText('Overview')).toHaveClass('text-sienna');
+    expect(screen.getByRole('button', { name: 'Filter' })).toBeInTheDocument();
+  });
+
+  it('renders Card with featured border strip and semantic tone colors', () => {
+    const { rerender } = render(
+      <Card data-testid='card' featured tone='brand'>
+        <CardBody data-testid='card-body'>Body Content</CardBody>
+      </Card>,
+    );
+    const card = screen.getByTestId('card');
+    expect(card).toHaveClass('border-t-accent');
+    expect(screen.getByTestId('card-body')).toHaveTextContent('Body Content');
+
+    rerender(
+      <Card data-testid='card' featured tone='ai'>
+        <CardBody>AI Body</CardBody>
+      </Card>,
+    );
+    expect(card).toHaveClass('border-t-violet-500');
+
+    rerender(
+      <Card data-testid='card' featured tone='warning'>
+        <CardBody>Warning Body</CardBody>
+      </Card>,
+    );
+    expect(card).toHaveClass('border-t-amber-500');
+  });
+
+  it('renders CardHeader with tone inheritance and tone-specific icon tile', () => {
+    const { rerender } = render(
+      <Card tone='success'>
+        <CardHeader
+          data-testid='card-header'
+          icon={<span data-testid='icon'>Icon</span>}
+          title='Success Card'
+          subtitle='Card Subtitle'
+          actions={<button>More</button>}
+        />
+      </Card>,
+    );
+    const cardHeader = screen.getByTestId('card-header');
+    expect(cardHeader).toHaveClass('bg-head-wash');
+    const iconTile = screen.getByTestId('icon').parentElement;
+    expect(iconTile).toHaveClass('bg-emerald-100');
+    expect(iconTile).toHaveClass('text-emerald-700');
+
+    // AI tone changes band background to violet tint
+    rerender(
+      <Card tone='ai'>
+        <CardHeader
+          data-testid='card-header'
+          icon={<span data-testid='icon'>Icon</span>}
+          title='AI Card'
+        />
+      </Card>,
+    );
+    expect(cardHeader).toHaveClass('bg-violet-50/60');
+    expect(screen.getByTestId('icon').parentElement).toHaveClass('bg-violet-100');
+    expect(screen.getByTestId('icon').parentElement).toHaveClass('text-violet-700');
+  });
+});
+
+describe('UIQ-10 shared primitives', () => {
+  it('renders button variants, loading state, and an accessible icon button', () => {
+    render(
+      <>
+        <Button variant='primary'>Save</Button>
+        <Button loading>Saving</Button>
+        <IconButton aria-label='Home' icon={<Home />} />
+      </>,
+    );
+    expect(screen.getByRole('button', { name: 'Save' })).toHaveClass('bg-[#EA580C]');
+    expect(screen.getByRole('button', { name: 'Saving' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Saving' })).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByRole('button', { name: 'Home' })).toBeInTheDocument();
+  });
+
+  it('renders badge tones and resolves a domain status through the shared map', () => {
+    render(
+      <>
+        <Badge tone='ai'>AI</Badge>
+        <StatusBadge kind='assignment' status='Approved' data-testid='approved-status' />
+      </>,
+    );
+    expect(screen.getByText('AI')).toHaveClass('bg-violet-50');
+    expect(screen.getByTestId('approved-status')).toHaveClass('bg-emerald-50');
+  });
+
+  it('wires field labels, hints, errors, and native controls', () => {
+    render(
+      <>
+        <Field label='Name' hint='Public name' error='Required' required>
+          <Input />
+        </Field>
+        <Textarea aria-label='Notes' />
+        <Select aria-label='Role'>
+          <option>Writer</option>
+        </Select>
+      </>,
+    );
+    const input = screen.getByLabelText('Name*');
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(input.getAttribute('aria-describedby')).toContain('hint');
+    expect(input.getAttribute('aria-describedby')).toContain('error');
+    expect(screen.getByLabelText('Notes')).toBeInTheDocument();
+    expect(screen.getByLabelText('Role')).toBeInTheDocument();
+  });
+
+  it('supports a labelled search clear action', () => {
+    const onClear = vi.fn();
+    render(
+      <SearchInput
+        aria-label='Search'
+        value='draft'
+        readOnly
+        clearLabel='Clear search'
+        onClear={onClear}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Clear search' }));
+    expect(onClear).toHaveBeenCalledOnce();
+  });
+
+  it('moves tab focus and selection with Arrow, Home, and End keys', () => {
+    function Harness() {
+      const [value, setValue] = useState('one');
+      return (
+        <Tabs
+          aria-label='Sections'
+          items={[
+            { id: 'one', label: 'One' },
+            { id: 'two', label: 'Two', count: 2 },
+            { id: 'three', label: 'Three' },
+          ]}
+          value={value}
+          onChange={setValue}
+        />
+      );
+    }
+    render(<Harness />);
+    const first = screen.getByRole('tab', { name: 'One' });
+    first.focus();
+    fireEvent.keyDown(first, { key: 'ArrowRight' });
+    const second = screen.getByRole('tab', { name: 'Two2' });
+    expect(second).toHaveFocus();
+    expect(second).toHaveAttribute('aria-selected', 'true');
+    fireEvent.keyDown(second, { key: 'End' });
+    expect(screen.getByRole('tab', { name: 'Three' })).toHaveFocus();
+    fireEvent.keyDown(screen.getByRole('tab', { name: 'Three' }), { key: 'Home' });
+    expect(first).toHaveFocus();
+  });
+
+  it('renders empty, loading, metric, avatar, count, and progress states accessibly', () => {
+    render(
+      <>
+        <EmptyState
+          title='No chapters'
+          description='Create the first chapter'
+          action={<Button>Create</Button>}
+        />
+        <Skeleton data-testid='skeleton' width={120} height={16} />
+        <Metric label='Pages' value={24} hint='Approved' />
+        <Avatar name='Mai Anh' />
+        <CountChip>7</CountChip>
+        <ProgressBar value={0} max={0} label='Completion' data-testid='progress' />
+        <ProgressBar value={0.21} max={100} label='Low storage' data-testid='progress-low' />
+      </>,
+    );
+    expect(screen.getByRole('heading', { name: 'No chapters' })).toBeInTheDocument();
+    expect(screen.getByTestId('skeleton')).toHaveStyle({ width: '120px', height: '16px' });
+    expect(screen.getByText('24')).toHaveClass('font-mono');
+    expect(screen.getByLabelText('Mai Anh')).toHaveTextContent('MA');
+    expect(screen.getByText('7')).toHaveClass('bg-kraft');
+    const progress = screen.getByTestId('progress');
+    expect(progress).toHaveAttribute('aria-valuemax', '0');
+    expect(progress.firstElementChild).toHaveStyle({ width: '0%' });
+    const lowProgress = screen.getByTestId('progress-low');
+    expect(lowProgress.firstElementChild).toHaveStyle({ width: '0.21%', minWidth: '6px' });
   });
 });

@@ -24,6 +24,117 @@ export interface ChapterEditionDto {
   updatedAt?: string | null;
   /** D4: Publisher đã chốt Free/Trả phí (Producer chỉ xem). */
   isMonetizationConfigured?: boolean;
+  /** BR-34: false = Producer chưa mở ấn bản dịch (rẽ nhánh từ bản gốc). */
+  isOpened?: boolean;
+  openedAt?: string | null;
+  assigneeUserId?: string | null;
+  assigneeName?: string | null;
+  baseSnapshotId?: string | null;
+  isSourceOutdated?: boolean;
+  lastReviewComment?: string | null;
+}
+
+export interface TextStyleDto {
+  [key: string]: unknown;
+}
+
+/** Bóng chữ trên lớp bản dịch. sourceElementId null = bóng thêm mới ở bản dịch. */
+export interface TranslationElementDto {
+  elementId: string;
+  sourceElementId?: string | null;
+  elementType: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  rotation: number;
+  zIndex: number;
+  text?: string | null;
+  style?: TextStyleDto | null;
+  scriptLineId?: string | null;
+  sourceText?: string | null;
+  isSourceChanged: boolean;
+  overflowAckReason?: string | null;
+  version: number;
+}
+
+export interface TranslationSourceElementDto {
+  elementId: string;
+  elementType: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  rotation: number;
+  zIndex: number;
+  text?: string | null;
+  style?: TextStyleDto | null;
+  scriptLineId?: string | null;
+  speakerId?: string | null;
+}
+
+export interface ElementWarningDto {
+  elementId: string;
+  code: string;
+  message: string;
+  relatedElementId?: string | null;
+  acknowledged?: boolean;
+  acknowledgedReason?: string | null;
+}
+
+export interface TranslationWorkspacePageDto {
+  pageId: string;
+  pageNumber: number;
+  widthPx: number;
+  heightPx: number;
+  sourceElements: TranslationSourceElementDto[];
+  elements: TranslationElementDto[];
+  warnings: ElementWarningDto[];
+  untranslatedSourceElementIds: string[];
+  /** Người gọi là người dịch của trang này (được chia trang hoặc phụ trách chính) và ấn bản còn sửa được. */
+  canEdit: boolean;
+}
+
+export interface TranslationWorkspaceDto {
+  edition: ChapterEditionDto;
+  originalLanguage: string;
+  canEdit: boolean;
+  pages: TranslationWorkspacePageDto[];
+}
+
+export interface UpsertTranslationElementRequest {
+  elementType: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  rotation: number;
+  zIndex: number;
+  text?: string | null;
+  style?: TextStyleDto | null;
+  overflowAckReason?: string | null;
+  expectedVersion?: number | null;
+}
+
+export interface EditionTaskDto {
+  editionId: string;
+  chapterId: string;
+  chapterNumber: number;
+  chapterTitle?: string | null;
+  seriesId: string;
+  seriesTitle: string;
+  workspaceId: string;
+  languageCode: string;
+  originalLanguage: string;
+  status: EditionStatus;
+  openedAt?: string | null;
+  isSourceOutdated: boolean;
+  lastReviewComment?: string | null;
+  pageCount: number;
+  /** Người dùng là người phụ trách chính của ấn bản (nhận các trang chưa chia cho ai). */
+  isLead: boolean;
+  /** Số trang người dùng đang dịch (theo chia trang của Producer). */
+  myPageNumbers: number[];
 }
 
 export interface ReviewEditionRequest {
@@ -33,6 +144,62 @@ export interface ReviewEditionRequest {
 
 export interface ReopenEditionRequest {
   reason: string;
+}
+
+export type PageTranslationStatus =
+  'NotStarted' | 'InProgress' | 'Submitted' | 'Approved' | 'ReworkRequired';
+
+/** GET /api/chapters/{chapterId}/editions/{lang}/pages — trạng thái dịch từng trang. */
+export interface PageTranslationStatusDto {
+  pageId: string;
+  pageNumber: number;
+  status: PageTranslationStatus;
+  submittedByUserId?: string | null;
+  submittedByName?: string | null;
+  submittedAt?: string | null;
+  reviewedByUserId?: string | null;
+  reviewedByName?: string | null;
+  reviewedAt?: string | null;
+  reviewNote?: string | null;
+  translatedBalloons: number;
+  totalBalloons: number;
+  isGate2Approved: boolean;
+  hasStaleBalloons: boolean;
+  hasHardOverflow: boolean;
+  /** Người dịch của trang: người được chia trang, không thì người phụ trách chính. */
+  assigneeUserId?: string | null;
+  assigneeName?: string | null;
+  /** true = trang chưa chia riêng, thuộc người phụ trách chính. */
+  isLeadAssignee: boolean;
+  hasMissingDialogueBalloons?: boolean;
+}
+
+/** Kết quả nộp / rút / duyệt một trang bản dịch. */
+export interface PageTranslationReviewDto {
+  id: string;
+  editionId: string;
+  chapterId: string;
+  pageId: string;
+  languageCode: string;
+  status: PageTranslationStatus;
+  submittedByUserId?: string | null;
+  submittedByName?: string | null;
+  submittedAt?: string | null;
+  reviewedByUserId?: string | null;
+  reviewedByName?: string | null;
+  reviewedAt?: string | null;
+  reviewNote?: string | null;
+}
+
+/** Lỗi gọi API ấn bản kèm mã HTTP để màn hình phân biệt 404 (backend chưa có) / 409. */
+export class EditionApiError extends Error {
+  readonly status?: number;
+
+  constructor(message: string, status?: number) {
+    super(message);
+    this.name = 'EditionApiError';
+    this.status = status;
+  }
 }
 
 function extractError(err: any, defaultMsg: string): string {
@@ -97,6 +264,198 @@ export const chapterEditionService = {
       return res.data;
     } catch (err: any) {
       throw new Error(extractError(err, translate('errors.services.chapterEdition.publishFailed')));
+    }
+  },
+
+  /** BR-34: Producer mở ấn bản dịch (chương gốc đã duyệt khóa) và giao cho Letterer/Writer/Artist. */
+  openEdition: async (
+    chapterId: string,
+    lang: string,
+    assigneeUserId: string,
+  ): Promise<ChapterEditionDto> => {
+    try {
+      const res = await axiosClient.post(`/chapters/${chapterId}/editions/${lang}/open`, {
+        assigneeUserId,
+      });
+      return res.data;
+    } catch (err: any) {
+      throw new Error(extractError(err, translate('errors.services.chapterEdition.openFailed')));
+    }
+  },
+
+  assignEdition: async (
+    chapterId: string,
+    lang: string,
+    assigneeUserId: string,
+  ): Promise<ChapterEditionDto> => {
+    try {
+      const res = await axiosClient.put(`/chapters/${chapterId}/editions/${lang}/assignee`, {
+        assigneeUserId,
+      });
+      return res.data;
+    } catch (err: any) {
+      throw new Error(extractError(err, translate('errors.services.chapterEdition.assignFailed')));
+    }
+  },
+
+  /** Producer chia trang cho một Letterer; `assigneeUserId` null = trả trang về người phụ trách chính. */
+  assignEditionPages: async (
+    chapterId: string,
+    lang: string,
+    pageIds: string[],
+    assigneeUserId: string | null,
+  ): Promise<void> => {
+    try {
+      await axiosClient.put(`/chapters/${chapterId}/editions/${lang}/pages/assignee`, {
+        pageIds,
+        assigneeUserId,
+      });
+    } catch (err: any) {
+      throw new Error(
+        extractError(err, translate('errors.services.chapterEdition.assignPagesFailed')),
+      );
+    }
+  },
+
+  getTranslationWorkspace: async (
+    chapterId: string,
+    lang: string,
+  ): Promise<TranslationWorkspaceDto> => {
+    try {
+      const res = await axiosClient.get(`/chapters/${chapterId}/editions/${lang}/workspace`);
+      return res.data;
+    } catch (err: any) {
+      throw new Error(
+        extractError(err, translate('errors.services.chapterEdition.workspaceFailed')),
+      );
+    }
+  },
+
+  getMyEditionTasks: async (): Promise<EditionTaskDto[]> => {
+    try {
+      const res = await axiosClient.get('/me/edition-tasks');
+      return res.data;
+    } catch (err: any) {
+      throw new Error(extractError(err, translate('errors.services.chapterEdition.tasksFailed')));
+    }
+  },
+
+  /** Tranh đã duyệt của trang (không chữ) → object URL; người gọi tự revoke. */
+  getPageArtUrl: async (chapterId: string, pageId: string): Promise<string | null> => {
+    try {
+      const res = await axiosClient.get(`/chapters/${chapterId}/pages/${pageId}/edition-art`, {
+        responseType: 'blob',
+      });
+      return URL.createObjectURL(res.data as Blob);
+    } catch {
+      return null; // trang chưa có tranh: màn dịch vẽ nền trống
+    }
+  },
+
+  /** Tải blob tranh đã duyệt của trang: 404 trả null, lỗi khác để đi ra ngoài. */
+  fetchPageArtBlob: async (chapterId: string, pageId: string): Promise<Blob | null> => {
+    try {
+      const res = await axiosClient.get(`/chapters/${chapterId}/pages/${pageId}/edition-art`, {
+        responseType: 'blob',
+      });
+      return res.data as Blob;
+    } catch (err: any) {
+      if (err?.response?.status === 404) {
+        return null;
+      }
+      throw err;
+    }
+  },
+
+  /** Thêm (elementId rỗng) hoặc sửa bóng trên lớp bản dịch. 409 = người khác vừa sửa (BR-11). */
+  saveTranslationElement: async (
+    pageId: string,
+    lang: string,
+    elementId: string | null,
+    req: UpsertTranslationElementRequest,
+  ): Promise<TranslationElementDto> => {
+    const url = `/pages/${pageId}/translations/${lang}/elements`;
+    const res = elementId
+      ? await axiosClient.put(`${url}/${elementId}`, req)
+      : await axiosClient.post(url, req);
+    return res.data;
+  },
+
+  removeTranslationElement: async (
+    pageId: string,
+    lang: string,
+    elementId: string,
+    expectedVersion?: number,
+  ): Promise<void> => {
+    await axiosClient.delete(`/pages/${pageId}/translations/${lang}/elements/${elementId}`, {
+      params: expectedVersion != null ? { expectedVersion } : undefined,
+    });
+  },
+
+  getEditionPages: async (chapterId: string, lang: string): Promise<PageTranslationStatusDto[]> => {
+    try {
+      const res = await axiosClient.get(`/chapters/${chapterId}/editions/${lang}/pages`);
+      return res.data ?? [];
+    } catch (err: any) {
+      throw new EditionApiError(
+        extractError(err, translate('errors.services.chapterEdition.pagesFailed')),
+        err?.response?.status,
+      );
+    }
+  },
+
+  suggestTranslation: async (
+    chapterId: string,
+    lang: string,
+    pageId: string,
+    sourceElementId: string,
+  ): Promise<{ text: string; provider: string; sourceText: string }> => {
+    try {
+      const res = await axiosClient.post(
+        `/chapters/${chapterId}/editions/${lang}/pages/${pageId}/suggestions/${sourceElementId}`,
+      );
+      return res.data;
+    } catch (err: any) {
+      throw new EditionApiError(
+        extractError(err, translate('production.lettererTranslate.mtUnavailable')),
+        err?.response?.status,
+      );
+    }
+  },
+
+  submitEditionPage: async (
+    chapterId: string,
+    lang: string,
+    pageId: string,
+  ): Promise<PageTranslationReviewDto> => {
+    try {
+      const res = await axiosClient.post(
+        `/chapters/${chapterId}/editions/${lang}/pages/${pageId}/submit`,
+      );
+      return res.data;
+    } catch (err: any) {
+      throw new EditionApiError(
+        extractError(err, translate('errors.services.chapterEdition.submitPageFailed')),
+        err?.response?.status,
+      );
+    }
+  },
+
+  recallEditionPage: async (
+    chapterId: string,
+    lang: string,
+    pageId: string,
+  ): Promise<PageTranslationReviewDto> => {
+    try {
+      const res = await axiosClient.post(
+        `/chapters/${chapterId}/editions/${lang}/pages/${pageId}/recall`,
+      );
+      return res.data;
+    } catch (err: any) {
+      throw new EditionApiError(
+        extractError(err, translate('errors.services.chapterEdition.recallPageFailed')),
+        err?.response?.status,
+      );
     }
   },
 

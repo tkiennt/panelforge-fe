@@ -26,6 +26,7 @@ import {
   type StageTaskSubmissionDto,
   type TaskGridReviewItemDto,
 } from '@/services/assignment.service';
+import { panelService } from '@/services/panel.service';
 import {
   parseStageTaskPanelLayout,
   resolveReworkDecisionComments,
@@ -90,6 +91,43 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reworkComments, setReworkComments] = useState<Record<string, string>>({});
+  const [panelNumberById, setPanelNumberById] = useState<Record<string, number>>({});
+
+  useEffect(() => {
+    if (typeof panelService?.getPanelsByPage !== 'function') return;
+    const flaggedPageIds = Array.from(
+      new Set(
+        lot.tasks
+          .filter(
+            (c) =>
+              (c.status === 'ReworkRequired' || c.isInputOutdated) &&
+              Boolean(c.pageId) &&
+              (c.flaggedPanelIds?.length ?? 0) > 0,
+          )
+          .map((c) => c.pageId as string),
+      ),
+    );
+    if (flaggedPageIds.length === 0) return;
+
+    let alive = true;
+    Promise.all(
+      flaggedPageIds.map((pid) => panelService.getPanelsByPage(pid).catch(() => [])),
+    ).then((lists) => {
+      if (!alive) return;
+      const map: Record<string, number> = {};
+      for (const panels of lists) {
+        panels.forEach((p, idx) => {
+          if (p?.id) map[p.id] = p.panelNumber || p.readingOrder || idx + 1;
+        });
+      }
+      if (Object.keys(map).length > 0) {
+        setPanelNumberById((prev) => ({ ...prev, ...map }));
+      }
+    });
+    return () => {
+      alive = false;
+    };
+  }, [lot.tasks]);
 
   useEffect(() => {
     let alive = true;
@@ -151,6 +189,7 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
       if (
         onCellsUpdated &&
         Array.isArray(updated) &&
+        updated.length > 0 &&
         !updated.some((c) => c.status === 'Approved')
       ) {
         onCellsUpdated(
@@ -371,7 +410,9 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
             CELL_STATUS_CLS[cell.status] ?? 'bg-stone-100 text-stone-700 border-stone-300';
           const metaLabel = t(`collaboration.taskGrid.status.${cell.status}`, cell.status);
           const canStart =
-            isOwner && (cell.status === 'Assigned' || cell.status === 'ReworkRequired');
+            isOwner &&
+            roleUpper !== 'ARTIST' &&
+            (cell.status === 'Assigned' || cell.status === 'ReworkRequired');
           const canSubmit = isOwner && cell.status === 'InProgress';
           const canWithdraw = isOwner && cell.status === 'Submitted';
           const attemptCount = cell.attemptCount ?? 0;
@@ -457,6 +498,38 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
                     {cell.outdatedReason || t('collaboration.taskGrid.inputOutdatedDefault')}
                   </div>
                 )}
+
+                {(cell.status === 'ReworkRequired' || cell.isInputOutdated) &&
+                  (cell.flaggedPanelIds?.length ?? 0) > 0 &&
+                  (() => {
+                    const nums = Array.from(
+                      new Set(
+                        (cell.flaggedPanelIds ?? [])
+                          .map((pid) => panelNumberById[pid])
+                          .filter((n): n is number => Number.isFinite(n)),
+                      ),
+                    ).sort((a, b) => a - b);
+                    return (
+                      <div
+                        data-testid={`lot-cell-flagged-panels-${cell.id}`}
+                        className='inline-flex items-center gap-1 rounded-md border border-rose-200 bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-800'
+                      >
+                        <AlertTriangle
+                          className='w-3 h-3 shrink-0 text-rose-600'
+                          aria-hidden='true'
+                        />
+                        <span>
+                          {nums.length > 0
+                            ? t('collaboration.taskGrid.flaggedPanels', {
+                                panels: nums.join(', '),
+                              })
+                            : t('collaboration.taskGrid.flaggedPanelsCount', {
+                                count: cell.flaggedPanelIds?.length ?? 0,
+                              })}
+                        </span>
+                      </div>
+                    );
+                  })()}
 
                 {canStart && !cell.isStartable && (
                   <p className='text-xs text-stone-500 flex items-center gap-1'>
@@ -602,7 +675,19 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
     setBusy('reject');
     setError(null);
     try {
-      await assignmentService.requestStageTaskChanges(item.chapterId, item.taskId, trimmed);
+      const panels = item.pageId
+        ? await panelService.getPanelsByPage(item.pageId).catch(() => [])
+        : [];
+      const layer = item.stageName?.toLowerCase().includes('letter') ? 'Lettering' : 'Artwork';
+      const items = panels.map((p) => ({
+        panelId: p.id,
+        layer: layer as any,
+        comment: trimmed,
+      }));
+      await assignmentService.requestStageTaskChanges(item.chapterId, item.taskId, {
+        items: items.length > 0 ? items : undefined,
+        comment: trimmed,
+      });
       setRejectOpen(false);
       setComment('');
       onToast?.(t('collaboration.taskGrid.reworkRequestedToast'), `${item.stageName} · ${scope}`);
@@ -681,6 +766,16 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
             <span className={`px-2 py-0.5 rounded-full border text-xs font-semibold ${metaCls}`}>
               {metaLabel}
             </span>
+            {item.status === 'Submitted' &&
+              Boolean(currentUserId && item.reviewerUserId === currentUserId) && (
+                <span
+                  data-testid={`grid-review-assigned-to-you-${item.taskId}`}
+                  className='inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-orange-200 bg-orange-50 text-xs font-semibold text-[#C2410C]'
+                >
+                  <User className='w-3 h-3 text-[#EA580C] shrink-0' />
+                  <span>{t('taskGridV3.assignedToYouChip', 'Được phân cho bạn')}</span>
+                </span>
+              )}
             {item.isInputOutdated && (
               <span
                 data-testid={`grid-review-input-outdated-${item.taskId}`}

@@ -7,11 +7,20 @@ export const ReasonForm: React.FC<{
   confirmLabel: string;
   busy?: boolean;
   tone?: 'danger' | 'neutral';
+  initialValue?: string;
   onConfirm: (text: string) => void;
   onCancel: () => void;
-}> = ({ label, confirmLabel, busy = false, tone = 'danger', onConfirm, onCancel }) => {
+}> = ({
+  label,
+  confirmLabel,
+  busy = false,
+  tone = 'danger',
+  initialValue = '',
+  onConfirm,
+  onCancel,
+}) => {
   const { t } = useTranslation('review');
-  const [text, setText] = useState('');
+  const [text, setText] = useState(initialValue);
   return (
     <div className='mt-2 space-y-2'>
       <label className='block text-xs font-semibold text-stone-700'>

@@ -1,5 +1,5 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { Link, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, Outlet, matchPath, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowRight,
@@ -22,6 +22,7 @@ import {
   BookMarked,
   Kanban,
   Users,
+  MessageSquare,
 } from 'lucide-react';
 import { BrandMark } from '@/shared/components/BrandMark';
 import { MangaProject } from '@/types';
@@ -31,49 +32,17 @@ import { formatChapterLabel } from '@/shared/features/pipeline-board/productionB
 import { useTranslation } from '@/lib/i18n';
 import { CurrentUser } from './AppShell';
 import { AppShellSidebar } from './AppShellSidebar';
+import { useSidebarTheme } from './useSidebarTheme';
+import { buildEditorReviewQueueUrl, LETTERER_DESK_ROUTE } from './routePaths';
+import {
+  FocusHeaderContext,
+  useFocusHeaderContext,
+  type FocusHeaderConfig,
+  type FocusHeaderContextValue,
+} from './focusHeaderContext';
 
-export interface FocusStageItem {
-  id: string;
-  label: string;
-  key?: string;
-}
-
-export interface FocusChapterOption {
-  id: string;
-  chapterNumber: number;
-  title?: string | null;
-}
-
-export interface FocusHeaderConfig {
-  seriesTitle?: string;
-  seriesPath?: string;
-  chapters?: FocusChapterOption[];
-  currentChapterId?: string | null;
-  chapterPath?: string;
-  onSelectChapter?: (chapterId: string) => void;
-  stages?: FocusStageItem[];
-  currentStageIndex?: number;
-  isStageFlowCompleted?: boolean;
-  isSubmittingStage?: boolean;
-  onSubmitStage?: () => void;
-  onSelectStage?: (stageIndex: number) => void;
-  submitButtonLabel?: string;
-  onWithdrawStage?: () => void;
-  showWithdrawButton?: boolean;
-  isWithdrawDisabled?: boolean;
-  withdrawDisabledReason?: string;
-  isWithdrawingStage?: boolean;
-  withdrawButtonLabel?: string;
-}
-
-interface FocusHeaderContextValue {
-  isInsideFocusLayout: boolean;
-  setHeaderConfig: React.Dispatch<React.SetStateAction<FocusHeaderConfig | null>>;
-}
-
-const FocusHeaderContext = createContext<FocusHeaderContextValue | null>(null);
-
-export const useFocusHeaderContext = () => useContext(FocusHeaderContext);
+export type { FocusChapterOption, FocusHeaderConfig, FocusStageItem } from './focusHeaderContext';
+export { useFocusHeaderContext };
 
 export interface FocusWorkspaceLayoutProps {
   currentUser: CurrentUser;
@@ -100,7 +69,10 @@ export interface FocusStudioHeaderBarProps {
   showFocusControls?: boolean;
 }
 
-function getReadableWorkspaceTitle(pathname: string, t: (k: string) => string): string {
+function getReadableWorkspaceTitle(
+  pathname: string,
+  t: (k: string, fallback?: string) => string,
+): string {
   if (pathname.includes('/artist')) return t('navigation.focus.workspaceTitle.artist');
   if (pathname.includes('/script/review')) return t('navigation.focus.workspaceTitle.scriptReview');
   if (pathname.includes('/script')) return t('navigation.focus.workspaceTitle.script');
@@ -108,7 +80,8 @@ function getReadableWorkspaceTitle(pathname: string, t: (k: string) => string): 
   if (pathname.includes('/chapter-review'))
     return t('navigation.focus.workspaceTitle.chapterReview');
   if (pathname.includes('/editor/bible')) return t('navigation.focus.workspaceTitle.bibleReview');
-  if (pathname.includes('/editor/desk')) return t('navigation.focus.workspaceTitle.editorDesk');
+  if (pathname.includes('/editor/desk') || pathname.includes('/review-queue'))
+    return t('navigation.menu.reviewQueue', 'Hàng chờ duyệt');
   if (pathname.includes('/review/')) return t('navigation.focus.workspaceTitle.review');
   if (pathname.includes('/task/')) return t('navigation.focus.workspaceTitle.task');
   return t('navigation.focus.workspaceTitle.default');
@@ -151,6 +124,7 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
     (pathname.includes('/script') &&
       !pathname.includes('/review') &&
       !pathname.includes('/editor/desk') &&
+      !pathname.includes('/review-queue') &&
       !pathname.includes('/artist'));
 
   const resolvedSeriesPath =
@@ -181,6 +155,8 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
 
   const stages = headerConfig?.stages ?? [];
   const currentStageIndex = headerConfig?.currentStageIndex ?? 0;
+  const viewStageIndex = headerConfig?.viewStageIndex ?? null;
+  const onSelectStage = headerConfig?.onSelectStage;
   const isStageFlowCompleted = Boolean(headerConfig?.isStageFlowCompleted);
   const isSubmittingStage = Boolean(headerConfig?.isSubmittingStage);
   const isLastStage = stages.length > 0 && currentStageIndex >= stages.length - 1;
@@ -270,61 +246,92 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
 
       {/* Ở giữa: Hiển thị các công đoạn thực hiện (Stage Stepper) - chuẩn Stitch pill */}
       {stages.length > 0 && (
-        <div className='flex items-center justify-center min-w-0'>
+        <div className='flex items-center justify-center min-w-0 overflow-hidden'>
           <div
             data-testid='focus-stage-stepper'
             role='list'
             aria-label={t('navigation.focus.stageProgressAria')}
-            className='hidden md:flex items-center gap-1 px-2 py-1 rounded-full bg-[#FAF9F5] border border-[#E7E5E4] text-[11px] shrink-0'
+            className='hidden xl:flex items-center gap-1 px-2 py-1 rounded-full bg-[#FAF9F5] border border-[#E7E5E4] text-xs shrink-0'
           >
             {stages.map((stage, idx) => {
               const isCompleted = isStageFlowCompleted || idx < currentStageIndex;
               const isCurrent = !isStageFlowCompleted && idx === currentStageIndex;
+              const isViewing = viewStageIndex !== null && viewStageIndex === idx;
+              const isClickable = Boolean(onSelectStage && (isCompleted || isCurrent));
               const stepState = isCompleted ? 'completed' : isCurrent ? 'current' : 'upcoming';
+
+              const content = (
+                <>
+                  {isCompleted ? (
+                    <CheckCircle2
+                      className='w-3.5 h-3.5 text-emerald-600 shrink-0'
+                      aria-hidden='true'
+                    />
+                  ) : isCurrent ? (
+                    <span
+                      className='w-1.5 h-1.5 rounded-full bg-white shrink-0'
+                      aria-hidden='true'
+                    />
+                  ) : (
+                    <span
+                      className='w-1.5 h-1.5 rounded-full bg-stone-300 shrink-0'
+                      aria-hidden='true'
+                    />
+                  )}
+                  <span>
+                    {idx + 1}. {stage.label}
+                    {isCurrent ? ` (${t('navigation.focus.inProgressTag', 'đang làm')})` : ''}
+                    {isViewing && !isCurrent
+                      ? ` (${t('navigation.focus.viewingTag', 'đang xem')})`
+                      : ''}
+                  </span>
+                </>
+              );
 
               return (
                 <React.Fragment key={stage.id}>
                   {idx > 0 && (
                     <ChevronRight className='w-3 h-3 text-stone-400 shrink-0' aria-hidden='true' />
                   )}
-                  <div
-                    role='listitem'
-                    data-testid={`focus-stage-step-${idx}`}
-                    data-stage-id={stage.id}
-                    data-stage-state={stepState}
-                    aria-current={isCurrent ? 'step' : undefined}
-                    onClick={() => headerConfig?.onSelectStage?.(idx)}
-                    className={`flex items-center gap-1 transition-all whitespace-nowrap ${
-                      headerConfig?.onSelectStage ? 'cursor-pointer hover:opacity-90' : ''
-                    } ${
-                      isCurrent
-                        ? 'bg-[#EA580C] text-white px-2 py-0.5 rounded-full font-semibold shadow-2xs'
-                        : isCompleted
-                          ? 'text-emerald-600 font-medium px-0.5'
-                          : 'text-stone-400 font-medium px-0.5'
-                    }`}
-                  >
-                    {isCompleted ? (
-                      <CheckCircle2
-                        className='w-3.5 h-3.5 text-emerald-600 shrink-0'
-                        aria-hidden='true'
-                      />
-                    ) : isCurrent ? (
-                      <span
-                        className='w-1.5 h-1.5 rounded-full bg-white shrink-0'
-                        aria-hidden='true'
-                      />
-                    ) : (
-                      <span
-                        className='w-1.5 h-1.5 rounded-full bg-stone-300 shrink-0'
-                        aria-hidden='true'
-                      />
-                    )}
-                    <span>
-                      {idx + 1}. {stage.label}
-                      {isCurrent ? ` (${t('navigation.focus.inProgressTag', 'đang làm')})` : ''}
-                    </span>
-                  </div>
+                  {isClickable ? (
+                    <button
+                      type='button'
+                      onClick={() => onSelectStage(idx)}
+                      role='listitem'
+                      data-testid={`focus-stage-step-${idx}`}
+                      data-stage-id={stage.id}
+                      data-stage-state={stepState}
+                      aria-current={isViewing ? 'step' : isCurrent ? 'step' : undefined}
+                      className={`flex items-center gap-1 transition-all whitespace-nowrap select-none cursor-pointer rounded-full ${
+                        isViewing && !isCurrent
+                          ? 'bg-amber-100 text-amber-900 ring-1 ring-amber-400 px-2 py-0.5 font-semibold shadow-2xs'
+                          : isCurrent
+                            ? 'bg-[#EA580C] text-white px-2 py-0.5 font-semibold shadow-2xs'
+                            : isCompleted
+                              ? 'text-emerald-600 hover:bg-stone-200/60 font-medium px-1.5 py-0.5'
+                              : 'text-stone-400 font-medium px-0.5 cursor-not-allowed'
+                      }`}
+                    >
+                      {content}
+                    </button>
+                  ) : (
+                    <div
+                      role='listitem'
+                      data-testid={`focus-stage-step-${idx}`}
+                      data-stage-id={stage.id}
+                      data-stage-state={stepState}
+                      aria-current={isCurrent ? 'step' : undefined}
+                      className={`flex items-center gap-1 transition-all whitespace-nowrap select-none ${
+                        isCurrent
+                          ? 'bg-[#EA580C] text-white px-2 py-0.5 rounded-full font-semibold shadow-2xs'
+                          : isCompleted
+                            ? 'text-emerald-600 font-medium px-0.5'
+                            : 'text-stone-400 font-medium px-0.5'
+                      }`}
+                    >
+                      {content}
+                    </div>
+                  )}
                 </React.Fragment>
               );
             })}
@@ -334,6 +341,20 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
 
       {/* Phía phải: Nút Rút bài / Nộp qua công đoạn / Gửi duyệt kịch bản */}
       <div className='flex items-center gap-1.5 shrink-0'>
+        {headerConfig?.readerUrl && (
+          <Link
+            to={headerConfig.readerUrl}
+            data-testid='focus-header-read-btn'
+            title={t('navigation.focus.readChapterTooltip', 'Đọc thử toàn bộ chương')}
+            className='inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-white hover:bg-stone-50 border border-[#E7E5E4] text-stone-700 text-xs font-medium active:scale-95 transition-all cursor-pointer shrink-0 whitespace-nowrap'
+          >
+            <BookOpen className='w-3.5 h-3.5 text-orange-600' />
+            <span className='hidden sm:inline'>
+              {t('navigation.focus.readChapterBtn', 'Đọc demo')}
+            </span>
+          </Link>
+        )}
+
         {showWithdrawBtn && (
           <button
             type='button'
@@ -450,6 +471,7 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
   const [isExiting, setIsExiting] = useState(false);
   const [headerConfig, setHeaderConfig] = useState<FocusHeaderConfig | null>(null);
   const [fetchedSeriesTitle, setFetchedSeriesTitle] = useState<string | undefined>(undefined);
+  const [sidebarTheme, setSidebarTheme] = useSidebarTheme();
 
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(() => {
     try {
@@ -481,7 +503,10 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
     (location.pathname.includes('/script') &&
       !location.pathname.includes('/review') &&
       !location.pathname.includes('/editor/desk') &&
+      !location.pathname.includes('/review-queue') &&
       !location.pathname.includes('/artist'));
+  // L09: bàn chữ có header và cột riêng, chiếm trọn màn hình
+  const isLettererDesk = matchPath(LETTERER_DESK_ROUTE, location.pathname) !== null;
 
   useEffect(() => {
     let alive = true;
@@ -608,18 +633,17 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
     if (effectiveRole === 'WRITER') {
       return [
         {
-          section: t('navigation.sidebar.seriesOverview', 'TỔNG QUAN'),
+          section: t('navigation.writerSections.overview', 'TỔNG QUAN'),
           items: [
             {
               icon: Layers,
-              label: t('navigation.menu.myWork', 'Việc của tôi'),
+              label: t('navigation.menu.writerWorkspace', 'Không gian sáng tác'),
               href: `/workspaces/${workspaceId}/series/${seriesId}/my-work`,
-              badge: { type: 'count', count: 3 },
             },
           ],
         },
         {
-          section: t('navigation.sidebar.chapterWriting', 'SÁNG TÁC CHƯƠNG'),
+          section: t('navigation.writerSections.writing', 'SÁNG TÁC'),
           items: [
             {
               icon: FileText,
@@ -629,7 +653,7 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
           ],
         },
         {
-          section: t('navigation.sections.seriesManagement', 'QUẢN LÝ SERIES'),
+          section: t('navigation.writerSections.storyWorld', 'THẾ GIỚI TRUYỆN'),
           items: [
             {
               icon: BookMarked,
@@ -637,10 +661,15 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
               href: `/workspaces/${workspaceId}/series/${seriesId}/bible`,
               badge: { type: 'text', text: 'VAULT', color: 'bg-stone-100 text-stone-600' },
             },
+          ],
+        },
+        {
+          section: t('navigation.writerSections.collaboration', 'PHỐI HỢP'),
+          items: [
             {
-              icon: Users,
-              label: t('navigation.menu.characterProfilesAndLore', 'Hồ sơ Nhân vật & Lore'),
-              href: `/workspaces/${workspaceId}/series/${seriesId}/bible?tab=entities`,
+              icon: MessageSquare,
+              label: t('navigation.menu.writerFeedback', 'Góp ý & Yêu cầu chỉnh sửa'),
+              href: `/workspaces/${workspaceId}/series/${seriesId}/my-work?view=feedback`,
             },
           ],
         },
@@ -650,39 +679,43 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
     if (effectiveRole === 'ARTIST') {
       return [
         {
-          section: t('navigation.sidebar.seriesOverview', 'TỔNG QUAN'),
+          section: '',
           items: [
             {
               icon: Layers,
-              label: t('navigation.menu.myWork', 'Việc của tôi'),
+              label: t('navigation.menu.artistMyWork', 'Công việc của tôi'),
               href: `/workspaces/${workspaceId}/series/${seriesId}/my-work`,
             },
           ],
         },
         {
-          section: t('navigation.sidebar.chapterProduction', 'SẢN XUẤT CHƯƠNG'),
+          section: t('navigation.sidebar.comicProduction', 'SẢN XUẤT TRUYỆN'),
           items: [
             {
               icon: LayoutTemplate,
-              label: t('navigation.menu.panelCanvasDesk', 'Bàn vẽ Khung tranh'),
+              label: t('navigation.menu.artistDesk', 'Bàn vẽ truyện'),
               href: `/workspaces/${workspaceId}/series/${seriesId}/artist`,
               isActive: location.pathname.includes('/artist'),
             },
             {
               icon: FileText,
-              label: t('navigation.menu.scriptReadOnly', 'Kịch bản (chỉ đọc)'),
+              label: t('navigation.menu.productionScript', 'Kịch bản'),
               href: `/workspaces/${workspaceId}/series/${seriesId}/script`,
+              readOnly: true,
+              tooltip: t(
+                'navigation.sidebar.scriptReadOnlyTooltip',
+                'Kịch bản — chỉ đọc (chỉ xem, không chỉnh sửa)',
+              ),
             },
           ],
         },
         {
-          section: t('navigation.sections.seriesManagement', 'QUẢN LÝ SERIES'),
+          section: t('navigation.sidebar.designAssets', 'THIẾT KẾ TÀI NGUYÊN'),
           items: [
             {
               icon: BookMarked,
               label: t('navigation.menu.bible', 'Series Bible'),
               href: `/workspaces/${workspaceId}/series/${seriesId}/bible`,
-              badge: { type: 'text', text: 'VAULT', color: 'bg-blue-50 text-blue-700' },
             },
           ],
         },
@@ -692,13 +725,12 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
     if (effectiveRole === 'LETTERER') {
       return [
         {
-          section: t('navigation.sidebar.seriesOverview', 'TỔNG QUAN'),
+          section: '',
           items: [
             {
               icon: Layers,
               label: t('navigation.menu.myWork', 'Việc của tôi'),
               href: `/workspaces/${workspaceId}/series/${seriesId}/my-work`,
-              badge: { type: 'count', count: 2 },
             },
           ],
         },
@@ -712,8 +744,13 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
             },
             {
               icon: FileText,
-              label: t('navigation.menu.scriptReadOnly', 'Kịch bản (chỉ đọc)'),
+              label: t('navigation.menu.productionScript', 'Kịch bản'),
               href: `/workspaces/${workspaceId}/series/${seriesId}/script`,
+              readOnly: true,
+              tooltip: t(
+                'navigation.sidebar.scriptReadOnlyTooltip',
+                'Kịch bản — chỉ đọc (chỉ xem, không chỉnh sửa)',
+              ),
             },
           ],
         },
@@ -733,34 +770,23 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
     if (effectiveRole === 'EDITOR') {
       return [
         {
-          section: t('navigation.sidebar.seriesOverview', 'TỔNG QUAN'),
-          items: [
-            {
-              icon: Layers,
-              label: t('navigation.menu.myWork', 'Việc của tôi'),
-              href: `/workspaces/${workspaceId}/series/${seriesId}/my-work`,
-              badge: { type: 'count', count: 3 },
-            },
-          ],
-        },
-        {
           section: t('navigation.sidebar.chapterProduction', 'SẢN XUẤT CHƯƠNG'),
           items: [
             {
               icon: ShieldCheck,
-              label: t('navigation.menu.editorReviewDesk', 'Kiểm tra & Hiệu đính'),
-              href: `/workspaces/${workspaceId}/series/${seriesId}/editor/desk`,
-            },
-            {
-              icon: FileText,
-              label: t('navigation.menu.script', 'Kịch bản'),
-              href: `/workspaces/${workspaceId}/series/${seriesId}/script`,
+              label: t('navigation.menu.reviewDesk', 'Bàn duyệt'),
+              href: buildEditorReviewQueueUrl(workspaceId!, seriesId!),
             },
           ],
         },
         {
           section: t('navigation.sections.seriesManagement', 'QUẢN LÝ SERIES'),
           items: [
+            {
+              icon: BookOpen,
+              label: t('navigation.menu.readSeries', 'Đọc bộ truyện'),
+              href: `/workspaces/${workspaceId}/series/${seriesId}/read`,
+            },
             {
               icon: BookMarked,
               label: t('navigation.menu.bible', 'Series Bible'),
@@ -784,7 +810,7 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
           {
             icon: BookOpen,
             label: t('navigation.menu.artworkReview', 'Đọc duyệt tranh'),
-            href: `/workspaces/${workspaceId}/series/${seriesId}/editor/desk${chapterQuery}`,
+            href: buildEditorReviewQueueUrl(workspaceId!, seriesId!),
           },
         ],
       },
@@ -799,7 +825,7 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
         ],
       },
     ];
-  }, [t, workspaceId, seriesId, effectiveRole, chapterQuery]);
+  }, [t, workspaceId, seriesId, effectiveRole, chapterQuery, location.pathname]);
 
   const handleNavClick = useCallback(
     (e: React.MouseEvent, href: string) => {
@@ -862,7 +888,7 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
         }`}
         data-testid='focus-workspace-layout'
       >
-        {isZenMode && !isWriterScriptEditor ? (
+        {isLettererDesk ? null : isZenMode && !isWriterScriptEditor ? (
           <div
             data-testid='focus-zen-pill'
             className='absolute top-3 right-4 z-50 animate-in fade-in zoom-in-95 duration-200'
@@ -884,7 +910,6 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
             activeSeries={effectiveActiveSeries as any}
             workspaceId={workspaceId}
             seriesId={seriesId}
-            isReader={false}
             navSections={navSections}
             handleNavClick={handleNavClick}
             renderBadge={renderBadge}
@@ -892,14 +917,14 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
             isCollapsed={isSidebarCollapsed}
             onToggleSidebar={handleToggleSidebar}
             isMobileDrawer={false}
-            theme='paper'
-            surfaceClassName='!bg-white'
+            theme={sidebarTheme}
+            onChangeTheme={setSidebarTheme}
             activeChapterNumber={activeChapterObj?.chapterNumber ?? null}
           />
         )}
 
         <div className='flex-1 flex flex-col min-w-0 h-full bg-[#FAF9F5] relative overflow-hidden'>
-          {!isZenMode && (
+          {!isZenMode && !isLettererDesk && (
             <FocusStudioHeaderBar
               workspaceId={workspaceId}
               seriesId={seriesId}

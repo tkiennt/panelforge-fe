@@ -26,6 +26,7 @@ export type AiSuggestionKind =
   | 'ImagePrompt'
   | 'Lettering'
   | 'LineRewrite'
+  | 'ScriptLineInsert'
   | 'SeriesMetadata'
   | 'Thumbnail'
   | 'BibleStub'
@@ -35,6 +36,7 @@ export type AiSuggestionKind =
 export const SCRIPT_VERSION_AI_KINDS: readonly AiSuggestionKind[] = [
   'Script',
   'LineRewrite',
+  'ScriptLineInsert',
   'Layout',
 ];
 
@@ -268,6 +270,30 @@ export interface RunCopilotRequest {
   revisionOfSuggestionId?: string;
 }
 
+export type NextLineKind = 'Dialogue' | 'Sfx' | 'Action';
+
+/** Payload của AiSuggestion kind ScriptLineInsert (TASK-358: writer.next_line). */
+export interface NextLineSuggestion {
+  schemaVersion: number;
+  runId: string;
+  sceneId: string;
+  afterLineId?: string | null;
+  kind: NextLineKind | string;
+  speaker?: string | null;
+  text: string;
+  reason: string;
+  allowedSpeakers?: string[];
+}
+
+export interface RunNextLineRequest {
+  sceneId: string;
+  kind: NextLineKind;
+  afterLineId?: string | null;
+  speaker?: string | null;
+  instruction?: string | null;
+  revisionOfSuggestionId?: string | null;
+}
+
 /** Payload của AiSuggestion kind Lettering đơn lẻ (BubbleShortenSuggestion trên một bóng thoại). */
 export interface BubbleShortenSuggestion {
   schemaVersion?: number;
@@ -437,6 +463,8 @@ export interface RunWorkflowRequest {
   /** Chỉ dùng cho workflow Artist: danh sách ID panel cần tạo mô tả vẽ; null/rỗng = mọi panel của layout đã duyệt */
   panelIds?: string[] | null;
   revisionOfSuggestionId?: string;
+  /** Chỉ dùng cho workflow Script: viết nối thêm dòng mới sau dòng cuối, giữ nguyên dòng cũ (kể cả dòng đã gắn Panel). */
+  appendScript?: boolean;
 }
 export interface RunWorkflowResponse {
   runId: string;
@@ -515,35 +543,6 @@ export interface AiRunHistoryFilter {
   workflowType?: AiWorkflowType;
   page?: number;
   pageSize?: number;
-}
-
-export type DiffChangeType = 'Added' | 'Removed' | 'Modified' | 'Moved';
-
-export interface RevisionDiffEntry {
-  /** Script: `line:{lineId}`; loại khác: khoá JSON hoặc `[i]`; `$` = toàn bộ. */
-  path: string;
-  changeType: DiffChangeType;
-  oldValue?: string | null;
-  newValue?: string | null;
-}
-
-export interface RevisionSideDto {
-  id: string;
-  versionNumber: number;
-  kind: ContentRevisionKind;
-  summary: string;
-  contentHash: string;
-  sourceSuggestionId?: string | null;
-  createdBy?: string | null;
-  createdAt: string;
-}
-
-export interface RevisionDiffResponse {
-  left: RevisionSideDto;
-  right: RevisionSideDto;
-  differences: RevisionDiffEntry[];
-  leftPayload?: unknown;
-  rightPayload?: unknown;
 }
 
 export type ProvenanceNodeType =
@@ -672,6 +671,16 @@ export const aiAgentsService = {
     }
   },
 
+  /** TASK-358: Copilot sinh 1 dòng kịch bản mới (Dialogue | Sfx | Action) sau afterLineId (null = cuối Scene). Trả về AiSuggestionDto (Pending, kind: ScriptLineInsert). */
+  async runNextLine(seriesId: string, body: RunNextLineRequest): Promise<AiSuggestionDto> {
+    try {
+      const res = await axiosClient.post(`/series/${seriesId}/ai/copilot/next-line`, body);
+      return res.data;
+    } catch (e) {
+      throw toError(e, translate('errors.services.aiAgents.runNextLineFailed'));
+    }
+  },
+
   /** Bible Stub Harvester: xin hồ sơ nháp có trích dẫn từ các dòng kịch bản nhắc tới mục stub. */
   async runBibleStubDraft(
     seriesId: string,
@@ -733,10 +742,14 @@ export const aiAgentsService = {
     seriesId: string,
     chapterId: string,
     sceneId?: string | null,
+    appendScript?: boolean,
   ): Promise<AiWorkflowAvailabilityResponse> {
     try {
+      const params: Record<string, string | boolean> = { chapterId };
+      if (sceneId) params.sceneId = sceneId;
+      if (appendScript) params.appendScript = true;
       const res = await axiosClient.get(`/series/${seriesId}/ai/workflows/availability`, {
-        params: sceneId ? { chapterId, sceneId } : { chapterId },
+        params,
       });
       return res.data;
     } catch (e) {
@@ -784,26 +797,6 @@ export const aiAgentsService = {
       return res.data;
     } catch (e) {
       throw toError(e, translate('errors.services.aiAgents.getRunHistoryFailed'));
-    }
-  },
-
-  /** CF4 / UC-18: so sánh hai revision cùng loại của một Scene (script so theo từng dòng). */
-  async compareRevisions(
-    seriesId: string,
-    sceneId: string,
-    left: string,
-    right: string,
-  ): Promise<RevisionDiffResponse> {
-    try {
-      const res = await axiosClient.get(
-        `/series/${seriesId}/ai/scenes/${sceneId}/revisions/compare`,
-        {
-          params: { left, right },
-        },
-      );
-      return res.data;
-    } catch (e) {
-      throw toError(e, translate('errors.services.aiAgents.compareRevisionsFailed'));
     }
   },
 

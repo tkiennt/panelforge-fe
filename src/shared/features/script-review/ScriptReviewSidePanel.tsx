@@ -4,6 +4,7 @@ import { X } from 'lucide-react';
 import type {
   ChapterDto,
   ScriptCommentDto,
+  ScriptCommentResolution,
   ScriptVersionDetailDto,
   ScriptVersionRow,
 } from '@/services/chapter.service';
@@ -17,8 +18,16 @@ export interface ScriptReviewSidePanelProps {
   pushedVersion?: ScriptVersionDetailDto | null;
   liveRows?: ScriptVersionRow[];
   activeLineId?: string | null;
+  currentUserId?: string;
+  isWriter?: boolean;
   canResolve?: boolean;
   onResolveComment?: (commentId: string) => Promise<void> | void;
+  onCloseComment?: (
+    commentId: string,
+    resolution: ScriptCommentResolution,
+    reply?: string,
+  ) => Promise<void> | void;
+  onWithdrawComment?: (commentId: string) => Promise<void> | void;
   onSelectComment?: (comment: ScriptCommentDto) => void;
   onClose?: () => void;
   className?: string;
@@ -31,8 +40,12 @@ export const ScriptReviewSidePanel: React.FC<ScriptReviewSidePanelProps> = ({
   pushedVersion,
   liveRows = [],
   activeLineId,
+  currentUserId,
+  isWriter = false,
   canResolve = false,
   onResolveComment,
+  onCloseComment,
+  onWithdrawComment,
   onSelectComment,
   onClose,
   className = '',
@@ -41,7 +54,10 @@ export const ScriptReviewSidePanel: React.FC<ScriptReviewSidePanelProps> = ({
   const { t } = useTranslation('features');
   const [tab, setTab] = useState<'comments' | 'changes'>(initialTab);
 
-  const openCommentsCount = useMemo(() => comments.filter((c) => !c.resolvedAt).length, [comments]);
+  const openCommentsCount = useMemo(
+    () => comments.filter((c) => !c.resolvedAt && !c.withdrawnAt).length,
+    [comments],
+  );
 
   // Tra cứu hàng theo scriptLineId
   const lineIndex = useMemo(() => {
@@ -137,7 +153,7 @@ export const ScriptReviewSidePanel: React.FC<ScriptReviewSidePanelProps> = ({
                     <div className='flex items-center justify-between px-1 text-xs text-stone-500'>
                       <span className='font-semibold text-stone-700'>{location}</span>
                       {stale && (
-                        <span className='rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-medium text-sky-800'>
+                        <span className='rounded-full bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-800'>
                           {stale === 'removed'
                             ? t('scriptReview.lineRemoved')
                             : t('scriptReview.contentChanged')}
@@ -146,8 +162,12 @@ export const ScriptReviewSidePanel: React.FC<ScriptReviewSidePanelProps> = ({
                     </div>
                     <ScriptCommentItemCard
                       comment={c}
+                      currentUserId={currentUserId}
+                      isWriter={isWriter}
                       canResolve={canResolve}
                       onResolve={onResolveComment}
+                      onCloseComment={onCloseComment}
+                      onWithdrawComment={onWithdrawComment}
                       isSelected={isSelected}
                       onSelect={() => onSelectComment?.(c)}
                     />

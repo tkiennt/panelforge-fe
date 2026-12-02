@@ -1,0 +1,717 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
+import type { ChapterDto } from '@/services/chapter.service';
+import {
+  chapterEditionService,
+  type ChapterEditionDto,
+  type TranslationWorkspacePageDto,
+} from '@/services/chapter-edition.service';
+import { EmptyState } from '@/shared/ui/EmptyState';
+import { Alert } from '@/shared/ui/Alert';
+import { Skeleton } from '@/shared/ui/Skeleton';
+import { Button } from '@/shared/ui/Button';
+import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
+import { getLangToken, getLanguageName } from '@/shared/ui/dashboard/statusTokens';
+import { useToast } from '@/shared/context/ToastContext';
+import {
+  EDITOR_DASHBOARD_QUERY_KEY,
+  getSeriesReviewStatsQueryKey,
+} from '@/roles/editor/hooks/useEditorQueue';
+
+export interface TranslationsTabProps {
+  chapter: ChapterDto;
+  workspaceId: string;
+  originalLanguage: string;
+  releaseLanguages: string[];
+  isEditor: boolean;
+}
+
+const errorText = (err: unknown, fallback: string) =>
+  err instanceof Error && err.message ? err.message : fallback;
+
+/** Ảnh tranh đã duyệt của trang (không chữ) với các bóng chữ đặt theo toạ độ trang. */
+const PageWithText: React.FC<{
+  chapterId: string;
+  page: TranslationWorkspacePageDto;
+  boxes: Array<{ id: string; x: number; y: number; width: number; height: number; text: string }>;
+  caption: string;
+}> = ({ chapterId, page, boxes, caption }) => {
+  const { t } = useTranslation();
+  const artQuery = useQuery({
+    queryKey: ['chapters', chapterId, 'pages', page.pageId, 'edition-art-blob'],
+    queryFn: () => chapterEditionService.fetchPageArtBlob(chapterId, page.pageId),
+    staleTime: 60 * 1000,
+  });
+  const [url, setUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!artQuery.data) {
+      setUrl(null);
+      return;
+    }
+    const objectUrl = URL.createObjectURL(artQuery.data);
+    setUrl(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [artQuery.data]);
+
+  const w = page.widthPx || 1;
+  const h = page.heightPx || 1;
+
+  return (
+    <figure className='min-w-0 space-y-1'>
+      <figcaption className='text-center text-xs font-semibold text-stone-600 dark:text-stone-400'>
+        {caption}
+      </figcaption>
+      <div
+        className='relative w-full overflow-hidden rounded-lg border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900'
+        style={{ aspectRatio: `${w} / ${h}` }}
+      >
+        {artQuery.isLoading ? (
+          <Skeleton className='h-full w-full' />
+        ) : artQuery.isError ? (
+          <div className='flex h-full w-full flex-col items-center justify-center p-3 text-center'>
+            <Alert
+              tone='danger'
+              title={t('production.translationsTab.artError', 'Không tải được ảnh tranh')}
+              action={
+                <Button size='sm' variant='secondary' onClick={() => void artQuery.refetch()}>
+                  {t('production.retry', 'Thử lại')}
+                </Button>
+              }
+            >
+              {errorText(artQuery.error, '')}
+            </Alert>
+          </div>
+        ) : url ? (
+          <img
+            src={url}
+            alt={caption}
+            width={w}
+            height={h}
+            className='h-full w-full object-contain'
+          />
+        ) : (
+          <div className='flex h-full w-full items-center justify-center bg-stone-50 dark:bg-stone-800/50 text-xs text-stone-400 dark:text-stone-500'>
+            {t('production.translationsTab.noArt', 'Chưa có ảnh tranh')}
+          </div>
+        )}
+        {boxes.map((b) => (
+          <span
+            key={b.id}
+            title={b.text}
+            className='absolute flex items-center justify-center overflow-hidden rounded-sm bg-white/90 dark:bg-stone-900/90 p-0.5 text-center text-xs leading-tight text-stone-900 dark:text-stone-100 shadow-xs'
+            style={{
+              left: `${(b.x / w) * 100}%`,
+              top: `${(b.y / h) * 100}%`,
+              width: `${(b.width / w) * 100}%`,
+              height: `${(b.height / h) * 100}%`,
+            }}
+          >
+            {b.text}
+          </span>
+        ))}
+      </div>
+    </figure>
+  );
+};
+
+/** E12 · Tab Bản dịch: đối chiếu gốc/bản dịch, bảng chữ, duyệt hoặc yêu cầu sửa chữ. */
+export const TranslationsTab: React.FC<TranslationsTabProps> = ({
+  chapter,
+  workspaceId,
+  originalLanguage,
+  releaseLanguages,
+  isEditor,
+}) => {
+  const { t, lang: uiLang } = useTranslation();
+  const toast = useToast();
+  const queryClient = useQueryClient();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [mode, setMode] = useState<'compare' | 'table'>('compare');
+  const [pageIdx, setPageIdx] = useState(0);
+  const [rejectComment, setRejectComment] = useState('');
+  const [rejectError, setRejectError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const otherLanguages = useMemo(
+    () => releaseLanguages.filter((l) => l !== originalLanguage),
+    [releaseLanguages, originalLanguage],
+  );
+  const isMultiLanguage = otherLanguages.length > 0;
+
+  const editionsQuery = useQuery({
+    queryKey: ['chapter-editions', chapter.id],
+    queryFn: () => chapterEditionService.getChapterEditions(chapter.id),
+    enabled: isMultiLanguage,
+    staleTime: 30 * 1000,
+  });
+
+  const translations = useMemo(
+    () => (editionsQuery.data ?? []).filter((e) => e.languageCode !== originalLanguage),
+    [editionsQuery.data, originalLanguage],
+  );
+
+  const langParam = searchParams.get('lang');
+  const selected: ChapterEditionDto | undefined = useMemo(() => {
+    return (
+      translations.find((e) => e.languageCode === langParam) ??
+      translations.find((e) => e.status === 'InReview') ??
+      translations[0]
+    );
+  }, [translations, langParam]);
+
+  useEffect(() => {
+    if (selected && searchParams.get('lang') !== selected.languageCode) {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          next.set('lang', selected.languageCode);
+          return next;
+        },
+        { replace: true },
+      );
+    }
+  }, [selected, searchParams, setSearchParams]);
+
+  useEffect(() => {
+    setPageIdx(0);
+  }, [selected?.languageCode]);
+
+  const workspaceQuery = useQuery({
+    queryKey: ['translation-workspace', chapter.id, selected?.languageCode],
+    queryFn: () =>
+      chapterEditionService.getTranslationWorkspace(chapter.id, selected!.languageCode),
+    enabled: Boolean(selected),
+    staleTime: 30 * 1000,
+  });
+
+  const pages = useMemo(
+    () => [...(workspaceQuery.data?.pages ?? [])].sort((a, b) => a.pageNumber - b.pageNumber),
+    [workspaceQuery.data],
+  );
+
+  // Đọc ?page= từ URL lúc mở
+  const pageParam = searchParams.get('page');
+  const targetPageNumber = pageParam ? parseInt(pageParam, 10) : null;
+
+  // Đồng bộ URL ?page= khi pages nạp xong hoặc khi URL đổi
+  useEffect(() => {
+    if (pages.length === 0) return;
+    if (targetPageNumber != null && !Number.isNaN(targetPageNumber)) {
+      const idx = pages.findIndex((p) => p.pageNumber === targetPageNumber);
+      if (idx >= 0) {
+        if (idx !== pageIdx) setPageIdx(idx);
+        return;
+      }
+    }
+    const activePage = pages[pageIdx] ?? pages[0];
+    if (activePage && searchParams.get('page') !== String(activePage.pageNumber)) {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          next.set('page', String(activePage.pageNumber));
+          return next;
+        },
+        { replace: true },
+      );
+    }
+  }, [pages, targetPageNumber, pageIdx, searchParams, setSearchParams]);
+
+  const handleSelectPage = (idx: number) => {
+    setPageIdx(idx);
+    const target = pages[idx];
+    if (target) {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          next.set('page', String(target.pageNumber));
+          return next;
+        },
+        { replace: true },
+      );
+    }
+  };
+
+  const page = pages[Math.min(pageIdx, Math.max(0, pages.length - 1))];
+
+  const hasTableData = useMemo(() => {
+    return Boolean(
+      workspaceQuery.data?.pages &&
+      workspaceQuery.data.pages.some(
+        (p) =>
+          p.sourceElements.some((el) => Boolean(el.text)) ||
+          p.elements.some((el) => Boolean(el.text)),
+      ),
+    );
+  }, [workspaceQuery.data]);
+
+  useEffect(() => {
+    if (!hasTableData && mode === 'table') {
+      setMode('compare');
+    }
+  }, [hasTableData, mode]);
+
+  const modeItems = useMemo(() => {
+    const items = [
+      { id: 'compare', label: t('production.translationsTab.compare', 'Đọc đối chiếu') },
+    ];
+    if (hasTableData) {
+      items.push({ id: 'table', label: t('production.translationsTab.table', 'Bảng chữ') });
+    }
+    return items;
+  }, [hasTableData, t]);
+
+  const bubbleStats = useMemo(() => {
+    let total = 0;
+    let untranslated = 0;
+    for (const p of pages) {
+      total += p.sourceElements.length;
+      untranslated += p.untranslatedSourceElementIds.length;
+    }
+    return { total, done: total - untranslated };
+  }, [pages]);
+
+  if (!isMultiLanguage) {
+    return (
+      <EmptyState
+        title={t(
+          'production.translationsTab.singleLanguage',
+          { lang: getLanguageName(originalLanguage, uiLang) },
+          `Series chỉ phát hành ${getLanguageName(originalLanguage, uiLang)}.`,
+        )}
+      />
+    );
+  }
+
+  if (editionsQuery.isLoading) return <Skeleton className='h-48 w-full rounded-xl' />;
+
+  if (editionsQuery.isError) {
+    return (
+      <Alert
+        tone='danger'
+        title={t('production.translationsTab.loadError', 'Không tải được bản dịch')}
+        action={
+          <Button size='sm' variant='secondary' onClick={() => void editionsQuery.refetch()}>
+            {t('production.retry', 'Thử lại')}
+          </Button>
+        }
+      >
+        {errorText(editionsQuery.error, '')}
+      </Alert>
+    );
+  }
+
+  if (!selected) {
+    return (
+      <EmptyState
+        title={t('production.translationsTab.none', { n: chapter.chapterNumber })}
+        description={t(
+          'production.translationsTab.noneDesc',
+          'Producer tạo bản dịch sau khi chốt chương.',
+        )}
+      />
+    );
+  }
+
+  const statusToken = (e: ChapterEditionDto) => {
+    switch (e.status) {
+      case 'InReview':
+        return {
+          label: t('production.translationsTab.status.inReview', 'Chờ bạn duyệt'),
+          className:
+            'border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300',
+        };
+      case 'EditorApproved':
+      case 'Approved':
+        return {
+          label: t('production.translationsTab.status.approved', 'Đã duyệt · chờ phát hành'),
+          className:
+            'border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300',
+        };
+      case 'Published':
+        return {
+          label: t('production.translationsTab.status.published', 'Đã phát hành'),
+          className:
+            'border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/30 text-blue-700 dark:text-blue-300',
+        };
+      case 'Draft':
+      default:
+        return {
+          label:
+            e.translatorUserId || e.assigneeUserId
+              ? t('production.translationsTab.status.editing', 'Letterer đang sửa chữ')
+              : t('production.translationsTab.status.notStarted', 'Chưa bắt đầu'),
+          className:
+            'border-stone-200 dark:border-stone-700 bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300',
+        };
+    }
+  };
+
+  const decide = async (action: 'Approve' | 'RequestChange') => {
+    if (busy) return;
+    if (action === 'RequestChange' && !rejectComment.trim()) {
+      setRejectError(t('production.translationsTab.commentRequired', 'Cần ghi bóng nào, sửa gì'));
+      return;
+    }
+    setBusy(true);
+    setRejectError(null);
+    setActionError(null);
+    try {
+      await chapterEditionService.reviewEdition(chapter.id, selected.languageCode, {
+        action,
+        comment: action === 'RequestChange' ? rejectComment.trim() : undefined,
+      });
+      setRejectComment('');
+      toast.success(
+        action === 'Approve'
+          ? t('production.translationsTab.approved', 'Đã duyệt bản dịch')
+          : t('production.translationsTab.rejected', 'Đã yêu cầu sửa chữ'),
+      );
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['chapter-editions', chapter.id] }),
+        queryClient.invalidateQueries({ queryKey: [EDITOR_DASHBOARD_QUERY_KEY, workspaceId] }),
+        queryClient.invalidateQueries({
+          queryKey: getSeriesReviewStatsQueryKey(chapter.seriesId),
+        }),
+      ]);
+    } catch (err) {
+      const msg = errorText(
+        err,
+        t('production.translationsTab.decisionFailed', 'Không thực hiện được thao tác'),
+      );
+      setActionError(msg);
+      toast.danger(t('common.error', 'Lỗi'), msg);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const sourceBoxes = (p: TranslationWorkspacePageDto) =>
+    p.sourceElements
+      .filter((el) => Boolean(el.text))
+      .map((el) => ({
+        id: el.elementId,
+        x: el.x,
+        y: el.y,
+        width: el.width,
+        height: el.height,
+        text: el.text ?? '',
+      }));
+
+  const targetBoxes = (p: TranslationWorkspacePageDto) =>
+    p.elements
+      .filter((el) => Boolean(el.text))
+      .map((el) => ({
+        id: el.elementId,
+        x: el.x,
+        y: el.y,
+        width: el.width,
+        height: el.height,
+        text: el.text ?? '',
+      }));
+
+  const sourceName = getLanguageName(originalLanguage, uiLang);
+  const targetName = getLanguageName(selected.languageCode, uiLang);
+
+  return (
+    <div className='space-y-3' data-testid='editor-translations-tab'>
+      <SegTabs
+        aria-label={t('production.translationsTab.languages', 'Ngôn ngữ')}
+        value={selected.languageCode}
+        onChange={(code) => {
+          setPageIdx(0);
+          setSearchParams(
+            (prev) => {
+              const next = new URLSearchParams(prev);
+              next.set('lang', code);
+              next.delete('page');
+              return next;
+            },
+            { replace: true },
+          );
+        }}
+        items={translations.map((e) => ({
+          id: e.languageCode,
+          label: (
+            <span className='inline-flex items-center gap-1.5'>
+              <span
+                className={cn('h-2.5 w-2.5 rounded-sm', getLangToken(e.languageCode).colorClass)}
+              />
+              {getLanguageName(e.languageCode, uiLang)}
+              {e.status === 'InReview' && (
+                <span className='text-xs text-amber-700 dark:text-amber-400'>
+                  {t('production.translationsTab.waitingYou', '· chờ bạn')}
+                </span>
+              )}
+            </span>
+          ),
+        }))}
+      />
+
+      <div className='grid grid-cols-1 items-start gap-4 lg:grid-cols-[1fr_320px]'>
+        <section className='min-w-0 space-y-3 rounded-xl border border-stone-200/80 dark:border-stone-800 bg-white dark:bg-stone-900 p-4'>
+          <div className='flex flex-wrap items-center justify-between gap-2'>
+            <h3 className='text-sm font-bold text-stone-900 dark:text-stone-100'>
+              {page
+                ? t(
+                    'production.translationsTab.pageTitle',
+                    { page: page.pageNumber, source: sourceName, target: targetName },
+                    `Trang ${page.pageNumber} · gốc ${sourceName} → ${targetName}`,
+                  )
+                : targetName}
+            </h3>
+            {modeItems.length > 1 && (
+              <SegTabs
+                aria-label={t('production.translationsTab.mode', 'Cách xem')}
+                value={mode}
+                onChange={(m) => setMode(m as 'compare' | 'table')}
+                items={modeItems}
+              />
+            )}
+          </div>
+
+          {workspaceQuery.isLoading ? (
+            <Skeleton className='h-64 w-full' />
+          ) : workspaceQuery.isError ? (
+            <Alert
+              tone='danger'
+              title={t(
+                'production.translationsTab.workspaceError',
+                'Không tải được nội dung bản dịch',
+              )}
+              action={
+                <Button size='sm' variant='secondary' onClick={() => void workspaceQuery.refetch()}>
+                  {t('production.retry', 'Thử lại')}
+                </Button>
+              }
+            >
+              {errorText(workspaceQuery.error, '')}
+            </Alert>
+          ) : !page ? (
+            <EmptyState
+              title={t('production.translationsTab.noPages', 'Chưa có trang')}
+              description={t(
+                'production.translationsTab.noPagesDesc',
+                'Bản dịch này chưa có trang nào để hiển thị.',
+              )}
+            />
+          ) : (
+            <>
+              <div className='flex gap-1 overflow-x-auto pb-1'>
+                {pages.map((p, idx) => (
+                  <button
+                    key={p.pageId}
+                    type='button'
+                    aria-pressed={idx === pageIdx}
+                    onClick={() => handleSelectPage(idx)}
+                    className={cn(
+                      'min-w-8 rounded-md border px-2 py-1 text-xs font-medium transition-colors',
+                      idx === pageIdx
+                        ? 'border-orange-500 bg-orange-50/50 dark:bg-orange-950/30 font-bold text-stone-900 dark:text-stone-100'
+                        : 'border-stone-200 dark:border-stone-800 text-stone-600 dark:text-stone-400 hover:bg-stone-50 dark:hover:bg-stone-800/50',
+                      p.untranslatedSourceElementIds.length > 0 && 'border-b-2 border-b-rose-400',
+                    )}
+                  >
+                    {p.pageNumber}
+                  </button>
+                ))}
+              </div>
+
+              {mode === 'compare' ? (
+                <div className='grid grid-cols-1 gap-3 sm:grid-cols-2'>
+                  <PageWithText
+                    chapterId={chapter.id}
+                    page={page}
+                    boxes={sourceBoxes(page)}
+                    caption={sourceName}
+                  />
+                  <PageWithText
+                    chapterId={chapter.id}
+                    page={page}
+                    boxes={targetBoxes(page)}
+                    caption={targetName}
+                  />
+                </div>
+              ) : (
+                <div className='overflow-x-auto'>
+                  <table className='w-full min-w-[480px] text-left text-xs'>
+                    <thead>
+                      <tr className='border-b border-stone-200 dark:border-stone-800 text-xs text-stone-500 dark:text-stone-400'>
+                        <th className='p-2 font-medium'>
+                          {t('production.translationsTab.bubble', 'Bóng')}
+                        </th>
+                        <th className='p-2 font-medium'>{sourceName}</th>
+                        <th className='p-2 font-medium'>{targetName}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {page.sourceElements.map((src, idx) => {
+                        const translated = page.elements.find(
+                          (el) => el.sourceElementId === src.elementId,
+                        );
+                        return (
+                          <tr
+                            key={src.elementId}
+                            className='border-b border-stone-100 dark:border-stone-800 align-top'
+                          >
+                            <td className='p-2 text-xs text-stone-500 dark:text-stone-400'>
+                              {idx + 1}
+                            </td>
+                            <td className='p-2 text-stone-800 dark:text-stone-200'>
+                              {src.text || (
+                                <span className='text-stone-400 dark:text-stone-500'>—</span>
+                              )}
+                            </td>
+                            <td className='p-2'>
+                              {translated?.text ? (
+                                <span className='text-stone-900 dark:text-stone-100'>
+                                  {translated.text}
+                                </span>
+                              ) : (
+                                <span className='text-xs text-stone-400 dark:text-stone-500'>
+                                  {t('production.translationsTab.notEdited', '— chưa sửa')}
+                                </span>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+              <p className='text-xs text-stone-500 dark:text-stone-400'>
+                {t(
+                  'production.translationsTab.lockedNote',
+                  'Tranh và bố cục đã khoá từ bản gốc — chỉ duyệt chữ trong bóng thoại.',
+                )}
+              </p>
+            </>
+          )}
+        </section>
+
+        <aside className='space-y-3 rounded-xl border border-stone-200/80 dark:border-stone-800 bg-white dark:bg-stone-900 p-4 lg:sticky lg:top-3'>
+          <div className='flex items-center justify-between gap-2'>
+            <div className='flex items-center gap-1.5'>
+              <span
+                className={cn(
+                  'h-2.5 w-2.5 rounded-sm',
+                  getLangToken(selected.languageCode).colorClass,
+                )}
+              />
+              <h3 className='text-sm font-bold text-stone-900 dark:text-stone-100'>{targetName}</h3>
+            </div>
+            <span
+              className={cn(
+                'rounded-full border px-2 py-0.5 text-xs font-medium',
+                statusToken(selected).className,
+              )}
+            >
+              {statusToken(selected).label}
+            </span>
+          </div>
+
+          {(selected.translatorName || selected.assigneeName) && (
+            <div className='flex items-center justify-between text-xs text-stone-600 dark:text-stone-400'>
+              <span className='text-stone-500 dark:text-stone-400'>
+                {t('production.translationsTab.lettererLabel', 'Sửa chữ')}
+              </span>
+              <span className='font-medium text-stone-800 dark:text-stone-200'>
+                {selected.translatorName || selected.assigneeName}
+              </span>
+            </div>
+          )}
+
+          {bubbleStats.total > 0 && (
+            <div className='space-y-1.5'>
+              <div className='flex items-center justify-between text-xs text-stone-600 dark:text-stone-400'>
+                <span className='text-stone-500 dark:text-stone-400'>
+                  {t('production.translationsTab.bubblesLabel', 'Bóng thoại')}
+                </span>
+                <span className='font-bold text-stone-800 dark:text-stone-200'>
+                  {bubbleStats.done}/{bubbleStats.total}
+                </span>
+              </div>
+              <div className='h-2 w-full overflow-hidden rounded bg-stone-100 dark:bg-stone-800'>
+                <div
+                  className='h-full bg-emerald-500 transition-all'
+                  style={{ width: `${(bubbleStats.done / bubbleStats.total) * 100}%` }}
+                />
+              </div>
+            </div>
+          )}
+
+          {selected.lastReviewComment && selected.status === 'Draft' && (
+            <div className='rounded-md border-l-4 border-rose-400 bg-rose-50 dark:bg-rose-950/30 p-2.5 text-xs text-rose-800 dark:text-rose-300'>
+              <p className='font-semibold'>
+                {t('production.translationsTab.previousComment', 'Ghi chú sửa lần trước:')}
+              </p>
+              <p className='mt-0.5'>{selected.lastReviewComment}</p>
+            </div>
+          )}
+
+          {actionError && (
+            <p className='text-xs text-rose-600 dark:text-rose-400' role='alert'>
+              {actionError}
+            </p>
+          )}
+
+          {selected.status === 'InReview' && isEditor ? (
+            <div className='space-y-2.5 pt-2 border-t border-stone-200/80 dark:border-stone-800'>
+              <Button
+                variant='success'
+                className='w-full'
+                disabled={busy}
+                onClick={() => void decide('Approve')}
+              >
+                {t('production.translationsTab.approve', 'Duyệt bản dịch')}
+              </Button>
+              <details className='text-xs group'>
+                <summary className='cursor-pointer font-semibold text-rose-700 dark:text-rose-400 hover:text-rose-800 dark:hover:text-rose-300'>
+                  {t('production.translationsTab.requestFix', 'Yêu cầu sửa chữ…')}
+                </summary>
+                <div className='mt-2 space-y-2'>
+                  <textarea
+                    value={rejectComment}
+                    onChange={(e) => {
+                      setRejectComment(e.target.value);
+                      setRejectError(null);
+                    }}
+                    rows={3}
+                    placeholder={t(
+                      'production.translationsTab.commentPlaceholder',
+                      'Bóng nào, sửa gì?',
+                    )}
+                    className='w-full rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 p-2 text-xs text-stone-800 dark:text-stone-200 focus:border-orange-500 focus:outline-none'
+                  />
+                  {rejectError && (
+                    <p className='text-xs text-rose-600 dark:text-rose-400' role='alert'>
+                      {rejectError}
+                    </p>
+                  )}
+                  <Button
+                    size='sm'
+                    variant='danger'
+                    className='w-full'
+                    disabled={busy}
+                    onClick={() => void decide('RequestChange')}
+                  >
+                    {t('production.translationsTab.sendFix', 'Gửi yêu cầu sửa')}
+                  </Button>
+                </div>
+              </details>
+            </div>
+          ) : (
+            <div className='pt-2 border-t border-stone-100 dark:border-stone-800 text-xs text-stone-500 dark:text-stone-400'>
+              {statusToken(selected).label}
+            </div>
+          )}
+        </aside>
+      </div>
+    </div>
+  );
+};

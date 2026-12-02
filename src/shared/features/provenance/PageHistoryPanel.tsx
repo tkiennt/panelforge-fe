@@ -14,6 +14,7 @@ import { Alert } from '@/shared/ui';
 interface PageHistoryPanelProps {
   chapterId: string;
   viewerRole?: string | null;
+  initialPageId?: string | null;
 }
 
 const CHANGE_STYLE: Record<string, string> = {
@@ -26,7 +27,11 @@ const CHANGE_STYLE: Record<string, string> = {
  * CF4 4.3 (UC-18, US-12): lịch sử canvas từng trang. Xem các event (mới nhất trước), so sánh một version với hiện tại theo
  * elementId, và khôi phục (Producer/Artist) bằng event mới — không xoá lịch sử. Gửi expectedPageVersion; 409 thì nạp lại.
  */
-export const PageHistoryPanel: React.FC<PageHistoryPanelProps> = ({ chapterId, viewerRole }) => {
+export const PageHistoryPanel: React.FC<PageHistoryPanelProps> = ({
+  chapterId,
+  viewerRole,
+  initialPageId,
+}) => {
   const { t } = useTranslation('features');
   const confirm = useConfirm();
   const canRestore = canRestorePage(viewerRole);
@@ -44,12 +49,16 @@ export const PageHistoryPanel: React.FC<PageHistoryPanelProps> = ({ chapterId, v
       if (!alive) return;
       const sorted = [...list].sort((a, b) => a.pageNumber - b.pageNumber);
       setPages(sorted);
-      setPageId(sorted[0]?.id ?? '');
+      if (initialPageId && sorted.some((p) => p.id === initialPageId)) {
+        setPageId(initialPageId);
+      } else {
+        setPageId(sorted[0]?.id ?? '');
+      }
     });
     return () => {
       alive = false;
     };
-  }, [chapterId]);
+  }, [chapterId, initialPageId]);
 
   const loadHistory = useCallback(async (id: string) => {
     setHistory(null);
@@ -188,11 +197,11 @@ export const PageHistoryPanel: React.FC<PageHistoryPanelProps> = ({ chapterId, v
               {compare.elements.map((d) => (
                 <li key={d.elementId} className='flex items-center gap-2'>
                   <span
-                    className={`px-1.5 py-0.5 rounded-full border text-[10px] font-semibold ${CHANGE_STYLE[d.change]}`}
+                    className={`px-1.5 py-0.5 rounded-full border text-xs font-semibold ${CHANGE_STYLE[d.change]}`}
                   >
                     {t(`provenance.pageHistory.change.${d.change}`)}
                   </span>
-                  <span className='font-mono text-[11px]'>{d.elementType}</span>
+                  <span className='font-mono text-xs'>{d.elementType}</span>
                   <span className='text-[#737373]'>{d.elementId.slice(0, 8)}</span>
                   {d.changedFields.length > 0 && (
                     <span className='text-[#555555]'>({d.changedFields.join(', ')})</span>
@@ -221,7 +230,7 @@ export const PageHistoryPanel: React.FC<PageHistoryPanelProps> = ({ chapterId, v
               <span className='font-mono font-bold text-[#171717] w-10 shrink-0'>v{h.version}</span>
               <div className='flex-1 min-w-0'>
                 <div className='text-[#171717] truncate'>{h.summary}</div>
-                <div className='text-[11px] text-[#737373]'>
+                <div className='text-xs text-[#737373]'>
                   {h.actorName || t('provenance.pageHistory.systemActor')} ·{' '}
                   {formatDateTime(h.occurredAtUtc)}
                 </div>

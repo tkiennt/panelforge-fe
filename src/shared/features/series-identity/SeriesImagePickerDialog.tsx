@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { translate, useTranslation } from '@/lib/i18n';
+import { useUploadLimit } from '@/hooks/useUploadLimit';
 import {
   AlertCircle,
   Check,
@@ -179,6 +180,7 @@ export const SeriesImagePickerDialog: React.FC<Props> = ({
   onApplied,
 }) => {
   const { t } = useTranslation('features');
+  const coverLimit = useUploadLimit('coverImage');
   const isAvatar = kind === 'avatar';
   const presets = isAvatar ? SERIES_AVATAR_PRESETS : SERIES_BANNER_PRESETS;
   const [choice, setChoice] = useState<Choice>(null);
@@ -227,9 +229,12 @@ export const SeriesImagePickerDialog: React.FC<Props> = ({
       setFileError(t('seriesIdentity.invalidFileType'));
       return;
     }
-    if (file.size > SERIES_IMAGE_RULES.maxBytes) {
+    if (file.size > coverLimit.maxBytes) {
       setFileError(
-        t('seriesIdentity.fileTooLarge', { size: (file.size / 1024 / 1024).toFixed(1) }),
+        t('seriesIdentity.fileTooLarge', {
+          size: (file.size / 1024 / 1024).toFixed(1),
+          max: coverLimit.maxMb,
+        }),
       );
       return;
     }
@@ -406,7 +411,7 @@ export const SeriesImagePickerDialog: React.FC<Props> = ({
               transformOrigin: 'center center',
             }}
           />
-          <div className='absolute bottom-1.5 left-1/2 -translate-x-1/2 pointer-events-none bg-black/60 text-white text-[10px] font-medium px-2 py-0.5 rounded-full backdrop-blur-xs whitespace-nowrap shadow-xs'>
+          <div className='absolute bottom-1.5 left-1/2 -translate-x-1/2 pointer-events-none bg-black/60 text-white text-xs font-medium px-2 py-0.5 rounded-full backdrop-blur-xs whitespace-nowrap shadow-xs'>
             {t('seriesIdentity.dragToCenterHint')}
           </div>
         </div>
@@ -444,7 +449,7 @@ export const SeriesImagePickerDialog: React.FC<Props> = ({
             </h2>
             <p className='text-xs text-[#57534E] mt-0.5'>
               {isAvatar ? t('seriesIdentity.avatarRuleHint') : t('seriesIdentity.bannerRuleHint')} ·{' '}
-              {SERIES_IMAGE_RULES.label}. {t('seriesIdentity.applyHint')}
+              {SERIES_IMAGE_RULES.label(coverLimit.maxMb)}. {t('seriesIdentity.applyHint')}
             </p>
           </div>
           <button
@@ -502,7 +507,7 @@ export const SeriesImagePickerDialog: React.FC<Props> = ({
                 </div>
 
                 {fitMode === 'contain' ? (
-                  <p className='text-[11px] text-[#78716C] leading-relaxed'>
+                  <p className='text-xs text-[#78716C] leading-relaxed'>
                     {t('seriesIdentity.fitContainDesc')}
                   </p>
                 ) : (
@@ -539,13 +544,13 @@ export const SeriesImagePickerDialog: React.FC<Props> = ({
                       >
                         <ZoomIn className='w-3.5 h-3.5' />
                       </button>
-                      <span className='w-9 text-right font-mono text-[11px] font-semibold text-[#44403C]'>
+                      <span className='w-9 text-right font-mono text-xs font-semibold text-[#44403C]'>
                         {Math.round(zoom * 100)}%
                       </span>
                     </div>
 
                     <div className='flex items-center gap-2'>
-                      <span className='text-[11px] text-[#78716C]'>
+                      <span className='text-xs text-[#78716C]'>
                         {t('seriesIdentity.dragPanHint')}
                       </span>
                       {(zoom > 1 || pan.x !== 0 || pan.y !== 0) && (

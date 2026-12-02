@@ -281,6 +281,8 @@
     "lastDecisionLabel": "Nhận xét lần duyệt gần nhất",
     "reopenReasonPrefix": "Producer mở lại:",
     "attemptBadge": "Lần nộp #{count}",
+    "autoAssignedBadge": "Tự động",
+    "assignedToYouChip": "Được phân cho bạn",
     "withdrawBtn": "Rút bài",
     "withdrawSuccessTitle": "Đã rút bài",
     "withdrawErrorTitle": "Không thể rút bài",
@@ -310,7 +312,21 @@
     "layoutLockedInkColor": "Chỉ công đoạn Pencil mới được sửa bố cục khung",
     "submitWholeLotCount": "Nộp cả lô ({count} ô)",
     "inputOutdatedBadge": "Đầu vào đã đổi",
+    "reworkRoundWarning": "Ô này đã qua {count} vòng trả sửa",
+    "reworkRoundBanner": "Vòng sửa {count}",
     "boardTitle": "Lưới Giao Việc",
+    "filterAll": "Tất cả",
+    "filterMine": "Của tôi",
+    "automationChip": {
+      "on": "⚡ Tự động: Bật",
+      "off": "⚡ Tự động: Tắt",
+      "tooltipR1Keep": "R1: Tự giao công đoạn kế (giữ người làm trang)",
+      "tooltipR1Balance": "R1: Tự giao công đoạn kế (cân tải)",
+      "tooltipR2": "R2: Gợi ý người duyệt",
+      "tooltipR3LeadOnly": "R3: Nhắc trước {leadHours} giờ",
+      "tooltipR3WithEscalation": "R3: Nhắc trước {leadHours} giờ, báo trễ sau {escalationHours} giờ",
+      "tooltipOffPrefix": "Chưa bật tự giao & gợi ý duyệt"
+    },
     "assignedLotsTitle": "Lô công việc đã giao ({count} lô)",
     "noPagesTitle": "Chương chưa có trang nào.",
     "noPagesDesc": "Trang được tạo khi Writer chia trang trong Kịch bản; lưu xong lưới tự thêm ô cho từng trang (Pencil, Ink, Letter…).",
@@ -342,7 +358,7 @@
       "dueDateAriaLabel": "Hạn hoàn thành cho {stage} ({scope})",
       "briefLabel": "Ghi chú (Brief)",
       "briefAriaLabel": "Ghi chú (Brief) cho {stage} ({scope})",
-      "briefPlaceholder": "Hướng dẫn ngắn cho lô việc (tuỳ chọn)...",
+      "briefPlaceholder": "Hướng dẫn ngắn cho lcông việc (tuỳ chọn)...",
       "pastDueWarning": "Hạn đề xuất đã qua — bạn có thể chỉnh lại ngày.",
       "assigneeSelectLabel": "Người nhận cho {stage} ({scope})",
       "removeLotBtn": "Bỏ lô",
@@ -388,6 +404,7 @@
     "submitErrorFallback": "Không thể nộp ô công việc.",
     "approveSuccessTitle": "Đã duyệt ô việc",
     "approveSuccessDesc": "Ô công việc đã chuyển sang trạng thái Đã duyệt (Approved).",
+    "approveBatchSuccessDesc": "Đã duyệt {count} ô công việc.",
     "approveErrorTitle": "Lỗi duyệt ô việc",
     "approveErrorFallback": "Không thể duyệt ô công việc.",
     "withdrawSuccessDesc": "Ô công việc đã chuyển về trạng thái Đang làm (InProgress).",
@@ -434,6 +451,7 @@
     "selectCellAria": "Chọn ô {stage}",
     "selectUnassignCellAria": "Chọn bỏ gán ô {stage}",
     "selectSubmitCellAria": "Chọn nộp ô {stage}",
+    "selectApproveCellAria": "Chọn duyệt ô {stage}",
     "prevStageChanged": "Công đoạn trước có thay đổi",
     "inputOutdatedTitle": "Đầu vào lỗi thời",
     "startCellTooltip": "Bắt đầu làm ô này",
@@ -451,7 +469,7 @@
     "requestChangesBtn": "Yêu cầu sửa",
     "releaseReviewTooltip": "Nhả khoá duyệt để trả ô về hàng đợi Chờ duyệt",
     "forceReleaseReviewTooltip": "Producer gỡ khoá duyệt đang giữ bởi Editor khác",
-    "reopenTooltip": "Mở lại ô đã duyệt (Producer)",
+    "reopenTooltip": "Mở lại ô đã duyệt (Editor / Producer)",
     "reopenBtn": "Mở lại",
     "reassignOutdatedTooltip": "Đầu vào lỗi thời — cần xử lý Impact Review trước khi đổi người",
     "reassignTooltip": "Đổi người nhận cho ô chưa nộp (reassign: true)",
@@ -462,6 +480,19 @@
     "requestChangesPlaceholder": "Nhập nhận xét yêu cầu sửa (bắt buộc)...",
     "requestChangesAria": "Nhận xét yêu cầu sửa",
     "cancelBtn": "Huỷ",
+    "closeBtn": "Đóng",
+    "detailBtnTooltip": "Chi tiết công việc",
+    "inProgressCountBadge": "{count} đang làm",
+    "reviewCountBadge": "{count} chờ duyệt",
+    "unassignedCountBadge": "{count} chưa giao",
+    "collapseLots": "Thu gọn",
+    "expandLots": "Mở rộng",
+    "drawerStageLabel": "Công đoạn",
+    "drawerAssigneeLabel": "Người phụ trách",
+    "drawerDueDateLabel": "Hạn hoàn thành",
+    "drawerLotBriefLabel": "Ghi chú lô",
+    "drawerActionsLabel": "Thao tác",
+    "openCellDetailAria": "Xem chi tiết {stage} ({status})",
     "sendingBtn": "Đang gửi...",
     "confirmReturnBtn": "Xác nhận trả về",
     "historyTitle": "Lịch sử nộp bài",
@@ -503,6 +534,7 @@
     "disabledStageNote": "Đang ẩn {count} ô thuộc công đoạn đã tắt",
     "unassignBatchBtn": "Bỏ gán {count} ô đã chọn",
     "submitBatchBtn": "Nộp {count} ô đã chọn",
+    "approveBatchBtn": "Duyệt ({count} ô)",
     "generateBtn": "Sinh / Đồng bộ ô việc",
     "reloadBtn": "Tải lại",
     "assignLotHeader": "Giao lô cho {count} ô đang chọn",
@@ -511,7 +543,7 @@
     "selectMembersHint": "Chọn 1 hoặc nhiều thành viên (chọn nhiều người để tự động chia đều số ô):",
     "noEligibleMembers": "Không có thành viên Active khớp vai trò {role}.",
     "assignToMemberAria": "Giao cho {name}",
-    "lotBriefLabel": "Yêu cầu lô việc (Brief)",
+    "lotBriefLabel": "Yêu cầu lcông việc (Brief)",
     "lotBriefPlaceholder": "Ghi chú hướng dẫn cho lô công việc này...",
     "lotDueDateLabel": "Hạn hoàn thành (Due Date)",
     "dryRunBanner": "✓ Kiểm tra hợp lệ: sẵn sàng giao {taskCount} ô vào {lotCount} lô.",
@@ -535,7 +567,13 @@
     "trackBadge": "Nhánh {track}",
     "selectColumnBtn": "Chọn cột ({count} ô trống)",
     "pageRowLabel": "Trang {number}",
-    "chapterScopeCell": "Theo chương"
+    "chapterScopeCell": "Theo chương",
+    "latestPreviewTitle": "Bài nộp mới nhất (lần #{count})",
+    "latestPreviewTitleShort": "Bài nộp mới nhất",
+    "latestPreviewLoading": "Đang dựng ảnh xem trước…",
+    "latestPreviewEmpty": "Bài nộp này chưa có ảnh để xem trước.",
+    "latestPreviewOpenAria": "Mở ảnh bài nộp mới nhất toàn màn hình",
+    "latestPreviewPageCount": "{count} trang"
   },
   "boardColumns": {
     "Assigned": {
@@ -738,6 +776,7 @@
     "backToMatrix": "Quay lại Ma trận trang",
     "shonenFormat": "Quy chuẩn Shonen",
     "subtabs": {
+      "navigationLabel": "Luồng sản xuất chương",
       "progress": "Ma trận trang",
       "chapters": "Tổng quan chương",
       "crew": "Quản lý Ê-kíp",
@@ -819,10 +858,10 @@
       "kpiReadiness": "Không trễ hạn",
       "kpiReadinessSub": "{ready}/{total} thành viên",
       "kpiReadinessNote": "{count} thành viên có việc trễ hạn",
-      "kpiWorkload": "Việc đang mở",
+      "kpiWorkload": "Việc đang mở (mọi chương)",
       "kpiWorkloadSub": "trung bình {avg} việc/người",
-      "kpiWeeklyTasks": "Nhiệm vụ hoàn tất",
-      "kpiWeeklyTasksDeadline": "Hạn Ch.{chapter}: {date}",
+      "kpiWeeklyTasks": "Lượt giao việc hoàn tất (mọi chương)",
+      "kpiWeeklyTasksDeadline": "Tổng hợp toàn bộ truyện · Hạn Ch.{chapter}: {date}",
       "rosterTitle": "Bảng phân bổ nhân sự Chapter {chapter}",
       "rosterCount": "{count} Thành viên",
       "filterAllRoles": "Tất cả vai trò",
@@ -850,7 +889,7 @@
       "loadDetail": "{done}/{total} việc"
     },
     "chapterStatus": {
-      "PreProduction": "Tiền kỳ (viết kịch bản)",
+      "PreProduction": "Tiền sản xuất",
       "InProduction": "Đang sản xuất",
       "ChapterApproved": "Đã nghiệm thu (Gate 3)",
       "Approved": "Đã duyệt hoàn tất",
@@ -863,13 +902,36 @@
     "draftTitle": "Bản thảo",
     "selectChapter": "Chọn chương",
     "chapterSelectLabel": "Chương:",
-    "loadingChapters": "Đang nạp danh sách chương..."
+    "loadingChapters": "Đang nạp danh sách chương...",
+    "header": {
+      "scriptLocked": "Kịch bản: Đã khóa",
+      "scriptInReview": "Kịch bản: Đã gửi duyệt",
+      "scriptDraft": "Kịch bản: Bản nháp",
+      "scriptLockedTitle": "Kịch bản đã khóa cho sản xuất",
+      "scriptInReviewTitle": "Kịch bản đã gửi duyệt, chưa khóa sản xuất",
+      "scriptDraftTitle": "Kịch bản đang mở chỉnh sửa",
+      "deadline": "Hạn: {date}",
+      "seriesScopeBadge": "Cấp bộ truyện",
+      "scriptVersionBadge": "Kịch bản v{version}"
+    },
+    "snapshot": {
+      "scriptLabel": "Kịch bản:",
+      "bibleLabel": "Tài liệu chương:",
+      "progressLabel": "Tiến độ:",
+      "progressBarLabel": "Tiến độ sản xuất",
+      "completedPages": "{completed}/{total} trang"
+    }
   },
   "revenueView": {
     "title": "Doanh thu & Thống kê độc giả",
     "subtitle": "Lượt đọc lấy từ cổng đọc của PanelForge. Doanh thu hiển thị — khi chưa có dữ liệu thanh toán.",
+    "paymentNotConnected": "Chưa kết nối dữ liệu thanh toán",
+    "noDataYet": "Chưa có dữ liệu",
+    "unpublished": "Chưa xuất bản",
+    "filterChapterAll": "Tất cả chương",
+    "filterStatusAll": "Tất cả trạng thái",
     "totalRevenue": "Tổng doanh thu kỳ",
-    "printRevenue": "Doanh thu bản in (Tankōbon)",
+    "printRevenue": "Doanh thu bản in (bản in)",
     "digitalRevenue": "Doanh thu đọc số & bản quyền",
     "globalReads": "Lượt đọc trực tuyến toàn cầu",
     "chapterAnalysis": "Bảng phân tích doanh thu & lượt đọc theo từng chương",
@@ -888,6 +950,17 @@
     "chapterCount": "{count} chương",
     "emptyChapters": "Chưa có chương nào trong series.",
     "chapterMeta": "Chương {number} • {status}",
-    "cumulativeTotalWithCount": "Tổng tích lũy {count} chương:"
+    "cumulativeTotalWithCount": "Tổng tích lũy {count} chương:",
+    "thUniqueReaders": "Người đọc"
+  },
+  "lettering": {
+    "keepOut": {
+      "title": "Vẽ vùng cấm chữ trên tranh (tránh mặt/tay nhân vật)",
+      "button": "Vùng cấm",
+      "reload": "Tải lại"
+    }
+  },
+  "workspace": {
+    "backToOverviewStart": "Về Tổng quan để Bắt đầu SX"
   }
 }

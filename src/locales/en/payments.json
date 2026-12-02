@@ -7,6 +7,10 @@
   "kpi": {
     "totalRevenue": "Total Revenue",
     "totalRevenueSub": "Approved and reconciled revenue",
+    "unlockRevenue": "Unlock Revenue",
+    "unlockRevenueSub": "Total revenue from chapter edition unlocks",
+    "totalTopups": "Wallet Top-ups",
+    "totalTopupsSub": "Reader wallet deposits (excluded from edition revenue)",
     "pendingCount": "Pending Approval",
     "pendingCountSub": "Readers scanned VietQR, awaiting review",
     "pendingNone": "No transactions are waiting",
@@ -26,12 +30,18 @@
   "type": {
     "chapterUnlock": "Chapter unlock",
     "topup": "Wallet top-up",
-    "vipSubscription": "VIP pass"
+    "vipSubscription": "VIP pass (discontinued)",
+    "refund": "Refund",
+    "studioPackage": "Studio package",
+    "studioResources": "Studio resource pack"
   },
   "detail": {
     "topup": "Wallet balance top-up",
-    "vipSubscription": "VIP subscription",
-    "chapterUnknown": "Chapter unlock (unknown chapter)"
+    "vipSubscription": "VIP subscription (discontinued)",
+    "chapterUnknown": "Chapter unlock (unknown chapter)",
+    "refund": "Refund to wallet",
+    "studioPackage": "Studio package paid from wallet",
+    "studioResources": "Extra storage / AI tokens paid from wallet"
   },
   "actions": {
     "approve": "Confirm received",
@@ -90,7 +100,7 @@
   "bank": {
     "notConfigured": "Payout account not configured",
     "modalTitle": "VietQR Payout Bank Account",
-    "modalSubtitle": "Mobile readers scanning the VietQR code transfer directly to this account.",
+    "modalSubtitle": "The platform bank account. Every wallet top-up and chapter unlock paid by VietQR, for every studio, goes into this account.",
     "bankLabel": "Bank",
     "accountNoLabel": "Account number",
     "accountNoInvalid": "Account number must be 6–19 digits.",
@@ -99,7 +109,16 @@
     "previewTitle": "VietQR preview",
     "previewEmpty": "Enter an account number to generate",
     "previewSample": "Sample: {amount} · note {code}",
-    "save": "Save VietQR settings"
+    "save": "Save VietQR settings",
+    "usingDefault": "No platform account saved yet: VietQR codes use the server default account (SePay:DefaultBank). Save the real account linked to SePay.",
+    "twoFactorLabel": "2FA code",
+    "twoFactorHint": "Enter the 6-digit code from your Authenticator app or a recovery code. The Publisher account must have 2FA turned on to change the payout account.",
+    "historyTitle": "Payout account history",
+    "historyCurrent": "In use",
+    "historyChangedBy": "{name} · {date}",
+    "scopePlatform": "Transactions across the platform, including wallet top-ups and chapter unlocks for every studio.",
+    "scopeWorkspace": "Chapter unlock transactions for this studio. Wallet top-ups are listed on the platform transactions page.",
+    "platformPayments": "Payout account & transactions"
   },
   "toast": {
     "loadErrorTitle": "Failed to load data",
@@ -127,8 +146,8 @@
     "notConfigured": "Not priced"
   },
   "readerStats": {
-    "title": "Series readership",
-    "subtitle": "Reads and distinct readers per series and chapter of this Studio. Revenue is managed by the Publisher.",
+    "title": "Readers & revenue (360°)",
+    "subtitle": "Views, unique readers, completion rate, reading time, platform, ratings and unlock revenue (VND) by series, chapter and language edition.",
     "totalViews": "Total reads",
     "uniqueReaders": "Readers",
     "series": "Series",
@@ -138,7 +157,28 @@
     "empty": "This Studio has no series yet.",
     "loadError": "Could not load reader stats.",
     "chapterLabel": "Chapter {number}",
-    "noWorkspace": "No Studio Workspace selected."
+    "noWorkspace": "No Studio Workspace selected.",
+    "languageFilter": "Edition",
+    "allLanguages": "All languages",
+    "completion": "Completion rate",
+    "completionHint": "{completed}/{sessions} sessions reached the last page",
+    "avgTime": "Avg. reading time",
+    "durationMinSec": "{m} min {s} s",
+    "durationSec": "{s} s",
+    "platform": "Web · Mobile",
+    "platformHint": "{web} web sessions, {mobile} mobile sessions",
+    "mobileShare": "Mobile",
+    "rating": "Rating",
+    "ratingHint": "{count} series ratings",
+    "revenue": "Revenue",
+    "unlocksHint": "{count} unlocks",
+    "rpm": "RPM",
+    "rpmHint": "Revenue per 1,000 views",
+    "noSessions": "No reading sessions reported behaviour data in this period, so completion, reading time and platform are empty.",
+    "byLanguage": "By language edition",
+    "language": "Language",
+    "viewShare": "Share of views",
+    "ratingNote": "Series rows show series ratings; chapter rows show that chapter's own rating. Ratings are not filtered by period."
   },
   "revenue": {
     "title": "Revenue by series",
@@ -188,7 +228,8 @@
     "empty": "This series has no chapters yet.",
     "loadError": "Could not load the series dashboard.",
     "transactions": "Transactions & VietQR",
-    "previewPages": "Preview pages"
+    "previewPages": "Preview pages",
+    "readerDashboard": "Reader dashboard 360°"
   },
   "manage": {
     "sidebarGeneral": "General",
@@ -233,5 +274,30 @@
     "publish": "Publish {lang} edition",
     "publishBlocked": "Set pricing before publishing.",
     "publishWithChapterHint": "The original edition is released with the chapter: use \"Publish chapter\" on the Publisher desk so it appears in the Catalog."
+  },
+  "charts": {
+    "viewsBySeries": "Reads by series",
+    "viewsByChapter": "Reads by chapter",
+    "viewsByChapterOf": "Reads by chapter · {title}",
+    "revenueBySeries": "Revenue by series",
+    "revenueByChapter": "Revenue by chapter",
+    "rpmByChapter": "Revenue per 1,000 reads (RPM)",
+    "viewsByLanguage": "Reads by language edition",
+    "other": "Other",
+    "topNote": "Top {count} series; the rest are grouped into \"Other\". Full numbers are in the table below.",
+    "ariaLabel": "Bar chart: {title}",
+    "chapterTick": "Ch.{number}",
+    "viewsOverTime": "Reads over time",
+    "revenueOverTime": "Revenue over time",
+    "period": "Time range",
+    "preset": {
+      "7d": "7 days",
+      "30d": "30 days",
+      "90d": "90 days",
+      "12m": "12 months"
+    },
+    "trendEmpty": "No data in this time range yet.",
+    "trendLoadError": "Could not load the trend data.",
+    "lineAriaLabel": "Line chart: {title}"
   }
 }

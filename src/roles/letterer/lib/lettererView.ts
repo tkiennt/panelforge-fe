@@ -191,9 +191,9 @@ export function snapBox(
   };
 }
 
-/** Bước dời bằng phím mũi tên: 1px, giữ Shift = 10px. */
-export function nudgeDelta(key: string, shift: boolean): Point | null {
-  const step = shift ? 10 : 1;
+/** Bước dời bằng phím mũi tên: `baseStep` px (mặc định 1), giữ Shift = 10px. */
+export function nudgeDelta(key: string, shift: boolean, baseStep = 1): Point | null {
+  const step = shift ? 10 : baseStep;
   switch (key) {
     case 'ArrowLeft':
       return { x: -step, y: 0 };

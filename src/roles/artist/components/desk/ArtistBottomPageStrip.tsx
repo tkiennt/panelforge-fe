@@ -1,6 +1,7 @@
 import React from 'react';
 import { useTranslation } from '@/lib/i18n';
 import {
+  BookOpen,
   LayoutGrid,
   Maximize2,
   Minimize2,
@@ -28,6 +29,10 @@ export interface ArtistBottomPageStripProps {
   isFullscreen?: boolean;
   onToggleFullscreen?: () => void;
   canEdit?: boolean;
+  onOpenReader?: () => void;
+  dirtyPageIds?: ReadonlySet<string>;
+  expectedPanelCounts?: Record<number, number>;
+  panelCountsByPageId?: Record<string, number>;
 }
 
 /**
@@ -50,6 +55,10 @@ export const ArtistBottomPageStrip: React.FC<ArtistBottomPageStripProps> = ({
   isFullscreen,
   onToggleFullscreen,
   canEdit = true,
+  onOpenReader,
+  dirtyPageIds,
+  expectedPanelCounts,
+  panelCountsByPageId,
 }) => {
   const { t } = useTranslation('artist');
   const selectedIndex = pages.findIndex((p) => p.id === selectedPageId);
@@ -70,6 +79,9 @@ export const ArtistBottomPageStrip: React.FC<ArtistBottomPageStripProps> = ({
           <>
             {pages.map((page, index) => {
               const isSelected = page.id === selectedPageId;
+              const expectedCount = expectedPanelCounts?.[page.pageNumber];
+              const actualCount = panelCountsByPageId?.[page.id] ?? 0;
+              const hasPanelMismatch = expectedCount !== undefined && actualCount !== expectedCount;
               return (
                 <div
                   key={page.id || index}
@@ -87,7 +99,7 @@ export const ArtistBottomPageStrip: React.FC<ArtistBottomPageStripProps> = ({
                         onSelectPage(page);
                       }
                     }}
-                    className={`relative w-7 h-8 rounded-sm cursor-pointer transition-colors flex items-center justify-center text-[10px] ${
+                    className={`relative w-7 h-8 rounded-sm cursor-pointer transition-colors flex items-center justify-center text-xs ${
                       isSelected
                         ? 'bg-orange-50 border-2 border-[#EA580C] font-bold text-[#EA580C]'
                         : 'bg-[#FAF9F5] border border-[#E7E5E4] text-stone-400 group-hover:border-stone-400 group-hover:text-stone-700'
@@ -95,6 +107,25 @@ export const ArtistBottomPageStrip: React.FC<ArtistBottomPageStripProps> = ({
                     aria-label={t('bottomPageStrip.pageAria', { pageNumber: page.pageNumber })}
                   >
                     <span>{page.pageNumber}</span>
+                    {dirtyPageIds?.has(page.id) && (
+                      <span
+                        aria-label={t('bottomPageStrip.unsavedChanges')}
+                        className='absolute -left-1 -top-1 h-2 w-2 rounded-full border border-white bg-orange-500'
+                      />
+                    )}
+                    {hasPanelMismatch && (
+                      <span
+                        data-testid={`panel-mismatch-badge-${page.pageNumber}`}
+                        title={t('bottomPageStrip.panelMismatchTitle', {
+                          page: page.pageNumber,
+                          actual: actualCount,
+                          expected: expectedCount,
+                        })}
+                        className='absolute -bottom-1 -right-1 px-1 rounded text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-300 leading-none shadow-xs'
+                      >
+                        {actualCount}/{expectedCount}
+                      </span>
+                    )}
 
                     {/* Nút tác vụ nhanh khi hover (Xóa / Nhân bản) */}
                     {canEdit && (
@@ -130,7 +161,7 @@ export const ArtistBottomPageStrip: React.FC<ArtistBottomPageStripProps> = ({
                   </div>
 
                   <span
-                    className={`text-[10px] leading-tight whitespace-nowrap transition-colors ${
+                    className={`text-xs leading-tight whitespace-nowrap transition-colors ${
                       isSelected
                         ? 'font-semibold text-[#EA580C]'
                         : 'text-stone-600 group-hover:text-stone-900'
@@ -154,7 +185,7 @@ export const ArtistBottomPageStrip: React.FC<ArtistBottomPageStripProps> = ({
                 <div className='w-7 h-8 rounded-sm border border-dashed border-stone-300 group-hover:border-[#EA580C] group-hover:bg-orange-50/50 text-stone-400 group-hover:text-[#EA580C] flex items-center justify-center transition-colors'>
                   <Plus className='w-3.5 h-3.5' />
                 </div>
-                <span className='text-[10px] leading-tight text-stone-500 group-hover:text-[#EA580C] whitespace-nowrap'>
+                <span className='text-xs leading-tight text-stone-500 group-hover:text-[#EA580C] whitespace-nowrap'>
                   {t('bottomPageStrip.addPageShort')}
                 </span>
               </button>
@@ -180,56 +211,79 @@ export const ArtistBottomPageStrip: React.FC<ArtistBottomPageStripProps> = ({
       </div>
 
       {/* 2. ZOOM & FULLSCREEN CONTROLS (STITCH PILL) */}
-      <div
-        className='flex items-center gap-0.5 shrink-0 bg-[#FAF9F5] border border-[#E7E5E4] px-1.5 py-1 rounded text-xs text-stone-700'
-        data-testid='canva-bottom-bar'
-      >
-        <span className='sr-only' data-testid='canva-page-counter'>
-          {activePageNumber} / {totalPages || 1}
-        </span>
-
-        <button
-          type='button'
-          onClick={() => onZoomChange(Math.max(0.3, Math.round((zoomScale - 0.1) * 100) / 100))}
-          className='w-5 h-5 flex items-center justify-center rounded text-stone-700 hover:bg-white transition-colors font-bold text-xs cursor-pointer'
-          title={t('bottomPageStrip.zoomOutTitle')}
-          aria-label={t('bottomPageStrip.zoomOutTitle')}
-        >
-          −
-        </button>
-
-        <span className='font-mono text-[11px] font-semibold text-stone-800 px-1 min-w-[36px] text-center'>
-          {Math.round(zoomScale * 100)}%
-        </span>
-
-        <button
-          type='button'
-          onClick={() => onZoomChange(Math.min(2.0, Math.round((zoomScale + 0.1) * 100) / 100))}
-          className='w-5 h-5 flex items-center justify-center rounded text-stone-700 hover:bg-white transition-colors font-bold text-xs cursor-pointer'
-          title={t('bottomPageStrip.zoomInTitle')}
-          aria-label={t('bottomPageStrip.zoomInTitle')}
-        >
-          +
-        </button>
-
-        {onToggleFullscreen && (
-          <>
-            <span className='w-px h-3.5 bg-stone-300 mx-0.5' aria-hidden='true' />
-            <button
-              type='button'
-              onClick={onToggleFullscreen}
-              className='w-5 h-5 flex items-center justify-center rounded text-stone-700 hover:bg-white transition-colors cursor-pointer'
-              title={
-                isFullscreen ? t('bottomPageStrip.exitFullscreen') : t('bottomPageStrip.fullscreen')
-              }
-              aria-label={
-                isFullscreen ? t('bottomPageStrip.exitFullscreen') : t('bottomPageStrip.fullscreen')
-              }
-            >
-              {isFullscreen ? <Minimize2 className='w-3 h-3' /> : <Maximize2 className='w-3 h-3' />}
-            </button>
-          </>
+      <div className='flex items-center gap-2 shrink-0'>
+        {onOpenReader && (
+          <button
+            type='button'
+            onClick={onOpenReader}
+            data-testid='artist-bottom-strip-read-btn'
+            className='inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#FAF9F5] border border-[#E7E5E4] text-xs font-medium text-stone-700 hover:text-[#EA580C] hover:border-orange-300 transition-colors cursor-pointer shadow-2xs'
+            title={t('bottomPageStrip.readChapterTooltip', 'Đọc thử toàn bộ chương')}
+          >
+            <BookOpen className='w-3.5 h-3.5 text-orange-600' />
+            <span>{t('bottomPageStrip.readChapterLabel', 'Đọc demo')}</span>
+          </button>
         )}
+
+        <div
+          className='flex items-center gap-0.5 shrink-0 bg-[#FAF9F5] border border-[#E7E5E4] px-1.5 py-1 rounded text-xs text-stone-700'
+          data-testid='canva-bottom-bar'
+        >
+          <span className='sr-only' data-testid='canva-page-counter'>
+            {activePageNumber} / {totalPages || 1}
+          </span>
+
+          <button
+            type='button'
+            onClick={() => onZoomChange(Math.max(0.3, Math.round((zoomScale - 0.1) * 100) / 100))}
+            className='w-5 h-5 flex items-center justify-center rounded text-stone-700 hover:bg-white transition-colors font-bold text-xs cursor-pointer'
+            title={t('bottomPageStrip.zoomOutTitle')}
+            aria-label={t('bottomPageStrip.zoomOutTitle')}
+          >
+            −
+          </button>
+
+          <span className='font-mono text-xs font-semibold text-stone-800 px-1 min-w-[36px] text-center'>
+            {Math.round(zoomScale * 100)}%
+          </span>
+
+          <button
+            type='button'
+            onClick={() => onZoomChange(Math.min(4.0, Math.round((zoomScale + 0.1) * 100) / 100))}
+            className='w-5 h-5 flex items-center justify-center rounded text-stone-700 hover:bg-white transition-colors font-bold text-xs cursor-pointer'
+            title={t('bottomPageStrip.zoomInTitle')}
+            aria-label={t('bottomPageStrip.zoomInTitle')}
+          >
+            +
+          </button>
+
+          {onToggleFullscreen && (
+            <>
+              <span className='w-px h-3.5 bg-stone-300 mx-0.5' aria-hidden='true' />
+              <button
+                type='button'
+                onClick={onToggleFullscreen}
+                className='w-5 h-5 flex items-center justify-center rounded text-stone-700 hover:bg-white transition-colors cursor-pointer'
+                title={
+                  isFullscreen
+                    ? t('bottomPageStrip.exitFullscreen')
+                    : t('bottomPageStrip.fullscreen')
+                }
+                aria-label={
+                  isFullscreen
+                    ? t('bottomPageStrip.exitFullscreen')
+                    : t('bottomPageStrip.fullscreen')
+                }
+              >
+                {isFullscreen ? (
+                  <Minimize2 className='w-3 h-3' />
+                ) : (
+                  <Maximize2 className='w-3 h-3' />
+                )}
+              </button>
+            </>
+          )}
+        </div>
       </div>
     </footer>
   );

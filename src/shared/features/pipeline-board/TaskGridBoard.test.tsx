@@ -1,4 +1,5 @@
 import React from 'react';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { TaskGridBoard } from './TaskGridBoard';
@@ -7,7 +8,7 @@ import { workspaceService } from '@/services/workspace.service';
 import { chapterService } from '@/services/chapter.service';
 import { elementService } from '@/services/element.service';
 import { buildPageComposite } from '@/shared/utils/compositePageRenderer';
-import { parseStageTaskCanvasVersions, parseStageTaskPanelLayout } from '@/types';
+import { parseStageTaskCanvasVersions, parseStageTaskPanelLayout, type TaskGridDto } from '@/types';
 import { aiAgentsService, AiApiError } from '@/services/aiAgents.service';
 import { ConfirmProvider } from '@/shared/context/ConfirmContext';
 
@@ -24,6 +25,7 @@ vi.mock('@/services/assignment.service', () => ({
     openStageTaskReview: vi.fn(),
     releaseStageTaskReview: vi.fn(),
     approveStageTask: vi.fn(),
+    approveStageTasks: vi.fn(),
     requestStageTaskChanges: vi.fn(),
     getStageTaskSubmissions: vi.fn(),
     reopenStageTask: vi.fn(),
@@ -36,6 +38,7 @@ vi.mock('@/services/assignment.service', () => ({
 vi.mock('@/services/workspace.service', () => ({
   workspaceService: {
     getMembers: vi.fn(),
+    getAutomationSettings: vi.fn(),
   },
 }));
 
@@ -240,11 +243,12 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
       />,
     );
 
-    expect(await screen.findByText('1. Pencil')).toBeInTheDocument();
-    expect(screen.getByText('2. Ink')).toBeInTheDocument();
+    expect(await screen.findByText('1. Phác thảo')).toBeInTheDocument();
+    expect(screen.getByText('2. Đi nét')).toBeInTheDocument();
     expect(screen.getByText('Nhánh A')).toBeInTheDocument();
     expect(screen.getByText('Trang 1')).toBeInTheDocument();
     expect(screen.getByText('Trang 2')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('task-cell-stg-ink-page-1'));
     expect(screen.getByText('Đầu vào lỗi thời')).toBeInTheDocument();
   });
 
@@ -266,7 +270,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
       />,
     );
 
-    await screen.findByText('1. Pencil');
+    await screen.findByText('1. Phác thảo');
     fireEvent.click(screen.getByRole('button', { name: /Sinh \/ Đồng bộ ô việc/i }));
 
     await waitFor(() => {
@@ -294,8 +298,8 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
       />,
     );
 
-    await screen.findByText('1. Pencil');
-    fireEvent.click(screen.getByLabelText('Chọn ô Pencil'));
+    await screen.findByText('1. Phác thảo');
+    fireEvent.click(screen.getByLabelText('Chọn ô Phác thảo'));
     fireEvent.click(screen.getByLabelText('Giao cho Hoạ sĩ A'));
     fireEvent.click(screen.getByRole('button', { name: /Kiểm tra thử \(Dry Run\)/i }));
 
@@ -339,13 +343,15 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
       />,
     );
 
-    await screen.findByText('1. Pencil');
+    await screen.findByText('1. Phác thảo');
+    fireEvent.click(screen.getByTestId('task-cell-stg-pencil-page-2'));
     fireEvent.click(screen.getByRole('button', { name: 'Bắt đầu' }));
     await waitFor(() => {
       expect(assignmentService.startStageTask).toHaveBeenCalledWith('chap-1', 'task-p2-pencil');
     });
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Nộp' })[0]);
+    fireEvent.click(screen.getByTestId('task-cell-stg-ink-page-1'));
+    fireEvent.click(screen.getByRole('button', { name: 'Nộp' }));
     await waitFor(() => {
       expect(assignmentService.submitStageTasks).toHaveBeenCalledWith('chap-1', ['task-p1-ink']);
     });
@@ -361,7 +367,8 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
       />,
     );
 
-    fireEvent.click((await screen.findAllByRole('button', { name: 'Duyệt' }))[1]);
+    fireEvent.click(screen.getByTestId('task-cell-stg-ink-page-2'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Duyệt' }));
     await waitFor(() => {
       expect(assignmentService.approveStageTask).toHaveBeenCalledWith('chap-1', 'task-p2-ink');
     });
@@ -383,6 +390,8 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
       />,
     );
 
+    await screen.findByText('1. Phác thảo');
+    fireEvent.click(screen.getByTestId('task-cell-stg-ink-page-2'));
     const btn = await screen.findByRole('button', { name: /Yêu cầu sửa/i });
     fireEvent.click(btn);
 
@@ -394,7 +403,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
       expect(assignmentService.requestStageTaskChanges).toHaveBeenCalledWith(
         'chap-1',
         'task-p2-ink',
-        'Cần tỉa lại bóng đổ trang 2',
+        { comment: 'Cần tỉa lại bóng đổ trang 2' },
       );
     });
   });
@@ -435,10 +444,9 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
       />,
     );
 
-    await screen.findByText('1. Pencil');
-    const historyButtons = screen.getAllByRole('button', { name: /Lịch sử nộp/i });
-    // Ô cuối có Lịch sử nộp là task-p2-ink (Submitted)
-    fireEvent.click(historyButtons[historyButtons.length - 1]);
+    await screen.findByText('1. Phác thảo');
+    fireEvent.click(screen.getByTestId('task-cell-stg-ink-page-2'));
+    fireEvent.click(screen.getByRole('button', { name: /Lịch sử nộp/i }));
 
     await waitFor(() => {
       expect(assignmentService.getStageTaskSubmissions).toHaveBeenCalledWith(
@@ -475,6 +483,8 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
       />,
     );
 
+    await screen.findByText('1. Phác thảo');
+    fireEvent.click(screen.getByTestId('task-cell-stg-pencil-page-1'));
     const reopenBtn = await screen.findByRole('button', { name: /^Mở lại$/i });
     fireEvent.click(reopenBtn);
 
@@ -502,6 +512,8 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
       />,
     );
 
+    await screen.findByText('1. Phác thảo');
+    fireEvent.click(screen.getByTestId('task-cell-stg-ink-page-1'));
     const submitBtn = await screen.findByRole('button', { name: 'Nộp' });
     expect(submitBtn).toBeDisabled();
 
@@ -556,10 +568,9 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
       />,
     );
 
-    await screen.findByText('1. Pencil');
-    const unassignButtons = screen.getAllByRole('button', { name: /^Bỏ gán$/i });
-    // Ô đầu tiên có nút Bỏ gán theo thứ tự hàng Trang 1 -> Trang 2 là task-p1-ink (InProgress)
-    fireEvent.click(unassignButtons[0]);
+    await screen.findByText('1. Phác thảo');
+    fireEvent.click(screen.getByTestId('task-cell-stg-ink-page-1'));
+    fireEvent.click(screen.getByRole('button', { name: /^Bỏ gán$/i }));
 
     await waitFor(() => {
       expect(assignmentService.unassignStageTasks).toHaveBeenCalledWith('chap-1', ['task-p1-ink']);
@@ -615,7 +626,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
       />,
     );
 
-    await screen.findByText('1. Pencil');
+    await screen.findByText('1. Phác thảo');
     expect(screen.queryByText(/0\. Thumbnail/i)).not.toBeInTheDocument();
     expect(screen.getByTestId('disabled-stage-tasks-note')).toHaveTextContent(
       'Đang ẩn 1 ô thuộc công đoạn đã tắt',
@@ -691,9 +702,9 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
       />,
     );
 
-    await screen.findByText('1. Pencil');
-    const historyButtons = screen.getAllByRole('button', { name: /Lịch sử nộp/i });
-    fireEvent.click(historyButtons[historyButtons.length - 1]);
+    await screen.findByText('1. Phác thảo');
+    fireEvent.click(screen.getByTestId('task-cell-stg-ink-page-2'));
+    fireEvent.click(screen.getByRole('button', { name: /Lịch sử nộp/i }));
 
     expect(await screen.findByText('Kịch bản: v3')).toBeInTheDocument();
     expect(screen.getByText('Số panel lúc nộp: 2')).toBeInTheDocument();
@@ -739,7 +750,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
       />,
     );
 
-    await screen.findByText('1. Pencil');
+    await screen.findByText('1. Phác thảo');
     expect(screen.queryByTestId('grid-cell-task-p1-pencil')).not.toBeInTheDocument();
   });
 
@@ -778,12 +789,16 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
       />,
     );
 
-    await screen.findByText('1. Pencil');
+    await screen.findByText('1. Phác thảo');
 
     expect(
       screen.queryByRole('button', { name: /Sinh \/ Đồng bộ ô việc/i }),
     ).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Chọn cột/i })).not.toBeInTheDocument();
+
+    // Chỉ thấy Bắt đầu / Nộp trên đúng ô của mình khi mở chi tiết ô
+    fireEvent.click(screen.getByTestId('task-cell-stg-pencil-page-2'));
+    expect(screen.getByRole('button', { name: 'Bắt đầu' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Bỏ gán$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Mở lại$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Giữ kết quả/i })).not.toBeInTheDocument();
@@ -791,8 +806,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
     expect(screen.queryByRole('button', { name: 'Duyệt' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Yêu cầu sửa/i })).not.toBeInTheDocument();
 
-    // Chỉ thấy Bắt đầu / Nộp trên đúng ô của mình
-    expect(screen.getByRole('button', { name: 'Bắt đầu' })).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('task-cell-stg-ink-page-1'));
     expect(screen.getByRole('button', { name: 'Nộp' })).toBeInTheDocument();
   });
 
@@ -849,10 +863,11 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
     );
 
     const chapterCell = await screen.findByTestId('task-cell-stg-review-chapter');
+    fireEvent.click(chapterCell);
     fireEvent.click(screen.getByRole('button', { name: /Yêu cầu sửa/i }));
 
     const formBox = screen.getByTestId('request-changes-form-task-chap-review');
-    expect(chapterCell).toContainElement(formBox);
+    expect(screen.getByTestId('task-detail-drawer')).toContainElement(formBox);
     expect(formBox.className).toContain('w-full');
 
     const textarea = screen.getByLabelText('Nhận xét yêu cầu sửa');
@@ -870,7 +885,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
       expect(assignmentService.requestStageTaskChanges).toHaveBeenCalledWith(
         'chap-1',
         'task-chap-review',
-        'Cần chỉnh lại nhịp thoại trang cuối',
+        { comment: 'Cần chỉnh lại nhịp thoại trang cuối' },
       );
     });
   });
@@ -914,14 +929,17 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
       />,
     );
 
-    await screen.findByText('1. Pencil');
+    await screen.findByText('1. Phác thảo');
     expect(screen.getByTestId('cancelled-task-cell-task-p1-pencil')).toHaveTextContent('Đã huỷ');
+    await waitFor(() => {
+      expect(screen.getByTestId('task-cell-stg-pencil-page-2')).toHaveAttribute(
+        'title',
+        expect.stringContaining('Bố cục khung 3 bị lệch đường chân trời'),
+      );
+    });
+    fireEvent.click(screen.getByTestId('task-cell-stg-pencil-page-2'));
     const commentEl = await screen.findByTestId('rework-decision-comment-task-p2-pencil');
     expect(commentEl).toHaveTextContent('Bố cục khung 3 bị lệch đường chân trời');
-    expect(screen.getByTestId('task-cell-stg-pencil-page-2')).toHaveAttribute(
-      'title',
-      expect.stringContaining('Bố cục khung 3 bị lệch đường chân trời'),
-    );
   });
 
   it('Hiện "Lần nộp #N", cho người giữ ô Rút bài, và khoá nút khi UnderReview của người khác kèm nút Gỡ khoá duyệt cho Producer', async () => {
@@ -955,6 +973,8 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
       />,
     );
 
+    await screen.findByText('1. Phác thảo');
+    fireEvent.click(screen.getByTestId('task-cell-stg-ink-page-2'));
     expect(await screen.findByTestId('task-attempt-count-task-p2-ink')).toHaveTextContent(
       'Lần nộp #3',
     );
@@ -997,6 +1017,8 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
       />,
     );
 
+    await screen.findByText('1. Phác thảo');
+    fireEvent.click(screen.getByTestId('task-cell-stg-ink-page-2'));
     expect(await screen.findByTestId('under-review-by-task-p2-ink')).toHaveTextContent(
       'Đang được duyệt bởi',
     );
@@ -1065,12 +1087,14 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
       />,
     );
 
-    await screen.findByText('1. Pencil');
+    await screen.findByText('1. Phác thảo');
 
     // Ô đang isInputOutdated (task-p1-ink) khoá nút Đổi người
+    fireEvent.click(screen.getByTestId('task-cell-stg-ink-page-1'));
     expect(screen.getByTestId('reassign-task-btn-task-p1-ink')).toBeDisabled();
 
     // Đổi người cho task-p2-pencil (Assigned, cùng vai trò Artist, loại bỏ Writer)
+    fireEvent.click(screen.getByTestId('task-cell-stg-pencil-page-2'));
     fireEvent.click(screen.getByTestId('reassign-task-btn-task-p2-pencil'));
     const select = screen.getByLabelText('Người nhận mới') as HTMLSelectElement;
     expect(select.value).toBe('user-artist-2');
@@ -1095,6 +1119,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
     });
 
     // Sửa brief & hạn lô lot-1 (PATCH)
+    fireEvent.click(screen.getByTestId('toggle-assigned-lots-btn'));
     fireEvent.click(screen.getByTestId('edit-lot-btn-lot-1'));
     fireEvent.change(screen.getByLabelText('Brief của lô'), {
       target: { value: 'Brief đã cập nhật' },
@@ -1187,6 +1212,8 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
         />,
       );
 
+      await screen.findByText('1. Phác thảo');
+      fireEvent.click(screen.getByTestId('task-cell-stg-ink-page-1'));
       const suggestBtn = await screen.findByRole('button', { name: /Gợi ý xử lý/i });
       fireEvent.click(suggestBtn);
 
@@ -1240,6 +1267,8 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
         />,
       );
 
+      await screen.findByText('1. Phác thảo');
+      fireEvent.click(screen.getByTestId('task-cell-stg-ink-page-1'));
       fireEvent.click(await screen.findByRole('button', { name: /Gợi ý xử lý/i }));
       expect(await screen.findByText('Giữ nguyên')).toBeInTheDocument();
 
@@ -1269,6 +1298,8 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
           isProducer={true}
         />,
       );
+      await screen.findByText('1. Phác thảo');
+      fireEvent.click(screen.getByTestId('task-cell-stg-ink-page-1'));
       await screen.findByText('Đầu vào lỗi thời');
       expect(screen.queryByRole('button', { name: /Gợi ý xử lý/i })).not.toBeInTheDocument();
       first.unmount();
@@ -1298,6 +1329,8 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
           isProducer={true}
         />,
       );
+      await screen.findByText('1. Phác thảo');
+      fireEvent.click(screen.getByTestId('task-cell-stg-ink-page-1'));
       await screen.findByText('Pencil được mở lại: sửa theo kịch bản');
       expect(screen.queryByRole('button', { name: /Gợi ý xử lý/i })).not.toBeInTheDocument();
       reopenWithScriptWord.unmount();
@@ -1314,6 +1347,8 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
           isEditor={true}
         />,
       );
+      await screen.findByText('1. Phác thảo');
+      fireEvent.click(screen.getByTestId('task-cell-stg-ink-page-1'));
       await screen.findByText('Đầu vào lỗi thời');
       expect(screen.queryByRole('button', { name: /Gợi ý xử lý/i })).not.toBeInTheDocument();
       second.unmount();
@@ -1342,6 +1377,8 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
         />,
       );
 
+      await screen.findByText('1. Phác thảo');
+      fireEvent.click(screen.getByTestId('task-cell-stg-ink-page-1'));
       const suggestBtn = await screen.findByRole('button', { name: /Gợi ý xử lý/i });
       fireEvent.click(suggestBtn);
       expect(
@@ -1438,7 +1475,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
         />,
       );
 
-      await screen.findByText('1. Pencil');
+      await screen.findByText('1. Phác thảo');
       fireEvent.click(screen.getByRole('button', { name: /Giao tự động/i }));
 
       await waitFor(() => {
@@ -1496,7 +1533,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
         />,
       );
 
-      await screen.findByText('1. Pencil');
+      await screen.findByText('1. Phác thảo');
       const gridCallsBeforeConfirm = vi.mocked(assignmentService.getTaskGrid).mock.calls.length;
 
       fireEvent.click(screen.getByRole('button', { name: /Giao tự động/i }));
@@ -1572,7 +1609,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
         />,
       );
 
-      await screen.findByText('1. Pencil');
+      await screen.findByText('1. Phác thảo');
       fireEvent.click(screen.getByRole('button', { name: /Giao tự động/i }));
 
       // Đổi lô Pencil thứ 2 từ Hoạ sĩ B -> Hoạ sĩ A (cùng công đoạn Pencil với lô 1)
@@ -1618,7 +1655,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
         />,
       );
 
-      await screen.findByText('1. Pencil');
+      await screen.findByText('1. Phác thảo');
       fireEvent.click(screen.getByRole('button', { name: /Giao tự động/i }));
 
       expect(await screen.findByTestId('auto-assign-empty')).toBeInTheDocument();
@@ -1650,7 +1687,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
         />,
       );
 
-      await screen.findByText('1. Pencil');
+      await screen.findByText('1. Phác thảo');
       fireEvent.click(screen.getByRole('button', { name: /Giao tự động/i }));
       await screen.findByTestId('auto-assign-stage-stg-pencil');
       fireEvent.click(screen.getByTestId('auto-assign-confirm-btn'));
@@ -1683,7 +1720,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
         />,
       );
 
-      await screen.findByText('1. Pencil');
+      await screen.findByText('1. Phác thảo');
       expect(screen.queryByRole('button', { name: /Giao tự động/i })).not.toBeInTheDocument();
 
       // Producer nhưng chương đã khoá -> cũng ẩn
@@ -1752,7 +1789,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
         />,
       );
 
-      await screen.findByText('1. Pencil');
+      await screen.findByText('1. Phác thảo');
       fireEvent.click(screen.getByRole('button', { name: /Giao tự động/i }));
 
       expect(await screen.findByText('9 panel')).toBeInTheDocument();
@@ -1851,7 +1888,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
         />,
       );
 
-      await screen.findByText('1. Pencil');
+      await screen.findByText('1. Phác thảo');
       fireEvent.click(screen.getByRole('button', { name: /Giao tự động/i }));
 
       fireEvent.change(await screen.findByLabelText('Ghi chú (Brief) cho Pencil (Trang 1)'), {
@@ -1884,7 +1921,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
   });
 
   describe('Lưới V3 — Phân quyền Editor, Đổi người ô đang làm và Chia đều dãy trang liên tiếp', () => {
-    it('Editor không thấy Sinh/Đồng bộ, Bỏ gán, Mở lại, Impact Review và Đổi người nhưng vẫn thấy Giao tự động, giao thủ công ô trống, sửa lô và duyệt bài', async () => {
+    it('Editor không thấy Sinh/Đồng bộ, Bỏ gán, Impact Review và Đổi người nhưng thấy Giao tự động, giao thủ công ô trống, sửa lô, duyệt bài và Mở lại ô đã duyệt (REV-09)', async () => {
       const gridForEditor = {
         ...mockGrid,
         tasks: [
@@ -1919,30 +1956,36 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
         />,
       );
 
-      await screen.findByText('1. Pencil');
+      await screen.findByText('1. Phác thảo');
 
       // Ẩn các hành động chỉ dành cho Producer
       expect(
         screen.queryByRole('button', { name: /Sinh \/ Đồng bộ ô việc/i }),
       ).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /^Bỏ gán$/i })).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: /^Mở lại$/i })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /Giữ kết quả/i })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /Làm lại/i })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /Gợi ý xử lý/i })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /Đổi người/i })).not.toBeInTheDocument();
       expect(screen.queryByLabelText(/Chọn bỏ gán ô/i)).not.toBeInTheDocument();
 
+      // REV-09: Editor mở chi tiết ô đã duyệt thì thấy nút Mở lại
+      fireEvent.click(screen.getByTestId('task-cell-stg-pencil-page-3'));
+      expect(await screen.findByRole('button', { name: /^Mở lại$/i })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: /^Đóng$/i }));
+
       // Vẫn thấy Giao tự động, chọn giao thủ công ô Unassigned, sửa lô và duyệt bài
       expect(screen.getByRole('button', { name: /Giao tự động/i })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /Chọn cột/i })).toBeInTheDocument();
-      expect(screen.getByLabelText('Chọn ô Pencil')).toBeInTheDocument();
+      expect(screen.getByLabelText('Chọn ô Phác thảo')).toBeInTheDocument();
+      fireEvent.click(screen.getByTestId('toggle-assigned-lots-btn'));
       expect(screen.getByTestId('edit-lot-btn-lot-1')).toBeInTheDocument();
+      fireEvent.click(screen.getByTestId('task-cell-stg-ink-page-2'));
       expect(screen.getByRole('button', { name: 'Duyệt' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /Yêu cầu sửa/i })).toBeInTheDocument();
 
       // Mở bảng giao thủ công khi chọn ô Unassigned
-      fireEvent.click(screen.getByLabelText('Chọn ô Pencil'));
+      fireEvent.click(screen.getByLabelText('Chọn ô Phác thảo'));
       expect(screen.getByText(/Giao lô cho 1 ô đang chọn/i)).toBeInTheDocument();
     });
 
@@ -1969,17 +2012,20 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
         </ConfirmProvider>,
       );
 
-      await screen.findByText('1. Pencil');
+      await screen.findByText('1. Phác thảo');
+      fireEvent.click(screen.getByTestId('task-cell-stg-ink-page-1'));
       fireEvent.click(screen.getByTestId('reassign-task-btn-task-p1-ink'));
       fireEvent.click(screen.getByTestId('confirm-reassign-task-task-p1-ink'));
 
       // Hiện hộp thoại xác nhận gỡ người cũ
-      expect(await screen.findByRole('dialog')).toHaveTextContent(/sẽ bị gỡ khỏi ô/i);
+      expect(await screen.findByTestId('lucian-confirm-modal')).toHaveTextContent(
+        /sẽ bị gỡ khỏi ô/i,
+      );
 
       // Bấm Huỷ -> không gửi API
       fireEvent.click(screen.getByTestId('confirm-cancel-btn'));
       await waitFor(() => {
-        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('lucian-confirm-modal')).not.toBeInTheDocument();
       });
       expect(assignmentService.assignTaskGridLots).not.toHaveBeenCalled();
 
@@ -2078,7 +2124,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
         />,
       );
 
-      await screen.findByText('1. Pencil');
+      await screen.findByText('1. Phác thảo');
       fireEvent.click(screen.getByRole('button', { name: /Chọn cột \(6 ô trống\)/i }));
       fireEvent.click(screen.getByLabelText('Giao cho Hoạ sĩ A'));
       fireEvent.click(screen.getByLabelText('Giao cho Hoạ sĩ B'));
@@ -2105,6 +2151,719 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
           dryRun: false,
         });
       });
+    });
+
+    it('TASK-359: hiển thị nhãn "Tự động" kèm tooltip autoAssignReason trên cả lô và ô khi isAutoAssigned = true', async () => {
+      const reason = 'Cân tải: Hoạ sĩ A đang ít panel nhất';
+      const gridWithAutoLot = {
+        ...mockGrid,
+        lots: [
+          {
+            ...mockGrid.lots[0],
+            isAutoAssigned: true,
+            autoAssignReason: reason,
+          },
+          {
+            id: 'lot-2',
+            pipelineStageId: 'stg-ink',
+            assigneeUserId: 'user-artist-1',
+            assignedRole: 'Artist',
+            brief: null,
+            dueDate: null,
+            status: 'Active' as const,
+            isOverdue: false,
+            taskCount: 2,
+            approvedCount: 0,
+            rowVersion: 1,
+            isAutoAssigned: false,
+            autoAssignReason: null,
+          },
+        ],
+      };
+      vi.mocked(assignmentService.getTaskGrid).mockResolvedValueOnce(gridWithAutoLot as any);
+
+      render(
+        <TaskGridBoard
+          chapterId='chap-1'
+          workspaceId='ws-1'
+          currentUserId='user-producer'
+          currentUserRole='Producer'
+          isProducer={true}
+        />,
+      );
+
+      await screen.findByText('1. Phác thảo');
+
+      fireEvent.click(screen.getByTestId('toggle-assigned-lots-btn'));
+      const lotBadge = screen.getByTestId('lot-auto-badge-lot-1');
+      expect(lotBadge).toHaveTextContent('Tự động');
+      expect(lotBadge).toHaveAttribute('title', reason);
+      expect(screen.queryByTestId('lot-auto-badge-lot-2')).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByTestId('task-cell-stg-pencil-page-2'));
+      const cellBadge = screen.getByTestId('task-auto-badge-task-p2-pencil');
+      expect(cellBadge).toHaveTextContent('Tự động');
+      expect(cellBadge).toHaveAttribute('title', reason);
+
+      fireEvent.click(screen.getByTestId('task-cell-stg-ink-page-1'));
+      expect(screen.queryByTestId('task-auto-badge-task-p1-ink')).not.toBeInTheDocument();
+    });
+
+    it('TASK-360: Reviewer chọn nhiều ô Submitted/UnderReview và bấm "Duyệt (2 ô)" gọi approveStageTasks (ẩn checkbox với ô tự nộp theo BR-06)', async () => {
+      const onShowToast = vi.fn();
+      const gridForBatchApprove = {
+        ...mockGrid,
+        tasks: [
+          {
+            ...mockGrid.tasks[0],
+            id: 'task-p1-pencil',
+            status: 'Submitted' as const,
+            assigneeUserId: 'user-artist-1',
+            isInputOutdated: false,
+            reviewerUserId: null,
+          },
+          {
+            ...mockGrid.tasks[1],
+            id: 'task-p2-pencil',
+            status: 'Submitted' as const,
+            assigneeUserId: 'user-editor-1',
+            isInputOutdated: false,
+            reviewerUserId: null,
+          },
+          {
+            ...mockGrid.tasks[3],
+            id: 'task-p2-ink',
+            status: 'UnderReview' as const,
+            assigneeUserId: 'user-artist-2',
+            isInputOutdated: false,
+            reviewerUserId: 'user-editor-1',
+          },
+        ],
+      };
+      vi.mocked(assignmentService.getTaskGrid).mockResolvedValue(gridForBatchApprove as any);
+      vi.mocked(assignmentService.approveStageTasks).mockResolvedValueOnce([
+        { id: 'task-p1-pencil', status: 'Approved' } as any,
+        { id: 'task-p2-ink', status: 'Approved' } as any,
+      ]);
+
+      render(
+        <TaskGridBoard
+          chapterId='chap-1'
+          workspaceId='ws-1'
+          currentUserId='user-editor-1'
+          currentUserRole='Editor'
+          isEditor={true}
+          onShowToast={onShowToast}
+        />,
+      );
+
+      await screen.findByText('1. Phác thảo');
+
+      // Ô tự nộp (task-p2-pencil) không có checkbox duyệt theo BR-06
+      const selfCell = screen.getByTestId('task-cell-stg-pencil-page-2');
+      expect(selfCell.querySelector('input[type="checkbox"]')).toBeNull();
+
+      const cell1Checkbox = screen
+        .getByTestId('task-cell-stg-pencil-page-1')
+        .querySelector('input[type="checkbox"]') as HTMLInputElement;
+      const cell2Checkbox = screen
+        .getByTestId('task-cell-stg-ink-page-2')
+        .querySelector('input[type="checkbox"]') as HTMLInputElement;
+
+      expect(cell1Checkbox).not.toBeNull();
+      expect(cell2Checkbox).not.toBeNull();
+
+      fireEvent.click(cell1Checkbox);
+      fireEvent.click(cell2Checkbox);
+
+      const batchBtn = screen.getByTestId('approve-batch-btn');
+      expect(batchBtn).toHaveTextContent('Duyệt (2 ô)');
+
+      fireEvent.click(batchBtn);
+
+      await waitFor(() => {
+        expect(assignmentService.approveStageTasks).toHaveBeenCalledWith('chap-1', [
+          'task-p1-pencil',
+          'task-p2-ink',
+        ]);
+      });
+      expect(onShowToast).toHaveBeenCalledWith('Đã duyệt ô việc', 'Đã duyệt 2 ô công việc.');
+      expect(screen.queryByTestId('approve-batch-btn')).not.toBeInTheDocument();
+    });
+
+    it('TASK-360: khi approveStageTasks trả lỗi nhiều dòng (409), hiển thị từng dòng lỗi và tự nạp lại lưới', async () => {
+      const gridForBatchApprove = {
+        ...mockGrid,
+        tasks: [
+          {
+            ...mockGrid.tasks[0],
+            id: 'task-p1-pencil',
+            status: 'Submitted' as const,
+            assigneeUserId: 'user-artist-1',
+            isInputOutdated: false,
+            reviewerUserId: null,
+          },
+          {
+            ...mockGrid.tasks[3],
+            id: 'task-p2-ink',
+            status: 'Submitted' as const,
+            assigneeUserId: 'user-artist-2',
+            isInputOutdated: false,
+            reviewerUserId: null,
+          },
+        ],
+      };
+      vi.mocked(assignmentService.getTaskGrid).mockResolvedValue(gridForBatchApprove as any);
+      vi.mocked(assignmentService.approveStageTasks).mockRejectedValueOnce(
+        Object.assign(
+          new Error(
+            'Trang 1 – Pencil: đang do người khác duyệt.\nTrang 2 – Ink: đầu vào đã lỗi thời, cần xử lý Impact Review trước.',
+          ),
+          { status: 409, code: 'CONFLICT' },
+        ),
+      );
+
+      render(
+        <TaskGridBoard
+          chapterId='chap-1'
+          workspaceId='ws-1'
+          currentUserId='user-producer'
+          currentUserRole='Producer'
+          isProducer={true}
+        />,
+      );
+
+      await screen.findByText('1. Phác thảo');
+
+      fireEvent.click(
+        screen
+          .getByTestId('task-cell-stg-pencil-page-1')
+          .querySelector('input[type="checkbox"]') as HTMLInputElement,
+      );
+      fireEvent.click(
+        screen
+          .getByTestId('task-cell-stg-ink-page-2')
+          .querySelector('input[type="checkbox"]') as HTMLInputElement,
+      );
+
+      fireEvent.click(screen.getByTestId('approve-batch-btn'));
+
+      const alertBox = await screen.findByTestId('task-grid-error');
+      const items = alertBox.querySelectorAll('li');
+      expect(items).toHaveLength(2);
+      expect(items[0]).toHaveTextContent('Trang 1 – Pencil: đang do người khác duyệt.');
+      expect(items[1]).toHaveTextContent(
+        'Trang 2 – Ink: đầu vào đã lỗi thời, cần xử lý Impact Review trước.',
+      );
+      expect(screen.getByTestId('error-reload-grid-btn')).toBeInTheDocument();
+      await waitFor(() => {
+        expect(assignmentService.getTaskGrid).toHaveBeenCalledTimes(2);
+      });
+    });
+
+    it('TASK-361: tải lại lưới sau submit / approve / approve nhiều ô / resolve-impact để hiện lô R1 tự động kèm nhãn "Tự động" và tooltip lý do', async () => {
+      const reasonKeep = 'Giữ người đã làm trang này ở công đoạn trước';
+      const reasonBalance = 'Cân tải: Hoạ sĩ B đang ít panel chưa xong nhất';
+
+      // 1) Nộp ô ở công đoạn không cổng duyệt -> BE tự Approved và tạo lô tự động cho công đoạn kế tiếp
+      const gridBeforeSubmit = {
+        ...mockGrid,
+        tasks: [
+          {
+            ...mockGrid.tasks[0],
+            id: 'task-p1-pencil',
+            status: 'InProgress' as const,
+            lotId: 'lot-1',
+            assigneeUserId: 'user-artist-1',
+            isInputOutdated: false,
+            isStartable: false,
+          },
+          {
+            ...mockGrid.tasks[2],
+            id: 'task-p1-ink',
+            status: 'Unassigned' as const,
+            lotId: null,
+            assigneeUserId: null,
+            isInputOutdated: false,
+            outdatedReason: null,
+            isStartable: false,
+          },
+        ],
+      };
+
+      const gridAfterR1Submit = {
+        ...mockGrid,
+        tasks: [
+          {
+            ...mockGrid.tasks[0],
+            id: 'task-p1-pencil',
+            status: 'Approved' as const,
+            lotId: 'lot-1',
+            assigneeUserId: 'user-artist-1',
+            isInputOutdated: false,
+            isStartable: false,
+          },
+          {
+            ...mockGrid.tasks[2],
+            id: 'task-p1-ink',
+            status: 'Assigned' as const,
+            lotId: 'lot-auto-ink',
+            assigneeUserId: 'user-artist-1',
+            isInputOutdated: false,
+            outdatedReason: null,
+            isStartable: true,
+          },
+        ],
+        lots: [
+          ...mockGrid.lots,
+          {
+            id: 'lot-auto-ink',
+            pipelineStageId: 'stg-ink',
+            assigneeUserId: 'user-artist-1',
+            assignedRole: 'Artist',
+            brief: 'Tự động giao trang 1',
+            dueDate: '2026-11-28T00:00:00Z',
+            status: 'Active' as const,
+            isOverdue: false,
+            taskCount: 1,
+            approvedCount: 0,
+            rowVersion: 1,
+            isAutoAssigned: true,
+            autoAssignReason: reasonKeep,
+          },
+        ],
+      };
+
+      vi.mocked(assignmentService.getTaskGrid)
+        .mockResolvedValueOnce(gridBeforeSubmit as any)
+        .mockResolvedValueOnce(gridAfterR1Submit as any);
+      vi.mocked(assignmentService.submitStageTasks).mockResolvedValueOnce([
+        { id: 'task-p1-pencil', status: 'Approved' } as any,
+      ]);
+
+      const { rerender } = render(
+        <TaskGridBoard
+          chapterId='chap-1'
+          workspaceId='ws-1'
+          currentUserId='user-artist-1'
+          currentUserRole='Artist'
+        />,
+      );
+
+      await screen.findByText('1. Phác thảo');
+      fireEvent.click(screen.getByTestId('task-cell-stg-pencil-page-1'));
+      fireEvent.click(screen.getByRole('button', { name: 'Nộp' }));
+
+      await waitFor(() => {
+        expect(assignmentService.submitStageTasks).toHaveBeenCalledWith('chap-1', [
+          'task-p1-pencil',
+        ]);
+        expect(assignmentService.getTaskGrid).toHaveBeenCalledTimes(2);
+      });
+
+      fireEvent.click(screen.getByTestId('toggle-assigned-lots-btn'));
+      const autoLotBadge = await screen.findByTestId('lot-auto-badge-lot-auto-ink');
+      expect(autoLotBadge).toHaveTextContent('Tự động');
+      expect(autoLotBadge).toHaveAttribute('title', reasonKeep);
+      fireEvent.click(screen.getByTestId('task-cell-stg-ink-page-1'));
+      expect(screen.getByTestId('task-auto-badge-task-p1-ink')).toHaveAttribute(
+        'title',
+        reasonKeep,
+      );
+
+      // 2) Impact Review "Giữ kết quả" (kể cả khi ô đang InProgress hay Approved) cũng gọi lại getTaskGrid để thấy lô tự giao
+      const gridBeforeImpact = {
+        ...mockGrid,
+        tasks: [
+          {
+            ...mockGrid.tasks[0],
+            id: 'task-p1-pencil',
+            status: 'Approved' as const,
+            lotId: 'lot-1',
+            assigneeUserId: 'user-artist-1',
+            isInputOutdated: true,
+            outdatedReason: 'Cập nhật kịch bản trang 1',
+            isStartable: false,
+          },
+          {
+            ...mockGrid.tasks[2],
+            id: 'task-p1-ink',
+            status: 'Unassigned' as const,
+            lotId: null,
+            assigneeUserId: null,
+            isInputOutdated: false,
+            outdatedReason: null,
+            isStartable: false,
+          },
+        ],
+      };
+
+      const gridAfterImpactR1 = {
+        ...gridBeforeImpact,
+        tasks: [
+          {
+            ...gridBeforeImpact.tasks[0],
+            isInputOutdated: false,
+            outdatedReason: null,
+          },
+          {
+            ...gridBeforeImpact.tasks[1],
+            status: 'Assigned' as const,
+            lotId: 'lot-auto-balance',
+            assigneeUserId: 'user-artist-2',
+            isStartable: true,
+          },
+        ],
+        lots: [
+          ...mockGrid.lots,
+          {
+            id: 'lot-auto-balance',
+            pipelineStageId: 'stg-ink',
+            assigneeUserId: 'user-artist-2',
+            assignedRole: 'Artist',
+            brief: 'Tự động giao trang 1',
+            dueDate: null,
+            status: 'Active' as const,
+            isOverdue: false,
+            taskCount: 1,
+            approvedCount: 0,
+            rowVersion: 1,
+            isAutoAssigned: true,
+            autoAssignReason: reasonBalance,
+          },
+        ],
+      };
+
+      vi.mocked(assignmentService.getTaskGrid)
+        .mockResolvedValueOnce(gridBeforeImpact as any)
+        .mockResolvedValueOnce(gridAfterImpactR1 as any);
+      vi.mocked(assignmentService.resolveStageTaskImpact).mockResolvedValueOnce({
+        id: 'task-p1-pencil',
+        status: 'Approved',
+        isInputOutdated: false,
+      } as any);
+
+      rerender(
+        <TaskGridBoard
+          chapterId='chap-1'
+          workspaceId='ws-1'
+          currentUserId='user-producer'
+          currentUserRole='Producer'
+          isProducer={true}
+          refreshKey={2}
+        />,
+      );
+
+      fireEvent.click(screen.getByTestId('task-cell-stg-pencil-page-1'));
+      const keepBtn = await screen.findByRole('button', { name: /Giữ kết quả/i });
+      fireEvent.click(keepBtn);
+
+      await waitFor(() => {
+        expect(assignmentService.resolveStageTaskImpact).toHaveBeenCalledWith(
+          'chap-1',
+          'task-p1-pencil',
+          true,
+        );
+        expect(assignmentService.getTaskGrid).toHaveBeenCalledTimes(4);
+      });
+
+      const balanceLotBadge = await screen.findByTestId('lot-auto-badge-lot-auto-balance');
+      expect(balanceLotBadge).toHaveTextContent('Tự động');
+      expect(balanceLotBadge).toHaveAttribute('title', reasonBalance);
+      fireEvent.click(screen.getByTestId('task-cell-stg-ink-page-1'));
+      expect(screen.getByTestId('task-auto-badge-task-p1-ink')).toHaveAttribute(
+        'title',
+        reasonBalance,
+      );
+
+      // 3) Duyệt lẻ (approve) và Duyệt theo lô (approve nhiều ô) đều nạp lại getTaskGrid và hiện lô R1 mới tạo
+      const gridBeforeApprove = {
+        ...mockGrid,
+        tasks: [
+          {
+            ...mockGrid.tasks[0],
+            id: 'task-p1-pencil',
+            status: 'Submitted' as const,
+            lotId: 'lot-1',
+            assigneeUserId: 'user-artist-1',
+            isInputOutdated: false,
+            reviewerUserId: null,
+          },
+          {
+            ...mockGrid.tasks[1],
+            id: 'task-p2-pencil',
+            status: 'Submitted' as const,
+            lotId: 'lot-1',
+            assigneeUserId: 'user-artist-1',
+            isInputOutdated: false,
+            reviewerUserId: null,
+          },
+          {
+            ...mockGrid.tasks[2],
+            id: 'task-p1-ink',
+            status: 'Unassigned' as const,
+            lotId: null,
+            assigneeUserId: null,
+            isInputOutdated: false,
+            outdatedReason: null,
+          },
+        ],
+      };
+
+      vi.mocked(assignmentService.getTaskGrid)
+        .mockResolvedValueOnce(gridBeforeApprove as any)
+        .mockResolvedValueOnce(gridAfterR1Submit as any)
+        .mockResolvedValueOnce(gridBeforeApprove as any)
+        .mockResolvedValueOnce(gridAfterImpactR1 as any);
+      vi.mocked(assignmentService.approveStageTask).mockResolvedValueOnce({
+        id: 'task-p1-pencil',
+        status: 'Approved',
+      } as any);
+      vi.mocked(assignmentService.approveStageTasks).mockResolvedValueOnce([
+        { id: 'task-p1-pencil', status: 'Approved' } as any,
+        { id: 'task-p2-pencil', status: 'Approved' } as any,
+      ]);
+
+      rerender(
+        <TaskGridBoard
+          chapterId='chap-1'
+          workspaceId='ws-1'
+          currentUserId='user-editor-1'
+          currentUserRole='Editor'
+          isEditor={true}
+          refreshKey={3}
+        />,
+      );
+
+      fireEvent.click(screen.getByTestId('task-cell-stg-pencil-page-1'));
+      const singleApproveBtn = await screen.findByRole('button', { name: 'Duyệt' });
+      fireEvent.click(singleApproveBtn);
+
+      await waitFor(() => {
+        expect(assignmentService.approveStageTask).toHaveBeenCalledWith('chap-1', 'task-p1-pencil');
+        expect(assignmentService.getTaskGrid).toHaveBeenCalledTimes(6);
+      });
+      expect(await screen.findByTestId('lot-auto-badge-lot-auto-ink')).toHaveAttribute(
+        'title',
+        reasonKeep,
+      );
+
+      rerender(
+        <TaskGridBoard
+          chapterId='chap-1'
+          workspaceId='ws-1'
+          currentUserId='user-editor-1'
+          currentUserRole='Editor'
+          isEditor={true}
+          refreshKey={4}
+        />,
+      );
+
+      await waitFor(() => {
+        expect(
+          screen.getByTestId('task-cell-stg-pencil-page-1').querySelector('input[type="checkbox"]'),
+        ).not.toBeNull();
+      });
+      fireEvent.click(
+        screen
+          .getByTestId('task-cell-stg-pencil-page-1')
+          .querySelector('input[type="checkbox"]') as HTMLInputElement,
+      );
+      fireEvent.click(
+        screen
+          .getByTestId('task-cell-stg-pencil-page-2')
+          .querySelector('input[type="checkbox"]') as HTMLInputElement,
+      );
+      fireEvent.click(screen.getByTestId('approve-batch-btn'));
+
+      await waitFor(() => {
+        expect(assignmentService.approveStageTasks).toHaveBeenCalledWith('chap-1', [
+          'task-p1-pencil',
+          'task-p2-pencil',
+        ]);
+        expect(assignmentService.getTaskGrid).toHaveBeenCalledTimes(8);
+      });
+      expect(await screen.findByTestId('lot-auto-badge-lot-auto-balance')).toHaveAttribute(
+        'title',
+        reasonBalance,
+      );
+    });
+  });
+
+  describe('Lưới V3 — Chip trạng thái Automation trên thanh công cụ (TASK-365)', () => {
+    it('hiển thị chip ⚡ Tự động: Bật kèm tooltip luật đang bật và bấm mở /workspaces/{workspaceId}?tab=automation', async () => {
+      vi.mocked(assignmentService.getTaskGrid).mockResolvedValue(mockGrid as any);
+      vi.mocked(workspaceService.getMembers).mockResolvedValue([]);
+      vi.mocked(workspaceService.getAutomationSettings)
+        .mockResolvedValueOnce({
+          workspaceId: 'ws-1',
+          autoNextStage: true,
+          assignMode: 'KeepPageOwner',
+          autoRouteReview: true,
+          leadHours: 24,
+          escalationHours: 12,
+          rowVersion: 1,
+        })
+        .mockResolvedValueOnce({
+          workspaceId: 'ws-1',
+          autoNextStage: true,
+          assignMode: 'BalanceOnly',
+          autoRouteReview: false,
+          leadHours: 18,
+          escalationHours: null,
+          rowVersion: 2,
+        });
+
+      const DestinationProbe = () => {
+        const loc = useLocation();
+        return (
+          <div data-testid='automation-settings-dest'>
+            {loc.pathname}
+            {loc.search}
+          </div>
+        );
+      };
+
+      const { unmount } = render(
+        <MemoryRouter initialEntries={['/workspaces/ws-1/series/se-1/workspace?board=grid-v3']}>
+          <Routes>
+            <Route
+              path='/workspaces/:workspaceId/series/:seriesId/workspace'
+              element={
+                <TaskGridBoard
+                  chapterId='chap-1'
+                  seriesId='se-1'
+                  workspaceId='ws-1'
+                  currentUserId='user-producer'
+                  currentUserRole='Producer'
+                  isProducer={true}
+                />
+              }
+            />
+            <Route path='/workspaces/:workspaceId' element={<DestinationProbe />} />
+          </Routes>
+        </MemoryRouter>,
+      );
+
+      const chip = await screen.findByTestId('task-grid-automation-chip');
+      expect(chip).toHaveTextContent('⚡ Tự động: Bật');
+      expect(chip).toHaveAttribute('href', '/workspaces/ws-1?tab=automation');
+      expect(chip.getAttribute('title')).toMatch(/R1.*giữ người làm trang/i);
+      expect(chip.getAttribute('title')).toMatch(/R2/i);
+      expect(chip.getAttribute('title')).toMatch(/nhắc trước 24 giờ/i);
+      expect(chip.getAttribute('title')).toMatch(/báo trễ sau 12 giờ/i);
+
+      fireEvent.click(chip);
+      expect(await screen.findByTestId('automation-settings-dest')).toHaveTextContent(
+        '/workspaces/ws-1?tab=automation',
+      );
+
+      unmount();
+
+      // Chế độ cân tải, không đặt báo trễ
+      render(
+        <TaskGridBoard
+          chapterId='chap-1'
+          seriesId='se-1'
+          workspaceId='ws-1'
+          currentUserId='user-editor'
+          currentUserRole='Editor'
+          isEditor={true}
+        />,
+      );
+
+      const editorChip = await screen.findByTestId('task-grid-automation-chip');
+      expect(editorChip).toHaveTextContent('⚡ Tự động: Bật');
+      expect(editorChip.getAttribute('title')).toMatch(/R1.*cân tải/i);
+      expect(editorChip.getAttribute('title')).not.toMatch(/R2/i);
+      expect(editorChip.getAttribute('title')).toMatch(/nhắc trước 18 giờ/i);
+      expect(editorChip.getAttribute('title')).not.toMatch(/báo trễ sau/i);
+    });
+
+    it('hiển thị chip ⚡ Tự động: Tắt khi cả autoNextStage và autoRouteReview đều false', async () => {
+      vi.mocked(assignmentService.getTaskGrid).mockResolvedValue(mockGrid as any);
+      vi.mocked(workspaceService.getMembers).mockResolvedValue([]);
+      vi.mocked(workspaceService.getAutomationSettings).mockResolvedValueOnce({
+        workspaceId: 'ws-1',
+        autoNextStage: false,
+        assignMode: 'KeepPageOwner',
+        autoRouteReview: false,
+        leadHours: 24,
+        escalationHours: null,
+        rowVersion: null,
+      });
+
+      render(
+        <TaskGridBoard
+          chapterId='chap-1'
+          seriesId='se-1'
+          workspaceId='ws-1'
+          currentUserId='user-editor'
+          currentUserRole='Editor'
+          isEditor={true}
+        />,
+      );
+
+      const chip = await screen.findByTestId('task-grid-automation-chip');
+      expect(chip).toHaveTextContent('⚡ Tự động: Tắt');
+      expect(chip).toHaveAttribute('href', '/workspaces/ws-1?tab=automation');
+      expect(chip.getAttribute('title')).toMatch(/nhắc trước 24 giờ/i);
+    });
+
+    it('ẩn chip hoàn toàn và không báo lỗi lưới khi vai trò Artist/Letterer/Writer nhận 403 (BR-07)', async () => {
+      vi.mocked(assignmentService.getTaskGrid).mockResolvedValue(mockGrid as any);
+      vi.mocked(workspaceService.getMembers).mockResolvedValue([]);
+      vi.mocked(workspaceService.getAutomationSettings).mockRejectedValueOnce(
+        Object.assign(new Error('Forbidden'), { status: 403 }),
+      );
+
+      render(
+        <TaskGridBoard
+          chapterId='chap-1'
+          seriesId='se-1'
+          workspaceId='ws-1'
+          currentUserId='user-artist-1'
+          currentUserRole='Artist'
+        />,
+      );
+
+      await screen.findByText('1. Phác thảo');
+      await waitFor(() => {
+        expect(workspaceService.getAutomationSettings).toHaveBeenCalledWith('ws-1');
+      });
+
+      expect(screen.queryByTestId('task-grid-automation-chip')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('task-grid-error')).not.toBeInTheDocument();
+    });
+
+    it('hiển thị badge vòng sửa V3+ cho Producer khi task có reworkRound >= 3 (BR-41)', async () => {
+      const gridWithRework: TaskGridDto = {
+        ...mockGrid,
+        tasks: [
+          {
+            ...mockGrid.tasks[0],
+            reworkRound: 3,
+            status: 'ReworkRequired',
+          },
+          ...mockGrid.tasks.slice(1),
+        ],
+      };
+      vi.mocked(assignmentService.getTaskGrid).mockResolvedValue(gridWithRework as any);
+
+      render(
+        <TaskGridBoard
+          chapterId='chap-1'
+          seriesId='se-1'
+          workspaceId='ws-1'
+          currentUserId='user-producer'
+          currentUserRole='Producer'
+          isProducer={true}
+        />,
+      );
+
+      await screen.findByText('1. Phác thảo');
+      const badge = await screen.findByTestId(`task-rework-round-badge-${mockGrid.tasks[0].id}`);
+      expect(badge).toHaveTextContent('V3');
     });
   });
 });

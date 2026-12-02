@@ -20,9 +20,17 @@ import { useTranslation } from '@/lib/i18n';
 
 export interface RegisterPageProps {
   onRegisterSuccess?: (authResponse: AuthResponse) => void;
+  /** Dùng trong modal có tab (trang chủ): đổi sang tab Đăng nhập thay vì chuyển trang. */
+  onSwitchMode?: () => void;
+  /** Ẩn dòng logo khi khung chứa đã có thương hiệu. */
+  hideBrand?: boolean;
 }
 
-export const RegisterPage: React.FC<RegisterPageProps> = ({ onRegisterSuccess }) => {
+export const RegisterPage: React.FC<RegisterPageProps> = ({
+  onRegisterSuccess,
+  onSwitchMode,
+  hideBrand,
+}) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
@@ -140,6 +148,9 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onRegisterSuccess })
       const landing = await authService.getLandingContext();
       if (landing?.suggestedLanding === 'AdminDashboard' || role === 'ADMINISTRATOR') {
         navigate('/admin');
+      } else if (landing?.suggestedLanding === 'PublicCatalog') {
+        // Độc giả (không thuộc Studio nào, không được tạo Studio) vào thẳng thư viện truyện.
+        navigate('/catalog');
       } else {
         navigate('/workspaces');
       }
@@ -291,7 +302,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onRegisterSuccess })
     <div className='w-full'>
       {/* Brand Header */}
       <div className='mb-7'>
-        <div className='flex items-center gap-3 mb-3'>
+        <div className={hideBrand ? 'hidden' : 'flex items-center gap-3 mb-3'}>
           <BrandMark size={36} className='shrink-0' />
           <div>
             <span className='font-serif text-2xl font-bold tracking-tight text-[#171717]'>
@@ -482,7 +493,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onRegisterSuccess })
               id='register-password-requirements'
               className='mt-2 p-2.5 rounded-lg bg-stone-100/70 border border-stone-200/80 space-y-1'
             >
-              <div className='text-[10px] font-mono uppercase font-semibold text-stone-500 mb-1'>
+              <div className='text-xs font-mono uppercase font-semibold text-stone-500 mb-1'>
                 {t('common.auth.passwordChecklistTitle', 'Yêu cầu mật khẩu:')}
               </div>
               <div className='flex items-center gap-2 text-xs'>
@@ -624,7 +635,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onRegisterSuccess })
           {/* Divider "hoặc" */}
           <div className='relative flex items-center justify-center my-3.5'>
             <div className='w-full border-t border-[#E7E5E4]' />
-            <span className='absolute bg-[#FAF8F5] px-3 text-[11px] font-mono text-[#777169] uppercase tracking-wider'>
+            <span className='absolute bg-[#FAF8F5] px-3 text-xs font-mono text-[#777169] uppercase tracking-wider'>
               {t('common.auth.or', 'hoặc')}
             </span>
           </div>
@@ -661,13 +672,23 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onRegisterSuccess })
           <div className='text-center pt-3'>
             <p className='text-xs text-[#777169]'>
               {t('common.auth.haveAccount', 'Đã có tài khoản?')}{' '}
-              <Link
-                to={`/login${location.search}`}
-                replace
-                className='font-semibold text-[#171717] hover:text-[#F97316] hover:underline'
-              >
-                {t('common.auth.signIn', 'Đăng nhập')}
-              </Link>
+              {onSwitchMode ? (
+                <button
+                  type='button'
+                  onClick={onSwitchMode}
+                  className='font-semibold text-[#171717] hover:text-[#F97316] hover:underline'
+                >
+                  {t('common.auth.signIn', 'Đăng nhập')}
+                </button>
+              ) : (
+                <Link
+                  to={`/login${location.search}`}
+                  replace
+                  className='font-semibold text-[#171717] hover:text-[#F97316] hover:underline'
+                >
+                  {t('common.auth.signIn', 'Đăng nhập')}
+                </Link>
+              )}
             </p>
           </div>
         </form>
@@ -683,7 +704,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onRegisterSuccess })
               <label htmlFor='register-pin' className='block text-xs font-semibold text-[#171717]'>
                 {t('common.auth.pinSecurityLabel', 'Mã PIN bảo mật 6 số')}
               </label>
-              <span className='text-[11px] font-mono text-stone-500'>
+              <span className='text-xs font-mono text-stone-500'>
                 {t('common.auth.pinExpires', 'Hạn 15 phút')}
               </span>
             </div>
@@ -701,7 +722,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onRegisterSuccess })
               disabled={isLoading}
               className='w-full text-center text-3xl font-mono font-bold tracking-[0.5em] py-3.5 px-4 bg-white border border-[#E7E5E4] focus:border-[#F97316] focus:ring-2 focus:ring-[#F97316]/20 rounded-xl outline-none transition-all shadow-xs'
             />
-            <p className='text-[11px] text-[#777169] text-center mt-2'>
+            <p className='text-xs text-[#777169] text-center mt-2'>
               {t('common.auth.checkSpamHint', 'Kiểm tra hộp thư chính hoặc thư rác (Spam).')}
             </p>
           </div>

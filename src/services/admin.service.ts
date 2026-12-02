@@ -188,7 +188,7 @@ export interface UpdateWorkspaceSessionPolicyRequest {
   maxConcurrentSessions?: number | null;
 }
 
-export type AiProviderType = 'Gemini' | 'Cloudflare';
+export type AiProviderType = 'Gemini' | 'Cloudflare' | 'OpenAI';
 
 export interface AiProviderCredentialDto {
   id: string;
@@ -202,6 +202,9 @@ export interface AiProviderCredentialDto {
   workspaceCount: number;
   createdAt: string;
   updatedAt?: string | null;
+  isDefaultText?: boolean;
+  isDefaultImage?: boolean;
+  keyDecryptable?: boolean;
 }
 
 export interface CreateAiProviderCredentialRequest {
@@ -232,11 +235,15 @@ export interface AiProviderModelDto {
 export interface WorkspaceAiConfigDto {
   id: string;
   workspaceId: string;
+  /** TASK-350/355: loại API chữ thực sự dùng (Studio tự chọn hoặc mặc định; rỗng nếu chưa có). */
   provider: string;
+  /** TASK-350/355: có API chữ dùng được (Studio tự chọn hoặc mặc định). */
   hasApiKey: boolean;
-  /** Máy chủ giải mã được key đã lưu, tức AI dùng được key này. */
+  /** TASK-350/355: API chữ thực sự dùng đang bật (isEnabled). */
   apiKeyUsable?: boolean;
+  /** Lựa chọn riêng của Studio; null = theo API mặc định. */
   providerCredentialId?: string | null;
+  /** Lựa chọn ảnh riêng của Studio; null = theo API mặc định. */
   imageProviderCredentialId?: string | null;
   isEnabled: boolean;
   monthlyTokenQuota: number;
@@ -249,13 +256,10 @@ export interface WorkspaceAiConfigDto {
   usedImagesCurrentMonth: number;
 }
 
+/** Hạn mức token/ảnh/lượt gọi đặt ở màn Tài nguyên (OPS-23/24); không gửi ở đây thì BE giữ nguyên. */
 export interface UpdateWorkspaceAiConfigRequest {
-  provider: string;
-  apiKey?: string;
   isEnabled: boolean;
-  monthlyTokenQuota: number;
   allowedModels: string[];
-  monthlyImageQuota?: number;
 }
 
 export interface AdminWorkspaceDto {
@@ -284,7 +288,206 @@ function extractError(error: any, defaultMsg: string): string {
   return defaultMsg;
 }
 
-export const MOCK_ADMIN_USERS: AdminUserItem[] = [];
+/** Gói mở Studio (spec D11) cho Admin: giá hiện hành (null = chưa bán) và số lượt đã mua. */
+/** D12: đơn giá tài nguyên Studio Admin bán cho Producer (null = chưa bán). */
+export interface AdminStudioResourcePriceDto {
+  pricePerGbVnd: number | null;
+  pricePerMillionTokensVnd: number | null;
+  changedAt: string | null;
+  changedByName: string | null;
+  minPriceVnd: number;
+  maxPriceVnd: number;
+}
+
+/** Gói Studio (D13) cho màn Admin: cả gói đã ẩn, kèm số lượt mua. */
+export interface AdminStudioPlanDto {
+  id: string;
+  name: string;
+  description: string | null;
+  priceVnd: number;
+  storageBytes: number;
+  aiTokens: number;
+  isHighlighted: boolean;
+  sortOrder: number;
+  isActive: boolean;
+  purchaseCount: number;
+  updatedAt: string;
+  changedByName: string | null;
+}
+
+export interface AdminStudioPlansDto {
+  plans: AdminStudioPlanDto[];
+  minPriceVnd: number;
+  maxPriceVnd: number;
+  nameMaxLength: number;
+  descriptionMaxLength: number;
+}
+
+export interface SaveStudioPlanRequest {
+  name: string;
+  description: string | null;
+  priceVnd: number;
+  storageBytes: number;
+  aiTokens: number;
+  isHighlighted: boolean;
+  sortOrder: number;
+  isActive: boolean;
+}
+
+/**
+ * Cấu hình SMTP gửi email hệ thống. API không bao giờ trả mật khẩu; `hasPassword` cho biết đã lưu chưa.
+ * `isConfigured = false`: chưa lưu trong app, Backend dùng EmailConfiguration của appsettings / biến môi trường.
+ */
+export interface AdminEmailSettingsDto {
+  isConfigured: boolean;
+  smtpServer: string | null;
+  smtpPort: number | null;
+  senderName: string | null;
+  senderEmail: string | null;
+  hasPassword: boolean;
+  changedAt: string | null;
+  changedByName: string | null;
+}
+
+/**
+ * Một loại email hệ thống. Bố cục và ô mã OTP (`hasCode`) do hệ thống dựng; Admin chỉ sửa chữ.
+ * `isCustomized = false`: đang dùng nội dung mặc định.
+ */
+export interface AdminEmailTemplateDto {
+  key: string;
+  content: EmailTemplateContent;
+  defaultContent: EmailTemplateContent;
+  placeholders: string[];
+  hasCode: boolean;
+  isCustomized: boolean;
+  changedAt: string | null;
+  changedByName: string | null;
+}
+
+/** Phần chữ Admin sửa được của một email: chữ thường, xuống dòng bằng Enter, chèn biến dạng `{{name}}`. */
+export interface EmailTemplateContent {
+  subject: string;
+  greeting: string;
+  intro: string;
+  note: string;
+  signature: string;
+}
+
+/** Một phiên bản trong lịch sử cấu hình SMTP (append-only), không kèm mật khẩu. */
+export interface AdminEmailSettingsVersionDto {
+  id: string;
+  smtpServer: string;
+  smtpPort: number;
+  senderName: string;
+  senderEmail: string;
+  changedAt: string;
+  changedByName: string | null;
+  isCurrent: boolean;
+}
+
+/** Mã lỗi gửi mail của Backend (EmailFailureReasons). */
+export type EmailFailureReason =
+  | 'NOT_CONFIGURED'
+  | 'PASSWORD_UNREADABLE'
+  | 'AUTH_FAILED'
+  | 'CONNECTION_FAILED'
+  | 'TLS_FAILED'
+  | 'TIMEOUT'
+  | 'SENDER_REJECTED'
+  | 'RECIPIENT_REJECTED'
+  | 'INVALID_ADDRESS'
+  | 'SMTP_ERROR';
+
+/** Loại thư hệ thống gửi (EmailMailTypes). */
+export type EmailMailType =
+  | 'VERIFICATION'
+  | 'PASSWORD_RESET'
+  | 'CHANGE_PASSWORD_OTP'
+  | 'WORKSPACE_INVITATION'
+  | 'WORKSPACE_ADDED'
+  | 'TEST'
+  | 'OTHER';
+
+/** TanStack Query key gốc của nhật ký gửi email; gửi thử xong thì làm mới. */
+export const EMAIL_LOGS_QUERY_KEY = ['adminEmailLogs'];
+
+/** GET /api/admin/email-health — trạng thái gửi email cho thẻ cảnh báo trên Tổng quan Admin. */
+export interface AdminEmailHealthDto {
+  status: 'OK' | 'NOT_CONFIGURED' | 'LAST_SEND_FAILED';
+  isConfigured: boolean;
+  /** NOT_CONFIGURED | PASSWORD_UNREADABLE khi chưa gửi được. */
+  problem: string | null;
+  lastSentAt: string | null;
+  lastSucceeded: boolean | null;
+  lastFailureReason: EmailFailureReason | null;
+  recentTotal: number;
+  recentFailed: number;
+  windowHours: number;
+}
+
+export const EMAIL_MAIL_TYPES: EmailMailType[] = [
+  'VERIFICATION',
+  'PASSWORD_RESET',
+  'CHANGE_PASSWORD_OTP',
+  'WORKSPACE_INVITATION',
+  'WORKSPACE_ADDED',
+  'TEST',
+  'OTHER',
+];
+
+/** Gửi email thử thất bại: `detail` là thông báo gốc của máy chủ SMTP. */
+export class EmailDeliveryError extends Error {
+  constructor(
+    message: string,
+    public readonly reason: EmailFailureReason,
+    public readonly detail: string | null,
+  ) {
+    super(message);
+    this.name = 'EmailDeliveryError';
+  }
+}
+
+export interface EmailDeliveryLogDto {
+  id: string;
+  createdAt: string;
+  toEmail: string;
+  mailType: EmailMailType;
+  subject: string;
+  succeeded: boolean;
+  failureReason: EmailFailureReason | null;
+  errorDetail: string | null;
+  smtpServer: string | null;
+  smtpPort: number | null;
+}
+
+export interface EmailDeliveryLogsPageDto {
+  items: EmailDeliveryLogDto[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  failedLast24h: number;
+}
+
+export interface EmailLogsQuery {
+  succeeded?: boolean;
+  mailType?: EmailMailType;
+  search?: string;
+  /** ISO 8601 UTC, tính cả mốc này. */
+  from?: string;
+  /** ISO 8601 UTC, tính cả mốc này. */
+  to?: string;
+  page: number;
+  pageSize: number;
+}
+
+/** `password` để trống = giữ mật khẩu đã lưu (bắt buộc ở lần lưu đầu). */
+export interface UpdateEmailSettingsRequest {
+  smtpServer: string;
+  smtpPort: number;
+  senderName: string;
+  senderEmail: string;
+  password: string | null;
+}
 
 export const adminService = {
   getAllUsers: async (page = 1, pageSize = 20): Promise<AdminUsersResponse> => {
@@ -574,6 +777,23 @@ export const adminService = {
     }
   },
 
+  setDefaultAiProvider: async (
+    kind: 'text' | 'image',
+    providerCredentialId: string | null,
+  ): Promise<AiProviderCredentialDto[]> => {
+    try {
+      const response = await axiosClient.put('/Admin/ai-providers/default', {
+        kind,
+        providerCredentialId,
+      });
+      return response.data;
+    } catch (error) {
+      throw new Error(
+        extractError(error, translate('errors.services.admin.setDefaultAiProviderFailed')),
+      );
+    }
+  },
+
   setWorkspaceAiProvider: async (
     workspaceId: string,
     providerCredentialId: string | null,
@@ -640,6 +860,65 @@ export const adminService = {
     }
   },
 
+  /** GET /api/admin/studio-plans */
+  getStudioPlans: async (): Promise<AdminStudioPlansDto> => {
+    try {
+      const { data } = await axiosClient.get('/admin/studio-plans');
+      return data;
+    } catch (error: any) {
+      throw new Error(
+        extractError(error, translate('errors.services.admin.studioPackageLoadFailed')),
+      );
+    }
+  },
+
+  /** POST /api/admin/studio-plans (id trống) hoặc PUT /api/admin/studio-plans/{id} — có audit. */
+  saveStudioPlan: async (
+    id: string | null,
+    plan: SaveStudioPlanRequest,
+  ): Promise<AdminStudioPlansDto> => {
+    try {
+      const { data } = id
+        ? await axiosClient.put(`/admin/studio-plans/${encodeURIComponent(id)}`, plan)
+        : await axiosClient.post('/admin/studio-plans', plan);
+      return data;
+    } catch (error: any) {
+      throw new Error(
+        extractError(error, translate('errors.services.admin.studioPackageSaveFailed')),
+      );
+    }
+  },
+
+  /** GET /api/admin/studio-resources/price */
+  getStudioResourcePrice: async (): Promise<AdminStudioResourcePriceDto> => {
+    try {
+      const { data } = await axiosClient.get('/admin/studio-resources/price');
+      return data;
+    } catch (error: any) {
+      throw new Error(
+        extractError(error, translate('errors.services.admin.studioResourcePriceLoadFailed')),
+      );
+    }
+  },
+
+  /** PUT /api/admin/studio-resources/price — thêm một mức đơn giá mới (append-only, có audit). */
+  setStudioResourcePrice: async (
+    pricePerGbVnd: number,
+    pricePerMillionTokensVnd: number,
+  ): Promise<AdminStudioResourcePriceDto> => {
+    try {
+      const { data } = await axiosClient.put('/admin/studio-resources/price', {
+        pricePerGbVnd,
+        pricePerMillionTokensVnd,
+      });
+      return data;
+    } catch (error: any) {
+      throw new Error(
+        extractError(error, translate('errors.services.admin.studioResourcePriceSaveFailed')),
+      );
+    }
+  },
+
   getWorkspaces: async (): Promise<AdminWorkspaceDto[]> => {
     try {
       const response = await axiosClient.get('/Admin/workspaces');
@@ -662,6 +941,159 @@ export const adminService = {
       throw new Error(
         extractError(error, translate('errors.services.admin.updateWorkspaceQuotaFailed')),
       );
+    }
+  },
+  /** GET /api/admin/email-settings */
+  getEmailSettings: async (): Promise<AdminEmailSettingsDto> => {
+    try {
+      const { data } = await axiosClient.get('/admin/email-settings');
+      return data;
+    } catch (error: any) {
+      throw new Error(
+        extractError(error, translate('errors.services.admin.emailSettingsLoadFailed')),
+      );
+    }
+  },
+
+  /** PUT /api/admin/email-settings — thêm một bản cấu hình mới (append-only, có audit). */
+  updateEmailSettings: async (
+    request: UpdateEmailSettingsRequest,
+  ): Promise<AdminEmailSettingsDto> => {
+    try {
+      const { data } = await axiosClient.put('/admin/email-settings', request);
+      return data;
+    } catch (error: any) {
+      throw new Error(
+        extractError(error, translate('errors.services.admin.emailSettingsSaveFailed')),
+      );
+    }
+  },
+
+  /**
+   * POST /api/admin/email-settings/test — gửi email thử tới chính Admin.
+   * 503 khi SMTP không gửi được: ném {@link EmailDeliveryError} kèm mã lý do và thông báo gốc của SMTP.
+   */
+  sendTestEmail: async (): Promise<{ sentTo: string }> => {
+    try {
+      const { data } = await axiosClient.post('/admin/email-settings/test');
+      return data;
+    } catch (error: any) {
+      const message = extractError(error, translate('errors.services.admin.emailTestFailed'));
+      const details = error.response?.data?.details;
+      if (details?.reason) {
+        throw new EmailDeliveryError(message, details.reason, details.detail ?? null);
+      }
+      throw new Error(message);
+    }
+  },
+
+  /** GET /api/admin/email-logs — nhật ký gửi email, mới nhất trước. */
+  getEmailLogs: async (params: EmailLogsQuery): Promise<EmailDeliveryLogsPageDto> => {
+    try {
+      const { data } = await axiosClient.get('/admin/email-logs', { params });
+      return data;
+    } catch (error: any) {
+      throw new Error(extractError(error, translate('errors.services.admin.emailLogsLoadFailed')));
+    }
+  },
+
+  /** GET /api/admin/email-health */
+  getEmailHealth: async (): Promise<AdminEmailHealthDto> => {
+    try {
+      const { data } = await axiosClient.get('/admin/email-health');
+      return data;
+    } catch (error: any) {
+      throw new Error(
+        extractError(error, translate('errors.services.admin.emailHealthLoadFailed')),
+      );
+    }
+  },
+
+  /** GET /api/admin/email-settings/history — các phiên bản cấu hình SMTP, mới nhất trước. */
+  getEmailSettingsHistory: async (): Promise<AdminEmailSettingsVersionDto[]> => {
+    try {
+      const { data } = await axiosClient.get('/admin/email-settings/history');
+      return data;
+    } catch (error: any) {
+      throw new Error(
+        extractError(error, translate('errors.services.admin.emailSettingsHistoryFailed')),
+      );
+    }
+  },
+
+  /** POST /api/admin/email-settings/history/{id}/restore — dùng lại phiên bản cũ (thêm bản mới, có audit). */
+  restoreEmailSettings: async (versionId: string): Promise<AdminEmailSettingsDto> => {
+    try {
+      const { data } = await axiosClient.post(`/admin/email-settings/history/${versionId}/restore`);
+      return data;
+    } catch (error: any) {
+      throw new Error(
+        extractError(error, translate('errors.services.admin.emailSettingsRestoreFailed')),
+      );
+    }
+  },
+
+  /** GET /api/admin/email-templates — mẫu đang dùng của từng loại email hệ thống. */
+  getEmailTemplates: async (): Promise<AdminEmailTemplateDto[]> => {
+    try {
+      const { data } = await axiosClient.get('/admin/email-templates');
+      return data;
+    } catch (error: any) {
+      throw new Error(
+        extractError(error, translate('errors.services.admin.emailTemplatesLoadFailed')),
+      );
+    }
+  },
+
+  /** PUT /api/admin/email-templates/{key} — lưu nội dung (append-only, có audit). */
+  updateEmailTemplate: async (
+    key: string,
+    content: EmailTemplateContent,
+  ): Promise<AdminEmailTemplateDto> => {
+    try {
+      const { data } = await axiosClient.put(
+        `/admin/email-templates/${encodeURIComponent(key)}`,
+        content,
+      );
+      return data;
+    } catch (error: any) {
+      throw new Error(
+        extractError(error, translate('errors.services.admin.emailTemplateSaveFailed')),
+      );
+    }
+  },
+
+  /** POST /api/admin/email-templates/{key}/preview — email dựng từ nội dung đang soạn với dữ liệu mẫu (không lưu). */
+  previewEmailTemplate: async (
+    key: string,
+    content: EmailTemplateContent,
+  ): Promise<{ subject: string; bodyHtml: string }> => {
+    try {
+      const { data } = await axiosClient.post(
+        `/admin/email-templates/${encodeURIComponent(key)}/preview`,
+        content,
+      );
+      return data;
+    } catch (error: any) {
+      throw new Error(
+        extractError(error, translate('errors.services.admin.emailTemplatePreviewFailed')),
+      );
+    }
+  },
+
+  /** POST /api/admin/email-templates/{key}/test — gửi nội dung đang soạn tới chính Admin; 503 khi SMTP lỗi. */
+  sendTestEmailTemplate: async (
+    key: string,
+    content: EmailTemplateContent,
+  ): Promise<{ sentTo: string }> => {
+    try {
+      const { data } = await axiosClient.post(
+        `/admin/email-templates/${encodeURIComponent(key)}/test`,
+        content,
+      );
+      return data;
+    } catch (error: any) {
+      throw new Error(extractError(error, translate('errors.services.admin.emailTestFailed')));
     }
   },
 };

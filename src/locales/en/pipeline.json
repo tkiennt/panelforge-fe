@@ -281,6 +281,8 @@
     "lastDecisionLabel": "Latest review feedback",
     "reopenReasonPrefix": "Reopened by Producer:",
     "attemptBadge": "Submission #{count}",
+    "autoAssignedBadge": "Auto",
+    "assignedToYouChip": "Assigned to you",
     "withdrawBtn": "Withdraw",
     "withdrawSuccessTitle": "Submission withdrawn",
     "withdrawErrorTitle": "Could not withdraw submission",
@@ -310,7 +312,21 @@
     "layoutLockedInkColor": "Panel layout can only be edited in the Pencil stage",
     "submitWholeLotCount": "Submit whole lot ({count} cells)",
     "inputOutdatedBadge": "Input changed",
+    "reworkRoundWarning": "This task has undergone {count} rework rounds",
+    "reworkRoundBanner": "Rework Round {count}",
     "boardTitle": "Task Grid",
+    "filterAll": "All",
+    "filterMine": "Mine",
+    "automationChip": {
+      "on": "⚡ Auto: On",
+      "off": "⚡ Auto: Off",
+      "tooltipR1Keep": "R1: Auto-assign next stage (keep page owner)",
+      "tooltipR1Balance": "R1: Auto-assign next stage (load balance)",
+      "tooltipR2": "R2: Suggest reviewer",
+      "tooltipR3LeadOnly": "R3: Remind {leadHours}h before due",
+      "tooltipR3WithEscalation": "R3: Remind {leadHours}h before due, escalate after {escalationHours}h",
+      "tooltipOffPrefix": "Auto-assign & reviewer routing off"
+    },
     "assignedLotsTitle": "Assigned task lots ({count} lots)",
     "noPagesTitle": "This chapter has no pages yet.",
     "noPagesDesc": "Pages are created when the Writer splits pages in the Script; once saved, the grid automatically adds cells for each page (Pencil, Ink, Letter…).",
@@ -388,6 +404,7 @@
     "submitErrorFallback": "Could not submit task cell.",
     "approveSuccessTitle": "Task cell approved",
     "approveSuccessDesc": "Task cell status changed to Approved.",
+    "approveBatchSuccessDesc": "Approved {count} task cells.",
     "approveErrorTitle": "Approval failed",
     "approveErrorFallback": "Could not approve task cell.",
     "withdrawSuccessDesc": "Task cell returned to InProgress status.",
@@ -434,6 +451,7 @@
     "selectCellAria": "Select {stage} cell",
     "selectUnassignCellAria": "Select {stage} cell to unassign",
     "selectSubmitCellAria": "Select {stage} cell to submit",
+    "selectApproveCellAria": "Select {stage} cell to approve",
     "prevStageChanged": "Previous stage changed",
     "inputOutdatedTitle": "Outdated input",
     "startCellTooltip": "Start working on this cell",
@@ -451,7 +469,7 @@
     "requestChangesBtn": "Request changes",
     "releaseReviewTooltip": "Release review lock to return cell to Submitted queue",
     "forceReleaseReviewTooltip": "Producer force-releases review lock held by another Editor",
-    "reopenTooltip": "Reopen approved cell (Producer)",
+    "reopenTooltip": "Reopen approved cell (Editor / Producer)",
     "reopenBtn": "Reopen",
     "reassignOutdatedTooltip": "Outdated input — Impact Review must be resolved before reassigning",
     "reassignTooltip": "Reassign unsubmitted cell (reassign: true)",
@@ -462,6 +480,19 @@
     "requestChangesPlaceholder": "Enter rework feedback (required)...",
     "requestChangesAria": "Rework feedback",
     "cancelBtn": "Cancel",
+    "closeBtn": "Close",
+    "detailBtnTooltip": "Task details",
+    "inProgressCountBadge": "{count} in progress",
+    "reviewCountBadge": "{count} in review",
+    "unassignedCountBadge": "{count} unassigned",
+    "collapseLots": "Collapse",
+    "expandLots": "Expand",
+    "drawerStageLabel": "Stage",
+    "drawerAssigneeLabel": "Assignee",
+    "drawerDueDateLabel": "Due date",
+    "drawerLotBriefLabel": "Lot brief",
+    "drawerActionsLabel": "Actions",
+    "openCellDetailAria": "View {stage} details ({status})",
     "sendingBtn": "Sending...",
     "confirmReturnBtn": "Confirm return",
     "historyTitle": "Submission history",
@@ -503,6 +534,7 @@
     "disabledStageNote": "Hiding {count} cells from disabled stages",
     "unassignBatchBtn": "Unassign {count} selected cells",
     "submitBatchBtn": "Submit {count} selected cells",
+    "approveBatchBtn": "Approve ({count} cells)",
     "generateBtn": "Generate / Sync cells",
     "reloadBtn": "Reload",
     "assignLotHeader": "Assign lot for {count} selected cells",
@@ -535,7 +567,13 @@
     "trackBadge": "Track {track}",
     "selectColumnBtn": "Select column ({count} empty)",
     "pageRowLabel": "Page {number}",
-    "chapterScopeCell": "Chapter-level"
+    "chapterScopeCell": "Chapter-level",
+    "latestPreviewTitle": "Latest submission (attempt #{count})",
+    "latestPreviewTitleShort": "Latest submission",
+    "latestPreviewLoading": "Rendering preview…",
+    "latestPreviewEmpty": "This submission has no images to preview.",
+    "latestPreviewOpenAria": "Open the latest submission full screen",
+    "latestPreviewPageCount": "{count} pages"
   },
   "boardColumns": {
     "Assigned": {
@@ -738,6 +776,7 @@
     "backToMatrix": "Back to Page Matrix",
     "shonenFormat": "Shonen Standard",
     "subtabs": {
+      "navigationLabel": "Chapter production flow",
       "progress": "Page Matrix",
       "chapters": "Chapter Overview",
       "crew": "Crew Management",
@@ -819,10 +858,10 @@
       "kpiReadiness": "On schedule",
       "kpiReadinessSub": "{ready}/{total} members",
       "kpiReadinessNote": "{count} members have overdue work",
-      "kpiWorkload": "Open tasks",
+      "kpiWorkload": "Open assignments (all chapters)",
       "kpiWorkloadSub": "avg {avg} tasks/person",
-      "kpiWeeklyTasks": "Tasks completed",
-      "kpiWeeklyTasksDeadline": "Ch.{chapter} due: {date}",
+      "kpiWeeklyTasks": "Completed assignments (all chapters)",
+      "kpiWeeklyTasksDeadline": "Across all chapters · Ch.{chapter} due: {date}",
       "rosterTitle": "Personnel Allocation Chapter {chapter}",
       "rosterCount": "{count} Members",
       "filterAllRoles": "All Roles",
@@ -863,11 +902,34 @@
     "draftTitle": "Draft",
     "selectChapter": "Select chapter",
     "chapterSelectLabel": "Chapter:",
-    "loadingChapters": "Loading chapters..."
+    "loadingChapters": "Loading chapters...",
+    "header": {
+      "scriptLocked": "Script: Locked",
+      "scriptInReview": "Script: In review",
+      "scriptDraft": "Script: Draft",
+      "scriptLockedTitle": "Script locked for production",
+      "scriptInReviewTitle": "Script submitted for review, not yet locked",
+      "scriptDraftTitle": "Script open for editing",
+      "deadline": "Due: {date}",
+      "seriesScopeBadge": "Series level",
+      "scriptVersionBadge": "Script v{version}"
+    },
+    "snapshot": {
+      "scriptLabel": "Script:",
+      "bibleLabel": "Chapter references:",
+      "progressLabel": "Progress:",
+      "progressBarLabel": "Production progress",
+      "completedPages": "{completed}/{total} pages"
+    }
   },
   "revenueView": {
     "title": "Revenue & Reader Analytics",
     "subtitle": "Reads come from the PanelForge reader portal. Revenue shows — until payment data exists.",
+    "paymentNotConnected": "Payment data not connected",
+    "noDataYet": "No data yet",
+    "unpublished": "Unpublished",
+    "filterChapterAll": "All chapters",
+    "filterStatusAll": "All statuses",
     "totalRevenue": "Total Period Revenue",
     "printRevenue": "Print Revenue (Tankōbon)",
     "digitalRevenue": "Digital & Rights Revenue",
@@ -888,6 +950,17 @@
     "chapterCount": "{count} chapters",
     "emptyChapters": "No chapters in this series yet.",
     "chapterMeta": "Chapter {number} • {status}",
-    "cumulativeTotalWithCount": "Cumulative total ({count} chapters):"
+    "cumulativeTotalWithCount": "Cumulative total ({count} chapters):",
+    "thUniqueReaders": "Unique readers"
+  },
+  "lettering": {
+    "keepOut": {
+      "title": "Draw no-text zones on the art (keep faces and hands clear)",
+      "button": "Keep-out",
+      "reload": "Reload"
+    }
+  },
+  "workspace": {
+    "backToOverviewStart": "Back to Overview to start production"
   }
 }

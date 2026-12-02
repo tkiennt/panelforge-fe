@@ -38,6 +38,8 @@ export interface SeriesDto {
 }
 
 export interface SeriesDetailDto extends SeriesDto {
+  /** Spec D10: vai trò của người gọi trong Series (null = chưa được gán). */
+  currentUserRole?: string | number | null;
   bibleId?: string | null;
   chapters: Array<{
     id: string;
@@ -265,7 +267,33 @@ function extractError(err: any, defaultMsg: string): string {
   return err.response?.data?.error || err.response?.data?.message || defaultMsg;
 }
 
+/** Lỗi gọi API series còn giữ mã HTTP để màn hình phân biệt 403 (không có quyền) với lỗi khác. */
+export class SeriesRequestError extends Error {
+  readonly status?: number;
+
+  constructor(message: string, status?: number) {
+    super(message);
+    this.status = status;
+    this.name = 'SeriesRequestError';
+  }
+}
+
+export const isForbiddenError = (error: unknown): boolean =>
+  error instanceof SeriesRequestError && error.status === 403;
+
+/** Không thử lại khi bị 403: quyền không đổi giữa các lần gọi. */
+export const retryUnlessForbidden = (failureCount: number, error: unknown): boolean =>
+  !isForbiddenError(error) && failureCount < 3;
+
 export const seriesService = {
+  /** GET /workspaces/{workspaceId}/series — ném lỗi khi thất bại (dùng cho ProducerStudioOverview) */
+  async fetchSeriesList(workspaceId: string, search?: string): Promise<SeriesDto[]> {
+    const res = await axiosClient.get(`/workspaces/${workspaceId}/series`, {
+      params: search ? { search } : undefined,
+    });
+    return res.data;
+  },
+
   async getSeriesList(workspaceId: string, search?: string): Promise<SeriesDto[]> {
     try {
       const res = await axiosClient.get(`/workspaces/${workspaceId}/series`, {
@@ -363,7 +391,10 @@ export const seriesService = {
       const res = await axiosClient.get(`/series/${seriesId}/progress`);
       return res.data;
     } catch (err: any) {
-      throw new Error(extractError(err, translate('errors.services.series.getProgressFailed')));
+      throw new SeriesRequestError(
+        extractError(err, translate('errors.services.series.getProgressFailed')),
+        err?.response?.status,
+      );
     }
   },
 

@@ -37,7 +37,7 @@ export interface SeriesMembersModalProps {
 
 const PALETTE = ['#F97316', '#6366F1', '#EC4899', '#0EA5E9', '#10B981', '#8B5CF6'];
 
-export const SERIES_ROLES = [
+const SERIES_ROLES = [
   { value: 'Writer', label: 'Writer', slug: 'writer' },
   { value: 'Artist', label: 'Artist', slug: 'artist' },
   { value: 'Letterer', label: 'Letterer', slug: 'letterer' },
@@ -45,7 +45,7 @@ export const SERIES_ROLES = [
   { value: 'Publisher', label: 'Publisher', slug: 'publisher' },
 ];
 
-export const isProducerMember = (
+const isProducerMember = (
   m?: { seriesRole?: string; studioRole?: string; role?: string; userId?: string } | null,
   wsMemberList: WorkspaceMemberDto[] = [],
 ): boolean => {
@@ -185,6 +185,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
       setFilterRole('ALL');
       setStatusAlert(null);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ tải lại khi mở modal hoặc đổi series; loadData đọc toast (không memo) nên thêm vào sẽ tải lặp
   }, [isOpen, seriesId, workspaceId]);
 
   // Danh sách ứng viên Talent Pool (Producer luôn mặc định trong Series nên không xuất hiện ở cột ứng viên)
@@ -266,10 +267,10 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
   }, [seriesMembers, seriesSearchQuery, filterRole, workspaceMembers]);
 
   // Chọn vai trò cho 1 ứng viên trước khi bấm Thêm
-  // Thêm nhân sự vào Series. Vai trò luôn theo vai trò Studio (Workspace) — BE bỏ qua seriesRole, gửi để tương thích.
+  // Spec D10: vai trò chuyên môn chọn khi thêm vào Series (mặc định Artist).
+  const [candidateRoles, setCandidateRoles] = useState<Record<string, string>>({});
   const handleAddCandidateToSeries = async (candidateUserId: string) => {
-    const roleToAdd =
-      availableWorkspaceMembers.find((m) => m.userId === candidateUserId)?.role || 'Artist';
+    const roleToAdd = candidateRoles[candidateUserId] || 'Artist';
     setActionLoadingId(candidateUserId);
     try {
       await seriesService.addSeriesMember(workspaceId, seriesId, {
@@ -382,51 +383,35 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      size='full'
+      size='xl'
       title={tProd('producer.seriesMembersModal.modalTitle')}
-      description={tProd('producer.seriesMembersModal.modalSubtitle', { seriesTitle })}
+      description={`${tProd('producer.seriesMembersModal.modalSubtitle', { seriesTitle })} · ${tProd(
+        'producer.seriesMembersModal.memberCount',
+        { count: seriesMembers.length },
+      )}`}
       closeLabel={tProd('producer.seriesMembersModal.closeLabel')}
-    >
-      <div className='u285-modal-card w-full max-w-5xl xl:max-w-6xl max-h-[88vh] shadow-2xl flex flex-col'>
-        {/* Header - Chuẩn Lucian với không gian rộng rãi */}
-        <div className='p-4 sm:px-6 bg-[#FAF8F4] border-b border-[#E7E7E7] flex items-center justify-between shrink-0'>
-          <div className='flex items-center gap-3'>
-            <div className='w-9 h-9 rounded-xl bg-orange-50 border border-orange-200/80 text-orange-600 flex items-center justify-center shrink-0 shadow-2xs'>
-              <Users className='w-4.5 h-4.5' />
-            </div>
-            <div>
-              <div className='flex items-center gap-2.5'>
-                <h3
-                  id='series-members-modal-title'
-                  className='font-display font-bold text-base text-[#171717] tracking-tight'
-                >
-                  {tProd('producer.seriesMembersModal.modalTitle')}
-                </h3>
-                <span className='u285-ct text-xs'>
-                  {tProd('producer.seriesMembersModal.memberCount', {
-                    count: seriesMembers.length,
-                  })}
-                </span>
-              </div>
-              <p
-                id='series-members-modal-desc'
-                className='text-xs text-[#737373] leading-none mt-1 truncate max-w-xl'
-              >
-                {tProd('producer.seriesMembersModal.modalSubtitle', { seriesTitle })}
-              </p>
-            </div>
+      footer={
+        <>
+          <div className='mr-auto flex items-center gap-2 text-xs text-[#737373]'>
+            <span className='w-2 h-2 rounded-full bg-emerald-500 shrink-0 inline-block' />
+            <span className='font-mono'>
+              {tProd('producer.seriesMembersModal.footerStatus', {
+                seriesCount: seriesMembers.length,
+              })}
+            </span>
           </div>
-
           <button
             type='button'
             onClick={onClose}
-            aria-label={tProd('producer.seriesMembersModal.closeLabel')}
-            className='w-8 h-8 rounded-lg hover:bg-white border border-transparent hover:border-[#E7E7E7] flex items-center justify-center text-[#888888] hover:text-[#171717] transition-all cursor-pointer'
+            className='px-4 py-2 rounded-xl bg-[#FFFFFF] hover:bg-[#F3F1EB] active:scale-[0.98] border border-[#E7E7E7] text-[#171717] text-xs font-bold transition-all cursor-pointer shadow-2xs'
           >
-            <X className='w-4.5 h-4.5' />
+            {tProd('producer.seriesMembersModal.footerClose')}
           </button>
-        </div>
-
+        </>
+      }
+    >
+      {/* Modal dùng chung đã có tiêu đề, nút đóng, footer: không lồng thêm khung/header riêng. */}
+      <div className='flex flex-col'>
         {/* In-Modal Alert Báo trạng thái tinh tế, hài hòa với giao diện Studio */}
         {statusAlert && (
           <div className='px-4 sm:px-6 pt-3.5 pb-0 shrink-0'>
@@ -616,6 +601,24 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
 
                         {/* Thao tác chọn vai trò và nút Thêm trực tiếp */}
                         <div className='flex items-center gap-2 shrink-0 self-end sm:self-center'>
+                          <select
+                            aria-label={tProd('producer.seriesMembersModal.candidateRoleLabel')}
+                            value={candidateRoles[candidate.userId] || 'Artist'}
+                            onChange={(e) =>
+                              setCandidateRoles((prev) => ({
+                                ...prev,
+                                [candidate.userId]: e.target.value,
+                              }))
+                            }
+                            disabled={isAdding}
+                            data-testid={`candidate-role-${candidate.userId}`}
+                            className='h-8 rounded-lg border border-stone-200 bg-white px-2 text-xs font-semibold text-stone-800'
+                          >
+                            <option value='Writer'>{tProd('members.roles.writer')}</option>
+                            <option value='Artist'>{tProd('members.roles.artist')}</option>
+                            <option value='Letterer'>{tProd('members.roles.letterer')}</option>
+                            <option value='Editor'>{tProd('members.roles.editor')}</option>
+                          </select>
                           <button
                             type='button'
                             disabled={isAdding}
@@ -884,25 +887,6 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
               </div>
             </div>
           </div>
-        </div>
-
-        {/* Footer */}
-        <div className='p-3.5 sm:px-6 bg-[#FAF8F4] border-t border-[#E7E7E7] flex items-center justify-between text-xs shrink-0'>
-          <div className='flex items-center gap-2 text-xs text-[#737373]'>
-            <span className='w-2 h-2 rounded-full bg-emerald-500 shrink-0 inline-block' />
-            <span className='font-mono'>
-              {tProd('producer.seriesMembersModal.footerStatus', {
-                seriesCount: seriesMembers.length,
-              })}
-            </span>
-          </div>
-          <button
-            type='button'
-            onClick={onClose}
-            className='px-4 py-2 rounded-xl bg-[#FFFFFF] hover:bg-[#F3F1EB] active:scale-[0.98] border border-[#E7E7E7] text-[#171717] text-xs font-bold transition-all cursor-pointer shadow-2xs'
-          >
-            {tProd('producer.seriesMembersModal.footerClose')}
-          </button>
         </div>
       </div>
     </Modal>

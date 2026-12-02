@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, FileText } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { resolveScriptLineMeta, type ScriptLineItem } from './ArtistCanvaSidebar';
+import type { ScriptLineItem } from './ArtistCanvaSidebar';
+import { resolveScriptLineMeta } from './artistSidebarDefaults';
 import type { PanelDto } from '@/types/pipeline';
 
 export interface ArtistScriptReferenceSidebarProps {
@@ -129,7 +130,7 @@ export const ArtistScriptReferenceSidebar: React.FC<ArtistScriptReferenceSidebar
           title={t('scriptRefSidebar.openTitle')}
         >
           <FileText className='w-4 h-4 text-[#EA580C]' />
-          <span className='text-[10px] font-mono font-bold uppercase tracking-widest [writing-mode:vertical-rl] rotate-180'>
+          <span className='text-xs font-mono font-bold uppercase tracking-widest [writing-mode:vertical-rl] rotate-180'>
             {t('scriptRefSidebar.verticalLabel', { pageNumber })}
           </span>
         </button>

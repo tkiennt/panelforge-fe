@@ -3,6 +3,7 @@ import { Mail, UserPlus, Send, AlertTriangle } from 'lucide-react';
 import { workspaceService, WorkspaceMemberDto } from '@/services/workspace.service';
 import { Modal } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
+import type { ToastOptions } from '@/shared/context/ToastContext';
 
 export interface InviteMemberModalProps {
   isOpen: boolean;
@@ -11,7 +12,7 @@ export interface InviteMemberModalProps {
   initialMode?: 'interactive' | 'batch';
   onClose: () => void;
   onInvited: (newMember: WorkspaceMemberDto) => void;
-  onShowToast: (title: string, desc: string) => void;
+  onShowToast: (title: string, desc: string, options?: ToastOptions) => void;
 }
 
 interface RoleOption {
@@ -20,26 +21,17 @@ interface RoleOption {
   descKey: string;
 }
 
+// Spec D10: ở cấp Studio chỉ có Thành viên hoặc Producer; Writer/Artist/Letterer/Editor gán khi thêm vào từng Series.
 const ROLE_OPTIONS: RoleOption[] = [
   {
-    value: 'Writer',
-    titleKey: 'members.studioInviteModal.roles.writerTitle',
-    descKey: 'members.studioInviteModal.roles.writerDesc',
+    value: 'Member',
+    titleKey: 'members.studioInviteModal.roles.memberTitle',
+    descKey: 'members.studioInviteModal.roles.memberDesc',
   },
   {
-    value: 'Artist',
-    titleKey: 'members.studioInviteModal.roles.leadArtistTitle',
-    descKey: 'members.studioInviteModal.roles.leadArtistDesc',
-  },
-  {
-    value: 'Letterer',
-    titleKey: 'members.studioInviteModal.roles.lettererTitle',
-    descKey: 'members.studioInviteModal.roles.lettererDesc',
-  },
-  {
-    value: 'Editor',
-    titleKey: 'members.studioInviteModal.roles.editorTitle',
-    descKey: 'members.studioInviteModal.roles.editorDesc',
+    value: 'Producer',
+    titleKey: 'members.studioInviteModal.roles.producerTitle',
+    descKey: 'members.studioInviteModal.roles.producerDesc',
   },
 ] as const;
 
@@ -52,7 +44,7 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
 }) => {
   const { t } = useTranslation('production');
   const [email, setEmail] = useState('');
-  const [selectedRole, setSelectedRole] = useState('Artist');
+  const [selectedRole, setSelectedRole] = useState('Member');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -92,10 +84,19 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
       };
 
       onInvited(pendingMember);
-      onShowToast(
-        t('members.studioInviteModal.toastSuccessTitle'),
-        t('members.studioInviteModal.toastSuccessDesc', { email: trimmedEmail }),
-      );
+      // Thành viên đã được thêm nhưng mail mời không đi: báo rõ để Producer bấm "Gửi lại lời mời"
+      if (addedMember.invitationEmailSent === false) {
+        onShowToast(
+          t('members.studioInviteModal.toastEmailFailedTitle'),
+          t('members.studioInviteModal.toastEmailFailedDesc', { email: trimmedEmail }),
+          { tone: 'warning' },
+        );
+      } else {
+        onShowToast(
+          t('members.studioInviteModal.toastSuccessTitle'),
+          t('members.studioInviteModal.toastSuccessDesc', { email: trimmedEmail }),
+        );
+      }
       setEmail('');
       onClose();
     } catch (err: any) {

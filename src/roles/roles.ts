@@ -21,7 +21,8 @@ export const ROLE_MANIFEST = {
     label: 'Producer',
     scope: 'workspace',
     folder: 'roles/producer',
-    defaultRoute: 'workspace',
+    // Spec §2.1/§2.2: vào Series mở Tổng quan series (overview)
+    defaultRoute: 'overview',
   },
   WRITER: {
     label: 'Writer',
@@ -45,7 +46,7 @@ export const ROLE_MANIFEST = {
     label: 'Editor',
     scope: 'workspace',
     folder: 'roles/editor',
-    defaultRoute: 'editor/desk',
+    defaultRoute: 'overview',
   },
   PUBLISHER: {
     label: 'Publisher',
@@ -75,7 +76,6 @@ export function getRoleDefaultPath(
   const upperRole = String(role).toUpperCase();
   if (upperRole === 'ADMINISTRATOR') return '/admin';
   if (upperRole === 'PUBLISHER') return '/publisher/desk';
-  if (upperRole === 'READER') return '/catalog';
 
   if (!workspaceId) return '/workspaces';
   if (!seriesId) return `/workspaces/${workspaceId}/series`;

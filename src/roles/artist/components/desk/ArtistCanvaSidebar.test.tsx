@@ -54,10 +54,15 @@ describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () =>
     // Drawer starts closed (w-0) so user sees only the blank paper initially
     const drawer = screen.getByTestId('canva-secondary-drawer');
     expect(drawer).toHaveClass('w-0');
+    expect(drawer).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getByTestId('canva-tab-pages')).toHaveAttribute('aria-expanded', 'false');
 
     // Clicking Pages tab opens drawer
     fireEvent.click(screen.getByTestId('canva-tab-pages'));
-    expect(drawer).toHaveClass('w-[330px]');
+    expect(drawer).toHaveClass('w-[340px]');
+    expect(drawer).toHaveAttribute('aria-hidden', 'false');
+    expect(screen.getByTestId('canva-tab-pages')).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByTestId('canva-tab-pages')).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByText('Quản Lý Trang (2)')).toBeInTheDocument();
   });
 
@@ -106,7 +111,7 @@ describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () =>
 
     // Drawer opens and switches to Bible
     const drawer = screen.getByTestId('canva-secondary-drawer');
-    expect(drawer).toHaveClass('w-[330px]');
+    expect(drawer).toHaveClass('w-[340px]');
     expect(screen.getByTestId('canva-drawer-bible')).toBeInTheDocument();
     expect(screen.getByText(/Tra cứu nhân vật & bối cảnh/i)).toBeInTheDocument();
     expect(screen.getByText('Minh Triết (Nhân vật chính)')).toBeInTheDocument();
@@ -132,7 +137,7 @@ describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () =>
 
     // Click tab 'pages' -> Drawer opens
     fireEvent.click(screen.getByTestId('canva-tab-pages'));
-    expect(drawer).toHaveClass('w-[330px]');
+    expect(drawer).toHaveClass('w-[340px]');
 
     // Click tab 'pages' again -> Drawer closes (Canva behavior)
     fireEvent.click(screen.getByTestId('canva-tab-pages'));
@@ -140,7 +145,35 @@ describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () =>
 
     // Click drawer toggle button at bottom -> Drawer opens back
     fireEvent.click(screen.getByTestId('canva-drawer-toggle'));
-    expect(drawer).toHaveClass('w-[330px]');
+    expect(drawer).toHaveClass('w-[340px]');
+  });
+
+  it('supports vertical toolbar navigation and closes the drawer with Escape', () => {
+    renderWithRouter(
+      <ArtistCanvaSidebar
+        pages={MOCK_PAGES}
+        selectedPageId='page-1'
+        onSelectPage={vi.fn()}
+        onAddPage={vi.fn()}
+        onDuplicatePage={vi.fn()}
+        onDeletePage={vi.fn()}
+        onMovePage={vi.fn()}
+        onToggleVisibility={vi.fn()}
+      />,
+    );
+
+    const pagesButton = screen.getByTestId('canva-tab-pages');
+    const scriptButton = screen.getByTestId('canva-tab-script');
+    const drawer = screen.getByTestId('canva-secondary-drawer');
+
+    pagesButton.focus();
+    fireEvent.keyDown(pagesButton, { key: 'ArrowDown' });
+    expect(scriptButton).toHaveFocus();
+
+    fireEvent.click(scriptButton);
+    expect(drawer).not.toHaveClass('w-0');
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(drawer).toHaveClass('w-0');
   });
 
   it('handles page selection, addition, and eye visibility toggle', () => {
@@ -177,7 +210,30 @@ describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () =>
     expect(handleToggleVis).toHaveBeenCalledWith('page-1');
   });
 
-  it('defaults to light theme paper and supports custom theme integration', () => {
+  it('hides add, duplicate, and delete page buttons when canEditPages is false', () => {
+    renderWithRouter(
+      <ArtistCanvaSidebar
+        pages={MOCK_PAGES}
+        selectedPageId='page-1'
+        canEditPages={false}
+        onSelectPage={vi.fn()}
+        onAddPage={vi.fn()}
+        onDuplicatePage={vi.fn()}
+        onDeletePage={vi.fn()}
+        onMovePage={vi.fn()}
+        onToggleVisibility={vi.fn()}
+      />,
+    );
+
+    // Open pages drawer
+    fireEvent.click(screen.getByTestId('canva-tab-pages'));
+
+    expect(screen.queryByTestId('canva-btn-add-page-header')).not.toBeInTheDocument();
+    expect(screen.queryByTitle(/nhân bản trang|duplicate page/i)).not.toBeInTheDocument();
+    expect(screen.queryByTitle(/xóa trang|delete page/i)).not.toBeInTheDocument();
+  });
+
+  it('keeps the artist tool drawer on its independent paper theme', () => {
     renderWithRouter(
       <ArtistCanvaSidebar
         pages={MOCK_PAGES}
@@ -192,7 +248,6 @@ describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () =>
     );
 
     const sidebar = screen.getByTestId('artist-desk-sidebar');
-    // Default theme is paper (màu sáng)
     expect(sidebar).toHaveAttribute('data-sb-theme', 'paper');
   });
 
@@ -412,6 +467,56 @@ describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () =>
     expect(handleResolve).toHaveBeenCalledWith('cr-1', 'Đã xoay góc kiếm 15 độ');
   });
 
+  it('renders mark number badge for a card whose id is in markNumberById', () => {
+    const mockCRs = [
+      {
+        id: 'cr-1',
+        assignmentId: 'assign-1',
+        chapterId: 'chap-1',
+        responsibleUserId: 'user-1',
+        createdByUserId: 'editor-1',
+        description: 'Vẽ lại góc nghiêng thanh kiếm',
+        status: 'Open' as const,
+        createdAt: '2026-11-10T10:00:00Z',
+      },
+      {
+        id: 'cr-2',
+        assignmentId: 'assign-1',
+        chapterId: 'chap-1',
+        responsibleUserId: 'user-1',
+        createdByUserId: 'editor-1',
+        description: 'Bổ sung hiệu ứng tốc độ',
+        status: 'Open' as const,
+        createdAt: '2026-11-10T09:00:00Z',
+      },
+    ];
+
+    renderWithRouter(
+      <ArtistCanvaSidebar
+        pages={MOCK_PAGES}
+        selectedPageId='page-1'
+        onSelectPage={vi.fn()}
+        onAddPage={vi.fn()}
+        onDuplicatePage={vi.fn()}
+        onDeletePage={vi.fn()}
+        onMovePage={vi.fn()}
+        onToggleVisibility={vi.fn()}
+        changeRequests={mockCRs}
+        markNumberById={{ 'cr-1': 1 }}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId('canva-tab-changes'));
+
+    const card1 = screen.getByTestId('change-request-card-cr-1');
+    const card2 = screen.getByTestId('change-request-card-cr-2');
+
+    expect(card1).toHaveTextContent('1');
+    expect(screen.getByTestId('cr-mark-number-cr-1')).toHaveTextContent('1');
+    expect(card2).not.toHaveTextContent('1');
+    expect(screen.queryByTestId('cr-mark-number-cr-2')).toBeNull();
+  });
+
   it('renders History Drawer (Tab 6) as compact drawer with timeline and restore action', () => {
     const handleRestore = vi.fn();
     const handleRefresh = vi.fn();
@@ -464,7 +569,7 @@ describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () =>
     fireEvent.click(screen.getByTestId('canva-tab-history'));
     const drawer = screen.getByTestId('canva-secondary-drawer');
     // Compact drawer width
-    expect(drawer).toHaveClass('w-[280px]');
+    expect(drawer).toHaveClass('w-[340px]');
 
     expect(screen.getByTestId('canva-drawer-history')).toBeInTheDocument();
     expect(screen.getByTestId('history-entry-v3')).toHaveTextContent('v3');
@@ -481,5 +586,35 @@ describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () =>
     // Refresh button
     fireEvent.click(screen.getByTestId('btn-refresh-history'));
     expect(handleRefresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('truyền letteringReadOnly={true} xuống LetteringScriptPanel khi mở tab lettering', () => {
+    renderWithRouter(
+      <ArtistCanvaSidebar
+        pages={MOCK_PAGES}
+        selectedPageId='page-1'
+        onSelectPage={vi.fn()}
+        onAddPage={vi.fn()}
+        onDuplicatePage={vi.fn()}
+        onDeletePage={vi.fn()}
+        onMovePage={vi.fn()}
+        onToggleVisibility={vi.fn()}
+        activeTab='lettering'
+        isDrawerOpen={true}
+        letteringReadOnly={true}
+        scriptLines={[
+          {
+            id: 'line-1',
+            pageNumber: 1,
+            dialogueText: 'Xin chào',
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByTestId('canva-drawer-lettering')).toBeInTheDocument();
+    const line = screen.getByTestId('lettering-script-line-line-1');
+    expect(line).toHaveAttribute('draggable', 'false');
+    expect(screen.getByTestId('lettering-drag-speech')).toBeDisabled();
   });
 });

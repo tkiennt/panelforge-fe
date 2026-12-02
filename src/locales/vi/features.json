@@ -64,6 +64,11 @@
         "applyLabel": "Accept (cập nhật dòng thoại)",
         "applyNote": "Tạo revision Script mới (append-only) và cập nhật dòng thoại đã chọn."
       },
+      "ScriptLineInsert": {
+        "title": "Dòng kịch bản mới",
+        "applyLabel": "Accept (chèn dòng mới)",
+        "applyNote": "Tạo revision Script mới (append-only) và chèn dòng mới sau vị trí đã chọn."
+      },
       "SeriesMetadata": {
         "title": "Metadata phát hành",
         "applyLabel": "Accept (cập nhật Series)",
@@ -124,6 +129,8 @@
       "draftSection": "Bản nháp script",
       "continuitySection": "Đối chiếu với Series Bible",
       "storyboardSection": "Bố cục Storyboard (Phân khung)",
+      "artistSection": "Mô tả vẽ (prompt ảnh) theo Panel",
+      "editorSection": "Báo cáo review của Editor (tham khảo)",
       "suggestionsSection": "Đề xuất",
       "techDetails": "Chi tiết kỹ thuật",
       "coordinatorAgent": "Điều phối",
@@ -214,6 +221,8 @@
         "lineRewriteShortenMax": "Rút gọn thoại (tối đa {maxChars} ký tự)",
         "lineRewriteShortenFrame": "Rút gọn thoại (theo khung)",
         "lineRewriteVoice": "Viết lại thoại theo giọng nhân vật",
+        "scriptLineInsertSpeaker": "Chèn dòng {kind} · Người nói: {speaker}",
+        "scriptLineInsertKind": "Chèn dòng {kind} mới",
         "seriesMetadataGenre": "Thể loại: {genre} · Cập nhật tóm tắt & thể loại",
         "seriesMetadataFallback": "Gợi ý thông tin phát hành Series",
         "thumbnailModel": "Model: {model} ({provider})",
@@ -254,6 +263,41 @@
       "confirmRequestChanges": "Xác nhận Yêu cầu sửa",
       "cancel": "Huỷ",
       "requestChanges": "Yêu cầu sửa"
+    },
+    "panelTools": {
+      "title": "AI cho Panel đang chọn",
+      "imagePrompt": "Mô tả vẽ bằng AI",
+      "thumbnail": "Thumbnail AI",
+      "thumbnailRunning": "Đang sinh ảnh…",
+      "noScene": "Panel chưa gắn Scene nên chưa soạn mô tả vẽ được.",
+      "hint": "AI chỉ đề xuất. Ảnh Thumbnail thành artwork mới khi bạn bấm Chấp nhận; artwork cũ giữ nguyên.",
+      "promptTitle": "Mô tả vẽ cho Panel",
+      "promptBriefLabel": "Ghi chú cho AI (tuỳ chọn)",
+      "promptBriefPlaceholder": "Ví dụ: góc máy thấp, ánh sáng hoàng hôn, nhấn vào biểu cảm nhân vật",
+      "promptRunLabel": "Soạn mô tả vẽ",
+      "decideFailed": "Không gửi được quyết định, hãy thử lại."
+    },
+    "editorReview": {
+      "button": "Review bằng AI",
+      "sceneLabel": "Scene",
+      "title": "Review biên tập bằng AI",
+      "briefLabel": "Điểm cần AI chú ý (tuỳ chọn)",
+      "briefPlaceholder": "Ví dụ: kiểm nhịp thoại, xưng hô, tên riêng so với Bible",
+      "runLabel": "Chạy review",
+      "hint": "Báo cáo chỉ để tham khảo, không thay đổi kịch bản. Bạn góp ý cho Writer như bình thường.",
+      "noScenes": "Chương chưa có Scene để review."
+    },
+    "metadata": {
+      "menuLabel": "Gợi ý metadata phát hành (AI)",
+      "title": "Gợi ý metadata phát hành",
+      "description": "AI đề xuất tóm tắt, thể loại, teaser và độ tuổi từ chương này. Chấp nhận sẽ ghi tóm tắt và thể loại vào Series; phần còn lại để tham khảo khi đăng.",
+      "instructionLabel": "Ghi chú cho AI (tuỳ chọn)",
+      "instructionPlaceholder": "Ví dụ: giọng văn nhẹ nhàng, không tiết lộ kết chương",
+      "run": "Xin gợi ý",
+      "running": "AI đang soạn…",
+      "close": "Đóng",
+      "decideFailed": "Không gửi được quyết định, hãy thử lại.",
+      "accepted": "Đã cập nhật tóm tắt và thể loại của Series."
     }
   },
   "provenance": {
@@ -429,7 +473,7 @@
   },
   "productionWorkspace": {
     "chapterStatus": {
-      "PreProduction": "Tiền kỳ (viết kịch bản)",
+      "PreProduction": "Tiền sản xuất",
       "InProduction": "Đang sản xuất",
       "ChapterApproved": "Đã nghiệm thu (Gate 3)",
       "HandedOffAndPublished": "Đã bàn giao & phát hành"
@@ -441,7 +485,7 @@
       "draftFallback": "Bản thảo",
       "restrictedTitle": "Khu vực giới hạn",
       "restrictedDesc": "Không có quyền truy cập sản xuất. Quay lại danh mục truyện để đọc bản phát hành.",
-      "goToCatalog": "Đến Public Catalog",
+      "goToCatalog": "Về danh sách series",
       "breadcrumbAria": "Đường dẫn ngữ cảnh",
       "chapterFallback": "Chương",
       "chapterNumber": "Chương {number}",
@@ -517,12 +561,20 @@
       "submit": "Nhận xét",
       "editorFallback": "Biên tập viên",
       "resolved": "Đã giải quyết",
-      "resolve": "Giải quyết"
+      "resolve": "Giải quyết",
+      "fixed": "Đã sửa",
+      "kept": "Giữ nguyên",
+      "withdraw": "Rút góp ý",
+      "withdrawn": "Đã rút",
+      "lineDeleted": "Dòng đã xóa",
+      "replyPlaceholder": "Phản hồi ngắn (tùy chọn)...",
+      "confirmClose": "Xác nhận",
+      "replyPrefix": "Phản hồi"
     }
   },
   "scriptVersions": {
     "rowPage": "TRANG {n}",
-    "rowPanel": "PANEL {n}",
+    "rowPanel": "Khung tranh {n}",
     "rowCaption": "DẪN TRUYỆN:",
     "rowSfx": "SFX:",
     "rowThought": "(nghĩ)"
@@ -532,7 +584,7 @@
     "titleAvatar": "Đổi avatar Series",
     "titleBanner": "Đổi banner Series",
     "invalidFileType": "Chỉ nhận ảnh PNG, JPEG hoặc WebP.",
-    "fileTooLarge": "Ảnh {size} MB vượt giới hạn 5 MB.",
+    "fileTooLarge": "Ảnh {size} MB vượt giới hạn {max} MB.",
     "saveErrorFallback": "Không thể lưu ảnh.",
     "willUseDefault": "Sẽ dùng ảnh mặc định",
     "dragToMoveTitle": "Nhấn giữ chuột và kéo để di chuyển vị trí ảnh",

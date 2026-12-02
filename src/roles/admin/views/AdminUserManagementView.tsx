@@ -1,12 +1,14 @@
 import React, { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Search, Shield, RefreshCw } from 'lucide-react';
+import { Search, Shield, RefreshCw, UserPlus } from 'lucide-react';
 import { adminService, AdminUserItem } from '@/services/admin.service';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
 import { AdminUserTable } from './components/AdminUserTable';
 import { AdminAssignRoleModal } from './components/AdminAssignRoleModal';
-import { AdminUserDetailsModal } from './components/AdminUserDetailsModal';
+import { StudioPlansCard } from './components/StudioPlansCard';
+import { StudioResourcePriceCard } from './components/StudioResourcePriceCard';
+import { AdminCreateUserModal } from './components/AdminCreateUserModal';
 import { AdminBadge, AdminButton, AdminPageHeader, AdminToast } from './components/AdminUi';
 import { adminFieldClass, adminFocusRing, useAdminToast } from './components/adminUiStyles';
 
@@ -15,7 +17,10 @@ const isAdminRole = (role: string) =>
 const isProducer = (user: AdminUserItem) =>
   user.canCreateStudio === true && !isAdminRole(user.role);
 
-export const AdminUserManagementView: React.FC = () => {
+/** onOpenUser: mở trang chi tiết tài khoản (OPS-30) thay cho hộp thoại xem nhanh cũ. */
+export const AdminUserManagementView: React.FC<{ onOpenUser?: (userId: string) => void }> = ({
+  onOpenUser,
+}) => {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
 
@@ -33,8 +38,8 @@ export const AdminUserManagementView: React.FC = () => {
   const [filter2faOnly, setFilter2faOnly] = useState(false);
 
   const [assigningUser, setAssigningUser] = useState<AdminUserItem | null>(null);
+  const [creatingUser, setCreatingUser] = useState(false);
   const [selectedNewRoles, setSelectedNewRoles] = useState<string[]>(['Producer']);
-  const [inspectUser, setInspectUser] = useState<AdminUserItem | null>(null);
   const { toast, show: showToast, clear: clearToast } = useAdminToast(4000);
 
   const { data, isLoading, isError, refetch, isFetching } = useQuery({
@@ -128,14 +133,33 @@ export const AdminUserManagementView: React.FC = () => {
         title={t('admin.users.title')}
         description={t('admin.users.description')}
         actions={
-          <AdminButton
-            onClick={() => refetch()}
-            isLoading={isFetching}
-            icon={<RefreshCw className='w-4 h-4' />}
-          >
-            {t('admin.users.refresh')}
-          </AdminButton>
+          <>
+            <AdminButton
+              onClick={() => refetch()}
+              isLoading={isFetching}
+              icon={<RefreshCw className='w-4 h-4' />}
+            >
+              {t('admin.users.refresh')}
+            </AdminButton>
+            <AdminButton
+              variant='primary'
+              onClick={() => setCreatingUser(true)}
+              icon={<UserPlus className='w-4 h-4' />}
+            >
+              {t('admin.users.create')}
+            </AdminButton>
+          </>
         }
+      />
+
+      <StudioPlansCard
+        onSaved={(message) => showToast(message)}
+        onError={(message) => showToast(message, 'error')}
+      />
+
+      <StudioResourcePriceCard
+        onSaved={(message) => showToast(message)}
+        onError={(message) => showToast(message, 'error')}
       />
 
       <div className='flex flex-wrap items-center gap-3'>
@@ -203,7 +227,7 @@ export const AdminUserManagementView: React.FC = () => {
         setPage={setPage}
         setAssigningUser={setAssigningUser}
         setSelectedNewRoles={setSelectedNewRoles}
-        setInspectUser={setInspectUser}
+        setInspectUser={(user) => onOpenUser?.(user.id)}
         renderProjectRoles={renderProjectRoles}
       />
 
@@ -217,12 +241,14 @@ export const AdminUserManagementView: React.FC = () => {
           isSubmitting={assignRoleMutation.isPending}
         />
       )}
-
-      {inspectUser && (
-        <AdminUserDetailsModal
-          user={inspectUser}
-          onClose={() => setInspectUser(null)}
-          renderProjectRoles={renderProjectRoles}
+      {creatingUser && (
+        <AdminCreateUserModal
+          onClose={() => setCreatingUser(false)}
+          onCreated={(user) => {
+            queryClient.invalidateQueries({ queryKey: ['adminUsers'] });
+            setCreatingUser(false);
+            showToast(t('admin.users.toast.userCreated', { email: user.email }));
+          }}
         />
       )}
     </>

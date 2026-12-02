@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { TransformWrapper, TransformComponent } from 'react-zoom-pan-pinch';
 import {
   X,
@@ -13,16 +13,21 @@ import {
   Rows,
   MoveVertical,
   MoveHorizontal,
+  Lock,
 } from 'lucide-react';
 import {
   catalogService,
   PublicChapterReadDto,
+  PublicPageReadDto,
   resolveCatalogImageUrl,
 } from '@/services/catalog.service';
+import { useReadHeartbeat } from '@/hooks/useReadHeartbeat';
+import { readerLibraryService } from '@/services/readerLibrary.service';
 import { Modal } from '@/shared/ui';
 import { LanguageSelector } from '@/shared/components/LanguageSelector';
 import { userService } from '@/services/user.service';
 import { useTranslation } from '@/lib/i18n';
+import { formatContentLanguageName } from '@/shared/lib/multilingual';
 
 interface ChapterReaderModalProps {
   isOpen: boolean;
@@ -30,15 +35,32 @@ interface ChapterReaderModalProps {
   chapterId: string;
   chapterNumber?: number;
   chapterTitle?: string | null;
+  initialLanguage?: string;
+  /**
+   * Khu độc giả: trang ngoài phần xem trước hiện nút mở khóa ấn bản (BR-33).
+   * Không truyền (Publisher xem chương) thì trang khóa chỉ hiện ô trống như trước.
+   */
+  onUnlock?: (edition: { chapterId: string; language: string; priceVnd: number }) => void;
+  /** Khu độc giả: ghi lượt đọc thật (BR-32). Nhân sự Studio / Publisher xem chương thì không ghi. */
+  trackReading?: boolean;
+  /** Độc giả đã đăng nhập: lưu tiến độ vào thư viện (đồng bộ với app mobile). */
+  saveProgress?: boolean;
+  /** Tăng lên để tải lại chương, vd sau khi mở khóa. */
+  reloadKey?: number;
 }
+
+const isLockedPage = (p?: PublicPageReadDto | null) =>
+  !!p && !!p.isLocked && p.isUnlocked === false;
 
 const pageUrl = (url?: string | null, lang?: string) => {
   if (!url || !url.trim()) return null;
   const resolved = resolveCatalogImageUrl(url);
-  if (!lang) return resolved;
+  if (!lang || /[?&]lang=/i.test(resolved)) return resolved;
   const separator = resolved.includes('?') ? '&' : '?';
   return `${resolved}${separator}lang=${encodeURIComponent(lang)}`;
 };
+
+const PROGRESS_SAVE_DELAY_MS = 1000;
 
 export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
   isOpen,
@@ -46,8 +68,13 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
   chapterId,
   chapterNumber,
   chapterTitle,
+  initialLanguage,
+  onUnlock,
+  trackReading = false,
+  saveProgress = false,
+  reloadKey = 0,
 }) => {
-  const { t } = useTranslation();
+  const { t, lang: uiLang } = useTranslation();
   const [data, setData] = useState<PublicChapterReadDto | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -57,12 +84,19 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
   const [fitMode, setFitMode] = useState<'height' | 'width'>('height');
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [readingLang, setReadingLang] = useState<string>(() => {
+    if (initialLanguage) return initialLanguage;
     try {
       return localStorage.getItem('preferred_reading_language') || 'vi';
     } catch {
       return 'vi';
     }
   });
+
+  useEffect(() => {
+    if (isOpen && initialLanguage) {
+      setReadingLang(initialLanguage);
+    }
+  }, [isOpen, initialLanguage]);
 
   const handleLanguageChange = (newLang: string) => {
     setReadingLang(newLang);
@@ -74,26 +108,35 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
     userService.updateReadingLanguage(newLang).catch(() => {});
   };
 
+  // Lỗi tải hiển thị theo ngôn ngữ giao diện hiện hành nhưng không làm effect tải lại chương khi đổi ngôn ngữ.
+  const tRef = useRef(t);
+  tRef.current = t;
+  // Chỉ về trang 1 khi đổi chương / ngôn ngữ đọc; tải lại sau khi mở khóa (reloadKey) giữ nguyên trang.
+  const loadedKey = useRef<string | null>(null);
+
   useEffect(() => {
     if (!isOpen || !chapterId) return;
 
     let mounted = true;
     setLoading(true);
     setError(null);
-    setCurrentPageIndex(0);
+    const key = `${chapterId}|${readingLang}`;
+    if (loadedKey.current !== key) {
+      loadedKey.current = key;
+      setCurrentPageIndex(0);
+    }
 
     catalogService
       .getPublicChapter(chapterId, readingLang)
       .then((res) => {
-        if (mounted) {
-          setData(res);
-          setViewMode(res.readingDirection === 'Vertical' ? 'vertical' : 'single');
-          setLoading(false);
-        }
+        if (!mounted) return;
+        setData(res);
+        setViewMode(res.readingDirection === 'Vertical' ? 'vertical' : 'single');
+        setLoading(false);
       })
       .catch((err) => {
         if (mounted) {
-          setError(err.message || t('common.modals.chapterReader.notReadyError'));
+          setError(err.message || tRef.current('common.modals.chapterReader.notReadyError'));
           setLoading(false);
         }
       });
@@ -101,7 +144,57 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
     return () => {
       mounted = false;
     };
-  }, [isOpen, chapterId, readingLang, t]);
+  }, [isOpen, chapterId, readingLang, reloadKey]);
+
+  useEffect(() => {
+    if (!isOpen) loadedKey.current = null;
+  }, [isOpen]);
+
+  // Một lượt đọc cho mỗi (chương, ngôn ngữ) đọc được trong một lần mở; ref chặn lặp khi tải lại / StrictMode.
+  const viewedKeys = useRef(new Set<string>());
+  useEffect(() => {
+    if (!isOpen) {
+      viewedKeys.current.clear();
+      return;
+    }
+    if (!trackReading || !data || data.isUnlocked === false) return;
+    const language = data.language ?? readingLang;
+    const key = `${data.id}|${language}`;
+    if (viewedKeys.current.has(key)) return;
+    viewedKeys.current.add(key);
+    // Lượt đọc là số liệu phụ: lỗi mạng không được chặn việc đọc.
+    catalogService.recordChapterView(data.id, language).catch(() => undefined);
+  }, [isOpen, trackReading, data, readingLang]);
+
+  // Beacon đọc (RDR-03) — chỉ ở chế độ độc giả (trackReading), không tính lượt xem nội bộ của Studio.
+  useReadHeartbeat({
+    chapterId: data?.id,
+    language: data?.language ?? readingLang,
+    pageIndex: currentPageIndex,
+    totalPages: data?.pages.length ?? 0,
+    enabled: isOpen && !!trackReading && !loading && !!data && data.pages.length > 0,
+  });
+
+  // Tiến độ = trang đang xem, lưu sau khi dừng lật 1 giây để không gửi mỗi lần lật.
+  useEffect(() => {
+    // Đang tải chương khác thì `data` còn là chương cũ: không ghi đè tiến độ của chương cũ về trang 1.
+    if (!isOpen || !saveProgress || loading || !data || data.pages.length === 0) return;
+    const page = data.pages[Math.min(currentPageIndex, data.pages.length - 1)];
+    const timer = window.setTimeout(() => {
+      readerLibraryService
+        .saveProgress({
+          seriesId: data.seriesId,
+          chapterId: data.id,
+          chapterNumber: data.chapterNumber,
+          lastPageNumber: page?.pageNumber ?? currentPageIndex + 1,
+          totalPages: data.pages.length,
+          language: data.language ?? readingLang,
+          readAt: new Date().toISOString(),
+        })
+        .catch(() => undefined);
+    }, PROGRESS_SAVE_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [isOpen, saveProgress, loading, data, currentPageIndex, readingLang]);
 
   const totalPages = data?.pages.length || 0;
   const isRTL = data?.readingDirection === 'RightToLeft';
@@ -144,7 +237,42 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
 
   if (!isOpen) return null;
 
-  const currentPageUrl = pageUrl(data?.pages[currentPageIndex]?.imageUrl, readingLang);
+  const languageList = data?.languages ?? data?.availableLanguages ?? [];
+  const activeLang = data?.language ?? data?.currentLanguage ?? readingLang;
+  const currentPageUrl = pageUrl(data?.pages[currentPageIndex]?.imageUrl, activeLang);
+  const currentPageLocked = isLockedPage(data?.pages[currentPageIndex]);
+  const lockedPanel = (compact: boolean) => (
+    <div
+      className={`flex flex-col items-center justify-center gap-3 bg-neutral-900 border border-neutral-800 text-center px-6 ${
+        compact ? 'w-full aspect-[2/3]' : 'w-[min(36rem,80vw)] aspect-[2/3]'
+      }`}
+    >
+      <Lock className='w-8 h-8 text-amber-400' aria-hidden='true' />
+      <p className='text-sm font-semibold text-white'>
+        {t('common.modals.chapterReader.lockedTitle')}
+      </p>
+      <p className='text-xs text-neutral-400 max-w-xs'>
+        {t('common.modals.chapterReader.lockedDesc')}
+      </p>
+      {onUnlock && data && (
+        <button
+          type='button'
+          onClick={() =>
+            onUnlock({ chapterId: data.id, language: activeLang, priceVnd: data.priceVnd ?? 0 })
+          }
+          className='btn-cta-primary rounded-full px-4 py-2 text-xs font-semibold'
+        >
+          {t('common.modals.chapterReader.unlockBtn', {
+            price: new Intl.NumberFormat(uiLang, {
+              style: 'currency',
+              currency: 'VND',
+              maximumFractionDigits: 0,
+            }).format(data.priceVnd ?? 0),
+          })}
+        </button>
+      )}
+    </div>
+  );
   const ready = !loading && !error && data && totalPages > 0;
   const toolBtn =
     'h-8 px-2.5 rounded-lg border border-[#27272A] transition-colors cursor-pointer text-xs flex items-center gap-1.5';
@@ -184,15 +312,18 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
                 <h2 className='text-sm font-bold text-white truncate'>
                   {data?.seriesTitle || t('common.modals.chapterReader.loadingSeries')}
                 </h2>
-                <span className='shrink-0 px-1.5 py-0.5 rounded bg-orange-950/60 text-orange-400 border border-orange-800 text-[10px] font-mono'>
+                <span className='shrink-0 px-1.5 py-0.5 rounded bg-orange-950/60 text-orange-400 border border-orange-800 text-xs font-mono'>
                   {data?.readingDirection === 'RightToLeft'
                     ? 'Manga (RTL)'
                     : data?.readingDirection === 'Vertical'
                       ? 'Webtoon'
                       : 'Comic (LTR)'}
                 </span>
+                <span className='hidden sm:inline-flex shrink-0 px-1.5 py-0.5 rounded bg-neutral-800 text-neutral-200 border border-neutral-700 text-xs font-medium'>
+                  {formatContentLanguageName(activeLang, uiLang)}
+                </span>
               </div>
-              <p className='text-[11px] text-neutral-400 font-mono truncate'>
+              <p className='text-xs text-neutral-400 font-mono truncate'>
                 {t('common.modals.chapterReader.chapterLabel', {
                   number: data ? data.chapterNumber : (chapterNumber ?? ''),
                 })}
@@ -227,11 +358,11 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
           </div>
         )}
 
-        {data?.availableLanguages && data.availableLanguages.length > 1 && (
+        {languageList.length > 1 && (
           <div className='flex items-center gap-1 shrink-0'>
             <LanguageSelector
-              languages={data.availableLanguages.map((l) => l.language)}
-              activeLang={data.currentLanguage || readingLang}
+              languages={languageList.map((l) => l.language)}
+              activeLang={activeLang}
               onChange={handleLanguageChange}
               size='sm'
             />
@@ -361,7 +492,7 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
 
                     {/* Zoom badge and reset button */}
                     {state.scale !== 1 && (
-                      <div className='absolute bottom-3 right-3 z-30 flex items-center gap-2 bg-neutral-900/90 text-white border border-neutral-700 px-2 py-1 rounded-md text-[11px] font-mono shadow-lg backdrop-blur-xs'>
+                      <div className='absolute bottom-3 right-3 z-30 flex items-center gap-2 bg-neutral-900/90 text-white border border-neutral-700 px-2 py-1 rounded-md text-xs font-mono shadow-lg backdrop-blur-xs'>
                         <span>{Math.round(state.scale * 100)}%</span>
                         <button
                           type='button'
@@ -391,6 +522,8 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
                   </div>
                 )}
               </TransformWrapper>
+            ) : currentPageLocked ? (
+              lockedPanel(false)
             ) : (
               <div className='w-[min(36rem,80vw)] aspect-[2/3] bg-neutral-900 border border-neutral-800 flex flex-col items-center justify-center text-neutral-500 gap-2'>
                 <BookOpen className='w-12 h-12 opacity-30' />
@@ -406,7 +539,7 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
         {ready && viewMode === 'vertical' && (
           <div className='mx-auto w-full max-w-3xl flex flex-col gap-2 py-4 px-2'>
             {data.pages.map((p) => {
-              const url = pageUrl(p.imageUrl, readingLang);
+              const url = pageUrl(p.imageUrl, activeLang);
               return url ? (
                 <img
                   key={p.id}
@@ -415,6 +548,8 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
                   loading='lazy'
                   className='block w-full h-auto shadow-lg bg-white'
                 />
+              ) : isLockedPage(p) ? (
+                <React.Fragment key={p.id}>{lockedPanel(true)}</React.Fragment>
               ) : (
                 <div
                   key={p.id}
@@ -434,7 +569,7 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
           <div className='flex-1 min-w-0 overflow-x-auto custom-scrollbar'>
             <div className={`flex gap-2 w-max mx-auto ${isRTL ? 'flex-row-reverse' : ''}`}>
               {data.pages.map((p, i) => {
-                const url = pageUrl(p.imageUrl, readingLang);
+                const url = pageUrl(p.imageUrl, activeLang);
                 const active = i === currentPageIndex;
                 return (
                   <button
@@ -458,9 +593,13 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
                         className='w-full h-full object-cover bg-white'
                       />
                     ) : (
-                      <span className='w-full h-full bg-neutral-800 block' />
+                      <span className='w-full h-full bg-neutral-800 flex items-center justify-center'>
+                        {isLockedPage(p) && (
+                          <Lock className='w-3.5 h-3.5 text-amber-400' aria-hidden='true' />
+                        )}
+                      </span>
                     )}
-                    <span className='absolute bottom-0 inset-x-0 bg-black/70 text-[9px] font-mono text-center'>
+                    <span className='absolute bottom-0 inset-x-0 bg-black/70 text-xs font-mono text-center'>
                       {p.pageNumber}
                     </span>
                   </button>
@@ -468,7 +607,7 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
               })}
             </div>
           </div>
-          <span className='hidden md:block shrink-0 text-[11px] text-neutral-500 font-mono w-40 text-right'>
+          <span className='hidden md:block shrink-0 text-xs text-neutral-500 font-mono w-40 text-right'>
             {isRTL
               ? t('common.modals.chapterReader.nextPageRtl')
               : t('common.modals.chapterReader.nextPageLtr')}

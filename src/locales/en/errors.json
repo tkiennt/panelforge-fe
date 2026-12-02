@@ -30,6 +30,7 @@
   "NO_SCRIPT": "Scene has no script content to process.",
   "SCENE_HAS_PAGES": "This scene already has pages and panels created.",
   "SCRIPT_FROZEN": "This chapter's script is frozen.",
+  "UNSAVED_SCRIPT_DRAFT": "There is an unsaved autosave draft. Press Save (Ctrl+S) first, then submit for review again.",
   "SCENE_LINES_LINKED": "This scene has lines linked to panels; replacing the entire script with AI is blocked.",
   "NO_LAYOUT": "No layout found for this stage.",
   "NO_PANELS": "No panels created on this page.",
@@ -58,12 +59,15 @@
       "verifyChangeRequestFailed": "Failed to verify change request",
       "reopenChangeRequestFailed": "Failed to reopen change request",
       "rejectChangeRequestFailed": "Failed to reject change request",
+      "keepChangeRequestFailed": "Failed to keep change request",
+      "objectChangeRequestFailed": "Failed to object to change request",
       "returnWorkFailed": "Failed to return work from chapter review",
       "runConsistencyCheckFailed": "Failed to run consistency check",
       "triageFindingFailed": "Failed to triage consistency finding",
       "getVisualReportFailed": "Failed to load visual consistency report",
       "runVisualCheckFailed": "Failed to run visual consistency check",
       "getEditorReviewQueueFailed": "Failed to load Editor review queue",
+      "getSeriesReviewStatsFailed": "Failed to load review overview",
       "getTaskGridFailed": "Failed to load chapter task grid",
       "generateTaskGridFailed": "Failed to generate chapter task cells",
       "getAutoAssignPlanFailed": "Failed to load auto-assignment plan",
@@ -75,6 +79,7 @@
       "openStageTaskReviewFailed": "Failed to open task cell review",
       "releaseStageTaskReviewFailed": "Failed to release task cell review lock",
       "approveStageTaskFailed": "Failed to approve task cell",
+      "approveStageTasksFailed": "Failed to approve selected task cells",
       "requestStageTaskChangesFailed": "Failed to request changes for task cell",
       "getStageTaskSubmissionsFailed": "Failed to load task cell submission history",
       "reopenStageTaskFailed": "Failed to reopen task cell",
@@ -108,11 +113,18 @@
       "getScriptVersionsFailed": "Failed to load script versions.",
       "getScriptVersionFailed": "Failed to load script version.",
       "getScriptWorkingCopyFailed": "Failed to load current working script.",
+      "getScriptWorkingCopyDraftFailed": "Failed to load autosaved draft.",
+      "saveScriptWorkingCopyFailed": "Failed to autosave script draft.",
+      "discardScriptWorkingCopyFailed": "Failed to discard autosaved draft.",
+      "restoreScriptVersionFailed": "Failed to restore script version.",
       "saveScriptFailed": "Failed to save script.",
       "submitScriptFailed": "Failed to submit script for review.",
       "recallScriptFailed": "Failed to recall script for editing.",
       "startProductionFailed": "Failed to start chapter production.",
-      "unfreezeScriptFailed": "Failed to unfreeze script."
+      "closeScriptCommentFailed": "Failed to close script comment.",
+      "withdrawScriptCommentFailed": "Failed to withdraw script comment.",
+      "archiveFailed": "Could not archive the chapter.",
+      "restoreFailed": "Could not restore the chapter."
     },
     "element": {
       "layerBackground": "Background",
@@ -171,6 +183,7 @@
       "forbidden": "You do not have permission to perform this action.",
       "runWorkflowFailed": "Failed to run AI workflow.",
       "runCopilotFailed": "Failed to run AI Copilot.",
+      "runNextLineFailed": "Failed to suggest the next script line.",
       "runBibleStubDraftFailed": "Failed to draft stub from script.",
       "runImpactSuggestionFailed": "Failed to fetch impact resolution suggestion.",
       "runPublisherMetadataFailed": "Failed to suggest release metadata.",
@@ -180,7 +193,6 @@
       "getSuggestionsFailed": "Failed to load AI suggestions.",
       "getSceneRevisionsFailed": "Failed to load revision history.",
       "getRunHistoryFailed": "Failed to load AI run history.",
-      "compareRevisionsFailed": "Failed to compare revisions.",
       "getProvenanceReportFailed": "Failed to load Provenance Report.",
       "getScenesFailed": "Failed to load scenes.",
       "reviewFailed": "Failed to record decision."
@@ -198,6 +210,10 @@
       "getDesignQueueFailed": "Failed to load Series Bible design queue.",
       "submitConceptArtFailed": "Failed to submit Concept Art.",
       "confirmRevisionFailed": "Failed to confirm and lock Canon.",
+      "endorseRevisionFailed": "Failed to update design endorsement.",
+      "createVariantFailed": "Failed to create new Bible variant.",
+      "cancelReplacementFailed": "Failed to cancel replacement draft.",
+      "updateAliasesFailed": "Failed to update entry aliases.",
       "setCrowdFailed": "Failed to update Crowd flag.",
       "defineEntryFailed": "Failed to define Bible entry.",
       "getConceptCommentsFailed": "Failed to load concept comments.",
@@ -226,6 +242,9 @@
       "revokeSessionFailed": "Failed to revoke session.",
       "setCoverFailed": "Failed to upload Studio cover.",
       "clearCoverFailed": "Failed to delete Studio cover.",
+      "getAutomationSettingsFailed": "Failed to load Studio Automation settings.",
+      "getAutomationActivityFailed": "Failed to load recent Studio Automation activity.",
+      "updateAutomationSettingsFailed": "Failed to save Studio Automation settings.",
       "conflict": "The action conflicts with the current state (409 Conflict)."
     },
     "admin": {
@@ -247,12 +266,27 @@
       "deleteAiProviderFailed": "Failed to delete AI API provider.",
       "getAiProviderModelsFailed": "Failed to load models for AI API provider.",
       "testAiProviderFailed": "AI API connection test failed.",
+      "setDefaultAiProviderFailed": "Failed to update default AI API.",
       "setWorkspaceAiProviderFailed": "Failed to assign AI API to Studio.",
       "setWorkspaceAiImageProviderFailed": "Failed to assign image AI API to Studio.",
       "getSessionPolicyFailed": "Failed to load Workspace session policy.",
       "updateSessionPolicyFailed": "Failed to update Workspace session policy.",
       "getWorkspacesFailed": "Failed to load Studio Workspaces.",
-      "updateWorkspaceQuotaFailed": "Failed to update Workspace storage quota."
+      "updateWorkspaceQuotaFailed": "Failed to update Workspace storage quota.",
+      "studioPackageLoadFailed": "Could not load the studio package price.",
+      "studioPackageSaveFailed": "Could not save the studio package price.",
+      "studioResourcePriceLoadFailed": "Could not load studio resource prices.",
+      "studioResourcePriceSaveFailed": "Could not save studio resource prices.",
+      "emailSettingsLoadFailed": "Could not load email settings.",
+      "emailSettingsSaveFailed": "Could not save email settings.",
+      "emailTestFailed": "Could not send the test email.",
+      "emailSettingsHistoryFailed": "Could not load the email settings history.",
+      "emailSettingsRestoreFailed": "Could not restore the email settings.",
+      "emailTemplatesLoadFailed": "Could not load the email templates.",
+      "emailTemplateSaveFailed": "Could not save the email template.",
+      "emailTemplatePreviewFailed": "Could not build the preview.",
+      "emailLogsLoadFailed": "Could not load the email delivery log.",
+      "emailHealthLoadFailed": "Could not load the email status."
     },
     "auth": {
       "unauthorized": "Session expired or invalid token (401 Unauthorized). Please sign in again.",
@@ -270,7 +304,8 @@
       "sendChangePasswordOtpFailed": "Failed to send OTP code",
       "forgotPasswordFailed": "Password reset request failed",
       "resetPasswordFailed": "Failed to reset password",
-      "getLandingContextFailed": "Failed to load landing navigation context."
+      "getLandingContextFailed": "Failed to load landing navigation context.",
+      "regenerateRecoveryCodesFailed": "Failed to create new recovery codes"
     },
     "panel": {
       "forbidden": "This item belongs to another user or is pending review",
@@ -282,7 +317,6 @@
       "assignSceneFailed": "Failed to assign scene to panel.",
       "assignScriptLinesFailed": "Failed to anchor script lines to panel.",
       "deleteFailed": "Failed to delete panel.",
-      "checkImageConsistencyFailed": "Failed to check panel image consistency.",
       "splitterUnavailable": "Panel detection service is temporarily unavailable. You can still upload artwork and try detecting later.",
       "splitArtworkFailed": "Failed to split panels and speech balloons from page artwork."
     },
@@ -327,7 +361,15 @@
       "reviewFailed": "Failed to review translated edition.",
       "approveFailed": "Failed to approve translated edition.",
       "publishFailed": "Failed to publish translated edition.",
-      "reopenFailed": "Failed to reopen translated edition."
+      "reopenFailed": "Failed to reopen translated edition.",
+      "openFailed": "Failed to open the translated edition.",
+      "assignFailed": "Failed to change the translation assignee.",
+      "assignPagesFailed": "Failed to assign pages to the translator.",
+      "workspaceFailed": "Could not load the translation desk.",
+      "tasksFailed": "Could not load your translation work.",
+      "pagesFailed": "Could not load per-page translation status.",
+      "submitPageFailed": "Could not submit the translated page.",
+      "recallPageFailed": "Could not recall the translated page."
     },
     "user": {
       "getProfileFailed": "Failed to load user profile.",
@@ -358,7 +400,48 @@
       "getPublicChapterFailed": "Failed to load chapter content. The chapter may not be published yet."
     },
     "artwork": {
-      "uploadFailed": "Failed to upload artwork."
+      "uploadFailed": "Failed to upload artwork.",
+      "restoreFailed": "Failed to restore previous artwork version."
+    },
+    "quota": {
+      "loadRequestsFailed": "Could not load quota increase requests.",
+      "submitFailed": "Could not send the quota increase request.",
+      "loadPolicyFailed": "Could not load the quota policy.",
+      "savePolicyFailed": "Could not save the quota policy.",
+      "reviewFailed": "Could not process the request.",
+      "loadResourcesFailed": "Could not load studio usage.",
+      "saveResourcesFailed": "Could not update the quotas.",
+      "reconcileFailed": "Could not reconcile storage. Try again later.",
+      "deleteOrphansFailed": "Could not delete orphan files. Try again later."
+    },
+    "wallet": {
+      "loadFailed": "Could not load your wallet.",
+      "topupFailed": "Could not create the top-up order.",
+      "statusFailed": "Could not check the transaction status.",
+      "unlockFailed": "Could not unlock the chapter.",
+      "studioPackageLoadFailed": "Could not load the studio package.",
+      "studioPackagePurchaseFailed": "Could not buy the studio package."
+    },
+    "readerLibrary": {
+      "loadFailed": "Could not load your library.",
+      "updateFailed": "Could not update your library."
+    },
+    "adminDetail": {
+      "loadUserFailed": "Could not load account details.",
+      "loadWorkspaceFailed": "Could not load studio details.",
+      "loadHealthFailed": "Could not load system health.",
+      "resendVerificationFailed": "Could not resend the verification code.",
+      "confirmEmailFailed": "Could not verify the email."
+    },
+    "uploadLimits": {
+      "loadFailed": "Could not load file size limits.",
+      "saveFailed": "Could not save file size limits."
+    },
+    "studioResources": {
+      "loadFailed": "Could not load your studio resource pool.",
+      "allocateFailed": "Could not save the resource allocation.",
+      "purchaseFailed": "Could not buy studio resources."
     }
-  }
+  },
+  "FILE_TOO_LARGE": "The file exceeds the size limit set by the administrator. Choose a smaller file and try again."
 }

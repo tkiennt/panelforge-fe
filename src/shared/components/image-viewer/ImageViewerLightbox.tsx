@@ -60,7 +60,7 @@ export const ImageViewerLightbox: React.FC<ImageViewerLightboxProps> = ({
         scrollToZoom: true,
       }}
       styles={{
-        container: { backgroundColor: 'rgba(10, 10, 12, 0.92)' },
+        container: { backgroundColor: 'rgba(10, 10, 12, 0.97)' },
       }}
     />
   );

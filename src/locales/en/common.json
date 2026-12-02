@@ -1,4 +1,5 @@
 {
+  "notice": "Notice",
   "actions": {
     "save": "Save",
     "saving": "Saving...",
@@ -53,7 +54,31 @@
     "unassigned": "Unassigned",
     "locked": "Canon Locked",
     "offline": "Offline",
-    "online": "Online"
+    "online": "Online",
+    "submitted": "Submitted",
+    "underReview": "Under review",
+    "reworkRequired": "Rework required",
+    "blocked": "Blocked",
+    "preProduction": "Pre-production",
+    "inProduction": "In production",
+    "published": "Published",
+    "scriptFrozen": "Script frozen",
+    "notStarted": "Not started",
+    "open": "Open",
+    "resolved": "Resolved",
+    "verified": "Verified",
+    "info": "Information",
+    "warning": "Warning",
+    "blocking": "Blocking",
+    "dismissed": "Dismissed",
+    "conceptSubmitted": "Concept submitted",
+    "canonLocked": "Canon locked",
+    "latest": "Latest",
+    "superseded": "Superseded",
+    "expired": "Expired",
+    "revoked": "Revoked",
+    "unknown": "Unknown",
+    "handedOffPublished": "Handed off & published"
   },
   "messages": {
     "loading": "Loading data...",
@@ -177,7 +202,12 @@
     "confirmPasswordPlaceholder": "Re-enter the password you created",
     "backToRegister": "Back to registration form",
     "verifyPinTitle": "Verify PIN",
-    "changeEmail": "Use another email"
+    "changeEmail": "Use another email",
+    "twoFactorUseRecovery": "Lost your phone? Use a recovery code",
+    "twoFactorUseAuthenticator": "Use a 6-digit Authenticator code",
+    "twoFactorRecoveryLabel": "Recovery code",
+    "twoFactorRecoveryHint": "Enter one of the recovery codes saved when you enabled 2FA (ABCDE-FGHJK). Each code works once.",
+    "errRecoveryCodeFormat": "A recovery code has 10 letters and digits, like ABCDE-FGHJK."
   },
   "modals": {
     "provenance": {
@@ -323,9 +353,13 @@
       "flipLeftAria": "Flip left",
       "flipRightAria": "Flip right",
       "noArtwork": "Page {number} (No artwork yet)",
+      "imageLoadError": "Could not load {page}.",
       "goToPageAria": "Go to page {number}",
       "nextPageRtl": "← Next page (Manga RTL)",
-      "nextPageLtr": "Next page →"
+      "nextPageLtr": "Next page →",
+      "lockedTitle": "End of the free preview",
+      "lockedDesc": "Unlock this edition to keep reading. The unlock is permanent for the language you are reading.",
+      "unlockBtn": "Unlock · {price}"
     },
     "auditLog": {
       "recent": "Recently",
@@ -468,7 +502,9 @@
       "stageFallback": "Stage",
       "gridPrefix": "[V3 Grid]",
       "approvedReopen": "Approved → reopen",
-      "createCrBtn": "Create change request"
+      "createCrBtn": "Create change request",
+      "linksLoadError": "Could not load preview links",
+      "feedbackLoadError": "Could not load feedback"
     }
   },
   "components": {
@@ -496,7 +532,7 @@
     },
     "workspaceCoverPicker": {
       "invalidType": "Only PNG, JPEG, or WebP images are accepted.",
-      "fileTooLarge": "Image size {size} MB exceeds the 5 MB limit.",
+      "fileTooLarge": "Image size {size} MB exceeds the {max} MB limit.",
       "saveError": "Failed to save Studio cover image.",
       "previewFallback": "Preview (2:1 ratio)",
       "hasChanges": "Changes pending"
@@ -608,11 +644,34 @@
   },
   "close": "Close",
   "cancel": "Cancel",
+  "clear": "Clear",
+  "error": "Error",
   "apply": "Apply",
   "success": "Success",
   "errorOccurred": "An error occurred",
   "noOpenSlotForPage": "No open task slot for this page.",
   "noOpenSlotForPageStage": "No open task slot for this stage on the page.",
   "details": "Details",
-  "noResults": "No results found"
+  "noResults": "No results found",
+  "loading": "Loading data...",
+  "retry": "Retry",
+  "delete": "Delete",
+  "empty": "No data available",
+  "untitled": "Untitled",
+  "today": "today",
+  "producer": {
+    "bible": {
+      "pendingReviewBadge": "pending review"
+    }
+  },
+  "stageNames": {
+    "script": "Script",
+    "thumbnail": "Thumbnail",
+    "pencil": "Pencil",
+    "ink": "Ink",
+    "color": "Color",
+    "letter": "Letter",
+    "review": "Review",
+    "approved": "Approved"
+  }
 }

@@ -1,21 +1,18 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { QueryClientContext } from '@tanstack/react-query';
 import {
   Briefcase,
+  ChevronRight,
   Plus,
-  Users,
   CheckCircle2,
-  X,
-  BookOpen,
   UserPlus,
   AlertTriangle,
   Search,
-  HardDrive,
-  Layers,
   Calendar,
   History,
-  FileText,
-  ArrowRight,
+  Layers,
+  Users,
 } from 'lucide-react';
 import {
   workspaceService,
@@ -34,16 +31,24 @@ import { systemImageToFile, type SystemImage } from '@/shared/utils/systemImages
 import { getRoleDefaultPath } from '@/roles/roles';
 import { normalizeWorkspaceRole } from '@/types/auth';
 import { readCachedWorkspace, writeCachedWorkspace } from '@/types/workspace';
-import { formatBytes } from './studio-overview/formatters';
+import {
+  SeriesFilterBar,
+  type SeriesStatusFilter,
+  type SeriesViewMode,
+} from './studio-overview/SeriesFilterBar';
 import { StudioGovernanceBar } from './studio-overview/StudioGovernanceBar';
-import { SeriesFilterBar, type SeriesStatusFilter } from './studio-overview/SeriesFilterBar';
+import { QuotaIncreaseRequestModal } from './studio-overview/QuotaIncreaseRequestModal';
 import { SeriesShelf } from './studio-overview/SeriesShelf';
+import { SeriesResourceStrip } from './studio-overview/SeriesResourceStrip';
 import { MembersTabContent } from './studio-overview/MembersTabContent';
 import { StudioScheduleTab } from './studio-overview/StudioScheduleTab';
 import { StudioAuditTab } from './studio-overview/StudioAuditTab';
+import { StudioAutomationTab } from './studio-overview/StudioAutomationTab';
 import { MemberSeriesPortal } from './studio-overview/MemberSeriesPortal';
+import { ProducerStudioOverview } from '@/roles/producer/views/ProducerStudioOverview';
+import { isMemberPending } from '@/roles/producer/lib/studioOverview';
 import { StudioSwitcher } from '@/shared/components/StudioSwitcher';
-import { Alert } from '@/shared/ui';
+import { Alert, Button, Card, CountChip } from '@/shared/ui';
 import {
   CoverPickerModal,
   CreateSeriesModal,
@@ -56,11 +61,13 @@ import { useToast } from '@/shared/context/ToastContext';
 import { formatReadingDirection } from './studio-overview/formatters';
 import { useTranslation } from '@/lib/i18n';
 
-const STUDIO_TABS = ['series', 'members', 'schedule', 'audit'] as const;
+const STUDIO_TABS = ['series', 'members', 'schedule', 'audit', 'automation'] as const;
+const SERIES_VIEW_STORAGE_KEY = 'pf.studioSeriesView';
 type StudioTab = (typeof STUDIO_TABS)[number];
 
 export const StudioOverviewView: React.FC = () => {
   const navigate = useNavigate();
+  const queryClient = React.useContext(QueryClientContext);
   const { t, lang } = useTranslation();
   const confirm = useConfirm();
   const { workspaceId } = useParams();
@@ -77,6 +84,9 @@ export const StudioOverviewView: React.FC = () => {
   const isProducerOrAdmin = userRole === 'ADMINISTRATOR' || isProducer;
 
   const [members, setMembers] = useState<WorkspaceMemberDto[]>([]);
+  // GET /members không trả InvitationEmailSent: nhớ trong phiên những lời mời chưa gửi được mail
+  const [failedInviteIds, setFailedInviteIds] = useState<ReadonlySet<string>>(new Set());
+  const [resendingMemberId, setResendingMemberId] = useState<string | null>(null);
   const [seriesList, setSeriesList] = useState<SeriesDto[]>([]);
   // The studio tabs live in the AppShell top bar, so the active tab is shared through `?tab=`.
   const [searchParams, setSearchParams] = useSearchParams();
@@ -144,7 +154,7 @@ export const StudioOverviewView: React.FC = () => {
   const [editSeriesSynopsis, setEditSeriesSynopsis] = useState('');
   const [editSeriesStoryArc, setEditSeriesStoryArc] = useState('');
   const [editSeriesGenre, setEditSeriesGenre] = useState('Action / Sci-Fi');
-  const [editSeriesFormat, setEditSeriesFormat] = useState('Manga (Standard)');
+  const [editSeriesFormat, setEditSeriesFormat] = useState('MANGA');
   const [editSeriesDirection, setEditSeriesDirection] = useState(1);
   const [editSeriesSchedule, setEditSeriesSchedule] = useState('');
   const [editSeriesCompleted, setEditSeriesCompleted] = useState(false);
@@ -157,6 +167,10 @@ export const StudioOverviewView: React.FC = () => {
 
   // Workspace Usage (NFR Resource Governance - Storage & AI Tokens)
   const [workspaceUsage, setWorkspaceUsage] = useState<WorkspaceUsageDto | null>(null);
+  const [isPendingUsage, setIsPendingUsage] = useState(false);
+  const [isErrorUsage, setIsErrorUsage] = useState(false);
+  const [quotaRequestOpen, setQuotaRequestOpen] = useState(false);
+  const [isResourcesExpanded, setIsResourcesExpanded] = useState(false);
   const [readerStats, setReaderStats] = useState<WorkspaceReaderStatsDto | null>(null);
 
   // Workspace Audit Modal State (F8)
@@ -172,7 +186,6 @@ export const StudioOverviewView: React.FC = () => {
   const [memberSearchQuery, setMemberSearchQuery] = useState('');
   const [editingMember, setEditingMember] = useState<any>(null);
   const [editRole, setEditRole] = useState('');
-  const [editTask, setEditTask] = useState('');
   const [editMemberError, setEditMemberError] = useState<string | null>(null);
   const [savingMemberRole, setSavingMemberRole] = useState(false);
 
@@ -182,8 +195,22 @@ export const StudioOverviewView: React.FC = () => {
   const [directionFilter, setDirectionFilter] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState<SeriesStatusFilter>('ALL');
   const [sortBy, setSortBy] = useState<'recent' | 'az' | 'za' | 'chapters'>('recent');
-  const [isResourcesExpanded, setIsResourcesExpanded] = useState(false);
-  const [openMenuSeriesId, setOpenMenuSeriesId] = useState<string | null>(null);
+  // Chế độ hiển thị thẻ bộ truyện: danh sách (mặc định) hoặc lưới; nhớ lựa chọn trên máy này.
+  const [seriesViewMode, setSeriesViewMode] = useState<SeriesViewMode>(() => {
+    try {
+      return localStorage.getItem(SERIES_VIEW_STORAGE_KEY) === 'grid' ? 'grid' : 'list';
+    } catch {
+      return 'list';
+    }
+  });
+  const handleSeriesViewMode = (mode: SeriesViewMode) => {
+    setSeriesViewMode(mode);
+    try {
+      localStorage.setItem(SERIES_VIEW_STORAGE_KEY, mode);
+    } catch {
+      /* ignore */
+    }
+  };
   const [loadError, setLoadError] = useState<string | null>(null);
 
   // CanCreateStudio check (B3 / F4)
@@ -227,9 +254,7 @@ export const StudioOverviewView: React.FC = () => {
             .toUpperCase()
         : 'ME';
 
-      const statusKey = String(m.status ?? '').toLowerCase();
-      const isPending =
-        statusKey === '0' || statusKey === 'pending' || m.isEmailConfirmed === false;
+      const isPending = isMemberPending(m);
 
       return {
         id: m.userId,
@@ -240,12 +265,12 @@ export const StudioOverviewView: React.FC = () => {
         initials,
         status: isPending ? 'Pending' : 'Active',
         isEmailConfirmed: m.isEmailConfirmed,
-        invitationEmailSent: m.invitationEmailSent,
+        invitationEmailSent: failedInviteIds.has(m.userId) ? false : m.invitationEmailSent,
         isOwner: m.isOwner,
         isYou: currentUser?.id === m.userId || currentUser?.email === m.email,
       };
     });
-  }, [members, currentUser, t]);
+  }, [members, currentUser, failedInviteIds]);
 
   const filteredMembers = React.useMemo(() => {
     return studioMembers.filter((m) => {
@@ -342,11 +367,17 @@ export const StudioOverviewView: React.FC = () => {
 
           // Load Workspace Resource Usage (GET /api/workspaces/{id}/usage) — chỉ gọi khi role hiện tại là Producer
           if (isCurrentProducer) {
+            setIsPendingUsage(true);
+            setIsErrorUsage(false);
             try {
               const usage = await workspaceService.getWorkspaceUsage(cur.id);
               setWorkspaceUsage(usage);
+              setIsErrorUsage(false);
             } catch {
               setWorkspaceUsage(null);
+              setIsErrorUsage(true);
+            } finally {
+              setIsPendingUsage(false);
             }
 
             try {
@@ -357,6 +388,8 @@ export const StudioOverviewView: React.FC = () => {
             }
           } else {
             setWorkspaceUsage(null);
+            setIsPendingUsage(false);
+            setIsErrorUsage(false);
             setReaderStats(null);
           }
 
@@ -436,6 +469,9 @@ export const StudioOverviewView: React.FC = () => {
 
       setSeriesList((prev) => [created, ...prev]);
       setCreateSeriesModalOpen(false);
+      void queryClient?.invalidateQueries({
+        queryKey: ['workspace', activeWorkspace.id, 'seriesList'],
+      });
       setNewSeriesTitle('');
       setNewSeriesSynopsis('');
       setNewSeriesStoryArc('');
@@ -469,6 +505,9 @@ export const StudioOverviewView: React.FC = () => {
     try {
       const file = await systemImageToFile(img);
       setSeriesCover(target.id, await seriesService.setCover(target.id, file));
+      void queryClient?.invalidateQueries({
+        queryKey: ['workspace', activeWorkspace?.id || workspaceId, 'seriesList'],
+      });
       showToast(t('workspace.overviewView.coverUpdatedTitle'), `${target.title}: ${img.name}`);
       setCoverPickerSeries(null);
     } catch (err: any) {
@@ -482,6 +521,9 @@ export const StudioOverviewView: React.FC = () => {
     try {
       await seriesService.clearCover(seriesId);
       setSeriesCover(seriesId, null);
+      void queryClient?.invalidateQueries({
+        queryKey: ['workspace', activeWorkspace?.id || workspaceId, 'seriesList'],
+      });
       showToast(
         t('workspace.overviewView.coverClearedTitle'),
         t('workspace.overviewView.coverClearedDesc'),
@@ -497,13 +539,16 @@ export const StudioOverviewView: React.FC = () => {
     setEditSeriesSynopsis(s.synopsis || '');
     setEditSeriesStoryArc(s.storyArc || '');
     setEditSeriesGenre(s.genre || 'Action / Sci-Fi');
-    setEditSeriesFormat(s.format || 'Manga (Standard)');
+    setEditSeriesFormat(s.format || 'MANGA');
+    // Khớp enum BE ReadingDirection (0 RightToLeft, 1 LeftToRight, 2 Vertical); BE trả chuỗi tên enum.
     setEditSeriesDirection(
       typeof s.readingDirection === 'number'
         ? s.readingDirection
-        : s.readingDirection === 'RightToLeft'
-          ? 1
-          : 0,
+        : s.readingDirection === 'Vertical'
+          ? 2
+          : s.readingDirection === 'LeftToRight'
+            ? 1
+            : 0,
     );
     setEditSeriesSchedule(s.releaseScheduleJson || '');
     setEditSeriesCompleted(Boolean(s.isCompleted));
@@ -547,6 +592,9 @@ export const StudioOverviewView: React.FC = () => {
 
       setSeriesList((prev) => prev.map((s) => (s.id === finalSeries.id ? finalSeries : s)));
       setEditingSeries(null);
+      void queryClient?.invalidateQueries({
+        queryKey: ['workspace', activeWorkspace?.id || workspaceId, 'seriesList'],
+      });
       showToast(
         t('workspace.overviewView.updateSeriesSuccessTitle'),
         t('workspace.overviewView.updateSeriesSuccessDesc', { title: finalSeries.title }),
@@ -574,6 +622,9 @@ export const StudioOverviewView: React.FC = () => {
     try {
       await seriesService.deleteSeries(series.id);
       setSeriesList((prev) => prev.filter((s) => s.id !== series.id));
+      void queryClient?.invalidateQueries({
+        queryKey: ['workspace', activeWorkspace?.id || workspaceId, 'seriesList'],
+      });
       toast.success(
         t('workspace.overviewView.deleteSeriesSuccessTitle'),
         t('workspace.overviewView.deleteSeriesSuccessDesc', { title: series.title }),
@@ -603,6 +654,9 @@ export const StudioOverviewView: React.FC = () => {
     try {
       await workspaceService.removeMember(activeWorkspace.id, member.id);
       setMembers((prev) => prev.filter((m) => m.userId !== member.id));
+      void queryClient?.invalidateQueries({
+        queryKey: ['workspace', activeWorkspace.id, 'members'],
+      });
       toast.success(
         t('workspace.overviewView.deleteMemberSuccessTitle'),
         t('workspace.overviewView.deleteMemberSuccessDesc', { email: member.email }),
@@ -645,23 +699,40 @@ export const StudioOverviewView: React.FC = () => {
     }
   }, [activeTab, activeWorkspace, auditLogs.length, loadWorkspaceAudit]);
 
+  const markInviteEmailFailed = (userId: string, failed: boolean) =>
+    setFailedInviteIds((prev) => {
+      if (prev.has(userId) === failed) return prev;
+      const next = new Set(prev);
+      if (failed) next.add(userId);
+      else next.delete(userId);
+      return next;
+    });
+
   const handleResendInvitation = async (userId: string) => {
-    if (!activeWorkspace) return;
+    if (!activeWorkspace || resendingMemberId) return;
+    setResendingMemberId(userId);
     try {
       await workspaceService.resendInvitation(activeWorkspace.id, userId);
+      void queryClient?.invalidateQueries({
+        queryKey: ['workspace', activeWorkspace.id, 'members'],
+      });
+      markInviteEmailFailed(userId, false);
       showToast(
         t('workspace.overviewView.resendSuccessTitle'),
         t('workspace.overviewView.resendSuccessDesc'),
+        { tone: 'success' },
       );
     } catch (err: any) {
-      showToast(t('workspace.overviewView.resendErrorTitle'), err.message);
+      markInviteEmailFailed(userId, true);
+      showToast(t('workspace.overviewView.resendErrorTitle'), err.message, { tone: 'danger' });
+    } finally {
+      setResendingMemberId(null);
     }
   };
 
   const handleOpenEditAccess = (member: any) => {
     setEditingMember(member);
     setEditRole(member.role);
-    setEditTask(member.activeTask || 'Chapter 5 Production');
     setEditMemberError(null);
   };
 
@@ -675,7 +746,15 @@ export const StudioOverviewView: React.FC = () => {
       });
       const memList = await workspaceService.getMembers(activeWorkspace.id);
       setMembers(memList);
-      showToast('Permissions Saved', `Updated role & access policies for ${editingMember.name}.`);
+      void queryClient?.invalidateQueries({
+        queryKey: ['workspace', activeWorkspace.id, 'members'],
+      });
+      showToast(
+        t('members.crewTab.editAccess.savedTitle'),
+        t('members.crewTab.editAccess.savedDesc', {
+          name: editingMember.fullName || editingMember.name || editingMember.email,
+        }),
+      );
       setEditingMember(null);
     } catch (err: any) {
       const message = err?.message || t('workspace.overviewView.updateRoleErrorFallback');
@@ -686,34 +765,13 @@ export const StudioOverviewView: React.FC = () => {
     }
   };
 
-  // Close card options menu on click outside or Escape
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      const target = e.target as HTMLElement;
-      if (!target.closest('[data-series-options-menu]')) {
-        setOpenMenuSeriesId(null);
-      }
-    };
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setOpenMenuSeriesId(null);
-      }
-    };
-    document.addEventListener('click', handleClickOutside);
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('click', handleClickOutside);
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, []);
-
   // Reset search, filters and sort when active workspace changes
   useEffect(() => {
     setSearchQuery('');
     setGenreFilter('ALL');
     setDirectionFilter('ALL');
+    setStatusFilter('ALL');
     setSortBy('recent');
-    setOpenMenuSeriesId(null);
   }, [activeWorkspace?.id, workspaceId]);
 
   const handleOpenSeries = (sId: string) => {
@@ -721,6 +779,23 @@ export const StudioOverviewView: React.FC = () => {
     const dest = getRoleDefaultPath(wsRole || userRole, wsId, sId);
     navigate(dest);
   };
+
+  const handleRetryUsage = React.useCallback(async () => {
+    const wsId = activeWorkspace?.id || workspaceId;
+    if (!wsId) return;
+    setIsPendingUsage(true);
+    setIsErrorUsage(false);
+    try {
+      const usage = await workspaceService.getWorkspaceUsage(wsId);
+      setWorkspaceUsage(usage);
+      setIsErrorUsage(false);
+    } catch {
+      setWorkspaceUsage(null);
+      setIsErrorUsage(true);
+    } finally {
+      setIsPendingUsage(false);
+    }
+  }, [activeWorkspace?.id, workspaceId]);
 
   const availableGenres = React.useMemo(() => {
     const genres = new Set<string>();
@@ -800,6 +875,19 @@ export const StudioOverviewView: React.FC = () => {
     };
   }, [seriesList]);
 
+  const viewsBySeries = useMemo(
+    () =>
+      Object.fromEntries(
+        (readerStats?.series ?? []).map(
+          (r: { seriesId: string; views?: number; viewCount?: number }) => [
+            r.seriesId,
+            r.views ?? r.viewCount ?? 0,
+          ],
+        ),
+      ),
+    [readerStats],
+  );
+
   const isFiltering =
     searchQuery.trim() !== '' ||
     genreFilter !== 'ALL' ||
@@ -815,6 +903,19 @@ export const StudioOverviewView: React.FC = () => {
 
   // Writers, artists, letterers and editors land on their own series picker, not the studio governance hub.
   if (!isProducerOrAdmin) {
+    if (wsRole === 'EDITOR' && activeTab === 'automation') {
+      return (
+        <div className='flex-1 bg-[#FAF9F5] min-h-full px-4 md:px-8 xl:px-10 py-6 space-y-6 text-stone-900 font-sans'>
+          <StudioAutomationTab
+            workspaceId={activeWorkspace?.id || workspaceId}
+            workspaceName={activeWorkspace?.name}
+            canEdit={false}
+            onShowToast={showToast}
+            onBackToSeries={() => setActiveTab('series')}
+          />
+        </div>
+      );
+    }
     return (
       <MemberSeriesPortal
         workspaceId={activeWorkspace?.id || workspaceId}
@@ -824,6 +925,7 @@ export const StudioOverviewView: React.FC = () => {
         seriesList={seriesList}
         loading={loading}
         onOpenSeries={handleOpenSeries}
+        onOpenAutomation={wsRole === 'EDITOR' ? () => setActiveTab('automation') : undefined}
       />
     );
   }
@@ -834,402 +936,408 @@ export const StudioOverviewView: React.FC = () => {
   const storageQuota = workspaceUsage
     ? workspaceUsage.storage.quota
     : activeWorkspace?.storageQuotaBytes || 0;
-  const storagePct =
-    storageQuota > 0 ? Math.min(100, Math.round((storageUsed / storageQuota) * 100)) : 0;
-  const runningSeries = seriesList.filter((s) => !s.isCompleted).length;
-  const completedSeries = seriesList.length - runningSeries;
-  const activeMembers = members.filter((m) => {
-    const statusKey = String(m.status ?? '').toLowerCase();
-    return (
-      m.isEmailConfirmed !== false &&
-      statusKey !== '0' &&
-      statusKey !== 'pending' &&
-      statusKey !== '2' &&
-      statusKey !== 'rejected'
-    );
-  }).length;
   const numberFmt = new Intl.NumberFormat(lang);
 
+  const totalChapters = seriesList.reduce((acc, s) => acc + (s.chaptersCount ?? 0), 0);
+  const isSwitchingWorkspace = Boolean(
+    workspaceId && activeWorkspace && activeWorkspace.id !== workspaceId && loading,
+  );
+
   return (
-    <div className='flex-1 bg-[#FAF9F5] min-h-full px-4 md:px-8 xl:px-12 py-6 space-y-6 text-stone-900 font-sans'>
-      {/* Chọn ảnh bìa có sẵn của hệ thống */}
-      <CoverPickerModal
-        series={coverPickerSeries}
-        savingCoverId={savingCoverId}
-        onClose={() => !savingCoverId && setCoverPickerSeries(null)}
-        onPickSystemCover={(img) => void handlePickSystemCover(img)}
-      />
+    <div className='flex-1 bg-[#FAF9F5] min-h-full px-4 md:px-8 xl:px-12 py-5 text-stone-900 font-sans'>
+      <div className='max-w-[1440px] mx-auto w-full space-y-5'>
+        {/* Chọn ảnh bìa có sẵn của hệ thống */}
+        <CoverPickerModal
+          series={coverPickerSeries}
+          savingCoverId={savingCoverId}
+          onClose={() => !savingCoverId && setCoverPickerSeries(null)}
+          onPickSystemCover={(img) => void handlePickSystemCover(img)}
+        />
 
-      <section
-        className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch'
-        id='studio-metrics-strip'
-        aria-label={t('workspace.studioHub.metrics.ariaLabel')}
-      >
-        <div className='bg-white border border-stone-200/80 rounded-xl p-6 flex flex-col shadow-xs'>
-          <div className='flex items-start justify-between gap-2'>
-            <div className='flex items-center gap-2.5'>
-              <Layers className='w-5 h-5 text-orange-600' />
-              <span className='font-semibold text-stone-900'>
-                {t('workspace.studioHub.metrics.seriesTitle')}
-              </span>
-            </div>
-            <span className='px-2 py-0.5 rounded-md bg-orange-50 font-semibold text-xs text-orange-700'>
-              {t('workspace.studioHub.metrics.seriesRunning', { count: runningSeries })}
-            </span>
-          </div>
-          <div className='mt-4 flex items-baseline gap-1.5'>
-            <span className='text-4xl font-bold text-stone-900 tracking-tight'>
-              {seriesList.length}
-            </span>
-            <span className='text-stone-500'>
-              {t('workspace.studioHub.metrics.seriesChapters', {
-                count: seriesList.reduce((acc, s) => acc + (s.chaptersCount ?? 0), 0),
-              })}
-            </span>
-          </div>
-          <div className='mt-auto pt-4 flex items-center gap-2 text-sm text-stone-600'>
-            <span className='w-2 h-2 rounded-full bg-emerald-600' aria-hidden />
-            <span>
-              {t('workspace.studioHub.metrics.seriesSplit', {
-                running: runningSeries,
-                done: completedSeries,
-              })}
-            </span>
-          </div>
-        </div>
+        {activeTab === 'series' && activeWorkspace && (
+          <StudioGovernanceBar
+            activeWorkspace={activeWorkspace}
+            workspaceUsage={workspaceUsage}
+            isResourcesExpanded={isResourcesExpanded}
+            onToggleResourcesExpanded={() => setIsResourcesExpanded((prev) => !prev)}
+            onOpenAuditModal={() => setAuditModalOpen(true)}
+            onRequestQuotaIncrease={isProducer ? () => setQuotaRequestOpen(true) : undefined}
+          />
+        )}
 
-        <div className='bg-white border border-stone-200/80 rounded-xl p-6 flex flex-col shadow-xs'>
-          <div className='flex items-start justify-between gap-2'>
-            <div className='flex items-center gap-2.5'>
-              <HardDrive className='w-5 h-5 text-orange-600' />
-              <span className='font-semibold text-stone-900'>
-                {t('workspace.studioHub.metrics.storageTitle')}
-              </span>
-            </div>
-            <span className='px-2 py-0.5 rounded-md bg-stone-100 font-semibold text-xs text-stone-700'>
-              {storageQuota > 0 ? `${storagePct}%` : t('workspace.studioHub.metrics.unlimited')}
-            </span>
-          </div>
-          <div className='mt-4 flex items-baseline gap-1.5'>
-            <span className='text-4xl font-bold text-stone-900 tracking-tight'>
-              {formatBytes(storageUsed)}
-            </span>
-            <span className='text-stone-500'>
-              /{' '}
-              {storageQuota > 0
-                ? formatBytes(storageQuota)
-                : t('workspace.studioHub.metrics.unlimited')}
-            </span>
-          </div>
-          <div className='w-full bg-stone-100 h-2 rounded-full overflow-hidden mt-3'>
-            <div
-              className='bg-orange-500 h-full rounded-full'
-              style={{ width: `${storagePct}%` }}
-            />
-          </div>
-          <div className='mt-auto pt-4 flex items-center gap-2 text-sm text-stone-600'>
-            <FileText className='w-4 h-4 text-stone-400' />
-            <span className='truncate'>{t('workspace.studioHub.metrics.storageFootnote')}</span>
-          </div>
-        </div>
+        {activeWorkspace && isProducer && (
+          <QuotaIncreaseRequestModal
+            isOpen={quotaRequestOpen}
+            workspaceId={activeWorkspace.id}
+            workspaceUsage={workspaceUsage}
+            onClose={() => setQuotaRequestOpen(false)}
+          />
+        )}
 
-        <div className='bg-white border border-stone-200/80 rounded-xl p-6 flex flex-col shadow-xs'>
-          <div className='flex items-start justify-between gap-2'>
-            <div className='flex items-center gap-2.5'>
-              <Users className='w-5 h-5 text-orange-600' />
-              <span className='font-semibold text-stone-900'>
-                {t('workspace.studioHub.metrics.crewTitle')}
-              </span>
-            </div>
-            <span className='px-2 py-0.5 rounded-md bg-emerald-50 font-semibold text-xs text-emerald-700 flex items-center gap-1.5'>
-              <span className='w-1.5 h-1.5 rounded-full bg-emerald-600' aria-hidden />
-              {t('workspace.studioHub.metrics.crewActive', { count: activeMembers })}
-            </span>
-          </div>
-          <div className='mt-4 flex items-baseline gap-1.5'>
-            <span className='text-4xl font-bold text-stone-900 tracking-tight'>
-              {members.length}
-            </span>
-            <span className='text-stone-500'>{t('workspace.studioHub.metrics.crewMembers')}</span>
-          </div>
-          <p className='text-sm text-stone-500 mt-1'>
-            {t('workspace.studioHub.metrics.crewBreakdown', {
-              writers: tabCounts.WRITER,
-              artists: tabCounts.ARTIST,
-              letterers: studioMembers.filter((m) =>
-                (m.role || '').toLowerCase().includes('letterer'),
-              ).length,
-              editors: tabCounts.EDITOR,
-            })}
-          </p>
-          <button
-            type='button'
-            onClick={() => setActiveTab('members')}
-            className='mt-auto pt-4 border-t border-stone-100 flex items-center justify-between text-left text-sm text-orange-600 hover:text-orange-700 font-semibold transition-colors cursor-pointer'
-          >
-            <span>{t('workspace.studioHub.metrics.crewManage')}</span>
-            <ArrowRight className='w-4 h-4' />
-          </button>
-        </div>
-      </section>
-
-      <div className='space-y-6'>
-        {/* TAB 1: Series Projects View */}
-        {activeTab === 'series' && (
-          <div
-            role='tabpanel'
-            id='tabpanel-series'
-            aria-labelledby='tab-series'
-            className='space-y-5'
-          >
-            {/* Error Message with Retry */}
-            {loadError && (
-              <Alert tone='danger' className='text-xs sm:text-sm'>
-                <div className='flex items-center gap-2.5'>
-                  <AlertTriangle className='w-5 h-5 text-rose-600 shrink-0' aria-hidden='true' />
-                  <span>{loadError}</span>
-                </div>
-                <button
-                  type='button'
-                  onClick={() => loadData()}
-                  className='btn-cta-danger focus-ring min-h-9 px-3.5 text-xs font-semibold cursor-pointer shrink-0'
-                >
-                  {t('workspace.shelf.retry')}
-                </button>
-              </Alert>
-            )}
-
-            {/* Search, Filter & Sort Toolbar */}
-            <SeriesFilterBar
-              searchQuery={searchQuery}
-              onSearchChange={setSearchQuery}
-              onClearSearch={() => setSearchQuery('')}
-              genreFilter={genreFilter}
-              onGenreFilterChange={setGenreFilter}
-              availableGenres={availableGenres}
-              directionFilter={directionFilter}
-              onDirectionFilterChange={setDirectionFilter}
-              statusFilter={statusFilter}
-              onStatusFilterChange={setStatusFilter}
-              statusCounts={statusCounts}
-              sortBy={sortBy}
-              onSortByChange={setSortBy}
-              isFiltering={isFiltering}
-              onClearFilters={handleClearFilters}
-              displayedCount={filteredAndSortedSeries.length}
-              totalCount={seriesList.length}
-            />
-
-            <SeriesShelf
-              loading={loading}
-              totalCount={seriesList.length}
-              series={filteredAndSortedSeries}
-              canCreate={isProducerOrAdmin}
-              openMenuSeriesId={openMenuSeriesId}
-              onToggleMenu={(id) => setOpenMenuSeriesId(openMenuSeriesId === id ? null : id)}
-              onCreateSeries={() => setCreateSeriesModalOpen(true)}
-              onClearFilters={handleClearFilters}
-              onOpenSeries={handleOpenSeries}
-              openLabel={t(
-                `workspace.library.open.${isProducer ? 'default' : (wsRole ?? 'default')}`,
-                t('workspace.library.open.default'),
+        <div className='space-y-5'>
+          {/* TAB 1: Series Projects View */}
+          {activeTab === 'series' && (
+            <div className='space-y-5'>
+              {/* Error Message with Retry */}
+              {loadError && (
+                <Alert tone='danger' className='text-xs sm:text-sm'>
+                  <div className='flex items-center gap-2.5'>
+                    <AlertTriangle className='w-5 h-5 text-rose-600 shrink-0' aria-hidden='true' />
+                    <span>{loadError}</span>
+                  </div>
+                  <button
+                    type='button'
+                    onClick={() => loadData()}
+                    className='btn-cta-danger focus-ring min-h-9 px-3.5 text-xs font-semibold cursor-pointer shrink-0'
+                  >
+                    {t('workspace.shelf.retry')}
+                  </button>
+                </Alert>
               )}
-              onOpenPipeline={(ser) => setSelectedPipelineSeries(ser)}
-              onOpenPresets={(ser) => setSelectedPresetsSeries(ser)}
-              onOpenMembers={(ser) => setSelectedMembersSeries(ser)}
-              onPickCover={(ser) => setCoverPickerSeries(ser)}
-              onClearCover={(sId) => void handleClearCover(sId)}
-              onEditSeries={handleOpenEditSeries}
-              onDeleteSeries={handleDeleteSeries}
+
+              {isSwitchingWorkspace ? (
+                <div className='py-12 text-center text-stone-400 animate-pulse'>…</div>
+              ) : isProducerOrAdmin ? (
+                <div
+                  role='tabpanel'
+                  id='tabpanel-series'
+                  aria-labelledby='tab-series'
+                  className='space-y-5'
+                >
+                  <ProducerStudioOverview
+                    key={workspaceId || activeWorkspace?.id || ''}
+                    workspaceId={activeWorkspace?.id || workspaceId || ''}
+                    storageUsed={storageUsed}
+                    storageQuota={storageQuota}
+                    workspaceUsage={workspaceUsage}
+                    isPendingUsage={isPendingUsage}
+                    isErrorUsage={isErrorUsage}
+                    onRetryUsage={handleRetryUsage}
+                    viewsBySeries={viewsBySeries}
+                    canCreateSeries={isProducerOrAdmin}
+                    onCreateSeries={() => setCreateSeriesModalOpen(true)}
+                    onOpenPipeline={(ser) => setSelectedPipelineSeries(ser)}
+                    onOpenPresets={(ser) => setSelectedPresetsSeries(ser)}
+                    onOpenMembers={(ser) => setSelectedMembersSeries(ser)}
+                    onPickCover={(ser) => setCoverPickerSeries(ser)}
+                    onClearCover={(sId) => void handleClearCover(sId)}
+                    onEditSeries={handleOpenEditSeries}
+                    onDeleteSeries={handleDeleteSeries}
+                    onSwitchTab={setActiveTab}
+                    onOpenSeries={handleOpenSeries}
+                  />
+                </div>
+              ) : (
+                <div
+                  role='tabpanel'
+                  id='tabpanel-series'
+                  aria-labelledby='tab-series'
+                  className='space-y-5'
+                >
+                  <Card className='px-4 py-3 sm:px-5'>
+                    <div className='flex flex-wrap items-center justify-between gap-x-4 gap-y-3'>
+                      <div className='flex min-w-0 items-center gap-3.5'>
+                        <div
+                          className='grid size-10 shrink-0 place-items-center rounded-xl border border-head-line bg-head-wash text-accent-dark'
+                          aria-hidden='true'
+                        >
+                          <Layers className='size-5' />
+                        </div>
+                        <div className='min-w-0'>
+                          <div className='flex flex-wrap items-center gap-2'>
+                            <h1 className='font-serif text-xl sm:text-2xl font-bold leading-tight text-stone-900'>
+                              {t('workspace.studioHub.series.pageTitle')}
+                            </h1>
+                            <CountChip className='tabular-nums'>
+                              {t('workspace.studioHub.series.metaContent', {
+                                series: numberFmt.format(seriesList.length),
+                                chapters: numberFmt.format(totalChapters),
+                              })}
+                            </CountChip>
+                          </div>
+                          <div className='mt-0.5'>
+                            <button
+                              type='button'
+                              onClick={() => setActiveTab('members')}
+                              data-testid='studio-hub-members-link'
+                              className='focus-ring inline-flex items-center gap-1 rounded-sm text-xs font-semibold text-stone-600 hover:text-accent-dark transition-studio cursor-pointer tabular-nums'
+                            >
+                              <Users
+                                className='size-3.5 shrink-0 text-stone-400'
+                                aria-hidden='true'
+                              />
+                              <span>
+                                {t('workspace.studioHub.series.metaMembers', {
+                                  members: numberFmt.format(members.length),
+                                })}
+                              </span>
+                              <ChevronRight
+                                className='size-3.5 shrink-0 text-stone-400'
+                                aria-hidden='true'
+                              />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className='flex flex-1 flex-wrap items-center justify-between gap-3 sm:justify-end xl:flex-initial xl:shrink-0'>
+                        <SeriesResourceStrip
+                          storageUsed={storageUsed}
+                          storageQuota={storageQuota}
+                          usage={workspaceUsage}
+                        />
+                      </div>
+                    </div>
+                  </Card>
+
+                  {/* Search, Filter & Sort Toolbar */}
+                  <SeriesFilterBar
+                    viewMode={seriesViewMode}
+                    onViewModeChange={handleSeriesViewMode}
+                    searchQuery={searchQuery}
+                    onSearchChange={setSearchQuery}
+                    onClearSearch={() => setSearchQuery('')}
+                    genreFilter={genreFilter}
+                    onGenreFilterChange={setGenreFilter}
+                    availableGenres={availableGenres}
+                    directionFilter={directionFilter}
+                    onDirectionFilterChange={setDirectionFilter}
+                    statusFilter={statusFilter}
+                    onStatusFilterChange={setStatusFilter}
+                    statusCounts={statusCounts}
+                    sortBy={sortBy}
+                    onSortByChange={setSortBy}
+                    isFiltering={isFiltering}
+                    onClearFilters={handleClearFilters}
+                  />
+
+                  <SeriesShelf
+                    loading={loading}
+                    totalCount={seriesList.length}
+                    series={filteredAndSortedSeries}
+                    canCreate={isProducerOrAdmin}
+                    onCreateSeries={() => setCreateSeriesModalOpen(true)}
+                    onClearFilters={handleClearFilters}
+                    viewsBySeries={viewsBySeries}
+                    viewMode={seriesViewMode}
+                    onOpenSeries={handleOpenSeries}
+                    openLabel={t(
+                      `workspace.library.open.${isProducer ? 'default' : (wsRole ?? 'default')}`,
+                      t('workspace.library.open.default'),
+                    )}
+                    onOpenPipeline={(ser) => setSelectedPipelineSeries(ser)}
+                    onOpenPresets={(ser) => setSelectedPresetsSeries(ser)}
+                    onOpenMembers={(ser) => setSelectedMembersSeries(ser)}
+                    onPickCover={(ser) => setCoverPickerSeries(ser)}
+                    onClearCover={(sId) => void handleClearCover(sId)}
+                    onEditSeries={handleOpenEditSeries}
+                    onDeleteSeries={handleDeleteSeries}
+                  />
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* TAB 2: Studio Members View */}
+          {activeTab === 'members' && (
+            <MembersTabContent
+              filteredMembers={filteredMembers}
+              tabCounts={tabCounts}
+              memberRoleFilter={memberRoleFilter}
+              onMemberRoleFilterChange={setMemberRoleFilter}
+              memberSearchQuery={memberSearchQuery}
+              onMemberSearchQueryChange={setMemberSearchQuery}
+              canCreateStudio={canCreateStudio}
+              onResendInvitation={handleResendInvitation}
+              resendingMemberId={resendingMemberId}
+              onOpenEditAccess={handleOpenEditAccess}
+              onDeleteMember={handleDeleteMember}
+              onOpenInviteModal={() => setInviteModalOpen(true)}
             />
-          </div>
-        )}
+          )}
 
-        {/* TAB 2: Studio Members View */}
-        {activeTab === 'members' && (
-          <MembersTabContent
-            filteredMembers={filteredMembers}
-            tabCounts={tabCounts}
-            memberRoleFilter={memberRoleFilter}
-            onMemberRoleFilterChange={setMemberRoleFilter}
-            memberSearchQuery={memberSearchQuery}
-            onMemberSearchQueryChange={setMemberSearchQuery}
-            canCreateStudio={canCreateStudio}
-            onResendInvitation={handleResendInvitation}
-            onOpenEditAccess={handleOpenEditAccess}
-            onDeleteMember={handleDeleteMember}
-            onOpenInviteModal={() => setInviteModalOpen(true)}
+          {/* TAB 3: Release Schedule View */}
+          {activeTab === 'schedule' && (
+            <StudioScheduleTab
+              seriesList={seriesList}
+              workspaceId={activeWorkspace?.id || workspaceId}
+              isProducer={isProducer}
+            />
+          )}
+
+          {/* TAB 4: Audit Logs View */}
+          {activeTab === 'audit' && (
+            <StudioAuditTab
+              logs={auditLogs}
+              loading={auditLoading}
+              filterEntity={auditFilterEntity}
+              onFilterChange={setAuditFilterEntity}
+              onRefresh={loadWorkspaceAudit}
+              workspaceName={activeWorkspace?.name}
+              members={members}
+            />
+          )}
+
+          {/* TAB 5: Assign Automation Settings View */}
+          {activeTab === 'automation' && (
+            <StudioAutomationTab
+              workspaceId={activeWorkspace?.id || workspaceId}
+              workspaceName={activeWorkspace?.name}
+              canEdit={isProducer}
+              onShowToast={showToast}
+            />
+          )}
+        </div>
+
+        {/* Invite Member Modal */}
+        {activeWorkspace && (
+          <InviteMemberModal
+            isOpen={inviteModalOpen}
+            workspaceId={activeWorkspace.id}
+            workspaceName={activeWorkspace.name}
+            onClose={() => setInviteModalOpen(false)}
+            onInvited={async (newMember) => {
+              markInviteEmailFailed(newMember.userId, newMember.invitationEmailSent === false);
+              const memList = await workspaceService.getMembers(activeWorkspace.id);
+              setMembers(memList);
+              void queryClient?.invalidateQueries({
+                queryKey: ['workspace', activeWorkspace.id, 'members'],
+              });
+            }}
+            onShowToast={showToast}
           />
         )}
 
-        {/* TAB 3: Release Schedule View */}
-        {activeTab === 'schedule' && (
-          <StudioScheduleTab
-            seriesList={seriesList}
-            workspaceId={activeWorkspace?.id || workspaceId}
-            isProducer={isProducer}
+        {/* UC-03: Create Series Modal */}
+        <CreateSeriesModal
+          isOpen={createSeriesModalOpen}
+          onClose={() => setCreateSeriesModalOpen(false)}
+          onSubmit={handleCreateSeries}
+          title={newSeriesTitle}
+          onTitleChange={setNewSeriesTitle}
+          format={newSeriesFormat}
+          onFormatChange={setNewSeriesFormat}
+          direction={newSeriesDirection}
+          onDirectionChange={setNewSeriesDirection}
+          genre={newSeriesGenre}
+          onGenreChange={setNewSeriesGenre}
+          synopsis={newSeriesSynopsis}
+          onSynopsisChange={setNewSeriesSynopsis}
+          storyArc={newSeriesStoryArc}
+          onStoryArcChange={setNewSeriesStoryArc}
+          pipelineTemplates={pipelineTemplates}
+          templateId={newSeriesTemplateId}
+          onTemplateIdChange={setNewSeriesTemplateId}
+          creating={creatingSeries}
+        />
+
+        {/* UC-03: Series Pipeline Configuration Modal */}
+        {selectedPipelineSeries && (
+          <SeriesPipelineModal
+            isOpen={!!selectedPipelineSeries}
+            seriesId={selectedPipelineSeries.id}
+            seriesTitle={selectedPipelineSeries.title}
+            onClose={() => setSelectedPipelineSeries(null)}
+            onShowToast={showToast}
           />
         )}
 
-        {/* TAB 4: Audit Logs View */}
-        {activeTab === 'audit' && (
-          <StudioAuditTab
-            logs={auditLogs}
-            loading={auditLoading}
-            filterEntity={auditFilterEntity}
-            onFilterChange={setAuditFilterEntity}
-            onRefresh={loadWorkspaceAudit}
-            workspaceName={activeWorkspace?.name}
+        {/* NFR-08: Series Typography Presets & Consistency Rules Modal */}
+        {selectedPresetsSeries && (
+          <SeriesPresetsModal
+            isOpen={!!selectedPresetsSeries}
+            seriesId={selectedPresetsSeries.id}
+            seriesTitle={selectedPresetsSeries.title}
+            onClose={() => setSelectedPresetsSeries(null)}
+            onShowToast={showToast}
           />
         )}
-      </div>
 
-      {/* Invite Member Modal */}
-      {activeWorkspace && (
-        <InviteMemberModal
-          isOpen={inviteModalOpen}
-          workspaceId={activeWorkspace.id}
-          workspaceName={activeWorkspace.name}
-          onClose={() => setInviteModalOpen(false)}
-          onInvited={async () => {
-            const memList = await workspaceService.getMembers(activeWorkspace.id);
-            setMembers(memList);
+        {/* UC-04 / RBAC: Series Members Management Modal */}
+        {selectedMembersSeries && activeWorkspace && (
+          <SeriesMembersModal
+            isOpen={!!selectedMembersSeries}
+            workspaceId={activeWorkspace.id}
+            seriesId={selectedMembersSeries.id}
+            seriesTitle={selectedMembersSeries.title}
+            onClose={() => setSelectedMembersSeries(null)}
+          />
+        )}
+
+        {/* F5: Edit Series Modal */}
+        <EditSeriesModal
+          series={editingSeries}
+          onClose={() => setEditingSeries(null)}
+          onSubmit={handleUpdateSeries}
+          title={editSeriesTitle}
+          onTitleChange={setEditSeriesTitle}
+          synopsis={editSeriesSynopsis}
+          onSynopsisChange={setEditSeriesSynopsis}
+          storyArc={editSeriesStoryArc}
+          onStoryArcChange={setEditSeriesStoryArc}
+          genre={editSeriesGenre}
+          onGenreChange={setEditSeriesGenre}
+          format={editSeriesFormat}
+          onFormatChange={setEditSeriesFormat}
+          direction={editSeriesDirection}
+          onDirectionChange={setEditSeriesDirection}
+          schedule={editSeriesSchedule}
+          onScheduleChange={setEditSeriesSchedule}
+          isCompleted={editSeriesCompleted}
+          onCompletedChange={setEditSeriesCompleted}
+          originalLanguage={editSeriesOriginalLanguage}
+          onOriginalLanguageChange={setEditSeriesOriginalLanguage}
+          releaseLanguages={editSeriesReleaseLanguages}
+          onReleaseLanguagesChange={setEditSeriesReleaseLanguages}
+          updating={updatingSeries}
+        />
+
+        {/* F8: Workspace Audit Log Modal */}
+        <WorkspaceAuditModal
+          isOpen={auditModalOpen}
+          onClose={() => setAuditModalOpen(false)}
+          activeWorkspace={activeWorkspace}
+          filterEntity={auditFilterEntity}
+          onFilterEntityChange={setAuditFilterEntity}
+          onSearch={loadWorkspaceAudit}
+          loading={auditLoading}
+          logs={auditLogs}
+        />
+
+        {/* Edit Access & Role Modal */}
+        <EditMemberAccessModal
+          member={editingMember}
+          onClose={() => {
+            setEditingMember(null);
+            setEditMemberError(null);
+          }}
+          role={editRole}
+          onRoleChange={(r) => {
+            setEditRole(r);
+            setEditMemberError(null);
+          }}
+          onSave={handleSaveAccess}
+          error={editMemberError}
+          saving={savingMemberRole}
+        />
+
+        {/* Create Studio Modal */}
+        <CreateWorkspaceModal
+          isOpen={createStudioModalOpen}
+          onClose={() => setCreateStudioModalOpen(false)}
+          onSuccess={(newWs) => {
+            setCreateStudioModalOpen(false);
+            const normalized = {
+              ...newWs,
+              currentUserRole: normalizeWorkspaceRole(newWs.currentUserRole),
+            } as any;
+            setActiveWorkspace(normalized);
+            writeCachedWorkspace(normalized, currentUser?.id);
+            navigate(`/workspaces/${newWs.id}`);
           }}
           onShowToast={showToast}
         />
-      )}
-
-      {/* UC-03: Create Series Modal */}
-      <CreateSeriesModal
-        isOpen={createSeriesModalOpen}
-        onClose={() => setCreateSeriesModalOpen(false)}
-        onSubmit={handleCreateSeries}
-        title={newSeriesTitle}
-        onTitleChange={setNewSeriesTitle}
-        format={newSeriesFormat}
-        onFormatChange={setNewSeriesFormat}
-        direction={newSeriesDirection}
-        onDirectionChange={setNewSeriesDirection}
-        genre={newSeriesGenre}
-        onGenreChange={setNewSeriesGenre}
-        synopsis={newSeriesSynopsis}
-        onSynopsisChange={setNewSeriesSynopsis}
-        storyArc={newSeriesStoryArc}
-        onStoryArcChange={setNewSeriesStoryArc}
-        pipelineTemplates={pipelineTemplates}
-        templateId={newSeriesTemplateId}
-        onTemplateIdChange={setNewSeriesTemplateId}
-        creating={creatingSeries}
-      />
-
-      {/* UC-03: Series Pipeline Configuration Modal */}
-      {selectedPipelineSeries && (
-        <SeriesPipelineModal
-          isOpen={!!selectedPipelineSeries}
-          seriesId={selectedPipelineSeries.id}
-          seriesTitle={selectedPipelineSeries.title}
-          onClose={() => setSelectedPipelineSeries(null)}
-          onShowToast={showToast}
-        />
-      )}
-
-      {/* NFR-08: Series Typography Presets & Consistency Rules Modal */}
-      {selectedPresetsSeries && (
-        <SeriesPresetsModal
-          isOpen={!!selectedPresetsSeries}
-          seriesId={selectedPresetsSeries.id}
-          seriesTitle={selectedPresetsSeries.title}
-          onClose={() => setSelectedPresetsSeries(null)}
-          onShowToast={showToast}
-        />
-      )}
-
-      {/* UC-04 / RBAC: Series Members Management Modal */}
-      {selectedMembersSeries && activeWorkspace && (
-        <SeriesMembersModal
-          isOpen={!!selectedMembersSeries}
-          workspaceId={activeWorkspace.id}
-          seriesId={selectedMembersSeries.id}
-          seriesTitle={selectedMembersSeries.title}
-          onClose={() => setSelectedMembersSeries(null)}
-        />
-      )}
-
-      {/* F5: Edit Series Modal */}
-      <EditSeriesModal
-        series={editingSeries}
-        onClose={() => setEditingSeries(null)}
-        onSubmit={handleUpdateSeries}
-        title={editSeriesTitle}
-        onTitleChange={setEditSeriesTitle}
-        synopsis={editSeriesSynopsis}
-        onSynopsisChange={setEditSeriesSynopsis}
-        storyArc={editSeriesStoryArc}
-        onStoryArcChange={setEditSeriesStoryArc}
-        genre={editSeriesGenre}
-        onGenreChange={setEditSeriesGenre}
-        format={editSeriesFormat}
-        onFormatChange={setEditSeriesFormat}
-        direction={editSeriesDirection}
-        onDirectionChange={setEditSeriesDirection}
-        schedule={editSeriesSchedule}
-        onScheduleChange={setEditSeriesSchedule}
-        isCompleted={editSeriesCompleted}
-        onCompletedChange={setEditSeriesCompleted}
-        originalLanguage={editSeriesOriginalLanguage}
-        onOriginalLanguageChange={setEditSeriesOriginalLanguage}
-        releaseLanguages={editSeriesReleaseLanguages}
-        onReleaseLanguagesChange={setEditSeriesReleaseLanguages}
-        updating={updatingSeries}
-      />
-
-      {/* F8: Workspace Audit Log Modal */}
-      <WorkspaceAuditModal
-        isOpen={auditModalOpen}
-        onClose={() => setAuditModalOpen(false)}
-        activeWorkspace={activeWorkspace}
-        filterEntity={auditFilterEntity}
-        onFilterEntityChange={setAuditFilterEntity}
-        onSearch={loadWorkspaceAudit}
-        loading={auditLoading}
-        logs={auditLogs}
-      />
-
-      {/* Edit Access & Role Modal */}
-      <EditMemberAccessModal
-        member={editingMember}
-        onClose={() => {
-          setEditingMember(null);
-          setEditMemberError(null);
-        }}
-        role={editRole}
-        onRoleChange={(r) => {
-          setEditRole(r);
-          setEditMemberError(null);
-        }}
-        task={editTask}
-        onTaskChange={setEditTask}
-        onSave={handleSaveAccess}
-        error={editMemberError}
-        saving={savingMemberRole}
-      />
-
-      {/* Create Studio Modal */}
-      <CreateWorkspaceModal
-        isOpen={createStudioModalOpen}
-        onClose={() => setCreateStudioModalOpen(false)}
-        onSuccess={(newWs) => {
-          setCreateStudioModalOpen(false);
-          const normalized = {
-            ...newWs,
-            currentUserRole: normalizeWorkspaceRole(newWs.currentUserRole),
-          } as any;
-          setActiveWorkspace(normalized);
-          writeCachedWorkspace(normalized, currentUser?.id);
-          navigate(`/workspaces/${newWs.id}`);
-        }}
-        onShowToast={showToast}
-      />
+      </div>
     </div>
   );
 };

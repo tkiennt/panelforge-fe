@@ -67,10 +67,29 @@ export const StudioSwitcher: React.FC<StudioSwitcherProps> = ({
   }, []);
 
   useEffect(() => {
-    if (isOpen && workspaces.length === 0) {
+    if (isOpen) {
       void fetchWorkspaces();
     }
-  }, [isOpen, workspaces.length, fetchWorkspaces]);
+  }, [isOpen, fetchWorkspaces]);
+
+  // Synchronize when a workspace is updated elsewhere (e.g. StudioSettingsView)
+  useEffect(() => {
+    const handleWorkspaceUpdated = (e: Event) => {
+      const customEvent = e as CustomEvent<WorkspaceDto>;
+      if (customEvent.detail) {
+        setWorkspaces((prev) =>
+          prev.map((ws) =>
+            ws.id === customEvent.detail.id ? { ...ws, ...customEvent.detail } : ws,
+          ),
+        );
+      }
+      void fetchWorkspaces();
+    };
+    window.addEventListener('workspace-updated', handleWorkspaceUpdated);
+    return () => {
+      window.removeEventListener('workspace-updated', handleWorkspaceUpdated);
+    };
+  }, [fetchWorkspaces]);
 
   const currentWorkspace = workspaces.find((w) => w.id === activeWorkspaceId);
   const displayName = activeWorkspaceName || currentWorkspace?.name || 'Studio Workspace';
@@ -108,7 +127,7 @@ export const StudioSwitcher: React.FC<StudioSwitcherProps> = ({
         aria-haspopup='true'
         aria-expanded={isOpen}
         onClick={() => {
-          if (!isOpen && workspaces.length === 0) {
+          if (!isOpen) {
             void fetchWorkspaces();
           }
           setIsOpen(!isOpen);
@@ -229,6 +248,18 @@ export const StudioSwitcher: React.FC<StudioSwitcherProps> = ({
             >
               <Grid className='w-4 h-4 text-stone-400' />
               <span>{t('workspace.studioHub.switcher.viewAll')}</span>
+            </button>
+            <button
+              type='button'
+              data-testid='studio-switcher-my-work-btn'
+              onClick={() => {
+                setIsOpen(false);
+                navigate('/my-work');
+              }}
+              className='w-full px-2.5 py-2 text-left flex items-center gap-2 text-stone-600 hover:bg-stone-50 hover:text-stone-900 font-medium rounded-lg cursor-pointer transition-colors'
+            >
+              <Briefcase className='w-4 h-4 text-stone-400' />
+              <span>{t('workspace.myWorkHub.openMyWork')}</span>
             </button>
           </div>
         </div>

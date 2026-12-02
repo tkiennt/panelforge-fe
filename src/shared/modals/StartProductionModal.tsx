@@ -18,15 +18,21 @@ import {
   StartChapterProductionRequest,
   StartChapterProductionResultDto,
   ProductionPageAssignmentRequest,
+  ScriptVersionOutdatedDetails,
+  ScriptManifestOutdatedDetails,
+  ManifestBibleChangeDto,
 } from '@/services/chapter.service';
 import {
   chapterCastService,
   ChapterCastDto,
   ChapterCastBlockerDto,
 } from '@/services/chapterCast.service';
+import { bibleService } from '@/services/bible.service';
 import { workspaceService } from '@/services/workspace.service';
 import { pageService, PageDto } from '@/services/page.service';
+import { panelService } from '@/services/panel.service';
 import { SeriesMemberDto } from '@/services/series.service';
+import { ScriptVersionDiff } from '@/shared/features/script-versions/ScriptVersionDiff';
 
 export interface StartProductionModalProps {
   isOpen: boolean;
@@ -35,9 +41,13 @@ export interface StartProductionModalProps {
   chapterId: string;
   chapterNumber?: number | string;
   chapterTitle?: string;
+  /** Q26: bản kịch bản đã nộp Producer đang xem (chapter.lastSubmittedVersionId). Gửi kèm khi bắt đầu sản xuất. */
+  expectedSubmittedVersionId?: string | null;
   onClose: () => void;
   onSuccess?: (result?: StartChapterProductionResultDto) => void;
   onShowToast?: (title: string, desc: string) => void;
+  /** Q26: 409 SCRIPT_VERSION_OUTDATED → cha tải lại dữ liệu chương để Producer thấy bản mới. */
+  onVersionOutdated?: () => void;
 }
 
 interface RangeItem {
@@ -54,9 +64,11 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
   chapterId,
   chapterNumber,
   chapterTitle,
+  expectedSubmittedVersionId,
   onClose,
   onSuccess,
   onShowToast,
+  onVersionOutdated,
 }) => {
   const { t } = useTranslation('production');
 
@@ -72,6 +84,7 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
   const [artistMode, setArtistMode] = useState<'whole' | 'ranges'>('whole');
   const [singleArtistId, setSingleArtistId] = useState('');
   const [artistRanges, setArtistRanges] = useState<RangeItem[]>([]);
+  const [firstStageOnly, setFirstStageOnly] = useState(false);
 
   // Letterer assignment
   const [assignLetterer, setAssignLetterer] = useState(false);
@@ -82,6 +95,52 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
   // Inline submit error (409)
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitBlockers, setSubmitBlockers] = useState<ChapterCastBlockerDto[]>([]);
+  // Q26: Writer đã nộp bản mới sau bản Producer đang xem → hiện thông báo và diff, Producer xác nhận lại
+  const [outdated, setOutdated] = useState<{
+    fromVersionId: string | null;
+    versionNumber: number | null;
+  } | null>(null);
+  // D2: Series Bible của chương đổi sau khi Writer gửi duyệt (409 SCRIPT_MANIFEST_OUTDATED)
+  const [manifestOutdated, setManifestOutdated] = useState<{
+    changes: ManifestBibleChangeDto[];
+    panelLabels: Record<string, { pageNumber?: number; panelNumber: number }>;
+  } | null>(null);
+  const [togglingCrowdId, setTogglingCrowdId] = useState<string | null>(null);
+
+  const castLookup = useMemo(() => {
+    const panels = new Map<string, { pageNumber?: number; panelNumber: number }>();
+    const revisions = new Map<string, { versionNumber: number; variantLabel?: string | null }>();
+    for (const entity of cast?.entities ?? []) {
+      if (entity.boundRevision) {
+        revisions.set(entity.boundRevision.revisionId, {
+          versionNumber: entity.boundRevision.versionNumber,
+          variantLabel: entity.boundRevision.variantLabel,
+        });
+      }
+      for (const rev of entity.availableRevisions ?? []) {
+        revisions.set(rev.revisionId, {
+          versionNumber: rev.versionNumber,
+          variantLabel: rev.variantLabel,
+        });
+      }
+      for (const pr of entity.panelRevisions ?? []) {
+        panels.set(pr.panelId, { pageNumber: pr.pageNumber, panelNumber: pr.panelNumber });
+        revisions.set(pr.revisionId, {
+          versionNumber: pr.versionNumber,
+          variantLabel: pr.variantLabel,
+        });
+      }
+      for (const m of entity.mentions ?? []) {
+        if (m.panelId && typeof m.panelNumber === 'number' && !panels.has(m.panelId)) {
+          panels.set(m.panelId, {
+            pageNumber: m.pageNumber ?? undefined,
+            panelNumber: m.panelNumber,
+          });
+        }
+      }
+    }
+    return { panels, revisions };
+  }, [cast]);
 
   const minPage = useMemo(() => {
     if (pages.length === 0) return 1;
@@ -97,12 +156,16 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
     setArtistMode('whole');
     setSingleArtistId('');
     setArtistRanges([]);
+    setFirstStageOnly(false);
     setAssignLetterer(false);
     setLettererMode('whole');
     setSingleLettererId('');
     setLettererRanges([]);
     setSubmitError(null);
     setSubmitBlockers([]);
+    setTogglingCrowdId(null);
+    setOutdated(null);
+    setManifestOutdated(null);
   }, []);
 
   useEffect(() => {
@@ -140,7 +203,9 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
         if (!isMounted) return;
 
         setCast(castData);
-        const unresolved = (commentsData || []).filter((c) => !c.resolvedAt).length;
+        const unresolved = (commentsData || []).filter(
+          (c) => !c.resolvedAt && !c.withdrawnAt,
+        ).length;
         setOpenCommentsCount(unresolved);
 
         setMembers(membersData || []);
@@ -166,6 +231,7 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
     return () => {
       isMounted = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- t chỉ dùng cho thông báo lỗi; thêm vào sẽ tải lại và xoá phân công đang nhập khi đổi ngôn ngữ
   }, [isOpen, chapterId, workspaceId, seriesId, resetForm]);
 
   // Client validation for ranges
@@ -279,12 +345,47 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
     setLettererRanges((prev) => prev.filter((r) => r.id !== id));
   };
 
+  const handleQuickMarkCrowd = async (bibleEntryId: string) => {
+    if (!seriesId || !bibleEntryId) return;
+    setTogglingCrowdId(bibleEntryId);
+    try {
+      await bibleService.setBibleEntryCrowd(seriesId, bibleEntryId, true);
+      const updatedCast = await chapterCastService.getChapterCast(chapterId).catch(() => null);
+      if (updatedCast) {
+        setCast(updatedCast);
+      }
+      setSubmitBlockers((prev) => {
+        const remaining = prev.filter((b) => b.bibleEntryId !== bibleEntryId);
+        if (remaining.length === 0) {
+          setSubmitError(null);
+        }
+        return remaining;
+      });
+      onShowToast?.(
+        t('seriesChaptersModal.startProductionModal.crowdMarkedTitle', 'Đã đánh dấu Quần chúng'),
+        '',
+      );
+    } catch (err: any) {
+      onShowToast?.(
+        err?.message ||
+          t(
+            'seriesChaptersModal.startProductionModal.crowdMarkFailed',
+            'Không thể đánh dấu Quần chúng',
+          ),
+        '',
+      );
+    } finally {
+      setTogglingCrowdId(null);
+    }
+  };
+
   const handleSubmit = async () => {
     if (!canSubmit) return;
 
     setSubmitting(true);
     setSubmitError(null);
     setSubmitBlockers([]);
+    setManifestOutdated(null);
 
     try {
       const pageAssignments: ProductionPageAssignmentRequest[] =
@@ -311,6 +412,8 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
       const body: StartChapterProductionRequest = {
         pageAssignments,
         lettererAssignments,
+        ...(firstStageOnly ? { firstStageOnly: true } : {}),
+        ...(expectedSubmittedVersionId ? { expectedSubmittedVersionId } : {}),
       };
 
       const result = await chapterService.startProduction(chapterId, body);
@@ -328,6 +431,84 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
       onSuccess?.(result);
       onClose();
     } catch (err: any) {
+      if (err?.code === 'SCRIPT_VERSION_OUTDATED') {
+        // Không tự gửi lại: báo Writer đã nộp bản mới, tải lại dữ liệu để Producer xem và xác nhận lần nữa
+        const details: Partial<ScriptVersionOutdatedDetails> = err.details ?? {};
+        setOutdated({
+          fromVersionId: details.expectedSubmittedVersionId ?? expectedSubmittedVersionId ?? null,
+          versionNumber: details.currentVersionNumber ?? null,
+        });
+        setManifestOutdated(null);
+        setSubmitError(null);
+        onVersionOutdated?.();
+        return;
+      }
+      if (err?.code === 'SCRIPT_MANIFEST_OUTDATED') {
+        // D2: Series Bible của chương đổi sau khi Writer gửi duyệt.
+        // Giữ modal mở, không gọi onSuccess; hiển thị riêng khỏi SCRIPT_VERSION_OUTDATED và lỗi Bible chưa sẵn sàng.
+        const details: Partial<ScriptManifestOutdatedDetails> =
+          err.details ?? err.response?.data?.details ?? {};
+        const changes = Array.isArray(details.changes) ? details.changes : [];
+        setOutdated(null);
+        setSubmitError(null);
+        setSubmitBlockers([]);
+        setManifestOutdated({ changes, panelLabels: {} });
+
+        const resolveLabels = async () => {
+          let activeCast = cast;
+          const needsCastRefresh = changes.some(
+            (c) =>
+              (c.submittedRevisionId && !castLookup.revisions.has(c.submittedRevisionId)) ||
+              (c.currentRevisionId && !castLookup.revisions.has(c.currentRevisionId)) ||
+              (c.panelId && !castLookup.panels.has(c.panelId)),
+          );
+          if (needsCastRefresh) {
+            const fresh = await chapterCastService.getChapterCast(chapterId).catch(() => null);
+            if (fresh) {
+              activeCast = fresh;
+              setCast(fresh);
+            }
+          }
+          const knownPanelIds = new Set<string>();
+          for (const entity of activeCast?.entities ?? []) {
+            for (const pr of entity.panelRevisions ?? []) knownPanelIds.add(pr.panelId);
+            for (const m of entity.mentions ?? []) if (m.panelId) knownPanelIds.add(m.panelId);
+          }
+          const missingPanelIds = Array.from(
+            new Set(
+              changes
+                .map((c) => c.panelId)
+                .filter((id): id is string => Boolean(id) && !knownPanelIds.has(id)),
+            ),
+          );
+          if (missingPanelIds.length === 0) return;
+          const pageNumById = new Map(pages.map((p) => [p.id, p.pageNumber]));
+          const results = await Promise.all(
+            missingPanelIds.map((pid) =>
+              panelService
+                .getPanelById(pid)
+                .then((panel) => ({ pid, panel }))
+                .catch(() => ({ pid, panel: null })),
+            ),
+          );
+          const nextLabels: Record<string, { pageNumber?: number; panelNumber: number }> = {};
+          for (const { pid, panel } of results) {
+            if (panel && typeof panel.panelNumber === 'number') {
+              nextLabels[pid] = {
+                pageNumber: pageNumById.get(panel.pageId),
+                panelNumber: panel.panelNumber,
+              };
+            }
+          }
+          if (Object.keys(nextLabels).length > 0) {
+            setManifestOutdated((prev) =>
+              prev ? { ...prev, panelLabels: { ...prev.panelLabels, ...nextLabels } } : prev,
+            );
+          }
+        };
+        void resolveLabels();
+        return;
+      }
       const blockers = err.blockers || err.response?.data?.blockers || [];
       const msg =
         err?.response?.data?.message ||
@@ -344,6 +525,69 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const formatManifestRevision = (revisionId: string | null): string | null => {
+    if (!revisionId) return null;
+    const rev = castLookup.revisions.get(revisionId);
+    if (!rev) return null;
+    return rev.variantLabel
+      ? `v${rev.versionNumber} (${rev.variantLabel})`
+      : `v${rev.versionNumber}`;
+  };
+
+  const formatManifestChangeVersion = (change: ManifestBibleChangeDto): string => {
+    const submitted = formatManifestRevision(change.submittedRevisionId);
+    const current = formatManifestRevision(change.currentRevisionId);
+    if (!change.submittedRevisionId && change.currentRevisionId) {
+      return current
+        ? t('seriesChaptersModal.startProductionModal.manifestOutdatedAddedVersion', {
+            version: current,
+            defaultValue: `Mới thêm (${current})`,
+          })
+        : t('seriesChaptersModal.startProductionModal.manifestOutdatedAdded', 'Mới thêm');
+    }
+    if (change.submittedRevisionId && !change.currentRevisionId) {
+      return submitted
+        ? t('seriesChaptersModal.startProductionModal.manifestOutdatedRemovedVersion', {
+            version: submitted,
+            defaultValue: `Đã gỡ (${submitted})`,
+          })
+        : t('seriesChaptersModal.startProductionModal.manifestOutdatedRemoved', 'Đã gỡ');
+    }
+    if (submitted && current) {
+      return `${submitted} → ${current}`;
+    }
+    if (current) {
+      return t('seriesChaptersModal.startProductionModal.manifestOutdatedChangedTo', {
+        version: current,
+        defaultValue: `Đổi sang ${current}`,
+      });
+    }
+    return t(
+      'seriesChaptersModal.startProductionModal.manifestOutdatedVersionChanged',
+      'Đã đổi phiên bản',
+    );
+  };
+
+  const formatManifestPanelScope = (panelId: string): string => {
+    const info = castLookup.panels.get(panelId) ?? manifestOutdated?.panelLabels[panelId];
+    if (info) {
+      return info.pageNumber != null
+        ? t('seriesChaptersModal.startProductionModal.manifestOutdatedPagePanel', {
+            page: info.pageNumber,
+            panel: info.panelNumber,
+            defaultValue: `Trang ${info.pageNumber} · Panel ${info.panelNumber}`,
+          })
+        : t('seriesChaptersModal.startProductionModal.manifestOutdatedPanelOnly', {
+            panel: info.panelNumber,
+            defaultValue: `Panel ${info.panelNumber}`,
+          });
+    }
+    return t(
+      'seriesChaptersModal.startProductionModal.manifestOutdatedPanelVariant',
+      'Biến thể theo Panel',
+    );
   };
 
   return (
@@ -414,11 +658,30 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
                         )}
                       </p>
                       {cast?.gate?.blockers && cast.gate.blockers.length > 0 && (
-                        <ul className='mt-2 space-y-1 list-disc list-inside text-xs font-mono bg-white/70 rounded-lg p-2.5 border border-rose-200'>
+                        <ul className='mt-2 space-y-1.5 text-xs bg-white/80 rounded-lg p-2.5 border border-rose-200'>
                           {cast.gate.blockers.map((b, idx) => (
-                            <li key={idx} className='text-rose-800 font-medium'>
-                              <span className='font-bold'>{b.entryName}</span>: {b.reason}
-                              {b.sourceExplanation ? ` (${b.sourceExplanation})` : ''}
+                            <li
+                              key={b.bibleEntryId || idx}
+                              className='text-rose-800 font-medium flex items-center justify-between gap-2 flex-wrap'
+                            >
+                              <span className='font-mono'>
+                                <span className='font-bold'>{b.entryName}</span>: {b.reason}
+                                {b.sourceExplanation ? ` (${b.sourceExplanation})` : ''}
+                              </span>
+                              {b.bibleEntryId && seriesId && (
+                                <button
+                                  type='button'
+                                  disabled={togglingCrowdId === b.bibleEntryId}
+                                  onClick={() => void handleQuickMarkCrowd(b.bibleEntryId)}
+                                  data-testid={`gate1-quick-crowd-${b.bibleEntryId}`}
+                                  className='px-2 py-0.5 rounded border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 font-sans text-xs font-semibold shrink-0 cursor-pointer disabled:opacity-50'
+                                >
+                                  {t(
+                                    'seriesChaptersModal.startProductionModal.markCrowdQuickBtn',
+                                    'Đánh dấu Quần chúng',
+                                  )}
+                                </button>
+                              )}
                             </li>
                           ))}
                         </ul>
@@ -677,6 +940,30 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
                     )}
                   </div>
                 )}
+
+                <div className='pt-3 border-t border-stone-100 space-y-1'>
+                  <label className='inline-flex items-center gap-2 cursor-pointer font-semibold text-xs text-stone-900'>
+                    <input
+                      type='checkbox'
+                      checked={firstStageOnly}
+                      onChange={(e) => setFirstStageOnly(e.target.checked)}
+                      data-testid='gate1-first-stage-only-checkbox'
+                      className='rounded border-stone-300 text-[#F97316] focus:ring-[#F97316] accent-[#F97316]'
+                    />
+                    <span>
+                      {t(
+                        'seriesChaptersModal.startProductionModal.firstStageOnlyLabel',
+                        'Chỉ giao công đoạn đầu',
+                      )}
+                    </span>
+                  </label>
+                  <p className='text-xs text-stone-500 pl-6 leading-relaxed'>
+                    {t(
+                      'seriesChaptersModal.startProductionModal.firstStageOnlyHint',
+                      "Các công đoạn sau để trống; bật 'Tự giao công đoạn kế tiếp' ở tab Automation để hệ thống tự giao khi đến lượt.",
+                    )}
+                  </p>
+                </div>
               </div>
 
               {/* 4. Letterer Assignment (Optional) */}
@@ -902,6 +1189,106 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
                 )}
               </div>
 
+              {/* 5a. Q26: kịch bản đã có bản nộp mới hơn bản đang xem */}
+              {outdated && (
+                <div
+                  role='alert'
+                  data-testid='gate1-version-outdated'
+                  className='rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-amber-900 space-y-3'
+                >
+                  <div className='flex items-start gap-2'>
+                    <AlertTriangle className='w-4 h-4 text-amber-600 mt-0.5 shrink-0' />
+                    <div className='space-y-1'>
+                      <p className='font-semibold text-xs leading-relaxed'>
+                        {t('seriesChaptersModal.startProductionModal.versionOutdatedTitle', {
+                          version: outdated.versionNumber ?? '?',
+                          defaultValue: `Writer đã nộp kịch bản mới (v${outdated.versionNumber ?? '?'}).`,
+                        })}
+                      </p>
+                      <p className='text-xs leading-relaxed'>
+                        {t('seriesChaptersModal.startProductionModal.versionOutdatedDesc', {
+                          defaultValue:
+                            'Bản bạn đang xem đã cũ. Xem thay đổi bên dưới rồi xác nhận bắt đầu sản xuất lại.',
+                        })}
+                      </p>
+                    </div>
+                  </div>
+                  <ScriptVersionDiff
+                    chapterId={chapterId}
+                    defaultFromId={outdated.fromVersionId}
+                    defaultToId={null}
+                  />
+                </div>
+              )}
+
+              {/* 5b. D2: Series Bible của chương đổi sau khi Writer gửi duyệt (409 SCRIPT_MANIFEST_OUTDATED) */}
+              {manifestOutdated && (
+                <div
+                  role='alert'
+                  data-testid='gate1-manifest-outdated'
+                  className='rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-amber-950 space-y-2.5'
+                >
+                  <div className='flex items-start gap-2'>
+                    <AlertTriangle className='w-4 h-4 text-amber-600 mt-0.5 shrink-0' />
+                    <div className='space-y-1 flex-1'>
+                      <p className='font-bold text-xs text-amber-900 leading-relaxed'>
+                        {t(
+                          'seriesChaptersModal.startProductionModal.manifestOutdatedTitle',
+                          'Series Bible của chương đã đổi sau khi Writer gửi duyệt.',
+                        )}
+                      </p>
+                      <p className='text-xs text-amber-800 leading-relaxed'>
+                        {t(
+                          'seriesChaptersModal.startProductionModal.manifestOutdatedDesc',
+                          'Writer cần gửi duyệt lại kịch bản để Editor đọc và duyệt đúng bản thiết kế đang dùng trước khi bắt đầu sản xuất.',
+                        )}
+                      </p>
+                    </div>
+                  </div>
+                  {manifestOutdated.changes.length > 0 && (
+                    <ul
+                      data-testid='gate1-manifest-outdated-list'
+                      className='space-y-1.5 text-xs bg-white/85 rounded-lg p-2.5 border border-amber-200'
+                    >
+                      {manifestOutdated.changes.map((change, idx) => (
+                        <li
+                          key={`${change.bibleEntryId}-${change.panelId ?? 'chapter'}-${idx}`}
+                          className='flex items-center justify-between gap-2 flex-wrap text-stone-800'
+                        >
+                          <div className='flex items-center gap-1.5 flex-wrap min-w-0'>
+                            <span className='font-semibold text-stone-900'>
+                              {change.entryName ||
+                                t(
+                                  'seriesChaptersModal.startProductionModal.manifestOutdatedUnknownEntry',
+                                  'Mục Series Bible',
+                                )}
+                            </span>
+                            {change.panelId ? (
+                              <span
+                                data-testid='gate1-manifest-change-panel'
+                                className='px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-200 font-medium text-xs'
+                              >
+                                {formatManifestPanelScope(change.panelId)}
+                              </span>
+                            ) : (
+                              <span className='text-xs text-stone-500'>
+                                {t(
+                                  'seriesChaptersModal.startProductionModal.manifestOutdatedChapterScope',
+                                  'Cấp chương',
+                                )}
+                              </span>
+                            )}
+                          </div>
+                          <span className='font-mono text-xs text-amber-900 bg-amber-50 border border-amber-200/80 rounded px-1.5 py-0.5 shrink-0'>
+                            {formatManifestChangeVersion(change)}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+
               {/* 5. Inline 409 / Submit error display */}
               {submitError && (
                 <div
@@ -914,11 +1301,30 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
                     <span className='font-semibold text-xs leading-relaxed'>{submitError}</span>
                   </div>
                   {submitBlockers.length > 0 && (
-                    <ul className='space-y-1 list-disc list-inside text-xs font-mono bg-white/70 rounded-lg p-2.5 border border-rose-200'>
+                    <ul className='space-y-1.5 text-xs bg-white/80 rounded-lg p-2.5 border border-rose-200'>
                       {submitBlockers.map((b, idx) => (
-                        <li key={idx} className='text-rose-800 font-medium'>
-                          <span className='font-bold'>{b.entryName}</span>: {b.reason}
-                          {b.sourceExplanation ? ` (${b.sourceExplanation})` : ''}
+                        <li
+                          key={b.bibleEntryId || idx}
+                          className='text-rose-800 font-medium flex items-center justify-between gap-2 flex-wrap'
+                        >
+                          <span className='font-mono'>
+                            <span className='font-bold'>{b.entryName}</span>: {b.reason}
+                            {b.sourceExplanation ? ` (${b.sourceExplanation})` : ''}
+                          </span>
+                          {b.bibleEntryId && seriesId && (
+                            <button
+                              type='button'
+                              disabled={togglingCrowdId === b.bibleEntryId}
+                              onClick={() => void handleQuickMarkCrowd(b.bibleEntryId)}
+                              data-testid={`gate1-quick-crowd-${b.bibleEntryId}`}
+                              className='px-2 py-0.5 rounded border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 font-sans text-xs font-semibold shrink-0 cursor-pointer disabled:opacity-50'
+                            >
+                              {t(
+                                'seriesChaptersModal.startProductionModal.markCrowdQuickBtn',
+                                'Đánh dấu Quần chúng',
+                              )}
+                            </button>
+                          )}
                         </li>
                       ))}
                     </ul>

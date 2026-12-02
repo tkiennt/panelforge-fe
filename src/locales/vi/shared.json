@@ -4,7 +4,7 @@
       "contentHash": "Mã toàn vẹn",
       "originalImage": "Ảnh gốc",
       "storageCode": "Mã lưu trữ",
-      "canonLocked": "🔒 Đã khóa chuẩn",
+      "canonLocked": "Đã khoá Canon",
       "supersedeRevision": "Tạo bản chuẩn mới",
       "supersedeExplanation": "Tạo phiên bản kế thừa tiếp theo mà không ghi đè bản gốc đã khóa chuẩn.",
       "versionVector": "Mốc đồng bộ",
@@ -152,7 +152,7 @@
     "cozyOrange": "Studio cam ấm"
   },
   "seriesImagePresets": {
-    "rulesLabel": "PNG, JPEG hoặc WebP · tối đa 5 MB"
+    "rulesLabel": "PNG, JPEG hoặc WebP · tối đa {max} MB"
   },
   "systemImages": {
     "coverName": "Bìa {index}",
@@ -164,5 +164,54 @@
   "serverConnectionError": "Không thể kết nối đến máy chủ.",
   "refresh": "Làm mới",
   "clearFilter": "Xóa bộ lọc",
-  "errorTitle": "Đã xảy ra lỗi"
+  "errorTitle": "Đã xảy ra lỗi",
+  "dashboard": {
+    "status": {
+      "todo": "Chưa làm",
+      "doing": "Đang làm",
+      "review": "Chờ duyệt",
+      "fix": "Cần sửa",
+      "done": "Xong"
+    },
+    "phase": {
+      "preProduction": "Tiền sản xuất",
+      "production": "Sản xuất",
+      "postProduction": "Hậu kỳ",
+      "published": "Đã phát hành"
+    },
+    "phaseShort": {
+      "preProduction": "Tiền SX",
+      "production": "Sản xuất",
+      "postProduction": "Hậu kỳ",
+      "published": "Đã phát hành"
+    },
+    "phaseLower": {
+      "preProduction": "tiền SX",
+      "production": "sản xuất",
+      "postProduction": "hậu kỳ",
+      "published": "đã phát hành"
+    },
+    "editorQueueKind": {
+      "Bible": "Thiết lập",
+      "Script": "Kịch bản",
+      "Layout": "Bố cục",
+      "Page": "Trang",
+      "Resubmitted": "Nộp lại",
+      "Dispute": "Tranh luận",
+      "Translation": "Bản dịch"
+    },
+    "stageStack": {
+      "noTasks": "Chưa có việc",
+      "donePercent": "% đã xong",
+      "legendSuffix": "% = đã xong"
+    },
+    "target": "Mục tiêu {{n}}",
+    "wait": {
+      "ago": "chờ {{time}} ›",
+      "waitingPrefix": "chờ",
+      "minute": "{{count}} phút",
+      "hour": "{{count}} giờ",
+      "day": "{{count}} ngày"
+    }
+  }
 }

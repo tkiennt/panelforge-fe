@@ -224,7 +224,7 @@ describe('AssignmentWorkCard: người nhận', () => {
 
     expect(await screen.findByTestId('submit-blocked-reason')).toHaveTextContent('artwork');
     expect(screen.getByRole('button', { name: 'Nộp bài' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Tải artwork lên' })).toBeInTheDocument();
+    expect(screen.getByTestId('artwork-upload-btn')).toBeInTheDocument();
   });
 
   it('chưa nạp xong chi tiết thì chưa cho nộp (tránh bật nút rồi mới tắt)', () => {
@@ -390,7 +390,7 @@ describe('AssignmentWorkCard: Editor/Producer duyệt', () => {
       }),
     );
 
-    await user.click(await screen.findByRole('button', { name: 'Chấp nhận phản đối' }));
+    await user.click(await screen.findByRole('button', { name: 'Từ chối yêu cầu' }));
     await user.type(
       screen.getByRole('textbox', { name: /Lý do chấp nhận phản đối/ }),
       'Giữ nguyên bố cục',

@@ -36,6 +36,15 @@ const KNOWN_NOTIFICATION_TYPES = new Set<string>([
   'ExportCompleted',
   'ExportFailed',
   'ChapterHandedOff',
+  'ScriptCommentAdded',
+  'PageCommentAdded',
+  'PageCommentResolved',
+  'PageCommentReopened',
+  'ConceptCommentAdded',
+  'ConceptCommentReplied',
+  'AiRunCompleted',
+  'AiRunFailed',
+  'AiRunWaitingForHuman',
 ]);
 
 type PendingInvitation = Awaited<ReturnType<typeof workspaceService.getPendingInvitations>>[number];
@@ -258,7 +267,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                     ✉
                   </span>
                   <div className='u074-tx' style={{ flex: 1 }}>
-                    <div className='flex items-center justify-between text-[11px] mb-0.5'>
+                    <div className='flex items-center justify-between text-xs mb-0.5'>
                       <span className='text-orange-700 font-bold'>
                         {t('notifications.types.WorkspaceInvitation')}
                       </span>
@@ -325,7 +334,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                       </span>
 
                       <div className='u074-tx' style={{ flex: 1 }}>
-                        <div className='flex items-center justify-between text-[11px] mb-0.5'>
+                        <div className='flex items-center justify-between text-xs mb-0.5'>
                           <span
                             className={
                               isOverdue

@@ -325,6 +325,8 @@ export type ChangeRequestLayer = 'Artwork' | 'Lettering';
 export interface ChangeRequestDto {
   id: string;
   assignmentId: string;
+  /** Ô lưới V3 nhận yêu cầu (assignmentId lúc đó cũng là id ô). */
+  stageTaskId?: string | null;
   chapterId: string;
   submissionId?: string | null;
   responsibleUserId: string;
@@ -354,6 +356,12 @@ export interface ChangeRequestDto {
   pipelineStageId?: string | null;
   groupId?: string | null;
   layer?: ChangeRequestLayer;
+  objectionReason?: string | null;
+  objectedAt?: string | null;
+  /** C2b: số vòng tranh luận; chỉ có khi backend trả. */
+  disputeRound?: number | null;
+  keptAt?: string | null;
+  keepReason?: string | null;
 }
 
 export interface ChangeRequestItemRequest {
@@ -451,6 +459,9 @@ export interface NotificationDto {
   message: string;
   assignmentId?: string | null;
   chapterId?: string | null;
+  /** Tuỳ chọn: định danh trang/công đoạn khi thông báo gắn thẳng ô duyệt (TASK-390). */
+  pageId?: string | null;
+  stageId?: string | null;
   readAt?: string | null;
   createdAt: string;
 }
@@ -478,6 +489,8 @@ export interface PanelDto {
   version?: number;
   /** V1.2 / SCR-07: Mô tả hướng vẽ / chỉ dẫn hình ảnh của Panel */
   direction?: string | null;
+  /** ART-06: tranh dưới bóng thoại vừa đổi, cần kiểm tra lại vị trí bóng (⚠️ Check Balloon Fit). */
+  balloonCheckRequired?: boolean;
 }
 
 export interface PanelDetailDto extends PanelDto {
@@ -659,6 +672,62 @@ export interface PageVisualContinuityDto {
 
 export type EditorQualityGate = 'all' | 'gate1' | 'gate2';
 
+/** GET /api/series/{seriesId}/editor/review-stats — một chương (BE ChapterReviewStatsDto). */
+export interface ChapterReviewStatsDto {
+  chapterId: string;
+  chapterNumber: number;
+  title?: string | null;
+  status: string;
+  scriptStatus: 'Draft' | 'InReview' | 'Frozen' | string;
+  waitingReview: number;
+  inReview: number;
+  openChangeRequests: number;
+  resolvedChangeRequests: number;
+  verifiedChangeRequests: number;
+  overdueChangeRequests: number;
+  openFindings: number;
+  blockingFindings: number;
+  approved: number;
+  rejected: number;
+  firstPassApproved: number;
+  /** Việc đã giao (ô lưới V3 + Assignment V2) của chương. */
+  tasksTotal?: number;
+  tasksApproved?: number;
+  tasksInProgress?: number;
+  tasksRework?: number;
+  tasksOverdue?: number;
+  /** Ấn bản ngôn ngữ chờ Editor duyệt bản dịch (InReview). */
+  editionsInReview?: number;
+  /** Ấn bản Editor đã duyệt, chờ Producer cho phép phát hành (EditorApproved). */
+  editionsEditorApproved?: number;
+}
+
+/** Trạng thái thiết kế Series Bible theo revision mới nhất của mỗi mục (BE BibleReviewSummaryDto). */
+export interface BibleReviewSummaryDto {
+  entries: number;
+  draft: number;
+  conceptSubmitted: number;
+  reworkRequired: number;
+  canonLocked: number;
+}
+
+export interface ReviewDecisionPointDto {
+  date: string;
+  approved: number;
+  rejected: number;
+}
+
+/** GET /api/series/{seriesId}/editor/review-stats (BE SeriesReviewStatsDto). */
+export interface SeriesReviewStatsDto {
+  seriesId: string;
+  generatedAt: string;
+  chapters: ChapterReviewStatsDto[];
+  /** 30 ngày gần nhất (UTC), cũ → mới. */
+  decisions: ReviewDecisionPointDto[];
+  avgReviewHours?: number | null;
+  bible?: BibleReviewSummaryDto | null;
+}
+
 export interface EditorReviewQueueItemDto {
   assignmentId: string;
   chapterId: string;
@@ -710,6 +779,7 @@ export type StageTaskLotStatus = 'Active' | 'Completed' | 'Closed';
 export interface TaskGridStageDto {
   id: string;
   name: string;
+  slug?: string | null;
   stageOrder: number;
   track?: string | null;
   allowedRole?: WorkspaceRole | string | null;
@@ -736,10 +806,13 @@ export interface StageTaskDto {
   lastDecisionComment?: string | null;
   reopenReason?: string | null;
   attemptCount?: number;
+  reworkRound?: number;
   reviewerUserId?: string | null;
   isStartable: boolean;
   startedAt?: string | null;
   rowVersion: number;
+  /** Panel cần xem/sửa lại của lần gắn cờ hiện tại; rỗng = cả trang (Q27/REV-09). */
+  flaggedPanelIds?: string[] | null;
 }
 
 export interface StageTaskLotDto {
@@ -754,6 +827,8 @@ export interface StageTaskLotDto {
   taskCount: number;
   approvedCount: number;
   rowVersion: number;
+  isAutoAssigned?: boolean;
+  autoAssignReason?: string | null;
 }
 
 export interface TaskGridDto {
@@ -768,6 +843,34 @@ export interface GenerateStageTasksResultDto {
   created: number;
   cancelled: number;
   total: number;
+}
+
+/** AG-16: Ô việc đang hoạt động của series ở các chương InProduction (Producer + Editor) */
+export interface SeriesActiveTaskDto {
+  taskId: string;
+  chapterId: string;
+  chapterNumber: number;
+  chapterTitle?: string | null;
+  pageId?: string | null;
+  pageNumber?: number | null;
+  pipelineStageId: string;
+  stageName: string;
+  stageOrder: number;
+  isApprovalGate: boolean;
+  status: StageTaskStatus | string;
+  assigneeUserId?: string | null;
+  assigneeName?: string | null;
+  assignedRole?: WorkspaceRole | string | null;
+  dueDate?: string | null;
+  isOverdue: boolean;
+  startedAt?: string | null;
+  readyAt?: string | null;
+  submittedAt?: string | null;
+  reviewerUserId?: string | null;
+  reviewerName?: string | null;
+  openChangeRequests: number;
+  isInputOutdated: boolean;
+  awaitingStageName?: string | null;
 }
 
 export interface StageTaskLotRequest {
@@ -832,12 +935,18 @@ export interface SubmitStageTasksRequest {
   taskIds: string[];
 }
 
+export interface ApproveStageTasksRequest {
+  taskIds: string[];
+}
+
 export interface UnassignStageTasksRequest {
   taskIds: string[];
 }
 
 export interface ReopenStageTaskRequest {
   reason: string;
+  /** Chỉ các Panel lỗi của trang cần sửa; bỏ trống = cả trang (Q27/REV-09). */
+  panelIds?: string[] | null;
 }
 
 export interface ResolveStageTaskImpactRequest {
@@ -849,8 +958,24 @@ export interface ReopenStageTaskResultDto {
   outdatedTaskIds: string[];
 }
 
-export interface RequestStageTaskChangesRequest {
+export interface RegionCoordinateDto {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export interface StageTaskChangeItemRequest {
+  panelId: string;
+  layer: ChangeRequestLayer;
   comment: string;
+  region?: RegionCoordinateDto | null;
+}
+
+export interface RequestStageTaskChangesRequest {
+  items?: StageTaskChangeItemRequest[];
+  comment?: string | null;
+  changes?: ChangeRequestItemRequest[];
 }
 
 export type StageTaskSubmissionStatus = 'Pending' | 'Approved' | 'Rejected' | 'Superseded';
@@ -940,6 +1065,8 @@ export interface MyTaskCellDto {
   lastDecisionComment?: string | null;
   reopenReason?: string | null;
   attemptCount?: number;
+  /** Panel cần xem/sửa lại của lần gắn cờ hiện tại; rỗng = cả trang. */
+  flaggedPanelIds?: string[] | null;
 }
 
 /** Một lô công việc của người gọi xuyên chương (thay my-assignments V2). */
@@ -962,6 +1089,14 @@ export interface MyTaskLotDto {
   tasks: MyTaskCellDto[];
 }
 
+/** UIQ-11q: việc của tôi ở một Studio (GET /api/me/work). */
+export interface MyWorkStudioDto {
+  workspaceId: string;
+  workspaceName: string;
+  lots: MyTaskLotDto[];
+  reviewQueue: TaskGridReviewItemDto[];
+}
+
 /** Ô chờ duyệt (Submitted / UnderReview) trong Workspace (GET /api/workspaces/{workspaceId}/task-grid/review-queue). */
 export interface TaskGridReviewItemDto {
   taskId: string;
@@ -979,6 +1114,7 @@ export interface TaskGridReviewItemDto {
   reviewerUserId?: string | null;
   reviewerName?: string | null;
   isInputOutdated?: boolean;
+  awaitingStageName?: string | null;
   attemptNumber?: number | null;
   submittedAt?: string | null;
 }

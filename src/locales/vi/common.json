@@ -1,4 +1,5 @@
 {
+  "notice": "Thông báo",
   "actions": {
     "save": "Lưu",
     "saving": "Đang lưu...",
@@ -53,7 +54,31 @@
     "unassigned": "Chưa phân công",
     "locked": "Đã khoá chuẩn",
     "offline": "Ngoại tuyến",
-    "online": "Trực tuyến"
+    "online": "Trực tuyến",
+    "submitted": "Đã nộp",
+    "underReview": "Đang duyệt",
+    "reworkRequired": "Cần sửa lại",
+    "blocked": "Đang bị chặn",
+    "preProduction": "Tiền kỳ",
+    "inProduction": "Đang sản xuất",
+    "published": "Đã phát hành",
+    "scriptFrozen": "Kịch bản đã khóa",
+    "notStarted": "Chưa bắt đầu",
+    "open": "Đang mở",
+    "resolved": "Đã xử lý",
+    "verified": "Đã xác minh",
+    "info": "Thông tin",
+    "warning": "Cảnh báo",
+    "blocking": "Chặn quy trình",
+    "dismissed": "Đã bỏ qua",
+    "conceptSubmitted": "Concept đã nộp",
+    "canonLocked": "Đã khoá Canon",
+    "latest": "Mới nhất",
+    "superseded": "Đã thay thế",
+    "expired": "Đã hết hạn",
+    "revoked": "Đã thu hồi",
+    "unknown": "Không xác định",
+    "handedOffPublished": "Đã bàn giao & phát hành"
   },
   "messages": {
     "loading": "Đang tải dữ liệu...",
@@ -177,7 +202,12 @@
     "confirmPasswordPlaceholder": "Nhập lại mật khẩu vừa tạo",
     "backToRegister": "Quay lại form đăng ký",
     "verifyPinTitle": "Xác thực mã PIN",
-    "changeEmail": "Đổi email khác"
+    "changeEmail": "Đổi email khác",
+    "twoFactorUseRecovery": "Mất điện thoại? Dùng mã khôi phục",
+    "twoFactorUseAuthenticator": "Dùng mã 6 số từ Authenticator",
+    "twoFactorRecoveryLabel": "Mã khôi phục",
+    "twoFactorRecoveryHint": "Nhập một mã khôi phục đã lưu khi bật 2FA (dạng ABCDE-FGHJK). Mỗi mã chỉ dùng được một lần.",
+    "errRecoveryCodeFormat": "Mã khôi phục gồm 10 ký tự chữ và số, dạng ABCDE-FGHJK."
   },
   "modals": {
     "provenance": {
@@ -323,9 +353,13 @@
       "flipLeftAria": "Lật sang trái",
       "flipRightAria": "Lật sang phải",
       "noArtwork": "Trang {number} (Chưa có artwork)",
+      "imageLoadError": "Không tải được {page}.",
       "goToPageAria": "Tới trang {number}",
       "nextPageRtl": "← Trang kế (chuẩn Manga)",
-      "nextPageLtr": "Trang kế →"
+      "nextPageLtr": "Trang kế →",
+      "lockedTitle": "Hết phần đọc thử",
+      "lockedDesc": "Mở khóa ấn bản này để đọc tiếp. Mở khóa có hiệu lực vĩnh viễn cho đúng ngôn ngữ đang đọc.",
+      "unlockBtn": "Mở khóa · {price}"
     },
     "auditLog": {
       "recent": "Gần đây",
@@ -468,7 +502,9 @@
       "stageFallback": "Công đoạn",
       "gridPrefix": "[Lưới V3]",
       "approvedReopen": "Đã duyệt → mở lại",
-      "createCrBtn": "Tạo yêu cầu sửa"
+      "createCrBtn": "Tạo yêu cầu sửa",
+      "linksLoadError": "Không tải được danh sách link",
+      "feedbackLoadError": "Không tải được phản hồi"
     }
   },
   "components": {
@@ -496,7 +532,7 @@
     },
     "workspaceCoverPicker": {
       "invalidType": "Chỉ nhận ảnh PNG, JPEG hoặc WebP.",
-      "fileTooLarge": "Ảnh dung lượng {size} MB vượt quá giới hạn 5 MB.",
+      "fileTooLarge": "Ảnh dung lượng {size} MB vượt quá giới hạn {max} MB.",
       "saveError": "Lỗi khi lưu ảnh bìa Studio.",
       "previewFallback": "Xem trước (Tỷ lệ 2:1)",
       "hasChanges": "Đã có thay đổi"
@@ -608,11 +644,34 @@
   },
   "close": "Đóng",
   "cancel": "Hủy",
+  "clear": "Xóa",
+  "error": "Lỗi",
   "apply": "Áp dụng",
   "success": "Thành công",
   "errorOccurred": "Đã xảy ra lỗi",
   "noOpenSlotForPage": "Chưa có công việc đang mở cho trang này.",
   "noOpenSlotForPageStage": "Chưa có công việc đang mở cho công đoạn này trên trang.",
   "details": "Chi tiết",
-  "noResults": "Không tìm thấy kết quả"
+  "noResults": "Không tìm thấy kết quả",
+  "loading": "Đang tải dữ liệu...",
+  "retry": "Thử lại",
+  "delete": "Xóa",
+  "empty": "Không có dữ liệu",
+  "untitled": "Chưa đặt tên",
+  "today": "hôm nay",
+  "producer": {
+    "bible": {
+      "pendingReviewBadge": "chờ duyệt"
+    }
+  },
+  "stageNames": {
+    "script": "Kịch bản",
+    "thumbnail": "Phân khung",
+    "pencil": "Phác thảo",
+    "ink": "Đi nét",
+    "color": "Tô màu",
+    "letter": "Chèn chữ",
+    "review": "Kiểm duyệt",
+    "approved": "Đã duyệt"
+  }
 }

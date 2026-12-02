@@ -1,0 +1,692 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { isAxiosError } from 'axios';
+import { useTranslation } from '@/lib/i18n';
+import { useToast } from '@/shared/context/ToastContext';
+import {
+  chapterEditionService,
+  EditionApiError,
+  type PageTranslationStatusDto,
+  type TranslationElementDto,
+  type TranslationWorkspaceDto,
+  type UpsertTranslationElementRequest,
+} from '@/services/chapter-edition.service';
+import type { TextStyleDto } from '@/services/element.service';
+import {
+  buildCells,
+  cellKeyOf,
+  cellStyle,
+  findCellElement,
+  textStyleOf,
+  toEditionStyle,
+  type TranslationCell,
+} from '@/roles/letterer/lib/translationCells';
+
+const TEXT_SAVE_DELAY_MS = 900;
+const PAGE_STATUS_REFRESH_MS = 1200;
+const WORKSPACE_REFRESH_MS = 600;
+const UNDO_LIMIT = 20;
+const UNDO_MERGE_MS = 1500;
+const NEW_BALLOON = { elementType: 'SPEECH_BALLOON', width: 320, height: 160 };
+
+export type Box = Pick<TranslationElementDto, 'x' | 'y' | 'width' | 'height'>;
+
+/** Thay đổi một ô: chữ, khung bóng, cỡ chữ. */
+export interface CellPatch {
+  text?: string;
+  box?: Box;
+  fontSize?: number;
+}
+
+interface UndoEntry {
+  key: string;
+  kind: 'box' | 'fontSize' | 'text';
+  before: CellPatch;
+  after: CellPatch;
+  at: number;
+}
+
+/** Ô bị 409: nháp của tôi chờ người dùng chọn, không tự gửi lại (rule 9). */
+export interface CellConflict {
+  pageId: string;
+  mine: CellPatch;
+}
+
+export type SaveState =
+  | { kind: 'idle' }
+  | { kind: 'saving' }
+  | { kind: 'saved' }
+  | { kind: 'error'; message: string; retry: () => void };
+
+export const translationDeskKeys = {
+  workspace: (chapterId: string, lang: string) =>
+    ['translation-workspace', chapterId, lang] as const,
+  pages: (chapterId: string, lang: string) => ['edition-pages', chapterId, lang] as const,
+};
+
+const httpStatus = (err: unknown) =>
+  err instanceof EditionApiError
+    ? err.status
+    : isAxiosError(err)
+      ? err.response?.status
+      : undefined;
+
+const errorMessage = (err: unknown) => {
+  if (isAxiosError(err)) {
+    const data = err.response?.data as { error?: string; message?: string } | undefined;
+    return data?.error ?? data?.message ?? err.message;
+  }
+  return err instanceof Error ? err.message : String(err);
+};
+
+export interface UseTranslationDeskOptions {
+  chapterId: string | null;
+  lang: string;
+  pageNumber: number | null;
+  enabled: boolean;
+  /** Chỉ người được giao ấn bản mới ghi/nộp; BE vẫn là nơi quyết định (403). */
+  canWrite: boolean;
+}
+
+/** L12 · Bàn dịch: lớp bản dịch theo trang, tự lưu (trễ khi gõ, ngay khi rời ô), 409 tải lại giữ nháp, undo theo trang. */
+export function useTranslationDesk({
+  chapterId,
+  lang,
+  pageNumber,
+  enabled,
+  canWrite,
+}: UseTranslationDeskOptions) {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const queryClient = useQueryClient();
+  const wsKey = translationDeskKeys.workspace(chapterId ?? '', lang);
+  const pagesKey = translationDeskKeys.pages(chapterId ?? '', lang);
+
+  const workspaceQuery = useQuery({
+    queryKey: wsKey,
+    queryFn: () => chapterEditionService.getTranslationWorkspace(chapterId ?? '', lang),
+    enabled: enabled && Boolean(chapterId && lang),
+    refetchOnWindowFocus: false,
+  });
+  const pageStatusQuery = useQuery({
+    queryKey: pagesKey,
+    queryFn: () => chapterEditionService.getEditionPages(chapterId ?? '', lang),
+    enabled: enabled && Boolean(chapterId && lang),
+    retry: (count, err) =>
+      !(err instanceof EditionApiError && (err.status === 404 || err.status === 409)) && count < 2,
+  });
+
+  const ws = workspaceQuery.data ?? null;
+  const pages = useMemo(
+    () => [...(ws?.pages ?? [])].sort((a, b) => a.pageNumber - b.pageNumber),
+    [ws],
+  );
+  const page = pages.find((p) => p.pageNumber === pageNumber) ?? pages[0] ?? null;
+  const pageId = page?.pageId ?? null;
+  const pageIdRef = useRef(pageId);
+  pageIdRef.current = pageId;
+  const cells = useMemo(() => (page ? buildCells(page) : []), [page]);
+  const statusByPageId = useMemo(
+    () => new Map((pageStatusQuery.data ?? []).map((s) => [s.pageId, s])),
+    [pageStatusQuery.data],
+  );
+
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const draftsRef = useRef(drafts);
+  draftsRef.current = drafts;
+  const [suggestions, setSuggestions] = useState<Record<string, string>>({});
+  const [suggesting, setSuggesting] = useState<Record<string, boolean>>({});
+  const [saveState, setSaveState] = useState<SaveState>({ kind: 'idle' });
+  const [forbidden, setForbidden] = useState<string | null>(null);
+  useEffect(() => setForbidden(null), [pageId]);
+  const [consentedPageIds, setConsentedPageIds] = useState<Set<string>>(() => new Set());
+  const [pendingConsent, setPendingConsent] = useState<{ pageId: string; run: () => void } | null>(
+    null,
+  );
+  const [conflicts, setConflicts] = useState<Record<string, CellConflict>>({});
+  const conflictsRef = useRef(conflicts);
+  conflictsRef.current = conflicts;
+  const [undoStack, setUndoStack] = useState<UndoEntry[]>([]);
+  const [redoStack, setRedoStack] = useState<UndoEntry[]>([]);
+  const [art, setArt] = useState<{ key: string; url: string | null }>();
+
+  const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  const inFlight = useRef(0);
+  const pageStatusTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const workspaceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** Đã ghi từ lần tải workspace gần nhất: cảnh báo tràn chữ của BE chỉ làm mới khi rời trang. */
+  const wroteSinceLoad = useRef(false);
+
+  const artKey = chapterId && pageId ? `${chapterId}/${pageId}` : null;
+  useEffect(() => {
+    if (!enabled || !chapterId || !pageId || !artKey) return;
+    let cancelled = false;
+    let loadedUrl: string | null = null;
+    let request = 0;
+    const load = async () => {
+      const id = ++request;
+      const url = await chapterEditionService.getPageArtUrl(chapterId, pageId).catch(() => null);
+      if (cancelled || id !== request) {
+        if (url) URL.revokeObjectURL(url);
+        return;
+      }
+      if (loadedUrl) URL.revokeObjectURL(loadedUrl);
+      loadedUrl = url;
+      setArt({ key: artKey, url });
+    };
+    void load();
+    window.addEventListener('focus', load);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('focus', load);
+      if (loadedUrl) URL.revokeObjectURL(loadedUrl);
+    };
+  }, [enabled, chapterId, pageId, artKey]);
+
+  useEffect(() => {
+    setUndoStack([]);
+    setRedoStack([]);
+    if (!wroteSinceLoad.current) return;
+    if (workspaceTimer.current) clearTimeout(workspaceTimer.current);
+    workspaceTimer.current = setTimeout(() => {
+      workspaceTimer.current = null;
+      if (inFlight.current > 0) return;
+      wroteSinceLoad.current = false;
+      void queryClient.invalidateQueries({ queryKey: wsKey });
+    }, WORKSPACE_REFRESH_MS);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pageId]);
+
+  const pageStatus = pageId ? (statusByPageId.get(pageId) ?? null) : null;
+  const isSubmitted = pageStatus?.status === 'Submitted';
+  const readOnly = !canWrite || !page?.canEdit || Boolean(forbidden) || isSubmitted;
+
+  const reload = useCallback(
+    () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: wsKey }),
+        queryClient.invalidateQueries({ queryKey: pagesKey }),
+      ]),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [queryClient, chapterId, lang],
+  );
+
+  const refreshPageStatusSoon = () => {
+    if (pageStatusTimer.current) clearTimeout(pageStatusTimer.current);
+    pageStatusTimer.current = setTimeout(() => {
+      pageStatusTimer.current = null;
+      void queryClient.invalidateQueries({ queryKey: pagesKey });
+    }, PAGE_STATUS_REFRESH_MS);
+  };
+
+  const replaceInCache = (targetPageId: string, key: string, saved: TranslationElementDto) =>
+    queryClient.setQueryData<TranslationWorkspaceDto>(wsKey, (prev) =>
+      prev
+        ? {
+            ...prev,
+            pages: prev.pages.map((p) =>
+              p.pageId !== targetPageId
+                ? p
+                : {
+                    ...p,
+                    elements: p.elements.some((e) => cellKeyOf(e) === key)
+                      ? p.elements.map((e) => (cellKeyOf(e) === key ? saved : e))
+                      : [...p.elements, saved],
+                  },
+            ),
+          }
+        : prev,
+    );
+
+  /**
+   * Ghi một lần (BE Upsert, gửi đủ trạng thái); chạy nối tiếp để lần ghi sau đọc version mới nhất từ cache.
+   * Không tải lại workspace sau khi ghi: lần tải về muộn sẽ đè version mới bằng version cũ và gây 409 giả.
+   * Cùng lý do, huỷ lần tải đang chạy trước khi ghi và trước khi đặt kết quả vào cache.
+   */
+  const enqueue = (
+    targetPageId: string,
+    key: string | null,
+    build: () => { elementId: string | null; req: UpsertTranslationElementRequest } | null,
+    patch?: CellPatch,
+  ): Promise<TranslationElementDto | null> => {
+    const run = async (): Promise<TranslationElementDto | null> => {
+      if (key && conflictsRef.current[key]) {
+        if (patch) markConflict(targetPageId, key, patch);
+        return null;
+      }
+      const job = build();
+      if (!job) return null;
+      inFlight.current += 1;
+      setSaveState({ kind: 'saving' });
+      try {
+        await queryClient.cancelQueries({ queryKey: wsKey });
+        const saved = await chapterEditionService.saveTranslationElement(
+          targetPageId,
+          lang,
+          job.elementId,
+          job.req,
+        );
+        await queryClient.cancelQueries({ queryKey: wsKey });
+        replaceInCache(targetPageId, key ?? cellKeyOf(saved), saved);
+        wroteSinceLoad.current = true;
+        refreshPageStatusSoon();
+        setSaveState({ kind: 'saved' });
+        return saved;
+      } catch (err) {
+        const status = httpStatus(err);
+        const message = errorMessage(err);
+        if (status === 409) {
+          toast.warning(t('production.lettererTranslate.conflictReloaded'), message);
+          if (key && patch) markConflict(targetPageId, key, patch);
+          setUndoStack([]);
+          setRedoStack([]);
+          await reload();
+          wroteSinceLoad.current = false;
+          setSaveState({ kind: 'idle' });
+        } else if (status === 403) {
+          setForbidden(message);
+          setSaveState({ kind: 'idle' });
+        } else {
+          setSaveState({
+            kind: 'error',
+            message,
+            retry: () => void enqueue(targetPageId, key, build, patch),
+          });
+        }
+        return null;
+      } finally {
+        inFlight.current -= 1;
+      }
+    };
+    const next = queue.current.then(run, run);
+    queue.current = next;
+    return next;
+  };
+
+  const markConflict = (targetPageId: string, key: string, patch: CellPatch) => {
+    conflictsRef.current = {
+      ...conflictsRef.current,
+      [key]: { pageId: targetPageId, mine: { ...conflictsRef.current[key]?.mine, ...patch } },
+    };
+    setConflicts(conflictsRef.current);
+  };
+
+  const clearConflict = (key: string) => {
+    const { [key]: _resolved, ...rest } = conflictsRef.current;
+    conflictsRef.current = rest;
+    setConflicts(rest);
+  };
+
+  const requestFor = (
+    current: TranslationElementDto,
+    patch: CellPatch,
+  ): UpsertTranslationElementRequest => {
+    const style: TextStyleDto | null =
+      patch.fontSize != null
+        ? { ...cellStyle(current), fontSize: patch.fontSize, preset: null }
+        : textStyleOf(current.style);
+    const box = patch.box ?? current;
+    return {
+      elementType: current.elementType,
+      x: box.x,
+      y: box.y,
+      width: box.width,
+      height: box.height,
+      rotation: current.rotation,
+      zIndex: current.zIndex,
+      text: patch.text ?? current.text ?? null,
+      style: toEditionStyle(style),
+      overflowAckReason: null,
+      expectedVersion:
+        current.version === 0 && current.elementId === current.sourceElementId
+          ? null
+          : current.version,
+    };
+  };
+
+  const currentElement = (targetPageId: string, key: string) =>
+    findCellElement(
+      queryClient
+        .getQueryData<TranslationWorkspaceDto>(wsKey)
+        ?.pages.find((p) => p.pageId === targetPageId),
+      key,
+    );
+
+  const saveCell = async (targetPageId: string, key: string, patch: CellPatch) => {
+    const draft = draftsRef.current[key];
+    const withText =
+      patch.text === undefined && draft !== undefined ? { ...patch, text: draft } : patch;
+    const saved = await enqueue(
+      targetPageId,
+      key,
+      () => {
+        const current = currentElement(targetPageId, key);
+        return current
+          ? { elementId: current.elementId, req: requestFor(current, withText) }
+          : null;
+      },
+      withText,
+    );
+    if (saved && withText.text !== undefined) {
+      setDrafts((d) => {
+        if (d[key] !== withText.text) return d;
+        const { [key]: _saved, ...rest } = d;
+        return rest;
+      });
+    }
+    return saved;
+  };
+
+  const cancelTimer = (key: string) => {
+    const timer = timers.current.get(key);
+    if (timer) clearTimeout(timer);
+    timers.current.delete(key);
+  };
+
+  const scheduleTextSave = (targetPageId: string, key: string) => {
+    cancelTimer(key);
+    if (conflictsRef.current[key]) return;
+    timers.current.set(
+      key,
+      setTimeout(() => {
+        timers.current.delete(key);
+        void flushCell(targetPageId, key);
+      }, TEXT_SAVE_DELAY_MS),
+    );
+  };
+
+  /** Lưu ngay nháp chữ của ô (rời ô, Enter, đổi trang). */
+  const flushCell = (targetPageId: string, key: string) => {
+    cancelTimer(key);
+    if (conflictsRef.current[key]) return Promise.resolve();
+    const draft = draftsRef.current[key];
+    const current = currentElement(targetPageId, key);
+    if (draft === undefined || !current || draft === (current.text ?? '')) return Promise.resolve();
+    return saveCell(targetPageId, key, { text: draft });
+  };
+
+  const flushAll = async () => {
+    if (!pageId) return;
+    const keys = [...timers.current.keys()];
+    await Promise.all(keys.map((key) => flushCell(pageId, key)));
+    await queue.current;
+  };
+
+  useEffect(
+    () => () => {
+      if (pageIdRef.current) {
+        for (const key of timers.current.keys()) {
+          void flushCell(pageIdRef.current, key);
+        }
+      }
+      timers.current.forEach(clearTimeout);
+      timers.current.clear();
+      if (pageStatusTimer.current) clearTimeout(pageStatusTimer.current);
+      if (workspaceTimer.current) clearTimeout(workspaceTimer.current);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+
+  /** QĐ 12: sửa trang đã duyệt đưa trang về chờ duyệt — hỏi một lần cho mỗi trang trong phiên. */
+  const guardEdit = (run: () => void) => {
+    if (!pageId || readOnly) return;
+    if (pageStatus?.status === 'Approved' && !consentedPageIds.has(pageId)) {
+      setPendingConsent({ pageId, run });
+      return;
+    }
+    run();
+  };
+  const confirmConsent = () => {
+    if (!pendingConsent) return;
+    setConsentedPageIds((prev) => new Set(prev).add(pendingConsent.pageId));
+    pendingConsent.run();
+    setPendingConsent(null);
+  };
+
+  const pushUndo = (entry: UndoEntry) => {
+    setRedoStack([]);
+    setUndoStack((stack) => {
+      const last = stack[stack.length - 1];
+      if (
+        last &&
+        entry.kind === 'fontSize' &&
+        last.kind === 'fontSize' &&
+        last.key === entry.key &&
+        entry.at - last.at < UNDO_MERGE_MS
+      ) {
+        return [...stack.slice(0, -1), { ...entry, before: last.before }];
+      }
+      return [...stack, entry].slice(-UNDO_LIMIT);
+    });
+  };
+
+  const applyPatch = (key: string, patch: CellPatch) => {
+    if (!pageId) return;
+    if (conflictsRef.current[key]) {
+      if (patch.text !== undefined) {
+        setDrafts((d) => ({ ...d, [key]: patch.text ?? '' }));
+        draftsRef.current = { ...draftsRef.current, [key]: patch.text ?? '' };
+      }
+      markConflict(pageId, key, patch);
+      return;
+    }
+    if (patch.text !== undefined) {
+      setDrafts((d) => ({ ...d, [key]: patch.text ?? '' }));
+      draftsRef.current = { ...draftsRef.current, [key]: patch.text ?? '' };
+      void flushCell(pageId, key);
+      return;
+    }
+    void saveCell(pageId, key, patch);
+  };
+
+  const snapshot = (cell: TranslationCell, kind: UndoEntry['kind']): CellPatch => {
+    const el = cell.element;
+    if (kind === 'box') return { box: { x: el.x, y: el.y, width: el.width, height: el.height } };
+    if (kind === 'fontSize') return { fontSize: cellStyle(el).fontSize };
+    return { text: draftsRef.current[cell.key] ?? el.text ?? '' };
+  };
+
+  /** Thao tác bóng có undo: dời/đổi cỡ, cỡ chữ, dùng gợi ý. */
+  const editCell = (cell: TranslationCell, kind: UndoEntry['kind'], after: CellPatch) =>
+    guardEdit(() => {
+      pushUndo({ key: cell.key, kind, before: snapshot(cell, kind), after, at: Date.now() });
+      applyPatch(cell.key, after);
+    });
+
+  const undo = () =>
+    guardEdit(() => {
+      const entry = undoStack[undoStack.length - 1];
+      if (!entry) return;
+      setUndoStack((s) => s.slice(0, -1));
+      setRedoStack((s) => [...s, entry]);
+      applyPatch(entry.key, entry.before);
+    });
+  const redo = () =>
+    guardEdit(() => {
+      const entry = redoStack[redoStack.length - 1];
+      if (!entry) return;
+      setRedoStack((s) => s.slice(0, -1));
+      setUndoStack((s) => [...s, entry]);
+      applyPatch(entry.key, entry.after);
+    });
+
+  const typeText = (cell: TranslationCell, text: string) =>
+    guardEdit(() => {
+      setDrafts((d) => ({ ...d, [cell.key]: text }));
+      draftsRef.current = { ...draftsRef.current, [cell.key]: text };
+      if (pageId) scheduleTextSave(pageId, cell.key);
+    });
+
+  const dropDraft = (key: string) => {
+    cancelTimer(key);
+    const { [key]: _dropped, ...rest } = draftsRef.current;
+    draftsRef.current = rest;
+    setDrafts(rest);
+  };
+
+  /** §2.6: chỉ khi người dùng bấm mới gửi lại bản của mình (với version vừa tải), hoặc bỏ nháp để lấy bản máy chủ. */
+  const resolveConflict = (key: string, choice: 'mine' | 'server') => {
+    const conflict = conflictsRef.current[key];
+    if (!conflict) return;
+    clearConflict(key);
+    if (choice === 'server') {
+      dropDraft(key);
+      return;
+    }
+    const draft = draftsRef.current[key];
+    void saveCell(
+      conflict.pageId,
+      key,
+      draft !== undefined ? { ...conflict.mine, text: draft } : conflict.mine,
+    );
+  };
+
+  /** Esc trong ô: bỏ nháp, trả về chữ đã lưu gần nhất. */
+  const revertText = (cell: TranslationCell) => dropDraft(cell.key);
+
+  const requestSuggestion = async (cell: TranslationCell) => {
+    const sourceId = cell.element.sourceElementId;
+    if (!chapterId || !page || !sourceId || readOnly || suggesting[cell.key]) return;
+    const sourceText = page.sourceElements.find((source) => source.elementId === sourceId)?.text?.trim();
+    if (!sourceText) return;
+    setSuggesting((s) => ({ ...s, [cell.key]: true }));
+    try {
+      const result = await chapterEditionService.suggestTranslation(chapterId, lang, page.pageId, sourceId);
+      if (pageIdRef.current !== page.pageId) return;
+      if (result.sourceText !== sourceText) {
+        void workspaceQuery.refetch();
+        toast.warning(t('production.lettererTranslate.sourceChanged'));
+        return;
+      }
+      setSuggestions((s) => ({ ...s, [cell.key]: result.text }));
+    } catch (err) {
+      toast.danger(t('production.lettererTranslate.mtUnavailable'), errorMessage(err));
+    } finally {
+      setSuggesting((s) => ({ ...s, [cell.key]: false }));
+    }
+  };
+  const dropSuggestion = (key: string) =>
+    setSuggestions((s) => {
+      const { [key]: _dropped, ...rest } = s;
+      return rest;
+    });
+  const acceptSuggestion = (cell: TranslationCell, toDraftOnly = false) => {
+    const text = suggestions[cell.key];
+    if (text === undefined) return;
+    if (toDraftOnly) {
+      setDrafts((d) => ({ ...d, [cell.key]: text }));
+    } else {
+      editCell(cell, 'text', { text });
+    }
+    dropSuggestion(cell.key);
+  };
+
+  /** Bóng chỉ có ở bản dịch. Bóng gốc chưa có lớp dịch đã là một ô (lớp ảo), gõ vào là Upsert theo id bóng gốc. */
+  const addBalloon = () =>
+    guardEdit(() => {
+      if (!page) return;
+      const zIndex = Math.max(0, ...cells.map((c) => c.element.zIndex)) + 1;
+      void enqueue(page.pageId, null, () => ({
+        elementId: null,
+        req: {
+          elementType: NEW_BALLOON.elementType,
+          x: Math.round((page.widthPx - NEW_BALLOON.width) / 2),
+          y: Math.round((page.heightPx - NEW_BALLOON.height) / 2),
+          width: NEW_BALLOON.width,
+          height: NEW_BALLOON.height,
+          rotation: 0,
+          zIndex,
+          text: null,
+          style: null,
+          overflowAckReason: null,
+          expectedVersion: null,
+        },
+      }));
+    });
+
+  /** C6: chỉ gỡ được bóng tự thêm ở bản dịch (không có bóng gốc). */
+  const removeBalloon = (cell: TranslationCell) =>
+    guardEdit(() => {
+      if (!page || cell.element.sourceElementId) return;
+      const targetPageId = page.pageId;
+      const run = async () => {
+        inFlight.current += 1;
+        setSaveState({ kind: 'saving' });
+        try {
+          await queryClient.cancelQueries({ queryKey: wsKey });
+          await chapterEditionService.removeTranslationElement(
+            targetPageId,
+            lang,
+            cell.element.elementId,
+            cell.element.version,
+          );
+          setSaveState({ kind: 'saved' });
+        } catch (err) {
+          if (httpStatus(err) === 409) {
+            toast.warning(t('production.lettererTranslate.conflictReloaded'), errorMessage(err));
+            setSaveState({ kind: 'idle' });
+          } else {
+            setSaveState({ kind: 'error', message: errorMessage(err), retry: () => void run() });
+          }
+        } finally {
+          inFlight.current -= 1;
+          await reload();
+        }
+      };
+      queue.current = queue.current.then(run, run);
+    });
+
+  const pageStatuses: PageTranslationStatusDto[] | null = pageStatusQuery.data ?? null;
+
+  return {
+    ws,
+    pages,
+    page,
+    cells,
+    drafts,
+    conflicts,
+    resolveConflict,
+    readOnly,
+    forbidden,
+    isSubmitted,
+    pageStatus,
+    pageStatuses,
+    statusByPageId,
+    /** 404/409 = BE chưa có trạng thái theo trang / ấn bản chưa mở: không phải lỗi cần thử lại. */
+    pageStatusError:
+      pageStatusQuery.error && ![404, 409].includes(httpStatus(pageStatusQuery.error) ?? 0)
+        ? pageStatusQuery.error
+        : null,
+    retryPageStatus: () => void pageStatusQuery.refetch(),
+    isLoading: workspaceQuery.isLoading,
+    error: workspaceQuery.error,
+    errorStatus: httpStatus(workspaceQuery.error),
+    retry: () => void workspaceQuery.refetch(),
+    reload,
+    artUrl: art && art.key === artKey ? art.url : undefined,
+    saveState,
+    typeText,
+    revertText,
+    flushCell: (key: string) => (pageId ? flushCell(pageId, key) : Promise.resolve()),
+    flushAll,
+    editCell,
+    undo,
+    redo,
+    canUndo: undoStack.length > 0,
+    canRedo: redoStack.length > 0,
+    suggestions,
+    suggesting,
+    requestSuggestion,
+    acceptSuggestion,
+    dropSuggestion,
+    addBalloon,
+    removeBalloon,
+    pendingConsent: Boolean(pendingConsent),
+    confirmConsent,
+    cancelConsent: () => setPendingConsent(null),
+  };
+}
+
+export type TranslationDesk = ReturnType<typeof useTranslationDesk>;

@@ -7,6 +7,10 @@
   "kpi": {
     "totalRevenue": "Tổng Doanh Thu",
     "totalRevenueSub": "Doanh thu đã nhận và đối soát thành công",
+    "unlockRevenue": "Doanh Thu Mở Khóa",
+    "unlockRevenueSub": "Tổng doanh thu từ giao dịch mở khóa ấn bản",
+    "totalTopups": "Tổng Tiền Nạp Ví",
+    "totalTopupsSub": "Tiền độc giả nạp vào ví (không tính vào doanh thu ấn bản)",
     "pendingCount": "Chờ Xác Nhận",
     "pendingCountSub": "Độc giả đã quét VietQR, đang đợi duyệt",
     "pendingNone": "Hiện không có giao dịch nào đang chờ",
@@ -26,12 +30,18 @@
   "type": {
     "chapterUnlock": "Mở khóa chương",
     "topup": "Nạp ví",
-    "vipSubscription": "Gói VIP"
+    "vipSubscription": "Gói VIP (đã ngừng)",
+    "refund": "Hoàn tiền",
+    "studioPackage": "Gói mở Studio",
+    "studioResources": "Mua thêm tài nguyên Studio"
   },
   "detail": {
     "topup": "Nạp số dư Ví",
-    "vipSubscription": "Đăng ký gói VIP",
-    "chapterUnknown": "Mở khóa chương (không rõ chương)"
+    "vipSubscription": "Đăng ký gói VIP (đã ngừng)",
+    "chapterUnknown": "Mở khóa chương (không rõ chương)",
+    "refund": "Hoàn tiền vào Ví",
+    "studioPackage": "Mua gói mở Studio bằng Ví",
+    "studioResources": "Mua thêm dung lượng / token AI bằng Ví"
   },
   "actions": {
     "approve": "Xác nhận đã nhận tiền",
@@ -90,7 +100,7 @@
   "bank": {
     "notConfigured": "Chưa cấu hình tài khoản nhận tiền",
     "modalTitle": "Cấu hình Tài khoản Ngân hàng Nhận Tiền VietQR",
-    "modalSubtitle": "Độc giả Mobile quét mã VietQR sẽ chuyển khoản trực tiếp vào tài khoản này.",
+    "modalSubtitle": "Tài khoản ngân hàng của nền tảng. Mọi tiền nạp Ví và mở khóa chương qua VietQR của mọi Studio đều chuyển vào tài khoản này.",
     "bankLabel": "Ngân hàng thụ hưởng",
     "accountNoLabel": "Số tài khoản",
     "accountNoInvalid": "Số tài khoản chỉ gồm 6–19 chữ số.",
@@ -99,7 +109,16 @@
     "previewTitle": "Xem trước mã VietQR",
     "previewEmpty": "Nhập số tài khoản để tạo mã",
     "previewSample": "Mẫu: {amount} · nội dung {code}",
-    "save": "Lưu cấu hình VietQR"
+    "save": "Lưu cấu hình VietQR",
+    "usingDefault": "Chưa cấu hình tài khoản nền tảng: mã VietQR đang dùng tài khoản mặc định của máy chủ (SePay:DefaultBank). Hãy lưu tài khoản thật đã liên kết SePay.",
+    "twoFactorLabel": "Mã xác thực 2FA",
+    "twoFactorHint": "Nhập mã 6 số từ ứng dụng Authenticator hoặc một mã khôi phục. Tài khoản Publisher phải bật 2FA mới đổi được tài khoản nhận tiền.",
+    "historyTitle": "Lịch sử tài khoản nhận tiền",
+    "historyCurrent": "Đang dùng",
+    "historyChangedBy": "{name} · {date}",
+    "scopePlatform": "Giao dịch của toàn nền tảng, gồm đơn nạp Ví và mở khóa chương của mọi Studio.",
+    "scopeWorkspace": "Giao dịch mở khóa chương của Studio này. Đơn nạp Ví xem ở trang giao dịch toàn nền tảng.",
+    "platformPayments": "Tài khoản nhận tiền & giao dịch"
   },
   "toast": {
     "loadErrorTitle": "Lỗi tải dữ liệu",
@@ -127,8 +146,8 @@
     "notConfigured": "Chưa đặt giá"
   },
   "readerStats": {
-    "title": "Lượt đọc bộ truyện",
-    "subtitle": "Số lượt đọc và số người đọc khác nhau theo bộ truyện và chương của Studio. Doanh thu do Publisher quản lý.",
+    "title": "Độc giả & doanh thu (360°)",
+    "subtitle": "Lượt đọc, độc giả thực, tỷ lệ đọc hết, thời gian đọc, nền tảng, đánh giá và doanh thu mở khóa (VNĐ) theo bộ truyện, chương và ấn bản ngôn ngữ.",
     "totalViews": "Tổng lượt đọc",
     "uniqueReaders": "Người đọc",
     "series": "Bộ truyện",
@@ -138,7 +157,28 @@
     "empty": "Studio chưa có bộ truyện nào.",
     "loadError": "Không tải được thống kê lượt đọc.",
     "chapterLabel": "Chương {number}",
-    "noWorkspace": "Chưa chọn Studio Workspace."
+    "noWorkspace": "Chưa chọn Studio Workspace.",
+    "languageFilter": "Ấn bản",
+    "allLanguages": "Tất cả ngôn ngữ",
+    "completion": "Tỷ lệ đọc hết",
+    "completionHint": "{completed}/{sessions} phiên đọc tới trang cuối",
+    "avgTime": "Thời gian đọc TB",
+    "durationMinSec": "{m} ph {s} giây",
+    "durationSec": "{s} giây",
+    "platform": "Web · Mobile",
+    "platformHint": "{web} phiên Web, {mobile} phiên Mobile",
+    "mobileShare": "Mobile",
+    "rating": "Đánh giá",
+    "ratingHint": "{count} lượt đánh giá bộ truyện",
+    "revenue": "Doanh thu",
+    "unlocksHint": "{count} lượt mở khóa",
+    "rpm": "RPM",
+    "rpmHint": "Doanh thu trên 1.000 lượt đọc",
+    "noSessions": "Chưa có phiên đọc nào gửi số liệu hành vi trong kỳ này, nên tỷ lệ đọc hết, thời gian đọc và nền tảng để trống.",
+    "byLanguage": "Phân bố theo ấn bản ngôn ngữ",
+    "language": "Ngôn ngữ",
+    "viewShare": "Tỷ trọng lượt đọc",
+    "ratingNote": "Đánh giá ở dòng bộ truyện là đánh giá bộ truyện; ở dòng chương là đánh giá riêng của chương. Đánh giá không lọc theo kỳ."
   },
   "revenue": {
     "title": "Doanh thu theo bộ truyện",
@@ -188,7 +228,8 @@
     "empty": "Bộ truyện chưa có chương nào.",
     "loadError": "Không tải được dashboard bộ truyện.",
     "transactions": "Giao dịch & VietQR",
-    "previewPages": "Trang xem trước"
+    "previewPages": "Trang xem trước",
+    "readerDashboard": "Bảng độc giả 360°"
   },
   "manage": {
     "sidebarGeneral": "General",
@@ -233,5 +274,30 @@
     "publish": "Phát hành bản {lang}",
     "publishBlocked": "Cần đặt giá trước khi phát hành.",
     "publishWithChapterHint": "Ấn bản gốc được phát hành cùng chương: dùng \"Phát hành chương\" ở Bàn Publisher để chương lên Catalog."
+  },
+  "charts": {
+    "viewsBySeries": "Lượt đọc theo bộ truyện",
+    "viewsByChapter": "Lượt đọc theo chương",
+    "viewsByChapterOf": "Lượt đọc theo chương · {title}",
+    "revenueBySeries": "Doanh thu theo bộ truyện",
+    "revenueByChapter": "Doanh thu theo chương",
+    "rpmByChapter": "Doanh thu / 1.000 lượt đọc (RPM)",
+    "viewsByLanguage": "Lượt đọc theo ấn bản ngôn ngữ",
+    "other": "Khác",
+    "topNote": "{count} bộ truyện đứng đầu, phần còn lại gộp vào \"Khác\". Số liệu đầy đủ ở bảng bên dưới.",
+    "ariaLabel": "Biểu đồ cột: {title}",
+    "chapterTick": "Ch.{number}",
+    "viewsOverTime": "Lượt đọc theo thời gian",
+    "revenueOverTime": "Doanh thu theo thời gian",
+    "period": "Khoảng thời gian",
+    "preset": {
+      "7d": "7 ngày",
+      "30d": "30 ngày",
+      "90d": "90 ngày",
+      "12m": "12 tháng"
+    },
+    "trendEmpty": "Chưa có số liệu trong khoảng thời gian này.",
+    "trendLoadError": "Không tải được số liệu theo thời gian.",
+    "lineAriaLabel": "Biểu đồ đường: {title}"
   }
 }

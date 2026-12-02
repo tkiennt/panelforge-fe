@@ -1,0 +1,9 @@
+# FE dự phòng trên Netlify (bản chính chạy Cloudflare Pages). Hướng dẫn: PanelForge_FA26SE251/deploy/standby/README.md.
+# SPA fallback và header lấy từ public/_redirects và public/_headers (Netlify đọc cùng định dạng với Cloudflare).
+# Biến VITE_* đặt trong Netlify (Site configuration → Environment variables), copy từ .env.production.example.
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "20"
