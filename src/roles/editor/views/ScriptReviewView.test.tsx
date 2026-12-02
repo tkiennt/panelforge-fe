@@ -151,14 +151,16 @@ describe('ScriptReviewView', () => {
     );
   });
 
-  it('returns to the canonical editor desk instead of browser history', async () => {
+  it('returns to the chapter script tab instead of browser history', async () => {
     vi.mocked(chapterService.getChapterById).mockRejectedValueOnce(new Error('load failed'));
     renderView();
 
     await screen.findByText(/Không mở được kịch bản/i);
-    fireEvent.click(screen.getByRole('button', { name: /Về bàn thẩm định/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Về Sản xuất chương/i }));
 
-    expect(mockNavigate).toHaveBeenCalledWith('/workspaces/ws-1/series/series-001/editor/desk');
+    expect(mockNavigate).toHaveBeenCalledWith(
+      '/workspaces/ws-1/series/series-001/production?chapter=chap-101&tab=script',
+    );
   });
 
   it('can open comment composer and submit a comment using modern composer card', async () => {

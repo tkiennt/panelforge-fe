@@ -19,7 +19,7 @@ import {
 import { formatDate, formatRelativeWait } from '@/shared/ui/dashboard/format';
 import { useEditorQueue, filterEditorSeries, describeQueueItem } from '@/roles/editor/hooks';
 import { targetToHref } from '@/roles/editor/utils/targetToHref';
-import { buildEditorProductionUrl, buildEditorReviewQueueUrl } from '@/app/routePaths';
+import { buildChapterProductionUrl, buildEditorReviewQueueUrl } from '@/app/routePaths';
 import { getChangeRequestReasons } from '@/services/pending/editorDashboard.adapter';
 import {
   KpiCard,
@@ -574,7 +574,7 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
                   return (
                     <Link
                       key={s.id}
-                      to={buildEditorProductionUrl(workspaceId, s.id)}
+                      to={buildChapterProductionUrl(workspaceId, s.id)}
                       className='focus-ring block rounded-md px-1 -mx-1 hover:bg-stone-50 dark:hover:bg-stone-800/60'
                       data-testid={`series-progress-link-${s.id}`}
                     >

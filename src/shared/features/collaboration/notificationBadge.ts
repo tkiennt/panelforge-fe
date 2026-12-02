@@ -13,7 +13,15 @@ import type { NotificationDto } from '@/types';
 import { assignmentService } from '@/services/assignment.service';
 import { chapterService } from '@/services/chapter.service';
 import { seriesService } from '@/services/series.service';
-import { buildChapterScrollReviewUrl, buildEditorDeskUrl } from '@/app/routePaths';
+import {
+  buildArtistTaskGridUrl,
+  buildChapterProductionUrl,
+  buildEditorReviewQueueUrl,
+  buildSeriesPath,
+  buildSeriesWorkBoardUrl,
+  buildWorkspacePath,
+} from '@/app/routePaths';
+import { resolveCurrentWorkspaceRole } from '@/app/workspaceRoleGuard';
 
 export interface NotificationBadgeConfig {
   icon: LucideIcon;
@@ -133,13 +141,13 @@ export const getNotificationBadge = (type: string): NotificationBadgeConfig => {
 };
 
 /**
- * XÃ¡c Ä‘á»‹nh Ä‘Æ°á»ng dáº«n Ä‘iá»u hÆ°á»›ng khi ngÆ°á»i dÃ¹ng báº¥m vÃ o má»™t thÃ´ng bÃ¡o:
- * - ThÃ´ng bÃ¡o 'cÃ³ trang chá» duyá»‡t' (`AssignmentSubmitted`, TASK-390): má»Ÿ tháº³ng mÃ n cuá»™n dá»c Ä‘Ãºng chÆ°Æ¡ng + cÃ´ng Ä‘oáº¡n + trang
- *   (Æ°u tiÃªn `pageId`/`stageId` cÃ³ sáºµn trÃªn thÃ´ng bÃ¡o hoáº·c tra Ã´ cá»•ng duyá»‡t chá» duyá»‡t trÃªn lÆ°á»›i chÆ°Æ¡ng; thiáº¿u thÃ¬ má»Ÿ BÃ n duyá»‡t).
- * - ThÃ´ng bÃ¡o LÆ°á»›i V3 (`assignmentId == null`, cÃ³ `chapterId`): má»Ÿ tháº³ng LÆ°á»›i V3 cá»§a chÆ°Æ¡ng (`.../workspace?chapterId=...&board=grid-v3`),
- *   tuyá»‡t Ä‘á»‘i khÃ´ng Ä‘iá»u hÆ°á»›ng sang trang Assignment V2 vá»›i id null.
- * - ThÃ´ng bÃ¡o Assignment V2 (cÃ³ `assignmentId` + `chapterId`): má»Ÿ `.../my-work?chapterId=...&assignmentId=...`.
- * - Tá»± Ä‘á»™ng tra cá»©u `seriesId` / `workspaceId` qua `chapterService` / `seriesService` khi ngÆ°á»i dÃ¹ng Ä‘ang Ä‘á»©ng ngoÃ i mÃ n Series.
+ * Đường dẫn chuẩn (routePaths) khi người dùng bấm một thông báo, theo vai hiện tại:
+ * - Có trang chờ duyệt (`AssignmentSubmitted`): Editor mở tab Duyệt trang, Producer mở tab Đọc chương
+ *   đúng trang; thiếu trang thì Editor mở Cần duyệt, Producer mở Bảng việc của series.
+ * - Lưới V3 (`assignmentId == null`): Producer/Editor mở tab Lưới công đoạn, vai khác mở lưới việc.
+ * - Chương sẵn sàng/phát hành: Producer mở Hậu kỳ, vai khác mở Đọc chương.
+ * - Assignment V2: `my-work?chapterId=&assignmentId=`.
+ * - Tự tra `seriesId` / `workspaceId` qua `chapterService` / `seriesService` khi đang đứng ngoài series.
  */
 export async function resolveNotificationTargetPath(
   n: NotificationDto,
@@ -161,9 +169,21 @@ export async function resolveNotificationTargetPath(
   }
 
   // ThÃ´ng bÃ¡o chá» duyá»‡t nhÆ°ng thiáº¿u chapterId: má»Ÿ BÃ n duyá»‡t náº¿u Ä‘Ã£ cÃ³ ngá»¯ cáº£nh Series
+  const role = resolveCurrentWorkspaceRole();
+  const isEditor = role === 'EDITOR';
+  const isProducer = role === 'PRODUCER';
+  const reviewQueueUrl = (wsId: string, seriesId: string, chapterId?: string) =>
+    isEditor
+      ? buildEditorReviewQueueUrl(wsId, seriesId)
+      : buildSeriesWorkBoardUrl(wsId, seriesId, { chapterId });
+  const taskGridUrl = (wsId: string, seriesId: string, chapterId: string) =>
+    isEditor || isProducer
+      ? buildChapterProductionUrl(wsId, seriesId, { chapterId, tab: 'grid' })
+      : buildArtistTaskGridUrl(wsId, seriesId, chapterId);
+
   if (!n.chapterId) {
     if (n.type === 'AssignmentSubmitted' && resolvedWsId && resolvedSeriesId) {
-      return buildEditorDeskUrl(resolvedWsId, resolvedSeriesId);
+      return reviewQueueUrl(resolvedWsId, resolvedSeriesId);
     }
     return null;
   }
@@ -182,7 +202,7 @@ export async function resolveNotificationTargetPath(
   }
 
   if (!resolvedWsId || !resolvedSeriesId) {
-    return resolvedWsId ? `/workspaces/${resolvedWsId}` : null;
+    return resolvedWsId ? buildWorkspacePath(resolvedWsId) : null;
   }
 
   if (
@@ -190,15 +210,19 @@ export async function resolveNotificationTargetPath(
     n.type === 'ChapterReopened' ||
     n.type === 'ChapterPublished'
   ) {
-    return `/workspaces/${resolvedWsId}/series/${resolvedSeriesId}/publishing`;
+    return buildChapterProductionUrl(resolvedWsId, resolvedSeriesId, {
+      chapterId: n.chapterId,
+      tab: isProducer ? 'postproduction' : 'read',
+    });
   }
 
   if (n.type === 'AssignmentApproved') {
-    if (!n.assignmentId) {
-      const query = new URLSearchParams({ chapterId: n.chapterId, board: 'grid-v3' });
-      return `/workspaces/${resolvedWsId}/series/${resolvedSeriesId}/workspace?${query.toString()}`;
-    }
-    return `/workspaces/${resolvedWsId}/series/${resolvedSeriesId}/artist?chapterId=${encodeURIComponent(n.chapterId)}`;
+    if (!n.assignmentId) return taskGridUrl(resolvedWsId, resolvedSeriesId, n.chapterId);
+    return buildSeriesPath(
+      resolvedWsId,
+      resolvedSeriesId,
+      `artist?chapterId=${encodeURIComponent(n.chapterId)}`,
+    );
   }
 
   // TASK-390 (D): ThÃ´ng bÃ¡o 'cÃ³ trang chá» duyá»‡t' â†’ má»Ÿ tháº³ng mÃ n cuá»™n dá»c Ä‘Ãºng chÆ°Æ¡ng + cÃ´ng Ä‘oáº¡n + trang; khÃ´ng cÃ³ thÃ¬ má»Ÿ BÃ n duyá»‡t.
@@ -254,26 +278,22 @@ export async function resolveNotificationTargetPath(
       }
     }
 
-    if (targetPageId) {
-      return buildChapterScrollReviewUrl(
-        resolvedWsId,
-        resolvedSeriesId,
-        n.chapterId,
-        targetStageId,
-        targetPageId,
-      );
+    if (targetPageId && (isEditor || isProducer)) {
+      return buildChapterProductionUrl(resolvedWsId, resolvedSeriesId, {
+        chapterId: n.chapterId,
+        tab: isEditor ? 'review' : 'read',
+        pageId: targetPageId,
+        stage: targetStageId,
+      });
     }
-    return buildEditorDeskUrl(resolvedWsId, resolvedSeriesId, { chapterId: n.chapterId });
+    return reviewQueueUrl(resolvedWsId, resolvedSeriesId, n.chapterId);
   }
 
-  if (!n.assignmentId) {
-    const query = new URLSearchParams({ chapterId: n.chapterId, board: 'grid-v3' });
-    return `/workspaces/${resolvedWsId}/series/${resolvedSeriesId}/workspace?${query.toString()}`;
-  }
+  if (!n.assignmentId) return taskGridUrl(resolvedWsId, resolvedSeriesId, n.chapterId);
 
   const query = new URLSearchParams({
     chapterId: n.chapterId,
     assignmentId: n.assignmentId,
   });
-  return `/workspaces/${resolvedWsId}/series/${resolvedSeriesId}/my-work?${query.toString()}`;
+  return buildSeriesPath(resolvedWsId, resolvedSeriesId, `my-work?${query.toString()}`);
 }

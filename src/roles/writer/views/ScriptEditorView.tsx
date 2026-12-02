@@ -62,7 +62,7 @@ import { bibleService, BibleEntryDto } from '@/services/bible.service';
 import { mapCategoryToTab } from '@/shared/features/series-bible/bibleCategory';
 import { seriesService, SeriesDetailDto } from '@/services/series.service';
 import { assignmentService } from '@/services/assignment.service';
-import { buildRoleChapterReaderUrl } from '@/app/routePaths';
+import { buildBibleUrl, buildRoleChapterReaderUrl } from '@/app/routePaths';
 import { normalizeWorkspaceRole } from '@/types/auth';
 import { SuggestionCard } from '@/shared/features/ai-agents/SuggestionCard';
 import { ScriptDiffPreview } from '../components/script/flow/ScriptDiffPreview';
@@ -1285,9 +1285,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
   const handleOpenInBible = useCallback(
     (codeOrId: string) => {
       if (workspaceId && seriesId) {
-        navigate(
-          `/workspaces/${workspaceId}/series/${seriesId}/bible?search=${encodeURIComponent(codeOrId)}`,
-        );
+        navigate(buildBibleUrl(workspaceId, seriesId, { search: codeOrId }));
       }
     },
     [workspaceId, seriesId, navigate],
@@ -1307,9 +1305,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
   const handleCreateInBible = useCallback(
     (tempCode: string) => {
       if (workspaceId && seriesId) {
-        navigate(
-          `/workspaces/${workspaceId}/series/${seriesId}/bible?search=${encodeURIComponent(tempCode)}`,
-        );
+        navigate(buildBibleUrl(workspaceId, seriesId, { search: tempCode }));
       }
     },
     [workspaceId, seriesId, navigate],

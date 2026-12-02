@@ -42,7 +42,7 @@ import { formatDate } from '@/lib/format';
 import { ProducerSharedHeader } from './ProducerSharedHeader';
 import { notifyChapterHubChanged, useChapterReadiness } from './useChapterProductionHub';
 import {
-  buildChapterManagementUrl,
+  buildChapterProductionUrl,
   buildSeriesReaderUrl,
   buildScriptReviewUrl,
 } from '@/app/routePaths';
@@ -100,9 +100,14 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
 
   useEffect(() => {
     if (tabFromUrl === 'chapters' && workspaceId && seriesId) {
-      navigate(buildChapterManagementUrl(workspaceId, seriesId, chapterIdFromUrl ?? undefined), {
-        replace: true,
-      });
+      navigate(
+        buildChapterProductionUrl(workspaceId, seriesId, {
+          chapterId: chapterIdFromUrl ?? undefined,
+        }),
+        {
+          replace: true,
+        },
+      );
       return;
     }
     const nextTab: SubTabKey =
@@ -461,7 +466,11 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
               <button
                 type='button'
                 onClick={() =>
-                  navigate(buildChapterManagementUrl(workspaceId, seriesId, currentChapterId))
+                  navigate(
+                    buildChapterProductionUrl(workspaceId, seriesId, {
+                      chapterId: currentChapterId,
+                    }),
+                  )
                 }
                 className='px-3.5 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold transition-colors shadow-xs flex items-center gap-1.5 cursor-pointer'
               >

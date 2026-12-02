@@ -4,8 +4,7 @@ import { BookOpen, CheckCircle2, Flag, Loader2, MessageSquare, History } from 'l
 import { useTranslation } from '@/lib/i18n';
 import { Badge, Button, EmptyState, PageHeader } from '@/shared/ui';
 import {
-  buildChapterManagementUrl,
-  buildEditorDeskUrl,
+  buildChapterProductionUrl,
   buildRoleChapterReaderUrl,
   buildSeriesPath,
   type StudioReaderRole,
@@ -354,9 +353,7 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
                 const backUrl =
                   readerRole === 'writer'
                     ? buildSeriesPath(workspaceId, seriesId, 'script')
-                    : readerRole === 'editor'
-                      ? buildEditorDeskUrl(workspaceId, seriesId, { chapterId })
-                      : buildChapterManagementUrl(workspaceId, seriesId, chapterId);
+                    : buildChapterProductionUrl(workspaceId, seriesId, { chapterId, tab: 'read' });
                 navigate(backUrl);
               }}
             >

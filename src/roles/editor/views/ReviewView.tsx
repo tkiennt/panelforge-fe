@@ -30,7 +30,12 @@ import { parseRegion, type Box, type CanvasRegion } from './artwork-review/artwo
 import { ArtworkNotesTab, type ArtworkDraft } from './artwork-review/ArtworkNotesTab';
 import { VisualChecksTab, type VisualDecision } from './artwork-review/VisualChecksTab';
 import { useSubmissionArtworks } from './artwork-review/useSubmissionArtworks';
-import { buildEditorTranslationReviewUrl, buildRoleChapterReaderUrl } from '@/app/routePaths';
+import {
+  buildChapterProductionUrl,
+  buildEditorReviewQueueUrl,
+  buildEditorTranslationReviewUrl,
+  buildSeriesWorkBoardUrl,
+} from '@/app/routePaths';
 import { DecisionBar } from './review-shared/DecisionBar';
 import { ReasonForm } from '@/shared/components/ReasonForm';
 import {
@@ -122,11 +127,14 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
     decisionMadeRef.current = false;
     autoOpenedTaskRef.current = null;
     if (taskId === 'latest' && chapterId && effectiveWsId && seriesId) {
-      const reviewRole =
-        normalizeWorkspaceRole(workspaceRole) === 'PRODUCER' ? 'producer' : 'editor';
-      navigate(buildRoleChapterReaderUrl(reviewRole, effectiveWsId, seriesId, chapterId), {
-        replace: true,
-      });
+      const isProducerViewer = normalizeWorkspaceRole(workspaceRole) === 'PRODUCER';
+      navigate(
+        buildChapterProductionUrl(effectiveWsId, seriesId, {
+          chapterId,
+          tab: isProducerViewer ? 'read' : 'review',
+        }),
+        { replace: true },
+      );
     }
   }, [chapterId, taskId, effectiveWsId, seriesId, navigate, workspaceRole]);
 
@@ -801,10 +809,27 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
     }
   };
 
-  const backToDesk = () =>
-    effectiveWsId && seriesId
-      ? navigate(`/workspaces/${effectiveWsId}/series/${seriesId}/editor/desk`)
-      : navigate('/workspaces');
+  const backToDesk = () => {
+    if (!effectiveWsId || !seriesId) {
+      navigate('/workspaces');
+      return;
+    }
+    const isProducerViewer = normalizeWorkspaceRole(workspaceRole) === 'PRODUCER';
+    if (chapterId) {
+      navigate(
+        buildChapterProductionUrl(effectiveWsId, seriesId, {
+          chapterId,
+          tab: isProducerViewer ? 'read' : 'review',
+        }),
+      );
+      return;
+    }
+    navigate(
+      isProducerViewer
+        ? buildSeriesWorkBoardUrl(effectiveWsId, seriesId)
+        : buildEditorReviewQueueUrl(effectiveWsId, seriesId),
+    );
+  };
 
   const handleCloseWithoutDecision = async () => {
     await releaseHeldReviewIfNeeded();
@@ -812,7 +837,18 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
   };
 
   if (langParam && effectiveWsId && seriesId && chapterId) {
-    return <Navigate replace to={buildEditorTranslationReviewUrl(effectiveWsId, seriesId, chapterId, langParam, search.get('page'))} />;
+    return (
+      <Navigate
+        replace
+        to={buildEditorTranslationReviewUrl(
+          effectiveWsId,
+          seriesId,
+          chapterId,
+          langParam,
+          search.get('page'),
+        )}
+      />
+    );
   }
   if (!chapterId) {
     return (
@@ -946,8 +982,8 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
             type='button'
             data-testid='review-close-btn'
             onClick={() => void handleCloseWithoutDecision()}
-            aria-label={t('scriptReview.common.backToDesk', 'Quay lại Bàn duyệt')}
-            title={t('scriptReview.common.backToDesk', 'Quay lại Bàn duyệt')}
+            aria-label={t('scriptReview.common.backToDesk', 'Về Sản xuất chương')}
+            title={t('scriptReview.common.backToDesk', 'Về Sản xuất chương')}
             className='flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-stone-200 bg-white text-stone-600 hover:bg-stone-100 hover:text-stone-900 cursor-pointer'
           >
             <ArrowLeft className='h-4 w-4' />

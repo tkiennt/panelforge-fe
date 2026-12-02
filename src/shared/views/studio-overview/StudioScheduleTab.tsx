@@ -4,6 +4,7 @@ import { AlertTriangle, Calendar, CalendarX, ChevronLeft, ChevronRight } from 'l
 import { SeriesDto } from '@/services/series.service';
 import { chapterService, type ChapterDto } from '@/services/chapter.service';
 import { useTranslation } from '@/lib/i18n';
+import { buildChapterProductionUrl } from '@/app/routePaths';
 
 export interface StudioScheduleTabProps {
   seriesList: SeriesDto[];
@@ -116,7 +117,12 @@ export const StudioScheduleTab: React.FC<StudioScheduleTabProps> = ({
 
   const openChapter = (i: ScheduledChapter) => {
     if (!workspaceId) return;
-    navigate(`/workspaces/${workspaceId}/series/${i.series.id}/chapters?chapterId=${i.chapter.id}`);
+    navigate(
+      buildChapterProductionUrl(workspaceId, i.series.id, {
+        chapterId: i.chapter.id,
+        tab: 'postproduction',
+      }),
+    );
   };
 
   const renderSummary = () => (

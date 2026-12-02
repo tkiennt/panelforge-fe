@@ -11,6 +11,7 @@ import {
   type ProducerChapterInfo,
 } from './chapterProduction';
 import type { StageCounts } from '@/shared/ui/dashboard/StageStackBar';
+import { buildChapterProductionUrl, buildStudioBoardUrl } from '@/app/routePaths';
 
 export function isMemberPending(m: WorkspaceMemberDto): boolean {
   const statusKey = String(m.status ?? '').toLowerCase();
@@ -128,7 +129,10 @@ export function buildStudioTodos(params: BuildTodosParams): StudioTodoItem[] {
             undefined,
             'Xem tiền sản xuất',
           ),
-          targetUrl: `/workspaces/${workspaceId}/series/${s.id}/production?chapter=${c.chapter.id}&tab=pre`,
+          targetUrl: buildChapterProductionUrl(workspaceId, s.id, {
+            chapterId: c.chapter.id,
+            tab: 'pre',
+          }),
           seriesId: s.id,
           readinessFailed: isReadinessError,
           chapterId: c.chapter.id,
@@ -151,7 +155,10 @@ export function buildStudioTodos(params: BuildTodosParams): StudioTodoItem[] {
           title: t('producerStudioOverview.todos.lockTitle', undefined, 'Chốt chương'),
           description: desc,
           buttonText: t('producerStudioOverview.todos.lockBtn', undefined, 'Mở hậu kỳ'),
-          targetUrl: `/workspaces/${workspaceId}/series/${s.id}/production?chapter=${c.chapter.id}&tab=postproduction`,
+          targetUrl: buildChapterProductionUrl(workspaceId, s.id, {
+            chapterId: c.chapter.id,
+            tab: 'postproduction',
+          }),
           seriesId: s.id,
           chapterId: c.chapter.id,
         });
@@ -172,7 +179,10 @@ export function buildStudioTodos(params: BuildTodosParams): StudioTodoItem[] {
           title: t('producerStudioOverview.todos.handoffTitle', undefined, 'Bàn giao Publisher'),
           description: `${s.title} · Ch.${c.chapter.chapterNumber}`,
           buttonText: t('producerStudioOverview.todos.handoffBtn', undefined, 'Mở hậu kỳ'),
-          targetUrl: `/workspaces/${workspaceId}/series/${s.id}/production?chapter=${c.chapter.id}&tab=postproduction`,
+          targetUrl: buildChapterProductionUrl(workspaceId, s.id, {
+            chapterId: c.chapter.id,
+            tab: 'postproduction',
+          }),
           seriesId: s.id,
           chapterId: c.chapter.id,
         });
@@ -201,7 +211,7 @@ export function buildStudioTodos(params: BuildTodosParams): StudioTodoItem[] {
         'Có công đoạn trễ hạn hoàn thành',
       ),
       buttonText: t('producerStudioOverview.todos.overdueBtn', undefined, 'Xem nhân sự'),
-      targetUrl: `/workspaces/${workspaceId}/members`,
+      targetUrl: buildStudioBoardUrl(workspaceId, { flags: 'overdue' }),
     });
   }
 

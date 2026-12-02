@@ -1,5 +1,5 @@
 import type { EditorQueueTarget } from '@/types/editorDashboard';
-import { buildEditorProductionUrl } from '@/app/routePaths';
+import { buildChapterProductionUrl } from '@/app/routePaths';
 
 /**
  * Chuyển đổi EditorQueueTarget thành URL điều hướng theo spec §1.2:
@@ -44,7 +44,7 @@ export function targetToHref(
       if (target.source === 'assignment' && target.assignmentId) {
         return `${baseSeries}/chapters/${encodeURIComponent(target.chapterId)}/review/${encodeURIComponent(target.assignmentId)}`;
       }
-      return buildEditorProductionUrl(wid, sid, {
+      return buildChapterProductionUrl(wid, sid, {
         chapterId: target.chapterId,
         tab: 'review',
         page: target.page,
@@ -53,7 +53,7 @@ export function targetToHref(
 
     case 'E12': {
       if (target.chapterId) {
-        return buildEditorProductionUrl(wid, sid, {
+        return buildChapterProductionUrl(wid, sid, {
           chapterId: target.chapterId,
           tab: 'translations',
           lang: target.lang,

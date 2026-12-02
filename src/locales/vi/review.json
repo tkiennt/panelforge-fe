@@ -168,7 +168,7 @@
     "common": {
       "cancel": "Hủy",
       "retry": "Tải lại",
-      "backToDesk": "Về bàn thẩm định"
+      "backToDesk": "Về Sản xuất chương"
     },
     "header": {
       "title": "Chương {number}",
@@ -1099,7 +1099,7 @@
     "overdueTasks": "trễ {count}",
     "details": "Chi tiết",
     "openDesk": "Mở bàn duyệt",
-    "workBoard": "Việc đang làm"
+    "workBoard": "Bảng việc"
   },
   "phaseWorkBoard": {
     "ariaLabel": "Việc đang làm theo giai đoạn",

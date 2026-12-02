@@ -2,8 +2,9 @@ import type { MyTaskLotDto, MyWorkStudioDto, TaskGridReviewItemDto } from '@/typ
 import { isLettererLot } from '@/roles/letterer/hooks/useLettererTodos';
 import {
   buildArtistDeskUrl,
-  buildEditorDeskUrl,
+  buildEditorReviewQueueUrl,
   buildLettererDeskUrl,
+  buildSeriesWorkBoardUrl,
   buildScriptEditorUrl,
   buildTaskReviewUrl,
 } from '@/app/routePaths';
@@ -35,8 +36,9 @@ export const lotHref = (workspaceId: string, lot: MyTaskLotDto): string => {
   const role = roleKey(lot.assignedRole);
   if (role === 'WRITER')
     return buildScriptEditorUrl(workspaceId, lot.seriesId, { chapterId: lot.chapterId });
-  if (role === 'EDITOR' || role === 'PRODUCER')
-    return buildEditorDeskUrl(workspaceId, lot.seriesId, { chapterId: lot.chapterId });
+  if (role === 'EDITOR') return buildEditorReviewQueueUrl(workspaceId, lot.seriesId);
+  if (role === 'PRODUCER')
+    return buildSeriesWorkBoardUrl(workspaceId, lot.seriesId, { chapterId: lot.chapterId });
   const firstPage = lot.tasks.find((c) => c.pageNumber != null)?.pageNumber ?? undefined;
   if (isLettererLot(lot))
     return buildLettererDeskUrl(workspaceId, lot.seriesId, {

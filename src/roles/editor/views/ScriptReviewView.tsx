@@ -14,7 +14,7 @@ import {
 import { aiAgentsService, type SceneLite } from '@/services/aiAgents.service';
 import { AiAssistPanel } from '@/shared/features/ai-agents/AiAssistPanel';
 import { toAiReadingDirection } from '@/shared/features/ai-agents/aiViewUtils';
-import { buildBibleUrl } from '@/app/routePaths';
+import { buildBibleUrl, buildChapterProductionUrl, buildScriptReviewUrl } from '@/app/routePaths';
 import { Badge } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 import {
@@ -404,7 +404,12 @@ export const ScriptReviewView: React.FC<ScriptReviewViewProps> = ({
 
   const backToDesk = () =>
     workspaceId && seriesId
-      ? navigate(`/workspaces/${workspaceId}/series/${seriesId}/editor/desk`)
+      ? navigate(
+          buildChapterProductionUrl(workspaceId, seriesId, {
+            chapterId: chapterId ?? undefined,
+            tab: 'script',
+          }),
+        )
       : navigate('/workspaces');
 
   if (loading && !chapter) {
@@ -477,7 +482,6 @@ export const ScriptReviewView: React.FC<ScriptReviewViewProps> = ({
         seriesTitle={series?.title}
         seriesFormat={series?.format}
         currentChapter={chapter}
-        hideBackLink={isProducer}
         subtitle={
           (pushed
             ? t('scriptReview.pushed.version', {
@@ -491,9 +495,7 @@ export const ScriptReviewView: React.FC<ScriptReviewViewProps> = ({
           if (onSelectChapter) {
             onSelectChapter(nextId);
           } else if (workspaceId && seriesId) {
-            navigate(
-              `/workspaces/${workspaceId}/series/${seriesId}/chapters/${nextId}/script/review`,
-            );
+            navigate(buildScriptReviewUrl(workspaceId, seriesId, nextId));
           }
         }}
         onBackToChapters={onBackToChapters}
@@ -832,7 +834,9 @@ export const ScriptReviewView: React.FC<ScriptReviewViewProps> = ({
                                     type='button'
                                     onClick={() =>
                                       navigate(
-                                        buildBibleUrl(workspaceId, seriesId, item.bibleEntryId),
+                                        buildBibleUrl(workspaceId, seriesId, {
+                                          entry: item.bibleEntryId,
+                                        }),
                                       )
                                     }
                                     title={t(

@@ -14,7 +14,7 @@ import {
 import type { BibleEntryDto, BibleCategory } from '@/services/bible.service';
 import type { ChapterCastDto } from '@/services/chapterCast.service';
 import type { ScriptVersionRow } from '@/services/chapter.service';
-import { buildSeriesBibleEntityUrl } from '@/app/routePaths';
+import { buildBibleUrl } from '@/app/routePaths';
 
 export interface ScriptBibleSubTabProps {
   chapterNumber: number;
@@ -269,9 +269,8 @@ export const ScriptBibleSubTab: React.FC<ScriptBibleSubTabProps> = ({
 
                 {workspaceId && seriesId && effectiveSelectedChar.bibleEntryId && (
                   <Link
-                    to={buildSeriesBibleEntityUrl(workspaceId, seriesId, {
-                      tab: 'characters',
-                      entityId: effectiveSelectedChar.bibleEntryId,
+                    to={buildBibleUrl(workspaceId, seriesId, {
+                      entry: effectiveSelectedChar.bibleEntryId,
                     })}
                     target='_blank'
                     rel='noopener noreferrer'

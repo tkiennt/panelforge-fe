@@ -248,7 +248,7 @@ describe('NotificationBell', () => {
 
     expect(notificationService.markAsRead).toHaveBeenCalledWith('n-v3');
     expect(screen.getByTestId('location')).toHaveTextContent(
-      '/workspaces/ws-1/series/se-1/workspace?chapterId=chap-v3&board=grid-v3',
+      '/workspaces/ws-1/series/se-1/workspace?chapterId=chap-v3',
     );
   });
 
@@ -280,14 +280,15 @@ describe('NotificationBell', () => {
 
       await waitFor(() => {
         expect(screen.getByTestId('location')).toHaveTextContent(
-          '/workspaces/ws-1/series/se-1/workspace?chapterId=chap-42&board=grid-v3',
+          '/workspaces/ws-1/series/se-1/workspace?chapterId=chap-42',
         );
       });
       expect(screen.getByTestId('location').textContent).not.toContain('my-work');
     },
   );
 
-  it('TASK-390 (D): bấm thông báo AssignmentSubmitted mở thẳng màn cuộn dọc đúng chương + công đoạn + trang', async () => {
+  it('TASK-390 (D): Editor bấm thông báo AssignmentSubmitted mở tab Duyệt trang đúng chương + công đoạn + trang', async () => {
+    localStorage.setItem('workspaceRole', 'EDITOR');
     vi.mocked(chapterService.getChapterById).mockResolvedValueOnce({
       id: 'chap-99',
       seriesId: 'se-resolved',
@@ -350,12 +351,13 @@ describe('NotificationBell', () => {
     await waitFor(() => {
       expect(chapterService.getChapterById).toHaveBeenCalledWith('chap-99');
       expect(screen.getByTestId('location')).toHaveTextContent(
-        '/workspaces/ws-1/series/se-resolved/chapters/chap-99/review/scroll?stageId=stg-pencil&pageId=page-3',
+        '/workspaces/ws-1/series/se-resolved/production?chapter=chap-99&tab=review&pageId=page-3&stage=stg-pencil',
       );
     });
   });
 
-  it('TASK-390 (D): thông báo AssignmentSubmitted có sẵn pageId/stageId mở thẳng màn cuộn dọc, thiếu thì mở Bàn duyệt', async () => {
+  it('TASK-390 (D): Editor mở tab Duyệt trang khi có pageId/stageId, thiếu thì mở Cần duyệt', async () => {
+    localStorage.setItem('workspaceRole', 'EDITOR');
     vi.mocked(assignmentService.getTaskGrid).mockResolvedValueOnce(null as any);
     vi.mocked(notificationService.getNotifications).mockResolvedValue(
       list([
@@ -382,7 +384,7 @@ describe('NotificationBell', () => {
     await user.click(await screen.findByTestId('notification-n-sub-direct'));
     await waitFor(() => {
       expect(screen.getByTestId('location')).toHaveTextContent(
-        '/workspaces/ws-1/series/se-1/chapters/chap-42/review/scroll?stageId=stg-letter&pageId=page-7',
+        '/workspaces/ws-1/series/se-1/production?chapter=chap-42&tab=review&pageId=page-7&stage=stg-letter',
       );
     });
 
@@ -390,7 +392,7 @@ describe('NotificationBell', () => {
     await user.click(await screen.findByTestId('notification-n-sub-fallback'));
     await waitFor(() => {
       expect(screen.getByTestId('location')).toHaveTextContent(
-        '/workspaces/ws-1/series/se-1/editor/desk?chapterId=chap-42',
+        '/workspaces/ws-1/review-queue?series=se-1',
       );
     });
   });
@@ -443,7 +445,7 @@ describe('NotificationBell', () => {
     await user.click(await screen.findByTestId('notification-n-ready-lock'));
     await waitFor(() => {
       expect(screen.getByTestId('location')).toHaveTextContent(
-        '/workspaces/ws-2/series/se-other/workspace?chapterId=chap-lock&board=grid-v3',
+        '/workspaces/ws-2/series/se-other/workspace?chapterId=chap-lock',
       );
     });
 
@@ -452,7 +454,7 @@ describe('NotificationBell', () => {
     await user.click(await screen.findByTestId('notification-n-stale-cells'));
     await waitFor(() => {
       expect(screen.getByTestId('location')).toHaveTextContent(
-        '/workspaces/ws-1/series/se-1/workspace?chapterId=chap-stale&board=grid-v3',
+        '/workspaces/ws-1/series/se-1/workspace?chapterId=chap-stale',
       );
     });
 
@@ -461,7 +463,7 @@ describe('NotificationBell', () => {
     await user.click(await screen.findByTestId('notification-n-lot-escalated'));
     await waitFor(() => {
       expect(screen.getByTestId('location')).toHaveTextContent(
-        '/workspaces/ws-1/series/se-1/workspace?chapterId=chap-escalated&board=grid-v3',
+        '/workspaces/ws-1/series/se-1/workspace?chapterId=chap-escalated',
       );
     });
   });

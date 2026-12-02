@@ -7,7 +7,7 @@ import { isForbiddenError, retryUnlessForbidden, seriesService } from '@/service
 import { chapterService } from '@/services/chapter.service';
 import { assignmentService } from '@/services/assignment.service';
 import { pipelineService } from '@/services/pipeline.service';
-import { buildEditorProductionUrl } from '@/app/routePaths';
+import { buildChapterProductionUrl } from '@/app/routePaths';
 import { PageHeader } from '@/shared/ui/Surface';
 import { Alert } from '@/shared/ui/Alert';
 import { Skeleton } from '@/shared/ui/Skeleton';
@@ -226,7 +226,7 @@ export const EditorSeriesCrewView: React.FC = () => {
                   {activeChapters.map((c) => (
                     <th key={c.id} className='p-2 font-medium'>
                       <Link
-                        to={buildEditorProductionUrl(workspaceId, seriesId, { chapterId: c.id })}
+                        to={buildChapterProductionUrl(workspaceId, seriesId, { chapterId: c.id })}
                         className='inline-flex items-center gap-1.5 hover:text-stone-900 hover:underline dark:hover:text-stone-100'
                       >
                         {chapterShort(c.chapterNumber)}

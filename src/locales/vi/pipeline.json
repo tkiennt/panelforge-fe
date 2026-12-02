@@ -772,7 +772,7 @@
     }
   },
   "workbench": {
-    "backToChapters": "Quay lại Tổng quan chương",
+    "backToProduction": "Sản xuất chương · Ch.{number}",
     "backToMatrix": "Quay lại Ma trận trang",
     "shonenFormat": "Quy chuẩn Shonen",
     "subtabs": {

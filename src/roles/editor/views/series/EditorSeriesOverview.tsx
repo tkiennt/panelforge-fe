@@ -15,7 +15,7 @@ import { chapterService, type ReadinessCheckDto } from '@/services/chapter.servi
 import { getSeriesDashboard } from '@/services/pending/seriesDashboard.adapter';
 import { getChangeRequestReasons } from '@/services/pending/editorDashboard.adapter';
 import { assignmentService } from '@/services/assignment.service';
-import { buildEditorProductionUrl, buildEditorReviewQueueUrl } from '@/app/routePaths';
+import { buildChapterProductionUrl, buildEditorReviewQueueUrl } from '@/app/routePaths';
 import { PageHeader } from '@/shared/ui/Surface';
 import { Alert } from '@/shared/ui/Alert';
 import { Skeleton } from '@/shared/ui/Skeleton';
@@ -213,7 +213,7 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
     .join(' · ');
 
   const openChapter = (chapter: ChapterRow) =>
-    navigate(buildEditorProductionUrl(workspaceId, seriesId, { chapterId: chapter.chapterId }));
+    navigate(buildChapterProductionUrl(workspaceId, seriesId, { chapterId: chapter.chapterId }));
 
   const statusText = (chapter: ChapterRow) => {
     const items = seriesQueue.filter((q) => q.chapterId === chapter.chapterId);
@@ -432,7 +432,7 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
                   return (
                     <li key={c.chapterId}>
                       <Link
-                        to={buildEditorProductionUrl(workspaceId, seriesId, {
+                        to={buildChapterProductionUrl(workspaceId, seriesId, {
                           chapterId: c.chapterId,
                           tab: 'script',
                         })}
@@ -594,7 +594,7 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
                     >
                       <td className='p-2'>
                         <Link
-                          to={buildEditorProductionUrl(workspaceId, seriesId, {
+                          to={buildChapterProductionUrl(workspaceId, seriesId, {
                             chapterId: c.chapterId,
                           })}
                           className='font-semibold text-stone-900 dark:text-stone-100 hover:underline'

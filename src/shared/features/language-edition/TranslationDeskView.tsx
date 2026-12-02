@@ -22,6 +22,7 @@ import {
 import { isAutoTranslateSupportedPair, translateText } from '@/services/translation.service';
 import { formatContentLanguageName } from '@/shared/lib/multilingual';
 import { EDITION_STEP_TONE, editionStep } from './editionFlow';
+import { buildChapterProductionUrl } from '@/app/routePaths';
 
 const TEXT_OVERFLOW = 'TEXT_OVERFLOW';
 const NEW_BALLOON = { elementType: 'SPEECH_BALLOON', width: 320, height: 160 };
@@ -383,7 +384,11 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
     );
   if (!ws) return <p className='p-8 text-xs text-stone-500'>{t('translationEdition.loading')}</p>;
 
-  const backUrl = `/workspaces/${workspaceId}/series/${seriesId}/chapters?chapterId=${chapterId}&lang=${lang}`;
+  const backUrl = buildChapterProductionUrl(workspaceId, seriesId, {
+    chapterId,
+    tab: 'languages',
+    lang,
+  });
   const sourceById = new Map(page?.sourceElements.map((s) => [s.elementId, s]) ?? []);
   const warningsFor = (id: string) => page?.warnings.filter((w) => w.elementId === id) ?? [];
 

@@ -351,7 +351,7 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
           )}
           {baseSeriesPath && (
             <Link
-              to={`${baseSeriesPath}/workspace?chapterId=${encodeURIComponent(lot.chapterId)}&board=grid-v3`}
+              to={`${baseSeriesPath}/workspace?chapterId=${encodeURIComponent(lot.chapterId)}`}
               className='h-8 px-3 rounded-xl border border-[#D8D2C5] bg-[#FCFBF8] hover:bg-[#F3F0E9] text-[#1C1917] text-xs font-semibold inline-flex items-center gap-1'
             >
               <span>{t('collaboration.taskGrid.openGridV3')}</span>
@@ -795,7 +795,7 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
 
         {workspaceId && item.seriesId && (
           <Link
-            to={`/workspaces/${workspaceId}/series/${item.seriesId}/workspace?chapterId=${encodeURIComponent(item.chapterId)}&board=grid-v3`}
+            to={`/workspaces/${workspaceId}/series/${item.seriesId}/workspace?chapterId=${encodeURIComponent(item.chapterId)}`}
             className='h-8 px-3 rounded-xl border border-[#D8D2C5] bg-[#FCFBF8] hover:bg-[#F3F0E9] text-[#1C1917] text-xs font-semibold inline-flex items-center gap-1'
           >
             <span>{t('collaboration.taskGrid.viewOnGridV3')}</span>

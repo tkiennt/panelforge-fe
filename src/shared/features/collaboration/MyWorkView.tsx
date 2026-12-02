@@ -65,6 +65,7 @@ import {
   OverviewRow,
 } from './WorkspaceOverview';
 import { useTranslation } from '@/lib/i18n';
+import { buildArtistTaskGridUrl, buildBibleUrl } from '@/app/routePaths';
 
 interface MyWorkViewProps {
   currentUserId?: string | null;
@@ -911,8 +912,8 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
       ? `/workspaces/${workspaceId}/series/${seriesId}/script/editor?chapterId=${writerActiveChapter.id}`
       : `/workspaces/${workspaceId}/series/${seriesId}/script`;
     const bibleHref = firstMissingNotes
-      ? `/workspaces/${workspaceId}/series/${seriesId}/bible?search=${encodeURIComponent(firstMissingNotes.name)}`
-      : `/workspaces/${workspaceId}/series/${seriesId}/bible`;
+      ? buildBibleUrl(workspaceId, seriesId, { search: firstMissingNotes.name })
+      : buildBibleUrl(workspaceId, seriesId);
     const feedbackCount = writerReworkCells.length + writerBibleRework.length;
     const lastEdited = writerActiveChapter?.updatedAt || writerActiveChapter?.createdAt;
 
@@ -1087,7 +1088,7 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
                 <OverviewRow
                   key={item.revisionId}
                   tone='danger'
-                  to={`/workspaces/${workspaceId}/series/${seriesId}/bible?search=${encodeURIComponent(item.name)}`}
+                  to={buildBibleUrl(workspaceId, seriesId, { search: item.name })}
                   leading={<MessageSquare className='text-rose-700' aria-hidden='true' />}
                   title={item.name}
                   meta={item.reworkFeedback || t('writerStudio.feedbackNeedsAction')}
@@ -1124,7 +1125,7 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
                 {writerDesignQueue.slice(0, 5).map((item) => (
                   <OverviewRow
                     key={item.revisionId}
-                    to={`/workspaces/${workspaceId}/series/${seriesId}/bible?search=${encodeURIComponent(item.name)}`}
+                    to={buildBibleUrl(workspaceId, seriesId, { search: item.name })}
                     leading={<DesignThumb item={item} />}
                     title={item.name}
                     meta={`${item.variantLabel || t('writerStudio.defaultVariant')} · v${item.versionNumber || 1}`}
@@ -1146,7 +1147,7 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
   }
 
   const deskHref = `/workspaces/${workspaceId}/series/${seriesId}/artist`;
-  const bibleListHref = `/workspaces/${workspaceId}/series/${seriesId}/bible`;
+  const bibleListHref = buildBibleUrl(workspaceId, seriesId);
   const artistActiveStageIndex = artistPrimaryLot
     ? stages.findIndex((stage) => stage.id === artistPrimaryLot.pipelineStageId)
     : -1;
@@ -1602,7 +1603,7 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
               {t('myWork.gridV3RedirectSuffix')}
             </span>
             <Link
-              to={`/workspaces/${workspaceId}/series/${seriesId}/workspace?chapterId=${encodeURIComponent(chapterId)}&board=grid-v3`}
+              to={buildArtistTaskGridUrl(workspaceId, seriesId, chapterId)}
               className='px-3 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white font-semibold shrink-0'
             >
               {t('myWork.openGridV3Arrow')}

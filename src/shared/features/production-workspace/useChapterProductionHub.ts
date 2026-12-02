@@ -4,65 +4,13 @@ import {
   chapterService,
   type ChapterDto,
   type ChapterReadinessDto,
-  type ReadinessResolutionTargetDto,
 } from '@/services/chapter.service';
-import {
-  buildBibleUrl,
-  buildChapterManagementUrl,
-  buildRoleChapterReaderUrl,
-  buildProductionWorkspaceUrl,
-  buildScriptReviewUrl,
-  buildSeriesExportUrl,
-} from '@/app/routePaths';
 
 export const CHAPTER_HUB_CHANGED_EVENT = 'panelforge:chapter-hub-changed';
 
 export const notifyChapterHubChanged = (detail?: { seriesId?: string; chapterId?: string }) => {
   if (typeof window === 'undefined') return;
   window.dispatchEvent(new CustomEvent(CHAPTER_HUB_CHANGED_EVENT, { detail }));
-};
-
-/**
- * Resolve a backend ReadinessResolutionTargetDto into a canonical deep-link URL
- * so Producer lands directly on the exact Detail Workspace + tab + resource.
- */
-export const buildReadinessResolutionUrl = (
-  workspaceId: string,
-  seriesId: string,
-  chapterId: string,
-  target?: ReadinessResolutionTargetDto | null,
-): string => {
-  if (!target) {
-    return buildScriptReviewUrl(workspaceId, seriesId, chapterId);
-  }
-
-  switch (target.workspace) {
-    case 'pre-production': {
-      const base = buildScriptReviewUrl(workspaceId, seriesId, chapterId);
-      const params = new URLSearchParams();
-      if (target.section && target.section !== 'script') {
-        params.set('tab', target.section);
-      }
-      if (target.section === 'entities' && target.resourceId && target.resourceId !== chapterId) {
-        params.set('entityId', target.resourceId);
-      }
-      const q = params.toString();
-      return q ? `${base}?${q}` : base;
-    }
-    case 'production':
-      return buildProductionWorkspaceUrl(workspaceId, seriesId, {
-        chapterId,
-        tab: target.section === 'team' ? 'crew' : 'progress',
-      });
-    case 'review':
-      return buildRoleChapterReaderUrl('producer', workspaceId, seriesId, chapterId);
-    case 'delivery':
-      return buildSeriesExportUrl(workspaceId, seriesId, chapterId);
-    case 'bible':
-      return buildBibleUrl(workspaceId, seriesId, target.resourceId || undefined);
-    default:
-      return buildChapterManagementUrl(workspaceId, seriesId, chapterId);
-  }
 };
 
 export type ChapterLifecycleStepId =

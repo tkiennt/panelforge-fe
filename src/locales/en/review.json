@@ -168,7 +168,7 @@
     "common": {
       "cancel": "Cancel",
       "retry": "Reload",
-      "backToDesk": "Back to review desk"
+      "backToDesk": "Back to chapter production"
     },
     "header": {
       "title": "Chapter {number}",
@@ -1099,7 +1099,7 @@
     "overdueTasks": "{count} overdue",
     "details": "Details",
     "openDesk": "Open review desk",
-    "workBoard": "Work board"
+    "workBoard": "Task board"
   },
   "phaseWorkBoard": {
     "ariaLabel": "Work in progress by phase",

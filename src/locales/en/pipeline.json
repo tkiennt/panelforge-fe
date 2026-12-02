@@ -772,7 +772,7 @@
     }
   },
   "workbench": {
-    "backToChapters": "Back to Chapter Overview",
+    "backToProduction": "Chapter production · Ch.{number}",
     "backToMatrix": "Back to Page Matrix",
     "shonenFormat": "Shonen Standard",
     "subtabs": {

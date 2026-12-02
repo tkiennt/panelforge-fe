@@ -1,7 +1,11 @@
 import type { ChapterDto, ChapterReadinessDto } from '@/services/chapter.service';
 import type { SeriesDto, SeriesProgressDto } from '@/services/series.service';
 import type { TaskGridDto } from '@/types/pipeline';
-import { buildChapterProductionUrl, buildSeriesWorkBoardUrl } from '@/app/routePaths';
+import {
+  buildChapterProductionUrl,
+  buildSeriesWorkBoardUrl,
+  buildStudioScheduleUrl,
+} from '@/app/routePaths';
 import type { ProducerChapterInfo } from './chapterProduction';
 import { buildStudioTodos, type TranslationFn } from './studioOverview';
 
@@ -437,7 +441,7 @@ export function buildSeriesTodos(params: BuildSeriesTodosParams): SeriesTodoItem
       title: t('producerOverview.todos.noDueDateTitle', { count: withoutDue.length }),
       description: withoutDue.map((c) => `Ch.${c.chapter.chapterNumber}`).join(', '),
       actionLabel: t('producerOverview.todos.openScheduleBtn'),
-      targetUrl: `/workspaces/${workspaceId}/schedule?series=${encodeURIComponent(series.id)}`,
+      targetUrl: buildStudioScheduleUrl(workspaceId, { seriesId: series.id }),
     });
   }
 

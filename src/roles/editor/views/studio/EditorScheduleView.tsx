@@ -5,7 +5,7 @@ import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { seriesService } from '@/services/series.service';
 import { chapterService, type ChapterDto } from '@/services/chapter.service';
-import { buildEditorProductionUrl } from '@/app/routePaths';
+import { buildChapterProductionUrl } from '@/app/routePaths';
 import { PageHeader } from '@/shared/ui/Surface';
 import { Alert } from '@/shared/ui/Alert';
 import { Skeleton } from '@/shared/ui/Skeleton';
@@ -206,7 +206,7 @@ export const EditorScheduleView: React.FC<EditorScheduleViewProps> = ({
                   now={now}
                   onSelectChapter={(seriesId, chapter) =>
                     navigate(
-                      buildEditorProductionUrl(workspaceId, seriesId, { chapterId: chapter.id }),
+                      buildChapterProductionUrl(workspaceId, seriesId, { chapterId: chapter.id }),
                     )
                   }
                 />
@@ -261,7 +261,7 @@ export const EditorScheduleView: React.FC<EditorScheduleViewProps> = ({
                             </span>
                           </span>
                           <Link
-                            to={buildEditorProductionUrl(workspaceId, r.seriesId, {
+                            to={buildChapterProductionUrl(workspaceId, r.seriesId, {
                               chapterId: r.chapter.id,
                             })}
                             className='rounded-lg border border-stone-200 px-2.5 py-1 font-medium text-stone-700 hover:bg-stone-50 dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800'

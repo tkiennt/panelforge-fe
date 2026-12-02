@@ -42,6 +42,7 @@ import {
 import { formatPageRangeLabel } from '@/shared/features/pipeline-board/productionBoard.utils';
 import { formatRelativeTime } from '@/lib/format';
 import { useTranslation } from '@/lib/i18n';
+import { buildChapterProductionUrl } from '@/app/routePaths';
 
 export interface StudioAutomationTabProps {
   workspaceId?: string;
@@ -1446,7 +1447,10 @@ export const StudioAutomationTab: React.FC<StudioAutomationTabProps> = ({
                       const row = renderActivityRow(item);
                       const StatusIcon = row.Icon;
                       const targetUrl = workspaceId
-                        ? `/workspaces/${encodeURIComponent(workspaceId)}/series/${encodeURIComponent(item.seriesId)}/workspace?chapterId=${encodeURIComponent(item.chapterId)}&board=grid-v3`
+                        ? buildChapterProductionUrl(workspaceId, item.seriesId, {
+                            chapterId: item.chapterId,
+                            tab: 'grid',
+                          })
                         : '#';
                       return (
                         <Link

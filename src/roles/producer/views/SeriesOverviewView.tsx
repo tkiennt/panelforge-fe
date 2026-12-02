@@ -558,7 +558,7 @@ export const SeriesOverviewView: React.FC = () => {
   ]);
 
   const handleOpenChapter = (chapterId: string) => {
-    navigate(`/workspaces/${workspaceId}/series/${seriesId}/production?chapter=${chapterId}`);
+    navigate(buildChapterProductionUrl(workspaceId, seriesId, { chapterId }));
   };
 
   const handleOpenPreChapter = (chapterId: string) => {
@@ -1114,7 +1114,9 @@ export const SeriesOverviewView: React.FC = () => {
                         >
                           <td className='py-2.5 pr-3'>
                             <Link
-                              to={`/workspaces/${workspaceId}/series/${seriesId}/production?chapter=${c.chapter.id}`}
+                              to={buildChapterProductionUrl(workspaceId, seriesId, {
+                                chapterId: c.chapter.id,
+                              })}
                               onClick={(e) => {
                                 e.stopPropagation();
                               }}

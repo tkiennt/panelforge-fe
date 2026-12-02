@@ -1,7 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ClipboardCheck, ExternalLink, Grid3x3, UserPlus } from 'lucide-react';
-import { buildChapterProductionUrl, buildEditorProductionUrl } from '@/app/routePaths';
+import { buildChapterProductionUrl } from '@/app/routePaths';
 import { Alert, Badge, Button, Drawer } from '@/shared/ui';
 import { AvatarInitials } from '@/shared/ui/dashboard/AvatarInitials';
 import { DueChip } from './TaskCard';
@@ -51,7 +51,7 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
   });
   const canOpenReview = isEditor && task.columnId === 'review' && Boolean(task.pageId);
   const reviewUrl = canOpenReview
-    ? buildEditorProductionUrl(workspaceId, task.seriesId, {
+    ? buildChapterProductionUrl(workspaceId, task.seriesId, {
         chapterId: task.chapterId,
         tab: 'review',
         pageId: task.pageId ?? undefined,

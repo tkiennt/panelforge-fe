@@ -84,10 +84,6 @@ export const ScriptChapterSelectionView: React.FC<ScriptChapterSelectionViewProp
       setSearchParams(next);
       return;
     }
-    if (effectiveRole === 'PRODUCER') {
-      navigate(`/workspaces/${workspaceId}/series/${seriesId}/chapters?chapterId=${chapter.id}`);
-      return;
-    }
     // Chuyển sang Focus Workspace (ẩn Sidebar chính của app, mở bàn làm việc toàn màn hình)
     navigate(`/workspaces/${workspaceId}/series/${seriesId}/script/editor?chapterId=${chapter.id}`);
   };
@@ -123,15 +119,6 @@ export const ScriptChapterSelectionView: React.FC<ScriptChapterSelectionViewProp
             next.set('view', 'review');
             setSearchParams(next);
           }}
-        />
-      );
-    }
-
-    if (effectiveRole === 'PRODUCER') {
-      return (
-        <Navigate
-          to={`/workspaces/${workspaceId}/series/${seriesId}/chapters?chapterId=${chapterIdParam}`}
-          replace
         />
       );
     }

@@ -66,7 +66,7 @@ import {
 } from '@/shared/features/collaboration/ReopenStageTaskForm';
 import { Modal, PageHeader } from '@/shared/ui';
 import { ReasonForm } from '@/shared/components/ReasonForm';
-import { buildChapterScrollReviewUrl, buildEditorProductionUrl } from '@/app/routePaths';
+import { buildChapterProductionUrl } from '@/app/routePaths';
 import {
   Box,
   CHECKLIST_ITEMS,
@@ -1478,7 +1478,12 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
               if (onCloseWithoutDecision) {
                 void onCloseWithoutDecision();
               } else if (effectiveWsId && seriesId) {
-                navigate(`/workspaces/${effectiveWsId}/series/${seriesId}/editor/desk`);
+                navigate(
+                  buildChapterProductionUrl(effectiveWsId, seriesId, {
+                    chapterId,
+                    tab: String(effectiveRole || '').toUpperCase() === 'EDITOR' ? 'review' : 'read',
+                  }),
+                );
               } else {
                 navigate(-1);
               }
@@ -1582,14 +1587,10 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
 
             {effectiveWsId && seriesId && chapterId && (
               <Link
-                to={
-                  String(effectiveRole || '').toUpperCase() === 'EDITOR'
-                    ? buildEditorProductionUrl(effectiveWsId, seriesId, {
-                        chapterId,
-                        tab: 'review',
-                      })
-                    : buildChapterScrollReviewUrl(effectiveWsId, seriesId, chapterId)
-                }
+                to={buildChapterProductionUrl(effectiveWsId, seriesId, {
+                  chapterId,
+                  tab: String(effectiveRole || '').toUpperCase() === 'EDITOR' ? 'review' : 'read',
+                })}
                 data-testid='open-chapter-scroll-review'
                 className='px-3 py-1.5 flex items-center gap-1.5 border border-orange-200 bg-orange-50 hover:bg-orange-100 text-orange-800 text-xs font-semibold rounded-full shadow-xs transition-colors shrink-0'
               >

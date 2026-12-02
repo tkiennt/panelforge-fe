@@ -482,7 +482,7 @@ describe('ScriptTab (P12)', () => {
     const bibleLink = screen.getByRole('link', { name: /Mở Series Bible/i });
     expect(bibleLink).toHaveAttribute(
       'href',
-      '/workspaces/ws-1/series/series-1/bible?tab=characters&entityId=entry-aoi-999',
+      '/workspaces/ws-1/series/series-1/bible?entry=entry-aoi-999',
     );
   });
 });
