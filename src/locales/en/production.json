@@ -36,7 +36,8 @@
       "unlimited": "Unlimited",
       "balance": "{remaining} remaining of {limit}",
       "usage": "{used} used · {held} reserved",
-      "resets": "Resets {date}"
+      "resets": "Resets {date}",
+      "chipLabel": "Translation quota"
     },
     "progress": "{approved}/{pages} pages approved · {percent}%",
     "pageStates": {
@@ -3269,7 +3270,9 @@
     "selectPublishedPlaceholder": "Select chapter…",
     "releaseDateLabel": "Released",
     "historyBtn": "History",
-    "tabsAria": "Select production tab"
+    "tabsAria": "Select production tab",
+    "stagesFallback": "Sketch → Inking → Coloring → Lettering",
+    "loadChaptersFailed": "Failed to load chapters"
   },
   "createChapterModal": {
     "title": "Create new chapter",
@@ -3593,7 +3596,8 @@
       "waitPostApproved": "Signed off · ready for handoff",
       "waitPostPending": "Awaiting your sign-off",
       "phaseUncertain": "Uncertain",
-      "overdueCount": "{count} overdue tasks"
+      "overdueCount": "{count} overdue tasks",
+      "overdueDue": "Overdue"
     },
     "tooltips": {
       "weeklyPages": "{count} pages",
@@ -3605,7 +3609,23 @@
       "loadProgressFailed": "Failed to load progress data",
       "loadReviewStatsFailed": "Failed to load review statistics",
       "loadReaderStatsFailed": "Failed to load reader statistics",
-      "retry": "Retry"
+      "retry": "Retry",
+      "loadChaptersFailed": "Failed to load chapters"
+    },
+    "todos": {
+      "title": "Series to-dos",
+      "note": "{count} items",
+      "empty": "Nothing is waiting on you",
+      "showAll": "Show all ({count})",
+      "showLess": "Show less",
+      "overdueCrTitle": "{count} overdue change requests",
+      "overdueTaskTitle": "{count} overdue tasks",
+      "openGridBtn": "Open stage grid",
+      "disputedTitle": "{count} disputed change requests",
+      "disputedDesc": "Needs your ruling",
+      "openWorkBoardBtn": "Open work board",
+      "noDueDateTitle": "{count} chapters without a due date",
+      "openScheduleBtn": "Open schedule"
     }
   },
   "stageStepper": {

@@ -1,6 +1,9 @@
-import type { ChapterDto } from '@/services/chapter.service';
+import type { ChapterDto, ChapterReadinessDto } from '@/services/chapter.service';
+import type { SeriesDto, SeriesProgressDto } from '@/services/series.service';
 import type { TaskGridDto } from '@/types/pipeline';
+import { buildChapterProductionUrl, buildSeriesWorkBoardUrl } from '@/app/routePaths';
 import type { ProducerChapterInfo } from './chapterProduction';
+import { buildStudioTodos, type TranslationFn } from './studioOverview';
 
 export function isChapterTrulyPublished(chapter: ChapterDto, now: Date = new Date()): boolean {
   if (chapter.status !== 'HandedOffAndPublished') return false;
@@ -293,4 +296,148 @@ export function formatReadingDirection(direction?: string | number | null): stri
   }
 
   return null;
+}
+
+export type SeriesTodoSeverity = 'bad' | 'warn' | 'info';
+
+export interface SeriesTodoItem {
+  id: string;
+  severity: SeriesTodoSeverity;
+  title: string;
+  description: string;
+  actionLabel: string;
+  targetUrl: string;
+}
+
+export interface BuildSeriesTodosParams {
+  workspaceId: string;
+  series: SeriesDto;
+  chapters: ProducerChapterInfo[];
+  readinessMap: Map<string, ChapterReadinessDto | null>;
+  readinessErrorMap: Map<string, boolean>;
+  progress?: SeriesProgressDto | null;
+  disputedCrCount?: number | null;
+  /** Translator bound to the `workspace` namespace, where buildStudioTodos keeps its strings. */
+  tStudio: TranslationFn;
+  t: TranslationFn;
+}
+
+const severityWeight: Record<SeriesTodoSeverity, number> = { bad: 0, warn: 1, info: 2 };
+
+function groupByChapter<T extends { chapterId: string }>(items: T[]): Map<string, T[]> {
+  const map = new Map<string, T[]>();
+  for (const item of items) {
+    const list = map.get(item.chapterId) ?? [];
+    list.push(item);
+    map.set(item.chapterId, list);
+  }
+  return map;
+}
+
+export function buildSeriesTodos(params: BuildSeriesTodosParams): SeriesTodoItem[] {
+  const { workspaceId, series, chapters, progress, disputedCrCount, tStudio, t } = params;
+  const chapterById = new Map(chapters.map((c) => [c.chapter.id, c]));
+  const chapterLabel = (chapterId: string) => {
+    const info = chapterById.get(chapterId);
+    return info ? `Ch.${info.chapter.chapterNumber}` : '';
+  };
+  const gridUrl = (chapterId: string) =>
+    buildChapterProductionUrl(workspaceId, series.id, { chapterId, tab: 'grid' });
+
+  const todos: SeriesTodoItem[] = [];
+
+  const seriesPrefix = `${series.title} · `;
+  for (const item of buildStudioTodos({
+    workspaceId,
+    seriesList: [series],
+    seriesDataMap: new Map([
+      [
+        series.id,
+        {
+          chapters,
+          readinessMap: params.readinessMap,
+          readinessErrorMap: params.readinessErrorMap,
+        },
+      ],
+    ]),
+    totalOverdueAssignments: 0,
+    workspaceUsage: null,
+    members: [],
+    t: tStudio,
+  })) {
+    if (!item.targetUrl || item.seriesId !== series.id) continue;
+    todos.push({
+      id: item.id,
+      severity: item.severity === 'todo' ? 'info' : item.severity,
+      title: item.title,
+      description: item.description.startsWith(seriesPrefix)
+        ? item.description.slice(seriesPrefix.length)
+        : item.description,
+      actionLabel: item.buttonText,
+      targetUrl: item.targetUrl,
+    });
+  }
+
+  for (const [chapterId, list] of groupByChapter(progress?.overdueChangeRequests ?? [])) {
+    const names = [...new Set(list.map((x) => x.responsibleUserName).filter(Boolean))];
+    todos.push({
+      id: `overdue-cr-${chapterId}`,
+      severity: 'bad',
+      title: t('producerOverview.todos.overdueCrTitle', { count: list.length }),
+      description: [chapterLabel(chapterId), names.join(', ')].filter(Boolean).join(' · '),
+      actionLabel: t('producerOverview.todos.openGridBtn'),
+      targetUrl: gridUrl(chapterId),
+    });
+  }
+
+  for (const [chapterId, list] of groupByChapter(progress?.overdue ?? [])) {
+    const names = [...new Set(list.map((x) => x.assigneeName).filter(Boolean))];
+    todos.push({
+      id: `overdue-task-${chapterId}`,
+      severity: 'bad',
+      title: t('producerOverview.todos.overdueTaskTitle', { count: list.length }),
+      description: [chapterLabel(chapterId), names.join(', ')].filter(Boolean).join(' · '),
+      actionLabel: t('producerOverview.todos.openGridBtn'),
+      targetUrl: gridUrl(chapterId),
+    });
+  }
+
+  if (disputedCrCount != null && disputedCrCount > 0) {
+    todos.push({
+      id: 'disputed-cr',
+      severity: 'bad',
+      title: t('producerOverview.todos.disputedTitle', { count: disputedCrCount }),
+      description: t('producerOverview.todos.disputedDesc'),
+      actionLabel: t('producerOverview.todos.openWorkBoardBtn'),
+      targetUrl: buildSeriesWorkBoardUrl(workspaceId, series.id),
+    });
+  }
+
+  const withoutDue = chapters
+    .filter((c) => c.phase !== 'published' && !c.targetReleaseDate)
+    .sort((a, b) => a.chapter.chapterNumber - b.chapter.chapterNumber);
+  if (withoutDue.length > 0) {
+    todos.push({
+      id: 'no-due-date',
+      severity: 'warn',
+      title: t('producerOverview.todos.noDueDateTitle', { count: withoutDue.length }),
+      description: withoutDue.map((c) => `Ch.${c.chapter.chapterNumber}`).join(', '),
+      actionLabel: t('producerOverview.todos.openScheduleBtn'),
+      targetUrl: `/workspaces/${workspaceId}/schedule`,
+    });
+  }
+
+  return todos.sort((a, b) => severityWeight[a.severity] - severityWeight[b.severity]);
+}
+
+/** A due date counts as passed only after its whole calendar day (local time) has ended. */
+export function isDueDatePassed(date: string | null | undefined, now: number): boolean {
+  if (!date) return false;
+  const dateOnly = /^(\d{4})-(\d{2})-(\d{2})/.exec(date);
+  const day = dateOnly
+    ? new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3]))
+    : new Date(date);
+  if (Number.isNaN(day.getTime())) return false;
+  const dayEnd = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1).getTime();
+  return dayEnd <= now;
 }
