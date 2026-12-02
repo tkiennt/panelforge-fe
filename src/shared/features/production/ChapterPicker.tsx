@@ -5,16 +5,27 @@ import { PhasePill } from '@/shared/ui/dashboard/PhasePill';
 import { PhaseBar } from '@/shared/ui/dashboard/PhaseBar';
 import { formatDate } from '@/shared/ui/dashboard/format';
 import { toneTokens } from '@/shared/ui/dashboard/statusTokens';
-import { isDueDatePassed } from '../../lib/seriesOverview';
-import type { ProducerChapterInfo } from '../../lib/chapterProduction';
+import type { ChapterDto } from '@/services/chapter.service';
+import type { ChapterProductionPhase } from '@/shared/lib/productionPhase';
+import { isDueDatePassed } from './dueDate';
+
+export interface ChapterPickerItem {
+  chapter: Pick<ChapterDto, 'id' | 'chapterNumber' | 'title'>;
+  phase: ChapterProductionPhase;
+  prog: [number, number, number];
+  targetReleaseDate?: string | null;
+}
 
 export interface ChapterPickerProps {
-  inProgress: ProducerChapterInfo[];
-  published: ProducerChapterInfo[];
+  inProgress: ChapterPickerItem[];
+  published: ChapterPickerItem[];
   selectedId?: string;
   now: number;
   onSelectInProgress: (chapterId: string) => void;
   onSelectPublished: (chapterId: string) => void;
+  /** Items waiting for the viewer, keyed by chapter id; shown as an amber chip on the pill. */
+  pendingCounts?: Record<string, number>;
+  pendingLabel?: (count: number) => string;
 }
 
 export const ChapterPicker: React.FC<ChapterPickerProps> = ({
@@ -24,6 +35,8 @@ export const ChapterPicker: React.FC<ChapterPickerProps> = ({
   now,
   onSelectInProgress,
   onSelectPublished,
+  pendingCounts,
+  pendingLabel,
 }) => {
   const { t } = useTranslation('production');
   const pillRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -49,6 +62,7 @@ export const ChapterPicker: React.FC<ChapterPickerProps> = ({
             const isSelected = item.chapter.id === selectedId;
             const isTabStop = isSelected || (selectedIndex === -1 && index === 0);
             const overdue = isDueDatePassed(item.targetReleaseDate, now);
+            const pending = pendingCounts?.[item.chapter.id] ?? 0;
             return (
               <button
                 key={item.chapter.id}
@@ -89,6 +103,16 @@ export const ChapterPicker: React.FC<ChapterPickerProps> = ({
                   >
                     {t('production.chapterProduction.dueDateShort')}{' '}
                     {formatDate(item.targetReleaseDate)}
+                  </span>
+                )}
+                {pending > 0 && pendingLabel && (
+                  <span
+                    className={cn(
+                      'shrink-0 rounded-full border px-1.5 text-xs font-semibold tabular-nums',
+                      toneTokens.warn.chip,
+                    )}
+                  >
+                    {pendingLabel(pending)}
                   </span>
                 )}
                 <PhasePill phase={item.phase} variant='short' />

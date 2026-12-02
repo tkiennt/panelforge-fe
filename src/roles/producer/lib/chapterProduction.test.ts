@@ -11,9 +11,9 @@ import {
   resolveProductionSelection,
   isValidProductionTab,
   mapGridTaskStatus,
-  buildPipelineSummary,
   type ProducerChapterInfo,
 } from './chapterProduction';
+import { buildPipelineSummary } from '@/shared/features/production/pipelineSummary';
 
 describe('chapterProduction lib (§3.11.1 & P01 §3)', () => {
   const makeChapter = (overrides: Partial<ChapterDto> = {}): ChapterDto => ({

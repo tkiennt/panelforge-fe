@@ -3096,6 +3096,7 @@
     "gridError": "Could not load the stage grid",
     "handedOff": "Handed off",
     "waitProducer": "Waiting for producer sign-off",
+    "waitHandOff": "Waiting for producer hand-off",
     "waitReview": "Review not finished",
     "title": "Production pipeline · {pages} pages · view only",
     "done": "{done}/{total} done",

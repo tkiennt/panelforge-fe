@@ -1,342 +1,373 @@
 import React, { useMemo } from 'react';
-import { ArrowRight } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
+import { GitBranch, ArrowRight, ChevronRight, ShieldCheck } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import type { TaskGridDto, StageTaskStatus } from '@/types';
-import type { PipelineStageDto } from '@/services/pipeline.service';
-import { EmptyState } from '@/shared/ui/EmptyState';
-import { Alert } from '@/shared/ui/Alert';
 import { Skeleton } from '@/shared/ui/Skeleton';
-import { Button } from '@/shared/ui/Button';
+import { Panel } from '@/shared/ui/dashboard/Panel';
 import { StageLegend } from '@/shared/ui/dashboard/StageLegend';
-import { taskStatusTokens, type TaskStatus } from '@/shared/ui/dashboard/statusTokens';
+import { toneTokens } from '@/shared/ui/dashboard/statusTokens';
+import { assignmentService } from '@/services/assignment.service';
+import { pipelineService } from '@/services/pipeline.service';
+import type { ChapterDto } from '@/services/chapter.service';
 import type { ChapterProductionPhase } from '@/shared/lib/productionPhase';
+import { InlineRetry } from '@/shared/features/needs-you/InlineRetry';
+import { buildPipelineSummary, type PipelineStageSummary } from './pipelineSummary';
+import { StageMiniBar } from './StageMiniBar';
 
-const STATUS_ORDER: TaskStatus[] = ['done', 'review', 'doing', 'fix', 'todo'];
+const cellBase =
+  'rounded-[10px] p-2.5 border transition-colors select-none flex flex-col justify-between gap-1.5';
+const cellFlex = 'flex-1 min-w-0 max-xl:min-w-[140px]';
+const cellAccent =
+  'border-[var(--studio-accent)] ring-1 ring-[var(--studio-accent)] bg-orange-50/20 dark:bg-orange-950/10';
+const cellIdle = 'border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900';
+const countChip = 'px-1.5 py-0.5 rounded text-xs font-medium border';
 
-export const toTaskStatus = (status: StageTaskStatus): TaskStatus | null => {
-  switch (status) {
-    case 'Approved':
-      return 'done';
-    case 'Submitted':
-    case 'UnderReview':
-      return 'review';
-    case 'InProgress':
-      return 'doing';
-    case 'ReworkRequired':
-      return 'fix';
-    case 'Unassigned':
-    case 'Assigned':
-      return 'todo';
-    default:
-      return null;
-  }
-};
-
-type Counts = Record<TaskStatus, number>;
-
-const emptyCounts = (): Counts => ({ done: 0, review: 0, doing: 0, fix: 0, todo: 0 });
+export interface PipelineChapterInfo {
+  chapter: ChapterDto;
+  phase: ChapterProductionPhase;
+  locked?: boolean;
+}
 
 export interface PipelineTabProps {
-  chapterNumber: number;
-  phase: ChapterProductionPhase;
-  stages: PipelineStageDto[];
-  isStagesLoading: boolean;
-  stagesError: unknown;
-  onRetryStages: () => void;
-  taskGrid: TaskGridDto | null;
-  isTaskGridLoading: boolean;
-  taskGridError: unknown;
-  onRetryTaskGrid: () => void;
-  gate1StageId: string | null;
-  /** Bỏ trống: thẻ công đoạn chỉ xem, không bấm được. */
-  onOpenReview?: () => void;
-  onOpenScript: () => void;
-  /** Công đoạn chạy song song sau cổng duyệt bố cục (mũi tên "∥"). */
+  chapterInfo: PipelineChapterInfo;
+  onNavigateTab: (tab: string, stageId?: string) => void;
+  /** Hides the producer sign-off and hand-off buttons; the cell shows the waiting state instead. */
+  readOnly?: boolean;
+  /** Shares the task-grid cache with the host view. */
+  taskGridQueryKey?: readonly unknown[];
+  /** Stage cells open the grid tab filtered to that stage; off for roles without a grid tab. */
+  stageNavigation?: boolean;
+  /** Stages running in parallel after the layout gate (shown with "∥" instead of an arrow). */
   parallelStageIds?: readonly string[];
 }
 
-const StackBar: React.FC<{ counts: Counts; total: number }> = ({ counts, total }) => (
-  <div className='flex h-2.5 w-full gap-0.5 overflow-hidden rounded bg-stone-100 dark:bg-stone-800'>
-    {total > 0 &&
-      STATUS_ORDER.filter((s) => counts[s] > 0).map((s) => (
-        <span
-          key={s}
-          className={cn('h-full', taskStatusTokens[s].dot)}
-          style={{ width: `${(counts[s] / total) * 100}%` }}
-        />
-      ))}
-  </div>
-);
-
 export const PipelineTab: React.FC<PipelineTabProps> = ({
-  chapterNumber,
-  phase,
-  stages,
-  isStagesLoading,
-  stagesError,
-  onRetryStages,
-  taskGrid,
-  isTaskGridLoading,
-  taskGridError,
-  onRetryTaskGrid,
-  gate1StageId,
-  onOpenReview,
-  onOpenScript,
+  chapterInfo,
+  onNavigateTab,
+  readOnly = false,
+  taskGridQueryKey,
+  stageNavigation = true,
   parallelStageIds = [],
 }) => {
-  const { t } = useTranslation();
+  const { t } = useTranslation('production');
+  const { chapter, phase, locked = false } = chapterInfo;
+  const isPreProduction = phase === 'preProduction';
 
-  const orderedStages = useMemo(
-    () =>
-      [...stages].filter((s) => s.isEnabled !== false).sort((a, b) => a.stageOrder - b.stageOrder),
-    [stages],
-  );
-  const pageCount = taskGrid?.pages?.length ?? 0;
+  const {
+    data: taskGrid,
+    isPending: isPendingGrid,
+    isError: isErrorGrid,
+    refetch: refetchGrid,
+  } = useQuery({
+    queryKey: taskGridQueryKey ?? ['chapter', chapter.id, 'taskGrid'],
+    queryFn: () => assignmentService.getTaskGrid(chapter.id),
+    enabled: Boolean(chapter.id) && !isPreProduction,
+  });
 
-  const countsByStage = useMemo(() => {
-    const map = new Map<string, Counts>();
-    for (const st of orderedStages) map.set(st.id, emptyCounts());
-    for (const task of taskGrid?.tasks ?? []) {
-      const status = toTaskStatus(task.status);
-      const counts = map.get(task.pipelineStageId);
-      if (status && counts) counts[status] += 1;
-    }
-    return map;
-  }, [orderedStages, taskGrid?.tasks]);
+  const {
+    data: pipelineStages = [],
+    isPending: isPendingStages,
+    isError: isErrorStages,
+    refetch: refetchStages,
+  } = useQuery({
+    queryKey: ['series', chapter.seriesId, 'pipelineStages', 'strict'],
+    queryFn: () => pipelineService.fetchPipelineStages(chapter.seriesId),
+    enabled: Boolean(chapter.seriesId) && !isPreProduction,
+  });
 
-  // Trang có mọi ô (không tính ô đã huỷ) ở trạng thái Approved
-  const fullyApprovedPages = useMemo(() => {
-    const byPage = new Map<string, StageTaskStatus[]>();
-    for (const task of taskGrid?.tasks ?? []) {
-      if (!task.pageId || task.status === 'Cancelled') continue;
-      const list = byPage.get(task.pageId) ?? [];
-      list.push(task.status);
-      byPage.set(task.pageId, list);
-    }
-    let done = 0;
-    for (const statuses of byPage.values()) {
-      if (statuses.length > 0 && statuses.every((s) => s === 'Approved')) done += 1;
-    }
-    return done;
-  }, [taskGrid?.tasks]);
+  const stages = useMemo(() => {
+    return taskGrid?.stages?.length ? taskGrid.stages : pipelineStages;
+  }, [taskGrid?.stages, pipelineStages]);
 
-  if (phase === 'preProduction') {
+  const summary = useMemo(() => {
+    return buildPipelineSummary(taskGrid, stages, phase, locked);
+  }, [taskGrid, stages, phase, locked]);
+
+  const totalPages = summary.totalPages || chapter.pagesCount || 0;
+
+  if (isPreProduction) {
     return (
-      <EmptyState
-        title={t(
-          'production.pipelineTab.notStarted',
-          { n: chapterNumber },
-          `Chương ${chapterNumber} chưa bắt đầu sản xuất.`,
-        )}
-        action={
-          <Button size='sm' variant='secondary' onClick={onOpenScript}>
-            {t('production.pipelineTab.viewScript', 'Xem kịch bản')}
-          </Button>
-        }
-      />
+      <div className='p-8 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 text-center'>
+        <GitBranch className='w-10 h-10 mx-auto mb-3 text-stone-300 dark:text-stone-600' />
+        <h3 className='text-sm font-semibold text-stone-800 dark:text-stone-200 mb-1'>
+          {t(
+            'production.pipelineTab.notStartedTitle',
+            { number: chapter.chapterNumber },
+            'Chương {number} chưa bắt đầu sản xuất.',
+          )}
+        </h3>
+        <p className='text-xs text-stone-500 dark:text-stone-400 mb-4 max-w-md mx-auto'>
+          {t(
+            'production.pipelineTab.notStartedDesc',
+            'Chương cần hoàn thành các điều kiện ở Tiền sản xuất trước khi chuyển vào dây chuyền sản xuất.',
+          )}
+        </p>
+        <button
+          type='button'
+          onClick={() => onNavigateTab('pre')}
+          className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 text-xs font-medium cursor-pointer transition-colors'
+        >
+          <span>{t('production.pipelineTab.viewPreBtn', 'Xem tiền sản xuất')}</span>
+          <ArrowRight className='w-3.5 h-3.5' />
+        </button>
+      </div>
     );
   }
 
-  if (isStagesLoading || isTaskGridLoading) {
-    return <Skeleton className='h-40 w-full rounded-xl' />;
-  }
-  if (stagesError || taskGridError) {
+  const renderStageCell = (stage: PipelineStageSummary) => {
+    const { done, review, doing, fix, todo, total } = stage;
+    const openGrid = () => onNavigateTab('grid', stage.id);
+    const interactiveProps = stageNavigation
+      ? {
+          role: 'button',
+          tabIndex: 0,
+          onClick: openGrid,
+          onKeyDown: (e: React.KeyboardEvent<HTMLDivElement>) => {
+            if (e.nativeEvent.isComposing) return;
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              openGrid();
+            }
+          },
+        }
+      : {};
+
     return (
-      <Alert
-        tone='danger'
-        title={
-          stagesError
-            ? t('production.pipelineTab.stagesError', 'Không tải được pipeline')
-            : t('production.pipelineTab.gridError', 'Không tải được lưới công đoạn')
-        }
-        action={
-          <Button
-            size='sm'
-            variant='secondary'
-            onClick={stagesError ? onRetryStages : onRetryTaskGrid}
-          >
-            {t('production.retry', 'Thử lại')}
-          </Button>
-        }
-      />
-    );
-  }
-
-  const currentStageId = orderedStages.find((st) => {
-    const c = countsByStage.get(st.id) ?? emptyCounts();
-    const total = STATUS_ORDER.reduce((sum, s) => sum + c[s], 0);
-    return total === 0 || c.done < total;
-  })?.id;
-
-  const producerChip =
-    phase === 'published'
-      ? t('production.pipelineTab.handedOff', 'Đã bàn giao')
-      : phase === 'postProduction'
-        ? t('production.pipelineTab.waitProducer', 'Chờ Producer chốt')
-        : t('production.pipelineTab.waitReview', 'Chờ duyệt xong');
-
-  return (
-    <section
-      className='rounded-xl border border-stone-200/80 dark:border-stone-800 bg-white dark:bg-stone-900 p-4'
-      data-testid='editor-pipeline-tab'
-    >
-      <h3 className='mb-3 text-sm font-bold text-stone-900 dark:text-stone-100'>
-        {t(
-          'production.pipelineTab.title',
-          { pages: pageCount },
-          `Pipeline sản xuất · ${pageCount} trang · chỉ xem`,
+      <div
+        key={stage.id}
+        {...interactiveProps}
+        data-testid={`pipeline-stage-${stage.id}`}
+        className={cn(
+          cellBase,
+          cellFlex,
+          stageNavigation && 'cursor-pointer focus-ring',
+          stage.hasAccentBorder
+            ? cellAccent
+            : cn(cellIdle, stageNavigation && 'hover:border-stone-400 dark:hover:border-stone-600'),
         )}
-      </h3>
-      <div className='flex flex-wrap items-stretch gap-x-1 gap-y-2'>
-        {orderedStages.map((st, idx) => {
-          const counts = countsByStage.get(st.id) ?? emptyCounts();
-          const total = STATUS_ORDER.reduce((sum, s) => sum + counts[s], 0);
-          const isGate1 = st.id === gate1StageId;
-          const isParallel = parallelStageIds.includes(st.id);
-          const CardTag = onOpenReview ? 'button' : 'div';
-          return (
-            <div key={st.id} className='flex items-stretch gap-1'>
-              {idx > 0 &&
-                (isParallel ? (
-                  <span
-                    className='shrink-0 self-center text-sm font-bold text-blue-600 dark:text-blue-400'
-                    title={t(
-                      'production.pipelineTab.parallelArrowTitle',
-                      'Chữ làm song song với tranh',
-                    )}
-                  >
-                    ∥
-                  </span>
-                ) : (
-                  <ArrowRight
-                    className='h-3.5 w-3.5 shrink-0 self-center text-stone-400 dark:text-stone-500'
-                    aria-hidden='true'
-                  />
-                ))}
-              <CardTag
-                {...(onOpenReview ? { type: 'button' as const, onClick: onOpenReview } : {})}
-                className={cn(
-                  'w-32 shrink-0 space-y-1.5 rounded-lg border bg-white dark:bg-stone-900 p-2.5 text-left',
-                  onOpenReview && 'hover:bg-stone-50 dark:hover:bg-stone-800/60',
-                  st.id === currentStageId
-                    ? 'border-2 border-orange-500'
-                    : 'border-stone-200 dark:border-stone-800',
-                )}
-              >
-                <div
-                  title={st.name}
-                  className='truncate text-xs font-bold text-stone-900 dark:text-stone-100'
-                >
-                  {st.name}
-                </div>
-                {isParallel && (
-                  <div className='text-xs text-stone-500 dark:text-stone-400'>
-                    {t('production.pipelineTab.parallelSub', 'Song song · sau duyệt bố cục')}
-                  </div>
-                )}
-                <StackBar counts={counts} total={total} />
-                <div className='flex flex-wrap items-center gap-1 text-xs text-stone-600 dark:text-stone-400'>
-                  <span>
-                    {t(
-                      'production.pipelineTab.done',
-                      { done: counts.done, total },
-                      `${counts.done}/${total} xong`,
-                    )}
-                  </span>
-                  {counts.fix > 0 && (
-                    <span className={cn('rounded-full border px-1.5', taskStatusTokens.fix.chip)}>
-                      {t('production.pipelineTab.fix', { n: counts.fix }, `${counts.fix} sửa`)}
-                    </span>
-                  )}
-                  {counts.review > 0 && (
-                    <span
-                      className={cn('rounded-full border px-1.5', taskStatusTokens.review.chip)}
-                    >
-                      {t(
-                        'production.pipelineTab.waiting',
-                        { n: counts.review },
-                        `${counts.review} chờ`,
-                      )}
-                    </span>
-                  )}
-                </div>
-              </CardTag>
-              {isGate1 && idx < orderedStages.length - 1 && (
-                <>
-                  <ArrowRight
-                    className='h-3.5 w-3.5 shrink-0 self-center text-stone-400 dark:text-stone-500'
-                    aria-hidden='true'
-                  />
-                  <div className='w-32 shrink-0 space-y-1.5 rounded-lg border border-dashed border-emerald-400 dark:border-emerald-800 bg-emerald-50/40 dark:bg-emerald-950/20 p-2.5'>
-                    <div className='text-xs font-bold text-emerald-800 dark:text-emerald-300'>
-                      {t('production.pipelineTab.layoutGate', 'Editor duyệt bố cục')}
-                    </div>
-                    <div
-                      title={orderedStages[idx + 1].name}
-                      className='truncate text-xs text-stone-500 dark:text-stone-400'
-                    >
-                      {t(
-                        'production.pipelineTab.gateBefore',
-                        { stage: orderedStages[idx + 1].name },
-                        `Cổng trước ${orderedStages[idx + 1].name}`,
-                      )}
-                    </div>
-                    <StackBar counts={{ ...emptyCounts(), done: counts.done }} total={total} />
-                    {counts.review > 0 && (
-                      <span
-                        className={cn(
-                          'inline-block rounded-full border px-1.5 text-xs',
-                          taskStatusTokens.review.chip,
-                        )}
-                      >
-                        {t(
-                          'production.pipelineTab.waiting',
-                          { n: counts.review },
-                          `${counts.review} chờ`,
-                        )}
-                      </span>
-                    )}
-                  </div>
-                </>
-              )}
-            </div>
-          );
-        })}
-        <div className='flex items-stretch gap-1'>
-          <ArrowRight
-            className='h-3.5 w-3.5 shrink-0 self-center text-stone-400 dark:text-stone-500'
-            aria-hidden='true'
-          />
-          <div className='w-32 shrink-0 space-y-1.5 rounded-lg border border-dashed border-emerald-400 dark:border-emerald-800 bg-emerald-50/40 dark:bg-emerald-950/20 p-2.5'>
-            <div className='text-xs font-bold text-emerald-800 dark:text-emerald-300'>
-              {t('production.pipelineTab.finalGate', 'Editor duyệt trang cuối')}
-            </div>
-            <div className='text-xs text-stone-600 dark:text-stone-400'>
-              {t(
-                'production.pipelineTab.done',
-                { done: fullyApprovedPages, total: pageCount },
-                `${fullyApprovedPages}/${pageCount} xong`,
-              )}
-            </div>
-          </div>
-        </div>
-        <div className='flex items-stretch gap-1'>
-          <ArrowRight
-            className='h-3.5 w-3.5 shrink-0 self-center text-stone-400 dark:text-stone-500'
-            aria-hidden='true'
-          />
-          <div className='w-32 shrink-0 space-y-1.5 rounded-lg border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-800/50 p-2.5'>
-            <div className='text-xs font-bold text-stone-900 dark:text-stone-100'>
-              {t('production.pipelineTab.producerSignOff', 'Producer chốt')}
-            </div>
-            <span className='inline-block rounded-full border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 px-1.5 text-xs text-stone-600 dark:text-stone-300'>
-              {producerChip}
+      >
+        <span className='font-bold text-xs text-stone-900 dark:text-stone-100 truncate'>
+          {stage.name}
+        </span>
+        {parallelStageIds.includes(stage.id) && (
+          <span className='text-xs text-stone-500 dark:text-stone-400 truncate'>
+            {t('production.pipelineTab.parallelSub')}
+          </span>
+        )}
+        <StageMiniBar stages={{ done, review, doing, fix, todo }} />
+        <div className='flex flex-wrap items-center gap-1 text-xs text-stone-600 dark:text-stone-300'>
+          <span className='mr-auto whitespace-nowrap'>
+            <strong className='font-semibold text-stone-900 dark:text-stone-100 tabular-nums'>
+              {done}/{total}
+            </strong>{' '}
+            {t('production.pipelineTab.doneLabel')}
+          </span>
+          {fix > 0 && (
+            <span className={cn(countChip, toneTokens.bad.chip)}>
+              {fix} {t('production.pipelineTab.fixLabel')}
             </span>
-          </div>
+          )}
+          {review > 0 && (
+            <span className={cn(countChip, toneTokens.warn.chip)}>
+              {review} {t('production.pipelineTab.reviewLabel')}
+            </span>
+          )}
         </div>
       </div>
-      <StageLegend className='mt-3' />
-    </section>
+    );
+  };
+
+  const arrow = (
+    <ChevronRight
+      className='size-3.5 shrink-0 self-center text-stone-400 dark:text-stone-600'
+      aria-hidden='true'
+    />
+  );
+
+  const renderBody = () => {
+    if (isErrorGrid) {
+      return (
+        <InlineRetry
+          message={t('production.pipelineTab.gridError')}
+          onRetry={() => void refetchGrid()}
+        />
+      );
+    }
+    if (!taskGrid?.stages?.length && isErrorStages) {
+      return (
+        <InlineRetry
+          message={t('production.pipelineTab.stagesError')}
+          onRetry={() => void refetchStages()}
+        />
+      );
+    }
+    if (isPendingGrid || (!taskGrid?.stages?.length && isPendingStages)) {
+      return (
+        <div className='flex gap-2' aria-busy='true'>
+          {[0, 1, 2, 3].map((i) => (
+            <Skeleton key={i} className='h-[76px] flex-1' />
+          ))}
+        </div>
+      );
+    }
+
+    if (summary.allStages.length === 0) {
+      return (
+        <p className='py-6 text-center text-xs text-stone-500 dark:text-stone-400'>
+          {t('production.pipelineTab.noStages')}
+        </p>
+      );
+    }
+
+    const gate = summary.layoutGate;
+    const nextStageName = summary.remainingStages[0]?.name;
+    const gateLabel = [
+      t('production.pipelineTab.layoutGate'),
+      nextStageName ? t('production.pipelineTab.gateBefore', { stage: nextStageName }) : '',
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    const finalReview = summary.finalReview;
+    const signOff = summary.producerSignOff;
+
+    return (
+      <div className='flex items-stretch gap-1.5 pt-1 max-xl:overflow-x-auto max-xl:pb-2'>
+        {summary.stage1 && renderStageCell(summary.stage1)}
+
+        {gate && (
+          <>
+            {arrow}
+            <div
+              role='img'
+              aria-label={`${gateLabel}: ${gate.approvedCount}/${gate.total}`}
+              title={gateLabel}
+              data-testid='pipeline-layout-gate'
+              className={cn(
+                cellBase,
+                'w-[76px] shrink-0 items-center text-center border-dashed',
+                gate.hasAccentBorder
+                  ? cellAccent
+                  : 'border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900',
+              )}
+            >
+              <ShieldCheck
+                className={cn(
+                  'size-4',
+                  gate.waitingReviewCount > 0 ? toneTokens.warn.text : toneTokens.ok.text,
+                )}
+                aria-hidden='true'
+              />
+              <strong className='text-xs font-semibold text-stone-900 dark:text-stone-100 tabular-nums'>
+                {gate.approvedCount}/{gate.total}
+              </strong>
+              {gate.waitingReviewCount > 0 && (
+                <span className={cn(countChip, toneTokens.warn.chip)}>
+                  {gate.waitingReviewCount} {t('production.pipelineTab.reviewLabel')}
+                </span>
+              )}
+            </div>
+          </>
+        )}
+
+        {summary.remainingStages.map((st) => (
+          <React.Fragment key={st.id}>
+            {parallelStageIds.includes(st.id) ? (
+              <span
+                className='shrink-0 self-center text-sm font-bold text-blue-600 dark:text-blue-400'
+                title={t('production.pipelineTab.parallelArrowTitle')}
+              >
+                ∥
+              </span>
+            ) : (
+              arrow
+            )}
+            {renderStageCell(st)}
+          </React.Fragment>
+        ))}
+
+        {arrow}
+        <div
+          data-testid='pipeline-final-review'
+          className={cn(cellBase, cellFlex, finalReview.hasAccentBorder ? cellAccent : cellIdle)}
+        >
+          <span
+            className='font-bold text-xs text-stone-900 dark:text-stone-100 truncate'
+            title={t('production.pipelineTab.finalReviewSub')}
+          >
+            {t('production.pipelineTab.finalGate')}
+          </span>
+          <StageMiniBar
+            stages={{
+              done: finalReview.approvedCount,
+              todo: Math.max(0, finalReview.total - finalReview.approvedCount),
+            }}
+          />
+          <span className='text-xs text-stone-600 dark:text-stone-300 whitespace-nowrap'>
+            <strong className='font-semibold text-stone-900 dark:text-stone-100 tabular-nums'>
+              {finalReview.approvedCount}/{finalReview.total}
+            </strong>{' '}
+            {t('production.pipelineTab.approvedLabel')}
+          </span>
+        </div>
+
+        {arrow}
+        <div
+          data-testid='pipeline-signoff'
+          className={cn(cellBase, cellFlex, signOff.hasAccentBorder ? cellAccent : cellIdle)}
+        >
+          <span
+            className='font-bold text-xs text-stone-900 dark:text-stone-100 truncate'
+            title={t('production.pipelineTab.producerSignOffSub')}
+          >
+            {t('production.pipelineTab.producerSignOff')}
+          </span>
+          {signOff.state === 'handed_off' ? (
+            <span
+              className={cn(
+                'self-start px-2 py-0.5 rounded-full text-xs font-medium border',
+                toneTokens.ok.chip,
+              )}
+            >
+              {t('production.pipelineTab.handedOff')}
+            </span>
+          ) : readOnly && signOff.state !== 'not_ready' ? (
+            <span className='text-xs text-stone-500 dark:text-stone-400'>
+              {signOff.state === 'signed_off'
+                ? t('production.pipelineTab.waitHandOff')
+                : t('production.pipelineTab.waitProducer')}
+            </span>
+          ) : signOff.state === 'signed_off' || signOff.state === 'pending_signoff' ? (
+            <button
+              type='button'
+              onClick={() => onNavigateTab('postproduction')}
+              className='self-start px-3 py-1 rounded-lg bg-orange-600 hover:bg-orange-700 text-white font-semibold text-xs cursor-pointer shadow-sm transition-colors focus-ring'
+            >
+              {signOff.state === 'signed_off'
+                ? t('production.pipelineTab.handOffBtn')
+                : t('production.pipelineTab.signOffBtn')}
+            </button>
+          ) : (
+            <span className='text-xs text-stone-500 dark:text-stone-400'>
+              {t('production.pipelineTab.waitingReviewComplete')}
+            </span>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div className='space-y-4'>
+      <Panel
+        title={t('production.pipelineTab.panelTitle')}
+        note={
+          isPendingGrid ? undefined : t('production.pipelineTab.panelNote', { count: totalPages })
+        }
+      >
+        {renderBody()}
+        <StageLegend className='mt-3 pt-3' />
+      </Panel>
+    </div>
   );
 };

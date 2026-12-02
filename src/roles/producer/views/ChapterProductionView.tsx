@@ -23,12 +23,12 @@ import {
 } from '../lib/chapterProduction';
 import { isChapterArchived, normalizeOverviewChapters } from '../lib/seriesOverview';
 import { CreateChapterModal } from '../modals/CreateChapterModal';
-import { ChapterPicker } from '../components/series/ChapterPicker';
-import { InlineRetry } from '../components/series/InlineRetry';
+import { ChapterPicker } from '@/shared/features/production/ChapterPicker';
+import { InlineRetry } from '@/shared/features/needs-you/InlineRetry';
 import { ProductionStageStepper } from './chapter-production/ProductionStageStepper';
 import { PreProductionTab } from './chapter-production/PreProductionTab';
 import { ScriptTab } from './chapter-production/ScriptTab';
-import { PipelineTab } from './chapter-production/PipelineTab';
+import { PipelineTab } from '@/shared/features/production/PipelineTab';
 import { GridTab } from './chapter-production/GridTab';
 import { ReadTab } from './chapter-production/ReadTab';
 import { ChapterHistoryDrawer } from './chapter-production/ChapterHistoryDrawer';

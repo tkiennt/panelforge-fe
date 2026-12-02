@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { PipelineTab } from './PipelineTab';
 import { assignmentService } from '@/services/assignment.service';
 import { pipelineService } from '@/services/pipeline.service';
-import type { ProducerChapterInfo } from '../../lib/chapterProduction';
+import type { ProducerChapterInfo } from '@/roles/producer/lib/chapterProduction';
 
 vi.mock('@/services/assignment.service', () => ({
   assignmentService: {
