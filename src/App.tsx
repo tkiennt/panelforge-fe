@@ -235,6 +235,8 @@ function AppContent() {
   const [activeWorkspace, setActiveWorkspace] = useState<WorkspaceDto | null>(() =>
     readCachedWorkspace(),
   );
+  const activeWorkspaceRef = useRef(activeWorkspace);
+  activeWorkspaceRef.current = activeWorkspace;
 
   useEffect(() => {
     const handleWorkspaceUpdated = (e: Event) => {
@@ -566,7 +568,25 @@ function AppContent() {
   }, [location.pathname, currentUserInfo?.id, currentRole]);
 
   useEffect(() => {
-    if (!seriesIdInPath || currentRole === 'ADMINISTRATOR') return;
+    if (currentRole === 'ADMINISTRATOR') return;
+    if (!seriesIdInPath) {
+      // Rời series về trang studio: bỏ vai series, trả lại vai studio đã kiểm với Backend.
+      // Thành viên thường không có vai studio (null), giống trạng thái khi tải lại trang studio.
+      if (!seriesRoleAppliedForRef.current) return;
+      seriesRoleAppliedForRef.current = null;
+      const ws = activeWorkspaceRef.current;
+      if (!ws || ws.id !== workspaceIdInPath) return;
+      const studioRole = normalizeWorkspaceRole(ws.currentUserRole);
+      setCurrentWorkspaceRole(studioRole);
+      setActiveProjectRoles(studioRole ? [studioRole] : []);
+      try {
+        if (studioRole) localStorage.setItem('workspaceRole', studioRole);
+        else localStorage.removeItem('workspaceRole');
+      } catch {
+        /* ignore */
+      }
+      return;
+    }
     let cancelled = false;
     seriesRoleAppliedForRef.current = null;
     seriesService
@@ -592,6 +612,8 @@ function AppContent() {
     return () => {
       cancelled = true;
     };
+    // workspaceIdInPath chỉ đọc khi rời series; đổi studio thì effect kiểm studio ở trên lo.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seriesIdInPath, currentRole]);
 
   const [cards, setCards] = useState<KanbanCard[]>([]);
