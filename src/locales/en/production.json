@@ -1,4 +1,52 @@
 {
+  "producerTranslation": {
+    "settings": {
+      "title": "Translation settings",
+      "loading": "Loading translation settings",
+      "loadError": "Could not load translation settings",
+      "reload": "Reload settings",
+      "strategy": "Strategy",
+      "strategies": {
+        "Manual": "Manual translation",
+        "Machine": "Quick translation",
+        "Ai": "AI refinement"
+      },
+      "primary": "Primary provider",
+      "choose": "Select provider",
+      "autoFallback": "Automatically use the fallback provider",
+      "fallback": "Fallback provider",
+      "context": "Use Bible context",
+      "balloonFit": "Prefer fitting the balloon",
+      "advanced": "Advanced",
+      "timeout": "Timeout (seconds)",
+      "retries": "Retries",
+      "conflict": "Settings changed on the server. Reload before saving.",
+      "saveError": "Could not save translation settings",
+      "saved": "Translation settings saved",
+      "probeError": "The provider could not translate the sample",
+      "probeOk": "Sample translated · {ms} ms",
+      "save": "Save translation settings",
+      "probe": "Test provider"
+    },
+    "quota": {
+      "title": "Studio translation quota",
+      "TranslationCharacters": "Characters",
+      "TranslationTokens": "Tokens",
+      "notGranted": "Not granted",
+      "unlimited": "Unlimited",
+      "balance": "{remaining} remaining of {limit}",
+      "usage": "{used} used · {held} reserved",
+      "resets": "Resets {date}"
+    },
+    "progress": "{approved}/{pages} pages approved · {percent}%",
+    "pageStates": {
+      "NotStarted": "Not started",
+      "InProgress": "Translating",
+      "Submitted": "Awaiting review",
+      "Approved": "Approved",
+      "ReworkRequired": "Needs changes"
+    }
+  },
   "chapterShort": "Ch.",
   "retry": "Retry",
   "loading": "Loading...",
