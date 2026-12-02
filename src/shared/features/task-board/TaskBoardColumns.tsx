@@ -1,5 +1,5 @@
 import React from 'react';
-import { ChevronDown, ChevronRight } from 'lucide-react';
+import { ChevronDown, ChevronRight, UserPlus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { CountChip, Skeleton } from '@/shared/ui';
 import { taskStatusTokens, type TaskStatus } from '@/shared/ui/dashboard/statusTokens';
@@ -11,6 +11,7 @@ import {
   type BoardColumnId,
   type BoardLane,
   type BoardTask,
+  unassignedGridTasks,
 } from './taskBoardModel';
 import { useBoardFormat } from './useBoardFormat';
 
@@ -24,6 +25,8 @@ export interface TaskBoardColumnsProps {
   now: number;
   showSeries: boolean;
   onOpen: (task: BoardTask, opener: HTMLElement) => void;
+  /** Có thì cột công đoạn có ô chưa giao hiện nút giao cả cột (bảng nhúng trong tab Phân công). */
+  onAssignColumn?: (column: BoardColumnId, tasks: BoardTask[]) => void;
 }
 
 const gridClass = (columnCount: number) =>
@@ -88,6 +91,7 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
   now,
   showSeries,
   onOpen,
+  onAssignColumn,
 }) => {
   const { t } = useBoardFormat();
 
@@ -129,6 +133,11 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
           {columns.map((column) => {
             const cells = byColumn(tasks, column);
             const overdue = cells.filter((task) => task.isOverdue).length;
+            const unassigned =
+              onAssignColumn && column !== 'review' && column !== 'translate'
+                ? unassignedGridTasks(cells)
+                : [];
+            const columnName = t(`taskBoard.columns.${column}`);
             return (
               <div
                 key={column}
@@ -141,12 +150,28 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
                     aria-hidden='true'
                   />
                   <h3 className='truncate text-sm font-bold text-stone-900 dark:text-stone-100'>
-                    {t(`taskBoard.columns.${column}`)}
+                    {columnName}
                   </h3>
                   {isLoading ? (
                     <Skeleton className='h-4 w-6' />
                   ) : (
                     <CountChip data-testid={`task-board-count-${column}`}>{cells.length}</CountChip>
+                  )}
+                  {!isLoading && unassigned.length > 0 && (
+                    <button
+                      type='button'
+                      onClick={() => onAssignColumn?.(column, unassigned)}
+                      aria-label={t('taskBoard.assignColumnAria', { stage: columnName })}
+                      title={t('taskBoard.assignColumnTitle', {
+                        stage: columnName,
+                        count: unassigned.length,
+                      })}
+                      data-testid={`task-board-assign-${column}`}
+                      className='ml-auto inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-semibold text-orange-700 hover:bg-orange-50 focus-visible:outline-2 focus-visible:outline-orange-500 dark:text-orange-300 dark:hover:bg-orange-950/40'
+                    >
+                      <UserPlus className='size-3.5' aria-hidden='true' />
+                      {unassigned.length}
+                    </button>
                   )}
                 </div>
                 {!isLoading && overdue > 0 && (

@@ -2,7 +2,9 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { Columns3, Inbox, List, SearchX } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Alert, Button, EmptyState, PageHeader } from '@/shared/ui';
+import { Alert, Button, EmptyState, Modal, PageHeader } from '@/shared/ui';
+import { formatPageRanges } from '@/shared/lib/taskGridSelection';
+import { TaskAssignForm } from './TaskAssignForm';
 import { AvatarInitials } from '@/shared/ui/dashboard/AvatarInitials';
 import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
 import { TaskBoardColumns } from './TaskBoardColumns';
@@ -21,6 +23,7 @@ import {
   readBoardParams,
   sortByDue,
   uniqueOptions,
+  type BoardColumnId,
   type BoardGroup,
   type BoardLane,
   type BoardScope,
@@ -30,6 +33,11 @@ import {
 } from './taskBoardModel';
 import { useBoardFormat } from './useBoardFormat';
 import { useTaskBoardData } from './useTaskBoardData';
+import {
+  mergeChapterTasks,
+  useChapterBoardTasks,
+  type LockedChapter,
+} from './useChapterBoardTasks';
 
 export interface TaskBoardProps {
   scope: BoardScope;
@@ -38,8 +46,9 @@ export interface TaskBoardProps {
   /**
    * Nhúng trong tab Phân công của một chương: khoá theo chương này, bỏ tiêu đề trang, ẩn lọc
    * chương/công đoạn. Tham số `chapter`, `stage` trên URL thuộc màn chương nên bảng không đọc.
+   * Bảng nhúng lấy đủ ô của chương từ lưới công đoạn (cả việc chưa giao) và cho giao việc.
    */
-  lockedChapterId?: string;
+  lockedChapter?: LockedChapter;
 }
 
 /** Bảng nhúng dùng tiêu đề mục gọn thay cho tiêu đề trang. */
@@ -59,15 +68,20 @@ const BoardHeader: React.FC<React.ComponentProps<typeof PageHeader> & { embedded
 
 const FILTER_KEYS = ['series', 'chapter', 'stage', 'assignee', 'flags', 'q'] as const;
 
-export const TaskBoard: React.FC<TaskBoardProps> = ({ scope, viewerRole, lockedChapterId }) => {
+export const TaskBoard: React.FC<TaskBoardProps> = ({ scope, viewerRole, lockedChapter }) => {
   const { workspaceId = '', seriesId } = useParams<{ workspaceId: string; seriesId: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const { t } = useBoardFormat();
   const [now] = useState(() => Date.now());
   const [collapsedLanes, setCollapsedLanes] = useState<ReadonlySet<string>>(() => new Set());
   const [openTask, setOpenTask] = useState<{ key: string; opener: HTMLElement } | null>(null);
+  const [assignColumn, setAssignColumn] = useState<{
+    column: BoardColumnId;
+    tasks: BoardTask[];
+  } | null>(null);
 
   const lockedSeriesId = scope === 'series' ? seriesId : undefined;
+  const lockedChapterId = lockedChapter?.id;
   const embedded = Boolean(lockedChapterId);
   const params = useMemo(
     () => readBoardParams(searchParams, scope, lockedSeriesId),
@@ -82,7 +96,29 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ scope, viewerRole, lockedC
         : params.filters,
     [params.filters, lockedChapterId],
   );
-  const data = useTaskBoardData(workspaceId, scope, lockedSeriesId);
+  const seriesData = useTaskBoardData(workspaceId, scope, lockedSeriesId);
+  const chapterData = useChapterBoardTasks(workspaceId, lockedChapter, seriesData.series[0], now);
+  const data = useMemo(() => {
+    if (!lockedChapterId) return seriesData;
+    return {
+      ...seriesData,
+      tasks: chapterData.tasks
+        ? mergeChapterTasks(seriesData.tasks, chapterData.tasks, lockedChapterId)
+        : [],
+      isLoading: seriesData.isLoading || chapterData.isLoading,
+      seriesErrors:
+        chapterData.error && seriesData.series[0]
+          ? [
+              ...seriesData.seriesErrors,
+              {
+                series: seriesData.series[0],
+                message: chapterData.error.message,
+                retry: () => void chapterData.refetch(),
+              },
+            ]
+          : seriesData.seriesErrors,
+    };
+  }, [seriesData, chapterData, lockedChapterId]);
   const isEditor = String(viewerRole ?? '').toUpperCase() === 'EDITOR';
   const showSeries = scope === 'studio';
 
@@ -433,6 +469,11 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ scope, viewerRole, lockedC
               now={now}
               showSeries={showSeries}
               onOpen={openDrawer}
+              onAssignColumn={
+                embedded && !isEditor && chapterData.grid
+                  ? (column, tasks) => setAssignColumn({ column, tasks })
+                  : undefined
+              }
             />
           )}
         </>
@@ -444,8 +485,30 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ scope, viewerRole, lockedC
         now={now}
         isEditor={isEditor}
         showSeries={showSeries}
+        grid={embedded && !isEditor ? chapterData.grid : null}
         onClose={closeDrawer}
       />
+      {assignColumn && chapterData.grid && (
+        <Modal
+          isOpen
+          size='sm'
+          title={`${t('taskBoard.assignColumn')} · ${t(`taskBoard.columns.${assignColumn.column}`)}`}
+          description={formatPageRanges(
+            assignColumn.tasks.map((task) => task.pageNumber ?? Number.NaN),
+          )}
+          closeLabel={t('taskBoard.drawer.close')}
+          onClose={() => setAssignColumn(null)}
+          data-testid='task-board-assign-modal'
+        >
+          <TaskAssignForm
+            workspaceId={workspaceId}
+            seriesId={assignColumn.tasks[0].seriesId}
+            grid={chapterData.grid}
+            tasks={assignColumn.tasks.flatMap((task) => (task.gridTask ? [task.gridTask] : []))}
+            onAssigned={() => setAssignColumn(null)}
+          />
+        </Modal>
+      )}
     </div>
   );
 };

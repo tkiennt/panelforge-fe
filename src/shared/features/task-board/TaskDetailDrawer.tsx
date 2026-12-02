@@ -5,7 +5,9 @@ import { buildChapterProductionUrl } from '@/app/routePaths';
 import { Alert, Badge, Button, Drawer } from '@/shared/ui';
 import { AvatarInitials } from '@/shared/ui/dashboard/AvatarInitials';
 import { DueChip } from './TaskCard';
+import type { TaskGridDto } from '@/types/pipeline';
 import type { BoardTask } from './taskBoardModel';
+import { TaskAssignForm } from './TaskAssignForm';
 import { StageBadge } from './StageBadge';
 import { STATUS_TONES, useBoardFormat } from './useBoardFormat';
 
@@ -15,6 +17,8 @@ export interface TaskDetailDrawerProps {
   now: number;
   isEditor: boolean;
   showSeries: boolean;
+  /** Lưới của chương khi bảng nhúng trong tab Phân công: drawer giao việc tại chỗ. */
+  grid?: TaskGridDto | null;
   onClose: () => void;
 }
 
@@ -38,6 +42,7 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
   now,
   isEditor,
   showSeries,
+  grid,
   onClose,
 }) => {
   const navigate = useNavigate();
@@ -66,7 +71,9 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
         pageId: task.pageId ?? undefined,
       })
     : null;
-  const canAssign = !isEditor && task.status === 'Unassigned';
+  const assignInPlace = !isEditor && Boolean(grid && task.gridTask) && task.status !== 'Approved';
+  const canAssign = !isEditor && !grid && task.status === 'Unassigned';
+  const showGridLink = isTranslation || !grid;
 
   const milestones = [
     { key: 'readyAt', value: task.readyAt },
@@ -87,36 +94,40 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
       onClose={onClose}
       data-testid='task-board-drawer'
       footer={
-        <div className='flex flex-wrap justify-end gap-2'>
-          <Button
-            variant={reviewUrl || canAssign ? 'secondary' : 'primary'}
-            leadingIcon={<Grid3x3 className='size-4' />}
-            onClick={() => go(gridUrl)}
-          >
-            {isTranslation
-              ? t('taskBoard.drawer.openTranslations')
-              : t('taskBoard.drawer.openGrid')}
-          </Button>
-          {canAssign && (
-            <Button
-              variant='primary'
-              leadingIcon={<UserPlus className='size-4' />}
-              onClick={() => go(gridUrl)}
-            >
-              {t('taskBoard.drawer.assign')}
-            </Button>
-          )}
-          {reviewUrl && (
-            <Button
-              variant='primary'
-              leadingIcon={<ClipboardCheck className='size-4' />}
-              trailingIcon={<ExternalLink className='size-3.5' />}
-              onClick={() => go(reviewUrl)}
-            >
-              {t('taskBoard.drawer.openReview')}
-            </Button>
-          )}
-        </div>
+        (showGridLink || canAssign || reviewUrl) && (
+          <div className='flex flex-wrap justify-end gap-2'>
+            {showGridLink && (
+              <Button
+                variant={reviewUrl || canAssign ? 'secondary' : 'primary'}
+                leadingIcon={<Grid3x3 className='size-4' />}
+                onClick={() => go(gridUrl)}
+              >
+                {isTranslation
+                  ? t('taskBoard.drawer.openTranslations')
+                  : t('taskBoard.drawer.openGrid')}
+              </Button>
+            )}
+            {canAssign && (
+              <Button
+                variant='primary'
+                leadingIcon={<UserPlus className='size-4' />}
+                onClick={() => go(gridUrl)}
+              >
+                {t('taskBoard.drawer.assign')}
+              </Button>
+            )}
+            {reviewUrl && (
+              <Button
+                variant='primary'
+                leadingIcon={<ClipboardCheck className='size-4' />}
+                trailingIcon={<ExternalLink className='size-3.5' />}
+                onClick={() => go(reviewUrl)}
+              >
+                {t('taskBoard.drawer.openReview')}
+              </Button>
+            )}
+          </div>
+        )
       }
     >
       <div className='flex flex-col gap-4'>
@@ -183,6 +194,21 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
             <Row label={t('taskBoard.drawer.awaiting')}>{task.awaitingStageName}</Row>
           )}
         </dl>
+        {assignInPlace && grid && task.gridTask && (
+          <section className='rounded-xl border border-stone-200/80 p-3 dark:border-stone-700'>
+            <h3 className='mb-2 text-xs font-semibold uppercase tracking-wide text-sienna'>
+              {t('taskBoard.drawer.assignTitle')}
+            </h3>
+            <TaskAssignForm
+              key={task.taskId}
+              workspaceId={workspaceId}
+              seriesId={task.seriesId}
+              grid={grid}
+              tasks={[task.gridTask]}
+              onAssigned={onClose}
+            />
+          </section>
+        )}
         {milestones.length > 0 && (
           <section>
             <h3 className='mb-2 text-xs font-semibold uppercase tracking-wide text-sienna'>

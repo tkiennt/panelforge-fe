@@ -1,5 +1,5 @@
 import { stageKindOf } from '@/shared/features/pipeline-board/productionBoard.utils';
-import type { SeriesActiveTaskDto } from '@/types/pipeline';
+import type { SeriesActiveTaskDto, StageTaskDto } from '@/types/pipeline';
 
 export type BoardScope = 'studio' | 'series';
 /** Cột bảng việc theo công đoạn; việc đã nộp/đang duyệt dồn vào cột Kiểm duyệt. */
@@ -44,6 +44,8 @@ export interface BoardTask extends SeriesActiveTaskDto {
   columnId: BoardColumnId;
   /** Việc dịch một trang của ấn bản ngôn ngữ (không có trong lưới công đoạn). */
   languageCode?: string;
+  /** Ô gốc trong lưới công đoạn của chương; có khi bảng nhúng trong tab Phân công, dùng để giao việc. */
+  gridTask?: StageTaskDto;
 }
 
 export interface BoardFilters {
@@ -72,6 +74,11 @@ export function columnOf(task: {
   if (task.languageCode) return 'translate';
   const kind = stageKindOf(task.stageName);
   return kind === 'script' || kind === 'other' ? 'other' : kind;
+}
+
+/** Ô chưa giao của lưới công đoạn trong một cột, nhóm được để giao cả công đoạn. */
+export function unassignedGridTasks(cells: BoardTask[]): BoardTask[] {
+  return cells.filter((task) => task.status === 'Unassigned' && task.gridTask);
 }
 
 export function readBoardParams(

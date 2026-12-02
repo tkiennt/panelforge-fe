@@ -1830,6 +1830,9 @@
     }
   },
   "taskBoard": {
+    "assignColumn": "Giao cả công đoạn",
+    "assignColumnAria": "Giao cả công đoạn {stage}",
+    "assignColumnTitle": "Giao {stage} · {count} trang chưa giao",
     "title": "Bảng việc",
     "scopeNote": "Chỉ gồm các chương đang sản xuất.",
     "chapterNote": "Việc đang làm của chương này",
@@ -1914,6 +1917,7 @@
       "cr": "Yêu cầu sửa"
     },
     "drawer": {
+      "assignTitle": "Giao việc",
       "close": "Đóng",
       "series": "Series",
       "chapter": "Chương",
