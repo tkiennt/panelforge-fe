@@ -7,7 +7,7 @@ import { PageHeader } from '@/shared/ui/Surface';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { Panel } from '@/shared/ui/dashboard/Panel';
 import { PhasePill } from '@/shared/ui/dashboard/PhasePill';
-import { PhaseBar } from '@/shared/ui/dashboard/PhaseBar';
+import { Skeleton } from '@/shared/ui/Skeleton';
 import { SegTabs, type SegTabItem } from '@/shared/ui/dashboard/SegTabs';
 import { formatDate } from '@/shared/ui/dashboard/format';
 import { chapterService, type ChapterDto } from '@/services/chapter.service';
@@ -22,6 +22,8 @@ import {
   type ProducerChapterInfo,
 } from '../lib/chapterProduction';
 import { CreateChapterModal } from '../modals/CreateChapterModal';
+import { ChapterPicker } from '../components/series/ChapterPicker';
+import { InlineRetry } from '../components/series/InlineRetry';
 import { ProductionStageStepper } from './chapter-production/ProductionStageStepper';
 import { PreProductionTab } from './chapter-production/PreProductionTab';
 import { ScriptTab } from './chapter-production/ScriptTab';
@@ -63,12 +65,14 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
   const [provenanceOpen, setProvenanceOpen] = useState(false);
   const [historyDrawerOpen, setHistoryDrawerOpen] = useState(false);
   const [historyDrawerPage, setHistoryDrawerPage] = useState<number | null>(null);
+  const [renderTime] = useState(() => Date.now());
 
   // Queries
   const {
     data: chaptersData,
     refetch: refetchChapters,
     isLoading: isLoadingChapters,
+    isError: isErrorChapters,
   } = useQuery({
     queryKey: ['series', seriesId, 'chapters'],
     queryFn: () => chapterService.getChaptersBySeries(seriesId, 1, 100),
@@ -298,8 +302,8 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
         .map((s) => s.name)
         .join(' → ');
     }
-    return 'Phác thảo → Đi nét → Tô màu → Chữ';
-  }, [pipelineStages]);
+    return t('production.chapterProduction.stagesFallback');
+  }, [pipelineStages, t]);
 
   const seriesTitle =
     seriesDetail?.title || t('production.chapterProduction.defaultSeriesTitle', 'Series');
@@ -311,7 +315,7 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
   }, [rawChapters]);
 
   // Empty state when series has no chapters
-  if (!isLoadingChapters && rawChapters.length === 0) {
+  if (!isLoadingChapters && !isErrorChapters && rawChapters.length === 0) {
     return (
       <div className='p-6 max-w-7xl mx-auto space-y-6'>
         <PageHeader
@@ -390,106 +394,27 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
         }
       />
 
-      {/* 2. Chapter Cards Row */}
-      <div
-        role='radiogroup'
-        aria-label={t('production.chapterProduction.chooseChapterAria', 'Chọn chương')}
-        className='grid grid-cols-[repeat(auto-fill,minmax(210px,1fr))] gap-2.5 mb-3.5'
-      >
-        {/* Unpublished chapter cards */}
-        {unpublishedChapters.map((item) => {
-          const isSelected = selectedChapter?.chapter.id === item.chapter.id;
-          return (
-            <div
-              key={item.chapter.id}
-              role='radio'
-              aria-checked={isSelected}
-              tabIndex={isSelected ? 0 : -1}
-              onClick={() => handleSelectCard(item.chapter.id)}
-              onKeyDown={(e) => {
-                if (e.key === ' ' || e.key === 'Enter') {
-                  e.preventDefault();
-                  handleSelectCard(item.chapter.id);
-                }
-              }}
-              className={`rounded-[10px] p-[10px_12px] border transition-colors cursor-pointer select-none text-left flex flex-col justify-between ${
-                isSelected
-                  ? 'border-[var(--studio-accent)] bg-orange-50/50 dark:bg-orange-950/20 ring-1 ring-[var(--studio-accent)]'
-                  : 'bg-white dark:bg-stone-900 border-stone-200 dark:border-stone-800 hover:border-stone-400 dark:hover:border-stone-600'
-              }`}
-            >
-              {/* Row 1: Title & PhasePill */}
-              <div className='flex items-center justify-between gap-1.5 mb-1'>
-                <span className='text-[13px] font-semibold text-stone-900 dark:text-stone-100 truncate min-w-0'>
-                  Ch.{item.chapter.chapterNumber} ·{' '}
-                  {item.chapter.title || t('production.chapterProduction.untitled', 'Chưa đặt tên')}
-                </span>
-                <PhasePill phase={item.phase} variant='short' />
-              </div>
-
-              {/* Row 2: PhaseBar */}
-              <div className='my-2'>
-                <PhaseBar phases={item.prog} />
-              </div>
-
-              {/* Row 3: Page count & Date */}
-              <div className='flex items-center justify-between text-xs text-stone-500 dark:text-stone-400'>
-                <span>
-                  {item.pageCount} {t('production.chapterProduction.pagesCount', 'trang')}
-                </span>
-                <span>
-                  {item.targetReleaseDate
-                    ? `${t('production.chapterProduction.dueDateShort', 'Hạn')} ${formatDate(item.targetReleaseDate)}`
-                    : '—'}
-                </span>
-              </div>
-            </div>
-          );
-        })}
-
-        {/* Published card with select */}
-        {publishedChapters.length > 0 && (
-          <div
-            className={`rounded-[10px] p-[10px_12px] border transition-colors flex flex-col justify-between ${
-              selectedChapter?.phase === 'published'
-                ? 'border-[var(--studio-accent)] bg-orange-50/50 dark:bg-orange-950/20 ring-1 ring-[var(--studio-accent)]'
-                : 'bg-white dark:bg-stone-900 border-stone-200 dark:border-stone-800'
-            }`}
-          >
-            <div className='flex items-center justify-between mb-2'>
-              <span className='font-semibold text-xs text-stone-900 dark:text-stone-100'>
-                {t('production.chapterProduction.publishedCardTitle', 'Đã phát hành')}
-              </span>
-              <span className='px-1.5 py-0.5 rounded text-xs font-medium bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-300'>
-                {publishedChapters.length}
-              </span>
-            </div>
-
-            <div>
-              <select
-                aria-label={t(
-                  'production.chapterProduction.selectPublishedAria',
-                  'Chọn chương đã phát hành',
-                )}
-                value={selectedChapter?.phase === 'published' ? selectedChapter.chapter.id : ''}
-                onChange={(e) => handleSelectPublished(e.target.value)}
-                className='w-full px-2 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 text-xs focus:outline-none focus:ring-1 focus:ring-orange-500 cursor-pointer'
-              >
-                <option value='' disabled>
-                  {t('production.chapterProduction.selectPublishedPlaceholder', 'Chọn chương…')}
-                </option>
-                {publishedChapters.map((pub) => (
-                  <option key={pub.chapter.id} value={pub.chapter.id}>
-                    Ch.{pub.chapter.chapterNumber} ·{' '}
-                    {pub.chapter.title ||
-                      t('production.chapterProduction.untitled', 'Chưa đặt tên')}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-        )}
-      </div>
+      {isErrorChapters ? (
+        <InlineRetry
+          message={t('production.chapterProduction.loadChaptersFailed')}
+          onRetry={() => void refetchChapters()}
+        />
+      ) : isLoadingChapters ? (
+        <div className='flex flex-wrap gap-2' aria-busy='true'>
+          <Skeleton className='h-8 w-56 rounded-full' />
+          <Skeleton className='h-8 w-56 rounded-full' />
+          <Skeleton className='h-8 w-40 rounded-full' />
+        </div>
+      ) : (
+        <ChapterPicker
+          inProgress={unpublishedChapters}
+          published={publishedChapters}
+          selectedId={selectedChapter?.chapter.id}
+          now={renderTime}
+          onSelectInProgress={handleSelectCard}
+          onSelectPublished={handleSelectPublished}
+        />
+      )}
 
       {/* 3. Chapter Panel */}
       {selectedChapter && (
