@@ -25,17 +25,17 @@ import { resolveApprovalGateStages } from '@/roles/editor/views/scroll-review/sc
 import { buildScriptReviewUrl, buildTaskReviewUrl } from '@/app/routePaths';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import { ChapterCardList } from './ChapterCardList';
 import { ScriptTab } from './ScriptTab';
-import { PipelineTab } from './PipelineTab';
 import { ChapterReviewTab } from './ChapterReviewTab';
 import { TranslationsTab } from './TranslationsTab';
 import { ChapterHistoryDrawer } from './ChapterHistoryDrawer';
 import { PageNotesSection } from './PageNotesSection';
 import { ReadTab } from '@/shared/features/production/ReadTab';
 import { GridTab } from '@/shared/features/production/GridTab';
+import { PipelineTab } from '@/shared/features/production/PipelineTab';
+import { ChapterPicker, type ChapterPickerItem } from '@/shared/features/production/ChapterPicker';
 import { ChapterProvenanceModal } from '@/shared/features/provenance/ChapterProvenanceModal';
-import { resolveChapterPhase } from './chapterPhaseUtils';
+import { computePhaseProgress, isChapterLocked, resolveChapterPhase } from './chapterPhaseUtils';
 
 export type ProductionTabId = 'script' | 'pipeline' | 'grid' | 'review' | 'read' | 'translations';
 
@@ -65,6 +65,7 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
   const [historyPageNumber, setHistoryPageNumber] = useState<number | null>(null);
   const [isProvenanceOpen, setIsProvenanceOpen] = useState(false);
   const [isPreviewFeedbackOpen, setIsPreviewFeedbackOpen] = useState(false);
+  const [renderTime] = useState(() => Date.now());
   const queryClient = useQueryClient();
   const toast = useToast();
 
@@ -161,6 +162,23 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
     }
     return { activeChapters: act, publishedChapters: rel };
   }, [chapters]);
+
+  const { pickerInProgress, pickerPublished } = useMemo(() => {
+    const progressById = new Map((seriesProgress?.chapters ?? []).map((p) => [p.chapterId, p]));
+    const toItem = (ch: ChapterDto): ChapterPickerItem => {
+      const phase = resolveChapterPhase(ch.status);
+      return {
+        chapter: ch,
+        phase,
+        prog: computePhaseProgress(phase, progressById.get(ch.id)),
+        targetReleaseDate: ch.targetReleaseDate,
+      };
+    };
+    return {
+      pickerInProgress: activeChapters.map(toItem),
+      pickerPublished: publishedChapters.map(toItem),
+    };
+  }, [activeChapters, publishedChapters, seriesProgress?.chapters]);
 
   // Chương mặc định
   const defaultChapter = useMemo(() => {
@@ -604,16 +622,20 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
         />
       )}
 
-      {/* 2. Hàng thẻ chương (role="radiogroup") */}
-      <ChapterCardList
-        activeChapters={activeChapters}
-        publishedChapters={publishedChapters}
-        selectedChapter={selectedChapter}
-        seriesProgressChapters={seriesProgress?.chapters}
-        showProgress={Boolean(seriesProgress)}
-        countsByChapter={countsByChapter}
-        onSelectChapter={(ch) => guardNavigation(() => handleSelectChapter(ch))}
-        onSelectPublishedChapter={(id) => guardNavigation(() => handleSelectPublished(id))}
+      <ChapterPicker
+        inProgress={pickerInProgress}
+        published={pickerPublished}
+        selectedId={selectedChapter?.id}
+        now={renderTime}
+        pendingCounts={countsByChapter}
+        pendingLabel={(count) =>
+          t('production.chapterCards.waitingCount', { count }, `Chờ bạn ${count}`)
+        }
+        onSelectInProgress={(id) => {
+          const ch = activeChapters.find((c) => c.id === id);
+          if (ch) guardNavigation(() => handleSelectChapter(ch));
+        }}
+        onSelectPublished={(id) => guardNavigation(() => handleSelectPublished(id))}
       />
 
       {/* 3. Panel chương */}
@@ -752,19 +774,14 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
 
             {activeTab === 'pipeline' && (
               <PipelineTab
-                chapterNumber={selectedChapter.chapterNumber}
-                phase={currentChapterPhase}
-                stages={seriesPipeline?.stages ?? []}
-                isStagesLoading={isPipelineLoading}
-                stagesError={isPipelineError ? pipelineError : null}
-                onRetryStages={() => void refetchPipeline()}
-                taskGrid={taskGrid}
-                isTaskGridLoading={isTaskGridLoading}
-                taskGridError={isTaskGridError ? taskGridError : null}
-                onRetryTaskGrid={() => void refetchTaskGrid()}
-                gate1StageId={gate1StageId}
-                onOpenReview={() => handleTabChange('review')}
-                onOpenScript={() => handleTabChange('script')}
+                chapterInfo={{
+                  chapter: selectedChapter,
+                  phase: currentChapterPhase,
+                  locked: isChapterLocked(selectedChapter.status),
+                }}
+                onNavigateTab={(tab) => handleTabChange(tab === 'pre' ? 'script' : tab)}
+                readOnly
+                taskGridQueryKey={['task-grid', selectedChapter.id]}
               />
             )}
 
