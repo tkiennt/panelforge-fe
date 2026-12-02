@@ -144,41 +144,25 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
             const selectable = onSelectColumn ? cells.filter(isAssignable) : [];
             const selectedCount = selectable.filter((task) => selectedIds?.has(task.taskId)).length;
             const columnName = t(`taskBoard.columns.${column}`);
-            return (
-              <div
-                key={column}
-                data-testid={`task-board-column-${column}`}
-                className={cn(
-                  'flex min-w-0 flex-col gap-1 rounded-lg border bg-white px-2.5 py-2 shadow-xs dark:bg-stone-900',
-                  selectedCount > 0
-                    ? 'border-orange-300 dark:border-orange-800'
-                    : 'border-stone-200/80 dark:border-stone-700',
-                )}
-              >
-                <div className='flex items-center gap-1.5'>
+            const pickable = !isLoading && selectable.length > 0;
+            const boxClass = cn(
+              'flex w-full min-w-0 flex-col gap-1 rounded-lg border bg-white px-2.5 py-2 text-left shadow-xs dark:bg-stone-900',
+              selectedCount > 0
+                ? 'border-orange-300 dark:border-orange-800'
+                : 'border-stone-200/80 dark:border-stone-700',
+              pickable &&
+                'cursor-pointer transition-[background-color,border-color,box-shadow] duration-300 hover:border-orange-300 hover:bg-orange-50/60 hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 dark:hover:border-orange-800 dark:hover:bg-orange-950/30',
+            );
+            const header = (
+              <>
+                <span className='flex items-center gap-1.5'>
                   <span
                     className={cn('size-2 shrink-0 rounded-full', columnDot(column))}
                     aria-hidden='true'
                   />
-                  <h3 className='truncate text-sm font-bold text-stone-900 dark:text-stone-100'>
-                    {!isLoading && selectable.length > 0 ? (
-                      <button
-                        type='button'
-                        onClick={() => onSelectColumn?.(selectable)}
-                        aria-pressed={selectedCount === selectable.length}
-                        title={t('taskBoard.selectColumnTitle', {
-                          stage: columnName,
-                          count: selectable.length,
-                        })}
-                        data-testid={`task-board-select-${column}`}
-                        className='cursor-pointer rounded-sm underline-offset-2 hover:text-orange-700 hover:underline focus-visible:outline-2 focus-visible:outline-orange-500 dark:hover:text-orange-300'
-                      >
-                        {columnName}
-                      </button>
-                    ) : (
-                      columnName
-                    )}
-                  </h3>
+                  <span className='truncate text-sm font-bold text-stone-900 dark:text-stone-100'>
+                    {columnName}
+                  </span>
                   {isLoading ? (
                     <Skeleton className='h-4 w-6' />
                   ) : (
@@ -192,12 +176,33 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
                       })}
                     </span>
                   )}
-                </div>
+                </span>
                 {!isLoading && overdue > 0 && (
                   <span className='inline-flex items-center gap-1 text-xs text-rose-700 dark:text-rose-300'>
                     <span className='size-1.5 rounded-full bg-rose-500' aria-hidden='true' />
                     {t('taskBoard.columns.overdue', { count: overdue })}
                   </span>
+                )}
+              </>
+            );
+            return (
+              <div key={column} data-testid={`task-board-column-${column}`} className='min-w-0'>
+                {pickable ? (
+                  <button
+                    type='button'
+                    onClick={() => onSelectColumn?.(selectable)}
+                    aria-pressed={selectedCount === selectable.length}
+                    title={t('taskBoard.selectColumnTitle', {
+                      stage: columnName,
+                      count: selectable.length,
+                    })}
+                    data-testid={`task-board-select-${column}`}
+                    className={boxClass}
+                  >
+                    {header}
+                  </button>
+                ) : (
+                  <div className={boxClass}>{header}</div>
                 )}
               </div>
             );

@@ -1,6 +1,8 @@
 import React from 'react';
 import { Clock, GitPullRequestArrow, Hourglass, RefreshCcw } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import '@/styles/modules/lucian/lucian-178.css';
+import '@/styles/modules/lucian/lucian-433.css';
 import { Badge } from '@/shared/ui';
 import { AvatarInitials } from '@/shared/ui/dashboard/AvatarInitials';
 import { isDueSoon, type BoardTask } from './taskBoardModel';
@@ -57,7 +59,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
         'flex w-full flex-col gap-1.5 rounded-lg border border-stone-200/80 bg-white px-2.5 py-2 text-left shadow-xs transition-colors hover:border-orange-300 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-orange-500 dark:border-stone-700 dark:bg-stone-900',
         onToggleSelect && 'pl-8',
         selected &&
-          'border-orange-400 bg-orange-50/60 ring-1 ring-orange-400 dark:bg-orange-950/30',
+          'border-orange-400 bg-orange-50/60 shadow-md ring-1 ring-orange-400 dark:bg-orange-950/30',
       )}
     >
       <span className='flex min-w-0 items-center gap-1.5'>
@@ -127,19 +129,26 @@ export const TaskCard: React.FC<TaskCardProps> = ({
 
   if (!onToggleSelect) return card;
   return (
-    <div className='relative'>
+    <div className='u178-item relative' data-selected={selected}>
       {card}
-      <input
-        type='checkbox'
-        checked={selected}
-        onChange={() => onToggleSelect(task)}
-        aria-label={t('taskBoard.selection.toggle', {
-          cell: cellLabel(task),
-          stage: task.stageName,
-        })}
-        data-testid={`task-card-select-${task.taskId}`}
-        className='absolute top-2.5 left-2.5 size-4 cursor-pointer accent-orange-600'
-      />
+      <span className='absolute top-2.5 left-2.5 grid size-[18px]'>
+        <input
+          type='checkbox'
+          checked={selected}
+          onChange={() => onToggleSelect(task)}
+          aria-label={t('taskBoard.selection.toggle', {
+            cell: cellLabel(task),
+            stage: task.stageName,
+          })}
+          data-testid={`task-card-select-${task.taskId}`}
+          className='u433-in peer'
+        />
+        <span className='u433-cb' aria-hidden='true'>
+          <svg viewBox='0 0 12 12'>
+            <path d='M2.2 6.3 4.9 9 9.8 3.2' />
+          </svg>
+        </span>
+      </span>
     </div>
   );
 };
