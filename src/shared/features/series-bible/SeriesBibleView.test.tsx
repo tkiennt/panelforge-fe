@@ -1225,10 +1225,10 @@ describe('SeriesBibleView UX/UI improvements', () => {
       expect(screen.getByTestId('actionable-stub-9').textContent).toBe('true');
       expect(screen.getByTestId('actionable-entry-chr-1').textContent).toBe('false');
       expect(screen.getByText('Cần định nghĩa')).toBeDefined();
-      expect(screen.getByTestId('define-stub-btn-stub-9')).toBeDefined();
+      expect(await screen.findByTestId('define-stub-btn-stub-9')).toBeDefined();
       expect(screen.getByTestId('add-revision-btn-entry-chr-1')).toBeDefined();
 
-      fireEvent.click(screen.getByTestId('open-entry-workbench-entry-chr-1'));
+      fireEvent.click(await screen.findByTestId('open-entry-workbench-entry-chr-1'));
       expect(await screen.findByTestId('bible-entity-workbench')).toBeDefined();
     });
 
@@ -1265,7 +1265,7 @@ describe('SeriesBibleView UX/UI improvements', () => {
       expect(screen.getByTestId('actionable-entry-loc-1').textContent).toBe('false');
       expect(screen.queryByTestId(/define-stub-btn-|add-revision-btn-/)).toBeNull();
 
-      fireEvent.click(screen.getByTestId('open-concept-entry-chr-1'));
+      fireEvent.click(await screen.findByTestId('open-concept-entry-chr-1'));
       expect(await screen.findByTestId('bible-entity-workbench')).toBeDefined();
     });
   });
