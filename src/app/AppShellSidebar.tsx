@@ -1,7 +1,8 @@
 /* Adapted for PanelForge Editorial AI Studio Design System from Stitch Complete UI */
 
-import React, { useState, useEffect, useRef, useId } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, useId } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import '@/styles/modules/lucian/lucian-417-sidebar.css';
 import {
   ArrowLeft,
   BookOpen,
@@ -213,6 +214,63 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
   const toggleLabel = isCollapsed
     ? t('navigation.sidebar.expand', 'Mở rộng thanh điều hướng')
     : t('navigation.sidebar.collapse', 'Thu gọn thanh điều hướng');
+
+  // The route commits a moment after the click, so the picked item lights up at once instead of
+  // waiting for the new page; the next location change hands control back to the real match.
+  const [pendingHref, setPendingHref] = useState<string | null>(null);
+  const routeKey = location.pathname + location.search;
+  const [pendingRouteKey, setPendingRouteKey] = useState(routeKey);
+  if (pendingRouteKey !== routeKey) {
+    setPendingRouteKey(routeKey);
+    setPendingHref(null);
+  }
+
+  // Lucian #417: one pill behind the nav springs to the active item.
+  const navRef = useRef<HTMLElement>(null);
+  const [pill, setPill] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  const [pillReady, setPillReady] = useState(false);
+
+  const measurePill = () => {
+    const nav = navRef.current;
+    const item = nav?.querySelector<HTMLElement>(".pf-sb-item[aria-current='page']");
+    if (!nav || !item) {
+      setPill(null);
+      return;
+    }
+    const navBox = nav.getBoundingClientRect();
+    const box = item.getBoundingClientRect();
+    const next = {
+      x: box.left - navBox.left - nav.clientLeft,
+      y: box.top - navBox.top - nav.clientTop + nav.scrollTop,
+      w: box.width,
+      h: box.height,
+    };
+    setPill((prev) =>
+      prev && prev.x === next.x && prev.y === next.y && prev.w === next.w && prev.h === next.h
+        ? prev
+        : next,
+    );
+  };
+  const measurePillRef = useRef(measurePill);
+  // Every render may move the active item (route, pending pick, badges, collapse), so re-measure;
+  // setPill bails out when nothing moved.
+  useLayoutEffect(() => {
+    measurePillRef.current = measurePill;
+    measurePill();
+  });
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => measurePillRef.current());
+    ro.observe(nav);
+    return () => ro.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!pill || pillReady) return;
+    const id = requestAnimationFrame(() => setPillReady(true));
+    return () => cancelAnimationFrame(id);
+  }, [pill, pillReady]);
 
   const [seriesMenuOpen, setSeriesMenuOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
@@ -1057,12 +1115,30 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
 
         {/* Navigation Sections */}
         <nav
-          className={`flex-1 min-h-0 overflow-y-auto px-3 py-1 space-y-4 ${
+          ref={navRef}
+          data-pill={Boolean(pill)}
+          className={`u417s-nav relative flex-1 min-h-0 overflow-y-auto px-3 py-1 space-y-4 ${
             showFullContent ? '' : 'px-2'
           }`}
           aria-label={t('navigation.sidebar.mainNav', 'Điều hướng chính')}
           onScroll={() => setTip(null)}
         >
+          <span
+            aria-hidden='true'
+            className='u417s-pill'
+            data-shown={Boolean(pill)}
+            data-ready={pillReady}
+            style={
+              pill
+                ? ({
+                    '--px': `${pill.x}px`,
+                    '--py': `${pill.y}px`,
+                    '--pw': `${pill.w}px`,
+                    '--ph': `${pill.h}px`,
+                  } as React.CSSProperties)
+                : undefined
+            }
+          />
           {navSections.map((section, idx) => {
             const sectionLabel = section.section.trim();
             const isChapterSection =
@@ -1113,7 +1189,7 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
                         key={`${item.href}-${i}`}
                         href={`#${item.href}`}
                         currentPath={location.pathname}
-                        active={item.isActive}
+                        active={pendingHref ? item.href === pendingHref : item.isActive}
                         icon={item.icon}
                         label={item.label}
                         badge={itemBadge}
@@ -1123,7 +1199,10 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
                         colorClass={item.colorClass}
                         colorSquare={item.colorSquare}
                         showChevron={item.showChevron}
-                        onClick={(event) => handleNavClick(event, item.href)}
+                        onClick={(event) => {
+                          setPendingHref(item.href);
+                          handleNavClick(event, item.href);
+                        }}
                         {...railTip(item.tooltip || item.label)}
                       />
                     );

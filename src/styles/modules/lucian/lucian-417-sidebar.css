@@ -1,0 +1,58 @@
+/* Lucian UX/UI Prompt #417 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#417 */
+/* Ported for the app shell sidebar: one highlight pill sits behind the nav and springs to the item
+   that was picked, instead of each item swapping its own background. Colours come from the scoped
+   --sb-* theme tokens so every sidebar theme keeps its look. Layout stays in Tailwind. */
+
+.u417s-pill {
+  position: absolute;
+  top: 0;
+  left: var(--px, 0px);
+  width: var(--pw, 0px);
+  height: var(--ph, 0px);
+  border-radius: 0.75rem;
+  background: var(--sb-active-bg);
+  transform: translateY(var(--py, 0px));
+  pointer-events: none;
+  opacity: 0;
+}
+
+.u417s-pill[data-shown='true'] {
+  opacity: 1;
+}
+
+/* The first placement lands without motion; later picks spring over (#417: .55s overshoot). */
+.u417s-pill[data-ready='true'] {
+  transition:
+    transform 0.55s cubic-bezier(0.3, 1.45, 0.5, 1),
+    height 0.55s cubic-bezier(0.3, 1.45, 0.5, 1),
+    opacity 0.2s;
+}
+
+/* While the pill is drawn, the active item drops its own background so the two never double up. */
+.u417s-nav[data-pill='true'] .pf-sb-item[aria-current='page'] {
+  background-color: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+/* #417: the icon gives a little press. */
+.u417s-nav .pf-sb-icon {
+  transition:
+    transform 0.45s var(--ux-spring),
+    color 0.2s;
+}
+
+.u417s-nav .pf-sb-item:active .pf-sb-icon {
+  transform: scale(0.85);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .u417s-pill[data-ready='true'],
+  .u417s-nav .pf-sb-icon {
+    transition: none !important;
+  }
+
+  .u417s-nav .pf-sb-item:active .pf-sb-icon {
+    transform: none;
+  }
+}

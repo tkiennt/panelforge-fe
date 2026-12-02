@@ -1088,17 +1088,9 @@ export function AppShell({
       const cleanHref = href.startsWith('/') ? href.slice(1) : href;
       target = `/workspaces/${workspaceId}/series/${seriesId}/${cleanHref}`;
     }
-    const finalTarget = target.startsWith('/') ? target : `/${target}`;
-    if (
-      typeof document !== 'undefined' &&
-      typeof (document as any).startViewTransition === 'function'
-    ) {
-      (document as any).startViewTransition(() => {
-        navigate(finalTarget);
-      });
-    } else {
-      navigate(finalTarget);
-    }
+    // No view transition here: React commits the route later than the snapshot callback, so the
+    // whole screen (sidebar included) froze and cross-faded into the old frame before the page popped.
+    navigate(target.startsWith('/') ? target : `/${target}`);
   };
 
   // Set isActive based on location pathname & tab query (ưu tiên item đã tính sẵn isActive kiểu boolean)
