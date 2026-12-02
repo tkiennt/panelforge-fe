@@ -196,6 +196,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
   const [automationSettings, setAutomationSettings] = useState<AutomationSettingsDto | null>(null);
   const [reworkCommentsByTask, setReworkCommentsByTask] = useState<Record<string, string>>({});
   const [members, setMembers] = useState<WorkspaceMemberDto[]>([]);
+  const [chapterStatus, setChapterStatus] = useState<string | number | null>(null);
   const [loading, setLoading] = useState(false);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -298,11 +299,15 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
   // - Producer-only: sinh/đồng bộ ô, bỏ gán, mở lại, xử lý Impact Review (+ Smart Ripple AI), đổi người (reassign)
   // - Producer + Editor: xem/giao tự động, giao thủ công ô chưa giao, sửa brief/hạn lô, duyệt bài
   const normalizedUserRole = currentUserRole ? String(currentUserRole).trim().toUpperCase() : '';
+  // ASG-07: trước Gate 1 (chương còn viết kịch bản) lưới chỉ xem; Gate 1 là cửa giao việc lần đầu
+  const isBeforeGate1 = chapterStatus === 'PreProduction' || chapterStatus === 0;
   const isProducerOnly =
     !isChapterLocked &&
+    !isBeforeGate1 &&
     (normalizedUserRole ? normalizedUserRole === 'PRODUCER' : Boolean(isProducer));
   const canCoordinateAssign =
     !isChapterLocked &&
+    !isBeforeGate1 &&
     (normalizedUserRole
       ? normalizedUserRole === 'PRODUCER' || normalizedUserRole === 'EDITOR'
       : Boolean(isProducer || isEditor));
@@ -349,7 +354,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
         setErrorIsConflict(false);
       }
       try {
-        const [gridRes, membersRes] = await Promise.all([
+        const [gridRes, membersRes, chapterRes] = await Promise.all([
           assignmentService.getTaskGrid(chapterId),
           workspaceId
             ? Promise.all([
@@ -364,9 +369,11 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                 )
                 .catch(() => [] as WorkspaceMemberDto[])
             : Promise.resolve([] as WorkspaceMemberDto[]),
+          chapterService.getChapterById(chapterId).catch(() => null),
         ]);
         setGrid(gridRes);
         setMembers(membersRes || []);
+        setChapterStatus(chapterRes?.status ?? null);
         const comments = await resolveReworkDecisionComments(
           chapterId,
           gridRes?.tasks ?? [],
@@ -2192,6 +2199,17 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
           </button>
         </div>
       </div>
+
+      {isBeforeGate1 && (
+        <div
+          role='status'
+          data-testid='task-grid-before-gate1'
+          className='flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800'
+        >
+          <AlertCircle className='h-4 w-4 shrink-0 text-amber-600 mt-0.5' />
+          <span>{t('taskGridV3.beforeGate1Hint')}</span>
+        </div>
+      )}
 
       {error && (
         <div

@@ -275,6 +275,7 @@
     "submitBtn": "Create & Assign Task"
   },
   "taskGridV3": {
+    "beforeGate1Hint": "This chapter has not started production. The grid is view-only; work is assigned when the Producer starts production (Gate 1).",
     "cancelledCell": "Cancelled",
     "unassignedCell": "unassigned",
     "lastDecisionPrefix": "Feedback",

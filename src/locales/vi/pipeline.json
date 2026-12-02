@@ -275,6 +275,7 @@
     "submitBtn": "Tạo & Giao Việc"
   },
   "taskGridV3": {
+    "beforeGate1Hint": "Chương chưa bắt đầu sản xuất. Lưới chỉ để xem; việc được giao khi Producer bấm Bắt đầu sản xuất (Gate 1).",
     "cancelledCell": "Đã huỷ",
     "unassignedCell": "chưa giao",
     "lastDecisionPrefix": "Nhận xét",

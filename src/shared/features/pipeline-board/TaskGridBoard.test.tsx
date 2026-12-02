@@ -282,6 +282,29 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
     );
   });
 
+  it('ASG-07: chương chưa qua Gate 1 thì lưới chỉ xem, ẩn nút sinh ô / giao việc và hiện gợi ý', async () => {
+    vi.mocked(chapterService.getChapterById).mockResolvedValueOnce({
+      id: 'chap-1',
+      seriesId: 'se-1',
+      status: 'PreProduction',
+    });
+
+    render(
+      <TaskGridBoard
+        chapterId='chap-1'
+        workspaceId='ws-1'
+        currentUserId='user-producer'
+        isProducer={true}
+      />,
+    );
+
+    expect(await screen.findByTestId('task-grid-before-gate1')).toHaveTextContent('Gate 1');
+    expect(
+      screen.queryByRole('button', { name: /Sinh \/ Đồng bộ ô việc/i }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Chọn ô Phác thảo')).not.toBeInTheDocument();
+  });
+
   it('Producer chọn ô trống và giao lô (kèm Dry Run)', async () => {
     vi.mocked(assignmentService.assignTaskGridLots).mockResolvedValue({
       dryRun: true,
