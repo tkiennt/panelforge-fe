@@ -3406,6 +3406,9 @@
     "assignSuccessDesc": "Assigned {count} tasks to {name}",
     "conflictTitle": "Data conflict",
     "conflictDesc": "Task grid was updated by someone else. Reloading...",
+    "assignFailedTitle": "Assignment failed",
+    "noChangeTitle": "Nothing to change",
+    "noChangeDesc": "{name} already holds these tasks with this due date.",
     "loading": "Loading task grid...",
     "unassigned": "Unassigned",
     "dueOn": "Due {date}"

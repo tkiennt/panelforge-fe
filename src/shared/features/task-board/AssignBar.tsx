@@ -32,7 +32,10 @@ export const AssignBar: React.FC<AssignBarProps> = ({
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      // Esc lúc ngăn chi tiết hay hộp thoại khác đang mở là để đóng chúng, không bỏ chọn thẻ.
+      if (document.querySelector('[aria-modal="true"], dialog[open]')) return;
+      onClose();
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);

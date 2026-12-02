@@ -19,10 +19,10 @@ import {
   compareCell,
   groupTasks,
   hasActiveFilters,
-  isAssignable,
   matchesFlag,
   QUICK_FLAGS,
   readBoardParams,
+  selectedVisibleTasks,
   sortByDue,
   uniqueOptions,
   type BoardColumnId,
@@ -310,9 +310,9 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ scope, viewerRole, lockedC
   const selectedTasks = useMemo(
     () =>
       canSelect && selection.chapterId === lockedChapterId
-        ? data.tasks.filter((task) => selection.ids.has(task.taskId) && isAssignable(task))
+        ? selectedVisibleTasks(visible, selection.ids)
         : [],
-    [canSelect, selection, lockedChapterId, data.tasks],
+    [canSelect, selection, lockedChapterId, visible],
   );
   /** Bật/tắt một nhóm thẻ: chọn hết nếu còn thẻ chưa chọn, bỏ hết nếu đã chọn đủ. */
   const toggleMany = (tasks: BoardTask[]) =>

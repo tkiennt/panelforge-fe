@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { StageTaskDto, TaskGridDto } from '@/types/pipeline';
-import { isAssignable, type BoardTask } from './taskBoardModel';
+import { isAssignable, selectedVisibleTasks, type BoardTask } from './taskBoardModel';
 import { initialDueDate } from '@/shared/lib/taskGridSelection';
 
 const gridTask = (over: Partial<StageTaskDto> = {}): StageTaskDto => ({
@@ -54,5 +54,14 @@ describe('initialDueDate', () => {
     const earlyMorning = new Date(2026, 11, 3, 0, 30).getTime();
     const tasks = [gridTask({ lotId: null }), gridTask({ id: 'b', lotId: 'l-1' })];
     expect(initialDueDate(grid([lot('l-1', lotDue)]), tasks, earlyMorning)).toBe('2026-12-10');
+  });
+});
+
+describe('selectedVisibleTasks', () => {
+  it('chỉ giữ thẻ đã tích còn hiện sau bộ lọc', () => {
+    const shown = { ...boardTask(gridTask({ id: 'shown' })), taskId: 'shown' } as BoardTask;
+    const selected = new Set(['shown', 'filtered-out']);
+
+    expect(selectedVisibleTasks([shown], selected).map((t) => t.taskId)).toEqual(['shown']);
   });
 });

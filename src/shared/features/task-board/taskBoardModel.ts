@@ -98,6 +98,14 @@ export function isAssignable(task: BoardTask): boolean {
   );
 }
 
+/** Thẻ đã tích còn hiện sau bộ lọc và còn giao được; thẻ bị lọc ẩn không bao giờ được giao. */
+export function selectedVisibleTasks(
+  visible: BoardTask[],
+  selectedIds: ReadonlySet<string>,
+): BoardTask[] {
+  return visible.filter((task) => selectedIds.has(task.taskId) && isAssignable(task));
+}
+
 export function readBoardParams(
   params: URLSearchParams,
   scope: BoardScope,

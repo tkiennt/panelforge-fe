@@ -1,4 +1,4 @@
-import type { StageTaskDto, TaskGridDto } from '@/types/pipeline';
+import type { StageTaskDto, StageTaskLotRequest, TaskGridDto } from '@/types/pipeline';
 import { canHoldStageRole } from '@/shared/features/pipeline-board/productionBoard.utils';
 import type { TaskStatus } from '@/shared/ui/dashboard/statusTokens';
 
@@ -214,3 +214,58 @@ export function initialDueDate(grid: TaskGridDto, tasks: StageTaskDto[], now = D
   const [shared] = lotDues;
   return localDate(new Date(lotDues.size === 1 && shared ? shared : now + 7 * DAY_MS));
 }
+
+/** Người được chọn sẵn: người đang giữ chung mọi ô (nếu còn đủ vai); ô chưa có ai thì để trống. */
+export function defaultAssignee(
+  picked: string | null,
+  current: string,
+  candidateIds: readonly string[],
+): string {
+  if (picked && candidateIds.includes(picked)) return picked;
+  return current && candidateIds.includes(current) ? current : '';
+}
+
+export interface TaskAssignmentPlan {
+  lots: StageTaskLotRequest[];
+  /** Ô thực sự đổi người hoặc đổi hạn; ô đã thuộc người này với cùng hạn thì bỏ qua. */
+  tasks: StageTaskDto[];
+  /** Chỉ bật khi có ô đang có người: giao ô chưa giao không cần quyền đổi người. */
+  reassign: boolean;
+}
+
+/**
+ * Gom các ô cần giao thành một lô mỗi công đoạn. Gửi lại ô không đổi gì sẽ khiến backend tạo lô
+ * mới và gửi thông báo "bị gỡ" rồi "được giao" cho cùng một người, nên bỏ các ô đó ra.
+ */
+export function planTaskAssignment(
+  grid: Pick<TaskGridDto, 'lots'>,
+  tasks: StageTaskDto[],
+  assigneeUserId: string,
+  dueDate: string,
+): TaskAssignmentPlan {
+  const lotDue = new Map(grid.lots.map((l) => [l.id, l.dueDate ?? null]));
+  const unchanged = (task: StageTaskDto) => {
+    if (task.assigneeUserId !== assigneeUserId || !task.lotId || !lotDue.has(task.lotId)) {
+      return false;
+    }
+    const due = lotDue.get(task.lotId);
+    return due ? localDate(new Date(due)) === dueDate : !dueDate;
+  };
+  const changed = tasks.filter((task) => !unchanged(task));
+  const dueIso = dueDate ? new Date(`${dueDate}T23:59:59`).toISOString() : null;
+  const stageIds = [...new Set(changed.map((task) => task.pipelineStageId))];
+  return {
+    tasks: changed,
+    reassign: changed.some((task) => task.status !== 'Unassigned'),
+    lots: stageIds.map((stageId) => ({
+      pipelineStageId: stageId,
+      assigneeUserId,
+      taskIds: changed.filter((task) => task.pipelineStageId === stageId).map((task) => task.id),
+      dueDate: dueIso,
+    })),
+  };
+}
+
+/** 409 là xung đột (ô vừa đổi, sai vai, ô lỗi thời); các lỗi khác là giao thất bại. */
+export const isAssignConflict = (error: { status?: number; code?: string } | null | undefined) =>
+  error?.status === 409 || error?.code === 'CONFLICT';

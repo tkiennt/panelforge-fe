@@ -5,16 +5,15 @@ import { useTranslation } from '@/lib/i18n';
 import { Button } from '@/shared/ui';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/shared/context/ToastContext';
-import {
-  assignmentService,
-  type AssignStageTaskLotsRequest,
-  type StageTaskLotRequest,
-} from '@/services/assignment.service';
+import { assignmentService, type AssignStageTaskLotsRequest } from '@/services/assignment.service';
 import { workspaceService } from '@/services/workspace.service';
 import { seriesService } from '@/services/series.service';
 import {
+  defaultAssignee,
   eligibleAssignees,
   initialDueDate,
+  isAssignConflict,
+  planTaskAssignment,
   seriesAssignableMembers,
 } from '@/shared/lib/taskGridSelection';
 import type { StageTaskDto, TaskGridDto } from '@/types/pipeline';
@@ -91,13 +90,11 @@ export const TaskAssignForm: React.FC<TaskAssignFormProps> = ({
   const [picked, setPicked] = useState<string | null>(null);
   const [dueDate, setDueDate] = useState(() => initialDueDate(grid, assignable));
   const [isSaving, setIsSaving] = useState(false);
-  const isCandidate = (userId: string | null) =>
-    Boolean(userId) && candidates.some((c) => c.userId === userId);
-  const selected = isCandidate(picked)
-    ? picked!
-    : isCandidate(current)
-      ? current
-      : (candidates[0]?.userId ?? '');
+  const selected = defaultAssignee(
+    picked,
+    current,
+    candidates.map((c) => c.userId),
+  );
 
   const nameOf = (userId: string) => {
     const member = members.find((m) => m.userId === userId);
@@ -107,20 +104,21 @@ export const TaskAssignForm: React.FC<TaskAssignFormProps> = ({
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!selected || assignable.length === 0) return;
+    const plan = planTaskAssignment(grid, assignable, selected, dueDate);
+    if (plan.tasks.length === 0) {
+      toast.info(
+        t('production.gridTab.noChangeTitle'),
+        t('production.gridTab.noChangeDesc', { name: nameOf(selected) }),
+      );
+      return;
+    }
     setIsSaving(true);
-    const dueIso = dueDate ? new Date(`${dueDate}T23:59:59`).toISOString() : null;
-    const lots: StageTaskLotRequest[] = stageIds.map((stageId) => ({
-      pipelineStageId: stageId,
-      assigneeUserId: selected,
-      taskIds: assignable.filter((task) => task.pipelineStageId === stageId).map((task) => task.id),
-      dueDate: dueIso,
-    }));
     const request: AssignStageTaskLotsRequest = {
-      lots,
+      lots: plan.lots,
       dryRun: false,
-      reassign: true,
-      confirmStartedWork: true,
-      expectedRowVersions: Object.fromEntries(assignable.map((task) => [task.id, task.rowVersion])),
+      reassign: plan.reassign,
+      confirmStartedWork: plan.reassign,
+      expectedRowVersions: Object.fromEntries(plan.tasks.map((task) => [task.id, task.rowVersion])),
     };
     try {
       await assignmentService.assignTaskGridLots(grid.chapterId, request);
@@ -136,21 +134,21 @@ export const TaskAssignForm: React.FC<TaskAssignFormProps> = ({
       toast.success(
         t('production.gridTab.assignSuccessTitle'),
         t('production.gridTab.assignSuccessDesc', {
-          count: assignable.length,
+          count: plan.tasks.length,
           name: nameOf(selected),
         }),
       );
       onAssigned?.();
     } catch (err: unknown) {
       const error = err as { status?: number; code?: string; message?: string } | null;
-      if (error?.status === 409 || error?.code === 'CONFLICT') {
+      if (isAssignConflict(error)) {
         await queryClient.invalidateQueries({ queryKey: taskGridQueryKey(grid.chapterId) });
         toast.warning(
           t('production.gridTab.conflictTitle'),
           error?.message || t('production.gridTab.conflictDesc'),
         );
       } else {
-        toast.danger(t('production.gridTab.conflictTitle'), error?.message);
+        toast.danger(t('production.gridTab.assignFailedTitle'), error?.message);
       }
     } finally {
       setIsSaving(false);

@@ -3406,6 +3406,9 @@
     "assignSuccessDesc": "Đã giao {count} việc cho {name}",
     "conflictTitle": "Xung đột dữ liệu",
     "conflictDesc": "Lưới công việc đã được cập nhật bởi người khác. Đang tải lại...",
+    "assignFailedTitle": "Giao việc thất bại",
+    "noChangeTitle": "Không có gì thay đổi",
+    "noChangeDesc": "{name} đang giữ các việc này với đúng hạn đã chọn.",
     "loading": "Đang tải lưới công đoạn...",
     "unassigned": "Chưa giao",
     "dueOn": "Hạn {date}"

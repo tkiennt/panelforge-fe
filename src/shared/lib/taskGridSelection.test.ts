@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { eligibleAssignees, seriesAssignableMembers } from './taskGridSelection';
+import type { StageTaskDto, TaskGridDto } from '@/types/pipeline';
+import {
+  defaultAssignee,
+  eligibleAssignees,
+  isAssignConflict,
+  planTaskAssignment,
+  seriesAssignableMembers,
+} from './taskGridSelection';
 
 const ws = (userId: string, role: string, status = 'Active') => ({ userId, role, status });
 
@@ -29,5 +36,66 @@ describe('seriesAssignableMembers', () => {
     const stages = [{ id: 'pencil', allowedRole: 'Artist' }];
 
     expect(eligibleAssignees(['pencil'], stages, members)).toEqual([]);
+  });
+});
+
+describe('defaultAssignee', () => {
+  it('ô chưa có ai thì để trống; giữ người đang giữ chung nếu còn đủ vai', () => {
+    expect(defaultAssignee(null, '', ['u-1', 'u-2'])).toBe('');
+    expect(defaultAssignee(null, 'u-2', ['u-1', 'u-2'])).toBe('u-2');
+    expect(defaultAssignee(null, 'gone', ['u-1'])).toBe('');
+    expect(defaultAssignee('u-1', 'u-2', ['u-1', 'u-2'])).toBe('u-1');
+  });
+});
+
+describe('isAssignConflict', () => {
+  it('chỉ 409/CONFLICT là xung đột', () => {
+    expect(isAssignConflict({ status: 409 })).toBe(true);
+    expect(isAssignConflict({ code: 'CONFLICT' })).toBe(true);
+    expect(isAssignConflict({ status: 403 })).toBe(false);
+    expect(isAssignConflict({ status: 500 })).toBe(false);
+  });
+});
+
+describe('planTaskAssignment', () => {
+  const lotDue = new Date(2026, 11, 9, 23, 59, 59).toISOString();
+  const grid = { lots: [{ id: 'lot-1', dueDate: lotDue }] } as Pick<TaskGridDto, 'lots'>;
+  const task = (over: Partial<StageTaskDto>): StageTaskDto => ({
+    id: 't',
+    pipelineStageId: 'pencil',
+    pageId: 'p-1',
+    status: 'Assigned',
+    isInputOutdated: false,
+    isStartable: true,
+    rowVersion: 1,
+    ...over,
+  });
+  const held = task({ id: 'held', assigneeUserId: 'u-1', lotId: 'lot-1' });
+  const open = task({ id: 'open', pipelineStageId: 'letter', status: 'Unassigned' });
+
+  it('bỏ ô đã thuộc người này với cùng hạn; ô chưa giao không cần reassign', () => {
+    const plan = planTaskAssignment(grid, [held, open], 'u-1', '2026-12-09');
+
+    expect(plan.tasks.map((t) => t.id)).toEqual(['open']);
+    expect(plan.reassign).toBe(false);
+    expect(plan.lots).toEqual([
+      expect.objectContaining({ pipelineStageId: 'letter', taskIds: ['open'] }),
+    ]);
+  });
+
+  it('đổi hạn hoặc đổi người thì gửi lại với reassign', () => {
+    expect(planTaskAssignment(grid, [held], 'u-1', '2026-12-10')).toMatchObject({
+      reassign: true,
+      tasks: [held],
+    });
+    expect(planTaskAssignment(grid, [held], 'u-2', '2026-12-09').tasks).toEqual([held]);
+  });
+
+  it('không có gì thay đổi thì không có lô nào', () => {
+    expect(planTaskAssignment(grid, [held], 'u-1', '2026-12-09')).toEqual({
+      tasks: [],
+      reassign: false,
+      lots: [],
+    });
   });
 });
