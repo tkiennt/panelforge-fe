@@ -340,7 +340,18 @@ function LettererTranslationRedirect() {
 function EditorTranslationRedirect() {
   const { workspaceId = '', seriesId = '', chapterId = '', lang = '' } = useParams();
   const [searchParams] = useSearchParams();
-  return <Navigate replace to={buildEditorTranslationReviewUrl(workspaceId, seriesId, chapterId, lang, searchParams.get('page'))} />;
+  return (
+    <Navigate
+      replace
+      to={buildEditorTranslationReviewUrl(
+        workspaceId,
+        seriesId,
+        chapterId,
+        lang,
+        searchParams.get('page'),
+      )}
+    />
+  );
 }
 const TranslationDeskView = lazy(
   () => import('@/shared/features/language-edition/TranslationDeskView'),
@@ -1911,8 +1922,10 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                     ) === 'LETTERER' ? (
                       <LettererTranslationRedirect />
                     ) : resolveCurrentWorkspaceRole(
-                      currentWorkspaceRole, activeProjectRoles, currentRole,
-                    ) === 'EDITOR' ? (
+                        currentWorkspaceRole,
+                        activeProjectRoles,
+                        currentRole,
+                      ) === 'EDITOR' ? (
                       <EditorTranslationRedirect />
                     ) : (
                       <TranslationDeskView
