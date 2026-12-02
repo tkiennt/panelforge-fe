@@ -132,7 +132,34 @@ describe('LettererLocTab (L06)', () => {
     ];
 
     vi.mocked(chapterEditionService.getChapterEditions).mockResolvedValue(mockEditions);
-    vi.mocked(chapterEditionService.getEditionPages).mockResolvedValue([]);
+    vi.mocked(chapterEditionService.getEditionPages).mockImplementation(async (_, language) =>
+      language === 'en'
+        ? [
+            {
+              pageId: 'p1',
+              pageNumber: 1,
+              status: 'NotStarted',
+              totalBalloons: 3,
+              translatedBalloons: 0,
+              hasHardOverflow: false,
+              hasStaleBalloons: false,
+              isGate2Approved: true,
+              isLeadAssignee: true,
+            },
+            {
+              pageId: 'p2',
+              pageNumber: 2,
+              status: 'ReworkRequired',
+              totalBalloons: 2,
+              translatedBalloons: 1,
+              hasHardOverflow: false,
+              hasStaleBalloons: false,
+              isGate2Approved: true,
+              isLeadAssignee: true,
+            },
+          ]
+        : [],
+    );
 
     renderLocTab({ myEditionTasks: [draftTask, approvedTask] });
 
@@ -148,6 +175,16 @@ describe('LettererLocTab (L06)', () => {
     expect(openDeskBtn.className).toMatch(/bg-\[#EA580C\]/);
     // Approved có variant='secondary' -> không có nền cam
     expect(viewDeskBtn.className).not.toMatch(/bg-\[#EA580C\]/);
+    await waitFor(() => expect(openDeskBtn).toHaveTextContent('Trang 2'));
+    fireEvent.click(openDeskBtn);
+    expect(mockNavigate).toHaveBeenLastCalledWith(
+      expect.stringContaining('letterer/desk?chapter=chap-1&page=2&lang=en'),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Trang 1' }));
+    expect(mockNavigate).toHaveBeenLastCalledWith(
+      expect.stringContaining('letterer/desk?chapter=chap-1&page=1&lang=en'),
+    );
+    expect(screen.getByText('Còn 3 câu chưa dịch')).toBeVisible();
   });
 
   it('hiển thị dải trang của tôi và nhãn phụ trách chính', async () => {

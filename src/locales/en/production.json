@@ -150,6 +150,17 @@
     "emptyDescription": "No history events found matching the filter.",
     "appendOnlyNotice": "Append-only history — cannot be edited or deleted."
   },
+  "author": {
+    "artwork": "Artwork",
+    "openArtist": "Open drawing desk",
+    "openWriter": "Open script editor",
+    "myTasks": "Your assignments",
+    "noTasks": "You have no assignments in this chapter.",
+    "page": "Page {page}",
+    "workLoadError": "Could not load your task lots",
+    "assignedChapters": "Assigned chapters",
+    "allChapters": "All chapters"
+  },
   "chapterCards": {
     "selectChapterAria": "Select chapter",
     "defaultChapterTitle": "Chapter {number}",
@@ -3673,6 +3684,10 @@
     "editionsError": "Couldn't load your assigned translations"
   },
   "lettererLetter": {
+    "noReworkNotes": "No rework notes from the editor yet.",
+    "pageList": "Lettering pages",
+    "page": "Page {page}",
+    "notAssigned": "Not assigned to you",
     "notLetteringPhase": "Ch.{n} is past the lettering stage.",
     "viewLoc": "View Translations tab",
     "title": "Lettering Ch.{n}",
@@ -3759,6 +3774,7 @@
     "allReassigned": "All pages assigned to others"
   },
   "lettererScript": {
+    "emptyFilter": "No script lines on this page match the filter.",
     "error": "Could not load the script",
     "empty": "This chapter has no script yet.",
     "pagesAria": "Chapter pages",

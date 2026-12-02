@@ -50,12 +50,29 @@ export interface EditorSeriesBibleViewProps {
   workspaceRole?: string | null;
   /** Chỉ xem (Letterer L03): không có xác nhận canon / yêu cầu làm lại. */
   readOnly?: boolean;
+  /** Thay dòng mô tả dưới tiêu đề (mặc định: tên series, kèm "chỉ xem" khi readOnly). */
+  description?: React.ReactNode;
+  /** Nút ở góc phải tiêu đề, vd. Writer "Tạo mục nháp". */
+  headerActions?: React.ReactNode;
+  /** Mục vai hiện tại cần làm: được chọn sẵn và đếm vào số trên tab loại. */
+  isEntryActionable?: (entry: BibleEntryDto) => boolean;
+  /** Nhãn riêng của vai trên một mục trong danh sách; null dùng nhãn mặc định. */
+  entryBadge?: (entry: BibleEntryDto) => React.ReactNode;
+  /** Thao tác của vai trên mục đang chọn, đặt ngay trên khung chi tiết. */
+  renderEntryActions?: (entry: BibleEntryDto, revisionId?: string) => React.ReactNode;
+  className?: string;
 }
 
 /** E05 · Series Bible phía Editor: danh sách theo loại + xác nhận canon / yêu cầu làm lại. */
 export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
   workspaceRole,
   readOnly = false,
+  description,
+  headerActions,
+  isEntryActionable,
+  entryBadge,
+  renderEntryActions,
+  className,
 }) => {
   const { t } = useTranslation();
   const toast = useToast();
@@ -126,7 +143,10 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
     : categoryList;
   const entryParam = searchParams.get('entry');
   const selected =
-    list.find((e) => e.id === entryParam) ?? list.find((e) => pendingByEntry.has(e.id)) ?? list[0];
+    list.find((e) => e.id === entryParam) ??
+    (isEntryActionable ? list.find(isEntryActionable) : undefined) ??
+    list.find((e) => pendingByEntry.has(e.id)) ??
+    list[0];
   const selectedId = selected?.id ?? '';
 
   const historyQuery = useQuery({
@@ -179,18 +199,23 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
   const loadError = bibleQuery.error ?? queueQuery.error;
 
   return (
-    <div className='space-y-4 px-7 pb-10 pt-5 max-md:p-4' data-testid='editor-series-bible'>
+    <div
+      className={cn('space-y-4 px-7 pb-10 pt-5 max-md:p-4', className)}
+      data-testid='editor-series-bible'
+    >
       <PageHeader
         title={t('production.seriesBible.title', 'Series Bible')}
         description={
-          readOnly
+          description ??
+          (readOnly
             ? t(
                 'production.seriesBible.readOnlySubtitle',
                 { series: seriesQuery.data?.title ?? '' },
                 `${seriesQuery.data?.title ?? ''} · chỉ xem`,
               )
-            : (seriesQuery.data?.title ?? '')
+            : (seriesQuery.data?.title ?? ''))
         }
+        actions={headerActions}
       />
 
       {isLoading ? (
@@ -223,7 +248,9 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
             onChange={(id) => setParams({ cat: id, entry: null, rev: null, era: null })}
             items={CATEGORIES.map((key) => {
               const items = byCategory.get(key) ?? [];
-              const pending = items.filter((e) => pendingByEntry.has(e.id)).length;
+              const pending = items.filter(
+                (e) => pendingByEntry.has(e.id) || Boolean(isEntryActionable?.(e)),
+              ).length;
               return {
                 id: key,
                 label: t(`production.scriptBible.category.${key}`, key),
@@ -268,6 +295,7 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
                     {list.map((entry) => {
                       const active = entry.id === selected?.id;
                       const pending = pendingByEntry.has(entry.id);
+                      const roleBadge = entryBadge?.(entry);
                       return (
                         <li key={entry.id}>
                           <button
@@ -287,7 +315,9 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
                                 {entry.subtitle || entry.code}
                               </span>
                             </span>
-                            {pending ? (
+                            {roleBadge ? (
+                              roleBadge
+                            ) : pending ? (
                               <span className='shrink-0 rounded-full bg-amber-100 px-1.5 text-xs font-semibold text-amber-800 dark:bg-amber-950/40 dark:text-amber-300'>
                                 {readOnly
                                   ? t('production.seriesBible.waitingEditor', 'Chờ Editor xác nhận')
@@ -334,6 +364,7 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
                       />
                     </div>
                   )}
+                  {renderEntryActions?.(selected, currentEra?.revision?.id)}
                   <BibleEntryReviewPanel
                     entry={selected}
                     revision={currentEra?.revision}

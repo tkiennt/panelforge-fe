@@ -116,7 +116,7 @@ export const toStudioBoard: RedirectResolver = (ctx) =>
   withSearch(buildStudioBoardUrl(ctx.workspaceId), ctx.search);
 
 /**
- * `chapters?chapterId=`, `review` và `production` của vai không có màn Sản xuất chương: Artist về lưới
+ * `chapters?chapterId=`, `review` (và `production` của vai chưa có màn Sản xuất chương): Artist về lưới
  * việc, Writer về soạn kịch bản, vai khác (Publisher…) về trang chủ series của vai.
  */
 export const fromChapterManagement: RedirectResolver = (ctx) => {

@@ -1791,6 +1791,9 @@
       "noAttention": "No chapters due soon.",
       "today": "Today {date}",
       "waitTextProduction": "{ready} pages ready for lettering · {rework} need rework",
+      "workDeadline": "Lettering due {date}",
+      "releaseDeadline": "Release target {date}",
+      "openChapter": "Open chapter",
       "emptySchedule": "No chapters with your tasks in the schedule."
     },
     "todos": {

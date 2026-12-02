@@ -312,7 +312,7 @@ export const LettererStudioOverview: React.FC<LettererStudioOverviewProps> = ({
               }
             />
             <CardBody className='flex flex-col gap-4 p-4'>
-              {todosData.isLotsError ? (
+              {todosData.isLotsError && (
                 <Alert
                   tone='danger'
                   title={t('letterer.overview.loadError', 'Không tải được việc của tôi')}
@@ -323,9 +323,10 @@ export const LettererStudioOverview: React.FC<LettererStudioOverviewProps> = ({
                     </Button>
                   }
                 />
-              ) : todosLoading ? (
+              )}
+              {todosLoading && totalTodosCount === 0 ? (
                 <Skeleton className='h-40 w-full rounded-lg' />
-              ) : totalTodosCount === 0 ? (
+              ) : totalTodosCount === 0 && !todosUnknown ? (
                 <div className='flex flex-col items-center justify-center p-8 text-center text-stone-500'>
                   <CheckCircle2 className='mb-2 size-10 text-emerald-500' />
                   <p className='text-sm font-medium'>
@@ -333,72 +334,74 @@ export const LettererStudioOverview: React.FC<LettererStudioOverviewProps> = ({
                   </p>
                 </div>
               ) : (
-                <div className='flex flex-col gap-5'>
-                  {groupedTodos.groupOverdue.length > 0 && (
-                    <div className='flex flex-col gap-2'>
-                      <div className='text-xs font-semibold uppercase tracking-wider text-rose-600'>
-                        {t('letterer.todos.groupOverdue', 'Quá hạn')}
-                      </div>
+                totalTodosCount > 0 && (
+                  <div className='flex flex-col gap-5'>
+                    {groupedTodos.groupOverdue.length > 0 && (
                       <div className='flex flex-col gap-2'>
-                        {groupedTodos.groupOverdue.map((todo) => (
-                          <TodoItemRow key={todo.id} todo={todo} />
-                        ))}
+                        <div className='text-xs font-semibold uppercase tracking-wider text-rose-600'>
+                          {t('letterer.todos.groupOverdue', 'Quá hạn')}
+                        </div>
+                        <div className='flex flex-col gap-2'>
+                          {groupedTodos.groupOverdue.map((todo) => (
+                            <TodoItemRow key={todo.id} todo={todo} />
+                          ))}
+                        </div>
                       </div>
-                    </div>
-                  )}
+                    )}
 
-                  {groupedTodos.groupIn3Days.length > 0 && (
-                    <div className='flex flex-col gap-2'>
-                      <div className='text-xs font-semibold uppercase tracking-wider text-amber-700'>
-                        {t('letterer.todos.groupIn3Days', 'Trong 3 ngày tới')}
-                      </div>
+                    {groupedTodos.groupIn3Days.length > 0 && (
                       <div className='flex flex-col gap-2'>
-                        {groupedTodos.groupIn3Days.map((todo) => (
-                          <TodoItemRow key={todo.id} todo={todo} />
-                        ))}
+                        <div className='text-xs font-semibold uppercase tracking-wider text-amber-700'>
+                          {t('letterer.todos.groupIn3Days', 'Trong 3 ngày tới')}
+                        </div>
+                        <div className='flex flex-col gap-2'>
+                          {groupedTodos.groupIn3Days.map((todo) => (
+                            <TodoItemRow key={todo.id} todo={todo} />
+                          ))}
+                        </div>
                       </div>
-                    </div>
-                  )}
+                    )}
 
-                  {groupedTodos.groupInWeek.length > 0 && (
-                    <div className='flex flex-col gap-2'>
-                      <div className='text-xs font-semibold uppercase tracking-wider text-stone-700'>
-                        {t('letterer.todos.groupInWeek', 'Trong tuần')}
-                      </div>
+                    {groupedTodos.groupInWeek.length > 0 && (
                       <div className='flex flex-col gap-2'>
-                        {groupedTodos.groupInWeek.map((todo) => (
-                          <TodoItemRow key={todo.id} todo={todo} />
-                        ))}
+                        <div className='text-xs font-semibold uppercase tracking-wider text-stone-700'>
+                          {t('letterer.todos.groupInWeek', 'Trong tuần')}
+                        </div>
+                        <div className='flex flex-col gap-2'>
+                          {groupedTodos.groupInWeek.map((todo) => (
+                            <TodoItemRow key={todo.id} todo={todo} />
+                          ))}
+                        </div>
                       </div>
-                    </div>
-                  )}
+                    )}
 
-                  {groupedTodos.groupAfterWeek.length > 0 && (
-                    <div className='flex flex-col gap-2'>
-                      <div className='text-xs font-semibold uppercase tracking-wider text-stone-500'>
-                        {t('letterer.todos.groupAfterWeek', 'Sau 1 tuần')}
-                      </div>
+                    {groupedTodos.groupAfterWeek.length > 0 && (
                       <div className='flex flex-col gap-2'>
-                        {groupedTodos.groupAfterWeek.map((todo) => (
-                          <TodoItemRow key={todo.id} todo={todo} />
-                        ))}
+                        <div className='text-xs font-semibold uppercase tracking-wider text-stone-500'>
+                          {t('letterer.todos.groupAfterWeek', 'Sau 1 tuần')}
+                        </div>
+                        <div className='flex flex-col gap-2'>
+                          {groupedTodos.groupAfterWeek.map((todo) => (
+                            <TodoItemRow key={todo.id} todo={todo} />
+                          ))}
+                        </div>
                       </div>
-                    </div>
-                  )}
+                    )}
 
-                  {groupedTodos.groupNoDue.length > 0 && (
-                    <div className='flex flex-col gap-2'>
-                      <div className='text-xs font-semibold uppercase tracking-wider text-stone-500'>
-                        {t('letterer.todos.groupNoDue', 'Không có hạn')}
-                      </div>
+                    {groupedTodos.groupNoDue.length > 0 && (
                       <div className='flex flex-col gap-2'>
-                        {groupedTodos.groupNoDue.map((todo) => (
-                          <TodoItemRow key={todo.id} todo={todo} />
-                        ))}
+                        <div className='text-xs font-semibold uppercase tracking-wider text-stone-500'>
+                          {t('letterer.todos.groupNoDue', 'Không có hạn')}
+                        </div>
+                        <div className='flex flex-col gap-2'>
+                          {groupedTodos.groupNoDue.map((todo) => (
+                            <TodoItemRow key={todo.id} todo={todo} />
+                          ))}
+                        </div>
                       </div>
-                    </div>
-                  )}
-                </div>
+                    )}
+                  </div>
+                )
               )}
             </CardBody>
           </Card>
@@ -550,7 +553,7 @@ const TodoItemRow: React.FC<{ todo: LettererTodo }> = ({ todo }) => {
               {t('letterer.overview.chapter', 'Chương')} {todo.chapterNumber}
             </span>
           </div>
-          <h4 className='truncate text-sm font-semibold text-stone-900'>{todo.title}</h4>
+          <h4 className='break-words text-sm font-semibold text-stone-900'>{todo.title}</h4>
           <div className='mt-1 flex flex-wrap items-center gap-1.5'>
             <span className='text-xs text-stone-500'>{todo.description}</span>
             {todo.chipLabel && <Badge tone={todo.chipTone || 'neutral'}>{todo.chipLabel}</Badge>}

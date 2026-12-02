@@ -1024,7 +1024,16 @@
     "reworkComment": "Rework note:",
     "lockCanonBtn": "Lock Canon",
     "characterNotesEmpty": "No character notes yet.",
-    "approvedOn": "Approved: {{date}}"
+    "approvedOn": "Approved: {{date}}",
+    "contributor": {
+      "badgeRedraw": "Redraw needed",
+      "badgeDraw": "To draw",
+      "badgeDefine": "Needs definition",
+      "redrawConcept": "Redraw concept",
+      "submitConcept": "Submit concept",
+      "addRevision": "Add revision",
+      "openFull": "Open full record"
+    }
   },
   "isCrowdHelp": "Crowd entities do not require a Model Sheet",
   "crowd": {
