@@ -615,6 +615,7 @@ export const assignmentService = {
       assignmentId?: string;
       status?: ChangeRequestStatus;
       responsibleUserId?: string;
+      stageTaskId?: string;
     },
   ): Promise<ChangeRequestDto[]> => {
     try {

@@ -329,6 +329,13 @@
       "artPanels": "Khung đã có ảnh",
       "reworkAndRequests": "Vòng sửa · yêu cầu mở",
       "reworkAndRequestsValue": "Lần {round} · {open} yêu cầu",
+      "draftTitle": "Bản đang làm (chưa nộp)",
+      "draftEmpty": "Chưa có ảnh mới từ lần nộp gần nhất",
+      "openRequestsTitle": "Yêu cầu sửa còn mở",
+      "openRequestsEmpty": "Không có yêu cầu sửa nào đang mở",
+      "requestOpen": "Chưa sửa",
+      "requestResolved": "Đã báo sửa, chờ kiểm",
+      "requestDue": "hạn {date}",
       "lock": {
         "outdated": "Đầu vào lỗi thời: xử lý Impact Review trước khi đổi người",
         "submitted": "Đã nộp, đang chờ duyệt: không đổi người",

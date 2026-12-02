@@ -329,6 +329,13 @@
       "artPanels": "Panels with art",
       "reworkAndRequests": "Rework round · open requests",
       "reworkAndRequestsValue": "Round {round} · {open} open",
+      "draftTitle": "Work in progress (not submitted)",
+      "draftEmpty": "No new artwork since the last submission",
+      "openRequestsTitle": "Open change requests",
+      "openRequestsEmpty": "No open change requests",
+      "requestOpen": "Not fixed yet",
+      "requestResolved": "Marked fixed, awaiting check",
+      "requestDue": "due {date}",
       "lock": {
         "outdated": "Input outdated: resolve Impact Review before reassigning",
         "submitted": "Submitted, waiting for review: cannot reassign",

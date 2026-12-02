@@ -15,6 +15,7 @@ import { ConfirmProvider } from '@/shared/context/ConfirmContext';
 vi.mock('@/services/assignment.service', () => ({
   assignmentService: {
     getTaskGrid: vi.fn(),
+    getChangeRequests: vi.fn().mockResolvedValue([]),
     getAutoAssignPlan: vi.fn(),
     generateTaskGrid: vi.fn(),
     assignTaskGridLots: vi.fn(),

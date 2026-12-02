@@ -87,6 +87,7 @@ import { useConfirm } from '@/shared/context/ConfirmContext';
 import { useChapterLiveUpdates } from '@/shared/features/production-workspace/useChapterLiveUpdates';
 import { AutoAssignModal } from './AutoAssignModal';
 import { HandoverForm, type HandoverSummary, type HandoverValues } from './HandoverForm';
+import { HandoverDetails } from './HandoverDetails';
 import {
   activityTone,
   handoverInfo,
@@ -3063,6 +3064,17 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                       </dl>
                     );
                   })()}
+                {handoverInfo(drawerTask).group === 'handover' && (
+                  <HandoverDetails
+                    chapterId={chapterId}
+                    task={drawerTask}
+                    lastSubmittedAt={drawerLatestSubmission?.submittedAt}
+                    onOpenSlides={(slides) => {
+                      setReplaySlides(slides);
+                      setReplayOpen(true);
+                    }}
+                  />
+                )}
 
                 {/* Khoá duyệt bởi người khác */}
                 {perms.isLockedByOtherReviewer && drawerTask.reviewerUserId && (
