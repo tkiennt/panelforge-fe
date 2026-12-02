@@ -5,6 +5,7 @@ import { useTranslation } from '@/lib/i18n';
 import { Button } from '@/shared/ui';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/shared/context/ToastContext';
+import { useConfirm } from '@/shared/context/ConfirmContext';
 import { assignmentService, type AssignStageTaskLotsRequest } from '@/services/assignment.service';
 import { workspaceService } from '@/services/workspace.service';
 import { seriesService } from '@/services/series.service';
@@ -15,6 +16,7 @@ import {
   isAssignConflict,
   planTaskAssignment,
   seriesAssignableMembers,
+  startedHolders,
 } from '@/shared/lib/taskGridSelection';
 import type { StageTaskDto, TaskGridDto } from '@/types/pipeline';
 import { taskGridQueryKey, workspaceMembersQueryKey } from './useChapterBoardTasks';
@@ -44,6 +46,7 @@ export const TaskAssignForm: React.FC<TaskAssignFormProps> = ({
 }) => {
   const { t } = useTranslation('production');
   const toast = useToast();
+  const confirm = useConfirm();
   const queryClient = useQueryClient();
   const assigneeId = useId();
   const dueId = useId();
@@ -112,12 +115,28 @@ export const TaskAssignForm: React.FC<TaskAssignFormProps> = ({
       );
       return;
     }
+    const holders = startedHolders(plan.tasks);
+    if (holders.length > 0) {
+      const confirmed = await confirm({
+        title: t('production.gridTab.reassignStartedTitle'),
+        description: t('production.gridTab.reassignStartedDesc', {
+          holders: holders.map(nameOf).join(', '),
+          count: plan.tasks.filter(
+            (task) => task.assigneeUserId && holders.includes(task.assigneeUserId),
+          ).length,
+          name: nameOf(selected),
+        }),
+        confirmLabel: t('production.gridTab.reassignStartedConfirm'),
+        variant: 'warning',
+      });
+      if (!confirmed) return;
+    }
     setIsSaving(true);
     const request: AssignStageTaskLotsRequest = {
       lots: plan.lots,
       dryRun: false,
       reassign: plan.reassign,
-      confirmStartedWork: plan.reassign,
+      confirmStartedWork: holders.length > 0,
       expectedRowVersions: Object.fromEntries(plan.tasks.map((task) => [task.id, task.rowVersion])),
     };
     try {

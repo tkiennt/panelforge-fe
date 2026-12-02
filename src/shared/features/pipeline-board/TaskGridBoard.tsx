@@ -69,6 +69,11 @@ import {
   type AutomationSettingsDto,
   type WorkspaceMemberDto,
 } from '@/services/workspace.service';
+import { seriesService } from '@/services/series.service';
+import {
+  eligibleAssignees as eligibleForStages,
+  seriesAssignableMembers,
+} from '@/shared/lib/taskGridSelection';
 import { buildPageComposite } from '@/shared/utils/compositePageRenderer';
 import { loadPreviousStageArtworks } from '@/shared/utils/stageArtworks';
 import {
@@ -347,7 +352,17 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
         const [gridRes, membersRes] = await Promise.all([
           assignmentService.getTaskGrid(chapterId),
           workspaceId
-            ? workspaceService.getMembers(workspaceId).catch(() => [] as WorkspaceMemberDto[])
+            ? Promise.all([
+                workspaceService.getMembers(workspaceId),
+                seriesId ? seriesService.getSeriesMembers(workspaceId, seriesId) : null,
+              ])
+                // D10: vai trò người nhận theo series (Producer của Studio vẫn nhận được), khớp backend
+                .then(([workspaceMembers, seriesMembers]) =>
+                  seriesMembers
+                    ? seriesAssignableMembers(workspaceMembers, seriesMembers)
+                    : workspaceMembers,
+                )
+                .catch(() => [] as WorkspaceMemberDto[])
             : Promise.resolve([] as WorkspaceMemberDto[]),
         ]);
         setGrid(gridRes);
@@ -366,7 +381,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
         setLoading(false);
       }
     },
-    [chapterId, workspaceId, t],
+    [chapterId, workspaceId, seriesId, t],
   );
 
   useEffect(() => {
@@ -554,10 +569,11 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
     return roles.size === 1 ? [...roles][0] : null;
   }, [grid, selectedTasksByStage]);
 
-  const eligibleAssignees = useMemo(() => {
-    if (!requiredRoleForSelection) return activeMembers;
-    return activeMembers.filter((m) => canHoldStageRole(requiredRoleForSelection, m.role));
-  }, [activeMembers, requiredRoleForSelection]);
+  // Chọn nhiều công đoạn khác vai trò: chỉ người giữ được mọi công đoạn đã chọn (backend từ chối cả lô nếu sai một)
+  const eligibleAssignees = useMemo(
+    () => eligibleForStages(selectedTasksByStage.keys(), grid?.stages ?? [], activeMembers),
+    [activeMembers, grid, selectedTasksByStage],
+  );
 
   const toggleSelectUnassigned = (taskId: string) => {
     setDryRunPreview(null);

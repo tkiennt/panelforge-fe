@@ -5,6 +5,7 @@ import { StartProductionModal } from './StartProductionModal';
 import { chapterService } from '@/services/chapter.service';
 import { chapterCastService } from '@/services/chapterCast.service';
 import { workspaceService } from '@/services/workspace.service';
+import { seriesService } from '@/services/series.service';
 import { pageService } from '@/services/page.service';
 import { panelService } from '@/services/panel.service';
 import { bibleService } from '@/services/bible.service';
@@ -37,6 +38,12 @@ vi.mock('@/services/chapterCast.service', () => ({
 vi.mock('@/services/workspace.service', () => ({
   workspaceService: {
     getMembers: vi.fn(),
+  },
+}));
+
+vi.mock('@/services/series.service', () => ({
+  seriesService: {
+    getSeriesMembers: vi.fn(),
   },
 }));
 
@@ -98,7 +105,24 @@ describe('StartProductionModal Component', () => {
 
     vi.mocked(chapterService.getScriptComments).mockResolvedValue([]);
     vi.mocked(workspaceService.getMembers).mockResolvedValue(mockMembers);
+    vi.mocked(seriesService.getSeriesMembers).mockResolvedValue(
+      mockMembers.map((m) => ({ userId: m.userId, seriesRole: m.role, status: 'Active' })) as any,
+    );
     vi.mocked(pageService.getPagesByChapter).mockResolvedValue(mockPages);
+  });
+
+  it('ASG-08: chỉ liệt kê người có vai trò trong series; Artist chỉ ở ô Artist, Letterer chỉ ở ô Letterer', async () => {
+    vi.mocked(workspaceService.getMembers).mockResolvedValue([
+      ...mockMembers.map((m) => ({ ...m, role: 'Member' })),
+      { userId: 'outsider', fullName: 'Người ngoài', email: 'o@x.vn', role: 'Artist' } as any,
+    ]);
+    render(<StartProductionModal {...defaultProps} />);
+
+    const artistSelect = await screen.findByTestId('gate1-artist-select');
+    await waitFor(() => expect(artistSelect.querySelectorAll('option')).toHaveLength(2));
+    expect(artistSelect).toHaveTextContent('Họa sĩ A (Artist)');
+    expect(artistSelect).not.toHaveTextContent('Thoát thoại B');
+    expect(artistSelect).not.toHaveTextContent('Người ngoài');
   });
 
   it('renders Gate 1 modal with ready Bible gate and enables submit when artist is selected', async () => {

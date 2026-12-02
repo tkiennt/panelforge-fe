@@ -269,3 +269,14 @@ export function planTaskAssignment(
 /** 409 là xung đột (ô vừa đổi, sai vai, ô lỗi thời); các lỗi khác là giao thất bại. */
 export const isAssignConflict = (error: { status?: number; code?: string } | null | undefined) =>
   error?.status === 409 || error?.code === 'CONFLICT';
+
+/** Người đang làm dở (Đang làm hoặc Cần sửa) trong các ô sắp đổi người; đổi họ phải hỏi xác nhận trước. */
+export function startedHolders(tasks: StageTaskDto[]): string[] {
+  return [
+    ...new Set(
+      tasks
+        .filter((task) => task.status === 'InProgress' || task.status === 'ReworkRequired')
+        .flatMap((task) => (task.assigneeUserId ? [task.assigneeUserId] : [])),
+    ),
+  ];
+}

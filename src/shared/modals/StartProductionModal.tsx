@@ -31,7 +31,9 @@ import { bibleService } from '@/services/bible.service';
 import { workspaceService } from '@/services/workspace.service';
 import { pageService, PageDto } from '@/services/page.service';
 import { panelService } from '@/services/panel.service';
-import { SeriesMemberDto } from '@/services/series.service';
+import { SeriesMemberDto, seriesService } from '@/services/series.service';
+import { canHoldStageRole } from '@/shared/features/pipeline-board/productionBoard.utils';
+import { seriesAssignableMembers } from '@/shared/lib/taskGridSelection';
 import { ScriptVersionDiff } from '@/shared/features/script-versions/ScriptVersionDiff';
 
 export interface StartProductionModalProps {
@@ -79,6 +81,15 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
   const [openCommentsCount, setOpenCommentsCount] = useState(0);
   const [members, setMembers] = useState<SeriesMemberDto[]>([]);
   const [pages, setPages] = useState<PageDto[]>([]);
+  const artistOptions = useMemo(
+    () => members.filter((m) => canHoldStageRole('ARTIST', m.seriesRole)),
+    [members],
+  );
+  // BR-31: Artist nhận được công đoạn Letter
+  const lettererOptions = useMemo(
+    () => members.filter((m) => canHoldStageRole('LETTERER', m.seriesRole)),
+    [members],
+  );
 
   // Artist assignment
   const [artistMode, setArtistMode] = useState<'whole' | 'ranges'>('whole');
@@ -178,22 +189,27 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
     Promise.all([
       chapterCastService.getChapterCast(chapterId).catch(() => null),
       chapterService.getScriptComments(chapterId).catch(() => []),
-      workspaceId
-        ? workspaceService
-            .getMembers(workspaceId)
-            .then((list) =>
-              list.map((m): SeriesMemberDto => ({
-                id: m.userId,
-                seriesId: seriesId || '',
-                userId: m.userId,
-                fullName: m.fullName,
-                email: m.email,
-                avatarUrl: m.avatarUrl,
-                studioRole: String(m.role),
-                seriesRole: String(m.role),
-                joinedAt: m.joinedAt,
-                status: m.status,
-              })),
+      workspaceId && seriesId
+        ? Promise.all([
+            workspaceService.getMembers(workspaceId),
+            seriesService.getSeriesMembers(workspaceId, seriesId),
+          ])
+            .then(([workspaceMembers, seriesMembers]) =>
+              // D10: người nhận theo vai trò trong series (Producer của Studio vẫn nhận được), khớp backend
+              seriesAssignableMembers(workspaceMembers, seriesMembers).map(
+                (m): SeriesMemberDto => ({
+                  id: m.userId,
+                  seriesId,
+                  userId: m.userId,
+                  fullName: m.fullName,
+                  email: m.email,
+                  avatarUrl: m.avatarUrl,
+                  studioRole: String(m.role),
+                  seriesRole: String(m.role),
+                  joinedAt: m.joinedAt,
+                  status: m.status,
+                }),
+              ),
             )
             .catch(() => [] as SeriesMemberDto[])
         : Promise.resolve([] as SeriesMemberDto[]),
@@ -803,9 +819,9 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
                           'Chọn Artist...',
                         )}
                       </option>
-                      {members.map((m) => (
+                      {artistOptions.map((m) => (
                         <option key={m.userId} value={m.userId}>
-                          {m.fullName} ({m.studioRole || m.seriesRole})
+                          {m.fullName} ({m.seriesRole})
                         </option>
                       ))}
                     </select>
@@ -849,9 +865,9 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
                               'Chọn Artist...',
                             )}
                           </option>
-                          {members.map((m) => (
+                          {artistOptions.map((m) => (
                             <option key={m.userId} value={m.userId}>
-                              {m.fullName} ({m.studioRole || m.seriesRole})
+                              {m.fullName} ({m.seriesRole})
                             </option>
                           ))}
                         </select>
@@ -1040,9 +1056,9 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
                               'Chọn Letterer...',
                             )}
                           </option>
-                          {members.map((m) => (
+                          {lettererOptions.map((m) => (
                             <option key={m.userId} value={m.userId}>
-                              {m.fullName} ({m.studioRole || m.seriesRole})
+                              {m.fullName} ({m.seriesRole})
                             </option>
                           ))}
                         </select>
@@ -1089,9 +1105,9 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
                                   'Chọn Letterer...',
                                 )}
                               </option>
-                              {members.map((m) => (
+                              {lettererOptions.map((m) => (
                                 <option key={m.userId} value={m.userId}>
-                                  {m.fullName} ({m.studioRole || m.seriesRole})
+                                  {m.fullName} ({m.seriesRole})
                                 </option>
                               ))}
                             </select>

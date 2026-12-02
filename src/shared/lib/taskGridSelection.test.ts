@@ -6,6 +6,7 @@ import {
   isAssignConflict,
   planTaskAssignment,
   seriesAssignableMembers,
+  startedHolders,
 } from './taskGridSelection';
 
 const ws = (userId: string, role: string, status = 'Active') => ({ userId, role, status });
@@ -36,6 +37,48 @@ describe('seriesAssignableMembers', () => {
     const stages = [{ id: 'pencil', allowedRole: 'Artist' }];
 
     expect(eligibleAssignees(['pencil'], stages, members)).toEqual([]);
+  });
+});
+
+describe('eligibleAssignees nhiều công đoạn', () => {
+  it('chọn cột Pencil và Letter: chỉ người giữ được cả hai (Artist), không lấy Letterer', () => {
+    const members = seriesAssignableMembers(
+      [ws('artist', 'Member'), ws('letterer', 'Member'), ws('editor', 'Member')],
+      [
+        { userId: 'artist', seriesRole: 'Artist' },
+        { userId: 'letterer', seriesRole: 'Letterer' },
+        { userId: 'editor', seriesRole: 'Editor' },
+      ],
+    );
+    const stages = [
+      { id: 'pencil', allowedRole: 'Artist' },
+      { id: 'letter', allowedRole: 'Letterer' },
+    ];
+
+    expect(eligibleAssignees(['pencil', 'letter'], stages, members).map((m) => m.userId)).toEqual([
+      'artist',
+    ]);
+    expect(eligibleAssignees(['letter'], stages, members).map((m) => m.userId)).toEqual([
+      'artist',
+      'letterer',
+    ]);
+  });
+});
+
+describe('startedHolders', () => {
+  it('chỉ người đang làm hoặc đang sửa, không trùng', () => {
+    const cell = (id: string, status: string, assigneeUserId: string | null) =>
+      ({ id, status, assigneeUserId }) as StageTaskDto;
+
+    expect(
+      startedHolders([
+        cell('1', 'InProgress', 'an'),
+        cell('2', 'ReworkRequired', 'an'),
+        cell('3', 'ReworkRequired', 'binh'),
+        cell('4', 'Assigned', 'chi'),
+        cell('5', 'Unassigned', null),
+      ]),
+    ).toEqual(['an', 'binh']);
   });
 });
 

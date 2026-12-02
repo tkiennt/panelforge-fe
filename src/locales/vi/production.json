@@ -1954,6 +1954,7 @@
       "colorLabel": "Mã màu (Hex Code)",
       "durationLabel": "Thời gian dự kiến (Ngày)",
       "approvalGateLabel": "Cổng duyệt (Approval Gate)",
+      "pencilGateLocked": "Pencil luôn có cổng Editor duyệt: bản dịch và các bước sau chỉ mở khi Pencil của trang được duyệt.",
       "trackLabel": "Nhánh song song (Track BR-19)",
       "trackCommon": "Bước chung (Không phân nhánh)",
       "trackA": "Nhánh A (Ink → Color)",
@@ -3409,6 +3410,9 @@
     "assignFailedTitle": "Giao việc thất bại",
     "noChangeTitle": "Không có gì thay đổi",
     "noChangeDesc": "{name} đang giữ các việc này với đúng hạn đã chọn.",
+    "reassignStartedTitle": "Đổi người cho việc đang làm?",
+    "reassignStartedDesc": "{holders} đang làm {count} việc trong số này. Bài đã tải lên được giữ để {name} làm tiếp; yêu cầu sửa còn mở chuyển sang {name}.",
+    "reassignStartedConfirm": "Đổi người",
     "loading": "Đang tải lưới công đoạn...",
     "unassigned": "Chưa giao",
     "dueOn": "Hạn {date}"

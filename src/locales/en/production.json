@@ -1954,6 +1954,7 @@
       "colorLabel": "Color (Hex Code)",
       "durationLabel": "Estimated Duration (Days)",
       "approvalGateLabel": "Approval Gate",
+      "pencilGateLocked": "Pencil always has an Editor review gate: translation and later steps open only after the page's Pencil is approved.",
       "trackLabel": "Parallel Track (BR-19)",
       "trackCommon": "Shared step (No branching)",
       "trackA": "Track A (Ink → Color)",
@@ -3409,6 +3410,9 @@
     "assignFailedTitle": "Assignment failed",
     "noChangeTitle": "Nothing to change",
     "noChangeDesc": "{name} already holds these tasks with this due date.",
+    "reassignStartedTitle": "Reassign work in progress?",
+    "reassignStartedDesc": "{holders} is working on {count} of these tasks. Uploaded work is kept so {name} can continue; open change requests move to {name}.",
+    "reassignStartedConfirm": "Reassign",
     "loading": "Loading task grid...",
     "unassigned": "Unassigned",
     "dueOn": "Due {date}"
