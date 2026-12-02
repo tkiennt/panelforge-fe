@@ -172,7 +172,7 @@ export const NeedsYouPanel: React.FC<NeedsYouPanelProps> = ({
     );
   }
 
-  const renderAction = (item: NeedsYouItem, index: number) => {
+  const renderAction = (item: NeedsYouItem) => {
     if (!item.actionLabel) return null;
     if (compact) {
       if (item.href && !item.onClick) {
@@ -200,10 +200,16 @@ export const NeedsYouPanel: React.FC<NeedsYouPanelProps> = ({
     return (
       <Button
         size='sm'
-        variant={(emphasis ? index === 0 : item.severity === 'bad') ? 'primary' : 'secondary'}
+        variant={!emphasis && item.severity === 'bad' ? 'primary' : 'secondary'}
         disabled={item.actionDisabled}
         onClick={handleAction}
-        className='shrink-0'
+        className={cn(
+          'shrink-0',
+          // The card the pointer or keyboard is on lights its action orange, so the colour follows
+          // attention instead of being pinned to one position.
+          emphasis &&
+            'group-hover:border-transparent group-hover:bg-[#EA580C] group-hover:text-white group-hover:hover:bg-[#C2410C] group-focus-within:border-transparent group-focus-within:bg-[#EA580C] group-focus-within:text-white',
+        )}
       >
         {item.actionLabel}
       </Button>
@@ -212,7 +218,7 @@ export const NeedsYouPanel: React.FC<NeedsYouPanelProps> = ({
 
   const list = (
     <ul className='divide-y divide-stone-100 dark:divide-stone-800'>
-      {visible.map((item, index) => (
+      {visible.map((item) => (
         <li
           key={item.id}
           data-testid={testIds.item?.(item.id)}
@@ -252,7 +258,7 @@ export const NeedsYouPanel: React.FC<NeedsYouPanelProps> = ({
               </div>
             )}
           </div>
-          {renderAction(item, index)}
+          {renderAction(item)}
         </li>
       ))}
     </ul>
@@ -260,7 +266,7 @@ export const NeedsYouPanel: React.FC<NeedsYouPanelProps> = ({
 
   const emphasisList = (
     <ul className='grid gap-2 [grid-template-columns:repeat(auto-fill,minmax(260px,1fr))]'>
-      {visible.map((item, index) => {
+      {visible.map((item) => {
         const sev = severityCard[item.severity];
         const SevIcon = sev.icon;
         return (
@@ -269,7 +275,7 @@ export const NeedsYouPanel: React.FC<NeedsYouPanelProps> = ({
             data-testid={testIds.item?.(item.id)}
             data-severity={item.severity}
             className={cn(
-              'flex min-w-0 flex-col gap-2 rounded-lg border border-stone-200/80 border-l-4 bg-white p-3 shadow-xs dark:border-stone-800 dark:bg-stone-900',
+              'group flex min-w-0 flex-col gap-2 rounded-lg border border-stone-200/80 border-l-4 bg-white p-3 shadow-xs transition-[border-color,box-shadow] hover:border-orange-200 hover:shadow-sm focus-within:border-orange-200 dark:border-stone-800 dark:bg-stone-900',
               sev.border,
             )}
           >
@@ -298,7 +304,7 @@ export const NeedsYouPanel: React.FC<NeedsYouPanelProps> = ({
                 </div>
               )}
             </div>
-            {item.actionLabel && <div className='flex'>{renderAction(item, index)}</div>}
+            {item.actionLabel && <div className='flex'>{renderAction(item)}</div>}
           </li>
         );
       })}
