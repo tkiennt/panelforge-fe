@@ -70,6 +70,12 @@
   "translationsTabTitle": "Bản dịch chương",
   "translationsTabDesc": "Duyệt bản dịch đa ngôn ngữ cho các bóng thoại trong chương.",
   "translationsTab": {
+    "approvePage": "Duyệt trang",
+    "pageApproved": "Đã duyệt trang dịch",
+    "pageStatusesFailed": "Không tải được trạng thái trang dịch",
+    "waitingPages": "{count} trang chờ duyệt",
+    "pageSubmittedBy": "Người nộp · {name}",
+    "selfReview": "Bạn không thể tự duyệt trang này",
     "singleLanguage": "Series chỉ phát hành {lang}.",
     "loadError": "Không tải được bản dịch",
     "none": "Chưa có bản dịch cho Ch.{n}.",

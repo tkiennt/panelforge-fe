@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, ArrowLeft, Globe, Lock, Minus, Plus, RotateCcw } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import {
@@ -30,7 +30,7 @@ import { parseRegion, type Box, type CanvasRegion } from './artwork-review/artwo
 import { ArtworkNotesTab, type ArtworkDraft } from './artwork-review/ArtworkNotesTab';
 import { VisualChecksTab, type VisualDecision } from './artwork-review/VisualChecksTab';
 import { useSubmissionArtworks } from './artwork-review/useSubmissionArtworks';
-import { buildRoleChapterReaderUrl } from '@/app/routePaths';
+import { buildEditorTranslationReviewUrl, buildRoleChapterReaderUrl } from '@/app/routePaths';
 import { DecisionBar } from './review-shared/DecisionBar';
 import { ReasonForm } from '@/shared/components/ReasonForm';
 import {
@@ -811,6 +811,9 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
     backToDesk();
   };
 
+  if (langParam && effectiveWsId && seriesId && chapterId) {
+    return <Navigate replace to={buildEditorTranslationReviewUrl(effectiveWsId, seriesId, chapterId, langParam, search.get('page'))} />;
+  }
   if (!chapterId) {
     return (
       <p className='p-8 text-center text-sm text-stone-500'>

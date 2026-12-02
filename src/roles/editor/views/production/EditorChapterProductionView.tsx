@@ -812,6 +812,7 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
                     : [series?.originalLanguage || 'vi']
                 }
                 isEditor={isEditorRole}
+                currentUserId={me?.id}
               />
             )}
 

@@ -6,6 +6,7 @@ import {
   chapterEditionService,
   type ChapterEditionDto,
   type TranslationWorkspaceDto,
+  type PageTranslationStatusDto,
 } from '@/services/chapter-edition.service';
 import { makeChapter, renderWithProviders } from '@/roles/editor/test-utils';
 
@@ -13,7 +14,8 @@ vi.mock('@/services/chapter-edition.service', () => ({
   chapterEditionService: {
     getChapterEditions: vi.fn(),
     getTranslationWorkspace: vi.fn(),
-    reviewEdition: vi.fn(),
+    getEditionPages: vi.fn(),
+    reviewEditionPage: vi.fn(),
     fetchPageArtBlob: vi.fn(),
   },
 }));
@@ -99,12 +101,26 @@ const renderTab = (
       workspaceId='ws-1'
       originalLanguage='vi'
       releaseLanguages={['vi', 'en', 'ja']}
+      currentUserId='editor-1'
       isEditor
       {...props}
     />,
     { path: '/workspaces/:workspaceId/series/:seriesId/production', url },
   );
 
+const reviewPage = (status: PageTranslationStatusDto['status'], submittedByUserId = 'letterer-1'): PageTranslationStatusDto => ({
+  pageId: 'p-1',
+  pageNumber: 1,
+  status,
+  submittedByUserId,
+  submittedByName: 'Letterer',
+  translatedBalloons: 2,
+  totalBalloons: 2,
+  isGate2Approved: false,
+  hasStaleBalloons: false,
+  hasHardOverflow: false,
+  isLeadAssignee: true,
+});
 describe('E12 · TranslationsTab', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -112,9 +128,8 @@ describe('E12 · TranslationsTab', () => {
     vi.mocked(chapterEditionService.getTranslationWorkspace).mockImplementation(
       async (_cid: string, lang: string) => workspace(edition({ languageCode: lang })),
     );
-    vi.mocked(chapterEditionService.reviewEdition).mockResolvedValue(
-      edition({ languageCode: 'en', status: 'EditorApproved' }),
-    );
+    vi.mocked(chapterEditionService.getEditionPages).mockResolvedValue([reviewPage('Submitted')]);
+    vi.mocked(chapterEditionService.reviewEditionPage).mockResolvedValue(undefined);
   });
 
   it('EmptyState 1: series chỉ một ngôn ngữ', () => {
@@ -123,7 +138,7 @@ describe('E12 · TranslationsTab', () => {
     ]);
     renderTab({ releaseLanguages: ['vi'] });
     expect(screen.getByText(/^Series chỉ phát hành .+\.$/)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Duyệt bản dịch' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Duyệt trang' })).not.toBeInTheDocument();
     expect(chapterEditionService.getChapterEditions).not.toHaveBeenCalled();
   });
 
@@ -154,7 +169,7 @@ describe('E12 · TranslationsTab', () => {
       edition({ languageCode: 'en', status: 'InReview' }),
     ]);
     renderTab();
-    expect(await screen.findByRole('button', { name: 'Duyệt bản dịch' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Duyệt trang' })).toBeInTheDocument();
     await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('lang=en'));
     expect(chapterEditionService.getTranslationWorkspace).toHaveBeenCalledWith('ch-12', 'en');
     expect(screen.getByText('· chờ bạn')).toBeInTheDocument();
@@ -165,11 +180,11 @@ describe('E12 · TranslationsTab', () => {
       edition({ languageCode: 'en', status: 'InReview' }),
     ]);
     renderTab();
-    fireEvent.click(await screen.findByRole('button', { name: 'Duyệt bản dịch' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Duyệt trang' }));
     await waitFor(() =>
-      expect(chapterEditionService.reviewEdition).toHaveBeenCalledWith('ch-12', 'en', {
+      expect(chapterEditionService.reviewEditionPage).toHaveBeenCalledWith('ch-12', 'en', 'p-1', {
         action: 'Approve',
-        comment: undefined,
+        note: undefined,
       }),
     );
   });
@@ -182,27 +197,28 @@ describe('E12 · TranslationsTab', () => {
     const send = await screen.findByRole('button', { name: 'Gửi yêu cầu sửa' });
     fireEvent.click(send);
     expect(await screen.findByRole('alert')).toHaveTextContent('Cần ghi bóng nào, sửa gì');
-    expect(chapterEditionService.reviewEdition).not.toHaveBeenCalled();
+    expect(chapterEditionService.reviewEditionPage).not.toHaveBeenCalled();
 
     fireEvent.change(screen.getByPlaceholderText('Bóng nào, sửa gì?'), {
       target: { value: '  Bóng 2 chưa dịch  ' },
     });
     fireEvent.click(send);
     await waitFor(() =>
-      expect(chapterEditionService.reviewEdition).toHaveBeenCalledWith('ch-12', 'en', {
-        action: 'RequestChange',
-        comment: 'Bóng 2 chưa dịch',
+      expect(chapterEditionService.reviewEditionPage).toHaveBeenCalledWith('ch-12', 'en', 'p-1', {
+        action: 'ReworkRequired',
+        note: 'Bóng 2 chưa dịch',
       }),
     );
   });
 
-  it('bản dịch không ở InReview: không có nút quyết định, chỉ dòng trạng thái', async () => {
+  it('trang đã duyệt chỉ hiện trạng thái', async () => {
+    vi.mocked(chapterEditionService.getEditionPages).mockResolvedValueOnce([reviewPage('Approved')]);
     vi.mocked(chapterEditionService.getChapterEditions).mockResolvedValue([
       edition({ languageCode: 'en', status: 'EditorApproved' }),
     ]);
     renderTab();
     expect(await screen.findAllByText('Đã duyệt · chờ phát hành')).not.toHaveLength(0);
-    expect(screen.queryByRole('button', { name: 'Duyệt bản dịch' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Duyệt trang' })).not.toBeInTheDocument();
     expect(screen.queryByText('Yêu cầu sửa chữ…')).not.toBeInTheDocument();
   });
 
@@ -212,9 +228,18 @@ describe('E12 · TranslationsTab', () => {
     ]);
     renderTab({ isEditor: false });
     expect(await screen.findAllByText('Chờ bạn duyệt')).not.toHaveLength(0);
-    expect(screen.queryByRole('button', { name: 'Duyệt bản dịch' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Duyệt trang' })).not.toBeInTheDocument();
   });
 
+  it('khóa tự duyệt khi người nộp chính là Editor hiện tại', async () => {
+    vi.mocked(chapterEditionService.getChapterEditions).mockResolvedValue([
+      edition({ languageCode: 'en', status: 'InReview' }),
+    ]);
+    vi.mocked(chapterEditionService.getEditionPages).mockResolvedValueOnce([reviewPage('Submitted', 'editor-1')]);
+    renderTab();
+    expect(await screen.findByText('Bạn không thể tự duyệt trang này')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Duyệt trang' })).not.toBeInTheDocument();
+  });
   it('Bảng chữ: bóng chưa sửa hiện “— chưa sửa”; số bóng x/y', async () => {
     vi.mocked(chapterEditionService.getChapterEditions).mockResolvedValue([
       edition({ languageCode: 'en', status: 'InReview' }),

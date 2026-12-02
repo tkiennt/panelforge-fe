@@ -478,6 +478,16 @@ export const chapterEditionService = {
     }
   },
 
+  reviewEditionPage: async (
+    chapterId: string, lang: string, pageId: string, request: { action: 'Approve' | 'ReworkRequired'; note?: string },
+  ): Promise<void> => {
+    try {
+      await axiosClient.post(`/chapters/${chapterId}/editions/${lang}/pages/${pageId}/review`, request);
+    } catch (err: any) {
+      throw new EditionApiError(extractError(err, translate('production.translationsTab.decisionFailed')), err?.response?.status);
+    }
+  },
+
   recallEditionPage: async (
     chapterId: string,
     lang: string,

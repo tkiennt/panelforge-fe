@@ -21,6 +21,7 @@ import { getRoleDefaultPath } from '@/roles/roles';
 import {
   buildEditorProductionUrl,
   buildLettererDeskUrl,
+  buildEditorTranslationReviewUrl,
   buildRoleChapterReaderUrl,
   buildSeriesReaderUrl,
   type StudioReaderRole,
@@ -309,6 +310,12 @@ function LettererTranslationRedirect() {
       })}
     />
   );
+}
+
+function EditorTranslationRedirect() {
+  const { workspaceId = '', seriesId = '', chapterId = '', lang = '' } = useParams();
+  const [searchParams] = useSearchParams();
+  return <Navigate replace to={buildEditorTranslationReviewUrl(workspaceId, seriesId, chapterId, lang, searchParams.get('page'))} />;
 }
 const TranslationDeskView = lazy(
   () => import('@/shared/features/language-edition/TranslationDeskView'),
@@ -1871,6 +1878,10 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                       currentRole,
                     ) === 'LETTERER' ? (
                       <LettererTranslationRedirect />
+                    ) : resolveCurrentWorkspaceRole(
+                      currentWorkspaceRole, activeProjectRoles, currentRole,
+                    ) === 'EDITOR' ? (
+                      <EditorTranslationRedirect />
                     ) : (
                       <TranslationDeskView
                         workspaceRole={currentWorkspaceRole}

@@ -70,6 +70,12 @@
   "translationsTabTitle": "Chapter translations",
   "translationsTabDesc": "Review multilingual translations for dialog balloons.",
   "translationsTab": {
+    "approvePage": "Approve page",
+    "pageApproved": "Translated page approved",
+    "pageStatusesFailed": "Could not load translation page statuses",
+    "waitingPages": "{count} pages awaiting review",
+    "pageSubmittedBy": "Submitted by {name}",
+    "selfReview": "You cannot review your own page",
     "singleLanguage": "Series only releases in {lang}.",
     "loadError": "Failed to load translations",
     "none": "No translations for Ch.{n}.",
