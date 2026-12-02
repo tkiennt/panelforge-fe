@@ -111,13 +111,13 @@ export const LanguagesTab: React.FC<LanguagesTabProps> = ({
           {t(
             'production.langTab.notReadyTitle',
             { number: chapter.chapterNumber },
-            'Chương {number} chưa sẵn sàng cho đa ngôn ngữ.',
+            'Chương {number} đã lưu trữ, không mở được bản dịch.',
           )}
         </h3>
         <p className='text-xs text-stone-500 dark:text-stone-400 mb-4 max-w-md mx-auto'>
           {t(
             'production.langTab.notReadyDesc',
-            'Đưa chương vào sản xuất và duyệt Pencil của tất cả các trang để mở bản dịch.',
+            'Producer mở ấn bản và giao Letterer lúc nào cũng được, trừ chương đã lưu trữ. Letterer dịch từng trang khi Editor đã duyệt Pencil và Letterer bản gốc đã nộp trang đó.',
           )}
         </p>
         <button
