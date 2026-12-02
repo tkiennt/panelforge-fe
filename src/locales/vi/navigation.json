@@ -108,7 +108,8 @@
     "handoff": "Bàn giao",
     "seriesOverview": "Tổng quan series",
     "backToStudio": "Tổng quan studio",
-    "seriesCrew": "Nhân sự"
+    "seriesCrew": "Nhân sự",
+    "taskBoard": "Bảng việc"
   },
   "header": {
     "searchPlaceholder": "Tìm kiếm khung tranh, thoại, tư liệu...",
@@ -262,7 +263,8 @@
     "switchSeries": "Đổi series",
     "resources": "Tài nguyên",
     "studioGroup": "Studio",
-    "seriesGroup": "Series"
+    "seriesGroup": "Series",
+    "taskBoard": "Bảng việc"
   },
   "letterer": {
     "myWork": "Việc của tôi",

@@ -413,7 +413,7 @@ const EditorChapterProductionView = lazy(() =>
     default: m.EditorChapterProductionView,
   })),
 );
-const SeriesWorkBoardView = lazy(() => import('@/shared/features/work-board/SeriesWorkBoardView'));
+const TaskBoard = lazy(() => import('@/shared/features/task-board/TaskBoard'));
 const ScriptReviewView = lazy(() =>
   import('@/roles/editor/views/ScriptReviewView').then((m) => ({ default: m.ScriptReviewView })),
 );
@@ -1156,6 +1156,26 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                 }
               />
               <Route
+                path='board'
+                element={
+                  <RequireWorkspaceRole
+                    allowedRoles={['PRODUCER', 'EDITOR', 'ADMINISTRATOR']}
+                    currentWorkspaceRole={currentWorkspaceRole}
+                    currentRole={currentRole}
+                    activeRoles={activeProjectRoles}
+                  >
+                    <TaskBoard
+                      scope='studio'
+                      viewerRole={resolveCurrentWorkspaceRole(
+                        currentWorkspaceRole,
+                        activeProjectRoles,
+                        currentRole,
+                      )}
+                    />
+                  </RequireWorkspaceRole>
+                }
+              />
+              <Route
                 path='members'
                 element={
                   resolveCurrentWorkspaceRole(
@@ -1562,7 +1582,14 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                       currentRole={currentRole}
                       activeRoles={activeProjectRoles}
                     >
-                      <SeriesWorkBoardView workspaceRole={currentWorkspaceRole} />
+                      <TaskBoard
+                        scope='series'
+                        viewerRole={resolveCurrentWorkspaceRole(
+                          currentWorkspaceRole,
+                          activeProjectRoles,
+                          currentRole,
+                        )}
+                      />
                     </RequireWorkspaceRole>
                   }
                 />
