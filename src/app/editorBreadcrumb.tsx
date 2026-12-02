@@ -1,11 +1,12 @@
 import React, { useMemo } from 'react';
-import type { Location } from 'react-router-dom';
+import { useNavigate, type Location } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { BookOpen, FileText } from 'lucide-react';
 import { StudioSwitcher } from '@/shared/components/StudioSwitcher';
 import { useTranslation } from '@/lib/i18n';
 import type { WorkspaceDto } from '@/services/workspace.service';
 import { chapterService } from '@/services/chapter.service';
+import { buildChapterProductionUrl } from './routePaths';
 
 export interface EditorBreadcrumbProps {
   workspaceId?: string;
@@ -37,8 +38,12 @@ export const EditorBreadcrumb: React.FC<EditorBreadcrumbProps> = ({
   onNavigateSeries,
 }) => {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const isSeriesContext = Boolean(workspaceId && seriesId);
-  const isProduction = location.pathname.includes('/production');
+  const isScriptReview = /\/script\/review\/?$/.test(location.pathname);
+  const isTaskReview = /\/review\/[^/]+\/?$/.test(location.pathname) && !isScriptReview;
+  const isFocusScreen = isScriptReview || isTaskReview;
+  const isProduction = location.pathname.includes('/production') || isFocusScreen;
   const isBible = location.pathname.includes('/bible');
   const isTaskBoard = /\/work\/?$/.test(location.pathname);
 
@@ -81,14 +86,27 @@ export const EditorBreadcrumb: React.FC<EditorBreadcrumbProps> = ({
     pipeline: t('production.tabs.pipeline', 'Pipeline'),
     review: t('production.tabs.review', 'Duyệt trang'),
     translations: t('production.tabs.translations', 'Bản dịch'),
+    read: t('production.tabs.read', 'Đọc chương'),
+    grid: t('production.tabs.grid', 'Lưới công đoạn'),
   };
-  const tabLabel = tabLabels[tabParam] || tabLabels.review;
+  const tabLabel = isScriptReview
+    ? t('navigation.breadcrumbs.scriptReview', 'Duyệt kịch bản')
+    : isTaskReview
+      ? t('navigation.breadcrumbs.taskReview', 'Duyệt bài nộp')
+      : tabLabels[tabParam] || tabLabels.review;
+  const productionHref =
+    workspaceId && seriesId
+      ? buildChapterProductionUrl(workspaceId, seriesId, {
+          chapterId: chapterParam ?? undefined,
+          tab: isScriptReview ? 'script' : isTaskReview ? 'review' : undefined,
+        })
+      : undefined;
 
   let studioSubpageLabel = t('navigation.menu.overview', 'Tổng quan');
   if (location.pathname.includes('/review-queue')) {
     studioSubpageLabel = t('navigation.menu.reviewQueue', 'Cần duyệt');
   } else if (location.pathname.includes('/schedule')) {
-    studioSubpageLabel = t('navigation.menu.schedule', 'Lịch hạn');
+    studioSubpageLabel = t('navigation.menu.schedule', 'Lịch');
   } else if (/\/board\/?$/.test(location.pathname)) {
     studioSubpageLabel = t('navigation.menu.taskBoard', 'Bảng việc');
   }
@@ -137,9 +155,14 @@ export const EditorBreadcrumb: React.FC<EditorBreadcrumbProps> = ({
               >
                 ›
               </span>
-              <span className='text-stone-500 font-medium shrink-0'>
+              <button
+                type='button'
+                onClick={() => productionHref && navigate(productionHref)}
+                className='text-stone-500 hover:text-stone-900 hover:bg-stone-100 px-2 py-1 rounded-md transition-colors font-medium shrink-0 cursor-pointer'
+                data-testid='editor-production-crumb'
+              >
                 {t('navigation.menu.chapterProduction', 'Sản xuất chương')}
-              </span>
+              </button>
               <span
                 className='mx-1.5 text-stone-300 font-bold select-none shrink-0'
                 aria-hidden='true'
@@ -158,15 +181,6 @@ export const EditorBreadcrumb: React.FC<EditorBreadcrumbProps> = ({
             </>
           ) : isBible ? (
             <>
-              <span
-                className='mx-1.5 text-stone-300 font-bold select-none shrink-0'
-                aria-hidden='true'
-              >
-                ›
-              </span>
-              <span className='text-stone-500 font-medium shrink-0'>
-                {t('navigation.sections.seriesResources', 'Tài nguyên')}
-              </span>
               <span
                 className='mx-1.5 text-stone-300 font-bold select-none shrink-0'
                 aria-hidden='true'

@@ -1,6 +1,8 @@
 /**
- * Helper thuần tính breadcrumb cho vai Producer (và Administrator khi xem như Producer) theo §2.3.
+ * Helper thuần tính breadcrumb cho vai Producer theo ROUTES_V2 §2.4:
+ * mọi mắt xích trừ mắt cuối đều là link, tab dùng đúng nhãn của tab.
  */
+import { buildChapterProductionUrl, type ProductionTab } from './routePaths';
 
 export interface BreadcrumbItem {
   label: string;
@@ -14,6 +16,7 @@ export interface GetProducerBreadcrumbParams {
   seriesId?: string;
   seriesTitle?: string;
   t: (key: string, defaultValue?: string) => string;
+  chapterId?: string | null;
   chapterNumber?: number | null;
   tab?: string | null;
   hasChapters?: boolean;
@@ -35,6 +38,7 @@ export function getProducerBreadcrumb({
   seriesId,
   seriesTitle,
   t,
+  chapterId,
   chapterNumber,
   tab,
   hasChapters,
@@ -42,128 +46,105 @@ export function getProducerBreadcrumb({
   const path = (pathname.split('?')[0] || '').replace(/\/+$/, '');
   const title = seriesTitle?.trim() || t('navigation.breadcrumbs.activeSeries', 'Active Series');
 
-  // Trong series
   if (seriesId && path.includes(`/series/${seriesId}`)) {
     const seriesPrefix = workspaceId
       ? `/workspaces/${encodeURIComponent(workspaceId)}/series/${encodeURIComponent(seriesId)}`
       : undefined;
-    const seriesOverviewUrl = seriesPrefix ? `${seriesPrefix}/overview` : undefined;
+    const seriesCrumb: BreadcrumbItem = {
+      label: title,
+      href: seriesPrefix ? `${seriesPrefix}/overview` : undefined,
+    };
+    const productionLabel = t('navigation.producer.chapterProduction', 'Sản xuất chương');
+    const productionCrumb = (productionTab?: ProductionTab): BreadcrumbItem => ({
+      label: productionLabel,
+      href:
+        workspaceId && seriesId
+          ? buildChapterProductionUrl(workspaceId, seriesId, {
+              chapterId: chapterId ?? undefined,
+              tab: productionTab,
+            })
+          : undefined,
+    });
+    const chapterPrefix =
+      chapterNumber !== undefined && chapterNumber !== null ? `Ch.${chapterNumber} · ` : '';
+    const leaf = (label: string): BreadcrumbItem => ({ label, current: true });
 
-    // Series overview
     if (
       path.endsWith('/overview') ||
       path.endsWith('/dashboard') ||
       (seriesPrefix && path === seriesPrefix)
     ) {
-      return [{ label: title, current: true }];
+      return [leaf(title)];
     }
 
-    // Tài nguyên series: bible, crew, revenue, settings
     if (path.includes('/bible')) {
-      return [
-        { label: title, href: seriesOverviewUrl },
-        { label: t('navigation.producer.resources', 'Tài nguyên') },
-        { label: t('navigation.producer.seriesBible', 'Series Bible'), current: true },
-      ];
+      return [seriesCrumb, leaf(t('navigation.producer.seriesBible', 'Series Bible'))];
     }
-
-    if (path.includes('/crew')) {
-      return [
-        { label: title, href: seriesOverviewUrl },
-        { label: t('navigation.producer.resources', 'Tài nguyên') },
-        { label: t('navigation.producer.people', 'Nhân sự'), current: true },
-      ];
+    if (path.endsWith('/crew')) {
+      return [seriesCrumb, leaf(t('navigation.producer.people', 'Nhân sự'))];
     }
-
-    if (path.includes('/revenue')) {
-      return [
-        { label: title, href: seriesOverviewUrl },
-        { label: t('navigation.producer.resources', 'Tài nguyên') },
-        { label: t('navigation.producer.revenue', 'Doanh thu'), current: true },
-      ];
+    if (path.endsWith('/revenue')) {
+      return [seriesCrumb, leaf(t('navigation.producer.revenue', 'Doanh thu'))];
     }
-
-    if (path.includes('/settings')) {
-      return [
-        { label: title, href: seriesOverviewUrl },
-        { label: t('navigation.producer.resources', 'Tài nguyên') },
-        { label: t('navigation.producer.storageAndAi', 'Lưu trữ & AI'), current: true },
-      ];
+    if (path.endsWith('/settings')) {
+      return [seriesCrumb, leaf(t('navigation.producer.storageAndAi', 'Lưu trữ & AI'))];
     }
-
     if (path.endsWith('/work')) {
+      return [seriesCrumb, leaf(t('navigation.producer.taskBoard', 'Bảng việc'))];
+    }
+
+    if (path.endsWith('/script/review')) {
       return [
-        { label: title, href: seriesOverviewUrl },
-        { label: t('navigation.producer.taskBoard', 'Bảng việc'), current: true },
+        seriesCrumb,
+        productionCrumb('script'),
+        leaf(`${chapterPrefix}${t('navigation.breadcrumbs.scriptReview', 'Duyệt kịch bản')}`),
+      ];
+    }
+    if (/\/review\/[^/]+$/.test(path)) {
+      return [
+        seriesCrumb,
+        productionCrumb('read'),
+        leaf(`${chapterPrefix}${t('navigation.breadcrumbs.taskReview', 'Duyệt bài nộp')}`),
       ];
     }
 
-    // Sản xuất: production / chapters
-    if (path.includes('/production')) {
-      const productionUrl = seriesPrefix ? `${seriesPrefix}/production` : undefined;
-
+    if (path.endsWith('/production')) {
       if (hasChapters === false) {
         return [
-          { label: title, href: seriesOverviewUrl },
-          {
-            label: t('navigation.producer.chapterProduction', 'Sản xuất chương'),
-            href: productionUrl,
-          },
-          { label: t('navigation.producer.noChapters', 'Chưa có chương'), current: true },
+          seriesCrumb,
+          productionCrumb(),
+          leaf(t('navigation.producer.noChapters', 'Chưa có chương')),
         ];
       }
-
-      if (chapterNumber !== undefined && chapterNumber !== null) {
+      if (chapterPrefix) {
         const resolvedTabKey = tab && TAB_NAME_MAP[tab] ? tab : 'pre';
-        const tabLabel = t(`production.tabs.${resolvedTabKey}`, TAB_NAME_MAP[resolvedTabKey]);
-        return [
-          { label: title, href: seriesOverviewUrl },
-          {
-            label: t('navigation.producer.chapterProduction', 'Sản xuất chương'),
-            href: productionUrl,
-          },
-          { label: `Ch.${chapterNumber} · ${tabLabel}`, current: true },
-        ];
+        const tabLabel = t(
+          `production.productionTabs.${resolvedTabKey}`,
+          TAB_NAME_MAP[resolvedTabKey],
+        );
+        return [seriesCrumb, productionCrumb(), leaf(`${chapterPrefix}${tabLabel}`)];
       }
-
-      return [
-        { label: title, href: seriesOverviewUrl },
-        { label: t('navigation.producer.chapterProduction', 'Sản xuất chương'), current: true },
-      ];
+      return [seriesCrumb, leaf(productionLabel)];
     }
 
-    if (path.includes('/chapters')) {
-      return [
-        { label: title, href: seriesOverviewUrl },
-        { label: t('navigation.producer.chapterProduction', 'Sản xuất chương'), current: true },
-      ];
-    }
-
-    // Các đường dẫn khác trong series: giữ ‹Series›
-    return [{ label: title, current: true }];
+    return [leaf(title)];
   }
 
-  // Cấp Studio (ngoài series)
   if (path.endsWith('/schedule')) {
-    return [{ label: t('navigation.producer.schedule', 'Lịch hạn'), current: true }];
+    return [{ label: t('navigation.producer.schedule', 'Lịch'), current: true }];
   }
-
   if (path.endsWith('/board')) {
     return [{ label: t('navigation.producer.taskBoard', 'Bảng việc'), current: true }];
   }
-
   if (path.endsWith('/members')) {
     return [{ label: t('navigation.producer.people', 'Nhân sự'), current: true }];
   }
-
-  if (path.endsWith('/revenue') || path.endsWith('/reader-stats')) {
+  if (path.endsWith('/revenue')) {
     return [{ label: t('navigation.producer.revenue', 'Doanh thu'), current: true }];
   }
-
   if (path.endsWith('/settings')) {
     return [{ label: t('navigation.producer.studioSettings', 'Cài đặt studio'), current: true }];
   }
 
-  // studio index/overview: chỉ switcher
   return [];
 }

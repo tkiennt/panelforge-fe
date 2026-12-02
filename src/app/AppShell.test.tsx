@@ -726,7 +726,7 @@ describe('AppShell Component', () => {
       expect(within(sidebar).getByText('Bảng việc')).toBeInTheDocument();
     });
 
-    it('Editor chỉ thấy 2 tab (Danh sách Series, Automation) và Artist không thấy thanh tab Studio (BR-07)', () => {
+    it('Editor có thanh trái ở trang chủ studio, không còn thanh tab Studio; Artist cũng không có', () => {
       const editorUser: CurrentUser = {
         name: 'Elena Editor',
         role: 'USER',
@@ -736,12 +736,10 @@ describe('AppShell Component', () => {
       };
 
       const { unmount } = renderStudioRoute(editorUser);
-      const tabsNav = screen.getByTestId('studio-hub-tabs');
-      expect(within(tabsNav).getByRole('button', { name: 'Danh sách Series' })).toBeInTheDocument();
-      expect(within(tabsNav).getByRole('button', { name: 'Automation' })).toBeInTheDocument();
-      expect(
-        within(tabsNav).queryByRole('button', { name: 'Nhân sự Studio' }),
-      ).not.toBeInTheDocument();
+      expect(screen.queryByTestId('studio-hub-tabs')).not.toBeInTheDocument();
+      const sidebar = screen.getByTestId('app-shell-sidebar');
+      expect(within(sidebar).getByText('Cần duyệt')).toBeInTheDocument();
+      expect(within(sidebar).getByText('Bảng việc')).toBeInTheDocument();
 
       unmount();
 
@@ -754,63 +752,6 @@ describe('AppShell Component', () => {
       };
       renderStudioRoute(artistUser);
       expect(screen.queryByTestId('studio-hub-tabs')).not.toBeInTheDocument();
-    });
-
-    it('gom các tab vượt quá độ rộng vào menu Thêm (Popover API) và chọn tab từ menu', () => {
-      const origClientWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth');
-      const origOffsetWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth');
-
-      Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
-        configurable: true,
-        get() {
-          return this.getAttribute?.('data-testid') === 'studio-hub-tabs' ? 200 : 0;
-        },
-      });
-      Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {
-        configurable: true,
-        get() {
-          return this.tagName === 'BUTTON' ? 150 : 0;
-        },
-      });
-
-      try {
-        // Producer v2 không còn thanh tab; Editor vẫn có (2 tab) nên kiểm tra menu Thêm với Editor
-        const editorUser: CurrentUser = {
-          name: 'Elena Editor',
-          role: 'USER',
-          workspaceRole: 'EDITOR' as any,
-          activeRoles: ['EDITOR'],
-          avatarInitials: 'EE',
-        };
-        renderStudioRoute(editorUser, '/workspaces/ws-1/series');
-
-        const moreBtn = screen.getByTestId('studio-hub-tabs-more-btn');
-        const moreMenu = screen.getByTestId('studio-hub-tabs-more-menu');
-        expect(moreMenu).toHaveAttribute('popover', 'auto');
-
-        fireEvent.click(moreBtn);
-        const automationItem = within(moreMenu).getByRole('button', { name: 'Automation' });
-        fireEvent.click(automationItem);
-
-        // Chọn xong menu tự đóng; mở lại xác nhận tab Automation đã có aria-current="page"
-        expect(moreBtn).toHaveAttribute('aria-expanded', 'false');
-        fireEvent.click(moreBtn);
-        expect(within(moreMenu).getByRole('button', { name: 'Automation' })).toHaveAttribute(
-          'aria-current',
-          'page',
-        );
-      } finally {
-        if (origClientWidth) {
-          Object.defineProperty(HTMLElement.prototype, 'clientWidth', origClientWidth);
-        } else {
-          delete (HTMLElement.prototype as any).clientWidth;
-        }
-        if (origOffsetWidth) {
-          Object.defineProperty(HTMLElement.prototype, 'offsetWidth', origOffsetWidth);
-        } else {
-          delete (HTMLElement.prototype as any).offsetWidth;
-        }
-      }
     });
   });
 
@@ -870,7 +811,7 @@ describe('AppShell Component', () => {
     expect(screen.getByText('Cài đặt studio')).toBeInTheDocument();
   });
 
-  it('LETTERER ngoài Series thấy thanh bên cấp studio có "Việc của tôi", "Lịch hạn" và không có mục của Producer', () => {
+  it('LETTERER ngoài Series thấy thanh bên cấp studio có "Việc của tôi", "Lịch" và không có mục của Producer', () => {
     const lettererUser: CurrentUser = {
       name: 'Lê Văn Chữ',
       role: 'USER',
@@ -883,7 +824,7 @@ describe('AppShell Component', () => {
 
     const sidebar = screen.getByTestId('app-shell-sidebar');
     expect(within(sidebar).getByText('Việc của tôi')).toBeInTheDocument();
-    expect(within(sidebar).getByText('Lịch hạn')).toBeInTheDocument();
+    expect(within(sidebar).getByText('Lịch')).toBeInTheDocument();
     expect(within(sidebar).queryByText('Nhân sự')).not.toBeInTheDocument();
     expect(within(sidebar).queryByText('Doanh thu')).not.toBeInTheDocument();
     expect(within(sidebar).queryByText('Cài đặt studio')).not.toBeInTheDocument();

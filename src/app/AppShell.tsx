@@ -66,7 +66,6 @@ import { SERIES_QUERY_KEYS } from '@/hooks/queries/useSeries';
 import { getSeriesToken } from '@/roles/producer/lib/seriesTokens';
 import { getProducerBreadcrumb } from './producerBreadcrumb';
 import { AppShellSidebar, type SidebarNavItem } from './AppShellSidebar';
-import { StudioHubTabBar } from './StudioHubTabBar';
 import { SIDEBAR_ID } from './sidebarTheme';
 import { useSidebarTheme } from './useSidebarTheme';
 import { NotificationBell } from '@/shared/features/collaboration/NotificationBell';
@@ -85,15 +84,14 @@ import { LettererBreadcrumb } from './lettererBreadcrumb';
 import { useLettererTodos } from '@/roles/letterer/hooks/useLettererTodos';
 import { getAvatarColor } from '@/shared/ui/dashboard';
 import {
-  buildChapterManagementUrl,
+  buildArtistTaskGridUrl,
   buildChapterProductionUrl,
-  buildChapterReaderUrl,
-  buildEditorProductionUrl,
   buildEditorReviewQueueUrl,
-  buildProductionWorkspaceUrl,
-  buildScriptReviewUrl,
-  buildSeriesExportUrl,
   buildSeriesPath,
+  buildSeriesWorkBoardUrl,
+  buildStudioBoardUrl,
+  buildStudioScheduleUrl,
+  buildWorkspacePath,
 } from './routePaths';
 import {
   computeProducerChaptersList,
@@ -194,39 +192,7 @@ const getRoleNavConfig = (
       ],
     },
   ],
-  EDITOR: [
-    {
-      section: t('navigation.sections.desk'),
-      items: [
-        { icon: ShieldCheck, label: t('navigation.menu.reviewDesk'), href: '/editor/desk' },
-        { icon: FileText, label: t('navigation.menu.script'), href: '/script' },
-        { icon: Layers, label: t('navigation.menu.workAndReview'), href: '/my-work' },
-        { icon: BookMarked, label: t('navigation.menu.bible'), href: '/bible' },
-      ],
-    },
-    {
-      section: t('navigation.sections.productionUtilities'),
-      items: [
-        { icon: LayoutDashboard, label: t('navigation.menu.seriesDashboard'), href: '/dashboard' },
-        { icon: Kanban, label: t('navigation.menu.production'), href: '/workspace' },
-      ],
-    },
-  ],
   READER: [],
-  PUBLISHER: [
-    {
-      section: t('navigation.sections.publishing'),
-      items: [
-        {
-          icon: Send,
-          label: t('navigation.menu.publishingGate'),
-          href: '/publishing',
-          badge: { type: 'dot', color: 'bg-indigo-600' },
-        },
-        { icon: BookOpen, label: t('navigation.menu.publicCatalog'), href: '/catalog' },
-      ],
-    },
-  ],
 });
 
 export function AppShell({
@@ -324,25 +290,14 @@ export function AppShell({
         e.effectiveRevision?.reviewStatus === 'ReworkRequired',
     );
   }, [bibleData?.entries]);
-  // Studio level (Context 1) is a top-bar-only layout: the series sidebar belongs to Context 2.
   const isStudioHome =
     !!workspaceId &&
     !isSeriesContext &&
     /^\/workspaces\/[^/]+(\/(overview|series))?\/?$/.test(location.pathname);
-  const showSidebar = !isStudioHome || isProducer;
-  const canManageStudio =
-    effectiveRole === 'PRODUCER' ||
-    effectiveRole === 'ADMINISTRATOR' ||
-    currentUser.role === 'ADMINISTRATOR';
-  const canViewStudioAutomation = canManageStudio || effectiveRole === 'EDITOR';
-  const studioTab = searchParams.get('tab') ?? 'series';
-  const setStudioQuery = (key: 'tab' | 'action', value: string | null) => {
-    const next = new URLSearchParams(location.search);
-    if (value) next.set(key, value);
-    else next.delete(key);
-    const search = next.toString();
-    navigate({ pathname: location.pathname, search: search ? `?${search}` : '' });
-  };
+  // Trang chủ studio chỉ ẩn thanh trái với vai không có menu studio (Writer/Artist/Letterer).
+  const showSidebar = !isStudioHome || isProducer || isEditor;
+  const isAdminUser =
+    currentUser.role === 'ADMINISTRATOR' || currentUser.activeRoles?.includes('ADMINISTRATOR');
   const effectiveActiveSeries = isSeriesContext
     ? activeSeries
     : { title: activeWorkspace?.name || 'Studio Workspace', subtitle: 'Overview' };
@@ -500,8 +455,9 @@ export function AppShell({
         const isProductionActive =
           location.pathname.startsWith(productionBasePath) ||
           location.pathname.startsWith(buildSeriesPath(workspaceId!, seriesId!, 'chapters')) ||
-          location.pathname.startsWith(buildSeriesPath(workspaceId!, seriesId!, 'export')) ||
-          location.pathname.startsWith(buildSeriesPath(workspaceId!, seriesId!, 'workspace'));
+          location.pathname.startsWith(buildSeriesPath(workspaceId!, seriesId!, 'review')) ||
+          location.pathname.startsWith(buildSeriesPath(workspaceId!, seriesId!, 'script/review')) ||
+          location.pathname.startsWith(buildSeriesPath(workspaceId!, seriesId!, 'translate'));
 
         return [
           {
@@ -571,7 +527,7 @@ export function AppShell({
               {
                 icon: Columns3,
                 label: t('navigation.producer.taskBoard', 'Bảng việc'),
-                href: buildSeriesPath(workspaceId!, seriesId!, 'work'),
+                href: buildSeriesWorkBoardUrl(workspaceId!, seriesId!),
                 isActive: location.pathname === buildSeriesPath(workspaceId!, seriesId!, 'work'),
               },
             ],
@@ -619,14 +575,14 @@ export function AppShell({
               {
                 icon: Columns3,
                 label: t('navigation.producer.taskBoard', 'Bảng việc'),
-                href: `/workspaces/${workspaceId}/board`,
-                isActive: location.pathname === `/workspaces/${workspaceId}/board`,
+                href: buildStudioBoardUrl(workspaceId!),
+                isActive: location.pathname === buildWorkspacePath(workspaceId!, 'board'),
               },
               {
                 icon: Calendar,
                 label: t('navigation.producer.schedule', 'Lịch'),
-                href: `/workspaces/${workspaceId}/schedule`,
-                isActive: location.pathname === `/workspaces/${workspaceId}/schedule`,
+                href: buildStudioScheduleUrl(workspaceId!),
+                isActive: location.pathname === buildWorkspacePath(workspaceId!, 'schedule'),
               },
               {
                 icon: Users,
@@ -672,7 +628,7 @@ export function AppShell({
     if (effectiveRole === 'EDITOR') {
       if (isSeriesContext) {
         const seriesPendingCount = seriesId ? (editorQueue.countsBySeries[seriesId] ?? 0) : 0;
-        const productionHref = buildEditorProductionUrl(workspaceId!, seriesId!, {
+        const productionHref = buildChapterProductionUrl(workspaceId!, seriesId!, {
           chapterId: defaultProductionChapter?.id,
         });
 
@@ -711,7 +667,11 @@ export function AppShell({
                 icon: Kanban,
                 label: t('navigation.menu.chapterProduction', 'Sản xuất chương'),
                 href: productionHref,
-                isActive: location.pathname.includes('/production'),
+                isActive:
+                  location.pathname.includes('/production') ||
+                  location.pathname.includes('/chapters/') ||
+                  location.pathname.includes('/review/') ||
+                  location.pathname.includes('/script/review'),
                 badge:
                   seriesPendingCount > 0
                     ? {
@@ -724,7 +684,8 @@ export function AppShell({
               {
                 icon: Columns3,
                 label: t('navigation.menu.taskBoard', 'Bảng việc'),
-                href: `/workspaces/${workspaceId}/series/${seriesId}/work`,
+                href: buildSeriesWorkBoardUrl(workspaceId!, seriesId!),
+                isActive: location.pathname === buildSeriesPath(workspaceId!, seriesId!, 'work'),
               },
             ],
           },
@@ -734,12 +695,13 @@ export function AppShell({
           {
             icon: LayoutDashboard,
             label: t('navigation.menu.overview', 'Tổng quan'),
-            href: `/workspaces/${workspaceId}/overview`,
+            href: buildWorkspacePath(workspaceId!),
+            isActive: isStudioHome,
           },
           {
             icon: ShieldCheck,
             label: t('navigation.menu.reviewQueue', 'Cần duyệt'),
-            href: `/workspaces/${workspaceId}/review-queue`,
+            href: buildEditorReviewQueueUrl(workspaceId!),
             badge:
               editorQueue.queue.length > 0
                 ? {
@@ -752,12 +714,12 @@ export function AppShell({
           {
             icon: Columns3,
             label: t('navigation.menu.taskBoard', 'Bảng việc'),
-            href: `/workspaces/${workspaceId}/board`,
+            href: buildStudioBoardUrl(workspaceId!),
           },
           {
             icon: Calendar,
-            label: t('navigation.menu.schedule', 'Lịch hạn'),
-            href: `/workspaces/${workspaceId}/schedule`,
+            label: t('navigation.menu.schedule', 'Lịch'),
+            href: buildStudioScheduleUrl(workspaceId!),
           },
         ];
 
@@ -869,7 +831,7 @@ export function AppShell({
               {
                 icon: Grid,
                 label: t('navigation.menu.taskGrid', 'Lưới việc'),
-                href: `/workspaces/${workspaceId}/series/${seriesId}/workspace?tab=progress`,
+                href: buildArtistTaskGridUrl(workspaceId!, seriesId!),
               },
             ],
           },
@@ -1444,7 +1406,7 @@ export function AppShell({
                 {isProducer
                   ? (() => {
                       const search = new URLSearchParams(location.search);
-                      const urlChapterId = search.get('chapter');
+                      const urlChapterId = search.get('chapter') || chapterId;
                       const urlTab = search.get('tab');
                       const rawChapters = Array.isArray(seriesChaptersData)
                         ? seriesChaptersData
@@ -1459,6 +1421,7 @@ export function AppShell({
                         seriesId: seriesId || undefined,
                         seriesTitle: activeSeries?.title || effectiveActiveSeries?.title,
                         t,
+                        chapterId: urlChapterId,
                         chapterNumber: targetChapter?.chapterNumber,
                         tab: urlTab,
                         hasChapters: rawChapters.length > 0,
@@ -1622,7 +1585,7 @@ export function AppShell({
                       <span>{t('navigation.menu.twoFactor')}</span>
                     </button>
 
-                    {isAdminPortal ? (
+                    {isAdminPortal || isAdminUser ? (
                       <button
                         type='button'
                         data-testid='user-menu-admin-dashboard'
@@ -1684,14 +1647,6 @@ export function AppShell({
             </div>
           </div>
         </header>
-
-        {isStudioHome && canViewStudioAutomation && !canManageStudio && (
-          <StudioHubTabBar
-            activeTab={studioTab}
-            canManageStudio={canManageStudio}
-            onSelectTab={(tab) => setStudioQuery('tab', tab === 'series' ? null : tab)}
-          />
-        )}
 
         <main className='flex-1 overflow-y-auto custom-scrollbar flex flex-col relative min-h-0 bg-[#FAF9F5]'>
           <div className='relative z-10 w-full min-h-full flex-1 flex flex-col transition-opacity duration-200 animate-in fade-in'>

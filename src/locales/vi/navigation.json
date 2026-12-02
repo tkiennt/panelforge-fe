@@ -42,7 +42,7 @@
     "overview": "Tổng quan",
     "publisherOverview": "Tổng quan xuất bản",
     "reviewQueue": "Cần duyệt",
-    "schedule": "Lịch hạn",
+    "schedule": "Lịch",
     "dashboard": "Dashboard",
     "seriesDashboard": "Series Dashboard",
     "systemDashboard": "System Dashboard",
@@ -98,7 +98,7 @@
     "scriptReference": "Kịch bản tham chiếu",
     "letteringAndBalloons": "Chèn chữ & Bóng thoại",
     "editorReviewDesk": "Kiểm tra & Hiệu đính",
-    "workBoard": "Việc đang làm",
+    "workBoard": "Bảng việc",
     "reviewOverview": "Tổng quan series",
     "pageMatrix": "Ma trận trang",
     "chapterOverview": "Tổng quan chương",
@@ -136,7 +136,9 @@
     "pages": "Trang",
     "scriptSuffix": "(Kịch bản)",
     "activeSeries": "Active Series",
-    "letterer": "Letterer breadcrumb"
+    "letterer": "Letterer breadcrumb",
+    "scriptReview": "Duyệt kịch bản",
+    "taskReview": "Duyệt bài nộp"
   },
   "sidebar": {
     "collapse": "Thu gọn thanh điều hướng",
@@ -268,7 +270,7 @@
   },
   "letterer": {
     "myWork": "Việc của tôi",
-    "schedule": "Lịch hạn",
+    "schedule": "Lịch",
     "backToMyWork": "← Việc của tôi",
     "switchSeries": "Đổi series",
     "seriesResources": "TÀI NGUYÊN SERIES",

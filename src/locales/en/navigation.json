@@ -98,7 +98,7 @@
     "scriptReference": "Script Reference",
     "letteringAndBalloons": "Lettering & Balloons",
     "editorReviewDesk": "Review & Proofing",
-    "workBoard": "Work board",
+    "workBoard": "Task board",
     "reviewOverview": "Series overview",
     "pageMatrix": "Page Matrix",
     "chapterOverview": "Chapter Overview",
@@ -136,7 +136,9 @@
     "pages": "Page",
     "scriptSuffix": "(Script)",
     "activeSeries": "Active Series",
-    "letterer": "Letterer breadcrumb"
+    "letterer": "Letterer breadcrumb",
+    "scriptReview": "Script review",
+    "taskReview": "Submission review"
   },
   "sidebar": {
     "collapse": "Collapse navigation",

@@ -3,16 +3,16 @@ import { getProducerBreadcrumb } from './producerBreadcrumb';
 
 const mockT = (key: string, defaultVal?: string) => {
   const dictionary: Record<string, string> = {
-    'navigation.producer.schedule': 'Lịch hạn',
+    'navigation.producer.schedule': 'Lịch',
     'navigation.producer.people': 'Nhân sự',
     'navigation.producer.revenue': 'Doanh thu',
     'navigation.producer.studioSettings': 'Cài đặt studio',
-    'navigation.producer.resources': 'Tài nguyên',
     'navigation.producer.seriesBible': 'Series Bible',
     'navigation.producer.storageAndAi': 'Lưu trữ & AI',
     'navigation.producer.chapterProduction': 'Sản xuất chương',
     'navigation.producer.noChapters': 'Chưa có chương',
     'navigation.breadcrumbs.activeSeries': 'Active Series',
+    'navigation.breadcrumbs.scriptReview': 'Duyệt kịch bản',
   };
   return dictionary[key] || defaultVal || key;
 };
@@ -41,14 +41,14 @@ describe('getProducerBreadcrumb (§2.3)', () => {
       ).toEqual([]);
     });
 
-    it('schedule › "Lịch hạn"', () => {
+    it('schedule › "Lịch"', () => {
       expect(
         getProducerBreadcrumb({
           pathname: `/workspaces/${workspaceId}/schedule`,
           workspaceId,
           t: mockT,
         }),
-      ).toEqual([{ label: 'Lịch hạn', current: true }]);
+      ).toEqual([{ label: 'Lịch', current: true }]);
     });
 
     it('members › "Nhân sự"', () => {
@@ -65,14 +65,6 @@ describe('getProducerBreadcrumb (§2.3)', () => {
       expect(
         getProducerBreadcrumb({
           pathname: `/workspaces/${workspaceId}/revenue`,
-          workspaceId,
-          t: mockT,
-        }),
-      ).toEqual([{ label: 'Doanh thu', current: true }]);
-
-      expect(
-        getProducerBreadcrumb({
-          pathname: `/workspaces/${workspaceId}/reader-stats`,
           workspaceId,
           t: mockT,
         }),
@@ -113,7 +105,7 @@ describe('getProducerBreadcrumb (§2.3)', () => {
       ).toEqual([{ label: seriesTitle, current: true }]);
     });
 
-    it('series bible: › ‹Series› (link) › "Tài nguyên" › "Series Bible"', () => {
+    it('series bible: › ‹Series› (link) › "Series Bible"', () => {
       expect(
         getProducerBreadcrumb({
           pathname: `/workspaces/${workspaceId}/series/${seriesId}/bible`,
@@ -124,12 +116,11 @@ describe('getProducerBreadcrumb (§2.3)', () => {
         }),
       ).toEqual([
         { label: seriesTitle, href: `/workspaces/${workspaceId}/series/${seriesId}/overview` },
-        { label: 'Tài nguyên' },
         { label: 'Series Bible', current: true },
       ]);
     });
 
-    it('series crew: › ‹Series› (link) › "Tài nguyên" › "Nhân sự"', () => {
+    it('series crew: › ‹Series› (link) › "Nhân sự"', () => {
       expect(
         getProducerBreadcrumb({
           pathname: `/workspaces/${workspaceId}/series/${seriesId}/crew`,
@@ -140,12 +131,11 @@ describe('getProducerBreadcrumb (§2.3)', () => {
         }),
       ).toEqual([
         { label: seriesTitle, href: `/workspaces/${workspaceId}/series/${seriesId}/overview` },
-        { label: 'Tài nguyên' },
         { label: 'Nhân sự', current: true },
       ]);
     });
 
-    it('series revenue: › ‹Series› (link) › "Tài nguyên" › "Doanh thu"', () => {
+    it('series revenue: › ‹Series› (link) › "Doanh thu"', () => {
       expect(
         getProducerBreadcrumb({
           pathname: `/workspaces/${workspaceId}/series/${seriesId}/revenue`,
@@ -156,12 +146,11 @@ describe('getProducerBreadcrumb (§2.3)', () => {
         }),
       ).toEqual([
         { label: seriesTitle, href: `/workspaces/${workspaceId}/series/${seriesId}/overview` },
-        { label: 'Tài nguyên' },
         { label: 'Doanh thu', current: true },
       ]);
     });
 
-    it('series settings: › ‹Series› (link) › "Tài nguyên" › "Lưu trữ & AI"', () => {
+    it('series settings: › ‹Series› (link) › "Lưu trữ & AI"', () => {
       expect(
         getProducerBreadcrumb({
           pathname: `/workspaces/${workspaceId}/series/${seriesId}/settings`,
@@ -172,12 +161,11 @@ describe('getProducerBreadcrumb (§2.3)', () => {
         }),
       ).toEqual([
         { label: seriesTitle, href: `/workspaces/${workspaceId}/series/${seriesId}/overview` },
-        { label: 'Tài nguyên' },
         { label: 'Lưu trữ & AI', current: true },
       ]);
     });
 
-    it('production / chapters: › ‹Series› (link) › "Sản xuất chương"', () => {
+    it('production: › ‹Series› (link) › "Sản xuất chương"', () => {
       expect(
         getProducerBreadcrumb({
           pathname: `/workspaces/${workspaceId}/series/${seriesId}/production`,
@@ -190,18 +178,26 @@ describe('getProducerBreadcrumb (§2.3)', () => {
         { label: seriesTitle, href: `/workspaces/${workspaceId}/series/${seriesId}/overview` },
         { label: 'Sản xuất chương', current: true },
       ]);
+    });
 
+    it('script review: production crumb links back to the script tab of the chapter', () => {
       expect(
         getProducerBreadcrumb({
-          pathname: `/workspaces/${workspaceId}/series/${seriesId}/chapters`,
+          pathname: `/workspaces/${workspaceId}/series/${seriesId}/chapters/ch-12/script/review`,
           workspaceId,
           seriesId,
           seriesTitle,
           t: mockT,
+          chapterId: 'ch-12',
+          chapterNumber: 12,
         }),
       ).toEqual([
         { label: seriesTitle, href: `/workspaces/${workspaceId}/series/${seriesId}/overview` },
-        { label: 'Sản xuất chương', current: true },
+        {
+          label: 'Sản xuất chương',
+          href: `/workspaces/${workspaceId}/series/${seriesId}/production?chapter=ch-12&tab=script`,
+        },
+        { label: 'Ch.12 · Duyệt kịch bản', current: true },
       ]);
     });
 
@@ -233,6 +229,7 @@ describe('getProducerBreadcrumb (§2.3)', () => {
           seriesId,
           seriesTitle,
           t: mockT,
+          chapterId: 'ch-12',
           chapterNumber: 12,
           tab: 'pipeline',
           hasChapters: true,
@@ -241,7 +238,7 @@ describe('getProducerBreadcrumb (§2.3)', () => {
         { label: seriesTitle, href: `/workspaces/${workspaceId}/series/${seriesId}/overview` },
         {
           label: 'Sản xuất chương',
-          href: `/workspaces/${workspaceId}/series/${seriesId}/production`,
+          href: `/workspaces/${workspaceId}/series/${seriesId}/production?chapter=ch-12`,
         },
         { label: 'Ch.12 · Pipeline', current: true },
       ]);
