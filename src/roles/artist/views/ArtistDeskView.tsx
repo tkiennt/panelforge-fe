@@ -30,15 +30,25 @@ import {
 import { Modal } from '@/shared/ui/Modal';
 import { Badge } from '@/shared/ui/Badge';
 import { useConfirm } from '@/shared/context/ConfirmContext';
-import { detectPanelsFromSketchImage } from '../lib/panelDetection';
+import {
+  detectPanelsFromSketchImage,
+  type DetectedPanelBox,
+  type ReadingDirection,
+} from '../lib/panelDetection';
 import { cropNormalizedBoxes, type NormalizedCropBox } from '../utils/cropPanelArtwork';
 import { imageNormalizedBoxToPage, pageNormalizedBoxToImage } from '../utils/splitDraft';
 import {
   ASPECT_RATIO_CONFIRM_TOLERANCE,
   canApplyDetectedPanels,
+  fetchSketchFile,
   hasPanelCountChanged,
   isAspectRatioMismatched,
   preflightPanelArtworkBlobs,
+  resolveArtistReadingDirection,
+  resolveRecutStrategy,
+  shouldFallbackToBackendSplit,
+  shouldUseBackendSplitResult,
+  splitResultToDetectedPanels,
   type PreflightArtworkFailure,
 } from './artistDeskSplit';
 import {
@@ -215,7 +225,16 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     null,
   );
   const [originalLang, setOriginalLang] = useState<string>('vi');
-  const [isRTL, setIsRTL] = useState<boolean>(true);
+  const [artistReadingDirection, setArtistReadingDirection] = useState<ReadingDirection>('rtl');
+  const isRTL = artistReadingDirection === 'rtl';
+  const [manuallyEditedByPageId, setManuallyEditedByPageId] = useState<Record<string, boolean>>({});
+  const manuallyEditedPagesRef = useRef<Record<string, boolean>>({});
+  const setPageManuallyEdited = useCallback((pageId: string, edited: boolean) => {
+    manuallyEditedPagesRef.current = { ...manuallyEditedPagesRef.current, [pageId]: edited };
+    setManuallyEditedByPageId((prev) =>
+      prev[pageId] === edited ? prev : { ...prev, [pageId]: edited },
+    );
+  }, []);
 
   const [selectedPanelId, setSelectedPanelId] = useState<string | null>(null);
   const [artworkUploadModeByPageId, setArtworkUploadModeByPageId] = useState<
@@ -769,9 +788,9 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
             if (ser.originalLanguage) {
               setOriginalLang(ser.originalLanguage);
             }
-            if (ser.readingDirection !== undefined && ser.readingDirection !== null) {
-              setIsRTL(ser.readingDirection === 0 || ser.readingDirection === 'RightToLeft');
-            }
+            setArtistReadingDirection(
+              resolveArtistReadingDirection(ser.readingDirection, ser.format),
+            );
           }
         })
         .catch(() => {});
@@ -2673,6 +2692,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       orphanedArtworksByPageId[targetPage.id] || [],
     );
     setPanelsByPageId((prev) => ({ ...prev, [targetPage.id]: localPanels }));
+    setPageManuallyEdited(targetPage.id, true);
     setPanelArtworksByPageId((prev) => ({ ...prev, [targetPage.id]: carried.mapped }));
     setOrphanedArtworksByPageId((prev) => ({ ...prev, [targetPage.id]: carried.orphans }));
     setSavedLayoutByPageId((prev) => ({ ...prev, [targetPage.id]: false }));
@@ -2729,6 +2749,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       delete next[targetPage.id];
       return next;
     });
+    setPageManuallyEdited(targetPage.id, false);
     setActiveTemplateByPageId((prev) => {
       const next = { ...prev };
       delete next[targetPage.id];
@@ -2747,9 +2768,9 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   };
 
   // Nạp ảnh cả trang để tách khung: CHỈ giữ trên máy (blob URL), không tải lên máy chủ.
-  // Nhận diện gửi file sang split-artwork (BE không lưu); khi xác nhận chỉ các khung đã cắt
-  // được tải lên. Lý do: ảnh cả trang trên máy chủ được ghép trang (Editor / Reader) ưu tiên hơn
-  // ảnh từng khung, và tốn quota cho một bản không dùng tới.
+  // Tầng 1 nhận diện trực tiếp trên trình duyệt (XY-cut); khi <= 1 khung hoặc Artist bấm "Cắt lại"
+  // (chưa chỉnh tay ở Pencil) sẽ gọi Tầng 2 sang Backend OpenCV (/split-artwork, không lưu gì).
+  // Khi lưu bố cục chỉ các khung đã cắt được tải lên, tránh ảnh cả trang đè thứ tự ưu tiên ghép trang.
   const handleUploadFullPageSketch = async (file: File) => {
     if (!selectedPage) return;
     if (artworkUploadMode !== 'page' || !validateArtworkFile(file)) return;
@@ -2798,6 +2819,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
         isVisible: true,
       },
     }));
+    setPageManuallyEdited(targetPage.id, false);
 
     toast.success(t('artist.deskView.sketchUploadedTitle'), '');
   };
@@ -2835,7 +2857,276 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     toast.info(t('artist.deskView.sketchRemovedTitle'), '');
   };
 
-  // Tự động tách panel từ ảnh phác thảo toàn trang (Chỉ nhận diện Panel, KHÔNG đụng đến thoại)
+  // Cắt lại ảnh từng khung từ ảnh cả trang theo đúng bố cục khung hiện tại (hỗ trợ corners và inset lồng nhau).
+  const cropPanelsFromSketch = async (
+    targetPage: PageDto,
+    sketch: PageSketch,
+    successToastKey: string,
+  ) => {
+    if (currentPagePanels.length === 0) {
+      toast.warning(
+        t(
+          isInkOrColorStage
+            ? 'artist.deskView.noPencilPanelsTitle'
+            : 'artist.deskView.noPanelsFoundTitle',
+        ),
+        '',
+      );
+      return;
+    }
+    setIsDetectingPanels(true);
+    try {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      await new Promise<void>((resolve, reject) => {
+        img.onload = () => resolve();
+        img.onerror = () => reject(new Error(t('artist.crop.loadSourceError')));
+        img.src = sketch.imageUrl;
+      });
+      const naturalW = img.naturalWidth || img.width;
+      const naturalH = img.naturalHeight || img.height;
+      if (!naturalW || !naturalH) {
+        throw new Error(t('artist.crop.loadSourceError'));
+      }
+
+      const pageW = targetPage.widthPx || 1200;
+      const pageH = targetPage.heightPx || 1800;
+
+      if (
+        isAspectRatioMismatched(naturalW, naturalH, pageW, pageH, ASPECT_RATIO_CONFIRM_TOLERANCE)
+      ) {
+        const accepted = await confirm({
+          title: t('artist.deskView.aspectRatioMismatchTitle'),
+          description: t('artist.deskView.aspectRatioMismatchConfirmDesc', {
+            imageSize: `${naturalW}×${naturalH}`,
+            pageSize: `${pageW}×${pageH}`,
+          }),
+          confirmLabel: t('artist.deskView.aspectRatioMismatchConfirm'),
+          cancelLabel: t('artist.canvaSidebar.cancelBtn'),
+          variant: 'warning',
+        });
+        if (!accepted) return;
+      } else if (isAspectRatioMismatched(naturalW, naturalH, pageW, pageH)) {
+        toast.warning(t('artist.deskView.aspectRatioMismatchTitle'), '');
+      }
+
+      const boxes: NormalizedCropBox[] = currentPagePanels.map((panel, index) => {
+        const box = parseBoundingBox(panel.boundingBox, pageW, pageH);
+        const mappedBox = pageNormalizedBoxToImage(
+          {
+            x: box.percentX / 100,
+            y: box.percentY / 100,
+            w: box.percentW / 100,
+            h: box.percentH / 100,
+          },
+          naturalW,
+          naturalH,
+          pageW,
+          pageH,
+        );
+        return {
+          ...mappedBox,
+          corners: box.corners || undefined,
+          fileNameBase: `panel-${panel.panelNumber || index + 1}`,
+        };
+      });
+      const croppedResults = await cropNormalizedBoxes(img, boxes, {
+        maxBytes: MAX_ARTWORK_IMAGE_BYTES,
+      });
+      const nowIso = new Date().toISOString();
+      const nextArtworks: Record<string, PanelArtworkData> = {};
+      const oversizedPanels: number[] = [];
+      currentPagePanels.forEach((panel, index) => {
+        const result = croppedResults[index];
+        if (!result) return;
+        const panelNum = panel.panelNumber || index + 1;
+        if (result.oversized) oversizedPanels.push(panelNum);
+        nextArtworks[panel.id] = {
+          id: `art-${panel.id}-${Date.now()}-${index}`,
+          panelId: panel.id,
+          panelNumber: panelNum,
+          imageUrl: result.url,
+          fileName: result.file.name,
+          uploadedAt: nowIso,
+          source: 'auto-split',
+          pendingUpload: true,
+        };
+      });
+      const emptyCount = currentPagePanels.length - Object.keys(nextArtworks).length;
+      if (emptyCount > 0) {
+        toast.warning(
+          t('artist.deskView.panelCropFailedTitle', { count: emptyCount }),
+          t('artist.deskView.panelCropFailedDesc'),
+        );
+      }
+      if (oversizedPanels.length > 0) {
+        toast.warning(
+          t('artist.deskView.cropOversizedWarningTitle'),
+          t('artist.deskView.cropOversizedWarningDesc', {
+            panels: oversizedPanels.map((n) => `#${n}`).join(', '),
+            max: Math.round(MAX_ARTWORK_IMAGE_BYTES / 1024 / 1024),
+          }),
+        );
+      }
+      revokeArtworkUrls(
+        Object.values(currentPageArtworks).filter((artwork) => artwork.pendingUpload),
+      );
+      setPanelArtworksByPageId((prev) => {
+        const retained = Object.fromEntries(
+          Object.entries(prev[targetPage.id] || {}).filter(([, artwork]) => !artwork.pendingUpload),
+        );
+        return {
+          ...prev,
+          [targetPage.id]: { ...retained, ...nextArtworks },
+        };
+      });
+      toast.success(t(successToastKey), '');
+    } catch (err) {
+      console.error('Lỗi cắt ảnh theo bố cục hiện tại:', err);
+      toast.error(
+        t('artist.deskView.panelsSplitErrorTitle'),
+        t('artist.deskView.panelsSplitErrorDesc'),
+      );
+    } finally {
+      setIsDetectingPanels(false);
+    }
+  };
+
+  // Quy đổi danh sách DetectedPanelBox (0..1 theo ảnh) sang toạ độ trang và cắt ảnh từng khung.
+  const applyDetectedPanelsToPage = async (
+    targetPage: PageDto,
+    detectedBoxes: DetectedPanelBox[],
+    imageW: number,
+    imageH: number,
+    sketchImageUrl: string,
+    successToastKey: string,
+  ) => {
+    const pageW = targetPage.widthPx || 1200;
+    const pageH = targetPage.heightPx || 1800;
+
+    const nowIso = new Date().toISOString();
+    const detectedPanels: PanelDto[] = detectedBoxes.map((p) => {
+      const pageBox = imageNormalizedBoxToPage(
+        { x: p.x, y: p.y, w: p.w, h: p.h },
+        imageW,
+        imageH,
+        pageW,
+        pageH,
+      );
+      return {
+        id: `detected-panel-${targetPage.id}-${p.panelNumber}-${Date.now()}`,
+        pageId: targetPage.id,
+        panelNumber: p.panelNumber,
+        readingOrder: p.readingOrder,
+        boundingBox: JSON.stringify({
+          normalized: { x: pageBox.x, y: pageBox.y, w: pageBox.w, h: pageBox.h },
+          corners: p.corners,
+          borderless: Boolean(p.borderless),
+          pageWidthPx: pageW,
+          pageHeightPx: pageH,
+        }),
+        createdAt: nowIso,
+      };
+    });
+
+    // Tự động cắt các ô tranh tương ứng từ ảnh phác thảo toàn trang (theo toạ độ gốc trên ảnh)
+    const newArtworks: Record<string, PanelArtworkData> = {};
+    let croppedResults: Array<Awaited<ReturnType<typeof cropNormalizedBoxes>>[number]> = [];
+    try {
+      const cropBoxes: NormalizedCropBox[] = detectedBoxes.map((p) => ({
+        x: p.x,
+        y: p.y,
+        w: p.w,
+        h: p.h,
+        corners: p.corners,
+        fileNameBase: `panel-${p.panelNumber}`,
+      }));
+      croppedResults = await cropNormalizedBoxes(sketchImageUrl, cropBoxes, {
+        maxBytes: MAX_ARTWORK_IMAGE_BYTES,
+      });
+    } catch (cropErr) {
+      console.warn('Lỗi tải ảnh phác thảo để cắt khung:', cropErr);
+    }
+    const oversizedPanels: number[] = [];
+    detectedBoxes.forEach((p, idx) => {
+      const panel = detectedPanels[idx];
+      const result = croppedResults[idx];
+      if (!result) return;
+      if (result.oversized) oversizedPanels.push(p.panelNumber);
+      newArtworks[panel.id] = {
+        id: `art-${panel.id}-${Date.now()}`,
+        panelId: panel.id,
+        panelNumber: p.panelNumber,
+        imageUrl: result.url,
+        fileName: result.file.name,
+        uploadedAt: nowIso,
+        source: 'auto-split',
+        pendingUpload: true,
+      };
+    });
+    const emptyCount = detectedPanels.length - Object.keys(newArtworks).length;
+    if (emptyCount > 0) {
+      toast.warning(
+        t('artist.deskView.panelCropFailedTitle', { count: emptyCount }),
+        t('artist.deskView.panelCropFailedDesc'),
+      );
+    }
+    if (oversizedPanels.length > 0) {
+      toast.warning(
+        t('artist.deskView.cropOversizedWarningTitle'),
+        t('artist.deskView.cropOversizedWarningDesc', {
+          panels: oversizedPanels.map((n) => `#${n}`).join(', '),
+          max: Math.round(MAX_ARTWORK_IMAGE_BYTES / 1024 / 1024),
+        }),
+      );
+    }
+
+    // Khi tách từ bản phác thảo mới: khung mới nhận ảnh vừa cắt; tranh upload cũ được bảo toàn vào orphans.
+    const carried = mergeResplitArtworks(
+      currentPagePanels,
+      detectedPanels,
+      currentPageArtworks,
+      newArtworks,
+      orphanedArtworksByPageId[targetPage.id] || [],
+      { mode: 'replace-all' },
+    );
+    revokeArtworkUrls(carried.discarded);
+    setPanelsByPageId((prev) => ({ ...prev, [targetPage.id]: detectedPanels }));
+    setPageManuallyEdited(targetPage.id, false);
+    setPanelArtworksByPageId((prev) => ({ ...prev, [targetPage.id]: carried.mapped }));
+    setOrphanedArtworksByPageId((prev) => ({ ...prev, [targetPage.id]: carried.orphans }));
+    setSavedLayoutByPageId((prev) => ({ ...prev, [targetPage.id]: false }));
+    setActiveTemplateByPageId((prev) => {
+      const next = { ...prev };
+      delete next[targetPage.id];
+      return next;
+    });
+
+    setPages((prev) =>
+      prev.map((pg) =>
+        pg.id === targetPage.id ? { ...pg, elementsCount: detectedPanels.length } : pg,
+      ),
+    );
+
+    toast.success(t(successToastKey), '');
+    if (hasPanelCountChanged(currentPagePanels.length, detectedPanels.length)) {
+      toast.warning(
+        t('artist.deskView.panelCountChangedTitle', {
+          old: currentPagePanels.length,
+          new: detectedPanels.length,
+        }),
+        '',
+      );
+    }
+    if (carried.orphans.length > 0) {
+      toast.warning(
+        t('artist.deskView.unassignedArtworksWarning', { count: carried.orphans.length }),
+        t('artist.deskView.artworksInHistoryDesc'),
+      );
+    }
+  };
+
+  // Tự động tách panel 2 tầng (Tầng 1 trình duyệt XY-cut -> Tầng 2 Backend OpenCV khi <= 1 khung)
   const handleAutoDetectPanels = async () => {
     if (!selectedPage || !currentSketch) return;
     if (isPageReadOnly) {
@@ -2845,127 +3136,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     const targetPage = selectedPage;
 
     if (isInkOrColorStage) {
-      if (currentPagePanels.length === 0) {
-        toast.warning(t('artist.deskView.noPencilPanelsTitle'), '');
-        return;
-      }
-      setIsDetectingPanels(true);
-      try {
-        const img = new Image();
-        img.crossOrigin = 'anonymous';
-        await new Promise<void>((resolve, reject) => {
-          img.onload = () => resolve();
-          img.onerror = () => reject(new Error(t('artist.crop.loadSourceError')));
-          img.src = currentSketch.imageUrl;
-        });
-        const naturalW = img.naturalWidth || img.width;
-        const naturalH = img.naturalHeight || img.height;
-        if (!naturalW || !naturalH) {
-          throw new Error(t('artist.crop.loadSourceError'));
-        }
-
-        const pageW = targetPage.widthPx || 1200;
-        const pageH = targetPage.heightPx || 1800;
-
-        if (
-          isAspectRatioMismatched(
-            naturalW,
-            naturalH,
-            pageW,
-            pageH,
-            ASPECT_RATIO_CONFIRM_TOLERANCE,
-          )
-        ) {
-          const accepted = await confirm({
-            title: t('artist.deskView.aspectRatioMismatchTitle'),
-            description: t('artist.deskView.aspectRatioMismatchConfirmDesc', {
-              imageSize: `${naturalW}×${naturalH}`,
-              pageSize: `${pageW}×${pageH}`,
-            }),
-            confirmLabel: t('artist.deskView.aspectRatioMismatchConfirm'),
-            cancelLabel: t('artist.canvaSidebar.cancelBtn'),
-            variant: 'warning',
-          });
-          if (!accepted) return;
-        } else if (isAspectRatioMismatched(naturalW, naturalH, pageW, pageH)) {
-          toast.warning(t('artist.deskView.aspectRatioMismatchTitle'), '');
-        }
-
-        const boxes: NormalizedCropBox[] = currentPagePanels.map((panel, index) => {
-          const box = parseBoundingBox(panel.boundingBox, pageW, pageH);
-          const mappedBox = pageNormalizedBoxToImage(
-            {
-              x: box.percentX / 100,
-              y: box.percentY / 100,
-              w: box.percentW / 100,
-              h: box.percentH / 100,
-            },
-            naturalW,
-            naturalH,
-            pageW,
-            pageH,
-          );
-          return {
-            ...mappedBox,
-            corners: box.corners || undefined,
-            fileNameBase: `panel-${panel.panelNumber || index + 1}`,
-          };
-        });
-        const croppedResults = await cropNormalizedBoxes(img, boxes, {
-          maxBytes: MAX_ARTWORK_IMAGE_BYTES,
-        });
-        const nowIso = new Date().toISOString();
-        const nextArtworks: Record<string, PanelArtworkData> = {};
-        const oversizedPanels: number[] = [];
-        currentPagePanels.forEach((panel, index) => {
-          const result = croppedResults[index];
-          if (!result) return;
-          const panelNum = panel.panelNumber || index + 1;
-          if (result.oversized) oversizedPanels.push(panelNum);
-          nextArtworks[panel.id] = {
-            id: `art-${panel.id}-${Date.now()}-${index}`,
-            panelId: panel.id,
-            panelNumber: panelNum,
-            imageUrl: result.url,
-            fileName: result.file.name,
-            uploadedAt: nowIso,
-            source: 'auto-split',
-            pendingUpload: true,
-          };
-        });
-        const emptyCount = currentPagePanels.length - Object.keys(nextArtworks).length;
-        if (emptyCount > 0) {
-          toast.warning(
-            t('artist.deskView.panelCropFailedTitle', { count: emptyCount }),
-            t('artist.deskView.panelCropFailedDesc'),
-          );
-        }
-        if (oversizedPanels.length > 0) {
-          toast.warning(
-            t('artist.deskView.cropOversizedWarningTitle'),
-            t('artist.deskView.cropOversizedWarningDesc', {
-              panels: oversizedPanels.map((n) => `#${n}`).join(', '),
-              max: Math.round(MAX_ARTWORK_IMAGE_BYTES / 1024 / 1024),
-            }),
-          );
-        }
-        revokeArtworkUrls(
-          Object.values(currentPageArtworks).filter((artwork) => artwork.pendingUpload),
-        );
-        setPanelArtworksByPageId((prev) => ({
-          ...prev,
-          [targetPage.id]: { ...(prev[targetPage.id] || {}), ...nextArtworks },
-        }));
-        toast.success(t('artist.deskView.panelsSplitSuccess'), '');
-      } catch (err) {
-        console.error('Lỗi cắt ảnh theo bố cục đã lưu:', err);
-        toast.error(
-          t('artist.deskView.panelsSplitErrorTitle'),
-          t('artist.deskView.panelsSplitErrorDesc'),
-        );
-      } finally {
-        setIsDetectingPanels(false);
-      }
+      await cropPanelsFromSketch(targetPage, currentSketch, 'artist.deskView.panelsSplitSuccess');
       return;
     }
 
@@ -2985,142 +3156,139 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
 
     try {
       const detection = await detectPanelsFromSketchImage(currentSketch.imageUrl, {
-        readingDirection: isRTL ? 'rtl' : 'ltr',
+        readingDirection: artistReadingDirection,
       });
-      if (!canApplyDetectedPanels(detection.panels)) {
+      const pageW = targetPage.widthPx || 1200;
+      const pageH = targetPage.heightPx || 1800;
+      let finalPanels = detection.panels;
+      let imageW = detection.imageWidth || pageW;
+      let imageH = detection.imageHeight || pageH;
+
+      // Fallback sang OpenCV Backend khi Tầng 1 chỉ tách được <= 1 khung (vd: bố cục chữ T/pinwheel)
+      if (shouldFallbackToBackendSplit(detection.panels.length, isGuid(targetPage.id))) {
+        try {
+          const sketchFile = await fetchSketchFile(currentSketch.imageUrl, currentSketch.fileName);
+          const beResult = await panelService.splitArtwork(
+            targetPage.id,
+            sketchFile,
+            isRTL,
+            artistReadingDirection,
+          );
+          const converted = splitResultToDetectedPanels(beResult);
+          if (shouldUseBackendSplitResult(detection.panels.length, converted.panels.length)) {
+            finalPanels = converted.panels;
+            if (converted.imageWidth > 0 && converted.imageHeight > 0) {
+              imageW = converted.imageWidth;
+              imageH = converted.imageHeight;
+            }
+          }
+        } catch (fallbackErr) {
+          console.warn('Lỗi tách khung dự phòng qua máy chủ:', fallbackErr);
+        }
+      }
+
+      if (!canApplyDetectedPanels(finalPanels)) {
         toast.error(t('artist.deskView.noPanelsFoundTitle'), '');
         return;
       }
 
-      const pageW = targetPage.widthPx || 1200;
-      const pageH = targetPage.heightPx || 1800;
-      const imageW = detection.imageWidth || pageW;
-      const imageH = detection.imageHeight || pageH;
-
-      const nowIso = new Date().toISOString();
-      const detectedPanels: PanelDto[] = detection.panels.map((p) => {
-        const pageBox = imageNormalizedBoxToPage(
-          { x: p.x, y: p.y, w: p.w, h: p.h },
-          imageW,
-          imageH,
-          pageW,
-          pageH,
-        );
-        return {
-          id: `detected-panel-${targetPage.id}-${p.panelNumber}-${Date.now()}`,
-          pageId: targetPage.id,
-          panelNumber: p.panelNumber,
-          readingOrder: p.readingOrder,
-          boundingBox: JSON.stringify({
-            normalized: { x: pageBox.x, y: pageBox.y, w: pageBox.w, h: pageBox.h },
-            corners: p.corners,
-            borderless: Boolean(p.borderless),
-            pageWidthPx: pageW,
-            pageHeightPx: pageH,
-          }),
-          createdAt: nowIso,
-        };
-      });
-
-      // Tự động cắt các ô tranh tương ứng từ ảnh phác thảo toàn trang (theo toạ độ gốc trên ảnh)
-      const newArtworks: Record<string, PanelArtworkData> = {};
-      let croppedResults: Array<Awaited<ReturnType<typeof cropNormalizedBoxes>>[number]> = [];
-      try {
-        const cropBoxes: NormalizedCropBox[] = detection.panels.map((p) => ({
-          x: p.x,
-          y: p.y,
-          w: p.w,
-          h: p.h,
-          corners: p.corners,
-          fileNameBase: `panel-${p.panelNumber}`,
-        }));
-        croppedResults = await cropNormalizedBoxes(currentSketch.imageUrl, cropBoxes, {
-          maxBytes: MAX_ARTWORK_IMAGE_BYTES,
-        });
-      } catch (cropErr) {
-        console.warn('Lỗi tải ảnh phác thảo để cắt khung:', cropErr);
-      }
-      const oversizedPanels: number[] = [];
-      detection.panels.forEach((p, idx) => {
-        const panel = detectedPanels[idx];
-        const result = croppedResults[idx];
-        if (!result) return;
-        if (result.oversized) oversizedPanels.push(p.panelNumber);
-        newArtworks[panel.id] = {
-          id: `art-${panel.id}-${Date.now()}`,
-          panelId: panel.id,
-          panelNumber: p.panelNumber,
-          imageUrl: result.url,
-          fileName: result.file.name,
-          uploadedAt: nowIso,
-          source: 'auto-split',
-          pendingUpload: true,
-        };
-      });
-      const emptyCount = detectedPanels.length - Object.keys(newArtworks).length;
-      if (emptyCount > 0) {
-        toast.warning(
-          t('artist.deskView.panelCropFailedTitle', { count: emptyCount }),
-          t('artist.deskView.panelCropFailedDesc'),
-        );
-      }
-      if (oversizedPanels.length > 0) {
-        toast.warning(
-          t('artist.deskView.cropOversizedWarningTitle'),
-          t('artist.deskView.cropOversizedWarningDesc', {
-            panels: oversizedPanels.map((n) => `#${n}`).join(', '),
-            max: Math.round(MAX_ARTWORK_IMAGE_BYTES / 1024 / 1024),
-          }),
-        );
-      }
-
-      // Khi tách từ bản phác thảo mới: khung mới nhận ảnh vừa cắt; tranh upload cũ được bảo toàn vào orphans.
-      const carried = mergeResplitArtworks(
-        currentPagePanels,
-        detectedPanels,
-        currentPageArtworks,
-        newArtworks,
-        orphanedArtworksByPageId[targetPage.id] || [],
-        { mode: 'replace-all' },
+      await applyDetectedPanelsToPage(
+        targetPage,
+        finalPanels,
+        imageW,
+        imageH,
+        currentSketch.imageUrl,
+        'artist.deskView.panelsSplitSuccess',
       );
-      revokeArtworkUrls(carried.discarded);
-      setPanelsByPageId((prev) => ({ ...prev, [targetPage.id]: detectedPanels }));
-      setPanelArtworksByPageId((prev) => ({ ...prev, [targetPage.id]: carried.mapped }));
-      setOrphanedArtworksByPageId((prev) => ({ ...prev, [targetPage.id]: carried.orphans }));
-      setSavedLayoutByPageId((prev) => ({ ...prev, [targetPage.id]: false }));
-      setActiveTemplateByPageId((prev) => {
-        const next = { ...prev };
-        delete next[targetPage.id];
-        return next;
-      });
-
-      setPages((prev) =>
-        prev.map((pg) =>
-          pg.id === targetPage.id ? { ...pg, elementsCount: detectedPanels.length } : pg,
-        ),
-      );
-
-      toast.success(t('artist.deskView.panelsSplitSuccess'), '');
-      if (hasPanelCountChanged(currentPagePanels.length, detectedPanels.length)) {
-        toast.warning(
-          t('artist.deskView.panelCountChangedTitle', {
-            old: currentPagePanels.length,
-            new: detectedPanels.length,
-          }),
-          '',
-        );
-      }
-      if (carried.orphans.length > 0) {
-        toast.warning(
-          t('artist.deskView.unassignedArtworksWarning', { count: carried.orphans.length }),
-          t('artist.deskView.artworksInHistoryDesc'),
-        );
-      }
     } catch (err) {
       console.error('Lỗi nhận diện panel:', err);
       toast.error(
         t('artist.deskView.panelsSplitErrorTitle'),
         t('artist.deskView.panelsSplitErrorDesc'),
+      );
+    } finally {
+      setIsDetectingPanels(false);
+    }
+  };
+
+  // Nút "Cắt lại": bảo toàn bố cục khi ở Ink/Color hoặc khi đã chỉnh tay ở Pencil; ngược lại gọi OpenCV Backend.
+  const handleRecutPanels = async () => {
+    if (!selectedPage || !currentSketch) return;
+    if (isPageReadOnly) {
+      toast.error(t('artist.deskView.noOpenSlotOnPage'));
+      return;
+    }
+    const targetPage = selectedPage;
+    const manuallyEdited = Boolean(
+      manuallyEditedPagesRef.current[targetPage.id] ?? manuallyEditedByPageId[targetPage.id],
+    );
+    const strategy = resolveRecutStrategy({ isInkOrColorStage, manuallyEdited });
+
+    if (strategy === 'crop-existing-panels') {
+      await cropPanelsFromSketch(
+        targetPage,
+        currentSketch,
+        'artist.deskView.recutFromLayoutSuccess',
+      );
+      return;
+    }
+
+    if (!isGuid(targetPage.id)) {
+      toast.warning(
+        t('artist.deskView.recutBackendErrorTitle'),
+        t('artist.deskView.recutLocalPageUnsupportedDesc'),
+      );
+      return;
+    }
+
+    const hasUploadedArtwork = Object.values(currentPageArtworks).some(
+      (artwork) => artwork.source !== 'auto-split',
+    );
+    if (hasUploadedArtwork) {
+      const accepted = await confirm({
+        title: t('artist.deskView.resplitTitle'),
+        description: t('artist.deskView.switchTemplateDesc'),
+        confirmLabel: t('artist.deskView.resplitConfirm'),
+        cancelLabel: t('artist.deskView.keepCurrentLayout'),
+        variant: 'warning',
+      });
+      if (!accepted) return;
+    }
+
+    setIsDetectingPanels(true);
+    setTemplateError(null);
+    try {
+      const sketchFile = await fetchSketchFile(currentSketch.imageUrl, currentSketch.fileName);
+      const beResult = await panelService.splitArtwork(
+        targetPage.id,
+        sketchFile,
+        isRTL,
+        artistReadingDirection,
+      );
+      const converted = splitResultToDetectedPanels(beResult);
+      if (!canApplyDetectedPanels(converted.panels)) {
+        toast.warning(
+          t('artist.deskView.recutBackendErrorTitle'),
+          t('artist.deskView.recutBackendEmptyError'),
+        );
+        return;
+      }
+
+      const pageW = targetPage.widthPx || 1200;
+      const pageH = targetPage.heightPx || 1800;
+      await applyDetectedPanelsToPage(
+        targetPage,
+        converted.panels,
+        converted.imageWidth || pageW,
+        converted.imageHeight || pageH,
+        currentSketch.imageUrl,
+        'artist.deskView.recutBackendSuccess',
+      );
+    } catch (err: any) {
+      console.error('Lỗi cắt lại khung qua máy chủ:', err);
+      toast.error(
+        t('artist.deskView.recutBackendErrorTitle'),
+        err?.message || t('artist.deskView.panelsSplitErrorDesc'),
       );
     } finally {
       setIsDetectingPanels(false);
@@ -3448,6 +3616,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
               onCanvasClick={() => handleSelectPanelById(null)}
               onUploadSketch={handleUploadFullPageSketch}
               onSplitPanels={handleAutoDetectPanels}
+              onRecutPanels={handleRecutPanels}
               onOpenTemplates={() => {
                 setActiveSidebarTab('templates');
                 setIsSidebarDrawerOpen(true);
@@ -3565,7 +3734,13 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
                 panelId={aiPanel.id}
                 sceneId={aiPanel.sceneId}
                 chapterVersion={chapters.find((c) => c.id === currentChapterId)?.versionVector ?? 0}
-                readingDirection={isRTL ? 'RightToLeft' : 'LeftToRight'}
+                readingDirection={
+                  artistReadingDirection === 'vertical'
+                    ? 'Vertical'
+                    : artistReadingDirection === 'ltr'
+                      ? 'LeftToRight'
+                      : 'RightToLeft'
+                }
                 nameById={aiNameById}
                 onReload={() =>
                   loadPageArtworks(currentChapterId, [selectedPage], currentStageId, {
