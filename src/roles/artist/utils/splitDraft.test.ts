@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
   clampRegion,
   draftFromSplitResult,
+  imageNormalizedBoxToPage,
   imageRectToPage,
   newRegion,
+  pageNormalizedBoxToImage,
+  pageRectToImage,
   panelAt,
 } from './splitDraft';
 
@@ -153,5 +156,90 @@ describe('panel cắt chéo (polygon từ BE)', () => {
       bubbles: [],
     });
     expect(draft.panels[0].corners).toBeUndefined();
+  });
+});
+
+describe('biến đổi toạ độ hai chiều image <-> page (object-fit: contain)', () => {
+  it('cùng tỉ lệ: round-trip imageRectToPage <-> pageRectToImage và hộp chuẩn hoá 0..1 chính xác', () => {
+    const imgRect = { x: 120, y: 180, w: 300, h: 450 };
+    const pageRect = imageRectToPage(imgRect, 600, 900, 1200, 1800);
+    expect(pageRect).toEqual({ x: 240, y: 360, w: 600, h: 900 });
+    expect(pageRectToImage(pageRect, 600, 900, 1200, 1800)).toEqual(imgRect);
+
+    const imgNorm = { x: 0.2, y: 0.2, w: 0.5, h: 0.5 };
+    const pageNorm = imageNormalizedBoxToPage(imgNorm, 600, 900, 1200, 1800);
+    expect(pageNorm.x).toBeCloseTo(0.2, 6);
+    expect(pageNorm.y).toBeCloseTo(0.2, 6);
+    expect(pageNorm.w).toBeCloseTo(0.5, 6);
+    expect(pageNorm.h).toBeCloseTo(0.5, 6);
+    const backToImg = pageNormalizedBoxToImage(pageNorm, 600, 900, 1200, 1800);
+    expect(backToImg.x).toBeCloseTo(imgNorm.x, 6);
+    expect(backToImg.y).toBeCloseTo(imgNorm.y, 6);
+    expect(backToImg.w).toBeCloseTo(imgNorm.w, 6);
+    expect(backToImg.h).toBeCloseTo(imgNorm.h, 6);
+  });
+
+  it('ảnh rộng hơn trang (letterbox trên/dưới): round-trip, giữ đúng tỉ lệ khung cắt và kẹp viền an toàn', () => {
+    // Ảnh 2000x1000 trong trang 1000x1500: s = 0.5, offX = 0, offY = 500
+    const imgRect = { x: 200, y: 100, w: 800, h: 400 };
+    const pageRect = imageRectToPage(imgRect, 2000, 1000, 1000, 1500);
+    expect(pageRect).toEqual({ x: 100, y: 550, w: 400, h: 200 });
+    expect(pageRectToImage(pageRect, 2000, 1000, 1000, 1500)).toEqual(imgRect);
+
+    // Kẹp rect lấn ra phần viền trống trên & dưới vào trong [0, 2000] x [0, 1000]
+    expect(pageRectToImage({ x: 100, y: 400, w: 400, h: 700 }, 2000, 1000, 1000, 1500)).toEqual({
+      x: 200,
+      y: 0,
+      w: 800,
+      h: 1000,
+    });
+
+    // Hộp chuẩn hoá 0..1: tỉ lệ pixel cắt trên ảnh (800/400 = 2) bằng đúng tỉ lệ trên trang
+    const imgBox = { x: 0.1, y: 0.1, w: 0.4, h: 0.4 };
+    const pageBox = imageNormalizedBoxToPage(imgBox, 2000, 1000, 1000, 1500);
+    const cropAspect = (imgBox.w * 2000) / (imgBox.h * 1000);
+    const pagePanelAspect = (pageBox.w * 1000) / (pageBox.h * 1500);
+    expect(pagePanelAspect).toBeCloseTo(cropAspect, 6);
+
+    const backToImg = pageNormalizedBoxToImage(pageBox, 2000, 1000, 1000, 1500);
+    expect(backToImg.x).toBeCloseTo(imgBox.x, 6);
+    expect(backToImg.y).toBeCloseTo(imgBox.y, 6);
+    expect(backToImg.w).toBeCloseTo(imgBox.w, 6);
+    expect(backToImg.h).toBeCloseTo(imgBox.h, 6);
+  });
+
+  it('ảnh cao hơn trang (pillarbox trái/phải): round-trip, giữ đúng tỉ lệ khung cắt và kẹp viền an toàn', () => {
+    // Ảnh 1000x2000 trong trang 1200x1800: s = 0.9, offX = 150, offY = 0
+    const imgRect = { x: 100, y: 200, w: 400, h: 1000 };
+    const pageRect = imageRectToPage(imgRect, 1000, 2000, 1200, 1800);
+    expect(pageRect.x).toBeCloseTo(240, 6);
+    expect(pageRect.y).toBeCloseTo(180, 6);
+    expect(pageRect.w).toBeCloseTo(360, 6);
+    expect(pageRect.h).toBeCloseTo(900, 6);
+
+    const roundTrip = pageRectToImage(pageRect, 1000, 2000, 1200, 1800);
+    expect(roundTrip.x).toBeCloseTo(imgRect.x, 6);
+    expect(roundTrip.y).toBeCloseTo(imgRect.y, 6);
+    expect(roundTrip.w).toBeCloseTo(imgRect.w, 6);
+    expect(roundTrip.h).toBeCloseTo(imgRect.h, 6);
+
+    // Kẹp rect lấn sang viền trái/phải vào [0, 1000] x [0, 2000]
+    const clamped = pageRectToImage({ x: 0, y: 180, w: 1200, h: 900 }, 1000, 2000, 1200, 1800);
+    expect(clamped.x).toBe(0);
+    expect(clamped.y).toBeCloseTo(200, 6);
+    expect(clamped.w).toBe(1000);
+    expect(clamped.h).toBeCloseTo(1000, 6);
+
+    const imgBox = { x: 0.1, y: 0.1, w: 0.4, h: 0.5 };
+    const pageBox = imageNormalizedBoxToPage(imgBox, 1000, 2000, 1200, 1800);
+    const cropAspect = (imgBox.w * 1000) / (imgBox.h * 2000);
+    const pagePanelAspect = (pageBox.w * 1200) / (pageBox.h * 1800);
+    expect(pagePanelAspect).toBeCloseTo(cropAspect, 6);
+
+    const backToImg = pageNormalizedBoxToImage(pageBox, 1000, 2000, 1200, 1800);
+    expect(backToImg.x).toBeCloseTo(imgBox.x, 6);
+    expect(backToImg.y).toBeCloseTo(imgBox.y, 6);
+    expect(backToImg.w).toBeCloseTo(imgBox.w, 6);
+    expect(backToImg.h).toBeCloseTo(imgBox.h, 6);
   });
 });
