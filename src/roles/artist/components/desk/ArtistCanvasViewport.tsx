@@ -26,6 +26,7 @@ interface ArtistCanvasViewportProps {
   onCanvasClick: () => void;
   onUploadSketch: (file: File) => void;
   onSplitPanels: () => void;
+  onRecutPanels?: () => void;
   onOpenTemplates: () => void;
   onSaveLayout: () => void;
   children?: React.ReactNode;
@@ -55,6 +56,7 @@ export const ArtistCanvasViewport: React.FC<ArtistCanvasViewportProps> = ({
   onCanvasClick,
   onUploadSketch,
   onSplitPanels,
+  onRecutPanels,
   onOpenTemplates,
   onSaveLayout,
   children,
@@ -84,6 +86,7 @@ export const ArtistCanvasViewport: React.FC<ArtistCanvasViewportProps> = ({
           onUploadSketch={onUploadSketch}
           onOpenTemplates={onOpenTemplates}
           onSplitPanels={onSplitPanels}
+          onRecutPanels={onRecutPanels}
           onSaveLayout={onSaveLayout}
         />
       )}

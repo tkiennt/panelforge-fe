@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { Check, LayoutTemplate, Loader2, Scissors, Upload } from 'lucide-react';
+import { Check, Crop, LayoutTemplate, Loader2, Scissors, Upload } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 
 interface ArtistLayoutToolbarProps {
@@ -16,13 +16,14 @@ interface ArtistLayoutToolbarProps {
   onUploadSketch: (file: File) => void;
   onOpenTemplates: () => void;
   onSplitPanels: () => void;
+  onRecutPanels?: () => void;
   onSaveLayout: () => void;
 }
 
 const PRIMARY =
   'focus-ring inline-flex h-8 shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-md bg-[#EA580C] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#C2410C] disabled:cursor-wait disabled:opacity-70';
 const SECONDARY =
-  'focus-ring inline-flex h-8 shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-stone-200 bg-white px-3 text-xs font-semibold text-stone-700 transition-colors hover:border-stone-300 hover:bg-stone-50';
+  'focus-ring inline-flex h-8 shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-stone-200 bg-white px-3 text-xs font-semibold text-stone-700 transition-colors hover:border-stone-300 hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-60';
 
 export const ArtistLayoutToolbar: React.FC<ArtistLayoutToolbarProps> = ({
   hasSketch,
@@ -38,6 +39,7 @@ export const ArtistLayoutToolbar: React.FC<ArtistLayoutToolbarProps> = ({
   onUploadSketch,
   onOpenTemplates,
   onSplitPanels,
+  onRecutPanels,
   onSaveLayout,
 }) => {
   const { t } = useTranslation('artist');
@@ -98,7 +100,12 @@ export const ArtistLayoutToolbar: React.FC<ArtistLayoutToolbarProps> = ({
             <>
               {uploadButton(false, true)}
               {canSavePageResult && !isInkOrColorStage && (
-                <button type='button' onClick={onSplitPanels} className={SECONDARY}>
+                <button
+                  type='button'
+                  onClick={onSplitPanels}
+                  disabled={isDetectingPanels || isSavingLayout}
+                  className={SECONDARY}
+                >
                   <Scissors className='h-3.5 w-3.5' aria-hidden='true' />
                   {t('layoutToolbar.reExtractPanels')}
                 </button>
@@ -107,7 +114,7 @@ export const ArtistLayoutToolbar: React.FC<ArtistLayoutToolbarProps> = ({
                 <button
                   type='button'
                   onClick={onSplitPanels}
-                  disabled={isDetectingPanels}
+                  disabled={isDetectingPanels || isSavingLayout}
                   data-testid='btn-split-panels-simple'
                   className={PRIMARY}
                 >
@@ -121,6 +128,23 @@ export const ArtistLayoutToolbar: React.FC<ArtistLayoutToolbarProps> = ({
                       ? 'layoutToolbar.splittingPanels'
                       : 'layoutToolbar.extractPanels',
                   )}
+                </button>
+              )}
+              {hasPanels && onRecutPanels && (
+                <button
+                  type='button'
+                  onClick={onRecutPanels}
+                  disabled={isDetectingPanels || isSavingLayout}
+                  data-testid='recut-panels-btn'
+                  title={t('layoutToolbar.recutPanelsTitle')}
+                  className={SECONDARY}
+                >
+                  {isDetectingPanels ? (
+                    <Loader2 className='h-3.5 w-3.5 animate-spin' aria-hidden='true' />
+                  ) : (
+                    <Crop className='h-3.5 w-3.5' aria-hidden='true' />
+                  )}
+                  {t('layoutToolbar.recutPanels')}
                 </button>
               )}
               {canSavePageResult && (

@@ -139,13 +139,28 @@ export const panelService = {
 
   /**
    * Gợi ý tách panel + bóng thoại từ ảnh cả trang. Backend chỉ trả toạ độ (pixel ảnh gốc), không lưu gì.
-   * POST /api/pages/{pageId}/split-artwork (multipart/form-data: file, rightToLeft)
+   * POST /api/pages/{pageId}/split-artwork (multipart/form-data: file, rightToLeft, readingDirection)
    */
-  async splitArtwork(pageId: string, file: File, rightToLeft = false): Promise<PanelSplitResult> {
+  async splitArtwork(
+    pageId: string,
+    file: File,
+    rightToLeft = false,
+    readingDirection?: 'rtl' | 'ltr' | 'vertical',
+  ): Promise<PanelSplitResult> {
     const formData = new FormData();
     formData.append('file', file);
     if (rightToLeft) {
       formData.append('rightToLeft', 'true');
+    }
+    if (readingDirection) {
+      formData.append(
+        'readingDirection',
+        readingDirection === 'vertical'
+          ? 'Vertical'
+          : readingDirection === 'ltr'
+            ? 'LeftToRight'
+            : 'RightToLeft',
+      );
     }
     try {
       const response = await axiosClient.post(`/pages/${pageId}/split-artwork`, formData, {

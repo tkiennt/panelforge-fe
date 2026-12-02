@@ -7,6 +7,7 @@ const handlers = {
   onUploadSketch: vi.fn(),
   onOpenTemplates: vi.fn(),
   onSplitPanels: vi.fn(),
+  onRecutPanels: vi.fn(),
   onSaveLayout: vi.fn(),
 };
 
@@ -79,5 +80,26 @@ describe('ArtistLayoutToolbar', () => {
 
     expect(screen.getByText('Lưu ảnh')).toBeInTheDocument();
     expect(screen.queryByText('Tách lại')).not.toBeInTheDocument();
+    expect(screen.getByTestId('recut-panels-btn')).toHaveTextContent('Cắt lại');
+  });
+
+  it('shows Re-cut button only when sketch and panels are present and triggers onRecutPanels', () => {
+    const { rerender } = renderToolbar({ hasSketch: true, hasPanels: false });
+    expect(screen.queryByTestId('recut-panels-btn')).not.toBeInTheDocument();
+
+    rerender(
+      <ArtistLayoutToolbar
+        {...handlers}
+        hasSketch
+        hasPanels
+        isLayoutSaved={false}
+        isDetectingPanels={false}
+        isSavingLayout={false}
+      />,
+    );
+    const recutBtn = screen.getByTestId('recut-panels-btn');
+    expect(recutBtn).toHaveTextContent('Cắt lại');
+    fireEvent.click(recutBtn);
+    expect(handlers.onRecutPanels).toHaveBeenCalledTimes(1);
   });
 });
