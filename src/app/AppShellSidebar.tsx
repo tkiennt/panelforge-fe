@@ -263,13 +263,14 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
       setPill(null);
       return;
     }
-    const navBox = nav.getBoundingClientRect();
-    const box = item.getBoundingClientRect();
+    // Layout offsets, not client rects: the items rise in with a transform when the sidebar steps
+    // between studio and series (#286), and a rect taken mid-animation left the pill off its item.
+    // The item's offsetParent is the nav (the nearest positioned ancestor).
     const next = {
-      x: box.left - navBox.left - nav.clientLeft,
-      y: box.top - navBox.top - nav.clientTop + nav.scrollTop,
-      w: box.width,
-      h: box.height,
+      x: item.offsetLeft,
+      y: item.offsetTop,
+      w: item.offsetWidth,
+      h: item.offsetHeight,
     };
     setPill((prev) =>
       prev && prev.x === next.x && prev.y === next.y && prev.w === next.w && prev.h === next.h
