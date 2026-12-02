@@ -5,10 +5,9 @@ import { useTranslation } from '@/lib/i18n';
 import { buildSeriesPath } from '@/app/routePaths';
 import type { BibleEntryUsageDto, BibleReviewStatus } from '@/services/bible.service';
 
-const cardClass =
-  'flex min-w-0 flex-col rounded-xl border border-stone-200/90 bg-white shadow-[0_2px_10px_-3px_rgba(23,23,23,0.06)]';
+const cardClass = 'flex min-w-0 flex-col rounded-xl border border-stone-300/80 bg-white shadow-sm';
 const headClass =
-  'flex items-center gap-1.5 rounded-t-xl border-b border-head-line bg-head-wash px-4 py-3 text-sm font-bold text-stone-900';
+  'relative flex items-center gap-1.5 rounded-t-xl border-b border-stone-200/80 px-4 py-3 text-base font-bold text-stone-900 before:absolute before:inset-y-2.5 before:left-0 before:w-1 before:rounded-r before:bg-orange-500';
 
 const RouterAwareLink: React.FC<{ to: string; className: string; children: React.ReactNode }> = ({
   to,
@@ -47,13 +46,13 @@ export const ArtistEntryContext: React.FC<{
               const label = (
                 <>
                   <span className='min-w-0 flex-1'>
-                    <span className='mr-1.5 font-mono text-xs text-stone-500'>
+                    <span className='mr-1.5 font-mono text-xs text-stone-600'>
                       Ch.{u.chapterNumber}
                     </span>
                     <span className='text-sm font-medium text-stone-800 break-words'>
                       {u.chapterTitle || t('bible.detailModal.untitledChapter')}
                     </span>
-                    <span className='block text-xs text-stone-500'>
+                    <span className='block text-xs text-stone-600'>
                       {t('bible.detailModal.lineCount', { count: u.lineCount })}
                     </span>
                   </span>
@@ -84,6 +83,14 @@ export const ArtistEntryContext: React.FC<{
   );
 };
 
+/** Nền theo trạng thái để "Việc cần làm tiếp" nổi bật nhất cột (cùng màu ngữ nghĩa của app). */
+const NEXT_TONE = {
+  brand: 'border-orange-300 bg-orange-50',
+  warn: 'border-amber-300 bg-amber-50',
+  bad: 'border-rose-300 bg-rose-50',
+  ok: 'border-emerald-300 bg-emerald-50',
+} as const;
+
 /** Cột phải của Artist (dưới Nhận xét): việc cần làm tiếp + lịch sử duyệt. */
 export const ArtistEntryProgress: React.FC<{
   reviewStatus?: BibleReviewStatus;
@@ -104,11 +111,17 @@ export const ArtistEntryProgress: React.FC<{
 }) => {
   const { t } = useTranslation();
 
-  let next: { text: string; canUpload: boolean; done?: boolean };
+  let next: {
+    text: string;
+    canUpload: boolean;
+    done?: boolean;
+    tone: keyof typeof NEXT_TONE;
+  };
   if (!hasDrawing) {
     next = {
       text: t('bible.detailModal.nextStepUpload', 'Nộp bản vẽ đầu tiên cho mục này.'),
       canUpload: true,
+      tone: 'brand',
     };
   } else if (reviewStatus === 'ReworkRequired') {
     next = {
@@ -120,6 +133,7 @@ export const ArtistEntryProgress: React.FC<{
           )
         : t('bible.detailModal.nextStepRework', 'Sửa bản vẽ theo yêu cầu rồi nộp lại.'),
       canUpload: true,
+      tone: 'bad',
     };
   } else if (reviewStatus === 'CanonLocked') {
     next = hasAngles
@@ -130,6 +144,7 @@ export const ArtistEntryProgress: React.FC<{
           ),
           canUpload: false,
           done: true,
+          tone: 'ok',
         }
       : {
           text: t(
@@ -138,11 +153,13 @@ export const ArtistEntryProgress: React.FC<{
             `Còn thiếu ${anglesLabel}.`,
           ),
           canUpload: false,
+          tone: 'warn',
         };
   } else {
     next = {
       text: t('bible.detailModal.nextStepWaiting', 'Đang chờ biên kịch và Editor duyệt bản vẽ.'),
       canUpload: false,
+      tone: 'warn',
     };
   }
 
@@ -150,13 +167,17 @@ export const ArtistEntryProgress: React.FC<{
 
   return (
     <>
-      <section className={cardClass} data-testid='artist-entry-next-step'>
+      <section
+        className={`flex min-w-0 flex-col rounded-xl border shadow-sm ${NEXT_TONE[next.tone]}`}
+        data-testid='artist-entry-next-step'
+        data-tone={next.tone}
+      >
         <div className={headClass}>
           <ListTodo className='size-4 shrink-0 text-accent-dark' aria-hidden='true' />
           {t('bible.detailModal.nextStepTitle', 'Việc cần làm tiếp')}
         </div>
         <div className='flex flex-wrap items-center justify-between gap-2 p-4'>
-          <p className='flex min-w-0 flex-1 items-start gap-1.5 text-sm text-stone-700'>
+          <p className='flex min-w-0 flex-1 items-start gap-1.5 text-sm font-medium text-stone-900'>
             {next.done && (
               <CheckCircle2
                 className='mt-0.5 size-4 shrink-0 text-emerald-600'
@@ -194,7 +215,7 @@ export const ArtistEntryProgress: React.FC<{
                   <strong className='block truncate text-stone-900'>{log.actor}</strong>
                   <span className='block break-words text-stone-600'>{log.action}</span>
                 </span>
-                <span className='shrink-0 font-medium text-stone-400'>{log.time}</span>
+                <span className='shrink-0 font-medium text-stone-500'>{log.time}</span>
               </li>
             ))}
           </ol>
