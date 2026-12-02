@@ -675,6 +675,39 @@ describe('BibleEntityDetailModal UX/UI', () => {
       localStorage.removeItem('activeWorkspace');
     });
 
+    it('fills the Artist columns with entry info, chapters, next step and approval history', async () => {
+      localStorage.setItem(
+        'activeWorkspace',
+        JSON.stringify({ id: 'ws-1', currentUserRole: 'ARTIST' }),
+      );
+      vi.spyOn(bibleService, 'getEntryHistory').mockResolvedValue([]);
+      vi.spyOn(bibleService, 'getEntryUsages').mockResolvedValue([
+        {
+          chapterId: 'c3',
+          chapterNumber: 3,
+          chapterTitle: 'Biến cố',
+          lineCount: 1,
+          isScriptFrozen: false,
+          isCanonSatisfied: false,
+        },
+      ]);
+      render(
+        <BibleEntityDetailModal
+          {...defaultProps}
+          seriesId='ser-1'
+          isProducer={false}
+          isArtist
+          rawEntry={draftEntry}
+        />,
+      );
+
+      const chapters = await screen.findByTestId('artist-entry-chapters');
+      expect(within(chapters).getByText('Biến cố')).toBeInTheDocument();
+      expect(screen.getByTestId('artist-entry-next-step')).toBeInTheDocument();
+      expect(screen.queryByTestId('bible-workbench-sidebar')).not.toBeInTheDocument();
+      localStorage.removeItem('activeWorkspace');
+    });
+
     it('treats BE category 3 as a Prop (visual, lockable) even though the list tab groups it with terminology', () => {
       render(
         <BibleEntityDetailModal

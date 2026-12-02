@@ -45,6 +45,7 @@ import {
   sanitizeArtistNotes,
 } from './bibleSpec';
 import type { BibleEntryUsageDto } from '@/services/bible.service';
+import { ArtistEntryContext, ArtistEntryProgress } from './ArtistEntryPanels';
 import {
   type CharacterVariant,
   getRevisionVariantLabel,
@@ -2148,7 +2149,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
               }`}
             >
               <section
-                className={`min-w-0 self-start ${isArtistUser ? '' : 'xl:h-full xl:min-h-0'}`}
+                className={`min-w-0 self-start ${isArtistUser ? 'space-y-3' : 'xl:h-full xl:min-h-0'}`}
                 data-testid='bible-spec-column'
               >
                 {/* CARD 1: THÔNG TIN ĐẶC TẢ THU GỌN (METADATA SPECS) — Artist chỉ đọc ghi chú nên giữ thẻ gọn */}
@@ -2405,6 +2406,9 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                     )}
                   </div>
                 </div>
+                {isArtistUser && (
+                  <ArtistEntryContext entity={entity} usages={usages} seriesId={seriesId} />
+                )}
               </section>
 
               {isVisualDesign && (
@@ -2985,7 +2989,10 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
               )}
               {/* CONCEPT REVIEW: COMMENTS (BIB-10 FE) — cột phải, luôn hiện ô nhận xét */}
               {isVisualDesign && selectedImageUrl && (
-                <section className='min-w-0 self-start' data-testid='bible-comments-column'>
+                <section
+                  className='min-w-0 self-start space-y-3'
+                  data-testid='bible-comments-column'
+                >
                   <div
                     id='concept-comments-section'
                     className='flex min-w-0 flex-col gap-3 rounded-xl border border-stone-200/90 bg-white p-4 shadow-[0_2px_10px_-3px_rgba(23,23,23,0.06)]'
@@ -3211,6 +3218,21 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                       </button>
                     </div>
                   </div>
+                  {isArtistUser && (
+                    <ArtistEntryProgress
+                      reviewStatus={activeRevision?.reviewStatus}
+                      reworkFeedback={activeRevision?.reworkFeedback}
+                      hasDrawing={Boolean(selectedImageUrl)}
+                      hasAngles={Boolean(entity.gallery && entity.gallery.length > 0)}
+                      anglesLabel={visualCardInfo.tab2}
+                      auditLogs={auditLogs}
+                      onUpload={
+                        onSubmitConceptFile && !isStubEntity
+                          ? () => conceptFileInputRef.current?.click()
+                          : undefined
+                      }
+                    />
+                  )}
                 </section>
               )}
             </div>
