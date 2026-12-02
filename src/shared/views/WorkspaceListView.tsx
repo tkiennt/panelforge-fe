@@ -1166,7 +1166,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
               >
                 <div className='flex min-w-0 flex-col gap-6'>
                   {/* TOOLBAR (kiểu thanh tab của Reader): lọc vai trò hoặc tiêu đề + ô tìm kiếm dạng pill */}
-                  <div className='sticky top-0 z-20 -mx-1 flex flex-col gap-2.5 rounded-2xl border border-stone-200/80 bg-white/90 px-3 py-2.5 shadow-xs backdrop-blur 2xl:flex-row 2xl:items-center 2xl:justify-between'>
+                  <div className='sticky top-16 z-20 -mx-1 flex flex-col gap-2.5 rounded-2xl border border-stone-200/80 bg-white px-3 py-2.5 shadow-xs 2xl:flex-row 2xl:items-center 2xl:justify-between'>
                     {showFilter ? (
                       <div
                         className='flex min-w-0 flex-wrap items-center gap-1.5'
@@ -1270,7 +1270,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
                 </div>
 
                 {hasTaskAside && (
-                  <div className='lg:sticky lg:top-4'>
+                  <div className='lg:sticky lg:top-20'>
                     <TodayTasks
                       compact
                       tasks={todayTasks.slice(0, 6)}
