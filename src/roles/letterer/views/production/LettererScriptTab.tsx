@@ -10,6 +10,7 @@ import { elementService } from '@/services/element.service';
 import type { TaskGridDto } from '@/types';
 import type { ChapterProductionPhase } from '@/shared/lib/productionPhase';
 import { buildLettererDeskUrl } from '@/app/routePaths';
+import { classifyLetterTask } from '@/roles/letterer/lib/letterPageState';
 import { rowLineId } from '@/shared/features/script-versions/versionDiff';
 import { toCategoryKey } from '@/shared/features/production/bibleCategory';
 import { EmptyState } from '@/shared/ui/EmptyState';
@@ -56,6 +57,8 @@ export interface LettererScriptTabProps {
   workspaceId: string;
   seriesId: string;
   taskGrid: TaskGridDto | null;
+  currentUserId?: string;
+  letterStageIds: string[];
 }
 
 /** L07 · Tab "Kịch bản" (chỉ xem) theo trang. */
@@ -65,6 +68,8 @@ export const LettererScriptTab: React.FC<LettererScriptTabProps> = ({
   workspaceId,
   seriesId,
   taskGrid,
+  currentUserId,
+  letterStageIds,
 }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -94,6 +99,19 @@ export const LettererScriptTab: React.FC<LettererScriptTabProps> = ({
   const filter: ScriptFilter = rawFilter === 'art' || rawFilter === 'txt' ? rawFilter : 'all';
 
   const pageId = taskGrid?.pages.find((p) => p.pageNumber === page)?.id ?? null;
+  const canOpenLetterDesk =
+    isProduction &&
+    Boolean(pageId && currentUserId) &&
+    (taskGrid?.tasks ?? []).some((task) => {
+      if (
+        task.pageId !== pageId ||
+        task.assigneeUserId !== currentUserId ||
+        !letterStageIds.includes(task.pipelineStageId)
+      )
+        return false;
+      const state = classifyLetterTask(task);
+      return state !== null && state !== 'locked';
+    });
   const snapshotQuery = useQuery({
     queryKey: ['page-snapshot', pageId],
     queryFn: () => elementService.fetchPageSnapshot(pageId ?? ''),
@@ -142,6 +160,15 @@ export const LettererScriptTab: React.FC<LettererScriptTabProps> = ({
     return [...groups.entries()].sort((a, b) => a[0] - b[0]);
   }, [rows, page]);
 
+  const visiblePanels = panels
+    .map(([panelNumber, items]) => ({
+      panelNumber,
+      items: items.filter(
+        ({ kind }) => filter === 'all' || (filter === 'art' ? kind === 'art' : kind !== 'art'),
+      ),
+    }))
+    .filter(({ items }) => items.length > 0);
+
   const pageStats = useMemo(() => {
     let lines = 0;
     let sfx = 0;
@@ -177,7 +204,7 @@ export const LettererScriptTab: React.FC<LettererScriptTabProps> = ({
     return (
       <div className='space-y-3'>
         <Skeleton className='h-9 w-full rounded-lg' />
-        <div className='grid grid-cols-1 gap-4 min-[1101px]:grid-cols-[1fr_320px]'>
+        <div className='grid grid-cols-1 gap-4 min-[1101px]:grid-cols-[minmax(0,1fr)_320px]'>
           <Skeleton className='h-72 w-full rounded-xl' />
           <Skeleton className='h-72 w-full rounded-xl' />
         </div>
@@ -244,7 +271,7 @@ export const LettererScriptTab: React.FC<LettererScriptTabProps> = ({
               aria-pressed={n === page}
               onClick={() => setParam('page', String(n))}
               className={cn(
-                'flex w-9 flex-col items-center gap-1 rounded-md border bg-white px-1 py-1 text-xs font-semibold text-stone-800',
+                'flex min-h-10 w-10 flex-col items-center gap-1 rounded-md border bg-white px-1 py-1 text-xs font-semibold text-stone-800',
                 n === page ? 'border-orange-500' : 'border-stone-200/80 hover:border-stone-300',
               )}
             >
@@ -258,7 +285,7 @@ export const LettererScriptTab: React.FC<LettererScriptTabProps> = ({
         })}
       </div>
 
-      <div className='grid grid-cols-1 items-start gap-4 min-[1101px]:grid-cols-[1fr_320px]'>
+      <div className='grid grid-cols-1 items-start gap-4 min-[1101px]:grid-cols-[minmax(0,1fr)_320px]'>
         <section className='space-y-3 rounded-xl border border-stone-200/80 bg-white p-4'>
           <div className='flex flex-wrap items-start justify-between gap-2'>
             <div>
@@ -274,6 +301,7 @@ export const LettererScriptTab: React.FC<LettererScriptTabProps> = ({
               </p>
             </div>
             <SegTabs
+              className='flex-wrap overflow-x-visible'
               aria-label={t('production.lettererScript.filterAria', 'Lọc dòng kịch bản')}
               value={filter}
               onChange={(id) => setParam('f', id)}
@@ -300,82 +328,75 @@ export const LettererScriptTab: React.FC<LettererScriptTabProps> = ({
             />
           )}
 
-          {panels.length === 0 ? (
+          {visiblePanels.length === 0 ? (
             <p className='text-xs text-stone-500'>
-              {t('production.lettererScript.emptyPage', 'Trang này chưa có dòng kịch bản.')}
+              {panels.length > 0
+                ? t('production.lettererScript.emptyFilter')
+                : t('production.lettererScript.emptyPage', 'Trang này chưa có dòng kịch bản.')}
             </p>
           ) : (
             <div className='space-y-3'>
-              {panels.map(([panelNumber, items]) => {
-                const visible = items.filter(({ kind }) =>
-                  filter === 'all' ? true : filter === 'art' ? kind === 'art' : kind !== 'art',
-                );
-                if (visible.length === 0) return null;
-                return (
-                  <div key={panelNumber} className='space-y-1.5'>
-                    <h4 className='text-xs font-bold uppercase tracking-wide text-stone-500'>
-                      {t(
-                        'production.lettererScript.panel',
-                        { n: panelNumber },
-                        `Khung ${panelNumber}`,
-                      )}
-                    </h4>
-                    <ul className='space-y-1'>
-                      {visible.map(({ row, kind }) => {
-                        const lineId = rowLineId(row);
-                        const isPlaced = lineId ? placedLineIds.has(lineId) : false;
-                        return (
-                          <li
-                            key={row.key}
-                            className='flex items-start gap-2 text-xs text-stone-800'
+              {visiblePanels.map(({ panelNumber, items }) => (
+                <div key={panelNumber} className='space-y-1.5'>
+                  <h4 className='text-xs font-bold uppercase tracking-wide text-stone-500'>
+                    {t(
+                      'production.lettererScript.panel',
+                      { n: panelNumber },
+                      `Khung ${panelNumber}`,
+                    )}
+                  </h4>
+                  <ul className='space-y-1'>
+                    {items.map(({ row, kind }) => {
+                      const lineId = rowLineId(row);
+                      const isPlaced = lineId ? placedLineIds.has(lineId) : false;
+                      return (
+                        <li key={row.key} className='flex items-start gap-2 text-xs text-stone-800'>
+                          <span
+                            className={cn(
+                              'mt-0.5 shrink-0 rounded border px-1.5 font-semibold',
+                              kind === 'art'
+                                ? toneTokens.muted.chip
+                                : kind === 'sfx'
+                                  ? toneTokens.brand.chip
+                                  : toneTokens.todo.chip,
+                            )}
                           >
-                            <span
-                              className={cn(
-                                'mt-0.5 shrink-0 rounded border px-1.5 font-semibold',
-                                kind === 'art'
-                                  ? toneTokens.muted.chip
-                                  : kind === 'sfx'
-                                    ? toneTokens.brand.chip
-                                    : toneTokens.todo.chip,
-                              )}
-                            >
-                              {kindLabel[kind]}
-                            </span>
-                            <span
-                              className={cn(
-                                'min-w-0 flex-1',
-                                kind === 'art' && 'italic text-stone-600',
-                                kind === 'sfx' && 'font-bold',
-                              )}
-                            >
-                              {kind === 'dialogue' && row.label && (
-                                <strong className='font-semibold'>{row.label}: </strong>
-                              )}
-                              {row.text}
-                            </span>
-                            {kind === 'sfx' &&
-                              isProduction &&
-                              !snapshotQuery.isLoading &&
-                              !snapshotQuery.isError &&
-                              pageId && (
-                                <span
-                                  className={cn(
-                                    'shrink-0',
-                                    isPlaced ? toneTokens.ok.text : 'text-stone-500',
-                                  )}
-                                >
-                                  {isPlaced
-                                    ? t('production.lettererScript.placed', '✓ đã đặt trên trang')
-                                    : t('production.lettererScript.notPlaced', 'chưa đặt')}
-                                </span>
-                              )}
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </div>
-                );
-              })}
+                            {kindLabel[kind]}
+                          </span>
+                          <span
+                            className={cn(
+                              'min-w-0 flex-1',
+                              kind === 'art' && 'italic text-stone-600',
+                              kind === 'sfx' && 'font-bold',
+                            )}
+                          >
+                            {kind === 'dialogue' && row.label && (
+                              <strong className='font-semibold'>{row.label}: </strong>
+                            )}
+                            {row.text}
+                          </span>
+                          {kind === 'sfx' &&
+                            isProduction &&
+                            !snapshotQuery.isLoading &&
+                            !snapshotQuery.isError &&
+                            pageId && (
+                              <span
+                                className={cn(
+                                  'shrink-0',
+                                  isPlaced ? toneTokens.ok.text : 'text-stone-500',
+                                )}
+                              >
+                                {isPlaced
+                                  ? t('production.lettererScript.placed', '✓ đã đặt trên trang')
+                                  : t('production.lettererScript.notPlaced', 'chưa đặt')}
+                              </span>
+                            )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ))}
             </div>
           )}
 
@@ -395,13 +416,17 @@ export const LettererScriptTab: React.FC<LettererScriptTabProps> = ({
                   )
                 : t('production.lettererScript.prev', 'Trang trước')}
             </Button>
-            {isProduction && (
+            {canOpenLetterDesk && (
               <Button
                 size='sm'
                 variant='primary'
                 onClick={() =>
                   navigate(
-                    buildLettererDeskUrl(workspaceId, seriesId, { chapterId: chapter.id, page }),
+                    buildLettererDeskUrl(workspaceId, seriesId, {
+                      chapterId: chapter.id,
+                      page,
+                      from: 'script',
+                    }),
                   )
                 }
               >

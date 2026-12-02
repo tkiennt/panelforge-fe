@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { ArrowRight, CheckCircle2 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { ChapterDto } from '@/services/chapter.service';
@@ -10,8 +11,7 @@ import { EmptyState } from '@/shared/ui/EmptyState';
 import { Alert } from '@/shared/ui/Alert';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { Button } from '@/shared/ui/Button';
-import { formatPageRange } from '@/shared/ui/dashboard/format';
-import { toneTokens, type DashboardTone } from '@/shared/ui/dashboard/statusTokens';
+import { toneTokens } from '@/shared/ui/dashboard/statusTokens';
 import { LettererChangeRequestList } from '@/roles/letterer/components/LettererChangeRequestList';
 import { useLettererChangeRequests } from '@/roles/letterer/hooks/useLettererChangeRequests';
 import {
@@ -37,6 +37,7 @@ export interface LettererLetterTabProps {
   taskGridError: unknown;
   onRetryTaskGrid: () => void;
   letterStageIds: string[];
+  lastOpenedPage?: number;
   onOpenLocTab: () => void;
   backUrl: string;
 }
@@ -56,10 +57,11 @@ export const LettererLetterTab: React.FC<LettererLetterTabProps> = ({
   taskGridError,
   onRetryTaskGrid,
   letterStageIds,
+  lastOpenedPage,
   onOpenLocTab,
   backUrl,
 }) => {
-  const { t, lang } = useTranslation();
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const isProduction = phase === 'production';
 
@@ -206,142 +208,153 @@ export const LettererLetterTab: React.FC<LettererLetterTabProps> = ({
   };
   const lockedTitle = t('production.lettererLetter.lockedTitle', 'Chờ Editor duyệt bố cục');
 
+  const hasRequestsPanel = crQuery.isLoading || crQuery.isError || changeRequests.items.length > 0;
+
   return (
-    <div className='grid grid-cols-1 items-start gap-4 min-[1101px]:grid-cols-[1fr_320px]'>
-      <section className='space-y-4 rounded-xl border border-stone-200/80 bg-white p-4'>
-        <div className='flex flex-wrap items-start justify-between gap-3'>
+    <div
+      className={cn(
+        'grid items-start gap-4',
+        hasRequestsPanel && 'min-[1200px]:grid-cols-[minmax(0,1fr)_300px]',
+      )}
+    >
+      <section className='min-w-0 space-y-4'>
+        <div className='flex flex-wrap items-center justify-between gap-3 rounded-xl border border-orange-200 bg-orange-50/60 p-4'>
           <div>
             <h3 className='text-sm font-bold text-stone-900'>
-              {t(
-                'production.lettererLetter.title',
-                { n: chapter.chapterNumber },
-                `Đặt chữ Ch.${chapter.chapterNumber}`,
-              )}
+              {t('production.lettererLetter.pageList', 'Trang đặt chữ')}
             </h3>
-            <p className='mt-0.5 text-xs text-stone-500'>
-              {t(
-                'production.lettererLetter.subtitle',
-                'bóng thoại đặt trên phác thảo, tự hiện trên bản nét/màu',
-              )}
+            <p className='mt-0.5 text-xs text-stone-600'>
+              {t('production.lettererLetter.stripHint', 'Bấm một trang để mở bàn chữ tại trang đó')}
             </p>
           </div>
           {firstPage != null && (
-            <Button size='sm' variant='primary' onClick={() => navigate(deskUrl(firstPage))}>
-              {t(
-                'production.lettererLetter.openDesk',
-                { page: firstPage },
-                `Mở bàn chữ · Trang ${firstPage}`,
-              )}
+            <Button
+              variant='primary'
+              trailingIcon={<ArrowRight aria-hidden='true' />}
+              onClick={() => navigate(deskUrl(firstPage))}
+            >
+              {t('production.lettererLetter.openDesk', { page: firstPage })}
             </Button>
           )}
         </div>
 
         {myTasks.length === 0 ? (
-          <p className='text-xs text-stone-500'>
+          <p className='text-sm text-stone-600'>
             {t(
               'production.lettererLetter.noPagesAssigned',
               'Bạn chưa được giao trang nào ở chương này.',
             )}
           </p>
         ) : (
-          <div className='grid grid-cols-[repeat(auto-fit,minmax(110px,1fr))] gap-2'>
+          <ul className='flex flex-wrap gap-2'>
             {STATE_ORDER.map((state) => {
-              const pages = pagesByState.get(state) ?? [];
+              const count = pagesByState.get(state)?.length ?? 0;
+              if (count === 0) return null;
+              const tone = toneTokens[STATE_TONE[state]];
               return (
-                <div
+                <li
                   key={state}
-                  className='rounded-lg border border-stone-200/80 bg-stone-50/60 p-2.5'
-                >
-                  <div className='flex items-center gap-1.5 text-xs font-semibold text-stone-600'>
-                    <span
-                      className={cn('size-2 rounded-full', toneTokens[STATE_TONE[state]].dot)}
-                      aria-hidden='true'
-                    />
-                    {stateLabel[state]}
-                  </div>
-                  <div className='mt-1 text-xl font-bold text-stone-900'>{pages.length}</div>
-                  <div className='truncate text-xs text-stone-500'>
-                    {pages.length > 0 ? formatPageRange(pages, lang) : '—'}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-
-        <div className='space-y-2'>
-          <p className='text-xs text-stone-500'>
-            {t('production.lettererLetter.stripHint', 'Bấm một trang để mở bàn chữ tại trang đó')}
-          </p>
-          <div className='flex flex-wrap gap-1.5'>
-            {pageStates.map((p) => {
-              const label = p.state
-                ? stateLabel[p.state]
-                : t('production.lettererLetter.noTask', 'Không có ô Chữ');
-              const canOpen = p.isMine && p.state !== null && p.state !== 'locked';
-              const title = t(
-                'production.lettererLetter.pageTitle',
-                { page: p.pageNumber, state: p.state === 'locked' ? lockedTitle : label },
-                `Trang ${p.pageNumber} · ${label}`,
-              );
-              return (
-                <button
-                  key={p.pageNumber}
-                  type='button'
-                  disabled={!canOpen}
-                  title={title}
-                  aria-label={title}
-                  onClick={() => navigate(deskUrl(p.pageNumber))}
                   className={cn(
-                    'flex w-9 flex-col items-center gap-1 rounded-md border bg-white px-1 py-1 text-xs font-semibold text-stone-800',
-                    p.state === 'locked' ? 'border-dashed border-stone-300' : 'border-stone-200/80',
-                    canOpen ? 'hover:border-orange-400' : 'cursor-default opacity-70',
+                    'inline-flex items-center gap-2 rounded-full border px-2.5 py-1 text-xs font-medium',
+                    tone.chip,
                   )}
                 >
-                  {p.pageNumber}
-                  <span
-                    className={cn(
-                      'h-1 w-full rounded-full',
-                      p.state ? toneTokens[STATE_TONE[p.state]].dot : toneTokens.todo.dot,
-                    )}
-                    aria-hidden='true'
-                  />
-                </button>
+                  <span className={cn('size-2 rounded-full', tone.dot)} aria-hidden='true' />
+                  <span>{stateLabel[state]}</span>
+                  <strong className='tabular-nums'>{count}</strong>
+                </li>
               );
             })}
-          </div>
-        </div>
-      </section>
+          </ul>
+        )}
 
-      <section className='space-y-3 rounded-xl border border-stone-200/80 bg-white p-4'>
-        <h3 className='text-sm font-bold text-stone-900'>
-          {t('production.lettererLetter.crTitle', 'Yêu cầu sửa cho bạn')}
-        </h3>
-        {crQuery.isLoading ? (
-          <div className='space-y-2'>
-            <Skeleton className='h-16 w-full rounded-lg' />
-            <Skeleton className='h-16 w-full rounded-lg' />
-          </div>
-        ) : crQuery.isError ? (
-          <Alert
-            tone='danger'
-            title={t('production.lettererLetter.crError', 'Không tải được yêu cầu sửa')}
-            action={
-              <Button size='sm' variant='secondary' onClick={() => void crQuery.refetch()}>
-                {t('production.retry', 'Thử lại')}
-              </Button>
-            }
-          >
-            {errorText(crQuery.error)}
-          </Alert>
-        ) : (
-          <LettererChangeRequestList
-            items={changeRequests.items}
-            onOpenPage={(page) => navigate(deskUrl(page))}
-            onObject={changeRequests.objectChangeRequest}
-          />
+        <div className='grid grid-cols-[repeat(auto-fill,minmax(min(100%,8rem),1fr))] gap-2'>
+          {pageStates.map((page) => {
+            const label =
+              page.isMine && page.state
+                ? stateLabel[page.state]
+                : t('production.lettererLetter.notAssigned', 'Chưa giao cho bạn');
+            const canOpen = page.isMine && page.state !== null && page.state !== 'locked';
+            const recommended = canOpen && page.pageNumber === firstPage;
+          const wasOpened = page.pageNumber === lastOpenedPage;
+            const tone =
+              page.isMine && page.state ? toneTokens[STATE_TONE[page.state]] : toneTokens.todo;
+            const title = t('production.lettererLetter.pageTitle', {
+              page: page.pageNumber,
+              state: label,
+            });
+            return (
+              <button
+                key={page.pageNumber}
+                type='button'
+                disabled={!canOpen}
+                title={page.isMine && page.state === 'locked' ? lockedTitle : title}
+                aria-label={title}
+                aria-current={wasOpened ? 'location' : undefined}
+                onClick={() => navigate(deskUrl(page.pageNumber))}
+                className={cn(
+                  'flex min-h-16 flex-col items-start justify-center gap-1 rounded-lg border px-3 py-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500',
+                  canOpen ? 'cursor-pointer bg-white hover:border-orange-400' : 'bg-stone-50',
+                  recommended || wasOpened ? 'border-orange-400 bg-orange-50/40' : 'border-stone-200',
+                  wasOpened && 'ring-1 ring-orange-400/60',
+                )}
+              >
+                <span className='text-sm font-bold text-stone-900'>
+                  {t('production.lettererLetter.page', { page: page.pageNumber })}
+                </span>
+                <span className={cn('flex items-center gap-1.5 text-xs font-medium', tone.text)}>
+                  <span
+                    className={cn('size-2 shrink-0 rounded-full', tone.dot)}
+                    aria-hidden='true'
+                  />
+                  {label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {!hasRequestsPanel && (
+          <p className='flex items-center gap-2 border-t border-stone-200 pt-3 text-xs text-stone-600'>
+            <CheckCircle2 className='size-4 text-emerald-600' aria-hidden='true' />
+            {pagesByState.get('fix')?.length
+              ? t('production.lettererLetter.noReworkNotes', 'Chưa có ghi chú sửa từ Editor.')
+              : t('production.lettererCr.empty', 'Không có yêu cầu sửa.')}
+          </p>
         )}
       </section>
+
+      {hasRequestsPanel && (
+        <section className='space-y-3 rounded-xl border border-stone-200/80 bg-white p-4'>
+          <h3 className='text-sm font-bold text-stone-900'>
+            {t('production.lettererLetter.crTitle', 'Yêu cầu sửa cho bạn')}
+          </h3>
+          {crQuery.isLoading ? (
+            <div className='space-y-2'>
+              <Skeleton className='h-16 w-full rounded-lg' />
+              <Skeleton className='h-16 w-full rounded-lg' />
+            </div>
+          ) : crQuery.isError ? (
+            <Alert
+              tone='danger'
+              title={t('production.lettererLetter.crError', 'Không tải được yêu cầu sửa')}
+              action={
+                <Button size='sm' variant='secondary' onClick={() => void crQuery.refetch()}>
+                  {t('production.retry', 'Thử lại')}
+                </Button>
+              }
+            >
+              {errorText(crQuery.error)}
+            </Alert>
+          ) : (
+            <LettererChangeRequestList
+              items={changeRequests.items}
+              onOpenPage={(page) => navigate(deskUrl(page))}
+              onObject={changeRequests.objectChangeRequest}
+            />
+          )}
+        </section>
+      )}
     </div>
   );
 };

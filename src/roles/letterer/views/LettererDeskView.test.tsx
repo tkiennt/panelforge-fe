@@ -64,6 +64,11 @@ const DummyTranslateTarget = () => {
   return <div data-testid='translate-target'>Page: {params.get('page')}</div>;
 };
 
+const ProductionTarget = () => {
+  const [params] = useSearchParams();
+  return <div data-testid='production-target'>{params.toString()}</div>;
+};
+
 const renderDesk = (role: string, url = DESK_URL) =>
   render(
     <QueryClientProvider
@@ -74,6 +79,10 @@ const renderDesk = (role: string, url = DESK_URL) =>
           <Route
             path='/workspaces/:workspaceId/series/:seriesId/letterer/desk'
             element={<LettererDeskView workspaceRole={role} />}
+          />
+          <Route
+            path='/workspaces/:workspaceId/series/:seriesId/production'
+            element={<ProductionTarget />}
           />
           <Route
             path='/workspaces/:workspaceId/series/:seriesId/chapters/:chapterId/translate/:mode'
@@ -231,13 +240,15 @@ describe('LettererDeskView', () => {
       },
     ]);
 
-    renderDesk('LETTERER', `${DESK_URL}&page=2`);
+    renderDesk('LETTERER', `${DESK_URL}&page=2&from=script`);
 
     expect(await screen.findByTestId('letterer-desk')).toBeInTheDocument();
     expect(await screen.findByRole('option', { name: /Ch\.1 · Khởi đầu/i })).toBeInTheDocument();
     await waitFor(() => {
       expect(screen.getByRole('button', { current: 'page' })).toHaveTextContent('Trang 2');
     });
+    fireEvent.click(screen.getByRole('button', { name: /Thoát bàn chữ/i }));
+    expect(await screen.findByTestId('production-target')).toHaveTextContent('chapter=chap-1&tab=script&page=2');
   });
 
   it('khi chọn bóng thoại trên chương Frozen: Letterer nhập maxChars, bấm "Rút gọn bằng AI", xem SuggestionCard và tải lại trang sau Accept', async () => {

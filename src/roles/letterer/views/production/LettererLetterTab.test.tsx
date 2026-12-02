@@ -95,7 +95,7 @@ describe('LettererLetterTab (L05)', () => {
     });
   });
 
-  it('hiển thị đầy đủ 6 ô đếm trạng thái công đoạn chữ', () => {
+  it('chỉ tóm tắt các trạng thái có trang và giữ nút mở từng trang', () => {
     const taskGrid: TaskGridDto = {
       chapterId: 'chap-1',
       stages: [makeStage()],
@@ -112,12 +112,12 @@ describe('LettererLetterTab (L05)', () => {
 
     renderLetterTab({ taskGrid });
 
-    expect(screen.getByText('Cần sửa')).toBeInTheDocument();
-    expect(screen.getByText('Đang làm')).toBeInTheDocument();
-    expect(screen.getByText('Làm được')).toBeInTheDocument();
-    expect(screen.getByText('Chờ duyệt')).toBeInTheDocument();
-    expect(screen.getByText('Đã duyệt')).toBeInTheDocument();
-    expect(screen.getByText('Đang khoá')).toBeInTheDocument();
+    expect(screen.getByText('Đang làm', { selector: 'li span' })).toBeInTheDocument();
+    expect(screen.getByText('Đã duyệt', { selector: 'li span' })).toBeInTheDocument();
+    expect(screen.queryByText('Cần sửa', { selector: 'li span' })).not.toBeInTheDocument();
+    expect(screen.getByText('Không có yêu cầu sửa.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Trang 2 · Đã duyệt' }));
+    expect(mockNavigate).toHaveBeenCalledWith(expect.stringContaining('page=2'));
   });
 
   it('trang khoá không mở được (nút bị disabled)', () => {
@@ -185,6 +185,7 @@ describe('LettererLetterTab (L05)', () => {
     // Ưu tiên cao nhất là trang 5 (fix)
     const openDeskBtn = screen.getByRole('button', { name: /Mở bàn chữ · Trang 5/i });
     expect(openDeskBtn).toBeInTheDocument();
+    expect(screen.getByText('Chưa có ghi chú sửa từ Editor.')).toBeInTheDocument();
 
     fireEvent.click(openDeskBtn);
     expect(mockNavigate).toHaveBeenCalledWith(expect.stringContaining('page=5'));

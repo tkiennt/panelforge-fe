@@ -3462,6 +3462,10 @@
     "editionsError": "Couldn't load your assigned translations"
   },
   "lettererLetter": {
+    "noReworkNotes": "No rework notes from the editor yet.",
+    "pageList": "Lettering pages",
+    "page": "Page {page}",
+    "notAssigned": "Not assigned to you",
     "notLetteringPhase": "Ch.{n} is past the lettering stage.",
     "viewLoc": "View Translations tab",
     "title": "Lettering Ch.{n}",
@@ -3546,6 +3550,7 @@
     }
   },
   "lettererScript": {
+    "emptyFilter": "No script lines on this page match the filter.",
     "error": "Could not load the script",
     "empty": "This chapter has no script yet.",
     "pagesAria": "Chapter pages",

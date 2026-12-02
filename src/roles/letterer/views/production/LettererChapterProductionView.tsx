@@ -421,34 +421,36 @@ export const LettererChapterProductionView: React.FC = () => {
         </div>
       )}
 
-      <ChapterCardList
-        activeChapters={activeChapters}
-        publishedChapters={publishedChapters}
-        selectedChapter={selectedChapter}
-        seriesProgressChapters={progressQuery.data?.chapters}
-        countsByChapter={todoCountsByChapter}
-        onSelectChapter={selectChapter}
-        onSelectPublishedChapter={(id) => {
-          const ch = publishedChapters.find((c) => c.id === id);
-          if (ch) selectChapter(ch);
-        }}
-        formatPendingLabel={(count) =>
-          t('production.lettererProduction.myWorkCount', { count }, `Việc của bạn: ${count}`)
-        }
-        renderCardDetail={(ch) => {
-          const chPhase = resolveChapterPhase(ch.status);
-          if (progressQuery.isLoading) return <Skeleton className='h-3 w-24 rounded' />;
-          if (progressQuery.isError && chPhase === 'production') return null;
-          return (
-            <div className='truncate text-xs text-stone-500'>
-              {t('production.lettererProduction.currentStage', 'Đang:')}{' '}
-              <strong className='font-semibold text-stone-800'>
-                {stageLabel(chPhase, progressByChapter.get(ch.id)?.stages, t)}
-              </strong>
-            </div>
-          );
-        }}
-      />
+      {visibleChapters.length > 1 && (
+        <ChapterCardList
+          activeChapters={activeChapters}
+          publishedChapters={publishedChapters}
+          selectedChapter={selectedChapter}
+          seriesProgressChapters={progressQuery.data?.chapters}
+          countsByChapter={todoCountsByChapter}
+          onSelectChapter={selectChapter}
+          onSelectPublishedChapter={(id) => {
+            const ch = publishedChapters.find((c) => c.id === id);
+            if (ch) selectChapter(ch);
+          }}
+          formatPendingLabel={(count) =>
+            t('production.lettererProduction.myWorkCount', { count }, `Việc của bạn: ${count}`)
+          }
+          renderCardDetail={(ch) => {
+            const chPhase = resolveChapterPhase(ch.status);
+            if (progressQuery.isLoading) return <Skeleton className='h-3 w-24 rounded' />;
+            if (progressQuery.isError && chPhase === 'production') return null;
+            return (
+              <div className='truncate text-xs text-stone-500'>
+                {t('production.lettererProduction.currentStage', 'Đang:')}{' '}
+                <strong className='font-semibold text-stone-800'>
+                  {stageLabel(chPhase, progressByChapter.get(ch.id)?.stages, t)}
+                </strong>
+              </div>
+            );
+          }}
+        />
+      )}
 
       {selectedChapter && (
         <section className='space-y-4 rounded-2xl border border-stone-200/80 bg-white p-4 shadow-xs sm:p-5'>
@@ -478,52 +480,58 @@ export const LettererChapterProductionView: React.FC = () => {
                   )}`}
               </span>
             </div>
-            <div className='flex flex-wrap items-center gap-3'>
-              <Button variant='secondary' size='sm' onClick={() => setIsHistoryOpen(true)}>
-                {t('production.historyButton', 'Lịch sử')}
-              </Button>
-              <SegTabs
-                items={tabItems}
-                value={activeTab}
-                onChange={(id) => setParams({ tab: id })}
-                aria-label={t('production.segTabsAria', 'Phân đoạn sản xuất chương')}
-              />
-            </div>
+            <Button variant='secondary' size='sm' onClick={() => setIsHistoryOpen(true)}>
+              {t('production.historyButton', 'Lịch sử')}
+            </Button>
+          </div>
+          <div className='border-b border-stone-200 pb-3'>
+            <SegTabs
+              className='flex-wrap overflow-x-visible'
+              items={tabItems}
+              value={activeTab}
+              onChange={(id) => setParams({ tab: id })}
+              aria-label={t('production.segTabsAria', 'Phân đoạn sản xuất chương')}
+            />
           </div>
 
-          {pipelineQuery.isLoading || (phase !== 'preProduction' && taskGridQuery.isLoading) ? (
-            <Skeleton className='h-14 w-full rounded-lg' />
-          ) : pipelineQuery.isError || taskGridQuery.isError ? (
-            <Alert
-              tone='danger'
-              title={
-                pipelineQuery.isError
-                  ? t('production.pipelineTab.stagesError', 'Không tải được pipeline')
-                  : t('production.pipelineTab.gridError', 'Không tải được lưới công đoạn')
-              }
-              action={
-                <Button
-                  size='sm'
-                  variant='secondary'
-                  onClick={() =>
-                    void (pipelineQuery.isError ? pipelineQuery.refetch() : taskGridQuery.refetch())
-                  }
-                >
-                  {t('production.retry', 'Thử lại')}
-                </Button>
-              }
-            />
-          ) : (
-            <ChapterStageStepper
-              phase={phase}
-              isScriptFrozen={
-                Boolean(selectedChapter.isScriptFrozen) || selectedChapter.scriptStatus === 'Frozen'
-              }
-              stages={stepperStages}
-              gateStageId={gateStageId}
-              tasks={taskGrid?.tasks ?? []}
-            />
-          )}
+          {activeTab === 'pipe' &&
+            (pipelineQuery.isLoading || (phase !== 'preProduction' && taskGridQuery.isLoading) ? (
+              <Skeleton className='h-14 w-full rounded-lg' />
+            ) : pipelineQuery.isError || taskGridQuery.isError ? (
+              <Alert
+                tone='danger'
+                title={
+                  pipelineQuery.isError
+                    ? t('production.pipelineTab.stagesError', 'Không tải được pipeline')
+                    : t('production.pipelineTab.gridError', 'Không tải được lưới công đoạn')
+                }
+                action={
+                  <Button
+                    size='sm'
+                    variant='secondary'
+                    onClick={() =>
+                      void (pipelineQuery.isError
+                        ? pipelineQuery.refetch()
+                        : taskGridQuery.refetch())
+                    }
+                  >
+                    {t('production.retry', 'Thử lại')}
+                  </Button>
+                }
+              />
+            ) : (
+              <ChapterStageStepper
+                className='flex-wrap overflow-x-visible'
+                phase={phase}
+                isScriptFrozen={
+                  Boolean(selectedChapter.isScriptFrozen) ||
+                  selectedChapter.scriptStatus === 'Frozen'
+                }
+                stages={stepperStages}
+                gateStageId={gateStageId}
+                tasks={taskGrid?.tasks ?? []}
+              />
+            ))}
 
           <div className='space-y-3 pt-1'>
             {activeTab === 'letter' &&
@@ -551,6 +559,7 @@ export const LettererChapterProductionView: React.FC = () => {
             )}
             {activeTab === 'letter' && !lotsQuery.isLoading && (
               <LettererLetterTab
+                lastOpenedPage={Number(searchParams.get('page')) || undefined}
                 chapter={selectedChapter}
                 phase={phase}
                 workspaceId={workspaceId}
@@ -578,6 +587,8 @@ export const LettererChapterProductionView: React.FC = () => {
             )}
             {activeTab === 'script' && (
               <LettererScriptTab
+                currentUserId={meQuery.data?.id}
+                letterStageIds={letterStageIds}
                 chapter={selectedChapter}
                 phase={phase}
                 workspaceId={workspaceId}

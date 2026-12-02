@@ -3462,6 +3462,10 @@
     "editionsError": "Không tải được bản dịch được giao"
   },
   "lettererLetter": {
+    "noReworkNotes": "Chưa có ghi chú sửa từ Editor.",
+    "pageList": "Trang đặt chữ",
+    "page": "Trang {page}",
+    "notAssigned": "Chưa giao cho bạn",
     "notLetteringPhase": "Ch.{n} không còn ở giai đoạn đặt chữ.",
     "viewLoc": "Xem tab Bản dịch",
     "title": "Đặt chữ Ch.{n}",
@@ -3546,6 +3550,7 @@
     }
   },
   "lettererScript": {
+    "emptyFilter": "Trang này không có dòng phù hợp bộ lọc.",
     "error": "Không tải được kịch bản",
     "empty": "Chương chưa có kịch bản.",
     "pagesAria": "Trang của chương",

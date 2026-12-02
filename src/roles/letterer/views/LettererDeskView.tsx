@@ -3,7 +3,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ListOrdered, Minus, Plus, RefreshCw, ShieldAlert, Wand2 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { normalizeWorkspaceRole } from '@/types';
-import { buildSeriesPath } from '@/app/routePaths';
+import { buildChapterProductionUrl, buildSeriesPath } from '@/app/routePaths';
 import { useToast } from '@/shared/context/ToastContext';
 import { Alert } from '@/shared/ui/Alert';
 import { Button } from '@/shared/ui/Button';
@@ -126,12 +126,13 @@ export default function LettererDeskView({ workspaceRole = 'LETTERER' }: Lettere
   const [isResubmitting, setIsResubmitting] = useState(false);
   const [pendingResubmitItem, setPendingResubmitItem] = useState<LettererCrItem | null>(null);
 
-  const productionUrl = (id: string | null) =>
-    buildSeriesPath(
-      workspaceId,
-      seriesId,
-      `production?${new URLSearchParams(id ? { chapter: id, tab: 'letter' } : { tab: 'letter' })}`,
-    );
+  const fromScript = searchParams.get('from') === 'script';
+  const productionUrl = (id: string | null, pageNumber?: number) =>
+    buildChapterProductionUrl(workspaceId, seriesId, {
+      chapterId: id ?? undefined,
+      tab: fromScript ? 'script' : 'letter',
+      page: pageNumber,
+    });
 
   const firstChapterId = data.myChapters[0]?.id ?? null;
   const hasNoWorkHere =
@@ -234,7 +235,7 @@ export default function LettererDeskView({ workspaceRole = 'LETTERER' }: Lettere
   };
 
   const selectChapter = (id: string) =>
-    setSearchParams(new URLSearchParams({ chapter: id }), { replace: true });
+    setSearchParams({ chapter: id, ...(fromScript ? { from: 'script' } : {}) }, { replace: true });
 
   const collidingCount = desk.collidingElementIds.size;
 
@@ -564,7 +565,7 @@ export default function LettererDeskView({ workspaceRole = 'LETTERER' }: Lettere
   return (
     <>
       <LettererDeskShell
-        onExit={() => navigate(productionUrl(chapterId))}
+        onExit={() => navigate(productionUrl(chapterId, page?.pageNumber))}
         seriesTitle={data.seriesTitle}
         chapters={data.myChapters}
         chapterId={chapterId}
