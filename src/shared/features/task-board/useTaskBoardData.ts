@@ -60,6 +60,12 @@ async function fetchTranslationTasks(seriesId: string): Promise<TranslationTask[
       const editions = (await chapterEditionService.getChapterEditions(chapter.id)).filter(
         (e) => e.isOpened !== false && e.status !== 'Published',
       );
+      if (editions.length === 0) return [];
+      // BR-34: trang chỉ dịch được khi Editor duyệt Pencil và Letterer bản gốc nộp trang; chung mọi ngôn ngữ.
+      const readiness = await chapterEditionService.getEditionReadiness(chapter.id);
+      const awaiting = new Map(
+        readiness.pages.map((p) => [p.pageId, p.lockReason ? (p.awaitingStageName ?? null) : null]),
+      );
       const perEdition = await Promise.all(
         editions.map(async (edition) => {
           const lang = edition.languageCode.toUpperCase();
@@ -90,6 +96,7 @@ async function fetchTranslationTasks(seriesId: string): Promise<TranslationTask[
                 submittedAt: page.submittedAt,
                 openChangeRequests: 0,
                 isInputOutdated: page.hasStaleBalloons,
+                awaitingStageName: awaiting.get(page.pageId) ?? null,
                 languageCode: edition.languageCode,
               },
             ];

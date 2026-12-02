@@ -201,6 +201,21 @@ export interface PageTranslationStatusDto {
   hasMissingDialogueBalloons?: boolean;
 }
 
+/** Lý do trang chưa dịch được (BR-34); null = dịch được. */
+export type EditionPageLockReason = 'waitingForPencil' | 'waitingForOriginalLetter';
+
+/** GET /api/chapters/{chapterId}/editions/readiness — dùng chung mọi ngôn ngữ, kể cả ấn bản chưa mở. */
+export interface EditionReadinessDto {
+  chapterId: string;
+  pages: {
+    pageId: string;
+    pageNumber: number;
+    lockReason?: EditionPageLockReason | null;
+    /** Tên công đoạn Series mà trang đang chờ (Pencil hoặc Letter). */
+    awaitingStageName?: string | null;
+  }[];
+}
+
 /** Kết quả nộp / rút / duyệt một trang bản dịch. */
 export interface PageTranslationReviewDto {
   id: string;
@@ -419,6 +434,18 @@ export const chapterEditionService = {
     });
   },
 
+  getEditionReadiness: async (chapterId: string): Promise<EditionReadinessDto> => {
+    try {
+      const res = await axiosClient.get(`/chapters/${chapterId}/editions/readiness`);
+      return res.data;
+    } catch (err: any) {
+      throw new EditionApiError(
+        extractError(err, translate('errors.services.chapterEdition.pagesFailed')),
+        err?.response?.status,
+      );
+    }
+  },
+
   getEditionPages: async (chapterId: string, lang: string): Promise<PageTranslationStatusDto[]> => {
     try {
       const res = await axiosClient.get(`/chapters/${chapterId}/editions/${lang}/pages`);
@@ -457,7 +484,9 @@ export const chapterEditionService = {
     pageId: string,
     sourceElementId: string,
   ): Promise<TranslationSuggestionDto & { provider: string }> => {
-    const result = await chapterEditionService.requestTranslationBatch(chapterId, lang, pageId, [sourceElementId]);
+    const result = await chapterEditionService.requestTranslationBatch(chapterId, lang, pageId, [
+      sourceElementId,
+    ]);
     return { ...result.elements[0], provider: result.provider };
   },
 
@@ -480,12 +509,21 @@ export const chapterEditionService = {
   },
 
   reviewEditionPage: async (
-    chapterId: string, lang: string, pageId: string, request: { action: 'Approve' | 'ReworkRequired'; note?: string },
+    chapterId: string,
+    lang: string,
+    pageId: string,
+    request: { action: 'Approve' | 'ReworkRequired'; note?: string },
   ): Promise<void> => {
     try {
-      await axiosClient.post(`/chapters/${chapterId}/editions/${lang}/pages/${pageId}/review`, request);
+      await axiosClient.post(
+        `/chapters/${chapterId}/editions/${lang}/pages/${pageId}/review`,
+        request,
+      );
     } catch (err: any) {
-      throw new EditionApiError(extractError(err, translate('production.translationsTab.decisionFailed')), err?.response?.status);
+      throw new EditionApiError(
+        extractError(err, translate('production.translationsTab.decisionFailed')),
+        err?.response?.status,
+      );
     }
   },
 
