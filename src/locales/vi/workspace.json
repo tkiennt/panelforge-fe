@@ -1480,7 +1480,15 @@
       "noDueDateShort": "Chưa có hạn",
       "chapterShort": "Ch.{number}",
       "barAria": "{chapter}: {start} đến {end}, {phase}",
-      "todayLegend": "Hôm nay"
+      "todayLegend": "Hôm nay",
+      "pageTitle": "Lịch",
+      "releaseSubtitle": "Ngày phát hành dự kiến của các chương, theo tuần",
+      "viewAria": "Chọn loại lịch",
+      "tabProduction": "Hạn sản xuất",
+      "tabRelease": "Lịch phát hành",
+      "undatedCollapsed": "{count} chương chưa có hạn",
+      "undatedHide": "Ẩn chương chưa có hạn",
+      "overdueLegend": "Quá hạn"
     },
     "members": {
       "title": "Nhân sự",

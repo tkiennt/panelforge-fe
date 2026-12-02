@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from '@/lib/i18n';
-import { RotateCw, AlertCircle, Loader2 } from 'lucide-react';
+import { RotateCw, AlertCircle, Loader2, ChevronRight } from 'lucide-react';
 import { SeriesDto } from '@/services/series.service';
 import { ChapterDto } from '@/services/chapter.service';
 import { chapterStatusToPhase, type ChapterProductionPhase } from '@/shared/lib/productionPhase';
@@ -30,6 +30,8 @@ export interface GanttTimelineProps {
   onSelectChapter?: (seriesId: string, chapter: ChapterDto, phase: ChapterProductionPhase) => void;
   getWaitText?: (chapter: ChapterDto, phase: ChapterProductionPhase) => string | undefined;
   className?: string;
+  /** Gom các chương chưa có hạn của mỗi series thành một dòng thu gọn (bấm để mở). */
+  collapseUndated?: boolean;
 }
 
 export const GanttTimeline: React.FC<GanttTimelineProps> = ({
@@ -38,8 +40,17 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
   onSelectChapter,
   getWaitText,
   className = '',
+  collapseUndated = false,
 }) => {
   const { t } = useTranslation('workspace');
+  const [expandedUndated, setExpandedUndated] = React.useState<ReadonlySet<string>>(new Set());
+  const toggleUndated = (seriesId: string) =>
+    setExpandedUndated((prev) => {
+      const next = new Set(prev);
+      if (next.has(seriesId)) next.delete(seriesId);
+      else next.add(seriesId);
+      return next;
+    });
   const windowInfo = React.useMemo(() => calculateTimelineWindow(now), [now]);
   const todayPct = getTimelinePercent(windowInfo.today, windowInfo.start, windowInfo.windowDays);
 
@@ -123,6 +134,14 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
               return null;
             }
 
+            const undatedCount = collapseUndated
+              ? unreleasedChapters.filter((c) => !parseScheduleDate(c.targetReleaseDate)).length
+              : 0;
+            const hideUndated = undatedCount > 0 && !expandedUndated.has(series.id);
+            const visibleChapters = hideUndated
+              ? unreleasedChapters.filter((c) => parseScheduleDate(c.targetReleaseDate))
+              : unreleasedChapters;
+
             return (
               <div key={series.id} className='py-3'>
                 <div className='mb-1 pt-1 text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400'>
@@ -130,7 +149,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                 </div>
 
                 <div className='space-y-1.5'>
-                  {unreleasedChapters.map((chapter) => {
+                  {visibleChapters.map((chapter) => {
                     const phase = chapterStatusToPhase(chapter.status);
                     const token = phaseTokens[phase] || phaseTokens.preProduction;
                     const dueDate = parseScheduleDate(chapter.targetReleaseDate);
@@ -230,11 +249,13 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                               type='button'
                               onClick={() => onSelectChapter?.(series.id, chapter, phase)}
                               className={`focus-ring z-5 absolute top-2 h-3.5 cursor-pointer rounded-sm transition-transform hover:scale-y-125 hover:shadow-xs ${
-                                phase === 'preProduction'
-                                  ? 'bg-violet-500 hover:bg-violet-600'
-                                  : phase === 'production'
-                                    ? 'bg-blue-500 hover:bg-blue-600'
-                                    : 'bg-emerald-500 hover:bg-emerald-600'
+                                overdue
+                                  ? 'bg-rose-500 hover:bg-rose-600'
+                                  : phase === 'preProduction'
+                                    ? 'bg-violet-500 hover:bg-violet-600'
+                                    : phase === 'production'
+                                      ? 'bg-blue-500 hover:bg-blue-600'
+                                      : 'bg-emerald-500 hover:bg-emerald-600'
                               }`}
                               style={{
                                 left: `${bounds.left}%`,
@@ -248,6 +269,23 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                       </div>
                     );
                   })}
+                  {undatedCount > 0 && (
+                    <button
+                      type='button'
+                      onClick={() => toggleUndated(series.id)}
+                      aria-expanded={!hideUndated}
+                      data-testid={`gantt-undated-toggle-${series.id}`}
+                      className='focus-ring flex w-full cursor-pointer items-center gap-1.5 rounded-lg px-1 py-1 text-left text-xs text-stone-500 hover:bg-stone-50/70 hover:text-stone-700 dark:hover:bg-stone-800/40'
+                    >
+                      <ChevronRight
+                        className={`size-3.5 shrink-0 transition-transform ${hideUndated ? '' : 'rotate-90'}`}
+                        aria-hidden='true'
+                      />
+                      {hideUndated
+                        ? t('producer.schedule.undatedCollapsed', { count: undatedCount })
+                        : t('producer.schedule.undatedHide')}
+                    </button>
+                  )}
                 </div>
               </div>
             );
@@ -266,6 +304,10 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
           <span className='inline-flex items-center gap-1.5'>
             <span className='size-2.5 rounded-xs bg-emerald-500' />
             <span>{t('dashboard.phase.postProduction', 'Hậu kỳ')}</span>
+          </span>
+          <span className='inline-flex items-center gap-1.5'>
+            <span className='size-2.5 rounded-xs bg-rose-500' />
+            <span>{t('producer.schedule.overdueLegend')}</span>
           </span>
           <span className='inline-flex items-center gap-1.5'>
             <span className='h-[2px] w-3 bg-[var(--studio-accent)]' />

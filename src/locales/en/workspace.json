@@ -1480,7 +1480,15 @@
       "noDueDateShort": "No due date",
       "chapterShort": "Ch.{number}",
       "barAria": "{chapter}: {start} to {end}, {phase}",
-      "todayLegend": "Today"
+      "todayLegend": "Today",
+      "pageTitle": "Calendar",
+      "releaseSubtitle": "Planned chapter release dates, by week",
+      "viewAria": "Choose calendar view",
+      "tabProduction": "Production deadlines",
+      "tabRelease": "Release calendar",
+      "undatedCollapsed": "{count} chapters without a due date",
+      "undatedHide": "Hide chapters without a due date",
+      "overdueLegend": "Overdue"
     },
     "members": {
       "title": "Team",
