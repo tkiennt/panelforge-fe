@@ -28,7 +28,8 @@ type TranslationState = 'selectable' | 'published' | 'notApproved' | 'needsPrici
 const translationState = (edition: ChapterLanguageStatusDto): TranslationState => {
   if (edition.isAvailable || edition.editionStatus === 'Published') return 'published';
   if (edition.editionStatus !== 'Approved') return 'notApproved';
-  if (!edition.isMonetizationConfigured) return 'needsPricing';
+  if (!(edition.isPricingConfigured ?? edition.isMonetizationConfigured)) return 'needsPricing';
+  if (edition.publishBlockers?.length) return 'notApproved';
   return 'selectable';
 };
 
@@ -94,7 +95,7 @@ export const PublishScheduleModal: React.FC<PublishScheduleModalProps> = ({
   const originalEdition: ChapterLanguageStatusDto | undefined = manage?.languages.find(
     (l) => l.language === originalLanguage,
   );
-  const needsPricing = !!manage && !originalEdition?.isMonetizationConfigured;
+  const needsPricing = !!manage && !(originalEdition?.isPricingConfigured ?? originalEdition?.isMonetizationConfigured);
   const translations = manage?.languages.filter((l) => l.language !== originalLanguage) ?? [];
   // BE chỉ hẹn giờ được ấn bản gốc (qua chương); ấn bản dịch phát hành ngay.
   const translationsToPublish = publishMode === 'now' ? selectedTranslations : [];

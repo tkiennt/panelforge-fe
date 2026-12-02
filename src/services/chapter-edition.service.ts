@@ -24,6 +24,7 @@ export interface ChapterEditionDto {
   updatedAt?: string | null;
   /** D4: Publisher đã chốt Free/Trả phí (Producer chỉ xem). */
   isMonetizationConfigured?: boolean;
+  isPricingConfigured?: boolean | null;
   /** BR-34: false = Producer chưa mở ấn bản dịch (rẽ nhánh từ bản gốc). */
   isOpened?: boolean;
   openedAt?: string | null;

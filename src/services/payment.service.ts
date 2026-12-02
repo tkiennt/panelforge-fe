@@ -227,6 +227,8 @@ export interface ChapterLanguageStatusDto {
   editionStatus?: string | null;
   /** D4: Publisher đã chốt Free/Trả phí; false → chưa được phát hành / hẹn giờ. */
   isMonetizationConfigured: boolean;
+  isPricingConfigured?: boolean;
+  publishBlockers?: ('RequiresHandoff' | 'RequiresApproval' | 'MissingPricing' | 'InvalidPrice' | 'InvalidPreview')[];
   isPaid: boolean;
   priceVnd: number;
   /** N trang đầu người chưa mua được xem (Free = 0). */

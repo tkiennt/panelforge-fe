@@ -253,6 +253,14 @@
     "lockedBadge": "Khóa"
   },
   "edition": {
+    "publishBlockers": {
+      "title": "Điều kiện phát hành còn thiếu",
+      "RequiresHandoff": "Producer chưa bàn giao chương.",
+      "RequiresApproval": "Ấn bản chưa được nghiệm thu.",
+      "MissingPricing": "Chưa chọn miễn phí hoặc trả phí.",
+      "InvalidPrice": "Giá VNĐ chưa hợp lệ.",
+      "InvalidPreview": "Số trang xem thử chưa hợp lệ."
+    },
     "navLabel": "Ấn bản & giá",
     "hint": "Mỗi ấn bản ngôn ngữ có loại Free hoặc Trả phí, giá và số trang đầu xem trước riêng. Độc giả mua ngôn ngữ nào chỉ mở khóa ngôn ngữ đó; đổi giá không ảnh hưởng người đã mua.",
     "languageTabs": "Ấn bản ngôn ngữ",
