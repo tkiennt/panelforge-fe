@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueries } from '@tanstack/react-query';
 import {
   AlertCircle,
@@ -21,11 +21,12 @@ import {
 } from '@/services/series.service';
 import { assignmentService } from '@/services/assignment.service';
 import { pickCurrentChapter, stageCountsOf } from '@/shared/lib/chapterProgress';
-import { useLettererTodos, type LettererTodo } from '../hooks/useLettererTodos';
+import { isLettererLot, useLettererTodos, type LettererTodo } from '../hooks/useLettererTodos';
 import { getEditionProgress } from '@/services/pending/editionProgress.adapter';
 import { type EditionTaskDto, type EditionStatus } from '@/services/chapter-edition.service';
 import { PageHeader, Card, CardHeader, CardBody } from '@/shared/ui/Surface';
-import { KpiCard, KpiRow, Panel, StageLegend, StageStackBar } from '@/shared/ui/dashboard';
+import { KpiCard, KpiRow, Panel, SegTabs, StageLegend, StageStackBar } from '@/shared/ui/dashboard';
+import { LettererKanbanBoard } from '../components/LettererKanbanBoard';
 import { Button } from '@/shared/ui/Button';
 import { Badge } from '@/shared/ui/Badge';
 import { Alert } from '@/shared/ui/Alert';
@@ -167,6 +168,8 @@ export const LettererStudioOverview: React.FC<LettererStudioOverviewProps> = ({
 }) => {
   const { workspaceId = '' } = useParams<{ workspaceId: string }>();
   const { t } = useTranslation('workspace');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const view = searchParams.get('view') === 'board' ? 'board' : 'overview';
 
   const meQuery = useQuery({
     queryKey: ['auth', 'me'],
@@ -200,6 +203,11 @@ export const LettererStudioOverview: React.FC<LettererStudioOverviewProps> = ({
     enabled: Boolean(workspaceId),
     staleTime: 60 * 1000,
   });
+
+  const boardLots = useMemo(
+    () => (allLotsQuery.data ?? []).filter(isLettererLot),
+    [allLotsQuery.data],
+  );
 
   const relevantSeries = useMemo(() => {
     const mine = new Set(todosData.seriesIdsWithWork);
@@ -285,302 +293,347 @@ export const LettererStudioOverview: React.FC<LettererStudioOverviewProps> = ({
         }
       />
 
-      <KpiRow>
-        <KpiCard
-          label={t('letterer.kpis.readyLabel', 'Trang làm được')}
-          value={kpiValue(todosData.kpis.readyCount, lotsUnknown)}
-          subLine={t('letterer.kpis.readySubLine', 'đã duyệt bố cục')}
-          subLineTone='doing'
-        />
-        <KpiCard
-          label={t('letterer.kpis.reworkLabel', 'Cần sửa')}
-          value={kpiValue(todosData.kpis.reworkCount, lotsUnknown)}
-          subLine={
-            !lotsUnknown && todosData.kpis.reworkCount > 0
-              ? t('letterer.kpis.reworkSubLine', 'Editor yêu cầu sửa')
-              : t('letterer.kpis.none', 'Không có')
-          }
-          subLineTone={todosData.kpis.reworkCount > 0 ? 'bad' : 'muted'}
-        />
-        <KpiCard
-          label={t('letterer.kpis.reviewLabel', 'Chờ Editor duyệt')}
-          value={kpiValue(todosData.kpis.reviewCount, lotsUnknown)}
-          subLine={
-            !lotsUnknown && todosData.kpis.reviewCount > 0
-              ? t('letterer.kpis.reviewSubLine', 'Đã nộp, đang chờ phản hồi')
-              : t('letterer.kpis.none', 'Không có')
-          }
-          subLineTone={todosData.kpis.reviewCount > 0 ? 'warn' : 'muted'}
-        />
-        <KpiCard
-          label={t('letterer.kpis.draftEditionsLabel', 'Bản dịch đang làm')}
-          value={kpiValue(todosData.kpis.draftEditionsCount, editionsUnknown)}
-          subLine={t('letterer.kpis.draftEditionsSubLine', 'Bản dịch bạn đang phụ trách')}
-          subLineTone='muted'
-        />
-      </KpiRow>
+      <SegTabs
+        items={[
+          { id: 'overview', label: t('letterer.overview.tabOverview', 'Tổng quan') },
+          { id: 'board', label: t('letterer.overview.tabBoard', 'Bảng việc') },
+        ]}
+        value={view}
+        onChange={(id) =>
+          setSearchParams(
+            (prev) => {
+              const next = new URLSearchParams(prev);
+              if (id === 'board') next.set('view', 'board');
+              else next.delete('view');
+              return next;
+            },
+            { replace: true },
+          )
+        }
+        aria-label={t('letterer.overview.tabsAria', 'Chế độ xem việc của tôi')}
+        className='self-start'
+      />
 
-      <div className='grid grid-cols-12 gap-6 max-lg:grid-cols-1'>
-        <div className='col-span-7 max-lg:col-span-1'>
-          <Card className='h-full'>
-            <CardHeader
-              title={
-                <div className='flex items-center gap-2'>
-                  <span className='font-bold text-stone-900'>
-                    {t('letterer.overview.todosTitle', 'Cần bạn làm')}
-                  </span>
-                  {!todosUnknown && <Badge tone='neutral'>{totalTodosCount}</Badge>}
-                </div>
-              }
+      {view === 'board' ? (
+        <LettererKanbanBoard
+          workspaceId={workspaceId}
+          lots={boardLots}
+          isLoading={allLotsQuery.isLoading}
+          isError={allLotsQuery.isError}
+          onRetry={() => void allLotsQuery.refetch()}
+        />
+      ) : (
+        <>
+          <KpiRow>
+            <KpiCard
+              label={t('letterer.kpis.readyLabel', 'Trang làm được')}
+              value={kpiValue(todosData.kpis.readyCount, lotsUnknown)}
+              subLine={t('letterer.kpis.readySubLine', 'đã duyệt bố cục')}
+              subLineTone='doing'
             />
-            <CardBody className='flex flex-col gap-4 p-4'>
-              {todosData.isLotsError ? (
-                <Alert
-                  tone='danger'
-                  title={t('letterer.overview.loadError', 'Không tải được việc của tôi')}
-                  action={
-                    <Button size='sm' variant='secondary' onClick={() => todosData.refetchLots()}>
-                      <RefreshCw className='mr-1.5 size-3.5' />
-                      {t('common.retry', 'Thử lại')}
-                    </Button>
+            <KpiCard
+              label={t('letterer.kpis.reworkLabel', 'Cần sửa')}
+              value={kpiValue(todosData.kpis.reworkCount, lotsUnknown)}
+              subLine={
+                !lotsUnknown && todosData.kpis.reworkCount > 0
+                  ? t('letterer.kpis.reworkSubLine', 'Editor yêu cầu sửa')
+                  : t('letterer.kpis.none', 'Không có')
+              }
+              subLineTone={todosData.kpis.reworkCount > 0 ? 'bad' : 'muted'}
+            />
+            <KpiCard
+              label={t('letterer.kpis.reviewLabel', 'Chờ Editor duyệt')}
+              value={kpiValue(todosData.kpis.reviewCount, lotsUnknown)}
+              subLine={
+                !lotsUnknown && todosData.kpis.reviewCount > 0
+                  ? t('letterer.kpis.reviewSubLine', 'Đã nộp, đang chờ phản hồi')
+                  : t('letterer.kpis.none', 'Không có')
+              }
+              subLineTone={todosData.kpis.reviewCount > 0 ? 'warn' : 'muted'}
+            />
+            <KpiCard
+              label={t('letterer.kpis.draftEditionsLabel', 'Bản dịch đang làm')}
+              value={kpiValue(todosData.kpis.draftEditionsCount, editionsUnknown)}
+              subLine={t('letterer.kpis.draftEditionsSubLine', 'Bản dịch bạn đang phụ trách')}
+              subLineTone='muted'
+            />
+          </KpiRow>
+
+          <div className='grid grid-cols-12 gap-6 max-lg:grid-cols-1'>
+            <div className='col-span-7 max-lg:col-span-1'>
+              <Card className='h-full'>
+                <CardHeader
+                  title={
+                    <div className='flex items-center gap-2'>
+                      <span className='font-bold text-stone-900'>
+                        {t('letterer.overview.todosTitle', 'Cần bạn làm')}
+                      </span>
+                      {!todosUnknown && <Badge tone='neutral'>{totalTodosCount}</Badge>}
+                    </div>
                   }
                 />
-              ) : todosLoading ? (
-                <Skeleton className='h-40 w-full rounded-lg' />
-              ) : totalTodosCount === 0 ? (
-                <div className='flex flex-col items-center justify-center p-8 text-center text-stone-500'>
-                  <CheckCircle2 className='mb-2 size-10 text-emerald-500' />
-                  <p className='text-sm font-medium'>
-                    {t('letterer.overview.allTasksDone', 'Không có việc nào đang chờ bạn.')}
-                  </p>
-                </div>
-              ) : (
-                <div className='flex flex-col gap-5'>
-                  {groupedTodos.groupOverdue.length > 0 && (
-                    <div className='flex flex-col gap-2'>
-                      <div className='text-xs font-semibold uppercase tracking-wider text-rose-600'>
-                        {t('letterer.todos.groupOverdue', 'Quá hạn')}
-                      </div>
-                      <div className='flex flex-col gap-2'>
-                        {groupedTodos.groupOverdue.map((todo) => (
-                          <TodoItemRow key={todo.id} todo={todo} />
-                        ))}
-                      </div>
+                <CardBody className='flex flex-col gap-4 p-4'>
+                  {todosData.isLotsError ? (
+                    <Alert
+                      tone='danger'
+                      title={t('letterer.overview.loadError', 'Không tải được việc của tôi')}
+                      action={
+                        <Button
+                          size='sm'
+                          variant='secondary'
+                          onClick={() => todosData.refetchLots()}
+                        >
+                          <RefreshCw className='mr-1.5 size-3.5' />
+                          {t('common.retry', 'Thử lại')}
+                        </Button>
+                      }
+                    />
+                  ) : todosLoading ? (
+                    <Skeleton className='h-40 w-full rounded-lg' />
+                  ) : totalTodosCount === 0 ? (
+                    <div className='flex flex-col items-center justify-center p-8 text-center text-stone-500'>
+                      <CheckCircle2 className='mb-2 size-10 text-emerald-500' />
+                      <p className='text-sm font-medium'>
+                        {t('letterer.overview.allTasksDone', 'Không có việc nào đang chờ bạn.')}
+                      </p>
                     </div>
-                  )}
+                  ) : (
+                    <div className='flex flex-col gap-5'>
+                      {groupedTodos.groupOverdue.length > 0 && (
+                        <div className='flex flex-col gap-2'>
+                          <div className='text-xs font-semibold uppercase tracking-wider text-rose-600'>
+                            {t('letterer.todos.groupOverdue', 'Quá hạn')}
+                          </div>
+                          <div className='flex flex-col gap-2'>
+                            {groupedTodos.groupOverdue.map((todo) => (
+                              <TodoItemRow key={todo.id} todo={todo} />
+                            ))}
+                          </div>
+                        </div>
+                      )}
 
-                  {groupedTodos.groupIn3Days.length > 0 && (
-                    <div className='flex flex-col gap-2'>
-                      <div className='text-xs font-semibold uppercase tracking-wider text-amber-700'>
-                        {t('letterer.todos.groupIn3Days', 'Trong 3 ngày tới')}
-                      </div>
-                      <div className='flex flex-col gap-2'>
-                        {groupedTodos.groupIn3Days.map((todo) => (
-                          <TodoItemRow key={todo.id} todo={todo} />
-                        ))}
-                      </div>
-                    </div>
-                  )}
+                      {groupedTodos.groupIn3Days.length > 0 && (
+                        <div className='flex flex-col gap-2'>
+                          <div className='text-xs font-semibold uppercase tracking-wider text-amber-700'>
+                            {t('letterer.todos.groupIn3Days', 'Trong 3 ngày tới')}
+                          </div>
+                          <div className='flex flex-col gap-2'>
+                            {groupedTodos.groupIn3Days.map((todo) => (
+                              <TodoItemRow key={todo.id} todo={todo} />
+                            ))}
+                          </div>
+                        </div>
+                      )}
 
-                  {groupedTodos.groupInWeek.length > 0 && (
-                    <div className='flex flex-col gap-2'>
-                      <div className='text-xs font-semibold uppercase tracking-wider text-stone-700'>
-                        {t('letterer.todos.groupInWeek', 'Trong tuần')}
-                      </div>
-                      <div className='flex flex-col gap-2'>
-                        {groupedTodos.groupInWeek.map((todo) => (
-                          <TodoItemRow key={todo.id} todo={todo} />
-                        ))}
-                      </div>
-                    </div>
-                  )}
+                      {groupedTodos.groupInWeek.length > 0 && (
+                        <div className='flex flex-col gap-2'>
+                          <div className='text-xs font-semibold uppercase tracking-wider text-stone-700'>
+                            {t('letterer.todos.groupInWeek', 'Trong tuần')}
+                          </div>
+                          <div className='flex flex-col gap-2'>
+                            {groupedTodos.groupInWeek.map((todo) => (
+                              <TodoItemRow key={todo.id} todo={todo} />
+                            ))}
+                          </div>
+                        </div>
+                      )}
 
-                  {groupedTodos.groupAfterWeek.length > 0 && (
-                    <div className='flex flex-col gap-2'>
-                      <div className='text-xs font-semibold uppercase tracking-wider text-stone-500'>
-                        {t('letterer.todos.groupAfterWeek', 'Sau 1 tuần')}
-                      </div>
-                      <div className='flex flex-col gap-2'>
-                        {groupedTodos.groupAfterWeek.map((todo) => (
-                          <TodoItemRow key={todo.id} todo={todo} />
-                        ))}
-                      </div>
-                    </div>
-                  )}
+                      {groupedTodos.groupAfterWeek.length > 0 && (
+                        <div className='flex flex-col gap-2'>
+                          <div className='text-xs font-semibold uppercase tracking-wider text-stone-500'>
+                            {t('letterer.todos.groupAfterWeek', 'Sau 1 tuần')}
+                          </div>
+                          <div className='flex flex-col gap-2'>
+                            {groupedTodos.groupAfterWeek.map((todo) => (
+                              <TodoItemRow key={todo.id} todo={todo} />
+                            ))}
+                          </div>
+                        </div>
+                      )}
 
-                  {groupedTodos.groupNoDue.length > 0 && (
-                    <div className='flex flex-col gap-2'>
-                      <div className='text-xs font-semibold uppercase tracking-wider text-stone-500'>
-                        {t('letterer.todos.groupNoDue', 'Không có hạn')}
-                      </div>
-                      <div className='flex flex-col gap-2'>
-                        {groupedTodos.groupNoDue.map((todo) => (
-                          <TodoItemRow key={todo.id} todo={todo} />
-                        ))}
-                      </div>
+                      {groupedTodos.groupNoDue.length > 0 && (
+                        <div className='flex flex-col gap-2'>
+                          <div className='text-xs font-semibold uppercase tracking-wider text-stone-500'>
+                            {t('letterer.todos.groupNoDue', 'Không có hạn')}
+                          </div>
+                          <div className='flex flex-col gap-2'>
+                            {groupedTodos.groupNoDue.map((todo) => (
+                              <TodoItemRow key={todo.id} todo={todo} />
+                            ))}
+                          </div>
+                        </div>
+                      )}
                     </div>
                   )}
-                </div>
+                </CardBody>
+              </Card>
+            </div>
+
+            <div className='col-span-5 max-lg:col-span-1'>
+              <Card className='h-full'>
+                <CardHeader
+                  title={
+                    <div className='flex items-center gap-2'>
+                      <span className='font-bold text-stone-900'>
+                        {t('letterer.overview.editionsTitle', 'Bản dịch của bạn')}
+                      </span>
+                      <Badge tone='neutral'>{todosData.editionTasks.length}</Badge>
+                    </div>
+                  }
+                />
+                <CardBody className='flex flex-col gap-3 p-4'>
+                  {todosData.isEditionsError ? (
+                    <Alert
+                      tone='danger'
+                      title={t('letterer.overview.editionsError', 'Không tải được bản dịch')}
+                      action={
+                        <Button
+                          size='sm'
+                          variant='secondary'
+                          onClick={() => todosData.refetchEditions()}
+                        >
+                          <RefreshCw className='mr-1.5 size-3.5' />
+                          {t('common.retry', 'Thử lại')}
+                        </Button>
+                      }
+                    />
+                  ) : todosData.isEditionsLoading ? (
+                    <Skeleton className='h-32 w-full rounded-lg' />
+                  ) : todosData.editionTasks.length === 0 ? (
+                    <div className='flex flex-col items-center justify-center p-8 text-center text-stone-500'>
+                      <BookOpen className='mb-2 size-8 text-stone-400' />
+                      <p className='text-sm'>
+                        {t('letterer.overview.noEditions', 'Chưa được giao bản dịch nào.')}
+                      </p>
+                    </div>
+                  ) : (
+                    todosData.editionTasks.map((edition) => (
+                      <EditionProgressItem
+                        key={edition.editionId}
+                        edition={edition}
+                        workspaceId={workspaceId}
+                      />
+                    ))
+                  )}
+                </CardBody>
+              </Card>
+            </div>
+          </div>
+
+          {!progressForbidden && seriesList.length > 0 && (
+            <Panel
+              title={t('letterer.overview.studioWorkTitle', 'Việc chung của studio')}
+              note={t(
+                'letterer.overview.studioWorkNote',
+                'chương đang làm của từng series · trang × công đoạn',
               )}
-            </CardBody>
-          </Card>
-        </div>
-
-        <div className='col-span-5 max-lg:col-span-1'>
-          <Card className='h-full'>
-            <CardHeader
-              title={
-                <div className='flex items-center gap-2'>
-                  <span className='font-bold text-stone-900'>
-                    {t('letterer.overview.editionsTitle', 'Bản dịch của bạn')}
-                  </span>
-                  <Badge tone='neutral'>{todosData.editionTasks.length}</Badge>
-                </div>
-              }
-            />
-            <CardBody className='flex flex-col gap-3 p-4'>
-              {todosData.isEditionsError ? (
-                <Alert
-                  tone='danger'
-                  title={t('letterer.overview.editionsError', 'Không tải được bản dịch')}
-                  action={
-                    <Button
-                      size='sm'
-                      variant='secondary'
-                      onClick={() => todosData.refetchEditions()}
+              data-testid='letterer-studio-work'
+            >
+              <div className='space-y-2.5'>
+                {studioRows.map(({ series: s, query }) => {
+                  if (query?.isLoading)
+                    return <Skeleton key={s.id} className='h-8 w-full rounded' />;
+                  if (query?.isError) {
+                    return (
+                      <div
+                        key={s.id}
+                        className='flex items-center justify-between gap-2 py-1 text-xs'
+                      >
+                        <span className='truncate font-medium text-stone-700'>{s.title}</span>
+                        <span className='flex shrink-0 items-center gap-2 text-rose-600'>
+                          {t('letterer.overview.progressError', 'Không tải được tiến độ')}
+                          <Button
+                            size='sm'
+                            variant='secondary'
+                            onClick={() => void query.refetch()}
+                          >
+                            {t('common.retry', 'Thử lại')}
+                          </Button>
+                        </span>
+                      </div>
+                    );
+                  }
+                  const current = pickCurrentChapter(progressBySeriesId.get(s.id));
+                  const stageCounts = stageCountsOf(current);
+                  const total = Object.values(stageCounts).reduce((sum, n) => sum + (n ?? 0), 0);
+                  const isMine = relevantSeries.some((r) => r.id === s.id);
+                  const label = current ? `${s.title} · Ch.${current.chapterNumber}` : s.title;
+                  if (total === 0) {
+                    return (
+                      <div
+                        key={s.id}
+                        className='flex items-center justify-between py-1 text-xs text-stone-500'
+                      >
+                        <span className='truncate font-medium text-stone-700'>{s.title}</span>
+                        <span className='text-stone-400'>
+                          {t('letterer.overview.noActiveStudioWork', 'Chưa có việc đang mở')}
+                        </span>
+                      </div>
+                    );
+                  }
+                  return isMine ? (
+                    <Link
+                      key={s.id}
+                      to={`/workspaces/${workspaceId}/series/${s.id}/production`}
+                      className='focus-ring -mx-1 block rounded-md px-1 hover:bg-stone-50'
                     >
-                      <RefreshCw className='mr-1.5 size-3.5' />
-                      {t('common.retry', 'Thử lại')}
-                    </Button>
-                  }
-                />
-              ) : todosData.isEditionsLoading ? (
-                <Skeleton className='h-32 w-full rounded-lg' />
-              ) : todosData.editionTasks.length === 0 ? (
-                <div className='flex flex-col items-center justify-center p-8 text-center text-stone-500'>
-                  <BookOpen className='mb-2 size-8 text-stone-400' />
-                  <p className='text-sm'>
-                    {t('letterer.overview.noEditions', 'Chưa được giao bản dịch nào.')}
-                  </p>
-                </div>
-              ) : (
-                todosData.editionTasks.map((edition) => (
-                  <EditionProgressItem
-                    key={edition.editionId}
-                    edition={edition}
-                    workspaceId={workspaceId}
-                  />
-                ))
-              )}
-            </CardBody>
-          </Card>
-        </div>
-      </div>
-
-      {!progressForbidden && seriesList.length > 0 && (
-        <Panel
-          title={t('letterer.overview.studioWorkTitle', 'Việc chung của studio')}
-          note={t(
-            'letterer.overview.studioWorkNote',
-            'chương đang làm của từng series · trang × công đoạn',
+                      <StageStackBar label={label} stages={stageCounts} />
+                    </Link>
+                  ) : (
+                    <StageStackBar key={s.id} label={label} stages={stageCounts} />
+                  );
+                })}
+                <StageLegend showDoneHint={true} />
+              </div>
+            </Panel>
           )}
-          data-testid='letterer-studio-work'
-        >
-          <div className='space-y-2.5'>
-            {studioRows.map(({ series: s, query }) => {
-              if (query?.isLoading) return <Skeleton key={s.id} className='h-8 w-full rounded' />;
-              if (query?.isError) {
-                return (
-                  <div key={s.id} className='flex items-center justify-between gap-2 py-1 text-xs'>
-                    <span className='truncate font-medium text-stone-700'>{s.title}</span>
-                    <span className='flex shrink-0 items-center gap-2 text-rose-600'>
-                      {t('letterer.overview.progressError', 'Không tải được tiến độ')}
-                      <Button size='sm' variant='secondary' onClick={() => void query.refetch()}>
-                        {t('common.retry', 'Thử lại')}
-                      </Button>
-                    </span>
-                  </div>
-                );
-              }
-              const current = pickCurrentChapter(progressBySeriesId.get(s.id));
-              const stageCounts = stageCountsOf(current);
-              const total = Object.values(stageCounts).reduce((sum, n) => sum + (n ?? 0), 0);
-              const isMine = relevantSeries.some((r) => r.id === s.id);
-              const label = current ? `${s.title} · Ch.${current.chapterNumber}` : s.title;
-              if (total === 0) {
-                return (
-                  <div
-                    key={s.id}
-                    className='flex items-center justify-between py-1 text-xs text-stone-500'
-                  >
-                    <span className='truncate font-medium text-stone-700'>{s.title}</span>
-                    <span className='text-stone-400'>
-                      {t('letterer.overview.noActiveStudioWork', 'Chưa có việc đang mở')}
-                    </span>
-                  </div>
-                );
-              }
-              return isMine ? (
-                <Link
-                  key={s.id}
-                  to={`/workspaces/${workspaceId}/series/${s.id}/production`}
-                  className='focus-ring -mx-1 block rounded-md px-1 hover:bg-stone-50'
-                >
-                  <StageStackBar label={label} stages={stageCounts} />
-                </Link>
-              ) : (
-                <StageStackBar key={s.id} label={label} stages={stageCounts} />
-              );
-            })}
-            <StageLegend showDoneHint={true} />
-          </div>
-        </Panel>
-      )}
 
-      <div className='flex flex-col gap-4'>
-        <div className='flex items-center justify-between'>
-          <h3 className='text-lg font-bold text-stone-900'>
-            {t('letterer.overview.yourSeriesTitle', 'Series của bạn')}
-          </h3>
-        </div>
+          <div className='flex flex-col gap-4'>
+            <div className='flex items-center justify-between'>
+              <h3 className='text-lg font-bold text-stone-900'>
+                {t('letterer.overview.yourSeriesTitle', 'Series của bạn')}
+              </h3>
+            </div>
 
-        {isSeriesError ? (
-          <Alert
-            tone='danger'
-            title={t('letterer.overview.seriesError', 'Không tải được danh sách series')}
-            action={
-              <Button size='sm' variant='secondary' onClick={() => void refetchSeries()}>
-                <RefreshCw className='mr-1.5 size-3.5' />
-                {t('common.retry', 'Thử lại')}
-              </Button>
-            }
-          />
-        ) : isLoadingSeries || (lotsUnknown && allLotsQuery.isLoading) ? (
-          <div className='grid grid-cols-3 gap-4 max-md:grid-cols-1'>
-            <Skeleton className='h-40 rounded-xl' />
-            <Skeleton className='h-40 rounded-xl' />
-            <Skeleton className='h-40 rounded-xl' />
-          </div>
-        ) : relevantSeries.length === 0 ? (
-          <div className='rounded-xl border border-stone-200 bg-white p-8 text-center text-stone-500'>
-            <p className='text-sm font-medium'>
-              {t('letterer.overview.noSeriesWork', 'Bạn chưa có việc trong series nào.')}
-            </p>
-          </div>
-        ) : (
-          <div className='grid grid-cols-3 gap-4 max-md:grid-cols-1'>
-            {relevantSeries.map((series) => (
-              <SeriesWorkCard
-                key={series.id}
-                series={series}
-                workspaceId={workspaceId}
-                chapters={progressBySeriesId.get(series.id) || []}
-                todoCount={todosData.seriesTodoCounts[series.id] || 0}
+            {isSeriesError ? (
+              <Alert
+                tone='danger'
+                title={t('letterer.overview.seriesError', 'Không tải được danh sách series')}
+                action={
+                  <Button size='sm' variant='secondary' onClick={() => void refetchSeries()}>
+                    <RefreshCw className='mr-1.5 size-3.5' />
+                    {t('common.retry', 'Thử lại')}
+                  </Button>
+                }
               />
-            ))}
+            ) : isLoadingSeries || (lotsUnknown && allLotsQuery.isLoading) ? (
+              <div className='grid grid-cols-3 gap-4 max-md:grid-cols-1'>
+                <Skeleton className='h-40 rounded-xl' />
+                <Skeleton className='h-40 rounded-xl' />
+                <Skeleton className='h-40 rounded-xl' />
+              </div>
+            ) : relevantSeries.length === 0 ? (
+              <div className='rounded-xl border border-stone-200 bg-white p-8 text-center text-stone-500'>
+                <p className='text-sm font-medium'>
+                  {t('letterer.overview.noSeriesWork', 'Bạn chưa có việc trong series nào.')}
+                </p>
+              </div>
+            ) : (
+              <div className='grid grid-cols-3 gap-4 max-md:grid-cols-1'>
+                {relevantSeries.map((series) => (
+                  <SeriesWorkCard
+                    key={series.id}
+                    series={series}
+                    workspaceId={workspaceId}
+                    chapters={progressBySeriesId.get(series.id) || []}
+                    todoCount={todosData.seriesTodoCounts[series.id] || 0}
+                  />
+                ))}
+              </div>
+            )}
           </div>
-        )}
-      </div>
+        </>
+      )}
     </div>
   );
 };
