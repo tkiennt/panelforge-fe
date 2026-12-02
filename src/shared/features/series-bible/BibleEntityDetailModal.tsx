@@ -1767,7 +1767,12 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
           </section>
         )}
 
-        <div className='grid grid-cols-1 items-start gap-3 min-w-0 xl:h-[calc(100dvh-12rem)] xl:min-h-[32rem] xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-stretch'>
+        <div
+          className={`grid grid-cols-1 items-start gap-3 min-w-0 xl:h-[calc(100dvh-12rem)] xl:min-h-[32rem] xl:items-stretch ${
+            // Artist không có cột ngữ cảnh kịch bản → không chừa cột 20rem trống.
+            isArtistUser ? '' : 'xl:grid-cols-[minmax(0,1fr)_20rem]'
+          }`}
+        >
           {/* ================= SIDEBAR: ngữ cảnh kịch bản · phiên bản ================= */}
           {!isArtistUser && (
             <aside
@@ -2133,15 +2138,19 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
 
             <div
               className={`grid min-h-0 grid-cols-1 gap-3 items-start min-w-0 xl:h-full xl:items-stretch ${
-                isVisualDesign ? 'xl:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)]' : ''
+                isVisualDesign ? 'xl:grid-cols-[minmax(0,0.6fr)_minmax(0,1.4fr)]' : ''
               }`}
             >
               <section
-                className='min-w-0 self-start xl:h-full xl:min-h-0'
+                className={`min-w-0 self-start ${isArtistUser ? '' : 'xl:h-full xl:min-h-0'}`}
                 data-testid='bible-spec-column'
               >
-                {/* CARD 1: THÔNG TIN ĐẶC TẢ THU GỌN (METADATA SPECS) */}
-                <div className='flex h-fit flex-col rounded-xl border border-stone-200/90 bg-white shadow-[0_2px_10px_-3px_rgba(23,23,23,0.06)] xl:h-full xl:min-h-0'>
+                {/* CARD 1: THÔNG TIN ĐẶC TẢ THU GỌN (METADATA SPECS) — Artist chỉ đọc ghi chú nên giữ thẻ gọn */}
+                <div
+                  className={`flex h-fit flex-col rounded-xl border border-stone-200/90 bg-white shadow-[0_2px_10px_-3px_rgba(23,23,23,0.06)] ${
+                    isArtistUser ? '' : 'xl:h-full xl:min-h-0'
+                  }`}
+                >
                   <div className='flex items-center justify-between rounded-t-xl border-b border-head-line bg-head-wash px-5 py-3'>
                     <div className='font-bold text-sm text-stone-900 flex items-center gap-1.5'>
                       <FileText className='w-4 h-4 text-accent-dark' />
@@ -2466,7 +2475,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
 
                     <div
                       className={`relative space-y-3 p-4 sm:p-5 xl:min-h-0 xl:flex-1 xl:overflow-y-auto custom-scrollbar ${
-                        selectedImageUrl ? 'xl:pr-72' : ''
+                        selectedImageUrl ? 'xl:pr-80' : ''
                       }`}
                     >
                       {isArtistUser && onSubmitConceptFile && !isStubEntity && (
@@ -2991,7 +3000,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                       {selectedImageUrl && (
                         <div
                           id='concept-comments-section'
-                          className='scroll-mt-24 mt-4 space-y-3 rounded-xl border border-orange-200/70 bg-orange-50/30 p-3.5 xl:absolute xl:right-4 xl:top-4 xl:mt-0 xl:flex xl:max-h-[calc(100%-2rem)] xl:w-64 xl:flex-col xl:overflow-hidden'
+                          className='scroll-mt-24 mt-4 space-y-3 rounded-xl border border-orange-200/70 bg-orange-50/30 p-3.5 xl:absolute xl:right-4 xl:top-4 xl:mt-0 xl:flex xl:max-h-[calc(100%-2rem)] xl:w-72 xl:flex-col xl:overflow-hidden'
                           data-testid='concept-comments-section'
                           tabIndex={-1}
                         >
@@ -3168,7 +3177,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                                             'bible.detailModal.replyPlaceholder',
                                             'Viết câu trả lời...',
                                           )}
-                                          className='flex-1 px-3 py-1.5 text-xs bg-stone-50 border border-stone-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#F97316]'
+                                          className='min-w-0 flex-1 px-3 py-1.5 text-xs bg-stone-50 border border-stone-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#F97316]'
                                           data-testid={`reply-input-${c.id}`}
                                         />
                                         <button
@@ -3177,7 +3186,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                                             submittingComment || !replyTextMap[c.id]?.trim()
                                           }
                                           onClick={() => void handleReplyComment(c.id)}
-                                          className='px-3 py-1.5 bg-stone-800 hover:bg-stone-900 disabled:opacity-50 text-white text-xs font-semibold rounded-lg transition cursor-pointer flex items-center gap-1'
+                                          className='shrink-0 px-3 py-1.5 bg-stone-800 hover:bg-stone-900 disabled:opacity-50 text-white text-xs font-semibold rounded-lg transition cursor-pointer flex items-center gap-1'
                                           data-testid={`submit-reply-btn-${c.id}`}
                                         >
                                           <Send className='w-3 h-3' />
@@ -3209,14 +3218,14 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                                 'bible.detailModal.newCommentPlaceholder',
                                 'Thêm nhận xét về bản vẽ Concept Art...',
                               )}
-                              className='flex-1 px-3.5 py-2 text-xs bg-stone-50 hover:bg-white border border-stone-200 rounded-xl focus:outline-none focus:ring-1 focus:ring-[#F97316] transition'
+                              className='min-w-0 flex-1 px-3 py-2 text-xs bg-stone-50 hover:bg-white border border-stone-200 rounded-xl focus:outline-none focus:ring-1 focus:ring-[#F97316] transition'
                               data-testid='create-concept-comment-input'
                             />
                             <button
                               type='button'
                               disabled={submittingComment || !newCommentText.trim()}
                               onClick={() => void handleCreateComment()}
-                              className='px-4 py-2 bg-stone-800 hover:bg-stone-900 disabled:opacity-50 text-white text-xs font-bold rounded-xl shadow-xs transition cursor-pointer flex items-center gap-1.5 active:scale-[0.98]'
+                              className='shrink-0 px-3 py-2 bg-stone-800 hover:bg-stone-900 disabled:opacity-50 text-white text-xs font-bold rounded-xl shadow-xs transition cursor-pointer flex items-center gap-1.5 active:scale-[0.98]'
                               data-testid='create-concept-comment-btn'
                             >
                               <Send className='w-3.5 h-3.5' />

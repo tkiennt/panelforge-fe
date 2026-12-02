@@ -76,15 +76,21 @@ describe('AppShell Component', () => {
     renderInRouter(artistUser, '/workspaces/ws-1/series/ser-1/my-work');
 
     const sidebar = screen.getByTestId('app-shell-sidebar');
-    expect(screen.getByText('Bàn vẽ truyện')).toBeInTheDocument();
-    expect(screen.getByText('Công việc của tôi')).toBeInTheDocument();
+    // Artist dùng cùng bố cục sidebar với Letterer: Tài nguyên series → Sản xuất chương.
+    expect(within(sidebar).getByRole('link', { name: 'Sản xuất chương' })).toHaveAttribute(
+      'href',
+      expect.stringContaining('/workspaces/ws-1/series/ser-1/artist'),
+    );
+    expect(within(sidebar).getByText('TÀI NGUYÊN SERIES')).toBeInTheDocument();
+    expect(screen.getByTestId('sidebar-workspace-switcher')).toHaveTextContent('Việc của tôi');
     const scriptLink = within(sidebar).getByRole('link', { name: /Kịch bản/i });
     expect(scriptLink).toHaveAttribute('title', expect.stringMatching(/chỉ đọc/i));
     expect(within(scriptLink).getByTestId('sidebar-item-readonly-icon')).toBeInTheDocument();
     expect(screen.getByText('Series Bible')).toBeInTheDocument();
-    // Artist không được thấy điều hướng cấp series của Letterer
-    expect(screen.queryByText('Việc của tôi')).not.toBeInTheDocument();
-    expect(within(sidebar).queryByText('TÀI NGUYÊN SERIES')).not.toBeInTheDocument();
+    // Artist không thấy màn của Letterer và các mục cũ
+    expect(screen.queryByText('Bàn vẽ truyện')).not.toBeInTheDocument();
+    expect(screen.queryByText('Lưới việc')).not.toBeInTheDocument();
+    expect(screen.queryByText('Chèn chữ & Bóng thoại')).not.toBeInTheDocument();
   });
 
   it('hiển thị mục "Sản xuất chương" cho vai trò LETTERER trong ngữ cảnh Series', () => {
@@ -119,8 +125,11 @@ describe('AppShell Component', () => {
 
     renderInRouter(writerUser, '/workspaces/ws-1/series/ser-1/my-work');
 
-    expect(screen.getByText('Không gian sáng tác')).toBeInTheDocument();
-    expect(screen.getByText('Kịch bản Chương')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Sản xuất chương' })).toHaveAttribute(
+      'href',
+      expect.stringContaining('/workspaces/ws-1/series/ser-1/script'),
+    );
+    expect(screen.getByText('Đọc bộ truyện')).toBeInTheDocument();
     expect(screen.getByText('Series Bible')).toBeInTheDocument();
     expect(screen.getByText('Góp ý & Yêu cầu chỉnh sửa')).toBeInTheDocument();
     expect(screen.queryByText('Hồ sơ Nhân vật & Lore')).not.toBeInTheDocument();
@@ -531,8 +540,8 @@ describe('AppShell Component', () => {
     const artistUser: CurrentUser = {
       name: 'Minh Họa',
       role: 'USER',
-      workspaceRole: 'ARTIST' as any,
-      activeRoles: ['ARTIST'],
+      workspaceRole: 'PUBLISHER' as any,
+      activeRoles: ['PUBLISHER'],
       avatarInitials: 'MH',
     };
 
@@ -618,23 +627,23 @@ describe('AppShell Component', () => {
     renderInRouter(artistUser, '/workspaces/ws-1/series/ser-1/my-work');
 
     // Mặc định là Tiếng Việt
-    expect(screen.getByText('Công việc của tôi')).toBeInTheDocument();
-    expect(screen.getByText('Bàn vẽ truyện')).toBeInTheDocument();
+    expect(screen.getByText('Sản xuất chương')).toBeInTheDocument();
+    expect(screen.getByText('TÀI NGUYÊN SERIES')).toBeInTheDocument();
 
     // Chuyển sang Tiếng Anh
     const enBtn = screen.getByTestId('lang-btn-en');
     fireEvent.click(enBtn);
 
     // Kiểm tra các nhãn điều hướng đổi sang English
-    expect(screen.getByText('My Work')).toBeInTheDocument();
-    expect(screen.getByText('Drawing Workspace')).toBeInTheDocument();
+    expect(screen.getByText('Chapter Production')).toBeInTheDocument();
+    expect(screen.getByText('SERIES RESOURCES')).toBeInTheDocument();
 
     // Chuyển lại về Tiếng Việt
     const viBtn = screen.getByTestId('lang-btn-vi');
     fireEvent.click(viBtn);
 
-    expect(screen.getByText('Công việc của tôi')).toBeInTheDocument();
-    expect(screen.getByText('Bàn vẽ truyện')).toBeInTheDocument();
+    expect(screen.getByText('Sản xuất chương')).toBeInTheDocument();
+    expect(screen.getByText('TÀI NGUYÊN SERIES')).toBeInTheDocument();
   });
 
   it('hiển thị thẻ img với avatarUrl khi có ảnh đại diện của user', () => {

@@ -648,7 +648,7 @@ describe('BibleEntityDetailModal UX/UI', () => {
       );
 
       const comments = screen.getByTestId('concept-comments-section');
-      expect(comments).toHaveClass('xl:absolute', 'xl:w-64');
+      expect(comments).toHaveClass('xl:absolute', 'xl:w-72');
       fireEvent.click(screen.getByRole('button', { name: /Nhận xét/i }));
       expect(comments).toHaveFocus();
     });
