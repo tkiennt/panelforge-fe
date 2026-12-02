@@ -1032,6 +1032,13 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                         }}
                         fallback={
                           <SeriesBibleView
+                            renderContributorOverview={(overview) => (
+                              <EditorSeriesBibleView
+                                readOnly
+                                className='p-0 max-md:p-0'
+                                {...overview}
+                              />
+                            )}
                             activeProject={activeProject}
                             onAddEntity={handleAddEntity}
                             onSelectSeries={(p) => setActiveProject(p)}

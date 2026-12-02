@@ -1024,7 +1024,16 @@
     "reworkComment": "Nhận xét sửa:",
     "lockCanonBtn": "Khóa chuẩn",
     "characterNotesEmpty": "Chưa có ghi chú nhân vật.",
-    "approvedOn": "Duyệt: {{date}}"
+    "approvedOn": "Duyệt: {{date}}",
+    "contributor": {
+      "badgeRedraw": "Cần vẽ lại",
+      "badgeDraw": "Cần vẽ",
+      "badgeDefine": "Cần định nghĩa",
+      "redrawConcept": "Vẽ lại concept",
+      "submitConcept": "Nộp concept",
+      "addRevision": "Thêm phiên bản",
+      "openFull": "Mở hồ sơ đầy đủ"
+    }
   },
   "isCrowdHelp": "Tài liệu tham chiếu quần chúng không bắt buộc Model Sheet",
   "crowd": {

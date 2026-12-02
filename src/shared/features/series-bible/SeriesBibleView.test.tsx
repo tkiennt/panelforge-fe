@@ -1181,4 +1181,92 @@ describe('SeriesBibleView UX/UI improvements', () => {
       );
     });
   });
+  describe('Contributor overview (Letterer-style) for Writer & Artist', () => {
+    const stub = {
+      ...mockEntries[0],
+      id: 'stub-9',
+      code: 'STUB_9',
+      name: 'Hắc Y Nhân',
+      isStub: true,
+      effectiveRevision: null,
+    };
+    const renderOverview = (entries: any[]) => (p: any) => (
+      <div data-testid='contributor-overview'>
+        {p.headerActions}
+        {entries.map((e) => (
+          <div key={e.id} data-testid={`row-${e.id}`}>
+            <span data-testid={`actionable-${e.id}`}>{String(p.isEntryActionable(e))}</span>
+            {p.entryBadge(e)}
+            {p.renderEntryActions(e, e.effectiveRevision?.id)}
+          </div>
+        ))}
+      </div>
+    );
+
+    it('keeps Writer create, define-stub, add-revision and workbench actions', async () => {
+      (bibleService.getSeriesBible as any).mockResolvedValue({
+        id: 'bible-1',
+        seriesId: 'series-123',
+        workspaceId: 'ws-1',
+        name: 'B',
+        version: 1,
+        entries: [stub, mockEntries[0]],
+      });
+      render(
+        <SeriesBibleView
+          activeProject={mockSeries as any}
+          onShowToast={vi.fn()}
+          renderContributorOverview={renderOverview([stub, mockEntries[0]])}
+        />,
+      );
+      expect(await screen.findByTestId('contributor-overview')).toBeDefined();
+      expect(screen.queryByTestId('writer-bible-overview')).toBeNull();
+      expect(screen.getByTestId('add-bible-entry-btn')).toBeDefined();
+      expect(screen.getByTestId('actionable-stub-9').textContent).toBe('true');
+      expect(screen.getByTestId('actionable-entry-chr-1').textContent).toBe('false');
+      expect(screen.getByText('Cần định nghĩa')).toBeDefined();
+      expect(screen.getByTestId('define-stub-btn-stub-9')).toBeDefined();
+      expect(screen.getByTestId('add-revision-btn-entry-chr-1')).toBeDefined();
+
+      fireEvent.click(screen.getByTestId('open-entry-workbench-entry-chr-1'));
+      expect(await screen.findByTestId('bible-entity-workbench')).toBeDefined();
+    });
+
+    it('gives Artist submit/redraw concept actions from the design queue without create', async () => {
+      localStorage.setItem(
+        'activeWorkspace',
+        JSON.stringify({ id: 'ws-1', currentUserRole: 'ARTIST', isOwner: false }),
+      );
+      (bibleService as any).getBibleDesignQueue = vi.fn().mockResolvedValue([
+        {
+          entryId: 'entry-chr-1',
+          code: 'CHR-01',
+          name: 'Tần Mục',
+          category: 'Character',
+          revisionId: 'rev-rw-1',
+          reviewStatus: 'ReworkRequired',
+          variantLabel: 'Mặc định',
+          versionNumber: 2,
+          reworkFeedback: 'Vẽ lại giáp vai',
+          isPriorityRework: true,
+          updatedAt: '2026-11-26T00:00:00Z',
+        },
+      ]);
+      render(
+        <SeriesBibleView
+          activeProject={mockSeries as any}
+          onShowToast={vi.fn()}
+          renderContributorOverview={renderOverview(mockEntries)}
+        />,
+      );
+      expect(await screen.findByText('Cần vẽ lại')).toBeDefined();
+      expect(screen.queryByTestId('add-bible-entry-btn')).toBeNull();
+      expect(screen.getByTestId('actionable-entry-chr-1').textContent).toBe('true');
+      expect(screen.getByTestId('actionable-entry-loc-1').textContent).toBe('false');
+      expect(screen.queryByTestId(/define-stub-btn-|add-revision-btn-/)).toBeNull();
+
+      fireEvent.click(screen.getByTestId('open-concept-entry-chr-1'));
+      expect(await screen.findByTestId('bible-entity-workbench')).toBeDefined();
+    });
+  });
 });
