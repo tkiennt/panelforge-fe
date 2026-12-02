@@ -15,13 +15,12 @@ import { assignmentService } from '@/services/assignment.service';
 import type { SeriesDto } from '@/services/series.service';
 import type { AssignmentStatus, WorkspaceAssignmentDto } from '@/types/pipeline';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
-import {
-  SeriesAvatarFallback,
-  SeriesBannerFallback,
-} from '@/shared/features/series-identity/SeriesImageFallbacks';
-import { Card, CardBody, CardHeader, PageHeader, SectionHeader } from '@/shared/ui';
+import { PageHeader, SectionHeader } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 import { formatGenre, formatReadingDirection } from './formatters';
+// Dùng chung banner / lớp mờ đáy thẻ với màn chọn Studio
+import '../workspaceShelf.css';
+import { ScreentoneCover } from './ScreentoneCover';
 
 export interface MemberSeriesPortalProps {
   workspaceId?: string;
@@ -72,13 +71,8 @@ const getRoleBadgeClass = (role: string | null): string => {
   return 'bg-kraft text-kraft-ink border-head-line';
 };
 
-const PortalSeriesCoverFallback: React.FC<{ title: string }> = ({ title }) => (
-  <div className='relative w-full h-full flex items-center justify-center'>
-    <SeriesBannerFallback />
-    <div className='relative z-10 w-20 h-28 shadow-xs transition-studio-transform group-hover:scale-[1.03]'>
-      <SeriesAvatarFallback title={title} />
-    </div>
-  </div>
+const PortalSeriesCoverFallback: React.FC<{ id: string; title: string }> = ({ id, title }) => (
+  <ScreentoneCover id={id} title={title} testId='portal-cover-fallback' />
 );
 
 export const MemberSeriesPortal: React.FC<MemberSeriesPortalProps> = ({
@@ -156,7 +150,93 @@ export const MemberSeriesPortal: React.FC<MemberSeriesPortalProps> = ({
   );
   const roleKey = workspaceRole ?? 'default';
   const roleBadgeClass = getRoleBadgeClass(workspaceRole);
-  const gridClass = 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 items-stretch';
+  // Lưới bìa 3:4 như trang chọn truyện của Reader
+  const gridClass =
+    'grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 items-start';
+
+  const renderCover = (s: SeriesDto) => {
+    const displayCoverUrl = s.coverUrl || s.avatarUrl;
+    return displayCoverUrl ? (
+      <AuthenticatedImage
+        src={displayCoverUrl}
+        alt=''
+        width={300}
+        height={400}
+        loading='lazy'
+        className='w-full h-full object-cover transition-studio-transform group-hover:scale-[1.03]'
+        fallback={<PortalSeriesCoverFallback id={s.id} title={s.title} />}
+      />
+    ) : (
+      <PortalSeriesCoverFallback id={s.id} title={s.title} />
+    );
+  };
+
+  // Banner nổi bật kiểu Reader: bộ truyện đang có việc (khi có từ 2 bộ truyện)
+  const heroSeries =
+    visibleSeries.length > 1 &&
+    featuredSeriesId &&
+    (tasksBySeries.get(featuredSeriesId) ?? []).length
+      ? (visibleSeries.find((s) => s.id === featuredSeriesId) ?? null)
+      : null;
+
+  const renderHero = (s: SeriesDto) => {
+    const tasks = tasksBySeries.get(s.id) ?? [];
+    const lead = tasks[0];
+    const status = getSeriesStatusBadge(s);
+    return (
+      <section aria-label={t('workspace.portal.heroEyebrow')} className='ws-hero'>
+        <div className='ws-hero-scrim' aria-hidden='true' />
+        <div className='ws-hero-inner ws-hero-inner-portrait'>
+          <button
+            type='button'
+            onClick={() => onOpenSeries(s.id)}
+            aria-label={`${t('workspace.library.open.default')}: ${s.title}`}
+            className='ws-hero-art ws-hero-art-portrait group cursor-pointer'
+          >
+            {renderCover(s)}
+          </button>
+          <div className='flex min-w-0 flex-col gap-2.5'>
+            <span className='ws-hero-pill'>
+              <ClipboardList className='w-3.5 h-3.5' aria-hidden='true' />
+              {t('workspace.portal.heroEyebrow')}
+            </span>
+            <h2 className='ws-hero-title'>{s.title}</h2>
+            <div className='flex flex-wrap items-center gap-2 text-xs'>
+              <span className='ws-hero-tag'>{formatGenre(s.genre)}</span>
+              <span className='ws-hero-tag'>
+                {formatReadingDirection(s.readingDirection).label}
+              </span>
+              <span className='ws-hero-tag'>{status.label}</span>
+            </div>
+            <p className='line-clamp-2 max-w-2xl text-sm leading-relaxed text-[#d6d0c7]'>
+              {s.synopsis?.trim() || t('workspace.studioHub.series.defaultSynopsis')}
+            </p>
+            <div className='mt-1 flex flex-wrap items-center gap-3'>
+              <button
+                type='button'
+                onClick={() => onOpenSeries(s.id)}
+                data-testid='portal-hero-cta'
+                className='ws-hero-cta'
+              >
+                {t('workspace.portal.openMyWork')}
+                <ArrowRight className='w-4 h-4' aria-hidden='true' />
+              </button>
+              <span className='inline-flex items-center gap-1.5 text-xs font-semibold text-amber-300'>
+                <ClipboardList className='w-3.5 h-3.5' aria-hidden='true' />
+                {t('workspace.portal.heroTasks', { count: tasks.length })}
+              </span>
+              {lead?.dueDate && (
+                <span className='inline-flex items-center gap-1.5 text-xs font-semibold text-[#d6d0c7]'>
+                  <Clock className='w-3.5 h-3.5' aria-hidden='true' />
+                  {t('workspace.portal.dueOn', { date: dateFmt.format(new Date(lead.dueDate)) })}
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+    );
+  };
 
   const getSeriesStatusBadge = (s: SeriesDto) => {
     if (s.isCompleted) {
@@ -227,7 +307,7 @@ export const MemberSeriesPortal: React.FC<MemberSeriesPortalProps> = ({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={t('workspace.portal.searchPlaceholder')}
-                className='w-full bg-white pl-9 pr-8 py-2 rounded-xl border border-stone-200 text-stone-800 text-xs placeholder:text-stone-400 focus:outline-none focus:ring-1 focus:ring-orange-600 shadow-2xs font-medium'
+                className='w-full rounded-full border border-studio-line-soft bg-studio-paper-warm py-2 pl-9 pr-8 text-xs placeholder:text-studio-ink-faint focus:border-studio-accent focus:outline-none focus-visible:outline-2 focus-visible:outline-studio-accent focus-visible:outline-offset-2'
               />
               {query && (
                 <button
@@ -246,19 +326,16 @@ export const MemberSeriesPortal: React.FC<MemberSeriesPortalProps> = ({
 
       {loading && seriesList.length === 0 ? (
         <div
-          className='grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6'
+          className={gridClass}
           aria-busy='true'
           aria-label={t('workspace.seriesShelf.loadingAria')}
         >
-          {[0, 1, 2].map((i) => (
-            <Card key={i} className='animate-pulse'>
-              <div className='h-12 bg-head-wash border-b border-head-line' />
-              <CardBody className='space-y-3'>
-                <div className='h-40 rounded-xl bg-stone-200/70' />
-                <div className='h-20 rounded-xl bg-stone-200/70' />
-                <div className='h-8 w-1/3 ml-auto rounded-lg bg-stone-200/70' />
-              </CardBody>
-            </Card>
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className='space-y-2 animate-pulse'>
+              <div className='aspect-[3/4] w-full rounded-xl bg-stone-200/70' />
+              <div className='h-4 w-4/5 rounded bg-stone-200/70' />
+              <div className='h-3 w-1/2 rounded bg-stone-200/70' />
+            </div>
           ))}
         </div>
       ) : visibleSeries.length === 0 ? (
@@ -290,194 +367,176 @@ export const MemberSeriesPortal: React.FC<MemberSeriesPortalProps> = ({
           )}
         </div>
       ) : (
-        <div className={gridClass}>
-          {visibleSeries.map((s) => {
-            const tasks = tasksBySeries.get(s.id) ?? [];
-            const lead = tasks[0];
-            const hasUrgent = tasks.some(isUrgentTask);
-            const isFeatured = s.id === featuredSeriesId;
-            const isPrimaryCta = isFeatured && tasks.length > 0;
-            const displayCoverUrl = s.coverUrl || s.avatarUrl;
-            const readingDir = formatReadingDirection(s.readingDirection);
-            const seriesStatus = getSeriesStatusBadge(s);
-            const openCoverAria = `${t('workspace.library.open.default')}: ${s.title}`;
+        <>
+          {heroSeries && renderHero(heroSeries)}
+          <div className={gridClass}>
+            {visibleSeries.map((s) => {
+              const tasks = tasksBySeries.get(s.id) ?? [];
+              const lead = tasks[0];
+              const hasUrgent = tasks.some(isUrgentTask);
+              const isFeatured = s.id === featuredSeriesId;
+              const isPrimaryCta = isFeatured && tasks.length > 0;
+              const readingDir = formatReadingDirection(s.readingDirection);
+              const seriesStatus = getSeriesStatusBadge(s);
+              const openCoverAria = `${t('workspace.library.open.default')}: ${s.title}`;
 
-            return (
-              <Card
-                key={s.id}
-                as='article'
-                featured={isFeatured}
-                tone={hasUrgent ? 'danger' : 'brand'}
-                data-testid={`portal-series-${s.id}`}
-                className='flex flex-col h-full transition-shadow hover:shadow-md min-w-0'
-              >
-                <CardHeader
-                  icon={<BookOpen className='w-4 h-4' aria-hidden='true' />}
-                  titleAs='h3'
-                  title={s.title}
-                  subtitle={`${formatGenre(s.genre)} · ${readingDir.label}`}
-                  actions={
-                    <div className='flex flex-wrap items-center justify-end gap-1.5'>
-                      {workspaceRole && (
-                        <span
-                          data-testid={`portal-role-chip-${s.id}`}
-                          className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ${roleBadgeClass}`}
-                        >
-                          {t(`workspace.portal.role.${workspaceRole}`, workspaceRole)}
-                        </span>
-                      )}
-                      <span
-                        data-testid={`portal-status-chip-${s.id}`}
-                        className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ${seriesStatus.badgeClass}`}
-                      >
-                        {seriesStatus.icon}
-                        <span>{seriesStatus.label}</span>
-                      </span>
-                    </div>
-                  }
-                />
-
-                <CardBody className='flex-1 flex flex-col gap-4'>
+              return (
+                <article
+                  key={s.id}
+                  aria-label={s.title}
+                  data-testid={`portal-series-${s.id}`}
+                  data-featured={isFeatured ? 'true' : undefined}
+                  data-urgent={hasUrgent ? 'true' : undefined}
+                  className='group relative flex min-w-0 flex-col gap-2.5'
+                >
                   <button
                     type='button'
                     onClick={() => onOpenSeries(s.id)}
                     aria-label={openCoverAria}
                     title={openCoverAria}
-                    className={`focus-ring group relative overflow-hidden rounded-xl border border-head-line bg-head-wash text-left cursor-pointer w-full h-44 shrink-0`}
+                    className={`focus-ring relative block aspect-[3/4] w-full cursor-pointer overflow-hidden rounded-xl border bg-head-wash text-left shadow-xs transition-studio group-hover:shadow-md ${
+                      hasUrgent
+                        ? 'border-rose-400 ring-2 ring-rose-200'
+                        : isFeatured
+                          ? 'border-orange-400 ring-2 ring-orange-200'
+                          : 'border-stone-200/80 group-hover:border-orange-300'
+                    }`}
                   >
-                    {displayCoverUrl ? (
-                      <AuthenticatedImage
-                        src={displayCoverUrl}
-                        alt=''
-                        width={640}
-                        height={320}
-                        loading='lazy'
-                        className='w-full h-full object-cover transition-studio-transform group-hover:scale-[1.03]'
-                        fallback={<PortalSeriesCoverFallback title={s.title} />}
-                      />
-                    ) : (
-                      <PortalSeriesCoverFallback title={s.title} />
+                    {renderCover(s)}
+                    {(s.coverUrl || s.avatarUrl) && (
+                      <span className='ws-tile-scrim' aria-hidden='true' />
+                    )}
+
+                    <span className='absolute left-2 top-2 flex flex-col items-start gap-1'>
+                      <span
+                        data-testid={`portal-status-chip-${s.id}`}
+                        className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-xs font-semibold ${seriesStatus.badgeClass}`}
+                      >
+                        {seriesStatus.icon}
+                        <span>{seriesStatus.label}</span>
+                      </span>
+                    </span>
+
+                    {hasUrgent && (
+                      <span className='absolute right-2 top-2 inline-flex items-center gap-1 rounded bg-rose-600 px-1.5 py-0.5 text-xs font-bold text-white'>
+                        <AlertCircle className='w-3 h-3' aria-hidden='true' />
+                        {t('workspace.portal.priority')}
+                      </span>
+                    )}
+
+                    <span className='absolute bottom-2 left-2 inline-flex items-center gap-1 rounded bg-stone-900/80 px-1.5 py-0.5 text-xs font-semibold text-white tabular-nums'>
+                      <Layers className='w-3 h-3' aria-hidden='true' />
+                      {t('workspace.portal.chapterCount', { count: s.chaptersCount ?? 0 })}
+                    </span>
+                    {tasks.length > 0 && (
+                      <span className='absolute bottom-2 right-2 inline-flex items-center gap-1 rounded bg-amber-400 px-1.5 py-0.5 text-xs font-bold text-stone-900 tabular-nums'>
+                        <ClipboardList className='w-3 h-3' aria-hidden='true' />
+                        {tasks.length}
+                      </span>
                     )}
                   </button>
 
-                  <div className='flex-1 flex flex-col justify-between gap-4 min-w-0'>
-                    <div className='space-y-3 min-w-0'>
-                      <p className='text-sm text-stone-600 line-clamp-2 leading-relaxed'>
-                        {s.synopsis?.trim() || t('workspace.studioHub.series.defaultSynopsis')}
-                      </p>
+                  <div className='min-w-0 space-y-1.5 px-0.5'>
+                    <h3
+                      title={s.title}
+                      className='line-clamp-2 font-serif text-base font-bold leading-snug text-studio-ink transition-colors group-hover:text-studio-accent-hover'
+                    >
+                      {s.title}
+                    </h3>
+                    <p className='truncate text-xs text-stone-500'>
+                      {formatGenre(s.genre)} · {readingDir.label}
+                    </p>
 
-                      <div className='rounded-xl border border-stone-200/80 bg-[#FAF9F5] p-3.5 space-y-2.5'>
-                        <div className='flex items-center justify-between gap-2'>
-                          <div className='flex items-center gap-2 min-w-0'>
-                            <ClipboardList
-                              className='w-4 h-4 text-accent-dark shrink-0'
-                              aria-hidden='true'
-                            />
-                            <span className='text-xs font-semibold text-stone-800'>
-                              {t('workspace.portal.tasksHeading')}
-                            </span>
-                            <span
-                              data-testid={`portal-task-count-${s.id}`}
-                              className='rounded-full bg-kraft px-2 py-0.5 font-mono text-xs font-semibold text-kraft-ink'
-                            >
-                              {tasks.length}
-                            </span>
-                          </div>
-                          {hasUrgent && (
-                            <span className='inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-xs font-semibold text-rose-800'>
-                              <AlertCircle className='w-3.5 h-3.5' aria-hidden='true' />
-                              <span>{t('workspace.portal.priority')}</span>
-                            </span>
-                          )}
-                        </div>
-
-                        {tasks.length === 0 ? (
-                          <p className='text-xs text-stone-500 leading-relaxed'>
-                            {t('workspace.portal.noTasks')}
-                          </p>
-                        ) : (
-                          <ul className='divide-y divide-stone-200/70' role='list'>
-                            {tasks.slice(0, 3).map((a) => {
-                              const status = toStatusKey(a.status);
-                              const urgent = isUrgentTask(a);
-                              return (
-                                <li
-                                  key={a.id}
-                                  className='py-2 first:pt-0 last:pb-0 flex items-center justify-between gap-2 text-xs'
-                                >
-                                  <span
-                                    className={`truncate ${
-                                      urgent ? 'font-semibold text-rose-800' : 'text-stone-700'
-                                    }`}
-                                  >
-                                    <span className='font-semibold'>
-                                      {a.scopeLabel || a.stageName}
-                                    </span>
-                                    {a.brief ? ` · ${a.brief}` : ''}
-                                  </span>
-                                  <span
-                                    className={`shrink-0 rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap ${STATUS_PILL[status]}`}
-                                  >
-                                    {t(`workspace.portal.status.${status}`)}
-                                  </span>
-                                </li>
-                              );
-                            })}
-                          </ul>
-                        )}
-
-                        {tasks.length > 3 && (
-                          <p className='text-xs text-stone-500'>
-                            {t('workspace.portal.moreTasks', { count: tasks.length - 3 })}
-                          </p>
-                        )}
-                      </div>
+                    <div className='flex flex-wrap items-center gap-1.5'>
+                      {workspaceRole && (
+                        <span
+                          data-testid={`portal-role-chip-${s.id}`}
+                          className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-semibold whitespace-nowrap ${roleBadgeClass}`}
+                        >
+                          {t(`workspace.portal.role.${workspaceRole}`, workspaceRole)}
+                        </span>
+                      )}
+                      <span className='inline-flex items-center gap-1 text-xs text-stone-600'>
+                        <ClipboardList
+                          className='w-3.5 h-3.5 text-accent-dark'
+                          aria-hidden='true'
+                        />
+                        {t('workspace.portal.tasksHeading')}
+                        <span
+                          data-testid={`portal-task-count-${s.id}`}
+                          className='rounded-full bg-kraft px-1.5 font-mono text-xs font-semibold text-kraft-ink'
+                        >
+                          {tasks.length}
+                        </span>
+                      </span>
                     </div>
 
-                    <div className='pt-3 border-t border-stone-100 flex flex-wrap items-center justify-between gap-3'>
-                      <div className='flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-500 min-w-0'>
-                        <span className='truncate font-medium text-stone-700'>
-                          {lead
-                            ? lead.chapterTitle?.trim()
-                              ? t('workspace.portal.chapterLabel', {
-                                  number: lead.chapterNumber,
-                                  title: lead.chapterTitle.trim(),
-                                })
-                              : t('workspace.automationTab.activityChapter', {
-                                  number: lead.chapterNumber,
-                                })
-                            : t('workspace.portal.chapterCount', { count: s.chaptersCount ?? 0 })}
-                        </span>
-                        {lead?.dueDate && (
-                          <span className='inline-flex items-center gap-1 shrink-0 font-medium text-amber-800'>
-                            <Clock className='w-3.5 h-3.5 text-amber-600' aria-hidden='true' />
-                            {t('workspace.portal.dueOn', {
-                              date: dateFmt.format(new Date(lead.dueDate)),
-                            })}
-                          </span>
-                        )}
-                      </div>
+                    {tasks.length > 0 && (
+                      <ul className='space-y-1' role='list'>
+                        {tasks.slice(0, 2).map((a) => {
+                          const status = toStatusKey(a.status);
+                          const urgent = isUrgentTask(a);
+                          return (
+                            <li
+                              key={a.id}
+                              className='flex items-center justify-between gap-2 text-xs'
+                            >
+                              <span
+                                className={`truncate ${
+                                  urgent ? 'font-semibold text-rose-800' : 'text-stone-700'
+                                }`}
+                                title={a.brief || undefined}
+                              >
+                                <span className='font-semibold'>{a.scopeLabel || a.stageName}</span>
+                                {a.brief ? ` · ${a.brief}` : ''}
+                              </span>
+                              <span
+                                className={`shrink-0 rounded-full border px-1.5 py-0.5 text-xs font-medium whitespace-nowrap ${STATUS_PILL[status]}`}
+                              >
+                                {t(`workspace.portal.status.${status}`)}
+                              </span>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                    {tasks.length > 2 && (
+                      <p className='text-xs text-stone-500'>
+                        {t('workspace.portal.moreTasks', { count: tasks.length - 2 })}
+                      </p>
+                    )}
 
+                    <div className='flex flex-wrap items-center justify-between gap-2 pt-1'>
+                      {lead?.dueDate ? (
+                        <span className='inline-flex items-center gap-1 text-xs font-medium text-amber-800'>
+                          <Clock className='w-3.5 h-3.5 text-amber-600' aria-hidden='true' />
+                          {t('workspace.portal.dueOn', {
+                            date: dateFmt.format(new Date(lead.dueDate)),
+                          })}
+                        </span>
+                      ) : (
+                        <span />
+                      )}
                       <button
                         type='button'
                         onClick={() => onOpenSeries(s.id)}
                         data-testid={`open-series-btn-${s.id}`}
-                        className={`focus-ring inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer shrink-0 ${
+                        className={`focus-ring inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer shrink-0 ${
                           isPrimaryCta
                             ? 'bg-orange-600 hover:bg-orange-700 text-white shadow-xs'
                             : 'bg-white hover:bg-orange-50 text-stone-800 hover:text-orange-800 border border-stone-200 hover:border-orange-300 shadow-2xs'
                         }`}
                       >
                         <span>{t('workspace.portal.openMyWork')}</span>
-                        <ArrowRight className='w-4 h-4' aria-hidden='true' />
+                        <ArrowRight className='w-3.5 h-3.5' aria-hidden='true' />
                       </button>
                     </div>
                   </div>
-                </CardBody>
-              </Card>
-            );
-          })}
-        </div>
+                </article>
+              );
+            })}
+          </div>
+        </>
       )}
     </div>
   );

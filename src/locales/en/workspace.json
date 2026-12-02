@@ -124,7 +124,15 @@
       "joined": "Studios I joined",
       "joinedHint": "Studios other people invited you to, with the role you were given.",
       "manageResources": "Studio resources"
-    }
+    },
+    "hero": {
+      "eyebrow": "Pick up where you left off",
+      "noDescription": "This studio has no description yet. Open it to see its series and team work.",
+      "openStudio": "Open studio",
+      "pendingEyebrow": "Studio with work waiting for you"
+    },
+    "createdOn": "Created {date}",
+    "waitingBadge": "{count} waiting"
   },
   "hub": "Studio Hub",
   "loading": "Loading Workspaces...",
@@ -1260,7 +1268,9 @@
       "Approved": "Approved",
       "ReworkRequired": "Needs fix",
       "Blocked": "Blocked"
-    }
+    },
+    "heroEyebrow": "Series to work on next",
+    "heroTasks": "{count} open tasks"
   },
   "myWorkHub": {
     "title": "My work",

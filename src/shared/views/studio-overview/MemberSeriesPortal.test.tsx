@@ -91,11 +91,12 @@ describe('MemberSeriesPortal (TASK-367 / DESIGN_RULES §4.8)', () => {
     expect(countChip.tagName).toBe('SPAN');
     expect(countChip).toHaveClass('bg-kraft', 'text-kraft-ink');
 
-    // Card uses Surface Card/CardHeader (bg-head-wash) + SeriesImageFallbacks (no black placeholder)
+    // Reader-style cover tile; the sole series is featured; no cover -> screentone art with the title
     const card = screen.getByTestId('portal-series-series-1');
-    expect(card).toHaveClass('border-t-accent');
-    expect(within(card).getByTestId('series-banner-fallback')).toBeInTheDocument();
-    expect(within(card).getByTestId('series-avatar-fallback')).toBeInTheDocument();
+    expect(card).toHaveAttribute('data-featured', 'true');
+    expect(within(card).getByTestId('portal-cover-fallback')).toBeInTheDocument();
+    // Single series: no featured banner above the grid
+    expect(screen.queryByTestId('portal-hero-cta')).not.toBeInTheDocument();
     expect(within(card).getByTestId('portal-role-chip-series-1')).toHaveTextContent('Biên kịch');
     expect(within(card).getByTestId('portal-status-chip-series-1')).toHaveTextContent(
       'Đang sản xuất',
@@ -184,8 +185,13 @@ describe('MemberSeriesPortal (TASK-367 / DESIGN_RULES §4.8)', () => {
     );
 
     // DESIGN_RULES §4.8.4: Only series-2 (urgent rework) is featured (danger top strip) + primary CTA
-    expect(card1).not.toHaveClass('border-t-accent', 'border-t-rose-500');
-    expect(card2).toHaveClass('border-t-rose-500');
+    expect(card1).not.toHaveAttribute('data-featured');
+    expect(card1).not.toHaveAttribute('data-urgent');
+    expect(card2).toHaveAttribute('data-featured', 'true');
+    expect(card2).toHaveAttribute('data-urgent', 'true');
+    // Featured series with open work also gets the banner, which opens the same series
+    fireEvent.click(screen.getByTestId('portal-hero-cta'));
+    expect(onOpenSeries).toHaveBeenCalledWith('series-2');
     expect(within(card2).getByText('Cần ưu tiên')).toBeInTheDocument();
 
     const items = within(card2).getAllByRole('listitem');

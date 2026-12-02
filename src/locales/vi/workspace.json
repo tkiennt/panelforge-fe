@@ -124,7 +124,15 @@
       "joined": "Studio tôi tham gia",
       "joinedHint": "Studio người khác mời bạn vào, theo vai trò được giao.",
       "manageResources": "Tài nguyên Studio"
-    }
+    },
+    "hero": {
+      "eyebrow": "Làm tiếp ở studio gần nhất",
+      "noDescription": "Studio chưa có mô tả. Vào studio để xem bộ truyện và công việc của nhóm.",
+      "openStudio": "Mở studio",
+      "pendingEyebrow": "Studio đang có việc chờ bạn"
+    },
+    "createdOn": "Tạo {date}",
+    "waitingBadge": "{count} việc chờ"
   },
   "hub": "Studio Hub",
   "loading": "Đang tải danh sách Workspace...",
@@ -1260,7 +1268,9 @@
       "Approved": "Đã duyệt",
       "ReworkRequired": "Cần sửa",
       "Blocked": "Bị chặn"
-    }
+    },
+    "heroEyebrow": "Bộ truyện cần làm tiếp",
+    "heroTasks": "{count} việc đang mở"
   },
   "myWorkHub": {
     "title": "Việc của tôi",
