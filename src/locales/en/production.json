@@ -3527,7 +3527,7 @@
   },
   "producerOverview": {
     "createChapterBtn": "+ Chapter",
-    "workBoard": "Work Board",
+    "workBoard": "Task board",
     "publishedChapters": "{count} published chapters",
     "inProgressChapters": "{count} in progress",
     "formats": {
@@ -3545,6 +3545,7 @@
       "inProgressSub": "{pre} pre-prod · {prod} production · {post} post-prod",
       "pagesDone": "Pages Done · Ch.{number}",
       "pagesDoneNoChapter": "Pages Done",
+      "pagesDonePercent": "{percent}% of pages done",
       "noChapterInProd": "No chapters currently in production",
       "openCr": "Open Change Requests",
       "crDisputed": "{count} disputed",

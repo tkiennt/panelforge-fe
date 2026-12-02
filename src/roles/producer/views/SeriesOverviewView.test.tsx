@@ -220,7 +220,7 @@ describe('SeriesOverviewView.test.tsx', () => {
     );
   };
 
-  it('có link "Việc đang làm" ở header', async () => {
+  it('có link "Bảng việc" ở header', async () => {
     renderView();
 
     await waitFor(() => {
@@ -230,7 +230,7 @@ describe('SeriesOverviewView.test.tsx', () => {
     const workBoardLink = screen.getByTestId('link-work-board');
     expect(workBoardLink).toBeInTheDocument();
     expect(workBoardLink).toHaveAttribute('href', '/workspaces/ws-1/series/ser-1/work');
-    expect(workBoardLink).toHaveTextContent('Việc đang làm');
+    expect(workBoardLink).toHaveTextContent('Bảng việc');
   });
 
   it('danh sách chương tải lỗi: hiện lỗi và không hiện 0 hay "Chưa phát hành chương nào"', async () => {

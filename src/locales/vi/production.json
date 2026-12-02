@@ -3527,7 +3527,7 @@
   },
   "producerOverview": {
     "createChapterBtn": "+ Chương",
-    "workBoard": "Việc đang làm",
+    "workBoard": "Bảng việc",
     "publishedChapters": "{count} chương đã phát hành",
     "inProgressChapters": "{count} đang làm",
     "formats": {
@@ -3545,6 +3545,7 @@
       "inProgressSub": "{pre} tiền SX · {prod} sản xuất · {post} hậu kỳ",
       "pagesDone": "Trang xong · Ch.{number}",
       "pagesDoneNoChapter": "Trang xong",
+      "pagesDonePercent": "{percent}% trang đã xong",
       "noChapterInProd": "Chưa có chương đang sản xuất",
       "openCr": "Yêu cầu sửa đang mở",
       "crDisputed": "{count} đang tranh luận",
