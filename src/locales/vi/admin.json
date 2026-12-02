@@ -777,6 +777,29 @@
       "ai30Calls": "Lượt gọi AI 30 ngày",
       "ai30Failed": "Lượt gọi lỗi",
       "ai30FailedRuns": "Luồng AI lỗi",
+      "translationQuota": {
+        "title": "Quota dịch",
+        "byProvider": "Mức dùng theo nhà cung cấp",
+        "sharedLimits": "Hạn mức Studio dùng chung theo đơn vị",
+        "providers": {
+          "Azure": "Azure Translator",
+          "Gemini": "Google Gemini",
+          "OpenAI": "OpenAI"
+        },
+        "meters": {
+          "TranslationCharacters": "Ký tự",
+          "TranslationTokens": "Token"
+        },
+        "units": {
+          "TranslationCharacters": "{n} ký tự",
+          "TranslationTokens": "{n} token"
+        },
+        "usage": "Đã dùng {used} · Đang giữ {reserved}",
+        "balance": "Còn {remaining} / {quota}",
+        "noMeter": "Chưa xác định đơn vị",
+        "notGranted": "Chưa cấp",
+        "reset": "Đặt lại hạn mức"
+      },
       "settings": "Cấu hình",
       "aiStatus": "AI",
       "aiOn": "Đang bật",

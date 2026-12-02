@@ -17,6 +17,7 @@ import { HealthBadge, RequestStatusBadge, UsageBar } from '../resources/Resource
 import { formatAmount, useLocale } from '../resources/resourceFormat';
 import { ConfigureStudioModal } from '../resources/ConfigureStudioModal';
 import { ActivityList, BackButton, InfoRow, SummaryNumber } from './DetailUi';
+import { TranslationQuotaBreakdown } from './TranslationQuotaBreakdown';
 import { formatDateTime } from './detailFormat';
 
 /**
@@ -173,6 +174,8 @@ export const AdminStudioDetailView: React.FC<{
           />
         </div>
       </AdminCard>
+
+      <TranslationQuotaBreakdown resources={r} />
 
       <div className='grid gap-6 grid-cols-1 xl:grid-cols-2'>
         <AdminCard title={t('admin.details.studio.settings')}>

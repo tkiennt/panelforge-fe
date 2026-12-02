@@ -777,6 +777,29 @@
       "ai30Calls": "AI calls, 30 days",
       "ai30Failed": "Failed calls",
       "ai30FailedRuns": "Failed AI runs",
+      "translationQuota": {
+        "title": "Translation quota",
+        "byProvider": "Usage by provider",
+        "sharedLimits": "Shared Studio limits by unit",
+        "providers": {
+          "Azure": "Azure Translator",
+          "Gemini": "Google Gemini",
+          "OpenAI": "OpenAI"
+        },
+        "meters": {
+          "TranslationCharacters": "Characters",
+          "TranslationTokens": "Tokens"
+        },
+        "units": {
+          "TranslationCharacters": "{n} characters",
+          "TranslationTokens": "{n} tokens"
+        },
+        "usage": "{used} used · {reserved} reserved",
+        "balance": "{remaining} remaining of {quota}",
+        "noMeter": "Unit not yet determined",
+        "notGranted": "Not granted",
+        "reset": "Quota resets"
+      },
       "settings": "Settings",
       "aiStatus": "AI",
       "aiOn": "On",
