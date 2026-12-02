@@ -33,6 +33,7 @@ import {
 } from 'lucide-react';
 import { Badge, Button, Drawer, ProgressBar, StatusBadge } from '@/shared/ui';
 import { displayStageName } from '@/shared/lib/stageName';
+import { workRoleLabel } from '@/shared/lib/workDisplay';
 import type { StageTaskChangeItemRequest, ChangeRequestLayer } from '@/types/pipeline';
 import {
   assignmentService,
@@ -2270,7 +2271,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                         className='h-3.5 w-3.5 accent-[#F97316]'
                       />
                       <span>{m.fullName || m.email.split('@')[0]}</span>
-                      <span className='text-xs text-stone-400 font-mono'>({m.role})</span>
+                      <span className='text-xs text-stone-400 font-mono'>({workRoleLabel(m.role, lang)})</span>
                     </label>
                   );
                 })
@@ -2610,7 +2611,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                           </span>
                           {stage.allowedRole && (
                             <span className='shrink-0 rounded bg-stone-200/70 px-1 py-0 text-xs font-mono font-normal text-stone-600'>
-                              {stage.allowedRole}
+                              {workRoleLabel(stage.allowedRole, lang)}
                             </span>
                           )}
                         </div>
@@ -3314,7 +3315,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                         .filter((m) => canHoldStageRole(drawerStage.allowedRole, m.role))
                         .map((m) => (
                           <option key={m.userId} value={m.userId}>
-                            {m.fullName || m.email.split('@')[0]} ({m.role})
+                            {m.fullName || m.email.split('@')[0]} ({workRoleLabel(m.role, lang)})
                             {m.userId === drawerTask.assigneeUserId
                               ? t('taskGridV3.currentAssigneeSuffix')
                               : ''}

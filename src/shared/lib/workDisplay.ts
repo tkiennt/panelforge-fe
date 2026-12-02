@@ -1,6 +1,7 @@
 import { formatDate } from '@/lib/format';
 import { translate } from '@/lib/i18n';
 import { normalizeWorkspaceRole } from '@/types/auth';
+import type { NotificationDto } from '@/types/pipeline';
 
 const workTimeZone = 'Asia/Ho_Chi_Minh';
 const workDayFormat = new Intl.DateTimeFormat('en-CA', {
@@ -83,3 +84,43 @@ export const workRoleLabel = (role: string | number, lang?: 'vi' | 'en') => {
 
 export const trimNotificationChapterNumber = (message: string) =>
   message.replace(/((?:chương|chapter)\s+)(\d+)[.,]0+(?!\d)/giu, '$1$2');
+
+export const workNotificationCopy = (
+  notification: Pick<NotificationDto, 'type' | 'title' | 'message'>,
+  lang?: 'vi' | 'en',
+) => {
+  const title = trimNotificationChapterNumber(notification.title);
+  const message = trimNotificationChapterNumber(notification.message);
+  if (notification.type === 'AssignmentApproved' && title === 'Ô việc của bạn đã được duyệt') {
+    const pageApproval = /^Trang (\d+) · (.+) đã duyệt$/u.exec(message);
+    if (pageApproval) {
+      const [, page, stage] = pageApproval;
+      return {
+        title: translate('collaboration.notifications.taskGridApproved', undefined, lang),
+        message: translate(
+          'collaboration.notifications.taskGridPageApproved',
+          { page, stage: workStageLabel(stage, lang) },
+          lang,
+        ),
+      };
+    }
+  }
+  if (notification.type !== 'AssignmentAssigned') return { title, message };
+
+  // Stored task-grid notifications contain the original server template and UTC suffix.
+  const assignment = /^Bạn được giao (\d+) ô – (.+)$/u.exec(title);
+  if (!assignment) return { title, message };
+
+  const [, count, stageName] = assignment;
+  const stage = workStageLabel(stageName, lang);
+  const due = / \(hạn (\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}) UTC\)$/u.exec(message);
+  const date = due ? formatWorkDeadline(`${due[1]}T${due[2]}:00Z`, lang) : '';
+  const summary = date && due ? message.slice(0, due.index) : message;
+  const description = summary === stageName ? stage : summary;
+  return {
+    title: translate('collaboration.notifications.taskGridAssigned', { count, stage }, lang),
+    message: date
+      ? translate('collaboration.notifications.taskGridAssignedWithDeadline', { description, date }, lang)
+      : description,
+  };
+};

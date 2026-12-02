@@ -42,7 +42,7 @@
       "revisionsSummary": "You have {count} revision requests to address.",
       "revisionProductionTitle": "Chapter {chapter} · Page {page}",
       "designRevisionFallback": "The artwork needs revision based on feedback.",
-      "workspaceEyebrow": "{series} / Artist Workspace",
+      "workspaceEyebrow": "{series} / Artwork",
       "summaryAria": "Artist work summary",
       "noActiveProduction": "No production work in progress",
       "noActiveProductionDesc": "New page assignments will appear here. You can still open the desk to browse every chapter.",
@@ -165,7 +165,7 @@
     "startRework": "Start Rework",
     "openScriptEditor": "Open Script Editor",
     "openArtistDesk": "Open Artist Desk",
-    "openLetteringCanvas": "Open Lettering Canvas",
+    "openLetteringCanvas": "Open lettering desk",
     "previewPage": "Preview Comic Page",
     "bibleReference": "Bible Reference",
     "submitTooltip": "Submit for Editor review",
@@ -247,6 +247,10 @@
     "assigneeNotified": "The assignee will be notified."
   },
   "notifications": {
+    "taskGridApproved": "Your page task was approved",
+    "taskGridPageApproved": "Page {page} · {stage} approved",
+    "taskGridAssigned": "Assigned page tasks: {count} · {stage}",
+    "taskGridAssignedWithDeadline": "{description} · Due {date}",
     "types": {
       "AssignmentAssigned": "New Task",
       "AssignmentUnassigned": "Unassigned",
@@ -408,7 +412,7 @@
     "inProgressCellsScope": "{count} in-progress cells",
     "openScriptEditor": "Open Script Editor",
     "openArtistDesk": "Open Artist Desk",
-    "openLetteringCanvas": "Open Lettering Canvas",
+    "openLetteringCanvas": "Open lettering desk",
     "openGridV3": "Open assignment board",
     "assigneeLabel": "Assignee:",
     "dueLabel": "Due:",
@@ -545,8 +549,8 @@
   },
   "writerStudio": {
     "workbenchTitle": "Writer Workbench",
-    "workspaceEyebrow": "{series} / Writer Workspace",
-    "creativeWorkspace": "Creative Workspace",
+    "workspaceEyebrow": "{series} / Scriptwriting",
+    "creativeWorkspace": "Writing desk",
     "workspaceGreeting": "Work overview for {name}",
     "summaryAria": "Writer work summary",
     "assignedChapters": "Assigned chapters",

@@ -978,7 +978,7 @@
   },
   "studioHub": {
     "brand": "PanelForge",
-    "workspaces": "Workspaces",
+    "workspaces": "Danh sách studio",
     "tabs": {
       "series": "Danh sách Series",
       "crew": "Nhân sự Studio",
@@ -1228,6 +1228,8 @@
     "activityFilterEmpty": "Không có mục nào trong nhóm đang lọc"
   },
   "portal": {
+    "filterHasWork": "Có việc",
+    "actionableShort": "làm được",
     "title": "Chọn Bộ truyện để làm việc",
     "greeting": "Chào mừng trở lại, {name}. Chọn bộ truyện để xem các việc được giao cho bạn.",
     "openTasks_one": "{count} đầu việc đang giao",
@@ -1244,6 +1246,7 @@
     "formatWebtoon": "Webtoon cuộn dọc",
     "chapterLabel": "Chương {number}: {title}",
     "chapterCount": "{count} chương",
+    "chapterCountOne": "{count} chương",
     "completed": "Hoàn thành",
     "inProduction": "Đang sản xuất",
     "dueOn": "Hạn: {date}",

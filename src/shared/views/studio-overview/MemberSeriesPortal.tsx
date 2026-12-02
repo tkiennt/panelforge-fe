@@ -90,6 +90,8 @@ export const MemberSeriesPortal: React.FC<MemberSeriesPortalProps> = ({
   onOpenAutomation,
 }) => {
   const { t, lang } = useTranslation();
+  const chapterCountLabel = (count: number) =>
+    t(count === 1 ? 'workspace.portal.chapterCountOne' : 'workspace.portal.chapterCount', { count });
   const [openTasks, setOpenTasks] = useState<PortalTask[]>([]);
   const [query, setQuery] = useState('');
   const [taskFilter, setTaskFilter] = useState<'all' | 'hasWork' | 'urgent'>('all');
@@ -242,7 +244,7 @@ export const MemberSeriesPortal: React.FC<MemberSeriesPortalProps> = ({
             )}
             {actionableCount > 0 && (
               <span className='text-xs font-medium text-emerald-700 tabular-nums'>
-                · {actionableCount} {t('workspace.portal.actionableShort', 'làm được')}
+                · {actionableCount} {t('workspace.portal.actionableShort')}
               </span>
             )}
           </div>
@@ -397,7 +399,7 @@ export const MemberSeriesPortal: React.FC<MemberSeriesPortalProps> = ({
                         : 'text-stone-600 hover:text-stone-900'
                     }`}
                   >
-                    {t('common.all', 'Tất cả')}
+                    {t('common.status.all')}
                   </button>
                   <button
                     type='button'
@@ -409,7 +411,7 @@ export const MemberSeriesPortal: React.FC<MemberSeriesPortalProps> = ({
                         : 'text-stone-600 hover:text-stone-900'
                     }`}
                   >
-                    {t('workspace.shelf.filterHasWork', 'Có việc')}
+                    {t('workspace.portal.filterHasWork')}
                   </button>
                   {openTasks.some(isUrgentTask) && (
                     <button
@@ -586,7 +588,7 @@ export const MemberSeriesPortal: React.FC<MemberSeriesPortalProps> = ({
                         </div>
                         <p className='truncate text-xs text-stone-500'>
                           {formatGenre(s.genre)} · {readingDir.label} ·{' '}
-                          {t('workspace.portal.chapterCount', { count: s.chaptersCount ?? 0 })}
+                          {chapterCountLabel(s.chaptersCount ?? 0)}
                         </p>
                       </div>
                     </div>
@@ -682,7 +684,7 @@ export const MemberSeriesPortal: React.FC<MemberSeriesPortalProps> = ({
 
                     <span className='absolute bottom-2 left-2 inline-flex items-center gap-1 rounded bg-stone-900/80 px-1.5 py-0.5 text-xs font-semibold text-white tabular-nums'>
                       <Layers className='w-3 h-3' aria-hidden='true' />
-                      {t('workspace.portal.chapterCount', { count: s.chaptersCount ?? 0 })}
+                      {chapterCountLabel(s.chaptersCount ?? 0)}
                     </span>
                     {tasks.length > 0 && (
                       <span className='absolute bottom-2 right-2 inline-flex items-center gap-1 rounded bg-amber-400 px-1.5 py-0.5 text-xs font-bold text-stone-900 tabular-nums'>

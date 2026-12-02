@@ -89,7 +89,7 @@ describe('MyWorkHubView', () => {
         <MyWorkHubView currentUser={{ name: 'Alex Producer', role: 'USER' }} onLogout={onLogout} />
       </MemoryRouter>,
     );
-    expect(await screen.findByRole('link', { name: /Workspaces/ })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: 'Danh sách studio' })).toHaveAttribute(
       'href',
       '/workspaces',
     );

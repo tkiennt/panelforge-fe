@@ -4,7 +4,7 @@ import type { MyTaskLotDto } from '@/types/pipeline';
 import { flattenMyWork } from '@/shared/views/myWorkItems';
 import { stageLabel } from '@/shared/features/production/ChapterStageStepper';
 import { writableChapters } from './personalWork';
-import { formatWorkDeadline, parseWorkCalendarDate, trimNotificationChapterNumber, workDeadlineBucket, workRoleLabel, workStageLabel } from './workDisplay';
+import { formatWorkDeadline, parseWorkCalendarDate, trimNotificationChapterNumber, workDeadlineBucket, workNotificationCopy, workRoleLabel, workStageLabel } from './workDisplay';
 
 const cell = (id: string, pageNumber: number, status: MyTaskLotDto['tasks'][number]['status']) =>
   ({ id, pageNumber, status, isStartable: false, isInputOutdated: false });
@@ -70,6 +70,34 @@ describe('personal series work', () => {
     expect(workRoleLabel('WRITER', lang)).toBe(writer);
     expect(workRoleLabel('Artist', lang)).toBe(artist);
     expect(workRoleLabel(3, lang)).toBe(letterer);
+  });
+
+  it('localizes stored page assignments and preserves the assignment brief', () => {
+    const assignment = {
+      type: 'AssignmentAssigned',
+      title: 'Bạn được giao 1 ô – Pencil',
+      message: 'Pencil (hạn 2026-12-26 18:00 UTC)',
+    };
+    expect(workNotificationCopy(assignment, 'vi')).toEqual({
+      title: 'Đã giao 1 ô · Phác thảo',
+      message: 'Phác thảo · Hạn 27/12/2026',
+    });
+    expect(workNotificationCopy({ ...assignment, message: 'Check panel 3 (hạn 2026-12-26 18:00 UTC)' }, 'en')).toEqual({
+      title: 'Assigned page tasks: 1 · Pencil',
+      message: 'Check panel 3 · Due 12/27/2026',
+    });
+    expect(workNotificationCopy({ ...assignment, title: 'From the studio' }, 'vi').message)
+      .toBe(assignment.message);
+  });
+
+  it('localizes the stage in a page approval', () => {
+    const approval = {
+      type: 'AssignmentApproved',
+      title: 'Ô việc của bạn đã được duyệt',
+      message: 'Trang 1 · Letter đã duyệt',
+    };
+    expect(workNotificationCopy(approval, 'vi').message).toBe('Trang 1 · Đã duyệt Đặt chữ');
+    expect(workNotificationCopy(approval, 'en').message).toBe('Page 1 · Lettering approved');
   });
 
   it('shows that lettering has started even when other pages are still in Pencil', () => {

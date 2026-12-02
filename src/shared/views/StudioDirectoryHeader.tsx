@@ -34,7 +34,7 @@ export const StudioDirectoryHeader: React.FC<StudioDirectoryHeaderProps> = ({
   const workspacesChip = (
     <>
       <LayoutGrid className='w-3.5 h-3.5 text-accent-dark' aria-hidden='true' />
-      <span>Workspaces</span>
+      <span>{t('workspace.studioHub.workspaces')}</span>
     </>
   );
 
@@ -50,7 +50,7 @@ export const StudioDirectoryHeader: React.FC<StudioDirectoryHeaderProps> = ({
             </span>
           </div>
           <div className='h-5 w-px bg-stone-200 mx-3 shrink-0' aria-hidden='true' />
-          <nav aria-label='Breadcrumb' className='flex items-center gap-1 text-xs min-w-0'>
+          <nav aria-label={t('navigation.breadcrumbs.directory')} className='flex items-center gap-1 text-xs min-w-0'>
             {current ? (
               <>
                 <Link

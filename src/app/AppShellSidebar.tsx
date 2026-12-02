@@ -1104,7 +1104,7 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
                       ? `${item.label}: ${
                           typeof item.badge === 'string' || typeof item.badge === 'number'
                             ? item.badge
-                            : 'status'
+                            : t('navigation.sidebar.statusBadge')
                         }`
                       : item.readOnly
                         ? t('navigation.sidebar.readOnlyBadge', 'Chỉ đọc')

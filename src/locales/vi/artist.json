@@ -27,7 +27,7 @@
     "emptyPanelNotice": "Khung trống — chưa có mô tả/thoại"
   },
   "letteringScript": {
-    "title": "Script truyện",
+    "title": "Kịch bản truyện",
     "pageTitle": "Thoại trang {page}",
     "pageSection": "Nội dung trang {page}",
     "totalLines": "Tổng: {count} dòng",
@@ -352,7 +352,7 @@
     "removeBubbleAria": "Xoá bóng thoại {number}"
   },
   "chapterSelection": {
-    "blockPreProduction": "Chương đang ở giai đoạn tiền kỳ. Hãy chờ Producer bắt đầu sản xuất.",
+    "blockPreProduction": "Chương đang ở giai đoạn tiền kỳ. Hãy chờ người điều phối bắt đầu sản xuất.",
     "blockNotFrozen": "Kịch bản chưa được đóng băng nên chưa thể mở bàn vẽ.",
     "loadError": "Không thể tải danh sách chương.",
     "loadErrorToastTitle": "Lỗi tải dữ liệu",

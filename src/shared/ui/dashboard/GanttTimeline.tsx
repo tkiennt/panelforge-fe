@@ -40,6 +40,7 @@ export interface GanttTimelineProps {
   highlightOverdue?: boolean;
   parseDeadline?: (value?: string | null) => Date | null;
   formatDeadline?: (value: string) => string;
+  formatDayLabel?: (date: Date) => string;
 }
 
 const isChapterEditable = (chapter: ChapterDto) =>
@@ -57,6 +58,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
   highlightOverdue = false,
   parseDeadline = parseScheduleDate,
   formatDeadline,
+  formatDayLabel = formatDayMonth,
 }) => {
   const { t } = useTranslation('workspace');
   const [expandedUndated, setExpandedUndated] = React.useState<ReadonlySet<string>>(
@@ -97,7 +99,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                   style={{ left: `${pct}%` }}
                 >
                   <span className='text-xs font-medium tabular-nums text-stone-500 dark:text-stone-400'>
-                    {formatDayMonth(weekDate)}
+                    {formatDayLabel(weekDate)}
                   </span>
                 </div>
               );
@@ -206,21 +208,21 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                     const dueLabel = dueDate
                       ? chapter.targetReleaseDate && formatDeadline
                         ? formatDeadline(chapter.targetReleaseDate)
-                        : formatDayMonth(dueDate)
+                        : formatDayLabel(dueDate)
                       : '';
                     const tooltipText = dueDate
-                      ? `${chapterTitleText}\n${formatDayMonth(startDate)} → ${dueLabel}${waitSuffix}`
+                      ? `${chapterTitleText}\n${formatDayLabel(startDate)} → ${dueLabel}${waitSuffix}`
                       : `${chapterTitleText} · ${t('producer.schedule.noDueDate', 'Chưa có hạn')}`;
                     const ariaLabel = dueDate
                       ? `${t(
                           'producer.schedule.barAria',
                           {
                             chapter: chapterShort,
-                            start: formatDayMonth(startDate),
+                            start: formatDayLabel(startDate),
                             end: dueLabel,
                             phase: t(token.fullLabelKey, token.defaultFullLabel),
                           },
-                          `${chapterShort}: ${formatDayMonth(startDate)} – ${dueLabel}`,
+                          `${chapterShort}: ${formatDayLabel(startDate)} – ${dueLabel}`,
                         )}${customWaitText ? ` · ${customWaitText}` : ''}`
                       : `${chapterShort}: ${t('producer.schedule.noDueDate', 'Chưa có hạn')}`;
 
@@ -350,7 +352,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
           <span className='inline-flex items-center gap-1.5'>
             <span className='h-[2px] w-3 bg-[var(--studio-accent)]' />
             <span>
-              {t('producer.schedule.todayLegend', 'Hôm nay')} {formatDayMonth(windowInfo.today)}
+              {t('producer.schedule.todayLegend', 'Hôm nay')} {formatDayLabel(windowInfo.today)}
             </span>
           </span>
         </div>

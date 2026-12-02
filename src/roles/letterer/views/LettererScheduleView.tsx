@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
+import { formatDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { buildChapterProductionUrl } from '@/app/routePaths';
 import { seriesService } from '@/services/series.service';
@@ -13,6 +14,7 @@ import { Button } from '@/shared/ui/Button';
 import { Panel } from '@/shared/ui/dashboard';
 import { formatWorkDeadline, parseWorkCalendarDate, workDaysRemaining } from '@/shared/lib/workDisplay';
 import { chapterStatusToPhase, type ChapterProductionPhase } from '@/shared/lib/productionPhase';
+import { formatDayMonth } from '@/shared/lib/schedule';
 import { phaseTokens } from '@/shared/ui/dashboard/statusTokens';
 import { GanttTimeline, type SeriesScheduleData } from '@/shared/ui/dashboard';
 import { useLettererTodos } from '../hooks/useLettererTodos';
@@ -283,6 +285,9 @@ export const LettererScheduleView: React.FC = () => {
               getWaitText={getLettererWaitText}
               parseDeadline={parseWorkCalendarDate}
               formatDeadline={(date) => formatWorkDeadline(date, lang)}
+              formatDayLabel={(date) =>
+                lang === 'en' ? formatDate(date, { day: '2-digit', month: '2-digit' }, lang) : formatDayMonth(date)
+              }
             />
           </Panel>
         </>

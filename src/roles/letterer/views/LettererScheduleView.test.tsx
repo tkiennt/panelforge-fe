@@ -69,7 +69,7 @@ describe('Letterer deadline schedule', () => {
         'href',
         '/workspaces/w1/series/s1/production?chapter=c1',
       );
-      expect(screen.getByTitle(new RegExp('→ ' + formatWorkDeadline(release, lang)))).toBeInTheDocument();
+      expect(screen.getByTitle(new RegExp(String.raw`\d{2}/\d{2} → ` + formatWorkDeadline(release, lang)))).toBeInTheDocument();
     } finally {
       localStorage.removeItem('panelforge_lang');
     }

@@ -165,7 +165,7 @@
     "startRework": "Bắt đầu sửa",
     "openScriptEditor": "Mở Script Editor",
     "openArtistDesk": "Mở Bàn Vẽ",
-    "openLetteringCanvas": "Mở Lettering Canvas",
+    "openLetteringCanvas": "Mở bàn đặt chữ",
     "previewPage": "Xem trước trang truyện",
     "bibleReference": "Tham chiếu Bible",
     "submitTooltip": "Nộp để Editor xét duyệt",
@@ -247,6 +247,10 @@
     "assigneeNotified": "Người nhận sẽ nhận được thông báo."
   },
   "notifications": {
+    "taskGridApproved": "Ô việc của bạn đã được duyệt",
+    "taskGridPageApproved": "Trang {page} · Đã duyệt {stage}",
+    "taskGridAssigned": "Đã giao {count} ô · {stage}",
+    "taskGridAssignedWithDeadline": "{description} · Hạn {date}",
     "types": {
       "AssignmentAssigned": "Việc mới",
       "AssignmentUnassigned": "Rút việc",
@@ -408,7 +412,7 @@
     "inProgressCellsScope": "{count} ô đang làm",
     "openScriptEditor": "Mở Script Editor",
     "openArtistDesk": "Mở Bàn Vẽ",
-    "openLetteringCanvas": "Mở Lettering Canvas",
+    "openLetteringCanvas": "Mở bàn đặt chữ",
     "openGridV3": "Mở bảng phân công",
     "assigneeLabel": "Người nhận:",
     "dueLabel": "Hạn:",
@@ -571,7 +575,7 @@
     "scriptReadinessDesc": "Chương {chapter} · Canon Readiness",
     "feedbackNeedsAction": "Góp ý cần xử lý",
     "feedbackNeedsActionDesc": "{count} yêu cầu chỉnh sửa đang mở",
-    "artistCollaboration": "Đang phối hợp với Artist",
+    "artistCollaboration": "Đang phối hợp với họa sĩ",
     "defaultVariant": "Biến thể mặc định",
     "noArtistCollaboration": "Không có thiết kế đang phối hợp.",
     "designStatus": {
