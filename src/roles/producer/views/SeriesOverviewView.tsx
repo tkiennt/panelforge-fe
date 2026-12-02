@@ -26,6 +26,7 @@ import {
   buildChapterProductionUrl,
   buildSeriesPath,
   buildSeriesWorkBoardUrl,
+  buildStudioScheduleUrl,
 } from '@/app/routePaths';
 import { seriesService } from '@/services/series.service';
 import {
@@ -681,7 +682,9 @@ export const SeriesOverviewView: React.FC = () => {
               : tStudio('producerStudioOverview.kpi.overdueSub')
           }
           subLineTone={!isPendingProgress && attention.overdueCr > 0 ? 'bad' : undefined}
-          onClick={() => navigate(buildSeriesWorkBoardUrl(workspaceId, seriesId))}
+          onClick={() =>
+            navigate(buildSeriesWorkBoardUrl(workspaceId, seriesId, { flags: 'overdue' }))
+          }
         />
 
         <KpiCard
@@ -712,7 +715,7 @@ export const SeriesOverviewView: React.FC = () => {
               : tStudio('producerStudioOverview.kpi.dueSoonSub')
           }
           subLineTone={!isPendingChapters && attention.noDue > 0 ? 'warn' : undefined}
-          onClick={() => navigate(`/workspaces/${workspaceId}/schedule`)}
+          onClick={() => navigate(buildStudioScheduleUrl(workspaceId, { seriesId }))}
         />
 
         {/* KPI 1: Chương đang làm */}
@@ -1145,7 +1148,7 @@ export const SeriesOverviewView: React.FC = () => {
                                 type='button'
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  navigate(`/workspaces/${workspaceId}/schedule`);
+                                  navigate(buildStudioScheduleUrl(workspaceId, { seriesId }));
                                 }}
                                 className={cn(
                                   'cursor-pointer whitespace-nowrap rounded font-medium underline-offset-2 hover:underline focus-ring',

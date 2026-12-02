@@ -382,6 +382,20 @@ describe('SeriesOverviewView.test.tsx', () => {
     expect(chap4Row).toHaveTextContent(/Hẹn phát hành/);
   });
 
+  it('KPI quá hạn và sắp đến hạn mở trang đã lọc theo series', async () => {
+    renderView();
+
+    await waitFor(() => {
+      expect(screen.getByText('Thần Thoại Kiếm Khách')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTestId('kpi-overdue'));
+    expect(mockNavigate).toHaveBeenCalledWith('/workspaces/ws-1/series/ser-1/work?flags=overdue');
+
+    fireEvent.click(screen.getByTestId('kpi-due-soon'));
+    expect(mockNavigate).toHaveBeenCalledWith('/workspaces/ws-1/schedule?series=ser-1');
+  });
+
   it('bấm chương mở đúng URL', async () => {
     renderView();
 

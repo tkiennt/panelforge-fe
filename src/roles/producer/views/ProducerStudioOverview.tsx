@@ -53,6 +53,11 @@ import { SeriesOptionsMenu } from '@/shared/views/studio-overview/SeriesCardItem
 import { StudioUsageChips } from '@/shared/views/studio-overview/StudioUsageChips';
 import { formatReadingDirection } from '@/shared/views/studio-overview/formatters';
 import { useToast } from '@/shared/context/ToastContext';
+import {
+  buildSeriesOverviewUrl,
+  buildStudioBoardUrl,
+  buildStudioScheduleUrl,
+} from '@/app/routePaths';
 import { parseScheduleDate } from '@/shared/lib/schedule';
 import { InlineRetry } from '@/shared/features/needs-you/InlineRetry';
 import {
@@ -110,7 +115,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
     if (onOpenSeries) {
       onOpenSeries(seriesId);
     } else {
-      navigate(`/workspaces/${workspaceId}/series/${seriesId}/overview`);
+      navigate(buildSeriesOverviewUrl(workspaceId, seriesId));
     }
   };
 
@@ -804,7 +809,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
               : t('producerStudioOverview.kpi.overdueSub')
           }
           subLineTone={progressReady && attention.overdueCr > 0 ? 'bad' : undefined}
-          onClick={() => navigate(`/workspaces/${workspaceId}/board`)}
+          onClick={() => navigate(buildStudioBoardUrl(workspaceId, { flags: 'overdue' }))}
         />
 
         <KpiCard
@@ -812,7 +817,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
           label={t('producerStudioOverview.kpi.waitingReview')}
           value={attentionValue(attention.waitingReview)}
           subLine={t('producerStudioOverview.kpi.waitingReviewSub')}
-          onClick={() => navigate(`/workspaces/${workspaceId}/board`)}
+          onClick={() => navigate(buildStudioBoardUrl(workspaceId))}
         />
 
         <KpiCard
@@ -829,7 +834,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
               : t('producerStudioOverview.kpi.dueSoonSub')
           }
           subLineTone={totalsReady && attention.noDue > 0 ? 'warn' : undefined}
-          onClick={() => navigate(`/workspaces/${workspaceId}/schedule`)}
+          onClick={() => navigate(buildStudioScheduleUrl(workspaceId))}
         />
 
         <KpiCard
