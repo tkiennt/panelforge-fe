@@ -4,7 +4,7 @@ import type { MyTaskLotDto } from '@/types/pipeline';
 import { flattenMyWork } from '@/shared/views/myWorkItems';
 import { stageLabel } from '@/shared/features/production/ChapterStageStepper';
 import { writableChapters } from './personalWork';
-import { formatWorkDeadline, trimNotificationChapterNumber, workDeadlineBucket, workStageLabel } from './workDisplay';
+import { formatWorkDeadline, parseWorkCalendarDate, trimNotificationChapterNumber, workDeadlineBucket, workRoleLabel, workStageLabel } from './workDisplay';
 
 const cell = (id: string, pageNumber: number, status: MyTaskLotDto['tasks'][number]['status']) =>
   ({ id, pageNumber, status, isStartable: false, isInputOutdated: false });
@@ -47,6 +47,8 @@ describe('personal series work', () => {
     const midnight = '2026-12-26T18:00:00Z';
     expect(formatWorkDeadline(midnight, 'vi')).toBe('27/12/2026');
     expect(formatWorkDeadline(midnight, 'en')).toBe('12/27/2026');
+    expect(parseWorkCalendarDate(midnight)).toEqual(new Date(2026, 11, 27));
+    expect(parseWorkCalendarDate('2026-12-27')).toEqual(new Date(2026, 11, 27));
     const now = new Date('2026-12-27T00:00:00Z');
     expect(workDeadlineBucket('2026-12-26', now)).toBe('overdue');
     expect(workDeadlineBucket('2027-01-03', now)).toBe('soon');
@@ -59,6 +61,15 @@ describe('personal series work', () => {
     expect(workStageLabel('Pencil', 'en')).toBe('Pencil');
     expect(trimNotificationChapterNumber('Bản thảo Chương 1.00')).toBe('Bản thảo Chương 1');
     expect(trimNotificationChapterNumber('Chapter 7.00 / Chapter 7.05')).toBe('Chapter 7 / Chapter 7.05');
+  });
+
+  it.each([
+    ['vi', 'Biên kịch', 'Họa sĩ', 'Thoại & chữ'],
+    ['en', 'Writer', 'Artist', 'Letterer'],
+  ] as const)('localizes all three contributor roles in %s', (lang, writer, artist, letterer) => {
+    expect(workRoleLabel('WRITER', lang)).toBe(writer);
+    expect(workRoleLabel('Artist', lang)).toBe(artist);
+    expect(workRoleLabel(3, lang)).toBe(letterer);
   });
 
   it('shows that lettering has started even when other pages are still in Pencil', () => {

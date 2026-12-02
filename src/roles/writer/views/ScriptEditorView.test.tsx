@@ -305,7 +305,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
     renderView();
 
     expect(
-      await screen.findByText('Biên Soạn Kịch Bản Phân Cảnh (Script Editor)'),
+      await screen.findByText('Bàn viết kịch bản'),
     ).toBeInTheDocument();
     // Tiêu đề cảnh nằm trong ngăn kéo phân cảnh; bàn viết hiện thoại và chỉ dẫn cảnh của dòng
     expect(await screen.findByText(/Họ đang di chuyển/)).toBeInTheDocument();
@@ -500,7 +500,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
 
     renderView({ onShowToast });
 
-    await screen.findByText('Biên Soạn Kịch Bản Phân Cảnh (Script Editor)');
+    await screen.findByText('Bàn viết kịch bản');
     await screen.findByText(/Họ đang di chuyển/);
 
     // Chèn mẫu định dạng nhanh để tạo thay đổi chưa lưu
@@ -558,7 +558,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
     ]);
 
     renderView();
-    await screen.findByText('Biên Soạn Kịch Bản Phân Cảnh (Script Editor)');
+    await screen.findByText('Bàn viết kịch bản');
     await screen.findByText(/Họ đang di chuyển/);
     await user.click(await screen.findByTestId('script-actions-trigger'));
     await user.click(screen.getByTestId('rail-ai-btn'));
@@ -803,7 +803,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
     });
 
     renderView({ onShowToast });
-    await screen.findByText('Biên Soạn Kịch Bản Phân Cảnh (Script Editor)');
+    await screen.findByText('Bàn viết kịch bản');
     await screen.findByText(/Họ đang di chuyển/);
 
     fireEvent.click(await screen.findByTestId('script-actions-trigger'));

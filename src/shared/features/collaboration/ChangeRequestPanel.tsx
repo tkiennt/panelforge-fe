@@ -1,3 +1,4 @@
+import { formatWorkDeadline } from '@/shared/lib/workDisplay';
 import React, { useState } from 'react';
 import { Alert } from '@/shared/ui';
 import { AlertTriangle, CheckCircle2, Eye, Loader2, MessageSquareWarning } from 'lucide-react';
@@ -237,7 +238,7 @@ export const ChangeRequestPanel: React.FC<ChangeRequestPanelProps> = ({
                   {cr.dueDate && (
                     <span className={overdue ? 'text-red-600 font-bold' : ''}>
                       {t('changeRequest.dueLabel', {
-                        date: new Date(cr.dueDate).toLocaleDateString(dateLocale),
+                        date: formatWorkDeadline(cr.dueDate, lang),
                       })}
                       {overdue ? t('changeRequest.overdueSuffix') : ''}
                     </span>

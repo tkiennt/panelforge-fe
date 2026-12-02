@@ -1,3 +1,4 @@
+import { formatWorkDeadline } from '@/shared/lib/workDisplay';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, ChevronDown, FileText, History } from 'lucide-react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -19,7 +20,6 @@ import type { StageTaskDto, TaskGridDto } from '@/types';
 import { PageHeader } from '@/shared/ui/Surface';
 import { SegTabs, type SegTabItem } from '@/shared/ui/dashboard/SegTabs';
 import { PhasePill } from '@/shared/ui/dashboard/PhasePill';
-import { formatDate } from '@/shared/ui/dashboard/format';
 import { toneTokens } from '@/shared/ui/dashboard/statusTokens';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { Alert } from '@/shared/ui/Alert';
@@ -80,7 +80,7 @@ const isRoleLot = (role: ProductionRole, lot: { assignedRole: string; stageName:
  * thẻ chương → stepper công đoạn → việc của bạn theo trang + yêu cầu sửa. Bàn làm việc giữ nguyên.
  */
 export const RoleChapterProductionView: React.FC<{ role: ProductionRole }> = ({ role }) => {
-  const { t } = useTranslation();
+  const { t, lang } = useTranslation();
   const { workspaceId = '', seriesId = '' } = useParams<{
     workspaceId: string;
     seriesId: string;
@@ -726,13 +726,14 @@ export const RoleChapterProductionView: React.FC<{ role: ProductionRole }> = ({ 
                     tasks: taskGrid.tasks ?? [],
                   },
                   t,
+                  lang,
                 ).find((step) => step.state === 'current')?.label
               : undefined;
           return (
             <div className='truncate text-xs text-stone-500'>
               {t('production.lettererProduction.currentStage', 'Đang:')}{' '}
               <strong className='font-semibold text-stone-800'>
-                {fromGrid ?? stageLabel(chPhase, progressByChapter.get(ch.id)?.stages, t)}
+                {fromGrid ?? stageLabel(chPhase, progressByChapter.get(ch.id)?.stages, t, false, lang)}
               </strong>
             </div>
           );
@@ -762,8 +763,8 @@ export const RoleChapterProductionView: React.FC<{ role: ProductionRole }> = ({ 
                 {selectedChapter.targetReleaseDate &&
                   ` · ${t(
                     'production.dueDate',
-                    { date: formatDate(selectedChapter.targetReleaseDate) },
-                    `Hạn ${formatDate(selectedChapter.targetReleaseDate)}`,
+                    { date: formatWorkDeadline(selectedChapter.targetReleaseDate, lang) },
+                    `Hạn ${formatWorkDeadline(selectedChapter.targetReleaseDate, lang)}`,
                   )}`}
               </span>
             </div>

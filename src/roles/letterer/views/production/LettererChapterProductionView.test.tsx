@@ -93,7 +93,7 @@ describe('LettererChapterProductionView (L04/L14)', () => {
     vi.mocked(chapterEditionService.getEditionPages).mockResolvedValue([]);
   });
 
-  it('hiển thị mọi chương của series để bấm chuyển chương', async () => {
+  it('cho chuyển giữa chương được giao đặt chữ và chương có bản dịch của mình', async () => {
     // Series có 3 chương: 1, 2, 3
     vi.mocked(chapterService.getChaptersBySeries).mockResolvedValue({
       items: [
@@ -190,7 +190,7 @@ describe('LettererChapterProductionView (L04/L14)', () => {
     });
 
     expect(screen.getByTitle('Chương 1')).toBeInTheDocument();
-    expect(screen.getByTitle('Chương 2')).toBeInTheDocument();
+    expect(screen.queryByTitle('Chương 2')).not.toBeInTheDocument();
     expect(screen.getByTitle('Chương 3')).toBeInTheDocument();
   });
 
@@ -306,7 +306,7 @@ describe('LettererChapterProductionView (L04/L14)', () => {
     });
   });
 
-  it('vẫn hiện chương nhưng báo chưa có việc khi Letterer không có việc nào trong series', async () => {
+  it('hiện thông báo và đường dẫn trở về khi Letterer chưa có việc trong series', async () => {
     vi.mocked(chapterService.getChaptersBySeries).mockResolvedValue({
       items: [
         {
@@ -346,8 +346,8 @@ describe('LettererChapterProductionView (L04/L14)', () => {
     renderProductionView('/workspaces/ws-1/series/ser-1/production');
 
     await waitFor(() => {
-      expect(screen.getByText(/Chưa có việc của bạn trong/)).toBeInTheDocument();
-      expect(screen.getByTitle('Chương 1')).toBeInTheDocument();
+      expect(screen.getByText('Bạn chưa có việc trong series này.')).toBeInTheDocument();
+      expect(screen.queryByTitle('Chương 1')).not.toBeInTheDocument();
       expect(screen.getByRole('button', { name: /Về Việc của tôi/i })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /Series Bible/i })).toBeInTheDocument();
     });

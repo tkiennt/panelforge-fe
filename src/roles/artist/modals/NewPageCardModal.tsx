@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Layers } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
+import { workRoleLabel, workStageLabel } from '@/shared/lib/workDisplay';
 import { KanbanCard, KanbanStageKey } from '@/types';
 import { Modal } from '@/shared/ui';
 
@@ -17,7 +18,7 @@ export const NewPageCardModal: React.FC<NewPageCardModalProps> = ({
   onAddCard,
   onShowToast,
 }) => {
-  const { t } = useTranslation('artist');
+  const { t, lang } = useTranslation('artist');
   const [pageNumber, setPageNumber] = useState('');
   const [title, setTitle] = useState('');
   const [stage, setStage] = useState<KanbanStageKey>('pencil');
@@ -45,7 +46,7 @@ export const NewPageCardModal: React.FC<NewPageCardModalProps> = ({
           .map((n) => n[0])
           .join('') || 'KS',
       avatarBg: '#F97316',
-      dueText: 'Nov 28',
+      dueText: '',
       pageType: pageType,
       tags: [pageType, 'CHAPTER 5', '600 DPI'],
       aiAssistBadge: 'LoRA Infill',
@@ -53,8 +54,11 @@ export const NewPageCardModal: React.FC<NewPageCardModalProps> = ({
 
     onAddCard(newCard);
     onShowToast(
-      'Page Card Created',
-      `${newCard.pageNumber} added to ${stage.toUpperCase()} pipeline.`,
+      t('newPageCardModal.createdTitle'),
+      t('newPageCardModal.createdDescription', {
+        pageNumber: newCard.pageNumber.replace(/^page\s+/i, ''),
+        stage: workStageLabel(stage, lang),
+      }),
     );
     onClose();
   };
@@ -152,11 +156,11 @@ export const NewPageCardModal: React.FC<NewPageCardModalProps> = ({
               onChange={(e) => setAssignee(e.target.value)}
               className='w-full px-3 py-2 bg-[#FCFBF8] rounded-xl border border-[#D8D2C5] text-[#1C1917] focus:outline-none focus:border-[#F97316] font-semibold cursor-pointer'
             >
-              <option value='Kenji S.'>Kenji S. (Artist)</option>
-              <option value='Arata M.'>Arata M. (Writer)</option>
-              <option value='Mei L.'>Mei L. (Artist)</option>
-              <option value='Yuto T.'>Yuto T. (Artist)</option>
-              <option value='Tatsuki F.'>Tatsuki F. (Producer)</option>
+              <option value='Kenji S.'>Kenji S. ({workRoleLabel('Artist', lang)})</option>
+              <option value='Arata M.'>Arata M. ({workRoleLabel('Writer', lang)})</option>
+              <option value='Mei L.'>Mei L. ({workRoleLabel('Artist', lang)})</option>
+              <option value='Yuto T.'>Yuto T. ({workRoleLabel('Artist', lang)})</option>
+              <option value='Tatsuki F.'>Tatsuki F. ({workRoleLabel('Producer', lang)})</option>
             </select>
           </div>
         </div>

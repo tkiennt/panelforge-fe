@@ -920,6 +920,8 @@
     "canvasContextError": "Could not initialize 2D Context to crop panel artwork."
   },
   "newPageCardModal": {
+    "createdTitle": "Page card created",
+    "createdDescription": "Page {pageNumber} was added to {stage}.",
     "title": "Create Page Card",
     "description": "Add a page card to the storyboarding pipeline",
     "pageNumberLabel": "Page Number (Page #)",
@@ -945,6 +947,16 @@
     "submit": "Create Page Card"
   },
   "pageDetailModal": {
+    "pageNumber": "Page {number}",
+    "pageTypeSingle": "Single page",
+    "editorialNote": "Editor note: {note}",
+    "initialComment": "Initial storyboard recorded.",
+    "commentAddedTitle": "Comment added",
+    "commentAddedDescription": "Your feedback was added to the page log.",
+    "stageUpdatedTitle": "Stage updated",
+    "stageUpdatedDescription": "{pageNumber} moved to {stage}.",
+    "printBadge": "600 DPI Tankōbon print",
+    "standardVectorCheck": "Standard vector check",
     "sceneDetails": "{pageType} • Scene Details",
     "approveToastTitle": "Page Approved",
     "approveToastDesc": "{pageNumber} has been signed off for Tankōbon print.",

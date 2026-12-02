@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useTranslation } from '@/lib/i18n';
+import { formatWorkDeadline, workRoleLabel, workStageLabel } from '@/shared/lib/workDisplay';
 import {
   Sparkles,
   Calendar,
@@ -37,26 +38,38 @@ export const PageDetailModal: React.FC<PageDetailModalProps> = ({
   onUpdateStage,
   onShowToast,
 }) => {
-  const { t } = useTranslation('artist');
+  const { t, lang } = useTranslation('artist');
   const [noteText, setNoteText] = useState('');
-  const [comments, setComments] = useState<string[]>(() => [
-    card?.editorialNote
-      ? `Editor note: ${card.editorialNote}`
-      : 'Initial cut storyboard registered.',
-  ]);
+  const [comments, setComments] = useState<string[]>([]);
 
   if (!card) return null;
+
+  const pageNumber = t('pageDetailModal.pageNumber', {
+    number: card.pageNumber.replace(/^page\s+/i, ''),
+  });
+  const pageType = card.pageType === 'Single'
+    ? t('pageDetailModal.pageTypeSingle')
+    : t('newPageCardModal.pageType' + card.pageType);
+  const dueText = /^\d{4}-\d{2}-\d{2}/.test(card.dueText)
+    ? formatWorkDeadline(card.dueText, lang)
+    : card.dueText;
+  const initialComment = card.editorialNote
+    ? t('pageDetailModal.editorialNote', { note: card.editorialNote })
+    : t('pageDetailModal.initialComment');
 
   const handleAddComment = () => {
     if (!noteText.trim()) return;
     setComments([...comments, noteText.trim()]);
     setNoteText('');
-    onShowToast('Comment Added', 'Your editorial feedback has been attached to the page log.');
+    onShowToast(t('pageDetailModal.commentAddedTitle'), t('pageDetailModal.commentAddedDescription'));
   };
 
   const handleStageChange = (newStage: KanbanStageKey) => {
     onUpdateStage(card.id, newStage);
-    onShowToast('Stage Updated', `${card.pageNumber} moved to ${newStage.toUpperCase()}.`);
+    onShowToast(t('pageDetailModal.stageUpdatedTitle'), t('pageDetailModal.stageUpdatedDescription', {
+      pageNumber,
+      stage: workStageLabel(newStage, lang),
+    }));
   };
 
   return (
@@ -68,10 +81,10 @@ export const PageDetailModal: React.FC<PageDetailModalProps> = ({
       title={
         <div className='flex items-center gap-2.5'>
           <span className='px-2.5 py-1 rounded-lg bg-[#FFF2E6] text-[#C2410C] border border-[#FDBA74] font-mono text-xs font-bold shadow-2xs'>
-            {card.pageNumber}
+            {pageNumber}
           </span>
           <span className='text-xs font-mono text-[#57534E] font-medium'>
-            {t('pageDetailModal.sceneDetails', { pageType: card.pageType })}
+            {t('pageDetailModal.sceneDetails', { pageType })}
           </span>
         </div>
       }
@@ -81,7 +94,7 @@ export const PageDetailModal: React.FC<PageDetailModalProps> = ({
             onClick={() => {
               onShowToast(
                 t('pageDetailModal.approveToastTitle'),
-                t('pageDetailModal.approveToastDesc', { pageNumber: card.pageNumber }),
+                t('pageDetailModal.approveToastDesc', { pageNumber }),
               );
               handleStageChange('approved');
               onClose();
@@ -106,18 +119,18 @@ export const PageDetailModal: React.FC<PageDetailModalProps> = ({
           <div className='relative w-full h-56 bg-[#1C1917] rounded-xl overflow-hidden border border-[#D8D2C5]'>
             <img src={card.imageUrl} alt={card.title} className='w-full h-full object-cover' />
             <div className='absolute top-2.5 right-2.5 bg-black/80 backdrop-blur-xs text-white font-mono text-xs px-2.5 py-1 rounded-md shadow-2xs'>
-              600 DPI Tankōbon Pass
+              {t('pageDetailModal.printBadge')}
             </div>
           </div>
         ) : (
           <div className='w-full h-32 bg-[#F8F6F0] rounded-xl border border-[#D8D2C5] flex items-center justify-center text-center p-4'>
             <div>
               <div className='font-mono text-sm font-bold text-[#1C1917]'>
-                {card.pageNumber}: {card.title}
+                {pageNumber}: {card.title}
               </div>
               <div className='text-xs text-[#57534E] mt-1 font-mono'>
                 {t('pageDetailModal.stageAssignee', {
-                  stage: card.stage.toUpperCase(),
+                  stage: workStageLabel(card.stage, lang),
                   assignee: card.assignee,
                 })}
               </div>
@@ -140,7 +153,7 @@ export const PageDetailModal: React.FC<PageDetailModalProps> = ({
           <div className='p-3.5 bg-rose-50/80 border border-rose-200 rounded-xl flex items-center justify-between'>
             <div className='flex items-center gap-2 text-xs text-rose-800 font-bold'>
               <AlertTriangle className='w-4 h-4 text-rose-600' />
-              <span>{t('pageDetailModal.overdue', { dueText: card.dueText })}</span>
+              <span>{t('pageDetailModal.overdue', { dueText: dueText || '—' })}</span>
             </div>
             <span className='text-xs font-mono font-bold bg-rose-100 text-rose-800 px-2 py-0.5 rounded-md'>
               {card.overdueText}
@@ -164,7 +177,7 @@ export const PageDetailModal: React.FC<PageDetailModalProps> = ({
                     : 'bg-[#F8F6F0] text-[#57534E] hover:bg-[#F3F0E9] hover:text-[#1C1917] border border-[#D8D2C5]'
                 }`}
               >
-                {s.label}
+                {workStageLabel(s.label, lang)}
               </button>
             ))}
           </div>
@@ -175,18 +188,18 @@ export const PageDetailModal: React.FC<PageDetailModalProps> = ({
           <div className='flex items-center justify-between'>
             <span className='text-[#57534E]'>{t('pageDetailModal.assigneeLabel')}</span>
             <strong className='text-[#1C1917]'>
-              {card.assignee} ({card.assigneeRole})
+              {card.assignee} ({workRoleLabel(card.assigneeRole, lang)})
             </strong>
           </div>
           <div className='flex items-center justify-between'>
             <span className='text-[#57534E]'>{t('pageDetailModal.dueDateLabel')}</span>
-            <strong className='text-[#1C1917]'>{card.dueText}</strong>
+            <strong className='text-[#1C1917]'>{dueText || '—'}</strong>
           </div>
           <div className='flex items-center justify-between'>
             <span className='text-[#57534E]'>{t('pageDetailModal.aiAssistLabel')}</span>
             <span className='text-[#C2410C] font-bold flex items-center gap-1'>
               <Sparkles className='w-3 h-3' />
-              {card.aiAssistBadge || 'Standard Vector Check'}
+              {card.aiAssistBadge || t('pageDetailModal.standardVectorCheck')}
             </span>
           </div>
           <div className='flex items-center justify-between'>
@@ -201,7 +214,7 @@ export const PageDetailModal: React.FC<PageDetailModalProps> = ({
             {t('pageDetailModal.editorialNotesLabel')}
           </label>
           <div className='space-y-2 mb-3'>
-            {comments.map((c, i) => (
+            {[initialComment, ...comments].map((c, i) => (
               <div
                 key={i}
                 className='p-3 bg-[#FCFBF8] rounded-xl border border-[#D8D2C5] text-xs text-[#1C1917]'

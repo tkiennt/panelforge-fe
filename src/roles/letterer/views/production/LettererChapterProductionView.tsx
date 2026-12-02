@@ -47,7 +47,7 @@ const errorText = (err: unknown) => (err instanceof Error ? err.message : undefi
 
 /** L04 · Sản xuất chương của Letterer: thẻ chương, stepper công đoạn, 4 tab, lịch sử (L13), L14. */
 export const LettererChapterProductionView: React.FC = () => {
-  const { t } = useTranslation();
+  const { t, lang } = useTranslation();
   const { workspaceId = '', seriesId = '' } = useParams<{
     workspaceId: string;
     seriesId: string;
@@ -400,6 +400,8 @@ export const LettererChapterProductionView: React.FC = () => {
                         'production',
                         progressByChapter.get(inProductionChapter.id)?.stages,
                         t,
+                        false,
+                        lang,
                       ),
                     },
                     `Ch.${inProductionChapter.chapterNumber} đang ở công đoạn hiện tại`,
@@ -447,7 +449,7 @@ export const LettererChapterProductionView: React.FC = () => {
               <div className='truncate text-xs text-stone-500'>
                 {t('production.lettererProduction.currentStage', 'Đang:')}{' '}
                 <strong className='font-semibold text-stone-800'>
-                  {stageLabel(chPhase, progressByChapter.get(ch.id)?.stages, t, true)}
+                  {stageLabel(chPhase, progressByChapter.get(ch.id)?.stages, t, true, lang)}
                 </strong>
               </div>
             );
@@ -478,8 +480,8 @@ export const LettererChapterProductionView: React.FC = () => {
                 {selectedChapter.targetReleaseDate &&
                   ` · ${t(
                     'production.dueDate',
-                    { date: formatWorkDeadline(selectedChapter.targetReleaseDate) },
-                    `Hạn ${formatWorkDeadline(selectedChapter.targetReleaseDate)}`,
+                    { date: formatWorkDeadline(selectedChapter.targetReleaseDate, lang) },
+                    `Hạn ${formatWorkDeadline(selectedChapter.targetReleaseDate, lang)}`,
                   )}`}
               </span>
             </div>

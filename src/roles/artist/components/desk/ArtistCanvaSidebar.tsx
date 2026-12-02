@@ -1,3 +1,4 @@
+import { formatWorkDeadline } from '@/shared/lib/workDisplay';
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import {
   Layers,
@@ -1692,9 +1693,7 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
                           <Clock className='w-3 h-3' />
                           <span>
                             {t('canvaSidebar.crDueDate', {
-                              date: new Date(cr.dueDate).toLocaleDateString(
-                                lang === 'en' ? 'en-US' : 'vi-VN',
-                              ),
+                              date: formatWorkDeadline(cr.dueDate, lang),
                             })}
                           </span>
                         </div>

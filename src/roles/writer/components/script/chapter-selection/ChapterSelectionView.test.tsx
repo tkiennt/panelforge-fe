@@ -2,6 +2,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
+import { I18nProvider } from '@/lib/i18n';
 import { ChapterSelectionView } from './ChapterSelectionView';
 import { ChapterDto } from '@/services/chapter.service';
 
@@ -36,6 +37,26 @@ const mockChapters: ChapterDto[] = [
 ];
 
 describe('ChapterSelectionView Component', () => {
+  it.each([
+    ['vi', '27/12/2026'],
+    ['en', '12/27/2026'],
+  ])('renders the same chapter deadline in the %s date format', (lang, date) => {
+    localStorage.setItem('panelforge_lang', lang);
+    try {
+      render(
+        <I18nProvider>
+          <ChapterSelectionView
+            chapters={[{ ...mockChapters[0], targetReleaseDate: '2026-12-26T18:00:00Z' }]}
+            onSelectChapter={vi.fn()}
+          />
+        </I18nProvider>,
+      );
+      expect(screen.getAllByText(new RegExp(date)).length).toBeGreaterThan(0);
+    } finally {
+      localStorage.removeItem('panelforge_lang');
+    }
+  });
+
   it('renders chapter selection header and cards', () => {
     const onSelectChapter = vi.fn();
     render(<ChapterSelectionView chapters={mockChapters} onSelectChapter={onSelectChapter} />);

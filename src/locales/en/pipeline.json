@@ -891,7 +891,7 @@
     "chapterStatus": {
       "PreProduction": "Pre-production (scripting)",
       "InProduction": "In production",
-      "ChapterApproved": "Accepted (Gate 3)",
+      "ChapterApproved": "Accepted",
       "Approved": "Fully approved",
       "HandedOffAndPublished": "Handed off & released",
       "Published": "Published"

@@ -11,23 +11,17 @@ import { Alert } from '@/shared/ui/Alert';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { Button } from '@/shared/ui/Button';
 import { Panel } from '@/shared/ui/dashboard';
-import { formatWorkDeadline } from '@/shared/lib/workDisplay';
+import { formatWorkDeadline, parseWorkCalendarDate, workDaysRemaining } from '@/shared/lib/workDisplay';
 import { chapterStatusToPhase, type ChapterProductionPhase } from '@/shared/lib/productionPhase';
 import { phaseTokens } from '@/shared/ui/dashboard/statusTokens';
 import { GanttTimeline, type SeriesScheduleData } from '@/shared/ui/dashboard';
 import { useLettererTodos } from '../hooks/useLettererTodos';
 
-const DAY = 24 * 60 * 60 * 1000;
-
 const toDate = (value?: string | null) => {
   if (!value) return null;
-  const d = new Date(value.length === 10 ? `${value}T00:00:00` : value);
+  const d = new Date(value);
   return Number.isNaN(d.getTime()) ? null : d;
 };
-
-const isOverdueDate = (due: Date, todayStart: Date) => due.getTime() < todayStart.getTime();
-const daysLeftDate = (due: Date, todayStart: Date) =>
-  Math.ceil((due.getTime() - todayStart.getTime()) / DAY);
 
 interface AttentionRow {
   chapter: ChapterDto;
@@ -39,7 +33,7 @@ interface AttentionRow {
 }
 
 export const LettererScheduleView: React.FC = () => {
-  const { t } = useTranslation('workspace');
+  const { t, lang } = useTranslation('workspace');
   const navigate = useNavigate();
   const { workspaceId = '' } = useParams<{ workspaceId: string }>();
   const [searchParams] = useSearchParams();
@@ -81,10 +75,6 @@ export const LettererScheduleView: React.FC = () => {
   }, [lettererTodos.lots, lettererTodos.editionTasks]);
 
   const today = useMemo(() => new Date(), []);
-  const todayStart = useMemo(
-    () => new Date(today.getFullYear(), today.getMonth(), today.getDate()),
-    [today],
-  );
 
   const getLettererWaitText = (chapter: ChapterDto, phase: ChapterProductionPhase) => {
     if (phase === 'production') {
@@ -167,7 +157,7 @@ export const LettererScheduleView: React.FC = () => {
           const workDue = workDeadlineByChapter.get(c.id);
           const due = workDue ?? toDate(c.targetReleaseDate);
           if (!due) return;
-          if (isOverdueDate(due, todayStart) || daysLeftDate(due, todayStart) <= 7) {
+          if (workDaysRemaining(due, today) <= 7) {
             items.push({
               chapter: c,
               seriesId: s.id,
@@ -181,7 +171,7 @@ export const LettererScheduleView: React.FC = () => {
     });
 
     return items.sort((a, b) => a.due.getTime() - b.due.getTime());
-  }, [relevantSeries, chapterQueries, lettererChapterIds, todayStart, workDeadlineByChapter]);
+  }, [relevantSeries, chapterQueries, lettererChapterIds, today, workDeadlineByChapter]);
 
   const hasLoading =
     seriesQuery.isLoading || lettererTodos.isLoading || chapterQueries.some((q) => q.isLoading);
@@ -235,7 +225,7 @@ export const LettererScheduleView: React.FC = () => {
             ) : (
               <ul className='divide-y divide-stone-100 dark:divide-stone-800'>
                 {attention.map((r) => {
-                  const overdue = isOverdueDate(r.due, todayStart);
+                  const overdue = workDaysRemaining(r.due, today) < 0;
                   const waitInfo = getLettererWaitText(r.chapter, r.phase);
                   const targetUrl = buildChapterProductionUrl(workspaceId, r.seriesId, {
                     chapterId: r.chapter.id,
@@ -262,7 +252,7 @@ export const LettererScheduleView: React.FC = () => {
                             r.isWorkDeadline
                               ? 'letterer.schedule.workDeadline'
                               : 'letterer.schedule.releaseDeadline',
-                            { date: formatWorkDeadline(r.due) },
+                            { date: formatWorkDeadline(r.due, lang) },
                           )}
                         </span>
                       </span>
@@ -291,6 +281,8 @@ export const LettererScheduleView: React.FC = () => {
               now={today}
               onSelectChapter={handleSelectChapter}
               getWaitText={getLettererWaitText}
+              parseDeadline={parseWorkCalendarDate}
+              formatDeadline={(date) => formatWorkDeadline(date, lang)}
             />
           </Panel>
         </>

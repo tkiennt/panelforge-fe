@@ -754,7 +754,7 @@
     "copilotErrorTitle": "Lỗi AI Copilot",
     "copilotDecideError": "Không thể ghi quyết định.",
     "copilotDecideErrorTitle": "Lỗi quyết định đề xuất AI",
-    "srTitle": "Biên Soạn Kịch Bản Phân Cảnh (Script Editor)",
+    "srTitle": "Bàn viết kịch bản",
     "loadingScript": "Đang nạp kịch bản…",
     "noScenesInChapter": "Chương này chưa có phân cảnh kịch bản nào.",
     "noScenesReadOnlyHint": "Biên kịch chưa tạo phân cảnh hoặc kịch bản đang được chuẩn bị.",

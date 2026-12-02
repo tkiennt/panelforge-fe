@@ -891,7 +891,7 @@
     "chapterStatus": {
       "PreProduction": "Tiền sản xuất",
       "InProduction": "Đang sản xuất",
-      "ChapterApproved": "Đã nghiệm thu (Gate 3)",
+      "ChapterApproved": "Đã nghiệm thu",
       "Approved": "Đã duyệt hoàn tất",
       "HandedOffAndPublished": "Đã bàn giao & phát hành",
       "Published": "Đã xuất bản"

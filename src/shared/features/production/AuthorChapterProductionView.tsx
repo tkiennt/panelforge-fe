@@ -1,3 +1,4 @@
+import { formatWorkDeadline, workStageLabel } from '@/shared/lib/workDisplay';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -9,7 +10,6 @@ import { PageHeader } from '@/shared/ui/Surface';
 import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
 import { PhasePill } from '@/shared/ui/dashboard/PhasePill';
 import { StatusPill } from '@/shared/ui/dashboard/StatusPill';
-import { formatDate } from '@/shared/ui/dashboard/format';
 import { useTranslation } from '@/lib/i18n';
 import { buildArtistDeskUrl, buildScriptEditorUrl } from '@/app/routePaths';
 import { assignmentService } from '@/services/assignment.service';
@@ -33,7 +33,7 @@ const isLetterStage = (stage: { name: string; slug?: string; allowedRole?: strin
   stageKindOf(stage.name) === 'letter';
 
 export function AuthorChapterProductionView({ role }: { role: AuthorRole }) {
-  const { t } = useTranslation();
+  const { t, lang } = useTranslation();
   const { workspaceId = '', seriesId = '' } = useParams();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
@@ -283,6 +283,8 @@ export function AuthorChapterProductionView({ role }: { role: AuthorRole }) {
                     ?.find((item) => item.chapterId === chapter.id)
                     ?.stages?.filter((stage) => !isArtist || !isLetterStage(stage)),
                   t,
+                  false,
+                  lang,
                 )}
               </p>
             )}
@@ -397,7 +399,7 @@ export function AuthorChapterProductionView({ role }: { role: AuthorRole }) {
                         <div className='min-w-0 space-y-1'>
                           <div className='flex flex-wrap items-center gap-2 text-sm font-semibold'>
                             <span>
-                              {item.title}
+                              {workStageLabel(item.title, lang)}
                               {item.scope && <> · {item.scope}</>}
                             </span>
                             {item.phaseStatus && <StatusPill status={item.phaseStatus} />}
@@ -405,7 +407,7 @@ export function AuthorChapterProductionView({ role }: { role: AuthorRole }) {
                           {item.brief && <p className='text-sm text-stone-600'>{item.brief}</p>}
                           {item.due && (
                             <p className='text-xs text-stone-500'>
-                              {t('production.dueDate', { date: formatDate(item.due) })}
+                              {t('production.dueDate', { date: formatWorkDeadline(item.due, lang) })}
                             </p>
                           )}
                         </div>

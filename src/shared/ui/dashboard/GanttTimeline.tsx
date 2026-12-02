@@ -38,6 +38,8 @@ export interface GanttTimelineProps {
   autoExpandUndated?: readonly string[];
   /** Tô đỏ thanh quá hạn và thêm mục chú giải "quá hạn". */
   highlightOverdue?: boolean;
+  parseDeadline?: (value?: string | null) => Date | null;
+  formatDeadline?: (value: string) => string;
 }
 
 const isChapterEditable = (chapter: ChapterDto) =>
@@ -53,6 +55,8 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
   renderUndatedAction,
   autoExpandUndated,
   highlightOverdue = false,
+  parseDeadline = parseScheduleDate,
+  formatDeadline,
 }) => {
   const { t } = useTranslation('workspace');
   const [expandedUndated, setExpandedUndated] = React.useState<ReadonlySet<string>>(
@@ -157,11 +161,11 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
             }
 
             const undatedCount = collapseUndated
-              ? unreleasedChapters.filter((c) => !parseScheduleDate(c.targetReleaseDate)).length
+              ? unreleasedChapters.filter((c) => !parseDeadline(c.targetReleaseDate)).length
               : 0;
             const hideUndated = undatedCount > 0 && !expandedUndated.has(series.id);
             const visibleChapters = hideUndated
-              ? unreleasedChapters.filter((c) => parseScheduleDate(c.targetReleaseDate))
+              ? unreleasedChapters.filter((c) => parseDeadline(c.targetReleaseDate))
               : unreleasedChapters;
 
             return (
@@ -174,7 +178,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                   {visibleChapters.map((chapter) => {
                     const phase = chapterStatusToPhase(chapter.status);
                     const token = phaseTokens[phase] || phaseTokens.preProduction;
-                    const dueDate = parseScheduleDate(chapter.targetReleaseDate);
+                    const dueDate = parseDeadline(chapter.targetReleaseDate);
                     const startDate = getChapterStartDate(chapter, dueDate);
                     const overdue = isChapterOverdue(dueDate, now);
                     const dueSoon = isChapterDueSoon(dueDate, now);
@@ -199,8 +203,13 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                       : dueDate
                         ? ` · ${t(token.fullLabelKey, token.defaultFullLabel)}`
                         : '';
+                    const dueLabel = dueDate
+                      ? chapter.targetReleaseDate && formatDeadline
+                        ? formatDeadline(chapter.targetReleaseDate)
+                        : formatDayMonth(dueDate)
+                      : '';
                     const tooltipText = dueDate
-                      ? `${chapterTitleText}\n${formatDayMonth(startDate)} → ${formatDayMonth(dueDate)}${waitSuffix}`
+                      ? `${chapterTitleText}\n${formatDayMonth(startDate)} → ${dueLabel}${waitSuffix}`
                       : `${chapterTitleText} · ${t('producer.schedule.noDueDate', 'Chưa có hạn')}`;
                     const ariaLabel = dueDate
                       ? `${t(
@@ -208,10 +217,10 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                           {
                             chapter: chapterShort,
                             start: formatDayMonth(startDate),
-                            end: formatDayMonth(dueDate),
+                            end: dueLabel,
                             phase: t(token.fullLabelKey, token.defaultFullLabel),
                           },
-                          `${chapterShort}: ${formatDayMonth(startDate)} – ${formatDayMonth(dueDate)}`,
+                          `${chapterShort}: ${formatDayMonth(startDate)} – ${dueLabel}`,
                         )}${customWaitText ? ` · ${customWaitText}` : ''}`
                       : `${chapterShort}: ${t('producer.schedule.noDueDate', 'Chưa có hạn')}`;
 

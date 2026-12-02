@@ -1,3 +1,4 @@
+import { formatWorkDeadline, workStageLabel } from '@/shared/lib/workDisplay';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Alert } from '@/shared/ui';
 import { Link, useParams } from 'react-router-dom';
@@ -116,7 +117,7 @@ export const AssignmentWorkCard: React.FC<AssignmentWorkCardProps> = ({
   relatedAssignments,
 }) => {
   const { t, lang } = useTranslation('collaboration');
-  const dateLocale = lang === 'en' ? 'en-US' : 'vi-VN';
+  const displayStageName = workStageLabel(stageName, lang);
   const { workspaceId, seriesId } = useParams<{ workspaceId?: string; seriesId?: string }>();
   const [submissions, setSubmissions] = useState<SubmissionDto[]>([]);
   const [changeRequests, setChangeRequests] = useState<ChangeRequestDto[]>([]);
@@ -265,7 +266,7 @@ export const AssignmentWorkCard: React.FC<AssignmentWorkCardProps> = ({
             {String(assignment.entityType)}
           </span>
           <span className='font-bold text-base text-[#1C1917] truncate tracking-tight'>
-            {stageName}
+            {displayStageName}
           </span>
         </div>
         <div className='flex items-center gap-2 flex-wrap'>
@@ -416,11 +417,7 @@ export const AssignmentWorkCard: React.FC<AssignmentWorkCardProps> = ({
           <span className='flex items-center gap-1.5 font-mono'>
             <Calendar className='w-3.5 h-3.5 text-stone-400' />
             <strong className='text-stone-700'>{t('card.dueLabel')}</strong>{' '}
-            {new Intl.DateTimeFormat(undefined, {
-              day: '2-digit',
-              month: '2-digit',
-              year: 'numeric',
-            }).format(new Date(assignment.dueDate))}
+            {formatWorkDeadline(assignment.dueDate, lang)}
           </span>
         )}
       </div>
@@ -574,7 +571,7 @@ export const AssignmentWorkCard: React.FC<AssignmentWorkCardProps> = ({
                 void run(
                   () => assignmentService.submitAssignment(chapterId, assignment.id),
                   t('card.submittedToast'),
-                  t('card.submittedDesc', { stage: stageName }),
+                  t('card.submittedDesc', { stage: displayStageName }),
                 )
               }
               className='btn-cta-success'
@@ -735,7 +732,7 @@ export const AssignmentWorkCard: React.FC<AssignmentWorkCardProps> = ({
           chapterId={chapterId}
           pageId={pageId}
           stageId={assignment.pipelineStageId}
-          stageName={stageName}
+          stageName={displayStageName}
           panels={panels}
           artworks={artworks}
           rejectedAt={lastRejectedAt(submissions)}
@@ -748,7 +745,7 @@ export const AssignmentWorkCard: React.FC<AssignmentWorkCardProps> = ({
             void run(
               () => assignmentService.submitAssignment(chapterId, assignment.id),
               t('card.submittedToast'),
-              t('card.submittedDesc', { stage: stageName }),
+              t('card.submittedDesc', { stage: displayStageName }),
             );
           }}
         />

@@ -1425,7 +1425,7 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
                             .map((task) => task.pageNumber)
                             .filter((page): page is number => page != null)
                             .join(', ') || '—',
-                        stage: artistPrimaryLot.stageName,
+                        stage: workStageLabel(artistPrimaryLot.stageName, locale),
                       })}
                     </dd>
                   </div>
@@ -1923,7 +1923,7 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
                       chapter: lot.chapterNumber,
                       page: cell.pageNumber ?? '—',
                     })}
-                    meta={cell.lastDecisionComment || lot.stageName}
+                    meta={cell.lastDecisionComment || workStageLabel(lot.stageName, locale)}
                   />
                 ))}
                 {artistDesignReworks.map((item) => (

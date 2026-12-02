@@ -1,9 +1,9 @@
+import { formatWorkDeadline } from '@/shared/lib/workDisplay';
 import React, { useRef } from 'react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { PhasePill } from '@/shared/ui/dashboard/PhasePill';
 import { PhaseBar } from '@/shared/ui/dashboard/PhaseBar';
-import { formatDate } from '@/shared/ui/dashboard/format';
 import { toneTokens } from '@/shared/ui/dashboard/statusTokens';
 import type { ChapterDto } from '@/services/chapter.service';
 import type { ChapterProductionPhase } from '@/shared/lib/productionPhase';
@@ -41,7 +41,7 @@ export const ChapterPicker: React.FC<ChapterPickerProps> = ({
   pendingLabel,
   showProgress = true,
 }) => {
-  const { t } = useTranslation('production');
+  const { t, lang } = useTranslation('production');
   const pillRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const selectedIndex = inProgress.findIndex((c) => c.chapter.id === selectedId);
   const publishedSelected = published.some((c) => c.chapter.id === selectedId);
@@ -105,7 +105,7 @@ export const ChapterPicker: React.FC<ChapterPickerProps> = ({
                     )}
                   >
                     {t('production.chapterProduction.dueDateShort')}{' '}
-                    {formatDate(item.targetReleaseDate)}
+                    {formatWorkDeadline(item.targetReleaseDate, lang)}
                   </span>
                 )}
                 {pending > 0 && pendingLabel && (

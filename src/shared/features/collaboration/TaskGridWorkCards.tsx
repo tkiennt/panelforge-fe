@@ -166,7 +166,7 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
         cell.status === 'ReworkRequired'
           ? t('collaboration.taskGrid.startedReworkToast')
           : t('collaboration.taskGrid.startedToast'),
-        `${lot.stageName} · ${cellScopeLabel(cell.pageNumber, t)}`,
+        `${workStageLabel(lot.stageName, lang)} · ${cellScopeLabel(cell.pageNumber, t)}`,
       );
       if (onCellsUpdated) {
         onCellsUpdated(lot.chapterId, [
@@ -190,7 +190,7 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
     setError(null);
     try {
       const updated = await assignmentService.submitStageTasks(lot.chapterId, taskIds);
-      onToast?.(t('collaboration.taskGrid.submittedGridToast'), `${lot.stageName} · ${scopeDesc}`);
+      onToast?.(t('collaboration.taskGrid.submittedGridToast'), `${workStageLabel(lot.stageName, lang)} · ${scopeDesc}`);
       if (
         onCellsUpdated &&
         Array.isArray(updated) &&
@@ -229,7 +229,7 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
       const updated = await assignmentService.withdrawStageTask(lot.chapterId, cell.id);
       onToast?.(
         t('taskGridV3.withdrawSuccessTitle', 'Đã rút bài'),
-        `${lot.stageName} · ${cellScopeLabel(cell.pageNumber, t)}`,
+        `${workStageLabel(lot.stageName, lang)} · ${cellScopeLabel(cell.pageNumber, t)}`,
       );
       if (onCellsUpdated) {
         onCellsUpdated(lot.chapterId, [
@@ -658,7 +658,7 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
     setError(null);
     try {
       await assignmentService.approveStageTask(item.chapterId, item.taskId);
-      onToast?.(t('collaboration.taskGrid.approvedCellToast'), `${item.stageName} · ${scope}`);
+      onToast?.(t('collaboration.taskGrid.approvedCellToast'), `${workStageLabel(item.stageName, lang)} · ${scope}`);
       onChanged();
     } catch (err: any) {
       const msg = errorMessage(err, t('collaboration.taskGrid.approveCellError'));
@@ -691,7 +691,7 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
       });
       setRejectOpen(false);
       setComment('');
-      onToast?.(t('collaboration.taskGrid.reworkRequestedToast'), `${item.stageName} · ${scope}`);
+      onToast?.(t('collaboration.taskGrid.reworkRequestedToast'), `${workStageLabel(item.stageName, lang)} · ${scope}`);
       onChanged();
     } catch (err: any) {
       const msg = errorMessage(err, t('collaboration.taskGrid.requestChangesError'));
@@ -710,7 +710,7 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
       await assignmentService.releaseStageTaskReview(item.chapterId, item.taskId);
       onToast?.(
         t('taskGridV3.releaseReviewSuccessTitle', 'Đã nhả khoá duyệt'),
-        `${item.stageName} · ${scope}`,
+        `${workStageLabel(item.stageName, lang)} · ${scope}`,
       );
       onChanged();
     } catch (err: any) {

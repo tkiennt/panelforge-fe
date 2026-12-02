@@ -515,7 +515,7 @@ describe('MyWorkView – Lát cắt 4 (Clean Cutover)', () => {
     // Lần 2: BE trả 200 OK -> báo Đã rút bài và cập nhật ô trực tiếp từ DTO trả về
     fireEvent.click(screen.getByTestId('withdraw-lot-cell-cell-submitted'));
     await waitFor(() => {
-      expect(onShowToast).toHaveBeenCalledWith('Đã rút bài', 'Pencil · Trang 2');
+      expect(onShowToast).toHaveBeenCalledWith('Đã rút bài', 'Phác thảo · Trang 2');
       expect(screen.queryByTestId('withdraw-lot-cell-cell-submitted')).not.toBeInTheDocument();
     });
     expect(assignmentService.getMyTaskLots).toHaveBeenCalledTimes(2);
