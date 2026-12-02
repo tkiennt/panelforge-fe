@@ -124,6 +124,11 @@
       "joined": "Studio tôi tham gia",
       "joinedHint": "Studio người khác mời bạn vào, theo vai trò được giao.",
       "manageResources": "Tài nguyên Studio"
+    },
+    "hero": {
+      "eyebrow": "Làm tiếp ở studio gần nhất",
+      "noDescription": "Studio chưa có mô tả. Vào studio để xem bộ truyện và công việc của nhóm.",
+      "openStudio": "Mở studio"
     }
   },
   "hub": "Studio Hub",
