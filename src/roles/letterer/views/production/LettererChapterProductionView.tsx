@@ -31,7 +31,7 @@ import {
 } from '@/shared/features/production/chapterPhaseUtils';
 import { resolveApprovalGateStages } from '@/shared/features/production/pipelineStages';
 import { resolveLetterStageIds } from '@/roles/letterer/lib/letterPageState';
-import { isLettererLot, useLettererTodos } from '@/roles/letterer/hooks/useLettererTodos';
+import { useLettererTodos } from '@/roles/letterer/hooks/useLettererTodos';
 import { LettererLetterTab } from './LettererLetterTab';
 import { LettererLocTab } from './LettererLocTab';
 import { LettererScriptTab } from './LettererScriptTab';
@@ -102,10 +102,6 @@ export const LettererChapterProductionView: React.FC = () => {
     return (data as { items?: ChapterDto[] }).items ?? [];
   }, [chaptersQuery.data]);
 
-  const myLots = useMemo(
-    () => (lotsQuery.data ?? []).filter((lot) => lot.seriesId === seriesId && isLettererLot(lot)),
-    [lotsQuery.data, seriesId],
-  );
   const myEditions = useMemo(
     () => (editionsQuery.data ?? []).filter((ed) => ed.seriesId === seriesId),
     [editionsQuery.data, seriesId],
@@ -121,24 +117,16 @@ export const LettererChapterProductionView: React.FC = () => {
   }, [todos.todos, seriesId]);
 
   const { activeChapters, publishedChapters } = useMemo(() => {
-    const lotChapterIds = new Set(myLots.map((lot) => lot.chapterId));
-    const editionChapterIds = new Set(myEditions.map((ed) => ed.chapterId));
     const sorted = [...chapters].sort((a, b) => a.chapterNumber - b.chapterNumber);
     const active: ChapterDto[] = [];
     const published: ChapterDto[] = [];
     for (const ch of sorted) {
-      const phase = resolveChapterPhase(ch.status);
-      if (phase === 'published') {
-        if (editionChapterIds.has(ch.id)) published.push(ch);
-      } else if (
-        editionChapterIds.has(ch.id) ||
-        (phase !== 'preProduction' && lotChapterIds.has(ch.id))
-      ) {
-        active.push(ch);
-      }
+      // Hiện mọi chương của series để Letterer bấm chuyển chương; việc được giao vẫn đếm riêng.
+      if (resolveChapterPhase(ch.status) === 'published') published.push(ch);
+      else active.push(ch);
     }
     return { activeChapters: active, publishedChapters: published };
-  }, [chapters, myLots, myEditions]);
+  }, [chapters]);
 
   const visibleChapters = useMemo(
     () => [...activeChapters, ...publishedChapters],
