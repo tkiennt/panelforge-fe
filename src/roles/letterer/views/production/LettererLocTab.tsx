@@ -114,13 +114,16 @@ const EditionCard: React.FC<EditionCardProps> = ({
   }, [pages]);
 
   const nextPage =
-    pages.find((p) => p.status !== 'Approved' && p.status !== 'Submitted')?.pageNumber ??
+    pages.find((p) => p.status === 'ReworkRequired')?.pageNumber ??
+    pages.find((p) => p.status === 'InProgress')?.pageNumber ??
+    pages.find((p) => p.status === 'NotStarted')?.pageNumber ??
     pages[0]?.pageNumber;
-  const deskUrl = buildLettererDeskUrl(workspaceId, seriesId, {
-    chapterId: chapter.id,
-    page: nextPage,
-    lang: languageCode,
-  });
+  const deskUrl = (page?: number | null) =>
+    buildLettererDeskUrl(workspaceId, seriesId, {
+      chapterId: chapter.id,
+      page,
+      lang: languageCode,
+    });
 
   const submitBlockReason = (p: PageTranslationStatusDto): string | null => {
     if (p.translatedBalloons < p.totalBalloons)
@@ -176,7 +179,7 @@ const EditionCard: React.FC<EditionCardProps> = ({
 
   return (
     <article className='flex flex-col gap-3 rounded-xl border border-stone-200/80 bg-white p-4'>
-      <header className='flex items-center justify-between gap-2'>
+      <header className='flex flex-wrap items-center justify-between gap-2'>
         <span className='flex min-w-0 items-center gap-2 text-sm font-bold text-stone-900'>
           <span
             className={cn('size-3 shrink-0 rounded-sm', getLangToken(languageCode).colorClass)}
@@ -253,7 +256,7 @@ const EditionCard: React.FC<EditionCardProps> = ({
             ))}
           </div>
           <p className='text-xs text-stone-600'>
-            {PAGE_STATE_ORDER.map((s, idx) => (
+            {PAGE_STATE_ORDER.filter((s) => (counts.get(s) ?? 0) > 0).map((s, idx) => (
               <React.Fragment key={s}>
                 {idx > 0 && ' · '}
                 <strong className='font-bold text-stone-900'>{counts.get(s) ?? 0}</strong>{' '}
@@ -272,22 +275,27 @@ const EditionCard: React.FC<EditionCardProps> = ({
               return (
                 <li
                   key={p.pageId}
-                  className='flex items-center justify-between gap-2 rounded-md px-1.5 py-1 text-xs hover:bg-stone-50'
+                  className='flex flex-wrap items-start justify-between gap-2 rounded-md px-1.5 py-1.5 text-xs hover:bg-stone-50'
                 >
                   <span className='min-w-0'>
-                    <span className='font-semibold text-stone-900'>
+                    <button
+                      type='button'
+                      className='rounded px-1 py-0.5 font-semibold text-stone-900 underline decoration-stone-300 underline-offset-4 hover:text-orange-700 focus-visible:outline-orange-500'
+                      onClick={() => navigate(deskUrl(p.pageNumber))}
+                    >
                       {t(
                         'production.lettererLoc.pageLabel',
                         { page: p.pageNumber },
                         `Trang ${p.pageNumber}`,
                       )}
-                    </span>{' '}
-                    <span className='text-stone-500'>
+                    </button>{' '}
+                    <span className='text-stone-500 tabular-nums'>
                       {p.translatedBalloons}/{p.totalBalloons}
                     </span>
+                    {canSubmit && block && <span className='block text-stone-600'>{block}</span>}
                     {p.status === 'ReworkRequired' && p.reviewNote && (
                       <span
-                        className={cn('block truncate', toneTokens.bad.text)}
+                        className={cn('block break-words', toneTokens.bad.text)}
                         title={p.reviewNote}
                       >
                         {p.reviewNote}
@@ -307,7 +315,7 @@ const EditionCard: React.FC<EditionCardProps> = ({
                       <Button
                         size='sm'
                         variant='secondary'
-                        disabled={Boolean(block)}
+                        disabled={Boolean(block) || busyPageId !== null}
                         title={block ?? undefined}
                         loading={busyPageId === p.pageId}
                         onClick={() => void runPageAction(p, 'submit')}
@@ -323,6 +331,7 @@ const EditionCard: React.FC<EditionCardProps> = ({
                       <Button
                         size='sm'
                         variant='ghost'
+                        disabled={busyPageId !== null}
                         loading={busyPageId === p.pageId}
                         onClick={() => void runPageAction(p, 'recall')}
                       >
@@ -350,7 +359,7 @@ const EditionCard: React.FC<EditionCardProps> = ({
         className='mt-auto w-full'
         size='sm'
         variant={status === 'Draft' ? 'primary' : 'secondary'}
-        onClick={() => navigate(deskUrl)}
+        onClick={() => navigate(deskUrl(nextPage))}
       >
         {status === 'Draft'
           ? nextPage != null
@@ -406,7 +415,7 @@ export const LettererLocTab: React.FC<LettererLocTabProps> = ({
 
   if (editionsQuery.isLoading) {
     return (
-      <div className='grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-3'>
+      <div className='grid grid-cols-[repeat(auto-fit,minmax(min(100%,280px),1fr))] gap-3'>
         {myEditionTasks.map((task) => (
           <Skeleton key={task.editionId} className='h-56 w-full rounded-xl' />
         ))}
@@ -431,7 +440,7 @@ export const LettererLocTab: React.FC<LettererLocTabProps> = ({
           {errorText(editionsQuery.error)}
         </Alert>
       )}
-      <div className='grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-3'>
+      <div className='grid grid-cols-[repeat(auto-fit,minmax(min(100%,280px),1fr))] gap-3'>
         {myEditionTasks.map((task) => (
           <EditionCard
             key={task.editionId}

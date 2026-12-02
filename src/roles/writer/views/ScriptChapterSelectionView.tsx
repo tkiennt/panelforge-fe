@@ -8,7 +8,7 @@ import { ChapterSelectionView } from '../components/script/chapter-selection';
 import { ScriptReviewView } from '@/roles/editor/views/ScriptReviewView';
 import { normalizeWorkspaceRole } from '@/types/auth';
 import { useTranslation } from '@/lib/i18n';
-import { buildRoleChapterReaderUrl } from '@/app/routePaths';
+import { buildRoleChapterReaderUrl, buildScriptEditorUrl } from '@/app/routePaths';
 
 interface ScriptChapterSelectionViewProps {
   onShowToast?: (title: string, desc: string) => void;
@@ -85,7 +85,7 @@ export const ScriptChapterSelectionView: React.FC<ScriptChapterSelectionViewProp
       return;
     }
     // Chuyển sang Focus Workspace (ẩn Sidebar chính của app, mở bàn làm việc toàn màn hình)
-    navigate(`/workspaces/${workspaceId}/series/${seriesId}/script/editor?chapterId=${chapter.id}`);
+    navigate(buildScriptEditorUrl(workspaceId, seriesId, { chapterId: chapter.id }));
   };
 
   const handleReadChapter = (chapter: ChapterDto) => {
@@ -135,6 +135,7 @@ export const ScriptChapterSelectionView: React.FC<ScriptChapterSelectionViewProp
   return (
     <ChapterSelectionView
       chapters={chapters}
+      currentChapterId={searchParams.get('chapter')}
       seriesDetail={seriesDetail}
       canCreateChapter={isProducer}
       loadingChapters={loading}

@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import { buildChapterProductionUrl } from '@/app/routePaths';
 import { seriesService } from '@/services/series.service';
 import { chapterService, type ChapterDto, type PagedResult } from '@/services/chapter.service';
 import { PageHeader } from '@/shared/ui/Surface';
@@ -34,6 +35,7 @@ interface AttentionRow {
   seriesTitle: string;
   due: Date;
   phase: ChapterProductionPhase;
+  isWorkDeadline: boolean;
 }
 
 export const LettererScheduleView: React.FC = () => {
@@ -109,7 +111,7 @@ export const LettererScheduleView: React.FC = () => {
   };
 
   const handleSelectChapter = (seriesId: string, chapter: ChapterDto) => {
-    navigate(`/workspaces/${workspaceId}/series/${seriesId}/production?chapter=${chapter.id}`);
+    navigate(buildChapterProductionUrl(workspaceId, seriesId, { chapterId: chapter.id }));
   };
 
   const timelineSeriesData: SeriesScheduleData[] = useMemo(() => {
@@ -129,6 +131,22 @@ export const LettererScheduleView: React.FC = () => {
     });
   }, [relevantSeries, chapterQueries, lettererChapterIds]);
 
+  const workDeadlineByChapter = useMemo(() => {
+    const deadlines = new Map<string, Date>();
+    for (const lot of lettererTodos.lots) {
+      if (
+        !lot.tasks.some((task) =>
+          ['Assigned', 'InProgress', 'ReworkRequired'].includes(task.status),
+        )
+      )
+        continue;
+      const due = toDate(lot.dueDate);
+      const current = deadlines.get(lot.chapterId);
+      if (due && (!current || due < current)) deadlines.set(lot.chapterId, due);
+    }
+    return deadlines;
+  }, [lettererTodos.lots]);
+
   const attention = useMemo(() => {
     const items: AttentionRow[] = [];
 
@@ -142,7 +160,8 @@ export const LettererScheduleView: React.FC = () => {
           (c) => lettererChapterIds.has(c.id) && chapterStatusToPhase(c.status) !== 'published',
         )
         .forEach((c) => {
-          const due = toDate(c.targetReleaseDate);
+          const workDue = workDeadlineByChapter.get(c.id);
+          const due = workDue ?? toDate(c.targetReleaseDate);
           if (!due) return;
           if (isOverdueDate(due, todayStart) || daysLeftDate(due, todayStart) <= 7) {
             items.push({
@@ -151,13 +170,14 @@ export const LettererScheduleView: React.FC = () => {
               seriesTitle: s.title,
               due,
               phase: chapterStatusToPhase(c.status),
+              isWorkDeadline: Boolean(workDue),
             });
           }
         });
     });
 
     return items.sort((a, b) => a.due.getTime() - b.due.getTime());
-  }, [relevantSeries, chapterQueries, lettererChapterIds, todayStart]);
+  }, [relevantSeries, chapterQueries, lettererChapterIds, todayStart, workDeadlineByChapter]);
 
   const hasLoading =
     seriesQuery.isLoading || lettererTodos.isLoading || chapterQueries.some((q) => q.isLoading);
@@ -200,15 +220,6 @@ export const LettererScheduleView: React.FC = () => {
         </Panel>
       ) : (
         <>
-          <Panel className='p-4'>
-            <GanttTimeline
-              seriesData={timelineSeriesData}
-              now={today}
-              onSelectChapter={handleSelectChapter}
-              getWaitText={getLettererWaitText}
-            />
-          </Panel>
-
           <Panel
             title={t('letterer.schedule.attentionTitle', 'Cần chú ý')}
             note={t('letterer.schedule.attentionNote', 'trễ hoặc còn ≤ 7 ngày')}
@@ -222,10 +233,15 @@ export const LettererScheduleView: React.FC = () => {
                 {attention.map((r) => {
                   const overdue = isOverdueDate(r.due, todayStart);
                   const waitInfo = getLettererWaitText(r.chapter, r.phase);
-                  const targetUrl = `/workspaces/${workspaceId}/series/${r.seriesId}/production?chapter=${r.chapter.id}`;
+                  const targetUrl = buildChapterProductionUrl(workspaceId, r.seriesId, {
+                    chapterId: r.chapter.id,
+                  });
 
                   return (
-                    <li key={r.chapter.id} className='flex items-center gap-3 py-2.5 text-xs'>
+                    <li
+                      key={r.chapter.id}
+                      className='flex flex-wrap items-center gap-3 py-2.5 text-xs'
+                    >
                       <span
                         className={cn(
                           'size-2 shrink-0 rounded-full',
@@ -237,6 +253,14 @@ export const LettererScheduleView: React.FC = () => {
                           {`${r.seriesTitle} · Ch.${r.chapter.chapterNumber}`}
                         </span>
                         <span className='block text-stone-500'>{waitInfo}</span>
+                        <span className='block text-stone-600'>
+                          {t(
+                            r.isWorkDeadline
+                              ? 'letterer.schedule.workDeadline'
+                              : 'letterer.schedule.releaseDeadline',
+                            { date: formatDate(r.due) },
+                          )}
+                        </span>
                       </span>
                       <Link
                         to={targetUrl}
@@ -244,13 +268,26 @@ export const LettererScheduleView: React.FC = () => {
                       >
                         {overdue
                           ? t('letterer.schedule.overdue', 'Trễ')
-                          : `${t('letterer.schedule.duePrefix', 'Hạn')} ${formatDate(r.due)}`}
+                          : t('letterer.schedule.openChapter')}
+                        <span className='sr-only'>
+                          {' '}
+                          · {r.seriesTitle} · Ch.{r.chapter.chapterNumber}
+                        </span>
                       </Link>
                     </li>
                   );
                 })}
               </ul>
             )}
+          </Panel>
+
+          <Panel className='p-4'>
+            <GanttTimeline
+              seriesData={timelineSeriesData}
+              now={today}
+              onSelectChapter={handleSelectChapter}
+              getWaitText={getLettererWaitText}
+            />
           </Panel>
         </>
       )}

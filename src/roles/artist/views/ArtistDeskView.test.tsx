@@ -391,7 +391,7 @@ describe('ArtistDeskView - Real API Series Bible & Continuous Script Integration
 });
 
 describe('ArtistDeskView - Header Colors, Stage Progression & Series/Chapter Paths', () => {
-  it('keeps the artwork steps in Artist and opens the dedicated desk for Letter', async () => {
+  it('displays system warm-paper header with series link, chapter switcher, and advances Pencil -> Ink and completes without a Letter stage', async () => {
     vi.spyOn(seriesService, 'getSeriesById').mockResolvedValue({
       id: 'ser-1',
       workspaceId: 'ws-1',
@@ -531,20 +531,21 @@ describe('ArtistDeskView - Header Colors, Stage Progression & Series/Chapter Pat
       },
     ]);
 
-    const submitSpy = vi.spyOn(assignmentService, 'submitAssignment').mockResolvedValue({
-      id: 'assign-pencil',
+    vi.spyOn(assignmentService, 'startAssignment').mockResolvedValue(undefined as any);
+    const submitSpy = vi.spyOn(assignmentService, 'submitAssignment').mockImplementation(async (_, id) => ({
+      id,
       seriesId: 'ser-1',
       chapterId: 'chap-1',
       entityType: 'Chapter',
       targetEntityId: 'chap-1',
-      pipelineStageId: 'st-pencil',
+      pipelineStageId: id === 'assign-ink' ? 'st-ink' : 'st-pencil',
       assigneeUserId: 'user-1',
       assignedRole: 'ARTIST',
       brief: 'Vẽ chương 1',
       status: 'Submitted',
       priority: 'Medium',
       createdAt: '2026-01-01T00:00:00Z',
-    });
+    }));
 
     const pagesSpy = vi.spyOn(pageService, 'getPagesByChapter').mockResolvedValue([]);
 
@@ -588,7 +589,7 @@ describe('ArtistDeskView - Header Colors, Stage Progression & Series/Chapter Pat
     });
     expect(screen.getByTestId('focus-series-link')).toHaveAttribute(
       'href',
-      '/workspaces/ws-1/series/ser-1/artist',
+      '/workspaces/ws-1/series/ser-1/production?chapter=chap-1',
     );
 
     const chapterSelect = await screen.findByTestId('focus-chapter-select');
@@ -597,22 +598,17 @@ describe('ArtistDeskView - Header Colors, Stage Progression & Series/Chapter Pat
     expect(chapterSelect).toHaveTextContent('Chương 1: Khởi Hành');
     expect(chapterSelect).toHaveTextContent('Chương 2: Cơn Bão Đêm');
 
-    // Stage stepper displays strictly 3 stages: Pencil -> Ink -> Letter
+    // Artist production has only Pencil and Ink for this pipeline.
     await waitFor(() => {
       expect(screen.getByTestId('focus-stage-step-0')).toHaveTextContent('Pencil');
     });
     expect(screen.getByTestId('focus-stage-step-1')).toHaveTextContent('Ink');
-    expect(screen.getByTestId('focus-stage-step-2')).toHaveTextContent('Letter');
+    expect(screen.queryByTestId('focus-stage-step-2')).not.toBeInTheDocument();
     expect(screen.getByTestId('focus-stage-step-0')).toHaveAttribute('data-stage-state', 'current');
     expect(screen.getByTestId('focus-stage-step-1')).toHaveAttribute(
       'data-stage-state',
       'upcoming',
     );
-    expect(screen.getByTestId('focus-stage-step-2')).toHaveAttribute(
-      'data-stage-state',
-      'upcoming',
-    );
-    fireEvent.click(screen.getByTestId('focus-stage-step-2'));
     expect(screen.getByTestId('focus-stage-step-0')).toHaveAttribute('data-stage-state', 'current');
     expect(screen.queryByText(/SHA-256|CAS|DPI|Canon|Zen Mode/i)).not.toBeInTheDocument();
 
@@ -639,9 +635,21 @@ describe('ArtistDeskView - Header Colors, Stage Progression & Series/Chapter Pat
     );
     expect(screen.getByTestId('focus-stage-step-1')).toHaveAttribute('data-stage-state', 'current');
 
-    // Submit 2: Ink -> dedicated Letter desk
+    // Submit 2: Ink completes the Artist workflow.
     fireEvent.click(screen.getByTestId('focus-submit-stage-btn'));
-    expect(await screen.findByTestId('letterer-destination')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(submitSpy).toHaveBeenCalledWith('chap-1', 'assign-ink');
+      expect(submitSpy).not.toHaveBeenCalledWith('chap-1', 'assign-letter');
+      expect(screen.getByTestId('focus-stage-completed-badge')).toHaveTextContent(
+        'Đã nộp chờ duyệt',
+      );
+    });
+
+    // Switching chapter reloads the selected chapter
+    fireEvent.change(screen.getByTestId('focus-chapter-select'), { target: { value: 'chap-2' } });
+    await waitFor(() => {
+      expect(pagesSpy).toHaveBeenCalledWith('chap-2');
+    });
   });
 
   it('warns instead of advancing when the active stage has no matching assignment', async () => {

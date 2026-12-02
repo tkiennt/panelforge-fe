@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { chapterCastService, type ChapterCastDto } from '@/services/chapterCast.service';
 import { buildCastVariantLookup } from '@/shared/lib/castVariant';
 import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { buildLettererDeskUrl } from '@/app/routePaths';
+import { buildChapterProductionUrl, buildLettererDeskUrl } from '@/app/routePaths';
 import {
   AlertTriangle,
   Flag,
@@ -152,6 +152,15 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   const { t } = useTranslation('pipeline');
   // Gán sau khi có hook bóng thoại (khai báo phía dưới); trả thông báo lỗi hoặc null nếu đủ chữ
 
+  const normalizedDeskRole =
+    normalizeWorkspaceRole(workspaceRole) ||
+    (typeof window !== 'undefined'
+      ? normalizeWorkspaceRole(localStorage.getItem('workspaceRole'))
+      : null);
+  const isLettererRole = normalizedDeskRole === 'LETTERER';
+  const includeLettering =
+    isLettererRole || normalizedDeskRole === 'EDITOR' || normalizedDeskRole === 'PRODUCER';
+
   const chapterIdFromUrl = chapterIdFromParam || searchParams.get('chapterId');
   const assignmentIdFromUrl = searchParams.get('assignmentId');
   const stageIdFromUrl = searchParams.get('stageId');
@@ -163,7 +172,9 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   const [selectedPageId, setSelectedPageId] = useState<string | null>(DEFAULT_INITIAL_PAGES[0].id);
 
   // Tiến độ công đoạn (Stage progression trên Header)
-  const [artistStages, setArtistStages] = useState<FocusStageItem[]>(DEFAULT_ARTIST_STAGES);
+  const [artistStages, setArtistStages] = useState<FocusStageItem[]>(() =>
+    includeLettering ? buildArtistFocusStages([], true) : DEFAULT_ARTIST_STAGES,
+  );
   const [currentStageIndex, setCurrentStageIndex] = useState<number>(0);
   const [viewStageIndex, setViewStageIndex] = useState<number | null>(null);
   const [isStageFlowCompleted, setIsStageFlowCompleted] = useState<boolean>(false);
@@ -342,7 +353,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       .getSeriesPipeline(seriesId)
       .then((pipeline) => {
         if (!alive || !Array.isArray(pipeline?.stages)) return;
-        setArtistStages(buildArtistFocusStages(pipeline.stages));
+        setArtistStages(buildArtistFocusStages(pipeline.stages, includeLettering));
       })
       .catch(() => {
         // Giữ bộ công đoạn mặc định nếu chưa kết nối quy trình
@@ -351,7 +362,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     return () => {
       alive = false;
     };
-  }, [seriesId]);
+  }, [seriesId, includeLettering]);
 
   // Nạp công việc phân công của chương để đồng bộ công đoạn đang thực hiện (ưu tiên Lưới V3, lùi về V2 nếu chương cũ)
   useEffect(() => {
@@ -1411,10 +1422,14 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
 
   const seriesPath = useMemo(() => {
     if (workspaceId && seriesId) {
-      return `/workspaces/${workspaceId}/series/${seriesId}/artist`;
+      return normalizedDeskRole === 'ARTIST'
+        ? buildChapterProductionUrl(workspaceId, seriesId, {
+            chapterId: currentChapterId ?? undefined,
+          })
+        : `/workspaces/${workspaceId}/series/${seriesId}/artist`;
     }
     return workspaceId ? `/workspaces/${workspaceId}/series` : '/workspaces';
-  }, [workspaceId, seriesId]);
+  }, [workspaceId, seriesId, normalizedDeskRole, currentChapterId]);
 
   const chapterPath = useMemo(() => {
     if (workspaceId && seriesId && currentChapterId) {
@@ -1423,12 +1438,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     return seriesPath;
   }, [workspaceId, seriesId, currentChapterId, seriesPath]);
 
-  const normalizedDeskRole =
-    normalizeWorkspaceRole(workspaceRole) ||
-    (typeof window !== 'undefined'
-      ? normalizeWorkspaceRole(localStorage.getItem('workspaceRole'))
-      : null);
-  const isLettererRole = normalizedDeskRole === 'LETTERER';
   // Yêu cầu sửa của người đang làm: mình chịu trách nhiệm, hoặc gắn ô lưới mình đang giữ
   const myChangeRequests = useMemo(() => {
     const me = getStoredCurrentUserId();

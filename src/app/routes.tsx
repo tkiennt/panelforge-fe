@@ -374,6 +374,12 @@ const LettererChapterSelectionView = lazy(() =>
     default: m.LettererChapterSelectionView,
   })),
 );
+const AuthorChapterProductionView = lazy(() =>
+  import('@/shared/features/production/AuthorChapterProductionView').then((m) => ({
+    default: m.AuthorChapterProductionView,
+  })),
+);
+
 const LettererChapterProductionView = lazy(() =>
   import('@/roles/letterer/views/production/LettererChapterProductionView').then((m) => ({
     default: m.LettererChapterProductionView,
@@ -961,6 +967,8 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                           ),
                           EDITOR: <EditorChapterProductionView workspaceRole='EDITOR' />,
                           LETTERER: <LettererChapterProductionView />,
+                          WRITER: <AuthorChapterProductionView role='WRITER' />,
+                          ARTIST: <AuthorChapterProductionView role='ARTIST' />,
                         }}
                         fallback={<LegacyRedirect {...rp} resolve={fromChapterManagement} />}
                       />
@@ -1364,7 +1372,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                     ) === 'LETTERER' ? (
                       <LettererDeskRedirect />
                     ) : (
-                      <ArtistDeskView workspaceRole={currentWorkspaceRole} />
+                      <ArtistDeskView workspaceRole={effectiveRole} />
                     )
                   }
                 />
@@ -1441,7 +1449,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                     <ScriptEditorView
                       currentUserId={currentUserInfo?.id}
                       onShowToast={showToast}
-                      workspaceRole={currentWorkspaceRole}
+                      workspaceRole={effectiveRole}
                     />
                   }
                 />

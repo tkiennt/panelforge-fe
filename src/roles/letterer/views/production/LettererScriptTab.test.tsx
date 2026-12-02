@@ -88,6 +88,8 @@ const renderScriptTab = (
                 workspaceId='ws-1'
                 seriesId='ser-1'
                 taskGrid={defaultTaskGrid}
+                currentUserId='user-me'
+                letterStageIds={['st-letter']}
                 {...props}
               />
             }
@@ -216,7 +218,7 @@ describe('LettererScriptTab (L07)', () => {
     });
   });
 
-  it('nút "Đặt chữ trang 1" chỉ xuất hiện ở chương Sản xuất (phase="production")', async () => {
+  it('chỉ mở bàn chữ cho trang được giao và có thể làm', async () => {
     vi.mocked(chapterService.getScriptWorkingCopy).mockResolvedValue({
       id: 'sc-1',
       chapterId: 'chap-1',
@@ -233,8 +235,20 @@ describe('LettererScriptTab (L07)', () => {
       ],
     } as any);
 
-    // Khi phase = production
-    const { unmount } = renderScriptTab({ phase: 'production' });
+    const taskGrid = {
+      ...defaultTaskGrid,
+      tasks: [
+        {
+          id: 'letter-1',
+          pageId: 'p-1',
+          pipelineStageId: 'st-letter',
+          assigneeUserId: 'user-me',
+          status: 'Assigned',
+          isStartable: true,
+        },
+      ],
+    } as TaskGridDto;
+    const { unmount } = renderScriptTab({ taskGrid });
 
     await waitFor(() => {
       expect(screen.getByRole('button', { name: /Đặt chữ trang 1/i })).toBeInTheDocument();
@@ -242,8 +256,16 @@ describe('LettererScriptTab (L07)', () => {
 
     unmount();
 
-    // Khi phase = postProduction (hoặc preProduction)
-    renderScriptTab({ phase: 'postProduction' });
+    const locked = renderScriptTab({
+      taskGrid: { ...taskGrid, tasks: [{ ...taskGrid.tasks[0], isStartable: false }] },
+    });
+    expect(await screen.findByText('Chào bạn')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Đặt chữ trang 1/i })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: /Mô tả để vẽ/i }));
+    expect(screen.getByText('Trang này không có dòng phù hợp bộ lọc.')).toBeInTheDocument();
+    locked.unmount();
+
+    renderScriptTab({ taskGrid, phase: 'postProduction' });
 
     await waitFor(() => {
       expect(screen.getByText('Chào bạn')).toBeInTheDocument();

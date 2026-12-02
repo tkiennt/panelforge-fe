@@ -312,7 +312,7 @@ export const LettererStudioOverview: React.FC<LettererStudioOverviewProps> = ({
               }
             />
             <CardBody className='flex flex-col gap-4 p-4'>
-              {todosData.isLotsError ? (
+              {todosData.isLotsError && (
                 <Alert
                   tone='danger'
                   title={t('letterer.overview.loadError', 'Không tải được việc của tôi')}
@@ -323,16 +323,17 @@ export const LettererStudioOverview: React.FC<LettererStudioOverviewProps> = ({
                     </Button>
                   }
                 />
-              ) : todosLoading ? (
+              )}
+              {todosLoading && totalTodosCount === 0 ? (
                 <Skeleton className='h-40 w-full rounded-lg' />
-              ) : totalTodosCount === 0 ? (
+              ) : totalTodosCount === 0 && !todosUnknown ? (
                 <div className='flex flex-col items-center justify-center p-8 text-center text-stone-500'>
                   <CheckCircle2 className='mb-2 size-10 text-emerald-500' />
                   <p className='text-sm font-medium'>
                     {t('letterer.overview.allTasksDone', 'Không có việc nào đang chờ bạn.')}
                   </p>
                 </div>
-              ) : (
+              ) : totalTodosCount > 0 && (
                 <div className='flex flex-col gap-5'>
                   {groupedTodos.groupOverdue.length > 0 && (
                     <div className='flex flex-col gap-2'>
@@ -550,7 +551,7 @@ const TodoItemRow: React.FC<{ todo: LettererTodo }> = ({ todo }) => {
               {t('letterer.overview.chapter', 'Chương')} {todo.chapterNumber}
             </span>
           </div>
-          <h4 className='truncate text-sm font-semibold text-stone-900'>{todo.title}</h4>
+          <h4 className='break-words text-sm font-semibold text-stone-900'>{todo.title}</h4>
           <div className='mt-1 flex flex-wrap items-center gap-1.5'>
             <span className='text-xs text-stone-500'>{todo.description}</span>
             {todo.chipLabel && <Badge tone={todo.chipTone || 'neutral'}>{todo.chipLabel}</Badge>}

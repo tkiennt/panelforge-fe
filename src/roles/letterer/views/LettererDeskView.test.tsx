@@ -64,6 +64,11 @@ const DeskLocation = () => {
   return <output data-testid='desk-location'>{pathname}{search}</output>;
 };
 
+const ProductionTarget = () => {
+  const [params] = useSearchParams();
+  return <div data-testid='production-target'>{params.toString()}</div>;
+};
+
 const renderDesk = (role: string, url = DESK_URL) =>
   render(
     <QueryClientProvider
@@ -79,6 +84,10 @@ const renderDesk = (role: string, url = DESK_URL) =>
                 <LettererDeskView workspaceRole={role} />
               </>
             }
+          />
+          <Route
+            path='/workspaces/:workspaceId/series/:seriesId/production'
+            element={<ProductionTarget />}
           />
         </Routes>
       </MemoryRouter>
@@ -246,7 +255,7 @@ describe('LettererDeskView', () => {
           }]
         : [],
     );
-    renderDesk('LETTERER', `${DESK_URL}&page=2`);
+    renderDesk('LETTERER', `${DESK_URL}&page=2&from=script`);
 
     expect(await screen.findByTestId('letterer-desk')).toBeInTheDocument();
     expect(await screen.findByTestId('letterer-dialogue-tools')).toBeInTheDocument();
@@ -260,6 +269,8 @@ describe('LettererDeskView', () => {
     fireEvent.click(guidesToggle);
     expect(guidesToggle).toHaveAttribute('aria-pressed', 'false');
     expect(screen.queryByTestId('canvas-panel-frame-1')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Thoát bàn chữ/i }));
+    expect(await screen.findByTestId('production-target')).toHaveTextContent('chapter=chap-1&tab=script&page=2');
   });
 
   const mockMyLetterCell = (status: string) =>

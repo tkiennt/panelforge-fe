@@ -150,6 +150,17 @@
     "emptyDescription": "Không tìm thấy sự kiện lịch sử nào phù hợp với bộ lọc.",
     "appendOnlyNotice": "Lịch sử chỉ ghi thêm — không sửa hay xoá được."
   },
+  "author": {
+    "artwork": "Bản vẽ",
+    "openArtist": "Mở bàn vẽ",
+    "openWriter": "Mở trình soạn kịch bản",
+    "myTasks": "Việc được giao",
+    "noTasks": "Bạn chưa được giao việc ở chương này.",
+    "page": "Trang {page}",
+    "workLoadError": "Không tải được lô việc của bạn",
+    "assignedChapters": "Chương được giao",
+    "allChapters": "Tất cả chương"
+  },
   "chapterCards": {
     "selectChapterAria": "Chọn chương",
     "defaultChapterTitle": "Chương {number}",
@@ -3669,6 +3680,10 @@
     "editionsError": "Không tải được bản dịch được giao"
   },
   "lettererLetter": {
+    "noReworkNotes": "Chưa có ghi chú sửa từ Editor.",
+    "pageList": "Trang đặt chữ",
+    "page": "Trang {page}",
+    "notAssigned": "Chưa giao cho bạn",
     "notLetteringPhase": "Ch.{n} không còn ở giai đoạn đặt chữ.",
     "viewLoc": "Xem tab Bản dịch",
     "title": "Đặt chữ Ch.{n}",
@@ -3755,6 +3770,7 @@
     "allReassigned": "Đã chia hết trang cho người khác"
   },
   "lettererScript": {
+    "emptyFilter": "Trang này không có dòng phù hợp bộ lọc.",
     "error": "Không tải được kịch bản",
     "empty": "Chương chưa có kịch bản.",
     "pagesAria": "Trang của chương",

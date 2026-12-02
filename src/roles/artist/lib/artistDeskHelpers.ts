@@ -12,10 +12,14 @@ import type { PageStage } from '../components/desk/ArtistPageSidebar';
 export const DEFAULT_ARTIST_STAGES: FocusStageItem[] = [
   { id: 'stage-pencil', label: 'Pencil', key: 'pencil' },
   { id: 'stage-ink', label: 'Ink', key: 'ink' },
-  { id: 'stage-letter', label: 'Letter', key: 'lettering' },
 ];
 
-export function buildArtistFocusStages(stages: PipelineStageDto[]): FocusStageItem[] {
+const DEFAULT_LETTER_STAGE: FocusStageItem = { id: 'stage-letter', label: 'Letter', key: 'lettering' };
+
+export function buildArtistFocusStages(
+  stages: PipelineStageDto[],
+  includeLettering = false,
+): FocusStageItem[] {
   const enabled = [...stages]
     .filter((stage) => stage.isEnabled !== false)
     .sort((a, b) => a.stageOrder - b.stageOrder);
@@ -24,20 +28,23 @@ export function buildArtistFocusStages(stages: PipelineStageDto[]): FocusStageIt
   const pencil = find('pencil');
   const ink = find('ink');
   const color = find('color');
-  const lettering =
-    find('lettering') ||
-    enabled.find((stage) => {
-      const name = stage.name.toLowerCase();
-      return (
-        stageKindOf(stage.name) === 'letter' || name.includes('dialogue') || name.includes('thoại')
-      );
-    });
+  const lettering = includeLettering
+    ? find('lettering') ||
+      enabled.find((stage) => {
+        const name = stage.name.toLowerCase();
+        return (
+          stageKindOf(stage.name) === 'letter' || name.includes('dialogue') || name.includes('thoại')
+        );
+      })
+    : undefined;
 
   return [
     { id: pencil?.id || 'stage-pencil', label: 'Pencil', key: 'pencil' },
     { id: ink?.id || 'stage-ink', label: 'Ink', key: 'ink' },
     ...(color ? [{ id: color.id, label: 'Color', key: 'color' }] : []),
-    { id: lettering?.id || 'stage-letter', label: 'Letter', key: 'lettering' },
+    ...(includeLettering
+      ? [{ ...DEFAULT_LETTER_STAGE, id: lettering?.id || DEFAULT_LETTER_STAGE.id }]
+      : []),
   ];
 }
 
