@@ -549,7 +549,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
         aria-label={ws.name}
         data-role={ws.currentUserRole || 'Member'}
         data-title={ws.name.toLowerCase()}
-        className='studio-dir-card group flex min-w-0 flex-col gap-2.5'
+        className='studio-dir-card group relative flex min-w-0 flex-col gap-2.5'
       >
         <div className='relative'>
           <button
