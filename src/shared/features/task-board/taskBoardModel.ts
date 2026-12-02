@@ -137,8 +137,8 @@ export function parseTaskQuery(query: string): {
     rest = rest.replace(match[0], ' ');
     return Number(match[1]);
   };
-  const chapter = take(/(?:chương|chapter|ch)\.?\s*(\d+)/u);
-  const page = take(/(?:trang|page|tr|p)\.?\s*(\d+)/u);
+  const chapter = take(/(?<![\p{L}\d])(?:chương|chapter|ch)\.?\s*(\d+)/u);
+  const page = take(/(?<![\p{L}\d])(?:trang|page|tr|p)\.?\s*(\d+)/u);
   return { chapter, page, text: rest.replace(/[·,]/g, ' ').trim() };
 }
 

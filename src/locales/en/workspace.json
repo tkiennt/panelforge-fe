@@ -1950,7 +1950,11 @@
     "empty": {
       "title": "No tasks yet",
       "description": "Chapters in production have no task cells yet.",
-      "filteredTitle": "No tasks match the filters"
+      "filteredTitle": "No tasks match the filters",
+      "onlyApproved": "Every task here is approved",
+      "showApproved": "Show {count} approved tasks",
+      "showApproved_one": "Show {count} approved task",
+      "showApproved_other": "Show {count} approved tasks"
     }
   }
 }

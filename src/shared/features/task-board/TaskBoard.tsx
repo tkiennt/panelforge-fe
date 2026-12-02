@@ -26,6 +26,7 @@ import {
   type BoardScope,
   type BoardTask,
   type QuickFlag,
+  type SelectOption,
 } from './taskBoardModel';
 import { useBoardFormat } from './useBoardFormat';
 import { useTaskBoardData } from './useTaskBoardData';
@@ -45,10 +46,10 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ scope, viewerRole }) => {
   const [now] = useState(() => Date.now());
   const [showApproved, setShowApproved] = useState(false);
   const [collapsedLanes, setCollapsedLanes] = useState<ReadonlySet<string>>(() => new Set());
-  const [openTask, setOpenTask] = useState<{ task: BoardTask; opener: HTMLElement } | null>(null);
+  const [openTask, setOpenTask] = useState<{ key: string; opener: HTMLElement } | null>(null);
 
   const lockedSeriesId = scope === 'series' ? seriesId : undefined;
-  const { filters, view, group } = readBoardParams(searchParams, scope, lockedSeriesId);
+  const { filters: rawFilters, view, group } = readBoardParams(searchParams, scope, lockedSeriesId);
   const data = useTaskBoardData(workspaceId, scope, lockedSeriesId);
   const isEditor = String(viewerRole ?? '').toUpperCase() === 'EDITOR';
   const showSeries = scope === 'studio';
@@ -80,31 +81,12 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ scope, viewerRole }) => {
   const clearFilters = () =>
     updateParams(Object.fromEntries(FILTER_KEYS.map((key) => [key, null])));
 
-  const selectFiltered = useMemo(
-    () => applySelectFilters(data.tasks, filters),
-    [data.tasks, filters],
-  );
-  const visible = useMemo(
-    () => applyFlags(selectFiltered, filters.flags, now),
-    [selectFiltered, filters.flags, now],
-  );
-
-  const flagCounts = useMemo(() => {
-    if (data.isLoading) return null;
-    return Object.fromEntries(
-      QUICK_FLAGS.map((flag) => [
-        flag,
-        selectFiltered.filter((task) => matchesFlag(task, flag, now)).length,
-      ]),
-    ) as Record<QuickFlag, number>;
-  }, [data.isLoading, selectFiltered, now]);
-
   const seriesScoped = useMemo(
     () =>
-      filters.seriesId
-        ? data.tasks.filter((task) => task.seriesId === filters.seriesId)
+      rawFilters.seriesId
+        ? data.tasks.filter((task) => task.seriesId === rawFilters.seriesId)
         : data.tasks,
-    [data.tasks, filters.seriesId],
+    [data.tasks, rawFilters.seriesId],
   );
   const seriesOptions = data.series.map((s) => ({ value: s.id, label: s.title }));
   const chapterOptions = useMemo(
@@ -144,16 +126,49 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ scope, viewerRole }) => {
     [seriesScoped],
   );
 
-  const lanes = useMemo(
-    () => (group === 'none' ? null : groupTasks([...visible].sort(compareCell), group)),
-    [visible, group],
+  /** Giá trị lọc không còn trong danh sách chọn bị bỏ qua, để ô chọn không hiện "Tất cả" khi vẫn đang lọc. */
+  const filters = useMemo(() => {
+    const valid = (value: string | null, options: SelectOption[]) =>
+      value && (data.isLoading || options.some((o) => o.value === value)) ? value : null;
+    const chapterAllowed = scope === 'series' || Boolean(rawFilters.seriesId);
+    return {
+      ...rawFilters,
+      chapterId: chapterAllowed ? valid(rawFilters.chapterId, chapterOptions) : null,
+      stage: valid(rawFilters.stage, stageOptions),
+      assigneeId: valid(rawFilters.assigneeId, assigneeOptions),
+    };
+  }, [rawFilters, scope, data.isLoading, chapterOptions, stageOptions, assigneeOptions]);
+
+  const selectFiltered = useMemo(
+    () => applySelectFilters(data.tasks, filters),
+    [data.tasks, filters],
   );
-  const boardTasks = useMemo(() => [...visible].sort(compareCell), [visible]);
-  const listTasks = useMemo(
-    () =>
-      sortByDue(showApproved ? visible : visible.filter((task) => task.columnId !== 'approved')),
+  const visible = useMemo(
+    () => applyFlags(selectFiltered, filters.flags, now),
+    [selectFiltered, filters.flags, now],
+  );
+  const shown = useMemo(
+    () => (showApproved ? visible : visible.filter((task) => task.columnId !== 'approved')),
     [visible, showApproved],
   );
+  const hiddenApproved = visible.length - shown.length;
+
+  const flagCounts = useMemo(() => {
+    if (data.isLoading) return null;
+    return Object.fromEntries(
+      QUICK_FLAGS.map((flag) => [
+        flag,
+        selectFiltered.filter((task) => matchesFlag(task, flag, now)).length,
+      ]),
+    ) as Record<QuickFlag, number>;
+  }, [data.isLoading, selectFiltered, now]);
+
+  const lanes = useMemo(
+    () => (group === 'none' ? null : groupTasks([...shown].sort(compareCell), group)),
+    [shown, group],
+  );
+  const boardTasks = useMemo(() => [...visible].sort(compareCell), [visible]);
+  const listTasks = useMemo(() => sortByDue(shown), [shown]);
 
   const laneLabel = (lane: BoardLane): React.ReactNode => {
     const task = lane.task;
@@ -202,17 +217,24 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ scope, viewerRole }) => {
       return next;
     });
 
-  const openDrawer = (task: BoardTask, opener: HTMLElement) => setOpenTask({ task, opener });
+  const taskKey = (task: BoardTask) => `${task.seriesId}:${task.taskId}`;
+  const drawerTask = openTask
+    ? (data.tasks.find((task) => taskKey(task) === openTask.key) ?? null)
+    : null;
+  const openDrawer = (task: BoardTask, opener: HTMLElement) =>
+    setOpenTask({ key: taskKey(task), opener });
   const closeDrawer = () => {
     const opener = openTask?.opener;
     setOpenTask(null);
     if (opener?.isConnected) requestAnimationFrame(() => opener.focus());
   };
+  if (openTask && !drawerTask && !data.isLoading) setOpenTask(null);
 
   const lockedSeries = scope === 'series' ? data.series[0] : undefined;
   const canClear = hasActiveFilters(filters, scope);
+  const allForbidden = data.forbiddenCount > 0 && data.forbiddenCount === data.series.length;
   const noTasksAtAll = !data.isLoading && data.tasks.length === 0;
-  const noMatches = !data.isLoading && data.tasks.length > 0 && visible.length === 0;
+  const noMatches = !data.isLoading && data.tasks.length > 0 && shown.length === 0;
 
   return (
     <div
@@ -324,7 +346,7 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ scope, viewerRole }) => {
             </p>
           )}
 
-          {noTasksAtAll && data.seriesErrors.length === 0 ? (
+          {noTasksAtAll && (data.seriesErrors.length > 0 || allForbidden) ? null : noTasksAtAll ? (
             <EmptyState
               icon={<Inbox />}
               title={t('taskBoard.empty.title')}
@@ -333,10 +355,23 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ scope, viewerRole }) => {
           ) : noMatches ? (
             <EmptyState
               icon={<SearchX />}
-              title={t('taskBoard.empty.filteredTitle')}
+              title={
+                hiddenApproved > 0 && !canClear
+                  ? t('taskBoard.empty.onlyApproved')
+                  : t('taskBoard.empty.filteredTitle')
+              }
               action={
-                canClear ? (
-                  <Button onClick={clearFilters}>{t('taskBoard.filters.clear')}</Button>
+                hiddenApproved > 0 || canClear ? (
+                  <div className='flex flex-wrap justify-center gap-2'>
+                    {hiddenApproved > 0 && (
+                      <Button onClick={() => setShowApproved(true)}>
+                        {t('taskBoard.empty.showApproved', { count: hiddenApproved })}
+                      </Button>
+                    )}
+                    {canClear && (
+                      <Button onClick={clearFilters}>{t('taskBoard.filters.clear')}</Button>
+                    )}
+                  </div>
                 ) : undefined
               }
             />
@@ -383,7 +418,7 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ scope, viewerRole }) => {
 
       <TaskDetailDrawer
         workspaceId={workspaceId}
-        task={openTask?.task ?? null}
+        task={drawerTask}
         now={now}
         isEditor={isEditor}
         showSeries={showSeries}

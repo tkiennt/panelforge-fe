@@ -1950,7 +1950,11 @@
     "empty": {
       "title": "Chưa có việc nào",
       "description": "Các chương đang sản xuất chưa có ô việc.",
-      "filteredTitle": "Không có việc khớp bộ lọc"
+      "filteredTitle": "Không có việc khớp bộ lọc",
+      "onlyApproved": "Mọi việc ở đây đã được duyệt",
+      "showApproved": "Hiện {count} việc đã duyệt",
+      "showApproved_one": "Hiện {count} việc đã duyệt",
+      "showApproved_other": "Hiện {count} việc đã duyệt"
     }
   }
 }

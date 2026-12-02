@@ -95,7 +95,7 @@ export const TaskBoardFilters: React.FC<TaskBoardFiltersProps> = ({
             value={filters.seriesId}
             options={seriesOptions}
             testId='task-board-filter-series'
-            onChange={(value) => onChange({ series: value, chapter: '' })}
+            onChange={(value) => onChange({ series: value, chapter: '', stage: '', assignee: '' })}
           />
         )}
         <FilterSelect
