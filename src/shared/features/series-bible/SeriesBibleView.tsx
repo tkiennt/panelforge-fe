@@ -1412,8 +1412,8 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
           />
 
           {/* CATEGORY & FILTER TOOLBAR */}
-          <div className='p-3.5 rounded-xl bg-white border border-stone-200/80 shadow-xs select-none'>
-            <div className='flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3'>
+          <div className='p-3 rounded-xl bg-white border border-stone-300/80 shadow-sm select-none'>
+            <div className='flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3'>
               {/* Segmented Tabs (acts as sidebar for test assertions) */}
               <div
                 className='inline-flex p-1 rounded-lg bg-stone-100 border border-stone-200/80 text-xs flex-wrap gap-0.5'
@@ -1425,7 +1425,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                   className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
                     activeTab === 'all'
                       ? 'bg-white font-semibold text-stone-900 shadow-xs'
-                      : 'text-stone-600 hover:text-stone-900'
+                      : `text-stone-600 hover:text-stone-900 ${categoryCounts.all === 0 ? 'opacity-50' : ''}`
                   }`}
                   data-testid='tab-category-all'
                 >
@@ -1442,7 +1442,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                   className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
                     activeTab === 'characters'
                       ? 'bg-white font-semibold text-stone-900 shadow-xs'
-                      : 'text-stone-600 hover:text-stone-900'
+                      : `text-stone-600 hover:text-stone-900 ${categoryCounts.characters === 0 ? 'opacity-50' : ''}`
                   }`}
                   data-testid='tab-category-characters'
                 >
@@ -1459,7 +1459,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                   className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
                     activeTab === 'locations'
                       ? 'bg-white font-semibold text-stone-900 shadow-xs'
-                      : 'text-stone-600 hover:text-stone-900'
+                      : `text-stone-600 hover:text-stone-900 ${categoryCounts.locations === 0 ? 'opacity-50' : ''}`
                   }`}
                   data-testid='tab-category-locations'
                 >
@@ -1476,7 +1476,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                   className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
                     activeTab === 'terminology'
                       ? 'bg-white font-semibold text-stone-900 shadow-xs'
-                      : 'text-stone-600 hover:text-stone-900'
+                      : `text-stone-600 hover:text-stone-900 ${categoryCounts.terminology === 0 ? 'opacity-50' : ''}`
                   }`}
                   data-testid='tab-category-terminology'
                 >
@@ -1493,7 +1493,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                   className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
                     activeTab === 'style'
                       ? 'bg-white font-semibold text-stone-900 shadow-xs'
-                      : 'text-stone-600 hover:text-stone-900'
+                      : `text-stone-600 hover:text-stone-900 ${categoryCounts.style === 0 ? 'opacity-50' : ''}`
                   }`}
                   data-testid='tab-category-style'
                 >
@@ -1507,7 +1507,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
               </div>
 
               {/* Search, Filter & View Controls */}
-              <div className='flex items-center gap-2.5 flex-1 md:max-w-md'>
+              <div className='flex items-center gap-2.5 flex-1 lg:max-w-lg'>
                 <div className='relative flex-1'>
                   <Search className='w-3.5 h-3.5 absolute left-2.5 top-2.5 text-stone-400' />
                   <input
@@ -1549,7 +1549,9 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                   </button>
                 )}
 
-                <div className='hidden sm:inline-flex p-0.5 rounded-lg bg-stone-100 border border-stone-200/80 text-xs'>
+                <div
+                  className={`${isArtist || isWriter || isEditor ? 'hidden' : 'hidden sm:inline-flex'} p-0.5 rounded-lg bg-stone-100 border border-stone-200/80 text-xs`}
+                >
                   <button
                     type='button'
                     onClick={() => handleToggleViewMode('grid')}

@@ -756,7 +756,7 @@
     "artistOverview": {
       "summaryAria": "Tổng quan công việc Series Bible của Artist",
       "overviewTitle": "Tổng quan Artist",
-      "todoCompact": "{count} cần làm",
+      "todoCompact": "{count} cần thiết kế",
       "reviewCompact": "{count} chờ duyệt",
       "canonCompact": "{count} đã khóa Canon",
       "todoMetric": "Cần thiết kế",
@@ -782,7 +782,9 @@
       "libraryCount": "{count} hồ sơ",
       "libraryEmpty": "Không có hồ sơ phù hợp với bộ lọc hiện tại.",
       "noDescription": "Chưa có mô tả cho hồ sơ này.",
-      "openEntity": "Mở hồ sơ"
+      "openEntity": "Mở hồ sơ",
+      "designNow": "Thiết kế ngay",
+      "variantCount": "{count} biến thể"
     },
     "writerOverview": {
       "summaryAria": "Tổng quan công việc Series Bible của Writer",
@@ -801,7 +803,8 @@
       "libraryTitle": "Hồ sơ thiết kế",
       "libraryCount": "{count} hồ sơ",
       "libraryEmpty": "Không có hồ sơ phù hợp với bộ lọc hiện tại.",
-      "openEntity": "Mở Workbench"
+      "openEntity": "Mở Workbench",
+      "variantCount": "{count} biến thể"
     },
     "editorOverview": {
       "summaryAria": "Tổng quan công việc Series Bible của Editor",
@@ -820,7 +823,8 @@
       "libraryTitle": "Hồ sơ thiết kế",
       "libraryCount": "{count} hồ sơ",
       "libraryEmpty": "Không có hồ sơ phù hợp với bộ lọc hiện tại.",
-      "openEntity": "Mở Workbench"
+      "openEntity": "Mở Workbench",
+      "variantCount": "{count} biến thể"
     },
     "clearSearchAria": "Xóa từ khóa tìm kiếm",
     "statusFilterConceptSubmitted": "Concept đã nộp",

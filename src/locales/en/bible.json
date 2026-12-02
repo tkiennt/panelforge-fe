@@ -756,7 +756,7 @@
     "artistOverview": {
       "summaryAria": "Artist Series Bible work overview",
       "overviewTitle": "Artist overview",
-      "todoCompact": "{count} to do",
+      "todoCompact": "{count} to design",
       "reviewCompact": "{count} in review",
       "canonCompact": "{count} Canon locked",
       "todoMetric": "Needs design",
@@ -782,7 +782,9 @@
       "libraryCount": "{count} records",
       "libraryEmpty": "No records match the current filters.",
       "noDescription": "No description is available for this record.",
-      "openEntity": "Open record"
+      "openEntity": "Open record",
+      "designNow": "Design now",
+      "variantCount": "{count} variants"
     },
     "writerOverview": {
       "summaryAria": "Writer Series Bible work overview",
@@ -801,7 +803,8 @@
       "libraryTitle": "Design records",
       "libraryCount": "{count} records",
       "libraryEmpty": "No records match the current filters.",
-      "openEntity": "Open Workbench"
+      "openEntity": "Open Workbench",
+      "variantCount": "{count} variants"
     },
     "editorOverview": {
       "summaryAria": "Editor Series Bible work overview",
@@ -820,7 +823,8 @@
       "libraryTitle": "Design profiles",
       "libraryCount": "{count} profiles",
       "libraryEmpty": "No profiles match the current filter.",
-      "openEntity": "Open Workbench"
+      "openEntity": "Open Workbench",
+      "variantCount": "{count} variants"
     },
     "clearSearchAria": "Clear search keyword",
     "statusFilterConceptSubmitted": "Concept Submitted",
