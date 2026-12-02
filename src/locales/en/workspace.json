@@ -1832,6 +1832,7 @@
   "taskBoard": {
     "title": "Task board",
     "scopeNote": "Only chapters in production are included.",
+    "chapterNote": "Active tasks in this chapter",
     "columns": {
       "pencil": "Pencil",
       "ink": "Ink",
