@@ -6,6 +6,8 @@ import { Plus, Users, ChevronRight, X } from 'lucide-react';
 import { PageHeader } from '@/shared/ui/Surface';
 import { Button } from '@/shared/ui/Button';
 import { Card } from '@/shared/ui';
+import { DashboardEmptyState } from '@/shared/ui/dashboard/DashboardEmptyState';
+import { DashboardErrorState } from '@/shared/ui/dashboard/DashboardErrorState';
 import { CountChip } from '@/shared/ui/CountChip';
 import { KpiRow } from '@/shared/ui/dashboard/KpiRow';
 import { KpiCard } from '@/shared/ui/dashboard/KpiCard';
@@ -151,6 +153,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
     data: seriesList = [],
     isPending: isPendingSeriesList,
     isError: isErrorSeriesList,
+    errorUpdateCount: seriesListErrorCount,
     refetch: refetchSeriesList,
   } = useQuery({
     queryKey: ['workspace', workspaceId, 'seriesList'],
@@ -158,6 +161,9 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
     enabled: Boolean(workspaceId),
   });
 
+  // A refetch with no data drops back to pending; once a query has failed, keep its error widget
+  // mounted through the retry so the countdown, backoff and attempt dots carry on.
+  const seriesListFailed = isErrorSeriesList || (isPendingSeriesList && seriesListErrorCount > 0);
   const seriesIds = useMemo(() => seriesList.map((s) => s.id), [seriesList]);
 
   // 2. Workspace Usage
@@ -1051,39 +1057,24 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
           onClearFilters={handleClearFilters}
         />
 
-        {isPendingSeriesList ? (
+        {isPendingSeriesList && !seriesListFailed ? (
           <SeriesCompactListSkeleton variant={seriesViewMode} />
-        ) : isErrorSeriesList ? (
-          <div className='p-4 rounded-xl border border-rose-200 dark:border-rose-900/50 bg-rose-50 dark:bg-rose-950/20 text-rose-700 dark:text-rose-300 flex items-center justify-between gap-3'>
-            <span>{t('producerStudioOverview.kpi.seriesListError')}</span>
-            <Button variant='danger' size='sm' onClick={() => void refetchSeriesList()}>
-              {retryLabel}
-            </Button>
-          </div>
+        ) : seriesListFailed ? (
+          <Card>
+            <DashboardErrorState
+              title={t('producerStudioOverview.kpi.seriesListError')}
+              onRetry={() => refetchSeriesList({ throwOnError: true })}
+            />
+          </Card>
         ) : seriesList.length === 0 ? (
-          <div
-            className='p-6 rounded-xl border border-dashed border-stone-300 dark:border-stone-700 flex flex-col sm:flex-row items-center gap-4 justify-between'
-            data-testid='series-empty-card'
-          >
-            <div className='flex-1 space-y-1 text-left'>
-              <h3 className='font-serif text-lg font-bold text-stone-900 dark:text-stone-100'>
-                {t('workspace.seriesShelf.emptyTitle')}
-              </h3>
-              <p className='text-sm text-stone-600 dark:text-stone-400 max-w-xl'>
-                {t('workspace.seriesShelf.emptyDesc')}
-              </p>
-            </div>
-            {canCreateSeries && (
-              <Button
-                variant='primary'
-                onClick={onCreateSeries}
-                data-testid='btn-create-series-now'
-              >
-                <Plus className='size-4 mr-1.5' aria-hidden='true' />
-                <span>{t('workspace.seriesShelf.createNow')}</span>
-              </Button>
-            )}
-          </div>
+          <DashboardEmptyState
+            testId='series-empty-card'
+            title={t('workspace.seriesShelf.emptyTitle')}
+            description={t('workspace.seriesShelf.emptyDesc')}
+            actionLabel={canCreateSeries ? t('workspace.seriesShelf.createNow') : undefined}
+            actionTestId='btn-create-series-now'
+            onAction={onCreateSeries}
+          />
         ) : filteredAndSortedSeries.length === 0 ? (
           <Card className='border-dashed p-4'>
             <div className='flex flex-col sm:flex-row items-center justify-between gap-3'>

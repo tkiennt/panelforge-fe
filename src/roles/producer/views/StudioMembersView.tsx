@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils';
 import { UserPlus, Trash2 } from 'lucide-react';
 import { PageHeader } from '@/shared/ui/Surface';
 import { Panel } from '@/shared/ui/dashboard/Panel';
+import { DashboardErrorState } from '@/shared/ui/dashboard/DashboardErrorState';
 import { KpiRow } from '@/shared/ui/dashboard/KpiRow';
 import { KpiCard } from '@/shared/ui/dashboard/KpiCard';
 import { FilterChips } from '@/shared/ui/dashboard/FilterChips';
@@ -49,12 +50,18 @@ export const StudioMembersView: React.FC = () => {
   const {
     data: members = [],
     isLoading: isMembersLoading,
+    isError: isMembersError,
+    errorUpdateCount: membersErrorCount,
     refetch: refetchMembers,
   } = useQuery({
     queryKey: ['workspace', workspaceId, 'members'],
     queryFn: () => workspaceService.getMembers(workspaceId),
     enabled: Boolean(workspaceId),
   });
+
+  // A refetch with no data drops back to pending; once a query has failed, keep its error widget
+  // mounted through the retry so the countdown, backoff and attempt dots carry on.
+  const membersFailed = isMembersError || (isMembersLoading && membersErrorCount > 0);
 
   // 2. Tải danh sách series của Studio
   const { data: seriesList = [] } = useQuery({
@@ -390,10 +397,19 @@ export const StudioMembersView: React.FC = () => {
             className='divide-y divide-stone-100 dark:divide-stone-800'
             data-testid='members-table-body'
           >
-            {isMembersLoading ? (
+            {isMembersLoading && !membersFailed ? (
               <tr>
                 <td colSpan={6} className='py-12 text-center text-stone-400'>
                   {t('common.loading', 'Đang tải dữ liệu...')}
+                </td>
+              </tr>
+            ) : membersFailed ? (
+              <tr>
+                <td colSpan={6}>
+                  <DashboardErrorState
+                    title={t('producer.members.loadError', 'Không tải được danh sách thành viên')}
+                    onRetry={() => refetchMembers({ throwOnError: true })}
+                  />
                 </td>
               </tr>
             ) : filteredMembers.length === 0 ? (

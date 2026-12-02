@@ -1553,6 +1553,7 @@
       "roleUpdatedTitle": "Đã đổi vai trò",
       "roleUpdatedDesc": "Đã cập nhật vai trò cho {name}",
       "roleUpdateError": "Lỗi đổi vai trò",
+      "loadError": "Không tải được danh sách thành viên",
       "roleUpdateErrorDesc": "Không thể cập nhật vai trò thành viên",
       "resendSuccess": "Đã gửi lại lời mời",
       "resendSuccessDesc": "Đã gửi lại lời mời cho {name}",

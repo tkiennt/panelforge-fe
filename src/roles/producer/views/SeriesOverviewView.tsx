@@ -7,8 +7,9 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useQuery, useQueries, type UseQueryResult } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
 import { AlertCircle, Plus, ShieldCheck } from 'lucide-react';
-import { PageHeader } from '@/shared/ui/Surface';
+import { Card, PageHeader } from '@/shared/ui/Surface';
 import { Button } from '@/shared/ui/Button';
+import { DashboardErrorState } from '@/shared/ui/dashboard/DashboardErrorState';
 import { KpiRow } from '@/shared/ui/dashboard/KpiRow';
 import { KpiCard } from '@/shared/ui/dashboard/KpiCard';
 import { Panel } from '@/shared/ui/dashboard/Panel';
@@ -223,6 +224,7 @@ export const SeriesOverviewView: React.FC = () => {
     data: series,
     isPending: isPendingSeries,
     isError: isErrorSeries,
+    errorUpdateCount: seriesErrorCount,
     refetch: refetchSeries,
   } = useQuery({
     queryKey: ['series', seriesId, 'detail'],
@@ -590,7 +592,11 @@ export const SeriesOverviewView: React.FC = () => {
   const reviewDataReady =
     !isPendingChapters && !isErrorChapters && !isPendingReviewStats && !isErrorReviewStats;
 
-  if (isPendingSeries) {
+  // A refetch with no data drops back to pending; once a query has failed, keep its error widget
+  // mounted through the retry so the countdown, backoff and attempt dots carry on.
+  const seriesFailed = isErrorSeries || (isPendingSeries && seriesErrorCount > 0);
+
+  if (isPendingSeries && !seriesFailed) {
     return (
       <div className='p-6 space-y-4'>
         <div className='h-8 bg-stone-200 dark:bg-stone-800 rounded w-1/4 animate-pulse' />
@@ -599,20 +605,15 @@ export const SeriesOverviewView: React.FC = () => {
     );
   }
 
-  if (isErrorSeries) {
+  if (seriesFailed) {
     return (
       <div className='p-6'>
-        <div className='p-4 rounded-xl border border-rose-200 dark:border-rose-900/50 bg-rose-50/50 dark:bg-rose-950/20 text-xs text-rose-700 dark:text-rose-300 flex items-center justify-between'>
-          <div className='flex items-center gap-2'>
-            <AlertCircle className='size-4 shrink-0' aria-hidden='true' />
-            <span>
-              {t('producerOverview.errors.loadSeriesFailed', 'Không thể tải thông tin series')}
-            </span>
-          </div>
-          <Button variant='danger' size='sm' onClick={() => void refetchSeries()}>
-            {t('producerOverview.errors.retry', 'Thử lại')}
-          </Button>
-        </div>
+        <Card>
+          <DashboardErrorState
+            title={t('producerOverview.errors.loadSeriesFailed', 'Không thể tải thông tin series')}
+            onRetry={() => refetchSeries({ throwOnError: true })}
+          />
+        </Card>
       </div>
     );
   }

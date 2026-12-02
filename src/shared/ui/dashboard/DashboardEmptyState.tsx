@@ -13,6 +13,8 @@ export interface DashboardEmptyStateProps {
   onAction?: () => void;
   actionIcon?: React.ReactNode;
   className?: string;
+  testId?: string;
+  actionTestId?: string;
 }
 
 /** Lucian #440: first-run empty state with a gently floating folder. */
@@ -23,6 +25,8 @@ export const DashboardEmptyState: React.FC<DashboardEmptyStateProps> = ({
   onAction,
   actionIcon = <Plus aria-hidden='true' />,
   className,
+  testId = 'dashboard-empty-state',
+  actionTestId,
 }) => {
   // Bumped per click so the drop animation replays (the illustration is re-keyed).
   const [drops, setDrops] = useState(0);
@@ -31,7 +35,7 @@ export const DashboardEmptyState: React.FC<DashboardEmptyStateProps> = ({
     <EmptyState
       className={cn('u440', className)}
       data-done={drops > 0}
-      data-testid='dashboard-empty-state'
+      data-testid={testId}
       title={title}
       description={description}
       illustration={
@@ -70,6 +74,7 @@ export const DashboardEmptyState: React.FC<DashboardEmptyStateProps> = ({
             variant='primary'
             className='u440-go'
             leadingIcon={actionIcon}
+            data-testid={actionTestId}
             onClick={() => {
               setDrops((n) => n + 1);
               onAction?.();

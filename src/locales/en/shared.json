@@ -208,7 +208,7 @@
     "target": "Target {{n}}",
     "error": {
       "title": "Couldn't load this data",
-      "description": "The server isn't responding right now",
+      "description": "This is usually temporary",
       "retryIn": "Retrying automatically in {seconds}s",
       "retryManual": "Retry when you're ready",
       "connecting": "Reconnecting…",

@@ -51,13 +51,14 @@ export const DashboardErrorState: React.FC<DashboardErrorStateProps> = ({
   const onRetryRef = useRef(onRetry);
   onRetryRef.current = onRetry;
   const busy = useRef(false);
-  const mounted = useRef(true);
-  useEffect(
-    () => () => {
+  const mounted = useRef(false);
+  // Set on every mount: StrictMode runs mount → cleanup → mount, so a cleanup-only effect would leave it false.
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
       mounted.current = false;
-    },
-    [],
-  );
+    };
+  }, []);
 
   const autoEnabled = autoRetrySeconds > 0 && failures < maxAutoRetries;
 
@@ -139,7 +140,7 @@ export const DashboardErrorState: React.FC<DashboardErrorStateProps> = ({
           {title ?? t(`${KEY}.title`, 'Không tải được dữ liệu')}
         </p>
         <p className='mt-1 text-xs text-stone-500 dark:text-stone-400'>
-          {description ?? t(`${KEY}.description`, 'Máy chủ chưa phản hồi')}
+          {description ?? t(`${KEY}.description`, 'Lỗi này thường chỉ là tạm thời')}
         </p>
       </div>
 

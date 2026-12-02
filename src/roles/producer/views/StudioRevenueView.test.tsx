@@ -240,4 +240,20 @@ describe('StudioRevenueView (P04)', () => {
     });
     expect(revenuePendingAdapter.getStudioRevenueMonthly).toHaveBeenCalledTimes(1);
   });
+
+  it('giữ nguyên widget lỗi qua lần thử lại thất bại để đếm lùi gấp đôi', async () => {
+    vi.mocked(revenuePendingAdapter.getStudioRevenueLanguages).mockRejectedValue(
+      new Error('Network error'),
+    );
+
+    renderComponent();
+
+    const widget = await screen.findByTestId('dashboard-error-state');
+    fireEvent.click(screen.getByRole('button', { name: /Thử lại/i }));
+
+    // Refetch without data goes back to pending; the same widget must stay mounted and record the failure.
+    await waitFor(() => expect(widget.getAttribute('data-zap')).toBe('true'), { timeout: 3000 });
+    expect(widget.isConnected).toBe(true);
+    expect(screen.getByTestId('dashboard-error-status').textContent).toContain('10');
+  });
 });

@@ -1,13 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronRight, ChevronDown, RotateCw, Eye, Users, BookOpen } from 'lucide-react';
+import { ChevronRight, ChevronDown, Eye, Users, BookOpen, CalendarDays } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { PageHeader } from '@/shared/ui/Surface';
-import { KpiRow, KpiCard } from '@/shared/ui/dashboard';
+import { KpiRow, KpiCard, DashboardEmptyState, DashboardErrorState } from '@/shared/ui/dashboard';
 import { Panel } from '@/shared/ui/dashboard/Panel';
 import { fmt, money, mil, formatMonth } from '@/shared/ui/dashboard/format';
-import { Alert, Button, EmptyState, Card, CardHeader, CardBody } from '@/shared/ui';
+import { EmptyState, Card, CardHeader, CardBody } from '@/shared/ui';
 import { StatBarChart, type StatBarDatum } from '@/shared/ui/charts/StatBarChart';
 import { hasAnyValue, rankWithOther } from '@/shared/ui/charts/chartData';
 import { TimeseriesPresetTabs, TrendCard } from '@/shared/ui/charts/TrendCard';
@@ -53,6 +53,7 @@ export const StudioRevenueView: React.FC = () => {
     data: seriesList = [],
     isLoading: isSeriesLoading,
     isError: isSeriesError,
+    errorUpdateCount: seriesErrorCount,
     refetch: refetchSeries,
   } = useQuery({
     queryKey: ['workspace', workspaceId, 'series'],
@@ -65,6 +66,7 @@ export const StudioRevenueView: React.FC = () => {
     data: monthlyData,
     isLoading: isMonthlyLoading,
     isError: isMonthlyError,
+    errorUpdateCount: monthlyErrorCount,
     refetch: refetchMonthly,
   } = useQuery({
     queryKey: ['workspace', workspaceId, 'revenue', 'monthly', monthsCount],
@@ -77,6 +79,7 @@ export const StudioRevenueView: React.FC = () => {
     data: languageData,
     isLoading: isLangLoading,
     isError: isLangError,
+    errorUpdateCount: langErrorCount,
     refetch: refetchLang,
   } = useQuery({
     queryKey: ['workspace', workspaceId, 'revenue', 'languages'],
@@ -89,12 +92,20 @@ export const StudioRevenueView: React.FC = () => {
     data: readerStats,
     isLoading: isReaderLoading,
     isError: isReaderError,
+    errorUpdateCount: readerErrorCount,
     refetch: refetchReader,
   } = useQuery({
     queryKey: ['workspace', workspaceId, 'reader-stats'],
     queryFn: () => monetizationService.getReaderStats(workspaceId),
     enabled: Boolean(workspaceId),
   });
+
+  // A refetch with no data drops back to pending; once a query has failed, keep its error widget
+  // mounted through the retry so the countdown, backoff and attempt dots carry on.
+  const seriesFailed = isSeriesError || (isSeriesLoading && seriesErrorCount > 0);
+  const monthlyFailed = isMonthlyError || (isMonthlyLoading && monthlyErrorCount > 0);
+  const langFailed = isLangError || (isLangLoading && langErrorCount > 0);
+  const readerFailed = isReaderError || (isReaderLoading && readerErrorCount > 0);
 
   // 5. Timeseries trend for ReaderStats panel
   const [trendPreset, setTrendPreset] = useState<TimeseriesPreset>('30d');
@@ -378,20 +389,14 @@ export const StudioRevenueView: React.FC = () => {
       </KpiRow>
 
       {noRevenueYet ? (
-        <EmptyState
-          data-testid='revenue-empty'
+        <DashboardEmptyState
+          testId='revenue-empty'
           className='mt-1'
           title={t('producer.revenue.emptyAllTitle')}
           description={t('producer.revenue.emptyAllDesc')}
-          action={
-            <Button
-              variant='secondary'
-              size='sm'
-              onClick={() => navigate(`/workspaces/${workspaceId}/schedule?view=release`)}
-            >
-              {t('producer.revenue.emptyAllAction')}
-            </Button>
-          }
+          actionLabel={t('producer.revenue.emptyAllAction')}
+          actionIcon={<CalendarDays aria-hidden='true' />}
+          onAction={() => navigate(`/workspaces/${workspaceId}/schedule?view=release`)}
         />
       ) : (
         <>
@@ -403,22 +408,13 @@ export const StudioRevenueView: React.FC = () => {
               note={t('producer.revenue.monthlyNote', 'triệu đồng')}
               className='p-4'
             >
-              {isMonthlyLoading ? (
+              {isMonthlyLoading && !monthlyFailed ? (
                 <div className='h-48 rounded-lg bg-stone-100 dark:bg-stone-800 animate-pulse' />
-              ) : isMonthlyError ? (
-                <div className='space-y-2 py-4'>
-                  <Alert tone='danger'>
-                    {t('producer.revenue.loadError', 'Không thể tải số liệu doanh thu')}
-                  </Alert>
-                  <button
-                    type='button'
-                    onClick={() => refetchMonthly()}
-                    className='inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-stone-200 bg-white hover:bg-stone-50 cursor-pointer'
-                  >
-                    <RotateCw className='w-3.5 h-3.5' />
-                    <span>{t('producer.revenue.retry', 'Thử lại')}</span>
-                  </button>
-                </div>
+              ) : monthlyFailed ? (
+                <DashboardErrorState
+                  title={t('producer.revenue.loadError', 'Không thể tải số liệu doanh thu')}
+                  onRetry={() => refetchMonthly({ throwOnError: true })}
+                />
               ) : !monthlyData || monthlyData.months.length === 0 ? (
                 <EmptyState
                   title={t('producer.revenue.emptyMonthlyTitle', 'Chưa có dữ liệu theo tháng')}
@@ -447,22 +443,14 @@ export const StudioRevenueView: React.FC = () => {
               })}
               className='p-4'
             >
-              {isMonthlyLoading ? (
+              {isMonthlyLoading && !monthlyFailed ? (
                 <div className='h-48 rounded-lg bg-stone-100 dark:bg-stone-800 animate-pulse' />
-              ) : isMonthlyError ? (
-                <div className='space-y-2 py-4'>
-                  <Alert tone='danger'>
-                    {t('producer.revenue.loadError', 'Không thể tải số liệu doanh thu')}
-                  </Alert>
-                  <button
-                    type='button'
-                    onClick={() => refetchMonthly()}
-                    className='inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-stone-200 bg-white hover:bg-stone-50 cursor-pointer'
-                  >
-                    <RotateCw className='w-3.5 h-3.5' />
-                    <span>{t('producer.revenue.retry', 'Thử lại')}</span>
-                  </button>
-                </div>
+              ) : monthlyFailed ? (
+                <DashboardErrorState
+                  title={t('producer.revenue.loadError', 'Không thể tải số liệu doanh thu')}
+                  onRetry={() => refetchMonthly({ throwOnError: true })}
+                  autoRetrySeconds={0}
+                />
               ) : seriesShares.length === 0 ? (
                 <EmptyState
                   title={t('producer.revenue.emptyShareTitle', 'Chưa có tỷ trọng')}
@@ -511,22 +499,13 @@ export const StudioRevenueView: React.FC = () => {
             note={t('producer.revenue.languageNote', 'bản gốc và bản dịch đã phát hành')}
             className='p-4 mt-1'
           >
-            {isLangLoading ? (
+            {isLangLoading && !langFailed ? (
               <div className='h-40 rounded-lg bg-stone-100 dark:bg-stone-800 animate-pulse' />
-            ) : isLangError ? (
-              <div className='space-y-2 py-4'>
-                <Alert tone='danger'>
-                  {t('producer.revenue.loadError', 'Không thể tải số liệu doanh thu')}
-                </Alert>
-                <button
-                  type='button'
-                  onClick={() => refetchLang()}
-                  className='inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-stone-200 bg-white hover:bg-stone-50 cursor-pointer'
-                >
-                  <RotateCw className='w-3.5 h-3.5' />
-                  <span>{t('producer.revenue.retry', 'Thử lại')}</span>
-                </button>
-              </div>
+            ) : langFailed ? (
+              <DashboardErrorState
+                title={t('producer.revenue.loadError', 'Không thể tải số liệu doanh thu')}
+                onRetry={() => refetchLang({ throwOnError: true })}
+              />
             ) : langRevenues.length === 0 ? (
               <EmptyState
                 title={t('producer.revenue.emptyLangTitle', 'Chưa có doanh thu theo ngôn ngữ')}
@@ -617,22 +596,13 @@ export const StudioRevenueView: React.FC = () => {
         note={t('producer.revenue.seriesNote', 'bấm để xem từng chương')}
         className='p-4 mt-1'
       >
-        {isSeriesLoading ? (
+        {isSeriesLoading && !seriesFailed ? (
           <div className='h-40 rounded-lg bg-stone-100 dark:bg-stone-800 animate-pulse' />
-        ) : isSeriesError ? (
-          <div className='space-y-2 py-4'>
-            <Alert tone='danger'>
-              {t('producer.revenue.loadError', 'Không thể tải số liệu series')}
-            </Alert>
-            <button
-              type='button'
-              onClick={() => refetchSeries()}
-              className='inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-stone-200 bg-white hover:bg-stone-50 cursor-pointer'
-            >
-              <RotateCw className='w-3.5 h-3.5' />
-              <span>{t('producer.revenue.retry', 'Thử lại')}</span>
-            </button>
-          </div>
+        ) : seriesFailed ? (
+          <DashboardErrorState
+            title={t('producer.revenue.loadError', 'Không thể tải số liệu series')}
+            onRetry={() => refetchSeries({ throwOnError: true })}
+          />
         ) : seriesSummary.length === 0 ? (
           <p className='text-xs text-stone-400 py-4 text-center'>
             {t('producer.revenue.emptyRevenue', 'Chưa có dữ liệu doanh thu')}
@@ -722,22 +692,13 @@ export const StudioRevenueView: React.FC = () => {
         )}
         className='p-4 mt-1'
       >
-        {isReaderLoading ? (
+        {isReaderLoading && !readerFailed ? (
           <div className='h-48 rounded-lg bg-stone-100 dark:bg-stone-800 animate-pulse' />
-        ) : isReaderError ? (
-          <div className='space-y-2 py-4'>
-            <Alert tone='danger'>
-              {t('producer.revenue.loadError', 'Không thể tải thống kê lượt đọc')}
-            </Alert>
-            <button
-              type='button'
-              onClick={() => refetchReader()}
-              className='inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-stone-200 bg-white hover:bg-stone-50 cursor-pointer'
-            >
-              <RotateCw className='w-3.5 h-3.5' />
-              <span>{t('producer.revenue.retry', 'Thử lại')}</span>
-            </button>
-          </div>
+        ) : readerFailed ? (
+          <DashboardErrorState
+            title={t('producer.revenue.loadError', 'Không thể tải thống kê lượt đọc')}
+            onRetry={() => refetchReader({ throwOnError: true })}
+          />
         ) : !readerStats ? (
           <EmptyState
             icon={<Eye className='w-8 h-8' />}

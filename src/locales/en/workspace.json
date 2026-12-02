@@ -1553,6 +1553,7 @@
       "roleUpdatedTitle": "Role updated",
       "roleUpdatedDesc": "Updated role for {name}",
       "roleUpdateError": "Failed to update role",
+      "loadError": "Couldn't load the member list",
       "roleUpdateErrorDesc": "Could not update member role",
       "resendSuccess": "Invitation resent",
       "resendSuccessDesc": "Resent invitation to {name}",

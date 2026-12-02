@@ -1,3 +1,4 @@
+import { StrictMode } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DashboardEmptyState, DashboardErrorState, KpiCard, Panel, PhaseBar } from './index';
@@ -114,5 +115,18 @@ describe('DashboardErrorState (#090)', () => {
     expect(root.getAttribute('data-s')).toBe('wait');
     expect(root.getAttribute('data-zap')).toBe('true');
     expect(screen.getByTestId('dashboard-error-status').textContent).toContain('6');
+  });
+
+  it('still records the result under StrictMode double-mounting', async () => {
+    vi.useFakeTimers();
+    const onRetry = vi.fn().mockResolvedValue(undefined);
+    render(
+      <StrictMode>
+        <DashboardErrorState onRetry={onRetry} autoRetrySeconds={0} />
+      </StrictMode>,
+    );
+    fireEvent.click(screen.getByRole('button'));
+    await tick();
+    expect(screen.getByTestId('dashboard-error-state').getAttribute('data-s')).toBe('ok');
   });
 });
