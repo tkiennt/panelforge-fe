@@ -1491,7 +1491,19 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
           </div>
           <div className='flex items-center gap-2 flex-wrap'>
             {isArtistUser && (
-              <span className='rounded-full border border-orange-200 bg-orange-50 px-3 py-1 text-xs font-semibold text-orange-800'>
+              <span
+                data-testid='artist-status-badge'
+                className={`rounded-full border px-3 py-1 text-xs font-semibold ${
+                  // Cùng màu ngữ nghĩa với cả app: xong = emerald, chờ duyệt = amber, sửa = rose.
+                  activeRevision?.reviewStatus === 'CanonLocked'
+                    ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                    : activeRevision?.reviewStatus === 'ConceptSubmitted'
+                      ? 'border-amber-200 bg-amber-50 text-amber-800'
+                      : activeRevision?.reviewStatus === 'ReworkRequired'
+                        ? 'border-rose-200 bg-rose-50 text-rose-800'
+                        : 'border-stone-200 bg-stone-100 text-stone-700'
+                }`}
+              >
                 {activeRevision?.reviewStatus === 'ReworkRequired'
                   ? t('bible.detailModal.stepRework')
                   : activeRevision?.reviewStatus === 'ConceptSubmitted'
@@ -2044,7 +2056,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
             <div
               className={
                 activeRevision?.reviewStatus === 'CanonLocked' && !isStubEntity
-                  ? 'space-y-2 rounded-lg border border-emerald-200/80 bg-emerald-50/60 px-3 py-2'
+                  ? 'space-y-2 rounded-lg border border-stone-200/80 bg-white px-3 py-2'
                   : 'space-y-2'
               }
               data-testid='detail-status-workflow-banner'
@@ -2068,23 +2080,16 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                   })}
                 </Alert>
               ) : activeRevision?.reviewStatus === 'CanonLocked' ? (
-                <div className='flex min-w-0 flex-wrap items-center gap-2 text-xs'>
-                  <CheckCircle2 className='h-4 w-4 shrink-0 text-emerald-700' aria-hidden='true' />
-                  <strong className='text-stone-900'>
-                    {t('bible.detailModal.canonLockedBadge')}
-                  </strong>
-                  {activeVariant?.variantLabel && (
-                    <span className='rounded border border-stone-900 bg-stone-900 px-2 py-0.5 font-semibold text-stone-50'>
-                      {activeVariant.variantLabel}
-                    </span>
-                  )}
-                  <span className='rounded border border-emerald-200 bg-white/70 px-1.5 py-0.5 font-mono font-bold text-emerald-700'>
+                // Trạng thái "Đã khoá Canon" đã có ở badge và stepper phía trên: ở đây chỉ còn lần sửa · ngày duyệt.
+                <div className='flex min-w-0 flex-wrap items-center gap-2 text-xs text-stone-600'>
+                  <CheckCircle2 className='h-4 w-4 shrink-0 text-emerald-600' aria-hidden='true' />
+                  <span className='rounded border border-stone-200 bg-stone-50 px-1.5 py-0.5 font-mono font-semibold text-stone-700'>
                     {t('bible.detailModal.revisionNumber', {
                       number: activeRevision.versionNumber,
                     })}
                   </span>
                   {activeRevision.lockedAt && (
-                    <span className='font-medium text-amber-800'>
+                    <span className='font-medium'>
                       {t('bible.detailModal.approvedAt', {
                         date: new Date(activeRevision.lockedAt).toLocaleDateString(dateLocale),
                       })}
@@ -2097,7 +2102,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                 <div
                   className={`flex flex-col gap-2 px-1 py-1.5 sm:flex-row sm:items-center ${
                     activeRevision?.reviewStatus === 'CanonLocked'
-                      ? 'border-t border-emerald-200/70'
+                      ? 'border-t border-stone-200/80'
                       : 'rounded-lg border border-stone-200 bg-white px-3'
                   }`}
                   data-testid='writer-artist-handoff-bar'
