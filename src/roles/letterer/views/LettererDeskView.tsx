@@ -38,6 +38,7 @@ import {
 import { LettererCellStatus } from '@/roles/letterer/components/LettererCellStatus';
 import type { LettererCrItem } from '@/roles/letterer/components/LettererChangeRequestList';
 import LettererTranslationMode from './LettererTranslationMode';
+import { useOpenedLettererEditions } from '@/roles/letterer/hooks/useLettererDeskFrame';
 
 const ZOOM_STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 const LETTER_MODE = 'letter';
@@ -53,6 +54,7 @@ export default function LettererDeskView(props: LettererDeskViewProps) {
   const [searchParams, setSearchParams] = useSearchParams();
   const chapterId = searchParams.get('chapter') ?? searchParams.get('chapterId');
   const editionLanguage = searchParams.get('lang');
+  const openedEditions = useOpenedLettererEditions(editionLanguage ? chapterId : null);
   const [zoom, setZoom] = useState(1);
   const selectMode = (mode: string, chapter: string, page?: number | null) => {
     const next = new URLSearchParams({ chapter });
@@ -62,7 +64,8 @@ export default function LettererDeskView(props: LettererDeskViewProps) {
   };
   const modeProps = { zoom, setZoom, selectMode };
 
-  return chapterId && editionLanguage ? (
+  return chapterId && editionLanguage
+    && openedEditions.data?.some((edition) => edition.languageCode.toLowerCase() === editionLanguage.toLowerCase()) ? (
     <LettererTranslationMode
       key={`${chapterId}:${editionLanguage}`}
       chapterId={chapterId}

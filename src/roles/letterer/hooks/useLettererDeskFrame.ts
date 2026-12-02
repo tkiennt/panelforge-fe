@@ -7,6 +7,16 @@ import { assignmentService } from '@/services/assignment.service';
 import { chapterEditionService } from '@/services/chapter-edition.service';
 import { isLettererLot } from '@/roles/letterer/hooks/useLettererTodos';
 
+export function useOpenedLettererEditions(chapterId: string | null) {
+  return useQuery({
+    queryKey: ['chapter-editions', chapterId],
+    queryFn: () => chapterEditionService.getChapterEditions(chapterId!),
+    enabled: Boolean(chapterId),
+    select: (editions) => editions.filter((edition) => edition.isOpened === true),
+    refetchInterval: 15_000,
+  });
+}
+
 /** Khung chung của bàn chữ L09/L12: tài khoản, series, chương có việc chữ/dịch của tôi, bản dịch của chương. */
 export function useLettererDeskFrame(
   workspaceId: string,
@@ -63,12 +73,9 @@ export function useLettererDeskFrame(
       .filter((ch) => ids.has(ch.id))
       .sort((a, b) => a.chapterNumber - b.chapterNumber);
   }, [lotsQuery.data, myEditions, chapters, seriesId]);
-  const chapterEditions = useMemo(
-    () => myEditions.filter((ed) => ed.chapterId === chapterId),
-    [myEditions, chapterId],
-  );
+  const chapterEditionsQuery = useOpenedLettererEditions(chapterId);
 
-  const frameQueries = [seriesQuery, chaptersQuery, lotsQuery, editionsQuery];
+  const frameQueries = [seriesQuery, chaptersQuery, lotsQuery, editionsQuery, chapterEditionsQuery];
   const series = seriesQuery.data;
 
   return {
@@ -78,7 +85,7 @@ export function useLettererDeskFrame(
     seriesTitle: series?.title ?? '',
     chapter: chapters.find((ch) => ch.id === chapterId) ?? null,
     myChapters,
-    chapterEditions,
+    chapterEditions: chapterEditionsQuery.data ?? [],
     isFrameLoading: frameQueries.some((q) => q.isLoading),
     frameError: frameQueries.find((q) => q.isError)?.error ?? null,
     retryFrame: () => frameQueries.filter((q) => q.isError).forEach((q) => void q.refetch()),

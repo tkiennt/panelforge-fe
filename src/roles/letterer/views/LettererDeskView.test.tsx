@@ -109,6 +109,7 @@ describe('LettererDeskView', () => {
       readingDirection: 'RightToLeft',
     } as any);
     vi.mocked(chapterEditionService.getMyEditionTasks).mockResolvedValue([]);
+    vi.mocked(chapterEditionService.getChapterEditions).mockResolvedValue([]);
     vi.mocked(chapterEditionService.getEditionPages).mockResolvedValue([]);
     vi.mocked(chapterEditionService.getPageArtUrl).mockResolvedValue(null);
     vi.mocked(bibleService.getSeriesBible).mockResolvedValue({ entries: [] } as any);
@@ -752,16 +753,10 @@ describe('LettererDeskView', () => {
     unmountWithdraw();
   });
 
-  it('đổi giữa đặt chữ và dịch ngay tại bàn Letterer, giữ số trang và mức thu phóng', async () => {
-    vi.mocked(chapterEditionService.getMyEditionTasks).mockResolvedValue([
-      {
-        id: 'ed-task-1',
-        seriesId: 'series-1',
-        chapterId: 'chap-1',
-        languageCode: 'en',
-        targetLanguage: 'en',
-        status: 'InProgress',
-      } as any,
+  it('hiện ấn bản đã mở kể cả khi chỉ xem, giữ số trang và zoom khi đổi chế độ', async () => {
+    vi.mocked(chapterEditionService.getChapterEditions).mockResolvedValue([
+      { languageCode: 'en', isOpened: true } as any,
+      { languageCode: 'ja', isOpened: false } as any,
     ]);
     vi.mocked(chapterEditionService.getTranslationWorkspace).mockResolvedValue({
       edition: {
@@ -776,13 +771,14 @@ describe('LettererDeskView', () => {
         createdAt: '2026-11-01T00:00:00Z',
       },
       originalLanguage: 'vi',
-      canEdit: true,
+      canEdit: false,
       pages: [{
         pageId: 'page-1',
         pageNumber: 1,
         widthPx: 1200,
         heightPx: 1800,
-        canEdit: true,
+        canEdit: false,
+        editLockReason: 'waitingForOriginalLetter',
         sourceElements: [],
         elements: [],
         warnings: [],
@@ -796,6 +792,7 @@ describe('LettererDeskView', () => {
       name: /Dịch · Tiếng Anh|Dịch · English/i,
     });
     expect(translateTab).toBeInTheDocument();
+    expect(screen.getAllByRole('tab', { name: /^Dịch ·/ })).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: /Phóng to/ }));
     fireEvent.click(translateTab);
 
@@ -806,6 +803,7 @@ describe('LettererDeskView', () => {
       expect(chapterEditionService.getTranslationWorkspace).toHaveBeenCalledWith('chap-1', 'en');
     });
     expect(await screen.findByText('125%')).toBeInTheDocument();
+    expect(await screen.findByText('Chờ Letterer bản gốc nộp trang')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab', { name: 'Đặt chữ' }));
 
     expect(await screen.findByRole('tab', { name: 'Đặt chữ', selected: true }))
