@@ -144,6 +144,7 @@ describe('LettererLocTab (L06)', () => {
               hasHardOverflow: false,
               hasStaleBalloons: false,
               isGate2Approved: true,
+              isLeadAssignee: true,
             },
             {
               pageId: 'p2',
@@ -154,6 +155,7 @@ describe('LettererLocTab (L06)', () => {
               hasHardOverflow: false,
               hasStaleBalloons: false,
               isGate2Approved: true,
+              isLeadAssignee: true,
             },
           ]
         : [],
@@ -175,9 +177,13 @@ describe('LettererLocTab (L06)', () => {
     expect(viewDeskBtn.className).not.toMatch(/bg-\[#EA580C\]/);
     await waitFor(() => expect(openDeskBtn).toHaveTextContent('Trang 2'));
     fireEvent.click(openDeskBtn);
-    expect(mockNavigate).toHaveBeenLastCalledWith(expect.stringContaining('/translate/en?page=2'));
+    expect(mockNavigate).toHaveBeenLastCalledWith(
+      expect.stringContaining('letterer/desk?chapter=chap-1&page=2&lang=en'),
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Trang 1' }));
-    expect(mockNavigate).toHaveBeenLastCalledWith(expect.stringContaining('/translate/en?page=1'));
+    expect(mockNavigate).toHaveBeenLastCalledWith(
+      expect.stringContaining('letterer/desk?chapter=chap-1&page=1&lang=en'),
+    );
     expect(screen.getByText('Còn 3 câu chưa dịch')).toBeVisible();
   });
 

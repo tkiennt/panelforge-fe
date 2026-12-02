@@ -276,7 +276,7 @@ export const LettererLetterTab: React.FC<LettererLetterTabProps> = ({
                 : t('production.lettererLetter.notAssigned', 'Chưa giao cho bạn');
             const canOpen = page.isMine && page.state !== null && page.state !== 'locked';
             const recommended = canOpen && page.pageNumber === firstPage;
-          const wasOpened = page.pageNumber === lastOpenedPage;
+            const wasOpened = page.pageNumber === lastOpenedPage;
             const tone =
               page.isMine && page.state ? toneTokens[STATE_TONE[page.state]] : toneTokens.todo;
             const title = t('production.lettererLetter.pageTitle', {
@@ -295,7 +295,9 @@ export const LettererLetterTab: React.FC<LettererLetterTabProps> = ({
                 className={cn(
                   'flex min-h-16 flex-col items-start justify-center gap-1 rounded-lg border px-3 py-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500',
                   canOpen ? 'cursor-pointer bg-white hover:border-orange-400' : 'bg-stone-50',
-                  recommended || wasOpened ? 'border-orange-400 bg-orange-50/40' : 'border-stone-200',
+                  recommended || wasOpened
+                    ? 'border-orange-400 bg-orange-50/40'
+                    : 'border-stone-200',
                   wasOpened && 'ring-1 ring-orange-400/60',
                 )}
               >

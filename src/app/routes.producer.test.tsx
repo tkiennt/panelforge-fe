@@ -96,15 +96,28 @@ vi.mock('@/roles/editor/views/studio/EditorStudioOverview', () => ({
 }));
 
 vi.mock('@/services/chapter.service', async (importOriginal) => {
-  const { chapterService, ...original } = await importOriginal<typeof import('@/services/chapter.service')>();
+  const { chapterService, ...original } =
+    await importOriginal<typeof import('@/services/chapter.service')>();
   return {
     ...original,
     chapterService: {
       ...chapterService,
       getChaptersBySeries: vi.fn().mockResolvedValue({
         items: [
-          { id: 'c1', chapterNumber: 1, title: 'First story chapter', status: 'InProduction', isScriptFrozen: true },
-          { id: 'c2', chapterNumber: 2, title: 'Second story chapter', status: 'PreProduction', isScriptFrozen: false },
+          {
+            id: 'c1',
+            chapterNumber: 1,
+            title: 'First story chapter',
+            status: 'InProduction',
+            isScriptFrozen: true,
+          },
+          {
+            id: 'c2',
+            chapterNumber: 2,
+            title: 'Second story chapter',
+            status: 'PreProduction',
+            isScriptFrozen: false,
+          },
         ],
         total: 2,
       }),
@@ -150,7 +163,9 @@ vi.mock('@/services/pipeline.service', async (importOriginal) => {
 });
 
 vi.mock('@/roles/writer/views/ScriptEditorView', () => ({
-  default: () => <div data-testid='script-editor'>{useLocation().search}</div>,
+  default: function ScriptEditorMock() {
+    return <div data-testid='script-editor'>{useLocation().search}</div>;
+  },
 }));
 
 vi.mock('@/roles/artist/views/ArtistDeskView', () => ({
@@ -263,12 +278,16 @@ describe('Producer Routes & Redirects (prod-01)', () => {
     expect(card).toHaveAttribute('aria-checked', 'true');
     expect(screen.queryByRole('radio', { name: /second story chapter/i })).not.toBeInTheDocument();
     expect(screen.queryByTestId(deskId)).not.toBeInTheDocument();
-    if (role === 'ARTIST') expect(screen.queryByText('Letter', { exact: true })).not.toBeInTheDocument();
+    if (role === 'ARTIST')
+      expect(screen.queryByText('Letter', { exact: true })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: openLabel }));
     expect(await screen.findByTestId(deskId)).toHaveTextContent('chapterId=c1');
     expect(screen.getByTestId('focus-workspace-layout')).toBeInTheDocument();
     fireEvent.click(screen.getByTestId('focus-series-link'));
-    expect(await screen.findByRole('radio', { name: /first story chapter/i })).toHaveAttribute('aria-checked', 'true');
+    expect(await screen.findByRole('radio', { name: /first story chapter/i })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
   });
 
   it('lets Artist browse other chapters and preserves the drawing pre-production guard', async () => {
@@ -289,7 +308,9 @@ describe('Producer Routes & Redirects (prod-01)', () => {
       currentWorkspaceRole: 'LETTERER',
       activeProjectRoles: ['LETTERER'],
     });
-    expect(await screen.findByTestId('letterer-chapter-production')).toHaveTextContent('chapter=c1');
+    expect(await screen.findByTestId('letterer-chapter-production')).toHaveTextContent(
+      'chapter=c1',
+    );
   });
 
   it('keeps the shared grid accessible for Artist', async () => {

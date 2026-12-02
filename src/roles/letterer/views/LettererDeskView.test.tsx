@@ -1,7 +1,7 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, beforeAll } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
+import { MemoryRouter, Routes, Route, useLocation, useSearchParams } from 'react-router-dom';
 import LettererDeskView from './LettererDeskView';
 import { chapterService } from '@/services/chapter.service';
 import { pageService } from '@/services/page.service';
@@ -61,7 +61,12 @@ const DESK_URL = '/workspaces/ws-1/series/series-1/letterer/desk?chapter=chap-1'
 
 const DeskLocation = () => {
   const { pathname, search } = useLocation();
-  return <output data-testid='desk-location'>{pathname}{search}</output>;
+  return (
+    <output data-testid='desk-location'>
+      {pathname}
+      {search}
+    </output>
+  );
 };
 
 const ProductionTarget = () => {
@@ -245,14 +250,16 @@ describe('LettererDeskView', () => {
 
     vi.mocked(panelService.getPanelsByPage).mockImplementation(async (pageId) =>
       pageId === 'page-2'
-        ? [{
-            id: 'panel-2',
-            pageId,
-            panelNumber: 1,
-            readingOrder: 1,
-            boundingBox: JSON.stringify({ normalized: { x: 0.15, y: 0.20, w: 0.7, h: 0.4 } }),
-            createdAt: '2026-12-01T00:00:00Z',
-          }]
+        ? [
+            {
+              id: 'panel-2',
+              pageId,
+              panelNumber: 1,
+              readingOrder: 1,
+              boundingBox: JSON.stringify({ normalized: { x: 0.15, y: 0.2, w: 0.7, h: 0.4 } }),
+              createdAt: '2026-12-01T00:00:00Z',
+            },
+          ]
         : [],
     );
     renderDesk('LETTERER', `${DESK_URL}&page=2&from=script`);
@@ -270,7 +277,9 @@ describe('LettererDeskView', () => {
     expect(guidesToggle).toHaveAttribute('aria-pressed', 'false');
     expect(screen.queryByTestId('canvas-panel-frame-1')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Thoát bàn chữ/i }));
-    expect(await screen.findByTestId('production-target')).toHaveTextContent('chapter=chap-1&tab=script&page=2');
+    expect(await screen.findByTestId('production-target')).toHaveTextContent(
+      'chapter=chap-1&tab=script&page=2',
+    );
   });
 
   const mockMyLetterCell = (status: string) =>
@@ -788,17 +797,19 @@ describe('LettererDeskView', () => {
       },
       originalLanguage: 'vi',
       canEdit: true,
-      pages: [{
-        pageId: 'page-1',
-        pageNumber: 1,
-        widthPx: 1200,
-        heightPx: 1800,
-        canEdit: true,
-        sourceElements: [],
-        elements: [],
-        warnings: [],
-        untranslatedSourceElementIds: [],
-      }],
+      pages: [
+        {
+          pageId: 'page-1',
+          pageNumber: 1,
+          widthPx: 1200,
+          heightPx: 1800,
+          canEdit: true,
+          sourceElements: [],
+          elements: [],
+          warnings: [],
+          untranslatedSourceElementIds: [],
+        },
+      ],
     });
 
     renderDesk('LETTERER');
@@ -810,8 +821,9 @@ describe('LettererDeskView', () => {
     fireEvent.click(screen.getByRole('button', { name: /Phóng to/ }));
     fireEvent.click(translateTab);
 
-    expect(await screen.findByRole('tab', { name: /Dịch · Tiếng Anh|Dịch · English/i, selected: true }))
-      .toBeInTheDocument();
+    expect(
+      await screen.findByRole('tab', { name: /Dịch · Tiếng Anh|Dịch · English/i, selected: true }),
+    ).toBeInTheDocument();
     await waitFor(() => {
       expect(screen.getByTestId('desk-location')).toHaveTextContent(`${DESK_URL}&page=1&lang=en`);
       expect(chapterEditionService.getTranslationWorkspace).toHaveBeenCalledWith('chap-1', 'en');
@@ -819,8 +831,7 @@ describe('LettererDeskView', () => {
     expect(await screen.findByText('125%')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab', { name: 'Đặt chữ' }));
 
-    expect(await screen.findByRole('tab', { name: 'Đặt chữ', selected: true }))
-      .toBeInTheDocument();
+    expect(await screen.findByRole('tab', { name: 'Đặt chữ', selected: true })).toBeInTheDocument();
     expect(screen.getByTestId('desk-location').textContent).toBe(`${DESK_URL}&page=1`);
   });
 

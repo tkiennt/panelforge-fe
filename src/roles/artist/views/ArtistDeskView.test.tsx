@@ -532,20 +532,22 @@ describe('ArtistDeskView - Header Colors, Stage Progression & Series/Chapter Pat
     ]);
 
     vi.spyOn(assignmentService, 'startAssignment').mockResolvedValue(undefined as any);
-    const submitSpy = vi.spyOn(assignmentService, 'submitAssignment').mockImplementation(async (_, id) => ({
-      id,
-      seriesId: 'ser-1',
-      chapterId: 'chap-1',
-      entityType: 'Chapter',
-      targetEntityId: 'chap-1',
-      pipelineStageId: id === 'assign-ink' ? 'st-ink' : 'st-pencil',
-      assigneeUserId: 'user-1',
-      assignedRole: 'ARTIST',
-      brief: 'Vẽ chương 1',
-      status: 'Submitted',
-      priority: 'Medium',
-      createdAt: '2026-01-01T00:00:00Z',
-    }));
+    const submitSpy = vi
+      .spyOn(assignmentService, 'submitAssignment')
+      .mockImplementation(async (_, id) => ({
+        id,
+        seriesId: 'ser-1',
+        chapterId: 'chap-1',
+        entityType: 'Chapter',
+        targetEntityId: 'chap-1',
+        pipelineStageId: id === 'assign-ink' ? 'st-ink' : 'st-pencil',
+        assigneeUserId: 'user-1',
+        assignedRole: 'ARTIST',
+        brief: 'Vẽ chương 1',
+        status: 'Submitted',
+        priority: 'Medium',
+        createdAt: '2026-01-01T00:00:00Z',
+      }));
 
     const pagesSpy = vi.spyOn(pageService, 'getPagesByChapter').mockResolvedValue([]);
 

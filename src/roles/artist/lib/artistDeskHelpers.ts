@@ -14,7 +14,11 @@ export const DEFAULT_ARTIST_STAGES: FocusStageItem[] = [
   { id: 'stage-ink', label: 'Ink', key: 'ink' },
 ];
 
-const DEFAULT_LETTER_STAGE: FocusStageItem = { id: 'stage-letter', label: 'Letter', key: 'lettering' };
+const DEFAULT_LETTER_STAGE: FocusStageItem = {
+  id: 'stage-letter',
+  label: 'Letter',
+  key: 'lettering',
+};
 
 export function buildArtistFocusStages(
   stages: PipelineStageDto[],
@@ -33,7 +37,9 @@ export function buildArtistFocusStages(
       enabled.find((stage) => {
         const name = stage.name.toLowerCase();
         return (
-          stageKindOf(stage.name) === 'letter' || name.includes('dialogue') || name.includes('thoại')
+          stageKindOf(stage.name) === 'letter' ||
+          name.includes('dialogue') ||
+          name.includes('thoại')
         );
       })
     : undefined;

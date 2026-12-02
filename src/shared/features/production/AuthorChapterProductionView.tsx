@@ -20,8 +20,9 @@ import { stageKindOf } from '@/shared/features/pipeline-board/productionBoard.ut
 import { ChapterCardList } from './ChapterCardList';
 import { ChapterHistoryDrawer } from './ChapterHistoryDrawer';
 import { ChapterStageStepper, stageLabel } from './ChapterStageStepper';
-import { PipelineTab, toTaskStatus } from './PipelineTab';
-import { resolveChapterPhase } from './chapterPhaseUtils';
+import { PipelineTab } from './PipelineTab';
+import { isChapterLocked, resolveChapterPhase } from './chapterPhaseUtils';
+import { mapGridTaskStatus } from '@/shared/lib/taskGridSelection';
 import { resolveApprovalGateStages } from './pipelineStages';
 
 type AuthorRole = 'WRITER' | 'ARTIST';
@@ -196,7 +197,7 @@ export function AuthorChapterProductionView({ role }: { role: AuthorRole }) {
             id: task.id,
             title: lot.stageName,
             brief: lot.brief,
-            phaseStatus: toTaskStatus(task.status),
+            phaseStatus: mapGridTaskStatus(task.status),
             due: lot.dueDate,
             scope:
               task.pageNumber != null
@@ -212,7 +213,7 @@ export function AuthorChapterProductionView({ role }: { role: AuthorRole }) {
           brief: assignment.brief,
           phaseStatus:
             typeof assignment.status === 'string' && assignment.status !== 'Blocked'
-              ? toTaskStatus(assignment.status)
+              ? mapGridTaskStatus(assignment.status)
               : null,
           due: assignment.dueDate,
           scope: assignment.scopeLabel,
@@ -341,20 +342,25 @@ export function AuthorChapterProductionView({ role }: { role: AuthorRole }) {
             )}
             {tab === 'pipe' ? (
               <PipelineTab
-                chapterNumber={selected.chapterNumber}
-                phase={phase}
-                stages={visibleStages}
-                isStagesLoading={pipeline.isLoading}
-                stagesError={pipeline.error}
-                onRetryStages={() => void pipeline.refetch()}
-                taskGrid={grid.data ?? null}
-                isTaskGridLoading={grid.isLoading}
-                taskGridError={grid.error}
-                onRetryTaskGrid={() => void grid.refetch()}
-                gate1StageId={gateId}
-                onOpenScript={() =>
-                  navigate(buildScriptEditorUrl(workspaceId, seriesId, { chapterId }))
-                }
+                chapterInfo={{
+                  chapter: selected,
+                  phase,
+                  locked: isChapterLocked(selected.status),
+                }}
+                onNavigateTab={(target) => {
+                  if (target === 'pre')
+                    navigate(buildScriptEditorUrl(workspaceId, seriesId, { chapterId }));
+                }}
+                readOnly
+                stageNavigation={false}
+                taskGridQueryKey={['task-grid', chapterId]}
+                gateStageId={gateId}
+                pipelineStages={{
+                  stages: visibleStages,
+                  isLoading: pipeline.isLoading,
+                  isError: pipeline.isError,
+                  onRetry: () => void pipeline.refetch(),
+                }}
               />
             ) : (
               <>
@@ -414,7 +420,9 @@ export function AuthorChapterProductionView({ role }: { role: AuthorRole }) {
             isOpen={showHistory}
             onClose={() => setShowHistory(false)}
             seriesId={seriesId}
-            chapter={selected}
+            chapterId={selected.id}
+            chapterNumber={selected.chapterNumber}
+            chapterTitle={selected.title}
           />
         </>
       )}

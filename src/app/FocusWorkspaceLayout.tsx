@@ -955,7 +955,9 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
               seriesId={seriesId}
               chapterId={chapterId}
               pathname={location.pathname}
-              userRole={currentUser.workspaceRole || currentUser.activeRoles?.[0] || currentUser.role}
+              userRole={
+                currentUser.workspaceRole || currentUser.activeRoles?.[0] || currentUser.role
+              }
               userName={currentUser.name}
               userInitials={currentUser.avatarInitials}
               workspaceName={activeWorkspace?.name}

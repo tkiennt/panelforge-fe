@@ -105,7 +105,11 @@ function LettererLetterMode({
   const [panelTab, setPanelTab] = useState<LetterPanelTab>('script');
 
   const data = useLettererDeskData(
-    workspaceId, seriesId, chapterParam, pageNumber, searchParams.get('pageId'),
+    workspaceId,
+    seriesId,
+    chapterParam,
+    pageNumber,
+    searchParams.get('pageId'),
   );
   const chapterId = data.chapter?.id ?? null;
   const page = data.selectedPage;
