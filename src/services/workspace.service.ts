@@ -209,7 +209,8 @@ export interface UpdateMemberRoleRequest {
   newRole: string | number;
 }
 
-export type AutoAssignMode = 'KeepPageOwner' | 'BalanceOnly';
+/** KeepStageHolder (ASG-10): giữ người đang giữ công đoạn trong chương. */
+export type AutoAssignMode = 'KeepPageOwner' | 'BalanceOnly' | 'KeepStageHolder';
 
 export interface AutomationSettingsDto {
   workspaceId: string;

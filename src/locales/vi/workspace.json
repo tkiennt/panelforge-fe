@@ -1225,7 +1225,9 @@
     "timelineAlertProducer": "Báo Producer",
     "activityFilterHint": "Bấm ô số liệu để lọc nhanh",
     "activityShowAll": "Tất cả ({count})",
-    "activityFilterEmpty": "Không có mục nào trong nhóm đang lọc"
+    "activityFilterEmpty": "Không có mục nào trong nhóm đang lọc",
+    "modeKeepStageHolder": "Giữ người của công đoạn",
+    "modeKeepStageHolderDesc": "Ai đang làm công đoạn đó trong chương thì nhận tiếp các trang còn lại. Hợp với cách chia Theo công đoạn."
   },
   "portal": {
     "title": "Chọn Bộ truyện để làm việc",

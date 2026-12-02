@@ -1118,7 +1118,9 @@
         "pageColumn": "Page",
         "noOne": "Unassigned",
         "personSummary": "{name}: {pages} pages, {cells} new cells, {open} open tasks now",
-        "noStages": "The series pipeline has no enabled Artist or Letterer stage."
+        "noStages": "The series pipeline has no enabled Artist or Letterer stage.",
+        "saveAsSeriesDefault": "Save \"{mode}\" as the series default split",
+        "planSavedHint": "The plan is saved with the chapter: with auto-assign of the next stage on, later stages go to the people and due dates chosen here."
       }
     },
     "pagination": "Page {current} of {total} (Total {count} chapters)",

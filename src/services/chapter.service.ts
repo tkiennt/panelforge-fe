@@ -99,6 +99,9 @@ export interface StartChapterProductionRequest {
   /** Đường cũ; khi có stageAssignments thì backend bỏ qua. */
   pageAssignments?: ProductionPageAssignmentRequest[];
   stageAssignments?: ProductionStageAssignmentRequest[];
+  /** ASG-10: lưu cùng chương; R1 giao công đoạn sau theo kế hoạch này. */
+  splitMode?: 'ByPage' | 'ByStage' | 'Combined';
+  saveSplitModeAsSeriesDefault?: boolean;
   lettererAssignments?: ProductionPageAssignmentRequest[] | null;
   firstStageOnly?: boolean;
   /** Q26: id bản kịch bản Producer đang xem. Backend trả 409 SCRIPT_VERSION_OUTDATED nếu Writer đã nộp bản mới. */

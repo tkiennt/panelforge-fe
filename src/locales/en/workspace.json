@@ -1225,7 +1225,9 @@
     "timelineAlertProducer": "Alert Producer",
     "activityFilterHint": "Click a counter to filter",
     "activityShowAll": "All ({count})",
-    "activityFilterEmpty": "No activity in this filter"
+    "activityFilterEmpty": "No activity in this filter",
+    "modeKeepStageHolder": "Keep the stage holder",
+    "modeKeepStageHolderDesc": "Whoever already holds that stage in the chapter takes the remaining pages. Fits the by-stage split."
   },
   "portal": {
     "title": "Choose a series to work on",

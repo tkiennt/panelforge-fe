@@ -1118,7 +1118,9 @@
         "pageColumn": "Trang",
         "noOne": "Chưa giao",
         "personSummary": "{name}: {pages} trang, {cells} ô mới, đang có {open} việc mở",
-        "noStages": "Pipeline của Series chưa có công đoạn Artist hoặc Letterer đang bật."
+        "noStages": "Pipeline của Series chưa có công đoạn Artist hoặc Letterer đang bật.",
+        "saveAsSeriesDefault": "Lưu \"{mode}\" làm cách chia mặc định của Series",
+        "planSavedHint": "Kế hoạch được lưu cùng chương: khi bật tự giao công đoạn kế tiếp, các công đoạn sau giao đúng người và hạn đã chọn ở đây."
       }
     },
     "pagination": "Trang {current} / {total} (Tổng {count} chương)",

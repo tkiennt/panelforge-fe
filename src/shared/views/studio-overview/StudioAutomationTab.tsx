@@ -164,7 +164,9 @@ export const StudioAutomationTab: React.FC<StudioAutomationTabProps> = ({
   const applySettings = useCallback((dto: AutomationSettingsDto) => {
     const normalizedAutoNext = Boolean(dto.autoNextStage);
     const normalizedMode: AutoAssignMode =
-      dto.assignMode === 'BalanceOnly' ? 'BalanceOnly' : 'KeepPageOwner';
+      dto.assignMode === 'BalanceOnly' || dto.assignMode === 'KeepStageHolder'
+        ? dto.assignMode
+        : 'KeepPageOwner';
     const normalizedAutoReview = Boolean(dto.autoRouteReview);
     const normalizedLead = dto.leadHours ?? 24;
     const normalizedEscalation =
@@ -352,10 +354,7 @@ export const StudioAutomationTab: React.FC<StudioAutomationTabProps> = ({
     );
   };
 
-  const savedModeLabel =
-    savedSettings.assignMode === 'BalanceOnly'
-      ? t('workspace.automationTab.modeBalanceOnly')
-      : t('workspace.automationTab.modeKeepPageOwner');
+  const savedModeLabel = t(`workspace.automationTab.mode${savedSettings.assignMode}`);
 
   const ruleStatuses = [
     {
@@ -837,13 +836,18 @@ export const StudioAutomationTab: React.FC<StudioAutomationTabProps> = ({
                             </CountChip>
                           )}
                         </div>
-                        <div className='grid grid-cols-1 sm:grid-cols-2 gap-3'>
+                        <div className='grid grid-cols-1 sm:grid-cols-3 gap-3'>
                           {(
                             [
                               [
                                 'KeepPageOwner',
                                 t('workspace.automationTab.modeKeepPageOwner'),
                                 t('workspace.automationTab.modeKeepPageOwnerDesc'),
+                              ],
+                              [
+                                'KeepStageHolder',
+                                t('workspace.automationTab.modeKeepStageHolder'),
+                                t('workspace.automationTab.modeKeepStageHolderDesc'),
                               ],
                               [
                                 'BalanceOnly',

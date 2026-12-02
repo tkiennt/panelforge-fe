@@ -32,8 +32,11 @@ export const useGate1SplitPlan = (
   pageNumbers: number[],
   members: SeriesMemberDto[],
   releaseDate?: string | null,
+  /** ASG-10: mode mặc định của Series. */
+  seriesDefaultMode?: SplitMode,
 ) => {
   const [mode, setModeState] = useState<SplitMode>('byPage');
+  const [saveAsSeriesDefault, setSaveAsSeriesDefault] = useState(false);
   const [groups, setGroups] = useState<SplitGroup[]>([]);
   const [dueDates, setDueDates] = useState<Record<string, string>>({});
   const [firstStageOnly, setFirstStageOnly] = useState(false);
@@ -82,6 +85,13 @@ export const useGate1SplitPlan = (
     // Đổi dữ liệu nạp thì dựng lại kế hoạch; đổi mode đi qua setMode.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reset]);
+
+  // Chạy sau effect dựng kế hoạch ở trên nên mode mặc định của Series thắng.
+  useEffect(() => {
+    if (!seriesDefaultMode) return;
+    setModeState(seriesDefaultMode);
+    reset(seriesDefaultMode);
+  }, [seriesDefaultMode, reset]);
 
   useEffect(() => {
     setDueDates(suggestDueDates(stages, new Date(), releaseDate));
@@ -147,6 +157,9 @@ export const useGate1SplitPlan = (
       setDueDates((prev) => ({ ...prev, [stageId]: value })),
     firstStageOnly,
     setFirstStageOnly,
+    seriesDefaultMode,
+    saveAsSeriesDefault: saveAsSeriesDefault && mode !== seriesDefaultMode,
+    setSaveAsSeriesDefault,
     togglePerson,
     setRange,
     resplit,
@@ -414,6 +427,19 @@ export const Gate1SplitPlanner: React.FC<Gate1SplitPlannerProps> = ({
         <p className='text-xs text-stone-500 pl-6 leading-relaxed'>
           {t('seriesChaptersModal.startProductionModal.firstStageOnlyHint')}
         </p>
+        {plan.mode !== plan.seriesDefaultMode && (
+          <label className='inline-flex items-center gap-2 cursor-pointer font-semibold text-xs text-stone-900'>
+            <input
+              type='checkbox'
+              checked={plan.saveAsSeriesDefault}
+              onChange={(e) => plan.setSaveAsSeriesDefault(e.target.checked)}
+              data-testid='gate1-save-default-mode'
+              className='rounded border-stone-300 accent-[#F97316]'
+            />
+            {t(k('saveAsSeriesDefault'), { mode: t(k(`mode.${plan.mode}`)) })}
+          </label>
+        )}
+        <p className='text-xs text-stone-500 pl-6 leading-relaxed'>{t(k('planSavedHint'))}</p>
       </div>
 
       {missing.length > 0 && (

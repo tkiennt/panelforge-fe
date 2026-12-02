@@ -100,6 +100,7 @@ vi.mock('@/services/workspace.service', () => ({
 vi.mock('@/services/series.service', () => ({
   seriesService: {
     getSeriesMembers: vi.fn(),
+    getSeriesById: vi.fn().mockResolvedValue({ id: 'series-1', defaultSplitMode: null }),
     getSeriesProgress: vi.fn().mockResolvedValue({
       workload: [{ userId: 'user-artist-1', open: 5, overdue: 0 }],
     }),
@@ -217,6 +218,7 @@ describe('StartProductionModal Component', () => {
           pencilRange('user-artist-1', 1, 3),
           letterRange('user-letterer-1', 1, 3),
         ],
+        splitMode: 'ByPage',
       });
       expect(defaultProps.onSuccess).toHaveBeenCalled();
       expect(defaultProps.onClose).toHaveBeenCalled();
@@ -313,6 +315,7 @@ describe('StartProductionModal Component', () => {
     await waitFor(() =>
       expect(chapterService.startProduction).toHaveBeenCalledWith('chap-1', {
         stageAssignments: [pencilRange('user-artist-1', 1, 3), letterRange('user-artist-1', 1, 2)],
+        splitMode: 'ByPage',
       }),
     );
   });
@@ -330,6 +333,36 @@ describe('StartProductionModal Component', () => {
       'false',
     );
     expect(screen.getByTestId('gate1-range-st-letter-0-to')).toHaveValue(3);
+  });
+
+  it('ASG-10: mở theo cách chia mặc định của Series và cho lưu cách chia khác làm mặc định', async () => {
+    vi.mocked(seriesService.getSeriesById).mockResolvedValueOnce({
+      id: 'series-1',
+      defaultSplitMode: 'ByStage',
+    } as any);
+    vi.mocked(chapterService.startProduction).mockResolvedValueOnce({
+      chapter: { id: 'chap-1', status: 'InProduction' } as any,
+      assignments: [],
+      lots: [],
+    });
+    render(<StartProductionModal {...defaultProps} />);
+
+    await waitFor(() =>
+      expect(screen.getByTestId('gate1-mode-byStage')).toHaveAttribute('aria-pressed', 'true'),
+    );
+    expect(screen.queryByTestId('gate1-save-default-mode')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('gate1-mode-combined'));
+    fireEvent.click(screen.getByTestId('gate1-person-st-pencil-user-artist-1'));
+    fireEvent.click(screen.getByTestId('gate1-save-default-mode'));
+    fireEvent.click(screen.getByTestId('gate1-submit-btn'));
+
+    await waitFor(() =>
+      expect(chapterService.startProduction).toHaveBeenCalledWith(
+        'chap-1',
+        expect.objectContaining({ splitMode: 'Combined', saveSplitModeAsSeriesDefault: true }),
+      ),
+    );
   });
 
   it('displays inline 409 conflict error and blockers if submission fails on server', async () => {
@@ -458,6 +491,7 @@ describe('StartProductionModal Component', () => {
       // A7: chỉ công đoạn đầu, Letter để R1 tự giao
       expect(chapterService.startProduction).toHaveBeenCalledWith('chap-1', {
         stageAssignments: [pencilRange('user-artist-1', 1, 3)],
+        splitMode: 'ByPage',
         firstStageOnly: true,
       });
     });
@@ -498,6 +532,7 @@ describe('StartProductionModal Component', () => {
     expect(chapterService.startProduction).toHaveBeenCalledTimes(1);
     expect(chapterService.startProduction).toHaveBeenCalledWith('chap-1', {
       stageAssignments: [pencilRange('user-artist-1', 1, 3), letterRange('user-letterer-1', 1, 3)],
+      splitMode: 'ByPage',
       expectedSubmittedVersionId: 'ver-1',
     });
     expect(defaultProps.onSuccess).not.toHaveBeenCalled();

@@ -22,7 +22,12 @@ import { panelService } from '@/services/panel.service';
 import { SeriesMemberDto, seriesService } from '@/services/series.service';
 import { pipelineService, PipelineStageDto } from '@/services/pipeline.service';
 import { seriesAssignableMembers } from '@/shared/lib/taskGridSelection';
-import { gate1Stages } from '@/shared/lib/gate1SplitPlan';
+import {
+  fromApiSplitMode,
+  gate1Stages,
+  SplitMode,
+  toApiSplitMode,
+} from '@/shared/lib/gate1SplitPlan';
 import { Gate1SplitPlanner, Gate1Workload, useGate1SplitPlan } from './Gate1SplitPlanner';
 import { ScriptVersionDiff } from '@/shared/features/script-versions/ScriptVersionDiff';
 
@@ -69,7 +74,8 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
   const [workload, setWorkload] = useState<Map<string, Gate1Workload>>(new Map());
   const pageNumbers = useMemo(() => pages.map((p) => p.pageNumber), [pages]);
   // ASG-09: chia việc theo mode Theo trang / Theo công đoạn / Kết hợp
-  const plan = useGate1SplitPlan(stages, pageNumbers, members, releaseDate);
+  const [seriesDefaultMode, setSeriesDefaultMode] = useState<SplitMode | undefined>();
+  const plan = useGate1SplitPlan(stages, pageNumbers, members, releaseDate, seriesDefaultMode);
 
   // Inline submit error (409)
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -177,9 +183,23 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
             .then(() => seriesService.getSeriesProgress(seriesId))
             .catch(() => null)
         : Promise.resolve(null),
+      seriesId
+        ? Promise.resolve()
+            .then(() => seriesService.getSeriesById(seriesId))
+            .catch(() => null)
+        : Promise.resolve(null),
     ])
       .then(
-        ([castData, commentsData, membersData, pagesData, stagesData, chapterData, progress]) => {
+        ([
+          castData,
+          commentsData,
+          membersData,
+          pagesData,
+          stagesData,
+          chapterData,
+          progress,
+          seriesData,
+        ]) => {
           if (!isMounted) return;
 
           setCast(castData);
@@ -194,6 +214,7 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
           setPages(loadedPages);
           setStages(gate1Stages(Array.isArray(stagesData) ? stagesData : []));
           setReleaseDate(chapterData?.targetReleaseDate ?? null);
+          setSeriesDefaultMode(fromApiSplitMode(seriesData?.defaultSplitMode));
           setWorkload(
             new Map(
               (progress?.workload ?? []).map((w) => [
@@ -267,6 +288,8 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
     try {
       const body: StartChapterProductionRequest = {
         stageAssignments: plan.assignments,
+        splitMode: toApiSplitMode(plan.mode),
+        ...(plan.saveAsSeriesDefault ? { saveSplitModeAsSeriesDefault: true } : {}),
         ...(plan.firstStageOnly ? { firstStageOnly: true } : {}),
         ...(expectedSubmittedVersionId ? { expectedSubmittedVersionId } : {}),
       };

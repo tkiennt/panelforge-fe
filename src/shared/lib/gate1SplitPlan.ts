@@ -9,6 +9,19 @@ import type { ProductionStageAssignmentRequest } from '@/services/chapter.servic
  * Công đoạn Letter luôn là nhóm riêng, mặc định giao Letterer của Series (A6).
  */
 export type SplitMode = 'byPage' | 'byStage' | 'combined';
+export type ApiSplitMode = 'ByPage' | 'ByStage' | 'Combined';
+
+export const toApiSplitMode = (mode: SplitMode): ApiSplitMode =>
+  (mode.charAt(0).toUpperCase() + mode.slice(1)) as ApiSplitMode;
+
+export const fromApiSplitMode = (mode?: string | null): SplitMode | undefined =>
+  mode === 'ByPage'
+    ? 'byPage'
+    : mode === 'ByStage'
+      ? 'byStage'
+      : mode === 'Combined'
+        ? 'combined'
+        : undefined;
 
 export interface PlanRange {
   assigneeId: string;
