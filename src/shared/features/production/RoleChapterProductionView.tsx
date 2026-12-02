@@ -17,7 +17,7 @@ import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { StageTaskDto, TaskGridDto } from '@/types';
 import { PageHeader } from '@/shared/ui/Surface';
-import { SegTabs, type SegTabItem } from '@/shared/ui/dashboard/SegTabs';
+import { SegTabPanel, SegTabs, type SegTabItem } from '@/shared/ui/dashboard/SegTabs';
 import { PhasePill } from '@/shared/ui/dashboard/PhasePill';
 import { formatDate } from '@/shared/ui/dashboard/format';
 import { toneTokens } from '@/shared/ui/dashboard/statusTokens';
@@ -34,7 +34,10 @@ import {
 import { ChapterCardList } from '@/shared/features/production/ChapterCardList';
 import { ChapterHistoryDrawer } from '@/shared/features/production/ChapterHistoryDrawer';
 import { PipelineTab } from '@/shared/features/production/PipelineTab';
-import { isChapterLocked, resolveChapterPhase } from '@/shared/features/production/chapterPhaseUtils';
+import {
+  isChapterLocked,
+  resolveChapterPhase,
+} from '@/shared/features/production/chapterPhaseUtils';
 import { resolveApprovalGateStages } from '@/shared/features/production/pipelineStages';
 import type { ChapterProductionPhase } from '@/shared/lib/productionPhase';
 import { getArtistStageKind } from '@/roles/artist/utils/artistStage';
@@ -775,6 +778,7 @@ export const RoleChapterProductionView: React.FC<{ role: ProductionRole }> = ({ 
           </div>
           <div className='flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 pb-3'>
             <SegTabs
+              sliding
               items={tabItems}
               value={activeTab}
               onChange={(id) => setParams({ tab: id })}
@@ -820,7 +824,11 @@ export const RoleChapterProductionView: React.FC<{ role: ProductionRole }> = ({ 
             </details>
           )}
 
-          <div className='space-y-3 pt-1'>
+          <SegTabPanel
+            value={activeTab}
+            order={tabItems.map((item) => item.id)}
+            className='space-y-3 pt-1'
+          >
             {activeTab === 'work' && renderWork(selectedChapter)}
             {activeTab === 'script' && (
               <LettererScriptTab
@@ -855,7 +863,7 @@ export const RoleChapterProductionView: React.FC<{ role: ProductionRole }> = ({ 
                 }}
               />
             )}
-          </div>
+          </SegTabPanel>
         </section>
       )}
 

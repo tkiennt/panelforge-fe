@@ -9,7 +9,7 @@ import { EmptyState } from '@/shared/ui/EmptyState';
 import { Panel } from '@/shared/ui/dashboard/Panel';
 import { PhasePill } from '@/shared/ui/dashboard/PhasePill';
 import { Skeleton } from '@/shared/ui/Skeleton';
-import { SegTabs, type SegTabItem } from '@/shared/ui/dashboard/SegTabs';
+import { SegTabPanel, SegTabs, type SegTabItem } from '@/shared/ui/dashboard/SegTabs';
 import { formatDate } from '@/shared/ui/dashboard/format';
 import { chapterService, type ChapterDto } from '@/services/chapter.service';
 import { seriesService, type SeriesDetailDto } from '@/services/series.service';
@@ -526,6 +526,7 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
                 </button>
 
                 <SegTabs
+                  sliding
                   items={tabItems}
                   value={activeTab}
                   onChange={handleTabChange}
@@ -540,8 +541,12 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
               productionStagesText={productionStagesText}
             />
 
-            {/* Tab content */}
-            <div className='mt-3.5'>
+            {/* Tab content glides in from the side of the switch (Lucian #416) */}
+            <SegTabPanel
+              value={activeTab}
+              order={tabItems.map((item) => item.id)}
+              className='mt-3.5'
+            >
               {activeTab === 'pre' && (
                 <PreProductionTab
                   chapterInfo={selectedChapter}
@@ -626,7 +631,7 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
                   onShowToast={onShowToast}
                 />
               )}
-            </div>
+            </SegTabPanel>
           </Panel>
         )}
       </div>

@@ -10,6 +10,7 @@ import {
   KpiCard,
   Panel,
   PhaseBar,
+  SegTabPanel,
   SegTabs,
 } from './index';
 
@@ -202,5 +203,45 @@ describe('needs-you all done (#093)', () => {
     expect(container.querySelector('[data-tone="attention"]')).not.toBeNull();
     rerender(renderPanel([]));
     expect(container.querySelector('.u093[data-play="true"]')).not.toBeNull();
+  });
+});
+
+describe('SegTabs switching (#047, #416)', () => {
+  const items = [
+    { id: 'pre', label: 'Tiền sản xuất' },
+    { id: 'script', label: 'Kịch bản' },
+    { id: 'read', label: 'Đọc chương' },
+  ];
+
+  it('reserves the bold width of every label so tabs do not shift', () => {
+    render(<SegTabs items={items} value='pre' onChange={vi.fn()} aria-label='Tab' />);
+    const label = screen.getByRole('tab', { name: 'Kịch bản' }).querySelector('[data-label]');
+    expect(label?.getAttribute('data-label')).toBe('Kịch bản');
+  });
+
+  it('glides the panel in from the side the selection moved to', () => {
+    const order = items.map((i) => i.id);
+    const { rerender, container } = render(
+      <SegTabPanel value='script' order={order}>
+        <p>Kịch bản</p>
+      </SegTabPanel>,
+    );
+    const panel = () => container.querySelector<HTMLElement>('.u416p')!;
+    expect(panel().getAttribute('data-moved')).toBe('false');
+
+    rerender(
+      <SegTabPanel value='read' order={order}>
+        <p>Đọc</p>
+      </SegTabPanel>,
+    );
+    expect(panel().getAttribute('data-moved')).toBe('true');
+    expect(panel().style.getPropertyValue('--d')).toBe('1');
+
+    rerender(
+      <SegTabPanel value='pre' order={order}>
+        <p>Tiền</p>
+      </SegTabPanel>,
+    );
+    expect(panel().style.getPropertyValue('--d')).toBe('-1');
   });
 });

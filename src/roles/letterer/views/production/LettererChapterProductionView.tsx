@@ -10,7 +10,7 @@ import { authService } from '@/services/auth.service';
 import { buildSeriesPath, buildWorkspacePath } from '@/app/routePaths';
 import { useTranslation } from '@/lib/i18n';
 import { PageHeader } from '@/shared/ui/Surface';
-import { SegTabs, type SegTabItem } from '@/shared/ui/dashboard/SegTabs';
+import { SegTabPanel, SegTabs, type SegTabItem } from '@/shared/ui/dashboard/SegTabs';
 import { PhasePill } from '@/shared/ui/dashboard/PhasePill';
 import { formatDate } from '@/shared/ui/dashboard/format';
 import { EmptyState } from '@/shared/ui/EmptyState';
@@ -489,6 +489,7 @@ export const LettererChapterProductionView: React.FC = () => {
           </div>
           <div className='border-b border-stone-200 pb-3'>
             <SegTabs
+              sliding
               className='flex-wrap overflow-x-visible'
               items={tabItems}
               value={activeTab}
@@ -536,7 +537,11 @@ export const LettererChapterProductionView: React.FC = () => {
               />
             ))}
 
-          <div className='space-y-3 pt-1'>
+          <SegTabPanel
+            value={activeTab}
+            order={tabItems.map((item) => item.id)}
+            className='space-y-3 pt-1'
+          >
             {activeTab === 'letter' &&
               renderSourceError(
                 lotsQuery.isError,
@@ -622,7 +627,7 @@ export const LettererChapterProductionView: React.FC = () => {
                 }}
               />
             )}
-          </div>
+          </SegTabPanel>
         </section>
       )}
 

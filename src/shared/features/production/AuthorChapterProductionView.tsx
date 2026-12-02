@@ -306,6 +306,7 @@ export function AuthorChapterProductionView({ role }: { role: AuthorRole }) {
                   {t('production.historyButton')}
                 </Button>
                 <SegTabs
+                  sliding
                   items={[
                     { id: 'work', label: workLabel },
                     { id: 'pipe', label: t('production.pipelineTabTitle') },

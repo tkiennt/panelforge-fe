@@ -12,7 +12,7 @@ import { previewLinkService } from '@/services/previewLink.service';
 import { PreviewLinksModal } from '@/shared/modals/PreviewLinksModal';
 import { useToast } from '@/shared/context/ToastContext';
 import { useEditorQueue } from '@/roles/editor/hooks';
-import { SegTabs, type SegTabItem } from '@/shared/ui/dashboard/SegTabs';
+import { SegTabPanel, SegTabs, type SegTabItem } from '@/shared/ui/dashboard/SegTabs';
 import { PhasePill } from '@/shared/ui/dashboard/PhasePill';
 import { formatDate } from '@/shared/ui/dashboard/format';
 import { EmptyState } from '@/shared/ui/EmptyState';
@@ -696,6 +696,7 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
               </Button>
 
               <SegTabs
+                sliding
                 items={tabItems}
                 value={activeTab}
                 onChange={handleTabChange}
@@ -763,7 +764,7 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
           </div>
 
           {/* 4. Nội dung tab */}
-          <div className='pt-2'>
+          <SegTabPanel value={activeTab} order={tabItems.map((item) => item.id)} className='pt-2'>
             {activeTab === 'script' && (
               <ScriptTab
                 chapter={selectedChapter}
@@ -869,7 +870,7 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
                 />
               </div>
             )}
-          </div>
+          </SegTabPanel>
         </div>
       )}
 

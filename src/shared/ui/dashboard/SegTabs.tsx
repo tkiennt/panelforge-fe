@@ -1,6 +1,7 @@
 import React, { forwardRef, useId, useLayoutEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { CountChip } from '@/shared/ui/CountChip';
+import '@/styles/modules/lucian/lucian-416-tab-panel.css';
 
 export interface SegTabItem {
   id: string;
@@ -111,7 +112,18 @@ export const SegTabs = forwardRef<HTMLDivElement, SegTabsProps>(function SegTabs
             )}
           >
             {item.icon && <span className='[&_svg]:size-3.5'>{item.icon}</span>}
-            <span>{item.label}</span>
+            <span
+              // The selected tab turns semibold; reserving that width keeps the other tabs from
+              // shifting sideways on every switch.
+              data-label={typeof item.label === 'string' ? item.label : undefined}
+              className={
+                typeof item.label === 'string'
+                  ? 'inline-flex flex-col after:invisible after:h-0 after:overflow-hidden after:select-none after:font-semibold after:content-[attr(data-label)]'
+                  : undefined
+              }
+            >
+              {item.label}
+            </span>
             {item.count !== undefined && item.count !== null && <CountChip>{item.count}</CountChip>}
           </button>
         );
@@ -119,3 +131,43 @@ export const SegTabs = forwardRef<HTMLDivElement, SegTabsProps>(function SegTabs
     </div>
   );
 });
+
+export interface SegTabPanelProps extends React.HTMLAttributes<HTMLDivElement> {
+  /** The selected tab id; the panel replays its entrance when it changes. */
+  value: string;
+  /** Tab ids in bar order, used to glide in from the side the selection moved to. */
+  order: readonly string[];
+}
+
+/**
+ * Lucian #416: content of the selected tab glides in from the direction of the switch.
+ * The first render shows without motion.
+ */
+export function SegTabPanel({
+  value,
+  order,
+  style,
+  className,
+  children,
+  ...props
+}: SegTabPanelProps) {
+  const [shown, setShown] = useState(value);
+  const [dir, setDir] = useState(1);
+  const [moved, setMoved] = useState(false);
+  if (shown !== value) {
+    setDir(order.indexOf(value) >= order.indexOf(shown) ? 1 : -1);
+    setShown(value);
+    setMoved(true);
+  }
+  return (
+    <div
+      key={value}
+      data-moved={moved}
+      style={{ ...style, '--d': dir } as React.CSSProperties}
+      {...props}
+      className={cn('u416p', className)}
+    >
+      {children}
+    </div>
+  );
+}
