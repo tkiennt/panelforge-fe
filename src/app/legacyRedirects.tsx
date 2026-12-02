@@ -1,8 +1,9 @@
 import React from 'react';
 import { Navigate, Outlet, useParams, useSearchParams } from 'react-router-dom';
-import { isAdminRole } from './workspaceRoleGuard';
+import { RouteFallback } from '@/shared/components/RouteFallback';
 import {
   hasLegacyBibleParams,
+  isSystemAdmin,
   toCanonicalBible,
   useEffectiveRole,
   type RedirectResolver,
@@ -19,6 +20,8 @@ export const LegacyRedirect: React.FC<RouteRoleProps & { resolve: RedirectResolv
   const role = useEffectiveRole(roleProps);
   const params = useParams<{ workspaceId: string; seriesId: string; chapterId: string }>();
   const [search] = useSearchParams();
+  // `replace` khiến lựa chọn sai thành vĩnh viễn: chờ vai của studio/series hiện tại được xác nhận.
+  if (roleProps.roleResolved === false) return <RouteFallback />;
   const target = resolve({
     role,
     workspaceId: params.workspaceId ?? '',
@@ -30,9 +33,8 @@ export const LegacyRedirect: React.FC<RouteRoleProps & { resolve: RedirectResolv
 };
 
 /** Admin chỉ dùng cổng `/admin` (quyết định 02/12): mọi đường dẫn studio/series về `/admin` trong 1 bước. */
-export const StudioAdminGate: React.FC<RouteRoleProps> = (roleProps) => {
-  const role = useEffectiveRole(roleProps);
-  if (isAdminRole(role)) return <Navigate to='/admin' replace />;
+export const StudioAdminGate: React.FC<RouteRoleProps> = ({ currentRole }) => {
+  if (isSystemAdmin(currentRole)) return <Navigate to='/admin' replace />;
   return <Outlet />;
 };
 /** Producer/Editor mở Bible bằng tham số cũ (`entityId`, `search`, `tab`) → `entry` chuẩn. */
@@ -52,5 +54,6 @@ export const ByRole: React.FC<
   RouteRoleProps & { cases: Partial<Record<string, React.ReactNode>>; fallback: React.ReactNode }
 > = ({ cases, fallback, ...roleProps }) => {
   const role = useEffectiveRole(roleProps);
+  if (roleProps.roleResolved === false) return <RouteFallback />;
   return <>{role in cases ? cases[role] : fallback}</>;
 };

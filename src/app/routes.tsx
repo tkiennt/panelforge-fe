@@ -22,6 +22,9 @@ import {
   fromExport,
   fromProductionWorkspace,
   fromScrollReview,
+  fromSeriesReview,
+  isSystemAdmin,
+  needsStudioHomeRedirect,
   toProductionTab,
   toSeriesBoard,
   toSeriesSubPath,
@@ -54,40 +57,19 @@ const LegacyPreviewRedirect: React.FC = () => {
 const SeriesIndexRedirect: React.FC<RouteRoleProps> = (roleProps) => {
   const { workspaceId, seriesId } = useParams<{ workspaceId: string; seriesId: string }>();
   const role = useEffectiveRole(roleProps);
+  if (roleProps.roleResolved === false) return <RouteFallback />;
   return <Navigate to={getRoleDefaultPath(role, workspaceId, seriesId)} replace />;
 };
 
-/** Studio cũ dùng `?tab=` cho các màn nay đã có trang riêng trên thanh trái. */
-const LEGACY_STUDIO_TAB_TARGETS: Record<string, Record<string, string>> = {
-  PRODUCER: {
-    members: 'members',
-    schedule: 'schedule?view=release',
-    audit: 'settings?section=audit',
-    automation: 'settings?section=automation',
-  },
-  EDITOR: { schedule: 'schedule?view=release' },
-};
-
-/** `S`: Tổng quan studio của mọi vai; Letterer giữ trang `overview` riêng. */
+/** `S`: Tổng quan studio của mọi vai; `?tab=` cũ và Letterer được chuyển 1 bước sang trang riêng. */
 const StudioHome: React.FC<
   RouteRoleProps & { currentUserId?: string; currentUserName?: string }
 > = ({ currentUserId, currentUserName, ...roleProps }) => {
   const role = useEffectiveRole(roleProps);
-  const { workspaceId = '' } = useParams<{ workspaceId: string }>();
   const [searchParams] = useSearchParams();
-  const legacyTab = searchParams.get('tab');
-  if (role === 'LETTERER') return <Navigate to='overview' replace />;
-  if (legacyTab && workspaceId) {
-    const target = LEGACY_STUDIO_TAB_TARGETS[role]?.[legacyTab];
-    if (target) return <Navigate to={buildWorkspacePath(workspaceId, target)} replace />;
-    if (role === 'EDITOR') {
-      const rest = new URLSearchParams(searchParams);
-      rest.delete('tab');
-      const qStr = rest.toString();
-      return (
-        <Navigate to={`${buildWorkspacePath(workspaceId)}${qStr ? `?${qStr}` : ''}`} replace />
-      );
-    }
+  if (roleProps.roleResolved === false) return <RouteFallback />;
+  if (needsStudioHomeRedirect(role, searchParams)) {
+    return <LegacyRedirect {...roleProps} resolve={toStudioHome} />;
   }
   if (role === 'EDITOR') {
     return (
@@ -492,6 +474,8 @@ export interface AppRoutesProps {
   currentRole: SystemRole;
   currentWorkspaceRole: WorkspaceRole | null;
   activeProjectRoles: string[];
+  /** Vai studio/series của URL hiện tại đã được Backend xác nhận (mặc định `true`). */
+  roleResolved?: boolean;
   activeWorkspace: WorkspaceDto | null;
   activeProject: MangaProject | null;
   setActiveProject: (p: MangaProject) => void;
@@ -543,6 +527,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
   currentRole,
   currentWorkspaceRole,
   activeProjectRoles,
+  roleResolved = true,
   activeWorkspace,
   activeProject,
   setActiveProject,
@@ -569,7 +554,12 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
   const navigate = useNavigate();
   const location = useLocation();
 
-  const rp: RouteRoleProps = { currentWorkspaceRole, activeProjectRoles, currentRole };
+  const rp: RouteRoleProps = {
+    currentWorkspaceRole,
+    activeProjectRoles,
+    currentRole,
+    roleResolved,
+  };
   const effectiveRole = resolveCurrentWorkspaceRole(
     currentWorkspaceRole,
     activeProjectRoles,
@@ -764,7 +754,9 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
           <Route
             path='workspaces'
             element={
-              currentRole === 'PUBLISHER' ? (
+              isSystemAdmin(currentRole) ? (
+                <Navigate to='/admin' replace />
+              ) : currentRole === 'PUBLISHER' ? (
                 <Navigate to='/publisher/series' replace />
               ) : (
                 <div className='h-screen w-full overflow-y-auto custom-scrollbar bg-[#FAF8F4]'>
@@ -1256,7 +1248,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                   />
                   <Route
                     path='review'
-                    element={<LegacyRedirect {...rp} resolve={toSeriesSubPath('production')} />}
+                    element={<LegacyRedirect {...rp} resolve={fromSeriesReview} />}
                   />
                 </Route>
               </Route>

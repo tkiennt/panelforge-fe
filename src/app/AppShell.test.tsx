@@ -468,7 +468,7 @@ describe('AppShell Component', () => {
       avatarInitials: 'PN',
     };
 
-    renderInRouter(producerUser, '/workspaces/ws-1/series/ser-1/workspace?chapterId=chap-1');
+    renderInRouter(producerUser, '/workspaces/ws-1/series/ser-1/production?chapter=chap-1');
 
     const activeLink = screen.getByRole('link', { name: /^Sản xuất chương$/i });
     expect(activeLink).toBeInTheDocument();
@@ -480,7 +480,7 @@ describe('AppShell Component', () => {
     expect(activeLink.querySelector('.active-dot')).not.toBeInTheDocument();
   });
 
-  it('highlights Quy trình sản xuất on the production page even though its link carries ?chapterId', () => {
+  it('highlights Sản xuất chương on the production page even though its link carries ?chapter', () => {
     const producerUser: CurrentUser = {
       name: 'Phạm Nhà Sản Xuất',
       role: 'USER',
@@ -489,7 +489,7 @@ describe('AppShell Component', () => {
       avatarInitials: 'PN',
     };
 
-    renderInRouter(producerUser, '/workspaces/ws-1/series/ser-1/workspace?chapterId=ch-1');
+    renderInRouter(producerUser, '/workspaces/ws-1/series/ser-1/production?chapter=ch-1&tab=grid');
 
     const current = screen
       .getAllByRole('link')

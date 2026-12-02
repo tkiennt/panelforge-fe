@@ -1,9 +1,9 @@
 import type { SystemRole, WorkspaceRole } from '@/types';
+import { getRoleFromToken } from '@/types/auth';
 import { getRoleDefaultPath } from '@/roles/roles';
-import { resolveCurrentWorkspaceRole } from './workspaceRoleGuard';
+import { isAdminRole, resolveCurrentWorkspaceRole } from './workspaceRoleGuard';
 import {
   buildArtistTaskGridUrl,
-  buildBibleUrl,
   buildChapterProductionUrl,
   buildEditorReviewQueueUrl,
   buildRoleChapterReaderUrl,
@@ -20,7 +20,16 @@ export interface RouteRoleProps {
   currentWorkspaceRole?: WorkspaceRole | null;
   activeProjectRoles?: string[];
   currentRole?: SystemRole | string;
+  /**
+   * Vai studio/series của URL hiện tại đã được Backend xác nhận. `false` thì route chọn màn theo vai
+   * phải chờ; bỏ trống (test, màn không cần vai) coi như đã xác nhận.
+   */
+  roleResolved?: boolean;
 }
+
+/** Admin theo vai hệ thống (token), không theo vai studio có thể bị gán nhầm. */
+export const isSystemAdmin = (currentRole?: SystemRole | string): boolean =>
+  isAdminRole(currentRole) || getRoleFromToken() === 'ADMINISTRATOR';
 
 export interface RedirectContext {
   role: string;
@@ -58,26 +67,67 @@ const production = (ctx: RedirectContext, tab?: ProductionTab) =>
     page: ctx.search.get('page'),
     pageId: ctx.search.get('pageId'),
     lang: ctx.search.get('lang'),
-    stage: ctx.search.get('stage'),
+    stage: ctx.search.get('stage') ?? ctx.search.get('stageId'),
   });
 
-/** `S/overview`, `S/series` → `S` (giữ tham số). */
-export const toStudioHome: RedirectResolver = (ctx) =>
-  withSearch(buildWorkspacePath(ctx.workspaceId), ctx.search);
+const isProductionRole = (role: string) =>
+  isProducer(role) || isEditor(role) || role === 'LETTERER';
 
-/** Producer không có màn Cần duyệt: mở Bảng việc studio (giữ series). */
+/** Studio cũ dùng `?tab=` cho các màn nay đã có trang riêng trên thanh trái. */
+const LEGACY_STUDIO_TAB_TARGETS: Record<string, Record<string, string>> = {
+  PRODUCER: {
+    members: 'members',
+    schedule: 'schedule?view=release',
+    audit: 'settings?section=audit',
+    automation: 'settings?section=automation',
+  },
+  EDITOR: { schedule: 'schedule?view=release' },
+};
+
+/**
+ * Trang chủ studio theo vai, 1 bước: `?tab=` cũ đi thẳng tới trang riêng của nó; Editor không có tab
+ * nên bỏ `tab`; Letterer có trang `overview` riêng.
+ */
+export const toStudioHome: RedirectResolver = (ctx) => {
+  if (ctx.role === 'LETTERER') return buildWorkspacePath(ctx.workspaceId, 'overview');
+  const tab = ctx.search.get('tab');
+  if (tab) {
+    const target = LEGACY_STUDIO_TAB_TARGETS[ctx.role]?.[tab];
+    if (target) return buildWorkspacePath(ctx.workspaceId, target);
+    if (isEditor(ctx.role)) {
+      const rest = new URLSearchParams(ctx.search);
+      rest.delete('tab');
+      return withSearch(buildWorkspacePath(ctx.workspaceId), rest);
+    }
+  }
+  return withSearch(buildWorkspacePath(ctx.workspaceId), ctx.search);
+};
+
+/** `S?tab=` cũ cần đổi đường dẫn (trang chủ studio dùng để quyết định có chuyển hay không). */
+export const needsStudioHomeRedirect = (role: string, search: URLSearchParams): boolean => {
+  if (role === 'LETTERER') return true;
+  const tab = search.get('tab');
+  if (!tab) return false;
+  return Boolean(LEGACY_STUDIO_TAB_TARGETS[role]?.[tab]) || isEditor(role);
+};
+
+/** Producer không có màn Cần duyệt: mở Bảng việc studio, giữ mọi bộ lọc (series, chapter, stage…). */
 export const toStudioBoard: RedirectResolver = (ctx) =>
-  buildStudioBoardUrl(ctx.workspaceId, { seriesId: ctx.search.get('series') ?? undefined });
+  withSearch(buildStudioBoardUrl(ctx.workspaceId), ctx.search);
 
-/** `chapters?chapterId=` và `production` của vai không có màn Sản xuất chương. */
+/**
+ * `chapters?chapterId=`, `review` và `production` của vai không có màn Sản xuất chương: Artist về lưới
+ * việc, Writer về soạn kịch bản, vai khác (Publisher…) về trang chủ series của vai.
+ */
 export const fromChapterManagement: RedirectResolver = (ctx) => {
+  if (isProductionRole(ctx.role)) return production(ctx);
   if (ctx.role === 'ARTIST') {
     return buildArtistTaskGridUrl(ctx.workspaceId, ctx.seriesId, ctx.chapterId);
   }
   if (ctx.role === 'WRITER') {
     return buildScriptEditorUrl(ctx.workspaceId, ctx.seriesId, { chapterId: ctx.chapterId });
   }
-  return production(ctx);
+  return seriesHome(ctx);
 };
 
 /** `workspace?tab=progress|chapters|crew` (Producer/Editor). */
@@ -89,10 +139,12 @@ export const fromProductionWorkspace: RedirectResolver = (ctx) =>
 /** `read`, `chapters/:cid/reader`, `producer|editor/chapters/:cid/reader`. */
 export const fromChapterReader: RedirectResolver = (ctx) => {
   if (isProducer(ctx.role) || isEditor(ctx.role)) return production(ctx, 'read');
-  if (ctx.role === 'WRITER' && ctx.chapterId) {
-    return buildRoleChapterReaderUrl('writer', ctx.workspaceId, ctx.seriesId, ctx.chapterId);
+  if (ctx.role === 'WRITER') {
+    return ctx.chapterId
+      ? buildRoleChapterReaderUrl('writer', ctx.workspaceId, ctx.seriesId, ctx.chapterId)
+      : buildSeriesReaderUrl(ctx.workspaceId, ctx.seriesId);
   }
-  return buildSeriesReaderUrl(ctx.workspaceId, ctx.seriesId, { chapterId: ctx.chapterId });
+  return seriesHome(ctx);
 };
 
 /** Màn duyệt cuộn cũ: Producer đọc chương, Editor duyệt trang. */
@@ -128,16 +180,29 @@ export const toProductionTab =
   (ctx) =>
     production(ctx, tab);
 
-/** Bible của Producer/Editor đọc `entry`; `entityId` cũ đổi sang `entry`, `search`/`tab` bị bỏ. */
-export const toCanonicalBible: RedirectResolver = (ctx) =>
-  buildBibleUrl(ctx.workspaceId, ctx.seriesId, {
-    entry: ctx.search.get('entry') ?? ctx.search.get('entityId'),
-  });
+/**
+ * Bible của Producer/Editor đọc `cat`, `entry`, `era` (Editor còn nhận `search` làm ô lọc).
+ * `entityId` cũ đổi sang `entry`; `tab` bị bỏ vì màn Bible tự chọn mục đang chờ duyệt.
+ */
+export const toCanonicalBible: RedirectResolver = (ctx) => {
+  const next = new URLSearchParams(ctx.search);
+  const entry = ctx.search.get('entry') ?? ctx.search.get('entityId');
+  next.delete('entityId');
+  next.delete('tab');
+  if (entry) next.set('entry', entry);
+  return withSearch(buildSeriesPath(ctx.workspaceId, ctx.seriesId, 'bible'), next);
+};
 
 export const hasLegacyBibleParams = (search: URLSearchParams): boolean =>
-  search.has('entityId') || search.has('search') || search.has('tab');
+  search.has('entityId') || search.has('tab');
 
 export const toSeriesSubPath =
   (subPath: string): RedirectResolver =>
   (ctx) =>
     withSearch(buildSeriesPath(ctx.workspaceId, ctx.seriesId, subPath), ctx.search);
+
+/** `review` (series) cũ: vai có Sản xuất chương giữ nguyên tham số; vai khác về màn của mình, 1 bước. */
+export const fromSeriesReview: RedirectResolver = (ctx) =>
+  isProductionRole(ctx.role)
+    ? withSearch(buildSeriesPath(ctx.workspaceId, ctx.seriesId, 'production'), ctx.search)
+    : fromChapterManagement(ctx);

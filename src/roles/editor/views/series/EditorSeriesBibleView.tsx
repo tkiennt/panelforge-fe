@@ -104,7 +104,7 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
     [queueQuery.data],
   );
 
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(() => searchParams.get('search') ?? '');
 
   const byCategory = useMemo(() => {
     const map = new Map<CategoryKey, BibleEntryDto[]>();

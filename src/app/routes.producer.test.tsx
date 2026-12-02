@@ -177,6 +177,15 @@ describe('Producer Routes & Redirects (prod-01)', () => {
     expect(el).toHaveTextContent('chapter=c1');
   });
 
+  it('waits for the series role before choosing a legacy redirect target', async () => {
+    const view = renderRoutes('/workspaces/ws-1/series/ser-1/chapters?chapterId=c1', {
+      roleResolved: false,
+    } as any);
+    expect(screen.queryByTestId('chapter-production-view')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('artist-task-grid-view')).not.toBeInTheDocument();
+    view.unmount();
+  });
+
   it('renders StudioScheduleView on schedule route for PRODUCER', async () => {
     renderRoutes('/workspaces/ws-1/schedule');
     expect(await screen.findByTestId('studio-schedule-view')).toBeInTheDocument();

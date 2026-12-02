@@ -75,6 +75,15 @@ function AppContent() {
   // LỖI 1: Không tin currentUserRole lưu trong localStorage khi khởi tạo; luôn nạp lại từ API khi vào /workspaces/:id/...
   const [currentWorkspaceRole, setCurrentWorkspaceRole] = useState<WorkspaceRole | null>(null);
   const verifiedWorkspaceKeyRef = useRef<string | null>(null);
+  // Vai trong studio/series của URL hiện tại đã được kiểm tra với Backend (kể cả khi lỗi);
+  // route chuyển hướng theo vai chờ tín hiệu này để không chọn đích theo vai cũ trong localStorage.
+  const [checkedWorkspaceKey, setCheckedWorkspaceKey] = useState<string | null>(null);
+  const [checkedSeriesId, setCheckedSeriesId] = useState<string | null>(null);
+  const seriesRoleAppliedForRef = useRef<string | null>(null);
+  const markWorkspaceVerified = (key: string | null) => {
+    verifiedWorkspaceKeyRef.current = key;
+    setCheckedWorkspaceKey(key);
+  };
 
   const [activeProjectRoles, setActiveProjectRoles] = useState<string[]>(() => {
     const roleFromToken = getRoleFromToken();
@@ -168,7 +177,7 @@ function AppContent() {
           const res = await authService.externalLogin(idToken);
           if (res?.user?.role) {
             clearCachedWorkspaceState();
-            verifiedWorkspaceKeyRef.current = null;
+            markWorkspaceVerified(null);
             setActiveWorkspace(null);
             setCurrentWorkspaceRole(null);
             const role = normalizeSystemRole(res.user.role);
@@ -205,6 +214,17 @@ function AppContent() {
   };
 
   const location = useLocation();
+  // Spec D10: trong một Series, vai trò hiệu lực là vai trò Series (Studio chỉ có Producer / Thành viên)
+  const seriesIdInPath = location.pathname.match(/\/workspaces\/[^/]+\/series\/([^/]+)/)?.[1];
+  const seriesIdInPathRef = useRef(seriesIdInPath);
+  seriesIdInPathRef.current = seriesIdInPath;
+  const workspaceIdInPath = location.pathname.match(/\/workspaces\/([^/]+)/)?.[1];
+  const isRoleResolved =
+    currentRole === 'ADMINISTRATOR' ||
+    !workspaceIdInPath ||
+    workspaceIdInPath === 'resources' ||
+    (!!checkedWorkspaceKey?.endsWith(`:${workspaceIdInPath}`) &&
+      (!seriesIdInPath || checkedSeriesId === seriesIdInPath));
 
   useEffect(() => {
     if (location.pathname === '/workspaces' || location.pathname === '/') {
@@ -234,9 +254,13 @@ function AppContent() {
 
   const handleSelectWorkspace = async (ws: WorkspaceDto) => {
     const uid = currentUserInfo?.id ?? getStoredCurrentUserId();
+    // Admin chỉ dùng cổng /admin: không nhận vai Producer giả để vào màn studio.
+    if (currentRole === 'ADMINISTRATOR') {
+      navigate('/admin');
+      return;
+    }
     const wsRole =
-      normalizeWorkspaceRole(ws.currentUserRole) ||
-      (ws.isOwner ? 'PRODUCER' : currentRole === 'ADMINISTRATOR' ? 'PRODUCER' : 'ARTIST');
+      normalizeWorkspaceRole(ws.currentUserRole) || (ws.isOwner ? 'PRODUCER' : 'ARTIST');
     const tagged = writeCachedWorkspace({ ...ws, currentUserRole: wsRole }, uid);
     setActiveWorkspace(tagged);
     setCurrentWorkspaceRole(wsRole);
@@ -246,7 +270,7 @@ function AppContent() {
       // ignore
     }
     setActiveProjectRoles([wsRole]);
-    verifiedWorkspaceKeyRef.current = `${uid || 'anon'}:${ws.id}`;
+    markWorkspaceVerified(`${uid || 'anon'}:${ws.id}`);
     setViewScope('project');
 
     let firstSeriesId: string | null = null;
@@ -389,7 +413,7 @@ function AppContent() {
         // LỖI 1: Nếu bản cache activeWorkspace thuộc user khác (hoặc không khớp me.id), xoá bỏ ngay
         const validCachedWs = readCachedWorkspace(me.id);
         if (!validCachedWs) {
-          verifiedWorkspaceKeyRef.current = null;
+          markWorkspaceVerified(null);
           setActiveWorkspace(null);
           setCurrentWorkspaceRole(null);
           setActiveProjectRoles(role === 'ADMINISTRATOR' ? ['ADMINISTRATOR'] : []);
@@ -403,7 +427,7 @@ function AppContent() {
         // 401: phiên không hợp lệ hoặc đã hết hạn
         const status = err?.response?.status;
         if (status === 401 || (!savedUser && !token)) {
-          verifiedWorkspaceKeyRef.current = null;
+          markWorkspaceVerified(null);
           clearCachedWorkspaceState();
           setIsAuthenticated(false);
           setCurrentUserInfo(null);
@@ -483,6 +507,7 @@ function AppContent() {
 
   // Tự nạp thông tin và vai trò trong Workspace từ API mỗi khi vào /workspaces/:id/... hoặc F5 (không tin cache)
   useEffect(() => {
+    if (currentRole === 'ADMINISTRATOR') return;
     const wsMatch = location.pathname.match(/\/workspaces\/([^/]+)/);
     if (!wsMatch || !wsMatch[1]) return;
 
@@ -501,7 +526,11 @@ function AppContent() {
           .catch(() => null),
       )
       .then((ws) => {
-        if (cancelled || !ws) return;
+        if (cancelled) return;
+        if (!ws) {
+          setCheckedWorkspaceKey(verifyKey);
+          return;
+        }
         const derivedRole =
           normalizeWorkspaceRole(ws.currentUserRole) || (ws.isOwner ? 'PRODUCER' : undefined);
         const tagged = writeCachedWorkspace(
@@ -512,7 +541,11 @@ function AppContent() {
           currentUserInfo?.id ?? getStoredCurrentUserId(),
         );
         setActiveWorkspace(tagged);
-        if (derivedRole) {
+        // Trong series, vai series (effect bên dưới) thắng vai studio dù kết quả nào về trước.
+        const seriesRoleApplied =
+          !!seriesIdInPathRef.current &&
+          seriesRoleAppliedForRef.current === seriesIdInPathRef.current;
+        if (derivedRole && !seriesRoleApplied) {
           setCurrentWorkspaceRole(derivedRole);
           setActiveProjectRoles([derivedRole]);
           try {
@@ -521,7 +554,7 @@ function AppContent() {
             /* ignore */
           }
         }
-        verifiedWorkspaceKeyRef.current = verifyKey;
+        markWorkspaceVerified(verifyKey);
       })
       .catch((err) => {
         console.warn('Failed to load workspace for URL sync:', err);
@@ -530,18 +563,20 @@ function AppContent() {
     return () => {
       cancelled = true;
     };
-  }, [location.pathname, currentUserInfo?.id]);
+  }, [location.pathname, currentUserInfo?.id, currentRole]);
 
-  // Spec D10: trong một Series, vai trò hiệu lực là vai trò Series (Studio chỉ có Producer / Thành viên)
-  const seriesIdInPath = location.pathname.match(/\/workspaces\/[^/]+\/series\/([^/]+)/)?.[1];
   useEffect(() => {
     if (!seriesIdInPath || currentRole === 'ADMINISTRATOR') return;
     let cancelled = false;
+    seriesRoleAppliedForRef.current = null;
     seriesService
       .getSeriesById(seriesIdInPath)
       .then((detail) => {
+        if (cancelled) return;
+        setCheckedSeriesId(seriesIdInPath);
         const seriesRole = normalizeWorkspaceRole(detail?.currentUserRole);
-        if (cancelled || !seriesRole) return;
+        if (!seriesRole) return;
+        seriesRoleAppliedForRef.current = seriesIdInPath;
         setCurrentWorkspaceRole(seriesRole);
         setActiveProjectRoles([seriesRole]);
         try {
@@ -550,7 +585,10 @@ function AppContent() {
           /* ignore */
         }
       })
-      .catch((err) => console.warn('Failed to load series role:', err));
+      .catch((err) => {
+        console.warn('Failed to load series role:', err);
+        if (!cancelled) setCheckedSeriesId(seriesIdInPath);
+      });
     return () => {
       cancelled = true;
     };
@@ -598,7 +636,7 @@ function AppContent() {
           localStorage.getItem('token'),
         );
 
-      verifiedWorkspaceKeyRef.current = null;
+      markWorkspaceVerified(null);
       clearCachedWorkspaceState();
       localStorage.removeItem('user');
       localStorage.removeItem('userRole');
@@ -728,7 +766,7 @@ function AppContent() {
     void authService.logout(); // thu hồi refresh token trên BE (đọc token trước khi xoá bên dưới)
     auth.signOut();
     offlineQueueService.clearQueue();
-    verifiedWorkspaceKeyRef.current = null;
+    markWorkspaceVerified(null);
     clearCachedWorkspaceState();
     localStorage.removeItem('token');
     localStorage.removeItem('refreshToken');
@@ -766,7 +804,7 @@ function AppContent() {
           : '/workspaces';
 
   const handleApiLoginSuccess = (authResponse: any, customRedirect?: string) => {
-    verifiedWorkspaceKeyRef.current = null;
+    markWorkspaceVerified(null);
     clearCachedWorkspaceState();
     setActiveWorkspace(null);
     setActiveProject(undefined);
@@ -867,6 +905,7 @@ function AppContent() {
         currentRole={currentRole}
         currentWorkspaceRole={currentWorkspaceRole}
         activeProjectRoles={activeProjectRoles}
+        roleResolved={isRoleResolved}
         activeWorkspace={activeWorkspace}
         activeProject={activeProject}
         setActiveProject={setActiveProject}

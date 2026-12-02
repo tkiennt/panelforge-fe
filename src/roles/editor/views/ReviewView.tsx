@@ -36,6 +36,7 @@ import {
   buildEditorTranslationReviewUrl,
   buildSeriesWorkBoardUrl,
 } from '@/app/routePaths';
+import { getRoleDefaultPath } from '@/roles/roles';
 import { DecisionBar } from './review-shared/DecisionBar';
 import { ReasonForm } from '@/shared/components/ReasonForm';
 import {
@@ -814,7 +815,13 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
       navigate('/workspaces');
       return;
     }
-    const isProducerViewer = normalizeWorkspaceRole(workspaceRole) === 'PRODUCER';
+    const viewerRole = normalizeWorkspaceRole(workspaceRole);
+    const isProducerViewer = viewerRole === 'PRODUCER';
+    // Sản xuất chương và Cần duyệt chỉ mở cho Producer/Editor; vai khác về trang chủ series của mình.
+    if (!isProducerViewer && viewerRole !== 'EDITOR') {
+      navigate(getRoleDefaultPath(viewerRole, effectiveWsId, seriesId));
+      return;
+    }
     if (chapterId) {
       navigate(
         buildChapterProductionUrl(effectiveWsId, seriesId, {

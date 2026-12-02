@@ -1,0 +1,117 @@
+import { describe, expect, it } from 'vitest';
+import {
+  fromChapterManagement,
+  fromChapterReader,
+  fromEditorDesk,
+  fromExport,
+  fromProductionWorkspace,
+  fromScrollReview,
+  fromSeriesReview,
+  needsStudioHomeRedirect,
+  toCanonicalBible,
+  toStudioBoard,
+  toStudioHome,
+  type RedirectContext,
+} from './legacyRedirectTargets';
+
+const S = '/workspaces/ws-1';
+const SS = `${S}/series/ser-1`;
+
+const ctx = (role: string, query = '', chapterId?: string): RedirectContext => ({
+  role,
+  workspaceId: 'ws-1',
+  seriesId: 'ser-1',
+  chapterId,
+  search: new URLSearchParams(query),
+});
+
+describe('legacy studio redirects', () => {
+  it('sends legacy studio tabs straight to their own page in one hop', () => {
+    expect(toStudioHome(ctx('PRODUCER', 'tab=members'))).toBe(`${S}/members`);
+    expect(toStudioHome(ctx('PRODUCER', 'tab=schedule'))).toBe(`${S}/schedule?view=release`);
+    expect(toStudioHome(ctx('EDITOR', 'tab=schedule'))).toBe(`${S}/schedule?view=release`);
+    expect(toStudioHome(ctx('EDITOR', 'tab=automation&x=1'))).toBe(`${S}?x=1`);
+    expect(toStudioHome(ctx('LETTERER'))).toBe(`${S}/overview`);
+    expect(toStudioHome(ctx('ARTIST', 'tab=series'))).toBe(`${S}?tab=series`);
+  });
+
+  it('only redirects the studio home when a legacy tab or Letterer needs it', () => {
+    expect(needsStudioHomeRedirect('PRODUCER', new URLSearchParams())).toBe(false);
+    expect(needsStudioHomeRedirect('PRODUCER', new URLSearchParams('tab=series'))).toBe(false);
+    expect(needsStudioHomeRedirect('PRODUCER', new URLSearchParams('tab=audit'))).toBe(true);
+    expect(needsStudioHomeRedirect('EDITOR', new URLSearchParams('tab=automation'))).toBe(true);
+    expect(needsStudioHomeRedirect('LETTERER', new URLSearchParams())).toBe(true);
+  });
+
+  it('keeps every board filter when Producer opens the review queue', () => {
+    expect(toStudioBoard(ctx('PRODUCER', 'series=ser-1&chapter=c1&stage=st&flags=overdue'))).toBe(
+      `${S}/board?series=ser-1&chapter=c1&stage=st&flags=overdue`,
+    );
+  });
+});
+
+describe('legacy series redirects', () => {
+  it('chapter management: each role lands on a screen its guard allows', () => {
+    expect(fromChapterManagement(ctx('PRODUCER', 'page=3', 'c1'))).toBe(
+      `${SS}/production?chapter=c1&page=3`,
+    );
+    expect(fromChapterManagement(ctx('LETTERER', '', 'c1'))).toBe(`${SS}/production?chapter=c1`);
+    expect(fromChapterManagement(ctx('ARTIST', '', 'c1'))).toBe(`${SS}/workspace?chapterId=c1`);
+    expect(fromChapterManagement(ctx('WRITER', '', 'c1'))).toContain(`${SS}/script/editor`);
+    expect(fromChapterManagement(ctx('PUBLISHER', '', 'c1'))).toBe('/publisher/desk');
+  });
+
+  it('series review goes to production once for production roles, to the own desk otherwise', () => {
+    expect(fromSeriesReview(ctx('EDITOR', 'chapter=c1&tab=review', 'c1'))).toBe(
+      `${SS}/production?chapter=c1&tab=review`,
+    );
+    expect(fromSeriesReview(ctx('ARTIST', 'chapter=c1', 'c1'))).toBe(
+      `${SS}/workspace?chapterId=c1`,
+    );
+  });
+
+  it('production workspace: crew tab to crew, anything else to the task grid tab', () => {
+    expect(fromProductionWorkspace(ctx('PRODUCER', 'tab=crew'))).toBe(`${SS}/crew`);
+    expect(fromProductionWorkspace(ctx('EDITOR', 'chapterId=c1', 'c1'))).toBe(
+      `${SS}/production?chapter=c1&tab=grid`,
+    );
+  });
+
+  it('chapter reader: Producer/Editor read tab, Writer own reader, others series home', () => {
+    expect(fromChapterReader(ctx('EDITOR', 'page=2', 'c1'))).toBe(
+      `${SS}/production?chapter=c1&tab=read&page=2`,
+    );
+    expect(fromChapterReader(ctx('WRITER', '', 'c1'))).toBe(`${SS}/writer/chapters/c1/reader`);
+    expect(fromChapterReader(ctx('ARTIST', '', 'c1'))).toBe(`${SS}/my-work`);
+    expect(fromChapterReader(ctx('LETTERER', '', 'c1'))).toBe(`${SS}/my-work`);
+  });
+
+  it('scroll review keeps page and stage (stageId is accepted)', () => {
+    expect(fromScrollReview(ctx('EDITOR', 'pageId=p7&stageId=st', 'c1'))).toBe(
+      `${SS}/production?chapter=c1&tab=review&pageId=p7&stage=st`,
+    );
+    expect(fromScrollReview(ctx('PRODUCER', 'pageId=p7&stage=st', 'c1'))).toBe(
+      `${SS}/production?chapter=c1&tab=read&pageId=p7&stage=st`,
+    );
+  });
+
+  it('export: Producer post-production, Editor read tab, others series home', () => {
+    expect(fromExport(ctx('PRODUCER', '', 'c1'))).toBe(
+      `${SS}/production?chapter=c1&tab=postproduction`,
+    );
+    expect(fromExport(ctx('EDITOR', '', 'c1'))).toBe(`${SS}/production?chapter=c1&tab=read`);
+    expect(fromExport(ctx('WRITER', '', 'c1'))).toBe(`${SS}/my-work`);
+  });
+
+  it('editor desk: Editor review queue, Producer task board of the chapter', () => {
+    expect(fromEditorDesk(ctx('EDITOR', '', 'c1'))).toBe(`${S}/review-queue?series=ser-1`);
+    expect(fromEditorDesk(ctx('PRODUCER', '', 'c1'))).toBe(`${SS}/work?chapter=c1`);
+  });
+
+  it('bible: entityId becomes entry, tab is dropped, cat/era/search are kept', () => {
+    expect(toCanonicalBible(ctx('PRODUCER', 'tab=characters&entityId=e1&cat=loc&era=2'))).toBe(
+      `${SS}/bible?cat=loc&era=2&entry=e1`,
+    );
+    expect(toCanonicalBible(ctx('EDITOR', 'tab=review&search=Aoi'))).toBe(`${SS}/bible?search=Aoi`);
+  });
+});
