@@ -85,6 +85,8 @@ import { SuggestionCard } from '@/shared/features/ai-agents/SuggestionCard';
 import { useConfirm } from '@/shared/context/ConfirmContext';
 import { useChapterLiveUpdates } from '@/shared/features/production-workspace/useChapterLiveUpdates';
 import { AutoAssignModal } from './AutoAssignModal';
+import { HandoverForm, type HandoverSummary, type HandoverValues } from './HandoverForm';
+import { activityTone, handoverInfo, pickMovableCells } from '@/shared/lib/handover';
 
 const SCRIPT_CHANGED_REASON = 'Kịch bản của trang đã được sửa sau khi mở lại kịch bản.';
 
@@ -257,9 +259,15 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
 
   // Trạng thái Đổi người cho ô chưa nộp (Producer — POST lots với reassign: true)
   const [reassigningTaskId, setReassigningTaskId] = useState<string | null>(null);
-  const [reassignUserId, setReassignUserId] = useState('');
-  const [reassignBrief, setReassignBrief] = useState('');
-  const [reassignDueDate, setReassignDueDate] = useState('');
+  // ASG-11: chuyển cả lô — kết quả chạy thử từng ô trước khi mở form bàn giao
+  const [lotTransfer, setLotTransfer] = useState<{
+    lotId: string;
+    taskIds: string[];
+    startedCount: number;
+    summary: HandoverSummary;
+  } | null>(null);
+  // ASG-11: làm mờ ô không đổi người được ngay để Producer thấy nhanh ô nào chuyển tự do
+  const [onlyNotStarted, setOnlyNotStarted] = useState(false);
 
   // Trạng thái Sửa hạn & brief lô (Producer — PATCH lots/{lotId})
   const [editingLotId, setEditingLotId] = useState<string | null>(null);
@@ -1091,34 +1099,94 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
     }
   };
 
-  const openReassignForm = (task: StageTaskDto, stage: TaskGridStageDto) => {
-    const candidates = activeMembers.filter((m) => canHoldStageRole(stage.allowedRole, m.role));
-    const defaultCandidate =
-      candidates.find((m) => m.userId !== task.assigneeUserId) ?? candidates[0];
-    const currentLot = task.lotId ? grid?.lots.find((l) => l.id === task.lotId) : undefined;
-    setReassigningTaskId(task.id);
-    setReassignUserId(defaultCandidate?.userId ?? '');
-    setReassignBrief(currentLot?.brief ?? '');
-    setReassignDueDate(currentLot?.dueDate ? currentLot.dueDate.slice(0, 10) : '');
+  /** ASG-11: người nhận đủ vai trò của công đoạn, kèm số ô đang mở trong chương để chọn người còn rảnh. */
+  const handoverCandidates = (stage: TaskGridStageDto) => {
+    const openCells = new Map<string, number>();
+    for (const task of grid?.tasks ?? []) {
+      if (!task.assigneeUserId || task.status === 'Approved' || task.status === 'Cancelled')
+        continue;
+      openCells.set(task.assigneeUserId, (openCells.get(task.assigneeUserId) ?? 0) + 1);
+    }
+    return activeMembers
+      .filter((m) => canHoldStageRole(stage.allowedRole, m.role))
+      .map((m) => ({
+        userId: m.userId,
+        label: `${m.fullName || m.email.split('@')[0]} (${m.role})`,
+        openCells: openCells.get(m.userId) ?? 0,
+      }));
   };
 
-  const handleReassignTask = async (task: StageTaskDto, stage: TaskGridStageDto) => {
-    if (!reassignUserId) {
-      setError(t('taskGridV3.reassignSelectRequired'));
-      setErrorIsConflict(false);
-      return;
-    }
+  const openReassignForm = (task: StageTaskDto) => {
+    setLotTransfer(null);
+    setReassigningTaskId(task.id);
+  };
 
-    const isStartedWork = task.status === 'InProgress' || task.status === 'ReworkRequired';
-    if (isStartedWork) {
-      const statusMeta = STATUS_STYLE[task.status];
-      const statusLabel = statusMeta ? t(statusMeta.labelKey) : task.status;
+  /** ASG-11 "Chuyển cả lô": chạy thử để biết ô nào đổi ngay, ô nào cần xác nhận, ô nào bị bỏ qua vì khoá. */
+  const openLotTransfer = async (lot: StageTaskLotDto) => {
+    const lotTasks = (grid?.tasks ?? []).filter((task) => task.lotId === lot.id);
+    const { ids } = pickMovableCells(lotTasks);
+    setReassigningTaskId(null);
+    setActionLoading(`lotTransfer:${lot.id}`);
+    setError(null);
+    try {
+      const dry = await assignmentService.assignTaskGridLots(chapterId, {
+        lots: [
+          {
+            pipelineStageId: lot.pipelineStageId,
+            assigneeUserId: lot.assigneeUserId,
+            taskIds: lotTasks.map((x) => x.id),
+          },
+        ],
+        dryRun: true,
+        reassign: true,
+      });
+      const cells = dry.cells ?? [];
+      const outcome = (id: string) => cells.find((c) => c.taskId === id)?.outcome;
+      const movable =
+        cells.length > 0
+          ? lotTasks.filter((x) => outcome(x.id) !== 'Locked').map((x) => x.id)
+          : ids;
+      setLotTransfer({
+        lotId: lot.id,
+        taskIds: movable,
+        startedCount: lotTasks.filter(
+          (x) => movable.includes(x.id) && handoverInfo(x).group === 'handover',
+        ).length,
+        summary: {
+          change: lotTasks.filter((x) => movable.includes(x.id) && handoverInfo(x).group === 'free')
+            .length,
+          confirm: lotTasks.filter(
+            (x) => movable.includes(x.id) && handoverInfo(x).group === 'handover',
+          ).length,
+          locked: lotTasks.length - movable.length,
+        },
+      });
+    } catch (err: any) {
+      setError(err?.message || t('taskGridV3.reassignErrorFallback'));
+      setErrorIsConflict(err?.status === 409);
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  const handleReassignTask = async (
+    tasks: StageTaskDto[],
+    stage: TaskGridStageDto,
+    values: HandoverValues,
+    loadingKey: string,
+  ) => {
+    const started = tasks.filter(
+      (task) => task.status === 'InProgress' || task.status === 'ReworkRequired',
+    );
+    if (started.length > 0) {
+      const first = started[0];
+      const statusMeta = STATUS_STYLE[first.status];
       const confirmed = await confirm({
         title: t('taskGridV3.reassignStartedTitle'),
         description: t('taskGridV3.reassignStartedDesc', {
-          status: statusLabel,
-          currentAssignee: getMemberName(task.assigneeUserId),
-          nextAssignee: getMemberName(reassignUserId),
+          status: statusMeta ? t(statusMeta.labelKey) : first.status,
+          currentAssignee: getMemberName(first.assigneeUserId),
+          nextAssignee: getMemberName(values.userId),
         }),
         confirmLabel: t('taskGridV3.reassignStartedConfirmBtn'),
         cancelLabel: t('taskGridV3.reassignCancelBtn'),
@@ -1127,35 +1195,41 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
       if (!confirmed) return;
     }
 
-    setActionLoading(`reassign:${task.id}`);
+    setActionLoading(loadingKey);
     setError(null);
     setErrorIsConflict(false);
     try {
-      const dueIso = reassignDueDate ? new Date(`${reassignDueDate}T23:59:59`).toISOString() : null;
+      const dueIso = values.dueDate ? new Date(`${values.dueDate}T23:59:59`).toISOString() : null;
       const request: AssignStageTaskLotsRequest = {
         lots: [
           {
             pipelineStageId: stage.id,
-            assigneeUserId: reassignUserId,
-            taskIds: [task.id],
-            brief: reassignBrief.trim() || null,
+            assigneeUserId: values.userId,
+            taskIds: tasks.map((task) => task.id),
+            brief: values.brief.trim() || null,
             dueDate: dueIso,
           },
         ],
         dryRun: false,
         reassign: true,
-        ...(isStartedWork
+        ...(started.length > 0
           ? {
               confirmStartedWork: true,
-              expectedRowVersions: { [task.id]: task.rowVersion },
+              expectedRowVersions: Object.fromEntries(
+                started.map((task) => [task.id, task.rowVersion]),
+              ),
+              reason: values.reason,
+              takeover: values.takeover,
             }
           : {}),
+        ...(values.note.trim() ? { note: values.note.trim() } : {}),
       };
       await assignmentService.assignTaskGridLots(chapterId, request);
       setReassigningTaskId(null);
+      setLotTransfer(null);
       onShowToast?.(
         t('taskGridV3.reassignSuccessTitle'),
-        t('taskGridV3.reassignSuccessDesc', { name: getMemberName(reassignUserId) }),
+        t('taskGridV3.reassignSuccessDesc', { name: getMemberName(values.userId) }),
       );
       await loadGrid();
     } catch (err: any) {
@@ -1612,9 +1686,11 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
       (task.status === 'Assigned' ||
         task.status === 'InProgress' ||
         task.status === 'ReworkRequired');
+    // ASG-11: Editor đổi người ở công đoạn mình duyệt (có cổng duyệt); BE kiểm lại và báo Producer
     const canReassign =
       isStageEnabled &&
-      isProducerOnly &&
+      (isProducerOnly ||
+        (canCoordinateAssign && normalizedUserRole === 'EDITOR' && stage.isApprovalGate)) &&
       (task.status === 'Assigned' ||
         task.status === 'InProgress' ||
         task.status === 'ReworkRequired');
@@ -1735,15 +1811,33 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
         ? `${t('taskGridV3.reopenReasonPrefix')} ${reworkDisplay.text}`
         : `${t('taskGridV3.lastDecisionLabel')}: ${reworkDisplay.text}`
       : undefined;
-    const cellTooltip =
-      reworkTooltip || (assigneeName ? `${meta.label} · ${assigneeName}` : meta.label);
+    const handover = handoverInfo(task);
+    const lockTooltip =
+      canCoordinateAssign && handover.lockReason
+        ? t(`taskGridV3.handover.lock.${handover.lockReason}`)
+        : undefined;
+    const cellTooltip = [
+      reworkTooltip || (assigneeName ? `${meta.label} · ${assigneeName}` : meta.label),
+      lockTooltip,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    const tone = activityTone(
+      task,
+      task.lotId ? lotById.get(task.lotId)?.dueDate : null,
+      new Date(),
+    );
+    const dimmed = onlyNotStarted && handover.group !== 'free';
 
     return (
       <div
         data-testid={`task-cell-${stage.id}-${pageId ?? 'chapter'}`}
         title={cellTooltip}
         onClick={() => openTaskDetail(task)}
+        data-handover-group={handover.group}
         className={`w-full min-w-0 min-h-[38px] box-border px-2 py-1.5 rounded-lg border text-xs flex items-center gap-1.5 transition-colors cursor-pointer ${
+          dimmed ? 'opacity-35 ' : ''
+        }${
           isSelected
             ? 'ring-2 ring-accent border-accent bg-accent-soft/50'
             : isActiveDrawer
@@ -1786,6 +1880,21 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
 
         {/* Tín hiệu quan trọng dưới dạng icon nhỏ kèm tooltip */}
         <div className='flex items-center gap-1 shrink-0'>
+          {tone && (
+            <span
+              data-testid={`task-activity-${task.id}`}
+              data-tone={tone}
+              title={t(`taskGridV3.handover.activity.${tone}`)}
+              aria-label={t(`taskGridV3.handover.activity.${tone}`)}
+              className={`h-2 w-2 rounded-full ${
+                tone === 'green'
+                  ? 'bg-emerald-500'
+                  : tone === 'yellow'
+                    ? 'bg-amber-500'
+                    : 'bg-rose-500'
+              }`}
+            />
+          )}
           {task.isInputOutdated && (
             <span
               title={task.outdatedReason || t('taskGridV3.inputOutdatedTitle')}
@@ -2016,6 +2125,18 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                 {t('taskGridV3.filterMine', 'Của tôi')}
               </button>
             </div>
+          )}
+          {canCoordinateAssign && (
+            <label className='inline-flex items-center gap-1.5 text-xs font-medium text-stone-700'>
+              <input
+                type='checkbox'
+                data-testid='task-grid-only-not-started'
+                checked={onlyNotStarted}
+                onChange={(e) => setOnlyNotStarted(e.target.checked)}
+                className='h-3.5 w-3.5 accent-[#F97316]'
+              />
+              {t('taskGridV3.handover.onlyNotStarted')}
+            </label>
           )}
           {grid && (
             <div className='flex flex-wrap items-center gap-1.5 text-xs'>
@@ -2858,6 +2979,65 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                   )}
                 </dl>
 
+                {/* ASG-11: tình hình ô đang làm để Producer quyết định bàn giao */}
+                {handoverInfo(drawerTask).group === 'handover' &&
+                  (() => {
+                    const tone = activityTone(drawerTask, drawerLot?.dueDate, new Date());
+                    const fmt = (iso?: string | null) =>
+                      iso
+                        ? new Intl.DateTimeFormat(lang === 'en' ? 'en-US' : 'vi-VN', {
+                            dateStyle: 'short',
+                            timeStyle: 'short',
+                          }).format(new Date(iso))
+                        : '—';
+                    return (
+                      <dl
+                        data-testid={`task-progress-${drawerTask.id}`}
+                        className='grid grid-cols-2 gap-2 rounded-xl border border-stone-200/80 bg-white p-3'
+                      >
+                        <div>
+                          <dt className='text-stone-500'>{t('taskGridV3.handover.startedAt')}</dt>
+                          <dd className='font-mono text-stone-900'>{fmt(drawerTask.startedAt)}</dd>
+                        </div>
+                        <div>
+                          <dt className='text-stone-500'>
+                            {t('taskGridV3.handover.lastActivity')}
+                          </dt>
+                          <dd
+                            className={`font-mono font-semibold ${
+                              tone === 'green'
+                                ? 'text-emerald-700'
+                                : tone === 'yellow'
+                                  ? 'text-amber-700'
+                                  : tone === 'red'
+                                    ? 'text-rose-700'
+                                    : 'text-stone-900'
+                            }`}
+                          >
+                            {fmt(drawerTask.lastActivityAt ?? drawerTask.startedAt)}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className='text-stone-500'>{t('taskGridV3.handover.artPanels')}</dt>
+                          <dd className='font-mono text-stone-900'>
+                            {drawerTask.artPanelCount ?? 0}/{drawerTask.panelCount ?? 0}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className='text-stone-500'>
+                            {t('taskGridV3.handover.reworkAndRequests')}
+                          </dt>
+                          <dd className='font-mono text-stone-900'>
+                            {t('taskGridV3.handover.reworkAndRequestsValue', {
+                              round: drawerTask.reworkRound ?? 0,
+                              open: drawerTask.openChangeRequestCount ?? 0,
+                            })}
+                          </dd>
+                        </div>
+                      </dl>
+                    );
+                  })()}
+
                 {/* Khoá duyệt bởi người khác */}
                 {perms.isLockedByOtherReviewer && drawerTask.reviewerUserId && (
                   <div
@@ -3142,6 +3322,24 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                       </button>
                     )}
 
+                    {perms.canReassign && drawerLot && lotTransfer?.lotId !== drawerLot.id && (
+                      <button
+                        type='button'
+                        data-testid={`transfer-lot-btn-${drawerLot.id}`}
+                        disabled={actionLoading === `lotTransfer:${drawerLot.id}`}
+                        onClick={() => void openLotTransfer(drawerLot)}
+                        title={t('taskGridV3.handover.transferLotTooltip')}
+                        className='inline-flex items-center gap-1 rounded border border-orange-300 bg-white hover:bg-orange-50 text-[#C2410C] px-2.5 py-1.5 text-xs font-semibold disabled:opacity-40 cursor-pointer'
+                      >
+                        {actionLoading === `lotTransfer:${drawerLot.id}` && (
+                          <Loader2 className='h-3 w-3 animate-spin' />
+                        )}
+                        <span>
+                          {t('taskGridV3.handover.transferLotBtn', { count: drawerLot.taskCount })}
+                        </span>
+                      </button>
+                    )}
+
                     {perms.canReassign && reassigningTaskId !== drawerTask.id && (
                       <button
                         type='button'
@@ -3150,7 +3348,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                           drawerTask.isInputOutdated ||
                           actionLoading === `reassign:${drawerTask.id}`
                         }
-                        onClick={() => openReassignForm(drawerTask, drawerStage)}
+                        onClick={() => openReassignForm(drawerTask)}
                         title={
                           drawerTask.isInputOutdated
                             ? t('taskGridV3.reassignOutdatedTooltip')
@@ -3328,69 +3526,49 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                   </div>
                 )}
 
-                {/* Form Đổi người cho ô chưa nộp (Producer — reassign: true) */}
+                {/* Form đổi người / bàn giao ô (ASG-11) */}
                 {reassigningTaskId === drawerTask.id && (
-                  <div
-                    data-testid={`reassign-task-form-${drawerTask.id}`}
-                    className='w-full min-w-0 box-border rounded-lg border border-orange-300 bg-orange-50/80 p-3 space-y-2'
-                  >
-                    <div className='text-xs font-bold text-stone-900'>
-                      {t('taskGridV3.reassignTitle')}
-                    </div>
-                    <select
-                      aria-label={t('taskGridV3.reassignSelectLabel')}
-                      value={reassignUserId}
-                      onChange={(e) => setReassignUserId(e.target.value)}
-                      className='block w-full min-w-0 rounded border border-orange-300 bg-white px-2 py-1.5 text-xs text-stone-900'
-                    >
-                      <option value=''>{t('taskGridV3.selectMemberPlaceholder')}</option>
-                      {activeMembers
-                        .filter((m) => canHoldStageRole(drawerStage.allowedRole, m.role))
-                        .map((m) => (
-                          <option key={m.userId} value={m.userId}>
-                            {m.fullName || m.email.split('@')[0]} ({m.role})
-                            {m.userId === drawerTask.assigneeUserId
-                              ? t('taskGridV3.currentAssigneeSuffix')
-                              : ''}
-                          </option>
-                        ))}
-                    </select>
-                    <input
-                      type='text'
-                      aria-label={t('taskGridV3.reassignBriefAria')}
-                      value={reassignBrief}
-                      onChange={(e) => setReassignBrief(e.target.value)}
-                      placeholder={t('taskGridV3.reassignBriefPlaceholder')}
-                      className='block w-full min-w-0 rounded border border-stone-300 bg-white px-2 py-1.5 text-xs text-stone-900'
-                    />
-                    <input
-                      type='date'
-                      aria-label={t('taskGridV3.reassignDueDateAria')}
-                      value={reassignDueDate}
-                      onChange={(e) => setReassignDueDate(e.target.value)}
-                      className='block w-full min-w-0 rounded border border-stone-300 bg-white px-2 py-1.5 text-xs text-stone-900'
-                    />
-                    <div className='flex flex-wrap items-center justify-end gap-1.5 pt-0.5'>
-                      <button
-                        type='button'
-                        onClick={() => setReassigningTaskId(null)}
-                        className='shrink-0 whitespace-nowrap rounded border border-stone-300 bg-white px-2.5 py-1 text-xs font-medium text-stone-700 cursor-pointer'
-                      >
-                        {t('taskGridV3.cancelBtn')}
-                      </button>
-                      <button
-                        type='button'
-                        data-testid={`confirm-reassign-task-${drawerTask.id}`}
-                        disabled={!reassignUserId || actionLoading === `reassign:${drawerTask.id}`}
-                        onClick={() => void handleReassignTask(drawerTask, drawerStage)}
-                        className='shrink-0 whitespace-nowrap rounded bg-[#EA580C] hover:bg-[#C2410C] text-white px-2.5 py-1 text-xs font-semibold disabled:opacity-50 cursor-pointer'
-                      >
-                        {actionLoading === `reassign:${drawerTask.id}`
-                          ? t('taskGridV3.reassigningBtn')
-                          : t('taskGridV3.reassignConfirmBtn')}
-                      </button>
-                    </div>
-                  </div>
+                  <HandoverForm
+                    testId={drawerTask.id}
+                    candidates={handoverCandidates(drawerStage)}
+                    currentAssigneeId={drawerTask.assigneeUserId}
+                    startedCount={handoverInfo(drawerTask).group === 'handover' ? 1 : 0}
+                    initialBrief={drawerLot?.brief ?? ''}
+                    initialDueDate={drawerLot?.dueDate ? drawerLot.dueDate.slice(0, 10) : ''}
+                    busy={actionLoading === `reassign:${drawerTask.id}`}
+                    onCancel={() => setReassigningTaskId(null)}
+                    onConfirm={(values) =>
+                      void handleReassignTask(
+                        [drawerTask],
+                        drawerStage,
+                        values,
+                        `reassign:${drawerTask.id}`,
+                      )
+                    }
+                  />
+                )}
+
+                {/* Chuyển cả lô (ASG-11): ô khoá bị bỏ qua và báo số lượng */}
+                {drawerLot && lotTransfer?.lotId === drawerLot.id && (
+                  <HandoverForm
+                    testId={`lot-${drawerLot.id}`}
+                    candidates={handoverCandidates(drawerStage)}
+                    currentAssigneeId={drawerLot.assigneeUserId}
+                    startedCount={lotTransfer.startedCount}
+                    summary={lotTransfer.summary}
+                    initialBrief={drawerLot.brief ?? ''}
+                    initialDueDate={drawerLot.dueDate ? drawerLot.dueDate.slice(0, 10) : ''}
+                    busy={actionLoading === `lotTransfer:${drawerLot.id}`}
+                    onCancel={() => setLotTransfer(null)}
+                    onConfirm={(values) =>
+                      void handleReassignTask(
+                        (grid?.tasks ?? []).filter((task) => lotTransfer.taskIds.includes(task.id)),
+                        drawerStage,
+                        values,
+                        `lotTransfer:${drawerLot.id}`,
+                      )
+                    }
+                  />
                 )}
 
                 {/* Form nhập lý do Mở lại + chọn Panel lỗi (Editor/Producer — REV-09) */}

@@ -813,6 +813,13 @@ export interface StageTaskDto {
   rowVersion: number;
   /** Panel cần xem/sửa lại của lần gắn cờ hiện tại; rỗng = cả trang (Q27/REV-09). */
   flaggedPanelIds?: string[] | null;
+  /** ASG-11 (chỉ GET lưới): hoạt động gần nhất của ô (bắt đầu, đổi trạng thái, tải ảnh). */
+  lastActivityAt?: string | null;
+  /** ASG-11: số khung của trang đã có ảnh ở công đoạn này / tổng khung của trang. */
+  artPanelCount?: number;
+  panelCount?: number;
+  /** ASG-11: phiếu sửa chưa đóng của ô. */
+  openChangeRequestCount?: number;
 }
 
 export interface StageTaskLotDto {
@@ -887,6 +894,20 @@ export interface AssignStageTaskLotsRequest {
   reassign?: boolean;
   confirmStartedWork?: boolean;
   expectedRowVersions?: Record<string, number> | null;
+  /** ASG-11: bắt buộc khi chuyển ô đang làm dở; 'Other' cần kèm note. */
+  reason?: HandoverReason | null;
+  note?: string | null;
+  takeover?: HandoverTakeover;
+}
+
+export type HandoverReason = 'Absent' | 'Slow' | 'Quality' | 'Other';
+export type HandoverTakeover = 'Continue' | 'Restart';
+export type StageTaskCheckOutcome = 'Change' | 'NeedsConfirmation' | 'Locked';
+
+export interface StageTaskCheckDto {
+  taskId: string;
+  outcome: StageTaskCheckOutcome;
+  reason?: string | null;
 }
 
 export interface UpdateStageTaskLotRequest {
@@ -901,6 +922,8 @@ export interface AssignStageTaskLotsResultDto {
   dryRun: boolean;
   taskCount: number;
   lots: StageTaskLotDto[];
+  /** Chỉ có khi dryRun (ASG-11). */
+  cells?: StageTaskCheckDto[] | null;
 }
 
 export interface AutoAssignPlanLotDto {

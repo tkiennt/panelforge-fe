@@ -1012,6 +1012,9 @@ export const assignmentService = {
         ...(request.expectedRowVersions !== undefined
           ? { expectedRowVersions: request.expectedRowVersions }
           : {}),
+        ...(request.reason ? { reason: request.reason } : {}),
+        ...(request.note ? { note: request.note } : {}),
+        ...(request.takeover ? { takeover: request.takeover } : {}),
       };
       const response = await axiosClient.post(`/chapters/${chapterId}/task-grid/lots`, payload);
       return response.data;

@@ -2038,6 +2038,11 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
       await screen.findByText('1. Phác thảo');
       fireEvent.click(screen.getByTestId('task-cell-stg-ink-page-1'));
       fireEvent.click(screen.getByTestId('reassign-task-btn-task-p1-ink'));
+      // ASG-11: ô đang làm dở phải chọn lý do mới bấm xác nhận được
+      expect(screen.getByTestId('confirm-reassign-task-task-p1-ink')).toBeDisabled();
+      fireEvent.change(screen.getByTestId('handover-reason-task-p1-ink'), {
+        target: { value: 'Absent' },
+      });
       fireEvent.click(screen.getByTestId('confirm-reassign-task-task-p1-ink'));
 
       // Hiện hộp thoại xác nhận gỡ người cũ
@@ -2072,6 +2077,8 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
             dryRun: false,
             confirmStartedWork: true,
             expectedRowVersions: { 'task-p1-ink': 7 },
+            reason: 'Absent',
+            takeover: 'Continue',
             lots: [
               expect.objectContaining({
                 pipelineStageId: 'stg-ink',
@@ -2101,6 +2108,101 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
         'Chỉ Producer mới được đổi người nhận ô công việc.',
       );
       expect(screen.queryByTestId('error-reload-grid-btn')).not.toBeInTheDocument();
+    });
+
+    it('ASG-11: chuyển cả lô chạy thử trước, bỏ qua ô đã nộp, gửi lý do + làm lại; ô khoá ghi lý do khi rê chuột', async () => {
+      const lotGrid = {
+        ...mockGrid,
+        tasks: mockGrid.tasks.map((t) =>
+          t.id === 'task-p1-ink'
+            ? {
+                ...t,
+                isInputOutdated: false,
+                outdatedReason: null,
+                rowVersion: 9,
+                lastActivityAt: '2026-01-01T00:00:00Z',
+              }
+            : t,
+        ),
+        lots: [
+          ...mockGrid.lots,
+          {
+            id: 'lot-2',
+            pipelineStageId: 'stg-ink',
+            assigneeUserId: 'user-artist-1',
+            assignedRole: 'Artist',
+            brief: null,
+            dueDate: null,
+            status: 'Active' as const,
+            isOverdue: false,
+            taskCount: 2,
+            approvedCount: 0,
+            rowVersion: 1,
+          },
+        ],
+      };
+      vi.mocked(assignmentService.getTaskGrid).mockResolvedValue(lotGrid as any);
+      vi.mocked(assignmentService.assignTaskGridLots)
+        .mockResolvedValueOnce({
+          dryRun: true,
+          taskCount: 2,
+          lots: [],
+          cells: [
+            { taskId: 'task-p1-ink', outcome: 'NeedsConfirmation' },
+            { taskId: 'task-p2-ink', outcome: 'Locked', reason: 'Đã nộp' },
+          ],
+        } as any)
+        .mockResolvedValueOnce({ dryRun: false, taskCount: 1, lots: [] } as any);
+
+      render(
+        <ConfirmProvider>
+          <TaskGridBoard
+            chapterId='chap-1'
+            workspaceId='ws-1'
+            currentUserId='user-producer'
+            currentUserRole='Producer'
+            isProducer={true}
+          />
+        </ConfirmProvider>,
+      );
+
+      await screen.findByText('1. Phác thảo');
+      expect(screen.getByTestId('task-cell-stg-ink-page-2').getAttribute('title')).toMatch(
+        /Đã nộp, đang chờ duyệt/,
+      );
+      expect(screen.getByTestId('task-activity-task-p1-ink')).toHaveAttribute('data-tone', 'red');
+
+      fireEvent.click(screen.getByTestId('task-cell-stg-ink-page-1'));
+      expect(screen.getByTestId('task-progress-task-p1-ink')).toBeInTheDocument();
+      fireEvent.click(screen.getByTestId('transfer-lot-btn-lot-2'));
+      expect(await screen.findByTestId('handover-summary-lot-lot-2')).toHaveTextContent(
+        'Đổi ngay 0 ô, cần xác nhận 1 ô, bỏ qua 1 ô',
+      );
+      fireEvent.change(screen.getByTestId('handover-reason-lot-lot-2'), {
+        target: { value: 'Quality' },
+      });
+      fireEvent.click(screen.getByTestId('handover-takeover-Restart-lot-lot-2'));
+      fireEvent.click(screen.getByTestId('confirm-reassign-task-lot-lot-2'));
+      fireEvent.click(await screen.findByTestId('confirm-accept-btn'));
+
+      await waitFor(() => {
+        expect(assignmentService.assignTaskGridLots).toHaveBeenLastCalledWith(
+          'chap-1',
+          expect.objectContaining({
+            reassign: true,
+            confirmStartedWork: true,
+            expectedRowVersions: { 'task-p1-ink': 9 },
+            reason: 'Quality',
+            takeover: 'Restart',
+            lots: [
+              expect.objectContaining({
+                assigneeUserId: 'user-artist-2',
+                taskIds: ['task-p1-ink'],
+              }),
+            ],
+          }),
+        );
+      });
     });
 
     it('Chia đều thủ công chia các ô đã chọn theo dãy trang liên tiếp (6 trang, 2 người -> 1-3 và 4-6)', async () => {
