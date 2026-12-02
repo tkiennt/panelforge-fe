@@ -312,7 +312,7 @@ export const PreProductionTab: React.FC<PreProductionTabProps> = ({
                 'Đã bắt đầu sản xuất Ch.{number}',
               ),
             );
-            onNavigateTab('pipeline');
+            onNavigateTab('grid');
           }}
           onShowToast={onShowToast}
           onVersionOutdated={() => {

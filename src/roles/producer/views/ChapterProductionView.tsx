@@ -29,7 +29,6 @@ import { InlineRetry } from '@/shared/features/needs-you/InlineRetry';
 import { ProductionStageStepper } from './chapter-production/ProductionStageStepper';
 import { PreProductionTab } from './chapter-production/PreProductionTab';
 import { ScriptTab } from './chapter-production/ScriptTab';
-import { PipelineTab } from '@/shared/features/production/PipelineTab';
 import { GridTab } from './chapter-production/GridTab';
 import { ReadTab } from './chapter-production/ReadTab';
 import { ChapterHistoryDrawer } from './chapter-production/ChapterHistoryDrawer';
@@ -311,7 +310,6 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
     () => [
       { id: 'pre', label: t('production.productionTabs.pre', 'Tiền sản xuất') },
       { id: 'script', label: t('production.productionTabs.script', 'Kịch bản') },
-      { id: 'pipeline', label: t('production.productionTabs.pipeline', 'Pipeline') },
       { id: 'grid', label: t('production.productionTabs.grid', 'Lưới công đoạn') },
       { id: 'read', label: t('production.productionTabs.read', 'Đọc chương') },
       { id: 'postproduction', label: t('production.productionTabs.postproduction', 'Hậu kỳ') },
@@ -515,9 +513,6 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
                 seriesId={seriesId}
                 onNavigateTab={handleTabChange}
               />
-            )}
-            {activeTab === 'pipeline' && (
-              <PipelineTab chapterInfo={selectedChapter} onNavigateTab={handleTabChange} />
             )}
             {activeTab === 'grid' && (
               <GridTab

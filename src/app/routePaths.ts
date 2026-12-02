@@ -67,15 +67,7 @@ export const buildSeriesWorkBoardUrl = (
 };
 
 export type ProductionTab =
-  | 'pre'
-  | 'script'
-  | 'pipeline'
-  | 'grid'
-  | 'read'
-  | 'review'
-  | 'postproduction'
-  | 'languages'
-  | 'translations';
+  'pre' | 'script' | 'grid' | 'read' | 'review' | 'postproduction' | 'languages' | 'translations';
 
 /** Sản xuất chương: màn chương duy nhất của Producer và Editor. */
 export const buildChapterProductionUrl = (

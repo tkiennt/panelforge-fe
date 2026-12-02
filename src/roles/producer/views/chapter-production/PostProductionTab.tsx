@@ -122,7 +122,7 @@ export const PostProductionTab: React.FC<PostProductionTabProps> = ({
     onSuccess: () => {
       setUnlockOpen(false);
       onShowToast?.(t('production.postTab.unlockedToast', 'Đã huỷ chốt'), '');
-      onNavigateTab('pipeline');
+      onNavigateTab('grid');
       return invalidateChapter();
     },
     onError: onMutationError(t('production.postTab.unlockError', 'Không huỷ chốt được')),
@@ -192,10 +192,10 @@ export const PostProductionTab: React.FC<PostProductionTabProps> = ({
           <Button
             size='sm'
             trailingIcon={<ArrowRight aria-hidden='true' />}
-            onClick={() => onNavigateTab(phase === 'production' ? 'pipeline' : 'pre')}
+            onClick={() => onNavigateTab(phase === 'production' ? 'grid' : 'pre')}
           >
             {phase === 'production'
-              ? t('production.postTab.viewPipelineBtn', 'Xem pipeline')
+              ? t('production.postTab.viewPipelineBtn', 'Xem lưới công đoạn')
               : t('production.postTab.viewPreBtn', 'Xem tiền sản xuất')}
           </Button>
         }

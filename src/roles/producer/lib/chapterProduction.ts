@@ -140,7 +140,7 @@ export function getDefaultChapter(chapters: ProducerChapterInfo[]): ProducerChap
 /**
  * Tab mặc định theo giai đoạn (§3.11.1):
  * - Tiền SX -> pre
- * - Sản xuất -> pipeline
+ * - Sản xuất -> grid (Lưới công đoạn)
  * - Hậu kỳ -> postproduction
  * - Đã phát hành -> read
  */
@@ -149,7 +149,7 @@ export function getDefaultTabForPhase(phase: ChapterProductionPhase): Production
     case 'preProduction':
       return 'pre';
     case 'production':
-      return 'pipeline';
+      return 'grid';
     case 'postProduction':
       return 'postproduction';
     case 'published':
@@ -162,7 +162,6 @@ export function getDefaultTabForPhase(phase: ChapterProductionPhase): Production
 export const VALID_PRODUCTION_TABS: ProductionTab[] = [
   'pre',
   'script',
-  'pipeline',
   'grid',
   'read',
   'postproduction',
@@ -201,6 +200,8 @@ export function resolveProductionSelection({
   action = 'initial',
   targetChapterId,
 }: ResolveProductionSelectionParams): ResolvedProductionSelection {
+  // Tab Pipeline đã gộp vào Lưới công đoạn; link cũ vẫn mở đúng chỗ.
+  if (currentTab === 'pipeline') currentTab = 'grid';
   if (chapters.length === 0) {
     return {
       chapter: null,
