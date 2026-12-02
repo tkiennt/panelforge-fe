@@ -1,5 +1,7 @@
 import React, { forwardRef, useState } from 'react';
+import type { LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { CountChip } from '@/shared/ui/CountChip';
 import { Card, type CardProps } from '@/shared/ui/Surface';
 import { SkeletonBone } from './Skeleton';
 
@@ -8,6 +10,15 @@ export interface PanelProps extends Omit<CardProps, 'title'> {
   note?: React.ReactNode;
   actions?: React.ReactNode;
   headerClassName?: string;
+  /** Lucide icon shown before the title. */
+  icon?: LucideIcon;
+  /** Count chip shown right after the title (e.g. number of open items). */
+  count?: React.ReactNode;
+  /**
+   * `attention`: warm orange-tinted surface with a left accent, for the block of
+   * decisions the user must take. Defaults to the plain white card.
+   */
+  emphasis?: 'default' | 'attention';
   /** Lucian #439: thân panel thành các hàng khung xương; khi hết loading, nội dung hiện dần. */
   loading?: boolean;
   /** Số hàng khung xương khi `loading`. */
@@ -20,6 +31,9 @@ export const Panel = forwardRef<HTMLDivElement, PanelProps>(function Panel(
     note,
     actions,
     headerClassName,
+    icon: Icon,
+    count,
+    emphasis = 'default',
     loading = false,
     skeletonRows = 3,
     className,
@@ -28,7 +42,8 @@ export const Panel = forwardRef<HTMLDivElement, PanelProps>(function Panel(
   },
   ref,
 ) {
-  const hasHeader = Boolean(title || note || actions);
+  const hasHeader = Boolean(title || note || actions || count != null);
+  const attention = emphasis === 'attention';
   const [hadSkeleton, setHadSkeleton] = useState(loading);
   if (loading && !hadSkeleton) setHadSkeleton(true);
 
@@ -48,16 +63,44 @@ export const Panel = forwardRef<HTMLDivElement, PanelProps>(function Panel(
   return (
     <Card
       ref={ref}
-      className={cn('p-4 min-w-0', className)}
+      className={cn(
+        'p-4 min-w-0',
+        attention &&
+          'border-orange-200 border-l-4 border-l-[#EA580C] bg-orange-50/60 dark:border-orange-900/60 dark:border-l-orange-500 dark:bg-orange-950/20',
+        className,
+      )}
+      data-tone={attention ? 'attention' : undefined}
       aria-busy={loading || undefined}
       {...props}
     >
       {hasHeader && (
         <div className={cn('flex items-center justify-between gap-2 mb-3', headerClassName)}>
           {/* Wraps instead of truncating, so a narrow panel moves its note below a full title. */}
-          <div className='flex flex-wrap items-baseline gap-x-2 gap-y-0.5 min-w-0'>
+          <div className='flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0'>
             {title && (
-              <h3 className='text-sm font-bold text-stone-900 dark:text-stone-100'>{title}</h3>
+              <h3 className='flex items-center gap-2 text-base font-bold leading-6 tracking-tight text-stone-950 dark:text-stone-50'>
+                {Icon && (
+                  <Icon
+                    className={cn(
+                      'size-4 shrink-0',
+                      attention ? 'text-[#EA580C]' : 'text-stone-500 dark:text-stone-400',
+                    )}
+                    aria-hidden='true'
+                  />
+                )}
+                {title}
+              </h3>
+            )}
+            {count != null && (
+              <CountChip
+                data-testid='panel-count'
+                className={cn(
+                  'tabular-nums',
+                  attention && 'bg-[#EA580C] text-white dark:bg-orange-500',
+                )}
+              >
+                {count}
+              </CountChip>
             )}
             {note && (
               <span className='text-xs font-normal text-stone-500 dark:text-stone-400 truncate'>

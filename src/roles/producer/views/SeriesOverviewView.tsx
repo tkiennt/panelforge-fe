@@ -812,28 +812,26 @@ export const SeriesOverviewView: React.FC = () => {
         )}
       </KpiRow>
 
+      <NeedsYouPanel
+        emphasis
+        items={seriesTodos.map(({ targetUrl, ...item }) => ({ ...item, href: targetUrl }))}
+        isLoading={isTodoLoading}
+        sourceErrors={todoErrors}
+        labels={{
+          title: t('producerOverview.todos.title'),
+          empty: t('producerOverview.todos.empty'),
+          showAll: t('producerOverview.todos.showAll', { count: seriesTodos.length }),
+          showLess: t('producerOverview.todos.showLess'),
+        }}
+        testIds={{
+          panel: 'panel-series-todos',
+          item: (id) => `series-todo-${id}`,
+          empty: 'series-todo-empty',
+        }}
+      />
+
       <div className='grid grid-cols-1 items-start gap-3.5 lg:grid-cols-12'>
         <div className='min-w-0 space-y-3.5 lg:col-span-4 lg:col-start-9 lg:row-start-1'>
-          <NeedsYouPanel
-            variant='compact'
-            items={seriesTodos.map(({ targetUrl, ...item }) => ({ ...item, href: targetUrl }))}
-            isLoading={isTodoLoading}
-            sourceErrors={todoErrors}
-            labels={{
-              title: t('producerOverview.todos.title'),
-              note: isTodoLoading
-                ? undefined
-                : t('producerOverview.todos.note', { count: seriesTodos.length }),
-              empty: t('producerOverview.todos.empty'),
-              showAll: t('producerOverview.todos.showAll', { count: seriesTodos.length }),
-              showLess: t('producerOverview.todos.showLess'),
-            }}
-            testIds={{
-              panel: 'panel-series-todos',
-              item: (id) => `series-todo-${id}`,
-              empty: 'series-todo-empty',
-            }}
-          />
           <div data-testid='panel-stage-or-readiness'>
             {isErrorChapters ? (
               <Panel title={t('producerOverview.panels.preProductionReady', 'Sẵn sàng sản xuất')}>

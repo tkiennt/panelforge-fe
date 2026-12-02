@@ -224,5 +224,12 @@
       "hour": "{{count}} giờ",
       "day": "{{count}} ngày"
     }
+  },
+  "needsYou": {
+    "severity": {
+      "bad": "Gấp",
+      "warn": "Cần xử lý",
+      "info": "Lưu ý"
+    }
   }
 }

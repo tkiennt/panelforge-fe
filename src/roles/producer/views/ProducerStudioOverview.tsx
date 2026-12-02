@@ -866,11 +866,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
             partialError: t('producerStudioOverview.todos.partialWarning'),
             retry: retryLabel,
           }}
-          actions={
-            todos.length > 0 ? (
-              <CountChip className='tabular-nums'>{numberFmt.format(todos.length)}</CountChip>
-            ) : undefined
-          }
+          emphasis
           testIds={{
             panel: 'panel-todos',
             item: (id) => `todo-item-${id}`,

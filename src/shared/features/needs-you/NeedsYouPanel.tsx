@@ -1,6 +1,16 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { CheckCircle2, ChevronDown, CircleCheck } from 'lucide-react';
+import {
+  CheckCircle2,
+  ChevronDown,
+  CircleAlert,
+  CircleCheck,
+  Info,
+  ListChecks,
+  OctagonAlert,
+  type LucideIcon,
+} from 'lucide-react';
+import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { Button } from '@/shared/ui/Button';
 import { Skeleton } from '@/shared/ui/Skeleton';
@@ -64,6 +74,12 @@ export interface NeedsYouPanelProps {
    */
   variant?: 'default' | 'compact';
   limit?: number;
+  /**
+   * Decision block the eye should land on first: tinted attention surface, count chip,
+   * one card per item with severity icon + label, first action as the primary button.
+   * Only applies to the `default` variant.
+   */
+  emphasis?: boolean;
   actions?: React.ReactNode;
   className?: string;
   testIds?: NeedsYouTestIds;
@@ -73,6 +89,33 @@ const severityDot: Record<NeedsYouSeverity, string> = {
   bad: toneTokens.bad.dot,
   warn: toneTokens.warn.dot,
   info: toneTokens.doing.dot,
+};
+
+const severityCard: Record<
+  NeedsYouSeverity,
+  { icon: LucideIcon; border: string; text: string; labelKey: string; defaultLabel: string }
+> = {
+  bad: {
+    icon: OctagonAlert,
+    border: 'border-l-rose-500 dark:border-l-rose-400',
+    text: 'text-rose-700 dark:text-rose-300',
+    labelKey: 'needsYou.severity.bad',
+    defaultLabel: 'Gấp',
+  },
+  warn: {
+    icon: CircleAlert,
+    border: 'border-l-amber-500 dark:border-l-amber-400',
+    text: 'text-amber-700 dark:text-amber-300',
+    labelKey: 'needsYou.severity.warn',
+    defaultLabel: 'Cần xử lý',
+  },
+  info: {
+    icon: Info,
+    border: 'border-l-blue-500 dark:border-l-blue-400',
+    text: 'text-blue-700 dark:text-blue-300',
+    labelKey: 'needsYou.severity.info',
+    defaultLabel: 'Lưu ý',
+  },
 };
 
 const compactActionClass = (severity: NeedsYouSeverity) =>
@@ -91,13 +134,16 @@ export const NeedsYouPanel: React.FC<NeedsYouPanelProps> = ({
   sourceErrors = [],
   variant = 'default',
   limit = 8,
+  emphasis: emphasisProp = false,
   actions,
   className,
   testIds = {},
 }) => {
   const navigate = useNavigate();
+  const { t } = useTranslation('shared');
   const [expanded, setExpanded] = useState(false);
   const compact = variant === 'compact';
+  const emphasis = emphasisProp && !compact;
   const visible = expanded ? items : items.slice(0, limit);
   const hasMore = items.length > limit;
 
@@ -113,7 +159,7 @@ export const NeedsYouPanel: React.FC<NeedsYouPanelProps> = ({
     );
   }
 
-  const renderAction = (item: NeedsYouItem) => {
+  const renderAction = (item: NeedsYouItem, index: number) => {
     if (!item.actionLabel) return null;
     if (compact) {
       if (item.href && !item.onClick) {
@@ -141,7 +187,7 @@ export const NeedsYouPanel: React.FC<NeedsYouPanelProps> = ({
     return (
       <Button
         size='sm'
-        variant={item.severity === 'bad' ? 'primary' : 'secondary'}
+        variant={(emphasis ? index === 0 : item.severity === 'bad') ? 'primary' : 'secondary'}
         disabled={item.actionDisabled}
         onClick={handleAction}
         className='shrink-0'
@@ -153,7 +199,7 @@ export const NeedsYouPanel: React.FC<NeedsYouPanelProps> = ({
 
   const list = (
     <ul className='divide-y divide-stone-100 dark:divide-stone-800'>
-      {visible.map((item) => (
+      {visible.map((item, index) => (
         <li
           key={item.id}
           data-testid={testIds.item?.(item.id)}
@@ -193,9 +239,56 @@ export const NeedsYouPanel: React.FC<NeedsYouPanelProps> = ({
               </div>
             )}
           </div>
-          {renderAction(item)}
+          {renderAction(item, index)}
         </li>
       ))}
+    </ul>
+  );
+
+  const emphasisList = (
+    <ul className='grid gap-2 [grid-template-columns:repeat(auto-fill,minmax(260px,1fr))]'>
+      {visible.map((item, index) => {
+        const sev = severityCard[item.severity];
+        const SevIcon = sev.icon;
+        return (
+          <li
+            key={item.id}
+            data-testid={testIds.item?.(item.id)}
+            data-severity={item.severity}
+            className={cn(
+              'flex min-w-0 flex-col gap-2 rounded-lg border border-stone-200/80 border-l-4 bg-white p-3 shadow-xs dark:border-stone-800 dark:bg-stone-900',
+              sev.border,
+            )}
+          >
+            <span
+              className={cn('inline-flex items-center gap-1.5 text-xs font-semibold', sev.text)}
+            >
+              <SevIcon className='size-3.5 shrink-0' aria-hidden='true' />
+              {t(sev.labelKey, sev.defaultLabel)}
+            </span>
+            <div className='min-w-0 flex-1'>
+              <div className='text-sm font-semibold text-stone-900 dark:text-stone-100'>
+                {item.title}
+              </div>
+              {(item.description || item.onRetryDescription) && (
+                <div className='mt-0.5 text-xs text-stone-600 dark:text-stone-400'>
+                  <span>{item.description}</span>
+                  {item.onRetryDescription && (
+                    <button
+                      type='button'
+                      onClick={item.onRetryDescription}
+                      className='focus-ring underline text-rose-700 hover:text-rose-800 cursor-pointer ml-1.5 font-medium'
+                    >
+                      {labels.retry}
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+            {item.actionLabel && <div className='flex'>{renderAction(item, index)}</div>}
+          </li>
+        );
+      })}
     </ul>
   );
 
@@ -266,7 +359,7 @@ export const NeedsYouPanel: React.FC<NeedsYouPanelProps> = ({
             </button>
           </div>
         )}
-        {list}
+        {emphasis ? emphasisList : list}
         {toggle}
       </div>
     );
@@ -279,6 +372,9 @@ export const NeedsYouPanel: React.FC<NeedsYouPanelProps> = ({
       title={labels.title}
       note={labels.note}
       actions={actions}
+      emphasis={emphasis ? 'attention' : 'default'}
+      icon={emphasis ? ListChecks : undefined}
+      count={emphasis && !isLoading && items.length > 0 ? items.length : undefined}
     >
       {sourceErrors.length > 0 && (
         <div className='mb-2 flex flex-col gap-1.5'>

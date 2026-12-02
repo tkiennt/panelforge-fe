@@ -224,5 +224,12 @@
       "hour": "{{count}} hr",
       "day": "{{count}} days"
     }
+  },
+  "needsYou": {
+    "severity": {
+      "bad": "Urgent",
+      "warn": "Needs action",
+      "info": "Note"
+    }
   }
 }
