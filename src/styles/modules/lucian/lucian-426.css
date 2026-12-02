@@ -1,0 +1,55 @@
+/* Lucian UX/UI Prompt #426 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#426 */
+/* Ported: KPI digits roll like an odometer when the card comes into view; text size stays in Tailwind. */
+
+/* The real number stays in the DOM (transparent) so it keeps the width, baseline and accessible text;
+   the rolling columns sit on top and carry no text of their own (digits come from ::before). */
+.u426-n {
+  position: relative;
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+}
+
+.u426-ghost {
+  color: transparent;
+}
+
+.u426-roll {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  pointer-events: none;
+}
+
+.u426-col {
+  display: block;
+  height: 1em;
+  overflow: hidden;
+  line-height: 1;
+}
+
+.u426-col::before {
+  content: '0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9\A 0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9';
+  display: block;
+  white-space: pre;
+  text-align: center;
+  transform: translateY(calc(var(--d, 0) * -1em));
+  transition: transform 1.3s cubic-bezier(0.25, 1.12, 0.4, 1);
+  transition-delay: calc(var(--k, 0) * 70ms);
+}
+
+.u426-sep {
+  display: block;
+  height: 1em;
+  line-height: 1;
+  font-style: normal;
+}
+
+.u426-sep::before {
+  content: attr(data-c);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .u426-col::before {
+    transition: none !important;
+  }
+}

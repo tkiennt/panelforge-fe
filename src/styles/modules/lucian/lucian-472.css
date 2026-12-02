@@ -1,0 +1,27 @@
+/* Lucian UX/UI Prompt #472 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#472 */
+/* Ported: segments of a stacked bar grow in one after another when the bar comes into view. */
+
+/* Backwards fill only holds width 0 during the stagger delay; afterwards the inline width and the
+   component's own width transition take over, so later data changes still ease. */
+.u472-s {
+  animation: u472-grow 0.95s cubic-bezier(0.22, 0.9, 0.24, 1) backwards;
+  animation-delay: calc(var(--u472-i, 0) * 90ms + 120ms);
+  animation-play-state: paused;
+}
+
+.u472-bar[data-in='true'] .u472-s {
+  animation-play-state: running;
+}
+
+@keyframes u472-grow {
+  from {
+    width: 0;
+    min-width: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .u472-s {
+    animation: none !important;
+  }
+}

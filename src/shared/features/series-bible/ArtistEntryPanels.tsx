@@ -1,0 +1,226 @@
+import React from 'react';
+import { ArrowRight, BookOpen, CheckCircle2, History, ListTodo, Upload } from 'lucide-react';
+import { Link, useInRouterContext, useParams } from 'react-router-dom';
+import { useTranslation } from '@/lib/i18n';
+import { buildSeriesPath } from '@/app/routePaths';
+import type { BibleEntryUsageDto, BibleReviewStatus } from '@/services/bible.service';
+
+const cardClass = 'flex min-w-0 flex-col rounded-xl border border-stone-300/80 bg-white shadow-sm';
+const headClass =
+  'relative flex items-center gap-1.5 rounded-t-xl border-b border-stone-200/80 px-4 py-3 text-base font-bold text-stone-900 before:absolute before:inset-y-2.5 before:left-0 before:w-1 before:rounded-r before:bg-orange-500';
+
+const RouterAwareLink: React.FC<{ to: string; className: string; children: React.ReactNode }> = ({
+  to,
+  className,
+  children,
+}) =>
+  useInRouterContext() ? (
+    <Link to={to} className={className}>
+      {children}
+    </Link>
+  ) : (
+    <a href={to} className={className}>
+      {children}
+    </a>
+  );
+
+/** Cột trái của Artist (dưới Ghi chú của biên kịch): các chương có mục này. */
+export const ArtistEntryContext: React.FC<{
+  usages: BibleEntryUsageDto[] | null | 'error';
+  seriesId?: string;
+}> = ({ usages, seriesId }) => {
+  const { t } = useTranslation();
+  const { workspaceId } = useParams<{ workspaceId: string }>();
+  const chapters = Array.isArray(usages) ? usages : [];
+
+  return (
+    <>
+      {chapters.length > 0 && (
+        <section className={cardClass} data-testid='artist-entry-chapters'>
+          <div className={headClass}>
+            <BookOpen className='size-4 shrink-0 text-accent-dark' aria-hidden='true' />
+            {t('bible.detailModal.appearsInChaptersTitle', 'Xuất hiện ở chương')}
+          </div>
+          <ul className='space-y-1.5 p-3'>
+            {chapters.map((u) => {
+              const label = (
+                <>
+                  <span className='min-w-0 flex-1'>
+                    <span className='mr-1.5 font-mono text-xs text-stone-600'>
+                      Ch.{u.chapterNumber}
+                    </span>
+                    <span className='text-sm font-medium text-stone-800 break-words'>
+                      {u.chapterTitle || t('bible.detailModal.untitledChapter')}
+                    </span>
+                    <span className='block text-xs text-stone-600'>
+                      {t('bible.detailModal.lineCount', { count: u.lineCount })}
+                    </span>
+                  </span>
+                </>
+              );
+              return (
+                <li key={u.chapterId}>
+                  {workspaceId && seriesId ? (
+                    <RouterAwareLink
+                      to={`${buildSeriesPath(workspaceId, seriesId, 'artist')}?chapter=${encodeURIComponent(u.chapterId)}`}
+                      className='focus-ring flex items-center gap-2 rounded-lg border border-stone-200/70 bg-stone-50/60 p-2 hover:border-orange-400 hover:bg-orange-50'
+                    >
+                      {label}
+                      <ArrowRight className='size-3.5 shrink-0 text-stone-500' aria-hidden='true' />
+                    </RouterAwareLink>
+                  ) : (
+                    <div className='flex items-center gap-2 rounded-lg border border-stone-200/70 bg-stone-50/60 p-2'>
+                      {label}
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+    </>
+  );
+};
+
+/** Nền theo trạng thái để "Việc cần làm tiếp" nổi bật nhất cột (cùng màu ngữ nghĩa của app). */
+const NEXT_TONE = {
+  brand: 'border-orange-300 bg-orange-50',
+  warn: 'border-amber-300 bg-amber-50',
+  bad: 'border-rose-300 bg-rose-50',
+  ok: 'border-emerald-300 bg-emerald-50',
+} as const;
+
+/** Cột phải của Artist (dưới Nhận xét): việc cần làm tiếp + lịch sử duyệt. */
+export const ArtistEntryProgress: React.FC<{
+  reviewStatus?: BibleReviewStatus;
+  reworkFeedback?: string | null;
+  hasDrawing: boolean;
+  hasAngles: boolean;
+  anglesLabel: string;
+  auditLogs: Array<{ time: string; actor: string; action: string }>;
+  onUpload?: () => void;
+}> = ({
+  reviewStatus,
+  reworkFeedback,
+  hasDrawing,
+  hasAngles,
+  anglesLabel,
+  auditLogs,
+  onUpload,
+}) => {
+  const { t } = useTranslation();
+
+  let next: {
+    text: string;
+    canUpload: boolean;
+    done?: boolean;
+    tone: keyof typeof NEXT_TONE;
+  };
+  if (!hasDrawing) {
+    next = {
+      text: t('bible.detailModal.nextStepUpload', 'Nộp bản vẽ đầu tiên cho mục này.'),
+      canUpload: true,
+      tone: 'brand',
+    };
+  } else if (reviewStatus === 'ReworkRequired') {
+    next = {
+      text: reworkFeedback?.trim()
+        ? t(
+            'bible.detailModal.nextStepReworkWithNote',
+            { note: reworkFeedback.trim() },
+            `Sửa bản vẽ theo yêu cầu: ${reworkFeedback.trim()}`,
+          )
+        : t('bible.detailModal.nextStepRework', 'Sửa bản vẽ theo yêu cầu rồi nộp lại.'),
+      canUpload: true,
+      tone: 'bad',
+    };
+  } else if (reviewStatus === 'CanonLocked') {
+    next = hasAngles
+      ? {
+          text: t(
+            'bible.detailModal.nextStepDone',
+            'Đã khoá Canon. Hiện không còn việc cho mục này.',
+          ),
+          canUpload: false,
+          done: true,
+          tone: 'ok',
+        }
+      : {
+          text: t(
+            'bible.detailModal.nextStepMissingAngles',
+            { tab: anglesLabel },
+            `Còn thiếu ${anglesLabel}.`,
+          ),
+          canUpload: false,
+          tone: 'warn',
+        };
+  } else {
+    next = {
+      text: t('bible.detailModal.nextStepWaiting', 'Đang chờ biên kịch và Editor duyệt bản vẽ.'),
+      canUpload: false,
+      tone: 'warn',
+    };
+  }
+
+  const history = auditLogs.slice(0, 5);
+
+  return (
+    <>
+      <section
+        className={`flex min-w-0 flex-col rounded-xl border shadow-sm ${NEXT_TONE[next.tone]}`}
+        data-testid='artist-entry-next-step'
+        data-tone={next.tone}
+      >
+        <div className={headClass}>
+          <ListTodo className='size-4 shrink-0 text-accent-dark' aria-hidden='true' />
+          {t('bible.detailModal.nextStepTitle', 'Việc cần làm tiếp')}
+        </div>
+        <div className='flex flex-wrap items-center justify-between gap-2 p-4'>
+          <p className='flex min-w-0 flex-1 items-start gap-1.5 text-sm font-medium text-stone-900'>
+            {next.done && (
+              <CheckCircle2
+                className='mt-0.5 size-4 shrink-0 text-emerald-600'
+                aria-hidden='true'
+              />
+            )}
+            <span className='break-words'>{next.text}</span>
+          </p>
+          {next.canUpload && onUpload && (
+            <button
+              type='button'
+              onClick={onUpload}
+              className='inline-flex shrink-0 items-center gap-1.5 rounded-full bg-orange-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-orange-700'
+            >
+              <Upload className='size-3.5' aria-hidden='true' />
+              {t('bible.detailModal.chooseArtworkInline')}
+            </button>
+          )}
+        </div>
+      </section>
+
+      {history.length > 0 && (
+        <section className={cardClass} data-testid='artist-entry-history'>
+          <div className={headClass}>
+            <History className='size-4 shrink-0 text-accent-dark' aria-hidden='true' />
+            {t('bible.detailModal.approvalHistoryTitle', 'Lịch sử duyệt')}
+          </div>
+          <ol className='space-y-1.5 p-3 text-xs'>
+            {history.map((log, i) => (
+              <li
+                key={i}
+                className='flex items-start justify-between gap-2 rounded-lg border border-stone-100 bg-stone-50 p-2'
+              >
+                <span className='min-w-0 space-y-0.5'>
+                  <strong className='block truncate text-stone-900'>{log.actor}</strong>
+                  <span className='block break-words text-stone-600'>{log.action}</span>
+                </span>
+                <span className='shrink-0 font-medium text-stone-500'>{log.time}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+    </>
+  );
+};

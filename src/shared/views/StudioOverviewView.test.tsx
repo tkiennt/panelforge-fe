@@ -181,7 +181,10 @@ describe('StudioOverviewView Library UX/UI', () => {
 
     // Overview KPIs and Panels
     expect(screen.getByTestId('kpi-in-progress-studio')).toBeInTheDocument();
-    expect(screen.getByTestId('kpi-open-cr-studio')).toBeInTheDocument();
+    expect(screen.getByTestId('kpi-overdue-studio')).toBeInTheDocument();
+    expect(screen.getByTestId('kpi-waiting-review-studio')).toBeInTheDocument();
+    expect(screen.getByTestId('kpi-due-soon-studio')).toBeInTheDocument();
+    expect(screen.queryByTestId('kpi-storage-studio')).not.toBeInTheDocument();
     expect(screen.getByTestId('panel-todos')).toBeInTheDocument();
     expect(screen.getByTestId('panel-work-status')).toBeInTheDocument();
 

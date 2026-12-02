@@ -1,0 +1,65 @@
+/* Lucian UX/UI Prompt #439 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#439 */
+/* Ported: shimmering bones hold the real layout while loading, then content fades in piece by piece. */
+
+.u439-bone {
+  display: block;
+  border-radius: 7px;
+  background-color: var(--ux-surface-3);
+  background-image: linear-gradient(
+    100deg,
+    transparent 30%,
+    rgb(255 255 255 / 0.75) 50%,
+    transparent 70%
+  );
+  background-size: 220% 100%;
+  background-repeat: no-repeat;
+  animation: u439-sh 1.25s ease-in-out infinite;
+}
+
+:where([data-theme='dark']) .u439-bone {
+  background-image: linear-gradient(
+    100deg,
+    transparent 30%,
+    rgb(255 255 255 / 0.07) 50%,
+    transparent 70%
+  );
+}
+
+@keyframes u439-sh {
+  from {
+    background-position: 130% 0;
+  }
+  to {
+    background-position: -30% 0;
+  }
+}
+
+/* Applied only when content replaces a skeleton; --d staggers the pieces like the original. */
+.u439-in {
+  animation:
+    u439-fade 0.5s var(--ux-ease) backwards,
+    u439-rise 0.6s cubic-bezier(0.3, 1.3, 0.5, 1) backwards;
+  animation-delay: var(--d, 0s);
+}
+
+@keyframes u439-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes u439-rise {
+  from {
+    transform: translateY(4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .u439-bone {
+    animation: none;
+    background-image: none;
+  }
+  .u439-in {
+    animation: none !important;
+  }
+}

@@ -1,0 +1,242 @@
+/* Lucian UX/UI Prompt #090 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#090 */
+/* Ported: a failed widget waits with its plug pulled while a ring counts down to the next automatic retry;
+   on retry the plug moves in and wobbles, a failure bounces it back with sparks, success plugs it in. */
+
+.u090-plug {
+  overflow: visible;
+}
+
+.u090-cord {
+  fill: none;
+  stroke: var(--ux-ink-3);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.u090-pr {
+  stroke: var(--ux-ink-2);
+  stroke-width: 4.5;
+  stroke-linecap: round;
+}
+
+.u090-bd {
+  fill: var(--ux-ink);
+}
+
+.u090-hole {
+  stroke: var(--ux-surface);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.u090-led {
+  fill: var(--ux-danger);
+  transition: fill 0.3s;
+}
+
+.u090-L,
+.u090-R {
+  transition: transform 0.55s var(--ux-spring);
+}
+
+.u090-L {
+  transform: translateX(-10px);
+}
+
+.u090-R {
+  transform: translateX(8px);
+}
+
+.u090[data-s='try'] .u090-L {
+  transform: translateX(9px);
+  animation: u090-jig 0.28s 0.5s ease-in-out infinite;
+}
+
+.u090[data-s='try'] .u090-R {
+  transform: translateX(-2px);
+}
+
+.u090[data-s='try'] .u090-led {
+  fill: var(--ux-warn);
+  animation: u090-blink 0.5s steps(1) infinite;
+}
+
+.u090[data-s='ok'] .u090-L {
+  transform: translateX(16px);
+}
+
+.u090[data-s='ok'] .u090-R {
+  transform: translateX(-4px);
+}
+
+.u090[data-s='ok'] .u090-led {
+  fill: var(--ux-mint);
+}
+
+@keyframes u090-jig {
+  50% {
+    transform: translateX(6px);
+  }
+}
+
+@keyframes u090-blink {
+  50% {
+    fill: var(--ux-surface-3);
+  }
+}
+
+.u090-spark {
+  stroke: var(--ux-warn);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+
+.u090[data-zap='true'] .u090-spark {
+  animation: u090-zap 0.55s var(--ux-ease);
+}
+
+@keyframes u090-zap {
+  0% {
+    opacity: 1;
+    transform: scale(0.4);
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.25);
+  }
+}
+
+.u090[data-zap='true'] .u090-err {
+  animation: u090-shake 0.42s ease-out;
+}
+
+@keyframes u090-shake {
+  25% {
+    transform: translateX(-7px);
+  }
+  50% {
+    transform: translateX(6px);
+  }
+  75% {
+    transform: translateX(-3px);
+  }
+}
+
+.u090-dots i {
+  transition: background-color 0.3s;
+}
+
+.u090-dots i[data-k='cur'] {
+  animation: u090-cur 0.7s ease-in-out infinite;
+}
+
+@keyframes u090-cur {
+  50% {
+    opacity: 0.4;
+  }
+}
+
+.u090-ring {
+  transform: rotate(-90deg);
+  transition:
+    width 0.3s,
+    margin 0.3s;
+}
+
+.u090-ring circle {
+  fill: none;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+
+.u090-ring circle:first-child {
+  stroke: color-mix(in srgb, currentColor 25%, transparent);
+}
+
+.u090-ring circle + circle {
+  stroke: currentColor;
+  stroke-dasharray: 100;
+}
+
+.u090[data-s='wait'] .u090-ring circle + circle {
+  animation: u090-count var(--u090-sec, 5s) linear forwards;
+}
+
+@keyframes u090-count {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: 100;
+  }
+}
+
+.u090[data-s='try'] .u090-ring {
+  animation: u090-spin 0.8s linear infinite;
+}
+
+.u090[data-s='try'] .u090-ring circle + circle {
+  stroke-dasharray: 28 72;
+}
+
+@keyframes u090-spin {
+  to {
+    transform: rotate(270deg);
+  }
+}
+
+.u090-go {
+  transition:
+    transform 0.3s var(--ux-spring),
+    opacity 0.3s;
+}
+
+.u090-go:active {
+  transform: scale(0.97);
+}
+
+.u090-det {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.35s var(--ux-ease);
+}
+
+.u090-more[aria-expanded='true'] + .u090-det {
+  grid-template-rows: 1fr;
+}
+
+.u090-det > div {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.u090-more svg {
+  transition: transform 0.3s var(--ux-ease);
+}
+
+.u090-more[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .u090-L,
+  .u090-R,
+  .u090-led,
+  .u090-spark,
+  .u090-err,
+  .u090-dots i,
+  .u090-ring,
+  .u090-ring circle,
+  .u090-go,
+  .u090-det,
+  .u090-more svg {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -1392,7 +1392,15 @@
       "storage": "Lưu trữ",
       "storageUsed": "{used} / {quota}",
       "storageUnlimited": "Không giới hạn dung lượng",
-      "storageError": "Không tải được dung lượng"
+      "storageError": "Không tải được dung lượng",
+      "overdue": "Việc trễ hạn",
+      "overdueSub": "theo hạn của lô việc",
+      "overdueCr": "{count} yêu cầu sửa quá hạn",
+      "waitingReview": "Chờ duyệt",
+      "waitingReviewSub": "việc đã nộp, chờ Editor",
+      "dueSoon": "Sắp đến hạn",
+      "dueSoonSub": "chương đến hạn trong 7 ngày",
+      "noDue": "{count} chương chưa đặt hạn"
     },
     "todos": {
       "panelTitle": "Cần bạn làm",
@@ -1458,7 +1466,8 @@
       "tokens": "còn {remaining}/{limit} token",
       "notGranted": "chưa cấp",
       "unlimited": "không giới hạn",
-      "exhausted": "đã hết"
+      "exhausted": "đã hết",
+      "nearLimit": "Sắp chạm giới hạn: {items}"
     }
   },
   "producer": {
@@ -1766,7 +1775,14 @@
       "loadError": "Không tải được việc của tôi",
       "seriesError": "Không tải được danh sách series",
       "editionsError": "Không tải được bản dịch",
-      "retry": "Thử lại"
+      "retry": "Thử lại",
+      "studioWorkTitle": "Việc chung của studio",
+      "studioWorkNote": "chương đang làm của từng series · trang × công đoạn",
+      "progressError": "Không tải được tiến độ",
+      "noActiveStudioWork": "Chưa có việc đang mở",
+      "tabOverview": "Tổng quan",
+      "tabBoard": "Bảng việc",
+      "tabsAria": "Chế độ xem việc của tôi"
     },
     "kpis": {
       "readyLabel": "Trang làm được",
@@ -1830,6 +1846,17 @@
       "statusApproved": "Đã duyệt · chờ phát hành",
       "statusPublished": "Đã phát hành",
       "actionContinue": "Tiếp tục"
+    },
+    "board": {
+      "ready": "Làm được",
+      "doing": "Đang làm",
+      "fix": "Cần sửa",
+      "review": "Chờ Editor duyệt",
+      "done": "Đã duyệt",
+      "locked": "Chờ duyệt bố cục",
+      "error": "Không tải được việc của bạn",
+      "empty": "Trống",
+      "page": "Tr."
     }
   },
   "taskBoard": {

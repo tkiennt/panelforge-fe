@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
 import { assignmentService } from '@/services/assignment.service';
-import type { StageTaskDto, TaskGridDto } from '@/types';
+import type { ChangeRequestLayer, StageTaskDto, TaskGridDto } from '@/types';
 import { useToast } from '@/shared/context/ToastContext';
 import type {
   LettererCrItem,
@@ -27,6 +27,10 @@ interface UseLettererChangeRequestsOptions {
   enabled: boolean;
   /** Số khung theo id khung, để ghi "K2 · Chữ". */
   panelNumberById?: ReadonlyMap<string, number>;
+  /** Lớp yêu cầu sửa của vai; `null` = mọi lớp (Writer). Mặc định Lettering. */
+  layer?: ChangeRequestLayer | null;
+  /** Khoá cache theo vai, để Artist/Writer không dùng chung dữ liệu với Letterer. */
+  cacheScope?: string;
 }
 
 /** Yêu cầu sửa phần chữ của người xem: ChangeRequest V2 + nhận xét trả bài của ô lưới V3. */
@@ -38,12 +42,14 @@ export function useLettererChangeRequests({
   myTasks,
   enabled,
   panelNumberById,
+  layer = 'Lettering',
+  cacheScope = 'letterer',
 }: UseLettererChangeRequestsOptions) {
   const { t } = useTranslation();
   const toast = useToast();
   const queryClient = useQueryClient();
 
-  const queryKey = ['chapters', chapterId, 'changeRequests', 'letterer', currentUserId];
+  const queryKey = ['chapters', chapterId, 'changeRequests', cacheScope, currentUserId];
   const query = useQuery({
     queryKey,
     queryFn: () =>
@@ -63,7 +69,8 @@ export function useLettererChangeRequests({
     const fromCr = (query.data ?? [])
       .filter(
         (cr) =>
-          cr.layer === 'Lettering' ||
+          layer === null ||
+          cr.layer === layer ||
           Boolean(cr.stageTaskId && myTaskIds.has(cr.stageTaskId)) ||
           Boolean(cr.pipelineStageId && letterStageIds.includes(cr.pipelineStageId)),
       )
@@ -102,7 +109,7 @@ export function useLettererChangeRequests({
         isMine: true,
       }));
     return [...fromTasks, ...fromCr].sort((a, b) => CR_ORDER[a.state] - CR_ORDER[b.state]);
-  }, [query.data, myTasks, letterStageIds, pageNumberById, panelNumberById, currentUserId]);
+  }, [query.data, myTasks, letterStageIds, pageNumberById, panelNumberById, currentUserId, layer]);
 
   const objectChangeRequest = async (changeRequestId: string, reason: string) => {
     await assignmentService.objectChangeRequest(chapterId, changeRequestId, reason);

@@ -251,9 +251,8 @@ describe('ProducerStudioOverview.test.tsx', () => {
     expect(inProgressKpi).toHaveTextContent(/Thiếu dữ liệu của 1 series/);
     expect(inProgressKpi).toHaveTextContent('Thử lại');
 
-    // KPI Yêu cầu sửa đang mở hiển thị "—"
-    const openCrKpi = screen.getByTestId('kpi-open-cr-studio');
-    expect(openCrKpi).toHaveTextContent('—');
+    // KPI Sắp đến hạn cũng dựa trên chương nên hiển thị "—"
+    expect(screen.getByTestId('kpi-due-soon-studio')).toHaveTextContent('—');
   });
 
   it('tải điều kiện lỗi không bị báo "chưa đạt"', async () => {
@@ -433,8 +432,7 @@ describe('ProducerStudioOverview.test.tsx', () => {
       expect(screen.getByTestId('series-card-ser-1')).toBeInTheDocument();
     });
 
-    const openCrKpi = screen.getByTestId('kpi-open-cr-studio');
-    expect(openCrKpi).toHaveTextContent('—');
+    expect(screen.getByTestId('kpi-due-soon-studio')).toHaveTextContent('—');
   });
 
   it('hiển thị empty state với nút Tạo bộ truyện ngay khi chưa có series nào', async () => {

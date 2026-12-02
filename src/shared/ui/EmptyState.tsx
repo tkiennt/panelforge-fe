@@ -6,10 +6,12 @@ export interface EmptyStateProps extends Omit<React.HTMLAttributes<HTMLDivElemen
   title: React.ReactNode;
   description?: React.ReactNode;
   action?: React.ReactNode;
+  /** Hình minh hoạ lớn thay cho ô icon (ví dụ trạng thái trống lần đầu của dashboard). */
+  illustration?: React.ReactNode;
 }
 
 export const EmptyState = forwardRef<HTMLDivElement, EmptyStateProps>(function EmptyState(
-  { icon, title, description, action, className, ...props },
+  { icon, title, description, action, illustration, className, ...props },
   ref,
 ) {
   return (
@@ -21,7 +23,8 @@ export const EmptyState = forwardRef<HTMLDivElement, EmptyStateProps>(function E
       )}
       {...props}
     >
-      {icon && (
+      {illustration && <div className='mb-4'>{illustration}</div>}
+      {!illustration && icon && (
         <div className='mb-4 grid size-11 place-items-center rounded-xl bg-orange-50 text-orange-700 [&_svg]:size-5'>
           {icon}
         </div>

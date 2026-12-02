@@ -376,7 +376,7 @@ export const ArtistPageSidebar: React.FC<ArtistPageSidebarProps> = ({
 
         {/* Thanh lọc trạng thái giai đoạn (Chips) */}
         <div className='flex items-center gap-1 overflow-x-auto py-0.5 text-xs scrollbar-none'>
-          {(['all', 'pencil', 'ink', 'lettering', 'completed'] as const).map((stage) => {
+          {(['all', 'pencil', 'ink', 'completed'] as const).map((stage) => {
             const isActive = filterStage === stage;
             const label =
               stage === 'all' ? t('pageSidebar.filterAll') : t(STAGE_CONFIG[stage].labelKey);
