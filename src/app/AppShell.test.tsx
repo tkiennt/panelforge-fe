@@ -778,6 +778,8 @@ describe('AppShell Component', () => {
       renderStudioRoute(memberUser, '/workspaces/ws-1/series', {
         id: 'ws-1',
         name: 'PanelForge Studio',
+        isOwner: false,
+        currentUserRole: null,
       });
       expect(screen.getByTestId('outlet-content')).toBeInTheDocument();
       expect(screen.queryByText('Doanh thu')).not.toBeInTheDocument();
