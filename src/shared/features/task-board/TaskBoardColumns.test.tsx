@@ -120,7 +120,7 @@ describe('TaskBoardColumns', () => {
     expect(within(ch4).getAllByTestId(/^task-card-t-/)).toHaveLength(1);
   });
 
-  it('cột công đoạn có ô chưa giao hiện nút giao cả công đoạn, trao đúng các ô đó', () => {
+  it('bấm tên công đoạn chọn mọi thẻ còn giao được trong cột', () => {
     const gridTask = (id: string) =>
       ({
         id,
@@ -146,7 +146,7 @@ describe('TaskBoardColumns', () => {
       makeTask({ taskId: 'a-1', status: 'Assigned' }),
       makeTask({ taskId: 'r-1', stageName: 'Letter', status: 'Submitted' }),
     ];
-    const onAssignColumn = vi.fn();
+    const onSelectColumn = vi.fn();
     render(
       <I18nProvider>
         <TaskBoardColumns
@@ -159,23 +159,23 @@ describe('TaskBoardColumns', () => {
           now={Date.now()}
           showSeries={false}
           onOpen={vi.fn()}
-          onAssignColumn={onAssignColumn}
+          onSelectColumn={onSelectColumn}
+          selectedIds={new Set(['u-1'])}
         />
       </I18nProvider>,
     );
 
-    expect(screen.queryByTestId('task-board-assign-review')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('task-board-assign-letter')).not.toBeInTheDocument();
-    screen.getByTestId('task-board-assign-pencil').click();
-    expect(onAssignColumn).toHaveBeenCalledWith(
-      'pencil',
+    expect(screen.queryByTestId('task-board-select-review')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('task-board-select-letter')).not.toBeInTheDocument();
+    expect(screen.getByTestId('task-board-column-pencil')).toHaveTextContent('Đã chọn 1/2');
+    screen.getByTestId('task-board-select-pencil').click();
+    expect(onSelectColumn).toHaveBeenCalledWith(
       expect.arrayContaining([
         expect.objectContaining({ taskId: 'u-1' }),
         expect.objectContaining({ taskId: 'u-2' }),
       ]),
-      expect.any(HTMLElement),
     );
-    expect(onAssignColumn.mock.calls[0][1]).toHaveLength(2);
+    expect(onSelectColumn.mock.calls[0][0]).toHaveLength(2);
   });
 
   it('việc công đoạn Review của cả chương vào cột Kiểm duyệt, kể cả khi chưa giao', () => {
@@ -217,9 +217,6 @@ describe('TaskBoardColumns', () => {
 
     expect(screen.queryByTestId('task-card-select-s-1')).not.toBeInTheDocument();
     screen.getByTestId('task-card-select-a-1').click();
-    expect(onToggleSelect).toHaveBeenCalledWith(
-      expect.objectContaining({ taskId: 'a-1' }),
-      expect.any(HTMLElement),
-    );
+    expect(onToggleSelect).toHaveBeenCalledWith(expect.objectContaining({ taskId: 'a-1' }));
   });
 });

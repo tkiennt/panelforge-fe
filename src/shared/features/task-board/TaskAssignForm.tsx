@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { UserPlus } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { Button } from '@/shared/ui';
+import { cn } from '@/lib/utils';
 import { useToast } from '@/shared/context/ToastContext';
 import {
   assignmentService,
@@ -22,6 +23,8 @@ export interface TaskAssignFormProps {
   /** Ô sẽ giao; mọi ô phải thuộc `grid`. Ô đã duyệt hoặc đã huỷ bị bỏ qua. */
   tasks: StageTaskDto[];
   onAssigned?: () => void;
+  /** Xếp ngang một hàng (thanh giao việc ở đáy màn hình). */
+  inline?: boolean;
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -41,6 +44,7 @@ export const TaskAssignForm: React.FC<TaskAssignFormProps> = ({
   grid,
   tasks,
   onAssigned,
+  inline = false,
 }) => {
   const { t } = useTranslation('production');
   const toast = useToast();
@@ -162,8 +166,12 @@ export const TaskAssignForm: React.FC<TaskAssignFormProps> = ({
   };
 
   return (
-    <form className='flex flex-col gap-3' onSubmit={submit} data-testid='task-assign-form'>
-      <div>
+    <form
+      className={inline ? 'flex flex-wrap items-end gap-3' : 'flex flex-col gap-3'}
+      onSubmit={submit}
+      data-testid='task-assign-form'
+    >
+      <div className={cn(inline && 'w-60')}>
         <label
           htmlFor={assigneeId}
           className='mb-1 block text-xs text-stone-500 dark:text-stone-400'
@@ -200,7 +208,7 @@ export const TaskAssignForm: React.FC<TaskAssignFormProps> = ({
           </select>
         )}
       </div>
-      <div>
+      <div className={cn(inline && 'w-40')}>
         <label htmlFor={dueId} className='mb-1 block text-xs text-stone-500 dark:text-stone-400'>
           {t('production.gridTab.dueDateLabel')}
         </label>

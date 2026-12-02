@@ -13,7 +13,7 @@ export interface TaskCardProps {
   showSeries: boolean;
   onOpen: (task: BoardTask, opener: HTMLElement) => void;
   /** Có thì thẻ có ô chọn để giao nhiều việc một lần. */
-  onToggleSelect?: (task: BoardTask, anchor: HTMLElement) => void;
+  onToggleSelect?: (task: BoardTask) => void;
   selected?: boolean;
 }
 
@@ -132,9 +132,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
       <input
         type='checkbox'
         checked={selected}
-        onChange={(event) =>
-          onToggleSelect(task, event.currentTarget.parentElement ?? event.currentTarget)
-        }
+        onChange={() => onToggleSelect(task)}
         aria-label={t('taskBoard.selection.toggle', {
           cell: cellLabel(task),
           stage: task.stageName,

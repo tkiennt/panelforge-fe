@@ -1833,15 +1833,14 @@
     }
   },
   "taskBoard": {
+    "selectColumnTitle": "Bấm để chọn cả {count} việc {stage} còn giao được",
+    "selectedInColumn": "Đã chọn {count}/{total}",
     "selection": {
       "count": "Đã chọn {count} việc",
       "clear": "Bỏ chọn",
       "assign": "Giao {count} việc",
       "toggle": "Chọn {cell} · {stage}"
     },
-    "assignColumn": "Giao cả công đoạn",
-    "assignColumnAria": "Giao cả công đoạn {stage}",
-    "assignColumnTitle": "Giao {stage} · {count} trang chưa giao",
     "title": "Bảng việc",
     "scopeNote": "Chỉ gồm các chương đang sản xuất.",
     "chapterNote": "Việc đang làm của chương này",

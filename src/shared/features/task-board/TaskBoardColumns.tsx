@@ -1,5 +1,5 @@
 import React from 'react';
-import { ChevronDown, ChevronRight, UserPlus } from 'lucide-react';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { CountChip, Skeleton } from '@/shared/ui';
 import { taskStatusTokens, type TaskStatus } from '@/shared/ui/dashboard/statusTokens';
@@ -12,7 +12,6 @@ import {
   type BoardLane,
   type BoardTask,
   isAssignable,
-  unassignedGridTasks,
 } from './taskBoardModel';
 import { useBoardFormat } from './useBoardFormat';
 
@@ -27,10 +26,11 @@ export interface TaskBoardColumnsProps {
   showSeries: boolean;
   onOpen: (task: BoardTask, opener: HTMLElement) => void;
   /** Có thì cột công đoạn có ô chưa giao hiện nút giao cả cột (bảng nhúng trong tab Phân công). */
-  onAssignColumn?: (column: BoardColumnId, tasks: BoardTask[], anchor: HTMLElement) => void;
+  /** Có thì bấm tên công đoạn để chọn/bỏ chọn mọi thẻ còn giao được trong cột. */
+  onSelectColumn?: (tasks: BoardTask[]) => void;
   /** Có thì thẻ còn giao được hiện ô chọn; khoá theo `taskId`. */
   selectedIds?: ReadonlySet<string>;
-  onToggleSelect?: (task: BoardTask, anchor: HTMLElement) => void;
+  onToggleSelect?: (task: BoardTask) => void;
 }
 
 const gridClass = (columnCount: number) =>
@@ -95,7 +95,7 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
   now,
   showSeries,
   onOpen,
-  onAssignColumn,
+  onSelectColumn,
   selectedIds,
   onToggleSelect,
 }) => {
@@ -141,14 +141,19 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
           {columns.map((column) => {
             const cells = byColumn(tasks, column);
             const overdue = cells.filter((task) => task.isOverdue).length;
-            const unassigned =
-              onAssignColumn && column !== 'translate' ? unassignedGridTasks(cells) : [];
+            const selectable = onSelectColumn ? cells.filter(isAssignable) : [];
+            const selectedCount = selectable.filter((task) => selectedIds?.has(task.taskId)).length;
             const columnName = t(`taskBoard.columns.${column}`);
             return (
               <div
                 key={column}
                 data-testid={`task-board-column-${column}`}
-                className='flex min-w-0 flex-col gap-1 rounded-lg border border-stone-200/80 bg-white px-2.5 py-2 shadow-xs dark:border-stone-700 dark:bg-stone-900'
+                className={cn(
+                  'flex min-w-0 flex-col gap-1 rounded-lg border bg-white px-2.5 py-2 shadow-xs dark:bg-stone-900',
+                  selectedCount > 0
+                    ? 'border-orange-300 dark:border-orange-800'
+                    : 'border-stone-200/80 dark:border-stone-700',
+                )}
               >
                 <div className='flex items-center gap-1.5'>
                   <span
@@ -156,28 +161,36 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
                     aria-hidden='true'
                   />
                   <h3 className='truncate text-sm font-bold text-stone-900 dark:text-stone-100'>
-                    {columnName}
+                    {!isLoading && selectable.length > 0 ? (
+                      <button
+                        type='button'
+                        onClick={() => onSelectColumn?.(selectable)}
+                        aria-pressed={selectedCount === selectable.length}
+                        title={t('taskBoard.selectColumnTitle', {
+                          stage: columnName,
+                          count: selectable.length,
+                        })}
+                        data-testid={`task-board-select-${column}`}
+                        className='cursor-pointer rounded-sm underline-offset-2 hover:text-orange-700 hover:underline focus-visible:outline-2 focus-visible:outline-orange-500 dark:hover:text-orange-300'
+                      >
+                        {columnName}
+                      </button>
+                    ) : (
+                      columnName
+                    )}
                   </h3>
                   {isLoading ? (
                     <Skeleton className='h-4 w-6' />
                   ) : (
                     <CountChip data-testid={`task-board-count-${column}`}>{cells.length}</CountChip>
                   )}
-                  {!isLoading && unassigned.length > 0 && (
-                    <button
-                      type='button'
-                      onClick={(event) => onAssignColumn?.(column, unassigned, event.currentTarget)}
-                      aria-label={t('taskBoard.assignColumnAria', { stage: columnName })}
-                      title={t('taskBoard.assignColumnTitle', {
-                        stage: columnName,
-                        count: unassigned.length,
+                  {selectedCount > 0 && (
+                    <span className='ml-auto text-xs font-semibold tabular-nums text-orange-700 dark:text-orange-300'>
+                      {t('taskBoard.selectedInColumn', {
+                        count: selectedCount,
+                        total: selectable.length,
                       })}
-                      data-testid={`task-board-assign-${column}`}
-                      className='ml-auto inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-semibold text-orange-700 hover:bg-orange-50 focus-visible:outline-2 focus-visible:outline-orange-500 dark:text-orange-300 dark:hover:bg-orange-950/40'
-                    >
-                      <UserPlus className='size-3.5' aria-hidden='true' />
-                      {unassigned.length}
-                    </button>
+                    </span>
                   )}
                 </div>
                 {!isLoading && overdue > 0 && (

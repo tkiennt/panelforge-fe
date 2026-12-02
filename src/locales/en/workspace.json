@@ -1833,15 +1833,14 @@
     }
   },
   "taskBoard": {
+    "selectColumnTitle": "Click to select all {count} assignable {stage} tasks",
+    "selectedInColumn": "{count}/{total} selected",
     "selection": {
       "count": "{count} tasks selected",
       "clear": "Clear selection",
       "assign": "Assign {count} tasks",
       "toggle": "Select {cell} · {stage}"
     },
-    "assignColumn": "Assign whole stage",
-    "assignColumnAria": "Assign whole stage {stage}",
-    "assignColumnTitle": "Assign {stage} · {count} unassigned pages",
     "title": "Task board",
     "scopeNote": "Only chapters in production are included.",
     "chapterNote": "Active tasks in this chapter",
