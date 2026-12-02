@@ -195,12 +195,12 @@ export const StudioOverviewView: React.FC = () => {
   const [directionFilter, setDirectionFilter] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState<SeriesStatusFilter>('ALL');
   const [sortBy, setSortBy] = useState<'recent' | 'az' | 'za' | 'chapters'>('recent');
-  // Chế độ hiển thị thẻ bộ truyện: danh sách (mặc định) hoặc lưới; nhớ lựa chọn trên máy này.
+  // Chế độ hiển thị thẻ bộ truyện: lưới bìa (mặc định) hoặc danh sách; nhớ lựa chọn trên máy này.
   const [seriesViewMode, setSeriesViewMode] = useState<SeriesViewMode>(() => {
     try {
-      return localStorage.getItem(SERIES_VIEW_STORAGE_KEY) === 'grid' ? 'grid' : 'list';
+      return localStorage.getItem(SERIES_VIEW_STORAGE_KEY) === 'list' ? 'list' : 'grid';
     } catch {
-      return 'list';
+      return 'grid';
     }
   });
   const handleSeriesViewMode = (mode: SeriesViewMode) => {

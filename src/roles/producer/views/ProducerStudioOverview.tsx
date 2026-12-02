@@ -131,12 +131,12 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
   const [statusFilter, setStatusFilter] = useState<SeriesStatusFilter>('ALL');
   const [sortBy, setSortBy] = useState<'recent' | 'az' | 'za' | 'chapters'>('recent');
   const [resendingMemberId, setResendingMemberId] = useState<string | null>(null);
-  // Danh sách (mặc định) hoặc lưới bìa như trang chọn truyện; dùng chung khoá nhớ với thư viện series.
+  // Lưới bìa như trang chọn truyện (mặc định) hoặc danh sách; dùng chung khoá nhớ với thư viện series.
   const [seriesViewMode, setSeriesViewMode] = useState<SeriesViewMode>(() => {
     try {
-      return localStorage.getItem(SERIES_VIEW_STORAGE_KEY) === 'grid' ? 'grid' : 'list';
+      return localStorage.getItem(SERIES_VIEW_STORAGE_KEY) === 'list' ? 'list' : 'grid';
     } catch {
-      return 'list';
+      return 'grid';
     }
   });
   const handleSeriesViewMode = (mode: SeriesViewMode) => {

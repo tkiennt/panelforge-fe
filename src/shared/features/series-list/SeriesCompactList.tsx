@@ -1,9 +1,10 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import { Eye } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { Card } from '@/shared/ui';
 import { PhaseBar } from '@/shared/ui/dashboard/PhaseBar';
 import { toneTokens } from '@/shared/ui/dashboard/statusTokens';
+import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { ScreentoneCover } from '@/shared/views/studio-overview/ScreentoneCover';
 
 export type SeriesCompactStatus = 'completed' | 'pre-prod' | 'in-prod';
@@ -48,25 +49,23 @@ const STATUS_DOT: Record<SeriesCompactStatus, string> = {
   'pre-prod': 'bg-stone-400',
 };
 
-/** Ảnh bìa; thiếu ảnh hoặc ảnh tải lỗi thì vẽ bìa screentone thay vì biểu tượng ảnh hỏng. */
+/** Ảnh bìa (kể cả ảnh /api cần đăng nhập); thiếu ảnh hoặc tải lỗi thì vẽ bìa screentone. */
 const GridCover: React.FC<{ id: string; title: string; coverUrl?: string | null }> = ({
   id,
   title,
   coverUrl,
 }) => {
-  const [failedUrl, setFailedUrl] = useState<string | null>(null);
-  if (!coverUrl || failedUrl === coverUrl) {
-    return <ScreentoneCover id={id} title={title} testId={`series-cover-fallback-${id}`} />;
-  }
+  const fallback = <ScreentoneCover id={id} title={title} testId={`series-cover-fallback-${id}`} />;
+  if (!coverUrl) return fallback;
   return (
-    <img
+    <AuthenticatedImage
       src={coverUrl}
       alt=''
       width={300}
       height={400}
       loading='lazy'
-      onError={() => setFailedUrl(coverUrl)}
       className='h-full w-full object-cover transition-studio-transform group-hover:scale-[1.03]'
+      fallback={fallback}
     />
   );
 };

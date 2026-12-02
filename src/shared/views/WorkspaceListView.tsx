@@ -29,7 +29,7 @@ import { CreateWorkspaceModal } from '@/roles/producer/modals/CreateWorkspaceMod
 import { PageContainer } from '@/shared/components/PageContainer';
 import { StudioDirectoryHeader } from './StudioDirectoryHeader';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
-import { SeriesBannerFallback } from '@/shared/features/series-identity/SeriesImageFallbacks';
+import { ScreentoneCover } from './studio-overview/ScreentoneCover';
 import { useTranslation } from '@/lib/i18n';
 import { WorkspaceCoverPickerDialog } from '@/shared/components/WorkspaceCoverPickerDialog';
 import { useConfirm } from '@/shared/context/ConfirmContext';
@@ -456,6 +456,15 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
 
   // Bìa studio: ảnh bìa riêng > dải bìa series (như kệ truyện bên Reader) > poster monogram theo tông riêng
   const studioArt = (ws: WorkspaceDto, size: 'tile' | 'hero' = 'tile') => {
+    // Chưa có ảnh nào (hoặc ảnh tải lỗi): nền screentone kiểu manga (cố định theo id) + tên studio như logo tựa truyện
+    const toneArt = (
+      <div
+        className={`ws-tone-art ws-tone-${studioTone(ws.id)} ws-pattern-${studioTone(`${ws.id}#pattern`) % 4}${size === 'hero' ? ' ws-tone-art-hero' : ''}`}
+        aria-hidden='true'
+      >
+        <span className='ws-tone-title' data-title={ws.name} />
+      </div>
+    );
     if (ws.coverUrl) {
       return (
         <AuthenticatedImage
@@ -463,7 +472,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
           alt=''
           loading={size === 'hero' ? 'eager' : 'lazy'}
           className='h-full w-full object-cover !bg-head-wash transition-transform duration-300 group-hover:scale-[1.03]'
-          fallback={<SeriesBannerFallback />}
+          fallback={toneArt}
         />
       );
     }
@@ -478,21 +487,13 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
               alt=''
               loading={size === 'hero' ? 'eager' : 'lazy'}
               className='h-full w-full min-w-0 object-cover !bg-head-wash transition-transform duration-300 group-hover:scale-[1.03]'
-              fallback={<span className='block h-full w-full bg-head-wash' />}
+              fallback={<ScreentoneCover id={s.id} title='' testId='ws-collage-fallback' />}
             />
           ))}
         </div>
       );
     }
-    // Chưa có ảnh nào: nền screentone kiểu manga (cố định theo id) + tên studio như logo tựa truyện
-    return (
-      <div
-        className={`ws-tone-art ws-tone-${studioTone(ws.id)} ws-pattern-${studioTone(`${ws.id}#pattern`) % 4}${size === 'hero' ? ' ws-tone-art-hero' : ''}`}
-        aria-hidden='true'
-      >
-        <span className='ws-tone-title' data-title={ws.name} />
-      </div>
-    );
+    return toneArt;
   };
 
   const hasImage = (ws: WorkspaceDto) =>
