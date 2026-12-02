@@ -1,0 +1,123 @@
+/* Lucian UX/UI Prompt #037 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#037 */
+/* Ported for the sidebar series switcher (every role uses the same card + menu): the menu grows out
+   of the card, the items float in one by one, a highlight follows the pointer, the check pops on the
+   current series and the card's cover tile spins in when the series changes. Colours come from the
+   scoped --sb-* sidebar tokens. Layout stays in Tailwind. */
+
+/* ── Menu grows out of the card (#037: opacity .2s, transform .5s spring, scale .9 → 1) ── */
+.u037s-menu[data-open='true'] {
+  transform-origin: 30px 0;
+  animation: u037s-grow 0.5s var(--ux-spring) both;
+}
+
+.u037s-menu[data-placement^='right'][data-open='true'] {
+  transform-origin: 0 20px;
+}
+
+@keyframes u037s-grow {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ── Items float in one by one (#037: translateY 8px, delay i × 32ms) ── */
+.u037s-it {
+  animation: u037s-in 0.45s var(--ux-spring) both;
+  animation-delay: calc(var(--i, 0) * 32ms);
+}
+
+@keyframes u037s-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ── Highlight follows the pointer (#037: .3s spring) ── */
+.u037s-list {
+  position: relative;
+}
+
+.u037s-hl {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: var(--h, 0px);
+  border-radius: 0.5rem;
+  background: var(--sb-hover);
+  transform: translateY(var(--y, 0px));
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 0.3s var(--ux-spring),
+    height 0.3s var(--ux-spring),
+    opacity 0.2s;
+}
+
+.u037s-list[data-hl='true'] .u037s-hl {
+  opacity: 1;
+}
+
+/* ── Check pops on the current series (#037: scale .4 → 1, .4s spring) ── */
+.u037s-ck {
+  animation: u037s-pop 0.4s var(--ux-spring) both;
+  animation-delay: calc(var(--i, 0) * 32ms + 0.12s);
+}
+
+@keyframes u037s-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ── The card: press, caret turns while open ── */
+.u037s-chip {
+  transition:
+    transform 0.4s var(--ux-spring),
+    border-color 0.15s;
+}
+
+.u037s-chip:active {
+  transform: scale(0.98);
+}
+
+.u037s-car {
+  transition: transform 0.45s var(--ux-spring);
+}
+
+[aria-expanded='true'] > .u037s-car {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .u037s-menu[data-open='true'],
+  .u037s-it,
+  .u037s-ck {
+    animation: none !important;
+  }
+
+  .u037s-hl,
+  .u037s-chip,
+  .u037s-car {
+    transition: none !important;
+  }
+
+  .u037s-chip:active {
+    transform: none;
+  }
+}

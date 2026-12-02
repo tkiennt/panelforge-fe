@@ -3,10 +3,11 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useId } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import '@/styles/modules/lucian/lucian-417-sidebar.css';
+import '@/styles/modules/lucian/lucian-037-series-switcher.css';
 import {
   ArrowLeft,
   BookOpen,
-  ChevronsUpDown,
+  ChevronDown,
   LogOut,
   Settings,
   Check,
@@ -110,6 +111,14 @@ const supportsAnchorPos = () =>
   typeof CSS !== 'undefined' &&
   typeof CSS.supports === 'function' &&
   CSS.supports('position-area', 'block-end');
+
+const titleInitials = (title: string) =>
+  title
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase())
+    .join('') || 'PF';
 
 const invokerAttrs = (targetId: string) =>
   ({ commandfor: targetId, command: 'toggle-popover' }) as Record<string, string>;
@@ -273,6 +282,20 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
   }, [pill, pillReady]);
 
   const [seriesMenuOpen, setSeriesMenuOpen] = useState(false);
+  const [menuHl, setMenuHl] = useState<{ list: string; y: number; h: number } | null>(null);
+  // #037: the card's cover tile spins in when the series changes (not on first paint).
+  const seriesTileRef = useRef<HTMLSpanElement>(null);
+  const shownSeriesRef = useRef(seriesId);
+  useEffect(() => {
+    if (shownSeriesRef.current === seriesId) return;
+    shownSeriesRef.current = seriesId;
+    const tile = seriesTileRef.current;
+    if (!tile?.animate || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    tile.animate([{ transform: 'scale(.6) rotate(-20deg)' }, { transform: 'none' }], {
+      duration: 450,
+      easing: 'cubic-bezier(.34,1.45,.64,1)',
+    });
+  }, [seriesId]);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [tip, setTip] = useState<{ text: string; top: number; left: number } | null>(null);
   const [seriesList, setSeriesList] = useState<SeriesDto[]>([]);
@@ -601,13 +624,7 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
   const seriesTitle = seriesId
     ? activeSeries?.title || t('navigation.sidebar.activeSeriesFallback', 'Bộ truyện')
     : activeWorkspace?.name || t('navigation.sidebar.chooseSeries', 'Chọn Series...');
-  const seriesInitials =
-    seriesTitle
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((w) => w[0]?.toUpperCase())
-      .join('') || 'PF';
+  const seriesInitials = titleInitials(seriesTitle);
   const themeLabel = t('navigation.sidebar.appearance', 'Giao diện thanh bên');
   const themeName = (id: SidebarTheme) => t(`navigation.sidebar.themes.${id}`);
   const profileSettingsLabel = t('navigation.sidebar.profileAndSettings', 'Hồ sơ & cài đặt');
@@ -618,28 +635,48 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
       currentUser.role === 'ADMINISTRATOR' ||
       String(currentUser.workspaceRole).toUpperCase() === 'ADMINISTRATOR');
 
-  const handleProducerSeriesChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const newSid = e.target.value;
-    if (!newSid || !workspaceId) return;
+  /** Một bộ chuyển series cho mọi vai; mỗi vai giữ cách điều hướng sẵn có của mình. */
+  const switchSeries = (e: React.MouseEvent, newSid: string) => {
+    closeSeriesMenu();
+    if (!workspaceId || newSid === seriesId) return;
     onSelectSeries?.(newSid);
-    let sub = 'overview';
-    if (location.pathname.includes('/bible')) {
-      sub = 'bible';
-    } else if (location.pathname.includes('/revenue')) {
-      sub = 'revenue';
-    } else if (location.pathname.endsWith('/crew')) {
-      sub = 'crew';
-    } else if (location.pathname.endsWith('/settings')) {
-      sub = 'settings';
-    } else if (
-      location.pathname.includes('/production') ||
-      location.pathname.includes('/chapters') ||
-      location.pathname.includes('/export') ||
-      location.pathname.includes('/workspace')
-    ) {
-      sub = 'production';
+    if (isProducer && seriesId) {
+      navigate(buildSeriesPath(workspaceId, newSid, producerSeriesSub()));
+      return;
     }
-    navigate(buildSeriesPath(workspaceId, newSid, sub));
+    if (isEditorSeries || isLettererSeries) {
+      // Stay on the same screen and tab in the new series; chapter-level params do not carry over.
+      let newPath = location.pathname.replace(
+        `/series/${encodeURIComponent(seriesId || '')}`,
+        `/series/${encodeURIComponent(newSid)}`,
+      );
+      if (!newPath.includes(`/series/${encodeURIComponent(newSid)}`)) {
+        const memberRole = String(currentUser.workspaceRole || currentUser.role || '');
+        const sub =
+          memberRole === 'ARTIST' ? 'artist' : memberRole === 'WRITER' ? 'script' : 'production';
+        newPath = `/workspaces/${encodeURIComponent(workspaceId)}/series/${encodeURIComponent(newSid)}/${sub}`;
+      }
+      const nextParams = new URLSearchParams(location.search);
+      ['chapter', 'page', 'lang', 'sub'].forEach((key) => nextParams.delete(key));
+      const searchStr = nextParams.toString();
+      const targetUrl = `${newPath}${searchStr ? `?${searchStr}` : ''}`;
+      if (onNavigate) onNavigate(targetUrl);
+      else navigate(targetUrl);
+      return;
+    }
+    handleNavClick(
+      e,
+      getRoleDefaultPath(currentUser.workspaceRole || currentUser.role, workspaceId, newSid),
+    );
+  };
+
+  /** The producer stays on the same series screen; it is read from the segment after the series id
+   *  (matching the whole path made every route look like '/workspace…' and land on production). */
+  const producerSeriesSub = () => {
+    const screen = location.pathname.match(/\/series\/[^/]+\/([^/]+)/)?.[1] ?? '';
+    if (['bible', 'revenue', 'crew', 'settings'].includes(screen)) return screen;
+    if (['production', 'chapters', 'export', 'workspace'].includes(screen)) return 'production';
+    return 'overview';
   };
   const backToStudioHref = workspaceId
     ? isEditor || isMemberRole
@@ -649,6 +686,23 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
         : `/workspaces/${workspaceId}/series`
     : '/workspaces';
 
+  // Một nhãn cho lối về cấp studio, dùng ở đầu thanh bên và trong menu đổi series.
+  const backLabel = isProducer
+    ? t('navigation.producer.studioOverviewBack', 'Tổng quan studio')
+    : isLettererSeries
+      ? t('navigation.letterer.backToMyWork', 'Việc của tôi')
+      : isEditorSeries
+        ? t('navigation.sidebar.backToOverview', 'Tổng quan studio')
+        : t('navigation.sidebar.backToStudio', 'Về Sảnh Studio');
+  const studioName = activeWorkspace?.name || t('navigation.producer.studioGroup', 'Studio');
+
+  const trackMenuHl = (el: HTMLElement) =>
+    setMenuHl({ list: el.dataset.list ?? '', y: el.offsetTop, h: el.offsetHeight });
+  const menuHlStyle = (list: string) =>
+    menuHl?.list === list
+      ? ({ '--y': `${menuHl.y}px`, '--h': `${menuHl.h}px` } as React.CSSProperties)
+      : undefined;
+
   const seriesPopoverEl = (
     <div
       ref={seriesMenuRef}
@@ -656,73 +710,137 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
       popover='auto'
       data-placement={showFullContent ? 'bottom' : 'right-start'}
       data-testid='sidebar-series-menu'
-      className='pf-sb-popover pf-sb-popover-menu w-[260px] rounded-xl shadow-xl py-1 max-h-64 overflow-y-auto'
+      data-open={seriesMenuOpen}
+      className='u037s-menu pf-sb-popover pf-sb-popover-menu w-[272px] rounded-xl shadow-xl p-1.5'
     >
       {seriesMenuOpen && (
         <div
           role='menu'
           aria-labelledby={seriesTriggerId}
           onKeyDown={(e) => handleMenuKeyDown(e, closeSeriesMenu)}
+          onPointerLeave={() => setMenuHl(null)}
         >
-          <div className='pf-sb-muted px-3 py-1.5 border-b border-[var(--sb-border)] flex items-center justify-between text-xs font-semibold'>
+          {seriesId && (
+            <>
+              <div
+                className='u037s-list'
+                data-hl={menuHl?.list === 'studio'}
+                style={menuHlStyle('studio')}
+              >
+                <span className='u037s-hl' aria-hidden='true' />
+                <button
+                  type='button'
+                  role='menuitem'
+                  data-list='studio'
+                  data-testid='sidebar-series-menu-studio'
+                  onPointerEnter={(e) => trackMenuHl(e.currentTarget)}
+                  onFocus={(e) => trackMenuHl(e.currentTarget)}
+                  onClick={(e) => {
+                    closeSeriesMenu();
+                    handleNavClick(e, backToStudioHref);
+                  }}
+                  style={{ '--i': 0 } as React.CSSProperties}
+                  className='u037s-it relative w-full flex items-center gap-2.5 px-2 py-2 rounded-lg text-left cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--sb-accent)]'
+                >
+                  <span className='pf-sb-surface w-8 h-8 shrink-0 rounded-md flex items-center justify-center'>
+                    <ArrowLeft className='w-4 h-4 text-[var(--sb-accent)]' aria-hidden='true' />
+                  </span>
+                  <span className='min-w-0 flex-1'>
+                    <span className='block truncate pf-sb-text text-xs font-semibold'>
+                      {backLabel}
+                    </span>
+                    <span className='block truncate pf-sb-muted text-xs'>{studioName}</span>
+                  </span>
+                </button>
+              </div>
+              <div className='my-1.5 border-t border-[var(--sb-border)]' role='separator' />
+            </>
+          )}
+          <p className='pf-sb-muted px-2 pt-1 pb-1.5 flex items-center justify-between text-xs font-semibold'>
             <span>{t('navigation.sidebar.seriesInStudio', 'Bộ truyện trong Studio')}</span>
-            <button
-              type='button'
-              onClick={(e) => {
-                closeSeriesMenu();
-                handleNavClick(e, backToStudioHref);
-              }}
-              className='text-xs font-medium cursor-pointer text-orange-600 hover:underline'
-            >
-              {t('navigation.sidebar.allSeries', 'Xem tất cả')}
-            </button>
-          </div>
+            {!loadingSeries && seriesList.length > 0 && (
+              <span className='font-mono tabular-nums'>{seriesList.length}</span>
+            )}
+          </p>
           {loadingSeries && (
-            <div className='p-3 text-xs text-center text-stone-400'>
+            <div className='p-3 text-xs text-center pf-sb-muted'>
               {t('navigation.sidebar.loading', 'Đang tải...')}
             </div>
           )}
           {!loadingSeries && seriesList.length === 0 && (
-            <div className='p-3 text-xs text-center text-stone-400'>
+            <div className='p-3 text-xs text-center pf-sb-muted'>
               {t('navigation.sidebar.noSeries', 'Chưa có bộ truyện nào')}
             </div>
           )}
-          {!loadingSeries &&
-            seriesList.map((s) => {
-              const isSelected = s.id === seriesId;
-              return (
-                <button
-                  type='button'
-                  role='menuitem'
-                  key={s.id}
-                  onClick={(e) => {
-                    closeSeriesMenu();
-                    onSelectSeries?.(s.id);
-                    const target = getRoleDefaultPath(
-                      currentUser.workspaceRole || currentUser.role,
-                      workspaceId,
-                      s.id,
-                    );
-                    handleNavClick(e, target);
-                  }}
-                  aria-current={isSelected ? 'page' : undefined}
-                  className={`w-full px-3 py-2 text-xs flex items-center justify-between cursor-pointer text-left transition-colors ${
-                    isSelected
-                      ? 'bg-orange-500/15 text-[var(--sb-accent)] font-semibold'
-                      : 'hover:bg-[var(--sb-hover)] pf-sb-text'
-                  }`}
-                >
-                  <div className='truncate pr-2 min-w-0'>
-                    <p className='truncate'>{s.title}</p>
-                    <p className='text-xs font-mono pf-sb-muted tabular-nums'>
-                      {s.genre || 'Manga'} • {s.chaptersCount || 0}{' '}
-                      {t('navigation.sidebar.chaptersCount', 'chương')}
-                    </p>
-                  </div>
-                  {isSelected && <Check className='w-4 h-4 shrink-0 text-orange-600' />}
-                </button>
-              );
-            })}
+          {!loadingSeries && seriesList.length > 0 && (
+            <div
+              className='u037s-list max-h-64 overflow-y-auto'
+              data-hl={menuHl?.list === 'series'}
+              style={menuHlStyle('series')}
+            >
+              <span className='u037s-hl' aria-hidden='true' />
+              {seriesList.map((s, i) => {
+                const isSelected = s.id === seriesId;
+                const order = { '--i': i + (seriesId ? 1 : 0) } as React.CSSProperties;
+                return (
+                  <button
+                    type='button'
+                    role='menuitemradio'
+                    aria-checked={isSelected}
+                    key={s.id}
+                    data-list='series'
+                    data-testid={`sidebar-series-option-${s.id}`}
+                    onPointerEnter={(e) => trackMenuHl(e.currentTarget)}
+                    onFocus={(e) => trackMenuHl(e.currentTarget)}
+                    onClick={(e) => switchSeries(e, s.id)}
+                    style={order}
+                    className='u037s-it relative w-full flex items-center gap-2.5 px-2 py-1.5 rounded-lg text-left cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--sb-accent)]'
+                  >
+                    <span
+                      className={`w-7 h-9 shrink-0 overflow-hidden rounded flex items-center justify-center font-serif text-xs font-bold ${
+                        isSelected
+                          ? 'bg-[var(--sb-accent)] text-white'
+                          : 'bg-orange-50 text-[#C2410C] border border-orange-200/70'
+                      }`}
+                    >
+                      {s.avatarUrl ? (
+                        <AuthenticatedImage
+                          src={s.avatarUrl}
+                          alt=''
+                          className='w-full h-full object-cover'
+                          fallback={<span aria-hidden='true'>{titleInitials(s.title)}</span>}
+                        />
+                      ) : (
+                        <span aria-hidden='true'>{titleInitials(s.title)}</span>
+                      )}
+                    </span>
+                    <span className='min-w-0 flex-1'>
+                      <span
+                        className={`block truncate text-xs ${
+                          isSelected
+                            ? 'font-bold text-[var(--sb-accent)]'
+                            : 'font-semibold pf-sb-text'
+                        }`}
+                      >
+                        {s.title}
+                      </span>
+                      <span className='block truncate pf-sb-muted text-xs tabular-nums'>
+                        {s.genre || 'Manga'} · {s.chaptersCount || 0}{' '}
+                        {t('navigation.sidebar.chaptersCount', 'chương')}
+                      </span>
+                    </span>
+                    {isSelected && (
+                      <Check
+                        className='u037s-ck w-4 h-4 shrink-0 text-[var(--sb-accent)]'
+                        style={order}
+                        aria-hidden='true'
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -848,30 +966,30 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
       aria-label='Main menu'
     >
       <div className='flex flex-col h-full min-h-0'>
-        {/* Header: "← Về Sảnh Studio" / Studio Title + toggle */}
-        <div className='pf-sb-chrome h-16 px-4 flex items-center justify-between border-b shrink-0'>
+        {/* Header: lối về cấp studio (nhãn theo vai + tên studio) / tên studio + nút thu gọn */}
+        <div className='pf-sb-chrome h-16 px-3 flex items-center justify-between border-b shrink-0'>
           {showFullContent ? (
             <div className='flex items-center justify-between w-full min-w-0'>
               {isProducer && !seriesId ? (
-                <span className='pf-sb-text text-xs font-bold uppercase tracking-wider truncate'>
-                  {activeWorkspace?.name || t('navigation.producer.studioGroup', 'Studio')}
+                <span className='pf-sb-text px-1 text-xs font-bold uppercase tracking-wider truncate'>
+                  {studioName}
                 </span>
               ) : (
                 <button
                   type='button'
                   data-testid='sidebar-workspace-switcher'
                   onClick={(e) => handleNavClick(e, backToStudioHref)}
-                  className='pf-sb-action flex items-center gap-2 text-xs font-semibold transition-colors py-1.5 px-2 rounded-lg cursor-pointer min-w-0'
+                  className='pf-sb-action group/back flex items-center gap-2.5 py-1.5 pl-1.5 pr-2.5 rounded-lg cursor-pointer min-w-0 text-left transition-colors'
                 >
-                  <ArrowLeft className='w-4 h-4 shrink-0' />
-                  <span className='truncate'>
-                    {isProducer
-                      ? t('navigation.producer.studioOverviewBack', 'Tổng quan studio')
-                      : isLettererSeries
-                        ? t('navigation.letterer.backToMyWork', 'Việc của tôi')
-                        : isEditorSeries
-                          ? t('navigation.sidebar.backToOverview', 'Tổng quan studio')
-                          : t('navigation.sidebar.backToStudio', 'Về Sảnh Studio')}
+                  <span className='pf-sb-surface w-8 h-8 shrink-0 rounded-md flex items-center justify-center'>
+                    <ArrowLeft
+                      className='w-4 h-4 text-[var(--sb-accent)] transition-transform duration-300 group-hover/back:-translate-x-0.5'
+                      aria-hidden='true'
+                    />
+                  </span>
+                  <span className='min-w-0'>
+                    <span className='block truncate pf-sb-text text-xs font-bold'>{backLabel}</span>
+                    <span className='block truncate pf-sb-muted text-xs'>{studioName}</span>
                   </span>
                 </button>
               )}
@@ -900,24 +1018,8 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
                   data-testid='sidebar-workspace-switcher'
                   onClick={(e) => handleNavClick(e, backToStudioHref)}
                   className='pf-sb-action w-10 h-10 rounded-lg flex items-center justify-center transition-colors cursor-pointer'
-                  title={
-                    isProducer
-                      ? t('navigation.producer.studioOverviewBack', 'Tổng quan studio')
-                      : isLettererSeries
-                        ? t('navigation.letterer.backToMyWork', 'Việc của tôi')
-                        : isEditorSeries
-                          ? t('navigation.sidebar.backToOverview', 'Tổng quan studio')
-                          : t('navigation.sidebar.backToStudio', 'Về Sảnh Studio')
-                  }
-                  {...railTip(
-                    isProducer
-                      ? t('navigation.producer.studioOverviewBack', 'Tổng quan studio')
-                      : isLettererSeries
-                        ? t('navigation.letterer.backToMyWork', 'Việc của tôi')
-                        : isEditorSeries
-                          ? t('navigation.sidebar.backToOverview', 'Tổng quan studio')
-                          : t('navigation.sidebar.backToStudio', 'Về Sảnh Studio'),
-                  )}
+                  title={backLabel}
+                  {...railTip(backLabel)}
                 >
                   <ArrowLeft className='w-4 h-4' />
                 </button>
@@ -940,155 +1042,70 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
           )}
         </div>
 
-        {/* Card: BỘ TRUYỆN ĐANG MỞ / SELECT ĐỔI SERIES */}
-        {isProducer ? (
-          seriesId ? (
-            showFullContent ? (
-              <div className='shrink-0 px-4 py-2.5'>
-                <select
-                  aria-label={t('navigation.producer.switchSeries', 'Đổi series')}
-                  data-testid='producer-series-select'
-                  value={seriesId}
-                  onChange={handleProducerSeriesChange}
-                  className='w-full px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-[var(--sb-border)] bg-[var(--sb-surface)] text-[var(--sb-text)] focus:outline-none focus:ring-1 focus:ring-orange-500 cursor-pointer truncate'
-                >
-                  {seriesList.length > 0 ? (
-                    seriesList.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.title}
-                      </option>
-                    ))
-                  ) : (
-                    <option value={seriesId}>{activeSeries?.title || seriesId}</option>
-                  )}
-                </select>
-              </div>
-            ) : (
-              <div className='shrink-0 p-2'>
-                <div
-                  className='pf-sb-surface w-10 h-10 mx-auto rounded-lg flex items-center justify-center text-[var(--sb-accent)]'
+        {/* Thẻ bộ truyện đang mở: một kiểu đổi series cho mọi vai (Lucian #037). Producer ở trang chủ studio không có thẻ. */}
+        {(!isProducer || seriesId) && (
+          <div className={`shrink-0 ${showFullContent ? 'px-3 py-3' : 'p-2'}`}>
+            {showFullContent ? (
+              <>
+                <button
+                  ref={seriesBtnRef}
+                  id={seriesTriggerId}
+                  type='button'
+                  data-testid='sidebar-series-selector'
+                  aria-haspopup='menu'
+                  aria-expanded={seriesMenuOpen}
+                  onClick={handleSeriesTriggerClick}
+                  {...invokerAttrs(seriesMenuId)}
+                  className='u037s-chip pf-sb-surface w-full flex items-center gap-3 p-2.5 rounded-lg text-left cursor-pointer group border border-transparent hover:border-[var(--sb-accent)]'
                   title={seriesLabel}
                   aria-label={seriesLabel}
-                  {...railTip(seriesLabel)}
                 >
-                  <BookOpen className='w-4 h-4' />
-                </div>
-              </div>
-            )
-          ) : null
-        ) : (
-          <div className={`shrink-0 ${showFullContent ? 'px-4 py-3' : 'p-2'}`}>
-            {showFullContent ? (
-              isEditorSeries || isLettererSeries ? (
-                <div>
-                  <select
-                    aria-label={t('navigation.sidebar.switchSeries', 'Đổi series')}
-                    value={seriesId}
-                    onChange={(e) => {
-                      const newSid = e.target.value;
-                      if (newSid && newSid !== seriesId) {
-                        onSelectSeries?.(newSid);
-                        const currentPath = location.pathname;
-                        let newPath = currentPath.replace(
-                          `/series/${encodeURIComponent(seriesId || '')}`,
-                          `/series/${encodeURIComponent(newSid)}`,
-                        );
-                        if (!newPath.includes(`/series/${encodeURIComponent(newSid)}`)) {
-                          const memberRole = String(
-                            currentUser.workspaceRole || currentUser.role || '',
-                          );
-                          const sub =
-                            memberRole === 'ARTIST'
-                              ? 'artist'
-                              : memberRole === 'WRITER'
-                                ? 'script'
-                                : 'production';
-                          newPath = `/workspaces/${encodeURIComponent(workspaceId || '')}/series/${encodeURIComponent(newSid)}/${sub}`;
-                        }
-                        const nextParams = new URLSearchParams(location.search);
-                        nextParams.delete('chapter');
-                        nextParams.delete('page');
-                        nextParams.delete('lang');
-                        nextParams.delete('sub');
-                        const searchStr = nextParams.toString();
-                        const targetUrl = `${newPath}${searchStr ? `?${searchStr}` : ''}`;
-                        if (onNavigate) {
-                          onNavigate(targetUrl);
-                        } else {
-                          navigate(targetUrl);
-                        }
-                      }
-                    }}
-                    className='w-full px-2.5 py-2 text-xs font-semibold rounded-lg border border-[var(--sb-border)] bg-[var(--sb-surface)] text-[var(--sb-text)] focus:outline-hidden focus:ring-1 focus:ring-[var(--sb-accent)] cursor-pointer truncate'
+                  <span
+                    ref={seriesTileRef}
+                    className='w-10 h-[52px] shrink-0 overflow-hidden rounded-md bg-orange-50 border border-orange-200/70 text-[#C2410C] flex items-center justify-center font-serif text-sm font-bold'
                   >
-                    {seriesList.length > 0 ? (
-                      seriesList.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.title}
-                        </option>
-                      ))
+                    {seriesId && matchedSeries?.avatarUrl ? (
+                      <AuthenticatedImage
+                        src={matchedSeries.avatarUrl}
+                        alt=''
+                        className='w-full h-full object-cover'
+                        fallback={<span aria-hidden='true'>{seriesInitials}</span>}
+                      />
                     ) : (
-                      <option value={seriesId}>{activeSeries?.title || 'Active Series'}</option>
+                      <span aria-hidden='true'>{seriesInitials}</span>
                     )}
-                  </select>
-                </div>
-              ) : (
-                <div>
-                  {/* Ảnh bìa + tên + 1 dòng phụ; cả khối là nút đổi bộ truyện */}
-                  <button
-                    ref={seriesBtnRef}
-                    id={seriesTriggerId}
-                    type='button'
-                    data-testid='sidebar-series-selector'
-                    aria-haspopup='menu'
-                    aria-expanded={seriesMenuOpen}
-                    onClick={handleSeriesTriggerClick}
-                    {...invokerAttrs(seriesMenuId)}
-                    className='pf-sb-surface w-full flex items-center gap-3 p-2.5 rounded-lg text-left cursor-pointer group border border-transparent hover:border-[var(--sb-accent)] transition-colors'
-                    title={seriesLabel}
-                    aria-label={seriesLabel}
-                  >
-                    <span className='w-10 h-[52px] shrink-0 overflow-hidden rounded-md bg-orange-50 border border-orange-200/70 text-[#C2410C] flex items-center justify-center font-serif text-sm font-bold'>
-                      {seriesId && matchedSeries?.avatarUrl ? (
-                        <AuthenticatedImage
-                          src={matchedSeries.avatarUrl}
-                          alt=''
-                          className='w-full h-full object-cover'
-                          fallback={<span aria-hidden='true'>{seriesInitials}</span>}
-                        />
-                      ) : (
-                        <span aria-hidden='true'>{seriesInitials}</span>
-                      )}
+                  </span>
+                  <span className='min-w-0 flex-1'>
+                    <span className='line-clamp-2 pf-sb-text text-[15px] font-bold leading-snug group-hover:text-[var(--sb-accent)] transition-colors'>
+                      {seriesTitle}
                     </span>
-                    <span className='min-w-0 flex-1'>
-                      <span className='line-clamp-2 pf-sb-text text-[15px] font-bold leading-snug group-hover:text-[var(--sb-accent)] transition-colors'>
-                        {seriesTitle}
-                      </span>
-                      <span className='mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs pf-sb-muted'>
-                        {displayChapterNum && (
-                          <span className='whitespace-nowrap font-semibold tabular-nums text-[var(--sb-accent)]'>
-                            {`${t('navigation.breadcrumbs.chapters')} ${displayChapterNum}`}
-                          </span>
-                        )}
-                        <span
-                          data-testid='sidebar-series-status-badge'
-                          className='inline-flex items-center gap-1.5 whitespace-nowrap'
-                        >
-                          {seriesStatusMeta.dotClass && (
-                            <span
-                              className={`w-1.5 h-1.5 rounded-full shrink-0 ${seriesStatusMeta.dotClass}`}
-                              aria-hidden='true'
-                            />
-                          )}
-                          {seriesStatusMeta.label}
+                    <span className='mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs pf-sb-muted'>
+                      {displayChapterNum && (
+                        <span className='whitespace-nowrap font-semibold tabular-nums text-[var(--sb-accent)]'>
+                          {`${t('navigation.breadcrumbs.chapters')} ${displayChapterNum}`}
                         </span>
+                      )}
+                      <span
+                        data-testid='sidebar-series-status-badge'
+                        className='inline-flex items-center gap-1.5 whitespace-nowrap'
+                      >
+                        {seriesStatusMeta.dotClass && (
+                          <span
+                            className={`w-1.5 h-1.5 rounded-full shrink-0 ${seriesStatusMeta.dotClass}`}
+                            aria-hidden='true'
+                          />
+                        )}
+                        {seriesStatusMeta.label}
                       </span>
                     </span>
-                    <ChevronsUpDown className='pf-sb-muted w-3.5 h-3.5 group-hover:text-[var(--sb-text)] transition-colors shrink-0' />
-                  </button>
-                  {seriesPopoverEl}
-                </div>
-              )
+                  </span>
+                  <ChevronDown
+                    className='u037s-car pf-sb-muted w-4 h-4 group-hover:text-[var(--sb-text)] shrink-0'
+                    aria-hidden='true'
+                  />
+                </button>
+                {seriesPopoverEl}
+              </>
             ) : (
               <>
                 <button
@@ -1100,7 +1117,7 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
                   aria-expanded={seriesMenuOpen}
                   onClick={handleSeriesTriggerClick}
                   {...invokerAttrs(seriesMenuId)}
-                  className='pf-sb-surface w-10 h-10 mx-auto rounded-lg flex items-center justify-center text-[var(--sb-accent)] cursor-pointer'
+                  className='u037s-chip pf-sb-surface w-10 h-10 mx-auto rounded-lg flex items-center justify-center text-[var(--sb-accent)] cursor-pointer'
                   title={seriesLabel}
                   aria-label={seriesLabel}
                   {...railTip(seriesLabel)}

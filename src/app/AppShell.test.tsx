@@ -157,8 +157,8 @@ describe('AppShell Component', () => {
     expect(within(sidebar).getByText('TÀI NGUYÊN SERIES')).toBeInTheDocument();
     expect(within(sidebar).getByText('Series Bible')).toBeInTheDocument();
 
-    // Select đổi series
-    expect(within(sidebar).getByRole('combobox', { name: 'Đổi series' })).toBeInTheDocument();
+    // Cùng một thẻ đổi series như mọi vai
+    expect(within(sidebar).getByTestId('sidebar-series-selector')).toBeInTheDocument();
 
     // Nút quay lại tổng quan studio
     expect(within(sidebar).getByText('Tổng quan studio')).toBeInTheDocument();
@@ -246,8 +246,8 @@ describe('AppShell Component', () => {
       },
     );
 
-    const select = await screen.findByRole('combobox', { name: 'Đổi series' });
-    fireEvent.change(select, { target: { value: 'ser-2' } });
+    fireEvent.click(screen.getByTestId('sidebar-series-selector'));
+    fireEvent.click(await screen.findByTestId('sidebar-series-option-ser-2'));
 
     expect(mockNavigate).toHaveBeenCalled();
     const navigatedUrl = mockNavigate.mock.calls[0][0];
@@ -257,6 +257,61 @@ describe('AppShell Component', () => {
     expect(navigatedUrl).not.toContain('lang=');
     expect(navigatedUrl).not.toContain('sub=');
     expect(navigatedUrl).toContain('tab=review');
+  });
+
+  it('menu đổi series có lối về tổng quan studio, Producer dùng cùng thẻ đổi series', async () => {
+    vi.spyOn(seriesService, 'getSeriesList').mockResolvedValue([
+      { id: 'ser-1', title: 'Series 1' } as any,
+      { id: 'ser-2', title: 'Series 2' } as any,
+    ]);
+    const editorUser: CurrentUser = {
+      name: 'Vũ Biên Tập',
+      role: 'USER',
+      workspaceRole: 'EDITOR' as any,
+      activeRoles: ['EDITOR'],
+      avatarInitials: 'VB',
+    };
+    const mockNavigate = vi.fn();
+    const { unmount } = render(
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
+        <MemoryRouter initialEntries={['/workspaces/ws-1/series/ser-1/production']}>
+          <Routes>
+            <Route
+              path='/workspaces/:workspaceId/series/:seriesId/production'
+              element={
+                <AppShell
+                  currentUser={editorUser}
+                  activeWorkspace={{ id: 'ws-1', name: 'Studio Test' }}
+                  activeSeries={{ title: 'Series 1', subtitle: '' }}
+                  onNavigate={mockNavigate}
+                />
+              }
+            />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    fireEvent.click(screen.getByTestId('sidebar-series-selector'));
+    expect(await screen.findByTestId('sidebar-series-option-ser-1')).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    const studioRow = screen.getByTestId('sidebar-series-menu-studio');
+    expect(studioRow).toHaveTextContent('Tổng quan studio');
+    expect(studioRow).toHaveTextContent('Studio Test');
+    fireEvent.click(studioRow);
+    expect(mockNavigate).toHaveBeenCalledWith('/workspaces/ws-1/overview');
+    unmount();
+
+    renderInRouter(
+      { ...editorUser, workspaceRole: 'PRODUCER' as any, activeRoles: ['PRODUCER'] },
+      '/workspaces/ws-1/series/ser-1/overview',
+    );
+    expect(screen.getByTestId('sidebar-series-selector')).toBeInTheDocument();
+    expect(screen.queryByTestId('producer-series-select')).not.toBeInTheDocument();
   });
 
   it('vai trò PRODUCER trong Series thấy chính xác các menu quản lý và sản xuất theo Stitch', () => {
