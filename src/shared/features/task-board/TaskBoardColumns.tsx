@@ -174,7 +174,7 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
                     aria-hidden='true'
                   />
                   <span
-                    className='truncate text-sm font-bold text-stone-900 dark:text-stone-100'
+                    className='line-clamp-2 min-w-0 text-sm leading-tight font-bold break-words text-stone-900 dark:text-stone-100'
                     title={columnName}
                   >
                     {columnName}

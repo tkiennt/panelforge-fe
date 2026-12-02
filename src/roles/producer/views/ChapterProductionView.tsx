@@ -45,8 +45,8 @@ export interface ChapterProductionViewProps {
 }
 
 const RAIL_OPEN_KEY = 'pf.chapterProduction.railOpen';
-/** Từ lg (danh sách chương thành cột bên trái) đến dưới 1440px. */
-const MID_SCREEN_QUERY = '(min-width: 64rem) and (max-width: 89.999rem)';
+/** Từ lg (danh sách chương thành cột bên trái) đến dưới 1600px: mở danh sách thì cột công đoạn < ~150px. */
+const MID_SCREEN_QUERY = '(min-width: 64rem) and (max-width: 99.999rem)';
 const subscribeMidScreen = (onChange: () => void) => {
   const query = window.matchMedia(MID_SCREEN_QUERY);
   query.addEventListener('change', onChange);
@@ -156,7 +156,7 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
   const selectedChapter = selection.chapter;
   const activeTab: ProductionTab = selection.tab;
 
-  // Bảng việc cần đủ chỗ cho 6-7 cột công đoạn: màn 1024-1439px đóng danh sách chương ở tab Phân
+  // Bảng việc cần đủ chỗ cho 6-7 cột công đoạn: màn 1024-1599px đóng danh sách chương ở tab Phân
   // công; mở lại chỉ trong phiên, không ghi đè lựa chọn đã lưu cho màn rộng và các tab khác.
   const gridAutoCollapse = midScreen && activeTab === 'grid';
   const railOpen = gridAutoCollapse ? gridRailOpen : railPref;

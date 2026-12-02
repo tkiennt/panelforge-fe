@@ -30,7 +30,12 @@ export const DueChip: React.FC<{ task: BoardTask; now: number }> = ({ task, now 
       ? 'text-amber-700 dark:text-amber-300'
       : 'text-stone-500 dark:text-stone-400';
   return (
-    <span className={cn('inline-flex shrink-0 items-center gap-1 text-xs tabular-nums', tone)}>
+    <span
+      className={cn(
+        'inline-flex shrink-0 items-center gap-1 text-xs whitespace-nowrap tabular-nums',
+        tone,
+      )}
+    >
       <Clock className='size-3.5' aria-hidden='true' />
       <span className='sr-only'>
         {task.isOverdue ? t('taskBoard.cell.overdue') : t('taskBoard.cell.due')}
@@ -82,7 +87,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
         {mine && <span className='sr-only'>{t('taskBoard.cell.mine')}</span>}
         <Badge
           tone={STATUS_TONES[task.status] ?? 'neutral'}
-          className='ml-auto max-w-full'
+          className='ml-auto max-w-full px-1.5'
           title={statusLabel(task.status)}
           data-testid={`task-card-status-${task.taskId}`}
         >
@@ -90,12 +95,17 @@ export const TaskCard: React.FC<TaskCardProps> = ({
         </Badge>
       </span>
       <span className='flex min-w-0 flex-wrap items-center gap-1'>
-        <StageBadge stageName={task.stageName} kind={task.languageCode ? 'translate' : undefined} />
+        <StageBadge
+          stageName={task.stageName}
+          kind={task.languageCode ? 'translate' : undefined}
+          className='px-1.5'
+        />
         {(task.openChangeRequests > 0 || (task.reworkRound ?? 0) > 0) &&
           task.status !== 'Approved' && (
             <Badge
               tone='danger'
               icon={<GitPullRequestArrow className='size-3.5' />}
+              className='max-w-full rounded-md px-1.5 whitespace-normal'
               data-testid={`task-card-rework-${task.taskId}`}
             >
               {[
@@ -111,38 +121,54 @@ export const TaskCard: React.FC<TaskCardProps> = ({
             </Badge>
           )}
         {task.isInputOutdated && (
-          <Badge tone='warning' icon={<RefreshCcw className='size-3.5' />}>
+          <Badge
+            tone='warning'
+            icon={<RefreshCcw className='size-3.5' />}
+            className='max-w-full rounded-md px-1.5 whitespace-normal'
+          >
             {t('taskBoard.cell.outdated')}
           </Badge>
         )}
         {isWaiting && (
-          <Badge tone='neutral' icon={<Hourglass className='size-3.5' />} className='max-w-full'>
-            <span className='min-w-0 truncate'>
+          // Cột hẹp: chỉ hiện đồng hồ cát + tên công đoạn đang chờ; câu đầy đủ ở title và cho trình đọc màn hình.
+          <Badge
+            tone='neutral'
+            icon={<Hourglass className='size-3.5' />}
+            className='max-w-full px-1.5'
+            title={t('taskBoard.cell.awaiting', { stage: task.awaitingStageName ?? '' })}
+          >
+            <span className='min-w-0 truncate' aria-hidden='true'>
+              {task.awaitingStageName}
+            </span>
+            <span className='sr-only'>
               {t('taskBoard.cell.awaiting', { stage: task.awaitingStageName ?? '' })}
             </span>
           </Badge>
         )}
       </span>
-      <span className='flex min-w-0 items-center gap-1.5'>
-        {task.assigneeName ? (
-          <>
-            <AvatarInitials
-              id={task.assigneeUserId ?? task.assigneeName}
-              name={task.assigneeName}
-              size={18}
-            />
-            <span
-              className='min-w-0 truncate text-xs text-stone-700 dark:text-stone-300'
-              title={task.assigneeName}
-            >
-              {task.assigneeName}
+      {/* Người làm và hạn tự xuống dòng khi cột hẹp, để tên không bị cắt cụt và hạn không gãy chữ. */}
+      <span className='flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5'>
+        <span className='flex min-w-0 flex-[1_1_5rem] items-center gap-1.5'>
+          {task.assigneeName ? (
+            <>
+              <AvatarInitials
+                id={task.assigneeUserId ?? task.assigneeName}
+                name={task.assigneeName}
+                size={18}
+              />
+              <span
+                className='line-clamp-2 min-w-0 text-xs leading-tight break-words text-stone-700 dark:text-stone-300'
+                title={task.assigneeName}
+              >
+                {task.assigneeName}
+              </span>
+            </>
+          ) : (
+            <span className='text-xs text-stone-500 dark:text-stone-400'>
+              {t('taskBoard.cell.unassigned')}
             </span>
-          </>
-        ) : (
-          <span className='text-xs text-stone-500 dark:text-stone-400'>
-            {t('taskBoard.cell.unassigned')}
-          </span>
-        )}
+          )}
+        </span>
         <span className='ml-auto'>
           <DueChip task={task} now={now} />
         </span>
