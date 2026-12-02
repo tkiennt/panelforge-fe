@@ -3590,6 +3590,7 @@
     "editionsError": "Couldn't load your assigned translations"
   },
   "lettererLetter": {
+    "unassigned": "Not assigned to you",
     "notLetteringPhase": "Ch.{n} is past the lettering stage.",
     "viewLoc": "View Translations tab",
     "title": "Lettering Ch.{n}",
@@ -3600,6 +3601,7 @@
     "noTask": "No lettering cell",
     "pageTitle": "Page {page} · {state}",
     "lockedTitle": "Awaiting Editor layout approval",
+    "fixWithoutNotes": "Some pages need changes. No revision notes have been provided.",
     "crTitle": "Change requests for you",
     "crError": "Could not load change requests",
     "state": {

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { ChevronDown, History } from 'lucide-react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { chapterService, type ChapterDto } from '@/services/chapter.service';
@@ -357,6 +358,7 @@ export const LettererChapterProductionView: React.FC = () => {
     .sort((a, b) => a.chapterNumber - b.chapterNumber)
     .find((c) => resolveChapterPhase(c.status) === 'production');
 
+  const pendingCount = selectedChapter ? (todoCountsByChapter[selectedChapter.id] ?? 0) : 0;
   const tabItems: SegTabItem[] = [
     { id: 'letter', label: t('production.lettererProduction.tabs.letter', 'Đặt chữ') },
     { id: 'loc', label: t('production.lettererProduction.tabs.loc', 'Bản dịch') },
@@ -456,10 +458,10 @@ export const LettererChapterProductionView: React.FC = () => {
       />
 
       {selectedChapter && (
-        <section className='space-y-4 rounded-2xl border border-stone-200/80 bg-white p-4 shadow-xs sm:p-5'>
+        <section className='min-w-0 space-y-4 rounded-2xl border border-stone-200/80 bg-white p-4 shadow-xs sm:p-5'>
           <div className='flex flex-wrap items-center justify-between gap-3'>
             <div className='flex min-w-0 flex-wrap items-center gap-2.5'>
-              <h2 className='text-base font-bold text-stone-900'>
+              <h2 className='text-lg font-bold text-stone-900'>
                 Ch.{selectedChapter.chapterNumber} ·{' '}
                 {selectedChapter.title ||
                   t(
@@ -483,51 +485,79 @@ export const LettererChapterProductionView: React.FC = () => {
                   )}`}
               </span>
             </div>
-            <div className='flex flex-wrap items-center gap-3'>
-              <Button variant='secondary' size='sm' onClick={() => setIsHistoryOpen(true)}>
-                {t('production.historyButton', 'Lịch sử')}
-              </Button>
-              <SegTabs
-                items={tabItems}
-                value={activeTab}
-                onChange={(id) => setParams({ tab: id })}
-                aria-label={t('production.segTabsAria', 'Phân đoạn sản xuất chương')}
-              />
-            </div>
+            {visibleChapters.length === 1 && pendingCount > 0 && (
+              <span className='rounded-full bg-orange-50 px-2.5 py-1 text-xs font-semibold text-orange-800'>
+                {t('production.lettererProduction.myWorkCount', { count: pendingCount })}
+              </span>
+            )}
+          </div>
+          <div className='flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 pb-3'>
+            <SegTabs
+              items={tabItems}
+              value={activeTab}
+              onChange={(id) => setParams({ tab: id })}
+              aria-label={t('production.segTabsAria', 'Phân đoạn sản xuất chương')}
+            />
+            <Button
+              variant='secondary'
+              size='sm'
+              leadingIcon={<History className='size-4' aria-hidden='true' />}
+              onClick={() => setIsHistoryOpen(true)}
+            >
+              {t('production.historyButton', 'Lịch sử')}
+            </Button>
           </div>
 
-          {pipelineQuery.isLoading || (phase !== 'preProduction' && taskGridQuery.isLoading) ? (
-            <Skeleton className='h-14 w-full rounded-lg' />
-          ) : pipelineQuery.isError || taskGridQuery.isError ? (
-            <Alert
-              tone='danger'
-              title={
-                pipelineQuery.isError
-                  ? t('production.pipelineTab.stagesError', 'Không tải được pipeline')
-                  : t('production.pipelineTab.gridError', 'Không tải được lưới công đoạn')
-              }
-              action={
-                <Button
-                  size='sm'
-                  variant='secondary'
-                  onClick={() =>
-                    void (pipelineQuery.isError ? pipelineQuery.refetch() : taskGridQuery.refetch())
-                  }
-                >
-                  {t('production.retry', 'Thử lại')}
-                </Button>
-              }
-            />
-          ) : (
-            <ChapterStageStepper
-              phase={phase}
-              isScriptFrozen={
-                Boolean(selectedChapter.isScriptFrozen) || selectedChapter.scriptStatus === 'Frozen'
-              }
-              stages={stepperStages}
-              gateStageId={gateStageId}
-              tasks={taskGrid?.tasks ?? []}
-            />
+          {activeTab !== 'pipe' && (
+            <details className='group rounded-lg border border-stone-200 bg-stone-50/70'>
+              <summary className='flex cursor-pointer list-none items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold text-stone-700 focus-visible:outline-2 focus-visible:outline-orange-500 [&::-webkit-details-marker]:hidden'>
+                <ChevronDown
+                  className='size-4 transition-transform group-open:rotate-180'
+                  aria-hidden='true'
+                />
+                {t('production.stageStepper.aria', 'Công đoạn của chương')}
+              </summary>
+              <div className='px-3 pb-2'>
+                {pipelineQuery.isLoading ||
+                (phase !== 'preProduction' && taskGridQuery.isLoading) ? (
+                  <Skeleton className='h-14 w-full rounded-lg' />
+                ) : pipelineQuery.isError || taskGridQuery.isError ? (
+                  <Alert
+                    tone='danger'
+                    title={
+                      pipelineQuery.isError
+                        ? t('production.pipelineTab.stagesError', 'Không tải được pipeline')
+                        : t('production.pipelineTab.gridError', 'Không tải được lưới công đoạn')
+                    }
+                    action={
+                      <Button
+                        size='sm'
+                        variant='secondary'
+                        onClick={() =>
+                          void (pipelineQuery.isError
+                            ? pipelineQuery.refetch()
+                            : taskGridQuery.refetch())
+                        }
+                      >
+                        {t('production.retry', 'Thử lại')}
+                      </Button>
+                    }
+                  />
+                ) : (
+                  <ChapterStageStepper
+                    className='flex-wrap'
+                    phase={phase}
+                    isScriptFrozen={
+                      Boolean(selectedChapter.isScriptFrozen) ||
+                      selectedChapter.scriptStatus === 'Frozen'
+                    }
+                    stages={stepperStages}
+                    gateStageId={gateStageId}
+                    tasks={taskGrid?.tasks ?? []}
+                  />
+                )}
+              </div>
+            </details>
           )}
 
           <div className='space-y-3 pt-1'>

@@ -3590,6 +3590,7 @@
     "editionsError": "Không tải được bản dịch được giao"
   },
   "lettererLetter": {
+    "unassigned": "Không được giao",
     "notLetteringPhase": "Ch.{n} không còn ở giai đoạn đặt chữ.",
     "viewLoc": "Xem tab Bản dịch",
     "title": "Đặt chữ Ch.{n}",
@@ -3600,6 +3601,7 @@
     "noTask": "Không có ô Chữ",
     "pageTitle": "Trang {page} · {state}",
     "lockedTitle": "Chờ Editor duyệt bố cục",
+    "fixWithoutNotes": "Có trang cần sửa. Chưa có ghi chú sửa được gửi kèm.",
     "crTitle": "Yêu cầu sửa cho bạn",
     "crError": "Không tải được yêu cầu sửa",
     "state": {

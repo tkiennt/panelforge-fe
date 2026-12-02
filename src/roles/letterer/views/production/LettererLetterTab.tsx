@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { ArrowRight, FileText } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -10,7 +11,6 @@ import { EmptyState } from '@/shared/ui/EmptyState';
 import { Alert } from '@/shared/ui/Alert';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { Button } from '@/shared/ui/Button';
-import { formatPageRange } from '@/shared/ui/dashboard/format';
 import { toneTokens, type DashboardTone } from '@/shared/ui/dashboard/statusTokens';
 import { LettererChangeRequestList } from '@/roles/letterer/components/LettererChangeRequestList';
 import { useLettererChangeRequests } from '@/roles/letterer/hooks/useLettererChangeRequests';
@@ -59,7 +59,7 @@ export const LettererLetterTab: React.FC<LettererLetterTabProps> = ({
   onOpenLocTab,
   backUrl,
 }) => {
-  const { t, lang } = useTranslation();
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const isProduction = phase === 'production';
 
@@ -94,10 +94,8 @@ export const LettererLetterTab: React.FC<LettererLetterTabProps> = ({
     return map;
   }, [pageStates]);
 
-  const firstPage =
-    pagesByState.get('fix')?.[0] ??
-    pagesByState.get('doing')?.[0] ??
-    pagesByState.get('ready')?.[0];
+  const fixPages = pagesByState.get('fix') ?? [];
+  const firstPage = fixPages[0] ?? pagesByState.get('doing')?.[0] ?? pagesByState.get('ready')?.[0];
 
   const deskUrl = (page?: number | null) =>
     buildLettererDeskUrl(workspaceId, seriesId, { chapterId: chapter.id, page });
@@ -148,7 +146,7 @@ export const LettererLetterTab: React.FC<LettererLetterTabProps> = ({
 
   if (isTaskGridLoading || isMeLoading) {
     return (
-      <div className='grid grid-cols-1 gap-4 min-[1101px]:grid-cols-[1fr_320px]'>
+      <div className='grid grid-cols-1 gap-4 min-[1101px]:grid-cols-[minmax(0,1fr)_18rem]'>
         <Skeleton className='h-56 w-full rounded-xl' />
         <Skeleton className='h-56 w-full rounded-xl' />
       </div>
@@ -207,7 +205,7 @@ export const LettererLetterTab: React.FC<LettererLetterTabProps> = ({
   const lockedTitle = t('production.lettererLetter.lockedTitle', 'Chờ Editor duyệt bố cục');
 
   return (
-    <div className='grid grid-cols-1 items-start gap-4 min-[1101px]:grid-cols-[1fr_320px]'>
+    <div className='grid grid-cols-1 items-start gap-4 min-[1101px]:grid-cols-[minmax(0,1fr)_18rem]'>
       <section className='space-y-4 rounded-xl border border-stone-200/80 bg-white p-4'>
         <div className='flex flex-wrap items-start justify-between gap-3'>
           <div>
@@ -226,7 +224,12 @@ export const LettererLetterTab: React.FC<LettererLetterTabProps> = ({
             </p>
           </div>
           {firstPage != null && (
-            <Button size='sm' variant='primary' onClick={() => navigate(deskUrl(firstPage))}>
+            <Button
+              size='sm'
+              variant='primary'
+              trailingIcon={<ArrowRight className='size-4' aria-hidden='true' />}
+              onClick={() => navigate(deskUrl(firstPage))}
+            >
               {t(
                 'production.lettererLetter.openDesk',
                 { page: firstPage },
@@ -244,44 +247,43 @@ export const LettererLetterTab: React.FC<LettererLetterTabProps> = ({
             )}
           </p>
         ) : (
-          <div className='grid grid-cols-[repeat(auto-fit,minmax(110px,1fr))] gap-2'>
+          <ul className='flex flex-wrap gap-x-4 gap-y-2 border-y border-stone-200 py-2.5'>
             {STATE_ORDER.map((state) => {
-              const pages = pagesByState.get(state) ?? [];
+              const count = pagesByState.get(state)?.length ?? 0;
               return (
-                <div
-                  key={state}
-                  className='rounded-lg border border-stone-200/80 bg-stone-50/60 p-2.5'
-                >
-                  <div className='flex items-center gap-1.5 text-xs font-semibold text-stone-600'>
-                    <span
-                      className={cn('size-2 rounded-full', toneTokens[STATE_TONE[state]].dot)}
-                      aria-hidden='true'
-                    />
-                    {stateLabel[state]}
-                  </div>
-                  <div className='mt-1 text-xl font-bold text-stone-900'>{pages.length}</div>
-                  <div className='truncate text-xs text-stone-500'>
-                    {pages.length > 0 ? formatPageRange(pages, lang) : '—'}
-                  </div>
-                </div>
+                <li key={state} className='flex items-center gap-1.5 text-xs text-stone-600'>
+                  <span
+                    className={cn(
+                      'size-2 shrink-0 rounded-full',
+                      toneTokens[count ? STATE_TONE[state] : 'todo'].dot,
+                    )}
+                    aria-hidden='true'
+                  />
+                  {stateLabel[state]}
+                  <strong className='tabular-nums text-stone-900'>{count}</strong>
+                </li>
               );
             })}
-          </div>
+          </ul>
         )}
 
         <div className='space-y-2'>
           <p className='text-xs text-stone-500'>
             {t('production.lettererLetter.stripHint', 'Bấm một trang để mở bàn chữ tại trang đó')}
           </p>
-          <div className='flex flex-wrap gap-1.5'>
+          <div className='grid grid-cols-[repeat(auto-fill,minmax(min(100%,9rem),1fr))] gap-2'>
             {pageStates.map((p) => {
-              const label = p.state
-                ? stateLabel[p.state]
-                : t('production.lettererLetter.noTask', 'Không có ô Chữ');
+              const label = !p.state
+                ? t('production.lettererLetter.noTask', 'Không có ô Chữ')
+                : !p.isMine
+                  ? t('production.lettererLetter.unassigned', 'Không được giao')
+                  : p.state === 'locked'
+                    ? lockedTitle
+                    : stateLabel[p.state];
               const canOpen = p.isMine && p.state !== null && p.state !== 'locked';
               const title = t(
                 'production.lettererLetter.pageTitle',
-                { page: p.pageNumber, state: p.state === 'locked' ? lockedTitle : label },
+                { page: p.pageNumber, state: label },
                 `Trang ${p.pageNumber} · ${label}`,
               );
               return (
@@ -293,19 +295,26 @@ export const LettererLetterTab: React.FC<LettererLetterTabProps> = ({
                   aria-label={title}
                   onClick={() => navigate(deskUrl(p.pageNumber))}
                   className={cn(
-                    'flex w-9 flex-col items-center gap-1 rounded-md border bg-white px-1 py-1 text-xs font-semibold text-stone-800',
-                    p.state === 'locked' ? 'border-dashed border-stone-300' : 'border-stone-200/80',
-                    canOpen ? 'hover:border-orange-400' : 'cursor-default opacity-70',
+                    'flex min-w-0 flex-col items-start gap-2 rounded-lg border p-2.5 text-left text-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500',
+                    p.pageNumber === firstPage
+                      ? 'border-orange-300 bg-orange-50'
+                      : 'border-stone-200 bg-white',
+                    canOpen
+                      ? 'cursor-pointer hover:border-orange-400 hover:bg-orange-50'
+                      : 'border-dashed bg-stone-50',
                   )}
                 >
-                  {p.pageNumber}
-                  <span
-                    className={cn(
-                      'h-1 w-full rounded-full',
-                      p.state ? toneTokens[STATE_TONE[p.state]].dot : toneTokens.todo.dot,
+                  <span className='flex w-full items-center gap-1.5 font-semibold text-stone-900'>
+                    <FileText className='size-3.5 shrink-0 text-stone-500' aria-hidden='true' />
+                    {t('production.lettererDesk.pageHeading', { page: p.pageNumber })}
+                    {canOpen && (
+                      <ArrowRight
+                        className='ml-auto size-3.5 shrink-0 text-stone-500'
+                        aria-hidden='true'
+                      />
                     )}
-                    aria-hidden='true'
-                  />
+                  </span>
+                  <span className='text-stone-600'>{label}</span>
                 </button>
               );
             })}
@@ -340,11 +349,10 @@ export const LettererLetterTab: React.FC<LettererLetterTabProps> = ({
             onOpenPage={(page) => navigate(deskUrl(page))}
             onObject={changeRequests.objectChangeRequest}
             emptyText={
-              (pagesByState.get('fix')?.length ?? 0) > 0
+              fixPages.length > 0
                 ? t(
-                    'production.lettererLetter.fixWithoutCr',
-                    { pages: (pagesByState.get('fix') ?? []).join(', ') },
-                    `Trang ${(pagesByState.get('fix') ?? []).join(', ')} bị trả về cần sửa nhưng chưa kèm ghi chú. Mở bàn chữ để xem bình luận trên trang.`,
+                    'production.lettererLetter.fixWithoutNotes',
+                    'Có trang cần sửa. Chưa có ghi chú sửa được gửi kèm.',
                   )
                 : undefined
             }
