@@ -243,3 +243,50 @@ export const buildBibleUrl = (
   if (params?.search) query.set('search', params.search);
   return withQuery(buildSeriesPath(workspaceId, seriesId, 'bible'), query);
 };
+
+/*
+ * Link không biết vai người mở (thông báo, link chia sẻ): trỏ vào đường dẫn điều phối, route chuyển
+ * tiếp 1 bước theo vai đã xác nhận của series đích (xem legacyRedirectTargets.ts).
+ */
+
+/** Có bài chờ duyệt: Editor → Cần duyệt của series, Producer → Bảng việc của chương, vai khác → trang chủ. */
+export const buildReviewInboxUrl = (
+  workspaceId: string,
+  seriesId: string,
+  chapterId?: string,
+): string => {
+  const query = new URLSearchParams();
+  if (chapterId) query.set('chapter', chapterId);
+  return withQuery(buildSeriesPath(workspaceId, seriesId, 'editor/desk'), query);
+};
+
+/** Trang chờ duyệt: Editor → tab Duyệt trang, Producer → tab Đọc chương, đúng trang và công đoạn. */
+export const buildPageReviewUrl = (
+  workspaceId: string,
+  seriesId: string,
+  chapterId: string,
+  params?: { pageId?: string | null; stage?: string | null },
+): string => {
+  const query = new URLSearchParams();
+  if (params?.pageId) query.set('pageId', params.pageId);
+  if (params?.stage) query.set('stage', params.stage);
+  return withQuery(
+    buildSeriesPath(
+      workspaceId,
+      seriesId,
+      `chapters/${encodeURIComponent(chapterId)}/review/scroll`,
+    ),
+    query,
+  );
+};
+
+/** Chương sẵn sàng/đã phát hành: Producer → Hậu kỳ, Editor → Đọc chương, vai khác → trang chủ. */
+export const buildChapterReleaseUrl = (
+  workspaceId: string,
+  seriesId: string,
+  chapterId: string,
+): string =>
+  withQuery(
+    buildSeriesPath(workspaceId, seriesId, 'export'),
+    new URLSearchParams({ chapter: chapterId }),
+  );

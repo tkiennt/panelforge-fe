@@ -13,6 +13,7 @@ import { formatDate } from '@/shared/ui/dashboard/format';
 import { chapterService, type ChapterDto } from '@/services/chapter.service';
 import { seriesService, type SeriesDetailDto } from '@/services/series.service';
 import { assignmentService } from '@/services/assignment.service';
+import { pageService } from '@/services/page.service';
 import { pipelineService, type PipelineStageDto } from '@/services/pipeline.service';
 import { ChapterProvenanceModal } from '@/shared/features/provenance/ChapterProvenanceModal';
 import { buildChapterProductionUrl, type ProductionTab } from '@/app/routePaths';
@@ -60,6 +61,8 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
   const urlPage = searchParams.get('page');
   const urlLang = searchParams.get('lang');
   const urlStage = searchParams.get('stage');
+  // Link thông báo mang `pageId`; màn này điều hướng theo số trang nên đổi sang `page` khi đã tải trang.
+  const urlPageId = searchParams.get('pageId');
 
   // Modal states
   const [createChapterOpen, setCreateChapterOpen] = useState(false);
@@ -137,6 +140,26 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
 
   const selectedChapter = selection.chapter;
   const activeTab: ProductionTab = selection.tab;
+
+  const { data: pagesForPageId } = useQuery({
+    queryKey: ['chapters', selectedChapter?.chapter.id, 'pages', 'strict'],
+    queryFn: () => pageService.fetchPagesByChapter(selectedChapter!.chapter.id),
+    enabled: Boolean(urlPageId && selectedChapter?.chapter.id),
+  });
+
+  useEffect(() => {
+    if (!urlPageId || !pagesForPageId) return;
+    const pageNumber = pagesForPageId.find((p) => p.id === urlPageId)?.pageNumber;
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete('pageId');
+        if (pageNumber) next.set('page', String(pageNumber));
+        return next;
+      },
+      { replace: true },
+    );
+  }, [urlPageId, pagesForPageId, setSearchParams]);
 
   // Sync URL when chapter or tab needs synchronization
   useEffect(() => {

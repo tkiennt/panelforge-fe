@@ -482,7 +482,7 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
   const tabItems: SegTabItem[] = [
     { id: 'script', label: t('production.tabs.script', 'Kịch bản') },
     { id: 'pipeline', label: t('production.tabs.pipeline', 'Pipeline') },
-    { id: 'grid', label: t('production.tabs.grid', 'Phân công') },
+    { id: 'grid', label: t('production.tabs.grid', 'Lưới công đoạn') },
     { id: 'review', label: t('production.tabs.review', 'Duyệt trang') },
     { id: 'read', label: t('production.tabs.read', 'Đọc chương') },
     { id: 'translations', label: t('production.tabs.translations', 'Bản dịch') },

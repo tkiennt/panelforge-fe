@@ -867,7 +867,7 @@ describe('StudioOverviewView Library UX/UI', () => {
           <Routes>
             <Route path='/workspaces/:workspaceId/series' element={<StudioOverviewView />} />
             <Route
-              path='/workspaces/:workspaceId/series/:seriesId/workspace'
+              path='/workspaces/:workspaceId/series/:seriesId/production'
               element={<div data-testid='grid-v3-destination'>Grid V3 Loaded</div>}
             />
           </Routes>
@@ -895,11 +895,11 @@ describe('StudioOverviewView Library UX/UI', () => {
       expect(links).toHaveLength(3);
       expect(links[0]).toHaveAttribute(
         'href',
-        '/workspaces/ws-test/series/series-1/workspace?chapterId=chap-10&board=grid-v3',
+        '/workspaces/ws-test/series/series-1/production?chapter=chap-10&tab=grid',
       );
       expect(links[2]).toHaveAttribute(
         'href',
-        '/workspaces/ws-test/series/series-2/workspace?chapterId=chap-22&board=grid-v3',
+        '/workspaces/ws-test/series/series-2/production?chapter=chap-22&tab=grid',
       );
 
       // Click stat tile to filter recent activity by kind, then reset to all

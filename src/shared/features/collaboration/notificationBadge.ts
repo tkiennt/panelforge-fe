@@ -15,13 +15,12 @@ import { chapterService } from '@/services/chapter.service';
 import { seriesService } from '@/services/series.service';
 import {
   buildArtistTaskGridUrl,
-  buildChapterProductionUrl,
-  buildEditorReviewQueueUrl,
+  buildChapterReleaseUrl,
+  buildPageReviewUrl,
+  buildReviewInboxUrl,
   buildSeriesPath,
-  buildSeriesWorkBoardUrl,
   buildWorkspacePath,
 } from '@/app/routePaths';
-import { resolveCurrentWorkspaceRole } from '@/app/workspaceRoleGuard';
 
 export interface NotificationBadgeConfig {
   icon: LucideIcon;
@@ -141,11 +140,12 @@ export const getNotificationBadge = (type: string): NotificationBadgeConfig => {
 };
 
 /**
- * Đường dẫn chuẩn (routePaths) khi người dùng bấm một thông báo, theo vai hiện tại:
- * - Có trang chờ duyệt (`AssignmentSubmitted`): Editor mở tab Duyệt trang, Producer mở tab Đọc chương
- *   đúng trang; thiếu trang thì Editor mở Cần duyệt, Producer mở Bảng việc của series.
- * - Lưới V3 (`assignmentId == null`): Producer/Editor mở tab Lưới công đoạn, vai khác mở lưới việc.
- * - Chương sẵn sàng/phát hành: Producer mở Hậu kỳ, vai khác mở Đọc chương.
+ * Đường dẫn khi người dùng bấm một thông báo. Không đoán vai ở đây (vai trong localStorage có thể là
+ * của series khác): link trỏ vào đường dẫn điều phối của routePaths, route chuyển 1 bước theo vai đã
+ * xác nhận của series đích.
+ * - Có trang chờ duyệt (`AssignmentSubmitted`): `buildPageReviewUrl`; thiếu trang thì `buildReviewInboxUrl`.
+ * - Lưới V3 (`assignmentId == null`): lưới việc của chương (Producer/Editor được chuyển sang tab Lưới).
+ * - Chương sẵn sàng/phát hành: `buildChapterReleaseUrl`.
  * - Assignment V2: `my-work?chapterId=&assignmentId=`.
  * - Tự tra `seriesId` / `workspaceId` qua `chapterService` / `seriesService` khi đang đứng ngoài series.
  */
@@ -168,27 +168,14 @@ export async function resolveNotificationTargetPath(
     }
   }
 
-  // ThÃ´ng bÃ¡o chá» duyá»‡t nhÆ°ng thiáº¿u chapterId: má»Ÿ BÃ n duyá»‡t náº¿u Ä‘Ã£ cÃ³ ngá»¯ cáº£nh Series
-  const role = resolveCurrentWorkspaceRole();
-  const isEditor = role === 'EDITOR';
-  const isProducer = role === 'PRODUCER';
-  const reviewQueueUrl = (wsId: string, seriesId: string, chapterId?: string) =>
-    isEditor
-      ? buildEditorReviewQueueUrl(wsId, seriesId)
-      : buildSeriesWorkBoardUrl(wsId, seriesId, { chapterId });
-  const taskGridUrl = (wsId: string, seriesId: string, chapterId: string) =>
-    isEditor || isProducer
-      ? buildChapterProductionUrl(wsId, seriesId, { chapterId, tab: 'grid' })
-      : buildArtistTaskGridUrl(wsId, seriesId, chapterId);
-
   if (!n.chapterId) {
     if (n.type === 'AssignmentSubmitted' && resolvedWsId && resolvedSeriesId) {
-      return reviewQueueUrl(resolvedWsId, resolvedSeriesId);
+      return buildReviewInboxUrl(resolvedWsId, resolvedSeriesId);
     }
     return null;
   }
 
-  // LuÃ´n tra chÆ°Æ¡ng: thÃ´ng bÃ¡o cÃ³ thá»ƒ thuá»™c Series khÃ¡c Series Ä‘ang má»Ÿ (ctx.seriesId), dÃ¹ng ctx sáº½ má»Ÿ nháº§m Series.
+  // Luôn tra chương: thông báo có thể thuộc Series khác Series đang mở (ctx.seriesId), dùng ctx sẽ mở nhầm Series.
   const chap = await chapterService.getChapterById(n.chapterId).catch(() => null);
   if (chap?.seriesId) {
     resolvedSeriesId = chap.seriesId;
@@ -210,14 +197,11 @@ export async function resolveNotificationTargetPath(
     n.type === 'ChapterReopened' ||
     n.type === 'ChapterPublished'
   ) {
-    return buildChapterProductionUrl(resolvedWsId, resolvedSeriesId, {
-      chapterId: n.chapterId,
-      tab: isProducer ? 'postproduction' : 'read',
-    });
+    return buildChapterReleaseUrl(resolvedWsId, resolvedSeriesId, n.chapterId);
   }
 
   if (n.type === 'AssignmentApproved') {
-    if (!n.assignmentId) return taskGridUrl(resolvedWsId, resolvedSeriesId, n.chapterId);
+    if (!n.assignmentId) return buildArtistTaskGridUrl(resolvedWsId, resolvedSeriesId, n.chapterId);
     return buildSeriesPath(
       resolvedWsId,
       resolvedSeriesId,
@@ -225,7 +209,7 @@ export async function resolveNotificationTargetPath(
     );
   }
 
-  // TASK-390 (D): ThÃ´ng bÃ¡o 'cÃ³ trang chá» duyá»‡t' â†’ má»Ÿ tháº³ng mÃ n cuá»™n dá»c Ä‘Ãºng chÆ°Æ¡ng + cÃ´ng Ä‘oáº¡n + trang; khÃ´ng cÃ³ thÃ¬ má»Ÿ BÃ n duyá»‡t.
+  // TASK-390 (D): thông báo có trang chờ duyệt → mở đúng chương + công đoạn + trang; không có trang thì mở hộp duyệt.
   if (n.type === 'AssignmentSubmitted') {
     let targetPageId = n.pageId ?? null;
     let targetStageId = n.stageId ?? null;
@@ -278,18 +262,16 @@ export async function resolveNotificationTargetPath(
       }
     }
 
-    if (targetPageId && (isEditor || isProducer)) {
-      return buildChapterProductionUrl(resolvedWsId, resolvedSeriesId, {
-        chapterId: n.chapterId,
-        tab: isEditor ? 'review' : 'read',
+    if (targetPageId) {
+      return buildPageReviewUrl(resolvedWsId, resolvedSeriesId, n.chapterId, {
         pageId: targetPageId,
         stage: targetStageId,
       });
     }
-    return reviewQueueUrl(resolvedWsId, resolvedSeriesId, n.chapterId);
+    return buildReviewInboxUrl(resolvedWsId, resolvedSeriesId, n.chapterId);
   }
 
-  if (!n.assignmentId) return taskGridUrl(resolvedWsId, resolvedSeriesId, n.chapterId);
+  if (!n.assignmentId) return buildArtistTaskGridUrl(resolvedWsId, resolvedSeriesId, n.chapterId);
 
   const query = new URLSearchParams({
     chapterId: n.chapterId,

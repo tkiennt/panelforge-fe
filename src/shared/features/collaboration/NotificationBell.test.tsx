@@ -287,8 +287,7 @@ describe('NotificationBell', () => {
     },
   );
 
-  it('TASK-390 (D): Editor bấm thông báo AssignmentSubmitted mở tab Duyệt trang đúng chương + công đoạn + trang', async () => {
-    localStorage.setItem('workspaceRole', 'EDITOR');
+  it('TASK-390 (D): bấm thông báo AssignmentSubmitted mở link duyệt trang đúng chương + công đoạn + trang', async () => {
     vi.mocked(chapterService.getChapterById).mockResolvedValueOnce({
       id: 'chap-99',
       seriesId: 'se-resolved',
@@ -351,13 +350,12 @@ describe('NotificationBell', () => {
     await waitFor(() => {
       expect(chapterService.getChapterById).toHaveBeenCalledWith('chap-99');
       expect(screen.getByTestId('location')).toHaveTextContent(
-        '/workspaces/ws-1/series/se-resolved/production?chapter=chap-99&tab=review&pageId=page-3&stage=stg-pencil',
+        '/workspaces/ws-1/series/se-resolved/chapters/chap-99/review/scroll?pageId=page-3&stage=stg-pencil',
       );
     });
   });
 
-  it('TASK-390 (D): Editor mở tab Duyệt trang khi có pageId/stageId, thiếu thì mở Cần duyệt', async () => {
-    localStorage.setItem('workspaceRole', 'EDITOR');
+  it('TASK-390 (D): có pageId/stageId thì mở link duyệt trang, thiếu thì mở hộp duyệt của chương', async () => {
     vi.mocked(assignmentService.getTaskGrid).mockResolvedValueOnce(null as any);
     vi.mocked(notificationService.getNotifications).mockResolvedValue(
       list([
@@ -384,7 +382,7 @@ describe('NotificationBell', () => {
     await user.click(await screen.findByTestId('notification-n-sub-direct'));
     await waitFor(() => {
       expect(screen.getByTestId('location')).toHaveTextContent(
-        '/workspaces/ws-1/series/se-1/production?chapter=chap-42&tab=review&pageId=page-7&stage=stg-letter',
+        '/workspaces/ws-1/series/se-1/chapters/chap-42/review/scroll?pageId=page-7&stage=stg-letter',
       );
     });
 
@@ -392,7 +390,7 @@ describe('NotificationBell', () => {
     await user.click(await screen.findByTestId('notification-n-sub-fallback'));
     await waitFor(() => {
       expect(screen.getByTestId('location')).toHaveTextContent(
-        '/workspaces/ws-1/review-queue?series=se-1',
+        '/workspaces/ws-1/series/se-1/editor/desk?chapter=chap-42',
       );
     });
   });
