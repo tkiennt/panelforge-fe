@@ -200,8 +200,9 @@ export function resolveProductionSelection({
   targetChapterId,
 }: ResolveProductionSelectionParams): ResolvedProductionSelection {
   // Tab Pipeline đã gộp vào Lưới công đoạn; link cũ vẫn mở đúng chỗ.
-  // Tab Đa ngôn ngữ đã gộp vào Phân công (ấn bản dịch nằm dưới bảng việc).
-  if (currentTab === 'pipeline' || currentTab === 'languages') currentTab = 'grid';
+  if (currentTab === 'pipeline') currentTab = 'grid';
+  // Tab Đa ngôn ngữ đã gộp: giao việc dịch ở cột Translate, quản lý ấn bản ở Hậu kỳ.
+  if (currentTab === 'languages') currentTab = 'postproduction';
   if (chapters.length === 0) {
     return {
       chapter: null,

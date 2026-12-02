@@ -168,7 +168,7 @@ describe('LanguagesTab (P17/P18)', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('nằm trong Phân công: series một ngôn ngữ hoặc chương lưu trữ không hiện gì', () => {
+  it('nằm trong Hậu kỳ: series một ngôn ngữ hoặc chương lưu trữ không hiện gì', () => {
     const { container, rerender } = renderComponent({ embedded: true, releaseLanguages: ['vi'] });
     expect(container).toBeEmptyDOMElement();
 
@@ -191,7 +191,7 @@ describe('LanguagesTab (P17/P18)', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('nằm trong Phân công: series nhiều ngôn ngữ hiện ấn bản dịch', () => {
+  it('nằm trong Hậu kỳ: series nhiều ngôn ngữ hiện ấn bản dịch', () => {
     renderComponent({ embedded: true });
     expect(screen.getByTestId('chapter-language-editions')).toBeInTheDocument();
   });

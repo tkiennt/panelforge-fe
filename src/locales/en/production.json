@@ -2864,6 +2864,8 @@
     "assigneeLabel": "Lead translator (series Letterer)",
     "assigneePlaceholder": "Choose an assignee",
     "openConfirm": "Open and assign",
+    "assignTranslationBtn": "Assign translation",
+    "languageLabel": "Language",
     "reassignConfirm": "Change assignee",
     "cancel": "Cancel",
     "reopenTitle": "Reopen {lang} edition",

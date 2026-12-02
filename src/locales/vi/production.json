@@ -2864,6 +2864,8 @@
     "assigneeLabel": "Người phụ trách chính (Letterer của Series)",
     "assigneePlaceholder": "Chọn người làm",
     "openConfirm": "Mở và giao",
+    "assignTranslationBtn": "Giao việc dịch",
+    "languageLabel": "Ngôn ngữ",
     "reassignConfirm": "Đổi người làm",
     "cancel": "Hủy",
     "reopenTitle": "Mở lại ấn bản {lang}",

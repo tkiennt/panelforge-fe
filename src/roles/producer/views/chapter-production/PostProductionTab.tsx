@@ -24,7 +24,6 @@ export interface PostProductionTabProps {
   chapterInfo: ProducerChapterInfo;
   seriesId: string;
   /** Series releases more than its original language. */
-  multiLanguage: boolean;
   onNavigateTab: (tab: string) => void;
   /** Open the Read tab, optionally at a page. */
   onOpenPage: (page?: number) => void;
@@ -36,7 +35,6 @@ const THUMB_COUNT = 8;
 export const PostProductionTab: React.FC<PostProductionTabProps> = ({
   chapterInfo,
   seriesId,
-  multiLanguage,
   onNavigateTab,
   onOpenPage,
   onShowToast,
@@ -338,11 +336,6 @@ export const PostProductionTab: React.FC<PostProductionTabProps> = ({
                   {t('production.postTab.lockBtn', 'Chốt chương')}
                 </Button>
               </>
-            )}
-            {(locked || published) && multiLanguage && (
-              <Button className='w-full' onClick={() => onNavigateTab('grid')}>
-                {t('production.postTab.languagesBtn', 'Bản đa ngôn ngữ')}
-              </Button>
             )}
           </div>
         </Panel>

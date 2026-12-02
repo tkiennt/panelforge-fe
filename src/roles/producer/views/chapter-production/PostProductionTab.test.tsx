@@ -119,7 +119,6 @@ describe('PostProductionTab (§3.11.7 & P16/P19)', () => {
     const defaultProps: PostProductionTabProps = {
       chapterInfo: createChapterInfo(),
       seriesId: 'ser-1',
-      multiLanguage: false,
       onNavigateTab: vi.fn(),
       onOpenPage: vi.fn(),
       onShowToast: vi.fn(),

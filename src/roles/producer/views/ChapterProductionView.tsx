@@ -581,32 +581,6 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
                     lockedChapter={selectedChapter.chapter}
                   />
                 ))}
-              {activeTab === 'grid' && (
-                <div className='mt-4'>
-                  <LanguagesTab
-                    embedded
-                    chapterInfo={selectedChapter}
-                    workspaceId={workspaceId}
-                    seriesId={seriesId}
-                    originalLanguage={seriesDetail?.originalLanguage || 'vi'}
-                    releaseLanguages={seriesDetail?.releaseLanguages || []}
-                    isSeriesLoading={isSeriesLoading}
-                    isSeriesError={isSeriesError}
-                    onRetrySeries={() => void refetchSeries()}
-                    selectedLang={urlLang}
-                    onSelectLang={(lang) => {
-                      const url = buildChapterProductionUrl(workspaceId, seriesId, {
-                        chapterId: selectedChapter.chapter.id,
-                        tab: 'grid',
-                        lang: lang || undefined,
-                      });
-                      navigate(url);
-                    }}
-                    onNavigateTab={handleTabChange}
-                    onShowToast={onShowToast}
-                  />
-                </div>
-              )}
               {activeTab === 'read' && (
                 <ReadTab
                   chapterInfo={selectedChapter}
@@ -625,13 +599,36 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
                 <PostProductionTab
                   chapterInfo={selectedChapter}
                   seriesId={seriesId}
-                  multiLanguage={(seriesDetail?.releaseLanguages ?? []).some(
-                    (l) => l !== (seriesDetail?.originalLanguage || 'vi'),
-                  )}
                   onNavigateTab={handleTabChange}
                   onOpenPage={handleOpenPage}
                   onShowToast={onShowToast}
                 />
+              )}
+              {activeTab === 'postproduction' && (
+                <div className='mt-4'>
+                  <LanguagesTab
+                    embedded
+                    chapterInfo={selectedChapter}
+                    workspaceId={workspaceId}
+                    seriesId={seriesId}
+                    originalLanguage={seriesDetail?.originalLanguage || 'vi'}
+                    releaseLanguages={seriesDetail?.releaseLanguages || []}
+                    isSeriesLoading={isSeriesLoading}
+                    isSeriesError={isSeriesError}
+                    onRetrySeries={() => void refetchSeries()}
+                    selectedLang={urlLang}
+                    onSelectLang={(lang) => {
+                      const url = buildChapterProductionUrl(workspaceId, seriesId, {
+                        chapterId: selectedChapter.chapter.id,
+                        tab: 'postproduction',
+                        lang: lang || undefined,
+                      });
+                      navigate(url);
+                    }}
+                    onNavigateTab={handleTabChange}
+                    onShowToast={onShowToast}
+                  />
+                </div>
               )}
             </SegTabPanel>
           </Panel>

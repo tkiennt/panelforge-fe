@@ -19,7 +19,7 @@ export interface LanguagesTabProps {
   onSelectLang: (lang: string | null) => void;
   onNavigateTab: (tab: string) => void;
   onShowToast?: (title: string, desc: string) => void;
-  /** Nằm dưới bảng việc của Phân công: không chiếm chỗ khi series một ngôn ngữ, chương lưu trữ hay đang tải. */
+  /** Nằm trong tab Hậu kỳ: không chiếm chỗ khi series một ngôn ngữ, chương lưu trữ hay đang tải. */
   embedded?: boolean;
 }
 
