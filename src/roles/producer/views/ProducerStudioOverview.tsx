@@ -1092,7 +1092,10 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
               <ChevronRight className='size-3.5 shrink-0 text-stone-400' aria-hidden='true' />
             </Link>
           </div>
-          <StudioUsageChips usage={workspaceUsage} />
+          <StudioUsageChips
+            usage={workspaceUsage}
+            translationHref={`/workspaces/${workspaceId}/settings#translation-quota`}
+          />
         </div>
 
         <SeriesFilterBar

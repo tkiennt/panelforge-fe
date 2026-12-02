@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Loader2, Lock, RotateCw, AlertCircle } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
@@ -15,6 +15,7 @@ import {
 } from '@/services/workspace.service';
 import { StudioAuditTab } from '@/shared/views/studio-overview/StudioAuditTab';
 import { StudioAutomationTab } from '@/shared/views/studio-overview/StudioAutomationTab';
+import { ProducerTranslationQuota } from '../components/ProducerTranslationQuota';
 import { normalizeWorkspaceRole } from '@/types/auth';
 
 const SETTINGS_SECTIONS = ['info', 'automation', 'audit'] as const;
@@ -30,6 +31,7 @@ export const StudioSettingsView: React.FC<StudioSettingsViewProps> = ({ onWorksp
   const queryClient = useQueryClient();
   const { showToast } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
+  const { hash } = useLocation();
   const sectionParam = searchParams.get('section');
   const section: SettingsSection = SETTINGS_SECTIONS.includes(sectionParam as SettingsSection)
     ? (sectionParam as SettingsSection)
@@ -74,6 +76,13 @@ export const StudioSettingsView: React.FC<StudioSettingsViewProps> = ({ onWorksp
     queryFn: () => workspaceService.getWorkspaceUsage(workspaceId),
     enabled: Boolean(workspaceId),
   });
+
+  const showQuotaAnchor =
+    section === 'info' && hash === '#translation-quota' && Boolean(usage) && !isWsLoading;
+  useEffect(() => {
+    if (showQuotaAnchor)
+      document.getElementById('translation-quota')?.scrollIntoView({ block: 'start' });
+  }, [showQuotaAnchor]);
 
   // 3. Fetch members (including pending invitations)
   const { data: members = [] } = useQuery<WorkspaceMemberDto[]>({
@@ -219,166 +228,173 @@ export const StudioSettingsView: React.FC<StudioSettingsViewProps> = ({ onWorksp
             </button>
           </div>
         ) : (
-          <form onSubmit={handleSave} className='space-y-4'>
-            {/* Lưới 2 cột */}
-            <div className='grid grid-cols-1 lg:grid-cols-2 gap-3.5 items-start'>
-              {/* Cột trái: Thông tin studio */}
-              <Panel title={t('producer.settings.studioInfoTitle')} className='p-4 space-y-4'>
-                <div>
-                  <label
-                    htmlFor='studio-name'
-                    className='block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1.5'
-                  >
-                    {t('producer.settings.studioNameLabel')}
-                  </label>
-                  <input
-                    id='studio-name'
-                    ref={nameInputRef}
-                    type='text'
-                    maxLength={60}
-                    value={name}
-                    onChange={(e) => {
-                      setName(e.target.value);
-                      if (nameError) setNameError(null);
-                    }}
-                    className={`w-full px-3 py-2 text-sm rounded-lg border bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 focus:outline-hidden focus:ring-2 ${
-                      nameError
-                        ? 'border-rose-500 focus:ring-rose-500/20'
-                        : 'border-stone-200 dark:border-stone-700 focus:ring-orange-500/20'
-                    }`}
-                  />
-                  {nameError && (
-                    <p
-                      id='studio-name-error'
-                      className='text-xs text-rose-600 dark:text-rose-400 mt-1'
-                      role='alert'
+          <div className='space-y-4'>
+            <form onSubmit={handleSave} className='space-y-4'>
+              {/* Lưới 2 cột */}
+              <div className='grid grid-cols-1 lg:grid-cols-2 gap-3.5 items-start'>
+                {/* Cột trái: Thông tin studio */}
+                <Panel title={t('producer.settings.studioInfoTitle')} className='p-4 space-y-4'>
+                  <div>
+                    <label
+                      htmlFor='studio-name'
+                      className='block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1.5'
                     >
-                      {nameError}
-                    </p>
-                  )}
-                </div>
-
-                {workspace?.ownerName && (
-                  <div className='pt-2 border-t border-stone-100 dark:border-stone-800 text-xs text-stone-500 flex justify-between'>
-                    <span>{t('producer.settings.ownerLabel')}</span>
-                    <span className='font-medium text-stone-700 dark:text-stone-300'>
-                      {workspace.ownerName} ({workspace.ownerEmail})
-                    </span>
-                  </div>
-                )}
-              </Panel>
-
-              {/* Cột phải: Gói & hạn mức + Quy tắc quy trình */}
-              <div className='flex flex-col gap-3.5'>
-                {/* Panel Gói & hạn mức */}
-                <Panel
-                  title={t('producer.settings.planAndLimitsTitle')}
-                  className='p-4 space-y-3.5'
-                >
-                  {/* Hàng 1: Thành viên */}
-                  <div className='flex items-center justify-between text-xs'>
-                    <span className='text-stone-700 dark:text-stone-300 font-medium'>
-                      {t('producer.settings.membersLabel')}
-                    </span>
-                    <span className='font-bold text-stone-900 dark:text-stone-100 font-mono'>
-                      {totalMembersCount}
-                    </span>
-                  </div>
-
-                  {/* Hàng 2: Lưu trữ */}
-                  <div className='space-y-1.5 pt-1'>
-                    <div className='flex items-center justify-between text-xs'>
-                      <span className='text-stone-700 dark:text-stone-300 font-medium'>
-                        {t('producer.settings.storageLabel')}
-                      </span>
-                      <span className='font-bold text-stone-900 dark:text-stone-100 font-mono'>
-                        {usedGb !== null ? usedGb : '—'}
-                        {quotaGb !== null ? ` / ${quotaGb} GB` : ''}
-                      </span>
-                    </div>
-                    {storagePct !== null && (
-                      <div className='w-full h-2 bg-stone-100 dark:bg-stone-800 rounded-full overflow-hidden'>
-                        <div
-                          className='h-full bg-orange-600 rounded-full transition-all'
-                          style={{ width: `${storagePct}%` }}
-                        />
-                      </div>
+                      {t('producer.settings.studioNameLabel')}
+                    </label>
+                    <input
+                      id='studio-name'
+                      ref={nameInputRef}
+                      type='text'
+                      maxLength={60}
+                      value={name}
+                      onChange={(e) => {
+                        setName(e.target.value);
+                        if (nameError) setNameError(null);
+                      }}
+                      className={`w-full px-3 py-2 text-sm rounded-lg border bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 focus:outline-hidden focus:ring-2 ${
+                        nameError
+                          ? 'border-rose-500 focus:ring-rose-500/20'
+                          : 'border-stone-200 dark:border-stone-700 focus:ring-orange-500/20'
+                      }`}
+                    />
+                    {nameError && (
+                      <p
+                        id='studio-name-error'
+                        className='text-xs text-rose-600 dark:text-rose-400 mt-1'
+                        role='alert'
+                      >
+                        {nameError}
+                      </p>
                     )}
                   </div>
+
+                  {workspace?.ownerName && (
+                    <div className='pt-2 border-t border-stone-100 dark:border-stone-800 text-xs text-stone-500 flex justify-between'>
+                      <span>{t('producer.settings.ownerLabel')}</span>
+                      <span className='font-medium text-stone-700 dark:text-stone-300'>
+                        {workspace.ownerName} ({workspace.ownerEmail})
+                      </span>
+                    </div>
+                  )}
                 </Panel>
 
-                {/* Panel Quy tắc quy trình */}
-                <Panel
-                  title={t('producer.settings.pipelineRulesTitle')}
-                  className='p-4 space-y-3 divide-y divide-stone-100 dark:divide-stone-800'
-                >
-                  {/* Rule 1 */}
-                  <div className='pt-2 first:pt-0 flex items-center justify-between gap-3'>
-                    <div className='space-y-0.5'>
-                      <div className='text-xs font-semibold text-stone-900 dark:text-stone-100 flex items-center gap-1.5'>
-                        <span>{t('producer.settings.ruleBibleTitle')}</span>
-                        <Lock className='w-3 h-3 text-stone-400' />
-                      </div>
-                      <p className='text-xs text-stone-500'>
-                        {t('producer.settings.ruleBibleDesc')}
-                      </p>
+                {/* Cột phải: Gói & hạn mức + Quy tắc quy trình */}
+                <div className='flex flex-col gap-3.5'>
+                  {/* Panel Gói & hạn mức */}
+                  <Panel
+                    title={t('producer.settings.planAndLimitsTitle')}
+                    className='p-4 space-y-3.5'
+                  >
+                    {/* Hàng 1: Thành viên */}
+                    <div className='flex items-center justify-between text-xs'>
+                      <span className='text-stone-700 dark:text-stone-300 font-medium'>
+                        {t('producer.settings.membersLabel')}
+                      </span>
+                      <span className='font-bold text-stone-900 dark:text-stone-100 font-mono'>
+                        {totalMembersCount}
+                      </span>
                     </div>
-                    <span className='inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-medium bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-400'>
-                      {t('producer.settings.lockedBadge')}
-                    </span>
-                  </div>
 
-                  {/* Rule 2 */}
-                  <div className='pt-2.5 flex items-center justify-between gap-3'>
-                    <div className='space-y-0.5'>
-                      <div className='text-xs font-semibold text-stone-900 dark:text-stone-100 flex items-center gap-1.5'>
-                        <span>{t('producer.settings.rulePageReviewTitle')}</span>
-                        <Lock className='w-3 h-3 text-stone-400' />
+                    {/* Hàng 2: Lưu trữ */}
+                    <div className='space-y-1.5 pt-1'>
+                      <div className='flex items-center justify-between text-xs'>
+                        <span className='text-stone-700 dark:text-stone-300 font-medium'>
+                          {t('producer.settings.storageLabel')}
+                        </span>
+                        <span className='font-bold text-stone-900 dark:text-stone-100 font-mono'>
+                          {usedGb !== null ? usedGb : '—'}
+                          {quotaGb !== null ? ` / ${quotaGb} GB` : ''}
+                        </span>
                       </div>
-                      <p className='text-xs text-stone-500'>
-                        {t('producer.settings.rulePageReviewDesc')}
-                      </p>
+                      {storagePct !== null && (
+                        <div className='w-full h-2 bg-stone-100 dark:bg-stone-800 rounded-full overflow-hidden'>
+                          <div
+                            className='h-full bg-orange-600 rounded-full transition-all'
+                            style={{ width: `${storagePct}%` }}
+                          />
+                        </div>
+                      )}
                     </div>
-                    <span className='inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-medium bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-400'>
-                      {t('producer.settings.lockedBadge')}
-                    </span>
-                  </div>
+                  </Panel>
 
-                  {/* Rule 3 */}
-                  <div className='pt-2.5 flex items-center justify-between gap-3'>
-                    <div className='space-y-0.5'>
-                      <div className='text-xs font-semibold text-stone-900 dark:text-stone-100'>
-                        {t('producer.settings.ruleAiTitle')}
+                  {/* Panel Quy tắc quy trình */}
+                  <Panel
+                    title={t('producer.settings.pipelineRulesTitle')}
+                    className='p-4 space-y-3 divide-y divide-stone-100 dark:divide-stone-800'
+                  >
+                    {/* Rule 1 */}
+                    <div className='pt-2 first:pt-0 flex items-center justify-between gap-3'>
+                      <div className='space-y-0.5'>
+                        <div className='text-xs font-semibold text-stone-900 dark:text-stone-100 flex items-center gap-1.5'>
+                          <span>{t('producer.settings.ruleBibleTitle')}</span>
+                          <Lock className='w-3 h-3 text-stone-400' />
+                        </div>
+                        <p className='text-xs text-stone-500'>
+                          {t('producer.settings.ruleBibleDesc')}
+                        </p>
                       </div>
-                      <p className='text-xs text-stone-500'>{t('producer.settings.ruleAiDesc')}</p>
+                      <span className='inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-medium bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-400'>
+                        {t('producer.settings.lockedBadge')}
+                      </span>
                     </div>
-                    <label className='relative inline-flex items-center cursor-not-allowed opacity-80'>
-                      <input
-                        type='checkbox'
-                        checked
-                        disabled
-                        className='sr-only peer'
-                        aria-label={t('producer.settings.ruleAiTitle')}
-                      />
-                      <div className='w-9 h-5 bg-orange-600 peer-focus:outline-hidden rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[""] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-stone-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all' />
-                    </label>
-                  </div>
-                </Panel>
+
+                    {/* Rule 2 */}
+                    <div className='pt-2.5 flex items-center justify-between gap-3'>
+                      <div className='space-y-0.5'>
+                        <div className='text-xs font-semibold text-stone-900 dark:text-stone-100 flex items-center gap-1.5'>
+                          <span>{t('producer.settings.rulePageReviewTitle')}</span>
+                          <Lock className='w-3 h-3 text-stone-400' />
+                        </div>
+                        <p className='text-xs text-stone-500'>
+                          {t('producer.settings.rulePageReviewDesc')}
+                        </p>
+                      </div>
+                      <span className='inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-medium bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-400'>
+                        {t('producer.settings.lockedBadge')}
+                      </span>
+                    </div>
+
+                    {/* Rule 3 */}
+                    <div className='pt-2.5 flex items-center justify-between gap-3'>
+                      <div className='space-y-0.5'>
+                        <div className='text-xs font-semibold text-stone-900 dark:text-stone-100'>
+                          {t('producer.settings.ruleAiTitle')}
+                        </div>
+                        <p className='text-xs text-stone-500'>
+                          {t('producer.settings.ruleAiDesc')}
+                        </p>
+                      </div>
+                      <label className='relative inline-flex items-center cursor-not-allowed opacity-80'>
+                        <input
+                          type='checkbox'
+                          checked
+                          disabled
+                          className='sr-only peer'
+                          aria-label={t('producer.settings.ruleAiTitle')}
+                        />
+                        <div className='w-9 h-5 bg-orange-600 peer-focus:outline-hidden rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[""] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-stone-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all' />
+                      </label>
+                    </div>
+                  </Panel>
+                </div>
               </div>
-            </div>
 
-            {/* Nút lưu cài đặt */}
-            <div className='flex justify-end pt-2'>
-              <button
-                type='submit'
-                disabled={updateMutation.isPending}
-                className='px-4 py-2 text-xs font-semibold text-white bg-orange-600 hover:bg-orange-700 rounded-lg shadow-xs cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2'
-              >
-                {updateMutation.isPending && <Loader2 className='w-3.5 h-3.5 animate-spin' />}
-                <span>{t('producer.settings.saveBtn')}</span>
-              </button>
+              {/* Nút lưu cài đặt */}
+              <div className='flex justify-end pt-2'>
+                <button
+                  type='submit'
+                  disabled={updateMutation.isPending}
+                  className='px-4 py-2 text-xs font-semibold text-white bg-orange-600 hover:bg-orange-700 rounded-lg shadow-xs cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2'
+                >
+                  {updateMutation.isPending && <Loader2 className='w-3.5 h-3.5 animate-spin' />}
+                  <span>{t('producer.settings.saveBtn')}</span>
+                </button>
+              </div>
+            </form>
+            <div id='translation-quota' className='scroll-mt-4'>
+              <ProducerTranslationQuota workspaceId={workspaceId} usage={usage} />
             </div>
-          </form>
+          </div>
         ))}
 
       {section === 'audit' && (
