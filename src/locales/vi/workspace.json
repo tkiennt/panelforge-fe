@@ -1833,15 +1833,14 @@
     "title": "Bảng việc",
     "scopeNote": "Chỉ gồm các chương đang sản xuất.",
     "columns": {
-      "unassigned": "Chưa giao",
-      "assigned": "Đã giao",
-      "inProgress": "Đang làm",
-      "review": "Chờ duyệt",
-      "rework": "Cần sửa",
-      "approved": "Đã duyệt",
-      "overdue": "{count} quá hạn",
-      "showApproved": "Hiện việc đã duyệt",
-      "hideApproved": "Thu gọn việc đã duyệt"
+      "pencil": "Pencil",
+      "ink": "Ink",
+      "color": "Color",
+      "letter": "Letter",
+      "translate": "Translate",
+      "other": "Công đoạn khác",
+      "review": "Kiểm duyệt",
+      "overdue": "{count} quá hạn"
     },
     "status": {
       "Unassigned": "Chưa giao",
@@ -1935,6 +1934,7 @@
       "startedAt": "Bắt đầu",
       "submittedAt": "Nộp bài",
       "openGrid": "Mở lưới chương",
+      "openTranslations": "Mở tab Đa ngôn ngữ",
       "assign": "Giao việc",
       "openReview": "Mở duyệt trang"
     },
@@ -1950,11 +1950,7 @@
     "empty": {
       "title": "Chưa có việc nào",
       "description": "Các chương đang sản xuất chưa có ô việc.",
-      "filteredTitle": "Không có việc khớp bộ lọc",
-      "onlyApproved": "Mọi việc ở đây đã được duyệt",
-      "showApproved": "Hiện {count} việc đã duyệt",
-      "showApproved_one": "Hiện {count} việc đã duyệt",
-      "showApproved_other": "Hiện {count} việc đã duyệt"
+      "filteredTitle": "Không có việc khớp bộ lọc"
     }
   }
 }

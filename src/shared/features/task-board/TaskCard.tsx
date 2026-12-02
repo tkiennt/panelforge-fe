@@ -36,8 +36,7 @@ export const DueChip: React.FC<{ task: BoardTask; now: number }> = ({ task, now 
 export const TaskCard: React.FC<TaskCardProps> = ({ task, now, showSeries, onOpen }) => {
   const { t, cellLabel, statusLabel } = useBoardFormat();
   const isWaiting =
-    Boolean(task.awaitingStageName) &&
-    (task.columnId === 'unassigned' || task.columnId === 'assigned');
+    Boolean(task.awaitingStageName) && (task.status === 'Unassigned' || task.status === 'Assigned');
 
   return (
     <button
@@ -68,7 +67,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task, now, showSeries, onOpe
         </Badge>
       </span>
       <span className='flex min-w-0 flex-wrap items-center gap-1'>
-        <StageBadge stageName={task.stageName} />
+        <StageBadge stageName={task.stageName} kind={task.languageCode ? 'translate' : undefined} />
         {task.openChangeRequests > 0 && (
           <Badge tone='danger' icon={<GitPullRequestArrow className='size-3.5' />}>
             {t('taskBoard.cell.openCr', { count: task.openChangeRequests })}

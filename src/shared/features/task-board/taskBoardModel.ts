@@ -1,27 +1,26 @@
-import type { TaskStatus } from '@/shared/ui/dashboard/statusTokens';
-import type { SeriesActiveTaskDto, StageTaskStatus } from '@/types/pipeline';
+import { stageKindOf } from '@/shared/features/pipeline-board/productionBoard.utils';
+import type { SeriesActiveTaskDto } from '@/types/pipeline';
 
 export type BoardScope = 'studio' | 'series';
+/** Cột bảng việc theo công đoạn; việc đã nộp/đang duyệt dồn vào cột Kiểm duyệt. */
 export type BoardColumnId =
-  'unassigned' | 'assigned' | 'inProgress' | 'review' | 'rework' | 'approved';
+  'pencil' | 'ink' | 'color' | 'letter' | 'translate' | 'review' | 'other';
 export type QuickFlag = 'overdue' | 'dueWeek' | 'openCr' | 'outdated';
 export type BoardGroup = 'none' | 'series' | 'chapter' | 'assignee' | 'stage';
 export type BoardView = 'board' | 'list';
 
-export interface BoardColumn {
-  id: BoardColumnId;
-  statuses: readonly StageTaskStatus[];
-  tone: TaskStatus;
-}
-
-export const BOARD_COLUMNS: readonly BoardColumn[] = [
-  { id: 'unassigned', statuses: ['Unassigned'], tone: 'todo' },
-  { id: 'assigned', statuses: ['Assigned'], tone: 'doing' },
-  { id: 'inProgress', statuses: ['InProgress'], tone: 'doing' },
-  { id: 'review', statuses: ['Submitted', 'UnderReview'], tone: 'review' },
-  { id: 'rework', statuses: ['ReworkRequired'], tone: 'fix' },
-  { id: 'approved', statuses: ['Approved'], tone: 'done' },
+export const BOARD_COLUMNS: readonly BoardColumnId[] = [
+  'pencil',
+  'ink',
+  'color',
+  'letter',
+  'translate',
+  'review',
 ];
+/** Công đoạn không thuộc 5 loại trên (kịch bản, tên tự đặt): chỉ hiện cột khi có việc. */
+export const EXTRA_COLUMN: BoardColumnId = 'other';
+
+const REVIEW_STATUSES: readonly string[] = ['Submitted', 'UnderReview'];
 
 export const QUICK_FLAGS: readonly QuickFlag[] = ['overdue', 'dueWeek', 'openCr', 'outdated'];
 export const BOARD_GROUPS: readonly BoardGroup[] = [
@@ -43,6 +42,8 @@ export interface BoardTask extends SeriesActiveTaskDto {
   seriesTitle: string;
   seriesColorClass: string;
   columnId: BoardColumnId;
+  /** Việc dịch một trang của ấn bản ngôn ngữ (không có trong lưới công đoạn). */
+  languageCode?: string;
 }
 
 export interface BoardFilters {
@@ -62,8 +63,15 @@ export interface BoardParams {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export function columnOf(status: string): BoardColumnId | null {
-  return BOARD_COLUMNS.find((c) => (c.statuses as readonly string[]).includes(status))?.id ?? null;
+export function columnOf(task: {
+  status: string;
+  stageName: string;
+  languageCode?: string;
+}): BoardColumnId {
+  if (REVIEW_STATUSES.includes(task.status)) return 'review';
+  if (task.languageCode) return 'translate';
+  const kind = stageKindOf(task.stageName);
+  return kind === 'script' || kind === 'other' ? 'other' : kind;
 }
 
 export function readBoardParams(

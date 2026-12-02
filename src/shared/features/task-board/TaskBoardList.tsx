@@ -84,7 +84,10 @@ export const TaskBoardList: React.FC<TaskBoardListProps> = ({
                 </button>
               </td>
               <td className={td}>
-                <StageBadge stageName={task.stageName} />
+                <StageBadge
+                  stageName={task.stageName}
+                  kind={task.languageCode ? 'translate' : undefined}
+                />
               </td>
               <td className={cn(td, 'max-w-40 truncate text-stone-700 dark:text-stone-300')}>
                 {task.assigneeName ?? (

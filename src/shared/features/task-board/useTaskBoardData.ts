@@ -2,7 +2,13 @@ import { useMemo } from 'react';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { getSeriesToken } from '@/roles/producer/lib/seriesTokens';
 import { assignmentService } from '@/services/assignment.service';
+import { chapterService } from '@/services/chapter.service';
+import {
+  chapterEditionService,
+  type PageTranslationStatus,
+} from '@/services/chapter-edition.service';
 import { seriesService } from '@/services/series.service';
+import type { SeriesActiveTaskDto, StageTaskStatus } from '@/types/pipeline';
 import { columnOf, type BoardScope, type BoardSeries, type BoardTask } from './taskBoardModel';
 
 export interface SeriesLoadError {
@@ -27,6 +33,74 @@ const errorStatus = (error: unknown): number | undefined =>
 
 const errorMessage = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
+
+/** Chương đã có trang để dịch; chương nháp và lưu trữ không có ấn bản đang mở. */
+const TRANSLATABLE_CHAPTERS = new Set(['InProduction', 'ChapterApproved', 'HandedOffAndPublished']);
+
+const TRANSLATION_STATUS: Record<PageTranslationStatus, StageTaskStatus | null> = {
+  NotStarted: 'Assigned',
+  InProgress: 'InProgress',
+  Submitted: 'Submitted',
+  ReworkRequired: 'ReworkRequired',
+  Approved: null,
+};
+
+type TranslationTask = SeriesActiveTaskDto & { languageCode: string };
+
+/**
+ * Việc dịch không nằm trong lưới công đoạn: mỗi trang chưa duyệt của ấn bản ngôn ngữ đang mở
+ * là một việc. Ấn bản đã phát hành bỏ qua.
+ */
+async function fetchTranslationTasks(seriesId: string): Promise<TranslationTask[]> {
+  const chapters = (await chapterService.getChaptersBySeries(seriesId, 1, 100)).items.filter(
+    (c) => c.status && TRANSLATABLE_CHAPTERS.has(c.status),
+  );
+  const perChapter = await Promise.all(
+    chapters.map(async (chapter) => {
+      const editions = (await chapterEditionService.getChapterEditions(chapter.id)).filter(
+        (e) => e.isOpened !== false && e.status !== 'Published',
+      );
+      const perEdition = await Promise.all(
+        editions.map(async (edition) => {
+          const lang = edition.languageCode.toUpperCase();
+          const pages = await chapterEditionService.getEditionPages(
+            chapter.id,
+            edition.languageCode,
+          );
+          return pages.flatMap((page): TranslationTask[] => {
+            const mapped = TRANSLATION_STATUS[page.status];
+            if (!mapped) return [];
+            const assignee = page.assigneeUserId ?? edition.translatorUserId ?? null;
+            return [
+              {
+                taskId: `${edition.id}:${page.pageId}`,
+                chapterId: chapter.id,
+                chapterNumber: chapter.chapterNumber,
+                chapterTitle: chapter.title,
+                pageId: page.pageId,
+                pageNumber: page.pageNumber,
+                pipelineStageId: `translate:${edition.languageCode}`,
+                stageName: `Translate · ${lang}`,
+                stageOrder: 1000,
+                isApprovalGate: false,
+                status: mapped === 'Assigned' && !assignee ? 'Unassigned' : mapped,
+                assigneeUserId: assignee,
+                assigneeName: page.assigneeName ?? edition.translatorName ?? null,
+                isOverdue: false,
+                submittedAt: page.submittedAt,
+                openChangeRequests: 0,
+                isInputOutdated: page.hasStaleBalloons,
+                languageCode: edition.languageCode,
+              },
+            ];
+          });
+        }),
+      );
+      return perEdition.flat();
+    }),
+  );
+  return perChapter.flat();
+}
 
 export function useTaskBoardData(
   workspaceId: string,
@@ -68,6 +142,14 @@ export function useTaskBoardData(
     })),
   });
 
+  const translationQueries = useQueries({
+    queries: series.map((s) => ({
+      queryKey: ['series', s.id, 'translationTasks'],
+      queryFn: () => fetchTranslationTasks(s.id),
+      staleTime: 30 * 1000,
+    })),
+  });
+
   return useMemo<TaskBoardData>(() => {
     const tasks: BoardTask[] = [];
     const seriesErrors: SeriesLoadError[] = [];
@@ -84,15 +166,14 @@ export function useTaskBoardData(
           });
         return;
       }
-      for (const task of query.data ?? []) {
-        const columnId = columnOf(task.status);
-        if (!columnId) continue;
+      const translations = translationQueries[index]?.data ?? [];
+      for (const task of [...(query.data ?? []), ...translations]) {
         tasks.push({
           ...task,
           seriesId: s.id,
           seriesTitle: s.title,
           seriesColorClass: s.colorClass,
-          columnId,
+          columnId: columnOf(task),
         });
       }
     });
@@ -103,7 +184,8 @@ export function useTaskBoardData(
       tasks,
       isLoading:
         (listBlocksBoard && seriesListQuery.isPending && !seriesListQuery.isError) ||
-        taskQueries.some((q) => q.isPending),
+        taskQueries.some((q) => q.isPending) ||
+        translationQueries.some((q) => q.isPending),
       seriesListError:
         listBlocksBoard && seriesListQuery.isError
           ? {
@@ -114,5 +196,5 @@ export function useTaskBoardData(
       seriesErrors,
       forbiddenCount,
     };
-  }, [taskQueries, series, scope, seriesListQuery]);
+  }, [taskQueries, translationQueries, series, scope, seriesListQuery]);
 }
