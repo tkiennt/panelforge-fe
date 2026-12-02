@@ -19,6 +19,7 @@ import { Skeleton } from '@/shared/ui/Skeleton';
 import { Button } from '@/shared/ui/Button';
 import {
   ChapterStageStepper,
+  buildChapterStageSteps,
   stageLabel,
   type StepperStage,
 } from '@/shared/features/production/ChapterStageStepper';
@@ -436,7 +437,18 @@ export const LettererChapterProductionView: React.FC = () => {
             <div className='truncate text-xs text-stone-500'>
               {t('production.lettererProduction.currentStage', 'Đang:')}{' '}
               <strong className='font-semibold text-stone-800'>
-                {stageLabel(chPhase, progressByChapter.get(ch.id)?.stages, t)}
+                {(ch.id === selectedChapter?.id && chPhase === 'production' && taskGrid
+                  ? buildChapterStageSteps(
+                      {
+                        phase: chPhase,
+                        isScriptFrozen: true,
+                        stages: stepperStages,
+                        gateStageId,
+                        tasks: taskGrid.tasks ?? [],
+                      },
+                      t,
+                    ).find((step) => step.state === 'current')?.label
+                  : undefined) ?? stageLabel(chPhase, progressByChapter.get(ch.id)?.stages, t)}
               </strong>
             </div>
           );

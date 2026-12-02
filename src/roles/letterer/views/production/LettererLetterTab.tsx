@@ -339,6 +339,15 @@ export const LettererLetterTab: React.FC<LettererLetterTabProps> = ({
             items={changeRequests.items}
             onOpenPage={(page) => navigate(deskUrl(page))}
             onObject={changeRequests.objectChangeRequest}
+            emptyText={
+              (pagesByState.get('fix')?.length ?? 0) > 0
+                ? t(
+                    'production.lettererLetter.fixWithoutCr',
+                    { pages: (pagesByState.get('fix') ?? []).join(', ') },
+                    `Trang ${(pagesByState.get('fix') ?? []).join(', ')} bị trả về cần sửa nhưng chưa kèm ghi chú. Mở bàn chữ để xem bình luận trên trang.`,
+                  )
+                : undefined
+            }
           />
         )}
       </section>

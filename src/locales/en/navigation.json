@@ -258,7 +258,7 @@
     "production": "Production",
     "chapterProduction": "Chapter production",
     "noChapters": "No chapters",
-    "studioOverviewBack": "← Studio overview",
+    "studioOverviewBack": "Studio overview",
     "switchSeries": "Switch series",
     "resources": "Resources",
     "studioGroup": "Studio",
@@ -267,7 +267,7 @@
   "letterer": {
     "myWork": "My Work",
     "schedule": "Schedule",
-    "backToMyWork": "← My Work",
+    "backToMyWork": "My Work",
     "switchSeries": "Switch Series",
     "seriesResources": "SERIES RESOURCES",
     "seriesBible": "Series Bible",

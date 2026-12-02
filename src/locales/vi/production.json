@@ -3609,7 +3609,8 @@
       "review": "Chờ duyệt",
       "done": "Đã duyệt",
       "locked": "Đang khoá"
-    }
+    },
+    "fixWithoutCr": "Trang {{pages}} bị trả về cần sửa nhưng chưa kèm ghi chú. Mở bàn chữ để xem bình luận trên trang."
   },
   "lettererCr": {
     "empty": "Không có yêu cầu sửa.",

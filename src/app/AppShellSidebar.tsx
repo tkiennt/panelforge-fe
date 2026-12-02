@@ -800,9 +800,9 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
                   <ArrowLeft className='w-4 h-4 shrink-0' />
                   <span className='truncate'>
                     {isProducer
-                      ? t('navigation.producer.studioOverviewBack', '← Tổng quan studio')
+                      ? t('navigation.producer.studioOverviewBack', 'Tổng quan studio')
                       : isLettererSeries
-                        ? t('navigation.letterer.backToMyWork', '← Việc của tôi')
+                        ? t('navigation.letterer.backToMyWork', 'Việc của tôi')
                         : isEditorSeries
                           ? t('navigation.sidebar.backToOverview', 'Tổng quan studio')
                           : t('navigation.sidebar.backToStudio', 'Về Sảnh Studio')}
@@ -836,18 +836,18 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
                   className='pf-sb-action w-10 h-10 rounded-lg flex items-center justify-center transition-colors cursor-pointer'
                   title={
                     isProducer
-                      ? t('navigation.producer.studioOverviewBack', '← Tổng quan studio')
+                      ? t('navigation.producer.studioOverviewBack', 'Tổng quan studio')
                       : isLettererSeries
-                        ? t('navigation.letterer.backToMyWork', '← Việc của tôi')
+                        ? t('navigation.letterer.backToMyWork', 'Việc của tôi')
                         : isEditorSeries
                           ? t('navigation.sidebar.backToOverview', 'Tổng quan studio')
                           : t('navigation.sidebar.backToStudio', 'Về Sảnh Studio')
                   }
                   {...railTip(
                     isProducer
-                      ? t('navigation.producer.studioOverviewBack', '← Tổng quan studio')
+                      ? t('navigation.producer.studioOverviewBack', 'Tổng quan studio')
                       : isLettererSeries
-                        ? t('navigation.letterer.backToMyWork', '← Việc của tôi')
+                        ? t('navigation.letterer.backToMyWork', 'Việc của tôi')
                         : isEditorSeries
                           ? t('navigation.sidebar.backToOverview', 'Tổng quan studio')
                           : t('navigation.sidebar.backToStudio', 'Về Sảnh Studio'),
