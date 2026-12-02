@@ -78,7 +78,7 @@ export function getRoleDefaultPath(
   if (upperRole === 'PUBLISHER') return '/publisher/desk';
 
   if (!workspaceId) return '/workspaces';
-  if (!seriesId) return `/workspaces/${workspaceId}/series`;
+  if (!seriesId) return `/workspaces/${workspaceId}`;
 
   const manifest = ROLE_MANIFEST[upperRole as AppRoleKey];
   const subPath = manifest?.defaultRoute || 'dashboard';

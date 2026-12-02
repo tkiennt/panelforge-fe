@@ -31,19 +31,9 @@ vi.mock('@/roles/producer/views/SeriesCrewView', () => ({
   default: () => <div data-testid='series-crew-view'>Series Crew</div>,
 }));
 
-vi.mock('@/roles/producer/views/SeriesDashboardView', () => ({
-  SeriesDashboardView: () => <div data-testid='series-overview-view'>Series Overview</div>,
-  default: () => <div data-testid='series-overview-view'>Series Overview</div>,
-}));
-
 vi.mock('@/roles/producer/views/SeriesOverviewView', () => ({
   SeriesOverviewView: () => <div data-testid='series-overview-view'>Series Overview</div>,
   default: () => <div data-testid='series-overview-view'>Series Overview</div>,
-}));
-
-vi.mock('@/roles/producer/views/ProducerReaderStatsView', () => ({
-  ProducerReaderStatsView: () => <div data-testid='producer-revenue-view'>Producer Revenue</div>,
-  default: () => <div data-testid='producer-revenue-view'>Producer Revenue</div>,
 }));
 
 vi.mock('@/roles/producer/views/StudioRevenueView', () => ({
@@ -66,15 +56,12 @@ vi.mock('@/roles/producer/views/SeriesSettingsView', () => ({
   default: () => <div data-testid='series-settings-view'>Series Settings</div>,
 }));
 
-vi.mock('@/roles/producer/views/ProducerChapterManagementView', () => {
-  const MockProducerChapters = () => {
+vi.mock('@/shared/features/production-workspace/WorkspaceView', () => {
+  const MockWorkspace = () => {
     const location = useLocation();
-    return <div data-testid='producer-chapters-view'>Producer Chapters {location.search}</div>;
+    return <div data-testid='artist-task-grid-view'>Task grid {location.search}</div>;
   };
-  return {
-    ProducerChapterManagementView: MockProducerChapters,
-    default: MockProducerChapters,
-  };
+  return { WorkspaceView: MockWorkspace, default: MockWorkspace };
 });
 
 vi.mock('@/roles/producer/views/ChapterProductionView', () => {
@@ -175,14 +162,19 @@ describe('Producer Routes & Redirects (prod-01)', () => {
     expect(el).toHaveTextContent('tab=pipeline');
   });
 
-  it('redirects production?chapter=c1 → chapters?chapterId=c1 for non-producer', async () => {
+  it('sends ARTIST from production to the task grid, keeping the chapter', async () => {
     renderRoutes('/workspaces/ws-1/series/ser-1/production?chapter=c1&tab=pipeline', {
       currentWorkspaceRole: 'ARTIST' as any,
       activeProjectRoles: ['ARTIST'],
     });
-    const el = await screen.findByTestId('producer-chapters-view');
+    const el = await screen.findByTestId('artist-task-grid-view');
     expect(el).toHaveTextContent('chapterId=c1');
-    expect(el).toHaveTextContent('tab=pipeline');
+  });
+
+  it('redirects legacy chapters?chapterId=c1 → production?chapter=c1 for PRODUCER', async () => {
+    renderRoutes('/workspaces/ws-1/series/ser-1/chapters?chapterId=c1');
+    const el = await screen.findByTestId('chapter-production-view');
+    expect(el).toHaveTextContent('chapter=c1');
   });
 
   it('renders StudioScheduleView on schedule route for PRODUCER', async () => {
