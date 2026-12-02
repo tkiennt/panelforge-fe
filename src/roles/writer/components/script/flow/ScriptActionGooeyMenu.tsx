@@ -229,6 +229,7 @@ export function ScriptActionGooeyMenu({
           type='button'
           className='u460-fab'
           aria-label={isOpen ? closeLabel : openLabel}
+          title={isOpen ? closeLabel : openLabel}
           aria-expanded={isOpen}
           aria-controls={`${filterId}-actions`}
           data-testid={triggerTestId}

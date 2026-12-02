@@ -227,6 +227,9 @@
     "readChapterTooltip": "Read full chapter demo"
   },
   "guard": {
+    "noSeriesRole": "You have not been assigned a role in this series.",
+    "seriesUnavailable": "This series could not be opened.",
+    "backToStudio": "Back to studio",
     "forbiddenTitle": "403 - Access Denied",
     "forbiddenDesc": "You do not have permission to access this area with your current role ({role})."
   },

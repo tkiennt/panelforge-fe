@@ -28,7 +28,7 @@ import { SeriesPresetsModal } from '@/roles/producer/modals/SeriesPresetsModal';
 import { SeriesMembersModal } from '@/roles/producer/modals/SeriesMembersModal';
 import { InviteMemberModal } from '@/roles/producer/modals/InviteMemberModal';
 import { systemImageToFile, type SystemImage } from '@/shared/utils/systemImages';
-import { getRoleDefaultPath } from '@/roles/roles';
+import { buildSeriesPath } from '@/app/routePaths';
 import { normalizeWorkspaceRole } from '@/types/auth';
 import { readCachedWorkspace, writeCachedWorkspace } from '@/types/workspace';
 import {
@@ -776,14 +776,7 @@ export const StudioOverviewView: React.FC = () => {
 
   const handleOpenSeries = (sId: string) => {
     const wsId = activeWorkspace?.id || workspaceId;
-    const role = String(wsRole || userRole || '').toUpperCase();
-    // Giống Letterer: bấm series đi thẳng vào màn chọn chương sản xuất của vai.
-    const productionEntry = role === 'WRITER' ? 'script' : role === 'ARTIST' ? 'artist' : null;
-    const dest =
-      productionEntry && wsId
-        ? `/workspaces/${wsId}/series/${sId}/${productionEntry}`
-        : getRoleDefaultPath(wsRole || userRole, wsId, sId);
-    navigate(dest);
+    if (wsId) navigate(buildSeriesPath(wsId, sId));
   };
 
   const handleRetryUsage = React.useCallback(async () => {

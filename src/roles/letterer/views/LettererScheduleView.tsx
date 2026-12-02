@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -42,6 +42,8 @@ export const LettererScheduleView: React.FC = () => {
   const { t } = useTranslation('workspace');
   const navigate = useNavigate();
   const { workspaceId = '' } = useParams<{ workspaceId: string }>();
+  const [searchParams] = useSearchParams();
+  const selectedSeriesId = searchParams.get('series');
   const lettererTodos = useLettererTodos(workspaceId);
 
   const seriesQuery = useQuery({
@@ -53,8 +55,10 @@ export const LettererScheduleView: React.FC = () => {
 
   const relevantSeries = useMemo(() => {
     const list = seriesQuery.data ?? [];
-    return list.filter((s) => lettererTodos.seriesIdsWithWork.has(s.id));
-  }, [seriesQuery.data, lettererTodos.seriesIdsWithWork]);
+    return list.filter(
+      (s) => lettererTodos.seriesIdsWithWork.has(s.id) && (!selectedSeriesId || s.id === selectedSeriesId),
+    );
+  }, [seriesQuery.data, lettererTodos.seriesIdsWithWork, selectedSeriesId]);
 
   const chapterQueries = useQueries({
     queries: relevantSeries.map((s) => ({

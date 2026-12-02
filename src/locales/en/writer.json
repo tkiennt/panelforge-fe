@@ -930,6 +930,13 @@
     "aiDecisionFallback": "Could not record decision.",
     "aiDecisionErrorTitle": "AI suggestion decision error",
     "srHeading": "Script Editor",
+    "status": {
+      "Draft": "Draft",
+      "InReview": "Awaiting script review",
+      "Frozen": "Script locked"
+    },
+    "noDueDate": "No deadline",
+    "scenePages": "Pages {pages}",
     "referenceSrHeading": "Script Reference",
     "referenceReadOnlyBanner": "Script reference — Read-only.",
     "loadingScript": "Loading script…",

@@ -343,7 +343,10 @@ export const seriesService = {
       const res = await axiosClient.get(`/series/${seriesId}`);
       return res.data;
     } catch (err: any) {
-      throw new Error(extractError(err, translate('errors.services.series.getByIdFailed')));
+      throw new SeriesRequestError(
+        extractError(err, translate('errors.services.series.getByIdFailed')),
+        err.response?.status,
+      );
     }
   },
 

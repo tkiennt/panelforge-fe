@@ -710,7 +710,7 @@
     "readChapterLabel": "Đọc demo",
     "readChapterTooltip": "Đọc thử toàn bộ chương",
     "unsavedChanges": "Có thay đổi chưa lưu",
-    "panelMismatchTitle": "Trang {page}: có {actual}/{expected} khung theo kịch bản"
+    "panelMismatchTitle": "Trang {page}: {actual} khung trên bàn vẽ, {expected} khung theo kịch bản"
   },
   "canvasViewport": {
     "trimLineTitle": "Đường xén thành phẩm (Trim Line - 3mm Bleed)",

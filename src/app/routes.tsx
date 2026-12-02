@@ -47,6 +47,7 @@ import { AuthLayout } from '@/roles/guest/views/AuthLayout';
 import { LoginPage } from '@/roles/guest/views/LoginPage';
 import { RegisterPage } from '@/roles/guest/views/RegisterPage';
 import { useTranslation } from '@/lib/i18n';
+import { Alert, Button } from '@/shared/ui';
 
 /** Link cũ /preview/:token → /review/invite/:token (cùng định dạng route với Mobile). */
 const LegacyPreviewRedirect: React.FC = () => {
@@ -55,10 +56,34 @@ const LegacyPreviewRedirect: React.FC = () => {
 };
 
 /** Trang chủ series theo vai (Admin đã bị StudioAdminGate đưa về `/admin`). */
-const SeriesIndexRedirect: React.FC<RouteRoleProps> = (roleProps) => {
+const SeriesIndexRedirect: React.FC<
+  RouteRoleProps & { verifiedSeriesRole?: WorkspaceRole | null; seriesUnavailable?: boolean }
+> = ({ verifiedSeriesRole, seriesUnavailable, ...roleProps }) => {
   const { workspaceId, seriesId } = useParams<{ workspaceId: string; seriesId: string }>();
-  const role = useEffectiveRole(roleProps);
+  const fallbackRole = useEffectiveRole(roleProps);
+  const { t } = useTranslation();
+  const navigate = useNavigate();
   if (roleProps.roleResolved === false) return <RouteFallback />;
+  const role = verifiedSeriesRole === undefined ? fallbackRole : verifiedSeriesRole;
+  if (!role || role === 'MEMBER') {
+    return (
+      <div className='mx-auto max-w-2xl p-6'>
+        <Alert
+          tone='warning'
+          title={t(
+            seriesUnavailable ? 'navigation.guard.seriesUnavailable' : 'navigation.guard.noSeriesRole',
+          )}
+        />
+        <Button
+          variant='secondary'
+          className='mt-4'
+          onClick={() => navigate(workspaceId ? buildWorkspacePath(workspaceId) : '/workspaces')}
+        >
+          {t('navigation.guard.backToStudio')}
+        </Button>
+      </div>
+    );
+  }
   return <Navigate to={getRoleDefaultPath(role, workspaceId, seriesId)} replace />;
 };
 
@@ -483,6 +508,8 @@ export interface AppRoutesProps {
   activeProjectRoles: string[];
   /** Vai studio/series của URL hiện tại đã được Backend xác nhận (mặc định `true`). */
   roleResolved?: boolean;
+  verifiedSeriesRole?: WorkspaceRole | null;
+  seriesUnavailable?: boolean;
   activeWorkspace: WorkspaceDto | null;
   activeProject: MangaProject | null;
   setActiveProject: (p: MangaProject) => void;
@@ -535,6 +562,8 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
   currentWorkspaceRole,
   activeProjectRoles,
   roleResolved = true,
+  verifiedSeriesRole,
+  seriesUnavailable,
   activeWorkspace,
   activeProject,
   setActiveProject,
@@ -911,7 +940,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                         ),
                         LETTERER: <LettererScheduleView />,
                       }}
-                      fallback={guard(['PRODUCER'], <StudioScheduleView />)}
+                      fallback={<StudioScheduleView readOnly={currentWorkspaceRole !== 'PRODUCER'} />}
                     />
                   }
                 />
@@ -938,7 +967,16 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                 <Route path='payments' element={<Navigate to='../revenue' replace />} />
 
                 <Route path='series/:seriesId'>
-                  <Route index element={<SeriesIndexRedirect {...rp} />} />
+                  <Route
+                    index
+                    element={
+                      <SeriesIndexRedirect
+                        {...rp}
+                        verifiedSeriesRole={verifiedSeriesRole}
+                        seriesUnavailable={seriesUnavailable}
+                      />
+                    }
+                  />
                   <Route
                     path='overview'
                     element={

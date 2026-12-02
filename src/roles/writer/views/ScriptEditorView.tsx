@@ -82,6 +82,8 @@ import {
 import { ScriptRightBiblePanel } from '../components/script/ScriptRightBiblePanel';
 import { ScriptVersionsDrawer } from '../components/script/versions/ScriptVersionsDrawer';
 import { ScriptScenesDrawer } from '../components/script/ScriptScenesDrawer';
+import { formatDate } from '@/lib/format';
+import { parseScheduleDate } from '@/shared/lib/schedule';
 import { parseScenePanelRange, formatSceneSummaryWithPanels } from '../utils/sceneUtils';
 import {
   useScriptDrawers,
@@ -301,7 +303,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
   workspaceRole,
   currentUserId,
 }) => {
-  const { t } = useTranslation('production');
+  const { t, lang } = useTranslation('production');
   const { t: tReview } = useTranslation('review');
   const confirm = useConfirm();
   const { workspaceId, seriesId } = useParams<{ workspaceId?: string; seriesId?: string }>();
@@ -2345,12 +2347,22 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
       chapters.map((c) => ({
         id: c.id,
         chapterNumber: c.chapterNumber,
-        title: c.title
-          ? `${c.title} ${t('navigation.breadcrumbs.scriptSuffix')}`
-          : t('navigation.breadcrumbs.scriptSuffix'),
+        title: c.title,
       })),
-    [chapters, t],
+    [chapters],
   );
+
+  const scriptDueDate = formatDate(
+    parseScheduleDate(currentChapter?.targetReleaseDate),
+    { dateStyle: 'short' },
+    lang,
+  );
+  const chapterMeta = [
+    t(`writer.scriptEditor.status.${scriptStatus}`),
+    scriptDueDate
+      ? t('dueDate', { date: scriptDueDate })
+      : t('writer.scriptEditor.noDueDate'),
+  ].join(' · ');
 
   useEffect(() => {
     if (!focusHeader?.isInsideFocusLayout || !currentChapter) return;
@@ -2364,6 +2376,8 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
           : undefined,
       chapters: headerChapters,
       currentChapterId: currentChapter.id,
+      chapterMeta,
+      showScriptSuffix: false,
       onSelectChapter: (id: string) => selectChapterRef.current(id),
       stages: [],
       isStageFlowCompleted: isScriptFrozen,
@@ -2374,7 +2388,10 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
           ? t('scriptStudio.submit.resubmit', 'Gửi lại kịch bản')
           : t('scriptStudio.submit.writer', 'Gửi duyệt kịch bản'),
       showWithdrawButton: isWriterRole && isScriptInReview && !isScriptFrozen,
-      onWithdrawStage: () => void handleRecallScript(),
+      onWithdrawStage:
+        isWriterRole && isScriptInReview && !isScriptFrozen
+          ? () => void handleRecallScript()
+          : undefined,
       withdrawButtonLabel: t('scriptStudio.recall.button', 'Rút về bản thảo'),
       isWithdrawingStage: isRecalling,
       readerUrl:
@@ -2389,6 +2406,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
     workspaceId,
     seriesId,
     headerChapters,
+    chapterMeta,
     isScriptFrozen,
     submittingToEditor,
     canSubmitScript,
@@ -2690,7 +2708,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
               }`}
             >
               <History className='w-3.5 h-3.5' />
-              <span>Version</span>
+              <span>{t('scriptStudio.versions.title')}</span>
             </button>
           </div>
         </div>
@@ -2771,6 +2789,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
         {activeLeftDrawer === 'scenes' && (
           <ScriptScenesDrawer
             scenes={filteredScenes}
+            sceneDetails={chapterScenesDetail}
             selectedSceneId={selectedScene?.id}
             canEdit={canEditScript && !isChapterLocked}
             onSelect={handleSelectScene}

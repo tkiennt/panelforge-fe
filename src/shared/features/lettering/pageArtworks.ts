@@ -19,7 +19,7 @@ export interface PageArtworks {
   panelArtworks: Record<string, PanelArtworkData>;
 }
 
-const isPlaceholderPage = (pageId: string) =>
+export const isPlaceholderPage = (pageId: string) =>
   !pageId || pageId.startsWith('default-page-') || pageId.startsWith('page-default-');
 
 /**

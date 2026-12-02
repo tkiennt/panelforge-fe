@@ -27,7 +27,7 @@ import {
 
 type ScheduleView = 'production' | 'release';
 
-export const StudioScheduleView: React.FC = () => {
+export const StudioScheduleView: React.FC<{ readOnly?: boolean }> = ({ readOnly = false }) => {
   const { workspaceId = '' } = useParams<{ workspaceId: string }>();
   const navigate = useNavigate();
   const { t } = useTranslation('workspace');
@@ -283,9 +283,11 @@ export const StudioScheduleView: React.FC = () => {
                 collapseUndated
                 highlightOverdue
                 autoExpandUndated={autoExpandUndated}
-                renderUndatedAction={(seriesId, chapter) => (
-                  <ChapterDueDateForm seriesId={seriesId} chapter={chapter} />
-                )}
+                renderUndatedAction={
+                  readOnly
+                    ? undefined
+                    : (seriesId, chapter) => <ChapterDueDateForm seriesId={seriesId} chapter={chapter} />
+                }
               />
             )}
           </Panel>

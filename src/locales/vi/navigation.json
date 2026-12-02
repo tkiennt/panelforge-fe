@@ -227,6 +227,9 @@
     "readChapterTooltip": "Đọc thử toàn bộ chương"
   },
   "guard": {
+    "noSeriesRole": "Bạn chưa được phân vai trong bộ truyện này.",
+    "seriesUnavailable": "Hiện không thể mở bộ truyện này.",
+    "backToStudio": "Quay lại studio",
     "forbiddenTitle": "403 - Không có quyền truy cập",
     "forbiddenDesc": "Bạn không có quyền truy cập vào khu vực này với vai trò hiện tại ({role})."
   },
@@ -272,7 +275,7 @@
   "letterer": {
     "myWork": "Việc của tôi",
     "schedule": "Lịch",
-    "backToMyWork": "← Việc của tôi",
+    "backToMyWork": "Việc của tôi",
     "switchSeries": "Đổi series",
     "seriesResources": "TÀI NGUYÊN SERIES",
     "seriesBible": "Series Bible",

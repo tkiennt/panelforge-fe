@@ -584,7 +584,9 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
     navigate(buildSeriesPath(workspaceId, newSid, sub));
   };
   const backToStudioHref = workspaceId
-    ? isEditor || isMemberRole
+    ? isMemberRole && seriesId
+      ? buildSeriesPath(workspaceId, seriesId, 'my-work')
+      : isEditor || isMemberRole
       ? `/workspaces/${workspaceId}/overview`
       : isProducer
         ? buildStudioOverviewUrl(workspaceId)

@@ -8,12 +8,13 @@ import {
   Search,
   Trash2,
 } from 'lucide-react';
-import { SceneDto } from '@/services/scriptLine.service';
+import type { SceneDetailDto, SceneDto } from '@/services/scriptLine.service';
 import { useTranslation } from '@/lib/i18n';
 import { parseScenePanelRange } from '../../utils/sceneUtils';
 
 interface ScriptScenesDrawerProps {
   scenes: SceneDto[];
+  sceneDetails?: SceneDetailDto[];
   selectedSceneId?: string | null;
   canEdit: boolean;
   onSelect: (scene: SceneDto) => void;
@@ -30,6 +31,7 @@ interface ScriptScenesDrawerProps {
  */
 export const ScriptScenesDrawer: React.FC<ScriptScenesDrawerProps> = ({
   scenes,
+  sceneDetails,
   selectedSceneId,
   canEdit,
   onSelect,
@@ -126,8 +128,17 @@ export const ScriptScenesDrawer: React.FC<ScriptScenesDrawerProps> = ({
           visible.map((s) => {
             const isSelected = s.id === selectedSceneId;
             const rangeInfo = parseScenePanelRange(s.summary);
+            const pageNumbers = [
+              ...new Set(
+                sceneDetails?.find((scene) => scene.id === s.id)?.scriptLines.flatMap((line) =>
+                  line.pageNumber && line.pageNumber > 0 ? [line.pageNumber] : [],
+                ),
+              ),
+            ].sort((a, b) => a - b);
             const rangeLabel =
-              rangeInfo.fromPanel && rangeInfo.toPanel
+              pageNumbers.length > 0
+                ? t('writer.scriptEditor.scenePages', { pages: pageNumbers.join(', ') })
+                : rangeInfo.fromPanel && rangeInfo.toPanel
                 ? rangeInfo.fromPanel === rangeInfo.toPanel
                   ? `Panel ${rangeInfo.fromPanel}`
                   : t('writer.scenesDrawer.panelRange', {

@@ -30,7 +30,6 @@ import {
   Columns,
   Columns3,
   CheckSquare,
-  MessageSquare,
   Server,
   BookOpen,
   ChevronDown,
@@ -71,6 +70,7 @@ import { useSidebarTheme } from './useSidebarTheme';
 import { NotificationBell } from '@/shared/features/collaboration/NotificationBell';
 import { SidebarDrawer } from '@/shared/components/SidebarDrawer';
 import { getRoleDefaultPath } from '@/roles/roles';
+import { contributorWorkNav } from './contributorWorkNav';
 import { LanguageSwitcher, useTranslation } from '@/lib/i18n';
 import { notificationService } from '@/services/notification.service';
 import { ErrorBoundary } from '@/shared/components/ErrorBoundary';
@@ -244,7 +244,7 @@ export function AppShell({
   const isPlainStudioMember =
     !!params.workspaceId &&
     activeWorkspace?.id === params.workspaceId &&
-    activeWorkspace.isOwner === false &&
+    activeWorkspace.isOwner !== true &&
     !activeWorkspace.currentUserRole;
   const effectiveRole = currentUser.workspaceRole
     ? String(currentUser.workspaceRole).toUpperCase()
@@ -309,8 +309,9 @@ export function AppShell({
     !!workspaceId &&
     !isSeriesContext &&
     /^\/workspaces\/[^/]+(\/(overview|series))?\/?$/.test(location.pathname);
-  // Trang chủ studio chỉ ẩn thanh trái với vai không có menu studio (Writer/Artist/Letterer).
-  const showSidebar = !isStudioHome || isProducer || isEditor;
+  const showSidebar =
+    !isStudioHome || isProducer || isEditor ||
+    ['MEMBER', 'WRITER', 'ARTIST', 'LETTERER'].includes(effectiveRole);
   const isAdminUser =
     currentUser.role === 'ADMINISTRATOR' || currentUser.activeRoles?.includes('ADMINISTRATOR');
   const effectiveActiveSeries = isSeriesContext
@@ -760,9 +761,13 @@ export function AppShell({
       }
     }
 
+    const contributorNav = workspaceId ? contributorWorkNav(workspaceId, seriesId, t) : null;
+    if (contributorNav && effectiveRole === 'MEMBER') return [contributorNav];
+
     if (effectiveRole === 'WRITER') {
       if (isSeriesContext) {
         return [
+          ...(contributorNav ? [contributorNav] : []),
           {
             section: t('navigation.letterer.seriesResources', 'TÀI NGUYÊN SERIES'),
             items: [
@@ -783,20 +788,16 @@ export function AppShell({
             items: [
               {
                 icon: Kanban,
-                label: t('navigation.letterer.chapterProduction', 'Sản xuất chương'),
+                label: t('navigation.menu.productionScript', 'Kịch bản'),
                 href: `/workspaces/${workspaceId}/series/${seriesId}/script`,
                 isActive: location.pathname.includes('/script'),
-              },
-              {
-                icon: MessageSquare,
-                label: t('navigation.menu.writerFeedback', 'Góp ý & Yêu cầu chỉnh sửa'),
-                href: `/workspaces/${workspaceId}/series/${seriesId}/my-work?view=feedback`,
               },
             ],
           },
         ];
       } else {
         return [
+          ...(contributorNav ? [contributorNav] : []),
           {
             section: t('navigation.sections.desk'),
             items: [
@@ -815,6 +816,7 @@ export function AppShell({
       if (isSeriesContext) {
         // Cùng bố cục với Letterer: Tài nguyên series → Sản xuất.
         return [
+          ...(contributorNav ? [contributorNav] : []),
           {
             section: t('navigation.letterer.seriesResources', 'TÀI NGUYÊN SERIES'),
             items: [
@@ -849,6 +851,7 @@ export function AppShell({
         ];
       } else {
         return [
+          ...(contributorNav ? [contributorNav] : []),
           {
             section: t('navigation.sections.desk'),
             items: [
@@ -867,6 +870,7 @@ export function AppShell({
       if (isSeriesContext) {
         const seriesPendingCount = seriesId ? (lettererTodos.seriesTodoCounts[seriesId] ?? 0) : 0;
         return [
+          ...(contributorNav ? [contributorNav] : []),
           {
             section: t('navigation.letterer.seriesResources', 'TÀI NGUYÊN SERIES'),
             items: [

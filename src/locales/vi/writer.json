@@ -929,7 +929,14 @@
     "aiCopilotErrorTitle": "Lỗi AI Copilot",
     "aiDecisionFallback": "Không thể ghi quyết định.",
     "aiDecisionErrorTitle": "Lỗi quyết định đề xuất AI",
-    "srHeading": "Biên Soạn Kịch Bản Phân Cảnh (Script Editor)",
+    "srHeading": "Bàn viết kịch bản",
+    "status": {
+      "Draft": "Đang viết",
+      "InReview": "Chờ duyệt kịch bản",
+      "Frozen": "Đã chốt kịch bản"
+    },
+    "noDueDate": "Chưa có hạn",
+    "scenePages": "Trang {pages}",
     "referenceSrHeading": "Kịch bản tham chiếu",
     "referenceReadOnlyBanner": "Kịch bản tham chiếu — Chỉ đọc.",
     "loadingScript": "Đang nạp kịch bản…",

@@ -710,7 +710,7 @@
     "readChapterLabel": "Read demo",
     "readChapterTooltip": "Read full chapter demo",
     "unsavedChanges": "Has unsaved changes",
-    "panelMismatchTitle": "Page {page}: {actual}/{expected} panels per script"
+    "panelMismatchTitle": "Page {page}: {actual} panels on the canvas, {expected} in the script"
   },
   "canvasViewport": {
     "trimLineTitle": "Trim Line (3mm Bleed)",

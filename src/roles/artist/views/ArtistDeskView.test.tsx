@@ -391,6 +391,40 @@ describe('ArtistDeskView - Real API Series Bible & Continuous Script Integration
 });
 
 describe('ArtistDeskView - Header Colors, Stage Progression & Series/Chapter Paths', () => {
+  it('shows a waiting state when a pre-production chapter is opened directly', async () => {
+    vi.spyOn(chapterService, 'getChaptersBySeries').mockResolvedValueOnce({
+      items: [{
+        id: 'chap-draft',
+        seriesId: 'ser-1',
+        chapterNumber: 2,
+        status: 'PreProduction',
+        isScriptFrozen: false,
+        versionVector: 1,
+        createdAt: '2026-01-01T00:00:00Z',
+        scenesCount: 1,
+        pagesCount: 0,
+      }],
+      totalCount: 1,
+      pageIndex: 1,
+      pageSize: 20,
+      totalPages: 1,
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/workspaces/ws-1/series/ser-1/artist/desk?chapterId=chap-draft']}>
+        <Routes>
+          <Route
+            path='/workspaces/:workspaceId/series/:seriesId/artist/desk'
+            element={<ArtistDeskView workspaceRole='ARTIST' />}
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByTestId('artist-desk-chapter-blocked')).toHaveTextContent('tiền kỳ');
+    expect(screen.queryByTestId('artist-desk')).not.toBeInTheDocument();
+  });
+
   it('displays system warm-paper header with series link, chapter switcher, and advances Pencil -> Ink and completes without a Letter stage', async () => {
     vi.spyOn(seriesService, 'getSeriesById').mockResolvedValue({
       id: 'ser-1',

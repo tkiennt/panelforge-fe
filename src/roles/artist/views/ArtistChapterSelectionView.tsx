@@ -23,6 +23,7 @@ import { PageHeader, StatusBadge } from '@/shared/ui';
 import { chapterService, ChapterDto } from '@/services/chapter.service';
 import { seriesService, SeriesDetailDto } from '@/services/series.service';
 import { useTranslation } from '@/lib/i18n';
+import { getArtistChapterBlockKey } from '../lib/artistDeskHelpers';
 
 interface ArtistChapterSelectionViewProps {
   onShowToast?: (title: string, desc: string) => void;
@@ -33,13 +34,8 @@ type SortByType = 'chapter_asc' | 'chapter_desc' | 'newest' | 'oldest';
 type ViewModeType = 'grid' | 'table';
 
 const getOpenBlockReason = (chapter: ChapterDto, t: (key: string) => string): string | null => {
-  if (String(chapter.status) === 'PreProduction') {
-    return t('chapterSelection.blockPreProduction');
-  }
-  if (!chapter.isScriptFrozen) {
-    return t('chapterSelection.blockNotFrozen');
-  }
-  return null;
+  const key = getArtistChapterBlockKey(chapter);
+  return key ? t(key) : null;
 };
 
 const isCompletedChapter = (chapter: ChapterDto): boolean =>
