@@ -30,11 +30,16 @@ import {
 import { Modal } from '@/shared/ui/Modal';
 import { Badge } from '@/shared/ui/Badge';
 import { useConfirm } from '@/shared/context/ConfirmContext';
-import { detectPanelsFromSketchImage, cropImagesByBoundingBoxes } from '../lib/panelDetection';
+import { detectPanelsFromSketchImage } from '../lib/panelDetection';
+import { cropNormalizedBoxes, type NormalizedCropBox } from '../utils/cropPanelArtwork';
+import { imageNormalizedBoxToPage, pageNormalizedBoxToImage } from '../utils/splitDraft';
 import {
+  ASPECT_RATIO_CONFIRM_TOLERANCE,
   canApplyDetectedPanels,
   hasPanelCountChanged,
   isAspectRatioMismatched,
+  preflightPanelArtworkBlobs,
+  type PreflightArtworkFailure,
 } from './artistDeskSplit';
 import {
   carryArtworksByReadingOrder,
@@ -2179,6 +2184,23 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     [t, toast],
   );
 
+  const reportPreflightFailures = useCallback(
+    (failures: PreflightArtworkFailure[]) => {
+      const panelNums = failures.map((f) => `#${f.panelNumber}`).join(', ');
+      const hasOversized = failures.some((f) => f.reason === 'oversized');
+      toast.error(
+        t('artist.deskView.preflightArtworkErrorTitle'),
+        hasOversized
+          ? t('artist.deskView.preflightArtworkOversizedDesc', {
+              panels: panelNums,
+              max: Math.round(MAX_ARTWORK_IMAGE_BYTES / 1024 / 1024),
+            })
+          : t('artist.deskView.preflightArtworkCorruptDesc', { panels: panelNums }),
+      );
+    },
+    [t, toast],
+  );
+
   // Persist the current dirty layout. Saving never prevents later layout changes.
   const handleSaveLayout = useCallback(async () => {
     if (isPageReadOnly) {
@@ -2190,16 +2212,31 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     if (isInkOrColorStage) {
       const pending = [...currentPagePanels]
         .sort((a, b) => (a.readingOrder || a.panelNumber) - (b.readingOrder || b.panelNumber))
-        .map((panel) => ({ panel, artwork: currentPageArtworks[panel.id] }))
-        .filter(({ artwork }) => artwork?.pendingUpload);
+        .map((panel, idx) => ({ panel, idx, artwork: currentPageArtworks[panel.id] }))
+        .filter(
+          (entry): entry is { panel: PanelDto; idx: number; artwork: PanelArtworkData } =>
+            Boolean(entry.artwork?.pendingUpload),
+        );
       if (!currentChapterId || pending.length === 0) return;
       setIsApplyingTemplate(true);
       try {
+        const preflight = await preflightPanelArtworkBlobs(
+          pending.map(({ panel, idx, artwork }) => ({
+            panelId: panel.id,
+            panelNumber: panel.panelNumber || panel.readingOrder || idx + 1,
+            imageUrl: artwork.imageUrl,
+            fileName: artwork.fileName,
+          })),
+          MAX_ARTWORK_IMAGE_BYTES,
+        );
+        if (!preflight.ok) {
+          reportPreflightFailures(preflight.failures);
+          return;
+        }
         const currentStg = artistStages[currentStageIndex];
         const stageId = currentStg?.id && isGuid(currentStg.id) ? currentStg.id : undefined;
-        for (const { panel, artwork } of pending) {
-          const blob = await (await fetch(artwork.imageUrl)).blob();
-          const file = new File([blob], artwork.fileName, { type: blob.type || 'image/png' });
+        for (const { panel } of pending) {
+          const file = preflight.filesByPanelId.get(panel.id)!;
           await artworkService.uploadArtwork(
             currentChapterId,
             targetPage.id,
@@ -2244,6 +2281,38 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     if (isGuid(targetPage.id)) {
       setIsApplyingTemplate(true);
       try {
+        const preflightItems = currentChapterId
+          ? [...currentPagePanels]
+              .sort((a, b) => (a.readingOrder || a.panelNumber) - (b.readingOrder || b.panelNumber))
+              .map((panel, idx) => ({ panel, idx, artwork: currentPageArtworks[panel.id] }))
+              .filter(
+                (entry): entry is { panel: PanelDto; idx: number; artwork: PanelArtworkData } =>
+                  Boolean(
+                    entry.artwork &&
+                      (entry.artwork.pendingUpload || entry.artwork.imageUrl.startsWith('blob:')),
+                  ),
+              )
+              .map(({ panel, idx, artwork }) => ({
+                panelId: panel.id,
+                panelNumber: panel.panelNumber || panel.readingOrder || idx + 1,
+                imageUrl: artwork.imageUrl,
+                fileName: artwork.fileName,
+              }))
+          : [];
+
+        let preflightFiles = new Map<string, File>();
+        if (preflightItems.length > 0) {
+          const preflight = await preflightPanelArtworkBlobs(
+            preflightItems,
+            MAX_ARTWORK_IMAGE_BYTES,
+          );
+          if (!preflight.ok) {
+            reportPreflightFailures(preflight.failures);
+            return;
+          }
+          preflightFiles = preflight.filesByPanelId;
+        }
+
         const requestPanels = currentPagePanels.map((panel) => ({
           panelNumber: panel.panelNumber,
           readingOrder: panel.readingOrder,
@@ -2302,8 +2371,13 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
             // mới nạp, hoặc ảnh cũ được chuyển theo thứ tự đọc) phải gán lại vào khung mới.
             if (!artwork || !target || artwork.panelId === target.id) continue;
             try {
-              const blob = await (await fetch(artwork.imageUrl)).blob();
-              const file = new File([blob], artwork.fileName, { type: blob.type || 'image/png' });
+              const preflightedFile = preflightFiles.get(oldPanel.id);
+              const file =
+                preflightedFile ??
+                (await (async () => {
+                  const blob = await (await fetch(artwork.imageUrl)).blob();
+                  return new File([blob], artwork.fileName, { type: blob.type || 'image/png' });
+                })());
               await artworkService.uploadArtwork(
                 currentChapterId,
                 targetPage.id,
@@ -2410,6 +2484,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     isInkOrColorStage,
     isPageReadOnly,
     loadPageArtworks,
+    reportPreflightFailures,
     selectedPage,
     toast,
   ]);
@@ -2778,52 +2853,81 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       try {
         const img = new Image();
         img.crossOrigin = 'anonymous';
-        await new Promise<void>((resolve) => {
+        await new Promise<void>((resolve, reject) => {
           img.onload = () => resolve();
-          img.onerror = () => resolve();
+          img.onerror = () => reject(new Error(t('artist.crop.loadSourceError')));
           img.src = currentSketch.imageUrl;
         });
         const naturalW = img.naturalWidth || img.width;
         const naturalH = img.naturalHeight || img.height;
+        if (!naturalW || !naturalH) {
+          throw new Error(t('artist.crop.loadSourceError'));
+        }
+
+        const pageW = targetPage.widthPx || 1200;
+        const pageH = targetPage.heightPx || 1800;
+
         if (
-          naturalW &&
-          naturalH &&
           isAspectRatioMismatched(
             naturalW,
             naturalH,
-            targetPage.widthPx || 1200,
-            targetPage.heightPx || 1800,
+            pageW,
+            pageH,
+            ASPECT_RATIO_CONFIRM_TOLERANCE,
           )
         ) {
+          const accepted = await confirm({
+            title: t('artist.deskView.aspectRatioMismatchTitle'),
+            description: t('artist.deskView.aspectRatioMismatchConfirmDesc', {
+              imageSize: `${naturalW}×${naturalH}`,
+              pageSize: `${pageW}×${pageH}`,
+            }),
+            confirmLabel: t('artist.deskView.aspectRatioMismatchConfirm'),
+            cancelLabel: t('artist.canvaSidebar.cancelBtn'),
+            variant: 'warning',
+          });
+          if (!accepted) return;
+        } else if (isAspectRatioMismatched(naturalW, naturalH, pageW, pageH)) {
           toast.warning(t('artist.deskView.aspectRatioMismatchTitle'), '');
         }
 
-        const boxes = currentPagePanels.map((panel) => {
-          const box = parseBoundingBox(
-            panel.boundingBox,
-            targetPage.widthPx || 1200,
-            targetPage.heightPx || 1800,
+        const boxes: NormalizedCropBox[] = currentPagePanels.map((panel, index) => {
+          const box = parseBoundingBox(panel.boundingBox, pageW, pageH);
+          const mappedBox = pageNormalizedBoxToImage(
+            {
+              x: box.percentX / 100,
+              y: box.percentY / 100,
+              w: box.percentW / 100,
+              h: box.percentH / 100,
+            },
+            naturalW,
+            naturalH,
+            pageW,
+            pageH,
           );
           return {
-            x: box.percentX / 100,
-            y: box.percentY / 100,
-            w: box.percentW / 100,
-            h: box.percentH / 100,
+            ...mappedBox,
             corners: box.corners || undefined,
+            fileNameBase: `panel-${panel.panelNumber || index + 1}`,
           };
         });
-        const croppedUrls = await cropImagesByBoundingBoxes(currentSketch.imageUrl, boxes);
+        const croppedResults = await cropNormalizedBoxes(img, boxes, {
+          maxBytes: MAX_ARTWORK_IMAGE_BYTES,
+        });
         const nowIso = new Date().toISOString();
         const nextArtworks: Record<string, PanelArtworkData> = {};
+        const oversizedPanels: number[] = [];
         currentPagePanels.forEach((panel, index) => {
-          const croppedUrl = croppedUrls[index];
-          if (!croppedUrl) return;
+          const result = croppedResults[index];
+          if (!result) return;
+          const panelNum = panel.panelNumber || index + 1;
+          if (result.oversized) oversizedPanels.push(panelNum);
           nextArtworks[panel.id] = {
             id: `art-${panel.id}-${Date.now()}-${index}`,
             panelId: panel.id,
-            panelNumber: panel.panelNumber || index + 1,
-            imageUrl: croppedUrl,
-            fileName: `panel-${panel.panelNumber || index + 1}.png`,
+            panelNumber: panelNum,
+            imageUrl: result.url,
+            fileName: result.file.name,
             uploadedAt: nowIso,
             source: 'auto-split',
             pendingUpload: true,
@@ -2834,6 +2938,15 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           toast.warning(
             t('artist.deskView.panelCropFailedTitle', { count: emptyCount }),
             t('artist.deskView.panelCropFailedDesc'),
+          );
+        }
+        if (oversizedPanels.length > 0) {
+          toast.warning(
+            t('artist.deskView.cropOversizedWarningTitle'),
+            t('artist.deskView.cropOversizedWarningDesc', {
+              panels: oversizedPanels.map((n) => `#${n}`).join(', '),
+              max: Math.round(MAX_ARTWORK_IMAGE_BYTES / 1024 / 1024),
+            }),
           );
         }
         revokeArtworkUrls(
@@ -2879,40 +2992,66 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
         return;
       }
 
-      const nowIso = new Date().toISOString();
-      const detectedPanels: PanelDto[] = detection.panels.map((p) => ({
-        id: `detected-panel-${targetPage.id}-${p.panelNumber}-${Date.now()}`,
-        pageId: targetPage.id,
-        panelNumber: p.panelNumber,
-        readingOrder: p.readingOrder,
-        boundingBox: JSON.stringify({
-          normalized: { x: p.x, y: p.y, w: p.w, h: p.h },
-          corners: p.corners,
-          borderless: Boolean(p.borderless),
-          pageWidthPx: targetPage.widthPx || 1200,
-          pageHeightPx: targetPage.heightPx || 1800,
-        }),
-        createdAt: nowIso,
-      }));
+      const pageW = targetPage.widthPx || 1200;
+      const pageH = targetPage.heightPx || 1800;
+      const imageW = detection.imageWidth || pageW;
+      const imageH = detection.imageHeight || pageH;
 
-      // Tự động cắt các ô tranh tương ứng từ ảnh phác thảo toàn trang
+      const nowIso = new Date().toISOString();
+      const detectedPanels: PanelDto[] = detection.panels.map((p) => {
+        const pageBox = imageNormalizedBoxToPage(
+          { x: p.x, y: p.y, w: p.w, h: p.h },
+          imageW,
+          imageH,
+          pageW,
+          pageH,
+        );
+        return {
+          id: `detected-panel-${targetPage.id}-${p.panelNumber}-${Date.now()}`,
+          pageId: targetPage.id,
+          panelNumber: p.panelNumber,
+          readingOrder: p.readingOrder,
+          boundingBox: JSON.stringify({
+            normalized: { x: pageBox.x, y: pageBox.y, w: pageBox.w, h: pageBox.h },
+            corners: p.corners,
+            borderless: Boolean(p.borderless),
+            pageWidthPx: pageW,
+            pageHeightPx: pageH,
+          }),
+          createdAt: nowIso,
+        };
+      });
+
+      // Tự động cắt các ô tranh tương ứng từ ảnh phác thảo toàn trang (theo toạ độ gốc trên ảnh)
       const newArtworks: Record<string, PanelArtworkData> = {};
-      let croppedUrls: Array<string | null> = [];
+      let croppedResults: Array<Awaited<ReturnType<typeof cropNormalizedBoxes>>[number]> = [];
       try {
-        croppedUrls = await cropImagesByBoundingBoxes(currentSketch.imageUrl, detection.panels);
+        const cropBoxes: NormalizedCropBox[] = detection.panels.map((p) => ({
+          x: p.x,
+          y: p.y,
+          w: p.w,
+          h: p.h,
+          corners: p.corners,
+          fileNameBase: `panel-${p.panelNumber}`,
+        }));
+        croppedResults = await cropNormalizedBoxes(currentSketch.imageUrl, cropBoxes, {
+          maxBytes: MAX_ARTWORK_IMAGE_BYTES,
+        });
       } catch (cropErr) {
         console.warn('Lỗi tải ảnh phác thảo để cắt khung:', cropErr);
       }
+      const oversizedPanels: number[] = [];
       detection.panels.forEach((p, idx) => {
         const panel = detectedPanels[idx];
-        const croppedUrl = croppedUrls[idx];
-        if (!croppedUrl) return;
+        const result = croppedResults[idx];
+        if (!result) return;
+        if (result.oversized) oversizedPanels.push(p.panelNumber);
         newArtworks[panel.id] = {
           id: `art-${panel.id}-${Date.now()}`,
           panelId: panel.id,
           panelNumber: p.panelNumber,
-          imageUrl: croppedUrl,
-          fileName: `panel-${p.panelNumber}.png`,
+          imageUrl: result.url,
+          fileName: result.file.name,
           uploadedAt: nowIso,
           source: 'auto-split',
           pendingUpload: true,
@@ -2925,14 +3064,24 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           t('artist.deskView.panelCropFailedDesc'),
         );
       }
+      if (oversizedPanels.length > 0) {
+        toast.warning(
+          t('artist.deskView.cropOversizedWarningTitle'),
+          t('artist.deskView.cropOversizedWarningDesc', {
+            panels: oversizedPanels.map((n) => `#${n}`).join(', '),
+            max: Math.round(MAX_ARTWORK_IMAGE_BYTES / 1024 / 1024),
+          }),
+        );
+      }
 
-      // Tranh đã tải lên vẫn chuyển theo thứ tự đọc; khung còn trống nhận ảnh vừa cắt.
+      // Khi tách từ bản phác thảo mới: khung mới nhận ảnh vừa cắt; tranh upload cũ được bảo toàn vào orphans.
       const carried = mergeResplitArtworks(
         currentPagePanels,
         detectedPanels,
         currentPageArtworks,
         newArtworks,
         orphanedArtworksByPageId[targetPage.id] || [],
+        { mode: 'replace-all' },
       );
       revokeArtworkUrls(carried.discarded);
       setPanelsByPageId((prev) => ({ ...prev, [targetPage.id]: detectedPanels }));

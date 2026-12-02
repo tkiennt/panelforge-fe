@@ -77,4 +77,21 @@ describe('mergeResplitArtworks', () => {
     expect(r.mapped.only.id).toBe('a1');
     expect(r.orphans.map((a) => a.id)).toEqual(['older', 'a2']);
   });
+
+  it("mode 'replace-all': applies all fresh crops to new panels, moves uploaded artwork to orphans and auto-split to discarded", () => {
+    const previous = {
+      old1: art('autoOld', 'old1', 'auto-split'),
+      old2: art('serverArt', 'old2', 'upload'),
+    };
+    const existingOrphans = [art('olderOrphan', 'x', 'upload')];
+    const r = mergeResplitArtworks(oldPanels, newPanels, previous, crops, existingOrphans, {
+      mode: 'replace-all',
+    });
+
+    expect(r.mapped.new1.id).toBe('crop1');
+    expect(r.mapped.new2.id).toBe('crop2');
+    expect(r.mapped.new3.id).toBe('crop3');
+    expect(r.orphans.map((a) => a.id)).toEqual(['olderOrphan', 'serverArt']);
+    expect(r.discarded.map((a) => a.id)).toEqual(['autoOld']);
+  });
 });

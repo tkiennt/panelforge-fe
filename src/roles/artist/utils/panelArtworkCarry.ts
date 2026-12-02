@@ -37,11 +37,17 @@ export function carryArtworksByReadingOrder(
   return { mapped, orphans };
 }
 
+export interface MergeResplitOptions {
+  mode?: 'replace-all' | 'keep-uploaded';
+}
+
 /**
  * Gộp kết quả tách lại từ ảnh phác thảo:
- * - Tranh người dùng tải lên vẫn được chuyển theo thứ tự đọc (như hộp thoại tách lại cam kết).
- * - Khung mới chưa nhận tranh nào thì dùng ảnh vừa cắt.
- * - Ảnh cắt tự động của lần tách trước bị bỏ (trả về trong `discarded` để giải phóng URL).
+ * - Mặc định (`mode: 'keep-uploaded'`): tranh người dùng tải lên vẫn được chuyển theo thứ tự đọc;
+ *   khung mới chưa nhận tranh nào thì dùng ảnh vừa cắt; ảnh cắt tự động cũ đưa vào `discarded`.
+ * - Chế độ `mode: 'replace-all'` (tách từ bản phác thảo mới): đẩy toàn bộ `previousArtworks`
+ *   vào `orphans` (hoặc `discarded` nếu `source === 'auto-split'` để giải phóng URL) và áp
+ *   `croppedArtworks` cho toàn bộ khung mới.
  */
 export function mergeResplitArtworks(
   oldPanels: PanelDto[],
@@ -49,11 +55,38 @@ export function mergeResplitArtworks(
   previousArtworks: Record<string, PanelArtworkData>,
   croppedArtworks: Record<string, PanelArtworkData>,
   existingOrphans: PanelArtworkData[] = [],
+  options?: MergeResplitOptions,
 ): {
   mapped: Record<string, PanelArtworkData>;
   orphans: PanelArtworkData[];
   discarded: PanelArtworkData[];
 } {
+  if (options?.mode === 'replace-all') {
+    const orphans = [...existingOrphans];
+    const discarded: PanelArtworkData[] = [];
+    const seenIds = new Set<string>();
+
+    byReadingOrder(oldPanels).forEach((panel) => {
+      const artwork = previousArtworks[panel.id];
+      if (!artwork) return;
+      seenIds.add(panel.id);
+      if (artwork.source === 'auto-split') discarded.push(artwork);
+      else orphans.push(artwork);
+    });
+
+    Object.entries(previousArtworks).forEach(([panelId, artwork]) => {
+      if (seenIds.has(panelId)) return;
+      if (artwork.source === 'auto-split') discarded.push(artwork);
+      else orphans.push(artwork);
+    });
+
+    return {
+      mapped: { ...croppedArtworks },
+      orphans,
+      discarded,
+    };
+  }
+
   const uploaded: Record<string, PanelArtworkData> = {};
   const discarded: PanelArtworkData[] = [];
   Object.entries(previousArtworks).forEach(([panelId, artwork]) => {
