@@ -17,6 +17,8 @@ import {
   X,
   Crown,
   HardDrive,
+  LayoutGrid,
+  List,
 } from 'lucide-react';
 import { assignmentService } from '@/services/assignment.service';
 import { formatBytes } from './studio-overview/formatters';
@@ -187,18 +189,37 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
           const workspace = byId.get(s.workspaceId);
           if (!workspace) return [];
           return [
-            ...s.lots.map((lot): TodayTask => ({
-              workspace,
-              assignment: {
-                id: lot.id,
-                stageName: lot.stageName,
-                seriesTitle: lot.seriesTitle,
-                chapterNumber: lot.chapterNumber,
-                scopeLabel: pages(lot.tasks.map((c) => c.pageNumber)),
-                brief: lot.brief,
-                dueDate: lot.dueDate,
-              },
-            })),
+            ...s.lots.map((lot): TodayTask => {
+              const reworkCount = lot.tasks.filter((c) => c.status === 'ReworkRequired').length;
+              const startableCount = lot.tasks.filter(
+                (c) => c.isStartable && c.status !== 'ReworkRequired',
+              ).length;
+              const outdatedCount = lot.tasks.filter((c) => c.isInputOutdated).length;
+              const firstNote =
+                lot.tasks.find((c) => c.lastDecisionComment)?.lastDecisionComment ||
+                lot.tasks.find((c) => c.reopenReason)?.reopenReason ||
+                null;
+              return {
+                workspace,
+                assignment: {
+                  id: lot.id,
+                  stageName: lot.stageName,
+                  seriesTitle: lot.seriesTitle,
+                  chapterNumber: lot.chapterNumber,
+                  scopeLabel: pages(lot.tasks.map((c) => c.pageNumber)),
+                  brief: lot.brief,
+                  dueDate: lot.dueDate,
+                  seriesId: lot.seriesId,
+                  chapterId: lot.chapterId,
+                  reworkCount,
+                  startableCount,
+                  outdatedCount,
+                  pageCount: lot.tasks.length,
+                  note: firstNote,
+                  isUrgent: lot.isOverdue || reworkCount > 0 || outdatedCount > 0,
+                },
+              };
+            }),
             ...s.reviewQueue.map((item): TodayTask => ({
               workspace,
               assignment: {
@@ -208,6 +229,8 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
                 chapterNumber: item.chapterNumber,
                 scopeLabel: pages([item.pageNumber]),
                 dueDate: null,
+                seriesId: item.seriesId,
+                chapterId: item.chapterId,
               },
             })),
           ];
@@ -380,19 +403,31 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
     return workspaces;
   }, [workspaces, selectedRoleFilter, showFilter]);
 
-  // Tìm kiếm Studio
+  // Tìm kiếm, lọc việc & chế độ hiển thị Studio
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<'created' | 'recent' | 'name'>('created');
+  const [workFilter, setWorkFilter] = useState<'all' | 'hasWork' | 'urgent'>('all');
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const urgentWorkspaceIds = useMemo(
+    () => new Set(todayTasks.filter((t) => t.assignment.isUrgent).map((t) => t.workspace.id)),
+    [todayTasks],
+  );
   const q = query.trim().toLowerCase();
   const searched = useMemo(() => {
-    if (!q) return filteredByRole;
-    return filteredByRole.filter(
+    let list = filteredByRole;
+    if (workFilter === 'hasWork') {
+      list = list.filter((w) => (w.pendingTasks ?? 0) > 0 || (w.pendingEditorReviews ?? 0) > 0);
+    } else if (workFilter === 'urgent') {
+      list = list.filter((w) => urgentWorkspaceIds.has(w.id));
+    }
+    if (!q) return list;
+    return list.filter(
       (w) =>
         w.name.toLowerCase().includes(q) ||
         (w.ownerName || '').toLowerCase().includes(q) ||
         (w.description || '').toLowerCase().includes(q),
     );
-  }, [filteredByRole, q]);
+  }, [filteredByRole, workFilter, urgentWorkspaceIds, q]);
 
   const activityTime = (w: WorkspaceDto) => new Date(w.lastActivityAt || w.createdAt).getTime();
   const visibleWorkspaces = useMemo(() => {
@@ -883,10 +918,113 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
     </div>
   );
 
+  const renderStudioRow = (ws: WorkspaceDto) => {
+    const isCurrent = ws.id === recentWorkspaceId;
+    const isProducer = String(ws.currentUserRole || '').toUpperCase() === 'PRODUCER' || ws.isOwner;
+    const isEditor = String(ws.currentUserRole || '').toUpperCase() === 'EDITOR';
+    const pending = ws.pendingTasks ?? 0;
+    const reviews = ws.pendingEditorReviews ?? 0;
+    const waiting = (isEditor ? 0 : pending) + reviews;
+    const isUrgentWs = urgentWorkspaceIds.has(ws.id);
+    const previews = ws.seriesPreviews || [];
+    const ctaLabel = isEditor
+      ? t('workspace.shelf.enterReview')
+      : isProducer
+        ? t('workspace.studioHub.directory.enterStudio')
+        : t('workspace.shelf.enter');
+
+    return (
+      <article
+        key={ws.id}
+        aria-label={ws.name}
+        data-role={ws.currentUserRole || 'Member'}
+        data-title={ws.name.toLowerCase()}
+        className={`group flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-white px-3.5 py-2.5 shadow-2xs transition-colors hover:border-orange-300 ${
+          isUrgentWs
+            ? 'border-l-4 border-l-rose-500 border-stone-200/90'
+            : waiting > 0
+              ? 'border-amber-300'
+              : 'border-stone-200/80'
+        }`}
+      >
+        <div className='flex min-w-0 flex-1 items-center gap-3'>
+          <button
+            type='button'
+            onClick={() => onSelectWorkspace(ws)}
+            aria-label={`${t('workspace.shelf.enter')}: ${ws.name}`}
+            className='focus-ring relative h-11 w-20 shrink-0 cursor-pointer overflow-hidden rounded-lg border border-stone-200 bg-head-wash'
+          >
+            {studioArt(ws, 'hero')}
+          </button>
+          <div className='min-w-0 flex-1'>
+            <div className='flex flex-wrap items-center gap-1.5'>
+              <button
+                type='button'
+                onClick={() => onSelectWorkspace(ws)}
+                className='focus-ring truncate text-left font-serif text-sm font-bold text-stone-900 hover:text-orange-700 cursor-pointer'
+              >
+                {ws.name}
+              </button>
+              <span
+                className={`ws-role-badge ws-role-${roleKey(ws).toLowerCase()} inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-bold`}
+              >
+                {ws.isOwner ? t('workspace.shelf.ownerBadge') : roleLabel(ws.currentUserRole)}
+              </span>
+              {isCurrent && (
+                <span className='rounded bg-studio-mint px-1.5 py-0.5 text-[11px] font-semibold text-paper-canvas'>
+                  {t('workspace.studioHub.directory.currentStudio')}
+                </span>
+              )}
+            </div>
+            <p className='truncate text-xs text-stone-500'>
+              {ws.seriesCount
+                ? t('workspace.shelf.series', { count: ws.seriesCount })
+                : t('workspace.shelf.noSeries')}
+              {previews.length > 0
+                ? ` · ${previews
+                    .slice(0, 2)
+                    .map((s) => s.title)
+                    .join(', ')}`
+                : ''}
+            </p>
+          </div>
+        </div>
+        <div className='flex items-center gap-2 shrink-0'>
+          {waiting > 0 && (
+            <span
+              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums ${
+                isUrgentWs
+                  ? 'border border-rose-200 bg-rose-50 text-rose-800'
+                  : 'border border-amber-200 bg-amber-50 text-amber-800'
+              }`}
+              data-testid='ws-card-waiting'
+            >
+              <ListTodo className='w-3.5 h-3.5' aria-hidden='true' />
+              {t('workspace.shelf.waitingBadge', { count: waiting })}
+            </span>
+          )}
+          <button
+            type='button'
+            onClick={() => onSelectWorkspace(ws)}
+            className='focus-ring inline-flex items-center gap-1 rounded-full border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-800 transition-colors hover:border-orange-300 hover:bg-orange-50 hover:text-orange-800 cursor-pointer'
+          >
+            {ctaLabel}
+            <ArrowRight className='w-3.5 h-3.5' aria-hidden='true' />
+          </button>
+        </div>
+      </article>
+    );
+  };
+
   const hasTaskAside = todayTasks.length > 0 || todayError;
-  const studioGridClass = hasTaskAside
-    ? 'grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 items-start'
-    : 'grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 items-start';
+  const studioGridClass =
+    viewMode === 'list'
+      ? 'flex flex-col gap-2.5'
+      : hasTaskAside
+        ? 'grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 items-start'
+        : 'grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 items-start';
+  const renderStudioItem = (ws: WorkspaceDto) =>
+    viewMode === 'list' ? renderStudioRow(ws) : renderStudioCard(ws);
 
   const ownedVisible = visibleWorkspaces.filter((w) => w.isOwner);
   const joinedVisible = visibleWorkspaces.filter((w) => !w.isOwner);
@@ -917,8 +1055,8 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
     if (ownedVisible.length === 0 || joinedVisible.length === 0) {
       return (
         <div id='dir-studio-grid' className={studioGridClass}>
-          {visibleWorkspaces.map(renderStudioCard)}
-          {trailingCard}
+          {visibleWorkspaces.map(renderStudioItem)}
+          {viewMode === 'grid' && trailingCard}
         </div>
       );
     }
@@ -959,8 +1097,8 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
               ) : undefined,
             )}
             <div className={studioGridClass}>
-              {g.items.map(renderStudioCard)}
-              {g.extra}
+              {g.items.map(renderStudioItem)}
+              {viewMode === 'grid' && g.extra}
             </div>
           </section>
         ))}
@@ -1252,6 +1390,88 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
                           />
                         </div>
                       )}
+                      {(pendingTotal > 0 || reviewTotal > 0) && (
+                        <div
+                          className='hidden sm:inline-flex shrink-0 items-center rounded-full border border-stone-200 bg-studio-paper-warm p-0.5 text-xs'
+                          role='group'
+                          aria-label={t('workspace.shelf.filterWork', 'Lọc theo việc')}
+                        >
+                          <button
+                            type='button'
+                            onClick={() => setWorkFilter('all')}
+                            aria-pressed={workFilter === 'all'}
+                            className={`focus-ring rounded-full px-2.5 py-1 font-medium cursor-pointer transition-colors ${
+                              workFilter === 'all'
+                                ? 'bg-stone-900 text-white'
+                                : 'text-stone-600 hover:text-stone-900'
+                            }`}
+                          >
+                            {t('common.all', 'Tất cả')}
+                          </button>
+                          <button
+                            type='button'
+                            onClick={() => setWorkFilter('hasWork')}
+                            aria-pressed={workFilter === 'hasWork'}
+                            className={`focus-ring rounded-full px-2.5 py-1 font-medium cursor-pointer transition-colors ${
+                              workFilter === 'hasWork'
+                                ? 'bg-orange-600 text-white'
+                                : 'text-stone-600 hover:text-stone-900'
+                            }`}
+                          >
+                            {t('workspace.shelf.filterHasWork', 'Có việc')}
+                          </button>
+                          {urgentWorkspaceIds.size > 0 && (
+                            <button
+                              type='button'
+                              onClick={() => setWorkFilter('urgent')}
+                              aria-pressed={workFilter === 'urgent'}
+                              className={`focus-ring rounded-full px-2.5 py-1 font-medium cursor-pointer transition-colors ${
+                                workFilter === 'urgent'
+                                  ? 'bg-rose-600 text-white'
+                                  : 'text-rose-700 hover:text-rose-900'
+                              }`}
+                            >
+                              {t('workspace.shelf.filterUrgent', 'Cần gấp')}
+                            </button>
+                          )}
+                        </div>
+                      )}
+                      {workspaces.length > 1 && (
+                        <div
+                          className='inline-flex shrink-0 items-center rounded-full border border-stone-200 bg-studio-paper-warm p-0.5'
+                          role='group'
+                          aria-label={t('workspace.shelf.viewMode', 'Chế độ hiển thị')}
+                        >
+                          <button
+                            type='button'
+                            onClick={() => setViewMode('grid')}
+                            aria-pressed={viewMode === 'grid'}
+                            title={t('workspace.shelf.viewGrid', 'Dạng lưới')}
+                            aria-label={t('workspace.shelf.viewGrid', 'Dạng lưới')}
+                            className={`focus-ring rounded-full p-1.5 cursor-pointer transition-colors ${
+                              viewMode === 'grid'
+                                ? 'bg-white text-stone-900 shadow-2xs'
+                                : 'text-stone-500 hover:text-stone-900'
+                            }`}
+                          >
+                            <LayoutGrid className='w-3.5 h-3.5' aria-hidden='true' />
+                          </button>
+                          <button
+                            type='button'
+                            onClick={() => setViewMode('list')}
+                            aria-pressed={viewMode === 'list'}
+                            title={t('workspace.shelf.viewList', 'Dạng danh sách')}
+                            aria-label={t('workspace.shelf.viewList', 'Dạng danh sách')}
+                            className={`focus-ring rounded-full p-1.5 cursor-pointer transition-colors ${
+                              viewMode === 'list'
+                                ? 'bg-white text-stone-900 shadow-2xs'
+                                : 'text-stone-500 hover:text-stone-900'
+                            }`}
+                          >
+                            <List className='w-3.5 h-3.5' aria-hidden='true' />
+                          </button>
+                        </div>
+                      )}
                     </div>
                   </div>
 
@@ -1278,6 +1498,17 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
                       now={now}
                       t={t}
                       onOpen={onSelectWorkspace}
+                      onOpenTask={({ workspace, assignment }) => {
+                        onSelectWorkspace(workspace);
+                        if (assignment.seriesId && roleKey(workspace) === 'ARTIST') {
+                          const queryStr = assignment.chapterId
+                            ? `?chapterId=${encodeURIComponent(assignment.chapterId)}`
+                            : '';
+                          navigate(
+                            `/workspaces/${workspace.id}/series/${assignment.seriesId}/artist${queryStr}`,
+                          );
+                        }
+                      }}
                     />
                   </div>
                 )}
