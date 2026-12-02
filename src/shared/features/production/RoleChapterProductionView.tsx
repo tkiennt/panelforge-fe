@@ -34,7 +34,7 @@ import {
 import { ChapterCardList } from '@/shared/features/production/ChapterCardList';
 import { ChapterHistoryDrawer } from '@/shared/features/production/ChapterHistoryDrawer';
 import { PipelineTab } from '@/shared/features/production/PipelineTab';
-import { resolveChapterPhase } from '@/shared/features/production/chapterPhaseUtils';
+import { isChapterLocked, resolveChapterPhase } from '@/shared/features/production/chapterPhaseUtils';
 import { resolveApprovalGateStages } from '@/shared/features/production/pipelineStages';
 import type { ChapterProductionPhase } from '@/shared/lib/productionPhase';
 import { getArtistStageKind } from '@/roles/artist/utils/artistStage';
@@ -829,25 +829,30 @@ export const RoleChapterProductionView: React.FC<{ role: ProductionRole }> = ({ 
                 workspaceId={workspaceId}
                 seriesId={seriesId}
                 taskGrid={taskGrid}
+                letterStageIds={letterStageIds}
               />
             )}
             {activeTab === 'pipe' && (
               <PipelineTab
-                chapterNumber={selectedChapter.chapterNumber}
-                phase={phase}
-                stages={pipelineStages}
-                isStagesLoading={pipelineQuery.isLoading}
-                stagesError={pipelineQuery.isError ? pipelineQuery.error : null}
-                onRetryStages={() => void pipelineQuery.refetch()}
-                taskGrid={taskGrid}
-                isTaskGridLoading={taskGridQuery.isLoading}
-                taskGridError={taskGridQuery.isError ? taskGridQuery.error : null}
-                onRetryTaskGrid={() => void taskGridQuery.refetch()}
-                gate1StageId={gateStageId}
-                onOpenScript={() =>
-                  isArtist ? setParams({ tab: 'script' }) : navigate(deskUrl(null))
-                }
+                chapterInfo={{
+                  chapter: selectedChapter,
+                  phase,
+                  locked: isChapterLocked(selectedChapter.status),
+                }}
+                onNavigateTab={(tab) => {
+                  if (tab === 'pre') setParams({ tab: 'script' });
+                }}
+                readOnly
+                stageNavigation={false}
+                taskGridQueryKey={['task-grid', selectedChapter.id]}
                 parallelStageIds={letterStageIds}
+                gateStageId={gateStageId}
+                pipelineStages={{
+                  stages: pipelineStages,
+                  isLoading: pipelineQuery.isLoading,
+                  isError: pipelineQuery.isError,
+                  onRetry: () => void pipelineQuery.refetch(),
+                }}
               />
             )}
           </div>

@@ -57,7 +57,10 @@ export const DashboardEmptyState: React.FC<DashboardEmptyStateProps> = ({
               className='fr'
               d='M22 56a8 8 0 0 1 8-8h100a8 8 0 0 1 8 8.6l-4.4 44a8 8 0 0 1-8 7.4H34.4a8 8 0 0 1-8-7.4z'
             />
-            <path className='fh' d='M30 48h100a8 8 0 0 1 8 8.6l-.3 3H22.1l-.1-3.6A8 8 0 0 1 30 48z' />
+            <path
+              className='fh'
+              d='M30 48h100a8 8 0 0 1 8 8.6l-.3 3H22.1l-.1-3.6A8 8 0 0 1 30 48z'
+            />
           </g>
         </svg>
       }

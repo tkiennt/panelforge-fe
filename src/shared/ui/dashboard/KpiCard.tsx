@@ -1,6 +1,9 @@
-import React, { forwardRef } from 'react';
+import React, { forwardRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { toneTokens, type DashboardTone } from './statusTokens';
+import { isOdometerValue } from './format';
+import { Odometer } from './Odometer';
+import { SkeletonBone } from './Skeleton';
 
 export interface KpiCardProps extends React.HTMLAttributes<HTMLDivElement> {
   label: React.ReactNode;
@@ -18,6 +21,8 @@ export interface KpiCardProps extends React.HTMLAttributes<HTMLDivElement> {
   visual?: React.ReactNode;
   /** Nội dung đặt dưới số, sau subLine (ví dụ thanh giai đoạn). */
   footer?: React.ReactNode;
+  /** Lucian #439: giữ chỗ bằng khung xương đúng bố cục thẻ; khi dữ liệu về, nội dung hiện dần. */
+  loading?: boolean;
 }
 
 export const KpiCard = forwardRef<HTMLDivElement, KpiCardProps>(function KpiCard(
@@ -31,6 +36,7 @@ export const KpiCard = forwardRef<HTMLDivElement, KpiCardProps>(function KpiCard
     interactive = false,
     visual,
     footer,
+    loading = false,
     className,
     onClick,
     ...props
@@ -49,6 +55,12 @@ export const KpiCard = forwardRef<HTMLDivElement, KpiCardProps>(function KpiCard
   }
 
   const isClickable = interactive || !!onClick;
+  // Fade-in only runs when content replaces a skeleton, not on every first render.
+  const [hadSkeleton, setHadSkeleton] = useState(loading);
+  if (loading && !hadSkeleton) setHadSkeleton(true);
+  const revealed = hadSkeleton && !loading;
+  const reveal = (delay: string) =>
+    revealed ? { className: 'u439-in', style: { '--d': delay } as React.CSSProperties } : {};
 
   return (
     <div
@@ -72,43 +84,70 @@ export const KpiCard = forwardRef<HTMLDivElement, KpiCardProps>(function KpiCard
           'cursor-pointer hover:border-stone-400 dark:hover:border-stone-600 focus-visible:outline-2 focus-visible:outline-orange-500',
         className,
       )}
+      aria-busy={loading || undefined}
       {...props}
     >
       <div className='text-xs font-medium text-stone-500 dark:text-stone-400 truncate mb-1.5'>
         {label}
       </div>
 
-      <div className='flex items-center justify-between gap-3 min-w-0'>
-        <div className='flex items-baseline gap-1.5 min-w-0'>
-          <span className='text-[26px] font-bold tracking-[-0.02em] text-stone-900 dark:text-stone-100 leading-none'>
-            {value}
-          </span>
-          {subValue && (
-            <span className='text-sm text-stone-500 dark:text-stone-400 font-normal truncate'>
-              {subValue}
-            </span>
-          )}
+      {loading ? (
+        <div aria-hidden='true' data-testid='kpi-card-skeleton'>
+          <SkeletonBone className='h-[26px] w-20' />
+          {(subLine || footer || bar) && <SkeletonBone className='mt-2.5 h-3 w-3/5' />}
         </div>
-        {visual}
-      </div>
-
-      {subLine && <div className={cn('text-xs mt-2 truncate', toneClass)}>{subLine}</div>}
-
-      {footer && <div className='mt-2.5'>{footer}</div>}
-
-      {bar && (
-        <div
-          className='mt-2.5 h-2 w-full rounded-full bg-stone-100 dark:bg-stone-800 overflow-hidden'
-          role='progressbar'
-          aria-valuenow={bar.value}
-          aria-valuemin={0}
-          aria-valuemax={bar.max ?? 100}
-        >
+      ) : (
+        <>
           <div
-            className={cn('h-full rounded-full transition-all duration-300', barToneClass)}
-            style={{ width: `${barWidth}%` }}
-          />
-        </div>
+            className={cn(
+              'flex items-center justify-between gap-3 min-w-0',
+              reveal('0s').className,
+            )}
+            style={reveal('0s').style}
+          >
+            <div className='flex items-baseline gap-1.5 min-w-0'>
+              <span className='text-[26px] font-bold tracking-[-0.02em] text-stone-900 dark:text-stone-100 leading-none'>
+                {isOdometerValue(value) ? <Odometer value={value} /> : value}
+              </span>
+              {subValue && (
+                <span className='text-sm text-stone-500 dark:text-stone-400 font-normal truncate'>
+                  {subValue}
+                </span>
+              )}
+            </div>
+            {visual}
+          </div>
+
+          {subLine && (
+            <div
+              className={cn('text-xs mt-2 truncate', toneClass, reveal('.12s').className)}
+              style={reveal('.12s').style}
+            >
+              {subLine}
+            </div>
+          )}
+
+          {footer && (
+            <div className={cn('mt-2.5', reveal('.22s').className)} style={reveal('.22s').style}>
+              {footer}
+            </div>
+          )}
+
+          {bar && (
+            <div
+              className='mt-2.5 h-2 w-full rounded-full bg-stone-100 dark:bg-stone-800 overflow-hidden'
+              role='progressbar'
+              aria-valuenow={bar.value}
+              aria-valuemin={0}
+              aria-valuemax={bar.max ?? 100}
+            >
+              <div
+                className={cn('h-full rounded-full transition-all duration-300', barToneClass)}
+                style={{ width: `${barWidth}%` }}
+              />
+            </div>
+          )}
+        </>
       )}
     </div>
   );

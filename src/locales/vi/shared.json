@@ -206,6 +206,17 @@
       "legendSuffix": "% = đã xong"
     },
     "target": "Mục tiêu {{n}}",
+    "error": {
+      "title": "Không tải được dữ liệu",
+      "description": "Máy chủ chưa phản hồi",
+      "retryIn": "Tự thử lại sau {seconds} giây",
+      "retryManual": "Bấm thử lại khi sẵn sàng",
+      "connecting": "Đang kết nối lại…",
+      "connectingShort": "Đang kết nối",
+      "connected": "Đã kết nối lại",
+      "retryNow": "Thử lại ngay",
+      "details": "Chi tiết"
+    },
     "wait": {
       "ago": "chờ {{time}} ›",
       "waitingPrefix": "chờ",

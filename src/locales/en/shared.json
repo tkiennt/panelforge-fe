@@ -206,6 +206,17 @@
       "legendSuffix": "% = done"
     },
     "target": "Target {{n}}",
+    "error": {
+      "title": "Couldn't load this data",
+      "description": "The server isn't responding right now",
+      "retryIn": "Retrying automatically in {seconds}s",
+      "retryManual": "Retry when you're ready",
+      "connecting": "Reconnecting…",
+      "connectingShort": "Connecting",
+      "connected": "Reconnected",
+      "retryNow": "Retry now",
+      "details": "Details"
+    },
     "wait": {
       "ago": "waiting {{time}} ›",
       "waitingPrefix": "waiting",

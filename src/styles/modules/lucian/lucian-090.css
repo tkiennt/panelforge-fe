@@ -164,7 +164,7 @@
   stroke-dasharray: 100;
 }
 
-.u090[data-s='wait'] .u090-ring circle + circle {
+.u090[data-s='wait'][data-auto='true'] .u090-ring circle + circle {
   animation: u090-count var(--u090-sec, 5s) linear forwards;
 }
 

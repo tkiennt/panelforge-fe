@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 import '@/styles/modules/lucian/lucian-426.css';
 
 export interface OdometerProps {
-  value: number;
+  value: number | string;
   className?: string;
 }
 

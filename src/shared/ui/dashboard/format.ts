@@ -210,3 +210,9 @@ export function formatPageRange(pageNumbers?: number[] | null, locale = 'vi-VN')
   const prefix = isVi ? 'Tr.' : 'P.';
   return `${prefix}${ranges.join(', ')}`;
 }
+
+/** Numbers, or strings already formatted from one (`1.234`, `12,5%`); placeholders like '…' don't match. */
+export const isOdometerValue = (value: unknown): value is number | string =>
+  typeof value === 'number'
+    ? Number.isFinite(value)
+    : typeof value === 'string' && /^[+-]?\d[\d.,\u00a0\u202f ]*%?$/.test(value);
