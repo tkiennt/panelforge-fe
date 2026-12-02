@@ -5,7 +5,9 @@ import { useTranslation } from '@/lib/i18n';
 import { PageHeader, Card } from '@/shared/ui/Surface';
 import { Panel } from '@/shared/ui/dashboard/Panel';
 import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
+import { X } from 'lucide-react';
 import { StudioScheduleTab } from '@/shared/views/studio-overview/StudioScheduleTab';
+import { ChapterDueDateForm } from '@/shared/views/studio-overview/ChapterDueDateForm';
 import { seriesService, type SeriesDto } from '@/services/series.service';
 import { chapterService, type ChapterDto, type PagedResult } from '@/services/chapter.service';
 import { chapterStatusToPhase, type ChapterProductionPhase } from '@/shared/lib/productionPhase';
@@ -47,7 +49,7 @@ export const StudioScheduleView: React.FC = () => {
 
   // 1. Tải danh sách series của Studio
   const {
-    data: seriesList = [],
+    data: allSeries = [],
     isLoading: isSeriesLoading,
     isError: isSeriesError,
     refetch: refetchSeries,
@@ -56,6 +58,24 @@ export const StudioScheduleView: React.FC = () => {
     queryFn: () => seriesService.getSeriesList(workspaceId),
     enabled: Boolean(workspaceId),
   });
+
+  const seriesFilterId = searchParams.get('series');
+  const filteredSeries = seriesFilterId
+    ? allSeries.find((series) => series.id === seriesFilterId)
+    : undefined;
+  const seriesList = React.useMemo(
+    () => (filteredSeries ? [filteredSeries] : allSeries),
+    [filteredSeries, allSeries],
+  );
+  const clearSeriesFilter = () =>
+    setSearchParams(
+      (prev) => {
+        const params = new URLSearchParams(prev);
+        params.delete('series');
+        return params;
+      },
+      { replace: true },
+    );
 
   // 2. Tải danh sách chương theo từng series (useQueries)
   const chaptersQueries = useQueries({
@@ -193,6 +213,23 @@ export const StudioScheduleView: React.FC = () => {
         accentRule
       />
 
+      {filteredSeries && (
+        <div
+          className='flex items-center gap-2 text-xs text-stone-600 dark:text-stone-300'
+          data-testid='schedule-series-filter'
+        >
+          <span>{t('producer.schedule.filteredBySeries', { title: filteredSeries.title })}</span>
+          <button
+            type='button'
+            onClick={clearSeriesFilter}
+            className='focus-ring inline-flex cursor-pointer items-center gap-1 rounded-full border border-stone-200/80 bg-white px-2 py-0.5 font-medium text-stone-700 hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200'
+          >
+            <X className='size-3.5' aria-hidden='true' />
+            {t('producer.schedule.clearSeriesFilter')}
+          </button>
+        </div>
+      )}
+
       {view === 'release' ? (
         <Panel className='p-4'>
           {isSeriesLoading ? (
@@ -240,6 +277,10 @@ export const StudioScheduleView: React.FC = () => {
                 now={renderNow}
                 onSelectChapter={handleSelectChapter}
                 collapseUndated
+                initialExpandedUndated={seriesFilterId ? [seriesFilterId] : undefined}
+                renderUndatedAction={(seriesId, chapter) => (
+                  <ChapterDueDateForm seriesId={seriesId} chapter={chapter} />
+                )}
               />
             )}
           </Panel>

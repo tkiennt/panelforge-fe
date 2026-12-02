@@ -32,6 +32,10 @@ export interface GanttTimelineProps {
   className?: string;
   /** Gom các chương chưa có hạn của mỗi series thành một dòng thu gọn (bấm để mở). */
   collapseUndated?: boolean;
+  /** Nội dung đặt ở cột thời gian của chương chưa có hạn (vd. ô đặt hạn). */
+  renderUndatedAction?: (seriesId: string, chapter: ChapterDto) => React.ReactNode;
+  /** Series mở sẵn dòng chương chưa có hạn khi mount. */
+  initialExpandedUndated?: readonly string[];
 }
 
 export const GanttTimeline: React.FC<GanttTimelineProps> = ({
@@ -41,9 +45,13 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
   getWaitText,
   className = '',
   collapseUndated = false,
+  renderUndatedAction,
+  initialExpandedUndated,
 }) => {
   const { t } = useTranslation('workspace');
-  const [expandedUndated, setExpandedUndated] = React.useState<ReadonlySet<string>>(new Set());
+  const [expandedUndated, setExpandedUndated] = React.useState<ReadonlySet<string>>(
+    () => new Set(initialExpandedUndated),
+  );
   const toggleUndated = (seriesId: string) =>
     setExpandedUndated((prev) => {
       const next = new Set(prev);
@@ -264,6 +272,11 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                               title={tooltipText}
                               aria-label={ariaLabel}
                             />
+                          )}
+                          {!dueDate && renderUndatedAction && (
+                            <div className='relative z-20 pl-2'>
+                              {renderUndatedAction(series.id, chapter)}
+                            </div>
                           )}
                         </div>
                       </div>

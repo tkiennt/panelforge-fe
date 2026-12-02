@@ -1488,7 +1488,11 @@
       "tabRelease": "Release calendar",
       "undatedCollapsed": "{count} chapters without a due date",
       "undatedHide": "Hide chapters without a due date",
-      "overdueLegend": "Overdue"
+      "overdueLegend": "Overdue",
+      "filteredBySeries": "Filtered to series: {title}",
+      "clearSeriesFilter": "Show all series",
+      "setDueAria": "Release date for Ch.{number}",
+      "setDueSave": "Set date"
     },
     "members": {
       "title": "Team",

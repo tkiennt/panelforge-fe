@@ -1488,7 +1488,11 @@
       "tabRelease": "Lịch phát hành",
       "undatedCollapsed": "{count} chương chưa có hạn",
       "undatedHide": "Ẩn chương chưa có hạn",
-      "overdueLegend": "Quá hạn"
+      "overdueLegend": "Quá hạn",
+      "filteredBySeries": "Đang lọc theo series: {title}",
+      "clearSeriesFilter": "Xem tất cả series",
+      "setDueAria": "Hạn phát hành Ch.{number}",
+      "setDueSave": "Đặt hạn"
     },
     "members": {
       "title": "Nhân sự",
