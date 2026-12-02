@@ -47,10 +47,13 @@ describe('FocusWorkspaceLayout Component', () => {
     expect(header).toHaveClass('bg-white', 'border-stone-200');
     expect(screen.queryByTestId('focus-back-btn')).not.toBeInTheDocument();
 
-    // Series link points directly to ARTIST role series path
+    // Artist desk: series link returns to the chapter in production (like Letterer)
     const seriesLink = screen.getByTestId('focus-series-link');
     expect(seriesLink).toHaveTextContent('Chainsaw Blade');
-    expect(seriesLink).toHaveAttribute('href', '/workspaces/ws-1/series/ser-1/my-work');
+    expect(seriesLink).toHaveAttribute(
+      'href',
+      '/workspaces/ws-1/series/ser-1/production?chapter=01',
+    );
 
     // Chapter breadcrumb points directly to chapter workspace
     const chapterBreadcrumb = screen.getByTestId('focus-chapter-breadcrumb');
