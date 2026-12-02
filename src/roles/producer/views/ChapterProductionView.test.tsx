@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { chapterService, type ChapterDto } from '@/services/chapter.service';
@@ -75,6 +75,12 @@ vi.mock('@/services/pageComment.service', () => ({
 
 vi.mock('@/shared/features/provenance/ChapterProvenanceModal', () => ({
   ChapterProvenanceModal: () => <div data-testid='mock-provenance-modal'>Provenance Modal</div>,
+}));
+
+vi.mock('@/shared/features/task-board/TaskBoard', () => ({
+  TaskBoard: ({ lockedChapterId }: { lockedChapterId?: string }) => (
+    <div data-testid='mock-task-board' data-chapter={lockedChapterId} />
+  ),
 }));
 
 vi.mock('./chapter-production/GridTab', () => ({
@@ -304,25 +310,30 @@ describe('ChapterProductionView (§3.11.1 & prod-02)', () => {
   it('render hàng thẻ chương, cả 6 tab luôn hiện và thanh 3 giai đoạn', async () => {
     renderComponent();
 
-    // 1. Thẻ chương chưa phát hành (Ch.13, Ch.12, Ch.11) và thẻ Đã phát hành (Ch.10)
-    expect(await screen.findByText(/Ch\.13 · Hồi kết mở đầu/i)).toBeInTheDocument();
+    // 1. Cột chương: chương chưa phát hành (Ch.13, Ch.12, Ch.11) và nhóm Đã phát hành (Ch.10)
+    const ch13 = await screen.findByTestId('chapter-rail-chap-13');
+    expect(ch13).toHaveTextContent('Ch.13Hồi kết mở đầu');
+    expect(screen.getByTestId('chapter-rail-chap-12')).toHaveTextContent(
+      'Trận chiến thành phố ngầm',
+    );
+    expect(screen.getByTestId('chapter-rail-chap-12')).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByTestId('chapter-rail-chap-11')).toHaveTextContent('Bí mật lộ tẩy');
+    expect(screen.getByTestId('chapter-rail-chap-10')).toBeInTheDocument();
     expect(
-      screen.getAllByText(/Ch\.12 · Trận chiến thành phố ngầm/i).length,
-    ).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText(/Ch\.11 · Bí mật lộ tẩy/i)).toBeInTheDocument();
-    expect(screen.getByText('Đã phát hành')).toBeInTheDocument();
+      within(screen.getByTestId('chapter-rail')).getByText('Đã phát hành'),
+    ).toBeInTheDocument();
 
-    // 2. Cả 6 tab luôn có mặt trong SegTabs; tab Pipeline đã gộp vào Lưới công đoạn
+    // 2. Cả 6 tab luôn có mặt trong SegTabs; tab Pipeline đã gộp vào Phân công
     expect(screen.getByRole('tab', { name: 'Tiền sản xuất' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Kịch bản' })).toBeInTheDocument();
     expect(screen.queryByRole('tab', { name: 'Pipeline' })).not.toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Lưới công đoạn' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Phân công' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Đọc chương' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Hậu kỳ' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Đa ngôn ngữ' })).toBeInTheDocument();
 
-    // 3. Mặc định chọn chương Sản xuất (Ch.12) và tab mặc định theo giai đoạn (Lưới công đoạn)
-    const gridTab = screen.getByRole('tab', { name: 'Lưới công đoạn' });
+    // 3. Mặc định chọn chương Sản xuất (Ch.12) và tab mặc định theo giai đoạn (Phân công)
+    const gridTab = screen.getByRole('tab', { name: 'Phân công' });
     expect(gridTab).toHaveAttribute('aria-selected', 'true');
 
     // 4. Thanh 3 giai đoạn
@@ -332,20 +343,18 @@ describe('ChapterProductionView (§3.11.1 & prod-02)', () => {
     expect(screen.getByText('Phác thảo → Đi nét → Tô màu → Chữ')).toBeInTheDocument();
   });
 
-  it('link cũ tab=pipeline mở tab Lưới công đoạn', async () => {
+  it('link cũ tab=pipeline mở tab Phân công', async () => {
     renderComponent('/workspaces/ws-1/series/ser-1/production?chapter=chap-12&tab=pipeline');
 
     expect(await screen.findByTestId('mock-task-grid')).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Lưới công đoạn' })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
+    expect(screen.getByRole('tab', { name: 'Phân công' })).toHaveAttribute('aria-selected', 'true');
   });
 
-  it('chuyển tab sang Lưới công đoạn ở chương Ch.12 (Sản xuất) hiển thị GridTab', async () => {
+  it('tab Phân công ở chương Ch.12 (Sản xuất) hiển thị lưới và bảng việc của chương', async () => {
     renderComponent('/workspaces/ws-1/series/ser-1/production?chapter=chap-12&tab=grid');
 
     expect(await screen.findByTestId('mock-task-grid')).toBeInTheDocument();
+    expect(screen.getByTestId('mock-task-board')).toHaveAttribute('data-chapter', 'chap-12');
   });
 
   it('nút "Lịch sử" mở drawer cả chương, và "Truy vết đầy đủ" mở modal Provenance', async () => {

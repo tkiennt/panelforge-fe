@@ -537,12 +537,6 @@ export function AppShell({
                       }
                     : undefined,
               },
-              {
-                icon: Columns3,
-                label: t('navigation.producer.taskBoard', 'Bảng việc'),
-                href: buildSeriesWorkBoardUrl(workspaceId!, seriesId!),
-                isActive: location.pathname === buildSeriesPath(workspaceId!, seriesId!, 'work'),
-              },
             ],
           },
         ];

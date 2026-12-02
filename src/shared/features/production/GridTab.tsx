@@ -573,13 +573,8 @@ export const GridTab: React.FC<GridTabProps> = ({
         </div>
       </div>
 
-      {/* Lưới 1fr 290px (≤900px 1 cột) */}
-      <div
-        className={cn(
-          'grid grid-cols-1 gap-3.5 items-start',
-          !readOnly && 'md:grid-cols-[1fr_290px]',
-        )}
-      >
+      {/* Lưới rộng hết chiều ngang; khung giao việc hiện bên dưới khi đã chọn ô. */}
+      <div className='flex flex-col gap-3.5'>
         {/* Panel cuộn ngang chứa bảng min-width: 540px */}
         <Panel className='overflow-x-auto min-w-0 p-4'>
           {isGridLoading ? (
@@ -783,22 +778,8 @@ export const GridTab: React.FC<GridTabProps> = ({
           )}
         </Panel>
 
-        {!readOnly && (
-          <Panel className='sticky top-3 self-start min-w-0 p-4'>
-            {selection.size === 0 && (
-              <div className='space-y-3'>
-                <h3 className='text-sm font-bold text-stone-900 dark:text-stone-100 flex items-center justify-between'>
-                  {t('production.gridTab.assignmentTitle', 'Phân công')}
-                </h3>
-                <p className='text-xs text-stone-500 dark:text-stone-400 leading-relaxed'>
-                  {t(
-                    'production.gridTab.unselectedHint',
-                    'Bấm ô để chọn. Bấm tên công đoạn hoặc số trang để chọn cả cột / cả trang, rồi giao cho một người.',
-                  )}
-                </p>
-              </div>
-            )}
-
+        {!readOnly && selection.size > 0 && (
+          <Panel className='w-full max-w-2xl min-w-0 p-4' data-testid='grid-assign-panel'>
             {selection.size === 1 &&
               (() => {
                 const [cellKey] = Array.from(selection);

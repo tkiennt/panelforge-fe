@@ -6,6 +6,7 @@ import {
   fromExport,
   fromProductionWorkspace,
   fromScrollReview,
+  fromSeriesWorkBoard,
   fromSeriesReview,
   needsStudioHomeRedirect,
   toCanonicalBible,
@@ -105,7 +106,14 @@ describe('legacy series redirects', () => {
 
   it('editor desk: Editor review queue, Producer task board of the chapter', () => {
     expect(fromEditorDesk(ctx('EDITOR', '', 'c1'))).toBe(`${S}/review-queue?series=ser-1`);
-    expect(fromEditorDesk(ctx('PRODUCER', '', 'c1'))).toBe(`${SS}/work?chapter=c1`);
+    expect(fromEditorDesk(ctx('PRODUCER', '', 'c1'))).toBe(`${SS}/production?chapter=c1&tab=grid`);
+  });
+
+  it('series task board: Producer lands on the chapter Assignments tab, board filters kept', () => {
+    expect(fromSeriesWorkBoard(ctx('PRODUCER', 'flags=overdue&stage=s1', 'c1'))).toBe(
+      `${SS}/production?chapter=c1&tab=grid&flags=overdue`,
+    );
+    expect(fromSeriesWorkBoard(ctx('PRODUCER'))).toBe(`${SS}/production?tab=grid`);
   });
 
   it('bible: entityId becomes entry, tab is dropped, cat/era/search are kept', () => {

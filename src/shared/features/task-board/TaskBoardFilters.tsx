@@ -25,6 +25,8 @@ export interface TaskBoardFiltersProps {
   ) => void;
   onToggleFlag: (flag: QuickFlag) => void;
   onClear: () => void;
+  /** Bảng nhúng trong màn một chương: chương đã khoá, cột đã là công đoạn. */
+  hideChapterAndStage?: boolean;
 }
 
 const fieldClass =
@@ -76,6 +78,7 @@ export const TaskBoardFilters: React.FC<TaskBoardFiltersProps> = ({
   onChange,
   onToggleFlag,
   onClear,
+  hideChapterAndStage = false,
 }) => {
   const { t } = useBoardFormat();
   const searchId = useId();
@@ -98,27 +101,31 @@ export const TaskBoardFilters: React.FC<TaskBoardFiltersProps> = ({
             onChange={(value) => onChange({ series: value, chapter: '', stage: '', assignee: '' })}
           />
         )}
-        <FilterSelect
-          label={t('taskBoard.filters.chapter')}
-          allLabel={
-            chapterLocked
-              ? t('taskBoard.filters.chapterNeedsSeries')
-              : t('taskBoard.filters.allChapters')
-          }
-          value={filters.chapterId}
-          options={chapterOptions}
-          disabled={chapterLocked}
-          testId='task-board-filter-chapter'
-          onChange={(value) => onChange({ chapter: value })}
-        />
-        <FilterSelect
-          label={t('taskBoard.filters.stage')}
-          allLabel={t('taskBoard.filters.allStages')}
-          value={filters.stage}
-          options={stageOptions}
-          testId='task-board-filter-stage'
-          onChange={(value) => onChange({ stage: value })}
-        />
+        {!hideChapterAndStage && (
+          <FilterSelect
+            label={t('taskBoard.filters.chapter')}
+            allLabel={
+              chapterLocked
+                ? t('taskBoard.filters.chapterNeedsSeries')
+                : t('taskBoard.filters.allChapters')
+            }
+            value={filters.chapterId}
+            options={chapterOptions}
+            disabled={chapterLocked}
+            testId='task-board-filter-chapter'
+            onChange={(value) => onChange({ chapter: value })}
+          />
+        )}
+        {!hideChapterAndStage && (
+          <FilterSelect
+            label={t('taskBoard.filters.stage')}
+            allLabel={t('taskBoard.filters.allStages')}
+            value={filters.stage}
+            options={stageOptions}
+            testId='task-board-filter-stage'
+            onChange={(value) => onChange({ stage: value })}
+          />
+        )}
         <FilterSelect
           label={t('taskBoard.filters.assignee')}
           allLabel={t('taskBoard.filters.allAssignees')}

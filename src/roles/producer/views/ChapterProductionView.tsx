@@ -24,7 +24,8 @@ import {
 } from '../lib/chapterProduction';
 import { isChapterArchived, normalizeOverviewChapters } from '../lib/seriesOverview';
 import { CreateChapterModal } from '../modals/CreateChapterModal';
-import { ChapterPicker } from '@/shared/features/production/ChapterPicker';
+import { ChapterRail } from '@/shared/features/production/ChapterRail';
+import { TaskBoard } from '@/shared/features/task-board/TaskBoard';
 import { InlineRetry } from '@/shared/features/needs-you/InlineRetry';
 import { ProductionStageStepper } from './chapter-production/ProductionStageStepper';
 import { PreProductionTab } from './chapter-production/PreProductionTab';
@@ -310,7 +311,7 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
     () => [
       { id: 'pre', label: t('production.productionTabs.pre', 'Tiền sản xuất') },
       { id: 'script', label: t('production.productionTabs.script', 'Kịch bản') },
-      { id: 'grid', label: t('production.productionTabs.grid', 'Lưới công đoạn') },
+      { id: 'grid', label: t('production.productionTabs.grid', 'Phân công') },
       { id: 'read', label: t('production.productionTabs.read', 'Đọc chương') },
       { id: 'postproduction', label: t('production.productionTabs.postproduction', 'Hậu kỳ') },
       { id: 'languages', label: t('production.productionTabs.languages', 'Đa ngôn ngữ') },
@@ -347,7 +348,7 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
           description={t(
             'production.chapterProduction.subtitle',
             { series: seriesTitle },
-            '{series} · chọn chương để xem tiền sản xuất, pipeline, lưới công đoạn hoặc đọc chương',
+            '{series} · kịch bản, phân công, đọc chương, hậu kỳ và bản dịch của từng chương',
           )}
           actions={
             <button
@@ -397,14 +398,14 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
   const currentPhase = selectedChapter?.phase || 'preProduction';
 
   return (
-    <div className='p-6 max-w-7xl mx-auto space-y-4'>
+    <div className='space-y-4 p-6'>
       {/* 1. Page Header */}
       <PageHeader
         title={t('production.chapterProduction.title', 'Sản xuất chương')}
         description={t(
           'production.chapterProduction.subtitle',
           { series: seriesTitle },
-          '{series} · chọn chương để xem tiền sản xuất, pipeline, lưới công đoạn hoặc đọc chương',
+          '{series} · kịch bản, phân công, đọc chương, hậu kỳ và bản dịch của từng chương',
         )}
         actions={
           <button
@@ -418,165 +419,179 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
         }
       />
 
-      {isErrorChapters ? (
-        <InlineRetry
-          message={t('production.chapterProduction.loadChaptersFailed')}
-          onRetry={() => void refetchChapters()}
-        />
-      ) : isLoadingChapters ? (
-        <div className='flex flex-wrap gap-2' aria-busy='true'>
-          <Skeleton className='h-8 w-56 rounded-full' />
-          <Skeleton className='h-8 w-56 rounded-full' />
-          <Skeleton className='h-8 w-40 rounded-full' />
-        </div>
-      ) : (
-        <ChapterPicker
-          inProgress={unpublishedChapters}
-          published={publishedChapters}
-          selectedId={selectedChapter?.chapter.id}
-          now={renderTime}
-          onSelectInProgress={handleSelectCard}
-          onSelectPublished={handleSelectPublished}
-        />
-      )}
+      <div className='grid gap-4 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start'>
+        <aside className='min-w-0 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto'>
+          {isErrorChapters ? (
+            <InlineRetry
+              message={t('production.chapterProduction.loadChaptersFailed')}
+              onRetry={() => void refetchChapters()}
+            />
+          ) : isLoadingChapters ? (
+            <div className='flex flex-col gap-2' aria-busy='true'>
+              <Skeleton className='h-10 w-full rounded-lg' />
+              <Skeleton className='h-10 w-full rounded-lg' />
+              <Skeleton className='h-10 w-full rounded-lg' />
+            </div>
+          ) : (
+            <ChapterRail
+              inProgress={unpublishedChapters}
+              published={publishedChapters}
+              selectedId={selectedChapter?.chapter.id}
+              now={renderTime}
+              onSelectInProgress={handleSelectCard}
+              onSelectPublished={handleSelectPublished}
+              className='max-lg:max-h-64 max-lg:overflow-y-auto'
+            />
+          )}
+        </aside>
 
-      {/* 3. Chapter Panel */}
-      {selectedChapter && (
-        <Panel className='p-4 min-w-0'>
-          {/* Header row */}
-          <div className='flex flex-wrap items-center gap-3 mb-3'>
-            <div className='flex items-center gap-2.5 min-w-0'>
-              <h2 className='text-sm sm:text-base font-bold text-stone-900 dark:text-stone-100 truncate'>
-                Ch.{selectedChapter.chapter.chapterNumber} ·{' '}
-                {selectedChapter.chapter.title ||
-                  t('production.chapterProduction.untitled', 'Chưa đặt tên')}
-              </h2>
-              <PhasePill phase={selectedChapter.phase} variant='full' dot={true} />
-              <span className='text-xs text-stone-500 dark:text-stone-400'>
-                {selectedChapter.pageCount} {t('production.chapterProduction.pagesCount', 'trang')}{' '}
-                ·{' '}
-                {selectedChapter.phase === 'published'
-                  ? `${t('production.chapterProduction.releaseDateLabel', 'Phát hành')} ${formatDate(
-                      selectedChapter.targetReleaseDate ||
-                        selectedChapter.chapter.publishedAt ||
-                        '',
-                    )}`
-                  : `${t('production.chapterProduction.dueDateShort', 'Hạn')} ${formatDate(selectedChapter.targetReleaseDate || '')}`}
-              </span>
+        {/* 3. Chapter Panel */}
+        {selectedChapter && (
+          <Panel className='p-4 min-w-0'>
+            {/* Header row */}
+            <div className='flex flex-wrap items-center gap-3 mb-3'>
+              <div className='flex items-center gap-2.5 min-w-0'>
+                <h2 className='text-sm sm:text-base font-bold text-stone-900 dark:text-stone-100 truncate'>
+                  Ch.{selectedChapter.chapter.chapterNumber} ·{' '}
+                  {selectedChapter.chapter.title ||
+                    t('production.chapterProduction.untitled', 'Chưa đặt tên')}
+                </h2>
+                <PhasePill phase={selectedChapter.phase} variant='full' dot={true} />
+                <span className='text-xs text-stone-500 dark:text-stone-400'>
+                  {selectedChapter.pageCount}{' '}
+                  {t('production.chapterProduction.pagesCount', 'trang')} ·{' '}
+                  {selectedChapter.phase === 'published'
+                    ? `${t('production.chapterProduction.releaseDateLabel', 'Phát hành')} ${formatDate(
+                        selectedChapter.targetReleaseDate ||
+                          selectedChapter.chapter.publishedAt ||
+                          '',
+                      )}`
+                    : `${t('production.chapterProduction.dueDateShort', 'Hạn')} ${formatDate(selectedChapter.targetReleaseDate || '')}`}
+                </span>
+              </div>
+
+              <div className='flex-1' />
+
+              <div className='flex items-center gap-2'>
+                <button
+                  type='button'
+                  onClick={() => {
+                    setHistoryDrawerPage(null);
+                    setHistoryDrawerOpen(true);
+                  }}
+                  className='inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-stone-200 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 text-xs font-medium cursor-pointer transition-colors'
+                >
+                  <History className='w-3.5 h-3.5 text-stone-500' />
+                  <span>{t('production.chapterProduction.historyBtn', 'Lịch sử')}</span>
+                </button>
+
+                <SegTabs
+                  items={tabItems}
+                  value={activeTab}
+                  onChange={handleTabChange}
+                  aria-label={t('production.chapterProduction.tabsAria', 'Chọn tab sản xuất')}
+                />
+              </div>
             </div>
 
-            <div className='flex-1' />
+            {/* Thanh 3 giai đoạn (Stage Stepper Bar) */}
+            <ProductionStageStepper
+              phase={currentPhase}
+              productionStagesText={productionStagesText}
+            />
 
-            <div className='flex items-center gap-2'>
-              <button
-                type='button'
-                onClick={() => {
-                  setHistoryDrawerPage(null);
-                  setHistoryDrawerOpen(true);
-                }}
-                className='inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-stone-200 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 text-xs font-medium cursor-pointer transition-colors'
-              >
-                <History className='w-3.5 h-3.5 text-stone-500' />
-                <span>{t('production.chapterProduction.historyBtn', 'Lịch sử')}</span>
-              </button>
-
-              <SegTabs
-                items={tabItems}
-                value={activeTab}
-                onChange={handleTabChange}
-                aria-label={t('production.chapterProduction.tabsAria', 'Chọn tab sản xuất')}
-              />
+            {/* Tab content */}
+            <div className='mt-3.5'>
+              {activeTab === 'pre' && (
+                <PreProductionTab
+                  chapterInfo={selectedChapter}
+                  workspaceId={workspaceId}
+                  seriesId={seriesId}
+                  onNavigateTab={handleTabChange}
+                  onShowToast={onShowToast}
+                />
+              )}
+              {activeTab === 'script' && (
+                <ScriptTab
+                  chapterInfo={selectedChapter}
+                  workspaceId={workspaceId}
+                  seriesId={seriesId}
+                  onNavigateTab={handleTabChange}
+                />
+              )}
+              {activeTab === 'grid' && (
+                <div className='flex flex-col gap-6'>
+                  <GridTab
+                    chapterInfo={selectedChapter}
+                    workspaceId={workspaceId}
+                    seriesId={seriesId}
+                    currentUserId={currentUserId}
+                    currentUserRole={currentUserRole}
+                    onNavigateTab={handleTabChange}
+                    onShowToast={onShowToast}
+                  />
+                  {selectedChapter.phase !== 'preProduction' && (
+                    <TaskBoard
+                      scope='series'
+                      viewerRole={currentUserRole}
+                      lockedChapterId={selectedChapter.chapter.id}
+                    />
+                  )}
+                </div>
+              )}
+              {activeTab === 'read' && (
+                <ReadTab
+                  chapterInfo={selectedChapter}
+                  seriesId={seriesId}
+                  currentPage={parsedUrlPage}
+                  onSelectPage={handlePageChange}
+                  onNavigateTab={handleTabChange}
+                  onOpenHistory={(pageNum) => {
+                    setHistoryDrawerPage(pageNum ?? null);
+                    setHistoryDrawerOpen(true);
+                  }}
+                  onShowToast={onShowToast}
+                />
+              )}
+              {activeTab === 'postproduction' && (
+                <PostProductionTab
+                  chapterInfo={selectedChapter}
+                  seriesId={seriesId}
+                  multiLanguage={(seriesDetail?.releaseLanguages ?? []).some(
+                    (l) => l !== (seriesDetail?.originalLanguage || 'vi'),
+                  )}
+                  onNavigateTab={handleTabChange}
+                  onOpenPage={handleOpenPage}
+                  onShowToast={onShowToast}
+                />
+              )}
+              {activeTab === 'languages' && (
+                <LanguagesTab
+                  chapterInfo={selectedChapter}
+                  workspaceId={workspaceId}
+                  seriesId={seriesId}
+                  originalLanguage={seriesDetail?.originalLanguage || 'vi'}
+                  releaseLanguages={seriesDetail?.releaseLanguages || []}
+                  isSeriesLoading={isSeriesLoading}
+                  isSeriesError={isSeriesError}
+                  onRetrySeries={() => void refetchSeries()}
+                  selectedLang={urlLang}
+                  onSelectLang={(lang) => {
+                    const url = buildChapterProductionUrl(workspaceId, seriesId, {
+                      chapterId: selectedChapter.chapter.id,
+                      tab: 'languages',
+                      lang: lang || undefined,
+                    });
+                    navigate(url);
+                  }}
+                  onNavigateTab={handleTabChange}
+                  onShowToast={onShowToast}
+                />
+              )}
             </div>
-          </div>
-
-          {/* Thanh 3 giai đoạn (Stage Stepper Bar) */}
-          <ProductionStageStepper
-            phase={currentPhase}
-            productionStagesText={productionStagesText}
-          />
-
-          {/* Tab content */}
-          <div className='mt-3.5'>
-            {activeTab === 'pre' && (
-              <PreProductionTab
-                chapterInfo={selectedChapter}
-                workspaceId={workspaceId}
-                seriesId={seriesId}
-                onNavigateTab={handleTabChange}
-                onShowToast={onShowToast}
-              />
-            )}
-            {activeTab === 'script' && (
-              <ScriptTab
-                chapterInfo={selectedChapter}
-                workspaceId={workspaceId}
-                seriesId={seriesId}
-                onNavigateTab={handleTabChange}
-              />
-            )}
-            {activeTab === 'grid' && (
-              <GridTab
-                chapterInfo={selectedChapter}
-                workspaceId={workspaceId}
-                seriesId={seriesId}
-                currentUserId={currentUserId}
-                currentUserRole={currentUserRole}
-                onNavigateTab={handleTabChange}
-                onShowToast={onShowToast}
-              />
-            )}
-            {activeTab === 'read' && (
-              <ReadTab
-                chapterInfo={selectedChapter}
-                seriesId={seriesId}
-                currentPage={parsedUrlPage}
-                onSelectPage={handlePageChange}
-                onNavigateTab={handleTabChange}
-                onOpenHistory={(pageNum) => {
-                  setHistoryDrawerPage(pageNum ?? null);
-                  setHistoryDrawerOpen(true);
-                }}
-                onShowToast={onShowToast}
-              />
-            )}
-            {activeTab === 'postproduction' && (
-              <PostProductionTab
-                chapterInfo={selectedChapter}
-                seriesId={seriesId}
-                multiLanguage={(seriesDetail?.releaseLanguages ?? []).some(
-                  (l) => l !== (seriesDetail?.originalLanguage || 'vi'),
-                )}
-                onNavigateTab={handleTabChange}
-                onOpenPage={handleOpenPage}
-                onShowToast={onShowToast}
-              />
-            )}
-            {activeTab === 'languages' && (
-              <LanguagesTab
-                chapterInfo={selectedChapter}
-                workspaceId={workspaceId}
-                seriesId={seriesId}
-                originalLanguage={seriesDetail?.originalLanguage || 'vi'}
-                releaseLanguages={seriesDetail?.releaseLanguages || []}
-                isSeriesLoading={isSeriesLoading}
-                isSeriesError={isSeriesError}
-                onRetrySeries={() => void refetchSeries()}
-                selectedLang={urlLang}
-                onSelectLang={(lang) => {
-                  const url = buildChapterProductionUrl(workspaceId, seriesId, {
-                    chapterId: selectedChapter.chapter.id,
-                    tab: 'languages',
-                    lang: lang || undefined,
-                  });
-                  navigate(url);
-                }}
-                onNavigateTab={handleTabChange}
-                onShowToast={onShowToast}
-              />
-            )}
-          </div>
-        </Panel>
-      )}
+          </Panel>
+        )}
+      </div>
 
       {/* Create Chapter Modal */}
       <CreateChapterModal

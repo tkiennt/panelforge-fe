@@ -1835,6 +1835,7 @@
   "taskBoard": {
     "title": "Bảng việc",
     "scopeNote": "Chỉ gồm các chương đang sản xuất.",
+    "chapterNote": "Việc đang làm của chương này",
     "columns": {
       "pencil": "Pencil",
       "ink": "Ink",

@@ -35,11 +35,31 @@ export interface TaskBoardProps {
   scope: BoardScope;
   /** Vai đã giải theo workspace/series; EDITOR chỉ xem và có lối vào duyệt trang. */
   viewerRole?: string | null;
+  /**
+   * Nhúng trong tab Phân công của một chương: khoá theo chương này, bỏ tiêu đề trang, ẩn lọc
+   * chương/công đoạn. Tham số `chapter`, `stage` trên URL thuộc màn chương nên bảng không đọc.
+   */
+  lockedChapterId?: string;
 }
+
+/** Bảng nhúng dùng tiêu đề mục gọn thay cho tiêu đề trang. */
+const BoardHeader: React.FC<React.ComponentProps<typeof PageHeader> & { embedded: boolean }> = ({
+  embedded,
+  ...props
+}) =>
+  embedded ? (
+    <div className='flex flex-wrap items-center gap-x-3 gap-y-2'>
+      <h3 className='text-sm font-bold text-stone-900 dark:text-stone-100'>{props.title}</h3>
+      <p className='text-xs text-stone-500 dark:text-stone-400'>{props.description}</p>
+      <div className='ml-auto'>{props.actions}</div>
+    </div>
+  ) : (
+    <PageHeader {...props} />
+  );
 
 const FILTER_KEYS = ['series', 'chapter', 'stage', 'assignee', 'flags', 'q'] as const;
 
-export const TaskBoard: React.FC<TaskBoardProps> = ({ scope, viewerRole }) => {
+export const TaskBoard: React.FC<TaskBoardProps> = ({ scope, viewerRole, lockedChapterId }) => {
   const { workspaceId = '', seriesId } = useParams<{ workspaceId: string; seriesId: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const { t } = useBoardFormat();
@@ -48,7 +68,20 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ scope, viewerRole }) => {
   const [openTask, setOpenTask] = useState<{ key: string; opener: HTMLElement } | null>(null);
 
   const lockedSeriesId = scope === 'series' ? seriesId : undefined;
-  const { filters: rawFilters, view, group } = readBoardParams(searchParams, scope, lockedSeriesId);
+  const embedded = Boolean(lockedChapterId);
+  const params = useMemo(
+    () => readBoardParams(searchParams, scope, lockedSeriesId),
+    [searchParams, scope, lockedSeriesId],
+  );
+  const { view } = params;
+  const group = embedded && !searchParams.get('group') ? 'none' : params.group;
+  const rawFilters = useMemo(
+    () =>
+      lockedChapterId
+        ? { ...params.filters, chapterId: lockedChapterId, stage: null }
+        : params.filters,
+    [params.filters, lockedChapterId],
+  );
   const data = useTaskBoardData(workspaceId, scope, lockedSeriesId);
   const isEditor = String(viewerRole ?? '').toUpperCase() === 'EDITOR';
   const showSeries = scope === 'studio';
@@ -78,7 +111,13 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ scope, viewerRole }) => {
   };
 
   const clearFilters = () =>
-    updateParams(Object.fromEntries(FILTER_KEYS.map((key) => [key, null])));
+    updateParams(
+      Object.fromEntries(
+        FILTER_KEYS.filter((key) => !embedded || (key !== 'chapter' && key !== 'stage')).map(
+          (key) => [key, null],
+        ),
+      ),
+    );
 
   const seriesScoped = useMemo(
     () =>
@@ -132,11 +171,15 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ scope, viewerRole }) => {
     const chapterAllowed = scope === 'series' || Boolean(rawFilters.seriesId);
     return {
       ...rawFilters,
-      chapterId: chapterAllowed ? valid(rawFilters.chapterId, chapterOptions) : null,
+      chapterId: embedded
+        ? rawFilters.chapterId
+        : chapterAllowed
+          ? valid(rawFilters.chapterId, chapterOptions)
+          : null,
       stage: valid(rawFilters.stage, stageOptions),
       assigneeId: valid(rawFilters.assigneeId, assigneeOptions),
     };
-  }, [rawFilters, scope, data.isLoading, chapterOptions, stageOptions, assigneeOptions]);
+  }, [rawFilters, embedded, scope, data.isLoading, chapterOptions, stageOptions, assigneeOptions]);
 
   const selectFiltered = useMemo(
     () => applySelectFilters(data.tasks, filters),
@@ -238,21 +281,22 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ scope, viewerRole }) => {
   if (openTask && !drawerTask && !data.isLoading) setOpenTask(null);
 
   const lockedSeries = scope === 'series' ? data.series[0] : undefined;
-  const canClear = hasActiveFilters(filters, scope);
+  const canClear = hasActiveFilters(embedded ? { ...filters, chapterId: null } : filters, scope);
   const allForbidden = data.forbiddenCount > 0 && data.forbiddenCount === data.series.length;
   const noTasksAtAll = !data.isLoading && data.tasks.length === 0;
   const noMatches = !data.isLoading && data.tasks.length > 0 && visible.length === 0;
 
   return (
     <div
-      className='flex min-w-0 flex-col gap-3.5 px-7 pt-5 pb-10 max-md:p-4'
+      className={cn('flex min-w-0 flex-col gap-3.5', !embedded && 'px-7 pt-5 pb-10 max-md:p-4')}
       data-testid='task-board'
     >
-      <PageHeader
+      <BoardHeader
+        embedded={embedded}
         icon={<Columns3 className='size-5' />}
         eyebrow={lockedSeries?.title || undefined}
         title={t('taskBoard.title')}
-        description={t('taskBoard.scopeNote')}
+        description={embedded ? t('taskBoard.chapterNote') : t('taskBoard.scopeNote')}
         actions={
           <div className='flex flex-wrap items-center gap-2'>
             {view === 'board' && (
@@ -313,6 +357,7 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ scope, viewerRole }) => {
         <>
           <TaskBoardFilters
             scope={scope}
+            hideChapterAndStage={embedded}
             filters={filters}
             seriesOptions={seriesOptions}
             chapterOptions={chapterOptions}

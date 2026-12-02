@@ -27,6 +27,7 @@ import {
   needsStudioHomeRedirect,
   toProductionTab,
   toSeriesBoard,
+  fromSeriesWorkBoard,
   toSeriesSubPath,
   toStudioBoard,
   toStudioHome,
@@ -1147,10 +1148,18 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                   />
                   <Route
                     path='work'
-                    element={guard(
-                      ['PRODUCER', 'EDITOR'],
-                      <TaskBoard scope='series' viewerRole={effectiveRole} />,
-                    )}
+                    element={
+                      <ByRole
+                        {...rp}
+                        cases={{
+                          PRODUCER: <LegacyRedirect {...rp} resolve={fromSeriesWorkBoard} />,
+                        }}
+                        fallback={guard(
+                          ['EDITOR'],
+                          <TaskBoard scope='series' viewerRole={effectiveRole} />,
+                        )}
+                      />
+                    }
                   />
                   <Route
                     path='board'

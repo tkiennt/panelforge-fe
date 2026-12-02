@@ -164,10 +164,22 @@ export const fromExport: RedirectResolver = (ctx) => {
 /** `editor/dashboard[/:cid]`, `editor/desk`, `editor/review-scroll`. */
 export const fromEditorDesk: RedirectResolver = (ctx) => {
   if (isEditor(ctx.role)) return buildEditorReviewQueueUrl(ctx.workspaceId, ctx.seriesId);
-  if (isProducer(ctx.role)) {
-    return buildSeriesWorkBoardUrl(ctx.workspaceId, ctx.seriesId, { chapterId: ctx.chapterId });
-  }
+  if (isProducer(ctx.role)) return fromSeriesWorkBoard(ctx);
   return seriesHome(ctx);
+};
+
+/** Bảng việc series: Producer dùng bảng trong tab Phân công của chương, giữ bộ lọc của bảng. */
+export const fromSeriesWorkBoard: RedirectResolver = (ctx) => {
+  const url = buildChapterProductionUrl(ctx.workspaceId, ctx.seriesId, {
+    chapterId: ctx.chapterId,
+    tab: 'grid',
+  });
+  const query = new URLSearchParams(url.split('?')[1] ?? '');
+  for (const key of ['flags', 'assignee', 'q', 'view', 'group']) {
+    const value = ctx.search.get(key);
+    if (value) query.set(key, value);
+  }
+  return `${url.split('?')[0]}?${query.toString()}`;
 };
 
 /** `board` (series) → `work`, giữ bộ lọc. */
