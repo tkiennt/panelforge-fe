@@ -1975,6 +1975,8 @@
       "openCr_one": "{count} yêu cầu sửa",
       "openCr_other": "{count} yêu cầu sửa",
       "openCr": "{count} yêu cầu sửa",
+      "reworkRound": "Sửa lần {count}",
+      "reworkDue": "hạn sửa {date}",
       "outdated": "Đầu vào đã đổi",
       "awaiting": "Chờ {stage}",
       "due": "Hạn",

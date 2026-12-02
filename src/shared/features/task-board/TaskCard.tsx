@@ -49,7 +49,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
   selected = false,
   mine = false,
 }) => {
-  const { t, cellLabel, statusLabel } = useBoardFormat();
+  const { t, cellLabel, statusLabel, formatShort } = useBoardFormat();
   const isWaiting =
     Boolean(task.awaitingStageName) && (task.status === 'Unassigned' || task.status === 'Assigned');
 
@@ -91,11 +91,25 @@ export const TaskCard: React.FC<TaskCardProps> = ({
       </span>
       <span className='flex min-w-0 flex-wrap items-center gap-1'>
         <StageBadge stageName={task.stageName} kind={task.languageCode ? 'translate' : undefined} />
-        {task.openChangeRequests > 0 && (
-          <Badge tone='danger' icon={<GitPullRequestArrow className='size-3.5' />}>
-            {t('taskBoard.cell.openCr', { count: task.openChangeRequests })}
-          </Badge>
-        )}
+        {(task.openChangeRequests > 0 || (task.reworkRound ?? 0) > 0) &&
+          task.status !== 'Approved' && (
+            <Badge
+              tone='danger'
+              icon={<GitPullRequestArrow className='size-3.5' />}
+              data-testid={`task-card-rework-${task.taskId}`}
+            >
+              {[
+                (task.reworkRound ?? 0) > 0 &&
+                  t('taskBoard.cell.reworkRound', { count: task.reworkRound }),
+                task.openChangeRequests > 0 &&
+                  t('taskBoard.cell.openCr', { count: task.openChangeRequests }),
+                task.reworkDueDate &&
+                  t('taskBoard.cell.reworkDue', { date: formatShort(task.reworkDueDate) }),
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </Badge>
+          )}
         {task.isInputOutdated && (
           <Badge tone='warning' icon={<RefreshCcw className='size-3.5' />}>
             {t('taskBoard.cell.outdated')}

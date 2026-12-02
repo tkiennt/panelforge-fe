@@ -1975,6 +1975,8 @@
       "openCr_one": "{count} change request",
       "openCr_other": "{count} change requests",
       "openCr": "{count} change requests",
+      "reworkRound": "Rework {count}",
+      "reworkDue": "fix by {date}",
       "outdated": "Input changed",
       "awaiting": "Waiting for {stage}",
       "due": "Due",

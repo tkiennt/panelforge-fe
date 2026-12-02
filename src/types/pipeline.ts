@@ -820,6 +820,8 @@ export interface StageTaskDto {
   panelCount?: number;
   /** ASG-11: phiếu sửa chưa đóng của ô. */
   openChangeRequestCount?: number;
+  /** ASG-12: hạn sửa sớm nhất của các phiếu sửa còn mở. */
+  reworkDueDate?: string | null;
 }
 
 export interface StageTaskLotDto {
@@ -878,6 +880,10 @@ export interface SeriesActiveTaskDto {
   openChangeRequests: number;
   isInputOutdated: boolean;
   awaitingStageName?: string | null;
+  /** ASG-12: số vòng bị trả sửa của ô. */
+  reworkRound?: number;
+  /** ASG-12: hạn sửa sớm nhất của các yêu cầu còn mở (người trả sửa chọn). */
+  reworkDueDate?: string | null;
 }
 
 export interface StageTaskLotRequest {
@@ -999,6 +1005,8 @@ export interface RequestStageTaskChangesRequest {
   items?: StageTaskChangeItemRequest[];
   comment?: string | null;
   changes?: ChangeRequestItemRequest[];
+  /** ASG-12: hạn sửa lưu trên từng yêu cầu sửa, không đổi hạn lô. */
+  reworkDueDate?: string | null;
 }
 
 export type StageTaskSubmissionStatus = 'Pending' | 'Approved' | 'Rejected' | 'Superseded';

@@ -86,7 +86,12 @@ import { useConfirm } from '@/shared/context/ConfirmContext';
 import { useChapterLiveUpdates } from '@/shared/features/production-workspace/useChapterLiveUpdates';
 import { AutoAssignModal } from './AutoAssignModal';
 import { HandoverForm, type HandoverSummary, type HandoverValues } from './HandoverForm';
-import { activityTone, handoverInfo, pickMovableCells } from '@/shared/lib/handover';
+import {
+  activityTone,
+  handoverInfo,
+  pickMovableCells,
+  suggestReworkDue,
+} from '@/shared/lib/handover';
 
 const SCRIPT_CHANGED_REASON = 'Kịch bản của trang đã được sửa sau khi mở lại kịch bản.';
 
@@ -222,6 +227,8 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
   // Trạng thái yêu cầu sửa ô Submitted/UnderReview (Editor/Producer - BR-06)
   const [requestingChangesTaskId, setRequestingChangesTaskId] = useState<string | null>(null);
   const [requestChangesComment, setRequestChangesComment] = useState('');
+  // ASG-12: hạn sửa do người trả về chọn, gợi ý sau 2 ngày
+  const [requestChangesDue, setRequestChangesDue] = useState(() => suggestReworkDue(new Date()));
 
   // Lịch sử nộp của từng ô (Lát cắt 2b + Snapshot V3)
   const [historyTaskId, setHistoryTaskId] = useState<string | null>(null);
@@ -1311,6 +1318,9 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
       const updated = await assignmentService.requestStageTaskChanges(chapterId, task.id, {
         items: items.length > 0 ? items : undefined,
         comment: trimmed,
+        reworkDueDate: requestChangesDue
+          ? new Date(`${requestChangesDue}T23:59:59`).toISOString()
+          : null,
       });
       setRequestingChangesTaskId(null);
       setRequestChangesComment('');
@@ -1720,10 +1730,18 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
       Boolean(currentUserId && task.reviewerUserId === currentUserId);
     const canReopen =
       isStageEnabled && canCoordinateAssign && task.status === 'Approved' && !task.isInputOutdated;
-    const canResolveImpact = isStageEnabled && isProducerOnly && task.isInputOutdated;
+    // ASG-12: Editor quyết Impact Review ở công đoạn mình duyệt (có cổng duyệt)
+    const canResolveImpact =
+      isStageEnabled &&
+      task.isInputOutdated &&
+      (isProducerOnly ||
+        (canCoordinateAssign && normalizedUserRole === 'EDITOR' && stage.isApprovalGate));
     const prereqReadyForImpact = canResolveImpact ? arePrerequisitesApproved(task, stage) : false;
     const canSuggestImpactAi = Boolean(
-      canResolveImpact && task.pageId && task.outdatedReason === SCRIPT_CHANGED_REASON,
+      canResolveImpact &&
+      isProducerOnly &&
+      task.pageId &&
+      task.outdatedReason === SCRIPT_CHANGED_REASON,
     );
     const canSelectForApprove =
       !isChapterLocked && canReview && !task.isInputOutdated && !isLockedByOtherReviewer;
@@ -3257,6 +3275,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                             onClick={() => {
                               setRequestingChangesTaskId(drawerTask.id);
                               setRequestChangesComment('');
+                              setRequestChangesDue(suggestReworkDue(new Date()));
                             }}
                             title={
                               perms.isLockedByOtherReviewer
@@ -3410,6 +3429,17 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                       aria-label={t('taskGridV3.requestChangesAria')}
                       className='block w-full min-w-0 box-border resize-y rounded border border-rose-300 bg-white px-2.5 py-1.5 text-xs leading-snug text-stone-900'
                     />
+                    <label className='flex items-center gap-2 text-xs text-stone-700'>
+                      <span className='shrink-0'>{t('taskGridV3.reworkDueLabel')}</span>
+                      <input
+                        type='date'
+                        data-testid={`rework-due-${drawerTask.id}`}
+                        value={requestChangesDue}
+                        min={suggestReworkDue(new Date(), 0)}
+                        onChange={(e) => setRequestChangesDue(e.target.value)}
+                        className='min-w-0 rounded border border-rose-300 bg-white px-2 py-1 text-xs text-stone-900'
+                      />
+                    </label>
                     <div className='flex flex-wrap items-center justify-end gap-1.5 pt-0.5'>
                       <button
                         type='button'

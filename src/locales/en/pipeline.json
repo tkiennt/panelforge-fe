@@ -517,6 +517,7 @@
     "historyBtn": "History",
     "requestChangesPlaceholder": "Enter rework feedback (required)...",
     "requestChangesAria": "Rework feedback",
+    "reworkDueLabel": "Rework due",
     "cancelBtn": "Cancel",
     "closeBtn": "Close",
     "detailBtnTooltip": "Task details",

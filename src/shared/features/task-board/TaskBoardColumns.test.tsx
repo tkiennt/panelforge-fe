@@ -72,6 +72,21 @@ describe('TaskBoardColumns', () => {
     );
   });
 
+  it('ASG-12: thẻ việc đang sửa hiện "Sửa lần N · số yêu cầu mở · hạn sửa"', () => {
+    renderBoard([
+      makeTask({
+        taskId: 't-1',
+        status: 'ReworkRequired',
+        reworkRound: 2,
+        openChangeRequests: 3,
+        reworkDueDate: '2026-12-05T16:59:59Z',
+      }),
+    ]);
+    expect(screen.getByTestId('task-card-rework-t-1')).toHaveTextContent(
+      /Sửa lần 2 · 3 yêu cầu sửa · hạn sửa \d{2}\D\d{2}/,
+    );
+  });
+
   it('cột là công đoạn; việc đã nộp vào Kiểm duyệt, việc dịch vào Translate', () => {
     renderBoard([
       makeTask({ taskId: 't-1', stageName: 'Ink', status: 'InProgress' }),

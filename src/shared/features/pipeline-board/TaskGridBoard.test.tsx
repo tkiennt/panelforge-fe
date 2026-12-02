@@ -426,7 +426,8 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
       expect(assignmentService.requestStageTaskChanges).toHaveBeenCalledWith(
         'chap-1',
         'task-p2-ink',
-        { comment: 'Cần tỉa lại bóng đổ trang 2' },
+        // ASG-12: hạn sửa mặc định gợi ý sau 2 ngày
+        { comment: 'Cần tỉa lại bóng đổ trang 2', reworkDueDate: expect.any(String) },
       );
     });
   });
@@ -564,8 +565,11 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
       />,
     );
 
-    const keepBtn = await screen.findByRole('button', { name: /Giữ kết quả/i });
-    expect(keepBtn).not.toBeDisabled();
+    // Lưới cũ còn hiện trong lúc tải lại: chờ tới khi lưới mới (tiền đề đã duyệt) bật nút
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /Giữ kết quả/i })).not.toBeDisabled(),
+    );
+    const keepBtn = screen.getByRole('button', { name: /Giữ kết quả/i });
     fireEvent.click(keepBtn);
 
     await waitFor(() => {
@@ -908,7 +912,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
       expect(assignmentService.requestStageTaskChanges).toHaveBeenCalledWith(
         'chap-1',
         'task-chap-review',
-        { comment: 'Cần chỉnh lại nhịp thoại trang cuối' },
+        { comment: 'Cần chỉnh lại nhịp thoại trang cuối', reworkDueDate: expect.any(String) },
       );
     });
   });

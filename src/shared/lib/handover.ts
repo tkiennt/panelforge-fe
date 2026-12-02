@@ -49,6 +49,13 @@ export const activityTone = (
   return 'red';
 };
 
+/** ASG-12: hạn sửa gợi ý (mặc định sau 2 ngày), dạng yyyy-mm-dd theo giờ máy cho ô nhập ngày. */
+export const suggestReworkDue = (now: Date, days = 2): string => {
+  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + days);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+};
+
 /** Tick cả cột khi đổi người: bỏ ô khoá, báo số ô đã bỏ qua. */
 export const pickMovableCells = <T extends Pick<StageTaskDto, 'id' | 'status' | 'isInputOutdated'>>(
   tasks: T[],
