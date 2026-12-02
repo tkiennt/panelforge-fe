@@ -1,11 +1,12 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import { ProducerTranslationQuota } from '../components/ProducerTranslationQuota';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueries, type UseQueryResult } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
 import { AlertCircle, Plus } from 'lucide-react';
 import { PageHeader } from '@/shared/ui/Surface';
 import { Button } from '@/shared/ui/Button';
+import { Skeleton } from '@/shared/ui/Skeleton';
 import { KpiRow } from '@/shared/ui/dashboard/KpiRow';
 import { KpiCard } from '@/shared/ui/dashboard/KpiCard';
 import { Panel } from '@/shared/ui/dashboard/Panel';
@@ -14,11 +15,20 @@ import { PhasePill } from '@/shared/ui/dashboard/PhasePill';
 import { BarChart, type BarChartDatum } from '@/shared/ui/dashboard/BarChart';
 import { HBarList } from '@/shared/ui/dashboard/HBarList';
 import { StageStackBar } from '@/shared/ui/dashboard/StageStackBar';
+import { StageLegend } from '@/shared/ui/dashboard/StageLegend';
 import { formatDate } from '@/shared/ui/dashboard/format';
 import { toneTokens } from '@/shared/ui/dashboard/statusTokens';
-import { buildSeriesWorkBoardUrl } from '@/app/routePaths';
+import {
+  buildChapterProductionUrl,
+  buildSeriesPath,
+  buildSeriesWorkBoardUrl,
+} from '@/app/routePaths';
 import { seriesService } from '@/services/series.service';
-import { chapterService, type ChapterDto } from '@/services/chapter.service';
+import {
+  chapterService,
+  type ChapterDto,
+  type ChapterReadinessDto,
+} from '@/services/chapter.service';
 import { assignmentService } from '@/services/assignment.service';
 import { monetizationService } from '@/services/payment.service';
 import { pipelineService } from '@/services/pipeline.service';
@@ -40,8 +50,12 @@ import {
   isChapterScheduledRelease,
   isChapterPhaseUncertain,
   normalizeOverviewChapters,
+  buildSeriesTodos,
+  isDueDatePassed,
 } from '../lib/seriesOverview';
 import { CreateChapterModal } from '../modals/CreateChapterModal';
+import { InlineRetry } from '../components/series/InlineRetry';
+import { SeriesTodoPanel, type SeriesTodoSourceError } from '../components/series/SeriesTodoPanel';
 
 interface PreProductionRowProps {
   chapter: ChapterDto;
@@ -155,6 +169,7 @@ const PreProductionRow: React.FC<PreProductionRowProps> = ({ chapter, onNavigate
 
 export const SeriesOverviewView: React.FC = () => {
   const { t, lang } = useTranslation('production');
+  const { t: tStudio } = useTranslation('workspace');
   const navigate = useNavigate();
   const { workspaceId = '', seriesId = '' } = useParams<{
     workspaceId: string;
@@ -231,14 +246,14 @@ export const SeriesOverviewView: React.FC = () => {
   });
 
   // 6. Throughput (Weekly pages) - Pending Adapter
-  const { data: throughputData, isPending: isPendingThroughput } = useQuery({
+  const { data: throughputData } = useQuery({
     queryKey: ['series', seriesId, 'throughput'],
     queryFn: () => seriesOverviewPendingAdapter.getSeriesThroughput(seriesId),
     enabled: Boolean(seriesId),
   });
 
   // 7. Change Request Reasons - Pending Adapter
-  const { data: crReasons = null, isPending: isPendingCrReasons } = useQuery({
+  const { data: crReasons } = useQuery({
     queryKey: ['series', seriesId, 'changeRequestReasons'],
     queryFn: () => seriesOverviewPendingAdapter.getChangeRequestReasons(seriesId),
     enabled: Boolean(seriesId),
@@ -375,6 +390,92 @@ export const SeriesOverviewView: React.FC = () => {
     );
   }, [targetChapter, taskGrid, pipelineStages]);
 
+  const combineReadiness = useCallback(
+    (results: UseQueryResult<ChapterReadinessDto>[]) => {
+      const readinessMap = new Map<string, ChapterReadinessDto | null>();
+      const readinessErrorMap = new Map<string, boolean>();
+      preProductionChapters.forEach((c, i) => {
+        const q = results[i];
+        if (q?.data) readinessMap.set(c.chapter.id, q.data);
+        if (q?.isError) readinessErrorMap.set(c.chapter.id, true);
+      });
+      return { readinessMap, readinessErrorMap };
+    },
+    [preProductionChapters],
+  );
+
+  const readinessMaps = useQueries({
+    queries: preProductionChapters.map((c) => ({
+      queryKey: ['chapter', c.chapter.id, 'readiness'],
+      queryFn: () => chapterService.getChapterReadiness(c.chapter.id),
+    })),
+    combine: combineReadiness,
+  });
+
+  const seriesTodos = useMemo(() => {
+    if (!series || isPendingChapters || isErrorChapters) return [];
+    return buildSeriesTodos({
+      workspaceId,
+      series,
+      chapters: overviewChapters,
+      readinessMap: readinessMaps.readinessMap,
+      readinessErrorMap: readinessMaps.readinessErrorMap,
+      progress: isErrorProgress ? null : progress,
+      disputedCrCount,
+      tStudio,
+      t,
+    });
+  }, [
+    series,
+    isPendingChapters,
+    isErrorChapters,
+    workspaceId,
+    overviewChapters,
+    readinessMaps,
+    isErrorProgress,
+    progress,
+    disputedCrCount,
+    tStudio,
+    t,
+  ]);
+
+  const todoErrors: SeriesTodoSourceError[] = [];
+  if (isErrorChapters) {
+    todoErrors.push({
+      key: 'chapters',
+      message: t('producerOverview.errors.loadChaptersFailed'),
+      onRetry: () => void refetchChapters(),
+    });
+  }
+  if (isErrorReviewStats) {
+    todoErrors.push({
+      key: 'reviewStats',
+      message: t('producerOverview.errors.loadReviewStatsFailed'),
+      onRetry: () => void refetchReviewStats(),
+    });
+  }
+  if (isErrorProgress) {
+    todoErrors.push({
+      key: 'progress',
+      message: t('producerOverview.errors.loadProgressFailed'),
+      onRetry: () => void refetchProgress(),
+    });
+  }
+  const isTodoLoading =
+    (isPendingChapters && !isErrorChapters) ||
+    (isPendingReviewStats && !isErrorReviewStats) ||
+    (isPendingProgress && !isErrorProgress);
+
+  const openStageGrid = (chapterId: string, stageId: string) => {
+    navigate(
+      buildChapterProductionUrl(workspaceId, seriesId, { chapterId, tab: 'grid', stage: stageId }),
+    );
+  };
+
+  const showReadsPanel = !isPendingChapters && !isErrorChapters && publishedChapters.length > 0;
+  const secondaryPanelCount =
+    (throughputData ? 1 : 0) + (showReadsPanel ? 1 : 0) + (crReasons ? 1 : 0);
+
   // Suggested chapter number for CreateChapterModal
   const suggestedChapterNumber = useMemo(() => {
     if (chapters.length === 0) return 1;
@@ -462,7 +563,16 @@ export const SeriesOverviewView: React.FC = () => {
       {/* Header */}
       <PageHeader
         title={series?.title}
-        description={subtitle}
+        description={
+          <span className='inline-flex flex-wrap items-center gap-x-2 gap-y-1'>
+            <span>{subtitle}</span>
+            <ProducerTranslationQuota
+              workspaceId={workspaceId}
+              variant='chip'
+              href={buildSeriesPath(workspaceId, seriesId, 'settings')}
+            />
+          </span>
+        }
         actions={
           <div className='flex items-center gap-2'>
             <Link
@@ -486,7 +596,7 @@ export const SeriesOverviewView: React.FC = () => {
         }
       />
 
-      <ProducerTranslationQuota workspaceId={workspaceId} />
+      <SeriesTodoPanel items={seriesTodos} isLoading={isTodoLoading} errors={todoErrors} />
 
       {/* KPI Row */}
       <KpiRow>
@@ -496,16 +606,7 @@ export const SeriesOverviewView: React.FC = () => {
           label={t('producerOverview.kpi.inProgress', 'Chương đang làm')}
           value={
             isErrorChapters ? (
-              <span className='text-xs font-normal text-rose-600 flex items-center gap-1'>
-                <AlertCircle className='size-3.5' />
-                <button
-                  type='button'
-                  onClick={() => void refetchChapters()}
-                  className='underline hover:text-rose-800 cursor-pointer'
-                >
-                  {t('producerOverview.errors.retry', 'Thử lại')}
-                </button>
-              </span>
+              <InlineRetry onRetry={() => void refetchChapters()} />
             ) : isPendingChapters ? (
               '…'
             ) : (
@@ -541,42 +642,15 @@ export const SeriesOverviewView: React.FC = () => {
           }
           value={
             isErrorChapters ? (
-              <span className='text-xs font-normal text-rose-600 flex items-center gap-1'>
-                <AlertCircle className='size-3.5' />
-                <button
-                  type='button'
-                  onClick={() => void refetchChapters()}
-                  className='underline hover:text-rose-800 cursor-pointer'
-                >
-                  {t('producerOverview.errors.retry', 'Thử lại')}
-                </button>
-              </span>
+              <InlineRetry onRetry={() => void refetchChapters()} />
             ) : isErrorReviewStats ? (
-              <span className='text-xs font-normal text-rose-600 flex items-center gap-1'>
-                <AlertCircle className='size-3.5' />
-                <button
-                  type='button'
-                  onClick={() => void refetchReviewStats()}
-                  className='underline hover:text-rose-800 cursor-pointer'
-                >
-                  {t('producerOverview.errors.retry', 'Thử lại')}
-                </button>
-              </span>
+              <InlineRetry onRetry={() => void refetchReviewStats()} />
             ) : isPendingChapters || isPendingReviewStats ? (
               '…'
             ) : !targetChapter ? (
               '—'
             ) : isErrorTaskGrid ? (
-              <span className='text-xs font-normal text-rose-600 flex items-center gap-1'>
-                <AlertCircle className='size-3.5' />
-                <button
-                  type='button'
-                  onClick={() => void refetchTaskGrid()}
-                  className='underline hover:text-rose-800 cursor-pointer'
-                >
-                  {t('producerOverview.errors.retry', 'Thử lại')}
-                </button>
-              </span>
+              <InlineRetry onRetry={() => void refetchTaskGrid()} />
             ) : isPendingTaskGrid ? (
               '…'
             ) : pagesDoneKpi.donePages != null ? (
@@ -612,27 +686,9 @@ export const SeriesOverviewView: React.FC = () => {
           label={t('producerOverview.kpi.openCr', 'Yêu cầu sửa đang mở')}
           value={
             isErrorChapters ? (
-              <span className='text-xs font-normal text-rose-600 flex items-center gap-1'>
-                <AlertCircle className='size-3.5' />
-                <button
-                  type='button'
-                  onClick={() => void refetchChapters()}
-                  className='underline hover:text-rose-800 cursor-pointer'
-                >
-                  {t('producerOverview.errors.retry', 'Thử lại')}
-                </button>
-              </span>
+              <InlineRetry onRetry={() => void refetchChapters()} />
             ) : isErrorReviewStats ? (
-              <span className='text-xs font-normal text-rose-600 flex items-center gap-1'>
-                <AlertCircle className='size-3.5' />
-                <button
-                  type='button'
-                  onClick={() => void refetchReviewStats()}
-                  className='underline hover:text-rose-800 cursor-pointer'
-                >
-                  {t('producerOverview.errors.retry', 'Thử lại')}
-                </button>
-              </span>
+              <InlineRetry onRetry={() => void refetchReviewStats()} />
             ) : isPendingChapters || isPendingReviewStats ? (
               '…'
             ) : openCrKpi.openCount != null ? (
@@ -669,30 +725,12 @@ export const SeriesOverviewView: React.FC = () => {
           }
           value={
             isErrorChapters ? (
-              <span className='text-xs font-normal text-rose-600 flex items-center gap-1'>
-                <AlertCircle className='size-3.5' />
-                <button
-                  type='button'
-                  onClick={() => void refetchChapters()}
-                  className='underline hover:text-rose-800 cursor-pointer'
-                >
-                  {t('producerOverview.errors.retry', 'Thử lại')}
-                </button>
-              </span>
+              <InlineRetry onRetry={() => void refetchChapters()} />
             ) : isErrorReaderStats ? (
-              <span
+              <InlineRetry
                 data-testid='kpi-reads-error'
-                className='text-xs font-normal text-rose-600 flex items-center gap-1'
-              >
-                <AlertCircle className='size-3.5' />
-                <button
-                  type='button'
-                  onClick={() => void refetchReaderStats()}
-                  className='underline hover:text-rose-800 cursor-pointer'
-                >
-                  {t('producerOverview.errors.retry', 'Thử lại')}
-                </button>
-              </span>
+                onRetry={() => void refetchReaderStats()}
+              />
             ) : isPendingChapters || isPendingReaderStats ? (
               '…'
             ) : readerKpi.views != null ? (
@@ -720,24 +758,18 @@ export const SeriesOverviewView: React.FC = () => {
         />
       </KpiRow>
 
-      {/* 2x2 Grid */}
-      <div className='grid grid-cols-2 max-lg:grid-cols-1 gap-3.5 mb-3.5'>
+      <div
+        className={`grid grid-cols-1 gap-3.5 mb-3.5 ${secondaryPanelCount > 0 ? 'lg:grid-cols-2' : ''}`}
+      >
         {/* Panel 1: Tiến độ công đoạn HOẶC Sẵn sàng sản xuất */}
         <div data-testid='panel-stage-or-readiness'>
           {isErrorChapters ? (
             <Panel title={t('producerOverview.panels.preProductionReady', 'Sẵn sàng sản xuất')}>
-              <div className='p-4 text-xs text-rose-600 flex items-center justify-between'>
-                <span>
-                  {t('producerOverview.errors.loadProgressFailed', 'Không thể tải tiến độ')}
-                </span>
-                <button
-                  type='button'
-                  onClick={() => void refetchChapters()}
-                  className='underline cursor-pointer'
-                >
-                  {t('producerOverview.errors.retry', 'Thử lại')}
-                </button>
-              </div>
+              <InlineRetry
+                className='p-4'
+                message={t('producerOverview.errors.loadProgressFailed')}
+                onRetry={() => void refetchChapters()}
+              />
             </Panel>
           ) : isPendingChapters ? (
             <Panel title={t('producerOverview.panels.preProductionReady', 'Sẵn sàng sản xuất')}>
@@ -745,18 +777,11 @@ export const SeriesOverviewView: React.FC = () => {
             </Panel>
           ) : isErrorReviewStats ? (
             <Panel title={t('producerOverview.panels.preProductionReady', 'Sẵn sàng sản xuất')}>
-              <div className='p-4 text-xs text-rose-600 flex items-center justify-between'>
-                <span>
-                  {t('producerOverview.errors.loadProgressFailed', 'Không thể tải tiến độ')}
-                </span>
-                <button
-                  type='button'
-                  onClick={() => void refetchReviewStats()}
-                  className='underline cursor-pointer'
-                >
-                  {t('producerOverview.errors.retry', 'Thử lại')}
-                </button>
-              </div>
+              <InlineRetry
+                className='p-4'
+                message={t('producerOverview.errors.loadProgressFailed')}
+                onRetry={() => void refetchReviewStats()}
+              />
             </Panel>
           ) : isPendingReviewStats ? (
             <Panel title={t('producerOverview.panels.preProductionReady', 'Sẵn sàng sản xuất')}>
@@ -783,52 +808,43 @@ export const SeriesOverviewView: React.FC = () => {
               }
             >
               {isErrorTaskGrid ? (
-                <div className='p-3 text-xs text-rose-600 flex items-center justify-between'>
-                  <span>
-                    {t('producerOverview.errors.loadProgressFailed', 'Không thể tải tiến độ')}
-                  </span>
-                  <button
-                    type='button'
-                    onClick={() => void refetchTaskGrid()}
-                    className='underline cursor-pointer'
-                  >
-                    {t('producerOverview.errors.retry', 'Thử lại')}
-                  </button>
-                </div>
+                <InlineRetry
+                  className='p-3'
+                  message={t('producerOverview.errors.loadProgressFailed')}
+                  onRetry={() => void refetchTaskGrid()}
+                />
               ) : isPendingTaskGrid ? (
                 <div className='py-6 text-center text-stone-400'>…</div>
               ) : isErrorPipelineStages && (!taskGrid?.stages || taskGrid.stages.length === 0) ? (
-                <div className='p-3 text-xs text-rose-600 flex items-center justify-between'>
-                  <span>
-                    {t('producerOverview.panels.pipelineStagesError', 'Lỗi tải công đoạn')}
-                  </span>
-                  <button
-                    type='button'
-                    onClick={() => void refetchPipelineStages()}
-                    className='underline cursor-pointer'
-                  >
-                    {t('producerOverview.errors.retry', 'Thử lại')}
-                  </button>
-                </div>
+                <InlineRetry
+                  className='p-3'
+                  message={t('producerOverview.panels.pipelineStagesError')}
+                  onRetry={() => void refetchPipelineStages()}
+                />
               ) : isPendingPipelineStages ? (
                 <div className='py-6 text-center text-stone-400'>…</div>
               ) : pipelineSummary && pipelineSummary.allStages.length > 0 ? (
-                <div className='space-y-2 py-1'>
-                  {pipelineSummary.allStages.map((stg) => (
-                    <StageStackBar
-                      key={stg.id}
-                      label={stg.name}
-                      tooltipTitle={stg.name}
-                      stages={{
-                        done: stg.done,
-                        review: stg.review,
-                        doing: stg.doing,
-                        fix: stg.fix,
-                        todo: stg.todo,
-                      }}
-                    />
-                  ))}
-                </div>
+                <>
+                  <div className='space-y-2 py-1'>
+                    {pipelineSummary.allStages.map((stg) => (
+                      <StageStackBar
+                        key={stg.id}
+                        data-testid={`stage-bar-${stg.id}`}
+                        label={stg.name}
+                        tooltipTitle={stg.name}
+                        stages={{
+                          done: stg.done,
+                          review: stg.review,
+                          doing: stg.doing,
+                          fix: stg.fix,
+                          todo: stg.todo,
+                        }}
+                        onSegmentClick={() => openStageGrid(targetChapter.chapter.id, stg.id)}
+                      />
+                    ))}
+                  </div>
+                  <StageLegend />
+                </>
               ) : (
                 <div className='text-xs text-stone-400 py-6 text-center'>
                   {t('producerOverview.panels.noTasks', 'Chưa có việc')}
@@ -859,152 +875,99 @@ export const SeriesOverviewView: React.FC = () => {
           )}
         </div>
 
-        {/* Panel 2: Trang hoàn thành theo tuần */}
-        <Panel
-          data-testid='panel-weekly-throughput'
-          title={t('producerOverview.panels.weeklyPages', 'Trang hoàn thành theo tuần')}
-          note={
-            throughputData?.goal && throughputData.goal > 0
-              ? t(
-                  'producerOverview.panels.weeklyPagesGoal',
-                  { goal: throughputData.goal },
-                  `mục tiêu ${throughputData.goal}`,
-                )
-              : undefined
-          }
-        >
-          {isPendingThroughput ? (
-            <div className='h-[150px] flex items-center justify-center text-stone-400'>…</div>
-          ) : throughputData === null ? (
-            <div className='h-[150px] flex items-center justify-center text-stone-400 text-xs text-center px-4'>
-              {t('producerOverview.panels.noData', 'Chưa có số liệu')}
-            </div>
-          ) : throughputData.points.length === 0 ? (
-            <div className='h-[150px] flex items-center justify-center text-stone-400 text-xs text-center px-4'>
-              {t(
-                'producerOverview.panels.weeklyPagesEmpty',
-                'Chưa có số liệu hoàn thành theo tuần.',
-              )}
-            </div>
-          ) : (
-            <BarChart
-              data={throughputData.points.map((p, idx): BarChartDatum => ({
-                label: p.week,
-                value: p.count,
-                tone: idx === throughputData.points.length - 1 ? 'brand' : 'doing',
-                tooltip: t(
-                  'producerOverview.tooltips.weeklyPages',
-                  { count: p.count },
-                  `${p.count} trang`,
-                ),
-              }))}
-              goal={throughputData.goal ?? undefined}
-              height={150}
-            />
-          )}
-        </Panel>
+        {throughputData && (
+          <Panel
+            data-testid='panel-weekly-throughput'
+            title={t('producerOverview.panels.weeklyPages')}
+            note={
+              throughputData.goal && throughputData.goal > 0
+                ? t('producerOverview.panels.weeklyPagesGoal', { goal: throughputData.goal })
+                : undefined
+            }
+          >
+            {throughputData.points.length === 0 ? (
+              <div className='h-[150px] flex items-center justify-center text-stone-500 text-xs text-center px-4'>
+                {t('producerOverview.panels.weeklyPagesEmpty')}
+              </div>
+            ) : (
+              <BarChart
+                data={throughputData.points.map((p, idx): BarChartDatum => ({
+                  label: p.week,
+                  value: p.count,
+                  tone: idx === throughputData.points.length - 1 ? 'brand' : 'doing',
+                  tooltip: t('producerOverview.tooltips.weeklyPages', { count: p.count }),
+                }))}
+                goal={throughputData.goal ?? undefined}
+                height={150}
+              />
+            )}
+          </Panel>
+        )}
 
-        {/* Panel 3: Lượt đọc theo chương */}
-        <Panel
-          data-testid='panel-chapter-reads'
-          title={t('producerOverview.panels.chapterReads', 'Lượt đọc theo chương')}
-          note={
-            recentPublishedChartData.length > 0
-              ? t(
-                  'producerOverview.panels.chapterReadsNote',
-                  { count: recentPublishedChartData.length },
-                  `${recentPublishedChartData.length} chương gần nhất`,
-                )
-              : undefined
-          }
-        >
-          {isErrorChapters ? (
-            <div className='h-[150px] flex flex-col items-center justify-center gap-2 text-xs text-rose-600'>
-              <span>
-                {t('producerOverview.errors.loadSeriesFailed', 'Không thể tải thông tin series')}
-              </span>
-              <button
-                type='button'
-                onClick={() => void refetchChapters()}
-                className='underline cursor-pointer'
-              >
-                {t('producerOverview.errors.retry', 'Thử lại')}
-              </button>
-            </div>
-          ) : isPendingChapters ? (
-            <div className='h-[150px] flex items-center justify-center text-stone-400'>…</div>
-          ) : isErrorReaderStats ? (
-            <div
-              data-testid='reads-chart-error'
-              className='h-[150px] flex flex-col items-center justify-center gap-2 text-xs text-rose-600'
-            >
-              <span>
-                {t(
-                  'producerOverview.errors.loadReaderStatsFailed',
-                  'Không thể tải số liệu độc giả',
-                )}
-              </span>
-              <button
-                type='button'
-                onClick={() => void refetchReaderStats()}
-                className='underline cursor-pointer'
-              >
-                {t('producerOverview.errors.retry', 'Thử lại')}
-              </button>
-            </div>
-          ) : isPendingReaderStats ? (
-            <div className='h-[150px] flex items-center justify-center text-stone-400'>…</div>
-          ) : publishedChapters.length === 0 ? (
-            <div className='h-[150px] flex items-center justify-center text-stone-400 text-xs text-center px-4'>
-              {t('producerOverview.panels.chapterReadsEmpty', 'Chưa phát hành chương nào.')}
-            </div>
-          ) : recentPublishedChartData.length === 0 ? (
-            <div className='h-[150px] flex items-center justify-center text-stone-400 text-xs text-center px-4'>
-              {t('producerOverview.panels.chapterReadsNoData', 'Chưa có số liệu lượt đọc')}
-            </div>
-          ) : (
-            <BarChart
-              data={recentPublishedChartData.map((c): BarChartDatum => ({
-                label: c.label,
-                value: c.views,
-                tone: 'brand',
-                tooltip: t(
-                  'producerOverview.tooltips.chapterReads',
-                  { count: numberFmt.format(c.views) },
-                  `${numberFmt.format(c.views)} lượt đọc`,
-                ),
-              }))}
-              height={150}
-            />
-          )}
-        </Panel>
+        {showReadsPanel && (
+          <Panel
+            data-testid='panel-chapter-reads'
+            title={t('producerOverview.panels.chapterReads')}
+            note={
+              recentPublishedChartData.length > 0
+                ? t('producerOverview.panels.chapterReadsNote', {
+                    count: recentPublishedChartData.length,
+                  })
+                : undefined
+            }
+          >
+            {isErrorReaderStats ? (
+              <div className='h-[150px] flex items-center justify-center'>
+                <InlineRetry
+                  data-testid='reads-chart-error'
+                  message={t('producerOverview.errors.loadReaderStatsFailed')}
+                  onRetry={() => void refetchReaderStats()}
+                />
+              </div>
+            ) : isPendingReaderStats ? (
+              <Skeleton className='h-[150px] w-full' />
+            ) : recentPublishedChartData.length === 0 ? (
+              <div className='h-[150px] flex items-center justify-center text-stone-500 text-xs text-center px-4'>
+                {t('producerOverview.panels.chapterReadsNoData')}
+              </div>
+            ) : (
+              <BarChart
+                data={recentPublishedChartData.map((c): BarChartDatum => ({
+                  label: c.label,
+                  value: c.views,
+                  tone: 'brand',
+                  tooltip: t('producerOverview.tooltips.chapterReads', {
+                    count: numberFmt.format(c.views),
+                  }),
+                }))}
+                height={150}
+              />
+            )}
+          </Panel>
+        )}
 
-        {/* Panel 4: Lý do yêu cầu sửa */}
-        <Panel
-          data-testid='panel-cr-reasons'
-          title={t('producerOverview.panels.crReasons', 'Lý do yêu cầu sửa')}
-          note={t('producerOverview.panels.crReasonsNote', 'tháng này')}
-        >
-          {isPendingCrReasons ? (
-            <div className='h-[150px] flex items-center justify-center text-stone-400'>…</div>
-          ) : crReasons === null ? (
-            <div className='h-[150px] flex items-center justify-center text-stone-400 text-xs text-center px-4'>
-              {t('producerOverview.panels.noData', 'Chưa có số liệu')}
-            </div>
-          ) : crReasons.length === 0 ? (
-            <div className='h-[150px] flex items-center justify-center text-stone-400 text-xs text-center px-4'>
-              {t('producerOverview.panels.crReasonsEmpty', 'Chưa có yêu cầu sửa.')}
-            </div>
-          ) : (
-            <HBarList
-              items={crReasons.map((r) => ({
-                label: r.reason,
-                value: r.count,
-                tooltip: `${r.reason}\n${t('producerOverview.tooltips.requests', { count: r.count }, `${r.count} yêu cầu`)}`,
-              }))}
-            />
-          )}
-        </Panel>
+        {crReasons && (
+          <Panel
+            data-testid='panel-cr-reasons'
+            title={t('producerOverview.panels.crReasons')}
+            note={t('producerOverview.panels.crReasonsNote')}
+          >
+            {crReasons.length === 0 ? (
+              <div className='h-[150px] flex items-center justify-center text-stone-500 text-xs text-center px-4'>
+                {t('producerOverview.panels.crReasonsEmpty')}
+              </div>
+            ) : (
+              <HBarList
+                items={crReasons.map((r) => ({
+                  label: r.reason,
+                  value: r.count,
+                  tooltip: `${r.reason}
+${t('producerOverview.tooltips.requests', { count: r.count })}`,
+                }))}
+              />
+            )}
+          </Panel>
+        )}
       </div>
 
       {/* Panel 5: Các chương đang làm */}
@@ -1014,16 +977,11 @@ export const SeriesOverviewView: React.FC = () => {
         note={t('producerOverview.panels.inProgressChaptersNote', 'bấm để mở chương')}
       >
         {isErrorChapters ? (
-          <div className='p-4 text-xs text-rose-600 flex items-center justify-between'>
-            <span>{t('producerOverview.errors.loadProgressFailed', 'Không thể tải tiến độ')}</span>
-            <button
-              type='button'
-              onClick={() => void refetchChapters()}
-              className='underline cursor-pointer'
-            >
-              {t('producerOverview.errors.retry', 'Thử lại')}
-            </button>
-          </div>
+          <InlineRetry
+            className='p-4'
+            message={t('producerOverview.errors.loadProgressFailed')}
+            onRetry={() => void refetchChapters()}
+          />
         ) : isPendingChapters ? (
           <div className='py-6 text-center text-stone-400'>…</div>
         ) : inProgressChapters.length === 0 ? (
@@ -1121,6 +1079,7 @@ export const SeriesOverviewView: React.FC = () => {
                   }
 
                   const dueDateStr = c.targetReleaseDate ? formatDate(c.targetReleaseDate) : '—';
+                  const isOverdue = isDueDatePassed(c.targetReleaseDate, renderTime);
 
                   const handleRowClick = () => {
                     handleOpenChapter(c.chapter.id);
@@ -1194,7 +1153,12 @@ export const SeriesOverviewView: React.FC = () => {
                         </div>
                       </td>
                       <td className='py-2.5 px-3 text-stone-500 dark:text-stone-400'>{waitText}</td>
-                      <td className='py-2.5 pl-3 text-right text-stone-600 dark:text-stone-300 font-medium tabular-nums'>
+                      <td
+                        className={`py-2.5 pl-3 text-right font-medium tabular-nums ${
+                          isOverdue ? toneTokens.bad.text : 'text-stone-600 dark:text-stone-300'
+                        }`}
+                        title={isOverdue ? t('producerOverview.table.overdueDue') : undefined}
+                      >
                         {dueDateStr}
                       </td>
                     </tr>
