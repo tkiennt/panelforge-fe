@@ -1,0 +1,135 @@
+import React, { useRef } from 'react';
+import { useTranslation } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
+import { PhasePill } from '@/shared/ui/dashboard/PhasePill';
+import { PhaseBar } from '@/shared/ui/dashboard/PhaseBar';
+import { formatDate } from '@/shared/ui/dashboard/format';
+import { toneTokens } from '@/shared/ui/dashboard/statusTokens';
+import { isDueDatePassed } from '../../lib/seriesOverview';
+import type { ProducerChapterInfo } from '../../lib/chapterProduction';
+
+export interface ChapterPickerProps {
+  inProgress: ProducerChapterInfo[];
+  published: ProducerChapterInfo[];
+  selectedId?: string;
+  now: number;
+  onSelectInProgress: (chapterId: string) => void;
+  onSelectPublished: (chapterId: string) => void;
+}
+
+export const ChapterPicker: React.FC<ChapterPickerProps> = ({
+  inProgress,
+  published,
+  selectedId,
+  now,
+  onSelectInProgress,
+  onSelectPublished,
+}) => {
+  const { t } = useTranslation('production');
+  const pillRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const selectedIndex = inProgress.findIndex((c) => c.chapter.id === selectedId);
+  const publishedSelected = published.some((c) => c.chapter.id === selectedId);
+  const untitled = t('production.chapterProduction.untitled');
+
+  const moveFocus = (from: number, delta: number) => {
+    const next = (from + delta + inProgress.length) % inProgress.length;
+    pillRefs.current[next]?.focus();
+    onSelectInProgress(inProgress[next].chapter.id);
+  };
+
+  return (
+    <div className='flex flex-wrap items-center gap-2'>
+      {inProgress.length > 0 && (
+        <div
+          role='radiogroup'
+          aria-label={t('production.chapterProduction.chooseChapterAria')}
+          className='flex flex-wrap items-center gap-2'
+        >
+          {inProgress.map((item, index) => {
+            const isSelected = item.chapter.id === selectedId;
+            const isTabStop = isSelected || (selectedIndex === -1 && index === 0);
+            const overdue = isDueDatePassed(item.targetReleaseDate, now);
+            return (
+              <button
+                key={item.chapter.id}
+                ref={(el) => {
+                  pillRefs.current[index] = el;
+                }}
+                type='button'
+                role='radio'
+                aria-checked={isSelected}
+                tabIndex={isTabStop ? 0 : -1}
+                onClick={() => onSelectInProgress(item.chapter.id)}
+                onKeyDown={(e) => {
+                  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    moveFocus(index, 1);
+                  } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    moveFocus(index, -1);
+                  }
+                }}
+                className={cn(
+                  'focus-ring flex items-center gap-2 rounded-full border py-1 pl-3 pr-1.5 text-left transition-colors cursor-pointer',
+                  isSelected
+                    ? 'border-[var(--studio-accent)] bg-orange-50 ring-1 ring-[var(--studio-accent)] dark:bg-orange-950/30'
+                    : 'border-stone-200 bg-white hover:border-stone-400 dark:border-stone-800 dark:bg-stone-900 dark:hover:border-stone-600',
+                )}
+              >
+                <span className='max-w-[180px] truncate text-xs font-semibold text-stone-900 dark:text-stone-100'>
+                  Ch.{item.chapter.chapterNumber} · {item.chapter.title || untitled}
+                </span>
+                <PhaseBar phases={item.prog} className='w-12 shrink-0' />
+                {item.targetReleaseDate && (
+                  <span
+                    className={cn(
+                      'text-xs tabular-nums shrink-0',
+                      overdue ? toneTokens.bad.text : 'text-stone-500 dark:text-stone-400',
+                    )}
+                  >
+                    {t('production.chapterProduction.dueDateShort')}{' '}
+                    {formatDate(item.targetReleaseDate)}
+                  </span>
+                )}
+                <PhasePill phase={item.phase} variant='short' />
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {published.length > 0 && (
+        <label
+          className={cn(
+            'flex items-center gap-2 rounded-full border py-1 pl-3 pr-1 text-xs',
+            publishedSelected
+              ? 'border-[var(--studio-accent)] bg-orange-50 ring-1 ring-[var(--studio-accent)] dark:bg-orange-950/30'
+              : 'border-stone-200 bg-white dark:border-stone-800 dark:bg-stone-900',
+          )}
+        >
+          <span className='font-semibold text-stone-700 dark:text-stone-200'>
+            {t('production.chapterProduction.publishedCardTitle')}
+          </span>
+          <span className='rounded-full bg-stone-100 px-1.5 text-stone-600 tabular-nums dark:bg-stone-800 dark:text-stone-300'>
+            {published.length}
+          </span>
+          <select
+            aria-label={t('production.chapterProduction.selectPublishedAria')}
+            value={publishedSelected ? selectedId : ''}
+            onChange={(e) => onSelectPublished(e.target.value)}
+            className='max-w-[200px] cursor-pointer rounded-full border border-stone-200 bg-white px-2 py-1 text-xs text-stone-900 focus:outline-none focus:ring-1 focus:ring-[var(--studio-accent)] dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100'
+          >
+            <option value='' disabled>
+              {t('production.chapterProduction.selectPublishedPlaceholder')}
+            </option>
+            {published.map((pub) => (
+              <option key={pub.chapter.id} value={pub.chapter.id}>
+                Ch.{pub.chapter.chapterNumber} · {pub.chapter.title || untitled}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+    </div>
+  );
+};

@@ -36,7 +36,8 @@
       "unlimited": "Không giới hạn",
       "balance": "Còn {remaining} / {limit}",
       "usage": "Đã dùng {used} · Đang giữ {held}",
-      "resets": "Đặt lại ngày {date}"
+      "resets": "Đặt lại ngày {date}",
+      "chipLabel": "Quota dịch"
     },
     "progress": "Đã duyệt {approved}/{pages} trang · {percent}%",
     "pageStates": {
@@ -3123,7 +3124,8 @@
     "signOffBtn": "Chốt chương",
     "waitingReviewComplete": "Chờ duyệt xong",
     "parallelArrowTitle": "Chữ làm song song với tranh",
-    "parallelSub": "Song song · sau duyệt bố cục"
+    "parallelSub": "Song song · sau duyệt bố cục",
+    "noStages": "Series chưa có công đoạn sản xuất."
   },
   "seriesBible": {
     "title": "Series Bible",
@@ -3269,7 +3271,9 @@
     "selectPublishedPlaceholder": "Chọn chương…",
     "releaseDateLabel": "Phát hành",
     "historyBtn": "Lịch sử",
-    "tabsAria": "Chọn tab sản xuất"
+    "tabsAria": "Chọn tab sản xuất",
+    "stagesFallback": "Phác thảo → Đi nét → Tô màu → Chữ",
+    "loadChaptersFailed": "Không tải được danh sách chương"
   },
   "createChapterModal": {
     "title": "Tạo chương mới",
@@ -3574,7 +3578,8 @@
       "noInProgressChapters": "Không có chương đang làm.",
       "publishedChaptersHeader": "Chương đã phát hành",
       "publishedChaptersCount": "{count} chương đã phát hành",
-      "noPublishedChapters": "Chưa có chương đã phát hành."
+      "noPublishedChapters": "Chưa có chương đã phát hành.",
+      "openStageGrid": "Mở lưới công đoạn {stage}"
     },
     "table": {
       "colChapter": "Chương",
@@ -3593,7 +3598,8 @@
       "waitPostApproved": "Đã chốt · chờ bàn giao",
       "waitPostPending": "Chờ bạn chốt",
       "phaseUncertain": "Chưa rõ",
-      "overdueCount": "{count} việc trễ"
+      "overdueCount": "{count} việc trễ",
+      "overdueDue": "Quá hạn"
     },
     "tooltips": {
       "weeklyPages": "{count} trang",
@@ -3605,7 +3611,23 @@
       "loadProgressFailed": "Không thể tải tiến độ",
       "loadReviewStatsFailed": "Không thể tải thống kê duyệt",
       "loadReaderStatsFailed": "Không thể tải số liệu độc giả",
-      "retry": "Thử lại"
+      "retry": "Thử lại",
+      "loadChaptersFailed": "Không tải được danh sách chương"
+    },
+    "todos": {
+      "title": "Việc cần làm của series",
+      "note": "{count} việc",
+      "empty": "Không có việc chờ bạn",
+      "showAll": "Xem tất cả ({count})",
+      "showLess": "Thu gọn",
+      "overdueCrTitle": "{count} yêu cầu sửa quá hạn",
+      "overdueTaskTitle": "{count} việc trễ hạn",
+      "openGridBtn": "Mở lưới công đoạn",
+      "disputedTitle": "{count} yêu cầu sửa đang tranh luận",
+      "disputedDesc": "Cần bạn phân xử",
+      "openWorkBoardBtn": "Mở việc đang làm",
+      "noDueDateTitle": "{count} chương chưa có hạn",
+      "openScheduleBtn": "Mở lịch hạn"
     }
   },
   "stageStepper": {

@@ -346,7 +346,7 @@ export function buildPipelineSummary(
   // Build stage summaries
   let firstIncompleteFound = false;
   const allStages: PipelineStageSummary[] = sortedStages.map((stage) => {
-    const stageTasks = tasksByStage.get(stage.id) || [];
+    const stageTasks = (tasksByStage.get(stage.id) || []).filter((t) => t.status !== 'Cancelled');
     let done = 0;
     let review = 0;
     let doing = 0;

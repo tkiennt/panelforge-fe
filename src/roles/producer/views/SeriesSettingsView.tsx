@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { useParams } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { useLocation, useParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Loader2, Sliders, Share2, Layers, AlertCircle, ArrowRight, RotateCw } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
@@ -17,6 +17,10 @@ import { SeriesPipelineModal } from '../modals/SeriesPipelineModal';
 import { SeriesPresetsModal } from '../modals/SeriesPresetsModal';
 import { PreviewLinksModal } from '../modals/PreviewLinksModal';
 import { SeriesTranslationSettingsPanel } from '../components/SeriesTranslationSettingsPanel';
+import {
+  ProducerTranslationQuota,
+  TRANSLATION_QUOTA_ANCHOR,
+} from '../components/ProducerTranslationQuota';
 
 export interface SeriesSettingsViewProps {
   onShowToast?: (title: string, desc: string) => void;
@@ -168,6 +172,12 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
     sortedChapters.find((c) => c.id === selectedPreviewChapterId) || sortedChapters[0];
 
   const isLoading = isSeriesLoading || isPipelineLoading;
+
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (isLoading || hash !== `#${TRANSLATION_QUOTA_ANCHOR}`) return;
+    document.getElementById(TRANSLATION_QUOTA_ANCHOR)?.scrollIntoView({ block: 'start' });
+  }, [hash, isLoading]);
 
   return (
     <div
@@ -415,6 +425,10 @@ export const SeriesSettingsView: React.FC<SeriesSettingsViewProps> = () => {
                 )}
               </p>
             </Panel>
+
+            <div id={TRANSLATION_QUOTA_ANCHOR} className='scroll-mt-4'>
+              <ProducerTranslationQuota workspaceId={workspaceId} />
+            </div>
           </div>
         )}
       </div>
