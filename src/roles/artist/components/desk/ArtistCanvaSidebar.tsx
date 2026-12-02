@@ -868,7 +868,7 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
 
               {/* Filter Chips */}
               <div className='flex items-center gap-1 overflow-x-auto text-xs scrollbar-none'>
-                {(['all', 'pencil', 'ink', 'lettering', 'completed'] as const).map((stage) => {
+                {(['all', 'pencil', 'ink', 'completed'] as const).map((stage) => {
                   const labels: Record<string, string> = {
                     all: t('canvaSidebar.stageAll'),
                     pencil: t('canvaSidebar.stagePencil'),

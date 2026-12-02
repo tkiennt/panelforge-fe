@@ -391,7 +391,7 @@ describe('ArtistDeskView - Real API Series Bible & Continuous Script Integration
 });
 
 describe('ArtistDeskView - Header Colors, Stage Progression & Series/Chapter Paths', () => {
-  it('keeps the artwork steps in Artist and opens the dedicated desk for Letter', async () => {
+  it('keeps the artwork steps in Artist and has no Letter step', async () => {
     vi.spyOn(seriesService, 'getSeriesById').mockResolvedValue({
       id: 'ser-1',
       workspaceId: 'ws-1',
@@ -597,22 +597,17 @@ describe('ArtistDeskView - Header Colors, Stage Progression & Series/Chapter Pat
     expect(chapterSelect).toHaveTextContent('Chương 1: Khởi Hành');
     expect(chapterSelect).toHaveTextContent('Chương 2: Cơn Bão Đêm');
 
-    // Stage stepper displays strictly 3 stages: Pencil -> Ink -> Letter
+    // Stage stepper chỉ còn Pencil -> Ink (Letter thuộc bàn chữ riêng của Letterer)
     await waitFor(() => {
       expect(screen.getByTestId('focus-stage-step-0')).toHaveTextContent('Pencil');
     });
     expect(screen.getByTestId('focus-stage-step-1')).toHaveTextContent('Ink');
-    expect(screen.getByTestId('focus-stage-step-2')).toHaveTextContent('Letter');
+    expect(screen.queryByTestId('focus-stage-step-2')).not.toBeInTheDocument();
     expect(screen.getByTestId('focus-stage-step-0')).toHaveAttribute('data-stage-state', 'current');
     expect(screen.getByTestId('focus-stage-step-1')).toHaveAttribute(
       'data-stage-state',
       'upcoming',
     );
-    expect(screen.getByTestId('focus-stage-step-2')).toHaveAttribute(
-      'data-stage-state',
-      'upcoming',
-    );
-    fireEvent.click(screen.getByTestId('focus-stage-step-2'));
     expect(screen.getByTestId('focus-stage-step-0')).toHaveAttribute('data-stage-state', 'current');
     expect(screen.queryByText(/SHA-256|CAS|DPI|Canon|Zen Mode/i)).not.toBeInTheDocument();
 
@@ -639,9 +634,15 @@ describe('ArtistDeskView - Header Colors, Stage Progression & Series/Chapter Pat
     );
     expect(screen.getByTestId('focus-stage-step-1')).toHaveAttribute('data-stage-state', 'current');
 
-    // Submit 2: Ink -> dedicated Letter desk
+    // Submit 2: Ink là bước cuối của Artist, không chuyển sang bàn chữ Letter
     fireEvent.click(screen.getByTestId('focus-submit-stage-btn'));
-    expect(await screen.findByTestId('letterer-destination')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByTestId('focus-stage-step-1')).toHaveAttribute(
+        'data-stage-state',
+        'completed',
+      ),
+    );
+    expect(screen.queryByTestId('letterer-destination')).not.toBeInTheDocument();
   });
 
   it('warns instead of advancing when the active stage has no matching assignment', async () => {

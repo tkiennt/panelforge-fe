@@ -68,7 +68,7 @@ const StudioWorkspaceIndex: React.FC<SeriesIndexRedirectProps> = ({
     activeProjectRoles,
     currentRole,
   );
-  if (effectiveRole === 'EDITOR' || effectiveRole === 'LETTERER') {
+  if (['EDITOR', 'LETTERER', 'WRITER', 'ARTIST'].includes(effectiveRole)) {
     return <Navigate to='overview' replace />;
   }
   return <StudioOverviewView />;

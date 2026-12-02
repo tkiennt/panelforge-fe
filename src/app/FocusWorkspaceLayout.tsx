@@ -630,42 +630,49 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
   const chapterQuery = chapterId ? `?chapterId=${encodeURIComponent(chapterId)}` : '';
 
   const navSections = useMemo(() => {
+    const scriptReadOnlyItem = {
+      icon: FileText,
+      label: t('navigation.menu.productionScript', 'Kịch bản'),
+      href: `/workspaces/${workspaceId}/series/${seriesId}/script`,
+      readOnly: true,
+      tooltip: t(
+        'navigation.sidebar.scriptReadOnlyTooltip',
+        'Kịch bản — chỉ đọc (chỉ xem, không chỉnh sửa)',
+      ),
+    };
+    const myWorkSection = {
+      section: '',
+      items: [
+        {
+          icon: Layers,
+          label: t('navigation.menu.myWork', 'Việc của tôi'),
+          href: `/workspaces/${workspaceId}/series/${seriesId}/my-work`,
+        },
+      ],
+    };
+    const seriesManagementSection = {
+      section: t('navigation.sections.seriesManagement', 'QUẢN LÝ SERIES'),
+      items: [
+        {
+          icon: BookMarked,
+          label: t('navigation.menu.bible', 'Series Bible'),
+          href: `/workspaces/${workspaceId}/series/${seriesId}/bible`,
+        },
+      ],
+    };
+
+    // Writer/Artist đi cùng luồng với Letterer: Việc của tôi → Sản xuất chương → Quản lý series.
     if (effectiveRole === 'WRITER') {
       return [
+        myWorkSection,
         {
-          section: t('navigation.writerSections.overview', 'TỔNG QUAN'),
-          items: [
-            {
-              icon: Layers,
-              label: t('navigation.menu.writerWorkspace', 'Không gian sáng tác'),
-              href: `/workspaces/${workspaceId}/series/${seriesId}/my-work`,
-            },
-          ],
-        },
-        {
-          section: t('navigation.writerSections.writing', 'SÁNG TÁC'),
+          section: t('navigation.sidebar.chapterProduction', 'SẢN XUẤT CHƯƠNG'),
           items: [
             {
               icon: FileText,
               label: t('navigation.menu.chapterScript', 'Kịch bản Chương'),
               href: `/workspaces/${workspaceId}/series/${seriesId}/script`,
             },
-          ],
-        },
-        {
-          section: t('navigation.writerSections.storyWorld', 'THẾ GIỚI TRUYỆN'),
-          items: [
-            {
-              icon: BookMarked,
-              label: t('navigation.menu.bible', 'Series Bible'),
-              href: `/workspaces/${workspaceId}/series/${seriesId}/bible`,
-              badge: { type: 'text', text: 'VAULT', color: 'bg-stone-100 text-stone-600' },
-            },
-          ],
-        },
-        {
-          section: t('navigation.writerSections.collaboration', 'PHỐI HỢP'),
-          items: [
             {
               icon: MessageSquare,
               label: t('navigation.menu.writerFeedback', 'Góp ý & Yêu cầu chỉnh sửa'),
@@ -673,23 +680,15 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
             },
           ],
         },
+        seriesManagementSection,
       ];
     }
 
     if (effectiveRole === 'ARTIST') {
       return [
+        myWorkSection,
         {
-          section: '',
-          items: [
-            {
-              icon: Layers,
-              label: t('navigation.menu.artistMyWork', 'Công việc của tôi'),
-              href: `/workspaces/${workspaceId}/series/${seriesId}/my-work`,
-            },
-          ],
-        },
-        {
-          section: t('navigation.sidebar.comicProduction', 'SẢN XUẤT TRUYỆN'),
+          section: t('navigation.sidebar.chapterProduction', 'SẢN XUẤT CHƯƠNG'),
           items: [
             {
               icon: LayoutTemplate,
@@ -697,28 +696,10 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
               href: `/workspaces/${workspaceId}/series/${seriesId}/artist`,
               isActive: location.pathname.includes('/artist'),
             },
-            {
-              icon: FileText,
-              label: t('navigation.menu.productionScript', 'Kịch bản'),
-              href: `/workspaces/${workspaceId}/series/${seriesId}/script`,
-              readOnly: true,
-              tooltip: t(
-                'navigation.sidebar.scriptReadOnlyTooltip',
-                'Kịch bản — chỉ đọc (chỉ xem, không chỉnh sửa)',
-              ),
-            },
+            scriptReadOnlyItem,
           ],
         },
-        {
-          section: t('navigation.sidebar.designAssets', 'THIẾT KẾ TÀI NGUYÊN'),
-          items: [
-            {
-              icon: BookMarked,
-              label: t('navigation.menu.bible', 'Series Bible'),
-              href: `/workspaces/${workspaceId}/series/${seriesId}/bible`,
-            },
-          ],
-        },
+        seriesManagementSection,
       ];
     }
 

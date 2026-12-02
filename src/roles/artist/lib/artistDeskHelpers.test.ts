@@ -23,15 +23,15 @@ describe('buildArtistFocusStages', () => {
       stage({ id: 'letter', name: 'Letter', slug: 'lettering', stageOrder: 4 }),
     ]);
 
-    expect(result.map((item) => item.key)).toEqual(['pencil', 'ink', 'lettering']);
+    expect(result.map((item) => item.key)).toEqual(['pencil', 'ink']);
   });
 
-  it('chèn Color trước Letter khi pipeline bật Color', () => {
+  it('chèn Color sau Ink khi pipeline bật Color, không có Letter', () => {
     const result = buildArtistFocusStages([
       stage({ id: 'color', name: 'Color', slug: 'color', stageOrder: 3 }),
     ]);
 
-    expect(result.map((item) => item.key)).toEqual(['pencil', 'ink', 'color', 'lettering']);
+    expect(result.map((item) => item.key)).toEqual(['pencil', 'ink', 'color']);
   });
 });
 
