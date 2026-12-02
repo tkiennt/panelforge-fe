@@ -1,3 +1,4 @@
+import { trimNotificationChapterNumber } from '@/shared/lib/workDisplay';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -378,7 +379,7 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
                             isUnread ? 'text-[#1C1917]' : 'text-[#57534E]'
                           }`}
                         >
-                          {n.title}
+                          {trimNotificationChapterNumber(n.title)}
                         </h2>
                       </div>
                       <span className='text-xs text-[#78716C] font-mono whitespace-nowrap shrink-0 flex items-center gap-1'>
@@ -388,7 +389,7 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
                     </div>
 
                     <p className='text-xs sm:text-sm text-[#57534E] leading-relaxed mb-2.5 line-clamp-2'>
-                      {n.message}
+                      {trimNotificationChapterNumber(n.message)}
                     </p>
 
                     <div className='flex items-center justify-between text-xs'>

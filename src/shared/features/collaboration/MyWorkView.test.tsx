@@ -142,7 +142,7 @@ describe('MyWorkView – Lát cắt 4 (Clean Cutover)', () => {
       </MemoryRouter>,
     );
 
-  it('Writer Overview dùng dữ liệu thật, tiếp tục chương sửa gần nhất và tổng hợp Bible collaboration', async () => {
+  it('Writer Overview dùng dữ liệu thật, tiếp tục chương đến hạn gần nhất và tổng hợp Bible collaboration', async () => {
     vi.mocked(chapterService.getChaptersBySeries).mockResolvedValue({
       items: [
         {
@@ -166,6 +166,7 @@ describe('MyWorkView – Lát cắt 4 (Clean Cutover)', () => {
           versionVector: 3,
           createdAt: '2026-11-02T08:00:00Z',
           updatedAt: '2026-11-25T09:30:00Z',
+          targetReleaseDate: '2026-12-31',
           scenesCount: 4,
           pagesCount: 13,
           outline: 'Goku cùng Bulma lên đường vào Thành phố.',
@@ -235,11 +236,11 @@ describe('MyWorkView – Lát cắt 4 (Clean Cutover)', () => {
     );
 
     expect(await screen.findByTestId('writer-workspace-overview')).toBeInTheDocument();
-    expect(screen.getByText('Chương 2: Hành trình mở ra')).toBeInTheDocument();
+    expect(screen.getAllByText('Chương 2: Hành trình mở ra').length).toBeGreaterThan(0);
     expect(screen.getByText('Goku cùng Bulma lên đường vào Thành phố.')).toBeInTheDocument();
     await waitFor(() => {
-      expect(screen.getByTestId('writer-metric-assigned')).toHaveTextContent('1');
-      expect(screen.getByTestId('writer-metric-collaborating')).toHaveTextContent('1');
+      expect(screen.getByTestId('writer-metric-writing')).toHaveTextContent('2');
+      expect(screen.getByTestId('writer-metric-collaborating')).toHaveTextContent('0');
       expect(screen.getByText('1 nhân vật cần bổ sung brief thiết kế')).toBeInTheDocument();
       expect(screen.getByText('Yamcha')).toBeInTheDocument();
     });
@@ -294,7 +295,7 @@ describe('MyWorkView – Lát cắt 4 (Clean Cutover)', () => {
     expect(assignmentService.getTaskGridReviewQueue).not.toHaveBeenCalled();
 
     expect(screen.queryByTestId('start-lot-cell-cell-start')).not.toBeInTheDocument();
-    expect(document.querySelector('a[href*="/artist?chapterId=chap-1"]')).toBeInTheDocument();
+    expect(document.querySelector('a[href*="/artist/desk?chapterId=chap-1"]')).toBeInTheDocument();
     expect(assignmentService.startStageTask).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByTestId('submit-lot-cell-cell-submit'));
@@ -346,7 +347,7 @@ describe('MyWorkView – Lát cắt 4 (Clean Cutover)', () => {
 
     renderMyWork();
 
-    expect(await screen.findByText('Dragonball / Artist Workspace')).toBeInTheDocument();
+    expect(await screen.findByTestId('artist-continue-production')).toBeInTheDocument();
     await waitFor(() => {
       expect(screen.getByTestId('artist-metric-revisions')).toHaveTextContent('1');
       expect(screen.getByTestId('artist-metric-design')).toHaveTextContent('1');
@@ -435,8 +436,9 @@ describe('MyWorkView – Lát cắt 4 (Clean Cutover)', () => {
 
     renderMyWork({}, '/workspaces/ws-1/series/se-1/my-work?chapterId=chap-1');
 
+    await waitFor(() => expect(assignmentService.getAssignments).toHaveBeenCalledWith('chap-1'));
+    fireEvent.click(screen.getByRole('button', { name: /Đã duyệt/i }));
     expect(await screen.findByText('Bản vẽ chương Published cũ (V2)')).toBeInTheDocument();
-    expect(assignmentService.getAssignments).toHaveBeenCalledWith('chap-1');
   });
 
   it('Hiện lastDecisionComment trên ô ReworkRequired, "Lần nộp #N" khi attemptCount > 0, và nút Rút bài cho ô Submitted kèm refetch / xử lý 409', async () => {

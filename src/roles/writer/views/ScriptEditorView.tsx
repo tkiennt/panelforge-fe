@@ -82,8 +82,7 @@ import {
 import { ScriptRightBiblePanel } from '../components/script/ScriptRightBiblePanel';
 import { ScriptVersionsDrawer } from '../components/script/versions/ScriptVersionsDrawer';
 import { ScriptScenesDrawer } from '../components/script/ScriptScenesDrawer';
-import { formatDate } from '@/lib/format';
-import { parseScheduleDate } from '@/shared/lib/schedule';
+import { formatWorkDeadline } from '@/shared/lib/workDisplay';
 import { parseScenePanelRange, formatSceneSummaryWithPanels } from '../utils/sceneUtils';
 import {
   useScriptDrawers,
@@ -2352,11 +2351,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
     [chapters],
   );
 
-  const scriptDueDate = formatDate(
-    parseScheduleDate(currentChapter?.targetReleaseDate),
-    { dateStyle: 'short' },
-    lang,
-  );
+  const scriptDueDate = formatWorkDeadline(currentChapter?.targetReleaseDate, lang);
   const chapterMeta = [
     t(`writer.scriptEditor.status.${scriptStatus}`),
     scriptDueDate

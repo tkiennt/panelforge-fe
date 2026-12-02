@@ -13,6 +13,7 @@ import {
 
 import type { MyWorkStudioDto } from '@/types/pipeline';
 import { flattenMyWork, type WorkBucket } from './myWorkItems';
+import { formatWorkDeadline, workRoleLabel, workStageLabel } from '@/shared/lib/workDisplay';
 import { Badge, Button, Card, EmptyState, PageHeader } from '@/shared/ui';
 import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
 import { PageContainer } from '@/shared/components/PageContainer';
@@ -255,7 +256,7 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ currentUser, onLog
               <option value=''>{t('workspace.myWorkHub.allRoles')}</option>
               {roles.map((r) => (
                 <option key={r} value={r}>
-                  {r}
+                  {workRoleLabel(r, lang)}
                 </option>
               ))}
             </select>
@@ -297,7 +298,7 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ currentUser, onLog
                       {item.chapterTitle ? `: ${item.chapterTitle}` : ''}
                     </p>
                     <p className='text-xs text-stone-500'>
-                      {item.workspaceName} · {item.stageName}
+                      {item.workspaceName} · {workStageLabel(item.stageName, lang)}
                       {item.pages.length > 0
                         ? ` · ${t('workspace.myWorkHub.pages', { pages: item.pages.join(', ') })}`
                         : ''}
@@ -323,15 +324,13 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ currentUser, onLog
                         </Badge>
                       );
                     })()}
-                  <Badge tone='neutral'>{item.role}</Badge>
+                  <Badge tone='neutral'>{workRoleLabel(item.role, lang)}</Badge>
                   {item.isOverdue ? (
                     <Badge tone='danger'>{t('workspace.myWorkHub.overdue')}</Badge>
                   ) : item.dueDate ? (
                     <span className='text-xs text-stone-500'>
                       {t('workspace.myWorkHub.due', {
-                        date: new Date(item.dueDate).toLocaleDateString(lang, {
-                          dateStyle: 'medium',
-                        }),
+                        date: formatWorkDeadline(item.dueDate, lang),
                       })}
                     </span>
                   ) : null}

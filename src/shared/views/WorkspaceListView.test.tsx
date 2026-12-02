@@ -315,7 +315,7 @@ describe('WorkspaceListView Component', () => {
     );
   });
 
-  it('hero header shows real KPI totals and filters owned vs invited studios', async () => {
+  it('hero header counts studios and filters roles without a review queue for non-reviewers', async () => {
     vi.spyOn(workspaceService, 'getMyWorkspaces').mockResolvedValue([
       ws({
         id: 'ws-own',
@@ -338,8 +338,7 @@ describe('WorkspaceListView Component', () => {
     expect(screen.getByTestId('ws-summary').textContent).toMatch(
       /2 studio.*1 studio|2 studios and own 1/,
     );
-    expect(screen.getByTestId('ws-chip-pending').textContent).toMatch(/5/);
-    expect(screen.getByTestId('ws-chip-reviews').textContent).toMatch(/1/);
+    expect(screen.queryByTestId('ws-chip-reviews')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Tôi là Họa sĩ|I am Artist/i }));
     expect(screen.queryByText('Own Studio')).not.toBeInTheDocument();
@@ -452,6 +451,7 @@ describe('WorkspaceListView Component', () => {
       chapterNumber: 3,
       stageName,
       assignedRole: 'ARTIST',
+      status: 'Active',
       isOverdue: false,
       dueDate,
       tasks: [{ id: `${id}-t`, pageNumber: 1, status: 'InProgress' }],
@@ -485,9 +485,11 @@ describe('WorkspaceListView Component', () => {
     expect(mine).toHaveBeenCalledTimes(1);
     const rows = today.querySelectorAll('li');
     expect(rows).toHaveLength(3);
-    expect(rows[0].textContent).toContain('Pencil');
+    expect(rows[0].textContent).toContain('Phác thảo');
     expect(rows[0].textContent).toMatch(/Quá hạn|Overdue/);
-    expect(today.textContent).toContain('Color');
+    expect(today.textContent).toContain('Lên màu');
+    expect(screen.getByTestId('ws-chip-pending')).toHaveTextContent('2');
+    expect(screen.getByTestId('ws-chip-reviews')).toHaveTextContent('1');
   });
 
   it('shows series, storage (owner only) and latest activity on the card', async () => {

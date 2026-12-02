@@ -32,6 +32,7 @@ import { CurrentUser } from './AppShell';
 import { AppShellSidebar } from './AppShellSidebar';
 import { useSidebarTheme } from './useSidebarTheme';
 import { contributorWorkNav } from './contributorWorkNav';
+import { workStageLabel } from '@/shared/lib/workDisplay';
 import {
   buildChapterProductionUrl,
   buildEditorReviewQueueUrl,
@@ -293,7 +294,9 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
                     />
                   )}
                   <span>
-                    {idx + 1}. {stage.label}
+                    {idx + 1}. {normalizedRole === 'ARTIST' || normalizedRole === 'LETTERER'
+                      ? workStageLabel(stage.label)
+                      : stage.label}
                     {isCurrent ? ` (${t('navigation.focus.inProgressTag', 'đang làm')})` : ''}
                     {isViewing && !isCurrent
                       ? ` (${t('navigation.focus.viewingTag', 'đang xem')})`

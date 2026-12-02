@@ -6,6 +6,7 @@ import type { StageTaskDto } from '@/types';
 import type { StageBreakdownDto } from '@/services/series.service';
 import type { ChapterProductionPhase } from '@/shared/lib/productionPhase';
 import { toneTokens } from '@/shared/ui/dashboard/statusTokens';
+import { workStageLabel } from '@/shared/lib/workDisplay';
 
 type TranslateFn = (
   key: string,
@@ -151,17 +152,24 @@ export function stageLabel(
   phase: ChapterProductionPhase,
   stages: StageBreakdownDto[] | null | undefined,
   t: TranslateFn,
+  preferLatestWorked = false,
 ): string {
   if (phase === 'preProduction') return t('production.stageStepper.script', 'Kịch bản');
   if (phase === 'postProduction') return t('production.stageStepper.post', 'Hậu kỳ');
   if (phase === 'published') return t('production.stageStepper.publish', 'Phát hành');
   const ordered = [...(stages ?? [])].sort((a, b) => a.stageOrder - b.stageOrder);
+  if (preferLatestWorked) {
+    const latest = [...ordered].reverse().find(
+      (s) => s.inProgress + s.submitted + s.inReview + s.changesRequested + s.approved > 0,
+    );
+    if (latest) return workStageLabel(latest.name);
+  }
   const current = ordered.find((s) => {
     const total =
       s.notStarted + s.inProgress + s.submitted + s.inReview + s.changesRequested + s.approved;
     return total === 0 || s.approved < total;
   });
-  return current?.name ?? t('production.stageStepper.finalReview', 'Duyệt trang cuối');
+  return current ? workStageLabel(current.name) : t('production.stageStepper.finalReview', 'Duyệt trang cuối');
 }
 
 export interface ChapterStageStepperProps extends BuildStageStepsInput {

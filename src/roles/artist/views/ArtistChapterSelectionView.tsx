@@ -24,6 +24,8 @@ import { chapterService, ChapterDto } from '@/services/chapter.service';
 import { seriesService, SeriesDetailDto } from '@/services/series.service';
 import { useTranslation } from '@/lib/i18n';
 import { getArtistChapterBlockKey } from '../lib/artistDeskHelpers';
+import { assignmentService } from '@/services/assignment.service';
+import { isOpenTaskLot } from '@/shared/lib/personalWork';
 
 interface ArtistChapterSelectionViewProps {
   onShowToast?: (title: string, desc: string) => void;
@@ -49,6 +51,19 @@ export const ArtistChapterSelectionView: React.FC<ArtistChapterSelectionViewProp
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const currentChapterId = searchParams.get('chapter');
+  const [assignedChapterIds, setAssignedChapterIds] = useState<Set<string>>(new Set());
+
+  useEffect(() => {
+    setAssignedChapterIds(new Set());
+    if (!workspaceId || !seriesId) return;
+    let active = true;
+    void assignmentService.getMyTaskLots(workspaceId, { seriesId, includeCompleted: false })
+      .then((lots) => {
+        if (active) setAssignedChapterIds(new Set(lots.filter(isOpenTaskLot).map((lot) => lot.chapterId)));
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [workspaceId, seriesId]);
 
   const [seriesDetail, setSeriesDetail] = useState<SeriesDetailDto | null>(null);
   const [chapters, setChapters] = useState<ChapterDto[]>([]);
@@ -99,7 +114,7 @@ export const ArtistChapterSelectionView: React.FC<ArtistChapterSelectionViewProp
   // Thống kê nhanh
   const stats = useMemo(() => {
     const total = chapters.length;
-    const frozen = chapters.filter((c) => !!c.isScriptFrozen).length;
+    const frozen = chapters.filter((c) => !isCompletedChapter(c) && !getArtistChapterBlockKey(c)).length;
     const approved = chapters.filter(isCompletedChapter).length;
     const inProgress = chapters.filter((c) => String(c.status) === 'InProduction').length;
     return { total, frozen, approved, inProgress };
@@ -125,7 +140,7 @@ export const ArtistChapterSelectionView: React.FC<ArtistChapterSelectionViewProp
 
     // Bộ lọc trạng thái
     if (statusFilter === 'frozen') {
-      list = list.filter((c) => !!c.isScriptFrozen);
+      list = list.filter((c) => !isCompletedChapter(c) && !getArtistChapterBlockKey(c));
     } else if (statusFilter === 'in_progress') {
       list = list.filter((c) => String(c.status) === 'InProduction');
     } else if (statusFilter === 'approved') {
@@ -482,17 +497,20 @@ export const ArtistChapterSelectionView: React.FC<ArtistChapterSelectionViewProp
                           {t('chapterSelection.pagesCount', { count: chapter.pagesCount || 0 })}
                         </span>
                       </span>
-                      {isFrozen ? (
+                      {assignedChapterIds.has(chapter.id) && (
+                        <span className='font-semibold text-accent-dark'>{t('navigation.menu.myWork')}</span>
+                      )}
+                      {!isCompletedChapter(chapter) && !blockReason ? (
                         <span className='font-bold text-emerald-700 flex items-center gap-1'>
                           <CheckCircle2 className='w-3 h-3 text-emerald-600' />
                           <span>{t('chapterSelection.readyToDraw')}</span>
                         </span>
-                      ) : (
+                      ) : !isFrozen ? (
                         <span className='font-medium text-amber-800 flex items-center gap-1'>
                           <Clock className='w-3 h-3 text-amber-600' />
                           <span>{t('chapterSelection.scriptNotFrozen')}</span>
                         </span>
-                      )}
+                      ) : null}
                     </div>
                   </div>
 
@@ -605,6 +623,9 @@ export const ArtistChapterSelectionView: React.FC<ArtistChapterSelectionViewProp
                         </div>
                         {blockReason && (
                           <div className='mt-1 text-xs text-amber-800'>{blockReason}</div>
+                        )}
+                        {assignedChapterIds.has(chapter.id) && (
+                          <span className='text-xs font-semibold text-accent-dark'>{t('navigation.menu.myWork')}</span>
                         )}
                       </td>
                       <td className='py-3.5 px-4 whitespace-nowrap'>

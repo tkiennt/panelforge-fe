@@ -78,6 +78,6 @@ describe('artist and letterer chapter stage gates', () => {
     expect(blockedCard).toHaveAttribute('aria-disabled', 'true');
     fireEvent.click(blockedCard!);
     expect(screen.queryByText('desk opened')).not.toBeInTheDocument();
-    expect(screen.getByText('Nghiệm thu hoàn tất (Gate 3)')).toBeInTheDocument();
+    expect(screen.getAllByText('Đã nghiệm thu').length).toBeGreaterThan(0);
   });
 });

@@ -1,3 +1,4 @@
+import { trimNotificationChapterNumber } from '@/shared/lib/workDisplay';
 // Lucian UX/UI Prompt #074 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#074
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -370,7 +371,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                             color: n.readAt ? '#44403C' : '#1C1917',
                           }}
                         >
-                          {n.title}
+                          {trimNotificationChapterNumber(n.title)}
                         </b>
                         <p
                           style={{
@@ -380,7 +381,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                             lineHeight: '1.4',
                           }}
                         >
-                          {n.message}
+                          {trimNotificationChapterNumber(n.message)}
                         </p>
                       </div>
 

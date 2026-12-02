@@ -1,4 +1,18 @@
 {
+  "workLabels": {
+    "script": "Script",
+    "pencil": "Pencil",
+    "ink": "Ink",
+    "color": "Color",
+    "letter": "Lettering",
+    "review": "Review",
+    "approved": "Approved",
+    "overdue": "Overdue",
+    "soon": "Next 7 days",
+    "later": "Later",
+    "undated": "No deadline",
+    "completed": "Approved"
+  },
   "myWork": {
     "title": "My Work",
     "desc": "Start, upload artwork, submit, and resolve change requests for each chapter.",
@@ -67,7 +81,7 @@
     "gridV3RedirectPrefix": "This task belongs to",
     "gridV3Name": "Task Grid V3",
     "gridV3RedirectSuffix": "of this chapter.",
-    "openGridV3Arrow": "Open Grid V3 →",
+    "openGridV3Arrow": "Open assignment board →",
     "loadingStudio": "Loading Studio tasks...",
     "studioEmpty": "You have no assigned tasks in this Studio.",
     "loadingWork": "Loading tasks...",
@@ -394,7 +408,7 @@
     "openScriptEditor": "Open Script Editor",
     "openArtistDesk": "Open Artist Desk",
     "openLetteringCanvas": "Open Lettering Canvas",
-    "openGridV3": "Open Grid V3",
+    "openGridV3": "Open assignment board",
     "assigneeLabel": "Assignee:",
     "dueLabel": "Due:",
     "inputOutdatedLabel": "Outdated input:",

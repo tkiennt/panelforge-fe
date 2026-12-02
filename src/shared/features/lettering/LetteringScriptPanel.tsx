@@ -16,7 +16,7 @@ import {
   isAutoTranslateSupportedPair,
   translateText,
 } from '@/services/translation.service';
-import { BALLOON_TYPE_LABELS, suggestBalloonType } from './letteringScript';
+import { BALLOON_TYPE_LABELS, isOnScriptPage, suggestBalloonType } from './letteringScript';
 import type { BalloonType } from './useLetteringBalloons';
 import type { ScriptLineItem } from './types';
 import { useTranslation } from '@/lib/i18n';
@@ -60,6 +60,7 @@ export interface LetteringScriptPanelProps {
    */
   onRemoveElement?: (elementId: string) => void;
   onOpenLine?: () => void;
+  strictPageScope?: boolean;
 }
 
 /**
@@ -84,6 +85,7 @@ export const LetteringScriptPanel: React.FC<LetteringScriptPanelProps> = ({
   onRemoveElement,
   onOpenLine,
   onSelectElementId,
+  strictPageScope = false,
 }) => {
   const rowActions = Boolean(onRemoveElement);
   const [scope, setScope] = useState<'page' | 'chapter'>('page');
@@ -112,6 +114,9 @@ export const LetteringScriptPanel: React.FC<LetteringScriptPanelProps> = ({
     [scriptLines],
   );
   const lines = useMemo(() => {
+    if (strictPageScope && pageId) {
+      return allLines.filter(({ line }) => isOnScriptPage(line, { id: pageId, pageNumber: activePageNumber }));
+    }
     const hasPageAssignments = allLines.some((item) => item.line.pageNumber != null);
     if (!hasPageAssignments) return allLines;
     return allLines.filter(
@@ -119,7 +124,7 @@ export const LetteringScriptPanel: React.FC<LetteringScriptPanelProps> = ({
         item.line.pageNumber === activePageNumber ||
         elements.some((element) => element.scriptLineId === item.line.id),
     );
-  }, [allLines, activePageNumber, elements]);
+  }, [allLines, activePageNumber, elements, pageId, strictPageScope]);
 
   const hasPageNumbers = useMemo(() => allLines.some((x) => x.line.pageNumber != null), [allLines]);
   const effectiveScope = hasPageNumbers ? scope : 'chapter';
@@ -572,7 +577,10 @@ export const LetteringScriptPanel: React.FC<LetteringScriptPanelProps> = ({
                         {isNarration
                           ? t('artist.letteringScript.narrationSpeaker')
                           : line.characterName || t('artist.letteringScript.characterFallback')}
-                        {!isNarration && line.characterVariant ? ` (${line.characterVariant})` : ''}
+                        {!isNarration && line.characterVariant &&
+                        !/^(default|mặc định)$/i.test(line.characterVariant.trim())
+                          ? ` (${line.characterVariant})`
+                          : ''}
                         :
                       </span>{' '}
                       {type !== 'SPEECH_BALLOON' && type !== 'NARRATION_BOX' && (

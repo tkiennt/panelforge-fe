@@ -40,7 +40,7 @@ describe('ChapterSelectionView Component', () => {
     const onSelectChapter = vi.fn();
     render(<ChapterSelectionView chapters={mockChapters} onSelectChapter={onSelectChapter} />);
 
-    expect(screen.getByText('Chọn Chương Để Thực Hiện Kịch Bản')).toBeInTheDocument();
+    expect(screen.getByText('Chọn chương để viết kịch bản')).toBeInTheDocument();
     expect(screen.getByText(/Khởi Đầu Mới/i)).toBeInTheDocument();
     expect(screen.getByText(/Đêm Tại Shibuya/i)).toBeInTheDocument();
     expect(screen.getByText(/Kịch bản đã khóa/i)).toBeInTheDocument();
@@ -126,7 +126,7 @@ describe('ChapterSelectionView Component', () => {
   it('filters chapters when clicking status filter pills', () => {
     render(<ChapterSelectionView chapters={mockChapters} onSelectChapter={vi.fn()} />);
 
-    const frozenPill = screen.getByRole('button', { name: /Đã khóa \(Frozen\)/i });
+    const frozenPill = screen.getByRole('button', { name: /^Đã khóa\s*\d/i });
     fireEvent.click(frozenPill);
 
     expect(screen.queryByText(/Khởi Đầu Mới/i)).not.toBeInTheDocument();
@@ -153,8 +153,8 @@ describe('ChapterSelectionView Component', () => {
     render(<ChapterSelectionView chapters={mockChapters} onSelectChapter={vi.fn()} />);
 
     expect(screen.getByText('Tổng số chương')).toBeInTheDocument();
-    expect(screen.getByText('Đang viết')).toBeInTheDocument();
-    expect(screen.getByText('Đã khóa')).toBeInTheDocument();
+    expect(screen.getAllByText('Đang viết').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Đã khóa').length).toBeGreaterThan(0);
   });
 
   it('calls onReadChapter when clicking read demo button', () => {

@@ -123,6 +123,7 @@ export const buildArtistDeskUrl = (
   params?: {
     chapterId?: string;
     assignmentId?: string;
+    stageId?: string;
     page?: number | string;
     tab?: string;
   },
@@ -130,6 +131,7 @@ export const buildArtistDeskUrl = (
   const query = new URLSearchParams();
   if (params?.chapterId) query.set('chapterId', params.chapterId);
   if (params?.assignmentId) query.set('assignmentId', params.assignmentId);
+  if (params?.stageId) query.set('stage', params.stageId);
   if (params?.page !== undefined && params?.page !== null) query.set('page', String(params.page));
   if (params?.tab) query.set('tab', params.tab);
   return withQuery(buildSeriesPath(workspaceId, seriesId, 'artist/desk'), query);

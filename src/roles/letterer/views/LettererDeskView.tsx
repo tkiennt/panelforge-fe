@@ -12,7 +12,7 @@ import { getLanguageName } from '@/shared/ui/dashboard/statusTokens';
 import type { SegTabItem } from '@/shared/ui/dashboard/SegTabs';
 import { ChapterHistoryDrawer } from '@/shared/features/production/ChapterHistoryDrawer';
 import { useLetteringDesk } from '@/shared/features/lettering/useLetteringDesk';
-import { suggestBalloonType } from '@/shared/features/lettering/letteringScript';
+import { isOnScriptPage, pageLetteringProgress } from '@/shared/features/lettering/letteringScript';
 import { readStageTaskError } from '@/shared/features/production/stageTaskSubmit';
 import { useLettererDeskData } from '@/roles/letterer/hooks/useLettererDeskData';
 import { useLettererChangeRequests } from '@/roles/letterer/hooks/useLettererChangeRequests';
@@ -238,14 +238,9 @@ function LettererLetterMode({
   const pageItems: LettererDeskPageItem[] = data.pages.map((p) => {
     const cell = data.letterTaskByPageId.get(p.id);
     const state = cell ? classifyLetterTask(cell.task) : null;
-    const lines = (data.scriptLines ?? []).filter(
-      (l) =>
-        (l.pageNumber === p.pageNumber || l.pageId === p.id) && suggestBalloonType(l).letterable,
+    const { lines, placed } = pageLetteringProgress(
+      p, data.scriptLines ?? [], desk.balloons.elementsByPageId[p.id] ?? [],
     );
-    const placedIds = new Set(
-      (desk.balloons.elementsByPageId[p.id] ?? []).map((el) => el.scriptLineId).filter(Boolean),
-    );
-    const placed = lines.filter((l) => placedIds.has(l.id)).length;
     return {
       id: p.id,
       pageNumber: p.pageNumber,
@@ -282,13 +277,16 @@ function LettererLetterMode({
   const collidingCount = desk.collidingElementIds.size;
 
   const cellState = myCell ? classifyLetterTask(myCell) : null;
-  const pageLines = (data.scriptLines ?? []).filter(
-    (l) =>
-      page != null &&
-      (l.pageNumber === page.pageNumber || l.pageId === page.id) &&
-      suggestBalloonType(l).letterable,
-  );
-  const placedOnPage = pageLines.filter((l) => desk.linkedScriptLineIds.has(l.id)).length;
+  const { lines: pageLines, placed: placedOnPage } = page
+    ? pageLetteringProgress(page, data.scriptLines ?? [], desk.balloons.pageElements)
+    : { lines: [], placed: 0 };
+  const linesById = new Map((data.scriptLines ?? []).map((line) => [line.id, line]));
+  const misplaced = page ? desk.balloons.pageElements.flatMap((element) => {
+    const line = element.scriptLineId ? linesById.get(element.scriptLineId) : undefined;
+    return line && (line.pageId || line.pageNumber != null) && !isOnScriptPage(line, page)
+      ? [{ element, line }]
+      : [];
+  }) : [];
   const unplacedOnPage = pageLines.length - placedOnPage;
   const staleOnPage = desk.balloons.pageElements.filter((el) => el.isStale).length;
   const submitBlockedReason = !data.hasLoadedScript
@@ -296,7 +294,9 @@ function LettererLetterMode({
         'production.lettererDesk.scriptNotLoaded',
         'Chưa tải được kịch bản nên chưa kiểm tra được đủ chữ',
       )
-    : unplacedOnPage > 0
+    : misplaced.length > 0
+      ? t('production.lettererDesk.misplacedTitle', { count: misplaced.length })
+      : unplacedOnPage > 0
       ? t(
           'production.lettererDesk.blockedUnplaced',
           { count: unplacedOnPage },
@@ -383,7 +383,7 @@ function LettererLetterMode({
       </Button>
       <Button
         size='sm'
-        variant={showKeepOut ? 'primary' : 'secondary'}
+        variant='secondary'
         aria-pressed={showKeepOut}
         leadingIcon={<ShieldAlert className='h-3.5 w-3.5' aria-hidden='true' />}
         onClick={() => setShowKeepOut((v) => !v)}
@@ -655,6 +655,28 @@ function LettererLetterMode({
         isLoading={isLoading}
         aside={
           page && !isLoading && !data.deskError ? (
+            <>
+            {misplaced.length > 0 && (
+              <Alert tone='warning' title={t('production.lettererDesk.misplacedTitle', { count: misplaced.length })}>
+                <ul className='space-y-2'>
+                  {misplaced.map(({ element, line }) => (
+                    <li key={element.elementId} className='flex items-center justify-between gap-2'>
+                      <span>{t('production.lettererDesk.misplacedLine', { page: line.pageNumber ?? '—' })} · {element.content}</span>
+                      {!readOnly && (
+                        <Button
+                          variant='secondary'
+                          size='sm'
+                          disabled={desk.balloons.pendingElementIds.has(element.elementId)}
+                          onClick={() => void desk.balloons.deleteElement(element.elementId)}
+                        >
+                          {t('production.lettererDesk.removeMisplaced')}
+                        </Button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </Alert>
+            )}
             <LettererLetterPanels
               page={page}
               chapterTitle={data.chapter?.title ?? undefined}
@@ -693,6 +715,7 @@ function LettererLetterMode({
               }
               isScriptLoading={data.isScriptLoading}
             />
+            </>
           ) : undefined
         }
       />

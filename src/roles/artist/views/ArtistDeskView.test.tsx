@@ -636,9 +636,9 @@ describe('ArtistDeskView - Header Colors, Stage Progression & Series/Chapter Pat
 
     // Artist production has only Pencil and Ink for this pipeline.
     await waitFor(() => {
-      expect(screen.getByTestId('focus-stage-step-0')).toHaveTextContent('Pencil');
+      expect(screen.getByTestId('focus-stage-step-0')).toHaveTextContent('Phác thảo');
     });
-    expect(screen.getByTestId('focus-stage-step-1')).toHaveTextContent('Ink');
+    expect(screen.getByTestId('focus-stage-step-1')).toHaveTextContent('Đi nét');
     expect(screen.queryByTestId('focus-stage-step-2')).not.toBeInTheDocument();
     expect(screen.getByTestId('focus-stage-step-0')).toHaveAttribute('data-stage-state', 'current');
     expect(screen.getByTestId('focus-stage-step-1')).toHaveAttribute(

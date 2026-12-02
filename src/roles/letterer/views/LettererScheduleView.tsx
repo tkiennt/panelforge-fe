@@ -11,7 +11,7 @@ import { Alert } from '@/shared/ui/Alert';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { Button } from '@/shared/ui/Button';
 import { Panel } from '@/shared/ui/dashboard';
-import { formatDate } from '@/shared/ui/dashboard/format';
+import { formatWorkDeadline } from '@/shared/lib/workDisplay';
 import { chapterStatusToPhase, type ChapterProductionPhase } from '@/shared/lib/productionPhase';
 import { phaseTokens } from '@/shared/ui/dashboard/statusTokens';
 import { GanttTimeline, type SeriesScheduleData } from '@/shared/ui/dashboard';
@@ -262,7 +262,7 @@ export const LettererScheduleView: React.FC = () => {
                             r.isWorkDeadline
                               ? 'letterer.schedule.workDeadline'
                               : 'letterer.schedule.releaseDeadline',
-                            { date: formatDate(r.due) },
+                            { date: formatWorkDeadline(r.due) },
                           )}
                         </span>
                       </span>

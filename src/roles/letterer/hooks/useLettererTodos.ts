@@ -1,3 +1,4 @@
+import { formatWorkDeadline, workDaysRemaining } from '@/shared/lib/workDisplay';
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
@@ -96,16 +97,11 @@ export function computeDueInfo(
   t?: (key: string, opts?: any) => string,
 ): DueInfo | null {
   if (!dueDate) return null;
-  const d = new Date(dueDate.length === 10 ? `${dueDate}T00:00:00` : dueDate);
+  const d = new Date(dueDate);
   if (Number.isNaN(d.getTime())) return null;
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const target = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-  const diffDays = Math.round((target.getTime() - today.getTime()) / (24 * 60 * 60 * 1000));
-  const dayStr = String(d.getDate()).padStart(2, '0');
-  const monthStr = String(d.getMonth() + 1).padStart(2, '0');
-  const formattedDate = `${dayStr}/${monthStr}`;
+  const diffDays = workDaysRemaining(d);
+  const formattedDate = formatWorkDeadline(d);
 
   let level: 'bad' | 'warn' | 'todo' = 'todo';
   let groupKey: DueInfo['groupKey'] = 'groupNoDue';

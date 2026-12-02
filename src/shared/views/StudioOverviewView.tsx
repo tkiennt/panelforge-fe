@@ -924,6 +924,7 @@ export const StudioOverviewView: React.FC = () => {
         seriesList={seriesList}
         loading={loading}
         onOpenSeries={handleOpenSeries}
+        onOpenTask={navigate}
         onOpenAutomation={wsRole === 'EDITOR' ? () => setActiveTab('automation') : undefined}
       />
     );

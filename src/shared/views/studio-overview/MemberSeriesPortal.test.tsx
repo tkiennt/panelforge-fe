@@ -4,7 +4,7 @@ import { render, screen, waitFor, fireEvent, within } from '@testing-library/rea
 import { MemberSeriesPortal } from './MemberSeriesPortal';
 import { assignmentService } from '@/services/assignment.service';
 import type { SeriesDto } from '@/services/series.service';
-import type { WorkspaceAssignmentDto } from '@/types/pipeline';
+import type { MyTaskLotDto, WorkspaceAssignmentDto } from '@/types/pipeline';
 
 vi.mock('@/shared/components/AuthenticatedImage', () => ({
   AuthenticatedImage: ({ src, alt }: { src: string; alt: string }) => (
@@ -52,10 +52,21 @@ const makeAssignment = (
   ...overrides,
 });
 
+const toLot = (assignment: WorkspaceAssignmentDto): MyTaskLotDto => ({
+  id: assignment.id, seriesId: assignment.seriesId, seriesTitle: assignment.seriesTitle,
+  chapterId: assignment.chapterId, chapterTitle: assignment.chapterTitle, chapterNumber: assignment.chapterNumber,
+  pipelineStageId: assignment.pipelineStageId, stageName: assignment.stageName, stageOrder: assignment.stageOrder ?? 1,
+  assignedRole: assignment.assignedRole, dueDate: assignment.dueDate, brief: assignment.brief,
+  status: 'Active', isOverdue: false,
+  tasks: [{ id: assignment.id + '-page', pageNumber: Number(assignment.scopeLabel?.match(/\d+/)?.[0]),
+    status: assignment.status === 4 ? 'Approved' : assignment.status as MyTaskLotDto['tasks'][number]['status'],
+    isStartable: true, isInputOutdated: false }],
+});
+
 describe('MemberSeriesPortal (TASK-367 / DESIGN_RULES §4.8)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.spyOn(assignmentService, 'getMyWorkspaceAssignments').mockResolvedValue([]);
+    vi.spyOn(assignmentService, 'getMyWork').mockResolvedValue([]);
   });
 
   it('renders PageHeader, kraft SectionHeader count chip, SeriesImageFallbacks, and horizontal workbench layout for a single series without duplicate task counters', async () => {
@@ -74,7 +85,7 @@ describe('MemberSeriesPortal (TASK-367 / DESIGN_RULES §4.8)', () => {
     );
 
     await waitFor(() => {
-      expect(assignmentService.getMyWorkspaceAssignments).toHaveBeenCalledWith('ws-1');
+      expect(assignmentService.getMyWork).toHaveBeenCalled();
     });
 
     // PageHeader: studio eyebrow, H1 title, personal greeting, no duplicate "đầu việc đang giao" pill in header
@@ -117,7 +128,7 @@ describe('MemberSeriesPortal (TASK-367 / DESIGN_RULES §4.8)', () => {
     const onOpenSeries = vi.fn();
     const onOpenAutomation = vi.fn();
 
-    vi.spyOn(assignmentService, 'getMyWorkspaceAssignments').mockResolvedValue([
+    vi.spyOn(assignmentService, 'getMyWork').mockResolvedValue([{ workspaceId: 'ws-1', workspaceName: 'Workspace', reviewQueue: [], lots: [
       makeAssignment({
         id: 'asg-approved',
         seriesId: 'series-1',
@@ -139,7 +150,7 @@ describe('MemberSeriesPortal (TASK-367 / DESIGN_RULES §4.8)', () => {
         dueDate: '2026-12-25T00:00:00Z',
         status: 'ReworkRequired',
       }),
-    ]);
+    ].map(toLot) }]);
 
     render(
       <MemberSeriesPortal
@@ -222,7 +233,7 @@ describe('MemberSeriesPortal (TASK-367 / DESIGN_RULES §4.8)', () => {
     );
 
     await waitFor(() => {
-      expect(assignmentService.getMyWorkspaceAssignments).toHaveBeenCalledWith('ws-1');
+      expect(assignmentService.getMyWork).toHaveBeenCalled();
     });
 
     const searchInput = screen.getByRole('searchbox');

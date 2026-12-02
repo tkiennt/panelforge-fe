@@ -1,3 +1,4 @@
+import { formatWorkDeadline } from '@/shared/lib/workDisplay';
 // src/roles/writer/components/script/chapter-selection/ChapterSelectionView.tsx
 import React, { useState, useMemo } from 'react';
 import { PageContainer } from '@/shared/components/PageContainer';
@@ -84,7 +85,8 @@ export const ChapterSelectionView: React.FC<ChapterSelectionViewProps> = ({
     ).length;
     const inProgress = chapters.filter(
       (c) =>
-        !c.isScriptFrozen && c.status !== 'ChapterApproved' && c.status !== 'HandedOffAndPublished',
+        !c.isScriptFrozen && c.scriptStatus !== 'InReview' && c.scriptStatus !== 'Frozen' &&
+        c.status !== 'ChapterApproved' && c.status !== 'HandedOffAndPublished',
     ).length;
     return { total, frozen, approved, inProgress };
   }, [chapters]);
@@ -111,6 +113,8 @@ export const ChapterSelectionView: React.FC<ChapterSelectionViewProps> = ({
       list = list.filter(
         (c) =>
           !c.isScriptFrozen &&
+          c.scriptStatus !== 'InReview' &&
+          c.scriptStatus !== 'Frozen' &&
           c.status !== 'ChapterApproved' &&
           c.status !== 'HandedOffAndPublished',
       );
@@ -572,9 +576,9 @@ export const ChapterSelectionView: React.FC<ChapterSelectionViewProps> = ({
         <div className='grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-5'>
           {filteredChapters.map((chapter) => {
             const formattedDate = chapter.targetReleaseDate
-              ? chapter.targetReleaseDate
+              ? formatWorkDeadline(chapter.targetReleaseDate, lang)
               : chapter.updatedAt
-                ? new Intl.DateTimeFormat(undefined, {
+                ? new Intl.DateTimeFormat(lang, {
                     day: '2-digit',
                     month: '2-digit',
                     year: 'numeric',
@@ -704,14 +708,14 @@ export const ChapterSelectionView: React.FC<ChapterSelectionViewProps> = ({
                   </div>
 
                   <Button
-                    variant='primary'
+                    variant={chapter.isScriptFrozen || chapter.scriptStatus === 'InReview' || isReferenceMode ? 'secondary' : 'primary'}
                     size='md'
                     className='w-full'
                     trailingIcon={<ChevronRight />}
                   >
                     {isReferenceMode
                       ? t('chapterSelectionView.openReference')
-                      : chapter.isScriptFrozen
+                      : chapter.isScriptFrozen || chapter.scriptStatus === 'InReview'
                         ? t('chapterSelectionView.viewScript')
                         : t('collaboration.writerStudio.openScriptChapter', {
                             chapter: chapter.chapterNumber,
@@ -784,7 +788,7 @@ export const ChapterSelectionView: React.FC<ChapterSelectionViewProps> = ({
                       })}
                     </td>
                     <td className='py-3.5 px-3 whitespace-nowrap text-stone-500 tabular-nums'>
-                      {chapter.targetReleaseDate || '—'}
+                      {formatWorkDeadline(chapter.targetReleaseDate, lang) || '—'}
                     </td>
                     <td className='py-3.5 px-3 pr-4 text-right whitespace-nowrap'>
                       <div className='inline-flex items-center justify-end gap-2'>

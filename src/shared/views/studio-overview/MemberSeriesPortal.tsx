@@ -15,7 +15,8 @@ import {
 } from 'lucide-react';
 import { assignmentService } from '@/services/assignment.service';
 import type { SeriesDto } from '@/services/series.service';
-import type { AssignmentStatus, WorkspaceAssignmentDto } from '@/types/pipeline';
+import { flattenMyWork } from '../myWorkItems';
+import { formatWorkDeadline, workStageLabel } from '@/shared/lib/workDisplay';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { PageHeader, SectionHeader } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
@@ -32,6 +33,7 @@ export interface MemberSeriesPortalProps {
   seriesList: SeriesDto[];
   loading: boolean;
   onOpenSeries: (seriesId: string) => void;
+  onOpenTask?: (href: string) => void;
   onOpenAutomation?: () => void;
 }
 
@@ -47,8 +49,11 @@ const STATUS_KEYS = [
 type StatusKey = (typeof STATUS_KEYS)[number];
 
 // Backend may serialise the enum as its numeric index.
-const toStatusKey = (status: AssignmentStatus): StatusKey =>
-  typeof status === 'number' ? (STATUS_KEYS[status] ?? 'Assigned') : (status as StatusKey);
+type PortalTask = ReturnType<typeof flattenMyWork>[number];
+const taskStatus = (task: PortalTask): StatusKey =>
+  task.bucket === 'rework' ? 'ReworkRequired'
+    : task.waitingReview ? 'Submitted'
+      : task.isInProgress ? 'InProgress' : 'Assigned';
 
 const STATUS_PILL: Record<StatusKey, string> = {
   Assigned: 'bg-stone-100 text-stone-700 border-stone-200',
@@ -60,11 +65,7 @@ const STATUS_PILL: Record<StatusKey, string> = {
   Blocked: 'bg-rose-50 text-rose-800 border-rose-200',
 };
 
-const isOpenTask = (a: WorkspaceAssignmentDto) => toStatusKey(a.status) !== 'Approved';
-const isUrgentTask = (a: WorkspaceAssignmentDto) => {
-  const s = toStatusKey(a.status);
-  return s === 'ReworkRequired' || s === 'Blocked' || a.priority === 'Urgent';
-};
+const isUrgentTask = (task: PortalTask) => task.isOverdue || task.bucket === 'rework';
 
 const getRoleBadgeClass = (role: string | null): string => {
   const upper = (role ?? '').toUpperCase();
@@ -85,34 +86,36 @@ export const MemberSeriesPortal: React.FC<MemberSeriesPortalProps> = ({
   seriesList,
   loading,
   onOpenSeries,
+  onOpenTask,
   onOpenAutomation,
 }) => {
   const { t, lang } = useTranslation();
-  const [assignments, setAssignments] = useState<WorkspaceAssignmentDto[]>([]);
+  const [openTasks, setOpenTasks] = useState<PortalTask[]>([]);
   const [query, setQuery] = useState('');
   const [taskFilter, setTaskFilter] = useState<'all' | 'hasWork' | 'urgent'>('all');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
 
   useEffect(() => {
+    setOpenTasks([]);
     if (!workspaceId) return;
     let cancelled = false;
     assignmentService
-      .getMyWorkspaceAssignments(workspaceId)
-      .then((list) => {
-        if (!cancelled) setAssignments(list ?? []);
+      .getMyWork()
+      .then((studios) => {
+        if (cancelled) return;
+        const studio = studios.find((item) => item.workspaceId === workspaceId);
+        setOpenTasks(studio ? flattenMyWork([studio]).filter((task) => task.bucket !== 'toReview') : []);
       })
       .catch(() => {
-        if (!cancelled) setAssignments([]);
+        if (!cancelled) setOpenTasks([]);
       });
     return () => {
       cancelled = true;
     };
   }, [workspaceId]);
 
-  const openTasks = useMemo(() => assignments.filter(isOpenTask), [assignments]);
-
   const tasksBySeries = useMemo(() => {
-    const map = new Map<string, WorkspaceAssignmentDto[]>();
+    const map = new Map<string, PortalTask[]>();
     for (const a of openTasks) {
       const list = map.get(a.seriesId) ?? [];
       list.push(a);
@@ -164,10 +167,6 @@ export const MemberSeriesPortal: React.FC<MemberSeriesPortalProps> = ({
     return visibleSeries.length === 1 ? (visibleSeries[0]?.id ?? null) : null;
   }, [visibleSeries, tasksBySeries]);
 
-  const dateFmt = useMemo(
-    () => new Intl.DateTimeFormat(lang, { day: '2-digit', month: '2-digit' }),
-    [lang],
-  );
   const prioritizedOpenTasks = useMemo(
     () =>
       [...openTasks].sort((x, y) => {
@@ -218,11 +217,7 @@ export const MemberSeriesPortal: React.FC<MemberSeriesPortalProps> = ({
   const renderMyTasksHighlight = () => {
     if (prioritizedOpenTasks.length === 0) return null;
     const urgentCount = prioritizedOpenTasks.filter(isUrgentTask).length;
-    const waitingReviewCount = prioritizedOpenTasks.filter((a) => {
-      const s = toStatusKey(a.status);
-      return s === 'Submitted' || s === 'UnderReview';
-    }).length;
-    const actionableCount = prioritizedOpenTasks.length - waitingReviewCount;
+    const actionableCount = prioritizedOpenTasks.filter((task) => task.isStartable).length;
     const visibleTasks = prioritizedOpenTasks.slice(0, 5);
     return (
       <section
@@ -250,11 +245,6 @@ export const MemberSeriesPortal: React.FC<MemberSeriesPortalProps> = ({
                 · {actionableCount} {t('workspace.portal.actionableShort', 'làm được')}
               </span>
             )}
-            {waitingReviewCount > 0 && (
-              <span className='text-xs text-stone-500 tabular-nums'>
-                · {waitingReviewCount} {t('workspace.portal.waitingReviewShort', 'chờ duyệt')}
-              </span>
-            )}
           </div>
           {heroSeries && (
             <button
@@ -272,14 +262,14 @@ export const MemberSeriesPortal: React.FC<MemberSeriesPortalProps> = ({
         </div>
         <ul className='divide-y divide-stone-100 px-4' role='list'>
           {visibleTasks.map((a) => {
-            const status = toStatusKey(a.status);
+            const status = taskStatus(a);
             const urgent = isUrgentTask(a);
             const seriesTitle = seriesTitleById.get(a.seriesId) ?? '';
             return (
-              <li key={a.id} className='py-2'>
+              <li key={a.key} className='py-2'>
                 <button
                   type='button'
-                  onClick={() => onOpenSeries(a.seriesId)}
+                  onClick={() => onOpenTask ? onOpenTask(a.href) : onOpenSeries(a.seriesId)}
                   className='focus-ring group flex w-full flex-wrap items-center justify-between gap-2 rounded-lg px-1.5 py-1 text-left transition-colors hover:bg-orange-50/60 cursor-pointer'
                 >
                   <div className='min-w-0 flex-1'>
@@ -288,7 +278,9 @@ export const MemberSeriesPortal: React.FC<MemberSeriesPortalProps> = ({
                         urgent ? 'font-bold text-rose-900' : 'font-semibold text-stone-900'
                       }`}
                     >
-                      {a.scopeLabel || a.stageName}
+                      {a.pages.length > 0
+                        ? `${t('workspace.shelf.today.pageShort')} ${a.pages.join(', ')}`
+                        : workStageLabel(a.stageName, lang)}
                       {seriesTitle ? (
                         <span className='font-normal text-stone-600'> · {seriesTitle}</span>
                       ) : null}
@@ -301,7 +293,7 @@ export const MemberSeriesPortal: React.FC<MemberSeriesPortalProps> = ({
                     {a.dueDate && (
                       <span className='inline-flex items-center gap-1 text-xs font-medium text-amber-800 tabular-nums'>
                         <Clock className='w-3 h-3 text-amber-600' aria-hidden='true' />
-                        {dateFmt.format(new Date(a.dueDate))}
+                        {formatWorkDeadline(a.dueDate, lang)}
                       </span>
                     )}
                     <span
@@ -615,7 +607,7 @@ export const MemberSeriesPortal: React.FC<MemberSeriesPortalProps> = ({
                       {lead?.dueDate && (
                         <span className='inline-flex items-center gap-1 text-xs font-medium text-amber-800 tabular-nums'>
                           <Clock className='w-3.5 h-3.5 text-amber-600' aria-hidden='true' />
-                          {dateFmt.format(new Date(lead.dueDate))}
+                          {formatWorkDeadline(lead.dueDate, lang)}
                         </span>
                       )}
                       <button
@@ -738,11 +730,11 @@ export const MemberSeriesPortal: React.FC<MemberSeriesPortalProps> = ({
                     {tasks.length > 0 && (
                       <ul className='space-y-1' role='list'>
                         {tasks.slice(0, 2).map((a) => {
-                          const status = toStatusKey(a.status);
+                          const status = taskStatus(a);
                           const urgent = isUrgentTask(a);
                           return (
                             <li
-                              key={a.id}
+                              key={a.key}
                               className='flex items-center justify-between gap-2 text-xs'
                             >
                               <span
@@ -751,7 +743,11 @@ export const MemberSeriesPortal: React.FC<MemberSeriesPortalProps> = ({
                                 }`}
                                 title={a.brief || undefined}
                               >
-                                <span className='font-semibold'>{a.scopeLabel || a.stageName}</span>
+                                <span className='font-semibold'>
+                                  {a.pages.length > 0
+                                    ? `${t('workspace.shelf.today.pageShort')} ${a.pages.join(', ')}`
+                                    : workStageLabel(a.stageName, lang)}
+                                </span>
                                 {a.brief ? ` · ${a.brief}` : ''}
                               </span>
                               <span
@@ -775,7 +771,7 @@ export const MemberSeriesPortal: React.FC<MemberSeriesPortalProps> = ({
                         <span className='inline-flex items-center gap-1 text-xs font-medium text-amber-800'>
                           <Clock className='w-3.5 h-3.5 text-amber-600' aria-hidden='true' />
                           {t('workspace.portal.dueOn', {
-                            date: dateFmt.format(new Date(lead.dueDate)),
+                            date: formatWorkDeadline(lead.dueDate, lang),
                           })}
                         </span>
                       ) : (

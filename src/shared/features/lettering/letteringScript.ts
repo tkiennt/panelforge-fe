@@ -2,6 +2,23 @@ import { classifyScriptLine } from '@/shared/utils/textStyle';
 import { translate } from '@/lib/i18n';
 import type { BalloonType } from './useLetteringBalloons';
 import type { ScriptLineItem } from './types';
+import type { PageDto } from '@/services/page.service';
+import type { ElementSnapshotDto } from '@/services/element.service';
+
+export const isOnScriptPage = (
+  line: Pick<ScriptLineItem, 'pageId' | 'pageNumber'>,
+  page: Pick<PageDto, 'id' | 'pageNumber'>,
+) => line.pageId ? line.pageId === page.id : line.pageNumber === page.pageNumber;
+
+export function pageLetteringProgress(
+  page: Pick<PageDto, 'id' | 'pageNumber'>,
+  scriptLines: readonly ScriptLineItem[],
+  elements: readonly ElementSnapshotDto[],
+) {
+  const lines = scriptLines.filter((line) => isOnScriptPage(line, page) && suggestBalloonType(line).letterable);
+  const placedIds = new Set(elements.filter((element) => !element.isRemoved).map((element) => element.scriptLineId));
+  return { lines, placedIds, placed: lines.filter((line) => placedIds.has(line.id)).length };
+}
 
 const BALLOON_TYPES: BalloonType[] = [
   'SPEECH_BALLOON',

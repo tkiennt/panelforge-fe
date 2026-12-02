@@ -3,6 +3,7 @@ import { ArrowRight, Check, ListTodo, Mail, X } from 'lucide-react';
 import type { WorkspaceDto, WorkspaceSeriesPreviewDto } from '@/types';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { dueTone, type TodayTask } from './workspaceShelfTasks';
+import { formatWorkDeadline } from '@/shared/lib/workDisplay';
 import { Alert, Card, CardBody, CardHeader } from '@/shared/ui';
 
 type T = (key: string, paramsOrDefault?: Record<string, string | number> | string) => string;
@@ -169,7 +170,7 @@ export const TodayTasks: React.FC<{
             {tasks.map((task) => {
               const { workspace, assignment: a } = task;
               const tone = dueTone(a.dueDate, now);
-              const date = a.dueDate ? new Date(a.dueDate).toLocaleDateString('vi-VN') : '';
+              const date = formatWorkDeadline(a.dueDate);
               const hasRework = (a.reworkCount ?? 0) > 0;
               const hasOutdated = (a.outdatedCount ?? 0) > 0;
               const handleOpen = () =>

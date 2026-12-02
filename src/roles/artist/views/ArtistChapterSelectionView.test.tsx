@@ -106,7 +106,7 @@ describe('ArtistChapterSelectionView Component', () => {
 
     // Thẻ KPI đã bỏ (048ee69d); số đếm nằm trên các tab lọc
     expect(screen.getByTestId('artist-filter-all')).toHaveTextContent('Tất cả (3)');
-    expect(screen.getByTestId('artist-filter-frozen')).toHaveTextContent('Sẵn sàng vẽ (2)');
+    expect(screen.getByTestId('artist-filter-frozen')).toHaveTextContent('Sẵn sàng vẽ (1)');
     expect(screen.getByTestId('artist-filter-in-progress')).toHaveTextContent('Đang sản xuất (2)');
     expect(screen.getByTestId('artist-filter-approved')).toHaveTextContent('Đã duyệt (1)');
   });
@@ -143,7 +143,7 @@ describe('ArtistChapterSelectionView Component', () => {
     // Click "Sẵn sàng vẽ" filter
     fireEvent.click(screen.getByTestId('artist-filter-frozen'));
     expect(screen.getByTestId('artist-chapter-card-1')).toBeInTheDocument();
-    expect(screen.getByTestId('artist-chapter-card-3')).toBeInTheDocument();
+    expect(screen.queryByTestId('artist-chapter-card-3')).not.toBeInTheDocument();
     expect(screen.queryByTestId('artist-chapter-card-2')).not.toBeInTheDocument();
 
     // Click "Đang sản xuất" filter: lọc theo status InProduction (chương 1 và 2)

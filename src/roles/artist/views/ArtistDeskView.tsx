@@ -26,8 +26,7 @@ import {
 import { Modal } from '@/shared/ui/Modal';
 import { Badge } from '@/shared/ui/Badge';
 import { EmptyState } from '@/shared/ui/EmptyState';
-import { formatDate } from '@/lib/format';
-import { parseScheduleDate } from '@/shared/lib/schedule';
+import { formatWorkDeadline } from '@/shared/lib/workDisplay';
 import { useConfirm } from '@/shared/context/ConfirmContext';
 import {
   detectPanelsFromSketchImage,
@@ -1586,11 +1585,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   const viewedTaskDeadline = viewedTask?.lotId
     ? gridLotDeadlines[viewedTask.lotId]
     : legacyDeadline;
-  const viewedTaskDueDate = formatDate(
-    parseScheduleDate(viewedTaskDeadline),
-    { dateStyle: 'short' },
-    lang,
-  );
+  const viewedTaskDueDate = formatWorkDeadline(viewedTaskDeadline, lang);
   const chapterMeta = viewedTaskDueDate
     ? t('production.dueDate', { date: viewedTaskDueDate })
     : undefined;

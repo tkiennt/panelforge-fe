@@ -358,7 +358,7 @@
     "loadErrorToastTitle": "Lỗi tải dữ liệu",
     "cannotOpenDeskTitle": "Chưa thể mở bàn vẽ",
     "seriesFallback": "Bộ truyện",
-    "statusApproved": "Nghiệm thu hoàn tất (Gate 3)",
+    "statusApproved": "Đã nghiệm thu",
     "statusPublishedFull": "Đã bàn giao và phát hành",
     "statusPublishedShort": "Đã phát hành",
     "statusScriptFrozen": "Kịch bản đã chốt",

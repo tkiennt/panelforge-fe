@@ -23,6 +23,8 @@ import {
 import { assignmentService } from '@/services/assignment.service';
 import { formatBytes } from './studio-overview/formatters';
 import { PendingInvitations, TodayTasks, type PendingInvitation } from './WorkspaceShelfSections';
+import { flattenMyWork } from './myWorkItems';
+import { workStageLabel } from '@/shared/lib/workDisplay';
 import { Alert, Card, CardBody, PageHeader } from '@/shared/ui';
 import { sortByDue, type TodayTask } from './workspaceShelfTasks';
 import { WorkspaceDto, WorkspaceRole, normalizeWorkspaceRole } from '@/types';
@@ -64,7 +66,16 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
   const confirm = useConfirm();
   const { t, lang } = useTranslation();
   const navigate = useNavigate();
-  const [workspaces, setWorkspaces] = useState<WorkspaceDto[]>([]);
+  const [loadedWorkspaces, setWorkspaces] = useState<WorkspaceDto[]>([]);
+  const [personalCounts, setPersonalCounts] = useState<Record<string, { tasks: number; reviews: number }> | null>(null);
+  const workspaces = useMemo(
+    () => !personalCounts ? loadedWorkspaces : loadedWorkspaces.map((workspace) => ({
+      ...workspace,
+      pendingTasks: personalCounts[workspace.id]?.tasks ?? 0,
+      pendingEditorReviews: personalCounts[workspace.id]?.reviews ?? 0,
+    })),
+    [loadedWorkspaces, personalCounts],
+  );
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -102,7 +113,9 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
         ...ws,
         currentUserRole: normalizeWorkspaceRole(ws.currentUserRole),
         pendingTasks: (ws as Partial<WorkspaceDto>).pendingTasks ?? 0,
-        pendingEditorReviews: (ws as Partial<WorkspaceDto>).pendingEditorReviews ?? 0,
+        pendingEditorReviews: normalizeWorkspaceRole(ws.currentUserRole) === 'EDITOR'
+          ? (ws as Partial<WorkspaceDto>).pendingEditorReviews ?? 0
+          : 0,
       }));
       setWorkspaces(mapped);
     } catch (error) {
@@ -170,9 +183,10 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
   const [todayError, setTodayError] = useState(false);
   // UIQ-11q: một lần gọi /api/me/work cho mọi Studio (lô Task Grid + hàng chờ duyệt của Editor)
   useEffect(() => {
-    if (isAdmin || workspaces.length === 0) {
+    if (isAdmin || loadedWorkspaces.length === 0) {
       setTodayTasks([]);
       setTodayError(false);
+      setPersonalCounts(null);
       return;
     }
     let active = true;
@@ -184,57 +198,40 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
       .getMyWork()
       .then((studios) => {
         if (!active) return;
-        const byId = new Map(workspaces.map((w) => [w.id, w]));
-        const tasks = studios.flatMap((s) => {
-          const workspace = byId.get(s.workspaceId);
+        const byId = new Map(loadedWorkspaces.map((w) => [w.id, w]));
+        const counts: Record<string, { tasks: number; reviews: number }> = {};
+        const tasks = flattenMyWork(studios).flatMap((item): TodayTask[] => {
+          const workspace = byId.get(item.workspaceId);
           if (!workspace) return [];
-          return [
-            ...s.lots.map((lot): TodayTask => {
-              const reworkCount = lot.tasks.filter((c) => c.status === 'ReworkRequired').length;
-              const startableCount = lot.tasks.filter(
-                (c) => c.isStartable && c.status !== 'ReworkRequired',
-              ).length;
-              const outdatedCount = lot.tasks.filter((c) => c.isInputOutdated).length;
-              const firstNote =
-                lot.tasks.find((c) => c.lastDecisionComment)?.lastDecisionComment ||
-                lot.tasks.find((c) => c.reopenReason)?.reopenReason ||
-                null;
-              return {
-                workspace,
-                assignment: {
-                  id: lot.id,
-                  stageName: lot.stageName,
-                  seriesTitle: lot.seriesTitle,
-                  chapterNumber: lot.chapterNumber,
-                  scopeLabel: pages(lot.tasks.map((c) => c.pageNumber)),
-                  brief: lot.brief,
-                  dueDate: lot.dueDate,
-                  seriesId: lot.seriesId,
-                  chapterId: lot.chapterId,
-                  reworkCount,
-                  startableCount,
-                  outdatedCount,
-                  pageCount: lot.tasks.length,
-                  note: firstNote,
-                  isUrgent: lot.isOverdue || reworkCount > 0 || outdatedCount > 0,
-                },
-              };
-            }),
-            ...s.reviewQueue.map((item): TodayTask => ({
-              workspace,
-              assignment: {
-                id: item.taskId,
-                stageName: `${t('workspace.myWorkHub.bucket.toReview')} · ${item.stageName}`,
-                seriesTitle: item.seriesTitle,
-                chapterNumber: item.chapterNumber,
-                scopeLabel: pages([item.pageNumber]),
-                dueDate: null,
-                seriesId: item.seriesId,
-                chapterId: item.chapterId,
-              },
-            })),
-          ];
+          const count = counts[item.workspaceId] ??= { tasks: 0, reviews: 0 };
+          const review = item.bucket === 'toReview';
+          if (review) count.reviews++;
+          else count.tasks++;
+          return [{
+            workspace,
+            assignment: {
+              id: item.key,
+              stageName: review
+                ? `${t('workspace.myWorkHub.bucket.toReview')} · ${workStageLabel(item.stageName)}`
+                : workStageLabel(item.stageName),
+              seriesTitle: item.seriesTitle,
+              chapterNumber: item.chapterNumber,
+              scopeLabel: pages(item.pages),
+              brief: item.brief,
+              dueDate: item.dueDate,
+              seriesId: item.seriesId,
+              chapterId: item.chapterId,
+              href: item.href,
+              reworkCount: item.reworkCount,
+              startableCount: item.startableCount,
+              outdatedCount: item.outdatedCount,
+              pageCount: item.pages.length,
+              note: item.note,
+              isUrgent: item.isOverdue || Boolean(item.reworkCount || item.outdatedCount),
+            },
+          }];
         });
+        setPersonalCounts(counts);
         setTodayError(false);
         setTodayTasks(sortByDue(tasks));
       })
@@ -242,7 +239,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
     return () => {
       active = false;
     };
-  }, [workspaces, isAdmin, t]);
+  }, [loadedWorkspaces, isAdmin, t]);
 
   const handleOpenCreate = async () => {
     if (isAdmin) {
@@ -1499,15 +1496,8 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
                       t={t}
                       onOpen={onSelectWorkspace}
                       onOpenTask={({ workspace, assignment }) => {
-                        onSelectWorkspace(workspace);
-                        if (assignment.seriesId && roleKey(workspace) === 'ARTIST') {
-                          const queryStr = assignment.chapterId
-                            ? `?chapterId=${encodeURIComponent(assignment.chapterId)}`
-                            : '';
-                          navigate(
-                            `/workspaces/${workspace.id}/series/${assignment.seriesId}/artist${queryStr}`,
-                          );
-                        }
+                        if (assignment.href) navigate(assignment.href);
+                        else onSelectWorkspace(workspace);
                       }}
                     />
                   </div>

@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { describe, expect, it, vi } from 'vitest';
-import { formatDate } from '@/shared/ui/dashboard/format';
+import { formatWorkDeadline } from '@/shared/lib/workDisplay';
 import { LettererScheduleView } from './LettererScheduleView';
 
 const { deadline, release } = vi.hoisted(() => ({
@@ -61,7 +61,7 @@ describe('Letterer deadline schedule', () => {
         </MemoryRouter>
       </QueryClientProvider>,
     );
-    expect(await screen.findByText('Hạn đặt chữ ' + formatDate(deadline))).toBeInTheDocument();
+    expect(await screen.findByText('Hạn đặt chữ ' + formatWorkDeadline(deadline))).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Mở chương.*Bão Cát/i })).toHaveAttribute(
       'href',
       '/workspaces/w1/series/s1/production?chapter=c1',
