@@ -1023,7 +1023,6 @@ export const StudioOverviewView: React.FC = () => {
                     onClearCover={(sId) => void handleClearCover(sId)}
                     onEditSeries={handleOpenEditSeries}
                     onDeleteSeries={handleDeleteSeries}
-                    onSwitchTab={setActiveTab}
                     onOpenSeries={handleOpenSeries}
                   />
                 </div>

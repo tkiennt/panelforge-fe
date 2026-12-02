@@ -41,9 +41,8 @@ export interface StudioTodoItem {
   title: string;
   description: string;
   buttonText: string;
-  targetTab?: string;
   targetUrl?: string;
-  action?: 'resend-invite' | 'switch-tab';
+  action?: 'resend-invite';
   seriesId?: string;
   chapterId?: string;
   memberId?: string;
@@ -115,7 +114,7 @@ export function buildStudioTodos(params: BuildTodosParams): StudioTodoItem[] {
         todos.push({
           id: `start-production-${c.chapter.id}`,
           kind: 'start-production',
-          severity: 'bad',
+          severity: 'warn',
           title: t(
             'producerStudioOverview.todos.startProductionTitle',
             undefined,
@@ -191,7 +190,7 @@ export function buildStudioTodos(params: BuildTodosParams): StudioTodoItem[] {
     todos.push({
       id: 'overdue-assignments',
       kind: 'overdue',
-      severity: 'warn',
+      severity: 'bad',
       title: overdueTitle,
       description: t(
         'producerStudioOverview.todos.overdueDesc',
@@ -199,8 +198,7 @@ export function buildStudioTodos(params: BuildTodosParams): StudioTodoItem[] {
         'Có công đoạn trễ hạn hoàn thành',
       ),
       buttonText: t('producerStudioOverview.todos.overdueBtn', undefined, 'Xem nhân sự'),
-      action: 'switch-tab',
-      targetTab: 'members',
+      targetUrl: `/workspaces/${workspaceId}/members`,
     });
   }
 
@@ -258,7 +256,7 @@ export function buildStudioTodos(params: BuildTodosParams): StudioTodoItem[] {
     }
   }
 
-  // Sort: bad -> warn -> todo
+  // bad (quá hạn) -> warn (chờ Producer quyết định) -> todo (thông tin)
   const severityWeight: Record<TodoSeverity, number> = {
     bad: 1,
     warn: 2,

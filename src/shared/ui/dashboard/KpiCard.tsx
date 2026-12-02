@@ -14,6 +14,10 @@ export interface KpiCardProps extends React.HTMLAttributes<HTMLDivElement> {
     tone?: DashboardTone;
   };
   interactive?: boolean;
+  /** Hình minh hoạ nhỏ cạnh số (vòng %, thanh giai đoạn…). */
+  visual?: React.ReactNode;
+  /** Nội dung đặt dưới số, sau subLine (ví dụ thanh giai đoạn). */
+  footer?: React.ReactNode;
 }
 
 export const KpiCard = forwardRef<HTMLDivElement, KpiCardProps>(function KpiCard(
@@ -25,6 +29,8 @@ export const KpiCard = forwardRef<HTMLDivElement, KpiCardProps>(function KpiCard
     subLineTone,
     bar,
     interactive = false,
+    visual,
+    footer,
     className,
     onClick,
     ...props
@@ -72,18 +78,23 @@ export const KpiCard = forwardRef<HTMLDivElement, KpiCardProps>(function KpiCard
         {label}
       </div>
 
-      <div className='flex items-baseline gap-1.5 min-w-0'>
-        <span className='text-[26px] font-bold tracking-[-0.02em] text-stone-900 dark:text-stone-100 leading-none'>
-          {value}
-        </span>
-        {subValue && (
-          <span className='text-sm text-stone-500 dark:text-stone-400 font-normal truncate'>
-            {subValue}
+      <div className='flex items-center justify-between gap-3 min-w-0'>
+        <div className='flex items-baseline gap-1.5 min-w-0'>
+          <span className='text-[26px] font-bold tracking-[-0.02em] text-stone-900 dark:text-stone-100 leading-none'>
+            {value}
           </span>
-        )}
+          {subValue && (
+            <span className='text-sm text-stone-500 dark:text-stone-400 font-normal truncate'>
+              {subValue}
+            </span>
+          )}
+        </div>
+        {visual}
       </div>
 
       {subLine && <div className={cn('text-xs mt-2 truncate', toneClass)}>{subLine}</div>}
+
+      {footer && <div className='mt-2.5'>{footer}</div>}
 
       {bar && (
         <div
