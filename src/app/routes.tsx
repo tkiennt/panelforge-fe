@@ -13,7 +13,7 @@ import { User } from 'firebase/auth';
 import { AppShell } from './AppShell';
 import { FocusWorkspaceLayout } from './FocusWorkspaceLayout';
 import { RequireWorkspaceRole } from './RequireWorkspaceRole';
-import { resolveCurrentWorkspaceRole } from './workspaceRoleGuard';
+import { isAdminRole, resolveCurrentWorkspaceRole } from './workspaceRoleGuard';
 import { readerPathFor } from './readerAccount';
 import type { PendingInvitation } from '@/shared/views/WorkspaceShelfSections';
 import { ReaderLayout } from '@/roles/reader/layout/ReaderLayout';
@@ -71,6 +71,31 @@ const StudioWorkspaceIndex: React.FC<SeriesIndexRedirectProps> = ({
   );
   if (effectiveRole === 'EDITOR' || effectiveRole === 'LETTERER') {
     return <Navigate to='overview' replace />;
+  }
+  return <ProducerStudioHome effectiveRole={effectiveRole} currentRole={currentRole} />;
+};
+
+/** Studio cũ dùng `?tab=` cho các màn nay đã có trang riêng trên thanh trái của Producer. */
+const LEGACY_STUDIO_TAB_TARGETS: Record<string, string> = {
+  members: 'members',
+  schedule: 'schedule?view=release',
+  audit: 'settings?section=audit',
+  automation: 'settings?section=automation',
+};
+
+const ProducerStudioHome: React.FC<{
+  effectiveRole: string;
+  currentRole?: SystemRole | string;
+}> = ({ effectiveRole, currentRole }) => {
+  const { workspaceId = '' } = useParams<{ workspaceId: string }>();
+  const [searchParams] = useSearchParams();
+  const legacyTarget = LEGACY_STUDIO_TAB_TARGETS[searchParams.get('tab') ?? ''];
+  const managesStudio =
+    effectiveRole === 'PRODUCER' || isAdminRole(effectiveRole) || isAdminRole(currentRole);
+  if (legacyTarget && managesStudio && workspaceId) {
+    return (
+      <Navigate to={`/workspaces/${encodeURIComponent(workspaceId)}/${legacyTarget}`} replace />
+    );
   }
   return <StudioOverviewView />;
 };
@@ -1047,7 +1072,14 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                       <LettererStudioOverview />
                     </RequireWorkspaceRole>
                   ) : (
-                    <StudioOverviewView />
+                    <ProducerStudioHome
+                      effectiveRole={resolveCurrentWorkspaceRole(
+                        currentWorkspaceRole,
+                        activeProjectRoles,
+                        currentRole,
+                      )}
+                      currentRole={currentRole}
+                    />
                   )
                 }
               />
@@ -1137,7 +1169,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                 path='settings'
                 element={
                   <RequireWorkspaceRole
-                    allowedRoles={['PRODUCER']}
+                    allowedRoles={['PRODUCER', 'ADMINISTRATOR']}
                     currentWorkspaceRole={currentWorkspaceRole}
                     currentRole={currentRole}
                     activeRoles={activeProjectRoles}
