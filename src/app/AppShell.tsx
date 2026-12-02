@@ -792,6 +792,12 @@ export function AppShell({
                 label: t('navigation.menu.writerFeedback', 'Góp ý & Yêu cầu chỉnh sửa'),
                 href: `/workspaces/${workspaceId}/series/${seriesId}/my-work?view=feedback`,
               },
+              {
+                icon: Columns3,
+                label: t('navigation.menu.taskBoard', 'Bảng việc'),
+                href: buildSeriesWorkBoardUrl(workspaceId!, seriesId!),
+                isActive: location.pathname === buildSeriesPath(workspaceId!, seriesId!, 'work'),
+              },
             ],
           },
         ];
@@ -805,6 +811,16 @@ export function AppShell({
                 label: t('navigation.menu.studioWorkspaces'),
                 href: seriesListHref,
               },
+              ...(workspaceId
+                ? [
+                    {
+                      icon: Columns3,
+                      label: t('navigation.menu.taskBoard', 'Bảng việc'),
+                      href: buildStudioBoardUrl(workspaceId),
+                      isActive: location.pathname === buildWorkspacePath(workspaceId, 'board'),
+                    },
+                  ]
+                : []),
             ],
           },
         ];
@@ -844,6 +860,12 @@ export function AppShell({
                   'Kịch bản — chỉ đọc (chỉ xem, không chỉnh sửa)',
                 ),
               },
+              {
+                icon: Columns3,
+                label: t('navigation.menu.taskBoard', 'Bảng việc'),
+                href: buildSeriesWorkBoardUrl(workspaceId!, seriesId!),
+                isActive: location.pathname === buildSeriesPath(workspaceId!, seriesId!, 'work'),
+              },
             ],
           },
         ];
@@ -857,6 +879,16 @@ export function AppShell({
                 label: t('navigation.menu.studioWorkspaces'),
                 href: seriesListHref,
               },
+              ...(workspaceId
+                ? [
+                    {
+                      icon: Columns3,
+                      label: t('navigation.menu.taskBoard', 'Bảng việc'),
+                      href: buildStudioBoardUrl(workspaceId),
+                      isActive: location.pathname === buildWorkspacePath(workspaceId, 'board'),
+                    },
+                  ]
+                : []),
             ],
           },
         ];
@@ -903,6 +935,12 @@ export function AppShell({
                       }
                     : undefined,
               },
+              {
+                icon: Columns3,
+                label: t('navigation.menu.taskBoard', 'Bảng việc'),
+                href: buildSeriesWorkBoardUrl(workspaceId!, seriesId!),
+                isActive: location.pathname === buildSeriesPath(workspaceId!, seriesId!, 'work'),
+              },
             ],
           },
         ];
@@ -920,6 +958,12 @@ export function AppShell({
                     color: 'bg-rose-500 text-white',
                   }
                 : undefined,
+          },
+          {
+            icon: Columns3,
+            label: t('navigation.menu.taskBoard', 'Bảng việc'),
+            href: buildStudioBoardUrl(workspaceId!),
+            isActive: location.pathname === buildWorkspacePath(workspaceId!, 'board'),
           },
           {
             icon: Calendar,

@@ -1,12 +1,17 @@
 import { stageKindOf } from '@/shared/features/pipeline-board/productionBoard.utils';
+import type { TaskStatus } from '@/shared/ui/dashboard/statusTokens';
 import type { SeriesActiveTaskDto, StageTaskDto } from '@/types/pipeline';
 
 export type BoardScope = 'studio' | 'series';
 /** Cột bảng việc theo công đoạn; việc đã nộp/đang duyệt dồn vào cột Kiểm duyệt. */
 export type BoardColumnId =
   'pencil' | 'ink' | 'color' | 'letter' | 'translate' | 'review' | 'other';
-export type QuickFlag = 'overdue' | 'dueWeek' | 'openCr' | 'outdated';
-export type BoardGroup = 'none' | 'series' | 'chapter' | 'assignee' | 'stage';
+export type QuickFlag = 'overdue' | 'dueWeek' | 'openCr' | 'outdated' | 'waiting';
+export type BoardGroup = 'none' | 'series' | 'chapter' | 'assignee' | 'stage' | 'status';
+/** Làn trạng thái của bảng việc vai sáng tác (Artist, Letterer, Editor, Writer). */
+export type StatusLane = 'doing' | 'review' | 'fix' | 'done' | 'todo';
+/** Lọc theo người: việc của tôi (làm hoặc duyệt), của người khác, hoặc tất cả. */
+export type WhoFilter = 'all' | 'me' | 'others';
 export type BoardView = 'board' | 'list';
 
 export const BOARD_COLUMNS: readonly BoardColumnId[] = [
@@ -25,6 +30,18 @@ const REVIEW_STATUSES: readonly string[] = ['Submitted', 'UnderReview'];
 const REVIEW_STAGE = /review|kiểm duyệt|kiem duyet|approv|phê duyệt/i;
 
 export const QUICK_FLAGS: readonly QuickFlag[] = ['overdue', 'dueWeek', 'openCr', 'outdated'];
+/** Bảng vai sáng tác thêm cờ "Đang chờ công đoạn trước" (việc bị nhánh khác chặn). */
+export const CREATOR_FLAGS: readonly QuickFlag[] = [...QUICK_FLAGS, 'waiting'];
+export const STATUS_LANES: readonly StatusLane[] = ['doing', 'review', 'fix', 'done', 'todo'];
+export const WHO_FILTERS: readonly WhoFilter[] = ['me', 'others', 'all'];
+/** Làn trạng thái dùng màu ngữ nghĩa chung của bảng việc. */
+export const STATUS_LANE_TONE: Record<StatusLane, TaskStatus> = {
+  doing: 'doing',
+  review: 'review',
+  fix: 'fix',
+  done: 'done',
+  todo: 'todo',
+};
 export const BOARD_GROUPS: readonly BoardGroup[] = [
   'none',
   'series',
@@ -57,6 +74,10 @@ export interface BoardFilters {
   assigneeId: string | null;
   flags: QuickFlag[];
   query: string;
+  /** Chỉ bảng vai sáng tác; Producer luôn 'all'. */
+  who: WhoFilter;
+  /** Làn trạng thái đang bật; rỗng = tất cả. */
+  statuses: StatusLane[];
 }
 
 export interface BoardParams {
@@ -67,12 +88,15 @@ export interface BoardParams {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export function columnOf(task: {
-  status: string;
-  stageName: string;
-  languageCode?: string;
-}): BoardColumnId {
-  if (REVIEW_STATUSES.includes(task.status)) return 'review';
+/**
+ * `reviewByStatus` (mặc định, bảng Producer): việc đã nộp/đang duyệt dồn vào cột Kiểm duyệt. Bảng vai
+ * sáng tác tắt nó vì trạng thái đã có làn riêng, thẻ ở lại cột công đoạn của mình.
+ */
+export function columnOf(
+  task: { status: string; stageName: string; languageCode?: string },
+  { reviewByStatus = true }: { reviewByStatus?: boolean } = {},
+): BoardColumnId {
+  if (reviewByStatus && REVIEW_STATUSES.includes(task.status)) return 'review';
   if (task.languageCode) return 'translate';
   if (REVIEW_STAGE.test(task.stageName)) return 'review';
   const kind = stageKindOf(task.stageName);
@@ -106,21 +130,72 @@ export function selectedVisibleTasks(
   return visible.filter((task) => selectedIds.has(task.taskId) && isAssignable(task));
 }
 
+/** Làn trạng thái của một việc. Việc còn yêu cầu sửa mở mà chưa nộp lại cũng tính là Cần sửa. */
+export function statusLaneOf(task: Pick<BoardTask, 'status' | 'openChangeRequests'>): StatusLane {
+  switch (task.status) {
+    case 'Approved':
+      return 'done';
+    case 'Submitted':
+    case 'UnderReview':
+      return 'review';
+    case 'ReworkRequired':
+      return 'fix';
+    case 'Assigned':
+    case 'InProgress':
+      return task.openChangeRequests > 0 ? 'fix' : 'doing';
+    default:
+      return 'todo';
+  }
+}
+
+/** Việc "của tôi": tôi làm, hoặc tôi là người duyệt (Editor). */
+export function isMine(task: BoardTask, viewerId: string | null | undefined): boolean {
+  return (
+    Boolean(viewerId) && (task.assigneeUserId === viewerId || task.reviewerUserId === viewerId)
+  );
+}
+
+export function boardGroupsFor(scope: BoardScope, creator: boolean): BoardGroup[] {
+  return [...(creator ? (['status'] as BoardGroup[]) : []), ...BOARD_GROUPS].filter(
+    (g) => scope === 'studio' || g !== 'series',
+  );
+}
+
+export interface CreatorBoardOptions {
+  /** Mặc định thấy việc của mình (Artist, Letterer) hay mọi việc (Editor, Writer). */
+  defaultWho: WhoFilter;
+}
+
 export function readBoardParams(
   params: URLSearchParams,
   scope: BoardScope,
   lockedSeriesId?: string,
+  creator?: CreatorBoardOptions,
 ): BoardParams {
+  const knownFlags = creator ? CREATOR_FLAGS : QUICK_FLAGS;
   const flags = (params.get('flags') ?? '')
     .split(',')
-    .filter((f): f is QuickFlag => (QUICK_FLAGS as readonly string[]).includes(f));
+    .filter((f): f is QuickFlag => (knownFlags as readonly string[]).includes(f));
   const groupParam = params.get('group');
-  const allowed = BOARD_GROUPS.filter((g) => scope === 'studio' || g !== 'series');
+  const allowed = boardGroupsFor(scope, Boolean(creator));
   const group = (allowed as readonly string[]).includes(groupParam ?? '')
     ? (groupParam as BoardGroup)
-    : scope === 'studio'
-      ? 'series'
-      : 'chapter';
+    : creator
+      ? 'status'
+      : scope === 'studio'
+        ? 'series'
+        : 'chapter';
+  const whoParam = params.get('who');
+  const who: WhoFilter = !creator
+    ? 'all'
+    : (WHO_FILTERS as readonly string[]).includes(whoParam ?? '')
+      ? (whoParam as WhoFilter)
+      : creator.defaultWho;
+  const statuses = creator
+    ? (params.get('st') ?? '')
+        .split(',')
+        .filter((v): v is StatusLane => (STATUS_LANES as readonly string[]).includes(v))
+    : [];
   return {
     filters: {
       seriesId: scope === 'series' ? (lockedSeriesId ?? null) : params.get('series'),
@@ -129,6 +204,8 @@ export function readBoardParams(
       assigneeId: params.get('assignee'),
       flags,
       query: params.get('q') ?? '',
+      who,
+      statuses,
     },
     view: params.get('view') === 'list' ? 'list' : 'board',
     group,
@@ -161,6 +238,8 @@ export function matchesFlag(task: SeriesActiveTaskDto, flag: QuickFlag, now: num
       return task.openChangeRequests > 0;
     case 'outdated':
       return task.isInputOutdated;
+    case 'waiting':
+      return Boolean(task.awaitingStageName) && task.status !== 'Approved';
   }
 }
 
@@ -182,9 +261,14 @@ export function parseTaskQuery(query: string): {
   return { chapter, page, text: rest.replace(/[·,]/g, ' ').trim() };
 }
 
-export function applySelectFilters(tasks: BoardTask[], filters: BoardFilters): BoardTask[] {
+export function applySelectFilters(
+  tasks: BoardTask[],
+  filters: BoardFilters,
+  viewerId?: string | null,
+): BoardTask[] {
   const { chapter, page, text } = parseTaskQuery(filters.query);
   return tasks.filter((task) => {
+    if (filters.who !== 'all' && isMine(task, viewerId) !== (filters.who === 'me')) return false;
     if (filters.seriesId && task.seriesId !== filters.seriesId) return false;
     if (filters.chapterId && task.chapterId !== filters.chapterId) return false;
     if (filters.stage && task.stageName !== filters.stage) return false;
@@ -202,6 +286,11 @@ export function applySelectFilters(tasks: BoardTask[], filters: BoardFilters): B
   });
 }
 
+export function applyStatusLanes(tasks: BoardTask[], statuses: StatusLane[]): BoardTask[] {
+  if (statuses.length === 0) return tasks;
+  return tasks.filter((task) => statuses.includes(statusLaneOf(task)));
+}
+
 export function applyFlags(tasks: BoardTask[], flags: QuickFlag[], now: number): BoardTask[] {
   if (flags.length === 0) return tasks;
   return tasks.filter((task) => flags.every((flag) => matchesFlag(task, flag, now)));
@@ -214,6 +303,7 @@ export function hasActiveFilters(filters: BoardFilters, scope: BoardScope): bool
     filters.stage ||
     filters.assigneeId ||
     filters.flags.length > 0 ||
+    filters.statuses.length > 0 ||
     filters.query.trim(),
   );
 }
@@ -258,6 +348,8 @@ function laneKey(task: BoardTask, group: BoardGroup): string {
       return task.assigneeUserId ?? '';
     case 'stage':
       return task.stageName;
+    case 'status':
+      return statusLaneOf(task);
   }
 }
 
@@ -274,6 +366,8 @@ function compareLanes(a: BoardTask, b: BoardTask, group: BoardGroup): number {
       return (a.assigneeName ?? '').localeCompare(b.assigneeName ?? '');
     case 'stage':
       return a.stageOrder - b.stageOrder || a.stageName.localeCompare(b.stageName);
+    case 'status':
+      return STATUS_LANES.indexOf(statusLaneOf(a)) - STATUS_LANES.indexOf(statusLaneOf(b));
     case 'none':
       return 0;
   }

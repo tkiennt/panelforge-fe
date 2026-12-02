@@ -17,6 +17,8 @@ export interface TaskCardProps {
   /** Có thì thẻ có ô chọn để giao nhiều việc một lần. */
   onToggleSelect?: (task: BoardTask) => void;
   selected?: boolean;
+  /** Việc của người xem (bảng vai sáng tác): vạch cam bên trái và nhãn cho trình đọc màn hình. */
+  mine?: boolean;
 }
 
 export const DueChip: React.FC<{ task: BoardTask; now: number }> = ({ task, now }) => {
@@ -45,6 +47,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
   onOpen,
   onToggleSelect,
   selected = false,
+  mine = false,
 }) => {
   const { t, cellLabel, statusLabel } = useBoardFormat();
   const isWaiting =
@@ -58,6 +61,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
       className={cn(
         'flex w-full flex-col gap-1.5 rounded-lg border border-stone-200/80 bg-white px-2.5 py-2 text-left shadow-xs transition-colors hover:border-orange-300 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-orange-500 dark:border-stone-700 dark:bg-stone-900',
         onToggleSelect && 'pl-8',
+        mine && 'border-l-[3px] border-l-orange-500 dark:border-l-orange-400',
         selected &&
           'border-orange-400 bg-orange-50/60 shadow-md ring-1 ring-orange-400 dark:bg-orange-950/30',
       )}
@@ -75,6 +79,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
         <span className='shrink-0 font-mono text-xs font-semibold text-stone-900 dark:text-stone-100'>
           {cellLabel(task)}
         </span>
+        {mine && <span className='sr-only'>{t('taskBoard.cell.mine')}</span>}
         <Badge
           tone={STATUS_TONES[task.status] ?? 'neutral'}
           className='ml-auto'

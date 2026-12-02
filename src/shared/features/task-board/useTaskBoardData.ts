@@ -37,12 +37,12 @@ const errorMessage = (error: unknown): string =>
 /** Chương đã có trang để dịch; chương nháp và lưu trữ không có ấn bản đang mở. */
 const TRANSLATABLE_CHAPTERS = new Set(['InProduction', 'ChapterApproved', 'HandedOffAndPublished']);
 
-const TRANSLATION_STATUS: Record<PageTranslationStatus, StageTaskStatus | null> = {
+const TRANSLATION_STATUS: Record<PageTranslationStatus, StageTaskStatus> = {
   NotStarted: 'Assigned',
   InProgress: 'InProgress',
   Submitted: 'Submitted',
   ReworkRequired: 'ReworkRequired',
-  Approved: null,
+  Approved: 'Approved',
 };
 
 type TranslationTask = SeriesActiveTaskDto & { languageCode: string };
@@ -51,7 +51,10 @@ type TranslationTask = SeriesActiveTaskDto & { languageCode: string };
  * Việc dịch không nằm trong lưới công đoạn: mỗi trang chưa duyệt của ấn bản ngôn ngữ đang mở
  * là một việc. Ấn bản đã phát hành bỏ qua.
  */
-async function fetchTranslationTasks(seriesId: string): Promise<TranslationTask[]> {
+async function fetchTranslationTasks(
+  seriesId: string,
+  includeApproved: boolean,
+): Promise<TranslationTask[]> {
   const chapters = (await chapterService.getChaptersBySeries(seriesId, 1, 100)).items.filter(
     (c) => c.status && TRANSLATABLE_CHAPTERS.has(c.status),
   );
@@ -75,7 +78,7 @@ async function fetchTranslationTasks(seriesId: string): Promise<TranslationTask[
           );
           return pages.flatMap((page): TranslationTask[] => {
             const mapped = TRANSLATION_STATUS[page.status];
-            if (!mapped) return [];
+            if (mapped === 'Approved' && !includeApproved) return [];
             const assignee = page.assigneeUserId ?? edition.translatorUserId ?? null;
             return [
               {
@@ -109,10 +112,16 @@ async function fetchTranslationTasks(seriesId: string): Promise<TranslationTask[
   return perChapter.flat();
 }
 
+export interface TaskBoardDataOptions {
+  /** Bảng vai sáng tác: lấy cả việc đã duyệt (làn Hoàn thành), thẻ nộp/duyệt ở lại cột công đoạn. */
+  creator?: boolean;
+}
+
 export function useTaskBoardData(
   workspaceId: string,
   scope: BoardScope,
   lockedSeriesId?: string,
+  { creator = false }: TaskBoardDataOptions = {},
 ): TaskBoardData {
   const seriesListQuery = useQuery({
     queryKey: ['workspace', workspaceId, 'seriesList'],
@@ -143,16 +152,24 @@ export function useTaskBoardData(
 
   const taskQueries = useQueries({
     queries: series.map((s) => ({
-      queryKey: ['series', s.id, 'activeTasks'],
-      queryFn: () => assignmentService.getSeriesActiveTasks(s.id),
+      queryKey: creator
+        ? ['series', s.id, 'activeTasks', 'withApproved']
+        : ['series', s.id, 'activeTasks'],
+      queryFn: () =>
+        assignmentService.getSeriesActiveTasks(
+          s.id,
+          creator ? { includeApproved: true } : undefined,
+        ),
       staleTime: 30 * 1000,
     })),
   });
 
   const translationQueries = useQueries({
     queries: series.map((s) => ({
-      queryKey: ['series', s.id, 'translationTasks'],
-      queryFn: () => fetchTranslationTasks(s.id),
+      queryKey: creator
+        ? ['series', s.id, 'translationTasks', 'withApproved']
+        : ['series', s.id, 'translationTasks'],
+      queryFn: () => fetchTranslationTasks(s.id, creator),
       staleTime: 30 * 1000,
     })),
   });
@@ -180,7 +197,7 @@ export function useTaskBoardData(
           seriesId: s.id,
           seriesTitle: s.title,
           seriesColorClass: s.colorClass,
-          columnId: columnOf(task),
+          columnId: columnOf(task, { reviewByStatus: !creator }),
         });
       }
     });
@@ -203,5 +220,5 @@ export function useTaskBoardData(
       seriesErrors,
       forbiddenCount,
     };
-  }, [taskQueries, translationQueries, series, scope, seriesListQuery]);
+  }, [taskQueries, translationQueries, series, scope, seriesListQuery, creator]);
 }

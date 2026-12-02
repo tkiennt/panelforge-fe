@@ -918,8 +918,12 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                 <Route
                   path='board'
                   element={guard(
-                    ['PRODUCER', 'EDITOR'],
-                    <TaskBoard scope='studio' viewerRole={effectiveRole} />,
+                    ['PRODUCER', 'EDITOR', 'ARTIST', 'LETTERER', 'WRITER'],
+                    <TaskBoard
+                      scope='studio'
+                      viewerRole={effectiveRole}
+                      currentUserId={currentUserInfo?.id}
+                    />,
                   )}
                 />
                 <Route
@@ -1155,8 +1159,12 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                           PRODUCER: <LegacyRedirect {...rp} resolve={fromSeriesWorkBoard} />,
                         }}
                         fallback={guard(
-                          ['EDITOR'],
-                          <TaskBoard scope='series' viewerRole={effectiveRole} />,
+                          ['EDITOR', 'ARTIST', 'LETTERER', 'WRITER'],
+                          <TaskBoard
+                            scope='series'
+                            viewerRole={effectiveRole}
+                            currentUserId={currentUserInfo?.id}
+                          />,
                         )}
                       />
                     }

@@ -12,6 +12,7 @@ import {
   type BoardLane,
   type BoardTask,
   isAssignable,
+  isMine,
 } from './taskBoardModel';
 import { useBoardFormat } from './useBoardFormat';
 
@@ -25,6 +26,8 @@ export interface TaskBoardColumnsProps {
   now: number;
   showSeries: boolean;
   onOpen: (task: BoardTask, opener: HTMLElement) => void;
+  /** Bảng vai sáng tác: thẻ của người xem có vạch cam để phân biệt khi xem việc mọi người. */
+  viewerId?: string | null;
   /** Có thì cột công đoạn có ô chưa giao hiện nút giao cả cột (bảng nhúng trong tab Phân công). */
   /** Có thì bấm tên công đoạn để chọn/bỏ chọn mọi thẻ còn giao được trong cột. */
   onSelectColumn?: (tasks: BoardTask[]) => void;
@@ -49,6 +52,7 @@ const SUMMARY_STATUSES: readonly { status: string; tone: TaskStatus }[] = [
   { status: 'Submitted', tone: 'review' },
   { status: 'UnderReview', tone: 'review' },
   { status: 'ReworkRequired', tone: 'fix' },
+  { status: 'Approved', tone: 'done' },
 ];
 
 const SkeletonCards: React.FC<{ count: number }> = ({ count }) => (
@@ -95,6 +99,7 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
   now,
   showSeries,
   onOpen,
+  viewerId,
   onSelectColumn,
   selectedIds,
   onToggleSelect,
@@ -123,6 +128,7 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
                 now={now}
                 showSeries={showSeries}
                 onOpen={onOpen}
+                mine={viewerId ? isMine(task, viewerId) : undefined}
                 onToggleSelect={onToggleSelect && isAssignable(task) ? onToggleSelect : undefined}
                 selected={selectedIds?.has(task.taskId)}
               />

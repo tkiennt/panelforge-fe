@@ -1936,13 +1936,18 @@
       "search": "Tìm ô",
       "searchPlaceholder": "Ch.3 tr.5",
       "quickAria": "Lọc nhanh",
-      "clear": "Xoá lọc"
+      "clear": "Xoá lọc",
+      "who": "Việc của",
+      "person": "Người làm cụ thể",
+      "status": "Trạng thái",
+      "statusAria": "Lọc theo làn trạng thái"
     },
     "flags": {
       "overdue": "Quá hạn",
       "dueWeek": "Hạn tuần này",
       "openCr": "Có yêu cầu sửa",
-      "outdated": "Đầu vào đã đổi"
+      "outdated": "Đầu vào đã đổi",
+      "waiting": "Đang chờ công đoạn trước"
     },
     "view": {
       "aria": "Chế độ xem",
@@ -1955,7 +1960,8 @@
       "series": "Series",
       "chapter": "Chương",
       "assignee": "Người làm",
-      "stage": "Công đoạn"
+      "stage": "Công đoạn",
+      "status": "Trạng thái"
     },
     "lane": {
       "unassigned": "Chưa có người làm"
@@ -1970,7 +1976,8 @@
       "outdated": "Đầu vào đã đổi",
       "awaiting": "Chờ {stage}",
       "due": "Hạn",
-      "overdue": "Quá hạn"
+      "overdue": "Quá hạn",
+      "mine": "Việc của bạn"
     },
     "list": {
       "caption": "Danh sách việc, sắp theo hạn",
@@ -2007,7 +2014,9 @@
       "openGrid": "Mở lưới chương",
       "openTranslations": "Mở tab Đa ngôn ngữ",
       "assign": "Giao việc",
-      "openReview": "Mở duyệt trang"
+      "openReview": "Mở duyệt trang",
+      "openChapter": "Xem chương",
+      "openDesk": "Mở bàn làm việc"
     },
     "errors": {
       "seriesList": "Không tải được danh sách series.",
@@ -2022,6 +2031,19 @@
       "title": "Chưa có việc nào",
       "description": "Các chương đang sản xuất chưa có ô việc.",
       "filteredTitle": "Không có việc khớp bộ lọc"
+    },
+    "creatorNote": "Việc của các chương đang sản xuất, chia làn theo trạng thái.",
+    "who": {
+      "me": "Của tôi",
+      "others": "Người khác",
+      "all": "Tất cả"
+    },
+    "lanes": {
+      "doing": "Đang làm",
+      "review": "Chờ duyệt",
+      "fix": "Cần sửa",
+      "done": "Hoàn thành",
+      "todo": "Chưa giao"
     }
   }
 }

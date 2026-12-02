@@ -1936,13 +1936,18 @@
       "search": "Find cell",
       "searchPlaceholder": "Ch.3 p.5",
       "quickAria": "Quick filters",
-      "clear": "Clear filters"
+      "clear": "Clear filters",
+      "who": "Tasks of",
+      "person": "Specific person",
+      "status": "Status",
+      "statusAria": "Filter by status lane"
     },
     "flags": {
       "overdue": "Overdue",
       "dueWeek": "Due this week",
       "openCr": "Has change requests",
-      "outdated": "Input changed"
+      "outdated": "Input changed",
+      "waiting": "Waiting on earlier stage"
     },
     "view": {
       "aria": "View",
@@ -1955,7 +1960,8 @@
       "series": "Series",
       "chapter": "Chapter",
       "assignee": "Assignee",
-      "stage": "Stage"
+      "stage": "Stage",
+      "status": "Status"
     },
     "lane": {
       "unassigned": "No assignee"
@@ -1970,7 +1976,8 @@
       "outdated": "Input changed",
       "awaiting": "Waiting for {stage}",
       "due": "Due",
-      "overdue": "Overdue"
+      "overdue": "Overdue",
+      "mine": "Your task"
     },
     "list": {
       "caption": "Task list sorted by due date",
@@ -2007,7 +2014,9 @@
       "openGrid": "Open chapter grid",
       "openTranslations": "Open Languages tab",
       "assign": "Assign",
-      "openReview": "Open page review"
+      "openReview": "Open page review",
+      "openChapter": "View chapter",
+      "openDesk": "Open my desk"
     },
     "errors": {
       "seriesList": "Could not load the series list.",
@@ -2022,6 +2031,19 @@
       "title": "No tasks yet",
       "description": "Chapters in production have no task cells yet.",
       "filteredTitle": "No tasks match the filters"
+    },
+    "creatorNote": "Tasks in chapters in production, in lanes by status.",
+    "who": {
+      "me": "Mine",
+      "others": "Others",
+      "all": "Everyone"
+    },
+    "lanes": {
+      "doing": "In progress",
+      "review": "Awaiting review",
+      "fix": "Needs changes",
+      "done": "Done",
+      "todo": "Unassigned"
     }
   }
 }

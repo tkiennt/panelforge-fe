@@ -1,7 +1,11 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ClipboardCheck, ExternalLink, Grid3x3, UserPlus } from 'lucide-react';
-import { buildChapterProductionUrl } from '@/app/routePaths';
+import { BookOpen, ClipboardCheck, ExternalLink, Grid3x3, PenTool, UserPlus } from 'lucide-react';
+import {
+  buildArtistDeskUrl,
+  buildChapterProductionUrl,
+  buildLettererDeskUrl,
+} from '@/app/routePaths';
 import { Alert, Badge, Button, Drawer } from '@/shared/ui';
 import { AvatarInitials } from '@/shared/ui/dashboard/AvatarInitials';
 import { DueChip } from './TaskCard';
@@ -19,6 +23,11 @@ export interface TaskDetailDrawerProps {
   showSeries: boolean;
   /** Lưới của chương khi bảng nhúng trong tab Phân công: drawer giao việc tại chỗ. */
   grid?: TaskGridDto | null;
+  /**
+   * Bảng vai sáng tác: không giao việc. Artist/Letterer mở bàn làm việc cho việc của mình còn đang
+   * làm; Editor giữ lối vào duyệt; Writer chỉ xem chương.
+   */
+  creator?: { role: string; userId: string | null };
   onClose: () => void;
 }
 
@@ -36,6 +45,32 @@ const Person: React.FC<{ id?: string | null; name: string }> = ({ id, name }) =>
   </span>
 );
 
+/** Việc người xem còn phải làm (chưa nộp): Artist mở bàn vẽ, Letterer mở bàn chữ (cả việc dịch). */
+const WORKER_ACTIVE = new Set(['Assigned', 'InProgress', 'ReworkRequired']);
+
+function ownDeskUrl(
+  workspaceId: string,
+  task: BoardTask,
+  viewer: { role: string; userId: string | null },
+): string | null {
+  if (!viewer.userId || task.assigneeUserId !== viewer.userId) return null;
+  if (!WORKER_ACTIVE.has(task.status)) return null;
+  if (viewer.role === 'ARTIST' && !task.languageCode) {
+    return buildArtistDeskUrl(workspaceId, task.seriesId, {
+      chapterId: task.chapterId,
+      page: task.pageNumber ?? undefined,
+    });
+  }
+  if (viewer.role === 'LETTERER') {
+    return buildLettererDeskUrl(workspaceId, task.seriesId, {
+      chapterId: task.chapterId,
+      pageId: task.pageId,
+      lang: task.languageCode,
+    });
+  }
+  return null;
+}
+
 export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
   workspaceId,
   task,
@@ -43,6 +78,7 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
   isEditor,
   showSeries,
   grid,
+  creator,
   onClose,
 }) => {
   const navigate = useNavigate();
@@ -62,8 +98,9 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
         tab: 'grid',
         stage: task.pipelineStageId,
       });
-  const canOpenReview =
-    isEditor && !isTranslation && task.columnId === 'review' && Boolean(task.pageId);
+  const inReview =
+    task.columnId === 'review' || task.status === 'Submitted' || task.status === 'UnderReview';
+  const canOpenReview = isEditor && !isTranslation && inReview && Boolean(task.pageId);
   const reviewUrl = canOpenReview
     ? buildChapterProductionUrl(workspaceId, task.seriesId, {
         chapterId: task.chapterId,
@@ -71,9 +108,15 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
         pageId: task.pageId ?? undefined,
       })
     : null;
-  const assignInPlace = !isEditor && Boolean(grid) && isAssignable(task);
-  const canAssign = !isEditor && !grid && task.status === 'Unassigned';
-  const showGridLink = isTranslation || !grid;
+  const assignInPlace = !creator && !isEditor && Boolean(grid) && isAssignable(task);
+  const canAssign = !creator && !isEditor && !grid && task.status === 'Unassigned';
+  const deskUrl = creator ? ownDeskUrl(workspaceId, task, creator) : null;
+  /** Vai sáng tác không có tab lưới: mở màn chương của vai đó (Artist/Writer/Letterer) thay vì lưới. */
+  const creatorChapterUrl =
+    creator && !isEditor
+      ? buildChapterProductionUrl(workspaceId, task.seriesId, { chapterId: task.chapterId })
+      : null;
+  const showGridLink = !creatorChapterUrl && (isTranslation || !grid);
 
   const milestones = [
     { key: 'readyAt', value: task.readyAt },
@@ -94,8 +137,28 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
       onClose={onClose}
       data-testid='task-board-drawer'
       footer={
-        (showGridLink || canAssign || reviewUrl) && (
+        (showGridLink || canAssign || reviewUrl || creatorChapterUrl || deskUrl) && (
           <div className='flex flex-wrap justify-end gap-2'>
+            {creatorChapterUrl && (
+              <Button
+                variant={deskUrl ? 'secondary' : 'primary'}
+                leadingIcon={<BookOpen className='size-4' />}
+                onClick={() => go(creatorChapterUrl)}
+                data-testid='task-board-drawer-chapter'
+              >
+                {t('taskBoard.drawer.openChapter')}
+              </Button>
+            )}
+            {deskUrl && (
+              <Button
+                variant='primary'
+                leadingIcon={<PenTool className='size-4' />}
+                onClick={() => go(deskUrl)}
+                data-testid='task-board-drawer-desk'
+              >
+                {t('taskBoard.drawer.openDesk')}
+              </Button>
+            )}
             {showGridLink && (
               <Button
                 variant={reviewUrl || canAssign ? 'secondary' : 'primary'}

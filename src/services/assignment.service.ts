@@ -1417,9 +1417,14 @@ export const assignmentService = {
   },
 
   /** AG-16: Lấy các ô việc đang hoạt động trong series ở các chương InProduction (GET /api/series/{seriesId}/task-grid/active) — Producer/Editor */
-  getSeriesActiveTasks: async (seriesId: string): Promise<SeriesActiveTaskDto[]> => {
+  getSeriesActiveTasks: async (
+    seriesId: string,
+    options?: { includeApproved?: boolean },
+  ): Promise<SeriesActiveTaskDto[]> => {
     try {
-      const response = await axiosClient.get(`/series/${seriesId}/task-grid/active`);
+      const response = await axiosClient.get(`/series/${seriesId}/task-grid/active`, {
+        params: options?.includeApproved ? { includeApproved: true } : undefined,
+      });
       return response.data || [];
     } catch (error: any) {
       const err: any = new Error(

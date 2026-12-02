@@ -2,12 +2,19 @@ import React, { useId } from 'react';
 import { Search, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/shared/ui';
+import { taskStatusTokens } from '@/shared/ui/dashboard/statusTokens';
+import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
 import {
   QUICK_FLAGS,
+  STATUS_LANE_TONE,
+  STATUS_LANES,
+  WHO_FILTERS,
   type BoardFilters,
   type BoardScope,
   type QuickFlag,
   type SelectOption,
+  type StatusLane,
+  type WhoFilter,
 } from './taskBoardModel';
 import { useBoardFormat } from './useBoardFormat';
 
@@ -27,7 +34,22 @@ export interface TaskBoardFiltersProps {
   onClear: () => void;
   /** Bảng nhúng trong màn một chương: chương đã khoá, cột đã là công đoạn. */
   hideChapterAndStage?: boolean;
+  /** Bảng vai sáng tác: lọc người (của tôi/người khác/tất cả) và bật tắt làn trạng thái. */
+  creator?: {
+    flags: readonly QuickFlag[];
+    statusCounts: Record<StatusLane, number> | null;
+    onWho: (who: WhoFilter) => void;
+    onToggleStatus: (lane: StatusLane) => void;
+  };
 }
+
+const chipClass = (pressed: boolean) =>
+  cn(
+    'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-orange-500',
+    pressed
+      ? 'border-stone-800 bg-stone-900 font-semibold text-white dark:border-stone-200 dark:bg-stone-100 dark:text-stone-900'
+      : 'border-stone-200 font-medium text-stone-600 hover:border-stone-400 dark:border-stone-700 dark:text-stone-400',
+  );
 
 const fieldClass =
   'h-8 min-w-0 rounded-lg border border-stone-200 bg-white px-2 text-xs text-stone-800 focus-visible:border-orange-500 focus-visible:outline-2 focus-visible:outline-orange-500/40 disabled:cursor-not-allowed disabled:bg-stone-100 disabled:text-stone-500 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200';
@@ -79,8 +101,10 @@ export const TaskBoardFilters: React.FC<TaskBoardFiltersProps> = ({
   onToggleFlag,
   onClear,
   hideChapterAndStage = false,
+  creator,
 }) => {
   const { t } = useBoardFormat();
+  const flags = creator?.flags ?? QUICK_FLAGS;
   const searchId = useId();
   const chapterLocked = scope === 'studio' && !filters.seriesId;
 
@@ -91,6 +115,23 @@ export const TaskBoardFilters: React.FC<TaskBoardFiltersProps> = ({
       className='flex flex-col gap-3 rounded-xl border border-stone-200/80 bg-white p-3 shadow-xs dark:border-stone-700 dark:bg-stone-900'
     >
       <div className='flex flex-wrap items-end gap-3'>
+        {creator && (
+          <div className='flex min-w-0 flex-col gap-1'>
+            <span className='text-xs font-medium text-stone-600 dark:text-stone-400'>
+              {t('taskBoard.filters.who')}
+            </span>
+            <SegTabs
+              aria-label={t('taskBoard.filters.who')}
+              value={filters.who}
+              onChange={(id) => creator.onWho(id as WhoFilter)}
+              items={WHO_FILTERS.map((who) => ({
+                id: who,
+                label: t(`taskBoard.who.${who}`),
+                testId: `task-board-who-${who}`,
+              }))}
+            />
+          </div>
+        )}
         {scope === 'studio' && (
           <FilterSelect
             label={t('taskBoard.filters.series')}
@@ -127,7 +168,7 @@ export const TaskBoardFilters: React.FC<TaskBoardFiltersProps> = ({
           />
         )}
         <FilterSelect
-          label={t('taskBoard.filters.assignee')}
+          label={creator ? t('taskBoard.filters.person') : t('taskBoard.filters.assignee')}
           allLabel={t('taskBoard.filters.allAssignees')}
           value={filters.assigneeId}
           options={assigneeOptions}
@@ -169,12 +210,48 @@ export const TaskBoardFilters: React.FC<TaskBoardFiltersProps> = ({
           </Button>
         )}
       </div>
+      {creator && (
+        <div
+          role='group'
+          aria-label={t('taskBoard.filters.statusAria')}
+          className='flex flex-wrap items-center gap-1.5'
+        >
+          <span className='mr-1 text-xs font-medium text-stone-600 dark:text-stone-400'>
+            {t('taskBoard.filters.status')}
+          </span>
+          {STATUS_LANES.map((lane) => {
+            const pressed = filters.statuses.includes(lane);
+            return (
+              <button
+                key={lane}
+                type='button'
+                aria-pressed={pressed}
+                data-testid={`task-board-status-${lane}`}
+                onClick={() => creator.onToggleStatus(lane)}
+                className={chipClass(pressed)}
+              >
+                <span
+                  className={cn(
+                    'size-2 shrink-0 rounded-full',
+                    taskStatusTokens[STATUS_LANE_TONE[lane]].dot,
+                  )}
+                  aria-hidden='true'
+                />
+                {t(`taskBoard.lanes.${lane}`)}
+                {creator.statusCounts && (
+                  <span className='tabular-nums opacity-70'>{creator.statusCounts[lane]}</span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
       <div
         role='group'
         aria-label={t('taskBoard.filters.quickAria')}
         className='flex flex-wrap items-center gap-1.5'
       >
-        {QUICK_FLAGS.map((flag) => {
+        {flags.map((flag) => {
           const pressed = filters.flags.includes(flag);
           return (
             <button
@@ -183,12 +260,7 @@ export const TaskBoardFilters: React.FC<TaskBoardFiltersProps> = ({
               aria-pressed={pressed}
               data-testid={`task-board-flag-${flag}`}
               onClick={() => onToggleFlag(flag)}
-              className={cn(
-                'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-orange-500',
-                pressed
-                  ? 'border-stone-800 bg-stone-900 font-semibold text-white dark:border-stone-200 dark:bg-stone-100 dark:text-stone-900'
-                  : 'border-stone-200 font-medium text-stone-600 hover:border-stone-400 dark:border-stone-700 dark:text-stone-400',
-              )}
+              className={chipClass(pressed)}
             >
               {t(`taskBoard.flags.${flag}`)}
               {flagCounts && <span className='tabular-nums opacity-70'>{flagCounts[flag]}</span>}

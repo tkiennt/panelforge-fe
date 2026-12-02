@@ -10,13 +10,19 @@ import { AvatarInitials } from '@/shared/ui/dashboard/AvatarInitials';
 import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
 import { TaskBoardColumns } from './TaskBoardColumns';
 import { TaskBoardFilters } from './TaskBoardFilters';
+import { taskStatusTokens } from '@/shared/ui/dashboard/statusTokens';
 import { TaskBoardList } from './TaskBoardList';
 import { TaskDetailDrawer } from './TaskDetailDrawer';
 import {
   applyFlags,
   applySelectFilters,
-  BOARD_GROUPS,
+  applyStatusLanes,
+  boardGroupsFor,
   compareCell,
+  CREATOR_FLAGS,
+  STATUS_LANE_TONE,
+  STATUS_LANES,
+  statusLaneOf,
   groupTasks,
   hasActiveFilters,
   matchesFlag,
@@ -32,6 +38,8 @@ import {
   type BoardTask,
   type QuickFlag,
   type SelectOption,
+  type StatusLane,
+  type WhoFilter,
 } from './taskBoardModel';
 import { useBoardFormat } from './useBoardFormat';
 import { useTaskBoardData } from './useTaskBoardData';
@@ -51,7 +59,20 @@ export interface TaskBoardProps {
    * Bảng nhúng lấy đủ ô của chương từ lưới công đoạn (cả việc chưa giao) và cho giao việc.
    */
   lockedChapter?: LockedChapter;
+  /** Người xem; bảng vai sáng tác dùng để lọc "việc của tôi" và chọn hành động trong drawer. */
+  currentUserId?: string | null;
 }
+
+/**
+ * Vai sáng tác xem bảng việc theo làn trạng thái, lọc việc của mình hay người khác; không giao việc.
+ * Artist, Letterer mặc định thấy việc của mình; Editor, Writer thấy mọi việc của series.
+ */
+const CREATOR_DEFAULT_WHO: Record<string, WhoFilter> = {
+  ARTIST: 'me',
+  LETTERER: 'me',
+  EDITOR: 'all',
+  WRITER: 'all',
+};
 
 /** Bảng nhúng dùng tiêu đề mục gọn thay cho tiêu đề trang. */
 const BoardHeader: React.FC<React.ComponentProps<typeof PageHeader> & { embedded: boolean }> = ({
@@ -68,14 +89,25 @@ const BoardHeader: React.FC<React.ComponentProps<typeof PageHeader> & { embedded
     <PageHeader {...props} />
   );
 
-const FILTER_KEYS = ['series', 'chapter', 'stage', 'assignee', 'flags', 'q'] as const;
+const FILTER_KEYS = ['series', 'chapter', 'stage', 'assignee', 'flags', 'q', 'who', 'st'] as const;
 
-export const TaskBoard: React.FC<TaskBoardProps> = ({ scope, viewerRole, lockedChapter }) => {
+export const TaskBoard: React.FC<TaskBoardProps> = ({
+  scope,
+  viewerRole,
+  lockedChapter,
+  currentUserId,
+}) => {
   const { workspaceId = '', seriesId } = useParams<{ workspaceId: string; seriesId: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const { t } = useBoardFormat();
   const [now] = useState(() => Date.now());
-  const [collapsedLanes, setCollapsedLanes] = useState<ReadonlySet<string>>(() => new Set());
+  const role = String(viewerRole ?? '').toUpperCase();
+  const creatorWho = lockedChapter ? undefined : CREATOR_DEFAULT_WHO[role];
+  const creatorMode = Boolean(creatorWho);
+  /** Làn Hoàn thành dài và ít khi cần mở, nên thu gọn sẵn. */
+  const [collapsedLanes, setCollapsedLanes] = useState<ReadonlySet<string>>(
+    () => new Set(creatorMode ? ['done'] : []),
+  );
   const [openTask, setOpenTask] = useState<{ key: string; opener: HTMLElement } | null>(null);
   /** Thẻ đã tích (từng thẻ hoặc cả cột công đoạn); có thẻ thì hiện thanh giao việc ở đáy. */
   const [selection, setSelection] = useState<{
@@ -87,8 +119,14 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ scope, viewerRole, lockedC
   const lockedChapterId = lockedChapter?.id;
   const embedded = Boolean(lockedChapterId);
   const params = useMemo(
-    () => readBoardParams(searchParams, scope, lockedSeriesId),
-    [searchParams, scope, lockedSeriesId],
+    () =>
+      readBoardParams(
+        searchParams,
+        scope,
+        lockedSeriesId,
+        creatorWho ? { defaultWho: creatorWho } : undefined,
+      ),
+    [searchParams, scope, lockedSeriesId, creatorWho],
   );
   const { view } = params;
   const group = embedded && !searchParams.get('group') ? 'none' : params.group;
@@ -99,7 +137,9 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ scope, viewerRole, lockedC
         : params.filters,
     [params.filters, lockedChapterId],
   );
-  const seriesData = useTaskBoardData(workspaceId, scope, lockedSeriesId);
+  const seriesData = useTaskBoardData(workspaceId, scope, lockedSeriesId, {
+    creator: creatorMode,
+  });
   const chapterData = useChapterBoardTasks(workspaceId, lockedChapter, seriesData.series[0], now);
   const data = useMemo(() => {
     if (!lockedChapterId) return seriesData;
@@ -122,7 +162,7 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ scope, viewerRole, lockedC
           : seriesData.seriesErrors,
     };
   }, [seriesData, chapterData, lockedChapterId]);
-  const isEditor = String(viewerRole ?? '').toUpperCase() === 'EDITOR';
+  const isEditor = role === 'EDITOR';
   const showSeries = scope === 'studio';
 
   const updateParams = useCallback(
@@ -146,8 +186,22 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ scope, viewerRole, lockedC
     const nextFlags = filters.flags.includes(flag)
       ? filters.flags.filter((f) => f !== flag)
       : [...filters.flags, flag];
-    updateParams({ flags: QUICK_FLAGS.filter((f) => nextFlags.includes(f)).join(',') });
+    const order = creatorMode ? CREATOR_FLAGS : QUICK_FLAGS;
+    updateParams({ flags: order.filter((f) => nextFlags.includes(f)).join(',') });
   };
+
+  const toggleStatus = (lane: StatusLane) => {
+    const next = filters.statuses.includes(lane)
+      ? filters.statuses.filter((l) => l !== lane)
+      : [...filters.statuses, lane];
+    updateParams({ st: STATUS_LANES.filter((l) => next.includes(l)).join(',') });
+  };
+  /** Chọn "của tôi" thì bỏ người làm cụ thể; ngược lại chọn một người thì xem mọi việc của họ. */
+  const setWho = (who: WhoFilter) =>
+    updateParams({
+      who: who === creatorWho ? null : who,
+      ...(who === 'me' ? { assignee: null } : {}),
+    });
 
   const clearFilters = () =>
     updateParams(
@@ -221,23 +275,39 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ scope, viewerRole, lockedC
   }, [rawFilters, embedded, scope, data.isLoading, chapterOptions, stageOptions, assigneeOptions]);
 
   const selectFiltered = useMemo(
-    () => applySelectFilters(data.tasks, filters),
-    [data.tasks, filters],
+    () => applySelectFilters(data.tasks, filters, currentUserId),
+    [data.tasks, filters, currentUserId],
+  );
+  const statusFiltered = useMemo(
+    () => applyStatusLanes(selectFiltered, filters.statuses),
+    [selectFiltered, filters.statuses],
   );
   const visible = useMemo(
-    () => applyFlags(selectFiltered, filters.flags, now),
-    [selectFiltered, filters.flags, now],
+    () => applyFlags(statusFiltered, filters.flags, now),
+    [statusFiltered, filters.flags, now],
   );
 
+  const shownFlags = creatorMode ? CREATOR_FLAGS : QUICK_FLAGS;
   const flagCounts = useMemo(() => {
     if (data.isLoading) return null;
     return Object.fromEntries(
-      QUICK_FLAGS.map((flag) => [
+      shownFlags.map((flag) => [
         flag,
-        selectFiltered.filter((task) => matchesFlag(task, flag, now)).length,
+        statusFiltered.filter((task) => matchesFlag(task, flag, now)).length,
       ]),
     ) as Record<QuickFlag, number>;
-  }, [data.isLoading, selectFiltered, now]);
+  }, [data.isLoading, statusFiltered, now, shownFlags]);
+  /** Số việc mỗi làn sau các bộ lọc khác (người, chương, cờ), để biết bật làn nào sẽ thấy gì. */
+  const statusCounts = useMemo(() => {
+    if (!creatorMode || data.isLoading) return null;
+    const flagged = applyFlags(selectFiltered, filters.flags, now);
+    return Object.fromEntries(
+      STATUS_LANES.map((lane) => [
+        lane,
+        flagged.filter((task) => statusLaneOf(task) === lane).length,
+      ]),
+    ) as Record<StatusLane, number>;
+  }, [creatorMode, data.isLoading, selectFiltered, filters.flags, now]);
 
   const lanes = useMemo(
     () => (group === 'none' ? null : groupTasks([...visible].sort(compareCell), group)),
@@ -293,6 +363,18 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ scope, viewerRole, lockedC
         );
       case 'stage':
         return task.stageName;
+      case 'status': {
+        const lane = statusLaneOf(task);
+        return (
+          <span className='inline-flex items-center gap-1.5'>
+            <span
+              className={cn('size-2 rounded-full', taskStatusTokens[STATUS_LANE_TONE[lane]].dot)}
+              aria-hidden='true'
+            />
+            {t(`taskBoard.lanes.${lane}`)}
+          </span>
+        );
+      }
       case 'none':
         return null;
     }
@@ -364,7 +446,13 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ scope, viewerRole, lockedC
         icon={<Columns3 className='size-5' />}
         eyebrow={lockedSeries?.title || undefined}
         title={t('taskBoard.title')}
-        description={embedded ? t('taskBoard.chapterNote') : t('taskBoard.scopeNote')}
+        description={
+          embedded
+            ? t('taskBoard.chapterNote')
+            : creatorMode
+              ? t('taskBoard.creatorNote')
+              : t('taskBoard.scopeNote')
+        }
         actions={
           <div className='flex flex-wrap items-center gap-2'>
             {view === 'board' && (
@@ -376,13 +464,11 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ scope, viewerRole, lockedC
                   onChange={(event) => updateParams({ group: event.target.value })}
                   className='h-8 rounded-lg border border-stone-200 bg-white px-2 text-xs text-stone-800 focus-visible:outline-2 focus-visible:outline-orange-500 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200'
                 >
-                  {BOARD_GROUPS.filter((g) => scope === 'studio' || g !== 'series').map(
-                    (g: BoardGroup) => (
-                      <option key={g} value={g}>
-                        {t(`taskBoard.group.${g}`)}
-                      </option>
-                    ),
-                  )}
+                  {boardGroupsFor(scope, creatorMode).map((g: BoardGroup) => (
+                    <option key={g} value={g}>
+                      {t(`taskBoard.group.${g}`)}
+                    </option>
+                  ))}
                 </select>
               </label>
             )}
@@ -434,12 +520,24 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ scope, viewerRole, lockedC
             flagCounts={flagCounts}
             canClear={canClear}
             onChange={(patch) =>
-              updateParams(
-                Object.fromEntries(Object.entries(patch).map(([k, v]) => [k, v || null])),
-              )
+              updateParams({
+                ...Object.fromEntries(Object.entries(patch).map(([k, v]) => [k, v || null])),
+                // Chọn một người cụ thể nghĩa là xem việc của họ, bỏ lọc "của tôi".
+                ...(creatorMode && patch.assignee ? { who: 'all' } : {}),
+              })
             }
             onToggleFlag={toggleFlag}
             onClear={clearFilters}
+            creator={
+              creatorMode
+                ? {
+                    flags: CREATOR_FLAGS,
+                    statusCounts,
+                    onWho: setWho,
+                    onToggleStatus: toggleStatus,
+                  }
+                : undefined
+            }
           />
 
           {data.seriesErrors.map((error) => (
@@ -501,6 +599,7 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ scope, viewerRole, lockedC
               now={now}
               showSeries={showSeries}
               onOpen={openDrawer}
+              viewerId={creatorMode ? currentUserId : undefined}
               selectedIds={canSelect ? selectedIds : undefined}
               onToggleSelect={canSelect ? (task) => toggleMany([task]) : undefined}
               onSelectColumn={canSelect ? toggleMany : undefined}
@@ -514,6 +613,7 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ scope, viewerRole, lockedC
         task={drawerTask}
         now={now}
         isEditor={isEditor}
+        creator={creatorMode ? { role, userId: currentUserId ?? null } : undefined}
         showSeries={showSeries}
         grid={embedded && !isEditor ? chapterData.grid : null}
         onClose={closeDrawer}
