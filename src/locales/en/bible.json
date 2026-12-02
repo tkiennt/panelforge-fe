@@ -444,6 +444,7 @@
     "specSaveFailedTitle": "Could not save specs",
     "artistMustSubmit": "Artist deliverables:",
     "zoomImageTitle": "Zoom image",
+    "openArtworkViewer": "Click to view the drawing and comments",
     "zoomToViewFull": "Click to view full size",
     "anglesAndExpressions": "Perspectives & Expressions ({count}):",
     "clickToChangeAngle": "Click to change view",

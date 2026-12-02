@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { BibleEntityDetailModal } from './BibleEntityDetailModal';
 import { BibleEntity } from '@/types';
 import { BibleEntryDto, BibleEntryRevisionDto, bibleService } from '@/services/bible.service';
@@ -647,10 +647,21 @@ describe('BibleEntityDetailModal UX/UI', () => {
         'xl:grid-rows-[minmax(0,0.65fr)_minmax(0,1.35fr)]',
       );
 
-      const comments = screen.getByTestId('concept-comments-section');
-      expect(comments).toHaveClass('xl:absolute', 'xl:w-72');
+      // Khung bản vẽ giữ cố định: nhận xét không nằm trong trang mà mở cùng bản vẽ trong hộp xem.
+      expect(screen.queryByTestId('concept-comments-section')).not.toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: /Nhận xét/i }));
-      expect(comments).toHaveFocus();
+      const viewer = screen.getByRole('dialog');
+      expect(within(viewer).getByTestId('concept-comments-section')).toBeInTheDocument();
+      expect(within(viewer).getByTestId('create-concept-comment-btn')).toBeInTheDocument();
+    });
+
+    it('opens the artwork viewer when the drawing preview is clicked', () => {
+      render(<BibleEntityDetailModal {...defaultProps} />);
+
+      fireEvent.click(screen.getByTestId('artwork-preview'));
+      expect(
+        within(screen.getByRole('dialog')).getByTestId('concept-comments-section'),
+      ).toBeInTheDocument();
     });
 
     it('shows a compact handoff for Artist on a Draft visual entry', () => {
