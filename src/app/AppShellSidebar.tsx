@@ -4,6 +4,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef, useId } from 'reac
 import { useLocation, useNavigate } from 'react-router-dom';
 import '@/styles/modules/lucian/lucian-417-sidebar.css';
 import '@/styles/modules/lucian/lucian-037-series-switcher.css';
+import '@/styles/modules/lucian/lucian-286-sidebar-step.css';
 import {
   ArrowLeft,
   BookOpen,
@@ -238,6 +239,22 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
   const navRef = useRef<HTMLElement>(null);
   const [pill, setPill] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   const [pillReady, setPillReady] = useState(false);
+
+  // Lucian #286: stepping into a series (or another one) slides in from the right, back to the
+  // studio from the left. The attribute is dropped and re-set so the animation replays every step.
+  const stepRef = useRef<HTMLDivElement>(null);
+  const level = seriesId ? `series:${seriesId}` : 'studio';
+  const levelRef = useRef(level);
+  useLayoutEffect(() => {
+    if (levelRef.current === level) return;
+    levelRef.current = level;
+    setPillReady(false);
+    const el = stepRef.current;
+    if (!el) return;
+    el.removeAttribute('data-step');
+    void el.offsetWidth;
+    el.setAttribute('data-step', level === 'studio' ? 'back' : 'fwd');
+  }, [level]);
 
   const measurePill = () => {
     const nav = navRef.current;
@@ -1042,193 +1059,200 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
           )}
         </div>
 
-        {/* Thẻ bộ truyện đang mở: một kiểu đổi series cho mọi vai (Lucian #037). Producer ở trang chủ studio không có thẻ. */}
-        {(!isProducer || seriesId) && (
-          <div className={`shrink-0 ${showFullContent ? 'px-3 py-3' : 'p-2'}`}>
-            {showFullContent ? (
-              <>
-                <button
-                  ref={seriesBtnRef}
-                  id={seriesTriggerId}
-                  type='button'
-                  data-testid='sidebar-series-selector'
-                  aria-haspopup='menu'
-                  aria-expanded={seriesMenuOpen}
-                  onClick={handleSeriesTriggerClick}
-                  {...invokerAttrs(seriesMenuId)}
-                  className='u037s-chip pf-sb-surface w-full flex items-center gap-3 p-2.5 rounded-lg text-left cursor-pointer group border border-transparent hover:border-[var(--sb-accent)]'
-                  title={seriesLabel}
-                  aria-label={seriesLabel}
-                >
-                  <span
-                    ref={seriesTileRef}
-                    className='w-10 h-[52px] shrink-0 overflow-hidden rounded-md bg-orange-50 border border-orange-200/70 text-[#C2410C] flex items-center justify-center font-serif text-sm font-bold'
+        {/* Lucian #286: studio ↔ series steps in from the side it leads to (lucian-286-sidebar-step.css). */}
+        <div ref={stepRef} className='u286s-step flex flex-col flex-1 min-h-0'>
+          {/* Thẻ bộ truyện đang mở: một kiểu đổi series cho mọi vai (Lucian #037). Producer ở trang chủ studio không có thẻ. */}
+          {(!isProducer || seriesId) && (
+            <div className={`shrink-0 ${showFullContent ? 'px-3 py-3' : 'p-2'}`}>
+              {showFullContent ? (
+                <>
+                  <button
+                    ref={seriesBtnRef}
+                    id={seriesTriggerId}
+                    type='button'
+                    data-testid='sidebar-series-selector'
+                    aria-haspopup='menu'
+                    aria-expanded={seriesMenuOpen}
+                    onClick={handleSeriesTriggerClick}
+                    {...invokerAttrs(seriesMenuId)}
+                    className='u037s-chip pf-sb-surface w-full flex items-center gap-3 p-2.5 rounded-lg text-left cursor-pointer group border border-transparent hover:border-[var(--sb-accent)]'
+                    title={seriesLabel}
+                    aria-label={seriesLabel}
                   >
-                    {seriesId && matchedSeries?.avatarUrl ? (
-                      <AuthenticatedImage
-                        src={matchedSeries.avatarUrl}
-                        alt=''
-                        className='w-full h-full object-cover'
-                        fallback={<span aria-hidden='true'>{seriesInitials}</span>}
-                      />
-                    ) : (
-                      <span aria-hidden='true'>{seriesInitials}</span>
-                    )}
-                  </span>
-                  <span className='min-w-0 flex-1'>
-                    <span className='line-clamp-2 pf-sb-text text-[15px] font-bold leading-snug group-hover:text-[var(--sb-accent)] transition-colors'>
-                      {seriesTitle}
+                    <span
+                      ref={seriesTileRef}
+                      className='w-10 h-[52px] shrink-0 overflow-hidden rounded-md bg-orange-50 border border-orange-200/70 text-[#C2410C] flex items-center justify-center font-serif text-sm font-bold'
+                    >
+                      {seriesId && matchedSeries?.avatarUrl ? (
+                        <AuthenticatedImage
+                          src={matchedSeries.avatarUrl}
+                          alt=''
+                          className='w-full h-full object-cover'
+                          fallback={<span aria-hidden='true'>{seriesInitials}</span>}
+                        />
+                      ) : (
+                        <span aria-hidden='true'>{seriesInitials}</span>
+                      )}
                     </span>
-                    <span className='mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs pf-sb-muted'>
-                      {displayChapterNum && (
-                        <span className='whitespace-nowrap font-semibold tabular-nums text-[var(--sb-accent)]'>
-                          {`${t('navigation.breadcrumbs.chapters')} ${displayChapterNum}`}
+                    <span className='min-w-0 flex-1'>
+                      <span className='line-clamp-2 pf-sb-text text-[15px] font-bold leading-snug group-hover:text-[var(--sb-accent)] transition-colors'>
+                        {seriesTitle}
+                      </span>
+                      <span className='mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs pf-sb-muted'>
+                        {displayChapterNum && (
+                          <span className='whitespace-nowrap font-semibold tabular-nums text-[var(--sb-accent)]'>
+                            {`${t('navigation.breadcrumbs.chapters')} ${displayChapterNum}`}
+                          </span>
+                        )}
+                        <span
+                          data-testid='sidebar-series-status-badge'
+                          className='inline-flex items-center gap-1.5 whitespace-nowrap'
+                        >
+                          {seriesStatusMeta.dotClass && (
+                            <span
+                              className={`w-1.5 h-1.5 rounded-full shrink-0 ${seriesStatusMeta.dotClass}`}
+                              aria-hidden='true'
+                            />
+                          )}
+                          {seriesStatusMeta.label}
+                        </span>
+                      </span>
+                    </span>
+                    <ChevronDown
+                      className='u037s-car pf-sb-muted w-4 h-4 group-hover:text-[var(--sb-text)] shrink-0'
+                      aria-hidden='true'
+                    />
+                  </button>
+                  {seriesPopoverEl}
+                </>
+              ) : (
+                <>
+                  <button
+                    ref={seriesBtnRef}
+                    id={seriesTriggerId}
+                    type='button'
+                    data-testid='sidebar-series-selector'
+                    aria-haspopup='menu'
+                    aria-expanded={seriesMenuOpen}
+                    onClick={handleSeriesTriggerClick}
+                    {...invokerAttrs(seriesMenuId)}
+                    className='u037s-chip pf-sb-surface w-10 h-10 mx-auto rounded-lg flex items-center justify-center text-[var(--sb-accent)] cursor-pointer'
+                    title={seriesLabel}
+                    aria-label={seriesLabel}
+                    {...railTip(seriesLabel)}
+                  >
+                    <BookOpen className='w-4 h-4' />
+                  </button>
+                  {seriesPopoverEl}
+                </>
+              )}
+            </div>
+          )}
+
+          {/* Navigation Sections */}
+          <nav
+            ref={navRef}
+            data-pill={Boolean(pill)}
+            className={`u417s-nav relative flex-1 min-h-0 overflow-y-auto px-3 py-1 space-y-4 ${
+              showFullContent ? '' : 'px-2'
+            }`}
+            aria-label={t('navigation.sidebar.mainNav', 'Điều hướng chính')}
+            onScroll={() => setTip(null)}
+          >
+            <span
+              aria-hidden='true'
+              className='u417s-pill'
+              data-shown={Boolean(pill)}
+              data-ready={pillReady}
+              style={
+                pill
+                  ? ({
+                      '--px': `${pill.x}px`,
+                      '--py': `${pill.y}px`,
+                      '--pw': `${pill.w}px`,
+                      '--ph': `${pill.h}px`,
+                    } as React.CSSProperties)
+                  : undefined
+              }
+            />
+            {navSections.map((section, idx) => {
+              const sectionLabel = section.section.trim();
+              const itemOffset = navSections
+                .slice(0, idx)
+                .reduce((n, prev) => n + prev.items.length, 0);
+              const isChapterSection =
+                sectionLabel.toLowerCase().includes('chương') ||
+                sectionLabel.toLowerCase().includes('chapter');
+
+              return (
+                <div
+                  key={idx}
+                  className={`space-y-1 ${idx > 0 ? 'pt-2 border-t border-[var(--sb-border)]' : ''}`}
+                >
+                  {showFullContent && sectionLabel.length > 0 ? (
+                    <div className='px-2 py-1 flex items-center justify-between'>
+                      <span className='pf-sb-muted text-xs uppercase tracking-wider font-bold truncate'>
+                        {sectionLabel}
+                      </span>
+                      {isChapterSection && cleanChapterNum && (
+                        <span className='text-xs font-mono text-orange-600 bg-orange-50 px-1.5 py-0.5 rounded font-semibold shrink-0 tabular-nums'>
+                          {`CH.${cleanChapterNum}`}
                         </span>
                       )}
-                      <span
-                        data-testid='sidebar-series-status-badge'
-                        className='inline-flex items-center gap-1.5 whitespace-nowrap'
-                      >
-                        {seriesStatusMeta.dotClass && (
-                          <span
-                            className={`w-1.5 h-1.5 rounded-full shrink-0 ${seriesStatusMeta.dotClass}`}
-                            aria-hidden='true'
-                          />
-                        )}
-                        {seriesStatusMeta.label}
-                      </span>
-                    </span>
-                  </span>
-                  <ChevronDown
-                    className='u037s-car pf-sb-muted w-4 h-4 group-hover:text-[var(--sb-text)] shrink-0'
-                    aria-hidden='true'
-                  />
-                </button>
-                {seriesPopoverEl}
-              </>
-            ) : (
-              <>
-                <button
-                  ref={seriesBtnRef}
-                  id={seriesTriggerId}
-                  type='button'
-                  data-testid='sidebar-series-selector'
-                  aria-haspopup='menu'
-                  aria-expanded={seriesMenuOpen}
-                  onClick={handleSeriesTriggerClick}
-                  {...invokerAttrs(seriesMenuId)}
-                  className='u037s-chip pf-sb-surface w-10 h-10 mx-auto rounded-lg flex items-center justify-center text-[var(--sb-accent)] cursor-pointer'
-                  title={seriesLabel}
-                  aria-label={seriesLabel}
-                  {...railTip(seriesLabel)}
-                >
-                  <BookOpen className='w-4 h-4' />
-                </button>
-                {seriesPopoverEl}
-              </>
-            )}
-          </div>
-        )}
+                    </div>
+                  ) : null}
 
-        {/* Navigation Sections */}
-        <nav
-          ref={navRef}
-          data-pill={Boolean(pill)}
-          className={`u417s-nav relative flex-1 min-h-0 overflow-y-auto px-3 py-1 space-y-4 ${
-            showFullContent ? '' : 'px-2'
-          }`}
-          aria-label={t('navigation.sidebar.mainNav', 'Điều hướng chính')}
-          onScroll={() => setTip(null)}
-        >
-          <span
-            aria-hidden='true'
-            className='u417s-pill'
-            data-shown={Boolean(pill)}
-            data-ready={pillReady}
-            style={
-              pill
-                ? ({
-                    '--px': `${pill.x}px`,
-                    '--py': `${pill.y}px`,
-                    '--pw': `${pill.w}px`,
-                    '--ph': `${pill.h}px`,
-                  } as React.CSSProperties)
-                : undefined
-            }
-          />
-          {navSections.map((section, idx) => {
-            const sectionLabel = section.section.trim();
-            const isChapterSection =
-              sectionLabel.toLowerCase().includes('chương') ||
-              sectionLabel.toLowerCase().includes('chapter');
+                  <div className='space-y-0.5'>
+                    {section.items.map((item, i) => {
+                      const itemBadge = item.badge ? (
+                        renderBadge(item.badge)
+                      ) : item.readOnly ? (
+                        <Lock
+                          className='w-3.5 h-3.5 pf-sb-muted shrink-0'
+                          aria-hidden='true'
+                          data-testid='sidebar-item-readonly-icon'
+                        />
+                      ) : undefined;
+                      const itemBadgeLabel = item.badge
+                        ? `${item.label}: ${
+                            typeof item.badge === 'string' || typeof item.badge === 'number'
+                              ? item.badge
+                              : 'status'
+                          }`
+                        : item.readOnly
+                          ? t('navigation.sidebar.readOnlyBadge', 'Chỉ đọc')
+                          : undefined;
 
-            return (
-              <div
-                key={idx}
-                className={`space-y-1 ${idx > 0 ? 'pt-2 border-t border-[var(--sb-border)]' : ''}`}
-              >
-                {showFullContent && sectionLabel.length > 0 ? (
-                  <div className='px-2 py-1 flex items-center justify-between'>
-                    <span className='pf-sb-muted text-xs uppercase tracking-wider font-bold truncate'>
-                      {sectionLabel}
-                    </span>
-                    {isChapterSection && cleanChapterNum && (
-                      <span className='text-xs font-mono text-orange-600 bg-orange-50 px-1.5 py-0.5 rounded font-semibold shrink-0 tabular-nums'>
-                        {`CH.${cleanChapterNum}`}
-                      </span>
-                    )}
+                      return (
+                        <SidebarItem
+                          key={`${item.href}-${i}`}
+                          href={`#${item.href}`}
+                          currentPath={location.pathname}
+                          active={pendingHref ? item.href === pendingHref : item.isActive}
+                          icon={item.icon}
+                          label={item.label}
+                          badge={itemBadge}
+                          badgeLabel={itemBadgeLabel}
+                          title={showFullContent ? item.tooltip : undefined}
+                          collapsed={!showFullContent}
+                          colorClass={item.colorClass}
+                          colorSquare={item.colorSquare}
+                          showChevron={item.showChevron}
+                          onClick={(event) => {
+                            setPendingHref(item.href);
+                            handleNavClick(event, item.href);
+                          }}
+                          style={{ '--i': itemOffset + i } as React.CSSProperties}
+                          {...railTip(item.tooltip || item.label)}
+                        />
+                      );
+                    })}
                   </div>
-                ) : null}
-
-                <div className='space-y-0.5'>
-                  {section.items.map((item, i) => {
-                    const itemBadge = item.badge ? (
-                      renderBadge(item.badge)
-                    ) : item.readOnly ? (
-                      <Lock
-                        className='w-3.5 h-3.5 pf-sb-muted shrink-0'
-                        aria-hidden='true'
-                        data-testid='sidebar-item-readonly-icon'
-                      />
-                    ) : undefined;
-                    const itemBadgeLabel = item.badge
-                      ? `${item.label}: ${
-                          typeof item.badge === 'string' || typeof item.badge === 'number'
-                            ? item.badge
-                            : 'status'
-                        }`
-                      : item.readOnly
-                        ? t('navigation.sidebar.readOnlyBadge', 'Chỉ đọc')
-                        : undefined;
-
-                    return (
-                      <SidebarItem
-                        key={`${item.href}-${i}`}
-                        href={`#${item.href}`}
-                        currentPath={location.pathname}
-                        active={pendingHref ? item.href === pendingHref : item.isActive}
-                        icon={item.icon}
-                        label={item.label}
-                        badge={itemBadge}
-                        badgeLabel={itemBadgeLabel}
-                        title={showFullContent ? item.tooltip : undefined}
-                        collapsed={!showFullContent}
-                        colorClass={item.colorClass}
-                        colorSquare={item.colorSquare}
-                        showChevron={item.showChevron}
-                        onClick={(event) => {
-                          setPendingHref(item.href);
-                          handleNavClick(event, item.href);
-                        }}
-                        {...railTip(item.tooltip || item.label)}
-                      />
-                    );
-                  })}
                 </div>
-              </div>
-            );
-          })}
-        </nav>
+              );
+            })}
+          </nav>
+        </div>
 
         {/* Footer: User Card + Unified Popover Settings Menu */}
         <div className='pf-sb-chrome p-3 border-t shrink-0'>
