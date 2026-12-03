@@ -3,11 +3,7 @@ import { chapterCastService, type ChapterCastDto } from '@/services/chapterCast.
 import { buildCastVariantLookup } from '@/shared/lib/castVariant';
 import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { buildLettererDeskUrl } from '@/app/routePaths';
-import {
-  AlertTriangle,
-  Flag,
-  Loader2,
-} from 'lucide-react';
+import { AlertTriangle, Flag, Loader2 } from 'lucide-react';
 import { pageService, PageDto, PageHistoryDto, isGuid } from '@/services/page.service';
 import { panelService } from '@/services/panel.service';
 import { chapterService, ChapterDto } from '@/services/chapter.service';
@@ -114,6 +110,9 @@ import {
 import { getStoredCurrentUserId } from '@/types/workspace';
 import { normalizeWorkspaceRole, resolveReworkReasonDisplay } from '@/types';
 import { useTranslation } from '@/lib/i18n';
+
+/** Từ bề rộng này ngăn công cụ mở sẵn mà tranh vẫn đủ chỗ. */
+const WIDE_DESK_MIN_WIDTH = 1536;
 
 export type { PanelArtworkData };
 
@@ -254,8 +253,12 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   const defaultTab = requestedTab === 'lettering' ? 'script' : requestedTab || 'script';
 
   const [activeSidebarTab, setActiveSidebarTab] = useState<CanvaSidebarTab | undefined>(defaultTab);
+  // Ngăn công cụ (Kịch bản…) chỉ mở sẵn trên màn rộng hoặc khi URL chỉ định tab; laptop 1366px
+  // để chỗ cho tranh, bấm icon ở thanh trái để mở.
   const [isSidebarDrawerOpen, setIsSidebarDrawerOpen] = useState<boolean | undefined>(
-    defaultTab ? true : undefined,
+    () =>
+      Boolean(requestedTab) ||
+      (typeof window !== 'undefined' && window.innerWidth >= WIDE_DESK_MIN_WIDTH),
   );
 
   // Yêu cầu chỉnh sửa công đoạn (Sidetab Change Requests)
@@ -271,7 +274,11 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
 
   // Điều khiển thanh trang & khung vẽ
   const [isFilmstripOpen, setIsFilmstripOpen] = useState(true);
+  // 100% = trang vừa khung canvas; đổi trang thì về lại vừa khung.
   const [zoomScale, setZoomScale] = useState(1.0);
+  useEffect(() => {
+    setZoomScale(1.0);
+  }, [selectedPageId]);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -865,7 +872,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       loadPages(currentChapterId);
       loadScriptLines(currentChapterId);
       loadChangeRequests(currentChapterId);
-    } else {
     }
   }, [currentChapterId, loadPages, loadScriptLines, loadChangeRequests]);
 
@@ -1573,6 +1579,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       onSubmitStage: handleSubmitStage,
       submitButtonLabel: t('artist.deskView.submitButtonLabel'),
       showWithdrawButton: true,
+      withdrawInMenu: true,
       onWithdrawStage: withdrawableCell
         ? handleWithdrawStage
         : rollbackablePencilCell
@@ -2232,9 +2239,8 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       const pending = [...currentPagePanels]
         .sort((a, b) => (a.readingOrder || a.panelNumber) - (b.readingOrder || b.panelNumber))
         .map((panel, idx) => ({ panel, idx, artwork: currentPageArtworks[panel.id] }))
-        .filter(
-          (entry): entry is { panel: PanelDto; idx: number; artwork: PanelArtworkData } =>
-            Boolean(entry.artwork?.pendingUpload),
+        .filter((entry): entry is { panel: PanelDto; idx: number; artwork: PanelArtworkData } =>
+          Boolean(entry.artwork?.pendingUpload),
         );
       if (!currentChapterId || pending.length === 0) return;
       setIsApplyingTemplate(true);
@@ -2308,7 +2314,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
                 (entry): entry is { panel: PanelDto; idx: number; artwork: PanelArtworkData } =>
                   Boolean(
                     entry.artwork &&
-                      (entry.artwork.pendingUpload || entry.artwork.imageUrl.startsWith('blob:')),
+                    (entry.artwork.pendingUpload || entry.artwork.imageUrl.startsWith('blob:')),
                   ),
               )
               .map(({ panel, idx, artwork }) => ({
@@ -3322,7 +3328,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     );
   }, [gridTasks, isLettererRole, selectedPage, currentStage?.id]);
 
-
   // UIQ-11e: bỏ nút "Bắt đầu làm" — mở trang đến lượt mình thì tự chuyển nhiệm vụ sang InProgress
   // (BE vẫn yêu cầu InProgress trước khi nộp). Mỗi ô chỉ tự thử một lần để không lặp khi lỗi.
   const autoStartedCellRef = useRef<string | null>(null);
@@ -3344,7 +3349,12 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       setIsFullscreen(false);
     }
   };
-  if (workspaceId && seriesId && currentChapterId && (isLetterStage || requestedTab === 'lettering')) {
+  if (
+    workspaceId &&
+    seriesId &&
+    currentChapterId &&
+    (isLetterStage || requestedTab === 'lettering')
+  ) {
     return (
       <Navigate
         replace
@@ -3394,6 +3404,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
             onSubmitStage: handleSubmitStage,
             submitButtonLabel: t('artist.deskView.submitButtonLabel'),
             showWithdrawButton: true,
+            withdrawInMenu: true,
             onWithdrawStage: withdrawableCell
               ? handleWithdrawStage
               : rollbackablePencilCell
@@ -3595,9 +3606,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           theme='paper'
         />
 
-        <div
-          className='flex-1 min-h-0 min-w-0 h-full flex flex-col overflow-hidden relative'
-        >
+        <div className='flex-1 min-h-0 min-w-0 h-full flex flex-col overflow-hidden relative'>
           <div className='flex-1 min-h-0 min-w-0 flex'>
             <ArtistCanvasViewport
               pageKey={selectedPageId || 'default'}
@@ -3679,25 +3688,25 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
               )}
             </ArtistCanvasViewport>
             {currentPagePanels.length > 0 && (
-                <SplitPanelStrip
-                  panels={currentPagePanels}
-                  artworks={currentPageArtworks}
-                  canEdit={canUploadCurrentPageArtwork}
-                  canSave={!isCurrentPageLayoutSaved || hasPendingCurrentPageArtwork}
-                  isSaving={isApplyingTemplate}
-                  saveLabel={t(
-                    isInkOrColorStage
-                      ? 'artist.layoutToolbar.saveImages'
-                      : 'artist.layoutToolbar.saveLayout',
-                  )}
-                  selectedPanelId={selectedPanelId}
-                  flaggedPanelIds={flaggedPanelIdSet}
-                  onSelectPanel={handleSelectPanelById}
-                  onPreviewArtwork={setPreviewArtwork}
-                  onRemoveArtwork={handleRemovePanelArtwork}
-                  onSave={handleSaveLayout}
-                />
-              )}
+              <SplitPanelStrip
+                panels={currentPagePanels}
+                artworks={currentPageArtworks}
+                canEdit={canUploadCurrentPageArtwork}
+                canSave={!isCurrentPageLayoutSaved || hasPendingCurrentPageArtwork}
+                isSaving={isApplyingTemplate}
+                saveLabel={t(
+                  isInkOrColorStage
+                    ? 'artist.layoutToolbar.saveImages'
+                    : 'artist.layoutToolbar.saveLayout',
+                )}
+                selectedPanelId={selectedPanelId}
+                flaggedPanelIds={flaggedPanelIdSet}
+                onSelectPanel={handleSelectPanelById}
+                onPreviewArtwork={setPreviewArtwork}
+                onRemoveArtwork={handleRemovePanelArtwork}
+                onSave={handleSaveLayout}
+              />
+            )}
           </div>
 
           {currentChapterId &&
@@ -3767,14 +3776,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
             dirtyPageIds={dirtyArtworkPageIds}
             expectedPanelCounts={expectedPanelCounts}
             panelCountsByPageId={panelCountsByPageId}
-            onOpenReader={
-              workspaceId && seriesId && currentChapterId
-                ? () =>
-                    navigate(
-                      `/workspaces/${workspaceId}/series/${seriesId}/chapters/${currentChapterId}/reader`,
-                    )
-                : undefined
-            }
           />
         </div>
       </div>

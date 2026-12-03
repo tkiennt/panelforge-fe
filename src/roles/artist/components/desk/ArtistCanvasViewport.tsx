@@ -100,6 +100,8 @@ export const ArtistCanvasViewport: React.FC<ArtistCanvasViewportProps> = ({
         className={`flex min-h-0 flex-1 items-center justify-center bg-stone-200/80 p-2 sm:p-3 md:p-4 ${
           zoomScale > 1 ? 'overflow-auto' : 'overflow-hidden'
         }`}
+        style={{ containerType: 'size' }}
+        data-testid='artist-canvas-fit-area'
       >
         <div
           className='m-auto flex shrink-0 items-center justify-center transition-transform duration-200 ease-out'
@@ -108,7 +110,10 @@ export const ArtistCanvasViewport: React.FC<ArtistCanvasViewportProps> = ({
             transformOrigin: 'center center',
           }}
         >
-          <div className='relative flex aspect-[1/1.414] h-[80vh] max-h-[1132px] w-auto shrink-0 items-center justify-center'>
+          <div
+            className='relative flex aspect-[1/1.414] max-h-[1132px] w-auto shrink-0 items-center justify-center'
+            style={{ height: 'min(calc(100cqh - 1rem), calc((100cqw - 1rem) * 1.414))' }}
+          >
             <div
               key={pageKey}
               data-testid='artist-blank-sheet'

@@ -56,6 +56,66 @@ describe('MemberSeriesPortal (TASK-367 / DESIGN_RULES §4.8)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.spyOn(assignmentService, 'getMyWorkspaceAssignments').mockResolvedValue([]);
+    vi.spyOn(assignmentService, 'getMyWork').mockResolvedValue([]);
+  });
+
+  it('counts open Task Grid cells from /me/work so the card matches the other screens', async () => {
+    vi.spyOn(assignmentService, 'getMyWork').mockResolvedValue([
+      {
+        workspaceId: 'ws-1',
+        workspaceName: 'Sakura Ink Studio',
+        reviewQueue: [],
+        lots: [
+          {
+            id: 'lot-ink',
+            seriesId: 'series-1',
+            seriesTitle: 'Hành Trình Bất Tận',
+            chapterId: 'chap-2',
+            chapterNumber: 2,
+            pipelineStageId: 'stage-ink',
+            stageName: 'Ink',
+            stageOrder: 2,
+            assignedRole: 'ARTIST',
+            status: 'Active',
+            isOverdue: false,
+            tasks: [
+              {
+                id: 'c1',
+                pageNumber: 1,
+                status: 'InProgress',
+                isStartable: true,
+                isInputOutdated: false,
+              },
+              {
+                id: 'c2',
+                pageNumber: 2,
+                status: 'Approved',
+                isStartable: false,
+                isInputOutdated: false,
+              },
+            ],
+          },
+        ],
+      },
+      { workspaceId: 'ws-other', workspaceName: 'Khác', reviewQueue: [], lots: [] },
+    ] as never);
+
+    render(
+      <MemberSeriesPortal
+        workspaceId='ws-1'
+        workspaceName='Sakura Ink Studio'
+        userName='Chloe'
+        workspaceRole='ARTIST'
+        seriesList={[makeSeries()]}
+        loading={false}
+        onOpenSeries={vi.fn()}
+      />,
+    );
+
+    await waitFor(() =>
+      expect(screen.getByTestId('portal-task-count-series-1')).toHaveTextContent('1'),
+    );
+    expect(screen.getByText('Ink · Trang 1')).toBeInTheDocument();
   });
 
   it('renders PageHeader, kraft SectionHeader count chip, SeriesImageFallbacks, and horizontal workbench layout for a single series without duplicate task counters', async () => {

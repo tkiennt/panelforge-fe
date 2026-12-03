@@ -51,6 +51,9 @@ describe('ArtistDeskView - Integrated Canva Sidebar (Script & Bible) + Bottom Pa
     expect(screen.getByTestId('canva-tab-pages')).toBeInTheDocument();
     expect(screen.getByTestId('canva-tab-script')).toBeInTheDocument();
     expect(screen.getByTestId('canva-tab-bible')).toBeInTheDocument();
+    // Laptop width: the tool drawer starts closed so the page gets the room; the rail opens it.
+    expect(screen.getByTestId('canva-secondary-drawer')).toHaveClass('w-0');
+    fireEvent.click(screen.getByTestId('canva-tab-script'));
     expect(screen.getByTestId('canva-secondary-drawer')).not.toHaveClass('w-0');
     expect(screen.getByTestId('canva-drawer-script')).toBeInTheDocument();
 
@@ -69,6 +72,26 @@ describe('ArtistDeskView - Integrated Canva Sidebar (Script & Bible) + Bottom Pa
     expect(screen.getByTestId('canva-page-counter')).toHaveTextContent('1 / 6');
   });
 
+  it('opens the script drawer by default on wide screens', () => {
+    const original = window.innerWidth;
+    Object.defineProperty(window, 'innerWidth', { value: 1600, configurable: true });
+    try {
+      render(
+        <MemoryRouter initialEntries={['/workspaces/ws-1/series/ser-1/artist']}>
+          <Routes>
+            <Route
+              path='/workspaces/:workspaceId/series/:seriesId/artist'
+              element={<ArtistDeskView workspaceRole='ARTIST' />}
+            />
+          </Routes>
+        </MemoryRouter>,
+      );
+      expect(screen.getByTestId('canva-secondary-drawer')).not.toHaveClass('w-0');
+    } finally {
+      Object.defineProperty(window, 'innerWidth', { value: original, configurable: true });
+    }
+  });
+
   it('switches between Script and Bible tabs in sidebar drawer', () => {
     render(
       <MemoryRouter initialEntries={['/workspaces/ws-1/series/ser-1/artist']}>
@@ -81,7 +104,8 @@ describe('ArtistDeskView - Integrated Canva Sidebar (Script & Bible) + Bottom Pa
       </MemoryRouter>,
     );
 
-    // Script is the default drawer on Artist Desk.
+    // Script is the default tab; the drawer opens from the rail on laptop widths.
+    fireEvent.click(screen.getByTestId('canva-tab-script'));
     expect(screen.getByTestId('canva-secondary-drawer')).not.toHaveClass('w-0');
 
     // Switch to Bible tab
@@ -868,6 +892,8 @@ describe('ArtistDeskView - Header Colors, Stage Progression & Series/Chapter Pat
         </MemoryRouter>,
       );
 
+      // The rollback sits in the header's ⋯ menu, away from the submit button.
+      fireEvent.click(await screen.findByTestId('focus-stage-menu-btn'));
       const btn = await screen.findByRole('button', { name: /Quay lại sửa Pencil/ });
       fireEvent.click(btn);
       const confirm = (await screen.findAllByRole('button', { name: 'Quay lại sửa Pencil' })).at(

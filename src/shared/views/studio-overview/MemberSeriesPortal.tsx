@@ -14,6 +14,7 @@ import {
 import { assignmentService } from '@/services/assignment.service';
 import type { SeriesDto } from '@/services/series.service';
 import type { AssignmentStatus, WorkspaceAssignmentDto } from '@/types/pipeline';
+import { gridTasksFor } from './gridTasks';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { PageHeader, SectionHeader } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
@@ -89,21 +90,27 @@ export const MemberSeriesPortal: React.FC<MemberSeriesPortalProps> = ({
   const [assignments, setAssignments] = useState<WorkspaceAssignmentDto[]>([]);
   const [query, setQuery] = useState('');
 
+  // Việc giao theo Task Grid nằm ở /api/me/work (cùng nguồn với dải "Việc của bạn" ở /workspaces);
+  // my-assignments chỉ còn việc kiểu cũ. Gộp cả hai để số việc trên thẻ series khớp các màn khác.
   useEffect(() => {
     if (!workspaceId) return;
     let cancelled = false;
-    assignmentService
-      .getMyWorkspaceAssignments(workspaceId)
-      .then((list) => {
-        if (!cancelled) setAssignments(list ?? []);
-      })
-      .catch(() => {
-        if (!cancelled) setAssignments([]);
-      });
+    void Promise.allSettled([
+      assignmentService.getMyWorkspaceAssignments(workspaceId),
+      assignmentService.getMyWork(),
+    ]).then(([legacy, work]) => {
+      if (cancelled) return;
+      const legacyList = legacy.status === 'fulfilled' ? (legacy.value ?? []) : [];
+      const gridList =
+        work.status === 'fulfilled'
+          ? gridTasksFor(work.value ?? [], workspaceId, t('workspace.shelf.today.pageShort'))
+          : [];
+      setAssignments([...legacyList, ...gridList]);
+    });
     return () => {
       cancelled = true;
     };
-  }, [workspaceId]);
+  }, [workspaceId, t]);
 
   const openTasks = useMemo(() => assignments.filter(isOpenTask), [assignments]);
 

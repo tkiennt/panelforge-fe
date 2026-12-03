@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link, Outlet, matchPath, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -12,6 +12,7 @@ import {
   Loader2,
   Maximize2,
   Minimize2,
+  MoreHorizontal,
   RotateCcw,
   Send,
   UploadCloud,
@@ -32,6 +33,13 @@ import { formatChapterLabel } from '@/shared/features/pipeline-board/productionB
 import { useTranslation } from '@/lib/i18n';
 import { CurrentUser } from './AppShell';
 import { AppShellSidebar } from './AppShellSidebar';
+import {
+  hasNativeInvoker,
+  invokerAttrs,
+  positionPopoverFallback,
+  safeHidePopover,
+  safeShowPopover,
+} from '@/shared/views/studio-overview/popoverMenu';
 import { useSidebarTheme } from './useSidebarTheme';
 import { buildEditorReviewQueueUrl, LETTERER_DESK_ROUTE } from './routePaths';
 import {
@@ -165,6 +173,41 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
   const showWithdrawBtn = Boolean(
     headerConfig?.onWithdrawStage || headerConfig?.showWithdrawButton,
   );
+  const withdrawInMenu = Boolean(headerConfig?.withdrawInMenu);
+
+  // Menu ⋯ (Popover API) cho thao tác lùi công đoạn khi withdrawInMenu
+  const stageMenuId = useId();
+  const stageMenuTriggerRef = useRef<HTMLButtonElement>(null);
+  const stageMenuRef = useRef<HTMLDivElement>(null);
+  const [stageMenuOpen, setStageMenuOpen] = useState(false);
+  useEffect(() => {
+    const menu = stageMenuRef.current;
+    if (!menu) return;
+    const onToggle = (e: Event) => {
+      const open = (e as ToggleEvent).newState === 'open';
+      setStageMenuOpen(open);
+      if (open) positionPopoverFallback(stageMenuTriggerRef.current, menu);
+    };
+    menu.addEventListener('toggle', onToggle);
+    return () => menu.removeEventListener('toggle', onToggle);
+  }, [withdrawInMenu, showWithdrawBtn]);
+  const toggleStageMenu = () => {
+    if (hasNativeInvoker()) return;
+    const menu = stageMenuRef.current;
+    if (!stageMenuOpen) {
+      positionPopoverFallback(stageMenuTriggerRef.current, menu);
+      safeShowPopover(menu, stageMenuTriggerRef.current);
+      setStageMenuOpen(true);
+    } else {
+      safeHidePopover(menu);
+      setStageMenuOpen(false);
+    }
+  };
+  const runWithdrawFromMenu = () => {
+    safeHidePopover(stageMenuRef.current);
+    setStageMenuOpen(false);
+    headerConfig?.onWithdrawStage?.();
+  };
 
   return (
     <header
@@ -355,7 +398,61 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
           </Link>
         )}
 
-        {showWithdrawBtn && (
+        {showWithdrawBtn && withdrawInMenu && (
+          <div className='shrink-0'>
+            <button
+              ref={stageMenuTriggerRef}
+              type='button'
+              data-testid='focus-stage-menu-btn'
+              aria-label={t('navigation.focus.moreActions')}
+              title={t('navigation.focus.moreActions')}
+              aria-expanded={stageMenuOpen}
+              aria-controls={stageMenuId}
+              {...invokerAttrs(stageMenuId)}
+              onClick={toggleStageMenu}
+              className='focus-ring inline-flex size-8 items-center justify-center rounded border border-[#E7E5E4] bg-white text-stone-600 hover:bg-stone-50 hover:text-stone-900 cursor-pointer'
+            >
+              <MoreHorizontal className='w-4 h-4' aria-hidden='true' />
+            </button>
+            <div
+              ref={stageMenuRef}
+              id={stageMenuId}
+              popover='auto'
+              data-placement='bottom-end'
+              aria-label={t('navigation.focus.moreActions')}
+              className={`pf-sb-popover-menu w-60 rounded-xl border border-stone-200 bg-white p-1.5 text-stone-900 shadow-xl ${
+                !hasNativeInvoker() && !stageMenuOpen ? 'hidden' : ''
+              }`}
+            >
+              <button
+                type='button'
+                onClick={canWithdraw ? runWithdrawFromMenu : undefined}
+                disabled={Boolean(headerConfig?.isWithdrawingStage) || !canWithdraw}
+                data-testid='artist-withdraw-btn'
+                title={
+                  canWithdraw
+                    ? t('navigation.focus.withdrawTooltip')
+                    : headerConfig?.withdrawDisabledReason ||
+                      t('navigation.focus.withdrawDisabledTooltip')
+                }
+                className='focus-ring flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-stone-700 hover:bg-head-wash hover:text-stone-900 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer'
+              >
+                {headerConfig?.isWithdrawingStage ? (
+                  <Loader2 className='w-3.5 h-3.5 animate-spin' aria-hidden='true' />
+                ) : (
+                  <RotateCcw className='w-3.5 h-3.5 text-stone-500' aria-hidden='true' />
+                )}
+                <span>
+                  {headerConfig?.isWithdrawingStage
+                    ? t('navigation.focus.withdrawing')
+                    : headerConfig?.withdrawButtonLabel || t('navigation.focus.withdrawBtn')}
+                </span>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {showWithdrawBtn && !withdrawInMenu && (
           <button
             type='button'
             onClick={canWithdraw ? headerConfig?.onWithdrawStage : undefined}
@@ -481,7 +578,16 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
     }
   });
 
+  // Bàn vẽ Artist cần chỗ cho tranh: sidebar app tự thu gọn ở đó (mở tạm bằng nút, không lưu lại).
+  const isArtistDesk = /\/artist\/desk\/?$/.test(location.pathname);
+  const [deskSidebarOpen, setDeskSidebarOpen] = useState(false);
+  const sidebarCollapsed = isArtistDesk ? !deskSidebarOpen : isSidebarCollapsed;
+
   const handleToggleSidebar = () => {
+    if (isArtistDesk) {
+      setDeskSidebarOpen((v) => !v);
+      return;
+    }
     setIsSidebarCollapsed((prev) => {
       const next = !prev;
       try {
@@ -895,7 +1001,7 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
             handleNavClick={handleNavClick}
             renderBadge={renderBadge}
             onLogout={onLogout}
-            isCollapsed={isSidebarCollapsed}
+            isCollapsed={sidebarCollapsed}
             onToggleSidebar={handleToggleSidebar}
             isMobileDrawer={false}
             theme={sidebarTheme}

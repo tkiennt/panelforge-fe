@@ -34,6 +34,8 @@ export interface FocusHeaderConfig {
   withdrawDisabledReason?: string;
   isWithdrawingStage?: boolean;
   withdrawButtonLabel?: string;
+  /** Đưa Rút bài / Quay lại công đoạn trước vào menu ⋯ để không nằm sát nút Nộp (bàn vẽ Artist). */
+  withdrawInMenu?: boolean;
   readerUrl?: string;
 }
 
