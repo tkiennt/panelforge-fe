@@ -20,6 +20,7 @@ import { buildWorkspacePath } from '@/app/routePaths';
 import { formatDateTime, LOCALE_MAP } from '@/lib/format';
 import { useTranslation } from '@/lib/i18n';
 import { getRoleDefaultPath, ROLE_MANIFEST } from '@/roles/roles';
+import { accountService } from '@/services/account.service';
 import { assignmentService } from '@/services/assignment.service';
 import { seriesService, type SeriesDto } from '@/services/series.service';
 import { workspaceService, type WorkspaceDto } from '@/services/workspace.service';
@@ -128,6 +129,42 @@ function ProfileSeriesCard({ series }: { series: SeriesDto }) {
       </div>
     </li>
   );
+}
+
+/** Số liệu của chính người dùng trong Studio đang chọn; nhóm không áp dụng thì ẩn. */
+function StudioStatistics({ accountId, studioId }: { accountId: string; studioId: string }) {
+  const { t } = useTranslation();
+  const { data } = useQuery({
+    queryKey: ['account-statistics', accountId, studioId],
+    queryFn: () => accountService.getStatistics(studioId),
+    gcTime: 0,
+    retry: false,
+  });
+  if (!data) return null;
+
+  const { producer, writer, tasks, reviews } = data;
+  const lines = [
+    producer.managedStudios > 0 && t('profile.studio.stats.producer', { ...producer }),
+    writer.submittedScripts > 0 && t('profile.studio.stats.writer', { ...writer }),
+    ...tasks.map((task) =>
+      t('profile.studio.stats.tasks', {
+        ...task,
+        role: t('profile.studio.roles.' + task.role.toLowerCase(), task.role),
+      }),
+    ),
+    reviews.pending + reviews.completed > 0 && t('profile.studio.stats.reviews', { ...reviews }),
+  ].filter((line): line is string => Boolean(line));
+
+  return lines.length > 0 ? (
+    <div className='member-profile-stats'>
+      <strong>{t('profile.studio.stats.title')}</strong>
+      <ul>
+        {lines.map((line) => (
+          <li key={line}>{line}</li>
+        ))}
+      </ul>
+    </div>
+  ) : null;
 }
 
 function StudioActivity({
@@ -380,35 +417,38 @@ export function StudioProfile({
           className='member-profile-role-panel'
         >
           {selected ? (
-            <div className='member-profile-roles'>
-              <div>
-                <strong>{selected.name}</strong>
-                <RoleLabel role={membershipRole(selected)} />
-                {seriesRoles.length > 0 && (
-                  <div className='member-profile-series-roles'>
-                    <strong>{t('profile.studio.seriesRoles')}</strong>
-                    {seriesRoles.map((role) => (
-                      <RoleLabel key={role} role={role} />
-                    ))}
-                  </div>
-                )}
-              </div>
-              <div>
-                <strong>{t('profile.studio.accessTitle')}</strong>
-                <ul>
-                  <li>
-                    <Check size={15} aria-hidden='true' />
-                    {t('profile.studio.workspaceAccess')}
-                  </li>
-                  {series.length > 0 && (
+            <>
+              <div className='member-profile-roles'>
+                <div>
+                  <strong>{selected.name}</strong>
+                  <RoleLabel role={membershipRole(selected)} />
+                  {seriesRoles.length > 0 && (
+                    <div className='member-profile-series-roles'>
+                      <strong>{t('profile.studio.seriesRoles')}</strong>
+                      {seriesRoles.map((role) => (
+                        <RoleLabel key={role} role={role} />
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <div>
+                  <strong>{t('profile.studio.accessTitle')}</strong>
+                  <ul>
                     <li>
                       <Check size={15} aria-hidden='true' />
-                      {t('profile.studio.seriesAccess')}
+                      {t('profile.studio.workspaceAccess')}
                     </li>
-                  )}
-                </ul>
+                    {series.length > 0 && (
+                      <li>
+                        <Check size={15} aria-hidden='true' />
+                        {t('profile.studio.seriesAccess')}
+                      </li>
+                    )}
+                  </ul>
+                </div>
               </div>
-            </div>
+              <StudioStatistics accountId={accountId} studioId={studioId} />
+            </>
           ) : (
             <p className='profile-projects-empty'>{t('profile.studio.roleWithoutStudio')}</p>
           )}

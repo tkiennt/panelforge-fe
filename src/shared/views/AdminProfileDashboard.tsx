@@ -7,16 +7,14 @@ import {
   Building2,
   Clock3,
   FolderOpen,
-  Monitor,
   UsersRound,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { formatDateTime, LOCALE_MAP } from '@/lib/format';
 import { useTranslation } from '@/lib/i18n';
 import { adminService, type AuditLogDto } from '@/services/admin.service';
-import { authService } from '@/services/auth.service';
 import { catalogService, resolveCatalogImageUrl } from '@/services/catalog.service';
-import { Alert, Badge, Button, Card, CardBody, CardHeader, Modal, Skeleton } from '@/shared/ui';
+import { Alert, Button, Card, CardBody, CardHeader, Skeleton } from '@/shared/ui';
 import { formatActionLabel, formatEntityLabel } from '@/shared/utils/auditLogUtils';
 
 const PAGE_SIZE = 12;
@@ -42,93 +40,16 @@ function auditDevice(log: AuditLogDto): string {
   }
 }
 
-function SessionsDialog({
-  accountId,
-  onClose,
-  onLogout,
-}: {
-  accountId: string;
-  onClose: () => void;
-  onLogout: () => void;
-}) {
-  const { t, lang } = useTranslation();
-  const sessions = useQuery({
-    queryKey: ['admin-profile-sessions', accountId],
-    queryFn: authService.getActiveSessions,
-    gcTime: 0,
-    retry: false,
-  });
-
-  return (
-    <Modal
-      isOpen
-      onClose={onClose}
-      closeLabel={t('profile.close')}
-      title={<span className='font-sans'>{t('profile.admin.sessionsTitle')}</span>}
-      footer={
-        <Button size='sm' variant='danger' onClick={onLogout}>
-          {t('profile.logout')}
-        </Button>
-      }
-    >
-      {sessions.isPending ? (
-        <div role='status' aria-label={t('profile.admin.loading')}>
-          <Skeleton className='h-20' />
-        </div>
-      ) : sessions.isError ? (
-        <Alert
-          tone='danger'
-          action={
-            <Button size='sm' onClick={() => void sessions.refetch()}>
-              {t('profile.retry')}
-            </Button>
-          }
-        >
-          {t('profile.admin.sessionsError')}
-        </Alert>
-      ) : sessions.data.length === 0 ? (
-        <p className='text-sm text-stone-600'>{t('profile.admin.sessionsEmpty')}</p>
-      ) : (
-        <ul className='admin-profile-session-list'>
-          {sessions.data.map((session) => {
-            const device = [session.operatingSystem, session.browser].filter(Boolean).join(' · ');
-            return (
-              <li key={session.sessionId}>
-                <Monitor size={19} aria-hidden='true' />
-                <div>
-                  <strong>{session.deviceName}</strong>
-                  {device && <p>{device}</p>}
-                  <p>
-                    {t('profile.admin.lastActive', {
-                      date: formatDateTime(session.lastActiveAt, undefined, LOCALE_MAP[lang]),
-                    })}
-                  </p>
-                </div>
-                {session.isCurrent && (
-                  <Badge tone='success'>{t('profile.admin.currentSession')}</Badge>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </Modal>
-  );
-}
-
 export function AdminProfileDashboard({
   accountId,
   renderIdentity,
-  renderSettings,
-  onLogout,
+  settings,
 }: {
   accountId: string;
   renderIdentity: (summary?: ReactNode) => ReactNode;
-  renderSettings: (onViewSessions: () => void) => ReactNode;
-  onLogout: () => void;
+  settings: ReactNode;
 }) {
   const { t, lang } = useTranslation();
-  const [sessionsOpen, setSessionsOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyPage, setHistoryPage] = useState(1);
   const stats = useQuery({
@@ -171,7 +92,7 @@ export function AdminProfileDashboard({
           ))}
         </dl>,
       )}
-      {renderSettings(() => setSessionsOpen(true))}
+      {settings}
       <div className='admin-profile-secondary'>
         <Card
           as='section'
@@ -322,13 +243,6 @@ export function AdminProfileDashboard({
           </CardBody>
         </Card>
       </div>
-      {sessionsOpen && (
-        <SessionsDialog
-          accountId={accountId}
-          onClose={() => setSessionsOpen(false)}
-          onLogout={onLogout}
-        />
-      )}
     </>
   );
 }

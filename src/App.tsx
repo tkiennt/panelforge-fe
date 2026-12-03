@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   ViewMode,
   MangaProject,
@@ -49,6 +50,7 @@ const IS_DEV_MODE = import.meta.env.VITE_DEV_MODE === 'true';
 
 function AppContent() {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const navigate = useNavigate();
   // ---> STATE QUẢN LÝ ĐĂNG NHẬP VÀ ĐIỀU HƯỚNG BÊN NGOÀI <---
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
@@ -990,6 +992,7 @@ function AppContent() {
             t('profile.changePasswordModal.title'),
             t('profile.changePasswordModal.successMsg'),
           );
+          void queryClient.invalidateQueries({ queryKey: ['account-overview'] });
         }}
       />
 

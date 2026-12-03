@@ -9,6 +9,7 @@ import { workspaceService } from '@/services/workspace.service';
 import { seriesService, type SeriesDto } from '@/services/series.service';
 import { assignmentService } from '@/services/assignment.service';
 import { adminService } from '@/services/admin.service';
+import { accountService } from '@/services/account.service';
 import { authService } from '@/services/auth.service';
 import { catalogService } from '@/services/catalog.service';
 import { PROFILE_COVER_PRESETS } from '@/shared/utils/profileCovers';
@@ -60,6 +61,26 @@ describe('UserProfileView', () => {
     ] as never);
     vi.spyOn(seriesService, 'fetchSeriesList').mockResolvedValue([]);
     vi.spyOn(assignmentService, 'getMyAssignments').mockResolvedValue([]);
+    vi.spyOn(accountService, 'getOverview').mockResolvedValue({
+      userId: profile.id,
+      security: {
+        lastSuccessfulLoginAt: '2026-12-02T08:00:00Z',
+        hasPassword: true,
+        lastPasswordChangedAt: '2026-11-20T08:00:00Z',
+        activeSessionCount: 2,
+      },
+    });
+    vi.spyOn(accountService, 'getStatistics').mockResolvedValue({
+      producer: {
+        managedStudios: 0,
+        managedSeries: 0,
+        chaptersInProduction: 0,
+        completedChapters: 0,
+      },
+      writer: { submittedScripts: 0, pendingReview: 0, approved: 0 },
+      tasks: [],
+      reviews: { pending: 0, completed: 0, approved: 0, changesRequested: 0 },
+    });
     vi.spyOn(adminService, 'fetchSystemStats').mockResolvedValue({
       totalWorkspaces: 12,
       totalUsers: 180,
@@ -214,6 +235,111 @@ describe('UserProfileView', () => {
     );
     expect(await sessionDialog.findByText('Máy tính của tôi')).toBeVisible();
     expect(sessionDialog.getByText('Phiên hiện tại')).toBeVisible();
+  });
+
+  it('phần bảo mật hiện lần đổi mật khẩu, lần đăng nhập gần nhất và số thiết bị', async () => {
+    await renderView();
+    expect(await screen.findByText(/^Đổi lần cuối .*20\/11/)).toBeVisible();
+    expect(screen.getByText(/^Đăng nhập gần nhất .*2\/12/)).toBeVisible();
+    expect(screen.getByText('2 thiết bị đang đăng nhập.')).toBeVisible();
+  });
+
+  it('tài khoản không có mật khẩu thì không hiện nút đổi mật khẩu', async () => {
+    vi.mocked(accountService.getOverview).mockResolvedValue({
+      userId: profile.id,
+      security: {
+        lastSuccessfulLoginAt: null,
+        hasPassword: false,
+        lastPasswordChangedAt: null,
+        activeSessionCount: 1,
+      },
+    });
+    await renderView();
+    expect(await screen.findByText(/không có mật khẩu/)).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Đổi mật khẩu' })).toBeNull();
+  });
+
+  it('đăng xuất một thiết bị, các thiết bị khác, hoặc tất cả sau khi xác nhận', async () => {
+    const onLogout = vi.fn();
+    vi.spyOn(authService, 'logout').mockResolvedValue(undefined as never);
+    vi.spyOn(authService, 'getActiveSessions').mockResolvedValue([
+      { sessionId: 's-1', deviceName: 'Máy tính', isCurrent: true, lastActiveAt: '2026-12-02' },
+      { sessionId: 's-2', deviceName: 'Điện thoại', isCurrent: false, lastActiveAt: '2026-12-01' },
+    ]);
+    const revokeOne = vi.spyOn(accountService, 'revokeSession').mockResolvedValue();
+    const revokeOthers = vi.spyOn(accountService, 'revokeOtherSessions').mockResolvedValue();
+    const revokeAll = vi.spyOn(accountService, 'revokeAllSessions').mockResolvedValue();
+    await renderView({}, { onLogout });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Xem phiên' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Đăng xuất Điện thoại' }));
+    await waitFor(() => expect(revokeOne).toHaveBeenCalledWith('s-2'));
+    await waitFor(() => expect(authService.getActiveSessions).toHaveBeenCalledTimes(2));
+
+    const others = screen.getByRole('button', { name: 'Đăng xuất thiết bị khác' });
+    await waitFor(() => expect(others).toBeEnabled());
+    fireEvent.click(others);
+    await waitFor(() => expect(revokeOthers).toHaveBeenCalledOnce());
+
+    const all = screen.getByRole('button', { name: 'Đăng xuất tất cả' });
+    await waitFor(() => expect(all).toBeEnabled());
+    fireEvent.click(all);
+    expect(revokeAll).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Đăng xuất mọi thiết bị' }));
+    await waitFor(() => expect(onLogout).toHaveBeenCalledOnce());
+    expect(revokeAll).toHaveBeenCalledOnce();
+  });
+
+  it('lịch sử bảo mật có hoạt động và các lần đăng nhập, phân trang', async () => {
+    const event = {
+      occurredAt: '2026-12-02T08:00:00Z',
+      browser: 'Chrome',
+      operatingSystem: 'Windows',
+      ipAddress: '10.0.0.1',
+    };
+    const page = { totalCount: 11, pageIndex: 1, pageSize: 10, totalPages: 2 };
+    vi.spyOn(accountService, 'getActivities').mockResolvedValue({
+      ...page,
+      items: [{ ...event, id: 'a', success: true, eventType: 'PasswordChanged' }],
+    });
+    vi.spyOn(accountService, 'getLoginHistory').mockResolvedValue({
+      ...page,
+      items: [
+        { ...event, id: 'l', success: false, method: null, failureReason: 'InvalidCredentials' },
+      ],
+    });
+    await renderView();
+    fireEvent.click(screen.getByRole('button', { name: 'Xem lịch sử bảo mật' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Lịch sử bảo mật' }));
+    expect(await dialog.findByText('Đổi mật khẩu')).toBeVisible();
+    expect(dialog.getByText('Windows · Chrome · 10.0.0.1')).toBeVisible();
+    fireEvent.click(dialog.getByRole('button', { name: /sau/i }));
+    await waitFor(() => expect(accountService.getActivities).toHaveBeenLastCalledWith(2, 10));
+
+    fireEvent.click(dialog.getByRole('tab', { name: 'Lịch sử đăng nhập' }));
+    expect(await dialog.findByText('Sai mật khẩu')).toBeVisible();
+    expect(accountService.getLoginHistory).toHaveBeenCalledWith(1, 10);
+  });
+
+  it('thống kê của Studio đang chọn chỉ hiện nhóm có số liệu', async () => {
+    const empty = await accountService.getStatistics('');
+    vi.mocked(accountService.getStatistics).mockResolvedValue({
+      ...empty,
+      tasks: [
+        {
+          role: 'Artist',
+          assigned: 5,
+          inReview: 1,
+          approved: 3,
+          completedPages: 3,
+          contributedChapters: 1,
+        },
+      ],
+    });
+    await renderView({}, { activeWorkspaceId: 'ws-1' });
+    expect(await screen.findByText(/3\/5 việc đã duyệt, 1 chờ duyệt/)).toBeInTheDocument();
+    expect(accountService.getStatistics).toHaveBeenLastCalledWith('ws-1');
+    expect(screen.queryByText(/^Kịch bản:/)).toBeNull();
   });
 
   it('dùng trạng thái 2FA hiện tại và mở thiết lập bảo mật của ứng dụng', async () => {

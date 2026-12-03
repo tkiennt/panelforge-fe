@@ -5,7 +5,6 @@
   "workspaceBreadcrumb": "Không gian Studio",
   "passwordDescription": "Cập nhật mật khẩu đăng nhập PanelForge.",
   "twoFactorDescription": "Thêm một bước xác minh với ứng dụng Authenticator.",
-  "sessionDescription": "Kết thúc phiên đăng nhập trên thiết bị này.",
   "admin": {
     "roleLabel": "Vai trò hệ thống",
     "studios": "Studio",
@@ -95,6 +94,13 @@
       "artist": "Họa sĩ",
       "letterer": "Người điền chữ",
       "editor": "Biên tập viên"
+    },
+    "stats": {
+      "title": "Thống kê của bạn",
+      "producer": "Quản lý {managedSeries} bộ truyện: {chaptersInProduction} chương đang sản xuất, {completedChapters} chương hoàn thành",
+      "writer": "Kịch bản: {submittedScripts} đã nộp, {pendingReview} chờ duyệt, {approved} đã duyệt",
+      "tasks": "{role}: {approved}/{assigned} việc đã duyệt, {inReview} chờ duyệt",
+      "reviews": "Duyệt bài: {pending} đang chờ, {approved} đã duyệt, {changesRequested} yêu cầu sửa"
     }
   },
   "email": "Địa chỉ Email",
@@ -242,5 +248,54 @@
   "sessionLabel": "Phiên đăng nhập",
   "adminReadOnly": "Tài khoản Admin chỉ xem thông tin tại đây.",
   "uploadAvatar": "Tải ảnh từ máy",
-  "uploadAvatarHint": "PNG, JPEG hoặc WebP, tối đa 5 MB"
+  "uploadAvatarHint": "PNG, JPEG hoặc WebP, tối đa 5 MB",
+  "security": {
+    "historyTitle": "Lịch sử bảo mật",
+    "historyDescription": "Xem các lần đăng nhập và thay đổi bảo mật.",
+    "viewHistory": "Xem lịch sử bảo mật",
+    "activityTab": "Hoạt động bảo mật",
+    "loginTab": "Lịch sử đăng nhập",
+    "historyEmpty": "Chưa có hoạt động nào.",
+    "historyError": "Không thể tải lịch sử bảo mật.",
+    "passwordChangedAt": "Đổi lần cuối {date}",
+    "noPassword": "Tài khoản đăng nhập bằng mạng xã hội, không có mật khẩu.",
+    "lastLoginAt": "Đăng nhập gần nhất {date}",
+    "sessionCount": "{count} thiết bị đang đăng nhập.",
+    "revokeOthers": "Đăng xuất thiết bị khác",
+    "revokeAll": "Đăng xuất tất cả",
+    "revokeAllNow": "Đăng xuất mọi thiết bị",
+    "revokeNamed": "Đăng xuất {device}",
+    "revokeAllConfirm": "Mọi thiết bị, kể cả thiết bị này, sẽ bị đăng xuất ngay.",
+    "revokeFailed": "Không thể đăng xuất thiết bị. Hãy kiểm tra lại danh sách rồi thử lại.",
+    "events": {
+      "LoginSucceeded": "Đăng nhập thành công",
+      "LoginFailed": "Đăng nhập thất bại",
+      "LoggedOut": "Đăng xuất",
+      "PasswordChanged": "Đổi mật khẩu",
+      "PasswordReset": "Đặt lại mật khẩu",
+      "PasswordResetByAdmin": "Admin đặt lại mật khẩu",
+      "TwoFactorEnabled": "Bật xác thực hai bước",
+      "TwoFactorDisabled": "Tắt xác thực hai bước",
+      "RecoveryCodesRegenerated": "Tạo mã khôi phục mới",
+      "SessionRevoked": "Đăng xuất một thiết bị từ xa",
+      "SessionRevokedByStudio": "Studio đăng xuất một thiết bị của bạn",
+      "OtherSessionsRevoked": "Đăng xuất các thiết bị khác",
+      "AllSessionsRevoked": "Đăng xuất mọi thiết bị",
+      "SessionsRevokedBySystem": "Hệ thống đăng xuất các thiết bị",
+      "ProfileUpdated": "Cập nhật hồ sơ"
+    },
+    "methods": {
+      "Password": "Mật khẩu",
+      "TrustedDevice": "Thiết bị tin cậy",
+      "TwoFactor": "Mật khẩu và mã Authenticator",
+      "RecoveryCode": "Mật khẩu và mã khôi phục",
+      "ExternalProvider": "Mạng xã hội",
+      "EmailVerification": "Xác thực email"
+    },
+    "reasons": {
+      "InvalidCredentials": "Sai mật khẩu",
+      "EmailNotConfirmed": "Email chưa xác thực",
+      "InvalidTwoFactorCode": "Sai mã xác thực hai bước"
+    }
+  }
 }

@@ -1021,6 +1021,22 @@
   overflow-wrap: anywhere;
 }
 
+.member-profile-stats {
+  margin-top: 0.7rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--profile-border);
+  font-size: 0.78rem;
+}
+
+.member-profile-stats strong {
+  color: var(--profile-deep);
+}
+
+.member-profile-stats li {
+  margin-top: 0.3rem;
+  overflow-wrap: anywhere;
+}
+
 .member-profile-series-roles {
   display: flex;
   flex-wrap: wrap;

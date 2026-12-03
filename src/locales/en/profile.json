@@ -5,7 +5,6 @@
   "workspaceBreadcrumb": "Studio Workspace",
   "passwordDescription": "Update your PanelForge sign-in password.",
   "twoFactorDescription": "Add a verification step using an authenticator app.",
-  "sessionDescription": "End the current session on this device.",
   "admin": {
     "roleLabel": "System role",
     "studios": "Studios",
@@ -95,6 +94,13 @@
       "artist": "Artist",
       "letterer": "Letterer",
       "editor": "Editor"
+    },
+    "stats": {
+      "title": "Your statistics",
+      "producer": "Managing {managedSeries} series: {chaptersInProduction} chapters in production, {completedChapters} completed",
+      "writer": "Scripts: {submittedScripts} submitted, {pendingReview} in review, {approved} approved",
+      "tasks": "{role}: {approved}/{assigned} tasks approved, {inReview} in review",
+      "reviews": "Reviews: {pending} pending, {approved} approved, {changesRequested} sent back"
     }
   },
   "email": "Email Address",
@@ -242,5 +248,54 @@
   "sessionLabel": "Current session",
   "adminReadOnly": "Admin accounts can only view this information.",
   "uploadAvatar": "Upload a photo",
-  "uploadAvatarHint": "PNG, JPEG or WebP, up to 5 MB"
+  "uploadAvatarHint": "PNG, JPEG or WebP, up to 5 MB",
+  "security": {
+    "historyTitle": "Security history",
+    "historyDescription": "View sign-ins and security changes.",
+    "viewHistory": "View security history",
+    "activityTab": "Security activity",
+    "loginTab": "Sign-in history",
+    "historyEmpty": "No activity yet.",
+    "historyError": "Could not load security history.",
+    "passwordChangedAt": "Last changed {date}",
+    "noPassword": "This account signs in with a social provider and has no password.",
+    "lastLoginAt": "Last sign-in {date}",
+    "sessionCount": "Signed-in devices: {count}.",
+    "revokeOthers": "Sign out other devices",
+    "revokeAll": "Sign out everywhere",
+    "revokeAllNow": "Sign out every device",
+    "revokeNamed": "Sign out {device}",
+    "revokeAllConfirm": "Every device, including this one, will be signed out immediately.",
+    "revokeFailed": "Could not sign out the device. Check the list and try again.",
+    "events": {
+      "LoginSucceeded": "Signed in",
+      "LoginFailed": "Failed sign-in",
+      "LoggedOut": "Signed out",
+      "PasswordChanged": "Password changed",
+      "PasswordReset": "Password reset",
+      "PasswordResetByAdmin": "Password reset by an admin",
+      "TwoFactorEnabled": "Two-step verification turned on",
+      "TwoFactorDisabled": "Two-step verification turned off",
+      "RecoveryCodesRegenerated": "New recovery codes created",
+      "SessionRevoked": "Signed out a device remotely",
+      "SessionRevokedByStudio": "A studio signed out one of your devices",
+      "OtherSessionsRevoked": "Signed out other devices",
+      "AllSessionsRevoked": "Signed out every device",
+      "SessionsRevokedBySystem": "The system signed out your devices",
+      "ProfileUpdated": "Profile updated"
+    },
+    "methods": {
+      "Password": "Password",
+      "TrustedDevice": "Trusted device",
+      "TwoFactor": "Password and authenticator code",
+      "RecoveryCode": "Password and recovery code",
+      "ExternalProvider": "Social provider",
+      "EmailVerification": "Email verification"
+    },
+    "reasons": {
+      "InvalidCredentials": "Wrong password",
+      "EmailNotConfirmed": "Email not verified",
+      "InvalidTwoFactorCode": "Wrong verification code"
+    }
+  }
 }

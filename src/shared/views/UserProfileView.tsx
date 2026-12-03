@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { User, signOut } from 'firebase/auth';
 import {
   Camera,
+  History,
   KeyRound,
   Languages,
-  LogOut,
   Mail,
   Monitor,
   Pencil,
@@ -14,10 +15,14 @@ import {
   UserRound,
 } from 'lucide-react';
 import { auth } from '@/config/firebase';
+import { formatDateTime, LOCALE_MAP } from '@/lib/format';
 import { useTranslation, type SupportedLanguage } from '@/lib/i18n';
+import { accountService } from '@/services/account.service';
 import { authService } from '@/services/auth.service';
 import { userService, type UserProfileDto } from '@/services/user.service';
 import { ChangePasswordModal } from '@/shared/features/account/ChangePasswordModal';
+import { SecurityHistoryDialog } from '@/shared/features/account/SecurityHistoryDialog';
+import { SessionsDialog } from '@/shared/features/account/SessionsDialog';
 import { TwoFactorSetupModal } from '@/shared/features/account/TwoFactorSetupModal';
 import {
   Alert,
@@ -349,14 +354,16 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
   variant = 'studio',
   activeWorkspaceId,
 }) => {
-  const { t } = useTranslation();
+  const { t, lang } = useTranslation();
   const [profile, setProfile] = useState<UserProfileDto | null>(null);
   const [editingInfo, setEditingInfo] = useState(false);
   const [loadError, setLoadError] = useState('');
   const [avatarFailed, setAvatarFailed] = useState(false);
   const [avatarSaving, setAvatarSaving] = useState(false);
   const [avatarError, setAvatarError] = useState('');
-  const [openDialog, setOpenDialog] = useState<'avatar' | 'password' | '2fa' | null>(null);
+  const [openDialog, setOpenDialog] = useState<
+    'avatar' | 'password' | '2fa' | 'sessions' | 'history' | null
+  >(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const coverSaving = useRef(false);
   const [activeToken, setActiveToken] = useState('');
@@ -365,6 +372,14 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
     return Boolean(stored.isTwoFactorEnabled ?? stored.twoFactorEnabled);
   });
   const twoFactorOn = twoFactorEnabled ?? storedTwoFactor;
+  // Lỗi tải thì các dòng bảo mật trở về mô tả chung, vẫn dùng được
+  const overview = useQuery({
+    queryKey: ['account-overview', profile?.id],
+    queryFn: accountService.getOverview,
+    enabled: Boolean(profile),
+    retry: false,
+  });
+  const security = overview.data?.security;
 
   const notify = (message: string, type: 'success' | 'error' = 'success') =>
     onShowToast?.(
@@ -635,7 +650,10 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
     </Card>
   );
 
-  const settings = (onViewSessions?: () => void) => (
+  const withDate = (key: string, at: string) =>
+    t(key, { date: formatDateTime(at, undefined, LOCALE_MAP[lang]) });
+
+  const settings = (
     <div className='profile-settings'>
       <Section
         title={t('profile.infoSection')}
@@ -678,12 +696,22 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
       >
         <SecurityRow
           label={t('profile.passwordLabel')}
-          description={t('profile.passwordDescription')}
+          description={
+            security?.lastPasswordChangedAt
+              ? withDate('profile.security.passwordChangedAt', security.lastPasswordChangedAt)
+              : t(
+                  security?.hasPassword === false
+                    ? 'profile.security.noPassword'
+                    : 'profile.passwordDescription',
+                )
+          }
           icon={<KeyRound aria-hidden='true' />}
         >
-          <Button size='sm' onClick={handleOpenPassword}>
-            {t('profile.changePassword')}
-          </Button>
+          {security?.hasPassword !== false && (
+            <Button size='sm' onClick={handleOpenPassword}>
+              {t('profile.changePassword')}
+            </Button>
+          )}
         </SecurityRow>
         <SecurityRow
           description={t('profile.twoFactorDescription')}
@@ -703,20 +731,34 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
         </SecurityRow>
         <SecurityRow
           label={t('profile.sessionLabel')}
-          description={t(
-            onViewSessions ? 'profile.admin.sessionsDescription' : 'profile.sessionDescription',
-          )}
-          icon={onViewSessions ? <Monitor aria-hidden='true' /> : <LogOut aria-hidden='true' />}
+          description={
+            security
+              ? t('profile.security.sessionCount', { count: security.activeSessionCount })
+              : t('profile.admin.sessionsDescription')
+          }
+          icon={<Monitor aria-hidden='true' />}
         >
-          {onViewSessions ? (
-            <Button size='sm' onClick={onViewSessions}>
+          <div className='flex flex-wrap gap-2'>
+            <Button size='sm' onClick={() => setOpenDialog('sessions')}>
               {t('profile.admin.viewSessions')}
             </Button>
-          ) : (
             <Button size='sm' className='profile-logout' onClick={() => void handleLogout()}>
               {t('profile.logout')}
             </Button>
-          )}
+          </div>
+        </SecurityRow>
+        <SecurityRow
+          label={t('profile.security.historyTitle')}
+          description={
+            security?.lastSuccessfulLoginAt
+              ? withDate('profile.security.lastLoginAt', security.lastSuccessfulLoginAt)
+              : t('profile.security.historyDescription')
+          }
+          icon={<History aria-hidden='true' />}
+        >
+          <Button size='sm' onClick={() => setOpenDialog('history')}>
+            {t('profile.security.viewHistory')}
+          </Button>
         </SecurityRow>
       </Section>
     </div>
@@ -739,19 +781,18 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
           accountId={profile.id}
           activeWorkspaceId={activeWorkspaceId}
           renderIdentity={identity}
-          settings={settings()}
+          settings={settings}
         />
       ) : showAdmin ? (
         <AdminProfileDashboard
           accountId={profile.id}
           renderIdentity={identity}
-          renderSettings={settings}
-          onLogout={() => void handleLogout()}
+          settings={settings}
         />
       ) : (
         <>
           {identity()}
-          {settings()}
+          {settings}
         </>
       )}
 
@@ -822,6 +863,16 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
         </div>
       </Modal>
 
+      {openDialog === 'sessions' && (
+        <SessionsDialog
+          accountId={profile.id}
+          onClose={() => setOpenDialog(null)}
+          onLogout={() => void handleLogout()}
+        />
+      )}
+      {openDialog === 'history' && (
+        <SecurityHistoryDialog accountId={profile.id} onClose={() => setOpenDialog(null)} />
+      )}
       <TwoFactorSetupModal
         isOpen={openDialog === '2fa'}
         token={activeToken}
@@ -834,6 +885,7 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
       />
       <ChangePasswordModal
         isOpen={openDialog === 'password'}
+        onSuccess={() => void overview.refetch()}
         token={activeToken}
         twoFactorEnabled={twoFactorOn}
         onClose={() => setOpenDialog(null)}
