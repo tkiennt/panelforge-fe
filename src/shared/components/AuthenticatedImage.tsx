@@ -161,8 +161,7 @@ export const AuthenticatedImage: React.FC<AuthenticatedImageProps> = ({
               type='button'
               onClick={(event) => {
                 event.stopPropagation();
-                const cached = blobCache.get(src);
-                if (cached) URL.revokeObjectURL(cached);
+                // Không revoke: ảnh khác cùng nguồn có thể vẫn đang dùng blob URL này.
                 blobCache.delete(src);
                 setHasError(false);
                 setAttempt((n) => n + 1);
