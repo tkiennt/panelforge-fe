@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { I18nProvider } from '@/lib/i18n';
 import { UserProfileView, type UserProfileProps } from './UserProfileView';
 import { userService, type UserProfileDto } from '@/services/user.service';
 import { workspaceService } from '@/services/workspace.service';
+import { PROFILE_COVER_PRESETS } from '@/shared/utils/profileCovers';
 
 const profile: UserProfileDto = {
   id: 'user-001',
@@ -112,7 +113,7 @@ describe('UserProfileView', () => {
     await renderView({ role: 'Admin' });
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Đổi ảnh đại diện' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Đổi ảnh bìa' })).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Đổi ảnh bìa' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Đổi mật khẩu' })).toBeInTheDocument();
     expect(workspaceService.getMyWorkspaces).not.toHaveBeenCalled();
   });
@@ -129,6 +130,43 @@ describe('UserProfileView', () => {
     await renderView(overrides, props);
     expect(nameInput()).toBeInTheDocument();
     expect(workspaceService.getMyWorkspaces).not.toHaveBeenCalled();
+  });
+
+  it('bấm ảnh bìa thì đổi và lưu ngay, lưu lỗi thì trả bìa cũ', async () => {
+    const save = vi.spyOn(userService, 'setMyProfileCover').mockRejectedValue(new Error('Lỗi'));
+    await renderView();
+    const covers = within(screen.getByRole('group', { name: 'Đổi ảnh bìa' })).getAllByRole(
+      'button',
+    );
+    fireEvent.click(covers[1]);
+    expect(covers[1]).toHaveAttribute('aria-pressed', 'true');
+    expect(save).toHaveBeenCalledWith(PROFILE_COVER_PRESETS[1].id);
+    await waitFor(() => expect(covers[0]).toHaveAttribute('aria-pressed', 'true'));
+  });
+
+  it('tải ảnh đại diện từ máy, chặn file quá 5 MB', async () => {
+    const upload = vi
+      .spyOn(userService, 'uploadMyAvatar')
+      .mockResolvedValue('https://example.com/new.webp');
+    await renderView();
+    fireEvent.click(screen.getByRole('button', { name: 'Đổi ảnh đại diện' }));
+    const input = screen.getByLabelText('Tải ảnh từ máy', { selector: 'input' });
+
+    const big = new File(['x'], 'big.png', { type: 'image/png' });
+    Object.defineProperty(big, 'size', { value: 6 * 1024 * 1024 });
+    fireEvent.change(input, { target: { files: [big] } });
+    expect(screen.getByRole('alert')).toHaveTextContent('tối đa 5 MB');
+    expect(upload).not.toHaveBeenCalled();
+
+    const file = new File(['x'], 'me.png', { type: 'image/png' });
+    fireEvent.change(input, { target: { files: [file] } });
+    await waitFor(() =>
+      expect(screen.getByRole('img', { name: profile.username })).toHaveAttribute(
+        'src',
+        'https://example.com/new.webp',
+      ),
+    );
+    expect(upload).toHaveBeenCalledWith(file);
   });
 
   it('tải lỗi thì báo lỗi và thử lại được, không hiện hồ sơ giả', async () => {

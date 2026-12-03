@@ -73,6 +73,24 @@ export const userService = {
   },
 
   /**
+   * Tải ảnh đại diện từ máy (PUT /api/users/me/avatar, PNG/JPEG/WebP ≤ 5 MB). Trả URL ảnh mới.
+   */
+  uploadMyAvatar: async (file: File): Promise<string> => {
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const response = await axiosClient.put<{ value: string }>('/Users/me/avatar', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      return response.data.value;
+    } catch (error) {
+      throw new Error(
+        await parseErrorResponse(error, translate('errors.services.user.updateProfileFailed')),
+      );
+    }
+  },
+
+  /**
    * BR-34: Cập nhật ngôn ngữ đọc ưa thích (PUT /api/users/me/reading-language).
    */
   updateReadingLanguage: async (languageCode: string | null): Promise<string | null> => {

@@ -10,7 +10,6 @@
   "noWorkspaces": "Not a member of any Studio yet",
   "studioOwner": "Owner",
   "feedbackSuccess": "Profile saved.",
-  "feedbackSavedCover": "Profile cover saved.",
   "retry": "Retry",
   "emailHint": "Your sign-in email. It cannot be changed here.",
   "loadingProfile": "Loading profile",
@@ -23,8 +22,7 @@
   "workspacesSection": "My studios",
   "noWorkspacesDesc": "Create a new Studio or ask a Producer to invite you via email.",
   "exploreWorkspaces": "Browse studios",
-  "enterStudio": "Open studio",
-  "presetModalTitle": "Select Preset Avatar",
+  "presetModalTitle": "Or choose a ready-made one",
   "close": "Close",
   "toastSuccess": "Success",
   "toastError": "Error",
@@ -35,7 +33,8 @@
     "phoneInvalid": "Enter a valid phone number.",
     "loadFailed": "Unable to load profile information.",
     "saveFailed": "Unable to save profile changes.",
-    "studiosFailed": "Could not load your studios."
+    "studiosFailed": "Could not load your studios.",
+    "avatarTooLarge": "Profile photos can be up to 5 MB."
   },
   "twoFactorModal": {
     "initError": "Unable to contact server to generate 2FA key",
@@ -138,23 +137,12 @@
     "saving": "Saving...",
     "saveChanges": "Save Changes"
   },
-  "coverPicker": {
-    "saveError": "Unable to save profile cover.",
-    "inUseBadge": "In use",
-    "closeWithoutSaving": "Close without saving",
-    "title": "Change Profile Cover",
-    "desc": "Select a preset to preview on the banner. Click \"Apply\" to save to your account.",
-    "legend": "Cover presets",
-    "resetDefault": "Reset to default",
-    "unsavedPreviewNote": "The banner cover is still a preview and has not been saved.",
-    "cancel": "Cancel",
-    "saving": "Saving…",
-    "apply": "Apply"
-  },
   "nameLabel": "Display name",
   "languageLabel": "Language",
   "infoSection": "Personal information",
   "passwordLabel": "Password",
   "sessionLabel": "Current session",
-  "adminReadOnly": "Admin accounts can only view this information."
+  "adminReadOnly": "Admin accounts can only view this information.",
+  "uploadAvatar": "Upload a photo",
+  "uploadAvatarHint": "PNG, JPEG or WebP, up to 5 MB"
 }

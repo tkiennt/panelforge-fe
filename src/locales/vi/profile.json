@@ -10,7 +10,6 @@
   "noWorkspaces": "Chưa tham gia Studio nào",
   "studioOwner": "Chủ sở hữu",
   "feedbackSuccess": "Đã lưu hồ sơ.",
-  "feedbackSavedCover": "Đã lưu ảnh bìa hồ sơ.",
   "retry": "Thử lại",
   "emailHint": "Email đăng nhập, không đổi được tại đây.",
   "loadingProfile": "Đang tải hồ sơ",
@@ -23,8 +22,7 @@
   "workspacesSection": "Studio của tôi",
   "noWorkspacesDesc": "Hãy tạo Studio mới hoặc nhờ Producer gửi lời mời tham gia dự án qua email của bạn.",
   "exploreWorkspaces": "Xem danh sách studio",
-  "enterStudio": "Vào studio",
-  "presetModalTitle": "Chọn ảnh đại diện có sẵn",
+  "presetModalTitle": "Hoặc chọn ảnh có sẵn",
   "close": "Đóng",
   "toastSuccess": "Thành công",
   "toastError": "Lỗi",
@@ -35,7 +33,8 @@
     "phoneInvalid": "Số điện thoại không đúng định dạng.",
     "loadFailed": "Không thể tải thông tin hồ sơ.",
     "saveFailed": "Không thể lưu thay đổi hồ sơ.",
-    "studiosFailed": "Không tải được danh sách studio."
+    "studiosFailed": "Không tải được danh sách studio.",
+    "avatarTooLarge": "Ảnh đại diện tối đa 5 MB."
   },
   "twoFactorModal": {
     "initError": "Không thể liên lạc với server để tạo mã 2FA",
@@ -138,23 +137,12 @@
     "saving": "Đang lưu...",
     "saveChanges": "Lưu thay đổi"
   },
-  "coverPicker": {
-    "saveError": "Không thể lưu ảnh bìa hồ sơ.",
-    "inUseBadge": "Đang dùng",
-    "closeWithoutSaving": "Đóng, không lưu",
-    "title": "Đổi ảnh bìa hồ sơ",
-    "desc": "Chọn một mẫu để xem trước trên banner. Bấm “Áp dụng” để lưu vào tài khoản.",
-    "legend": "Mẫu ảnh bìa",
-    "resetDefault": "Về mặc định",
-    "unsavedPreviewNote": "Bìa trên banner vẫn đang xem trước, chưa được lưu.",
-    "cancel": "Hủy",
-    "saving": "Đang lưu…",
-    "apply": "Áp dụng"
-  },
   "nameLabel": "Tên hiển thị",
   "languageLabel": "Ngôn ngữ",
   "infoSection": "Thông tin cá nhân",
   "passwordLabel": "Mật khẩu",
   "sessionLabel": "Phiên đăng nhập",
-  "adminReadOnly": "Tài khoản Admin chỉ xem thông tin tại đây."
+  "adminReadOnly": "Tài khoản Admin chỉ xem thông tin tại đây.",
+  "uploadAvatar": "Tải ảnh từ máy",
+  "uploadAvatarHint": "PNG, JPEG hoặc WebP, tối đa 5 MB"
 }

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { User, signOut } from 'firebase/auth';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, Building2, Camera, Image as ImageIcon, Shield, UserRound } from 'lucide-react';
+import { Camera, Upload } from 'lucide-react';
 import { auth } from '@/config/firebase';
 import { useTranslation, type SupportedLanguage } from '@/lib/i18n';
 import { authService } from '@/services/auth.service';
@@ -9,15 +9,11 @@ import { userService, type UserProfileDto } from '@/services/user.service';
 import { workspaceService, type WorkspaceDto } from '@/services/workspace.service';
 import { ChangePasswordModal } from '@/shared/features/account/ChangePasswordModal';
 import { TwoFactorSetupModal } from '@/shared/features/account/TwoFactorSetupModal';
-import { ProfileCoverPickerDialog } from '@/shared/features/profile/ProfileCoverPickerDialog';
 import {
   Alert,
   Avatar,
   Badge,
   Button,
-  Card,
-  CardBody,
-  CardHeader,
   EmptyState,
   Field,
   IconButton,
@@ -27,7 +23,7 @@ import {
   Skeleton,
 } from '@/shared/ui';
 import { getLanguageName } from '@/shared/ui/dashboard/statusTokens';
-import { resolveProfileCover } from '@/shared/utils/profileCovers';
+import { PROFILE_COVER_PRESETS, resolveProfileCover } from '@/shared/utils/profileCovers';
 import { SYSTEM_AVATARS } from '@/shared/utils/systemImages';
 import { normalizeSystemRole } from '@/types/auth';
 
@@ -45,6 +41,7 @@ type Draft = { username: string; phoneNumber: string; language: SupportedLanguag
 type DraftErrors = Partial<Record<'username' | 'phoneNumber', string>>;
 
 const LANGUAGES: SupportedLanguage[] = ['vi', 'en'];
+const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
 // Khớp UpdateUserProfileRequest.PhoneNumber ở Backend
 const PHONE_PATTERN = /^[+(]?[0-9][0-9\s().-]{6,18}$/;
 
@@ -164,7 +161,7 @@ const PersonalInfoForm: React.FC<{
       aria-labelledby='profile-info-title'
       noValidate
       onSubmit={(event) => void handleSubmit(event)}
-      className='space-y-4'
+      className='grid gap-x-5 gap-y-4 @lg:grid-cols-2'
     >
       <Field label={t('profile.nameLabel')} error={errors.username} required>
         <Input
@@ -205,9 +202,21 @@ const PersonalInfoForm: React.FC<{
         </Select>
       </Field>
 
-      {saveError && <Alert tone='danger'>{saveError}</Alert>}
+      {saveError && (
+        <Alert tone='danger' className='@lg:col-span-2'>
+          {saveError}
+        </Alert>
+      )}
       {(infoChanged || languageChanged) && (
-        <div className='flex justify-end gap-2 border-t border-stone-200 pt-4'>
+        <div className='flex gap-2 @lg:col-span-2'>
+          <Button
+            type='submit'
+            variant='primary'
+            className='bg-(--pf-main) hover:bg-(--pf-main) hover:brightness-90'
+            loading={saving}
+          >
+            {t('profile.saveChanges')}
+          </Button>
           <Button
             type='button'
             variant='ghost'
@@ -219,9 +228,6 @@ const PersonalInfoForm: React.FC<{
             }}
           >
             {t('profile.cancel')}
-          </Button>
-          <Button type='submit' variant='primary' loading={saving}>
-            {t('profile.saveChanges')}
           </Button>
         </div>
       )}
@@ -238,7 +244,7 @@ const ReadOnlyInfo: React.FC<{ profile: UserProfileDto }> = ({ profile }) => {
   ];
   return (
     <>
-      <dl className='space-y-3'>
+      <dl className='grid gap-4 @lg:grid-cols-2'>
         {rows.map(([label, value]) => (
           <div key={label}>
             <dt className='text-xs font-semibold text-stone-600'>{label}</dt>
@@ -250,6 +256,29 @@ const ReadOnlyInfo: React.FC<{ profile: UserProfileDto }> = ({ profile }) => {
     </>
   );
 };
+
+const Section: React.FC<{ title: string; id?: string; children: React.ReactNode }> = ({
+  title,
+  id,
+  children,
+}) => (
+  <section className='@container'>
+    <h2 id={id} className='mb-4 font-serif text-2xl font-bold text-(--pf-main)'>
+      {title}
+    </h2>
+    {children}
+  </section>
+);
+
+const SecurityRow: React.FC<{ label: React.ReactNode; children: React.ReactNode }> = ({
+  label,
+  children,
+}) => (
+  <div className='flex items-center justify-between gap-3 border-(--pf-line) py-3 text-sm font-semibold text-stone-900 not-first:border-t'>
+    <div className='flex min-w-0 flex-wrap items-center gap-2'>{label}</div>
+    <div className='shrink-0'>{children}</div>
+  </div>
+);
 
 const MyStudios: React.FC = () => {
   const { t } = useTranslation();
@@ -297,29 +326,23 @@ const MyStudios: React.FC = () => {
     );
   }
   return (
-    <ul className='divide-y divide-stone-200'>
+    <ul className='grid gap-2.5 @md:grid-cols-2 @2xl:grid-cols-3'>
       {studios.map((studio) => (
-        <li
-          key={studio.id}
-          className='flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0'
-        >
-          <div className='min-w-0'>
-            <p className='truncate text-sm font-semibold text-stone-900'>{studio.name}</p>
-            <p className='text-xs text-stone-600'>
+        <li key={studio.id}>
+          <button
+            type='button'
+            onClick={() => navigate(`/workspaces/${studio.id}`)}
+            className='h-full w-full cursor-pointer rounded-lg bg-white p-4 text-left transition-colors hover:bg-(--pf-line) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--pf-main)'
+          >
+            <span className='block break-words text-sm font-semibold text-stone-900'>
+              {studio.name}
+            </span>
+            <span className='text-xs font-semibold text-(--pf-main)'>
               {studio.isOwner
                 ? t('profile.studioOwner')
                 : t(`workspace.roles.${String(studio.currentUserRole || 'member').toLowerCase()}`)}
-            </p>
-          </div>
-          <Button
-            size='sm'
-            className='shrink-0'
-            aria-label={`${t('profile.enterStudio')}: ${studio.name}`}
-            onClick={() => navigate(`/workspaces/${studio.id}`)}
-          >
-            {t('profile.enterStudio')}
-            <ArrowRight aria-hidden='true' />
-          </Button>
+            </span>
+          </button>
         </li>
       ))}
     </ul>
@@ -338,11 +361,10 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
   const [loadError, setLoadError] = useState('');
   const [avatarFailed, setAvatarFailed] = useState(false);
   const [avatarSaving, setAvatarSaving] = useState(false);
-  const [openDialog, setOpenDialog] = useState<'avatar' | 'cover' | 'password' | '2fa' | null>(
-    null,
-  );
-  // undefined = không xem trước; null = xem trước bìa mặc định
-  const [coverPreviewId, setCoverPreviewId] = useState<string | null | undefined>(undefined);
+  const [avatarError, setAvatarError] = useState('');
+  const [openDialog, setOpenDialog] = useState<'avatar' | 'password' | '2fa' | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const coverSaving = useRef(false);
   const [activeToken, setActiveToken] = useState('');
   const [twoFactorOn, setTwoFactorOn] = useState(() => {
     const stored = readStoredUser();
@@ -377,29 +399,48 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const handlePickAvatar = async (url: string) => {
+  const saveAvatar = async (save: (current: UserProfileDto) => Promise<UserProfileDto>) => {
     if (!profile || avatarSaving) return;
     setAvatarSaving(true);
+    setAvatarError('');
     try {
-      applyProfile(
-        await userService.updateProfile(profile.id, { username: profile.username, avatar: url }),
-      );
+      applyProfile(await save(profile));
       setOpenDialog(null);
       notify(t('profile.feedbackSuccess'));
     } catch (error) {
-      notify(errorMessage(error, t('profile.errors.saveFailed')), 'error');
+      setAvatarError(errorMessage(error, t('profile.errors.saveFailed')));
     } finally {
       setAvatarSaving(false);
     }
   };
 
-  const handleApplyCover = async (presetId: string | null) => {
-    const updated = await userService.setMyProfileCover(presetId);
-    setProfile(
-      (current) =>
-        current && { ...current, profileCoverPresetId: updated.profileCoverPresetId ?? null },
-    );
-    notify(t('profile.feedbackSavedCover'));
+  const handleUploadAvatar = (file: File) => {
+    if (file.size > MAX_AVATAR_BYTES) {
+      setAvatarError(t('profile.errors.avatarTooLarge'));
+      return;
+    }
+    void saveAvatar(async (current) => ({
+      ...current,
+      avatar: await userService.uploadMyAvatar(file),
+    }));
+  };
+
+  // Đổi màu ngay khi bấm, lưu lỗi thì trả lại bìa cũ
+  const handlePickCover = async (presetId: string) => {
+    if (!profile || coverSaving.current) return;
+    const previous = profile.profileCoverPresetId ?? null;
+    const show = (id: string | null) =>
+      setProfile((current) => current && { ...current, profileCoverPresetId: id });
+    coverSaving.current = true;
+    show(presetId);
+    try {
+      await userService.setMyProfileCover(presetId);
+    } catch (error) {
+      show(previous);
+      notify(errorMessage(error, t('profile.errors.saveFailed')), 'error');
+    } finally {
+      coverSaving.current = false;
+    }
   };
 
   const handleOpen2FA = async () => {
@@ -478,67 +519,89 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
   const role = normalizeSystemRole(profile.role);
   const canEdit = role !== 'ADMINISTRATOR';
   const showStudios = variant === 'studio' && role === 'USER';
-  const savedCoverId = profile.profileCoverPresetId ?? null;
-  const cover = resolveProfileCover(coverPreviewId !== undefined ? coverPreviewId : savedCoverId);
+  const cover = resolveProfileCover(profile.profileCoverPresetId);
+  const themeVars = {
+    '--pf-main': cover.theme.main,
+    '--pf-soft': cover.theme.soft,
+    '--pf-line': cover.theme.line,
+  } as React.CSSProperties;
+  const outlineButton = 'border-(--pf-main) text-(--pf-main)';
   const recoveryCodesLeft = readStoredUser().twoFactorRecoveryCodesLeft;
 
   return (
-    <div className='mx-auto w-full min-w-0 max-w-5xl space-y-5 p-4 sm:p-6'>
-      <Card className='overflow-hidden'>
-        <div className='relative h-32 bg-stone-200 sm:h-40'>
+    <div
+      style={themeVars}
+      className='@container flex w-full min-w-0 flex-1 flex-col bg-(--pf-soft) transition-colors duration-300 motion-reduce:transition-none'
+    >
+      <div className='grid flex-1 @3xl:grid-cols-[320px_minmax(0,1fr)]'>
+        <div className='bg-(--pf-main) text-white transition-colors duration-300 motion-reduce:transition-none'>
           <img
             src={cover.src}
             alt=''
-            width={1024}
-            height={160}
-            className='size-full object-cover'
+            width={2172}
+            height={724}
+            fetchPriority='high'
+            className='h-56 w-full object-cover @3xl:h-96'
             style={{ objectPosition: cover.position }}
           />
-          {canEdit && (
-            <Button
-              size='sm'
-              className='absolute right-3 top-3'
-              leadingIcon={<ImageIcon aria-hidden='true' />}
-              onClick={() => setOpenDialog('cover')}
-            >
-              {t('profile.changeCover')}
-            </Button>
-          )}
-        </div>
-        <div className='flex items-end gap-4 px-5 pb-5'>
-          <div className='relative -mt-10 shrink-0'>
-            <Avatar
-              src={avatarFailed ? null : profile.avatar}
-              name={profile.username}
-              className='size-24 border-4 border-white text-2xl'
-              onErrorCapture={() => setAvatarFailed(true)}
-            />
-            {canEdit && (
-              <IconButton
-                variant='secondary'
-                size='sm'
-                className='absolute -bottom-1 -right-1'
-                aria-label={t('profile.changeAvatar')}
-                title={t('profile.changeAvatar')}
-                icon={<Camera aria-hidden='true' />}
-                onClick={() => setOpenDialog('avatar')}
+          <div className='-mt-12 px-6 pb-6'>
+            <div className='relative w-fit'>
+              <Avatar
+                src={avatarFailed ? null : profile.avatar}
+                name={profile.username}
+                className='size-28 border-[5px] border-(--pf-main) bg-(--pf-soft) text-3xl text-(--pf-main)'
+                onErrorCapture={() => setAvatarFailed(true)}
               />
+              {canEdit && (
+                <IconButton
+                  variant='secondary'
+                  className='absolute -bottom-1 -right-1'
+                  aria-label={t('profile.changeAvatar')}
+                  title={t('profile.changeAvatar')}
+                  icon={<Camera aria-hidden='true' />}
+                  onClick={() => {
+                    setAvatarError('');
+                    setOpenDialog('avatar');
+                  }}
+                />
+              )}
+            </div>
+            <h1 className='mt-3 break-words font-serif text-4xl font-bold leading-tight'>
+              {profile.username}
+            </h1>
+            {canEdit && (
+              <div
+                role='group'
+                aria-label={t('profile.changeCover')}
+                className='mt-6 grid grid-cols-6 gap-2 @3xl:grid-cols-3'
+              >
+                {PROFILE_COVER_PRESETS.map((preset) => (
+                  <button
+                    key={preset.id}
+                    type='button'
+                    aria-label={preset.name}
+                    aria-pressed={preset.id === cover.id}
+                    title={preset.name}
+                    onClick={() => void handlePickCover(preset.id)}
+                    className='cursor-pointer overflow-hidden rounded-lg border-3 border-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white aria-pressed:border-white'
+                  >
+                    <img
+                      src={preset.thumb}
+                      alt=''
+                      width={96}
+                      height={52}
+                      className='h-13 w-full object-cover'
+                      style={{ objectPosition: preset.position }}
+                    />
+                  </button>
+                ))}
+              </div>
             )}
           </div>
-          <h1 className='min-w-0 break-words pt-3 font-serif text-2xl font-bold text-stone-900'>
-            {profile.username}
-          </h1>
         </div>
-      </Card>
 
-      <div className='grid items-start gap-5 md:grid-cols-2'>
-        <Card>
-          <CardHeader
-            icon={<UserRound aria-hidden='true' />}
-            titleAs='h2'
-            title={<span id='profile-info-title'>{t('profile.infoSection')}</span>}
-          />
-          <CardBody>
+        <div className='w-full max-w-4xl space-y-9 px-5 py-8 @3xl:px-10'>
+          <Section title={t('profile.infoSection')} id='profile-info-title'>
             {canEdit ? (
               <PersonalInfoForm
                 profile={profile}
@@ -548,21 +611,13 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
             ) : (
               <ReadOnlyInfo profile={profile} />
             )}
-          </CardBody>
-        </Card>
+          </Section>
 
-        <Card>
-          <CardHeader
-            icon={<Shield aria-hidden='true' />}
-            titleAs='h2'
-            title={t('profile.securitySection')}
-          />
-          <CardBody className='divide-y divide-stone-200 py-0'>
-            <div className='flex items-center justify-between gap-3 py-4'>
-              <p className='text-sm font-semibold text-stone-900'>{t('profile.passwordLabel')}</p>
+          <Section title={t('profile.securitySection')}>
+            <SecurityRow label={t('profile.passwordLabel')}>
               <Button
                 size='sm'
-                className='shrink-0'
+                className={outlineButton}
                 onClick={() => {
                   setActiveToken(localStorage.getItem('token') || '');
                   setOpenDialog('password');
@@ -570,66 +625,73 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
               >
                 {t('profile.changePassword')}
               </Button>
-            </div>
-            <div className='flex items-center justify-between gap-3 py-4'>
-              <div className='flex min-w-0 flex-wrap items-center gap-2'>
-                <p className='text-sm font-semibold text-stone-900'>
+            </SecurityRow>
+            <SecurityRow
+              label={
+                <>
                   {t('profile.twoFactorTitle')}
-                </p>
-                <Badge tone={twoFactorOn ? 'success' : 'neutral'}>
-                  {t(twoFactorOn ? 'profile.twoFactorActive' : 'profile.twoFactorInactive')}
-                </Badge>
-              </div>
-              <Button size='sm' className='shrink-0' onClick={() => void handleOpen2FA()}>
+                  <Badge tone={twoFactorOn ? 'success' : 'neutral'}>
+                    {t(twoFactorOn ? 'profile.twoFactorActive' : 'profile.twoFactorInactive')}
+                  </Badge>
+                </>
+              }
+            >
+              <Button size='sm' className={outlineButton} onClick={() => void handleOpen2FA()}>
                 {t(twoFactorOn ? 'profile.manage2fa' : 'profile.setup2fa')}
               </Button>
-            </div>
-            <div className='flex items-center justify-between gap-3 py-4'>
-              <p className='text-sm font-semibold text-stone-900'>{t('profile.sessionLabel')}</p>
-              <Button
-                size='sm'
-                variant='danger'
-                className='shrink-0'
-                onClick={() => void handleLogout()}
-              >
+            </SecurityRow>
+            <SecurityRow label={t('profile.sessionLabel')}>
+              <Button size='sm' className={outlineButton} onClick={() => void handleLogout()}>
                 {t('profile.logout')}
               </Button>
-            </div>
-          </CardBody>
-        </Card>
+            </SecurityRow>
+          </Section>
+
+          {showStudios && (
+            <Section title={t('profile.workspacesSection')}>
+              <MyStudios />
+            </Section>
+          )}
+        </div>
       </div>
-
-      {showStudios && (
-        <Card>
-          <CardHeader
-            icon={<Building2 aria-hidden='true' />}
-            titleAs='h2'
-            title={t('profile.workspacesSection')}
-          />
-          <CardBody>
-            <MyStudios />
-          </CardBody>
-        </Card>
-      )}
-
-      {openDialog === 'cover' && (
-        <ProfileCoverPickerDialog
-          savedId={savedCoverId}
-          onPreview={setCoverPreviewId}
-          onApply={handleApplyCover}
-          onClose={() => {
-            setOpenDialog(null);
-            setCoverPreviewId(undefined);
-          }}
-        />
-      )}
 
       <Modal
         isOpen={openDialog === 'avatar'}
         onClose={() => setOpenDialog(null)}
         closeLabel={t('profile.close')}
-        title={t('profile.presetModalTitle')}
+        title={t('profile.changeAvatar')}
       >
+        <input
+          ref={fileRef}
+          type='file'
+          accept='image/png,image/jpeg,image/webp'
+          aria-label={t('profile.uploadAvatar')}
+          className='hidden'
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            event.target.value = '';
+            if (file) handleUploadAvatar(file);
+          }}
+        />
+        <div className='flex flex-wrap items-center gap-3'>
+          <Button
+            variant='primary'
+            loading={avatarSaving}
+            leadingIcon={<Upload aria-hidden='true' />}
+            onClick={() => fileRef.current?.click()}
+          >
+            {t('profile.uploadAvatar')}
+          </Button>
+          <span className='text-xs text-stone-600'>{t('profile.uploadAvatarHint')}</span>
+        </div>
+        {avatarError && (
+          <Alert tone='danger' className='mt-3'>
+            {avatarError}
+          </Alert>
+        )}
+        <p className='mb-3 mt-6 text-sm font-semibold text-stone-900'>
+          {t('profile.presetModalTitle')}
+        </p>
         <div className='grid grid-cols-3 gap-3'>
           {SYSTEM_AVATARS.map((preset) => (
             <button
@@ -637,7 +699,14 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
               type='button'
               disabled={avatarSaving}
               aria-pressed={profile.avatar === preset.url}
-              onClick={() => void handlePickAvatar(preset.url)}
+              onClick={() =>
+                void saveAvatar((current) =>
+                  userService.updateProfile(current.id, {
+                    username: current.username,
+                    avatar: preset.url,
+                  }),
+                )
+              }
               className='space-y-2 rounded-lg border border-stone-200 bg-white p-2 text-center text-xs font-semibold text-stone-800 hover:border-orange-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-600 disabled:opacity-50 aria-pressed:border-orange-500 aria-pressed:bg-orange-50'
             >
               <img
