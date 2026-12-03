@@ -4,7 +4,6 @@ import { Link } from 'react-router-dom';
 import {
   BookOpen,
   ExternalLink,
-  Search,
   Users,
   User,
   X,
@@ -17,6 +16,7 @@ import { useTranslation } from '@/lib/i18n';
 import type { BibleEntryDto, BibleCategory } from '@/services/bible.service';
 import type { ChapterCastDto } from '@/services/chapterCast.service';
 import { buildBibleUrl } from '@/app/routePaths';
+import { SearchInput } from '@/shared/ui';
 
 export interface ScriptRightBiblePanelProps {
   characters: BibleEntryDto[];
@@ -318,16 +318,12 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
       {/* Subpanel 2: Toàn bộ */}
       {subTab === 'all' && (
         <div id='bible-subpanel-all' className='flex-1 overflow-y-auto p-3 space-y-3'>
-          <div className='relative flex items-center bg-studio-paper-warm border border-studio-line-soft/80 rounded-lg px-2.5 py-1.5 focus-within:border-studio-accent-hover transition-colors'>
-            <Search className='w-3.5 h-3.5 text-studio-ink-faint mr-1.5 shrink-0' />
-            <input
-              type='text'
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={t('production.cast.searchCharacter', 'Tìm nhân vật & thực thể...')}
-              className='w-full bg-transparent text-xs text-studio-ink border-none focus:outline-none'
-            />
-          </div>
+          <SearchInput
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder={t('production.cast.searchCharacter', 'Tìm nhân vật & thực thể...')}
+            clearLabel={t('common.clear')}
+          />
 
           <div className='space-y-2 text-xs'>
             {filteredAllEntries.length === 0 ? (

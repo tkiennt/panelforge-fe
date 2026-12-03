@@ -12,7 +12,6 @@ import {
   GitCommitVertical,
   GitCompare,
   History,
-  Loader2,
   RefreshCw,
   RotateCcw,
   X,
@@ -25,6 +24,7 @@ import {
 } from '@/services/chapter.service';
 import { ScriptVersionDiff } from '@/shared/features/script-versions/ScriptVersionDiff';
 import { EMPTY_BASE, WORKING_COPY, shortHash } from '@/shared/features/script-versions/versionDiff';
+import { Spinner } from '@/shared/ui';
 
 interface ScriptVersionsDrawerProps {
   chapterId: string;
@@ -237,7 +237,11 @@ export const ScriptVersionsDrawer: React.FC<ScriptVersionsDrawerProps> = ({
                   onClick={() => void handleReloadAfterConflict()}
                   className='inline-flex cursor-pointer items-center gap-1 rounded-md border border-rose-300 bg-studio-paper-pure px-2.5 py-1 text-xs font-semibold text-rose-800 hover:bg-rose-100 disabled:opacity-50'
                 >
-                  <RefreshCw className={`h-3 w-3 ${reloading ? 'animate-spin' : ''}`} />
+                  {reloading ? (
+                    <Spinner size='xs' tone='current' label={t('common.loading')} />
+                  ) : (
+                    <RefreshCw className='h-3 w-3' />
+                  )}
                   <span>{t('scriptStudio.versions.reloadBtn')}</span>
                 </button>
               )}
@@ -266,7 +270,7 @@ export const ScriptVersionsDrawer: React.FC<ScriptVersionsDrawerProps> = ({
             <p className='p-4 text-xs text-rose-700'>{error}</p>
           ) : !versions ? (
             <div className='flex items-center gap-2 p-4 text-xs text-studio-ink-subtle'>
-              <Loader2 className='h-4 w-4 animate-spin' /> {t('scriptStudio.versions.loading')}
+              <Spinner size='sm' tone='muted' /> {t('scriptStudio.versions.loading')}
             </div>
           ) : versions.length === 0 ? (
             <p className='p-4 text-xs text-studio-ink-subtle'>{t('scriptStudio.versions.none')}</p>
@@ -330,7 +334,7 @@ export const ScriptVersionsDrawer: React.FC<ScriptVersionsDrawerProps> = ({
                         className='mt-0.5 inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-studio-accent-border bg-studio-accent-soft px-2.5 py-1 text-xs font-semibold text-orange-800 hover:bg-orange-100 disabled:cursor-not-allowed disabled:opacity-50'
                       >
                         {isRestoring ? (
-                          <Loader2 className='h-3 w-3 animate-spin' />
+                          <Spinner size='xs' tone='brand' />
                         ) : (
                           <RotateCcw className='h-3 w-3' />
                         )}
