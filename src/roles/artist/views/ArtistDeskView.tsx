@@ -3294,7 +3294,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   return (
     <div
       ref={containerRef}
-      className='flex-1 basis-0 min-h-0 w-full h-full flex flex-col bg-[#FAF9F5] text-[#1C1917] overflow-hidden select-none relative animate-in fade-in duration-300'
+      className='flex-1 basis-0 min-h-0 w-full h-full flex flex-col bg-studio-paper-warm text-studio-ink overflow-hidden select-none relative animate-in fade-in duration-300'
       data-testid='artist-desk'
     >
       {/* Fallback Header khi màn hình ArtistDeskView được render độc lập bên ngoài FocusWorkspaceLayout */}
@@ -3735,10 +3735,10 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
         }
       >
         <div className='space-y-3 py-1'>
-          <p className='text-xs text-stone-600'>
+          <p className='text-xs text-studio-ink-muted'>
             {t('artist.deskView.batchSubmitModalDesc', { stage: currentStage?.label ?? '' })}
           </p>
-          <div className='max-h-60 overflow-y-auto divide-y divide-stone-100 rounded-lg border border-stone-200'>
+          <div className='max-h-60 overflow-y-auto divide-y divide-studio-line-soft rounded-lg border border-studio-line-soft'>
             {batchCandidateTasks.map((task) => {
               const matchedPage = pages.find((p) => p.id === task.pageId);
               const pageNum = matchedPage?.pageNumber ?? 1;
@@ -3746,7 +3746,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
               return (
                 <label
                   key={task.id}
-                  className='flex items-center justify-between gap-3 px-3 py-2 text-xs hover:bg-stone-50 cursor-pointer select-none'
+                  className='flex items-center justify-between gap-3 px-3 py-2 text-xs hover:bg-studio-paper-warm cursor-pointer select-none'
                 >
                   <div className='flex items-center gap-2.5'>
                     <input
@@ -3759,9 +3759,9 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
                           setSelectedBatchTaskIds((prev) => prev.filter((id) => id !== task.id));
                         }
                       }}
-                      className='rounded border-stone-300 text-[#EA580C] focus:ring-[#EA580C]'
+                      className='rounded border-studio-line text-studio-accent-hover focus:ring-studio-accent-hover'
                     />
-                    <span className='font-medium text-stone-800'>
+                    <span className='font-medium text-studio-ink'>
                       {t('artist.deskView.pageItemLabel', { page: pageNum })}
                     </span>
                   </div>
@@ -3796,14 +3796,14 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           setRollbackReason('');
         }}
       >
-        <label className='block text-xs font-medium text-stone-700'>
+        <label className='block text-xs font-medium text-studio-ink-muted'>
           {t('artist.deskView.rollbackPencilReasonLabel')}
           <textarea
             data-testid='rollback-pencil-reason'
             value={rollbackReason}
             onChange={(e) => setRollbackReason(e.target.value)}
             rows={3}
-            className='mt-1 w-full rounded-lg border border-stone-200 px-3 py-2 text-sm focus:border-[#F97316] focus:outline-none'
+            className='mt-1 w-full rounded-lg border border-studio-line-soft px-3 py-2 text-sm focus:border-studio-accent focus:outline-none'
           />
         </label>
       </ConfirmDialog>

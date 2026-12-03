@@ -57,12 +57,16 @@ export const ArtistChapterSelectionView: React.FC<ArtistChapterSelectionViewProp
     setAssignedChapterIds(new Set());
     if (!workspaceId || !seriesId) return;
     let active = true;
-    void assignmentService.getMyTaskLots(workspaceId, { seriesId, includeCompleted: false })
+    void assignmentService
+      .getMyTaskLots(workspaceId, { seriesId, includeCompleted: false })
       .then((lots) => {
-        if (active) setAssignedChapterIds(new Set(lots.filter(isOpenTaskLot).map((lot) => lot.chapterId)));
+        if (active)
+          setAssignedChapterIds(new Set(lots.filter(isOpenTaskLot).map((lot) => lot.chapterId)));
       })
       .catch(() => {});
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [workspaceId, seriesId]);
 
   const [seriesDetail, setSeriesDetail] = useState<SeriesDetailDto | null>(null);
@@ -114,7 +118,9 @@ export const ArtistChapterSelectionView: React.FC<ArtistChapterSelectionViewProp
   // Thống kê nhanh
   const stats = useMemo(() => {
     const total = chapters.length;
-    const frozen = chapters.filter((c) => !isCompletedChapter(c) && !getArtistChapterBlockKey(c)).length;
+    const frozen = chapters.filter(
+      (c) => !isCompletedChapter(c) && !getArtistChapterBlockKey(c),
+    ).length;
     const approved = chapters.filter(isCompletedChapter).length;
     const inProgress = chapters.filter((c) => String(c.status) === 'InProduction').length;
     return { total, frozen, approved, inProgress };
@@ -230,7 +236,7 @@ export const ArtistChapterSelectionView: React.FC<ArtistChapterSelectionViewProp
   return (
     <PageContainer
       data-testid='artist-chapter-selection-view'
-      className='space-y-6 py-6 text-stone-900 font-sans'
+      className='space-y-6 py-6 text-studio-ink font-sans'
     >
       {/* 1. TOP-BAR: TIÊU ĐỀ, HƯỚNG DẪN & THỐNG KÊ NHANH */}
       <PageHeader
@@ -241,24 +247,24 @@ export const ArtistChapterSelectionView: React.FC<ArtistChapterSelectionViewProp
       />
 
       {/* 2. THANH CÔNG CỤ TÌM KIẾM, BỘ LỌC VÀ CHUYỂN CHẾ ĐỘ XEM */}
-      <div className='bg-white border border-stone-200/80 rounded-2xl p-4 shadow-xs space-y-3.5'>
+      <div className='bg-studio-paper-pure border border-studio-line-soft/80 rounded-2xl p-4 shadow-xs space-y-3.5'>
         <div className='flex flex-col md:flex-row md:items-center justify-between gap-3'>
           {/* Ô tìm kiếm */}
           <div className='relative flex-1 max-w-md'>
-            <Search className='w-4 h-4 text-stone-500 absolute left-3.5 top-1/2 -translate-y-1/2' />
+            <Search className='w-4 h-4 text-studio-ink-subtle absolute left-3.5 top-1/2 -translate-y-1/2' />
             <input
               type='text'
               data-testid='artist-chapter-search-input'
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={t('chapterSelection.searchPlaceholder')}
-              className='w-full pl-9.5 pr-8 py-2 rounded-xl bg-white border border-head-line text-xs text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#C2410C]/20 focus:border-[#C2410C] transition-all'
+              className='w-full pl-9.5 pr-8 py-2 rounded-xl bg-studio-paper-pure border border-head-line text-xs text-studio-ink placeholder:text-studio-ink-faint focus:outline-none focus:ring-2 focus:ring-[#C2410C]/20 focus:border-studio-accent-dark transition-all'
             />
             {searchQuery && (
               <button
                 type='button'
                 onClick={() => setSearchQuery('')}
-                className='absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-500 hover:text-stone-900 text-xs p-1 cursor-pointer'
+                className='absolute right-2.5 top-1/2 -translate-y-1/2 text-studio-ink-subtle hover:text-studio-ink text-xs p-1 cursor-pointer'
                 title={t('chapterSelection.clearSearchTitle')}
               >
                 ✕
@@ -269,14 +275,14 @@ export const ArtistChapterSelectionView: React.FC<ArtistChapterSelectionViewProp
           {/* Sắp xếp & Chế độ xem */}
           <div className='flex items-center gap-2.5 self-end md:self-auto'>
             {/* Bộ chọn sắp xếp */}
-            <div className='flex items-center gap-1.5 bg-white border border-head-line rounded-xl px-2.5 py-1.5 shadow-2xs'>
-              <ArrowUpDown className='w-3.5 h-3.5 text-stone-500' />
+            <div className='flex items-center gap-1.5 bg-studio-paper-pure border border-head-line rounded-xl px-2.5 py-1.5 shadow-2xs'>
+              <ArrowUpDown className='w-3.5 h-3.5 text-studio-ink-subtle' />
               <select
                 aria-label={t('chapterSelection.sortAriaLabel')}
                 data-testid='artist-chapter-sort-select'
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as SortByType)}
-                className='bg-transparent text-xs font-semibold text-stone-900 focus:outline-none cursor-pointer'
+                className='bg-transparent text-xs font-semibold text-studio-ink focus:outline-none cursor-pointer'
               >
                 <option value='chapter_asc'>{t('chapterSelection.sortAsc')}</option>
                 <option value='chapter_desc'>{t('chapterSelection.sortDesc')}</option>
@@ -286,15 +292,15 @@ export const ArtistChapterSelectionView: React.FC<ArtistChapterSelectionViewProp
             </div>
 
             {/* Chế độ xem Lưới / Bảng */}
-            <div className='flex items-center bg-[#F3F0E9] border border-head-line rounded-xl p-1 shadow-2xs'>
+            <div className='flex items-center bg-studio-paper border border-head-line rounded-xl p-1 shadow-2xs'>
               <button
                 type='button'
                 data-testid='artist-view-grid'
                 onClick={() => setViewMode('grid')}
                 className={`p-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
                   viewMode === 'grid'
-                    ? 'bg-white text-[#C2410C] shadow-2xs font-semibold'
-                    : 'text-stone-500 hover:text-stone-900'
+                    ? 'bg-studio-paper-pure text-studio-accent-text shadow-2xs font-semibold'
+                    : 'text-studio-ink-subtle hover:text-studio-ink'
                 }`}
                 title={t('chapterSelection.viewGridTitle')}
               >
@@ -306,8 +312,8 @@ export const ArtistChapterSelectionView: React.FC<ArtistChapterSelectionViewProp
                 onClick={() => setViewMode('table')}
                 className={`p-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
                   viewMode === 'table'
-                    ? 'bg-white text-[#C2410C] shadow-2xs font-semibold'
-                    : 'text-stone-500 hover:text-stone-900'
+                    ? 'bg-studio-paper-pure text-studio-accent-text shadow-2xs font-semibold'
+                    : 'text-studio-ink-subtle hover:text-studio-ink'
                 }`}
                 title={t('chapterSelection.viewTableTitle')}
               >
@@ -319,7 +325,7 @@ export const ArtistChapterSelectionView: React.FC<ArtistChapterSelectionViewProp
 
         {/* Các nút Tab lọc trạng thái */}
         <div className='flex items-center gap-1.5 flex-wrap pt-1 border-t border-head-line'>
-          <span className='text-xs font-bold text-stone-500 mr-1 select-none'>
+          <span className='text-xs font-bold text-studio-ink-subtle mr-1 select-none'>
             {t('chapterSelection.filterLabel')}
           </span>
 
@@ -330,7 +336,7 @@ export const ArtistChapterSelectionView: React.FC<ArtistChapterSelectionViewProp
             className={`px-3 py-1 rounded-full text-xs font-bold transition-all cursor-pointer ${
               statusFilter === 'all'
                 ? 'bg-stone-900 text-white shadow-xs'
-                : 'bg-white text-stone-600 border border-head-line hover:bg-stone-50'
+                : 'bg-studio-paper-pure text-stone-600 border border-head-line hover:bg-studio-paper-warm'
             }`}
           >
             {t('chapterSelection.filterAll', { count: stats.total })}
@@ -343,7 +349,7 @@ export const ArtistChapterSelectionView: React.FC<ArtistChapterSelectionViewProp
             className={`px-3 py-1 rounded-full text-xs font-bold transition-all flex items-center gap-1 cursor-pointer ${
               statusFilter === 'frozen'
                 ? 'bg-indigo-600 text-white shadow-xs'
-                : 'bg-white text-indigo-700 border border-indigo-200 hover:bg-indigo-50'
+                : 'bg-studio-paper-pure text-indigo-700 border border-indigo-200 hover:bg-indigo-50'
             }`}
           >
             <Lock className='w-3 h-3' />
@@ -357,7 +363,7 @@ export const ArtistChapterSelectionView: React.FC<ArtistChapterSelectionViewProp
             className={`px-3 py-1 rounded-full text-xs font-bold transition-all flex items-center gap-1 cursor-pointer ${
               statusFilter === 'in_progress'
                 ? 'bg-amber-600 text-white shadow-xs'
-                : 'bg-white text-amber-800 border border-amber-200 hover:bg-amber-50'
+                : 'bg-studio-paper-pure text-amber-800 border border-amber-200 hover:bg-amber-50'
             }`}
           >
             <Clock className='w-3 h-3' />
@@ -371,7 +377,7 @@ export const ArtistChapterSelectionView: React.FC<ArtistChapterSelectionViewProp
             className={`px-3 py-1 rounded-full text-xs font-bold transition-all flex items-center gap-1 cursor-pointer ${
               statusFilter === 'approved'
                 ? 'bg-emerald-600 text-white shadow-xs'
-                : 'bg-white text-emerald-700 border border-emerald-200 hover:bg-emerald-50'
+                : 'bg-studio-paper-pure text-emerald-700 border border-emerald-200 hover:bg-emerald-50'
             }`}
           >
             <CheckCircle2 className='w-3 h-3' />
@@ -384,9 +390,9 @@ export const ArtistChapterSelectionView: React.FC<ArtistChapterSelectionViewProp
       {loading ? (
         <div
           data-testid='artist-chapters-loading'
-          className='py-20 flex flex-col items-center justify-center gap-3 text-stone-500 bg-white border border-head-line rounded-2xl'
+          className='py-20 flex flex-col items-center justify-center gap-3 text-studio-ink-subtle bg-studio-paper-pure border border-head-line rounded-2xl'
         >
-          <Loader2 className='w-8 h-8 animate-spin text-[#C2410C]' />
+          <Loader2 className='w-8 h-8 animate-spin text-studio-accent-text' />
           <p className='text-xs font-semibold'>{t('chapterSelection.loadingChapters')}</p>
         </div>
       ) : error ? (
@@ -411,15 +417,15 @@ export const ArtistChapterSelectionView: React.FC<ArtistChapterSelectionViewProp
           data-testid='artist-chapters-empty'
           className='py-16 px-6 rounded-2xl bg-head-wash border border-dashed border-head-line text-center max-w-md mx-auto space-y-3'
         >
-          <div className='w-12 h-12 rounded-full bg-[#FFF2E6] border border-[#F97316]/30 text-[#C2410C] flex items-center justify-center mx-auto shadow-2xs'>
+          <div className='w-12 h-12 rounded-full bg-studio-accent-soft border border-studio-accent/30 text-studio-accent-text flex items-center justify-center mx-auto shadow-2xs'>
             <BookOpen className='w-6 h-6' />
           </div>
-          <h3 className='text-sm font-bold font-serif text-stone-900'>
+          <h3 className='text-sm font-bold font-serif text-studio-ink'>
             {chapters.length === 0
               ? t('chapterSelection.emptyNoChapters')
               : t('chapterSelection.emptyNotFound')}
           </h3>
-          <p className='text-xs text-stone-500 leading-relaxed'>
+          <p className='text-xs text-studio-ink-subtle leading-relaxed'>
             {chapters.length === 0
               ? t('chapterSelection.emptyNoChaptersHint')
               : t('chapterSelection.emptyNotFoundHint')}
@@ -431,9 +437,9 @@ export const ArtistChapterSelectionView: React.FC<ArtistChapterSelectionViewProp
                 setSearchQuery('');
                 setStatusFilter('all');
               }}
-              className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-head-line hover:bg-stone-50 text-xs font-semibold text-stone-900 transition-colors cursor-pointer'
+              className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-studio-paper-pure border border-head-line hover:bg-studio-paper-warm text-xs font-semibold text-studio-ink transition-colors cursor-pointer'
             >
-              <RotateCcw className='w-3.5 h-3.5 text-stone-500' />
+              <RotateCcw className='w-3.5 h-3.5 text-studio-ink-subtle' />
               <span>{t('chapterSelection.clearFilters')}</span>
             </button>
           )}
@@ -455,50 +461,52 @@ export const ArtistChapterSelectionView: React.FC<ArtistChapterSelectionViewProp
                 aria-current={chapter.id === currentChapterId ? 'true' : undefined}
                 aria-disabled={blockReason ? 'true' : undefined}
                 title={blockReason || undefined}
-                className={`group relative rounded-2xl p-5 bg-white border shadow-2xs aria-[current=true]:ring-2 aria-[current=true]:ring-orange-500 transition-all duration-200 flex flex-col justify-between overflow-hidden ${
+                className={`group relative rounded-2xl p-5 bg-studio-paper-pure border shadow-2xs aria-[current=true]:ring-2 aria-[current=true]:ring-orange-500 transition-all duration-200 flex flex-col justify-between overflow-hidden ${
                   blockReason
-                    ? 'cursor-not-allowed border-stone-300'
-                    : 'border-stone-200/80 hover:border-[#F97316]/60 hover:shadow-md cursor-pointer'
+                    ? 'cursor-not-allowed border-studio-line'
+                    : 'border-studio-line-soft/80 hover:border-studio-accent/60 hover:shadow-md cursor-pointer'
                 }`}
               >
                 <div className='space-y-3.5'>
                   {/* Hàng Header thẻ: Huy hiệu số chương + Badge trạng thái */}
                   <div className='flex items-center gap-2'>
-                    <span className='px-2.5 py-1 rounded-lg bg-[#FAF8F5] border border-[#E5E0D8] text-stone-900 group-hover:border-[#F97316]/40 text-xs font-black font-mono tracking-tight transition-colors'>
+                    <span className='px-2.5 py-1 rounded-lg bg-studio-paper-warm border border-studio-line-soft text-studio-ink group-hover:border-studio-accent/40 text-xs font-black font-mono tracking-tight transition-colors'>
                       {t('chapterSelection.chapterBadgeUpper', { number: chapter.chapterNumber })}
                     </span>
                   </div>
 
                   {/* Tiêu đề chương */}
                   <div>
-                    <h3 className='text-base font-bold font-serif text-stone-900 group-hover:text-[#C2410C] transition-colors line-clamp-1'>
+                    <h3 className='text-base font-bold font-serif text-studio-ink group-hover:text-studio-accent-text transition-colors line-clamp-1'>
                       {chapter.title ||
                         t('chapterSelection.chapterLabel', { number: chapter.chapterNumber })}
                     </h3>
                   </div>
 
-                  <div className='space-y-2 rounded-xl border border-stone-200 bg-[#FAF8F5] p-3 text-xs'>
+                  <div className='space-y-2 rounded-xl border border-studio-line-soft bg-studio-paper-warm p-3 text-xs'>
                     <div className='flex items-center justify-between gap-3'>
-                      <span className='font-medium text-stone-500'>
+                      <span className='font-medium text-studio-ink-subtle'>
                         {t('chapterSelection.chapterStatusLabel')}
                       </span>
                       {renderChapterStatusBadge(chapter)}
                     </div>
                     <div className='flex items-center justify-between gap-3'>
-                      <span className='font-medium text-stone-500'>
+                      <span className='font-medium text-studio-ink-subtle'>
                         {t('chapterSelection.scriptStatusLabel')}
                       </span>
                       {renderScriptStatusBadge(chapter)}
                     </div>
-                    <div className='flex items-center justify-between gap-3 border-t border-stone-200 pt-2'>
-                      <span className='flex items-center gap-1 font-semibold text-stone-900'>
-                        <Layers className='w-3.5 h-3.5 text-stone-500' />
+                    <div className='flex items-center justify-between gap-3 border-t border-studio-line-soft pt-2'>
+                      <span className='flex items-center gap-1 font-semibold text-studio-ink'>
+                        <Layers className='w-3.5 h-3.5 text-studio-ink-subtle' />
                         <span>
                           {t('chapterSelection.pagesCount', { count: chapter.pagesCount || 0 })}
                         </span>
                       </span>
                       {assignedChapterIds.has(chapter.id) && (
-                        <span className='font-semibold text-accent-dark'>{t('navigation.menu.myWork')}</span>
+                        <span className='font-semibold text-accent-dark'>
+                          {t('navigation.menu.myWork')}
+                        </span>
                       )}
                       {!isCompletedChapter(chapter) && !blockReason ? (
                         <span className='font-bold text-emerald-700 flex items-center gap-1'>
@@ -524,7 +532,7 @@ export const ArtistChapterSelectionView: React.FC<ArtistChapterSelectionViewProp
 
                 {/* Nút vào bàn vẽ ở chân thẻ */}
                 <div className='mt-4 pt-3 border-t border-[#EBE7DF] flex items-center justify-between'>
-                  <span className='text-xs text-stone-500 font-mono'>
+                  <span className='text-xs text-studio-ink-subtle font-mono'>
                     {chapter.updatedAt
                       ? t('chapterSelection.updatedAt', {
                           date: new Date(chapter.updatedAt).toLocaleDateString(
@@ -547,7 +555,7 @@ export const ArtistChapterSelectionView: React.FC<ArtistChapterSelectionViewProp
                         }
                       }}
                       title={t('chapterSelection.readChapterTooltip', 'Đọc thử toàn bộ chương')}
-                      className='inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-stone-200 bg-white hover:bg-stone-50 hover:border-orange-300 text-stone-700 text-xs font-semibold transition-all duration-150 cursor-pointer shadow-2xs'
+                      className='inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-studio-line-soft bg-studio-paper-pure hover:bg-studio-paper-warm hover:border-studio-accent-border text-studio-ink-muted text-xs font-semibold transition-all duration-150 cursor-pointer shadow-2xs'
                     >
                       <BookOpen className='w-3.5 h-3.5 text-orange-600' />
                       <span>{t('chapterSelection.readChapterBtn', 'Đọc demo')}</span>
@@ -562,7 +570,7 @@ export const ArtistChapterSelectionView: React.FC<ArtistChapterSelectionViewProp
                       }}
                       disabled={Boolean(blockReason)}
                       title={blockReason || undefined}
-                      className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-stone-900 hover:bg-[#C2410C] text-white text-xs font-bold transition-all duration-150 cursor-pointer shadow-xs group-hover:translate-x-0.5 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-stone-900'
+                      className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-stone-900 hover:bg-studio-accent-dark text-white text-xs font-bold transition-all duration-150 cursor-pointer shadow-xs group-hover:translate-x-0.5 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-stone-900'
                     >
                       <LayoutTemplate className='w-3.5 h-3.5 text-orange-400' />
                       <span>{t('chapterSelection.openDesk')}</span>
@@ -578,7 +586,7 @@ export const ArtistChapterSelectionView: React.FC<ArtistChapterSelectionViewProp
         /* CHẾ ĐỘ DANH SÁCH BẢNG (TABLE VIEW) */
         <div
           data-testid='artist-chapters-table'
-          className='bg-white border border-head-line rounded-2xl overflow-hidden shadow-xs'
+          className='bg-studio-paper-pure border border-head-line rounded-2xl overflow-hidden shadow-xs'
         >
           <div className='overflow-x-auto'>
             <table className='w-full text-left text-xs'>
@@ -605,19 +613,19 @@ export const ArtistChapterSelectionView: React.FC<ArtistChapterSelectionViewProp
                       aria-current={chapter.id === currentChapterId ? 'true' : undefined}
                       aria-disabled={blockReason ? 'true' : undefined}
                       title={blockReason || undefined}
-                      className={`transition-colors group aria-[current=true]:bg-orange-50 ${
+                      className={`transition-colors group aria-[current=true]:bg-studio-accent-soft ${
                         blockReason
-                          ? 'cursor-not-allowed bg-stone-50'
+                          ? 'cursor-not-allowed bg-studio-paper-warm'
                           : 'hover:bg-[#FFF8F2] cursor-pointer'
                       }`}
                     >
                       <td className='py-3.5 px-4 whitespace-nowrap'>
-                        <span className='px-2.5 py-1 rounded-lg bg-[#FAF8F5] border border-[#E5E0D8] text-stone-900 font-mono font-bold text-xs group-hover:border-[#F97316]/50'>
+                        <span className='px-2.5 py-1 rounded-lg bg-studio-paper-warm border border-studio-line-soft text-studio-ink font-mono font-bold text-xs group-hover:border-studio-accent/50'>
                           {t('chapterSelection.chapterLabel', { number: chapter.chapterNumber })}
                         </span>
                       </td>
                       <td className='py-3.5 px-4 min-w-[220px] max-w-sm'>
-                        <div className='font-bold font-serif text-stone-900 group-hover:text-[#C2410C] transition-colors truncate'>
+                        <div className='font-bold font-serif text-studio-ink group-hover:text-studio-accent-text transition-colors truncate'>
                           {chapter.title ||
                             t('chapterSelection.chapterLabel', { number: chapter.chapterNumber })}
                         </div>
@@ -625,7 +633,9 @@ export const ArtistChapterSelectionView: React.FC<ArtistChapterSelectionViewProp
                           <div className='mt-1 text-xs text-amber-800'>{blockReason}</div>
                         )}
                         {assignedChapterIds.has(chapter.id) && (
-                          <span className='text-xs font-semibold text-accent-dark'>{t('navigation.menu.myWork')}</span>
+                          <span className='text-xs font-semibold text-accent-dark'>
+                            {t('navigation.menu.myWork')}
+                          </span>
                         )}
                       </td>
                       <td className='py-3.5 px-4 whitespace-nowrap'>
@@ -634,7 +644,7 @@ export const ArtistChapterSelectionView: React.FC<ArtistChapterSelectionViewProp
                       <td className='py-3.5 px-4 whitespace-nowrap'>
                         {renderScriptStatusBadge(chapter)}
                       </td>
-                      <td className='py-3.5 px-4 text-center whitespace-nowrap font-bold text-stone-900'>
+                      <td className='py-3.5 px-4 text-center whitespace-nowrap font-bold text-studio-ink'>
                         {chapter.pagesCount || 0}
                       </td>
                       <td className='py-3.5 px-4 text-right whitespace-nowrap'>
@@ -654,7 +664,7 @@ export const ArtistChapterSelectionView: React.FC<ArtistChapterSelectionViewProp
                               'chapterSelection.readChapterTooltip',
                               'Đọc thử toàn bộ chương',
                             )}
-                            className='inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-stone-200 bg-white hover:bg-stone-50 hover:border-orange-300 text-stone-700 text-xs font-semibold transition-colors cursor-pointer shadow-2xs'
+                            className='inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-studio-line-soft bg-studio-paper-pure hover:bg-studio-paper-warm hover:border-studio-accent-border text-studio-ink-muted text-xs font-semibold transition-colors cursor-pointer shadow-2xs'
                           >
                             <BookOpen className='w-3.5 h-3.5 text-orange-600' />
                             <span>{t('chapterSelection.readChapterBtn', 'Đọc demo')}</span>
@@ -668,7 +678,7 @@ export const ArtistChapterSelectionView: React.FC<ArtistChapterSelectionViewProp
                             }}
                             disabled={Boolean(blockReason)}
                             title={blockReason || undefined}
-                            className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-stone-900 hover:bg-[#C2410C] text-white text-xs font-bold transition-colors cursor-pointer shadow-2xs'
+                            className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-stone-900 hover:bg-studio-accent-dark text-white text-xs font-bold transition-colors cursor-pointer shadow-2xs'
                           >
                             <LayoutTemplate className='w-3.5 h-3.5 text-orange-400' />
                             <span>{t('chapterSelection.openDesk')}</span>

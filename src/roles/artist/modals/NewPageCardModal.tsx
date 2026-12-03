@@ -71,10 +71,10 @@ export const NewPageCardModal: React.FC<NewPageCardModalProps> = ({
       closeLabel={t('common.close')}
       title={
         <div className='flex items-center gap-2.5'>
-          <div className='p-2 bg-[#FFF2E6] text-[#C2410C] rounded-xl border border-[#FDBA74]'>
+          <div className='p-2 bg-studio-accent-soft text-studio-accent-text rounded-xl border border-studio-accent-border'>
             <Layers className='w-4 h-4' />
           </div>
-          <span className='font-serif font-bold text-sm text-[#1C1917]'>
+          <span className='font-serif font-bold text-sm text-studio-ink'>
             {t('newPageCardModal.title')}
           </span>
         </div>
@@ -84,7 +84,7 @@ export const NewPageCardModal: React.FC<NewPageCardModalProps> = ({
       <form onSubmit={handleSubmit} className='space-y-4 text-xs'>
         <div className='grid grid-cols-2 gap-3'>
           <div>
-            <label className='block font-semibold text-[#1C1917] mb-1.5'>
+            <label className='block font-semibold text-studio-ink mb-1.5'>
               {t('newPageCardModal.pageNumberLabel')}
             </label>
             <input
@@ -93,18 +93,18 @@ export const NewPageCardModal: React.FC<NewPageCardModalProps> = ({
               placeholder={t('newPageCardModal.pageNumberPlaceholder')}
               value={pageNumber}
               onChange={(e) => setPageNumber(e.target.value)}
-              className='w-full px-3 py-2 bg-[#FCFBF8] rounded-xl border border-[#D8D2C5] text-[#1C1917] focus:outline-none focus:border-[#F97316] font-mono'
+              className='w-full px-3 py-2 bg-studio-paper-card rounded-xl border border-studio-line text-studio-ink focus:outline-none focus:border-studio-accent font-mono'
             />
           </div>
 
           <div>
-            <label className='block font-semibold text-[#1C1917] mb-1.5'>
+            <label className='block font-semibold text-studio-ink mb-1.5'>
               {t('newPageCardModal.pageTypeLabel')}
             </label>
             <select
               value={pageType}
               onChange={(e) => setPageType(e.target.value as any)}
-              className='w-full px-3 py-2 bg-[#FCFBF8] rounded-xl border border-[#D8D2C5] text-[#1C1917] focus:outline-none focus:border-[#F97316] font-semibold cursor-pointer'
+              className='w-full px-3 py-2 bg-studio-paper-card rounded-xl border border-studio-line text-studio-ink focus:outline-none focus:border-studio-accent font-semibold cursor-pointer'
             >
               <option value='Action'>{t('newPageCardModal.pageTypeAction')}</option>
               <option value='Dialogue'>{t('newPageCardModal.pageTypeDialogue')}</option>
@@ -114,7 +114,7 @@ export const NewPageCardModal: React.FC<NewPageCardModalProps> = ({
         </div>
 
         <div>
-          <label className='block font-semibold text-[#1C1917] mb-1.5'>
+          <label className='block font-semibold text-studio-ink mb-1.5'>
             {t('newPageCardModal.sceneTitleLabel')}
           </label>
           <input
@@ -123,19 +123,19 @@ export const NewPageCardModal: React.FC<NewPageCardModalProps> = ({
             placeholder={t('newPageCardModal.sceneTitlePlaceholder')}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            className='w-full px-3 py-2 bg-[#FCFBF8] rounded-xl border border-[#D8D2C5] text-[#1C1917] focus:outline-none focus:border-[#F97316]'
+            className='w-full px-3 py-2 bg-studio-paper-card rounded-xl border border-studio-line text-studio-ink focus:outline-none focus:border-studio-accent'
           />
         </div>
 
         <div className='grid grid-cols-2 gap-3'>
           <div>
-            <label className='block font-semibold text-[#1C1917] mb-1.5'>
+            <label className='block font-semibold text-studio-ink mb-1.5'>
               {t('newPageCardModal.initialStageLabel')}
             </label>
             <select
               value={stage}
               onChange={(e) => setStage(e.target.value as KanbanStageKey)}
-              className='w-full px-3 py-2 bg-[#FCFBF8] rounded-xl border border-[#D8D2C5] text-[#1C1917] focus:outline-none focus:border-[#F97316] font-semibold cursor-pointer'
+              className='w-full px-3 py-2 bg-studio-paper-card rounded-xl border border-studio-line text-studio-ink focus:outline-none focus:border-studio-accent font-semibold cursor-pointer'
             >
               <option value='script'>{t('newPageCardModal.stages.script')}</option>
               <option value='pencil'>{t('newPageCardModal.stages.pencil')}</option>
@@ -148,13 +148,13 @@ export const NewPageCardModal: React.FC<NewPageCardModalProps> = ({
           </div>
 
           <div>
-            <label className='block font-semibold text-[#1C1917] mb-1.5'>
+            <label className='block font-semibold text-studio-ink mb-1.5'>
               {t('newPageCardModal.assigneeLabel')}
             </label>
             <select
               value={assignee}
               onChange={(e) => setAssignee(e.target.value)}
-              className='w-full px-3 py-2 bg-[#FCFBF8] rounded-xl border border-[#D8D2C5] text-[#1C1917] focus:outline-none focus:border-[#F97316] font-semibold cursor-pointer'
+              className='w-full px-3 py-2 bg-studio-paper-card rounded-xl border border-studio-line text-studio-ink focus:outline-none focus:border-studio-accent font-semibold cursor-pointer'
             >
               <option value='Kenji S.'>Kenji S. ({workRoleLabel('Artist', lang)})</option>
               <option value='Arata M.'>Arata M. ({workRoleLabel('Writer', lang)})</option>
@@ -165,17 +165,17 @@ export const NewPageCardModal: React.FC<NewPageCardModalProps> = ({
           </div>
         </div>
 
-        <div className='pt-2 flex items-center justify-between border-t border-[#D8D2C5]'>
+        <div className='pt-2 flex items-center justify-between border-t border-studio-line'>
           <button
             type='button'
             onClick={onClose}
-            className='px-3.5 py-2 bg-[#FCFBF8] hover:bg-[#F3F0E9] border border-[#D8D2C5] text-[#57534E] text-xs font-semibold rounded-xl transition-colors cursor-pointer'
+            className='px-3.5 py-2 bg-studio-paper-card hover:bg-studio-paper border border-studio-line text-studio-ink-muted text-xs font-semibold rounded-xl transition-colors cursor-pointer'
           >
             {t('newPageCardModal.cancel')}
           </button>
           <button
             type='submit'
-            className='px-4 py-2 bg-[#F97316] hover:bg-[#EA580C] text-white text-xs font-semibold rounded-xl shadow-soft-sm transition-all cursor-pointer active:scale-95'
+            className='px-4 py-2 bg-studio-accent hover:bg-studio-accent-hover text-studio-accent-ink text-xs font-semibold rounded-xl shadow-soft-sm transition-all cursor-pointer active:scale-95'
           >
             {t('newPageCardModal.submit')}
           </button>
