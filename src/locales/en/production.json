@@ -2741,7 +2741,14 @@
     "noCharactersInChapter": "No characters in this chapter yet.",
     "mainCharacter": "Character",
     "lockedStatus": "Locked",
-    "pendingStatus": "Pending lock"
+    "pendingStatus": "Pending lock",
+    "inheritedFromChapter": "Inherited from chapter {number}",
+    "resetToInherited": "Back to inherited revision",
+    "affectedChaptersInherit": "Later chapters will inherit: Ch. {chapters}",
+    "panelStageHint": "Later chapters do not inherit per-panel revisions. Changes are saved with the next script save.",
+    "cancel": "Cancel",
+    "applyPanelStage": "Apply",
+    "noPanelsSaved": "This chapter has no saved panels yet."
   },
   "seriesDashboard": {
     "workBoard": "Task board",

@@ -11,12 +11,17 @@ import {
   ShieldCheck,
   MapPin,
   Package,
+  Layers,
 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import type { BibleEntryDto, BibleCategory } from '@/services/bible.service';
-import type { ChapterCastDto } from '@/services/chapterCast.service';
+import type {
+  ChapterCastDto,
+  SetChapterCastRevisionResultDto,
+} from '@/services/chapterCast.service';
 import { buildBibleUrl } from '@/app/routePaths';
-import { SearchInput } from '@/shared/ui';
+import { Button, SearchInput } from '@/shared/ui';
+import { ChapterCastEntityCard } from './ChapterCastEntityCard';
 
 export interface ScriptRightBiblePanelProps {
   characters: BibleEntryDto[];
@@ -26,6 +31,13 @@ export interface ScriptRightBiblePanelProps {
   workspaceId?: string;
   onClose?: () => void;
   onSelectEntity?: (entity: BibleEntryDto) => void;
+  /** Q18/Q23: chỉ Writer khi kịch bản chưa Frozen mới đổi được bản của chương. */
+  canEditCast?: boolean;
+  onChangeChapterRevision?: (
+    entryId: string,
+    revisionId: string | null,
+  ) => Promise<SetChapterCastRevisionResultDto | null>;
+  onOpenPanelStage?: () => void;
 }
 
 export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
@@ -36,6 +48,9 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
   workspaceId,
   onClose,
   onSelectEntity,
+  canEditCast = false,
+  onChangeChapterRevision,
+  onOpenPanelStage,
 }) => {
   const { t } = useTranslation('production');
   const [subTab, setSubTab] = useState<'chapter' | 'all'>('chapter');
@@ -67,6 +82,16 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
       return !entity?.isCrowd && !c.isCrowd;
     });
   }, [chapterCharacters, chapterCast]);
+
+  const regularCastEntities = useMemo(
+    () => chapterCast?.entities?.filter((e) => !e.isCrowd) ?? [],
+    [chapterCast],
+  );
+
+  const shownCount = chapterCast ? regularCastEntities.length : regularChapterCharacters.length;
+
+  const findBibleEntry = (entryId: string) =>
+    characters.find((c) => c.id === entryId) ?? allBibleEntries.find((e) => e.id === entryId);
 
   // Lọc toàn bộ thực thể theo từ khoá
   const filteredAllEntries = useMemo(() => {
@@ -179,8 +204,8 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
                 <ShieldCheck className='w-3.5 h-3.5 text-studio-accent-hover' />
                 <span>
                   {t('collaboration.writerStudio.charactersInChapter', {
-                    count: regularChapterCharacters.length,
-                    defaultValue: `NHÂN VẬT XUẤT HIỆN (${regularChapterCharacters.length})`,
+                    count: shownCount,
+                    defaultValue: `NHÂN VẬT XUẤT HIỆN (${shownCount})`,
                   })}
                 </span>
               </span>
@@ -189,7 +214,40 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
               </span>
             </div>
 
-            {regularChapterCharacters.length === 0 ? (
+            {canEditCast && onOpenPanelStage && (
+              <Button
+                size='sm'
+                variant='secondary'
+                className='w-full'
+                leadingIcon={<Layers className='w-3.5 h-3.5' />}
+                onClick={onOpenPanelStage}
+              >
+                {t('production.cast.setPanelStageBtn', 'Đặt giai đoạn theo Panel')}
+              </Button>
+            )}
+
+            {chapterCast ? (
+              regularCastEntities.length === 0 ? (
+                <p className='text-xs text-studio-ink-faint py-3 text-center'>
+                  {t('production.cast.noEntitiesInChapter', 'Chưa có tài liệu tham chiếu nào trong chương.')}
+                </p>
+              ) : (
+                <div className='space-y-2.5'>
+                  {regularCastEntities.map((entity) => (
+                    <ChapterCastEntityCard
+                      key={entity.bibleEntryId}
+                      entity={entity}
+                      canEdit={canEditCast}
+                      onChangeRevision={onChangeChapterRevision}
+                      onSelect={() => {
+                        const entry = findBibleEntry(entity.bibleEntryId);
+                        if (entry) onSelectEntity?.(entry);
+                      }}
+                    />
+                  ))}
+                </div>
+              )
+            ) : regularChapterCharacters.length === 0 ? (
               <p className='text-xs text-studio-ink-faint py-3 text-center'>
                 {t(
                   'production.cast.noCharactersInChapter',

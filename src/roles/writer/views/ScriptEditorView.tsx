@@ -79,6 +79,15 @@ import {
   docToScriptTree,
 } from '../components/script/flow/scriptFlowAdapter';
 import { ScriptRightBiblePanel } from '../components/script/ScriptRightBiblePanel';
+import { PanelStageModal } from '../components/script/PanelStageModal';
+import {
+  applyPanelStage,
+  labelPanelCast,
+  listPanelTargets,
+  panelStageKey,
+  readPanelCast,
+  type PanelStageCast,
+} from '../components/script/chapterCastStage';
 import { ScriptVersionsDrawer } from '../components/script/versions/ScriptVersionsDrawer';
 import { ScriptScenesDrawer } from '../components/script/ScriptScenesDrawer';
 import { formatWorkDeadline } from '@/shared/lib/workDisplay';
@@ -566,8 +575,18 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
     panelNumber?: number | null;
   } | null>(null);
   const setPanelStageRef = useRef<
-    ((pageNumber: number, panelNumber: number, castRevisions: any) => void) | null
+    ((pageNumber: number, panelNumber: number, castRevisions: PanelStageCast[] | null) => void) | null
   >(null);
+  // Bản theo Panel đã đặt nhưng chưa lưu (key "trang.panel"); bỏ khi nạp lại Panel từ máy chủ.
+  const [panelStageOverrides, setPanelStageOverrides] = useState<Record<string, PanelStageCast[]>>(
+    {},
+  );
+  const registerSetPanelStage = useCallback(
+    (fn: ((pageNumber: number, panelNumber: number, castRevisions: PanelStageCast[] | null) => void) | null) => {
+      setPanelStageRef.current = fn;
+    },
+    [],
+  );
 
   const [scenes, setScenes] = useState<SceneDto[]>([]);
   const [selectedScene, setSelectedScene] = useState<SceneDetailDto | null>(null);
@@ -696,6 +715,101 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
       }
     },
     [onShowToast],
+  );
+
+  // Q18/Q23: Writer đổi bản tạo hình của chương hoặc về bản kế thừa (revisionId = null).
+  const handleChangeChapterRevision = useCallback(
+    async (entryId: string, revisionId: string | null) => {
+      if (!currentChapter?.id) return null;
+      try {
+        const res = await chapterCastService.setChapterCastRevision(
+          currentChapter.id,
+          entryId,
+          revisionId,
+        );
+        notify(
+          revisionId
+            ? t('production.cast.revisionChanged', 'Đã đổi bản tạo hình cho chương')
+            : t('production.cast.revisionReset', 'Đã đưa về bản kế thừa'),
+          '',
+        );
+        await loadChapterCast(currentChapter.id);
+        return res;
+      } catch (err: any) {
+        notify(
+          t('production.cast.revisionChangeFailed', 'Đổi bản tạo hình thất bại'),
+          err?.response?.data?.message ?? err?.message ?? '',
+        );
+        return null;
+      }
+    },
+    [currentChapter?.id, loadChapterCast, notify, t],
+  );
+
+  // Q5 / Q23: chỉ Writer, khi kịch bản chưa Frozen và chương chưa khoá, mới đổi bản chương và giai đoạn Panel.
+  const canEditCast =
+    (normRole === 'WRITER' || effectiveRole === 'WRITER') && canEditScript && !isChapterLocked;
+
+  useEffect(() => {
+    setPanelStageOverrides({});
+  }, [chapterPanels]);
+
+  // Nhãn "Naruto · Lúc nhỏ v1" cạnh tiêu đề Panel cần tên thực thể và nhãn bản từ Danh sách thực thể chương.
+  const flowPanels = useMemo(
+    () =>
+      chapterPanels.map((panel) => {
+        const cast = readPanelCast(panel);
+        return cast.length > 0
+          ? ({ ...panel, castRevisions: labelPanelCast(cast, chapterCast) } as PanelDto)
+          : panel;
+      }),
+    [chapterPanels, chapterCast],
+  );
+
+  const panelStageTargets = useMemo(
+    () => listPanelTargets(chapterPages, chapterPanels),
+    [chapterPages, chapterPanels],
+  );
+
+  const currentPanelStages = useCallback(
+    (key: string): PanelStageCast[] => {
+      if (panelStageOverrides[key]) return panelStageOverrides[key];
+      const target = panelStageTargets.find((p) => p.key === key);
+      if (!target) return [];
+      const pageIds = new Set(
+        chapterPages.filter((pg) => pg.pageNumber === target.pageNumber).map((pg) => pg.id),
+      );
+      const panel = chapterPanels.find(
+        (p) =>
+          p.panelNumber === target.panelNumber &&
+          ((p as { pageNumber?: number }).pageNumber === target.pageNumber || pageIds.has(p.pageId)),
+      );
+      return labelPanelCast(readPanelCast(panel), chapterCast);
+    },
+    [panelStageOverrides, panelStageTargets, chapterPages, chapterPanels, chapterCast],
+  );
+
+  const handleApplyPanelStage = useCallback(
+    (keys: string[], entryId: string, revisionId: string | null) => {
+      const setStage = setPanelStageRef.current;
+      if (!setStage) return;
+      const next: Record<string, PanelStageCast[]> = {};
+      for (const key of keys) {
+        const target = panelStageTargets.find((p) => p.key === key);
+        if (!target) continue;
+        const updated = labelPanelCast(
+          applyPanelStage(
+            currentPanelStages(key),
+            revisionId ? { bibleEntryId: entryId, revisionId } : { bibleEntryId: entryId, revisionId: null },
+          ),
+          chapterCast,
+        );
+        setStage(target.pageNumber, target.panelNumber, updated);
+        next[panelStageKey(target.pageNumber, target.panelNumber)] = updated;
+      }
+      setPanelStageOverrides((prev) => ({ ...prev, ...next }));
+    },
+    [panelStageTargets, currentPanelStages, chapterCast],
   );
 
   // 1. Tải danh sách Chapters, Series Bible và Series Details
@@ -2846,8 +2960,9 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
                     : []
               }
               pages={chapterPages}
-              panels={chapterPanels}
+              panels={flowPanels}
               canEditScript={canEditScript}
+              registerSetPanelStage={canEditCast ? registerSetPanelStage : undefined}
               isChapterLocked={isChapterLocked}
               comments={openScriptComments}
               canResolveComment={isWriterRole}
@@ -2987,8 +3102,22 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
               seriesId={seriesId || currentChapter?.seriesId}
               workspaceId={workspaceId}
               onClose={() => setActiveRightDrawer(null)}
+              canEditCast={canEditCast}
+              onChangeChapterRevision={handleChangeChapterRevision}
+              onOpenPanelStage={() => setIsPanelStageModalOpen(true)}
             />
           </aside>
+        )}
+
+        {canEditCast && (
+          <PanelStageModal
+            isOpen={isPanelStageModalOpen}
+            onClose={() => setIsPanelStageModalOpen(false)}
+            targets={panelStageTargets}
+            entities={chapterCast?.entities?.filter((e) => !e.isCrowd) ?? []}
+            currentStages={currentPanelStages}
+            onApply={handleApplyPanelStage}
+          />
         )}
 
         {activeRightDrawer === 'comments' && (
