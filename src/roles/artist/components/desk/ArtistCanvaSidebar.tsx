@@ -44,7 +44,7 @@ import { LetteringScriptPanel } from '@/shared/features/lettering/LetteringScrip
 import type { BalloonType } from '@/shared/features/lettering/useLetteringBalloons';
 import { PageHistoryDto } from '@/services/page.service';
 import { ElementSnapshotDto, type TextStyleDto } from '@/services/element.service';
-import { CollapsibleSidebar, SidebarSection } from '@/shared/ui';
+import { Badge, CollapsibleSidebar, SidebarSection } from '@/shared/ui';
 import { ArtistScriptReader, ChapterPanelRef } from './ArtistScriptReader';
 import {
   DEFAULT_BIBLE_ENTITIES,
@@ -84,6 +84,7 @@ export interface SidebarChapterOption {
 }
 
 export interface ArtistCanvaSidebarProps {
+  suggestedPanelCount?: number;
   pages: ArtistPageItem[];
   selectedPageId: string;
   onSelectPage: (pageId: string) => void;
@@ -201,6 +202,7 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
   artworkPanelKeys = new Set<string | number>(),
   onSelectPanel,
   templates = DEFAULT_FRAME_TEMPLATES,
+  suggestedPanelCount,
   activeTemplateId = null,
   onSelectTemplate,
   onClearTemplate,
@@ -548,7 +550,7 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
 
   // Lọc danh sách Mẫu Khung (Panel Templates)
   const filteredTemplates = useMemo(() => {
-    return templates.filter((tpl) => {
+    const filtered = templates.filter((tpl) => {
       const q = templateSearchQuery.trim().toLowerCase();
       const matchSearch =
         q === '' ||
@@ -572,7 +574,19 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
 
       return matchSearch && matchCount && matchCategory;
     });
-  }, [templates, templateSearchQuery, templateCountFilter, templateCategoryFilter]);
+    if (!suggestedPanelCount) return filtered;
+    const countOf = (tpl: FrameTemplateDto) => tpl.panelCount || tpl.slots?.length || 0;
+    return [
+      ...filtered.filter((tpl) => countOf(tpl) === suggestedPanelCount),
+      ...filtered.filter((tpl) => countOf(tpl) !== suggestedPanelCount),
+    ];
+  }, [
+    templates,
+    templateSearchQuery,
+    templateCountFilter,
+    templateCategoryFilter,
+    suggestedPanelCount,
+  ]);
 
   return (
     <div
@@ -1325,6 +1339,14 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
 
             {/* Lưới thẻ mẫu khung */}
             <div className='flex-1 overflow-y-auto p-3 custom-scrollbar'>
+              {suggestedPanelCount ? (
+                <p
+                  className='text-xs text-stone-600 mb-2'
+                  data-testid='canva-templates-suggested-hint'
+                >
+                  {t('canvaSidebar.suggestedHint', { count: suggestedPanelCount })}
+                </p>
+              ) : null}
               {filteredTemplates.length === 0 ? (
                 <div className='py-12 px-3 text-center text-stone-500 text-xs italic'>
                   {t('canvaSidebar.templatesEmpty')}
@@ -1449,6 +1471,12 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
                         >
                           {tpl.name}
                         </div>
+                        {suggestedPanelCount &&
+                        (tpl.panelCount || tpl.slots?.length || 0) === suggestedPanelCount ? (
+                          <Badge tone='success' size='sm' data-testid='canva-template-match-badge'>
+                            {t('canvaSidebar.matchesScript', { count: suggestedPanelCount })}
+                          </Badge>
+                        ) : null}
                         <div className='flex items-center justify-between w-full'>
                           <span
                             className={`text-xs font-medium px-1.5 py-0.5 rounded ${catBadge.cls}`}

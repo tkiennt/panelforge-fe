@@ -639,6 +639,8 @@
     "templatesApplying": "Đang áp dụng...",
     "templatesTitle": "Mẫu Khung Tranh Tham Khảo",
     "templatesSubtitle": "Chọn mẫu để áp dụng trực tiếp vào Trang {page}",
+    "matchesScript": "Khớp kịch bản · {count} khung",
+    "suggestedHint": "Trang này có {count} khung trong kịch bản, mẫu khớp được đưa lên đầu.",
     "clearTemplateTitle": "Xoá khung tham khảo trên trang này",
     "resetBtn": "Đặt lại",
     "searchTemplatesPlaceholder": "Tìm mẫu khung (TPL-MANGA-01, Shonen, 4-Koma...)",
