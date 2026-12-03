@@ -3916,7 +3916,7 @@
     "panelsAria": "Bảng đặt chữ",
     "selectChapter": "Chọn chương",
     "startFailed": "Không bắt đầu được ô Chữ",
-    "startPage": "Bắt đầu đặt chữ trang {page}",
+    "startingPage": "Đang mở ô Chữ trang {page}…",
     "submit": "Nộp duyệt chữ",
     "submitBlocked": "Chưa nộp được trang",
     "submitFailed": "Không nộp được ô Chữ",
@@ -3950,11 +3950,10 @@
     "readOnlyReason": {
       "noCell": "Trang này chưa có ô Chữ nên chưa sửa được",
       "notMine": "Ô Chữ của trang này thuộc người khác",
-      "notStarted": "Bấm Bắt đầu để kéo và đổi cỡ bóng",
+      "notStarted": "Đang mở ô Chữ để kéo và đổi cỡ bóng…",
       "submitted": "Ô Chữ đã nộp, đang chờ duyệt",
       "done": "Ô Chữ đã duyệt, không sửa được nữa"
-    },
-    "startCell": "Bắt đầu"
+    }
   },
   "sfxInput": {
     "textLabel": "Chữ SFX",

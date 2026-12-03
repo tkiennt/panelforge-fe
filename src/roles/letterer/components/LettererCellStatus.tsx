@@ -16,6 +16,7 @@ export interface LettererCellStatusProps {
   canWithdraw: boolean;
   isBusy: boolean;
   error: string | null;
+  /** Thử bắt đầu lại ô khi lần tự bắt đầu lúc mở trang bị lỗi. */
   onStart: () => void;
   onSubmit: () => void;
   onWithdraw: () => void;
@@ -62,14 +63,19 @@ export const LettererCellStatus: React.FC<LettererCellStatusProps> = ({
           </Chip>
         );
       case 'ready':
-        return (
-          <Button size='sm' variant='primary' loading={isBusy} onClick={onStart}>
-            {t(
-              'production.lettererDesk.startPage',
-              { page: pageNumber },
-              `Bắt đầu đặt chữ trang ${pageNumber}`,
-            )}
+        // Bàn chữ tự bắt đầu ô khi mở; chỉ còn nút Thử lại khi lần tự bắt đầu bị lỗi.
+        return error ? (
+          <Button size='sm' variant='secondary' loading={isBusy} onClick={onStart}>
+            {t('production.retry', 'Thử lại')}
           </Button>
+        ) : (
+          <Chip tone='doing'>
+            {t(
+              'production.lettererDesk.startingPage',
+              { page: pageNumber },
+              `Đang mở ô Chữ trang ${pageNumber}…`,
+            )}
+          </Chip>
         );
       case 'doing':
         return (

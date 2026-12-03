@@ -3916,7 +3916,7 @@
     "panelsAria": "Lettering panels",
     "selectChapter": "Choose chapter",
     "startFailed": "Couldn't start the lettering cell",
-    "startPage": "Start lettering page {page}",
+    "startingPage": "Opening the lettering cell for page {page}…",
     "submit": "Submit lettering",
     "submitBlocked": "Page can't be submitted yet",
     "submitFailed": "Couldn't submit the lettering cell",
@@ -3950,11 +3950,10 @@
     "readOnlyReason": {
       "noCell": "This page has no Lettering cell yet",
       "notMine": "This page's Lettering cell belongs to someone else",
-      "notStarted": "Press Start to drag and resize balloons",
+      "notStarted": "Opening the lettering cell so you can drag and resize balloons…",
       "submitted": "Lettering cell submitted, awaiting review",
       "done": "Lettering cell approved, no longer editable"
-    },
-    "startCell": "Start"
+    }
   },
   "sfxInput": {
     "textLabel": "SFX text",
