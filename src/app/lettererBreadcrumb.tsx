@@ -100,7 +100,10 @@ export const LettererBreadcrumb: React.FC<LettererBreadcrumbProps> = ({
 
       {isSeriesContext ? (
         <>
-          <span className='mx-1.5 text-stone-300 font-bold select-none shrink-0' aria-hidden='true'>
+          <span
+            className='mx-1.5 text-studio-ink-faint font-bold select-none shrink-0'
+            aria-hidden='true'
+          >
             ›
           </span>
           <button
@@ -122,7 +125,7 @@ export const LettererBreadcrumb: React.FC<LettererBreadcrumbProps> = ({
           {isProduction ? (
             <>
               <span
-                className='mx-1.5 text-stone-300 font-bold select-none shrink-0'
+                className='mx-1.5 text-studio-ink-faint font-bold select-none shrink-0'
                 aria-hidden='true'
               >
                 ›
@@ -131,13 +134,13 @@ export const LettererBreadcrumb: React.FC<LettererBreadcrumbProps> = ({
                 {t('navigation.letterer.chapterProduction', 'Sản xuất chương')}
               </span>
               <span
-                className='mx-1.5 text-stone-300 font-bold select-none shrink-0'
+                className='mx-1.5 text-studio-ink-faint font-bold select-none shrink-0'
                 aria-hidden='true'
               >
                 ›
               </span>
               <div
-                className='flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-orange-700 truncate bg-orange-50 rounded border border-orange-200/80 shrink-0'
+                className='flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-orange-700 truncate bg-studio-accent-soft rounded border border-orange-200/80 shrink-0'
                 data-testid='header-chapter-breadcrumb'
               >
                 <FileText className='w-3.5 h-3.5 text-orange-600' />
@@ -151,7 +154,7 @@ export const LettererBreadcrumb: React.FC<LettererBreadcrumbProps> = ({
           ) : isBible ? (
             <>
               <span
-                className='mx-1.5 text-stone-300 font-bold select-none shrink-0'
+                className='mx-1.5 text-studio-ink-faint font-bold select-none shrink-0'
                 aria-hidden='true'
               >
                 ›
@@ -160,7 +163,7 @@ export const LettererBreadcrumb: React.FC<LettererBreadcrumbProps> = ({
                 {t('navigation.letterer.resources', 'Tài nguyên')}
               </span>
               <span
-                className='mx-1.5 text-stone-300 font-bold select-none shrink-0'
+                className='mx-1.5 text-studio-ink-faint font-bold select-none shrink-0'
                 aria-hidden='true'
               >
                 ›
@@ -173,7 +176,10 @@ export const LettererBreadcrumb: React.FC<LettererBreadcrumbProps> = ({
         </>
       ) : (
         <>
-          <span className='mx-1.5 text-stone-300 font-bold select-none shrink-0' aria-hidden='true'>
+          <span
+            className='mx-1.5 text-studio-ink-faint font-bold select-none shrink-0'
+            aria-hidden='true'
+          >
             ›
           </span>
           {isSchedule ? (
@@ -185,7 +191,7 @@ export const LettererBreadcrumb: React.FC<LettererBreadcrumbProps> = ({
                 {t('navigation.letterer.myWork', 'Việc của tôi')}
               </Link>
               <span
-                className='mx-1.5 text-stone-300 font-bold select-none shrink-0'
+                className='mx-1.5 text-studio-ink-faint font-bold select-none shrink-0'
                 aria-hidden='true'
               >
                 ›

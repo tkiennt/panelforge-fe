@@ -26,7 +26,7 @@ export const SeriesCover: React.FC<SeriesCoverProps> = ({
   return (
     <div
       className={cn(
-        'relative aspect-[3/4] w-full overflow-hidden rounded-lg border border-stone-200/80 bg-stone-100',
+        'relative aspect-[3/4] w-full overflow-hidden rounded-lg border border-studio-line-soft/80 bg-studio-hover',
         className,
       )}
     >
@@ -42,9 +42,9 @@ export const SeriesCover: React.FC<SeriesCoverProps> = ({
           className='h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]'
         />
       ) : (
-        <div className='flex h-full w-full flex-col items-center justify-center gap-2 bg-[#F3F0E9] p-3 text-center'>
-          <BookOpen className='w-4 h-4 text-stone-400' aria-hidden='true' />
-          <span className='font-serif text-sm font-bold leading-snug text-stone-600 line-clamp-3'>
+        <div className='flex h-full w-full flex-col items-center justify-center gap-2 bg-studio-paper p-3 text-center'>
+          <BookOpen className='w-4 h-4 text-studio-ink-faint' aria-hidden='true' />
+          <span className='font-serif text-sm font-bold leading-snug text-studio-ink-muted line-clamp-3'>
             {title}
           </span>
         </div>
