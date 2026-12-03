@@ -93,11 +93,11 @@ export const ArtistCanvasViewport: React.FC<ArtistCanvasViewportProps> = ({
       {!hideArtTools && uploadMode === 'page' && sketch && (
         <div className='flex h-8 shrink-0 items-center justify-between border-b border-stone-800 bg-stone-900 px-3 text-xs text-stone-200'>
           <span className='font-semibold'>{t('canvasViewport.originalPage')}</span>
-          <span className='truncate text-stone-400'>{sketch.fileName}</span>
+          <span className='truncate text-studio-ink-faint'>{sketch.fileName}</span>
         </div>
       )}
       <div
-        className={`flex min-h-0 flex-1 items-center justify-center bg-stone-200/80 p-2 sm:p-3 md:p-4 ${
+        className={`flex min-h-0 flex-1 items-center justify-center bg-studio-track/80 p-2 sm:p-3 md:p-4 ${
           zoomScale > 1 ? 'overflow-auto' : 'overflow-hidden'
         }`}
       >
@@ -112,10 +112,10 @@ export const ArtistCanvasViewport: React.FC<ArtistCanvasViewportProps> = ({
             <div
               key={pageKey}
               data-testid='artist-blank-sheet'
-              className='relative h-full w-full overflow-hidden rounded-[2px] border border-stone-300/80 bg-white shadow-md'
+              className='pf-paper-light relative h-full w-full overflow-hidden rounded-[2px] border border-studio-line/80 bg-studio-paper-pure shadow-md'
             >
               <div
-                className={`relative h-full w-full overflow-hidden bg-white ${isDragging ? 'ring-2 ring-inset ring-orange-500' : ''}`}
+                className={`relative h-full w-full overflow-hidden bg-studio-paper-pure ${isDragging ? 'ring-2 ring-inset ring-orange-500' : ''}`}
                 data-testid='artist-canvas-surface'
                 onClick={onCanvasClick}
                 onDragEnter={(event) => {
@@ -138,11 +138,11 @@ export const ArtistCanvasViewport: React.FC<ArtistCanvasViewportProps> = ({
                 }}
               >
                 <div
-                  className='pointer-events-none absolute inset-[1.8%] z-10 border border-dashed border-stone-300/50'
+                  className='pointer-events-none absolute inset-[1.8%] z-10 border border-dashed border-studio-line/50'
                   title={t('canvasViewport.trimLineTitle')}
                 />
                 <div
-                  className='pointer-events-none absolute inset-[2.8%] z-10 border border-dotted border-stone-200/60'
+                  className='pointer-events-none absolute inset-[2.8%] z-10 border border-dotted border-studio-line-soft/60'
                   title={t('canvasViewport.safeAreaTitle')}
                 />
                 {CROP_MARKS.map((position) => (
@@ -184,32 +184,32 @@ export const ArtistCanvasViewport: React.FC<ArtistCanvasViewportProps> = ({
                       event.stopPropagation();
                       inputRef.current?.click();
                     }}
-                    className='focus-ring absolute inset-[8%] z-20 flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-stone-300 bg-stone-50 p-6 text-center transition-colors hover:border-orange-500 hover:bg-orange-50/30'
+                    className='focus-ring absolute inset-[8%] z-20 flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-studio-line bg-studio-paper-warm p-6 text-center transition-colors hover:border-orange-500 hover:bg-studio-accent-soft/30'
                   >
-                    <span className='mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-orange-50 text-orange-700'>
+                    <span className='mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-studio-accent-soft text-orange-700'>
                       <ImageUp className='h-6 w-6' aria-hidden='true' />
                     </span>
-                    <span className='text-sm font-bold text-stone-900'>
+                    <span className='text-sm font-bold text-studio-ink'>
                       {t('canvasViewport.dropPageTitle')}
                     </span>
-                    <span className='mt-1 text-xs text-stone-500'>
+                    <span className='mt-1 text-xs text-studio-ink-subtle'>
                       {t('canvasViewport.dropHint')}
                     </span>
                   </button>
                 )}
                 {uploadMode === 'panel' && !hasPanels && (
-                  <div className='absolute inset-[8%] z-20 flex flex-col items-center justify-center rounded-xl border border-stone-200 bg-stone-50 p-6 text-center'>
-                    <span className='mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-stone-100 text-stone-600'>
+                  <div className='absolute inset-[8%] z-20 flex flex-col items-center justify-center rounded-xl border border-studio-line-soft bg-studio-paper-warm p-6 text-center'>
+                    <span className='mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-studio-hover text-studio-ink-muted'>
                       <LayoutTemplate className='h-6 w-6' aria-hidden='true' />
                     </span>
-                    <p className='text-sm font-bold text-stone-900'>
+                    <p className='text-sm font-bold text-studio-ink'>
                       {t('canvasViewport.noPanelsTitle')}
                     </p>
                     {!hideArtTools && !readOnly && !isInkOrColorStage && (
                       <button
                         type='button'
                         onClick={onOpenTemplates}
-                        className='focus-ring mt-3 inline-flex h-8 items-center rounded-md border border-orange-300 bg-white px-3 text-xs font-semibold text-orange-700 hover:bg-orange-50'
+                        className='focus-ring mt-3 inline-flex h-8 items-center rounded-md border border-studio-accent-border bg-studio-paper-pure px-3 text-xs font-semibold text-orange-700 hover:bg-studio-accent-soft'
                       >
                         {t('layoutToolbar.chooseTemplate')}
                       </button>

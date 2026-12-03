@@ -3,7 +3,9 @@
  * Comprehensive Color & Accessibility System for Manga Production Studio
  */
 
-:root {
+/* .pf-paper-light: vùng trang truyện/canvas luôn là giấy trắng, giữ bảng màu sáng cả khi app ở dark mode. */
+:root,
+.pf-paper-light {
   /* --- INK (Mực than & văn bản) --- */
   --studio-ink: #1c1917;
   --studio-ink-muted: #57534e;
@@ -150,9 +152,15 @@
   --studio-shadow-3: 0 28px 60px -18px rgb(0 0 0 / 70%);
 }
 
-/* Utility Tailwind đọc --color-studio-* đã tính ở :root; trong dải tối phải trỏ lại để nhận giá trị tối. */
+/* Utility Tailwind đọc --color-studio-* đã tính ở :root; trong dải tối/vùng giấy sáng phải trỏ lại để nhận giá trị của vùng đó. */
 .pf-band-dark {
   color-scheme: dark;
+}
+.pf-paper-light {
+  color-scheme: light;
+}
+.pf-band-dark,
+.pf-paper-light {
   color: var(--studio-ink);
   --color-studio-ink: var(--studio-ink);
   --color-studio-ink-muted: var(--studio-ink-muted);
