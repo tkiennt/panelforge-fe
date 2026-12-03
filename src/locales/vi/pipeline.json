@@ -334,6 +334,7 @@
     "noChapterSelectedTitle": "Chưa chọn chương",
     "noChapterSelectedDesc": "Chọn một chương ở phía trên để xem Lưới Giao Việc.",
     "autoAssign": {
+      "missingDue": "{count} lô chưa có hạn. Mọi lô giao phải có hạn.",
       "btn": "Giao tự động",
       "title": "Xem trước Giao tự động",
       "description": "Kiểm tra đề xuất phân bổ trước khi lưu. Bạn có thể đổi người nhận hoặc bỏ bớt lô.",
@@ -511,6 +512,7 @@
     "panelCountAtSubmit": "Số panel lúc nộp: {count}",
     "replayTooltip": "Xem lại trang theo bố cục panel và phiên bản canvas lúc nộp",
     "replayBtn": "Xem lại",
+    "impactReviewTitle": "Rà soát ảnh hưởng",
     "impactWaitingPrereq": "(chờ tiền đề duyệt lại)",
     "impactKeepTooltip": "Giữ kết quả hiện tại và xoá cờ lỗi thời",
     "impactPrereqNotReadyTooltip": "Công đoạn tiền đề chưa được duyệt lại",

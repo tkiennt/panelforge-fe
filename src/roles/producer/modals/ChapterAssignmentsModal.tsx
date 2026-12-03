@@ -1,8 +1,8 @@
 // src/roles/producer/modals/ChapterAssignmentsModal.tsx
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from '@/lib/i18n';
-import { getStoredCurrentUserId, normalizeWorkspaceRole, readCachedWorkspace } from '@/types';
-import { workspaceService } from '@/services/workspace.service';
+import { getStoredCurrentUserId, normalizeWorkspaceRole } from '@/types';
+import { seriesService } from '@/services/series.service';
 import { TaskGridBoard } from '@/shared/features/pipeline-board/TaskGridBoard';
 import { Modal } from '@/shared/ui';
 
@@ -29,25 +29,26 @@ export const ChapterAssignmentsModal: React.FC<ChapterAssignmentsModalProps> = (
 }) => {
   const { t } = useTranslation('pipeline');
   const currentUserId = getStoredCurrentUserId() ?? undefined;
-  const [resolvedWorkspaceRole, setResolvedWorkspaceRole] = useState<string | null>(() =>
-    normalizeWorkspaceRole(readCachedWorkspace()?.currentUserRole),
-  );
+  // ASG-11/12: quyền trên lưới theo vai trò của Series (BE kiểm Editor của Series), không theo vai trò Workspace.
+  const [seriesRole, setSeriesRole] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!isOpen || !workspaceId) return;
+    if (!isOpen || !seriesId) return;
     let cancelled = false;
-    workspaceService
-      .getWorkspaceById(workspaceId)
-      .then((ws) => {
-        if (cancelled || !ws) return;
-        const role = normalizeWorkspaceRole(ws.currentUserRole) || (ws.isOwner ? 'PRODUCER' : null);
-        if (role) setResolvedWorkspaceRole(role);
+    setSeriesRole(null);
+    seriesService
+      .getSeriesById(seriesId)
+      .then((detail) => {
+        if (!cancelled) setSeriesRole(normalizeWorkspaceRole(detail?.currentUserRole));
       })
-      .catch(() => {});
+      .catch(() => {
+        // Không đọc được vai trò thì lưới chỉ xem; BE vẫn kiểm quyền khi thao tác.
+        if (!cancelled) setSeriesRole(null);
+      });
     return () => {
       cancelled = true;
     };
-  }, [isOpen, workspaceId]);
+  }, [isOpen, seriesId]);
 
   if (!isOpen) return null;
 
@@ -67,9 +68,9 @@ export const ChapterAssignmentsModal: React.FC<ChapterAssignmentsModalProps> = (
           seriesId={seriesId}
           workspaceId={workspaceId}
           currentUserId={currentUserId}
-          currentUserRole={resolvedWorkspaceRole}
-          isProducer={resolvedWorkspaceRole ? resolvedWorkspaceRole === 'PRODUCER' : true}
-          isEditor={resolvedWorkspaceRole === 'EDITOR'}
+          currentUserRole={seriesRole}
+          isProducer={seriesRole === 'PRODUCER'}
+          isEditor={seriesRole === 'EDITOR'}
           onShowToast={onShowToast}
         />
       </div>

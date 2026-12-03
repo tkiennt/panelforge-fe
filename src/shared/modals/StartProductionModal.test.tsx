@@ -458,7 +458,7 @@ describe('StartProductionModal Component', () => {
     });
   });
 
-  it('TASK-360: sends firstStageOnly: true and only the first stage when "Chỉ giao công đoạn đầu" is checked', async () => {
+  it('TASK-360 + ASG-10: "Chỉ giao công đoạn đầu" sends firstStageOnly and still the whole plan so R1 follows it', async () => {
     render(<StartProductionModal {...defaultProps} />);
 
     await waitFor(() => {
@@ -469,7 +469,7 @@ describe('StartProductionModal Component', () => {
       'gate1-first-stage-only-checkbox',
     ) as HTMLInputElement;
     expect(firstStageCheckbox.checked).toBe(false);
-    expect(screen.getByText(/Tự giao công đoạn kế tiếp.*tab Automation/i)).toBeInTheDocument();
+    expect(screen.getByText(/lưu vào kế hoạch của chương/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId(ARTIST_CHIP));
     fireEvent.click(firstStageCheckbox);
@@ -483,9 +483,9 @@ describe('StartProductionModal Component', () => {
     fireEvent.click(screen.getByTestId('gate1-submit-btn'));
 
     await waitFor(() => {
-      // A7: chỉ công đoạn đầu, Letter để R1 tự giao
+      // A7: BE chỉ tạo lô công đoạn đầu; Letter vẫn gửi để lưu vào kế hoạch cho R1 (ASG-10)
       expect(chapterService.startProduction).toHaveBeenCalledWith('chap-1', {
-        stageAssignments: [pencilRange('user-artist-1', 1, 3)],
+        stageAssignments: [pencilRange('user-artist-1', 1, 3), letterRange('user-letterer-1', 1, 3)],
         splitMode: 'ByPage',
         firstStageOnly: true,
       });

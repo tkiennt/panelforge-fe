@@ -24,6 +24,9 @@ import {
   getWorkActions,
 } from '@/shared/features/collaboration/collaborationRules';
 import { ChapterReviewView } from './ChapterReviewView';
+import { ReworkDueField } from '@/shared/features/task-board/ReworkDueField';
+import { suggestReworkDue } from '@/shared/lib/handover';
+import { dueInputToIso } from '@/shared/lib/taskGridSelection';
 import { findIntersectingPanelIds } from './chapterReviewViewUtils';
 import { ArtworkCanvas } from './artwork-review/ArtworkCanvas';
 import { parseRegion, type Box, type CanvasRegion } from './artwork-review/artworkModel';
@@ -119,6 +122,8 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
   const [zoomIndex, setZoomIndex] = useState(2);
   const [tab, setTab] = useState<'notes' | 'checks'>('notes');
   const [summary, setSummary] = useState('');
+  // C2: hạn sửa do người trả bài chọn, gợi ý +2 ngày
+  const [reworkDue, setReworkDue] = useState(() => suggestReworkDue(new Date()));
   const [busy, setBusy] = useState<string | null>(null);
   const [impactDecision, setImpactDecision] = useState<'Keep' | 'Rework' | null>(null);
 
@@ -561,7 +566,9 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
           const updated = await assignmentService.requestStageTaskChanges(chapterId, taskId, {
             items,
             comment: summary.trim() || undefined,
+            reworkDueDate: dueInputToIso(reworkDue),
           });
+          setReworkDue(suggestReworkDue(new Date()));
           decisionMadeRef.current = true;
           heldReviewLockRef.current = false;
           autoOpenedTaskRef.current = taskId;
@@ -1246,6 +1253,16 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
             <DecisionBar
               summary={summary}
               onSummaryChange={setSummary}
+              extra={
+                langParam ? undefined : (
+                  <ReworkDueField
+                    value={reworkDue}
+                    onChange={setReworkDue}
+                    disabled={busy !== null}
+                    testId='review-decision-rework-due'
+                  />
+                )
+              }
               labels={{
                 summary: t('artworkReview.decision.summaryLabel'),
                 summaryPlaceholder: t('scriptReview.decision.summaryPlaceholder'),

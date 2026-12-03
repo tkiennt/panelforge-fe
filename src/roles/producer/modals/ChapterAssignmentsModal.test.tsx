@@ -3,8 +3,8 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { ChapterAssignmentsModal } from './ChapterAssignmentsModal';
 
-vi.mock('@/services/workspace.service', () => ({
-  workspaceService: { getWorkspaceById: vi.fn().mockResolvedValue(null) },
+vi.mock('@/services/series.service', () => ({
+  seriesService: { getSeriesById: vi.fn().mockResolvedValue(null) },
 }));
 vi.mock('@/shared/features/pipeline-board/TaskGridBoard', () => ({
   TaskGridBoard: () => <div data-testid='mock-task-grid-board' />,

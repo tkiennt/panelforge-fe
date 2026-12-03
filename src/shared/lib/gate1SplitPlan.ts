@@ -1,5 +1,6 @@
 import type { PipelineStageDto } from '@/services/pipeline.service';
 import type { ProductionStageAssignmentRequest } from '@/services/chapter.service';
+import { dueInputToIso, localDate } from '@/shared/lib/taskGridSelection';
 
 /**
  * ASG-09: chia việc ở Gate 1.
@@ -117,7 +118,6 @@ export const rangeIssue = (pageNumbers: number[], ranges: PlanRange[]): RangeIss
 
 const DAY_MS = 86_400_000;
 const DEFAULT_STAGE_DAYS = 3;
-const isoDate = (d: Date) => d.toISOString().slice(0, 10);
 
 /**
  * A8: hạn gợi ý từng công đoạn. Cộng dồn số ngày ước tính của công đoạn (mặc định 3);
@@ -128,10 +128,10 @@ export const suggestDueDates = (
   today: Date,
   releaseDate?: string | null,
 ): Record<string, string> => {
-  const start = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
+  const start = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
   const durations = stages.map((s) => Math.max(1, s.estimatedDurationDays ?? DEFAULT_STAGE_DAYS));
   const total = durations.reduce((a, b) => a + b, 0);
-  const release = releaseDate ? Date.parse(`${releaseDate.slice(0, 10)}T00:00:00Z`) : NaN;
+  const release = releaseDate ? Date.parse(`${releaseDate.slice(0, 10)}T00:00:00`) : NaN;
   const span = Number.isNaN(release)
     ? total
     : Math.max(stages.length, Math.round((release - start) / DAY_MS));
@@ -142,32 +142,29 @@ export const suggestDueDates = (
     cumulative += durations[i];
     const day = Math.max(previous + 1, Math.round((span * cumulative) / total));
     previous = day;
-    result[s.id] = isoDate(new Date(start + day * DAY_MS));
+    result[s.id] = localDate(new Date(start + day * DAY_MS));
   });
   return result;
 };
 
-/** Quy kế hoạch về danh sách gửi backend. A7: chỉ công đoạn đầu thì bỏ các công đoạn sau. */
+/**
+ * Quy kế hoạch về danh sách gửi backend. Luôn gửi đủ mọi công đoạn: khi chỉ giao công đoạn đầu (A7),
+ * BE chỉ tạo lô cho công đoạn đầu nhưng vẫn lưu phần còn lại vào kế hoạch của chương để R1 giao theo (ASG-10).
+ */
 export const toStageAssignments = (
   groups: SplitGroup[],
-  stages: PipelineStageDto[],
   dueDates: Record<string, string>,
-  firstStageOnly: boolean,
-): ProductionStageAssignmentRequest[] => {
-  const firstArtist = stages.find((s) => gate1StageRole(s) === 'ARTIST')?.id;
-  return groups.flatMap((g) =>
-    g.stageIds
-      .filter((id) => !firstStageOnly || id === firstArtist)
-      .flatMap((stageId) =>
-        g.ranges
-          .filter((r) => r.assigneeId)
-          .map((r) => ({
-            pipelineStageId: stageId,
-            assigneeId: r.assigneeId,
-            pageFrom: r.pageFrom,
-            pageTo: r.pageTo,
-            dueDate: dueDates[stageId] ? `${dueDates[stageId]}T23:59:00Z` : null,
-          })),
-      ),
+): ProductionStageAssignmentRequest[] =>
+  groups.flatMap((g) =>
+    g.stageIds.flatMap((stageId) =>
+      g.ranges
+        .filter((r) => r.assigneeId)
+        .map((r) => ({
+          pipelineStageId: stageId,
+          assigneeId: r.assigneeId,
+          pageFrom: r.pageFrom,
+          pageTo: r.pageTo,
+          dueDate: dueInputToIso(dueDates[stageId] ?? ''),
+        })),
+    ),
   );
-};

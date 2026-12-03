@@ -37,6 +37,9 @@ import { describeStartError, errorMessage } from './collaborationRules';
 import { lotHref } from '@/shared/views/myWorkItems';
 import { isOpenWorkCell } from '@/shared/lib/personalWork';
 import { formatWorkDeadline, workRoleLabel, workStageLabel } from '@/shared/lib/workDisplay';
+import { ReworkDueField } from '@/shared/features/task-board/ReworkDueField';
+import { suggestReworkDue } from '@/shared/lib/handover';
+import { dueInputToIso } from '@/shared/lib/taskGridSelection';
 
 export interface MyTaskLotViewItem extends MyTaskLotDto {
   assigneeUserId?: string | null;
@@ -634,6 +637,7 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
   const [busy, setBusy] = useState<'approve' | 'reject' | 'release' | null>(null);
   const [rejectOpen, setRejectOpen] = useState(false);
   const [comment, setComment] = useState('');
+  const [reworkDue, setReworkDue] = useState(() => suggestReworkDue(new Date()));
   const [historyOpen, setHistoryOpen] = useState(false);
   const [submissions, setSubmissions] = useState<StageTaskSubmissionDto[] | null>(null);
   const [loadingHistory, setLoadingHistory] = useState(false);
@@ -688,6 +692,7 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
       await assignmentService.requestStageTaskChanges(item.chapterId, item.taskId, {
         items: items.length > 0 ? items : undefined,
         comment: trimmed,
+        reworkDueDate: dueInputToIso(reworkDue),
       });
       setRejectOpen(false);
       setComment('');
@@ -969,6 +974,12 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
             placeholder={t('collaboration.taskGrid.rejectCommentPlaceholder')}
             aria-label={t('collaboration.taskGrid.rejectCommentAria')}
             className='w-full rounded-lg border border-rose-300 bg-white px-2.5 py-1.5 text-xs text-stone-900'
+          />
+          <ReworkDueField
+            value={reworkDue}
+            onChange={setReworkDue}
+            disabled={busy !== null}
+            testId={`work-card-rework-due-${item.taskId}`}
           />
           <div className='flex items-center justify-end gap-2'>
             <button

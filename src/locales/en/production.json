@@ -1108,7 +1108,7 @@
       "crowdMarkedTitle": "Marked as Crowd",
       "crowdMarkFailed": "Failed to mark as Crowd",
       "firstStageOnlyLabel": "Assign first stage only",
-      "firstStageOnlyHint": "Later stages stay unassigned; enable 'Auto-assign next stage' in the Automation tab to hand off automatically.",
+      "firstStageOnlyHint": "Only the first stage gets tasks now. People and due dates for later stages are saved in the chapter plan and assigned automatically when each stage is reached.",
       "split": {
         "title": "Split production work",
         "mode": {
@@ -1126,7 +1126,8 @@
         "pageCount": "{count} pages",
         "resplit": "Split evenly again",
         "dueDate": "{stage} due",
-        "autoLater": "Assigned later (R1)",
+        "autoLater": "Assigned when due, per this plan",
+        "missingDue": "No due date for: {stages}. Every stage with an assignee needs a due date.",
         "unassignedTitle": "Some pages have no one yet. You can still start and assign them on the grid later.",
         "unassignedLine": "{stage}: pages {pages}",
         "previewTitle": "Preview",

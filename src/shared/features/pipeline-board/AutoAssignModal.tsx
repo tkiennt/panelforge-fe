@@ -268,7 +268,11 @@ export const AutoAssignModal: React.FC<AutoAssignModalProps> = ({
     setEditableLots((prev) => prev.filter((lot) => lot.clientKey !== clientKey));
   };
 
-  const canConfirm = !loading && !submitting && mergedPayload.length > 0;
+  // ASG-09: mọi lô giao phải có hạn
+  const missingDueCount = editableLots.filter(
+    (lot) => lot.assigneeUserId && lot.taskIds.length > 0 && !lot.dueDateInput,
+  ).length;
+  const canConfirm = !loading && !submitting && mergedPayload.length > 0 && missingDueCount === 0;
 
   return (
     <Modal
@@ -293,6 +297,15 @@ export const AutoAssignModal: React.FC<AutoAssignModalProps> = ({
                     {t('taskGridV3.autoAssign.mergedNotice')}
                   </span>
                 )}
+              </span>
+            )}
+            {missingDueCount > 0 && (
+              <span
+                role='alert'
+                data-testid='auto-assign-missing-due'
+                className='ml-2 text-rose-700'
+              >
+                {t('taskGridV3.autoAssign.missingDue', { count: missingDueCount })}
               </span>
             )}
           </div>
@@ -416,12 +429,16 @@ export const AutoAssignModal: React.FC<AutoAssignModalProps> = ({
                         const roleUpper = lot.assignedRole
                           ? String(lot.assignedRole).trim().toUpperCase()
                           : '';
+                        // A6/BR-31: Artist được nhận Letter
+                        const allowedRoles =
+                          roleUpper === 'LETTERER' ? ['LETTERER', 'ARTIST'] : [roleUpper];
                         const eligible = roleUpper
-                          ? activeMembers.filter(
-                              (m) =>
+                          ? activeMembers.filter((m) =>
+                              allowedRoles.includes(
                                 String(m.role || '')
                                   .trim()
-                                  .toUpperCase() === roleUpper,
+                                  .toUpperCase(),
+                              ),
                             )
                           : activeMembers;
                         const hasCurrentInEligible = eligible.some(
