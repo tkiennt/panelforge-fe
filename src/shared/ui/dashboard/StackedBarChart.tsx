@@ -162,7 +162,7 @@ export const StackedBarChart = forwardRef<HTMLDivElement, StackedBarChartProps>(
                   x={centerX}
                   y={baseY + 16}
                   textAnchor='middle'
-                  className='text-[11px] fill-stone-500 dark:fill-stone-400'
+                  className='text-xs fill-stone-500 dark:fill-stone-400'
                 >
                   {item.label}
                 </text>

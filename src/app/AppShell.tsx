@@ -1486,7 +1486,7 @@ export function AppShell({
                     {currentUser.name}
                   </span>
                   {headerRoleDisplay && (
-                    <span className='text-[11px] text-stone-500 leading-tight'>
+                    <span className='text-xs text-stone-500 leading-tight'>
                       {headerRoleDisplay}
                     </span>
                   )}
@@ -1501,7 +1501,7 @@ export function AppShell({
                     <div className='px-3 py-2 border-b border-stone-100 mb-1'>
                       <p className='font-semibold text-stone-900'>{currentUser.name}</p>
                       {headerRoleDisplay && (
-                        <p className='text-[11px] text-stone-500'>{headerRoleDisplay}</p>
+                        <p className='text-xs text-stone-500'>{headerRoleDisplay}</p>
                       )}
                     </div>
 

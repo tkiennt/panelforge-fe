@@ -1321,7 +1321,7 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
                   <span className='pf-sb-text text-xs font-semibold truncate leading-tight'>
                     {currentUser.name}
                   </span>
-                  <span className='pf-sb-muted text-[11px] truncate leading-tight'>
+                  <span className='pf-sb-muted text-xs truncate leading-tight'>
                     {userRoleDisplay}
                   </span>
                 </div>

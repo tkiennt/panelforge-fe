@@ -720,7 +720,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
                 : ''}
               {data?.title ? ` · ${data.title}` : ''}
               {data && (
-                <span className='ml-2 rounded bg-white/10 px-1.5 py-px text-[10px] text-neutral-300'>
+                <span className='ml-2 rounded bg-white/10 px-1.5 py-px text-xs text-neutral-300'>
                   {formatContentLanguageName(activeLang, uiLang)}
                 </span>
               )}
@@ -821,7 +821,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
                       <div key={keys} className='flex items-center justify-between gap-3 text-xs'>
                         <dt className='text-neutral-400'>{label}</dt>
                         <dd>
-                          <kbd className='rounded border border-white/15 bg-white/5 px-1.5 py-0.5 font-mono text-[11px] text-neutral-200'>
+                          <kbd className='rounded border border-white/15 bg-white/5 px-1.5 py-0.5 font-mono text-xs text-neutral-200'>
                             {keys}
                           </kbd>
                         </dd>

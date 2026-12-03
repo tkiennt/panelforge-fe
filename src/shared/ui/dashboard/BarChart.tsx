@@ -102,7 +102,7 @@ export const BarChart = forwardRef<HTMLDivElement, BarChartProps>(function BarCh
             <text
               x={paddingLeft + 4}
               y={Math.max(14, goalY - 4)}
-              className='text-[11px] font-normal fill-stone-500 dark:fill-stone-400'
+              className='text-xs font-normal fill-stone-500 dark:fill-stone-400'
             >
               {`Mục tiêu ${goal}`}
             </text>
@@ -169,7 +169,7 @@ export const BarChart = forwardRef<HTMLDivElement, BarChartProps>(function BarCh
                 x={centerX}
                 y={baseY + 16}
                 textAnchor='middle'
-                className='text-[11px] fill-stone-500 dark:fill-stone-400'
+                className='text-xs fill-stone-500 dark:fill-stone-400'
               >
                 {item.label}
               </text>

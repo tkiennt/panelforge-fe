@@ -581,7 +581,7 @@ export const MemberSeriesPortal: React.FC<MemberSeriesPortalProps> = ({
                           </button>
                           <span
                             data-testid={`portal-status-chip-${s.id}`}
-                            className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[11px] font-semibold ${seriesStatus.badgeClass}`}
+                            className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-xs font-semibold ${seriesStatus.badgeClass}`}
                           >
                             {seriesStatus.label}
                           </span>

@@ -963,12 +963,12 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
                 {ws.name}
               </button>
               <span
-                className={`ws-role-badge ws-role-${roleKey(ws).toLowerCase()} inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-bold`}
+                className={`ws-role-badge ws-role-${roleKey(ws).toLowerCase()} inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-bold`}
               >
                 {ws.isOwner ? t('workspace.shelf.ownerBadge') : roleLabel(ws.currentUserRole)}
               </span>
               {isCurrent && (
-                <span className='rounded bg-studio-mint px-1.5 py-0.5 text-[11px] font-semibold text-paper-canvas'>
+                <span className='rounded bg-studio-mint px-1.5 py-0.5 text-xs font-semibold text-paper-canvas'>
                   {t('workspace.studioHub.directory.currentStudio')}
                 </span>
               )}
