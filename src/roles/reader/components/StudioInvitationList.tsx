@@ -47,7 +47,7 @@ export const StudioInvitationList: React.FC<StudioInvitationListProps> = ({
   const roleChip = (id: StudioRoleId | null, raw: string) => {
     if (!id) {
       return (
-        <span className='rounded-full bg-stone-100 px-2.5 py-1 text-xs font-semibold text-stone-700'>
+        <span className='rounded-full bg-studio-hover px-2.5 py-1 text-xs font-semibold text-studio-ink-muted'>
           {roleName(raw)}
         </span>
       );
@@ -71,15 +71,15 @@ export const StudioInvitationList: React.FC<StudioInvitationListProps> = ({
         <div>
           <h2
             id='reader-invitations-title'
-            className='flex items-center gap-2 font-serif text-xl font-bold text-stone-900'
+            className='flex items-center gap-2 font-serif text-xl font-bold text-studio-ink'
           >
-            <Mail className='w-4 h-4 text-[#EA580C]' aria-hidden='true' />
+            <Mail className='w-4 h-4 text-studio-accent-hover' aria-hidden='true' />
             {t('workspace.reader.invitations.title')}
-            <span className='rounded-full bg-orange-50 px-2 py-0.5 font-mono text-xs font-semibold text-[#EA580C] tabular-nums'>
+            <span className='rounded-full bg-studio-accent-soft px-2 py-0.5 font-mono text-xs font-semibold text-studio-accent-hover tabular-nums'>
               {invitations.length}
             </span>
           </h2>
-          <p className='mt-1 text-sm text-stone-600'>
+          <p className='mt-1 text-sm text-studio-ink-muted'>
             {t('workspace.reader.invitations.subtitle')}
           </p>
         </div>
@@ -98,17 +98,17 @@ export const StudioInvitationList: React.FC<StudioInvitationListProps> = ({
           return (
             <li
               key={inv.workspaceId}
-              className='flex flex-col rounded-xl border border-stone-200/80 bg-white shadow-xs'
+              className='flex flex-col rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure shadow-xs'
             >
               <div className='flex items-start gap-3 p-4'>
                 <span className='grid size-11 shrink-0 place-items-center rounded-xl bg-stone-900 font-serif text-sm font-bold text-white'>
                   {initials(inv.workspaceName) || <Building2 className='w-4 h-4' />}
                 </span>
                 <div className='min-w-0 flex-1'>
-                  <p className='truncate font-serif text-lg font-bold text-stone-900'>
+                  <p className='truncate font-serif text-lg font-bold text-studio-ink'>
                     {inv.workspaceName}
                   </p>
-                  <p className='mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-stone-500'>
+                  <p className='mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-studio-ink-subtle'>
                     <span className='inline-flex items-center gap-1'>
                       <UserRound className='w-3.5 h-3.5' aria-hidden='true' />
                       {t('workspace.reader.invitations.invitedBy', { name: inv.ownerName })}
@@ -123,11 +123,11 @@ export const StudioInvitationList: React.FC<StudioInvitationListProps> = ({
               </div>
 
               {id && (
-                <div className='mx-4 rounded-lg bg-[#FAF9F5] px-3 py-2.5'>
-                  <p className='text-xs font-semibold text-stone-700'>
+                <div className='mx-4 rounded-lg bg-studio-paper-warm px-3 py-2.5'>
+                  <p className='text-xs font-semibold text-studio-ink-muted'>
                     {t('workspace.reader.invitations.whatYouDo')}
                   </p>
-                  <p className='mt-1 text-xs leading-relaxed text-stone-600'>
+                  <p className='mt-1 text-xs leading-relaxed text-studio-ink-muted'>
                     {t(`workspace.reader.studioRoles.${id}.summary`)}
                   </p>
                 </div>
@@ -199,10 +199,10 @@ export const StudioInvitationList: React.FC<StudioInvitationListProps> = ({
         }
       >
         {detail && (
-          <div className='space-y-4 text-sm text-stone-700'>
+          <div className='space-y-4 text-sm text-studio-ink-muted'>
             <div className='flex flex-wrap items-center gap-2'>
               {roleChip(detailRole, detail.role)}
-              <span className='text-xs text-stone-500'>
+              <span className='text-xs text-studio-ink-subtle'>
                 {t('workspace.reader.invitations.invitedByEmail', {
                   name: detail.ownerName,
                   email: detail.ownerEmail,
@@ -211,7 +211,7 @@ export const StudioInvitationList: React.FC<StudioInvitationListProps> = ({
             </div>
             {detailRole && (
               <div>
-                <p className='text-xs font-semibold uppercase tracking-wide text-stone-500'>
+                <p className='text-xs font-semibold uppercase tracking-wide text-studio-ink-subtle'>
                   {t('workspace.reader.invitations.dutiesTitle')}
                 </p>
                 <ul className='mt-2 space-y-2'>

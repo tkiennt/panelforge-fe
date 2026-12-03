@@ -180,14 +180,14 @@ export const ReaderWalletView: React.FC = () => {
   const infoRow = (label: string, value?: string | null, copyable = false) =>
     value ? (
       <div className='flex items-center justify-between gap-3 px-3 py-2'>
-        <dt className='text-xs text-stone-500'>{label}</dt>
-        <dd className='flex min-w-0 items-center gap-1.5 text-sm font-semibold text-stone-900'>
+        <dt className='text-xs text-studio-ink-subtle'>{label}</dt>
+        <dd className='flex min-w-0 items-center gap-1.5 text-sm font-semibold text-studio-ink'>
           <span className='truncate'>{value}</span>
           {copyable && (
             <button
               type='button'
               onClick={() => copy(value)}
-              className='grid size-7 shrink-0 place-items-center rounded-md text-stone-500 hover:bg-stone-100 hover:text-stone-900'
+              className='grid size-7 shrink-0 place-items-center rounded-md text-studio-ink-subtle hover:bg-studio-hover hover:text-studio-ink'
               aria-label={t('workspace.reader.wallet.copy', { label })}
             >
               <Copy className='w-3.5 h-3.5' aria-hidden='true' />
@@ -201,14 +201,16 @@ export const ReaderWalletView: React.FC = () => {
     <main className='mx-auto w-full max-w-5xl flex-1 space-y-6 px-4 py-8 sm:px-6'>
       <div className='flex flex-wrap items-end justify-between gap-4'>
         <div>
-          <h1 className='font-serif text-2xl font-bold text-stone-900'>
+          <h1 className='font-serif text-2xl font-bold text-studio-ink'>
             {t('workspace.reader.wallet.title')}
           </h1>
-          <p className='mt-1 text-sm text-stone-600'>{t('workspace.reader.wallet.subtitle')}</p>
+          <p className='mt-1 text-sm text-studio-ink-muted'>
+            {t('workspace.reader.wallet.subtitle')}
+          </p>
         </div>
-        <div className='rounded-2xl border border-stone-200/80 bg-white px-5 py-3 text-right shadow-xs'>
-          <p className='text-xs text-stone-500'>{t('workspace.reader.wallet.balance')}</p>
-          <p className='font-mono text-2xl font-bold tabular-nums text-stone-900'>
+        <div className='rounded-2xl border border-studio-line-soft/80 bg-studio-paper-pure px-5 py-3 text-right shadow-xs'>
+          <p className='text-xs text-studio-ink-subtle'>{t('workspace.reader.wallet.balance')}</p>
+          <p className='font-mono text-2xl font-bold tabular-nums text-studio-ink'>
             {wallet ? money.format(wallet.balanceVnd) : '…'}
           </p>
         </div>
@@ -241,8 +243,8 @@ export const ReaderWalletView: React.FC = () => {
                     onClick={() => setAmount(String(value))}
                     className={`rounded-full border px-3 py-1.5 text-xs font-semibold tabular-nums ${
                       amountVnd === value
-                        ? 'border-[#EA580C] bg-orange-50 text-[#C2410C]'
-                        : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-50'
+                        ? 'border-studio-accent-hover bg-studio-accent-soft text-studio-accent-text'
+                        : 'border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted hover:bg-studio-paper-warm'
                     }`}
                   >
                     {money.format(value)}
@@ -250,7 +252,7 @@ export const ReaderWalletView: React.FC = () => {
                 ))}
               </div>
               <label className='block space-y-1'>
-                <span className='text-xs font-medium text-stone-600'>
+                <span className='text-xs font-medium text-studio-ink-muted'>
                   {t('workspace.reader.wallet.amountLabel')}
                 </span>
                 <input
@@ -261,7 +263,7 @@ export const ReaderWalletView: React.FC = () => {
                   step={1000}
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
-                  className='w-full rounded-lg border border-stone-200 bg-white px-3 py-2 font-mono text-sm tabular-nums focus:border-orange-400 focus:outline-none'
+                  className='w-full rounded-lg border border-studio-line-soft bg-studio-paper-pure px-3 py-2 font-mono text-sm tabular-nums focus:border-orange-400 focus:outline-none'
                 />
               </label>
               {topupError && (
@@ -289,7 +291,7 @@ export const ReaderWalletView: React.FC = () => {
           />
           <CardBody>
             {!order ? (
-              <p className='py-8 text-center text-xs text-stone-500'>
+              <p className='py-8 text-center text-xs text-studio-ink-subtle'>
                 {t('workspace.reader.wallet.orderEmpty')}
               </p>
             ) : orderState === 'approved' ? (
@@ -319,10 +321,10 @@ export const ReaderWalletView: React.FC = () => {
                     alt={t('workspace.reader.wallet.qrAlt')}
                     width={240}
                     height={240}
-                    className='mx-auto size-60 rounded-xl border border-stone-200/80 bg-white object-contain'
+                    className='mx-auto size-60 rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure object-contain'
                   />
                 )}
-                <dl className='divide-y divide-stone-200/80 rounded-xl border border-stone-200/80 bg-[#FAF9F5]'>
+                <dl className='divide-y divide-studio-line-soft/80 rounded-xl border border-studio-line-soft/80 bg-studio-paper-warm'>
                   {infoRow(t('workspace.reader.wallet.amount'), money.format(order.amountVnd))}
                   {infoRow(t('workspace.reader.wallet.bank'), order.bankName)}
                   {infoRow(t('workspace.reader.wallet.accountNumber'), order.accountNumber, true)}
@@ -378,12 +380,12 @@ export const ReaderWalletView: React.FC = () => {
           ) : !wallet || wallet.transactions.length === 0 ? (
             <EmptyState title={t('workspace.reader.wallet.historyEmpty')} />
           ) : (
-            <ul className='divide-y divide-stone-200/80'>
+            <ul className='divide-y divide-studio-line-soft/80'>
               {wallet.transactions.map((tx) => (
                 <li key={tx.id} className='flex items-center justify-between gap-3 py-2.5'>
                   <div className='min-w-0'>
-                    <p className='truncate text-sm font-medium text-stone-900'>{tx.title}</p>
-                    <p className='text-xs text-stone-500'>
+                    <p className='truncate text-sm font-medium text-studio-ink'>{tx.title}</p>
+                    <p className='text-xs text-studio-ink-subtle'>
                       <time dateTime={tx.createdAt}>{dateTime.format(new Date(tx.createdAt))}</time>
                     </p>
                   </div>
@@ -396,7 +398,7 @@ export const ReaderWalletView: React.FC = () => {
                       {tx.amountVnd >= 0 ? '+' : ''}
                       {money.format(tx.amountVnd)}
                     </p>
-                    <p className='font-mono text-xs text-stone-500 tabular-nums'>
+                    <p className='font-mono text-xs text-studio-ink-subtle tabular-nums'>
                       {money.format(tx.balanceAfter)}
                     </p>
                   </div>

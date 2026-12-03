@@ -120,29 +120,31 @@ export const PublisherChapterManageView: React.FC = () => {
 
   return (
     <div className='p-6 max-w-7xl mx-auto space-y-5'>
-      <div className='pb-4 border-b border-[#E7E7E7]'>
+      <div className='pb-4 border-b border-studio-line-soft'>
         <div className='flex flex-wrap items-center gap-3'>
           <Link
             to={`/publisher/series/${seriesId}`}
-            className='inline-flex items-center gap-1 text-xs font-semibold text-[#C2410C] hover:underline'
+            className='inline-flex items-center gap-1 text-xs font-semibold text-studio-accent-text hover:underline'
           >
             <ArrowLeft className='w-3.5 h-3.5' />
             {uiLang === 'en' ? 'Publishing Matrix' : 'Ma trận xuất bản'}
           </Link>
-          <span className='text-xs text-[#D4D4D4]'>|</span>
+          <span className='text-xs text-studio-ink-faint'>|</span>
           <Link
             to={`/publisher/revenue/series/${seriesId}`}
-            className='inline-flex items-center gap-1 text-xs text-[#737373] hover:text-[#171717]'
+            className='inline-flex items-center gap-1 text-xs text-studio-ink-subtle hover:text-studio-ink'
           >
             {t('manage.backToSeries')}
           </Link>
         </div>
-        <h1 className='text-xl font-bold text-[#171717] tracking-tight mt-1'>
+        <h1 className='text-xl font-bold text-studio-ink tracking-tight mt-1'>
           {manage ? t('insights.chapterLabel', { number: manage.chapterNumber }) : '…'}
-          {manage?.title && <span className='font-normal text-[#555555]'> · {manage.title}</span>}
+          {manage?.title && (
+            <span className='font-normal text-studio-ink-muted'> · {manage.title}</span>
+          )}
         </h1>
         {manage && (
-          <p className='text-xs text-[#737373]'>
+          <p className='text-xs text-studio-ink-subtle'>
             {t('manage.pagesCount', { count: manage.pages.length })}
             {!manage.isPublished && ` · ${t('insights.unpublished')}`}
           </p>
@@ -153,7 +155,7 @@ export const PublisherChapterManageView: React.FC = () => {
         <nav aria-label={t('manage.sidebarManage')} className='md:w-56 shrink-0 space-y-4'>
           {nav.map((g) => (
             <div key={g.group}>
-              <div className='px-2 mb-1 text-xs font-bold uppercase tracking-wider text-[#A3A3A3]'>
+              <div className='px-2 mb-1 text-xs font-bold uppercase tracking-wider text-studio-ink-faint'>
                 {g.group}
               </div>
               <ul className='space-y-0.5'>
@@ -165,8 +167,8 @@ export const PublisherChapterManageView: React.FC = () => {
                       aria-current={section === it.id ? 'page' : undefined}
                       className={`w-full flex items-center gap-2 px-3 py-2 rounded-xl text-sm cursor-pointer ${
                         section === it.id
-                          ? 'bg-[#F97316]/10 text-[#C2410C] font-semibold'
-                          : 'text-[#555555] hover:bg-[#FAF8F4]'
+                          ? 'bg-studio-accent/10 text-studio-accent-text font-semibold'
+                          : 'text-studio-ink-muted hover:bg-studio-paper-warm'
                       }`}
                     >
                       {it.icon}
@@ -187,7 +189,7 @@ export const PublisherChapterManageView: React.FC = () => {
             </div>
           )}
           {loading ? (
-            <div className='flex justify-center py-16 text-[#737373]'>
+            <div className='flex justify-center py-16 text-studio-ink-subtle'>
               <Spinner size='md' tone='muted' label={t('common.loading')} />
             </div>
           ) : (
@@ -251,17 +253,17 @@ const GeneralSection: React.FC<{
   return (
     <div className='space-y-4'>
       <div className='flex flex-wrap items-center justify-between gap-2'>
-        <p className='text-xs text-[#737373]'>{t('manage.generalHint')}</p>
+        <p className='text-xs text-studio-ink-subtle'>{t('manage.generalHint')}</p>
         <LanguageFilter value={language} onChange={setLanguage} />
       </div>
       {chapter ? (
         <StatCards stats={chapter.stats} showRating={false} />
       ) : (
-        <div className='flex justify-center py-10 text-[#737373]'>
+        <div className='flex justify-center py-10 text-studio-ink-subtle'>
           <Spinner size='md' tone='muted' label={t('common.loading')} />
         </div>
       )}
-      <p className='text-xs text-[#737373]'>
+      <p className='text-xs text-studio-ink-subtle'>
         {t('manage.ratingSeriesOnly', { avg: rating.avg.toFixed(1), count: rating.count })}
       </p>
     </div>
@@ -419,12 +421,12 @@ const EditionsSection: React.FC<{
 
   return (
     <div className='space-y-4'>
-      <p className='text-xs text-[#737373]'>{t('edition.hint')}</p>
+      <p className='text-xs text-studio-ink-subtle'>{t('edition.hint')}</p>
 
       <div
         role='tablist'
         aria-label={t('edition.languageTabs')}
-        className='inline-flex rounded-xl border border-[#E7E7E7] bg-white p-0.5'
+        className='inline-flex rounded-xl border border-studio-line-soft bg-studio-paper-pure p-0.5'
       >
         {CONTENT_LANGUAGES.map((l) => {
           const ed = manage.languages.find((x) => x.language === l);
@@ -436,7 +438,9 @@ const EditionsSection: React.FC<{
               aria-selected={language === l}
               onClick={() => onLanguageChange(l)}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5 ${
-                language === l ? 'bg-[#171717] text-white' : 'text-[#555555] hover:bg-[#FAF8F4]'
+                language === l
+                  ? 'bg-[#171717] text-white'
+                  : 'text-studio-ink-muted hover:bg-studio-paper-warm'
               }`}
             >
               {formatContentLanguageName(l, uiLang)}
@@ -459,9 +463,9 @@ const EditionsSection: React.FC<{
         const statusInfo = getEditionStatusDisplay(edition, uiLang);
         const priceInfo = formatEditionPricingLabel(edition, uiLang);
         return (
-          <div className='px-4 py-2.5 rounded-xl bg-[#FFF8F2] border border-[#FDBA74]/80 flex flex-wrap items-center justify-between gap-2 text-xs'>
+          <div className='px-4 py-2.5 rounded-xl bg-[#FFF8F2] border border-studio-accent-border/80 flex flex-wrap items-center justify-between gap-2 text-xs'>
             <div className='flex flex-wrap items-center gap-2'>
-              <span className='font-bold text-[#9A3412]'>
+              <span className='font-bold text-[#9A3412] dark:text-studio-accent-text'>
                 {uiLang === 'en' ? 'Active Edition:' : 'Đang cấu hình ấn bản:'}{' '}
                 {t('insights.chapterLabel', { number: manage.chapterNumber })} —{' '}
                 {formatContentLanguageName(language, uiLang)}
@@ -470,7 +474,7 @@ const EditionsSection: React.FC<{
                 {statusInfo.label}
               </Badge>
             </div>
-            <div className='flex items-center gap-2 text-[#7C2D12] font-mono text-xs'>
+            <div className='flex items-center gap-2 text-[#7C2D12] dark:text-studio-accent-text font-mono text-xs'>
               <span>{uiLang === 'en' ? 'Currency: VND' : 'Tiền tệ: VND'}</span>
               <span>·</span>
               <span>{priceInfo.label}</span>
@@ -488,9 +492,9 @@ const EditionsSection: React.FC<{
         );
       })()}
 
-      <div className='p-4 rounded-2xl border border-[#E7E7E7] bg-white space-y-4'>
+      <div className='p-4 rounded-2xl border border-studio-line-soft bg-studio-paper-pure space-y-4'>
         <div className='flex flex-wrap items-center gap-2 text-xs'>
-          <span className='font-semibold text-[#171717]'>
+          <span className='font-semibold text-studio-ink'>
             {formatContentLanguageName(language, uiLang)}
           </span>
           <Badge
@@ -518,7 +522,7 @@ const EditionsSection: React.FC<{
           </p>
         )}
         {canSendBack && (
-          <div className='rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs'>
+          <div className='rounded-xl border border-studio-line-soft bg-studio-paper-warm px-3 py-2 text-xs'>
             {sendBackOpen ? (
               <ReasonForm
                 label={t('edition.sendBack.reasonLabel')}
@@ -529,7 +533,7 @@ const EditionsSection: React.FC<{
               />
             ) : (
               <div className='flex flex-wrap items-center justify-between gap-2'>
-                <span className='text-stone-600'>{t('edition.sendBack.hint')}</span>
+                <span className='text-studio-ink-muted'>{t('edition.sendBack.hint')}</span>
                 <Button
                   size='sm'
                   variant='danger'
@@ -545,15 +549,17 @@ const EditionsSection: React.FC<{
         )}
 
         <fieldset className='space-y-2'>
-          <legend className='text-sm font-semibold text-[#171717]'>{t('edition.typeLabel')}</legend>
+          <legend className='text-sm font-semibold text-studio-ink'>
+            {t('edition.typeLabel')}
+          </legend>
           <div className='flex flex-wrap gap-2'>
             {(['free', 'paid'] as const).map((type) => (
               <label
                 key={type}
                 className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-sm cursor-pointer ${
                   draft.type === type
-                    ? 'border-[#F97316] bg-[#F97316]/10 text-[#C2410C] font-semibold'
-                    : 'border-[#E7E7E7] text-[#555555] hover:bg-[#FAF8F4]'
+                    ? 'border-studio-accent bg-studio-accent/10 text-studio-accent-text font-semibold'
+                    : 'border-studio-line-soft text-studio-ink-muted hover:bg-studio-paper-warm'
                 }`}
               >
                 <input
@@ -581,7 +587,7 @@ const EditionsSection: React.FC<{
         {isPaid && (
           <div className='space-y-3 pt-3 border-t border-[#F0F0F0]'>
             <div className='flex flex-wrap items-center gap-3'>
-              <label className='flex items-center gap-2 text-xs text-[#555555] font-medium'>
+              <label className='flex items-center gap-2 text-xs text-studio-ink-muted font-medium'>
                 {t('edition.priceLabel')}
                 <input
                   type='number'
@@ -592,10 +598,10 @@ const EditionsSection: React.FC<{
                   value={draft.price}
                   onChange={(e) => setDraft((d) => ({ ...d, price: e.target.value }))}
                   aria-invalid={!priceValid}
-                  className='w-32 px-2.5 py-1.5 rounded-lg border border-[#E7E7E7] font-mono text-xs focus:outline-none focus:border-[#F97316]'
+                  className='w-32 px-2.5 py-1.5 rounded-lg border border-studio-line-soft font-mono text-xs focus:outline-none focus:border-studio-accent'
                 />
               </label>
-              <div className='flex items-center gap-1.5 text-xs text-[#737373]'>
+              <div className='flex items-center gap-1.5 text-xs text-studio-ink-subtle'>
                 <span>{t('chapterPricing.quickPick')}</span>
                 {PRICE_PRESETS.map((preset) => (
                   <button
@@ -604,8 +610,8 @@ const EditionsSection: React.FC<{
                     onClick={() => setDraft((d) => ({ ...d, price: String(preset) }))}
                     className={`px-2 py-1 rounded-md border text-xs font-mono cursor-pointer ${
                       priceNumber === preset
-                        ? 'border-[#F97316] bg-[#F97316]/10 text-[#C2410C] font-bold'
-                        : 'border-[#E7E7E7] bg-[#FAF8F4] text-[#555555] hover:bg-white'
+                        ? 'border-studio-accent bg-studio-accent/10 text-studio-accent-text font-bold'
+                        : 'border-studio-line-soft bg-studio-paper-warm text-studio-ink-muted hover:bg-studio-paper-pure'
                     }`}
                   >
                     {vnd(preset)}
@@ -622,7 +628,7 @@ const EditionsSection: React.FC<{
               </p>
             )}
 
-            <label className='flex flex-wrap items-center gap-2 text-xs text-[#555555] font-medium'>
+            <label className='flex flex-wrap items-center gap-2 text-xs text-studio-ink-muted font-medium'>
               {t('edition.previewLabel')}
               <input
                 type='number'
@@ -639,9 +645,9 @@ const EditionsSection: React.FC<{
                     ),
                   }))
                 }
-                className='w-20 px-2.5 py-1.5 rounded-lg border border-[#E7E7E7] font-mono text-xs focus:outline-none focus:border-[#F97316]'
+                className='w-20 px-2.5 py-1.5 rounded-lg border border-studio-line-soft font-mono text-xs focus:outline-none focus:border-studio-accent'
               />
-              <span className='text-[#737373]'>
+              <span className='text-studio-ink-subtle'>
                 {t('edition.previewSummary', {
                   preview: draft.preview,
                   locked: pageCount - draft.preview,
@@ -653,16 +659,16 @@ const EditionsSection: React.FC<{
         )}
 
         {needsReason && (
-          <label className='flex flex-col gap-1 text-xs text-[#555555] font-medium'>
+          <label className='flex flex-col gap-1 text-xs text-studio-ink-muted font-medium'>
             {t('edition.reasonLabel')}
             <textarea
               value={draft.reason}
               onChange={(e) => setDraft((d) => ({ ...d, reason: e.target.value }))}
               rows={2}
               required
-              className='px-2.5 py-1.5 rounded-lg border border-[#E7E7E7] text-xs focus:outline-none focus:border-[#F97316]'
+              className='px-2.5 py-1.5 rounded-lg border border-studio-line-soft text-xs focus:outline-none focus:border-studio-accent'
             />
-            <span className='text-[#737373] font-normal'>{t('edition.reasonHint')}</span>
+            <span className='text-studio-ink-subtle font-normal'>{t('edition.reasonHint')}</span>
           </label>
         )}
 
@@ -675,7 +681,7 @@ const EditionsSection: React.FC<{
           />
           {isOriginalBeforeRelease && edition?.editionStatus === 'Approved' && (
             <span
-              className='text-xs text-[#737373]'
+              className='text-xs text-studio-ink-subtle'
               data-testid='edition-publish-with-chapter-hint'
             >
               {t('edition.publishWithChapterHint')}
@@ -718,7 +724,7 @@ const EditionsSection: React.FC<{
                   <button
                     type='button'
                     onClick={() => setConfirmPublishOpen(false)}
-                    className='px-2 py-1 rounded-lg border border-emerald-300 text-emerald-800 hover:bg-white cursor-pointer'
+                    className='px-2 py-1 rounded-lg border border-emerald-300 text-emerald-800 hover:bg-studio-paper-pure cursor-pointer'
                   >
                     {uiLang === 'en' ? 'Cancel' : 'Hủy'}
                   </button>
@@ -763,7 +769,7 @@ const PreviewGrid: React.FC<{
 
   return (
     <div className='space-y-2'>
-      {isPaid && <p className='text-xs text-[#737373]'>{t('edition.gridHint')}</p>}
+      {isPaid && <p className='text-xs text-studio-ink-subtle'>{t('edition.gridHint')}</p>}
       <div className='rounded-2xl bg-[#ECEAE6] border border-[#E0DDD7] p-4'>
         <ul className='grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 xl:grid-cols-8 gap-x-4 gap-y-5'>
           {pages.map((p, i) => {
@@ -785,11 +791,11 @@ const PreviewGrid: React.FC<{
                       : label
                   }
                   onClick={() => onPick?.(i)}
-                  className={`relative w-full aspect-[1/1.414] bg-white shadow-sm overflow-hidden cursor-pointer disabled:cursor-default transition ${
+                  className={`relative w-full aspect-[1/1.414] bg-studio-paper-pure shadow-sm overflow-hidden cursor-pointer disabled:cursor-default transition ${
                     isPreview
                       ? 'ring-2 ring-emerald-500'
                       : locked
-                        ? 'ring-1 ring-[#F97316]/60'
+                        ? 'ring-1 ring-studio-accent/60'
                         : 'ring-1 ring-black/5'
                   }`}
                 >
@@ -800,15 +806,15 @@ const PreviewGrid: React.FC<{
                       className={`w-full h-full object-cover ${locked ? 'blur-[2px] opacity-60' : ''}`}
                     />
                   ) : (
-                    <span className='w-full h-full flex flex-col items-center justify-center gap-1 text-[#A3A3A3] text-xs'>
+                    <span className='w-full h-full flex flex-col items-center justify-center gap-1 text-studio-ink-faint text-xs'>
                       <ImageOff className='w-4 h-4' />
                       {t('manage.noImage')}
                     </span>
                   )}
                   {isPaid && (
                     <span
-                      className={`absolute top-1 right-1 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-xs font-bold text-white ${
-                        isPreview ? 'bg-emerald-600' : 'bg-[#F97316]'
+                      className={`absolute top-1 right-1 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-xs font-bold text-studio-accent-ink ${
+                        isPreview ? 'bg-emerald-600' : 'bg-studio-accent'
                       }`}
                     >
                       {isPreview ? <Eye className='w-3 h-3' /> : <Lock className='w-3 h-3' />}
@@ -816,7 +822,7 @@ const PreviewGrid: React.FC<{
                     </span>
                   )}
                 </button>
-                <span className='text-xs font-medium text-[#555555]'>{p.pageNumber}</span>
+                <span className='text-xs font-medium text-studio-ink-muted'>{p.pageNumber}</span>
               </li>
             );
           })}
@@ -845,7 +851,7 @@ const SaveButton: React.FC<{
     type='button'
     onClick={onClick}
     disabled={saving || disabled}
-    className='px-4 py-2 rounded-xl bg-[#F97316] text-white text-sm font-semibold hover:bg-[#EA580C] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer inline-flex items-center gap-1.5'
+    className='px-4 py-2 rounded-xl bg-studio-accent text-studio-accent-ink text-sm font-semibold hover:bg-studio-accent-hover disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer inline-flex items-center gap-1.5'
   >
     {saving && <Spinner size='sm' tone='current' />}
     {label}

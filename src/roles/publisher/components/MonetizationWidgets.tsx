@@ -17,7 +17,7 @@ export const LanguageFilter: React.FC<{
     <div
       role='radiogroup'
       aria-label={t('insights.filterLabel')}
-      className='inline-flex rounded-xl border border-[#E7E7E7] bg-white p-0.5'
+      className='inline-flex rounded-xl border border-studio-line-soft bg-studio-paper-pure p-0.5'
     >
       {(['', ...CONTENT_LANGUAGES] as const).map((l) => (
         <button
@@ -27,7 +27,9 @@ export const LanguageFilter: React.FC<{
           aria-checked={value === l}
           onClick={() => onChange(l)}
           className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
-            value === l ? 'bg-[#F97316] text-white' : 'text-[#555555] hover:bg-[#FAF8F4]'
+            value === l
+              ? 'bg-studio-accent text-studio-accent-ink'
+              : 'text-studio-ink-muted hover:bg-studio-paper-warm'
           }`}
         >
           {l ? t(`lang.${l}`) : t('lang.all')}
@@ -76,13 +78,16 @@ export const StatCards: React.FC<{ stats: InsightStatsDto; showRating?: boolean 
   return (
     <div className={`grid grid-cols-2 ${showRating ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} gap-3`}>
       {cards.map((c) => (
-        <div key={c.label} className='rounded-2xl border border-[#E7E7E7] bg-white p-4'>
-          <div className='flex items-center gap-1.5 text-xs text-[#737373]'>
+        <div
+          key={c.label}
+          className='rounded-2xl border border-studio-line-soft bg-studio-paper-pure p-4'
+        >
+          <div className='flex items-center gap-1.5 text-xs text-studio-ink-subtle'>
             {c.icon}
             {c.label}
           </div>
-          <div className='text-2xl font-bold text-[#171717] mt-1 tabular-nums'>{c.value}</div>
-          <div className='text-xs text-[#737373] mt-0.5'>{c.sub}</div>
+          <div className='text-2xl font-bold text-studio-ink mt-1 tabular-nums'>{c.value}</div>
+          <div className='text-xs text-studio-ink-subtle mt-0.5'>{c.sub}</div>
         </div>
       ))}
     </div>

@@ -43,14 +43,14 @@ export const CreatorPlansBanner: React.FC = () => {
       className='flex flex-col gap-4 rounded-2xl border border-stone-900 bg-stone-900 p-6 text-white sm:flex-row sm:items-center sm:justify-between sm:p-8'
     >
       <div className='flex items-start gap-4'>
-        <span className='flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#F97316]'>
+        <span className='flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-studio-accent'>
           <PenTool className='w-4 h-4' aria-hidden='true' />
         </span>
         <div>
           <h2 id='creator-plans-title' className='font-serif text-xl font-bold'>
             {t('workspace.reader.catalog.creatorTitle')}
           </h2>
-          <p className='mt-1 text-sm text-stone-300'>
+          <p className='mt-1 text-sm text-studio-ink-faint'>
             {priceText
               ? t('workspace.reader.catalog.creatorDescFrom', { price: priceText })
               : t('workspace.reader.catalog.creatorDesc')}

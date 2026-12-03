@@ -421,11 +421,11 @@ export const SeriesDetailView: React.FC = () => {
       <div className='mx-auto grid max-w-6xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_18rem]'>
         <div className='min-w-0 space-y-6'>
           <section aria-labelledby='series-synopsis-title' className='space-y-2'>
-            <h2 id='series-synopsis-title' className='font-serif text-xl font-bold text-stone-900'>
+            <h2 id='series-synopsis-title' className='font-serif text-xl font-bold text-studio-ink'>
               {t('workspace.reader.seriesPage.synopsis')}
             </h2>
             <p
-              className={`whitespace-pre-line text-sm leading-relaxed text-stone-700 ${
+              className={`whitespace-pre-line text-sm leading-relaxed text-studio-ink-muted ${
                 longSynopsis && !synopsisOpen ? 'line-clamp-4' : ''
               }`}
             >
@@ -470,7 +470,7 @@ export const SeriesDetailView: React.FC = () => {
                       {t('workspace.reader.seriesPage.searchChapters')}
                     </span>
                     <Search
-                      className='pointer-events-none absolute left-2.5 top-1/2 w-3.5 h-3.5 -translate-y-1/2 text-stone-400'
+                      className='pointer-events-none absolute left-2.5 top-1/2 w-3.5 h-3.5 -translate-y-1/2 text-studio-ink-faint'
                       aria-hidden='true'
                     />
                     <input
@@ -478,13 +478,13 @@ export const SeriesDetailView: React.FC = () => {
                       value={query}
                       onChange={(e) => setQuery(e.target.value)}
                       placeholder={t('workspace.reader.seriesPage.searchChapters')}
-                      className='w-40 rounded-full border border-stone-200 bg-white py-1.5 pl-8 pr-3 text-xs placeholder:text-stone-400 focus:border-orange-400 focus:outline-none sm:w-52'
+                      className='w-40 rounded-full border border-studio-line-soft bg-studio-paper-pure py-1.5 pl-8 pr-3 text-xs placeholder:text-studio-ink-faint focus:border-orange-400 focus:outline-none sm:w-52'
                     />
                   </label>
                   <button
                     type='button'
                     onClick={() => setOrder(order === 'newest' ? 'oldest' : 'newest')}
-                    className='inline-flex items-center gap-1 rounded-full border border-stone-200 bg-white px-3 py-1.5 text-xs text-stone-600 hover:bg-stone-50'
+                    className='inline-flex items-center gap-1 rounded-full border border-studio-line-soft bg-studio-paper-pure px-3 py-1.5 text-xs text-studio-ink-muted hover:bg-studio-paper-warm'
                   >
                     <ArrowDownUp className='w-3.5 h-3.5' aria-hidden='true' />
                     {order === 'newest'
@@ -496,15 +496,15 @@ export const SeriesDetailView: React.FC = () => {
             </div>
 
             {series.chapters.length === 0 ? (
-              <p className='py-10 text-center text-sm text-stone-500'>
+              <p className='py-10 text-center text-sm text-studio-ink-subtle'>
                 {t('workspace.reader.catalog.noChaptersReady')}
               </p>
             ) : visibleChapters.length === 0 ? (
-              <p className='py-10 text-center text-sm text-stone-500'>
+              <p className='py-10 text-center text-sm text-studio-ink-subtle'>
                 {t('workspace.reader.seriesPage.noChapterMatch')}
               </p>
             ) : (
-              <ul className='divide-y divide-stone-200/80 overflow-hidden rounded-xl border border-stone-200/80 bg-white'>
+              <ul className='divide-y divide-studio-line-soft/80 overflow-hidden rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure'>
                 {visibleChapters.map((chap) => {
                   const isCurrent = progress?.chapterId === chap.id;
                   const percent = isCurrent
@@ -583,7 +583,7 @@ export const SeriesDetailView: React.FC = () => {
 
         <aside className='space-y-4 lg:sticky lg:top-20 lg:self-start'>
           {publishedLanguages.length > 1 && (
-            <div className='rounded-2xl border border-stone-200/80 bg-white p-4 shadow-xs'>
+            <div className='rounded-2xl border border-studio-line-soft/80 bg-studio-paper-pure p-4 shadow-xs'>
               <p className='mb-2 inline-flex items-center gap-1.5 text-xs font-semibold text-studio-ink-muted'>
                 <Globe className='w-3.5 h-3.5 text-studio-accent-hover' aria-hidden='true' />
                 {t('workspace.reader.catalog.contentLanguage')}
@@ -599,7 +599,7 @@ export const SeriesDetailView: React.FC = () => {
                     className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
                       currentLanguage === code
                         ? 'bg-stone-900 text-white'
-                        : 'border border-stone-200 bg-white text-stone-600 hover:bg-stone-50'
+                        : 'border border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted hover:bg-studio-paper-warm'
                     }`}
                   >
                     {formatContentLanguageName(code, lang)}
@@ -608,7 +608,7 @@ export const SeriesDetailView: React.FC = () => {
               </div>
             </div>
           )}
-          <dl className='space-y-2.5 rounded-2xl border border-stone-200/80 bg-white p-4 text-xs shadow-xs'>
+          <dl className='space-y-2.5 rounded-2xl border border-studio-line-soft/80 bg-studio-paper-pure p-4 text-xs shadow-xs'>
             {[
               [t('workspace.reader.seriesPage.studio'), series.studioName],
               [t('workspace.reader.seriesPage.genre'), series.genre],
@@ -620,8 +620,8 @@ export const SeriesDetailView: React.FC = () => {
               ],
             ].map(([label, value]) => (
               <div key={label} className='flex items-start justify-between gap-3'>
-                <dt className='text-stone-500'>{label}</dt>
-                <dd className='text-right font-medium text-stone-800'>{value || '—'}</dd>
+                <dt className='text-studio-ink-subtle'>{label}</dt>
+                <dd className='text-right font-medium text-studio-ink'>{value || '—'}</dd>
               </div>
             ))}
           </dl>

@@ -127,7 +127,7 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
 
   if (loadingEditions && Object.keys(manageByChapterId).length === 0) {
     return (
-      <div className='py-12 flex flex-col items-center justify-center gap-2 text-stone-500'>
+      <div className='py-12 flex flex-col items-center justify-center gap-2 text-studio-ink-subtle'>
         <Spinner size='md' tone='brand' />
         <span className='text-xs'>
           {isEn ? 'Loading language editions...' : 'Đang tải trạng thái các ấn bản ngôn ngữ...'}
@@ -140,13 +140,13 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
   if (mode === 'editions') {
     return (
       <div className='space-y-4'>
-        <div className='flex flex-wrap items-center justify-between gap-2 text-xs text-stone-500'>
+        <div className='flex flex-wrap items-center justify-between gap-2 text-xs text-studio-ink-subtle'>
           <span>
             {isEn
               ? `1 canonical series · ${chapters.length} source chapters · ${releaseLanguages.length} language editions`
               : `1 bộ truyện gốc · ${chapters.length} chương gốc · ${releaseLanguages.length} ấn bản ngôn ngữ`}
           </span>
-          <span className='px-2.5 py-0.5 rounded-full bg-stone-100 border border-stone-200 text-stone-600 font-medium'>
+          <span className='px-2.5 py-0.5 rounded-full bg-studio-hover border border-studio-line-soft text-studio-ink-muted font-medium'>
             {isEn ? 'Currency: VND' : 'Đơn vị tiền tệ hiện tại: VND'}
           </span>
         </div>
@@ -156,23 +156,23 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
             <div
               key={card.langCode}
               data-testid={`language-edition-card-${card.langCode}`}
-              className='rounded-2xl border border-[#D8D2C5] bg-white p-5 shadow-2xs flex flex-col justify-between gap-4'
+              className='rounded-2xl border border-studio-line bg-studio-paper-pure p-5 shadow-2xs flex flex-col justify-between gap-4'
             >
               <div className='space-y-3'>
                 <div className='flex items-start justify-between gap-2'>
                   <div>
                     <div className='flex items-center gap-2 flex-wrap'>
-                      <Globe className='w-4 h-4 text-[#C2410C]' />
-                      <h3 className='text-sm font-bold text-[#1C1917]'>
+                      <Globe className='w-4 h-4 text-studio-accent-text' />
+                      <h3 className='text-sm font-bold text-studio-ink'>
                         {formatContentLanguageName(card.langCode, uiLang)}
                       </h3>
                       {card.isOriginal && (
-                        <span className='px-2 py-0.5 rounded-full bg-[#FFF2E6] text-[#C2410C] border border-[#FDBA74] text-xs font-bold uppercase'>
+                        <span className='px-2 py-0.5 rounded-full bg-studio-accent-soft text-studio-accent-text border border-studio-accent-border text-xs font-bold uppercase'>
                           {isEn ? 'Source Language' : 'Ngôn ngữ gốc'}
                         </span>
                       )}
                     </div>
-                    <p className='text-xs text-stone-500 mt-1'>
+                    <p className='text-xs text-studio-ink-subtle mt-1'>
                       {isEn
                         ? `Content language code: ${card.langCode} · Currency: VND`
                         : `Mã ngôn ngữ nội dung: ${card.langCode} · Tiền tệ: VND`}
@@ -200,20 +200,20 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
                     </div>
                     <div className='font-bold text-amber-900 mt-0.5'>{card.translating}</div>
                   </div>
-                  <div className='rounded-xl bg-stone-50 border border-stone-200/80 px-3 py-2'>
-                    <div className='text-xs text-stone-600'>
+                  <div className='rounded-xl bg-studio-paper-warm border border-studio-line-soft/80 px-3 py-2'>
+                    <div className='text-xs text-studio-ink-muted'>
                       {isEn ? 'No price set' : 'Chưa đặt giá'}
                     </div>
-                    <div className='font-bold text-stone-800 mt-0.5'>{card.unconfiguredPrice}</div>
+                    <div className='font-bold text-studio-ink mt-0.5'>{card.unconfiguredPrice}</div>
                   </div>
                 </div>
               </div>
 
-              <div className='pt-3 border-t border-stone-100 flex flex-wrap items-center justify-between gap-2'>
+              <div className='pt-3 border-t border-studio-line-soft flex flex-wrap items-center justify-between gap-2'>
                 <button
                   type='button'
                   onClick={() => onOpenSeriesInsights(card.langCode)}
-                  className='inline-flex items-center gap-1.5 text-xs font-semibold text-stone-600 hover:text-[#C2410C] cursor-pointer'
+                  className='inline-flex items-center gap-1.5 text-xs font-semibold text-studio-ink-muted hover:text-studio-accent-text cursor-pointer'
                 >
                   <BarChart3 className='w-3.5 h-3.5' />
                   <span>{isEn ? 'Edition Analytics' : 'Hiệu quả ấn bản'}</span>
@@ -251,13 +251,13 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
           type='button'
           onClick={() => onOpenEditionDetail(chap.chapterId, langCode)}
           data-testid={`pricing-cell-${chap.chapterId}-${langCode}`}
-          className='w-full text-left rounded-xl border border-stone-200/90 hover:border-[#F97316] bg-[#FCFBF8] hover:bg-[#FFF9F3] p-2.5 transition-all cursor-pointer space-y-1'
+          className='w-full text-left rounded-xl border border-studio-line-soft/90 hover:border-studio-accent bg-studio-paper-card hover:bg-[#FFF9F3] p-2.5 transition-all cursor-pointer space-y-1'
         >
           <div className='flex items-center justify-between gap-1.5'>
             <span
               className={`text-xs font-bold font-mono ${
                 priceInfo.tone === 'paid'
-                  ? 'text-[#C2410C]'
+                  ? 'text-studio-accent-text'
                   : priceInfo.tone === 'free'
                     ? 'text-emerald-700'
                     : 'text-amber-700'
@@ -265,9 +265,9 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
             >
               {priceInfo.label}
             </span>
-            <Tag className='w-3 h-3 text-stone-400 shrink-0' />
+            <Tag className='w-3 h-3 text-studio-ink-faint shrink-0' />
           </div>
-          <div className='text-xs text-stone-500 flex items-center justify-between gap-1'>
+          <div className='text-xs text-studio-ink-subtle flex items-center justify-between gap-1'>
             <span>
               {ed?.isPaid && ed.isMonetizationConfigured
                 ? isEn
@@ -284,7 +284,7 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
     return (
       <div
         data-testid={`matrix-cell-${chap.chapterId}-${langCode}`}
-        className='rounded-xl border border-stone-200/90 hover:border-[#F97316] bg-[#FCFBF8] hover:bg-[#FFF9F3] p-2.5 transition-all space-y-2'
+        className='rounded-xl border border-studio-line-soft/90 hover:border-studio-accent bg-studio-paper-card hover:bg-[#FFF9F3] p-2.5 transition-all space-y-2'
       >
         <div className='flex items-center justify-between gap-1.5 flex-wrap'>
           <Badge
@@ -297,7 +297,7 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
           <span
             className={`text-xs font-mono font-semibold ${
               priceInfo.tone === 'paid'
-                ? 'text-[#C2410C]'
+                ? 'text-studio-accent-text'
                 : priceInfo.tone === 'free'
                   ? 'text-emerald-700'
                   : 'text-amber-700'
@@ -307,7 +307,7 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
           </span>
         </div>
 
-        <div className='flex items-center justify-between gap-2 text-xs text-stone-500'>
+        <div className='flex items-center justify-between gap-2 text-xs text-studio-ink-subtle'>
           <span>
             {ed && totalPages > 0 && !isOrig
               ? isEn
@@ -328,7 +328,7 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
                   e.stopPropagation();
                   onOpenPublishModal(chap);
                 }}
-                className='px-2 py-0.5 rounded-md bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer'
+                className='px-2 py-0.5 rounded-md bg-studio-accent-hover hover:bg-studio-accent-dark text-studio-accent-ink text-xs font-semibold inline-flex items-center gap-1 cursor-pointer'
               >
                 <Send className='w-2.5 h-2.5' />
                 <span>{isEn ? 'Publish' : 'Phát hành'}</span>
@@ -337,7 +337,7 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
             <button
               type='button'
               onClick={() => onOpenEditionDetail(chap.chapterId, langCode)}
-              className='text-xs font-semibold text-[#C2410C] hover:underline cursor-pointer'
+              className='text-xs font-semibold text-studio-accent-text hover:underline cursor-pointer'
             >
               {isEn ? 'Manage →' : 'Chi tiết →'}
             </button>
@@ -362,12 +362,12 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
           />
 
           <div className='flex items-center gap-1.5'>
-            <Languages className='w-3.5 h-3.5 text-[#C2410C]' />
+            <Languages className='w-3.5 h-3.5 text-studio-accent-text' />
             <select
               aria-label={isEn ? 'Filter by content language' : 'Lọc theo ngôn ngữ nội dung'}
               value={selectedLanguageFilter}
               onChange={(e) => onSelectLanguageFilter(e.target.value)}
-              className='px-2.5 py-1.5 rounded-xl border border-[#D8D2C5] bg-white text-xs font-medium text-stone-800 cursor-pointer'
+              className='px-2.5 py-1.5 rounded-xl border border-studio-line bg-studio-paper-pure text-xs font-medium text-studio-ink cursor-pointer'
             >
               <option value='all'>
                 {isEn ? 'All content languages' : 'Tất cả ngôn ngữ nội dung'}
@@ -386,7 +386,7 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
               aria-label={isEn ? 'Filter by edition status' : 'Lọc theo trạng thái ấn bản'}
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className='px-2.5 py-1.5 rounded-xl border border-[#D8D2C5] bg-white text-xs font-medium text-stone-800 cursor-pointer'
+              className='px-2.5 py-1.5 rounded-xl border border-studio-line bg-studio-paper-pure text-xs font-medium text-studio-ink cursor-pointer'
             >
               <option value='all'>{isEn ? 'All statuses' : 'Tất cả trạng thái'}</option>
               <option value='published'>{isEn ? 'Published' : 'Đã xuất bản'}</option>
@@ -398,7 +398,7 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
           )}
         </div>
 
-        <div className='text-xs text-stone-500 flex items-center gap-2'>
+        <div className='text-xs text-studio-ink-subtle flex items-center gap-2'>
           <span>
             {sortedChapters.length} {isEn ? 'source chapters' : 'chương gốc'} ·{' '}
             {visibleLanguages.length} {isEn ? 'editions' : 'ấn bản ngôn ngữ'}
@@ -418,28 +418,28 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
 
       {/* Matrix Table */}
       {sortedChapters.length === 0 ? (
-        <div className='py-12 text-center text-xs text-stone-500 border border-dashed border-[#D8D2C5] rounded-2xl bg-white'>
+        <div className='py-12 text-center text-xs text-studio-ink-subtle border border-dashed border-studio-line rounded-2xl bg-studio-paper-pure'>
           {isEn
             ? 'No chapters match the current filter.'
             : 'Không có chương nào phù hợp bộ lọc hiện tại.'}
         </div>
       ) : (
-        <div className='rounded-2xl border border-[#D8D2C5] bg-white overflow-x-auto shadow-2xs'>
+        <div className='rounded-2xl border border-studio-line bg-studio-paper-pure overflow-x-auto shadow-2xs'>
           <table className='w-full text-xs border-collapse min-w-[640px]'>
-            <thead className='bg-[#FAF8F5] border-b border-[#E7E2D7] sticky top-0 z-10'>
+            <thead className='bg-studio-paper-warm border-b border-[#E7E2D7] sticky top-0 z-10'>
               <tr>
-                <th className='text-left font-bold text-stone-700 px-4 py-3 sticky left-0 bg-[#FAF8F5] z-20 border-r border-[#E7E2D7] min-w-[200px]'>
+                <th className='text-left font-bold text-studio-ink-muted px-4 py-3 sticky left-0 bg-studio-paper-warm z-20 border-r border-[#E7E2D7] min-w-[200px]'>
                   {isEn ? 'Source Chapter' : 'Chương gốc'}
                 </th>
                 {visibleLanguages.map((langCode) => (
                   <th
                     key={langCode}
-                    className='text-left font-bold text-stone-800 px-4 py-3 min-w-[230px]'
+                    className='text-left font-bold text-studio-ink px-4 py-3 min-w-[230px]'
                   >
                     <div className='flex items-center gap-1.5'>
                       <span>{formatContentLanguageName(langCode, uiLang)}</span>
                       {langCode === originalLanguage && (
-                        <span className='px-1.5 py-0.5 rounded bg-[#FFF2E6] text-[#C2410C] border border-[#FDBA74] text-xs font-bold uppercase'>
+                        <span className='px-1.5 py-0.5 rounded bg-studio-accent-soft text-studio-accent-text border border-studio-accent-border text-xs font-bold uppercase'>
                           {isEn ? 'Source' : 'Gốc'}
                         </span>
                       )}
@@ -453,17 +453,17 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
                 const manage = manageByChapterId[chap.chapterId];
                 const totalPages = manage?.pages?.length ?? chap.pageCount ?? 0;
                 return (
-                  <tr key={chap.chapterId} className='hover:bg-[#FCFBF8]/80'>
-                    <td className='px-4 py-3 sticky left-0 bg-white z-10 border-r border-[#E7E2D7] align-top'>
-                      <div className='font-bold text-stone-900'>
+                  <tr key={chap.chapterId} className='hover:bg-studio-paper-card/80'>
+                    <td className='px-4 py-3 sticky left-0 bg-studio-paper-pure z-10 border-r border-[#E7E2D7] align-top'>
+                      <div className='font-bold text-studio-ink'>
                         {isEn ? `Chapter ${chap.chapterNumber}` : `Chương ${chap.chapterNumber}`}
                       </div>
                       {chap.title && (
-                        <div className='text-xs text-stone-500 truncate max-w-[200px] mt-0.5'>
+                        <div className='text-xs text-studio-ink-subtle truncate max-w-[200px] mt-0.5'>
                           {chap.title}
                         </div>
                       )}
-                      <div className='text-xs text-stone-400 mt-1 flex items-center gap-1.5'>
+                      <div className='text-xs text-studio-ink-faint mt-1 flex items-center gap-1.5'>
                         {chap.status === 'HandedOffAndPublished' ? (
                           <CheckCircle2 className='w-3 h-3 text-emerald-600' />
                         ) : (

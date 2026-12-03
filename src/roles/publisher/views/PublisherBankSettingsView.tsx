@@ -258,23 +258,23 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
   return (
     <div className='p-6 max-w-4xl mx-auto space-y-6'>
       {/* ─── Header ─── */}
-      <div className='pb-4 border-b border-[#E7E7E7] space-y-2'>
+      <div className='pb-4 border-b border-studio-line-soft space-y-2'>
         <Link
           to='/publisher/revenue'
-          className='inline-flex items-center gap-1.5 text-xs text-[#737373] hover:text-[#171717] font-medium transition-colors'
+          className='inline-flex items-center gap-1.5 text-xs text-studio-ink-subtle hover:text-studio-ink font-medium transition-colors'
         >
           <ArrowLeft className='w-3.5 h-3.5' />
           {t('revenue.back')}
         </Link>
         <div className='flex items-center gap-3'>
-          <div className='p-2 rounded-xl bg-[#F97316]/10 text-[#F97316]'>
+          <div className='p-2 rounded-xl bg-studio-accent/10 text-studio-accent'>
             <Building2 className='w-6 h-6' />
           </div>
           <div>
-            <h1 className='text-xl font-bold text-[#171717] tracking-tight'>
+            <h1 className='text-xl font-bold text-studio-ink tracking-tight'>
               {t('bank.modalTitle')}
             </h1>
-            <p className='text-xs text-[#737373] mt-0.5'>{t('bank.modalSubtitle')}</p>
+            <p className='text-xs text-studio-ink-subtle mt-0.5'>{t('bank.modalSubtitle')}</p>
           </div>
         </div>
       </div>
@@ -306,16 +306,16 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
       )}
 
       {loading ? (
-        <div className='flex justify-center py-16 text-[#737373]'>
+        <div className='flex justify-center py-16 text-studio-ink-subtle'>
           <Spinner size='md' tone='muted' label={t('common.loading')} />
         </div>
       ) : (
         <form onSubmit={handleSave} className='space-y-6'>
           <div className='grid grid-cols-1 md:grid-cols-2 gap-6'>
             {/* Cột 1: Thông tin ngân hàng */}
-            <div className='p-5 rounded-2xl bg-white border border-[#E7E7E7] space-y-4 shadow-xs'>
-              <h2 className='text-sm font-bold text-[#171717] flex items-center gap-2'>
-                <Building2 className='w-4 h-4 text-[#F97316]' />
+            <div className='p-5 rounded-2xl bg-studio-paper-pure border border-studio-line-soft space-y-4 shadow-xs'>
+              <h2 className='text-sm font-bold text-studio-ink flex items-center gap-2'>
+                <Building2 className='w-4 h-4 text-studio-accent' />
                 <span>{t('publisher.bank.accountInfo')}</span>
               </h2>
 
@@ -323,7 +323,7 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
               <div>
                 <label
                   htmlFor='pf-pub-bank-bin'
-                  className='block text-xs font-semibold text-[#555555] mb-1.5'
+                  className='block text-xs font-semibold text-studio-ink-muted mb-1.5'
                 >
                   {t('bank.bankLabel')} *
                 </label>
@@ -338,7 +338,7 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
                       bankName: found ? found.name : prev.bankName,
                     }));
                   }}
-                  className='w-full px-3 py-2 rounded-xl border border-[#E7E7E7] text-sm bg-white focus:outline-none focus:border-[#F97316]'
+                  className='w-full px-3 py-2 rounded-xl border border-studio-line-soft text-sm bg-studio-paper-pure focus:outline-none focus:border-studio-accent'
                 >
                   {!POPULAR_VIETNAM_BANKS.some((b) => b.bin === bankForm.bankBin) && (
                     <option value={bankForm.bankBin}>
@@ -357,7 +357,7 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
               <div>
                 <label
                   htmlFor='pf-pub-bank-no'
-                  className='block text-xs font-semibold text-[#555555] mb-1.5'
+                  className='block text-xs font-semibold text-studio-ink-muted mb-1.5'
                 >
                   {t('bank.accountNoLabel')} *
                 </label>
@@ -373,7 +373,7 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
                       bankAccountNo: e.target.value.replace(/\D/g, ''),
                     }))
                   }
-                  className='w-full px-3 py-2 rounded-xl border border-[#E7E7E7] text-sm font-mono tracking-wider focus:outline-none focus:border-[#F97316]'
+                  className='w-full px-3 py-2 rounded-xl border border-studio-line-soft text-sm font-mono tracking-wider focus:outline-none focus:border-studio-accent'
                   required
                 />
                 {bankForm.bankAccountNo && !/^\d{6,19}$/.test(bankForm.bankAccountNo) && (
@@ -385,7 +385,7 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
               <div>
                 <label
                   htmlFor='pf-pub-bank-name'
-                  className='block text-xs font-semibold text-[#555555] mb-1.5'
+                  className='block text-xs font-semibold text-studio-ink-muted mb-1.5'
                 >
                   {t('bank.accountNameLabel')} *
                 </label>
@@ -400,17 +400,17 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
                       bankAccountName: toBankAccountName(e.target.value),
                     }))
                   }
-                  className='w-full px-3 py-2 rounded-xl border border-[#E7E7E7] text-sm font-mono uppercase tracking-wider focus:outline-none focus:border-[#F97316]'
+                  className='w-full px-3 py-2 rounded-xl border border-studio-line-soft text-sm font-mono uppercase tracking-wider focus:outline-none focus:border-studio-accent'
                   required
                 />
-                <p className='text-xs text-stone-500 mt-1'>{t('bank.accountNameHint')}</p>
+                <p className='text-xs text-studio-ink-subtle mt-1'>{t('bank.accountNameHint')}</p>
               </div>
 
               {/* Mã 2FA: đổi tài khoản nhận tiền là chuyển hướng dòng tiền */}
               <div>
                 <label
                   htmlFor='pf-pub-bank-2fa'
-                  className='block text-xs font-semibold text-[#555555] mb-1.5'
+                  className='block text-xs font-semibold text-studio-ink-muted mb-1.5'
                 >
                   {t('bank.twoFactorLabel')} *
                 </label>
@@ -421,22 +421,22 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
                   placeholder='123456'
                   value={twoFactorCode}
                   onChange={(e) => setTwoFactorCode(e.target.value.slice(0, 11))}
-                  className='w-full px-3 py-2 rounded-xl border border-[#E7E7E7] text-sm font-mono tracking-wider focus:outline-none focus:border-[#F97316]'
+                  className='w-full px-3 py-2 rounded-xl border border-studio-line-soft text-sm font-mono tracking-wider focus:outline-none focus:border-studio-accent'
                   required
                 />
-                <p className='text-xs text-stone-500 mt-1'>{t('bank.twoFactorHint')}</p>
+                <p className='text-xs text-studio-ink-subtle mt-1'>{t('bank.twoFactorHint')}</p>
               </div>
             </div>
 
             {/* Cột 2: Xem trước mã VietQR */}
-            <div className='p-5 rounded-2xl bg-white border border-[#E7E7E7] space-y-3 shadow-xs flex flex-col items-center justify-center text-center'>
-              <h2 className='text-sm font-bold text-[#171717] flex items-center gap-2 mb-2'>
-                <QrCode className='w-4 h-4 text-[#F97316]' />
+            <div className='p-5 rounded-2xl bg-studio-paper-pure border border-studio-line-soft space-y-3 shadow-xs flex flex-col items-center justify-center text-center'>
+              <h2 className='text-sm font-bold text-studio-ink flex items-center gap-2 mb-2'>
+                <QrCode className='w-4 h-4 text-studio-accent' />
                 <span>{t('bank.previewTitle')}</span>
               </h2>
 
               {bankPreviewUrl ? (
-                <div className='p-3 rounded-2xl bg-[#FAF8F5] border border-[#E7E7E7] inline-block shadow-2xs'>
+                <div className='p-3 rounded-2xl bg-studio-paper-warm border border-studio-line-soft inline-block shadow-2xs'>
                   <img
                     src={bankPreviewUrl}
                     alt={t('bank.previewTitle')}
@@ -444,19 +444,19 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
                   />
                 </div>
               ) : (
-                <div className='w-56 h-56 rounded-2xl border-2 border-dashed border-[#E7E7E7] flex flex-col items-center justify-center text-xs text-[#A3A3A3] p-4 gap-2'>
-                  <QrCode className='w-8 h-8 text-[#D4D4D4]' />
+                <div className='w-56 h-56 rounded-2xl border-2 border-dashed border-studio-line-soft flex flex-col items-center justify-center text-xs text-studio-ink-faint p-4 gap-2'>
+                  <QrCode className='w-8 h-8 text-studio-ink-faint' />
                   <span>{t('bank.previewEmpty')}</span>
                 </div>
               )}
 
-              <div className='text-xs text-[#555555] font-mono'>
-                <div className='font-bold text-[#171717]'>
+              <div className='text-xs text-studio-ink-muted font-mono'>
+                <div className='font-bold text-studio-ink'>
                   {bankForm.bankName} • {bankForm.bankAccountNo || '---'}
                 </div>
-                <div className='text-[#737373]'>{bankForm.bankAccountName || '---'}</div>
+                <div className='text-studio-ink-subtle'>{bankForm.bankAccountName || '---'}</div>
               </div>
-              <p className='text-xs text-[#A3A3A3]'>
+              <p className='text-xs text-studio-ink-faint'>
                 {t('bank.previewSample', {
                   amount: `${SAMPLE_AMOUNT_VND.toLocaleString('vi-VN')} ₫`,
                   code: SAMPLE_ORDER_CODE,
@@ -469,14 +469,14 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
             <button
               type='button'
               onClick={() => navigate('/publisher/revenue')}
-              className='px-4 py-2 rounded-xl border border-[#E7E7E7] bg-white hover:bg-[#FAF8F5] text-xs font-semibold text-[#555555] transition-colors cursor-pointer'
+              className='px-4 py-2 rounded-xl border border-studio-line-soft bg-studio-paper-pure hover:bg-studio-paper-warm text-xs font-semibold text-studio-ink-muted transition-colors cursor-pointer'
             >
               {t('actions.cancel')}
             </button>
             <button
               type='submit'
               disabled={saving || !bankFormValid}
-              className='inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-[#F97316] hover:bg-[#EA580C] text-white text-xs font-bold shadow-xs transition-colors cursor-pointer disabled:opacity-50 active:scale-98'
+              className='inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-studio-accent hover:bg-studio-accent-hover text-studio-accent-ink text-xs font-bold shadow-xs transition-colors cursor-pointer disabled:opacity-50 active:scale-98'
             >
               {saving ? (
                 <>
@@ -495,9 +495,9 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
       )}
 
       {bankHistory.length > 0 && (
-        <div className='p-5 rounded-2xl bg-white border border-[#E7E7E7] shadow-xs space-y-3'>
-          <h2 className='text-sm font-bold text-[#171717] flex items-center gap-2'>
-            <Clock className='w-4 h-4 text-[#F97316]' />
+        <div className='p-5 rounded-2xl bg-studio-paper-pure border border-studio-line-soft shadow-xs space-y-3'>
+          <h2 className='text-sm font-bold text-studio-ink flex items-center gap-2'>
+            <Clock className='w-4 h-4 text-studio-accent' />
             <span>{t('bank.historyTitle')}</span>
           </h2>
           <ul className='divide-y divide-[#F0F0F0] text-xs'>
@@ -506,7 +506,7 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
                 key={`${h.changedAt}-${h.accountNo}`}
                 className='py-2 flex flex-wrap items-center justify-between gap-2'
               >
-                <span className='font-mono text-[#171717]'>
+                <span className='font-mono text-studio-ink'>
                   {h.bankName} • {h.accountNo} • {h.accountName}
                   {i === 0 && (
                     <Badge tone='success' className='ml-2 font-sans font-semibold'>
@@ -514,7 +514,7 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
                     </Badge>
                   )}
                 </span>
-                <span className='text-[#737373]'>
+                <span className='text-studio-ink-subtle'>
                   {t('bank.historyChangedBy', {
                     name: h.changedByName || '—',
                     date: h.changedAt
@@ -533,14 +533,14 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
 
       {/* ─── Danh sách Giao dịch & Đối soát VietQR ─── */}
       {typeof paymentService.getPayments === 'function' && (
-        <div className='pt-6 border-t border-[#E7E7E7] space-y-4'>
+        <div className='pt-6 border-t border-studio-line-soft space-y-4'>
           <div className='flex flex-wrap items-center justify-between gap-3'>
             <div className='flex items-center gap-2.5'>
-              <div className='p-2 rounded-xl bg-[#F97316]/10 text-[#F97316]'>
+              <div className='p-2 rounded-xl bg-studio-accent/10 text-studio-accent'>
                 <CreditCard className='w-5 h-5' />
               </div>
               <div>
-                <h2 className='text-base font-bold text-[#171717] flex items-center gap-2'>
+                <h2 className='text-base font-bold text-studio-ink flex items-center gap-2'>
                   <span>{t('insights.transactions')}</span>
                   {pendingCount > 0 && (
                     <Badge tone='warning' appearance='solid' size='sm' className='font-bold'>
@@ -548,7 +548,7 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
                     </Badge>
                   )}
                 </h2>
-                <p className='text-xs text-[#737373]'>
+                <p className='text-xs text-studio-ink-subtle'>
                   {workspaceId ? t('bank.scopeWorkspace') : t('bank.scopePlatform')}
                 </p>
               </div>
@@ -573,7 +573,7 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
                 type='button'
                 onClick={() => void fetchTransactions()}
                 disabled={txLoading}
-                className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#E7E7E7] bg-white hover:bg-[#FAF8F5] text-xs font-semibold text-[#555555] cursor-pointer disabled:opacity-50'
+                className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-studio-line-soft bg-studio-paper-pure hover:bg-studio-paper-warm text-xs font-semibold text-studio-ink-muted cursor-pointer disabled:opacity-50'
               >
                 {txLoading ? (
                   <Spinner size='sm' tone='brand' />
@@ -586,32 +586,36 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
           </div>
 
           <div className={`grid grid-cols-1 gap-3 ${workspaceId ? '' : 'sm:grid-cols-2'}`}>
-            <div className='p-4 rounded-2xl bg-white border border-[#E7E7E7]'>
-              <p className='text-xs font-semibold text-[#737373]'>{t('kpi.unlockRevenue')}</p>
+            <div className='p-4 rounded-2xl bg-studio-paper-pure border border-studio-line-soft'>
+              <p className='text-xs font-semibold text-studio-ink-subtle'>
+                {t('kpi.unlockRevenue')}
+              </p>
               <p
                 data-testid='kpi-unlock-revenue'
-                className='text-lg font-bold text-[#171717] mt-1 tabular-nums'
+                className='text-lg font-bold text-studio-ink mt-1 tabular-nums'
               >
                 {`${new Intl.NumberFormat(lang === 'en' ? 'en-US' : 'vi-VN').format(totalUnlockRevenueVnd)} VND`}
               </p>
-              <p className='text-xs text-[#737373] mt-0.5'>{t('kpi.unlockRevenueSub')}</p>
+              <p className='text-xs text-studio-ink-subtle mt-0.5'>{t('kpi.unlockRevenueSub')}</p>
             </div>
             {/* Q13: tiền nạp Ví thuộc nền tảng, chỉ hiện ở trang toàn nền tảng */}
             {!workspaceId && (
-              <div className='p-4 rounded-2xl bg-white border border-[#E7E7E7]'>
-                <p className='text-xs font-semibold text-[#737373]'>{t('kpi.totalTopups')}</p>
+              <div className='p-4 rounded-2xl bg-studio-paper-pure border border-studio-line-soft'>
+                <p className='text-xs font-semibold text-studio-ink-subtle'>
+                  {t('kpi.totalTopups')}
+                </p>
                 <p
                   data-testid='kpi-total-topups'
-                  className='text-lg font-bold text-[#171717] mt-1 tabular-nums'
+                  className='text-lg font-bold text-studio-ink mt-1 tabular-nums'
                 >
                   {`${new Intl.NumberFormat(lang === 'en' ? 'en-US' : 'vi-VN').format(totalTopupsVnd)} VND`}
                 </p>
-                <p className='text-xs text-[#737373] mt-0.5'>{t('kpi.totalTopupsSub')}</p>
+                <p className='text-xs text-studio-ink-subtle mt-0.5'>{t('kpi.totalTopupsSub')}</p>
               </div>
             )}
           </div>
 
-          <div className='flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-2xl border border-[#E7E7E7]'>
+          <div className='flex flex-wrap items-center justify-between gap-3 bg-studio-paper-pure p-3 rounded-2xl border border-studio-line-soft'>
             <div className='flex flex-wrap items-center gap-1.5'>
               {STATUS_TABS.map((tab) => {
                 const active = selectedStatus === tab;
@@ -629,7 +633,7 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
                       active
                         ? 'bg-[#171717] text-white'
-                        : 'text-[#737373] hover:text-[#171717] hover:bg-[#FAF8F4]'
+                        : 'text-studio-ink-subtle hover:text-studio-ink hover:bg-studio-paper-warm'
                     }`}
                   >
                     {labelMap[tab]}
@@ -649,9 +653,9 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
             />
           </div>
 
-          <div className='rounded-2xl border border-[#E7E7E7] bg-white overflow-x-auto'>
+          <div className='rounded-2xl border border-studio-line-soft bg-studio-paper-pure overflow-x-auto'>
             <table className='w-full text-left text-xs min-w-[760px]'>
-              <thead className='bg-[#FAF8F4] text-[#737373] border-b border-[#E7E7E7]'>
+              <thead className='bg-studio-paper-warm text-studio-ink-subtle border-b border-studio-line-soft'>
                 <tr>
                   <th className='px-4 py-2.5 font-medium'>{t('table.orderCode')}</th>
                   <th className='px-4 py-2.5 font-medium'>{t('table.reader')}</th>
@@ -665,7 +669,7 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
               <tbody className='divide-y divide-[#F0F0F0]'>
                 {txLoading ? (
                   <tr>
-                    <td colSpan={7} className='py-10 text-center text-[#737373]'>
+                    <td colSpan={7} className='py-10 text-center text-studio-ink-subtle'>
                       <Spinner
                         size='md'
                         tone='muted'
@@ -676,7 +680,7 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
                   </tr>
                 ) : transactions.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className='py-10 text-center text-[#737373]'>
+                    <td colSpan={7} className='py-10 text-center text-studio-ink-subtle'>
                       {t('table.emptyTitle')}
                     </td>
                   </tr>
@@ -685,8 +689,8 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
                     const busy = actionLoadingId === tx.id;
                     const typeName = t(TYPE_LABEL_KEYS[tx.type] ?? 'type.chapterUnlock');
                     return (
-                      <tr key={tx.id} className='hover:bg-[#FAF8F4]'>
-                        <td className='px-4 py-3 font-mono font-bold text-[#171717]'>
+                      <tr key={tx.id} className='hover:bg-studio-paper-warm'>
+                        <td className='px-4 py-3 font-mono font-bold text-studio-ink'>
                           <div className='inline-flex items-center gap-1.5'>
                             <span>{tx.orderCode}</span>
                             {tx.qrImageUrl && (
@@ -695,7 +699,7 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
                                 onClick={() => setPreviewQrTx(tx)}
                                 title={t('actions.viewQr')}
                                 aria-label={t('actions.viewQr')}
-                                className='p-1 rounded hover:bg-[#F97316]/10 text-[#737373] hover:text-[#F97316] cursor-pointer'
+                                className='p-1 rounded hover:bg-studio-accent/10 text-studio-ink-subtle hover:text-studio-accent cursor-pointer'
                               >
                                 <QrCode className='w-3.5 h-3.5' />
                               </button>
@@ -703,14 +707,16 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
                           </div>
                         </td>
                         <td className='px-4 py-3'>
-                          <div className='font-semibold text-[#171717]'>
+                          <div className='font-semibold text-studio-ink'>
                             {tx.readerName || t('table.unknownReader')}
                           </div>
-                          <div className='text-xs text-[#737373]'>{tx.readerEmail || '—'}</div>
+                          <div className='text-xs text-studio-ink-subtle'>
+                            {tx.readerEmail || '—'}
+                          </div>
                         </td>
                         <td className='px-4 py-3'>
-                          <div className='font-medium text-[#171717]'>{typeName}</div>
-                          <div className='text-xs text-[#737373]'>
+                          <div className='font-medium text-studio-ink'>{typeName}</div>
+                          <div className='text-xs text-studio-ink-subtle'>
                             {tx.seriesTitle
                               ? `${tx.seriesTitle}${tx.chapterNumber != null ? ` · Ch. ${tx.chapterNumber}` : ''}`
                               : DETAIL_LABEL_KEYS[tx.type]
@@ -718,10 +724,10 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
                                 : '—'}
                           </div>
                         </td>
-                        <td className='px-4 py-3 text-right font-mono font-bold text-[#171717]'>
+                        <td className='px-4 py-3 text-right font-mono font-bold text-studio-ink'>
                           {formatVnd(tx.amountVnd)}
                         </td>
-                        <td className='px-4 py-3 font-mono text-xs text-[#737373]'>
+                        <td className='px-4 py-3 font-mono text-xs text-studio-ink-subtle'>
                           {tx.createdAt
                             ? new Date(tx.createdAt).toLocaleString(
                                 lang === 'en' ? 'en-US' : 'vi-VN',
@@ -778,7 +784,7 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
                               </button>
                             </div>
                           ) : (
-                            <span className='text-[#A3A3A3]'>—</span>
+                            <span className='text-studio-ink-faint'>—</span>
                           )}
                         </td>
                       </tr>

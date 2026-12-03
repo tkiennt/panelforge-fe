@@ -405,7 +405,7 @@ export const PublicPreviewView: React.FC = () => {
             onClick={() => setIsFeedbackOpen(!isFeedbackOpen)}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
               isFeedbackOpen
-                ? 'bg-[#F97316] text-white shadow-xs'
+                ? 'bg-studio-accent text-studio-accent-ink shadow-xs'
                 : 'bg-neutral-800 hover:bg-neutral-700 text-neutral-200 border border-neutral-700'
             }`}
             data-testid='toggle-feedback-panel'
@@ -557,7 +557,7 @@ export const PublicPreviewView: React.FC = () => {
           >
             <div className='flex items-center justify-between border-b border-neutral-800 pb-3 mb-4'>
               <div className='flex items-center gap-2'>
-                <MessageSquare className='w-4 h-4 text-[#F97316]' />
+                <MessageSquare className='w-4 h-4 text-studio-accent' />
                 <h2 className='text-xs font-bold text-white uppercase tracking-wider'>
                   {t('workspace.reader.preview.feedbackHeading')}
                 </h2>
@@ -628,7 +628,7 @@ export const PublicPreviewView: React.FC = () => {
 
             {/* Scope details badge */}
             <div className='mb-3 p-2 rounded-lg bg-neutral-900/80 border border-neutral-800 text-xs text-neutral-300 flex items-start gap-1.5'>
-              <Sparkles className='w-3.5 h-3.5 text-[#F97316] shrink-0 mt-0.5' />
+              <Sparkles className='w-3.5 h-3.5 text-studio-accent shrink-0 mt-0.5' />
               <div>
                 {feedbackScope === 'chapter' && (
                   <span>{t('workspace.reader.preview.scopeHintChapter')}</span>
@@ -704,7 +704,7 @@ export const PublicPreviewView: React.FC = () => {
                   maxLength={80}
                   onChange={(e) => setReviewerName(e.target.value)}
                   placeholder={t('workspace.reader.preview.reviewerNamePlaceholder')}
-                  className='w-full px-3 py-2 bg-neutral-900 border border-neutral-800 rounded-lg text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-[#F97316]'
+                  className='w-full px-3 py-2 bg-neutral-900 border border-neutral-800 rounded-lg text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-studio-accent'
                   data-testid='reviewer-name-input'
                 />
               </div>
@@ -723,7 +723,7 @@ export const PublicPreviewView: React.FC = () => {
                       setCurrentPageIndex(Number(e.target.value));
                       setSelectedPanel(null);
                     }}
-                    className='w-full px-3 py-2 bg-neutral-900 border border-neutral-800 rounded-lg text-xs text-white focus:outline-none focus:border-[#F97316]'
+                    className='w-full px-3 py-2 bg-neutral-900 border border-neutral-800 rounded-lg text-xs text-white focus:outline-none focus:border-studio-accent'
                     data-testid='feedback-page-select'
                   >
                     {chapterData.pages.map((p, idx) => (
@@ -746,7 +746,7 @@ export const PublicPreviewView: React.FC = () => {
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   placeholder={t('workspace.reader.preview.feedbackMessagePlaceholder')}
-                  className='w-full flex-1 min-h-[160px] p-3 bg-neutral-900 border border-neutral-800 rounded-xl text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-[#F97316] resize-none custom-scrollbar'
+                  className='w-full flex-1 min-h-[160px] p-3 bg-neutral-900 border border-neutral-800 rounded-xl text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-studio-accent resize-none custom-scrollbar'
                   data-testid='feedback-message-input'
                 />
                 <div className='text-right text-xs text-neutral-500 font-mono mt-1'>
@@ -761,7 +761,7 @@ export const PublicPreviewView: React.FC = () => {
                   !message.trim() ||
                   (feedbackScope === 'panel' && !selectedPanel)
                 }
-                className='w-full py-2.5 rounded-full bg-[#F97316] hover:bg-[#EA580C] disabled:opacity-40 disabled:cursor-not-allowed text-white font-medium text-xs flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer'
+                className='w-full py-2.5 rounded-full bg-studio-accent hover:bg-studio-accent-hover disabled:opacity-40 disabled:cursor-not-allowed text-studio-accent-ink font-medium text-xs flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer'
                 data-testid='submit-feedback-btn'
               >
                 {submittingFeedback ? <Spinner size='sm' /> : <Send className='w-4 h-4' />}

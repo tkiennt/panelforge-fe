@@ -913,7 +913,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
                             number: currentPage?.pageNumber ?? currentPageIndex + 1,
                           })}
                           draggable={false}
-                          className={`block bg-white shadow-2xl ${
+                          className={`block bg-studio-paper-pure shadow-2xl ${
                             fitMode === 'height'
                               ? 'max-h-[calc(100dvh-1rem)] w-auto max-w-[100vw] object-contain'
                               : 'h-auto w-[min(64rem,100vw)]'

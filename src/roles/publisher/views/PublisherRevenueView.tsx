@@ -99,26 +99,26 @@ export const PublisherRevenueView: React.FC = () => {
 
   return (
     <div className='p-6 max-w-7xl mx-auto space-y-6'>
-      <div className='flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-5 border-b border-[#E7E7E7]'>
+      <div className='flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-5 border-b border-studio-line-soft'>
         <div className='flex items-center gap-2.5'>
-          <div className='p-2 rounded-xl bg-[#F97316]/10 text-[#F97316]'>
+          <div className='p-2 rounded-xl bg-studio-accent/10 text-studio-accent'>
             <CreditCard className='w-6 h-6' />
           </div>
           <div>
-            <h1 className='text-xl font-bold text-[#171717] tracking-tight'>
+            <h1 className='text-xl font-bold text-studio-ink tracking-tight'>
               {t('revenue.title')}
             </h1>
-            <p className='text-xs text-[#737373] mt-0.5'>{t('revenue.subtitle')}</p>
+            <p className='text-xs text-studio-ink-subtle mt-0.5'>{t('revenue.subtitle')}</p>
           </div>
         </div>
         <div className='flex flex-wrap items-center gap-2'>
-          <span className='px-2.5 py-1 rounded-lg bg-[#FAF8F4] border border-[#E7E7E7] text-xs font-mono text-[#525252]'>
+          <span className='px-2.5 py-1 rounded-lg bg-studio-paper-warm border border-studio-line-soft text-xs font-mono text-studio-ink-muted'>
             {lang === 'en' ? 'Currency: VND' : 'Đơn vị tiền tệ: VND'}
           </span>
         </div>
       </div>
 
-      <p className='text-xs text-[#737373] -mt-2'>
+      <p className='text-xs text-studio-ink-subtle -mt-2'>
         {lang === 'en'
           ? 'Select a series below to inspect revenue, purchases, and reads broken down by language edition (VI / EN).'
           : 'Chọn một bộ truyện bên dưới để xem chi tiết doanh thu, lượt mua và lượt đọc tách riêng theo từng ấn bản ngôn ngữ (VI / EN).'}
@@ -168,7 +168,7 @@ export const PublisherRevenueView: React.FC = () => {
           value={workspaceId}
           onChange={(e) => setWorkspaceId(e.target.value)}
           aria-label={t('revenue.studio')}
-          className='px-3 py-2 rounded-xl border border-[#E7E7E7] text-sm bg-white'
+          className='px-3 py-2 rounded-xl border border-studio-line-soft text-sm bg-studio-paper-pure'
         >
           <option value=''>{t('revenue.allStudios')}</option>
           {workspaces.map((w) => (
@@ -181,7 +181,7 @@ export const PublisherRevenueView: React.FC = () => {
           <button
             type='button'
             onClick={() => navigate(`/publisher/revenue/workspaces/${workspaceId}/dashboard`)}
-            className='inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-stone-800 text-xs font-semibold cursor-pointer'
+            className='inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-studio-line bg-studio-paper-pure hover:bg-studio-paper-warm text-studio-ink text-xs font-semibold cursor-pointer'
           >
             <span>{t('insights.readerDashboard')}</span>
             <ChevronRight className='w-3.5 h-3.5' />
@@ -196,7 +196,7 @@ export const PublisherRevenueView: React.FC = () => {
                 : '/publisher/revenue/payments',
             )
           }
-          className='inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#F97316] hover:bg-[#EA580C] text-white text-xs font-semibold cursor-pointer'
+          className='inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-studio-accent hover:bg-studio-accent-hover text-studio-accent-ink text-xs font-semibold cursor-pointer'
         >
           <span>{workspaceId ? t('insights.transactions') : t('bank.platformPayments')}</span>
           <ChevronRight className='w-3.5 h-3.5' />
@@ -257,16 +257,16 @@ export const PublisherRevenueView: React.FC = () => {
       )}
 
       {loading ? (
-        <div className='flex justify-center py-16 text-[#737373]'>
+        <div className='flex justify-center py-16 text-studio-ink-subtle'>
           <Spinner size='md' tone='muted' label={t('common.loading')} />
         </div>
       ) : data && data.series.length === 0 ? (
-        <p className='text-center text-sm text-[#737373] py-10'>{t('revenue.empty')}</p>
+        <p className='text-center text-sm text-studio-ink-subtle py-10'>{t('revenue.empty')}</p>
       ) : (
         data && (
-          <div className='rounded-2xl border border-[#E7E7E7] bg-white overflow-x-auto'>
+          <div className='rounded-2xl border border-studio-line-soft bg-studio-paper-pure overflow-x-auto'>
             <table className='w-full text-sm min-w-[760px]'>
-              <thead className='bg-[#FAF8F4] text-xs text-[#737373]'>
+              <thead className='bg-studio-paper-warm text-xs text-studio-ink-subtle'>
                 <tr>
                   <th className='text-left font-medium px-4 py-2.5'>{t('revenue.series')}</th>
                   <th className='text-left font-medium px-4 py-2.5'>{t('revenue.studio')}</th>
@@ -280,21 +280,24 @@ export const PublisherRevenueView: React.FC = () => {
               </thead>
               <tbody>
                 {data.series.map((r) => (
-                  <tr key={r.seriesId} className='border-t border-[#F0F0F0] hover:bg-[#FAF8F4]'>
-                    <td className='px-4 py-2.5 font-semibold text-[#171717]'>
+                  <tr
+                    key={r.seriesId}
+                    className='border-t border-[#F0F0F0] hover:bg-studio-paper-warm'
+                  >
+                    <td className='px-4 py-2.5 font-semibold text-studio-ink'>
                       <button
                         type='button'
                         onClick={() => navigate(`/publisher/revenue/series/${r.seriesId}`)}
-                        className='text-left hover:text-[#F97316] hover:underline cursor-pointer'
+                        className='text-left hover:text-studio-accent hover:underline cursor-pointer'
                       >
                         {r.seriesTitle}
                       </button>
                     </td>
-                    <td className='px-4 py-2.5 text-[#555555]'>{r.workspaceName}</td>
+                    <td className='px-4 py-2.5 text-studio-ink-muted'>{r.workspaceName}</td>
                     <td className='px-4 py-2.5 text-right tabular-nums font-semibold'>
                       {vnd(r.totalRevenueVnd)}
                     </td>
-                    <td className='px-4 py-2.5 text-right text-xs text-[#555555]'>
+                    <td className='px-4 py-2.5 text-right text-xs text-studio-ink-muted'>
                       {t('revenue.chapterUnlocksCount', { count: r.chapterUnlocks })}
                     </td>
                     <td className='px-4 py-2.5 text-right tabular-nums'>
@@ -317,7 +320,7 @@ export const PublisherRevenueView: React.FC = () => {
                       <button
                         type='button'
                         onClick={() => navigate(`/publisher/revenue/workspaces/${r.workspaceId}`)}
-                        className='inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#E7E7E7] text-xs font-medium hover:bg-white cursor-pointer'
+                        className='inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-studio-line-soft text-xs font-medium hover:bg-studio-paper-pure cursor-pointer'
                       >
                         {t('revenue.manage')}
                         <ChevronRight className='w-3.5 h-3.5' />
@@ -341,11 +344,11 @@ const Kpi: React.FC<{ label: string; value: string; sub?: string; highlight?: bo
   highlight,
 }) => (
   <div
-    className={`rounded-2xl border p-4 ${highlight ? 'border-[#F97316]/40 bg-[#F97316]/5' : 'border-[#E7E7E7] bg-white'}`}
+    className={`rounded-2xl border p-4 ${highlight ? 'border-studio-accent/40 bg-studio-accent/5' : 'border-studio-line-soft bg-studio-paper-pure'}`}
   >
-    <div className='text-xs text-[#737373]'>{label}</div>
-    <div className='text-xl font-bold text-[#171717] mt-1 tabular-nums'>{value}</div>
-    {sub && <div className='text-xs text-[#737373] mt-1'>{sub}</div>}
+    <div className='text-xs text-studio-ink-subtle'>{label}</div>
+    <div className='text-xl font-bold text-studio-ink mt-1 tabular-nums'>{value}</div>
+    {sub && <div className='text-xs text-studio-ink-subtle mt-1'>{sub}</div>}
   </div>
 );
 
