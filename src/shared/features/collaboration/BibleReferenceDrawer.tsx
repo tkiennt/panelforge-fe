@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { bibleService, BibleEntryDto } from '@/services/bible.service';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
+import { ImageViewerLightbox } from '@/shared/components/image-viewer/ImageViewerLightbox';
 import { Drawer } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 
@@ -428,37 +429,15 @@ export const BibleReferenceDrawer: React.FC<BibleReferenceDrawerProps> = ({
         </div>
       </div>
 
-      {/* Zoom Image Overlay Modal */}
-      {selectedImageModal && (
-        <div
-          className='fixed inset-0 z-60 bg-black/90 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-150'
-          onClick={() => setSelectedImageModal(null)}
-          data-testid='bible-image-zoom-overlay'
-        >
-          <div
-            className='relative max-w-4xl max-h-[90vh] flex flex-col items-center'
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className='w-full flex items-center justify-between pb-2 text-white text-xs font-mono'>
-              <span className='font-bold'>{selectedImageModal.name} (Canon Reference Sheet)</span>
-              <button
-                type='button'
-                onClick={() => setSelectedImageModal(null)}
-                className='p-1 rounded hover:bg-white/20 text-white'
-              >
-                <X className='w-5 h-5' />
-              </button>
-            </div>
-            <div className='max-h-[82vh] overflow-hidden rounded-xl border border-white/20 bg-stone-950 flex items-center justify-center'>
-              <AuthenticatedImage
-                src={selectedImageModal.url}
-                alt={selectedImageModal.name}
-                className='max-h-[80vh] w-auto object-contain'
-              />
-            </div>
-          </div>
-        </div>
-      )}
+      <ImageViewerLightbox
+        isOpen={selectedImageModal !== null}
+        onClose={() => setSelectedImageModal(null)}
+        slides={
+          selectedImageModal
+            ? [{ src: selectedImageModal.url, title: selectedImageModal.name }]
+            : []
+        }
+      />
     </Drawer>
   );
 };

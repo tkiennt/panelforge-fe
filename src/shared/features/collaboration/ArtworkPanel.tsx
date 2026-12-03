@@ -316,7 +316,7 @@ const ArtworkLightboxModal: React.FC<ArtworkLightboxModalProps> = ({
       aria-modal='true'
       aria-label={zoomed.alt}
       data-testid='artwork-zoom'
-      className='fixed inset-0 z-[200] bg-black/85 backdrop-blur-xs flex flex-col select-none'
+      className='fixed inset-0 z-[var(--studio-z-lightbox)] bg-black/85 backdrop-blur-xs flex flex-col select-none'
     >
       {/* Top Header Toolbar */}
       <div

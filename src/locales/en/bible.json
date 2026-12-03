@@ -861,7 +861,6 @@
     "addRevisionBtnTitleWriter": "Create new draft – pending Writer/Editor confirmation",
     "quickEdit": "Quick edit",
     "viewShort": "View",
-    "closeLightboxAria": "Close image preview",
     "referenceSheetTitle": "{title} — Reference Sheet",
     "historyModalTitle": "Revision History: {name}",
     "closeHistoryAria": "Close",
