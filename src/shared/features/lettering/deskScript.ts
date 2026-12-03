@@ -94,6 +94,7 @@ export function buildScriptLinesFromScenes(
         text: l.text ?? null,
         panelId: l.panelId || undefined,
         lineOrder: l.lineOrder,
+        sfx: l.sfx ?? null,
       });
     });
   });

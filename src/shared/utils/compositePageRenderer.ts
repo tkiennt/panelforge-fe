@@ -1,6 +1,7 @@
 // src/shared/utils/compositePageRenderer.ts
 // Ghép ảnh các Panel (và element ảnh) thành một trang hoàn chỉnh khổ 1200×1800.
 // Dùng chung cho Artist (xem trước khi nộp) và Editor (ReviewView) để cả hai thấy cùng một kết quả.
+import { glyphMeasure, hasGlyphEffects, placeGlyphLine } from '@/shared/lib/lettering/sfxWarp';
 import type { AssetReferenceDto, PanelDto } from '@/types';
 import type { ElementSnapshotDto } from '@/services/element.service';
 import { IMAGE_LAYER_TYPES } from '@/services/element.service';
@@ -222,16 +223,18 @@ export function drawTextElement(
     }
   }
 
+  const measure = (s: string, font: string) => {
+    ctx.font = font;
+    return ctx.measureText(s).width;
+  };
+  const glyphs = hasGlyphEffects(style);
   const layout = layoutBalloonText(
     letteringCase(text, lang),
     style,
     appearance.shape,
     rect.w,
     rect.h,
-    (s, font) => {
-      ctx.font = font;
-      return ctx.measureText(s).width;
-    },
+    glyphs ? glyphMeasure(style, measure) : measure,
   );
   const { area, lines, lineHeightPx } = layout;
   const align = style.align ?? 'center';
@@ -240,16 +243,44 @@ export function drawTextElement(
   ctx.textBaseline = 'middle';
   const x = align === 'left' ? area.x : align === 'right' ? area.x + area.w : area.x + area.w / 2;
   const top = area.y + area.h / 2 - layout.textHeight / 2 + lineHeightPx / 2;
-  lines.forEach((line, i) => {
-    const y = top + i * lineHeightPx;
+  const textOpacity = style.textOpacity ?? 1;
+  const skew = Math.tan(((style.skew ?? 0) * Math.PI) / 180);
+  // Viền ngoài (viền kép) → viền trong → ruột chữ; stroke canvas nằm giữa nét chữ nên nhân đôi như -webkit-text-stroke
+  const paintText = (t: string, px: number, py: number) => {
+    ctx.lineJoin = 'round';
+    if (style.outerStrokeColor && style.outerStrokeWidth) {
+      ctx.strokeStyle = style.outerStrokeColor;
+      ctx.lineWidth = ((style.strokeWidth ?? 0) + style.outerStrokeWidth) * 2;
+      ctx.strokeText(t, px, py);
+    }
     if (style.strokeColor && style.strokeWidth) {
       ctx.strokeStyle = style.strokeColor;
-      ctx.lineWidth = style.strokeWidth * 2; // stroke canvas nằm giữa nét chữ, nhân đôi cho giống -webkit-text-stroke
-      ctx.lineJoin = 'round';
-      ctx.strokeText(line, x, y);
+      ctx.lineWidth = style.strokeWidth * 2;
+      ctx.strokeText(t, px, py);
     }
-    ctx.fillStyle = style.color ?? '#171717';
-    ctx.fillText(line, x, y);
+    if (textOpacity > 0) {
+      ctx.globalAlpha = textOpacity;
+      ctx.fillStyle = style.color ?? '#171717';
+      ctx.fillText(t, px, py);
+      ctx.globalAlpha = 1;
+    }
+  };
+  lines.forEach((line, i) => {
+    const y = top + i * lineHeightPx;
+    if (!glyphs) {
+      paintText(line, x, y);
+      return;
+    }
+    ctx.textAlign = 'center';
+    for (const g of placeGlyphLine(line, x, align, layout.font, style, rect.h, measure)) {
+      ctx.save();
+      ctx.translate(g.x, y + g.dy);
+      ctx.rotate((g.angleDeg * Math.PI) / 180);
+      if (skew) ctx.transform(1, 0, -skew, 1, 0, 0);
+      ctx.scale(g.scale, g.scale);
+      paintText(g.text, 0, 0);
+      ctx.restore();
+    }
   });
   ctx.restore();
 }

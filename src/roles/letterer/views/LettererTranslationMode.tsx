@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Columns2, Eye, Keyboard, Minus, Plus, Redo2, RefreshCw, Send, Undo2 } from 'lucide-react';
+import { ArrowDownToLine, ArrowUpToLine, Columns2, Eye, Keyboard, Minus, Plus, Redo2, RefreshCw, Send, Undo2 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { buildSeriesPath } from '@/app/routePaths';
@@ -50,7 +50,10 @@ import {
   LettererDeskShell,
   type LettererDeskPageItem,
 } from '@/roles/letterer/components/LettererDeskShell';
-import { TranslationDeskCanvas } from '@/roles/letterer/components/TranslationDeskCanvas';
+import {
+  TranslationDeskCanvas,
+  type SfxViewMode,
+} from '@/roles/letterer/components/TranslationDeskCanvas';
 import {
   TranslationCellList,
   TranslationLoadAlert,
@@ -114,6 +117,7 @@ export default function LettererTranslationMode({
 
   const [sideBySide, setSideBySide] = useState(false);
   const [showSourceText, setShowSourceText] = useState(false);
+  const [sfxView, setSfxView] = useState<SfxViewMode>('translated');
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
   const [search, setSearch] = useState('');
@@ -558,6 +562,52 @@ export default function LettererTranslationMode({
       >
         {t('production.lettererTranslate.sourceLayer')}
       </Button>
+      {cells.some((c) => c.isSfx) && (
+        <div role='radiogroup' aria-label={t('production.lettererTranslate.sfxView.label')} className='flex items-center gap-1'>
+          {(['original', 'translated', 'overlay'] as const).map((mode) => (
+            <Button
+              key={mode}
+              size='sm'
+              role='radio'
+              aria-checked={sfxView === mode}
+              variant={sfxView === mode ? 'primary' : 'ghost'}
+              onClick={() => setSfxView(mode)}
+            >
+              {t(`production.lettererTranslate.sfxView.${mode}`)}
+            </Button>
+          ))}
+        </div>
+      )}
+      {!readOnly && selectedCell && (
+        <>
+          <Button
+            size='sm'
+            variant='ghost'
+            aria-label={t('production.lettererTranslate.bringToFront')}
+            title={t('production.lettererTranslate.bringToFront')}
+            onClick={() =>
+              desk.editCell(selectedCell, 'zIndex', {
+                zIndex: Math.max(...cells.map((c) => c.element.zIndex)) + 1,
+              })
+            }
+          >
+            <ArrowUpToLine className='h-4 w-4' aria-hidden='true' />
+          </Button>
+          <Button
+            size='sm'
+            variant='ghost'
+            aria-label={t('production.lettererTranslate.sendToBack')}
+            title={t('production.lettererTranslate.sendToBack')}
+            onClick={() =>
+              desk.editCell(selectedCell, 'zIndex', {
+                zIndex: Math.max(0, Math.min(...cells.map((c) => c.element.zIndex)) - 1),
+              })
+            }
+          >
+            <ArrowDownToLine className='h-4 w-4' aria-hidden='true' />
+          </Button>
+        </>
+      )}
       {!readOnly && (
         <>
           {canSuggest && cells.some((cell) => cell.source?.text?.trim()) && (
@@ -773,6 +823,7 @@ export default function LettererTranslationMode({
         readOnly={readOnly}
         showSourceText={showSourceText}
         sideBySide={sideBySide}
+        sfxView={sfxView}
         originalLabel={t('production.lettererTranslate.originalCaption', {
           lang: getLanguageName(ws?.originalLanguage ?? '', uiLang),
         })}
@@ -781,6 +832,7 @@ export default function LettererTranslationMode({
         onCommitBox={(cell, box) => desk.editCell(cell, 'box', { box })}
         onCommitRotation={(cell, rotation) => desk.editCell(cell, 'rotation', { rotation })}
         onCommitTail={(cell, tail) => desk.editCell(cell, 'tail', { tail })}
+        onCommitGloss={(cell, pos) => desk.editCell(cell, 'gloss', { glossPos: pos })}
       />
     </div>
   );
@@ -814,6 +866,7 @@ export default function LettererTranslationMode({
     onScaleBox: scaleBox,
     onRemove: desk.removeBalloon,
     onResolveConflict: (cell, choice) => desk.resolveConflict(cell.key, choice),
+    onGloss: (cell, gloss) => desk.editCell(cell, 'gloss', { gloss }),
     onSfx: (cell, patch) =>
       desk.editCell(cell, 'sfx', {
         ...patch,

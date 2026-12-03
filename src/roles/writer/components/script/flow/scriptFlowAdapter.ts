@@ -40,6 +40,7 @@ import type {
   ScriptTreePanel,
   ScriptTreePage,
   ChapterScriptBody,
+  ScriptLineSfxHint,
 } from '@/services/chapter.service';
 export type { ScriptTreeCast, ScriptTreeLine, ScriptTreePanel, ScriptTreePage, ChapterScriptBody };
 
@@ -108,9 +109,11 @@ function line(
   refId: string | null = null,
   refs?: ScriptLineRefInput[] | null,
   castRevisions?: { bibleEntryId: string; revisionId: string }[] | null,
+  sfx?: ScriptLineSfxHint | null,
 ): JSONContent {
   const value = (text ?? '').trim();
   const attrs: Record<string, any> = { el, refId };
+  if (el === 'sfx' && sfx) attrs.sfx = sfx;
   if (castRevisions && castRevisions.length > 0) {
     attrs.castRevisions = castRevisions;
   }
@@ -201,6 +204,7 @@ export interface ServerLine {
   text: string;
   panelId: string | null;
   refs?: ScriptLineRefInput[] | null;
+  sfx?: ScriptLineSfxHint | null;
 }
 
 export function collectLines(scenes: SceneDetailDto[]): ServerLine[] {
@@ -219,6 +223,7 @@ export function collectLines(scenes: SceneDetailDto[]): ServerLine[] {
             text: (l.text ?? l.dialogueText ?? l.stageDirection ?? '').trim(),
             panelId: l.panelId ?? null,
             refs: (l as any).refs ?? null,
+            sfx: l.sfx ?? null,
           };
           // Dòng cũ có cả thoại lẫn chỉ dẫn cảnh: editor mỗi dòng một loại, nên tách chỉ dẫn thành dòng
           // hành động đứng trước (id mới khi lưu) — nếu không, lưu lại sẽ xoá mất stageDirection.
@@ -266,7 +271,7 @@ export function linesToNodes(lines: ServerLine[]): JSONContent[] {
         : l.kind === ScriptLineKind.Sfx
           ? 'sfx'
           : 'action';
-    out.push(line(el, l.text, l.id || null, l.refs));
+    out.push(line(el, l.text, l.id || null, l.refs, null, l.sfx));
   }
   return out;
 }
@@ -346,6 +351,7 @@ export function scriptTreeToDoc(pages: ScriptTreePage[] | null | undefined): JSO
           text: (l.text ?? '').trim(),
           panelId: panel.id ?? null,
           refs: l.refs ?? null,
+          sfx: l.sfx ?? null,
         }))
         .filter((l) => l.text.length > 0);
       content.push(...linesToNodes(serverLines));
@@ -562,6 +568,7 @@ export function docToScriptTree(
           speakerLabel: null,
           text,
           refs: refs.length > 0 ? refs : null,
+          ...(kind === ScriptLineKind.Sfx && node.attrs.sfx ? { sfx: node.attrs.sfx } : {}),
         });
       }
     }

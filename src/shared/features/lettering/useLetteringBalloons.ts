@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { sfxLibraryService, sfxSizeToPx } from '@/services/sfxLibrary.service';
 import { translate, useTranslation } from '@/lib/i18n';
 import type { PageDto } from '@/services/page.service';
 import {
@@ -571,6 +572,29 @@ export function useLetteringBalloons(
       if (savedId !== id) {
         updateElement(id, (el) => ({ ...el, elementId: savedId, version: 1 }));
         setSelectedElementId((cur) => (cur === id ? savedId : cur));
+      }
+      // SFX từ dòng kịch bản: dùng font và bậc cỡ Writer đã chọn (TASK-14.8). Lỗi thì giữ kiểu mặc định.
+      const hint = type === 'SOUND_EFFECT' ? scriptLine?.sfx : null;
+      if (hint && (hint.fontFamily || hint.sizeLevel)) {
+        try {
+          const catalog = hint.sizeLevel ? await sfxLibraryService.getFontCatalog() : null;
+          const hinted = {
+            ...initialStyle,
+            ...(hint.fontFamily ? { fontFamily: hint.fontFamily } : {}),
+            ...(catalog && hint.sizeLevel ? { fontSize: sfxSizeToPx(catalog, hint.sizeLevel, pageHeight) } : {}),
+          };
+          const styled = await elementService.updateElementStyle(pageId, savedId, {
+            style: hinted,
+            expectedElementVersion: 1,
+          });
+          updateElement(savedId, (el) => ({
+            ...el,
+            style: hinted,
+            version: styled?.elementVersion ?? el.version,
+          }));
+        } catch {
+          updateElement(savedId, (el) => ({ ...el, style: defaultStyle }));
+        }
       }
       // AddElement chưa nhận style: lưu đuôi ngay sau khi tạo. Lỗi thì bóng vẫn còn, chỉ về đuôi mặc định.
       if (tail) {

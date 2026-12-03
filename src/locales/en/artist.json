@@ -182,6 +182,28 @@
       "defaultTarget": "character face/hands",
       "collisionSuffix": ". Move the balloon or click the suggest button below.",
       "suggestPositionBtn": "Suggest clearest position"
+    },
+    "sfxShape": {
+      "title": "SFX shape",
+      "warp": "Shape",
+      "warps": {
+        "none": "Straight",
+        "arc": "Arc",
+        "arch": "Arch",
+        "wave": "Wave",
+        "bulge": "Bulge",
+        "flag": "Flag",
+        "rise": "Rise"
+      },
+      "warpAmount": "Bend",
+      "skew": "Slant",
+      "taper": "Taper",
+      "letterSpacing": "Spacing",
+      "outerStrokeWidth": "Outer stroke",
+      "outerStrokeColor": "Outer stroke colour",
+      "hollow": "Hollow",
+      "hollowNeedsStroke": "Add a text stroke before making the letters hollow",
+      "fromSource": "Copy shape from original"
     }
   },
   "deskLayout": {

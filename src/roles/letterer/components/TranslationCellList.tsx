@@ -45,6 +45,42 @@ export interface ChapterSearchHit {
 }
 
 /** Thao tác của một ô. Truyền bằng tham chiếu ổn định để ô không đổi gì thì không render lại khi gõ ô khác. */
+const GLOSS_MAX = 40;
+
+/** Chú thích SFX giữ gốc (plan 14 Q1): lưu khi rời ô hoặc Enter, không lưu từng phím. */
+const GlossInput: React.FC<{ initial: string; onCommit: (gloss: string) => void }> = ({ initial, onCommit }) => {
+  const { t } = useTranslation();
+  const [value, setValue] = React.useState(initial);
+  const commit = () => {
+    const next = value.trim();
+    if (next !== initial.trim()) onCommit(next);
+  };
+  return (
+    <label className='block space-y-1 text-xs'>
+      <span className='font-semibold text-stone-700'>{t('production.lettererTranslate.gloss.label')}</span>
+      <input
+        type='text'
+        value={value}
+        maxLength={GLOSS_MAX}
+        placeholder={t('production.lettererTranslate.gloss.placeholder')}
+        data-testid='sfx-gloss-input'
+        onChange={(e) => setValue(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+            e.preventDefault();
+            commit();
+          }
+        }}
+        className='w-full rounded-md border border-stone-200 bg-white px-2 py-1 text-sm text-stone-900'
+      />
+      <span className='text-stone-500'>
+        {t('production.lettererTranslate.gloss.hint', { n: value.length, max: GLOSS_MAX })}
+      </span>
+    </label>
+  );
+};
+
 export type TranslationCellHandlers = {
   onSelect: (key: string) => void;
   onHover: (key: string | null) => void;
@@ -65,6 +101,8 @@ export type TranslationCellHandlers = {
   onResolveConflict: (cell: TranslationCell, choice: 'mine' | 'server') => void;
   /** Ô SFX: dùng mục kho, đổi font SFX hoặc bậc cỡ. */
   onSfx?: (cell: TranslationCell, patch: SfxApplyPatch) => void;
+  /** Ô SFX giữ gốc: chú thích nhỏ ('' = xoá). */
+  onGloss?: (cell: TranslationCell, gloss: string) => void;
 };
 
 export interface TranslationCellListProps {
@@ -559,6 +597,10 @@ const TranslationCellItem = memo(function TranslationCellItem({
           pageHeight={pageHeight}
           onApply={(patch) => handlers.onSfx?.(cell, patch)}
         />
+      )}
+
+      {selected && !readOnly && cell.isSfx && el.disposition === 'KeepOriginal' && handlers.onGloss && (
+        <GlossInput key={`${cell.key}-${el.version}`} initial={el.gloss ?? ''} onCommit={(g) => handlers.onGloss?.(cell, g)} />
       )}
 
       {serverOverflow && (

@@ -317,6 +317,7 @@
       "noLettering": "Pipeline không có công đoạn chữ",
       "noSketch": "Chưa có phác thảo đã duyệt cho trang này"
     },
+    "sfxOnly": "Chỉ SFX",
     "markHint": "Bấm khung hoặc kéo để khoanh vùng",
     "sketchCaption": "Phác thảo đã duyệt",
     "regionOutsidePanel": "Vùng khoanh phải nằm trong một khung",
@@ -703,6 +704,19 @@
         "dialogue": "Thoại",
         "caption": "Dẫn truyện",
         "sfx": "SFX"
+      },
+      "sfxHint": {
+        "label": "Gợi ý SFX cho Letterer",
+        "font": "Font SFX",
+        "anyFont": "Để Letterer chọn",
+        "size": "Bậc cỡ",
+        "clear": "Bỏ gợi ý",
+        "levels": {
+          "S": "Nhỏ",
+          "M": "Vừa",
+          "L": "Lớn",
+          "XL": "Rất lớn"
+        }
       },
       "keyboardHint": "Enter: dòng kế tiếp · Tab: nhân vật / ( ) · Ctrl+1..8: đổi loại dòng · Ctrl+S: lưu"
     },
@@ -4100,6 +4114,19 @@
     "saving": "Đang lưu…",
     "saved": "Đã lưu",
     "saveFailed": "Lỗi lưu",
+    "sfxView": {
+      "label": "Chế độ xem SFX",
+      "original": "Gốc",
+      "translated": "Dịch",
+      "overlay": "Gốc dưới bản dịch"
+    },
+    "bringToFront": "Đưa bóng lên trên",
+    "sendToBack": "Đưa bóng xuống dưới",
+    "gloss": {
+      "label": "Chú thích cho SFX giữ gốc",
+      "placeholder": "Nghĩa ngắn, ví dụ: BÙM",
+      "hint": "{n}/{max} ký tự · kéo chú thích trên trang để dời chỗ"
+    },
     "sideBySide": "Song song bản gốc",
     "sourceLayer": "Chữ gốc",
     "undo": "Hoàn tác thao tác bóng",

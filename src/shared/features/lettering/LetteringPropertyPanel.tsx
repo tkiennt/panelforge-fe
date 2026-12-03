@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import { SfxShapeControls } from './SfxShapeControls';
+import { glyphMeasure, hasGlyphEffects } from '@/shared/lib/lettering/sfxWarp';
 import {
   AlignCenter,
   AlignLeft,
@@ -27,7 +29,7 @@ import {
   resolveAppearance,
   appearanceFromStyle,
 } from '@/shared/utils/balloonRender';
-import { layoutBalloonText, letteringCase } from '@/shared/lib/lettering/balloonRender';
+import { defaultMeasure, layoutBalloonText, letteringCase } from '@/shared/lib/lettering/balloonRender';
 import {
   MAX_TEXT_FONT_PX,
   MIN_LETTERING_FONT_PX,
@@ -120,6 +122,7 @@ export const LetteringPropertyPanel: React.FC<LetteringPropertyPanelProps> = ({
     appearance.shape,
     element.width,
     element.height,
+    hasGlyphEffects(text) ? glyphMeasure(text, defaultMeasure) : defaultMeasure,
   ).fontSize;
   const linked = Boolean(element.scriptLineId);
   // Thoại hiện hành của Writer (currentLineText) — chỉ đọc
@@ -549,6 +552,10 @@ export const LetteringPropertyPanel: React.FC<LetteringPropertyPanelProps> = ({
             </div>
           </fieldset>
         </section>
+
+        {element.elementType === 'SOUND_EFFECT' && (
+          <SfxShapeControls style={text} disabled={styleReadOnly} onChangeStyle={onChangeStyle} />
+        )}
 
         {onDelete && (
           <div className='flex justify-end pt-1'>

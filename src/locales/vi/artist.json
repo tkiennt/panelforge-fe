@@ -182,6 +182,28 @@
       "defaultTarget": "mặt/tay nhân vật",
       "collisionSuffix": ". Hãy dời bóng thoại hoặc bấm nút gợi ý bên dưới.",
       "suggestPositionBtn": "Gợi ý vị trí thoáng nhất"
+    },
+    "sfxShape": {
+      "title": "Dáng chữ SFX",
+      "warp": "Dáng chữ",
+      "warps": {
+        "none": "Thẳng",
+        "arc": "Vòng cung",
+        "arch": "Vòm úp",
+        "wave": "Lượn sóng",
+        "bulge": "Phình giữa",
+        "flag": "Lá cờ",
+        "rise": "Dốc lên"
+      },
+      "warpAmount": "Độ cong",
+      "skew": "Nghiêng",
+      "taper": "To dần",
+      "letterSpacing": "Giãn chữ",
+      "outerStrokeWidth": "Viền ngoài",
+      "outerStrokeColor": "Màu viền ngoài",
+      "hollow": "Rỗng ruột",
+      "hollowNeedsStroke": "Cần có viền chữ trước khi làm rỗng ruột",
+      "fromSource": "Lấy dáng từ bản gốc"
     }
   },
   "deskLayout": {

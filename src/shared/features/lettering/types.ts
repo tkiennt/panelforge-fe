@@ -1,3 +1,5 @@
+import type { ScriptLineSfxHint } from '@/services/chapter.service';
+
 export interface ScriptLineItem {
   id: string;
   pageId?: string;
@@ -21,6 +23,8 @@ export interface ScriptLineItem {
   text?: string | null;
   panelId?: string;
   lineOrder?: number;
+  /** Gợi ý font và bậc cỡ của Writer trên dòng SFX (TASK-14.11). */
+  sfx?: ScriptLineSfxHint | null;
 }
 
 export interface ChapterPanelRef {

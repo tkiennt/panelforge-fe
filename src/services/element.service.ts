@@ -103,6 +103,15 @@ export interface TextStyleDto {
   /** Chóp đuôi bóng: px trang tính từ góc trên-trái của bóng (có thể âm). null = đuôi mặc định. */
   tailX?: number | null;
   tailY?: number | null;
+  /** Plan 14 §3.1: dáng chữ SFX (BE TextStyle). null = chữ thẳng; công thức ở lib/lettering/sfxWarp. */
+  warp?: 'none' | 'arc' | 'arch' | 'wave' | 'bulge' | 'flag' | 'rise' | null;
+  warpAmount?: number | null; // -1..1
+  skew?: number | null; // -30..30 độ
+  outerStrokeColor?: string | null; // viền ngoài thứ hai
+  outerStrokeWidth?: number | null; // 0..16px
+  textOpacity?: number | null; // 0..1, 0 + viền = chữ rỗng ruột
+  letterSpacing?: number | null; // -0.1..0.5 em
+  taper?: number | null; // -1..1
 }
 
 export interface PageSnapshotDto {

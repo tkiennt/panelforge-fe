@@ -127,6 +127,19 @@ export const ScriptLineBlockNode = Node.create({
         renderHTML: (a) =>
           a.castRevisions ? { 'data-cast-revisions': JSON.stringify(a.castRevisions) } : {},
       },
+      /** Gợi ý SFX của Writer trên dòng sfx: { entryId, fontFamily, sizeLevel } (TASK-14.11) */
+      sfx: {
+        default: null,
+        parseHTML: (e) => {
+          const raw = e.getAttribute('data-sfx');
+          try {
+            return raw ? JSON.parse(raw) : null;
+          } catch {
+            return null;
+          }
+        },
+        renderHTML: (a) => (a.sfx ? { 'data-sfx': JSON.stringify(a.sfx) } : {}),
+      },
     };
   },
 
