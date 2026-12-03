@@ -555,7 +555,7 @@ export const SeriesDetailView: React.FC = () => {
                               </time>
                             )}
                             {isCurrent && (
-                              <span className='inline-flex items-center gap-1.5 font-medium text-studio-accent-dark'>
+                              <span className='inline-flex items-center gap-1.5 font-medium text-studio-accent-text'>
                                 {t('workspace.reader.seriesPage.readingNow')}
                                 <span className='inline-block h-1 w-12 overflow-hidden rounded-full bg-studio-accent-soft'>
                                   <span

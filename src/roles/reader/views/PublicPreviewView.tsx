@@ -15,7 +15,6 @@ import {
   MessageSquare,
   Sparkles,
   Send,
-  Loader2,
   CheckCircle2,
   AlertTriangle,
   Maximize2,
@@ -28,6 +27,7 @@ import {
   Rows3,
   FileImage,
 } from 'lucide-react';
+import { Spinner } from '@/shared/ui';
 import { ReviewHandoffModal } from '@/shared/modals/ReviewHandoffModal';
 import { useTranslation } from '@/lib/i18n';
 
@@ -223,7 +223,7 @@ export const PublicPreviewView: React.FC = () => {
         className='min-h-screen bg-[#0E0E10] text-white flex flex-col items-center justify-center p-6'
         data-testid='preview-loading-screen'
       >
-        <Loader2 className='w-8 h-8 animate-spin text-[#F97316] mb-3' />
+        <Spinner size='xl' tone='brand' className='mb-3' />
         <h2 className='text-sm font-semibold text-neutral-300'>
           {t('workspace.reader.preview.loadingTitle')}
         </h2>
@@ -764,11 +764,7 @@ export const PublicPreviewView: React.FC = () => {
                 className='w-full py-2.5 rounded-full bg-[#F97316] hover:bg-[#EA580C] disabled:opacity-40 disabled:cursor-not-allowed text-white font-medium text-xs flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer'
                 data-testid='submit-feedback-btn'
               >
-                {submittingFeedback ? (
-                  <Loader2 className='w-4 h-4 animate-spin' />
-                ) : (
-                  <Send className='w-4 h-4' />
-                )}
+                {submittingFeedback ? <Spinner size='sm' /> : <Send className='w-4 h-4' />}
                 <span>{t('workspace.reader.preview.submitFeedback')}</span>
               </button>
             </form>

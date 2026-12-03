@@ -10,7 +10,6 @@ import {
   Columns,
   Keyboard,
   ListOrdered,
-  Loader2,
   Lock,
   Maximize2,
   Minimize2,
@@ -19,6 +18,7 @@ import {
   RefreshCw,
   Rows,
 } from 'lucide-react';
+import { Spinner } from '@/shared/ui';
 import {
   catalogService,
   resolveCatalogImageUrl,
@@ -843,7 +843,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
       >
         {loading && !data && (
           <div className='flex h-full flex-col items-center justify-center gap-3 text-neutral-400'>
-            <Loader2 className='w-8 h-8 animate-spin text-orange-500' />
+            <Spinner size='xl' tone='brand' />
             <span className='font-mono text-xs'>
               {t('common.modals.chapterReader.loadingChapter')}
             </span>
