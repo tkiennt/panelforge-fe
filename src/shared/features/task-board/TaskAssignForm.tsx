@@ -18,14 +18,15 @@ import {
   seriesAssignableMembers,
   startedHolders,
 } from '@/shared/lib/taskGridSelection';
-import type { StageTaskDto, TaskGridDto } from '@/types/pipeline';
+import { handoverInfo } from '@/shared/lib/handover';
+import type { HandoverReason, HandoverTakeover, StageTaskDto, TaskGridDto } from '@/types/pipeline';
 import { taskGridQueryKey, workspaceMembersQueryKey } from './useChapterBoardTasks';
 
 export interface TaskAssignFormProps {
   workspaceId: string;
   seriesId: string;
   grid: TaskGridDto;
-  /** Ô sẽ giao; mọi ô phải thuộc `grid`. Ô đã duyệt hoặc đã huỷ bị bỏ qua. */
+  /** Ô sẽ giao; mọi ô phải thuộc `grid`. Ô khoá (đã nộp, đang duyệt, đã duyệt, huỷ, đầu vào đã đổi) bị bỏ qua. */
   tasks: StageTaskDto[];
   onAssigned?: () => void;
   /** Xếp ngang một hàng (thanh giao việc ở đáy màn hình). */
@@ -51,10 +52,12 @@ export const TaskAssignForm: React.FC<TaskAssignFormProps> = ({
   const assigneeId = useId();
   const dueId = useId();
 
+  // ASG-11: ô khoá không đổi người được; BE cũng từ chối nên bỏ trước và báo số ô bỏ qua.
   const assignable = useMemo(
-    () => tasks.filter((task) => task.status !== 'Approved' && task.status !== 'Cancelled'),
+    () => tasks.filter((task) => handoverInfo(task).group !== 'locked'),
     [tasks],
   );
+  const skippedLocked = tasks.length - assignable.length;
   const stageIds = useMemo(
     () => [...new Set(assignable.map((task) => task.pipelineStageId))],
     [assignable],
@@ -93,11 +96,22 @@ export const TaskAssignForm: React.FC<TaskAssignFormProps> = ({
   const [picked, setPicked] = useState<string | null>(null);
   const [dueDate, setDueDate] = useState(() => initialDueDate(grid, assignable));
   const [isSaving, setIsSaving] = useState(false);
+  const [reason, setReason] = useState<HandoverReason | ''>('');
+  const [takeover, setTakeover] = useState<HandoverTakeover>('Continue');
+  const [note, setNote] = useState('');
   const selected = defaultAssignee(
     picked,
     current,
     candidates.map((c) => c.userId),
   );
+  // ASG-11: chuyển ô đang làm dở là bàn giao — BE bắt buộc lý do (Khác cần ghi chú).
+  const plannedHolders = selected
+    ? startedHolders(planTaskAssignment(grid, assignable, selected, dueDate).tasks).filter(
+        (holder) => holder !== selected,
+      )
+    : [];
+  const isHandover = plannedHolders.length > 0;
+  const handoverIncomplete = isHandover && (!reason || (reason === 'Other' && !note.trim()));
 
   const nameOf = (userId: string) => {
     const member = members.find((m) => m.userId === userId);
@@ -115,7 +129,9 @@ export const TaskAssignForm: React.FC<TaskAssignFormProps> = ({
       );
       return;
     }
-    const holders = startedHolders(plan.tasks);
+    // Người đang giữ được chọn lại (chỉ đổi hạn) không phải bàn giao.
+    const holders = startedHolders(plan.tasks).filter((holder) => holder !== selected);
+    if (holders.length > 0 && handoverIncomplete) return;
     if (holders.length > 0) {
       const confirmed = await confirm({
         title: t('production.gridTab.reassignStartedTitle'),
@@ -138,6 +154,7 @@ export const TaskAssignForm: React.FC<TaskAssignFormProps> = ({
       reassign: plan.reassign,
       confirmStartedWork: holders.length > 0,
       expectedRowVersions: Object.fromEntries(plan.tasks.map((task) => [task.id, task.rowVersion])),
+      ...(holders.length > 0 && reason ? { reason, takeover, note: note.trim() || null } : {}),
     };
     try {
       await assignmentService.assignTaskGridLots(grid.chapterId, request);
@@ -230,12 +247,74 @@ export const TaskAssignForm: React.FC<TaskAssignFormProps> = ({
           data-testid='task-assign-due'
         />
       </div>
+      {isHandover && (
+        <fieldset
+          className={cn('flex flex-col gap-2', inline && 'w-full')}
+          data-testid='task-assign-handover'
+        >
+          <p className='text-xs text-amber-700 dark:text-amber-400'>
+            {t('pipeline.taskGridV3.handover.startedWarning', {
+              count: assignable.filter((task) => handoverInfo(task).group === 'handover').length,
+            })}
+          </p>
+          <label className='text-xs text-stone-500 dark:text-stone-400'>
+            {t('pipeline.taskGridV3.handover.reasonLabel')}
+            <select
+              value={reason}
+              onChange={(e) => setReason(e.target.value as HandoverReason | '')}
+              className={cn(inputClass, 'mt-1')}
+              data-testid='task-assign-reason'
+            >
+              <option value=''>{t('pipeline.taskGridV3.handover.reasonPlaceholder')}</option>
+              {(['Absent', 'Slow', 'Quality', 'Other'] as const).map((r) => (
+                <option key={r} value={r}>
+                  {t(`pipeline.taskGridV3.handover.reason${r}`)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className='text-xs text-stone-500 dark:text-stone-400'>
+            {t('pipeline.taskGridV3.handover.takeoverLabel')}
+            <select
+              value={takeover}
+              onChange={(e) => setTakeover(e.target.value as HandoverTakeover)}
+              className={cn(inputClass, 'mt-1')}
+              data-testid='task-assign-takeover'
+            >
+              <option value='Continue'>{t('pipeline.taskGridV3.handover.takeoverContinue')}</option>
+              <option value='Restart'>{t('pipeline.taskGridV3.handover.takeoverRestart')}</option>
+            </select>
+          </label>
+          <label className='text-xs text-stone-500 dark:text-stone-400'>
+            {t('pipeline.taskGridV3.handover.noteLabel')}
+            <textarea
+              rows={2}
+              value={note}
+              maxLength={500}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder={t('pipeline.taskGridV3.handover.notePlaceholder')}
+              className={cn(inputClass, 'mt-1 h-auto py-1.5')}
+              data-testid='task-assign-note'
+            />
+          </label>
+          {reason === 'Other' && !note.trim() && (
+            <p className='text-xs text-rose-600 dark:text-rose-400'>
+              {t('pipeline.taskGridV3.handover.noteRequired')}
+            </p>
+          )}
+        </fieldset>
+      )}
+      {skippedLocked > 0 && (
+        <p className='text-xs text-stone-500 dark:text-stone-400' data-testid='task-assign-skipped'>
+          {t('production.gridTab.skippedLocked', { count: skippedLocked })}
+        </p>
+      )}
       <Button
         type='submit'
         variant='primary'
         leadingIcon={<UserPlus className='size-4' />}
         loading={isSaving}
-        disabled={!selected || isSaving || assignable.length === 0}
+        disabled={!selected || isSaving || assignable.length === 0 || handoverIncomplete}
         data-testid='task-assign-submit'
       >
         {t('production.gridTab.batchAssignBtn', { count: assignable.length })}
