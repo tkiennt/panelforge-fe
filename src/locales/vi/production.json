@@ -4113,6 +4113,14 @@
     "saving": "Đang lưu…",
     "saved": "Đã lưu",
     "saveFailed": "Lỗi lưu",
+    "sfxView": {
+      "label": "Chế độ xem SFX",
+      "original": "Gốc",
+      "translated": "Dịch",
+      "overlay": "Gốc dưới bản dịch"
+    },
+    "bringToFront": "Đưa bóng lên trên",
+    "sendToBack": "Đưa bóng xuống dưới",
     "sideBySide": "Song song bản gốc",
     "sourceLayer": "Chữ gốc",
     "undo": "Hoàn tác thao tác bóng",

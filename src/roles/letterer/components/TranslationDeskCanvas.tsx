@@ -248,6 +248,11 @@ const TranslationBalloon = memo(function TranslationBalloon({
   );
 });
 
+/** Chế độ xem SFX (plan 14 §4.3): chỉ gốc, như độc giả thấy, hoặc gốc mờ 35% dưới bản dịch. */
+export type SfxViewMode = 'original' | 'translated' | 'overlay';
+
+const isSfxElement = (type: string) => type.toUpperCase().includes('SOUND');
+
 export interface TranslationDeskCanvasProps {
   page: TranslationWorkspacePageDto;
   cells: TranslationCell[];
@@ -261,6 +266,8 @@ export interface TranslationDeskCanvasProps {
   /** Phím `\`: hiện chữ gốc mờ ngay trên trang dịch. */
   showSourceText: boolean;
   sideBySide: boolean;
+  /** Mặc định 'translated'. */
+  sfxView?: SfxViewMode;
   originalLabel: string;
   translationLabel: string;
   onSelect: (key: string | null) => void;
@@ -282,6 +289,7 @@ export const TranslationDeskCanvas: React.FC<TranslationDeskCanvasProps> = ({
   readOnly,
   showSourceText,
   sideBySide,
+  sfxView = 'translated',
   originalLabel,
   translationLabel,
   onSelect,
@@ -390,11 +398,11 @@ export const TranslationDeskCanvas: React.FC<TranslationDeskCanvasProps> = ({
   );
 
   /** Bóng gốc ở chế độ song song: cùng hình bóng, đuôi, góc xoay như bàn chữ gốc. */
-  const sourceBalloon = (src: TranslationSourceElementDto) => (
+  const sourceBalloon = (src: TranslationSourceElementDto, opacity = 1) => (
     <div
       key={`src-${src.elementId}`}
       className='pointer-events-none absolute'
-      style={{ ...place(src, W, H), zIndex: src.zIndex + 1 }}
+      style={{ ...place(src, W, H), zIndex: opacity < 1 ? 0 : src.zIndex + 1, opacity }}
     >
       <BalloonShape
         element={{
@@ -420,7 +428,13 @@ export const TranslationDeskCanvas: React.FC<TranslationDeskCanvasProps> = ({
       onBackgroundClick={() => onSelect(null)}
     >
       {showSourceText && page.sourceElements.map(ghostBalloon)}
-      {cells.map((cell) => (
+      {sfxView !== 'translated' &&
+        page.sourceElements
+          .filter((src) => isSfxElement(src.elementType))
+          .map((src) => sourceBalloon(src, sfxView === 'overlay' ? 0.35 : 1))}
+      {cells
+        .filter((cell) => sfxView !== 'original' || !isSfxElement(cell.element.elementType))
+        .map((cell) => (
         <TranslationBalloon
           key={cell.key}
           cell={cell}
@@ -448,7 +462,7 @@ export const TranslationDeskCanvas: React.FC<TranslationDeskCanvasProps> = ({
       data-testid='translation-side-by-side'
     >
       <Stage page={page} artUrl={artUrl} zoom={zoom} label={originalLabel}>
-        {page.sourceElements.map(sourceBalloon)}
+        {page.sourceElements.map((src) => sourceBalloon(src))}
       </Stage>
       {translated}
     </div>

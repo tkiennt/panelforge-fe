@@ -4113,6 +4113,14 @@
     "saving": "Saving…",
     "saved": "Saved",
     "saveFailed": "Save failed",
+    "sfxView": {
+      "label": "SFX view",
+      "original": "Original",
+      "translated": "Translated",
+      "overlay": "Original under translation"
+    },
+    "bringToFront": "Bring balloon to front",
+    "sendToBack": "Send balloon to back",
     "sideBySide": "Side by side with original",
     "sourceLayer": "Source text",
     "undo": "Undo balloon change",
