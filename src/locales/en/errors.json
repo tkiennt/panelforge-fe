@@ -341,10 +341,8 @@
     },
     "chapterEdition": {
       "getEditionsFailed": "Failed to load chapter editions.",
-      "submitFailed": "Failed to submit translation.",
       "reviewFailed": "Failed to review translated edition.",
       "approveFailed": "Failed to approve translated edition.",
-      "publishFailed": "Failed to publish translated edition.",
       "reopenFailed": "Failed to reopen translated edition.",
       "openFailed": "Failed to open the translated edition.",
       "assignFailed": "Failed to change the translation assignee.",
@@ -353,7 +351,9 @@
       "tasksFailed": "Could not load your translation work.",
       "pagesFailed": "Could not load per-page translation status.",
       "submitPageFailed": "Could not submit the translated page.",
-      "recallPageFailed": "Could not recall the translated page."
+      "recallPageFailed": "Could not recall the translated page.",
+      "handOverFailed": "Could not hand over the edition.",
+      "sendBackFailed": "Could not send the edition back."
     },
     "user": {
       "getProfileFailed": "Failed to load user profile.",

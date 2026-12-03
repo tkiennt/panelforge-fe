@@ -2182,7 +2182,8 @@
         "ScriptUnfrozen": "Script unfrozen",
         "ProductionStarted": "Production started",
         "ChangesRequested": "Changes requested",
-        "ChapterReopened": "Chapter reopened"
+        "ChapterReopened": "Chapter reopened",
+        "PublisherSentBack": "Publisher sent an edition back"
       },
       "overview": {
         "scopeTitle": "Planned production scope",
@@ -2910,7 +2911,6 @@
     "assignedToast": "Assignee changed",
     "approvedToast": "Edition accepted",
     "reopenedToast": "Edition reopened",
-    "submittedToast": "Submitted for review",
     "reviewApprovedToast": "Translation approved",
     "reviewReturnedToast": "Translation sent back for changes",
     "myTasksTitle": "My translation work",
@@ -2920,7 +2920,6 @@
       "title": "Translate {from} → {to}",
       "progress": "{done}/{total} balloons filled",
       "overflowCount": "{count} overflowing",
-      "submit": "Submit for review",
       "noPages": "This chapter has no pages yet.",
       "pages": "Pages",
       "page": "Page {n}",
@@ -2973,6 +2972,18 @@
         "Approved": "Approved",
         "ReworkRequired": "Needs changes"
       }
+    },
+    "handover": {
+      "panelTitle": "Handover by language",
+      "panelNote": "each translated edition is handed over separately",
+      "handedOver": "Handed over",
+      "sentBack": "Sent back by Publisher",
+      "ready": "Ready to hand over",
+      "notApproved": "Not approved yet",
+      "sentBackReason": "Reason: {reason}",
+      "handOverBtn": "Hand over edition",
+      "handOverAgainBtn": "Hand over again",
+      "handedOverToast": "Edition handed over"
     }
   },
   "scriptTab": {

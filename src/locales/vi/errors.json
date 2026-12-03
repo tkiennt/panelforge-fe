@@ -341,10 +341,8 @@
     },
     "chapterEdition": {
       "getEditionsFailed": "Không thể lấy danh sách ấn bản chương.",
-      "submitFailed": "Nộp bản dịch thất bại.",
       "reviewFailed": "Thẩm định ấn bản dịch thất bại.",
       "approveFailed": "Nghiệm thu ấn bản dịch thất bại.",
-      "publishFailed": "Phát hành ấn bản dịch thất bại.",
       "reopenFailed": "Mở lại ấn bản dịch thất bại.",
       "openFailed": "Mở ấn bản dịch thất bại.",
       "assignFailed": "Đổi người làm bản dịch thất bại.",
@@ -353,7 +351,9 @@
       "tasksFailed": "Không tải được việc dịch của bạn.",
       "pagesFailed": "Không tải được trạng thái dịch theo trang.",
       "submitPageFailed": "Không nộp được trang bản dịch.",
-      "recallPageFailed": "Không rút lại được trang bản dịch."
+      "recallPageFailed": "Không rút lại được trang bản dịch.",
+      "handOverFailed": "Bàn giao ấn bản thất bại.",
+      "sendBackFailed": "Trả lại ấn bản thất bại."
     },
     "user": {
       "getProfileFailed": "Không thể tải thông tin hồ sơ người dùng.",

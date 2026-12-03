@@ -281,7 +281,15 @@
     "save": "Lưu cấu hình",
     "publish": "Phát hành bản {lang}",
     "publishBlocked": "Cần đặt giá trước khi phát hành.",
-    "publishWithChapterHint": "Ấn bản gốc được phát hành cùng chương: dùng \"Phát hành chương\" ở Bàn Publisher để chương lên Catalog."
+    "publishWithChapterHint": "Ấn bản gốc được phát hành cùng chương: dùng \"Phát hành chương\" ở Bàn Publisher để chương lên Catalog.",
+    "sendBack": {
+      "button": "Trả lại",
+      "hint": "Ấn bản đã được Producer bàn giao. Trả lại nếu cần Producer sửa trước khi phát hành.",
+      "reasonLabel": "Lý do trả lại (bắt buộc)",
+      "confirm": "Trả lại ấn bản",
+      "toast": "Đã trả lại ấn bản",
+      "sentNote": "Đã trả lại Producer: {reason}"
+    }
   },
   "charts": {
     "viewsBySeries": "Lượt đọc theo bộ truyện",

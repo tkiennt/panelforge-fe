@@ -2182,7 +2182,8 @@
         "ScriptUnfrozen": "Mở khóa kịch bản",
         "ProductionStarted": "Bắt đầu sản xuất",
         "ChangesRequested": "Yêu cầu chỉnh sửa",
-        "ChapterReopened": "Mở lại chương"
+        "ChapterReopened": "Mở lại chương",
+        "PublisherSentBack": "Publisher trả lại ấn bản"
       },
       "overview": {
         "scopeTitle": "Phạm vi sản xuất dự kiến",
@@ -2910,7 +2911,6 @@
     "assignedToast": "Đã đổi người làm",
     "approvedToast": "Đã nghiệm thu ấn bản",
     "reopenedToast": "Đã mở lại ấn bản",
-    "submittedToast": "Đã nộp thẩm định",
     "reviewApprovedToast": "Đã duyệt bản dịch",
     "reviewReturnedToast": "Đã trả bản dịch về để sửa",
     "myTasksTitle": "Việc dịch của tôi",
@@ -2920,7 +2920,6 @@
       "title": "Dịch {from} → {to}",
       "progress": "{done}/{total} bóng có chữ",
       "overflowCount": "{count} tràn chữ",
-      "submit": "Nộp thẩm định",
       "noPages": "Chương chưa có trang nào.",
       "pages": "Trang",
       "page": "Trang {n}",
@@ -2973,6 +2972,18 @@
         "Approved": "Đã duyệt",
         "ReworkRequired": "Cần sửa"
       }
+    },
+    "handover": {
+      "panelTitle": "Bàn giao theo ngôn ngữ",
+      "panelNote": "mỗi ấn bản dịch bàn giao riêng",
+      "handedOver": "Đã bàn giao",
+      "sentBack": "Publisher trả lại",
+      "ready": "Chờ bàn giao",
+      "notApproved": "Chưa nghiệm thu",
+      "sentBackReason": "Lý do: {reason}",
+      "handOverBtn": "Bàn giao ấn bản",
+      "handOverAgainBtn": "Bàn giao lại",
+      "handedOverToast": "Đã bàn giao ấn bản"
     }
   },
   "scriptTab": {
