@@ -69,11 +69,12 @@ export interface TaskBoardProps {
 
 /**
  * Vai sáng tác xem bảng việc theo làn trạng thái, lọc việc của mình hay người khác; không giao việc.
- * Artist, Letterer mặc định thấy việc của mình; Editor, Writer thấy mọi việc của series.
+ * Artist, Letterer và thành viên thường mặc định thấy việc của mình; Editor, Writer thấy mọi việc của series.
  */
 const CREATOR_DEFAULT_WHO: Record<string, WhoFilter> = {
   ARTIST: 'me',
   LETTERER: 'me',
+  MEMBER: 'me',
   EDITOR: 'all',
   WRITER: 'all',
 };

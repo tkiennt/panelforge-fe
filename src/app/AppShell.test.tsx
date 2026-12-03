@@ -79,7 +79,7 @@ describe('AppShell Component', () => {
     // Artist dùng cùng bố cục sidebar với Letterer: Tài nguyên series → Sản xuất chương.
     expect(within(sidebar).getByRole('link', { name: 'Sản xuất chương' })).toHaveAttribute(
       'href',
-      expect.stringContaining('/workspaces/ws-1/series/ser-1/artist'),
+      expect.stringContaining('/workspaces/ws-1/series/ser-1/production'),
     );
     expect(within(sidebar).getByText('TÀI NGUYÊN SERIES')).toBeInTheDocument();
     expect(screen.getByTestId('sidebar-workspace-switcher')).toHaveTextContent('Việc của tôi');
@@ -863,7 +863,11 @@ describe('AppShell Component', () => {
       expect(screen.getByTestId('outlet-content')).toBeInTheDocument();
       expect(screen.queryByText('Doanh thu')).not.toBeInTheDocument();
       expect(screen.queryByText('Cài đặt studio')).not.toBeInTheDocument();
-      expect(screen.queryByText('Bảng việc')).not.toBeInTheDocument();
+      // Bảng việc của thành viên thường chỉ lọc việc của chính họ, không có thao tác giao việc.
+      expect(screen.getByRole('link', { name: 'Bảng việc' })).toHaveAttribute(
+        'href',
+        expect.stringContaining('/workspaces/ws-1/board'),
+      );
     });
   });
 

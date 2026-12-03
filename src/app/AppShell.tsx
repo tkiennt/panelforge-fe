@@ -70,7 +70,7 @@ import { useSidebarTheme } from './useSidebarTheme';
 import { NotificationBell } from '@/shared/features/collaboration/NotificationBell';
 import { SidebarDrawer } from '@/shared/components/SidebarDrawer';
 import { getRoleDefaultPath } from '@/roles/roles';
-import { contributorWorkNav } from './contributorWorkNav';
+import { contributorSeriesNav, contributorWorkNav } from './contributorWorkNav';
 import { LanguageSwitcher, useTranslation } from '@/lib/i18n';
 import { notificationService } from '@/services/notification.service';
 import { ErrorBoundary } from '@/shared/components/ErrorBoundary';
@@ -224,7 +224,6 @@ export function AppShell({
   // Route ngoài workspace (vd /profile) không có :workspaceId → lấy workspace đang chọn; chuỗi "undefined"/"null" coi như không có
   const validId = (v?: string | null) => (v && v !== 'undefined' && v !== 'null' ? v : undefined);
   const workspaceId = validId(params.workspaceId) ?? validId(activeWorkspace?.id);
-  const seriesId = validId(params.seriesId);
   const seriesListHref = workspaceId ? `/workspaces/${workspaceId}/series` : '/workspaces';
   const routeHasBadWorkspace = params.workspaceId !== undefined && !validId(params.workspaceId);
   // Mở trực tiếp /workspaces/undefined/... → quay về chọn workspace (giữ query)
@@ -253,6 +252,14 @@ export function AppShell({
       : isPlainStudioMember && currentUser.role !== 'ADMINISTRATOR'
         ? 'MEMBER'
         : 'PRODUCER';
+
+  // Lịch của vai sáng tác mở từ trong series mang `?series=`: giữ menu series thay vì rơi về menu studio.
+  const scheduleSeriesId =
+    ['WRITER', 'ARTIST', 'LETTERER', 'MEMBER'].includes(effectiveRole) &&
+    /^\/workspaces\/[^/]+\/schedule\/?$/.test(location.pathname)
+      ? validId(new URLSearchParams(location.search).get('series'))
+      : undefined;
+  const seriesId = validId(params.seriesId) ?? scheduleSeriesId;
 
   const isEditor = effectiveRole === 'EDITOR';
   const isLetterer = effectiveRole === 'LETTERER';
@@ -772,44 +779,30 @@ export function AppShell({
             searchParams.get('view') === 'feedback',
         })
       : null;
-    if (contributorNav && effectiveRole === 'MEMBER') return [contributorNav];
+    if (contributorNav && effectiveRole === 'MEMBER') {
+      return [
+        contributorNav,
+        {
+          section: t('navigation.sections.desk'),
+          items: [
+            {
+              icon: Columns3,
+              label: t('navigation.menu.taskBoard', 'Bảng việc'),
+              href: buildStudioBoardUrl(workspaceId!),
+              isActive: location.pathname === buildWorkspacePath(workspaceId!, 'board'),
+            },
+          ],
+        },
+      ];
+    }
 
     if (effectiveRole === 'WRITER') {
       if (isSeriesContext) {
         return [
           ...(contributorNav ? [contributorNav] : []),
-          {
-            section: t('navigation.letterer.seriesResources', 'TÀI NGUYÊN SERIES'),
-            items: [
-              {
-                icon: BookMarked,
-                label: t('navigation.menu.bible', 'Series Bible'),
-                href: `/workspaces/${workspaceId}/series/${seriesId}/bible`,
-              },
-              {
-                icon: BookOpen,
-                label: t('navigation.menu.readSeries', 'Đọc bộ truyện'),
-                href: `/workspaces/${workspaceId}/series/${seriesId}/read`,
-              },
-            ],
-          },
-          {
-            section: t('navigation.letterer.production', 'SẢN XUẤT'),
-            items: [
-              {
-                icon: Kanban,
-                label: t('navigation.menu.productionScript', 'Kịch bản'),
-                href: `/workspaces/${workspaceId}/series/${seriesId}/script`,
-                isActive: location.pathname.includes('/script'),
-              },
-              {
-                icon: Columns3,
-                label: t('navigation.menu.taskBoard', 'Bảng việc'),
-                href: buildSeriesWorkBoardUrl(workspaceId!, seriesId!),
-                isActive: location.pathname === buildSeriesPath(workspaceId!, seriesId!, 'work'),
-              },
-            ],
-          },
+          ...contributorSeriesNav('WRITER', workspaceId!, seriesId!, t, {
+            pathname: location.pathname,
+          }),
         ];
       } else {
         return [
@@ -819,8 +812,9 @@ export function AppShell({
             items: [
               {
                 icon: LayoutDashboard,
-                label: t('navigation.menu.studioWorkspaces'),
+                label: t('navigation.menu.seriesList'),
                 href: seriesListHref,
+                isActive: isStudioHome,
               },
               ...(workspaceId
                 ? [
@@ -840,46 +834,11 @@ export function AppShell({
 
     if (effectiveRole === 'ARTIST') {
       if (isSeriesContext) {
-        // Cùng bố cục với Letterer: Tài nguyên series → Sản xuất.
         return [
           ...(contributorNav ? [contributorNav] : []),
-          {
-            section: t('navigation.letterer.seriesResources', 'TÀI NGUYÊN SERIES'),
-            items: [
-              {
-                icon: BookMarked,
-                label: t('navigation.menu.bible', 'Series Bible'),
-                href: `/workspaces/${workspaceId}/series/${seriesId}/bible`,
-              },
-            ],
-          },
-          {
-            section: t('navigation.letterer.production', 'SẢN XUẤT'),
-            items: [
-              {
-                icon: Kanban,
-                label: t('navigation.letterer.chapterProduction', 'Sản xuất chương'),
-                href: `/workspaces/${workspaceId}/series/${seriesId}/artist`,
-                isActive: location.pathname.includes('/artist'),
-              },
-              {
-                icon: FileText,
-                label: t('navigation.menu.productionScript', 'Kịch bản'),
-                href: `/workspaces/${workspaceId}/series/${seriesId}/script`,
-                readOnly: true,
-                tooltip: t(
-                  'navigation.sidebar.scriptReadOnlyTooltip',
-                  'Kịch bản — chỉ đọc (chỉ xem, không chỉnh sửa)',
-                ),
-              },
-              {
-                icon: Columns3,
-                label: t('navigation.menu.taskBoard', 'Bảng việc'),
-                href: buildSeriesWorkBoardUrl(workspaceId!, seriesId!),
-                isActive: location.pathname === buildSeriesPath(workspaceId!, seriesId!, 'work'),
-              },
-            ],
-          },
+          ...contributorSeriesNav('ARTIST', workspaceId!, seriesId!, t, {
+            pathname: location.pathname,
+          }),
         ];
       } else {
         return [
@@ -889,8 +848,9 @@ export function AppShell({
             items: [
               {
                 icon: LayoutDashboard,
-                label: t('navigation.menu.studioWorkspaces'),
+                label: t('navigation.menu.seriesList'),
                 href: seriesListHref,
+                isActive: isStudioHome,
               },
               ...(workspaceId
                 ? [
@@ -910,53 +870,13 @@ export function AppShell({
 
     if (effectiveRole === 'LETTERER') {
       if (isSeriesContext) {
-        const seriesPendingCount = seriesId ? (lettererTodos.seriesTodoCounts[seriesId] ?? 0) : 0;
         return [
           ...(contributorNav ? [contributorNav] : []),
-          {
-            section: t('navigation.letterer.seriesResources', 'TÀI NGUYÊN SERIES'),
-            items: [
-              {
-                icon: BookMarked,
-                label: t('navigation.letterer.seriesBible', 'Series Bible'),
-                href: `/workspaces/${workspaceId}/series/${seriesId}/bible`,
-                badge: hasPendingBibleItems
-                  ? {
-                      type: 'text',
-                      text: t('navigation.badges.updating', 'đang cập nhật'),
-                      color: 'bg-amber-100 text-amber-800',
-                    }
-                  : undefined,
-              },
-            ],
-          },
-          {
-            section: t('navigation.letterer.production', 'SẢN XUẤT'),
-            items: [
-              {
-                icon: Kanban,
-                label: t('navigation.letterer.chapterProduction', 'Sản xuất chương'),
-                href: `/workspaces/${workspaceId}/series/${seriesId}/production`,
-                isActive:
-                  location.pathname.includes('/production') ||
-                  location.pathname.includes('/letterer'),
-                badge:
-                  seriesPendingCount > 0
-                    ? {
-                        type: 'count',
-                        count: seriesPendingCount,
-                        color: 'bg-rose-500 text-white',
-                      }
-                    : undefined,
-              },
-              {
-                icon: Columns3,
-                label: t('navigation.menu.taskBoard', 'Bảng việc'),
-                href: buildSeriesWorkBoardUrl(workspaceId!, seriesId!),
-                isActive: location.pathname === buildSeriesPath(workspaceId!, seriesId!, 'work'),
-              },
-            ],
-          },
+          ...contributorSeriesNav('LETTERER', workspaceId!, seriesId!, t, {
+            pathname: location.pathname,
+            pendingCount: seriesId ? (lettererTodos.seriesTodoCounts[seriesId] ?? 0) : 0,
+            biblePending: hasPendingBibleItems,
+          }),
         ];
       } else {
         const studioItems = [
@@ -1686,7 +1606,7 @@ export function AppShell({
 
         <main className='flex-1 overflow-y-auto custom-scrollbar flex flex-col relative min-h-0 bg-[#FAF9F5]'>
           <div className='relative z-10 w-full min-h-full flex-1 flex flex-col transition-opacity duration-200 animate-in fade-in'>
-            <ErrorBoundary>
+            <ErrorBoundary resetKey={location.pathname}>
               <Suspense fallback={<RouteFallback />}>{children || <Outlet />}</Suspense>
             </ErrorBoundary>
           </div>

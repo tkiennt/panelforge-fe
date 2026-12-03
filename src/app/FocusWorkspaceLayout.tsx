@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, Outlet, matchPath, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -8,7 +8,6 @@ import {
   CheckCircle2,
   ChevronRight,
   Command,
-  FileText,
   Loader2,
   Maximize2,
   Minimize2,
@@ -23,6 +22,8 @@ import {
   Users,
 } from 'lucide-react';
 import { BrandMark } from '@/shared/components/BrandMark';
+import { ErrorBoundary } from '@/shared/components/ErrorBoundary';
+import { RouteFallback } from '@/shared/components/RouteFallback';
 import { MangaProject } from '@/types';
 import { getRoleDefaultPath } from '@/roles/roles';
 import { seriesService } from '@/services/series.service';
@@ -31,7 +32,7 @@ import { useTranslation } from '@/lib/i18n';
 import { CurrentUser } from './AppShell';
 import { AppShellSidebar } from './AppShellSidebar';
 import { useSidebarTheme } from './useSidebarTheme';
-import { contributorWorkNav } from './contributorWorkNav';
+import { contributorSeriesNav, contributorWorkNav } from './contributorWorkNav';
 import { workStageLabel } from '@/shared/lib/workDisplay';
 import {
   buildChapterProductionUrl,
@@ -646,22 +647,8 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
 
   const chapterQuery = chapterId ? `?chapterId=${encodeURIComponent(chapterId)}` : '';
   const activeChapterId = headerConfig?.currentChapterId ?? chapterId ?? undefined;
-  const productionHref =
-    workspaceId && seriesId
-      ? buildChapterProductionUrl(workspaceId, seriesId, { chapterId: activeChapterId })
-      : '/workspaces';
 
   const navSections = useMemo(() => {
-    const scriptReadOnlyItem = {
-      icon: FileText,
-      label: t('navigation.menu.productionScript', 'Kịch bản'),
-      href: `/workspaces/${workspaceId}/series/${seriesId}/script`,
-      readOnly: true,
-      tooltip: t(
-        'navigation.sidebar.scriptReadOnlyTooltip',
-        'Kịch bản — chỉ đọc (chỉ xem, không chỉnh sửa)',
-      ),
-    };
     const myWorkSections = workspaceId
       ? [contributorWorkNav(workspaceId, seriesId, t, { writer: effectiveRole === 'WRITER' })]
       : [];
@@ -676,78 +663,18 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
       ],
     };
 
-    // Writer/Artist đi cùng luồng với Letterer: Việc của tôi → Sản xuất chương → Quản lý series.
-    if (effectiveRole === 'WRITER') {
+    // Cùng menu series với khung studio (contributorSeriesNav) để đi qua lại không đổi mục.
+    if (
+      workspaceId &&
+      seriesId &&
+      (effectiveRole === 'WRITER' || effectiveRole === 'ARTIST' || effectiveRole === 'LETTERER')
+    ) {
       return [
         ...myWorkSections,
-        {
-          section: t('navigation.sidebar.chapterProduction', 'SẢN XUẤT CHƯƠNG'),
-          items: [
-            {
-              icon: FileText,
-              label: t('navigation.menu.chapterScript', 'Kịch bản Chương'),
-              href: productionHref,
-              isActive: isWriterScriptEditor,
-            },
-          ],
-        },
-        seriesManagementSection,
-      ];
-    }
-
-    if (effectiveRole === 'ARTIST') {
-      return [
-        ...myWorkSections,
-        {
-          section: t('navigation.sidebar.chapterProduction', 'SẢN XUẤT CHƯƠNG'),
-          items: [
-            {
-              icon: LayoutTemplate,
-              label: t('navigation.menu.artistDesk', 'Bàn vẽ truyện'),
-              href: productionHref,
-              isActive: location.pathname.includes('/artist'),
-            },
-            scriptReadOnlyItem,
-          ],
-        },
-        seriesManagementSection,
-      ];
-    }
-
-    if (effectiveRole === 'LETTERER') {
-      return [
-        ...myWorkSections,
-        {
-          section: t('navigation.sidebar.chapterProduction', 'SẢN XUẤT CHƯƠNG'),
-          items: [
-            {
-              icon: Type,
-              label: t('navigation.menu.letteringAndBalloons', 'Chèn chữ & Bóng thoại'),
-              href: productionHref,
-              isActive: isLettererDesk,
-            },
-            {
-              icon: FileText,
-              label: t('navigation.menu.productionScript', 'Kịch bản'),
-              href: `/workspaces/${workspaceId}/series/${seriesId}/script`,
-              readOnly: true,
-              tooltip: t(
-                'navigation.sidebar.scriptReadOnlyTooltip',
-                'Kịch bản — chỉ đọc (chỉ xem, không chỉnh sửa)',
-              ),
-            },
-          ],
-        },
-        {
-          section: t('navigation.sections.seriesManagement', 'QUẢN LÝ SERIES'),
-          items: [
-            {
-              icon: BookMarked,
-              label: t('navigation.menu.bible', 'Series Bible'),
-              href: `/workspaces/${workspaceId}/series/${seriesId}/bible`,
-            },
-          ],
-        },
+        ...contributorSeriesNav(effectiveRole, workspaceId, seriesId, t, {
+          pathname: location.pathname,
+          chapterId: activeChapterId,
+        }),
       ];
     }
 
@@ -809,17 +736,7 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
         ],
       },
     ];
-  }, [
-    t,
-    workspaceId,
-    seriesId,
-    effectiveRole,
-    chapterQuery,
-    productionHref,
-    isWriterScriptEditor,
-    isLettererDesk,
-    location.pathname,
-  ]);
+  }, [t, workspaceId, seriesId, effectiveRole, chapterQuery, location.pathname, activeChapterId]);
 
   const handleNavClick = useCallback(
     (e: React.MouseEvent, href: string) => {
@@ -947,7 +864,10 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
               key={location.pathname}
               className='w-full h-full flex-1 flex flex-col overflow-hidden animate-in fade-in duration-200'
             >
-              {children ?? <Outlet />}
+              {/* Lỗi của bàn làm việc chỉ thay vùng này, sidebar vẫn còn để đi trang khác. */}
+              <ErrorBoundary resetKey={location.pathname}>
+                <Suspense fallback={<RouteFallback />}>{children ?? <Outlet />}</Suspense>
+              </ErrorBoundary>
             </div>
           </main>
         </div>

@@ -1,5 +1,20 @@
-import { Calendar, Layers, MessageSquare } from 'lucide-react';
-import { buildSeriesPath, buildWorkspacePath } from './routePaths';
+import {
+  BookMarked,
+  BookOpen,
+  Calendar,
+  Columns3,
+  FileText,
+  Kanban,
+  Layers,
+  MessageSquare,
+} from 'lucide-react';
+import type { SidebarNavItem } from './AppShellSidebar';
+import {
+  buildChapterProductionUrl,
+  buildSeriesPath,
+  buildSeriesWorkBoardUrl,
+  buildWorkspacePath,
+} from './routePaths';
 
 export const contributorWorkNav = (
   workspaceId: string,
@@ -8,7 +23,10 @@ export const contributorWorkNav = (
   options?: { writer?: boolean; viewingFeedback?: boolean },
 ) => {
   const schedule = buildWorkspacePath(workspaceId, 'schedule');
-  const myWork = seriesId ? buildSeriesPath(workspaceId, seriesId, 'my-work') : '/my-work';
+  // Trang /my-work toàn cục nằm ngoài khung studio (mất sidebar); trong studio dùng bản lọc theo studio.
+  const myWork = seriesId
+    ? buildSeriesPath(workspaceId, seriesId, 'my-work')
+    : buildWorkspacePath(workspaceId, 'my-work');
   return {
     section: t('navigation.letterer.myGroup'),
     items: [
@@ -19,12 +37,14 @@ export const contributorWorkNav = (
         isActive: options?.viewingFeedback ? false : undefined,
       },
       ...(seriesId && options?.writer
-        ? [{
-            icon: MessageSquare,
-            label: t('navigation.menu.writerRevisionRequests'),
-            href: `${myWork}?view=feedback`,
-            isActive: Boolean(options.viewingFeedback),
-          }]
+        ? [
+            {
+              icon: MessageSquare,
+              label: t('navigation.menu.writerRevisionRequests'),
+              href: `${myWork}?view=feedback`,
+              isActive: Boolean(options.viewingFeedback),
+            },
+          ]
         : []),
       {
         icon: Calendar,
@@ -33,4 +53,102 @@ export const contributorWorkNav = (
       },
     ],
   };
+};
+
+export interface ContributorSeriesNavOptions {
+  pathname: string;
+  /** Chương đang mở ở bàn làm việc: "Sản xuất chương" quay về đúng chương đó. */
+  chapterId?: string;
+  /** Letterer: số việc chữ còn chờ trong series. */
+  pendingCount?: number;
+  /** Letterer: Bible có mục đang chờ duyệt. */
+  biblePending?: boolean;
+}
+
+/**
+ * Menu series của Writer / Artist / Letterer, dùng chung cho khung studio và bàn làm việc để
+ * hai nơi cùng mục, cùng tên, cùng đích.
+ */
+export const contributorSeriesNav = (
+  role: 'WRITER' | 'ARTIST' | 'LETTERER',
+  workspaceId: string,
+  seriesId: string,
+  t: (key: string) => string,
+  { pathname, chapterId, pendingCount = 0, biblePending = false }: ContributorSeriesNavOptions,
+): { section: string; items: SidebarNavItem[] }[] => {
+  const series = (sub: string) => buildSeriesPath(workspaceId, seriesId, sub);
+  const workBoard = buildSeriesWorkBoardUrl(workspaceId, seriesId);
+  const onScript = pathname.startsWith(series('script'));
+
+  const resources: SidebarNavItem[] = [
+    {
+      icon: BookMarked,
+      label: t('navigation.menu.bible'),
+      href: series('bible'),
+      badge:
+        role === 'LETTERER' && biblePending
+          ? {
+              type: 'text',
+              text: t('navigation.badges.updating'),
+              color: 'bg-amber-100 text-amber-800',
+            }
+          : undefined,
+    },
+    ...(role === 'WRITER'
+      ? [{ icon: BookOpen, label: t('navigation.menu.readSeries'), href: series('read') }]
+      : []),
+  ];
+
+  const script: SidebarNavItem =
+    role === 'WRITER'
+      ? {
+          icon: FileText,
+          label: t('navigation.menu.productionScript'),
+          href: series('script'),
+          isActive: onScript,
+        }
+      : {
+          icon: FileText,
+          label: t('navigation.menu.productionScript'),
+          href: series('script'),
+          isActive: onScript,
+          readOnly: true,
+          tooltip: t('navigation.sidebar.scriptReadOnlyTooltip'),
+        };
+
+  const production: SidebarNavItem[] =
+    role === 'WRITER'
+      ? [script]
+      : [
+          {
+            icon: Kanban,
+            label: t('navigation.letterer.chapterProduction'),
+            href: buildChapterProductionUrl(workspaceId, seriesId, { chapterId }),
+            // Bàn vẽ / bàn chữ là màn con của sản xuất chương.
+            isActive:
+              pathname.startsWith(series('production')) ||
+              pathname.startsWith(series(role === 'ARTIST' ? 'artist' : 'letterer')),
+            badge:
+              role === 'LETTERER' && pendingCount > 0
+                ? { type: 'count', count: pendingCount, color: 'bg-rose-500 text-white' }
+                : undefined,
+          },
+          script,
+        ];
+
+  return [
+    { section: t('navigation.letterer.seriesResources'), items: resources },
+    {
+      section: t('navigation.letterer.production'),
+      items: [
+        ...production,
+        {
+          icon: Columns3,
+          label: t('navigation.menu.taskBoard'),
+          href: workBoard,
+          isActive: pathname === series('work'),
+        },
+      ],
+    },
+  ];
 };

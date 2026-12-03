@@ -295,6 +295,11 @@ import { TermsPage } from '@/roles/guest/landing/studio/TermsPage';
 const MyWorkHubView = lazy(() =>
   import('@/shared/views/MyWorkHubView').then((m) => ({ default: m.MyWorkHubView })),
 );
+/** "Việc của tôi" mở trong khung studio, lọc sẵn studio đang xem. */
+const StudioMyWork: React.FC = () => {
+  const { workspaceId } = useParams();
+  return <MyWorkHubView workspaceId={workspaceId!} />;
+};
 const WorkspaceListView = lazy(() =>
   import('@/shared/views/WorkspaceListView').then((m) => ({ default: m.WorkspaceListView })),
 );
@@ -601,6 +606,15 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
     activeProjectRoles,
     currentRole,
   );
+  // Thành viên thường của studio chưa có vai studio; vai suy ra sẽ rơi về PRODUCER nên phải nhận diện riêng.
+  const studioIdInPath = /^\/workspaces\/([^/]+)/.exec(location.pathname)?.[1];
+  const isPlainStudioMember =
+    !!studioIdInPath &&
+    activeWorkspace?.id === studioIdInPath &&
+    activeWorkspace.isOwner !== true &&
+    !activeWorkspace.currentUserRole &&
+    !currentWorkspaceRole &&
+    currentRole !== 'ADMINISTRATOR';
   const guard = (allowedRoles: string[], screen: React.ReactNode) => (
     <RequireWorkspaceRole
       allowedRoles={allowedRoles}
@@ -910,6 +924,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                   }
                 />
                 <Route path='series' element={<LegacyRedirect {...rp} resolve={toStudioHome} />} />
+                <Route path='my-work' element={<StudioMyWork />} />
                 <Route
                   path='review-queue'
                   element={
@@ -946,14 +961,24 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                 />
                 <Route
                   path='board'
-                  element={guard(
-                    ['PRODUCER', 'EDITOR', 'ARTIST', 'LETTERER', 'WRITER'],
-                    <TaskBoard
-                      scope='studio'
-                      viewerRole={effectiveRole}
-                      currentUserId={currentUserInfo?.id}
-                    />,
-                  )}
+                  element={
+                    isPlainStudioMember ? (
+                      <TaskBoard
+                        scope='studio'
+                        viewerRole='MEMBER'
+                        currentUserId={currentUserInfo?.id}
+                      />
+                    ) : (
+                      guard(
+                        ['PRODUCER', 'EDITOR', 'ARTIST', 'LETTERER', 'WRITER'],
+                        <TaskBoard
+                          scope='studio'
+                          viewerRole={effectiveRole}
+                          currentUserId={currentUserInfo?.id}
+                        />,
+                      )
+                    )
+                  }
                 />
                 <Route
                   path='members'

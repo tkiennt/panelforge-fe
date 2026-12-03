@@ -5,6 +5,8 @@ import { getInitialLanguage, translate } from '@/lib/i18n';
 interface Props {
   children: ReactNode;
   fallbackTitle?: string;
+  /** Đổi giá trị (vd. đường dẫn trang) thì bỏ màn lỗi: chuyển trang khác không còn kẹt ở lỗi cũ. */
+  resetKey?: unknown;
 }
 
 interface State {
@@ -24,6 +26,12 @@ export class ErrorBoundary extends Component<Props, State> {
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     console.error('Uncaught error caught by ErrorBoundary:', error, errorInfo);
+  }
+
+  public componentDidUpdate(prevProps: Props) {
+    if (this.state.hasError && prevProps.resetKey !== this.props.resetKey) {
+      this.setState({ hasError: false, error: null });
+    }
   }
 
   public handleReset = () => {
