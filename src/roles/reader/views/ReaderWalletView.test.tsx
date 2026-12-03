@@ -160,4 +160,71 @@ describe('ReaderWalletView', () => {
       '/catalog/pricing?plan=plan-pro',
     );
   });
+
+  it('walks through the three top-up steps before an order exists', async () => {
+    renderView();
+    await flush();
+    const steps = screen.getByTestId('wallet-topup-steps');
+    expect(steps.querySelectorAll('li')).toHaveLength(3);
+    expect(steps).toHaveTextContent('Quét mã bằng app ngân hàng');
+
+    await createOrder();
+    expect(screen.queryByTestId('wallet-topup-steps')).not.toBeInTheDocument();
+  });
+
+  it('confirms a copied transfer note', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    renderView();
+    await flush();
+    await createOrder();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sao chép Nội dung chuyển khoản' }));
+    await flush();
+    expect(writeText).toHaveBeenCalledWith('PF ord-1');
+    expect(screen.getByText('Đã chép')).toBeInTheDocument();
+  });
+
+  it('groups history by month and filters money in and out', async () => {
+    vi.mocked(walletService.getMyWallet).mockResolvedValue({
+      balanceVnd: 150_000,
+      unlockedChapterIds: [],
+      transactions: [
+        {
+          id: 'tx-buy',
+          title: 'Mua gói Studio',
+          amountVnd: -50_000,
+          createdAt: '2026-12-02T10:00:00Z',
+          balanceAfter: 150_000,
+        },
+        {
+          id: 'tx-top',
+          title: 'Nạp tiền Ví',
+          amountVnd: 200_000,
+          createdAt: '2026-11-20T10:00:00Z',
+          balanceAfter: 200_000,
+        },
+      ],
+    });
+    renderView();
+    await flush();
+    expect(screen.getAllByRole('region').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByTestId('wallet-tx-tx-buy')).toBeInTheDocument();
+    expect(screen.getByTestId('wallet-tx-tx-top')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tiền vào' }));
+    expect(screen.queryByTestId('wallet-tx-tx-buy')).not.toBeInTheDocument();
+    expect(screen.getByTestId('wallet-tx-tx-top')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tiền ra' }));
+    expect(screen.getByTestId('wallet-tx-tx-buy')).toBeInTheDocument();
+    expect(screen.queryByTestId('wallet-tx-tx-top')).not.toBeInTheDocument();
+  });
+
+  it('shows a compact empty history with a hint', async () => {
+    renderView();
+    await flush();
+    expect(screen.getByTestId('wallet-history-empty')).toHaveTextContent('mua gói');
+    expect(screen.queryByRole('button', { name: 'Tiền vào' })).not.toBeInTheDocument();
+  });
 });

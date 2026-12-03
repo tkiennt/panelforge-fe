@@ -457,7 +457,22 @@
       "transferContent": "Nội dung chuyển khoản",
       "copy": "Sao chép {label}",
       "historyTitle": "Lịch sử giao dịch",
-      "historyEmpty": "Chưa có giao dịch nào."
+      "historyEmpty": "Chưa có giao dịch nào.",
+      "copied": "Đã chép",
+      "stepAmount": "Chọn số tiền",
+      "stepAmountDesc": "Chọn mệnh giá hoặc nhập số tiền rồi bấm Tạo mã QR.",
+      "stepScan": "Quét mã bằng app ngân hàng",
+      "stepScanDesc": "Giữ nguyên số tiền và nội dung chuyển khoản để hệ thống nhận ra đơn.",
+      "stepCredited": "Tiền vào Ví",
+      "stepCreditedDesc": "Trang tự cập nhật khi thanh toán được xác nhận.",
+      "historyFilter": "Lọc giao dịch",
+      "historyEmptyHint": "Khoản nạp, mở khoá chương và mua gói sẽ hiện ở đây.",
+      "historyFilterEmpty": "Không có giao dịch nào khớp bộ lọc.",
+      "filter": {
+        "all": "Tất cả",
+        "in": "Tiền vào",
+        "out": "Tiền ra"
+      }
     },
     "library": {
       "title": "Thư viện",

@@ -2,7 +2,10 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { RevealGrid } from '../components/Reveal';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import {
+  ArrowDownLeft,
   ArrowRight,
+  ArrowUpRight,
+  Check,
   CheckCircle2,
   Copy,
   QrCode,
@@ -10,7 +13,8 @@ import {
   ShoppingBag,
   Wallet,
 } from 'lucide-react';
-import { Alert, Button, Card, CardBody, CardHeader, EmptyState, Skeleton } from '@/shared/ui';
+import { Alert, Button, Card, CardBody, CardHeader, Skeleton } from '@/shared/ui';
+import { cn } from '@/lib/utils';
 import {
   TOPUP_MAX_VND,
   TOPUP_MIN_VND,
@@ -29,6 +33,10 @@ const POLL_LIMIT_MS = 15 * 60 * 1000;
 const PENDING_ORDER_KEY = 'panelforge.reader.pendingTopup';
 
 type OrderState = 'pending' | 'stalled' | 'approved' | 'rejected';
+type HistoryFilter = 'all' | 'in' | 'out';
+const HISTORY_FILTERS: HistoryFilter[] = ['all', 'in', 'out'];
+/** Ba bước nạp tiền, hiện ở thẻ đơn nạp khi chưa tạo đơn. */
+const TOPUP_STEPS = ['stepAmount', 'stepScan', 'stepCredited'] as const;
 
 interface StoredOrder {
   order: TopupResponseDto;
@@ -199,9 +207,42 @@ export const ReaderWalletView: React.FC = () => {
     }
   };
 
-  const copy = (text?: string | null) => {
-    if (text) navigator.clipboard?.writeText(text).catch(() => undefined);
+  const [copied, setCopied] = useState<string | null>(null);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = window.setTimeout(() => setCopied(null), 1500);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
+  const copy = (label: string, text?: string | null) => {
+    if (!text || !navigator.clipboard) return;
+    navigator.clipboard
+      .writeText(text)
+      .then(() => setCopied(label))
+      .catch(() => undefined);
   };
+
+  // Lịch sử: lọc tiền vào (nạp, hoàn) / tiền ra theo dấu số tiền, gom theo tháng.
+  const [historyFilter, setHistoryFilter] = useState<HistoryFilter>('all');
+  const monthLabel = useMemo(
+    () => new Intl.DateTimeFormat(lang, { month: 'long', year: 'numeric' }),
+    [lang],
+  );
+  const historyGroups = useMemo(() => {
+    const groups: { key: string; label: string; items: UserWalletDto['transactions'] }[] = [];
+    for (const tx of wallet?.transactions ?? []) {
+      if (historyFilter === 'in' && tx.amountVnd < 0) continue;
+      if (historyFilter === 'out' && tx.amountVnd >= 0) continue;
+      const d = new Date(tx.createdAt);
+      const key = `${d.getFullYear()}-${d.getMonth()}`;
+      let group = groups.find((g) => g.key === key);
+      if (!group) {
+        group = { key, label: monthLabel.format(d), items: [] };
+        groups.push(group);
+      }
+      group.items.push(tx);
+    }
+    return groups;
+  }, [wallet, historyFilter, monthLabel]);
 
   const infoRow = (label: string, value?: string | null, copyable = false) =>
     value ? (
@@ -212,11 +253,23 @@ export const ReaderWalletView: React.FC = () => {
           {copyable && (
             <button
               type='button'
-              onClick={() => copy(value)}
-              className='grid size-7 shrink-0 place-items-center rounded-md text-stone-500 hover:bg-stone-100 hover:text-stone-900'
+              onClick={() => copy(label, value)}
+              className={cn(
+                'inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-1.5 text-xs',
+                copied === label
+                  ? 'text-emerald-700'
+                  : 'text-stone-500 hover:bg-stone-100 hover:text-stone-900',
+              )}
               aria-label={t('workspace.reader.wallet.copy', { label })}
             >
-              <Copy className='w-3.5 h-3.5' aria-hidden='true' />
+              {copied === label ? (
+                <>
+                  <Check className='w-3.5 h-3.5' aria-hidden='true' />
+                  <span aria-live='polite'>{t('workspace.reader.wallet.copied')}</span>
+                </>
+              ) : (
+                <Copy className='w-3.5 h-3.5' aria-hidden='true' />
+              )}
             </button>
           )}
         </dd>
@@ -344,7 +397,7 @@ export const ReaderWalletView: React.FC = () => {
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
                   aria-describedby='wallet-amount-hint'
-                  className='w-full rounded-lg border border-stone-200 bg-white px-3 py-2 font-mono text-sm tabular-nums focus:border-orange-400 focus:outline-none'
+                  className='w-full rounded-lg border border-stone-200 bg-white px-3 py-2 font-mono text-sm tabular-nums focus:border-accent focus:outline-none'
                 />
                 <span
                   id='wallet-amount-hint'
@@ -389,9 +442,29 @@ export const ReaderWalletView: React.FC = () => {
           />
           <CardBody>
             {!order ? (
-              <p className='py-8 text-center text-xs text-stone-500'>
-                {t('workspace.reader.wallet.orderEmpty')}
-              </p>
+              <div className='space-y-3'>
+                <p className='text-xs text-stone-500'>{t('workspace.reader.wallet.orderEmpty')}</p>
+                <ol className='space-y-2' data-testid='wallet-topup-steps'>
+                  {TOPUP_STEPS.map((key, i) => (
+                    <li
+                      key={key}
+                      className='flex gap-3 rounded-xl border border-stone-200/80 bg-paper-warm p-3'
+                    >
+                      <span className='grid size-7 shrink-0 place-items-center rounded-full bg-accent-soft font-mono text-xs font-bold text-accent-dark'>
+                        {i + 1}
+                      </span>
+                      <div>
+                        <p className='text-sm font-semibold text-stone-900'>
+                          {t(`workspace.reader.wallet.${key}`)}
+                        </p>
+                        <p className='mt-0.5 text-xs leading-relaxed text-stone-600'>
+                          {t(`workspace.reader.wallet.${key}Desc`)}
+                        </p>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              </div>
             ) : orderState === 'approved' ? (
               <div className='flex flex-col items-center gap-2 py-8 text-center'>
                 <CheckCircle2 className='w-8 h-8 text-emerald-600' aria-hidden='true' />
@@ -432,7 +505,7 @@ export const ReaderWalletView: React.FC = () => {
                     className='mx-auto size-60 rounded-xl border border-stone-200/80 bg-white object-contain'
                   />
                 )}
-                <dl className='divide-y divide-stone-200/80 rounded-xl border border-stone-200/80 bg-[#FAF9F5]'>
+                <dl className='divide-y divide-stone-200/80 rounded-xl border border-stone-200/80 bg-paper-warm'>
                   {infoRow(t('workspace.reader.wallet.amount'), money.format(order.amountVnd))}
                   {infoRow(t('workspace.reader.wallet.bank'), order.bankName)}
                   {infoRow(t('workspace.reader.wallet.accountNumber'), order.accountNumber, true)}
@@ -481,38 +554,117 @@ export const ReaderWalletView: React.FC = () => {
       </RevealGrid>
 
       <Card as='section'>
-        <CardHeader title={t('workspace.reader.wallet.historyTitle')} />
+        <CardHeader
+          title={t('workspace.reader.wallet.historyTitle')}
+          actions={
+            wallet && wallet.transactions.length > 0 ? (
+              <div
+                role='group'
+                aria-label={t('workspace.reader.wallet.historyFilter')}
+                className='inline-flex rounded-full border border-stone-200 bg-white p-0.5'
+              >
+                {HISTORY_FILTERS.map((key) => (
+                  <button
+                    key={key}
+                    type='button'
+                    aria-pressed={historyFilter === key}
+                    onClick={() => setHistoryFilter(key)}
+                    className={cn(
+                      'rounded-full px-3 py-1 text-xs font-semibold',
+                      historyFilter === key
+                        ? 'bg-accent-soft text-accent-dark'
+                        : 'text-stone-600 hover:text-stone-900',
+                    )}
+                  >
+                    {t(`workspace.reader.wallet.filter.${key}`)}
+                  </button>
+                ))}
+              </div>
+            ) : undefined
+          }
+        />
         <CardBody>
           {!wallet && !loadError ? (
             <Skeleton className='h-24 w-full' />
           ) : !wallet || wallet.transactions.length === 0 ? (
-            <EmptyState title={t('workspace.reader.wallet.historyEmpty')} />
+            <div
+              className='flex flex-col items-center gap-2 py-6 text-center'
+              data-testid='wallet-history-empty'
+            >
+              <span className='grid size-10 place-items-center rounded-xl bg-accent-soft text-accent-dark'>
+                <Wallet className='w-4 h-4' aria-hidden='true' />
+              </span>
+              <p className='text-sm font-semibold text-stone-900'>
+                {t('workspace.reader.wallet.historyEmpty')}
+              </p>
+              <p className='max-w-sm text-xs text-stone-500'>
+                {t('workspace.reader.wallet.historyEmptyHint')}
+              </p>
+            </div>
+          ) : historyGroups.length === 0 ? (
+            <p className='py-6 text-center text-xs text-stone-500'>
+              {t('workspace.reader.wallet.historyFilterEmpty')}
+            </p>
           ) : (
-            <ul className='divide-y divide-stone-200/80'>
-              {wallet.transactions.map((tx) => (
-                <li key={tx.id} className='flex items-center justify-between gap-3 py-2.5'>
-                  <div className='min-w-0'>
-                    <p className='truncate text-sm font-medium text-stone-900'>{tx.title}</p>
-                    <p className='text-xs text-stone-500'>
-                      <time dateTime={tx.createdAt}>{dateTime.format(new Date(tx.createdAt))}</time>
-                    </p>
-                  </div>
-                  <div className='shrink-0 text-right'>
-                    <p
-                      className={`font-mono text-sm font-semibold tabular-nums ${
-                        tx.amountVnd >= 0 ? 'text-emerald-700' : 'text-rose-700'
-                      }`}
-                    >
-                      {tx.amountVnd >= 0 ? '+' : ''}
-                      {money.format(tx.amountVnd)}
-                    </p>
-                    <p className='font-mono text-xs text-stone-500 tabular-nums'>
-                      {money.format(tx.balanceAfter)}
-                    </p>
-                  </div>
-                </li>
+            <div className='space-y-5'>
+              {historyGroups.map((group) => (
+                <section key={group.key} aria-label={group.label}>
+                  <h3 className='mb-1 text-xs font-semibold uppercase tracking-wider text-stone-500'>
+                    {group.label}
+                  </h3>
+                  <ul className='divide-y divide-stone-200/80'>
+                    {group.items.map((tx) => {
+                      const incoming = tx.amountVnd >= 0;
+                      const Icon = incoming ? ArrowDownLeft : ArrowUpRight;
+                      return (
+                        <li
+                          key={tx.id}
+                          className='flex items-center justify-between gap-3 py-2.5'
+                          data-testid={`wallet-tx-${tx.id}`}
+                        >
+                          <div className='flex min-w-0 items-center gap-3'>
+                            <span
+                              className={cn(
+                                'grid size-8 shrink-0 place-items-center rounded-lg',
+                                incoming
+                                  ? 'bg-emerald-50 text-emerald-700'
+                                  : 'bg-stone-100 text-stone-600',
+                              )}
+                            >
+                              <Icon className='w-4 h-4' aria-hidden='true' />
+                            </span>
+                            <div className='min-w-0'>
+                              <p className='truncate text-sm font-medium text-stone-900'>
+                                {tx.title}
+                              </p>
+                              <p className='text-xs text-stone-500'>
+                                <time dateTime={tx.createdAt}>
+                                  {dateTime.format(new Date(tx.createdAt))}
+                                </time>
+                              </p>
+                            </div>
+                          </div>
+                          <div className='shrink-0 text-right'>
+                            <p
+                              className={cn(
+                                'font-mono text-sm font-semibold tabular-nums',
+                                incoming ? 'text-emerald-700' : 'text-rose-700',
+                              )}
+                            >
+                              {incoming ? '+' : ''}
+                              {money.format(tx.amountVnd)}
+                            </p>
+                            <p className='font-mono text-xs text-stone-500 tabular-nums'>
+                              {money.format(tx.balanceAfter)}
+                            </p>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
               ))}
-            </ul>
+            </div>
           )}
         </CardBody>
       </Card>

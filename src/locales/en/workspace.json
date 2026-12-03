@@ -457,7 +457,22 @@
       "transferContent": "Transfer note",
       "copy": "Copy {label}",
       "historyTitle": "Transaction history",
-      "historyEmpty": "No transactions yet."
+      "historyEmpty": "No transactions yet.",
+      "copied": "Copied",
+      "stepAmount": "Pick an amount",
+      "stepAmountDesc": "Choose a preset or type an amount, then press Create QR code.",
+      "stepScan": "Scan with your banking app",
+      "stepScanDesc": "Keep the amount and transfer note unchanged so the order is matched.",
+      "stepCredited": "Money lands in your wallet",
+      "stepCreditedDesc": "This page updates by itself once the payment is confirmed.",
+      "historyFilter": "Filter transactions",
+      "historyEmptyHint": "Top-ups, chapter unlocks and plan purchases will show up here.",
+      "historyFilterEmpty": "No transactions match this filter.",
+      "filter": {
+        "all": "All",
+        "in": "Money in",
+        "out": "Money out"
+      }
     },
     "library": {
       "title": "Library",
