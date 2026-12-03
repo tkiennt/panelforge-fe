@@ -2741,7 +2741,14 @@
     "noCharactersInChapter": "Chưa có nhân vật nào trong chương này.",
     "mainCharacter": "Nhân vật",
     "lockedStatus": "Đã khóa",
-    "pendingStatus": "Chờ khóa"
+    "pendingStatus": "Chờ khóa",
+    "inheritedFromChapter": "Kế thừa từ chương {number}",
+    "resetToInherited": "Về bản kế thừa",
+    "affectedChaptersInherit": "Các chương phía sau sẽ kế thừa: Ch. {chapters}",
+    "panelStageHint": "Chương sau không kế thừa bản theo Panel. Thay đổi được lưu cùng lần Lưu kịch bản.",
+    "cancel": "Huỷ",
+    "applyPanelStage": "Áp dụng",
+    "noPanelsSaved": "Chương chưa có Panel đã lưu."
   },
   "seriesDashboard": {
     "workBoard": "Bảng việc",
