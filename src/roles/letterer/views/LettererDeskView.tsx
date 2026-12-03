@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ListOrdered, Minus, Plus, RefreshCw, ShieldAlert, Wand2 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
@@ -277,6 +277,18 @@ function LettererLetterMode({
   const collidingCount = desk.collidingElementIds.size;
 
   const cellState = myCell ? classifyLetterTask(myCell) : null;
+
+  // Như bàn Artist (UIQ-11e): mở ô Chữ đến lượt mình thì tự chuyển sang đang làm, không cần nút
+  // "Bắt đầu". Mỗi ô chỉ tự thử một lần; lỗi thì LettererCellStatus hiện nút Thử lại.
+  const autoStartedCellRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (cellState !== 'ready' || !myCell || cellActions.isBusy) return;
+    if (autoStartedCellRef.current === myCell.id) return;
+    autoStartedCellRef.current = myCell.id;
+    cellActions.start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cellState, myCell?.id]);
+
   const { lines: pageLines, placed: placedOnPage } = page
     ? pageLetteringProgress(page, data.scriptLines ?? [], desk.balloons.pageElements)
     : { lines: [], placed: 0 };
@@ -484,16 +496,6 @@ function LettererLetterMode({
             )
           : t('production.lettererDesk.hint', 'Kéo bóng để dời · kéo chấm cam đổi đuôi')}
       </span>
-      {readOnly && data.readOnlyReason === 'notStarted' && (
-        <Button
-          size='sm'
-          variant='secondary'
-          disabled={cellActions.isBusy || data.selectedCell?.task.isStartable === false}
-          onClick={cellActions.start}
-        >
-          {t('production.lettererDesk.startCell', 'Bắt đầu')}
-        </Button>
-      )}
     </>
   ) : null;
 

@@ -294,13 +294,45 @@ describe('LettererDeskView', () => {
       lots: [],
     } as any);
 
-  it('ô Chữ của tôi chưa bắt đầu: nêu lý do chỉ xem và có nút Bắt đầu', async () => {
+  it('ô Chữ của tôi chưa bắt đầu: tự bắt đầu một lần, không có nút Bắt đầu', async () => {
     mockMyLetterCell('Assigned');
+    vi.mocked(assignmentService.startStageTask).mockClear();
+    vi.mocked(assignmentService.startStageTask).mockResolvedValue({} as any);
 
     renderDesk('LETTERER');
 
-    expect(await screen.findByText('Bấm Bắt đầu để kéo và đổi cỡ bóng')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Bắt đầu' })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(assignmentService.startStageTask).toHaveBeenCalledWith('chap-1', 'task-letter-1');
+    });
+    expect(assignmentService.startStageTask).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button', { name: /^Bắt đầu/ })).not.toBeInTheDocument();
+  });
+
+  it('ô Chữ của tôi còn khoá (chờ duyệt bố cục): không tự bắt đầu, nêu lý do khoá', async () => {
+    vi.mocked(assignmentService.getTaskGrid).mockResolvedValue({
+      chapterId: 'chap-1',
+      stages: [{ id: 'stage-letter', name: 'Letter', stageOrder: 4, allowedRole: 'Letterer' }],
+      pages: [{ id: 'page-1', pageNumber: 1 }],
+      tasks: [
+        {
+          id: 'task-letter-1',
+          pipelineStageId: 'stage-letter',
+          pageId: 'page-1',
+          status: 'Pending',
+          assigneeUserId: 'user-1',
+          isStartable: false,
+        },
+      ],
+      lots: [],
+    } as any);
+    vi.mocked(assignmentService.startStageTask).mockClear();
+
+    renderDesk('LETTERER');
+
+    expect(
+      await screen.findByText('Trang chưa mở cho Chữ, đang chờ Editor duyệt bố cục'),
+    ).toBeInTheDocument();
+    expect(assignmentService.startStageTask).not.toHaveBeenCalled();
   });
 
   it('ô Chữ đang làm: không hiện câu chỉ xem', async () => {
@@ -310,7 +342,7 @@ describe('LettererDeskView', () => {
 
     expect(await screen.findByTestId('letterer-desk')).toBeInTheDocument();
     expect(await screen.findByText(/Kéo bóng để dời/)).toBeInTheDocument();
-    expect(screen.queryByText('Bấm Bắt đầu để kéo và đổi cỡ bóng')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Đang mở ô Chữ/)).not.toBeInTheDocument();
     expect(screen.queryByText('Chỉ xem')).not.toBeInTheDocument();
   });
 
@@ -545,10 +577,11 @@ describe('LettererDeskView', () => {
       lots: [],
     } as any);
 
+    // Giữ lệnh tự bắt đầu ở trạng thái chờ để thấy được chip "Đang mở ô Chữ".
+    vi.mocked(assignmentService.startStageTask).mockReturnValueOnce(new Promise(() => {}));
     const { unmount } = renderDesk('LETTERER');
-    expect(
-      await screen.findByRole('button', { name: /Bắt đầu đặt chữ trang 1/i }),
-    ).toBeInTheDocument();
+    await screen.findByText('Đang mở ô Chữ trang 1…');
+    expect(screen.queryByRole('button', { name: /^Bắt đầu/ })).not.toBeInTheDocument();
     unmount();
 
     // 2. locked
@@ -702,8 +735,6 @@ describe('LettererDeskView', () => {
     vi.mocked(assignmentService.startStageTask).mockResolvedValueOnce({} as any);
 
     const { unmount: unmountStart } = renderDesk('LETTERER');
-    const startBtn = await screen.findByRole('button', { name: /Bắt đầu đặt chữ trang 1/i });
-    fireEvent.click(startBtn);
     await waitFor(() => {
       expect(assignmentService.startStageTask).toHaveBeenCalledWith('chap-1', 'task-letter-1');
     });
