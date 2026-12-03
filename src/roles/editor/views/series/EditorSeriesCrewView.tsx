@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { chapterReadinessQueryKey } from '@/shared/lib/chapterQueryKeys';
 import { Link, useParams } from 'react-router-dom';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { AlertTriangle, Users } from 'lucide-react';
@@ -89,7 +90,7 @@ export const EditorSeriesCrewView: React.FC = () => {
   });
   const readinessQueries = useQueries({
     queries: activeChapters.map((c) => ({
-      queryKey: ['chapter-readiness', c.id],
+      queryKey: chapterReadinessQueryKey(c.id),
       queryFn: () => chapterService.getChapterReadiness(c.id),
       staleTime: 30 * 1000,
     })),

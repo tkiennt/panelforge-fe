@@ -12,7 +12,9 @@ export interface LockedChapter {
   title?: string | null;
 }
 
-export const taskGridQueryKey = (chapterId: string) => ['chapters', chapterId, 'taskGrid'];
+import { taskGridQueryKey } from '@/shared/lib/chapterQueryKeys';
+
+export { taskGridQueryKey };
 export const workspaceMembersQueryKey = (workspaceId: string) => [
   'workspaces',
   workspaceId,

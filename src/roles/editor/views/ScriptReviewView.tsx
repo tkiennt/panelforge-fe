@@ -32,7 +32,6 @@ import { assignmentService } from '@/services/assignment.service';
 import { getBibleArtworkStatus, BIBLE_STATUS_STYLES } from '@/shared/lib/bibleColoring';
 import type { ConsistencyFindingDto } from '@/types/pipeline';
 import { ProducerSharedHeader } from '@/shared/features/production-workspace/ProducerSharedHeader';
-import { StartProductionModal } from '@/shared/modals/StartProductionModal';
 import { ScriptCommentItemCard } from '@/shared/features/script-review/ScriptCommentCard';
 import {
   SubmittedScriptPane,
@@ -121,7 +120,6 @@ export const ScriptReviewView: React.FC<ScriptReviewViewProps> = ({
     }
   }, [searchParams]);
   const [busy, setBusy] = useState<string | null>(null);
-  const [startOpen, setStartOpen] = useState(false);
   const [series, setSeries] = useState<SeriesDetailDto | null>(null);
   const [seriesBibleEntries, setSeriesBibleEntries] = useState<BibleEntryDto[]>([]);
   const [fetchedChapters, setFetchedChapters] = useState<ChapterDto[]>([]);
@@ -399,8 +397,19 @@ export const ScriptReviewView: React.FC<ScriptReviewViewProps> = ({
   const chapterAction = (key: string, call: () => Promise<ChapterDto>) =>
     run(key, async () => setChapter(await call()), t('scriptReview.toast.canonFailed'));
 
-  /** D12 / Gate 1: Producer bấm Bắt đầu sản xuất khi kịch bản đang chờ duyệt. */
-  const handleStartProduction = () => setStartOpen(true);
+  /**
+   * D12 / Gate 1: Producer bắt đầu sản xuất ở một nơi duy nhất, tab Tiền sản xuất của màn chương,
+   * nơi nút chỉ bật khi readiness của API cho phép.
+   */
+  const handleStartProduction = () =>
+    workspaceId && seriesId
+      ? navigate(
+          buildChapterProductionUrl(workspaceId, seriesId, {
+            chapterId: chapterId ?? undefined,
+            tab: 'pre',
+          }),
+        )
+      : undefined;
 
   const backToDesk = () =>
     workspaceId && seriesId
@@ -962,22 +971,6 @@ export const ScriptReviewView: React.FC<ScriptReviewViewProps> = ({
           nameById={Object.fromEntries(seriesBibleEntries.map((e) => [e.id, e.name]))}
           onClose={() => setAiReviewOpen(false)}
           onReload={() => loadData()}
-        />
-      )}
-      {startOpen && chapter && chapter.status !== 'InProduction' && (
-        <StartProductionModal
-          isOpen
-          workspaceId={workspaceId}
-          seriesId={seriesId}
-          chapterId={chapterId}
-          chapterNumber={chapter.chapterNumber}
-          chapterTitle={chapter.title || undefined}
-          onClose={() => setStartOpen(false)}
-          onSuccess={() => {
-            setStartOpen(false);
-            void chapterService.getChapterById(chapterId).then(setChapter);
-          }}
-          onShowToast={onShowToast}
         />
       )}
     </div>

@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useCallback } from 'react';
+import { chapterReadinessQueryKey, taskGridQueryKey } from '@/shared/lib/chapterQueryKeys';
 import {
   ProducerTranslationQuota,
   TRANSLATION_QUOTA_ANCHOR,
@@ -106,7 +107,7 @@ const PreProductionRow: React.FC<PreProductionRowProps> = ({ chapter, onNavigate
     isError,
     refetch,
   } = useQuery({
-    queryKey: ['chapter', chapter.id, 'readiness'],
+    queryKey: chapterReadinessQueryKey(chapter.id),
     queryFn: () => chapterService.getChapterReadiness(chapter.id),
     enabled: Boolean(chapter.id),
   });
@@ -352,7 +353,7 @@ export const SeriesOverviewView: React.FC = () => {
     isError: isErrorTaskGrid,
     refetch: refetchTaskGrid,
   } = useQuery({
-    queryKey: ['series', seriesId, 'chapters', targetChapter?.chapter?.id, 'taskGrid'],
+    queryKey: taskGridQueryKey(targetChapter?.chapter?.id ?? ''),
     queryFn: () => (targetChapter ? assignmentService.getTaskGrid(targetChapter.chapter.id) : null),
     enabled: Boolean(targetChapter?.chapter?.id),
   });
@@ -448,7 +449,7 @@ export const SeriesOverviewView: React.FC = () => {
 
   const readinessMaps = useQueries({
     queries: readinessChapters.map((c) => ({
-      queryKey: ['chapter', c.chapter.id, 'readiness'],
+      queryKey: chapterReadinessQueryKey(c.chapter.id),
       queryFn: () => chapterService.getChapterReadiness(c.chapter.id),
     })),
     combine: combineReadiness,

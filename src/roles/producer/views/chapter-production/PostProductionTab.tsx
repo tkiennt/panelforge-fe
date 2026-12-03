@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { invalidateChapterProduction, taskGridQueryKey } from '@/shared/lib/chapterQueryKeys';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowRight, CheckSquare, Send } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
@@ -53,7 +54,7 @@ export const PostProductionTab: React.FC<PostProductionTabProps> = ({
   const isPost = phase === 'postProduction' || phase === 'published';
 
   const { data: grid } = useQuery({
-    queryKey: ['chapters', chapter.id, 'taskGrid'],
+    queryKey: taskGridQueryKey(chapter.id),
     queryFn: () => assignmentService.getTaskGrid(chapter.id),
     enabled: phase === 'production',
   });
@@ -99,12 +100,7 @@ export const PostProductionTab: React.FC<PostProductionTabProps> = ({
   const originalEdition = editions.find((e) => e.isOriginal);
   const translatedEditions = editions.filter((e) => !e.isOriginal && e.isOpened !== false);
 
-  const invalidateChapter = () =>
-    Promise.all([
-      queryClient.invalidateQueries({ queryKey: ['series', seriesId] }),
-      queryClient.invalidateQueries({ queryKey: ['chapters', chapter.id] }),
-      queryClient.invalidateQueries({ queryKey: ['chapter-editions', chapter.id] }),
-    ]);
+  const invalidateChapter = () => invalidateChapterProduction(queryClient, chapter.id, seriesId);
 
   const onMutationError = (title: string) => (err: Error) => {
     onShowToast?.(title, err.message);
