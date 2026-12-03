@@ -293,6 +293,11 @@ describe('MyWorkView – Lát cắt 4 (Clean Cutover)', () => {
     expect((await screen.findAllByText('Vẽ chì trang 1-2')).length).toBeGreaterThan(0);
     expect(assignmentService.getTaskGridReviewQueue).not.toHaveBeenCalled();
 
+    const chapterGroup = screen.getByTestId('grid-lots-chapter-chap-1');
+    expect(chapterGroup).toHaveTextContent('Chương 1: Chương mở đầu');
+    // Việc của chính mình không lặp lại dòng "Người nhận".
+    expect(chapterGroup).not.toHaveTextContent('Người nhận');
+    expect(screen.getByTestId('lot-open-artist-desk')).toBeInTheDocument();
     expect(screen.queryByTestId('start-lot-cell-cell-start')).not.toBeInTheDocument();
     expect(document.querySelector('a[href*="/artist?chapterId=chap-1"]')).toBeInTheDocument();
     expect(assignmentService.startStageTask).not.toHaveBeenCalled();

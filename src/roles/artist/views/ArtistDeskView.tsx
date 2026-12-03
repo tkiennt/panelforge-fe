@@ -113,6 +113,7 @@ import { useTranslation } from '@/lib/i18n';
 
 /** Từ bề rộng này ngăn công cụ mở sẵn mà tranh vẫn đủ chỗ. */
 const WIDE_DESK_MIN_WIDTH = 1536;
+const DIALOGUE_LAYER_KEY = 'pf.artist.showDialogue';
 
 export type { PanelArtworkData };
 
@@ -274,6 +275,26 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
 
   // Điều khiển thanh trang & khung vẽ
   const [isFilmstripOpen, setIsFilmstripOpen] = useState(true);
+  // Lớp bóng thoại (việc của Letterer) mặc định mờ để không che nét vẽ; lựa chọn được nhớ lại.
+  const [showDialogue, setShowDialogue] = useState(() => {
+    try {
+      return localStorage.getItem(DIALOGUE_LAYER_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const toggleDialogue = useCallback(() => {
+    setShowDialogue((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(DIALOGUE_LAYER_KEY, String(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  }, []);
+
   // 100% = trang vừa khung canvas; đổi trang thì về lại vừa khung.
   const [zoomScale, setZoomScale] = useState(1.0);
   useEffect(() => {
@@ -3664,7 +3685,14 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
                 />
               )}
               {selectedPage && balloons.pageElements.length > 0 && (
-                <div inert className='absolute inset-0 pointer-events-none'>
+                <div
+                  inert
+                  data-testid='artist-dialogue-layer'
+                  data-visible={showDialogue ? 'true' : 'false'}
+                  className={`absolute inset-0 pointer-events-none transition-opacity duration-150 motion-reduce:transition-none ${
+                    showDialogue ? 'opacity-100' : 'opacity-20'
+                  }`}
+                >
                   <LetteringBalloonOverlay
                     elements={balloons.pageElements}
                     pageWidth={selectedPage.widthPx || 1200}
@@ -3772,6 +3800,10 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
             onZoomChange={setZoomScale}
             isFullscreen={isFullscreen}
             onToggleFullscreen={handleToggleFullscreen}
+            dialogueVisible={showDialogue}
+            onToggleDialogue={
+              selectedPage && balloons.pageElements.length > 0 ? toggleDialogue : undefined
+            }
             canEdit={!isPageReadOnly && !isLetterStage}
             dirtyPageIds={dirtyArtworkPageIds}
             expectedPanelCounts={expectedPanelCounts}

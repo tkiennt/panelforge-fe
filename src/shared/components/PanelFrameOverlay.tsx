@@ -334,7 +334,7 @@ export const PanelFrameOverlay: React.FC<PanelFrameOverlayProps> = ({
                 <span className='text-xs font-semibold text-stone-800 text-center group-disabled:opacity-40'>
                   {t('panelFrame.uploadPanel', { panelNum })}
                 </span>
-                <span className='text-xs text-stone-500 text-center group-disabled:opacity-40'>
+                <span className='text-xs text-stone-500 text-center opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 group-disabled:hidden'>
                   {t('panelFrame.dropOrClick')}
                 </span>
               </button>

@@ -252,7 +252,7 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
     <article
       id={`assignment-${lot.id}`}
       data-testid={`task-lot-card-${lot.id}`}
-      className={`rounded-2xl border bg-white p-4 space-y-3 shadow-xs transition-all ${
+      className={`rounded-2xl border bg-white p-3 space-y-2 shadow-xs transition-all ${
         isLotHighlighted
           ? 'border-[#F97316] ring-2 ring-[#F97316]/30 bg-[#FFFDF9]'
           : 'border-[#D8D2C5]'
@@ -334,9 +334,10 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
           {isOwner && baseSeriesPath && roleUpper === 'ARTIST' && (
             <Link
               to={`${baseSeriesPath}/artist?chapterId=${encodeURIComponent(lot.chapterId)}&stageId=${encodeURIComponent(lot.pipelineStageId)}`}
-              className='h-8 px-3 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-semibold inline-flex items-center gap-1.5'
+              data-testid='lot-open-artist-desk'
+              className='h-8 px-3 rounded-xl bg-accent hover:bg-accent-dark text-white text-xs font-semibold inline-flex items-center gap-1.5'
             >
-              <Palette className='w-3.5 h-3.5 text-amber-600' />
+              <Palette className='w-3.5 h-3.5' aria-hidden='true' />
               <span>{t('collaboration.taskGrid.openArtistDesk')}</span>
             </Link>
           )}
@@ -361,7 +362,7 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
         </div>
       </div>
 
-      <div className='flex flex-wrap items-center gap-4 text-xs text-[#57534E] font-mono'>
+      <div className='flex flex-wrap items-center gap-4 text-xs text-[#57534E]'>
         {assigneeName && (
           <span className='inline-flex items-center gap-1'>
             <User className='w-3.5 h-3.5 text-[#F97316]' />
@@ -804,7 +805,7 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
         )}
       </div>
 
-      <div className='flex flex-wrap items-center gap-4 text-xs text-[#57534E] font-mono'>
+      <div className='flex flex-wrap items-center gap-4 text-xs text-[#57534E]'>
         <span className='inline-flex items-center gap-1'>
           <User className='w-3.5 h-3.5 text-[#F97316]' />
           <strong>{t('collaboration.taskGrid.submitterLabel')}</strong> {assigneeName}

@@ -64,7 +64,7 @@ import {
   OverviewPanel,
   OverviewRow,
 } from './WorkspaceOverview';
-import { useTranslation } from '@/lib/i18n';
+import { translate, useTranslation } from '@/lib/i18n';
 
 interface MyWorkViewProps {
   currentUserId?: string | null;
@@ -78,6 +78,37 @@ type Tab = 'mine' | 'review' | 'all' | 'studio';
  * "Công việc của tôi" theo Series (CF2 + CF3): mọi vai trò làm nội dung vào đây để bắt đầu, tải artwork, nộp, xử lý yêu cầu sửa;
  * Editor/Producer thấy thêm hàng chờ duyệt. Danh sách lấy hoàn toàn từ Backend.
  */
+/** Gom lô việc theo chương (giữ thứ tự xuất hiện) để danh sách đọc theo từng chương. */
+const groupLotsByChapter = <
+  T extends {
+    chapterId: string;
+    chapterNumber: number;
+    chapterTitle?: string | null;
+    seriesTitle?: string;
+  },
+>(
+  lots: T[],
+) => {
+  const groups: { key: string; chapterId: string; label: string; lots: T[] }[] = [];
+  for (const lot of lots) {
+    let group = groups.find((g) => g.chapterId === lot.chapterId);
+    if (!group) {
+      const chapter = `${translate('collaboration.taskGrid.chapterLabel', { number: lot.chapterNumber })}${
+        lot.chapterTitle ? `: ${lot.chapterTitle}` : ''
+      }`;
+      group = {
+        key: lot.chapterId,
+        chapterId: lot.chapterId,
+        label: lot.seriesTitle ? `${lot.seriesTitle} · ${chapter}` : chapter,
+        lots: [],
+      };
+      groups.push(group);
+    }
+    group.lots.push(lot);
+  }
+  return groups;
+};
+
 export const MyWorkView: React.FC<MyWorkViewProps> = ({
   currentUserId,
   workspaceRole,
@@ -820,7 +851,10 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
     (item) => item.isPriorityRework || item.reviewStatus === 'ReworkRequired',
   );
   const artistSummary = {
-    assigned: artistCells.length + artistAssignments.length,
+    // Chỉ việc còn mở, để khớp số "Việc của bạn" ở thẻ chương / thẻ series (ô đã duyệt không tính).
+    assigned:
+      artistCells.filter((cell) => !['Approved', 'Cancelled'].includes(cell.status)).length +
+      artistAssignments.filter((assignment) => String(assignment.status) !== 'Approved').length,
     pendingReview:
       artistCells.filter((cell) => ['Submitted', 'UnderReview'].includes(cell.status)).length +
       artistAssignments.filter((assignment) =>
@@ -1724,25 +1758,47 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
           )}
 
           {visibleGridLots.length > 0 && (
-            <div className='space-y-3' data-testid='grid-lots-list'>
-              {visibleGridLots.map((lot) => {
-                const isOwner =
-                  !currentUserId || !lot.assigneeUserId || lot.assigneeUserId === currentUserId;
-                return (
-                  <TaskLotWorkCard
-                    key={lot.id}
-                    workspaceId={workspaceId}
-                    lot={lot}
-                    isOwner={isOwner}
-                    assigneeName={lot.assigneeUserId ? memberName(lot.assigneeUserId) : undefined}
-                    highlightedId={highlightedId}
-                    showSeriesHeader={chapterId === 'ALL_STUDIO'}
-                    onChanged={() => void loadWork(true)}
-                    onCellsUpdated={applyLotCellUpdates}
-                    onToast={onShowToast}
-                  />
-                );
-              })}
+            <div className='space-y-5' data-testid='grid-lots-list'>
+              {groupLotsByChapter(visibleGridLots).map((group) => (
+                <section
+                  key={group.key}
+                  aria-label={group.label}
+                  className='space-y-2'
+                  data-testid={`grid-lots-chapter-${group.chapterId}`}
+                >
+                  <h3 className='flex items-center gap-2 text-sm font-semibold text-stone-900'>
+                    {group.label}
+                    <span className='rounded-full bg-stone-100 px-2 py-0.5 text-xs font-semibold text-stone-600'>
+                      {group.lots.length}
+                    </span>
+                  </h3>
+                  {group.lots.map((lot) => {
+                    const isOwner =
+                      !currentUserId || !lot.assigneeUserId || lot.assigneeUserId === currentUserId;
+                    // Việc của chính mình thì không cần dòng "Người nhận".
+                    const showAssignee =
+                      Boolean(lot.assigneeUserId) && lot.assigneeUserId !== currentUserId;
+                    return (
+                      <TaskLotWorkCard
+                        key={lot.id}
+                        workspaceId={workspaceId}
+                        lot={lot}
+                        isOwner={isOwner}
+                        assigneeName={
+                          showAssignee && lot.assigneeUserId
+                            ? memberName(lot.assigneeUserId)
+                            : undefined
+                        }
+                        highlightedId={highlightedId}
+                        showSeriesHeader={false}
+                        onChanged={() => void loadWork(true)}
+                        onCellsUpdated={applyLotCellUpdates}
+                        onToast={onShowToast}
+                      />
+                    );
+                  })}
+                </section>
+              ))}
             </div>
           )}
 

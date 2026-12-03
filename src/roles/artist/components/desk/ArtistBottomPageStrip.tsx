@@ -3,6 +3,7 @@ import { useTranslation } from '@/lib/i18n';
 import {
   BookOpen,
   LayoutGrid,
+  MessageSquare,
   Maximize2,
   Minimize2,
   Plus,
@@ -30,6 +31,9 @@ export interface ArtistBottomPageStripProps {
   onToggleFullscreen?: () => void;
   canEdit?: boolean;
   onOpenReader?: () => void;
+  /** Bật/tắt lớp bóng thoại trên tranh (mặc định mờ cho Artist). Không truyền thì không hiện nút. */
+  dialogueVisible?: boolean;
+  onToggleDialogue?: () => void;
   dirtyPageIds?: ReadonlySet<string>;
   expectedPanelCounts?: Record<number, number>;
   panelCountsByPageId?: Record<string, number>;
@@ -56,6 +60,8 @@ export const ArtistBottomPageStrip: React.FC<ArtistBottomPageStripProps> = ({
   onToggleFullscreen,
   canEdit = true,
   onOpenReader,
+  dialogueVisible = false,
+  onToggleDialogue,
   dirtyPageIds,
   expectedPanelCounts,
   panelCountsByPageId,
@@ -212,6 +218,23 @@ export const ArtistBottomPageStrip: React.FC<ArtistBottomPageStripProps> = ({
 
       {/* 2. ZOOM & FULLSCREEN CONTROLS (STITCH PILL) */}
       <div className='flex items-center gap-2 shrink-0'>
+        {onToggleDialogue && (
+          <button
+            type='button'
+            onClick={onToggleDialogue}
+            aria-pressed={dialogueVisible}
+            data-testid='artist-dialogue-toggle'
+            title={t('bottomPageStrip.dialogueToggleTitle')}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded border text-xs font-medium transition-colors cursor-pointer shadow-2xs ${
+              dialogueVisible
+                ? 'border-accent bg-accent-soft text-accent-dark'
+                : 'border-[#E7E5E4] bg-[#FAF9F5] text-stone-700 hover:border-orange-300'
+            }`}
+          >
+            <MessageSquare className='w-3.5 h-3.5' aria-hidden='true' />
+            <span>{t('bottomPageStrip.dialogueToggle')}</span>
+          </button>
+        )}
         {onOpenReader && (
           <button
             type='button'

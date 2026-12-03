@@ -13,6 +13,7 @@ import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { useTranslation } from '@/lib/i18n';
 import type { BibleEntityItem, ScriptLineItem, SidebarChapterOption } from './ArtistCanvaSidebar';
 import type { ChapterPanelRef } from '@/shared/features/lettering/types';
+import { displaySceneTitle, isDefaultVariant } from './scriptLabels';
 
 export type { ChapterPanelRef };
 
@@ -179,14 +180,16 @@ const ScriptLine: React.FC<{ line: ScriptLineItem; fontSize: number }> = ({ line
                 <span>{line.characterName}</span>
               </span>
             )}
-            {line.characterName && line.characterVariant && (
-              <span
-                className='rounded-full border border-violet-200 bg-violet-50 px-2 py-0.5 text-xs font-semibold text-violet-800'
-                data-testid={`script-line-variant-${line.id}`}
-              >
-                {line.characterVariant}
-              </span>
-            )}
+            {line.characterName &&
+              line.characterVariant &&
+              !isDefaultVariant(line.characterVariant) && (
+                <span
+                  className='rounded-full border border-violet-200 bg-violet-50 px-2 py-0.5 text-xs font-semibold text-violet-800'
+                  data-testid={`script-line-variant-${line.id}`}
+                >
+                  {line.characterVariant}
+                </span>
+              )}
             {narrationMode && (
               <span className='text-xs text-[var(--sb-muted)]'>({narrationMode})</span>
             )}
@@ -531,7 +534,7 @@ export const ArtistScriptReader: React.FC<ArtistScriptReaderProps> = ({
                   {showSceneHeader && (
                     <div className='mb-2 flex min-w-0 items-baseline gap-2 border-b border-[var(--sb-border)] pb-2'>
                       <span className='truncate text-xs font-bold uppercase tracking-wide text-[var(--sb-accent)]'>
-                        {group.lines[0]?.sceneTitle ||
+                        {displaySceneTitle(group.lines[0]?.sceneTitle) ||
                           t('scriptReader.sceneFallback', {
                             number: group.lines[0]?.sceneNumber || '',
                           })}
@@ -614,9 +617,9 @@ export const ArtistScriptReader: React.FC<ArtistScriptReaderProps> = ({
             <div className='space-y-3'>
               {groups.unpaged.map((line) => (
                 <React.Fragment key={line.id}>
-                  {line.sceneTitle && (
+                  {displaySceneTitle(line.sceneTitle) && (
                     <div className='text-xs font-bold text-[var(--sb-accent)]'>
-                      {line.sceneTitle}
+                      {displaySceneTitle(line.sceneTitle)}
                     </div>
                   )}
                   <ScriptLine line={line} fontSize={FONT_STEPS[fontStep]} />

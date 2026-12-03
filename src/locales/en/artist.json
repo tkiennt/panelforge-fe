@@ -708,6 +708,8 @@
     "exitFullscreen": "Exit fullscreen",
     "fullscreen": "Fullscreen",
     "readChapterLabel": "Read demo",
+    "dialogueToggle": "Dialogue",
+    "dialogueToggleTitle": "Show or fade the speech balloons on the page",
     "readChapterTooltip": "Read full chapter demo",
     "unsavedChanges": "Has unsaved changes",
     "panelMismatchTitle": "Page {page}: {actual}/{expected} panels per script"
@@ -1002,6 +1004,9 @@
   },
   "splitStrip": {
     "title": "Panels",
+    "progressAria": "{filled} of {total} panels have art",
+    "progressLabel": "{filled}/{total} panels have art",
+    "filterMissing": "Missing art ({count})",
     "previewHint": "Preview and save this page's panels",
     "panelTitle": "Panel {panelNum}",
     "regionsCount": "{count} panel regions",

@@ -708,6 +708,8 @@
     "exitFullscreen": "Thoát toàn màn hình",
     "fullscreen": "Toàn màn hình",
     "readChapterLabel": "Đọc demo",
+    "dialogueToggle": "Thoại",
+    "dialogueToggleTitle": "Hiện rõ hoặc làm mờ bóng thoại trên tranh",
     "readChapterTooltip": "Đọc thử toàn bộ chương",
     "unsavedChanges": "Có thay đổi chưa lưu",
     "panelMismatchTitle": "Trang {page}: có {actual}/{expected} khung theo kịch bản"
@@ -1002,6 +1004,9 @@
   },
   "splitStrip": {
     "title": "Khung",
+    "progressAria": "{filled}/{total} khung đã có ảnh",
+    "progressLabel": "{filled}/{total} khung có ảnh",
+    "filterMissing": "Chưa có ảnh ({count})",
     "previewHint": "Xem trước và lưu các khung của trang",
     "panelTitle": "Khung {panelNum}",
     "regionsCount": "{count} vùng khung",
