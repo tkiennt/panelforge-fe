@@ -704,6 +704,19 @@
         "caption": "Caption",
         "sfx": "SFX"
       },
+      "sfxHint": {
+        "label": "SFX hint for the letterer",
+        "font": "SFX font",
+        "anyFont": "Letterer decides",
+        "size": "Size level",
+        "clear": "Clear hint",
+        "levels": {
+          "S": "Small",
+          "M": "Medium",
+          "L": "Large",
+          "XL": "Extra large"
+        }
+      },
       "keyboardHint": "Enter: next line · Tab: character / ( ) · Ctrl+1..8: change line type · Ctrl+S: save"
     },
     "scenes": {

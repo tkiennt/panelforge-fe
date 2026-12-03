@@ -5,6 +5,7 @@ import type { ScriptLineKind, ScriptLineRefInput } from './scriptLine.service';
 import type { AssignmentDto } from './assignment.service';
 import type { ChapterCastBlockerDto } from './chapterCast.service';
 import type { StageTaskLotDto } from '@/types/pipeline';
+import type { SfxSizeLevel } from './sfxLibrary.service';
 
 export interface ScriptTreeCast {
   entryId: string;
@@ -17,6 +18,15 @@ export interface ScriptTreeLine {
   speakerLabel?: string | null;
   text?: string | null;
   refs?: ScriptLineRefInput[] | null;
+  /** Gợi ý SFX của Writer, chỉ dòng Sfx (TASK-14.11). */
+  sfx?: ScriptLineSfxHint | null;
+}
+
+/** Font và bậc cỡ Writer chọn cho dòng SFX; Letterer dùng làm mặc định khi đặt chữ. */
+export interface ScriptLineSfxHint {
+  entryId?: string | null;
+  fontFamily?: string | null;
+  sizeLevel?: SfxSizeLevel | null;
 }
 
 export interface ScriptTreePanel {
@@ -324,6 +334,7 @@ export interface ScriptVersionRow {
   castRevisions?: ScriptVersionRowCast[] | null;
   entityId?: string | null;
   boundingBox?: string | null;
+  sfx?: ScriptLineSfxHint | null;
 }
 
 /** Lưu = commit, gửi duyệt = push (`submittedAt`). */

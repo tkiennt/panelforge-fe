@@ -704,6 +704,19 @@
         "caption": "Dẫn truyện",
         "sfx": "SFX"
       },
+      "sfxHint": {
+        "label": "Gợi ý SFX cho Letterer",
+        "font": "Font SFX",
+        "anyFont": "Để Letterer chọn",
+        "size": "Bậc cỡ",
+        "clear": "Bỏ gợi ý",
+        "levels": {
+          "S": "Nhỏ",
+          "M": "Vừa",
+          "L": "Lớn",
+          "XL": "Rất lớn"
+        }
+      },
       "keyboardHint": "Enter: dòng kế tiếp · Tab: nhân vật / ( ) · Ctrl+1..8: đổi loại dòng · Ctrl+S: lưu"
     },
     "scenes": {
