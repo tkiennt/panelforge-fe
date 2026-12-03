@@ -66,6 +66,20 @@ describe('WorkspaceListView Component', () => {
     );
   });
 
+  it('enters the studio when clicking the card name or the "enter studio" label', async () => {
+    vi.spyOn(workspaceService, 'getMyWorkspaces').mockResolvedValue([ws()] as any);
+    const onSelectMock = vi.fn();
+    renderView({ onSelectWorkspace: onSelectMock });
+
+    fireEvent.click(await screen.findByTestId('ws-card-enter-ws-1'));
+    expect(onSelectMock).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'ws-1' }));
+
+    fireEvent.click(screen.getByRole('heading', { name: 'Alpha Studio' }));
+    expect(onSelectMock).toHaveBeenCalledTimes(2);
+    // Bàn phím vẫn chỉ có một điểm dừng: nút bìa
+    expect(screen.getAllByRole('button', { name: /Alpha Studio/ })).toHaveLength(1);
+  });
+
   it('shows the real total in the heading and a recent-studio row only for an accessible id', async () => {
     vi.spyOn(workspaceService, 'getMyWorkspaces').mockResolvedValue([
       ws(),

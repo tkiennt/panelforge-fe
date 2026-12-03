@@ -624,17 +624,27 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
         </div>
 
         <div className='min-w-0 space-y-1.5 px-0.5'>
+          {/* Tên và nhãn "Vào studio" cũng mở studio khi bấm chuột; bàn phím và trình đọc màn hình
+              dùng nút bìa phía trên (đã có tên "Vào studio: …"), nên hai nút này không nhận focus. */}
           <div className='flex items-start justify-between gap-2'>
             <h3
               title={ws.name}
-              className='line-clamp-1 font-serif text-base font-bold leading-snug text-studio-ink transition-colors group-hover:text-studio-accent-hover'
+              onClick={() => onSelectWorkspace(ws)}
+              className='line-clamp-1 cursor-pointer font-serif text-base font-bold leading-snug text-studio-ink transition-colors group-hover:text-studio-accent-hover'
             >
               {ws.name}
             </h3>
-            <span className='inline-flex shrink-0 items-center gap-0.5 pt-0.5 text-xs font-semibold text-studio-accent-hover opacity-0 transition-opacity group-hover:opacity-100'>
+            <button
+              type='button'
+              tabIndex={-1}
+              aria-hidden='true'
+              onClick={() => onSelectWorkspace(ws)}
+              data-testid={`ws-card-enter-${ws.id}`}
+              className='inline-flex shrink-0 cursor-pointer items-center gap-0.5 pt-0.5 text-xs font-semibold text-studio-accent-hover opacity-0 transition-opacity hover:underline group-hover:opacity-100'
+            >
               {ctaLabel}
               <ArrowRight className='w-3.5 h-3.5' aria-hidden='true' />
-            </span>
+            </button>
           </div>
 
           {metaParts.length > 0 && (
