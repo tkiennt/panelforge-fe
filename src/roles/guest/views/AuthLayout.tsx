@@ -119,7 +119,7 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({ mode, children }) => {
           role='dialog'
           aria-modal='true'
           aria-labelledby='auth-dialog-title'
-          className='pointer-events-auto relative w-full max-w-[1060px] h-[calc(100dvh-24px)] md:h-[min(680px,calc(100dvh-64px))] rounded-2xl border border-[#D6CCBC] shadow-2xl shadow-black/20 bg-[#FAF8F5] overflow-hidden flex flex-col md:flex-row animate-auth-dialog-in'
+          className='pointer-events-auto relative w-full max-w-[1060px] h-[calc(100dvh-24px)] md:h-[min(680px,calc(100dvh-64px))] rounded-2xl border border-[#D6CCBC] shadow-2xl shadow-black/20 bg-studio-paper-warm overflow-hidden flex flex-col md:flex-row animate-auth-dialog-in'
           onClick={(e) => e.stopPropagation()}
         >
           {/* Close button (X) at corner of card */}
@@ -128,7 +128,7 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({ mode, children }) => {
             onClick={handleClose}
             aria-label={t('auth.close')}
             data-testid='auth-close-btn'
-            className='absolute top-3 right-3 sm:top-3.5 sm:right-3.5 z-40 p-1.5 rounded-full text-[#1F1B16] bg-[#EDE6DA]/80 hover:bg-[#DFD7C7] border border-[#D6CCBC] transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#F97316]/40 shadow-xs'
+            className='absolute top-3 right-3 sm:top-3.5 sm:right-3.5 z-40 p-1.5 rounded-full text-[#1F1B16] bg-[#EDE6DA]/80 hover:bg-[#DFD7C7] border border-[#D6CCBC] transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-studio-accent/40 shadow-xs'
             title={t('auth.closeEsc')}
           >
             <X className='w-4 h-4' />
@@ -137,7 +137,7 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({ mode, children }) => {
           {/* ============================================================== */}
           {/* LEFT COLUMN: AUTH FORM (45% on desktop, 100% on mobile)       */}
           {/* ============================================================== */}
-          <div className='w-full md:w-[45%] h-full min-h-0 max-h-full flex flex-col p-5 sm:p-6 lg:p-8 overflow-y-auto overflow-x-hidden custom-scrollbar bg-[#FAF8F5] relative z-20'>
+          <div className='w-full md:w-[45%] h-full min-h-0 max-h-full flex flex-col p-5 sm:p-6 lg:p-8 overflow-y-auto overflow-x-hidden custom-scrollbar bg-studio-paper-warm relative z-20'>
             {/* my-auto (not justify-center) so short viewports scroll instead of clipping the top */}
             <div className='w-full max-w-[380px] mx-auto my-auto py-4'>{children}</div>
           </div>
@@ -145,7 +145,7 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({ mode, children }) => {
           {/* ============================================================== */}
           {/* RIGHT COLUMN: THE VERSIONED BLUEPRINT VISUAL (55% on desktop)  */}
           {/* ============================================================== */}
-          <div className='hidden md:flex md:w-[55%] h-full min-h-0 max-h-full bg-[#F3F0E9] border-l border-[#D6CCBC] relative overflow-hidden items-center justify-center'>
+          <div className='hidden md:flex md:w-[55%] h-full min-h-0 max-h-full bg-studio-paper border-l border-[#D6CCBC] relative overflow-hidden items-center justify-center'>
             <VersionedBlueprintVisual mode={mode} />
           </div>
         </div>
