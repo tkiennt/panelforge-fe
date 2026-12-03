@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { chapterReadinessQueryKey, taskGridQueryKey } from '@/shared/lib/chapterQueryKeys';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useQueries, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
@@ -358,7 +359,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
 
   const taskGridQueries = useQueries({
     queries: productionChapterTargets.map((target) => ({
-      queryKey: ['series', target.seriesId, 'chapters', target.chapter.chapter.id, 'taskGrid'],
+      queryKey: taskGridQueryKey(target.chapter.chapter.id),
       queryFn: () => assignmentService.getTaskGrid(target.chapter.chapter.id),
       enabled: Boolean(target.chapter.chapter.id),
     })),
@@ -382,7 +383,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
 
   const readinessQueries = useQueries({
     queries: preProductionChapterTargets.map((target) => ({
-      queryKey: ['chapter', target.chapterId, 'readiness'],
+      queryKey: chapterReadinessQueryKey(target.chapterId),
       queryFn: () => chapterService.getChapterReadiness(target.chapterId),
       enabled: Boolean(target.chapterId),
     })),

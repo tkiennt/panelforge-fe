@@ -1,4 +1,5 @@
 import { formatWorkDeadline, workStageLabel } from '@/shared/lib/workDisplay';
+import { taskGridQueryKey as defaultTaskGridQueryKey } from '@/shared/lib/chapterQueryKeys';
 import React, { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
@@ -61,7 +62,7 @@ export const GridTab: React.FC<GridTabProps> = ({
 
   // --- Queries ---
   const { data: grid, isLoading: isGridLoading } = useQuery<TaskGridDto>({
-    queryKey: taskGridQueryKey ?? ['chapters', chapter.id, 'taskGrid'],
+    queryKey: taskGridQueryKey ?? defaultTaskGridQueryKey(chapter.id),
     queryFn: () => assignmentService.getTaskGrid(chapter.id),
     enabled: Boolean(chapter.id) && phase !== 'preProduction',
   });

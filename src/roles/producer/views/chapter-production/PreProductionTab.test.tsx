@@ -295,4 +295,107 @@ describe('PreProductionTab (P11)', () => {
       ),
     ).toBeInTheDocument();
   });
+  it('API chưa cho bắt đầu: nút disabled dù các điều kiện hiển thị đều đạt', async () => {
+    const mockReadiness: ChapterReadinessDto = {
+      chapterId: 'chap-1',
+      seriesId: 'series-1',
+      chapterNumber: 1,
+      chapterTitle: 'Khởi đầu mới',
+      chapterStatus: 'PreProduction',
+      targetReleaseDate: '2026-12-10T00:00:00Z',
+      isHandedOff: false,
+      status: 'READY',
+      canStartProduction: false,
+      evaluatedAt: '2026-11-29T00:00:00Z',
+      checks: [
+        {
+          code: 'SCRIPT_SUBMITTED_AND_APPROVED',
+          group: 'SCRIPT',
+          label: 'Kịch bản',
+          passed: true,
+          mandatory: true,
+          statusText: 'Editor đã duyệt',
+        },
+        {
+          code: 'BIBLE_CANON_LOCKED',
+          group: 'BIBLE',
+          label: 'Series Bible',
+          passed: true,
+          mandatory: true,
+          statusText: 'Canon đã khoá',
+        },
+        {
+          code: 'STAGE_ASSIGNMENTS_READY',
+          group: 'SETUP',
+          label: 'Phân công',
+          passed: true,
+          mandatory: true,
+          statusText: 'Đủ 4 công đoạn',
+        },
+      ],
+      blockers: [],
+      warnings: [],
+      summary: { required: 3, passed: 3, remaining: 0 },
+      script: {
+        scriptStatus: 'Approved',
+        isScriptFrozen: true,
+        hasUnpushedDraftChanges: false,
+        sceneCount: 2,
+        pageCount: 16,
+        panelCount: 30,
+        lineCount: 50,
+        unresolvedCommentsCount: 0,
+        openFindingsCount: 0,
+      },
+      bible: {
+        requiredTotal: 2,
+        readyCount: 2,
+        missingDefinitionCount: 0,
+        missingArtCount: 0,
+        pendingApprovalCount: 0,
+        reworkCount: 0,
+        crowdOptionalCount: 0,
+        nonVisualReadyCount: 0,
+        byCategory: [],
+      },
+      production: {
+        totalTasks: 64,
+        approvedTasks: 0,
+        submittedTasks: 0,
+        inProgressTasks: 0,
+        reworkTasks: 0,
+        unassignedTasks: 0,
+        overdueTasks: 0,
+        taskProgressPercent: 0,
+        totalPages: 16,
+        completedPages: 0,
+        pageProgressPercent: 0,
+        totalPanels: 30,
+        approvedPanels: 0,
+        panelProgressPercent: 0,
+        stages: [
+          {
+            stageId: 'stg-1',
+            stageName: 'Phác thảo',
+            stageOrder: 1,
+            totalTasks: 16,
+            approvedTasks: 0,
+            submittedTasks: 0,
+            inProgressTasks: 0,
+            reworkTasks: 0,
+            unassignedTasks: 0,
+          },
+        ],
+      },
+    };
+
+    vi.mocked(chapterService.getChapterReadiness).mockResolvedValue(mockReadiness);
+
+    renderComponent();
+
+    await waitFor(() => {
+      expect(screen.getByText('3/3 đạt')).toBeInTheDocument();
+    });
+    expect(screen.getByRole('button', { name: 'Bắt đầu sản xuất' })).toBeDisabled();
+  });
 });

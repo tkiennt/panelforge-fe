@@ -1,4 +1,8 @@
 import React, { useState } from 'react';
+import {
+  chapterReadinessQueryKey,
+  invalidateChapterProduction,
+} from '@/shared/lib/chapterQueryKeys';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
 import { CheckCircle2 } from 'lucide-react';
@@ -40,7 +44,7 @@ export const PreProductionTab: React.FC<PreProductionTabProps> = ({
 
   // Readiness query
   const { data: readiness, refetch: refetchReadiness } = useQuery({
-    queryKey: ['chapter', chapter.id, 'readiness'],
+    queryKey: chapterReadinessQueryKey(chapter.id),
     queryFn: () => chapterService.getChapterReadiness(chapter.id),
     enabled: Boolean(chapter.id) && !isPastPreProduction,
   });
@@ -205,8 +209,8 @@ export const PreProductionTab: React.FC<PreProductionTabProps> = ({
   const passedCount = mandatoryConditions.filter((c) => c.passed).length;
   const totalCount = mandatoryConditions.length;
   const unmetConditions = mandatoryConditions.filter((c) => !c.passed);
-  const canStartProduction =
-    (readiness?.canStartProduction ?? unmetConditions.length === 0) && unmetConditions.length === 0;
+  // Chỉ API quyết định chương đủ điều kiện; danh sách điều kiện ở trên chỉ để giải thích.
+  const canStartProduction = readiness?.canStartProduction === true;
 
   return (
     <div className='grid grid-cols-1 min-[901px]:grid-cols-[1.6fr_1fr] gap-4 items-start'>
@@ -237,7 +241,7 @@ export const PreProductionTab: React.FC<PreProductionTabProps> = ({
       {/* Cột phải: Quyết định */}
       <Panel title={t('production.preTab.decisionTitle', 'Quyết định')} className='self-start'>
         <div className='text-xs space-y-3.5'>
-          {unmetConditions.length > 0 ? (
+          {!canStartProduction && unmetConditions.length > 0 ? (
             <p className='text-studio-ink-muted dark:text-stone-300 leading-relaxed'>
               {t('production.preTab.remainingConditionsPrefix', 'Còn ')}
               <strong>{unmetConditions.length}</strong>{' '}
@@ -299,8 +303,11 @@ export const PreProductionTab: React.FC<PreProductionTabProps> = ({
           onClose={() => setStartModalOpen(false)}
           onSuccess={async () => {
             setStartModalOpen(false);
-            await queryClient.invalidateQueries({ queryKey: ['series', seriesId] });
-            await queryClient.invalidateQueries({ queryKey: ['chapter', chapter.id] });
+            await invalidateChapterProduction(
+              queryClient,
+              chapter.id,
+              seriesId || chapter.seriesId,
+            );
             onShowToast?.(
               t('production.preTab.startSuccessTitle', 'Đã bắt đầu sản xuất'),
               t(

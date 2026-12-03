@@ -36,7 +36,6 @@ import {
   SeriesProgressDto,
 } from '@/services/series.service';
 import { bibleService, BibleEntryDto } from '@/services/bible.service';
-import { StartProductionModal } from '@/shared/modals/StartProductionModal';
 import { Badge, Button, Card, CardHeader, ProgressBar } from '@/shared/ui';
 import { SeriesMembersModal } from '@/roles/producer/modals/SeriesMembersModal';
 import { ProducerSharedHeader } from './ProducerSharedHeader';
@@ -139,7 +138,6 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
   const [seriesMembers, setSeriesMembers] = useState<SeriesMemberDto[]>([]);
   const [seriesProgress, setSeriesProgress] = useState<SeriesProgressDto | null>(null);
   const [lockGate, setLockGate] = useState<ChapterLockGateDto | null>(null);
-  const [startProductionOpen, setStartProductionOpen] = useState(false);
   const [membersModalOpen, setMembersModalOpen] = useState(false);
   const [bibleEntries, setBibleEntries] = useState<BibleEntryDto[]>([]);
   const [chapterFilter, setChapterFilter] = useState<'all' | 'inProd' | 'published'>('all');
@@ -343,8 +341,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
     workload,
   );
 
-  const formatShortDate = (iso?: string | null) =>
-    formatWorkDeadline(iso, lang);
+  const formatShortDate = (iso?: string | null) => formatWorkDeadline(iso, lang);
   const deadlineHint = (iso?: string | null) => {
     const days = daysUntil(iso);
     if (days === null) return t('workbench.chaptersOverview.noDeadline');
@@ -1356,26 +1353,6 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
           seriesTitle={seriesTitle}
           onClose={() => setMembersModalOpen(false)}
           onMembersChanged={loadMembers}
-        />
-      )}
-
-      {/* Start Production Modal */}
-      {startProductionOpen && currentChapter?.status !== 'InProduction' && (
-        <StartProductionModal
-          isOpen={startProductionOpen}
-          onClose={() => setStartProductionOpen(false)}
-          chapterId={currentChapterId}
-          chapterNumber={currentChapter?.chapterNumber || 0}
-          chapterTitle={currentChapter?.title || ''}
-          seriesId={seriesId || ''}
-          workspaceId={workspaceId || ''}
-          onSuccess={() => {
-            loadChapters();
-            onShowToast(
-              t('workbench.startProductionToastTitle'),
-              t('workbench.startProductionToastDesc'),
-            );
-          }}
         />
       )}
     </div>

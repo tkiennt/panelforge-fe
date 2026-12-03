@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { chapterReadinessQueryKey } from '@/shared/lib/chapterQueryKeys';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronRight } from 'lucide-react';
@@ -94,7 +95,7 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({
     chapter.scriptStatus ?? (chapter.isScriptFrozen ? 'Frozen' : 'Draft');
 
   const readinessQuery = useQuery({
-    queryKey: ['chapter-readiness', chapter.id],
+    queryKey: chapterReadinessQueryKey(chapter.id),
     queryFn: () => chapterService.getChapterReadiness(chapter.id),
     staleTime: 30 * 1000,
   });

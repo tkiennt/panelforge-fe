@@ -3719,6 +3719,35 @@
       "openWorkBoardBtn": "Open task board",
       "noDueDateTitle": "{count} chapters without a due date",
       "openScheduleBtn": "Open schedule"
+    },
+    "phaseTabs": {
+      "tablistAria": "Chapter phases",
+      "preprod": "Pre-production",
+      "production": "Production",
+      "acceptance": "Acceptance",
+      "empty": {
+        "preprod": "No chapters in pre-production",
+        "production": "No chapters in production",
+        "acceptance": "No chapters in acceptance"
+      },
+      "openReviewBoard": "Open review board",
+      "due": "Due {date}",
+      "scriptLabel": "Script",
+      "scriptState": {
+        "draft": "Writing",
+        "inReview": "Submitted, pending review",
+        "frozen": "Approved"
+      },
+      "bibleLabel": "Series Bible",
+      "bibleReady": "Ready",
+      "bibleRemaining": "{count} remaining to lock",
+      "firstStageProgress": "{stage} done {done}/{total} pages",
+      "allDoneProgress": "All stages done {done}/{total} pages",
+      "acceptanceState": {
+        "waitingProducer": "Waiting for Producer approval",
+        "approvedWaitingHandoff": "Producer approved, awaiting handoff",
+        "handedOff": "Handed off"
+      }
     }
   },
   "stageStepper": {

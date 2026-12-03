@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { taskGridQueryKey } from '@/shared/lib/chapterQueryKeys';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery, useQueries } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
@@ -80,7 +81,7 @@ export const SeriesCrewView: React.FC = () => {
   // 6. Tải lưới việc của từng chương đang làm (chương chưa qua Gate 1 có lưới rỗng)
   const chapterDataQueries = useQueries({
     queries: activeChapters.map((chapter) => ({
-      queryKey: ['chapter', chapter.id, 'task-grid'],
+      queryKey: taskGridQueryKey(chapter.id),
       queryFn: () => assignmentService.getTaskGrid(chapter.id),
       enabled: Boolean(chapter.id),
       staleTime: 60_000,

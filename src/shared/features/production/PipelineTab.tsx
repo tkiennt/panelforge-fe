@@ -1,4 +1,5 @@
 import { workStageLabel } from '@/shared/lib/workDisplay';
+import { taskGridQueryKey as defaultTaskGridQueryKey } from '@/shared/lib/chapterQueryKeys';
 import React, { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
@@ -74,7 +75,7 @@ export const PipelineTab: React.FC<PipelineTabProps> = ({
     isError: isErrorGrid,
     refetch: refetchGrid,
   } = useQuery({
-    queryKey: taskGridQueryKey ?? ['chapter', chapter.id, 'taskGrid'],
+    queryKey: taskGridQueryKey ?? defaultTaskGridQueryKey(chapter.id),
     queryFn: () => assignmentService.getTaskGrid(chapter.id),
     enabled: Boolean(chapter.id) && !isPreProduction,
   });

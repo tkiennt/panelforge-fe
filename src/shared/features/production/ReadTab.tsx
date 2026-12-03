@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
+import { taskGridQueryKey } from '@/shared/lib/chapterQueryKeys';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
 import { BookOpen, RefreshCw, Loader2 } from 'lucide-react';
@@ -152,7 +153,7 @@ export const ReadTab: React.FC<ReadTabProps> = ({
     isError: isErrorTaskGrid,
     refetch: refetchTaskGrid,
   } = useQuery({
-    queryKey: ['chapters', chapter.id, 'taskGrid'],
+    queryKey: taskGridQueryKey(chapter.id),
     queryFn: () => assignmentService.getTaskGrid(chapter.id),
     enabled: Boolean(chapter.id),
   });
