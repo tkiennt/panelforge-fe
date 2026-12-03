@@ -16,9 +16,10 @@ import {
 import { StudioAuditTab } from '@/shared/views/studio-overview/StudioAuditTab';
 import { StudioAutomationTab } from '@/shared/views/studio-overview/StudioAutomationTab';
 import { ProducerTranslationQuota } from '../components/ProducerTranslationQuota';
+import { StudioPublishersPanel } from '../components/StudioPublishersPanel';
 import { normalizeWorkspaceRole } from '@/types/auth';
 
-const SETTINGS_SECTIONS = ['info', 'automation', 'audit'] as const;
+const SETTINGS_SECTIONS = ['info', 'automation', 'publishers', 'audit'] as const;
 type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
 
 export interface StudioSettingsViewProps {
@@ -190,6 +191,11 @@ export const StudioSettingsView: React.FC<StudioSettingsViewProps> = ({ onWorksp
                 id: 'automation',
                 label: t('producer.settings.tabAutomation'),
                 testId: 'settings-tab-automation',
+              },
+              {
+                id: 'publishers',
+                label: t('producer.settings.tabPublishers'),
+                testId: 'settings-tab-publishers',
               },
               { id: 'audit', label: t('producer.settings.tabAudit'), testId: 'settings-tab-audit' },
             ]}
@@ -396,6 +402,8 @@ export const StudioSettingsView: React.FC<StudioSettingsViewProps> = ({ onWorksp
             </div>
           </div>
         ))}
+
+      {section === 'publishers' && <StudioPublishersPanel workspaceId={workspaceId} />}
 
       {section === 'audit' && (
         <Panel className='p-4'>

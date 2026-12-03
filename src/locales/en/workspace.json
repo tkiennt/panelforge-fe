@@ -1668,7 +1668,25 @@
       "sectionAria": "Choose settings section",
       "tabInfo": "Details",
       "tabAutomation": "Automation",
-      "tabAudit": "Activity log"
+      "tabAudit": "Activity log",
+      "tabPublishers": "Publishing",
+      "publishers": {
+        "title": "Publishers allowed to publish",
+        "note": "A granted Publisher can publish every series of this Studio. Revoking does not unpublish released editions.",
+        "loading": "Loading Publishers...",
+        "loadError": "Could not load Publishers.",
+        "emptyTitle": "No Publisher accounts yet",
+        "emptyDesc": "A platform Admin creates Publisher accounts first; then the Studio grants access here.",
+        "grantBtn": "Grant",
+        "revokeBtn": "Revoke",
+        "grantedBadge": "Granted",
+        "grantedSince": "Granted {{date}}",
+        "granted": "Publishing access granted",
+        "revoked": "Publishing access revoked",
+        "actionFailed": "Could not update publishing access",
+        "revokeTitle": "Revoke publishing access?",
+        "revokeDesc": "{{name}} will no longer see this Studio's queue or publish its series. Released editions stay as they are."
+      }
     }
   },
   "charts": {
