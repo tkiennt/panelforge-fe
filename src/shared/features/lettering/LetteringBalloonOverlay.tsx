@@ -367,7 +367,7 @@ export const BalloonShape: React.FC<{
 
 /**
  * SFX có dáng (plan 14 §3.2): mỗi grapheme một <text> theo cùng công thức với ảnh xuất, toạ độ là px trang (viewBox).
- * Thứ tự vẽ: viền ngoài → viền trong → ruột chữ.
+ * Thứ tự vẽ: viền ngoài → viền trong → ruột chữ, mỗi lượt cho cả khối.
  */
 const GlyphText: React.FC<{
   style: TextStyleDto;
@@ -387,36 +387,36 @@ const GlyphText: React.FC<{
     { stroke: 'none', width: 0, fill: style.color ?? '#171717', opacity: style.textOpacity ?? 1 },
   ].filter((p): p is NonNullable<typeof p> => !!p && (p.fill === 'none' || p.opacity > 0));
   const skew = -(style.skew ?? 0);
+  const glyphs = lines.flatMap((line, i) =>
+    placeGlyphLine(line, x, align, font, style, boxH, defaultMeasure).map((g) => ({ ...g, y: top + i * lineHeightPx + g.dy })),
+  );
 
+  // Mỗi lượt vẽ cho cả khối chữ, để viền chữ sau không đè ruột chữ trước (giống ảnh xuất BE)
   return (
     <g data-testid={testId} data-font-size={layout.fontSize} className='select-none'>
-      {lines.flatMap((line, i) =>
-        placeGlyphLine(line, x, align, font, style, boxH, defaultMeasure).map((g, j) => (
-          <g
-            key={`${i}-${j}`}
-            transform={`translate(${g.x} ${top + i * lineHeightPx + g.dy}) rotate(${g.angleDeg}) skewX(${skew}) scale(${g.scale})`}
-          >
-            {passes.map((p, k) => (
-              <text
-                key={k}
-                textAnchor='middle'
-                dominantBaseline='central'
-                fontFamily={`'${style.fontFamily}', sans-serif`}
-                fontSize={layout.fontSize}
-                fontWeight={style.bold ? 700 : 400}
-                fontStyle={style.italic ? 'italic' : 'normal'}
-                fill={p.fill}
-                fillOpacity={p.opacity}
-                stroke={p.stroke}
-                strokeWidth={p.width}
-                strokeLinejoin='round'
-              >
-                {g.text}
-              </text>
-            ))}
-          </g>
-        )),
-      )}
+      {passes.map((p, k) => (
+        <g key={k}>
+          {glyphs.map((g, j) => (
+            <text
+              key={j}
+              transform={`translate(${g.x} ${g.y}) rotate(${g.angleDeg}) skewX(${skew}) scale(${g.scale})`}
+              textAnchor='middle'
+              dominantBaseline='central'
+              fontFamily={`'${style.fontFamily}', sans-serif`}
+              fontSize={layout.fontSize}
+              fontWeight={style.bold ? 700 : 400}
+              fontStyle={style.italic ? 'italic' : 'normal'}
+              fill={p.fill}
+              fillOpacity={p.opacity}
+              stroke={p.stroke}
+              strokeWidth={p.width}
+              strokeLinejoin='round'
+            >
+              {g.text}
+            </text>
+          ))}
+        </g>
+      ))}
     </g>
   );
 };

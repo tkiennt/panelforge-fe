@@ -470,4 +470,56 @@ describe('TranslationCellList (L12)', () => {
     fireEvent.keyDown(input, { key: 'Enter' });
     expect(onGloss).toHaveBeenCalledWith(cell, 'BOOM');
   });
+
+  it('ô SFX khác dáng bản gốc có nút Lấy dáng từ bản gốc, cùng dáng thì ẩn', () => {
+    const onCopyShape = vi.fn();
+    const source = makeSourceElement({
+      elementType: 'SOUND_EFFECT',
+      rotation: -12,
+      style: { fontFamily: 'Bangers', fontSize: 60, warp: 'arc', warpAmount: 0.4, skew: 10 },
+    });
+    const cell: TranslationCell = {
+      key: 'c-sfx',
+      order: 1,
+      element: makeElement({ elementType: 'SOUND_EFFECT', text: 'BOOM' }),
+      source,
+      speakerId: null,
+      isSfx: true,
+      isVirtual: false,
+    };
+    const props = {
+      page: mockPage,
+      drafts: {},
+      fits: new Map(),
+      conflicts: {},
+      selectedKey: 'c-sfx',
+      readOnly: false,
+      langName: 'Tiếng Anh',
+      speakerName: () => null,
+      memoryFor: () => null,
+      terminology: [],
+      canSuggest: false,
+      suggestions: {},
+      suggesting: {},
+      search: '',
+      onSearchChange: vi.fn(),
+      searchScope: 'page' as const,
+      onSearchScopeChange: vi.fn(),
+      chapterHits: [],
+      onJump: vi.fn(),
+      onAcceptAllSuggestions: vi.fn(),
+      onDropAllSuggestions: vi.fn(),
+      handlers: createHandlers({ onCopyShape }),
+    };
+    const { rerender } = render(<TranslationCellList {...props} cells={[cell]} />);
+    fireEvent.click(screen.getByTestId('sfx-copy-shape'));
+    expect(onCopyShape).toHaveBeenCalledWith(cell);
+
+    const copied = {
+      ...cell,
+      element: makeElement({ elementType: 'SOUND_EFFECT', text: 'BOOM', rotation: -12, style: source.style }),
+    };
+    rerender(<TranslationCellList {...props} cells={[copied]} />);
+    expect(screen.queryByTestId('sfx-copy-shape')).toBeNull();
+  });
 });

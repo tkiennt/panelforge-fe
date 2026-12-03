@@ -147,6 +147,18 @@ export interface TranslationSuggestionDto {
   acceptanceToken: string;
 }
 
+/** Plan 14 §3.5 (TASK-14.9): gợi ý AI cho SFX gốc. Không ghi gì cho tới khi Letterer bấm Dùng. */
+export interface SfxSuggestionDto {
+  provider: string;
+  isFallbackUsed: boolean;
+  sourceText: string;
+  reading: string | null;
+  meaning: string | null;
+  options: { text: string; acceptanceToken: string }[];
+  gloss: string | null;
+  library: { text: string; reading: string | null; meaning: string | null }[];
+}
+
 export interface TranslationSuggestionBatchDto {
   provider: string;
   isFallbackUsed: boolean;
@@ -504,6 +516,25 @@ export const chapterEditionService = {
       sourceElementId,
     ]);
     return { ...result.elements[0], provider: result.provider };
+  },
+
+  suggestSfx: async (
+    chapterId: string,
+    lang: string,
+    pageId: string,
+    sourceElementId: string,
+  ): Promise<SfxSuggestionDto> => {
+    try {
+      const res = await axiosClient.post<SfxSuggestionDto>(
+        `/chapters/${chapterId}/editions/${lang}/pages/${pageId}/suggestions/${sourceElementId}/sfx`,
+      );
+      return res.data;
+    } catch (err: any) {
+      throw new EditionApiError(
+        extractError(err, translate('production.lettererTranslate.sfxAi.unavailable')),
+        err?.response?.status,
+      );
+    }
   },
 
   submitEditionPage: async (

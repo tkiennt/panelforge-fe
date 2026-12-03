@@ -220,6 +220,46 @@ describe('useTranslationDesk', () => {
   });
 
 
+  it('saves an AI SFX option with its acceptance ticket', async () => {
+    service.getTranslationWorkspace.mockResolvedValue(workspace([element({})]));
+    service.saveTranslationElement.mockResolvedValueOnce(element({ text: 'THUD', version: 4 }));
+    const { result } = setup();
+    await waitFor(() => expect(result.current.cells).toHaveLength(1));
+    const cell = cellOf(result.current.cells, 's1');
+    act(() => result.current.acceptSfxOption(cell, 'THUD', 'sfx-ticket'));
+    await waitFor(() =>
+      expect(service.saveTranslationElement).toHaveBeenCalledWith('p1', 'en', cell.element.elementId,
+        expect.objectContaining({ text: 'THUD', acceptanceToken: 'sfx-ticket' })),
+    );
+  });
+
+  it('copies the source SFX shape and rotation into the translation style in one save', async () => {
+    service.getTranslationWorkspace.mockResolvedValue(
+      workspace([element({ style: { fontFamily: 'Anime Ace', fontSize: 30, color: '#111111' } })]),
+    );
+    service.saveTranslationElement.mockResolvedValueOnce(element({ version: 4 }));
+    const { result } = setup();
+    await waitFor(() => expect(result.current.cells).toHaveLength(1));
+    const cell = cellOf(result.current.cells, 's1');
+    act(() =>
+      result.current.editCell(cell, 'shape', {
+        shape: { warp: 'wave', warpAmount: 0.3, skew: -8, taper: null },
+        rotation: 15,
+      }),
+    );
+    await waitFor(() =>
+      expect(service.saveTranslationElement).toHaveBeenCalledWith(
+        'p1',
+        'en',
+        cell.element.elementId,
+        expect.objectContaining({
+          rotation: 15,
+          style: expect.objectContaining({ fontFamily: 'Anime Ace', color: '#111111', warp: 'wave', warpAmount: 0.3, skew: -8 }),
+        }),
+      ),
+    );
+  });
+
   it('keeps the saved version when a workspace reload started earlier lands after the save', async () => {
     service.getTranslationWorkspace.mockResolvedValueOnce(workspace([element({})], ['s2']));
     const { result, queryClient } = setup();

@@ -8,6 +8,7 @@ import {
   Trash2,
   TriangleAlert,
   Wand2,
+  Waves,
 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -18,6 +19,7 @@ import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
 import { toneTokens } from '@/shared/ui/dashboard/statusTokens';
 import type {
   ElementWarningDto,
+  SfxSuggestionDto,
   TranslationDisposition,
   TranslationWorkspacePageDto,
 } from '@/services/chapter-edition.service';
@@ -25,9 +27,11 @@ import type { BibleEntryDto } from '@/services/bible.service';
 import { MIN_LETTERING_FONT_PX } from '@/shared/lib/lettering/letteringPrimitives';
 import { MAX_TEXT_FONT_PX } from '@/shared/lib/lettering/textStyle';
 import { SfxTranslationTools, type SfxApplyPatch } from '@/roles/letterer/components/SfxTranslationTools';
+import { SfxAiSuggest } from '@/roles/letterer/components/SfxAiSuggest';
 import {
   cellStyle,
   measureCell,
+  sameShapeAsSource,
   TEXT_OVERFLOW,
   type CellFit,
   type TranslationCell,
@@ -101,6 +105,12 @@ export type TranslationCellHandlers = {
   onResolveConflict: (cell: TranslationCell, choice: 'mine' | 'server') => void;
   /** Ô SFX: dùng mục kho, đổi font SFX hoặc bậc cỡ. */
   onSfx?: (cell: TranslationCell, patch: SfxApplyPatch) => void;
+  /** Ô SFX: gợi ý AI (TASK-14.9), dùng một chữ tương đương kèm vé, hoặc giữ gốc kèm chú thích. */
+  onSuggestSfx?: (cell: TranslationCell) => Promise<SfxSuggestionDto>;
+  onUseSfxOption?: (cell: TranslationCell, text: string, acceptanceToken: string) => void;
+  onKeepSfxWithGloss?: (cell: TranslationCell, gloss: string) => void;
+  /** Ô SFX: chép dáng chữ và góc xoay của SFX gốc sang bản dịch. */
+  onCopyShape?: (cell: TranslationCell) => void;
   /** Ô SFX giữ gốc: chú thích nhỏ ('' = xoá). */
   onGloss?: (cell: TranslationCell, gloss: string) => void;
 };
@@ -597,6 +607,28 @@ const TranslationCellItem = memo(function TranslationCellItem({
           pageHeight={pageHeight}
           onApply={(patch) => handlers.onSfx?.(cell, patch)}
         />
+      )}
+
+      {selected && !readOnly && cell.isSfx && canSuggest && el.sourceElementId && handlers.onSuggestSfx && (
+        <SfxAiSuggest
+          key={`${cell.key}-${el.version}`}
+          request={() => handlers.onSuggestSfx!(cell)}
+          onUse={(text, token) => handlers.onUseSfxOption?.(cell, text, token)}
+          onKeepWithGloss={(gloss) => handlers.onKeepSfxWithGloss?.(cell, gloss)}
+        />
+      )}
+
+      {selected && !readOnly && cell.isSfx && handlers.onCopyShape && !sameShapeAsSource(cell) && (
+        <Button
+          size='sm'
+          variant='ghost'
+          data-testid='sfx-copy-shape'
+          title={t('production.lettererTranslate.copyShapeHint')}
+          leadingIcon={<Waves className='h-3.5 w-3.5' aria-hidden='true' />}
+          onClick={() => handlers.onCopyShape?.(cell)}
+        >
+          {t('production.lettererTranslate.copyShape')}
+        </Button>
       )}
 
       {selected && !readOnly && cell.isSfx && el.disposition === 'KeepOriginal' && handlers.onGloss && (

@@ -23,8 +23,10 @@ import {
   cellKeyOf,
   cellStyle,
   findCellElement,
+  sfxShapeOf,
   textStyleOf,
   toEditionStyle,
+  type SfxShape,
   type TranslationCell,
 } from '@/roles/letterer/lib/translationCells';
 
@@ -51,6 +53,8 @@ export interface CellPatch {
   gloss?: string;
   /** Vị trí chú thích (px trang); null = về chỗ mặc định dưới SFX. */
   glossPos?: { x: number; y: number } | null;
+  /** Dáng chữ SFX chép từ bản gốc (plan 14 §3.3 mục 3), gộp vào kiểu hiện có. */
+  shape?: SfxShape;
   /** Thứ tự lớp của bóng dịch (nút Lên trên/Xuống dưới). */
   zIndex?: number;
   disposition?: TranslationDisposition;
@@ -59,7 +63,7 @@ export interface CellPatch {
 
 interface UndoEntry {
   key: string;
-  kind: 'box' | 'rotation' | 'tail' | 'fontSize' | 'sfx' | 'zIndex' | 'gloss' | 'text';
+  kind: 'box' | 'rotation' | 'tail' | 'fontSize' | 'sfx' | 'zIndex' | 'gloss' | 'shape' | 'text';
   before: CellPatch;
   after: CellPatch;
   at: number;
@@ -364,10 +368,11 @@ export function useTranslationDesk({
             preset: null,
           }
         : textStyleOf(current.style);
+    const shaped = patch.shape ? { ...(sized ?? cellStyle(current)), ...patch.shape } : sized;
     const style =
       patch.tail !== undefined
-        ? withAppearance(sized, cellStyle(current), { tail: patch.tail })
-        : sized;
+        ? withAppearance(shaped, cellStyle(current), { tail: patch.tail })
+        : shaped;
     const box = patch.box ?? current;
     return {
       elementType: current.elementType,
@@ -548,6 +553,7 @@ export function useTranslationDesk({
     if (kind === 'tail') return { tail: tailFromStyle(textStyleOf(el.style)) };
     if (kind === 'fontSize') return { fontSize: cellStyle(el).fontSize };
     if (kind === 'zIndex') return { zIndex: el.zIndex };
+    if (kind === 'shape') return { shape: sfxShapeOf(el.style), rotation: el.rotation };
     if (kind === 'gloss')
       return {
         gloss: el.gloss ?? '',
@@ -714,6 +720,14 @@ export function useTranslationDesk({
     });
   };
 
+  /** Gợi ý AI cho SFX (TASK-14.9): dùng một chữ tương đương, kèm vé để BE ghi provider vào bản dịch. */
+  const acceptSfxOption = (cell: TranslationCell, text: string, token: string) =>
+    guardEdit(() => {
+      acceptedTokens.current[`${suggestionScope}/${cell.key}`] = token;
+      pushUndo({ key: cell.key, kind: 'text', before: snapshot(cell, 'text'), after: { text }, at: Date.now() });
+      applyPatch(cell.key, { text });
+    });
+
   /** Bóng chỉ có ở bản dịch. Bóng gốc chưa có lớp dịch đã là một ô (lớp ảo), gõ vào là Upsert theo id bóng gốc. */
   const addBalloon = () =>
     guardEdit(() => {
@@ -803,6 +817,7 @@ export function useTranslationDesk({
     flushCell: (key: string) => (pageId ? flushCell(pageId, key) : Promise.resolve()),
     flushAll,
     editCell,
+    acceptSfxOption,
     undo,
     redo,
     canUndo: undoStack.length > 0,

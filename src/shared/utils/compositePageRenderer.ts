@@ -245,43 +245,57 @@ export function drawTextElement(
   const top = area.y + area.h / 2 - layout.textHeight / 2 + lineHeightPx / 2;
   const textOpacity = style.textOpacity ?? 1;
   const skew = Math.tan(((style.skew ?? 0) * Math.PI) / 180);
-  // Viền ngoài (viền kép) → viền trong → ruột chữ; stroke canvas nằm giữa nét chữ nên nhân đôi như -webkit-text-stroke
-  const paintText = (t: string, px: number, py: number) => {
-    ctx.lineJoin = 'round';
-    if (style.outerStrokeColor && style.outerStrokeWidth) {
-      ctx.strokeStyle = style.outerStrokeColor;
-      ctx.lineWidth = ((style.strokeWidth ?? 0) + style.outerStrokeWidth) * 2;
+  // Viền ngoài (viền kép) → viền trong → ruột chữ, mỗi lượt cho cả khối để viền chữ sau không đè ruột chữ trước;
+  // stroke canvas nằm giữa nét chữ nên nhân đôi như -webkit-text-stroke
+  type Pass = (t: string, px: number, py: number) => void;
+  const passes: Pass[] = [];
+  ctx.lineJoin = 'round';
+  if (style.outerStrokeColor && style.outerStrokeWidth) {
+    const color = style.outerStrokeColor;
+    const width = ((style.strokeWidth ?? 0) + style.outerStrokeWidth) * 2;
+    passes.push((t, px, py) => {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
       ctx.strokeText(t, px, py);
-    }
-    if (style.strokeColor && style.strokeWidth) {
-      ctx.strokeStyle = style.strokeColor;
-      ctx.lineWidth = style.strokeWidth * 2;
+    });
+  }
+  if (style.strokeColor && style.strokeWidth) {
+    const color = style.strokeColor;
+    const width = style.strokeWidth * 2;
+    passes.push((t, px, py) => {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
       ctx.strokeText(t, px, py);
-    }
-    if (textOpacity > 0) {
+    });
+  }
+  if (textOpacity > 0)
+    passes.push((t, px, py) => {
       ctx.globalAlpha = textOpacity;
       ctx.fillStyle = style.color ?? '#171717';
       ctx.fillText(t, px, py);
       ctx.globalAlpha = 1;
-    }
-  };
-  lines.forEach((line, i) => {
-    const y = top + i * lineHeightPx;
+    });
+  const placed = glyphs
+    ? lines.flatMap((line, i) =>
+        placeGlyphLine(line, x, align, layout.font, style, rect.h, measure).map((g) => ({ ...g, y: top + i * lineHeightPx })),
+      )
+    : [];
+  for (const paint of passes) {
     if (!glyphs) {
-      paintText(line, x, y);
-      return;
+      lines.forEach((line, i) => paint(line, x, top + i * lineHeightPx));
+      continue;
     }
     ctx.textAlign = 'center';
-    for (const g of placeGlyphLine(line, x, align, layout.font, style, rect.h, measure)) {
+    for (const g of placed) {
       ctx.save();
-      ctx.translate(g.x, y + g.dy);
+      ctx.translate(g.x, g.y + g.dy);
       ctx.rotate((g.angleDeg * Math.PI) / 180);
       if (skew) ctx.transform(1, 0, -skew, 1, 0, 0);
       ctx.scale(g.scale, g.scale);
-      paintText(g.text, 0, 0);
+      paint(g.text, 0, 0);
       ctx.restore();
     }
-  });
+  }
   ctx.restore();
 }
 

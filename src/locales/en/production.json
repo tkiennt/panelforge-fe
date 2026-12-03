@@ -4127,6 +4127,21 @@
       "placeholder": "Short meaning, e.g. BOOM",
       "hint": "{n}/{max} characters · drag the gloss on the page to move it"
     },
+    "sfxAi": {
+      "title": "AI suggestions for this SFX",
+      "ask": "Suggest SFX",
+      "asking": "Suggesting…",
+      "reading": "Reads",
+      "meaning": "Meaning",
+      "options": "Equivalents",
+      "use": "Use",
+      "keepWithGloss": "Keep original, gloss: {gloss}",
+      "keepReason": "Original SFX kept with a gloss, as suggested by AI",
+      "library": "Library: {text}",
+      "unavailable": "Could not suggest an SFX. The series needs AI translation (Gemini or OpenAI)."
+    },
+    "copyShape": "Copy shape from original",
+    "copyShapeHint": "Copy the original SFX's shape, bend, slant, taper and rotation to the translation",
     "sideBySide": "Side by side with original",
     "sourceLayer": "Source text",
     "undo": "Undo balloon change",
