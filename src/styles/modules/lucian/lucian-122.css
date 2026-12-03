@@ -13,8 +13,12 @@
 .pf-layer-stack-stage {
   height: 160px;
   position: relative;
-  background: radial-gradient(circle at 50% 30%, #fcfbf8 0%, #f5f2ea 100%);
-  border: 1px solid var(--ux-border-default, #d8d2c5);
+  background: radial-gradient(
+    circle at 50% 30%,
+    var(--studio-paper-card) 0%,
+    var(--studio-paper) 100%
+  );
+  border: 1px solid var(--ux-border-default, var(--studio-line));
   border-radius: 12px;
   overflow: hidden;
   display: flex;
@@ -51,7 +55,7 @@
 }
 
 .pf-layer-chip[aria-pressed='true'] {
-  outline: 2.5px solid var(--ux-brand-primary, #f97316);
+  outline: 2.5px solid var(--ux-brand-primary, var(--studio-accent));
   outline-offset: 3px;
   box-shadow: 0 12px 28px -4px rgba(249, 115, 22, 0.35);
 }
@@ -95,8 +99,8 @@
   align-items: center;
   justify-content: space-between;
   padding: 8px 10px;
-  background: var(--ux-bg-canvas, #fcfbf8);
-  border: 1px solid var(--ux-border-default, #d8d2c5);
+  background: var(--ux-bg-canvas, var(--studio-paper-card));
+  border: 1px solid var(--ux-border-default, var(--studio-line));
   border-radius: 10px;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -108,9 +112,9 @@
 }
 
 .pf-layer-item.is-selected {
-  border-color: var(--ux-brand-primary, #f97316);
-  background: #fff2e6;
-  box-shadow: 0 0 0 1px var(--ux-brand-primary, #f97316);
+  border-color: var(--ux-brand-primary, var(--studio-accent));
+  background: var(--studio-accent-soft);
+  box-shadow: 0 0 0 1px var(--ux-brand-primary, var(--studio-accent));
 }
 
 .pf-layer-actions {
@@ -126,7 +130,7 @@
   width: 26px;
   height: 26px;
   border-radius: 6px;
-  color: #78716c;
+  color: var(--studio-ink-subtle);
   background: transparent;
   border: none;
   cursor: pointer;
@@ -134,8 +138,8 @@
 }
 
 .pf-layer-action-btn:hover {
-  background: #e7e5e4;
-  color: #1c1917;
+  background: var(--studio-track);
+  color: var(--studio-ink);
 }
 
 .pf-layer-action-btn.delete:hover {

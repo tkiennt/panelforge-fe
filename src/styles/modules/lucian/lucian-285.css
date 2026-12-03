@@ -45,7 +45,7 @@
 .u285-hd-title span.u285-ct {
   padding: 1.5px 7px;
   border-radius: 999px;
-  background: #ffffff;
+  background: var(--studio-paper-pure);
   border: 1px solid var(--u285-border);
   font-size: 11px;
   font-weight: 700;
@@ -65,7 +65,7 @@
 }
 
 .u285-fm:focus-within {
-  background: #ffffff;
+  background: var(--studio-paper-pure);
   border-color: var(--u285-accent);
   box-shadow: 0 0 0 1px var(--u285-accent);
 }
@@ -98,7 +98,7 @@
   padding: 0 10px;
   border: 1px solid var(--u285-border);
   border-radius: 8px;
-  background: #ffffff;
+  background: var(--studio-paper-pure);
   color: var(--u285-ink);
   font: inherit;
   font-size: 11px;
@@ -279,7 +279,7 @@
   padding: 0 8px;
   border: 1px solid var(--u285-border);
   border-radius: 6px;
-  background: #ffffff;
+  background: var(--studio-paper-pure);
   color: var(--u285-ink);
   font: inherit;
   font-size: 10px;
@@ -329,14 +329,14 @@
   max-height: 88vh;
   display: flex;
   flex-direction: column;
-  background: #fcfbf8;
+  background: var(--studio-paper-card);
   border: 1px solid #e7e7e7;
   border-radius: 20px;
   box-shadow:
     0 20px 45px -10px rgba(0, 0, 0, 0.24),
     0 0 0 1px rgba(0, 0, 0, 0.04);
   overflow: hidden;
-  color: #171717;
+  color: var(--studio-ink);
   animation: u285-zoom-in 0.22s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -346,7 +346,7 @@
   padding: 0 12px;
   border: 1px solid var(--u285-border);
   border-radius: 10px;
-  background: #ffffff;
+  background: var(--studio-paper-pure);
   color: var(--u285-ink);
   font: inherit;
   font-size: 12px;
