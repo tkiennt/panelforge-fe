@@ -256,7 +256,7 @@ export const PublicCatalogView: React.FC = () => {
       onClick={() => openDetail(item.id)}
       className={`group flex min-w-0 text-left ${
         compact
-          ? 'w-full items-center gap-3 rounded-xl border border-stone-200 bg-[#f3eee5] p-2.5 transition-colors hover:border-orange-300 hover:bg-orange-50 sm:gap-4 sm:p-3'
+          ? 'w-full items-center gap-3 rounded-xl border border-studio-line-soft bg-[#f3eee5] p-2.5 transition-colors hover:border-studio-accent-border hover:bg-studio-accent-soft sm:gap-4 sm:p-3'
           : 'flex-col gap-2'
       }`}
     >
@@ -296,25 +296,27 @@ export const PublicCatalogView: React.FC = () => {
         <h3 className='line-clamp-2 text-sm font-bold leading-snug text-studio-ink group-hover:text-studio-accent-hover'>
           {item.title}
         </h3>
-        <p className='mt-0.5 truncate text-xs text-stone-500'>{item.studioName}</p>
+        <p className='mt-0.5 truncate text-xs text-studio-ink-subtle'>{item.studioName}</p>
         {recentChapters[item.id]?.length ? (
           <ul className='mt-1 space-y-0.5'>
             {(compact ? recentChapters[item.id].slice(0, 1) : recentChapters[item.id]).map((ch) => (
               <li
                 key={ch.id}
-                className='flex items-center justify-between gap-2 text-xs text-stone-600'
+                className='flex items-center justify-between gap-2 text-xs text-studio-ink-muted'
               >
                 <span className='truncate'>
                   {t('workspace.reader.catalog.recentChapter', { number: ch.chapterNumber })}
                 </span>
                 {ch.publishedAt && (
-                  <span className='shrink-0 text-stone-500'>{updatedAgo(ch.publishedAt)}</span>
+                  <span className='shrink-0 text-studio-ink-subtle'>
+                    {updatedAgo(ch.publishedAt)}
+                  </span>
                 )}
               </li>
             ))}
           </ul>
         ) : (
-          <p className='mt-0.5 text-xs text-stone-500'>
+          <p className='mt-0.5 text-xs text-studio-ink-subtle'>
             {t('workspace.reader.catalog.publishedChaptersCount', {
               count: item.publishedChapterCount,
             })}
@@ -351,10 +353,10 @@ export const PublicCatalogView: React.FC = () => {
   );
 
   const sectionHeader = (title: string, onSeeAll?: () => void, meta?: string) => (
-    <div className='mb-4 flex items-end justify-between gap-3 border-b border-stone-200/80 pb-2'>
+    <div className='mb-4 flex items-end justify-between gap-3 border-b border-studio-line-soft/80 pb-2'>
       <div className='min-w-0'>
-        <h2 className='font-serif text-xl font-bold text-stone-900'>{title}</h2>
-        {meta && <p className='mt-0.5 text-xs text-stone-500'>{meta}</p>}
+        <h2 className='font-serif text-xl font-bold text-studio-ink'>{title}</h2>
+        {meta && <p className='mt-0.5 text-xs text-studio-ink-subtle'>{meta}</p>}
       </div>
       {onSeeAll && (
         <button
@@ -370,7 +372,7 @@ export const PublicCatalogView: React.FC = () => {
   );
 
   const rankNumberClass = (rank: number) =>
-    rank <= 3 ? 'text-orange-600' : 'text-stone-400 group-hover:text-stone-600';
+    rank <= 3 ? 'text-orange-600' : 'text-studio-ink-faint group-hover:text-studio-ink-muted';
 
   const periodSwitch = (
     <Tabs
@@ -450,10 +452,10 @@ export const PublicCatalogView: React.FC = () => {
   // Cột xếp hạng có ảnh thu nhỏ, dùng chung cho Trang chủ, Mới cập nhật và Tất cả truyện.
   const rankingAside = (
     <aside
-      className={`rounded-2xl border border-stone-200/80 p-4 shadow-xs ${tab === 'browse' ? 'bg-[#f5efe6]' : 'bg-white'}`}
+      className={`rounded-2xl border border-studio-line-soft/80 p-4 shadow-xs ${tab === 'browse' ? 'bg-[#f5efe6]' : 'bg-studio-paper-pure'}`}
     >
       <div className='mb-2 flex flex-wrap items-center justify-between gap-2 px-2'>
-        <h2 className='font-serif text-lg font-bold text-stone-900'>
+        <h2 className='font-serif text-lg font-bold text-studio-ink'>
           {t('workspace.reader.catalog.tabRanking')}
         </h2>
         <button
@@ -464,7 +466,7 @@ export const PublicCatalogView: React.FC = () => {
           {t('workspace.reader.catalog.seeAll')}
         </button>
       </div>
-      <div className='mb-1 border-b border-stone-200/80'>{periodSwitch}</div>
+      <div className='mb-1 border-b border-studio-line-soft/80'>{periodSwitch}</div>
       <ol>
         {ranking
           .slice(0, RANKING_SIDEBAR_SIZE)
@@ -520,10 +522,10 @@ export const PublicCatalogView: React.FC = () => {
 
         <section className='space-y-10'>
           <div>
-            <h2 className='font-serif text-2xl font-bold text-stone-900'>
+            <h2 className='font-serif text-2xl font-bold text-studio-ink'>
               {t('workspace.reader.catalog.studiosHeading')}
             </h2>
-            <p className='mt-1 text-xs text-stone-500'>
+            <p className='mt-1 text-xs text-studio-ink-subtle'>
               {t('workspace.reader.catalog.studiosDesc', { count: studios.length })}
             </p>
           </div>
@@ -561,7 +563,7 @@ export const PublicCatalogView: React.FC = () => {
                     <button
                       type='button'
                       onClick={() => openDetail(item.id)}
-                      className='group flex w-full gap-4 rounded-xl border border-stone-200/80 bg-white p-3 text-left shadow-xs hover:border-orange-300'
+                      className='group flex w-full gap-4 rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure p-3 text-left shadow-xs hover:border-studio-accent-border'
                     >
                       <SeriesCover
                         title={item.title}
@@ -579,17 +581,17 @@ export const PublicCatalogView: React.FC = () => {
                             </span>
                           )}
                         </div>
-                        <p className='mt-1 truncate text-xs text-stone-500'>
+                        <p className='mt-1 truncate text-xs text-studio-ink-subtle'>
                           {item.studioName} · {item.genre}
                         </p>
-                        <p className='mt-2 line-clamp-2 text-xs leading-relaxed text-stone-600'>
+                        <p className='mt-2 line-clamp-2 text-xs leading-relaxed text-studio-ink-muted'>
                           {item.synopsis || t('workspace.reader.catalog.noSynopsis')}
                         </p>
-                        <p className='mt-2 text-xs font-medium text-stone-700'>
+                        <p className='mt-2 text-xs font-medium text-studio-ink-muted'>
                           {t('workspace.reader.catalog.chapterUpTo', {
                             count: item.publishedChapterCount,
                           })}
-                          <span className='font-normal text-stone-500'>
+                          <span className='font-normal text-studio-ink-subtle'>
                             {' · '}
                             {updatedAgo(item.latestPublishedAt)}
                           </span>
@@ -610,15 +612,19 @@ export const PublicCatalogView: React.FC = () => {
     return (
       <div className='space-y-4'>
         <div className='flex flex-wrap items-center justify-between gap-3'>
-          <p className='text-xs text-stone-500'>{t('workspace.reader.catalog.rankingDesc')}</p>
-          <div className='rounded-full border border-stone-200 bg-white px-1'>{periodSwitch}</div>
+          <p className='text-xs text-studio-ink-subtle'>
+            {t('workspace.reader.catalog.rankingDesc')}
+          </p>
+          <div className='rounded-full border border-studio-line-soft bg-studio-paper-pure px-1'>
+            {periodSwitch}
+          </div>
         </div>
         {homeLoading ? (
           <Skeleton className='h-96 w-full rounded-2xl' />
         ) : ranking.length === 0 ? (
           catalogEmpty
         ) : (
-          <ol className='grid gap-x-6 rounded-2xl border border-stone-200/80 bg-white p-3 shadow-xs md:grid-cols-2'>
+          <ol className='grid gap-x-6 rounded-2xl border border-studio-line-soft/80 bg-studio-paper-pure p-3 shadow-xs md:grid-cols-2'>
             {ranking.map((item, i) => rankRow(item, i + 1, rankingPeriod))}
           </ol>
         )}
@@ -657,7 +663,7 @@ export const PublicCatalogView: React.FC = () => {
               : t('workspace.reader.catalog.seriesCount', { count: browseTotal }),
           )}
           {appliedSearch && (
-            <p className='text-xs text-stone-600'>
+            <p className='text-xs text-studio-ink-muted'>
               {t('workspace.reader.catalog.searchResult', {
                 count: browseTotal,
                 query: appliedSearch,
@@ -689,11 +695,11 @@ export const PublicCatalogView: React.FC = () => {
                 disabled={pageIndex <= 1 || browseLoading}
                 onClick={() => setPageIndex((p) => p - 1)}
                 aria-label={t('workspace.reader.catalog.prevPage')}
-                className='grid size-9 place-items-center rounded-full border border-stone-200 bg-white text-stone-700 disabled:opacity-40'
+                className='grid size-9 place-items-center rounded-full border border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted disabled:opacity-40'
               >
                 <ChevronLeft className='w-4 h-4' />
               </button>
-              <span className='text-xs text-stone-600'>
+              <span className='text-xs text-studio-ink-muted'>
                 {t('workspace.reader.catalog.pageOf', { page: pageIndex, total: browseTotalPages })}
               </span>
               <button
@@ -701,7 +707,7 @@ export const PublicCatalogView: React.FC = () => {
                 disabled={pageIndex >= browseTotalPages || browseLoading}
                 onClick={() => setPageIndex((p) => p + 1)}
                 aria-label={t('workspace.reader.catalog.nextPage')}
-                className='grid size-9 place-items-center rounded-full border border-stone-200 bg-white text-stone-700 disabled:opacity-40'
+                className='grid size-9 place-items-center rounded-full border border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted disabled:opacity-40'
               >
                 <ChevronRight className='w-4 h-4' />
               </button>
@@ -723,7 +729,7 @@ export const PublicCatalogView: React.FC = () => {
   return (
     <>
       <div
-        className={`sticky top-14 z-20 border-b border-stone-200/80 ${tab === 'browse' ? 'bg-[#f5efe6]' : 'bg-white'}`}
+        className={`sticky top-14 z-20 border-b border-studio-line-soft/80 ${tab === 'browse' ? 'bg-[#f5efe6]' : 'bg-studio-paper-pure'}`}
       >
         <div className='mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 px-4 sm:px-6'>
           <Tabs
@@ -735,7 +741,7 @@ export const PublicCatalogView: React.FC = () => {
           />
           <form onSubmit={submitSearch} className='relative w-full py-2 sm:w-64' role='search'>
             <Search
-              className='pointer-events-none absolute left-3 top-1/2 w-4 h-4 -translate-y-1/2 text-stone-400'
+              className='pointer-events-none absolute left-3 top-1/2 w-4 h-4 -translate-y-1/2 text-studio-ink-faint'
               aria-hidden='true'
             />
             <input

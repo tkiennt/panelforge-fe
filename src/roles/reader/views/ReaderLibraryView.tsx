@@ -106,17 +106,17 @@ export const ReaderLibraryView: React.FC = () => {
         >
           <SeriesCover title={info.title} coverUrl={info.coverUrl} className='shadow-xs' />
           <div className='min-w-0'>
-            <p className='truncate text-sm font-semibold text-stone-900 group-hover:text-[#EA580C]'>
+            <p className='truncate text-sm font-semibold text-studio-ink group-hover:text-studio-accent-hover'>
               {info.title}
             </p>
-            <p className='truncate text-xs text-stone-500'>{caption ?? info.studioName}</p>
+            <p className='truncate text-xs text-studio-ink-subtle'>{caption ?? info.studioName}</p>
           </div>
         </Link>
         {list && (
           <button
             type='button'
             onClick={() => void remove(list, id)}
-            className='absolute right-2 top-2 grid size-8 place-items-center rounded-full bg-white/90 text-stone-600 shadow-xs hover:text-rose-700'
+            className='absolute right-2 top-2 grid size-8 place-items-center rounded-full bg-studio-paper-pure/90 text-studio-ink-muted shadow-xs hover:text-rose-700'
             aria-label={t('workspace.reader.library.remove', { title: info.title })}
           >
             <X className='w-4 h-4' aria-hidden='true' />
@@ -148,7 +148,7 @@ export const ReaderLibraryView: React.FC = () => {
 
   return (
     <main className='mx-auto w-full max-w-7xl flex-1 space-y-6 px-4 py-8 sm:px-6'>
-      <h1 className='font-serif text-2xl font-bold text-stone-900'>
+      <h1 className='font-serif text-2xl font-bold text-studio-ink'>
         {t('workspace.reader.library.title')}
       </h1>
       <Tabs

@@ -207,20 +207,20 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
 
   return (
     <main className='w-full flex-1'>
-      <section className='border-b border-stone-200/80 bg-white'>
+      <section className='border-b border-studio-line-soft/80 bg-studio-paper-pure'>
         <div className='mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-[1.2fr_1fr] md:items-center md:py-14'>
           <div>
-            <p className='text-xs font-bold uppercase tracking-widest text-[#EA580C]'>
+            <p className='text-xs font-bold uppercase tracking-widest text-studio-accent-hover'>
               {t('workspace.reader.pricing.eyebrow')}
             </p>
-            <h1 className='mt-2 font-serif text-4xl font-bold leading-tight text-stone-900 sm:text-5xl'>
+            <h1 className='mt-2 font-serif text-4xl font-bold leading-tight text-studio-ink sm:text-5xl'>
               {t('workspace.reader.pricing.title')}
             </h1>
-            <p className='mt-3 max-w-xl text-base leading-relaxed text-stone-600'>
+            <p className='mt-3 max-w-xl text-base leading-relaxed text-studio-ink-muted'>
               {t('workspace.reader.pricing.subtitle')}
             </p>
             {isSignedIn && balance !== null && (
-              <p className='mt-5 inline-flex items-center gap-2 rounded-full border border-orange-200 bg-orange-50 px-3 py-1.5 text-sm font-semibold text-orange-900'>
+              <p className='mt-5 inline-flex items-center gap-2 rounded-full border border-orange-200 bg-studio-accent-soft px-3 py-1.5 text-sm font-semibold text-orange-900'>
                 <Wallet className='w-4 h-4' aria-hidden='true' />
                 {t('workspace.reader.pricing.balance', { amount: money.format(balance) })}
               </p>
@@ -229,14 +229,14 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
 
           {/* Minh hoạ trang truyện: khung panel đi nét, không phải số liệu. */}
           <div aria-hidden='true' className='relative hidden md:block'>
-            <div className='grid aspect-[4/3] -rotate-2 grid-cols-3 grid-rows-3 gap-2 rounded-xl border-2 border-stone-900 bg-[#FAF9F5] p-2 shadow-soft-sm'>
-              <span className='col-span-2 rounded-sm border-2 border-stone-900 bg-white' />
+            <div className='grid aspect-[4/3] -rotate-2 grid-cols-3 grid-rows-3 gap-2 rounded-xl border-2 border-stone-900 bg-studio-paper-warm p-2 shadow-soft-sm'>
+              <span className='col-span-2 rounded-sm border-2 border-stone-900 bg-studio-paper-pure' />
               <span className='row-span-2 rounded-sm border-2 border-stone-900 bg-orange-100' />
-              <span className='rounded-sm border-2 border-stone-900 bg-white' />
-              <span className='rounded-sm border-2 border-stone-900 bg-stone-200' />
-              <span className='col-span-3 rounded-sm border-2 border-stone-900 bg-white' />
+              <span className='rounded-sm border-2 border-stone-900 bg-studio-paper-pure' />
+              <span className='rounded-sm border-2 border-stone-900 bg-studio-track' />
+              <span className='col-span-3 rounded-sm border-2 border-stone-900 bg-studio-paper-pure' />
             </div>
-            <span className='absolute -bottom-3 left-6 rotate-1 rounded-lg border-2 border-stone-900 bg-white px-3 py-1.5 font-comic text-sm text-stone-900'>
+            <span className='absolute -bottom-3 left-6 rotate-1 rounded-lg border-2 border-stone-900 bg-studio-paper-pure px-3 py-1.5 font-comic text-sm text-studio-ink'>
               {t('workspace.reader.pricing.balloon')}
             </span>
           </div>
@@ -303,31 +303,33 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
                   key={plan.id}
                   id={`studio-plan-${plan.id}`}
                   className={cn(
-                    'relative flex flex-col rounded-2xl border bg-white p-6 shadow-xs',
+                    'relative flex flex-col rounded-2xl border bg-studio-paper-pure p-6 shadow-xs',
                     plan.isHighlighted
-                      ? 'border-[#EA580C] ring-1 ring-[#EA580C] md:-translate-y-2'
-                      : 'border-stone-200/80',
+                      ? 'border-studio-accent-hover ring-1 ring-studio-accent-hover md:-translate-y-2'
+                      : 'border-studio-line-soft/80',
                   )}
                 >
                   <div className='flex items-start justify-between gap-3'>
-                    <h3 className='font-serif text-2xl font-bold text-stone-900'>{plan.name}</h3>
+                    <h3 className='font-serif text-2xl font-bold text-studio-ink'>{plan.name}</h3>
                     {plan.isHighlighted && (
                       <Badge tone='brand'>{t('workspace.reader.pricing.popular')}</Badge>
                     )}
                   </div>
-                  <p className='mt-2 font-serif text-3xl font-bold tabular-nums text-[#EA580C]'>
+                  <p className='mt-2 font-serif text-3xl font-bold tabular-nums text-studio-accent-hover'>
                     {money.format(plan.priceVnd)}
                   </p>
-                  <p className='text-xs text-stone-500'>{t('workspace.reader.pricing.oneTime')}</p>
+                  <p className='text-xs text-studio-ink-subtle'>
+                    {t('workspace.reader.pricing.oneTime')}
+                  </p>
                   {plan.description && (
-                    <p className='mt-4 text-sm leading-relaxed text-stone-600'>
+                    <p className='mt-4 text-sm leading-relaxed text-studio-ink-muted'>
                       {plan.description}
                     </p>
                   )}
-                  <ul className='mt-5 space-y-3 border-t border-stone-200/80 pt-5 text-sm text-stone-800'>
+                  <ul className='mt-5 space-y-3 border-t border-studio-line-soft/80 pt-5 text-sm text-studio-ink'>
                     {plan.storageBytes > 0 && (
                       <li className='flex items-center gap-3'>
-                        <span className='grid size-8 shrink-0 place-items-center rounded-lg bg-stone-100 text-stone-700'>
+                        <span className='grid size-8 shrink-0 place-items-center rounded-lg bg-studio-hover text-studio-ink-muted'>
                           <HardDrive className='w-4 h-4' aria-hidden='true' />
                         </span>
                         {t('workspace.reader.pricing.storage', {
@@ -359,31 +361,31 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
               ))}
             </ul>
           )}
-          <p className='mt-4 flex items-center justify-center gap-2 text-xs text-stone-500'>
+          <p className='mt-4 flex items-center justify-center gap-2 text-xs text-studio-ink-subtle'>
             <ShieldCheck className='w-4 h-4 shrink-0 text-emerald-600' aria-hidden='true' />
             {t('workspace.reader.pricing.guarantee')}
           </p>
         </section>
 
         <section aria-labelledby='pricing-steps'>
-          <h2 id='pricing-steps' className='font-serif text-2xl font-bold text-stone-900'>
+          <h2 id='pricing-steps' className='font-serif text-2xl font-bold text-studio-ink'>
             {t('workspace.reader.pricing.stepsTitle')}
           </h2>
           <ol className='mt-4 grid gap-3 md:grid-cols-3'>
             {STEPS.map(({ key, Icon }, i) => (
               <li
                 key={key}
-                className='flex gap-3 rounded-xl border border-stone-200/80 bg-white p-4 shadow-xs'
+                className='flex gap-3 rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure p-4 shadow-xs'
               >
-                <span className='grid size-10 shrink-0 place-items-center rounded-lg bg-orange-50 text-[#EA580C]'>
+                <span className='grid size-10 shrink-0 place-items-center rounded-lg bg-studio-accent-soft text-studio-accent-hover'>
                   <Icon className='w-4 h-4' aria-hidden='true' />
                 </span>
                 <div>
-                  <p className='text-sm font-semibold text-stone-900'>
-                    <span className='mr-1 font-mono text-stone-400'>{i + 1}.</span>
+                  <p className='text-sm font-semibold text-studio-ink'>
+                    <span className='mr-1 font-mono text-studio-ink-faint'>{i + 1}.</span>
                     {t(`workspace.reader.pricing.${key}`)}
                   </p>
-                  <p className='mt-1 text-xs leading-relaxed text-stone-600'>
+                  <p className='mt-1 text-xs leading-relaxed text-studio-ink-muted'>
                     {t(`workspace.reader.pricing.${key}Desc`)}
                   </p>
                 </div>
@@ -394,17 +396,17 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
 
         <div className='grid gap-10 lg:grid-cols-[1fr_1fr]'>
           <section aria-labelledby='pricing-team'>
-            <h2 id='pricing-team' className='font-serif text-2xl font-bold text-stone-900'>
+            <h2 id='pricing-team' className='font-serif text-2xl font-bold text-studio-ink'>
               {t('workspace.reader.pricing.teamTitle')}
             </h2>
-            <p className='mt-1 text-sm text-stone-600'>
+            <p className='mt-1 text-sm text-studio-ink-muted'>
               {t('workspace.reader.pricing.teamSubtitle')}
             </p>
             <ul className='mt-4 grid gap-2 sm:grid-cols-2'>
               {STUDIO_ROLES.map(({ id, Icon, tone }) => (
                 <li
                   key={id}
-                  className='flex gap-3 rounded-xl border border-stone-200/80 bg-white p-3 shadow-xs'
+                  className='flex gap-3 rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure p-3 shadow-xs'
                 >
                   <span
                     className={`grid size-8 shrink-0 place-items-center rounded-lg ring-1 ${tone}`}
@@ -412,13 +414,16 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
                     <Icon className='w-4 h-4' aria-hidden='true' />
                   </span>
                   <div className='min-w-0'>
-                    <p className='flex items-center gap-2 text-sm font-bold text-stone-900'>
+                    <p className='flex items-center gap-2 text-sm font-bold text-studio-ink'>
                       {t(`workspace.shelf.role.${id}`)}
                       {id === 'producer' && (
-                        <Check className='w-3.5 h-3.5 text-[#EA580C]' aria-hidden='true' />
+                        <Check
+                          className='w-3.5 h-3.5 text-studio-accent-hover'
+                          aria-hidden='true'
+                        />
                       )}
                     </p>
-                    <p className='mt-0.5 text-xs leading-relaxed text-stone-600'>
+                    <p className='mt-0.5 text-xs leading-relaxed text-studio-ink-muted'>
                       {t(`workspace.reader.studioRoles.${id}.summary`)}
                     </p>
                   </div>
@@ -428,22 +433,22 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
           </section>
 
           <section aria-labelledby='pricing-faq'>
-            <h2 id='pricing-faq' className='font-serif text-2xl font-bold text-stone-900'>
+            <h2 id='pricing-faq' className='font-serif text-2xl font-bold text-studio-ink'>
               {t('workspace.reader.pricing.faqTitle')}
             </h2>
-            <div className='mt-4 divide-y divide-stone-200/80 rounded-xl border border-stone-200/80 bg-white'>
+            <div className='mt-4 divide-y divide-studio-line-soft/80 rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure'>
               {FAQ_KEYS.map((key) => (
                 <details key={key} className='group px-4 py-3'>
-                  <summary className='cursor-pointer list-none text-sm font-semibold text-stone-900 marker:hidden'>
+                  <summary className='cursor-pointer list-none text-sm font-semibold text-studio-ink marker:hidden'>
                     <span className='flex items-center justify-between gap-3'>
                       {t(`workspace.reader.pricing.${key}Q`)}
                       <ArrowRight
-                        className='w-4 h-4 shrink-0 text-stone-400 transition-transform group-open:rotate-90'
+                        className='w-4 h-4 shrink-0 text-studio-ink-faint transition-transform group-open:rotate-90'
                         aria-hidden='true'
                       />
                     </span>
                   </summary>
-                  <p className='mt-2 text-sm leading-relaxed text-stone-600'>
+                  <p className='mt-2 text-sm leading-relaxed text-studio-ink-muted'>
                     {t(`workspace.reader.pricing.${key}A`)}
                   </p>
                 </details>
@@ -483,21 +488,27 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
         }
       >
         {selected && (
-          <div className='space-y-3 text-sm text-stone-700'>
-            <dl className='space-y-1.5 rounded-xl border border-stone-200/80 bg-stone-50 p-3'>
+          <div className='space-y-3 text-sm text-studio-ink-muted'>
+            <dl className='space-y-1.5 rounded-xl border border-studio-line-soft/80 bg-studio-paper-warm p-3'>
               <div className='flex justify-between gap-4'>
-                <dt className='text-stone-500'>{t('workspace.reader.pricing.confirmPlan')}</dt>
-                <dd className='font-semibold text-stone-900'>{selected.name}</dd>
+                <dt className='text-studio-ink-subtle'>
+                  {t('workspace.reader.pricing.confirmPlan')}
+                </dt>
+                <dd className='font-semibold text-studio-ink'>{selected.name}</dd>
               </div>
               <div className='flex justify-between gap-4'>
-                <dt className='text-stone-500'>{t('workspace.reader.pricing.confirmPrice')}</dt>
+                <dt className='text-studio-ink-subtle'>
+                  {t('workspace.reader.pricing.confirmPrice')}
+                </dt>
                 <dd className='font-mono font-semibold tabular-nums'>
                   {money.format(selected.priceVnd)}
                 </dd>
               </div>
               {balance !== null && (
                 <div className='flex justify-between gap-4'>
-                  <dt className='text-stone-500'>{t('workspace.reader.pricing.confirmAfter')}</dt>
+                  <dt className='text-studio-ink-subtle'>
+                    {t('workspace.reader.pricing.confirmAfter')}
+                  </dt>
                   <dd className='font-mono tabular-nums'>
                     {money.format(Math.max(0, balance - selected.priceVnd))}
                   </dd>
