@@ -19,7 +19,7 @@ export const StageMiniBar: React.FC<StageMiniBarProps> = ({ stages, className })
   return (
     <div
       className={cn(
-        'h-2 w-full rounded-full overflow-hidden flex gap-px bg-stone-100 dark:bg-stone-800',
+        'h-2 w-full rounded-full overflow-hidden flex gap-px bg-studio-hover dark:bg-stone-800',
         className,
       )}
     >
