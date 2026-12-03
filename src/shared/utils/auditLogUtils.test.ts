@@ -76,9 +76,9 @@ describe('auditLogUtils', () => {
   describe('getAuditStatusBadgeClass', () => {
     it('gán đúng style class cho các action trong AuditLogModal', () => {
       expect(getAuditStatusBadgeClass('LOGIN')).toContain('bg-emerald-50');
-      expect(getAuditStatusBadgeClass('LOGOUT')).toContain('bg-stone-100');
+      expect(getAuditStatusBadgeClass('LOGOUT')).toContain('bg-studio-hover');
       expect(getAuditStatusBadgeClass('SESSIONS_REVOKED')).toContain('bg-rose-50');
-      expect(getAuditStatusBadgeClass('CREATE_REFRESHTOKEN')).toContain('bg-stone-100');
+      expect(getAuditStatusBadgeClass('CREATE_REFRESHTOKEN')).toContain('bg-studio-hover');
     });
   });
 });

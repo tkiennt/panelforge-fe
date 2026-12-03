@@ -48,7 +48,7 @@ export const STAGE_STATUS_CONFIG: Record<PageStageStatus, StageStatusStyle> = {
       return translate('collaboration.stageStatus.NotStarted');
     },
     dotColor: '#9CA3AF', // gray
-    badgeClass: 'bg-stone-100 text-stone-500 border-stone-200',
+    badgeClass: 'bg-studio-hover text-studio-ink-subtle border-studio-line-soft',
   },
 };
 

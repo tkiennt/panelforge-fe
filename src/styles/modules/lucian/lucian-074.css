@@ -96,7 +96,7 @@
   padding: 0 4px;
   border-radius: 9px;
   background: var(--studio-accent-hover);
-  color: #ffffff;
+  color: var(--studio-accent-ink);
   font-size: 10px;
   font-weight: 800;
   line-height: 17px;

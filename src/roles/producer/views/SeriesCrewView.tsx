@@ -273,7 +273,7 @@ export const SeriesCrewView: React.FC = () => {
             <button
               type='button'
               onClick={handleOpenAssignModal}
-              className='focus-ring inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 bg-[var(--studio-accent)] hover:bg-orange-600 text-white rounded-lg transition-colors shadow-2xs cursor-pointer'
+              className='focus-ring inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 bg-[var(--studio-accent)] hover:bg-orange-600 text-studio-accent-ink rounded-lg transition-colors shadow-2xs cursor-pointer'
             >
               <UserPlus className='w-3.5 h-3.5' />
               <span>{t('producer.crew.assignBtn', '+ Phân công')}</span>
