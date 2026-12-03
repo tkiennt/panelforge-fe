@@ -9,7 +9,7 @@ import { PhasePill } from '@/shared/ui/dashboard/PhasePill';
 import { AvatarInitials } from '@/shared/ui/dashboard/AvatarInitials';
 import { seriesService, type SeriesDto, type SeriesMemberDto } from '@/services/series.service';
 import { chapterService, type ChapterDto, type PagedResult } from '@/services/chapter.service';
-import { assignmentService, type AssignmentDto } from '@/services/assignment.service';
+import { assignmentService } from '@/services/assignment.service';
 import { pipelineService, type PipelineStageDto } from '@/services/pipeline.service';
 import { chapterStatusToPhase } from '@/shared/lib/productionPhase';
 import { formatPageRanges } from '../lib/taskGridSelection';
@@ -76,25 +76,14 @@ export const SeriesCrewView: React.FC = () => {
     enabled: Boolean(seriesId),
   });
 
-  // 6. Tải assignments (chương Tiền SX) hoặc task-grid (chương Sản xuất/Hậu kỳ)
+  // 6. Tải lưới việc của từng chương đang làm (chương chưa qua Gate 1 có lưới rỗng)
   const chapterDataQueries = useQueries({
-    queries: activeChapters.map((chapter) => {
-      const phase = chapterStatusToPhase(chapter.status);
-      const isPre = phase === 'preProduction';
-      return {
-        queryKey: ['chapter', chapter.id, isPre ? 'assignments' : 'task-grid'],
-        queryFn: async () => {
-          if (isPre) {
-            const list = await assignmentService.getAssignments(chapter.id);
-            return { type: 'assignments' as const, list: list || [] };
-          }
-          const grid = await assignmentService.getTaskGrid(chapter.id);
-          return { type: 'grid' as const, grid };
-        },
-        enabled: Boolean(chapter.id),
-        staleTime: 60_000,
-      };
-    }),
+    queries: activeChapters.map((chapter) => ({
+      queryKey: ['chapter', chapter.id, 'task-grid'],
+      queryFn: () => assignmentService.getTaskGrid(chapter.id),
+      enabled: Boolean(chapter.id),
+      staleTime: 60_000,
+    })),
   });
 
   // Bản đồ assignment: Map<chapterId, Map<userId, CrewAssignmentItem[]>>
@@ -103,32 +92,14 @@ export const SeriesCrewView: React.FC = () => {
       stageId?: string;
       stageName: string;
       pageNumber?: number;
-      assigneeName?: string;
     }
     const map = new Map<string, Map<string, CrewAssignmentItem[]>>();
 
     activeChapters.forEach((chapter, idx) => {
-      const q = chapterDataQueries[idx];
-      const result = q?.data;
       const userMap = new Map<string, CrewAssignmentItem[]>();
 
-      if (result?.type === 'assignments') {
-        result.list.forEach((assign) => {
-          if (!assign.assigneeUserId) return;
-          const userAssigns = userMap.get(assign.assigneeUserId) || [];
-          const pageNum = (assign as { pageNumber?: number }).pageNumber;
-          userAssigns.push({
-            stageId: assign.pipelineStageId || (assign as { stageId?: string }).stageId,
-            stageName: assign.stageName || t('producer.crew.stageFallback', 'Công đoạn'),
-            pageNumber:
-              typeof pageNum === 'number' && Number.isFinite(pageNum) ? pageNum : undefined,
-            assigneeName:
-              (assign as { assigneeName?: string }).assigneeName || assign.brief || undefined,
-          });
-          userMap.set(assign.assigneeUserId, userAssigns);
-        });
-      } else if (result?.type === 'grid') {
-        const grid = result.grid;
+      const grid = chapterDataQueries[idx]?.data;
+      if (grid) {
         const stageMap = new Map<string, string>();
         grid.stages?.forEach((s) => stageMap.set(s.id, s.name));
         const pageMap = new Map<string, number>();
@@ -174,11 +145,9 @@ export const SeriesCrewView: React.FC = () => {
       const userMap = chapterAssignmentsMap.get(chapter.id);
       userMap?.forEach((assigns, userId) => {
         if (!memberMap.has(userId) && assigns[0]) {
-          const fallbackName =
-            assigns[0].assigneeName || t('producer.crew.defaultMemberName', 'Thành viên');
           memberMap.set(userId, {
             userId,
-            name: fallbackName,
+            name: t('producer.crew.defaultMemberName', 'Thành viên'),
             role: 'Artist',
           });
         }

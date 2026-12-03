@@ -25,7 +25,7 @@ import {
 } from '@/services/previewLink.service';
 import { assignmentService } from '@/services/assignment.service';
 import { pageService } from '@/services/page.service';
-import type { AssignmentDto, StageTaskDto, TaskGridDto } from '@/types/pipeline';
+import type { StageTaskDto, TaskGridDto } from '@/types/pipeline';
 import { WorkspaceRole } from '@/types';
 import { useConfirm } from '@/shared/context/ConfirmContext';
 import { useTranslation } from '@/lib/i18n';
@@ -81,8 +81,7 @@ export const PreviewLinksModal: React.FC<PreviewLinksModalProps> = ({
   const [triageNotes, setTriageNotes] = useState<Record<string, string>>({});
   const [triagingId, setTriagingId] = useState<string | null>(null);
 
-  // 5.7: phản hồi NeedsChange → yêu cầu sửa của một việc (Assignment cũ hoặc ô Lưới V3 sau khi chương mở lại)
-  const [assignments, setAssignments] = useState<AssignmentDto[]>([]);
+  // 5.7: phản hồi NeedsChange → yêu cầu sửa của một việc (ô Lưới V3 sau khi chương mở lại)
   const [taskGrid, setTaskGrid] = useState<TaskGridDto | null>(null);
   const [pages, setPages] = useState<Array<{ id: string; pageNumber: number }>>([]);
   const [crAssignment, setCrAssignment] = useState<Record<string, string>>({});
@@ -145,12 +144,7 @@ export const PreviewLinksModal: React.FC<PreviewLinksModalProps> = ({
     Promise.resolve(assignmentService.getTaskGrid?.(chapterId))
       .then((res) => setTaskGrid(res || null))
       .catch(() => setTaskGrid(null));
-    if (isInProduction) {
-      Promise.resolve(assignmentService.getAssignments?.(chapterId))
-        .then((res) => setAssignments(res || []))
-        .catch(() => setAssignments([]));
-    }
-  }, [isOpen, isInProduction, chapterId]);
+  }, [isOpen, chapterId]);
 
   if (!isOpen) return null;
 
@@ -275,9 +269,6 @@ export const PreviewLinksModal: React.FC<PreviewLinksModalProps> = ({
         { assignmentId },
       );
       setFeedbacks((prev) => prev.map((f) => (f.id === feedbackId ? updated : f)));
-      Promise.resolve(assignmentService.getAssignments?.(chapterId))
-        .then((res) => setAssignments(res || []))
-        .catch(() => {});
       Promise.resolve(assignmentService.getTaskGrid?.(chapterId))
         .then((res) => setTaskGrid(res || null))
         .catch(() => {});
@@ -301,14 +292,6 @@ export const PreviewLinksModal: React.FC<PreviewLinksModalProps> = ({
       setCreatingCrId(null);
     }
   };
-
-  /** Việc gắn đúng trang/khung của phản hồi lên đầu danh sách chọn. */
-  const assignmentOptions = (fb: PreviewFeedbackDto) =>
-    [...assignments].sort(
-      (a, b) =>
-        Number([fb.panelId, fb.pageId].includes(b.targetEntityId)) -
-        Number([fb.panelId, fb.pageId].includes(a.targetEntityId)),
-    );
 
   /** Ô Lưới V3 đã giao người làm (không lấy Unassigned/Cancelled vì BE trả 409), ưu tiên đúng trang của phản hồi. */
   const gridTaskOptions = (fb: PreviewFeedbackDto): StageTaskDto[] => {
@@ -847,7 +830,7 @@ export const PreviewLinksModal: React.FC<PreviewLinksModalProps> = ({
                           </div>
                         )}
 
-                        {/* Đã thành yêu cầu sửa (Assignment cũ hoặc ô Lưới V3): không phân loại lại được (BE trả 409) */}
+                        {/* Đã thành yêu cầu sửa (ô Lưới V3): không phân loại lại được (BE trả 409) */}
                         {Boolean(fb.changeRequestId || fb.stageTaskId) && (
                           <div
                             className='pt-2 border-t border-[#E7E7E7] flex items-center gap-1.5 text-xs text-emerald-800'
@@ -933,7 +916,7 @@ export const PreviewLinksModal: React.FC<PreviewLinksModalProps> = ({
                             </div>
                           )}
 
-                        {/* 5.7: chương đã mở lại → chuyển phản hồi thành yêu cầu sửa của một việc (Assignment cũ hoặc ô Lưới V3) */}
+                        {/* 5.7: chương đã mở lại → chuyển phản hồi thành yêu cầu sửa của một việc (ô Lưới V3) */}
                         {!fb.changeRequestId &&
                           !fb.stageTaskId &&
                           fb.status === 'NeedsChange' &&
@@ -957,19 +940,6 @@ export const PreviewLinksModal: React.FC<PreviewLinksModalProps> = ({
                                 <option value=''>
                                   {t('common.modals.previewLinks.selectTaskPlaceholder')}
                                 </option>
-                                {assignmentOptions(fb).map((a) => {
-                                  const waiting =
-                                    a.status === 'Submitted' || a.status === 'UnderReview';
-                                  return (
-                                    <option key={a.id} value={a.id} disabled={waiting}>
-                                      {a.assignedRole} · {a.brief.slice(0, 60)} (
-                                      {waiting
-                                        ? t('common.modals.previewLinks.waitingReview')
-                                        : a.status}
-                                      )
-                                    </option>
-                                  );
-                                })}
                                 {gridTaskOptions(fb).map((task) => {
                                   const waiting =
                                     task.status === 'Submitted' || task.status === 'UnderReview';

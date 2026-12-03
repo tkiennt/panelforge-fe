@@ -12,7 +12,7 @@ import {
   type SeriesProgressDto,
 } from '@/services/series.service';
 import { chapterService, type ChapterDto, type PagedResult } from '@/services/chapter.service';
-import { assignmentService, type AssignmentDto } from '@/services/assignment.service';
+import { assignmentService } from '@/services/assignment.service';
 import { pipelineService, type PipelineStageDto } from '@/services/pipeline.service';
 
 vi.mock('@/shared/context/ToastContext', () => ({
@@ -37,7 +37,6 @@ vi.mock('@/services/chapter.service', () => ({
 
 vi.mock('@/services/assignment.service', () => ({
   assignmentService: {
-    getAssignments: vi.fn(),
     getTaskGrid: vi.fn(),
   },
 }));
@@ -194,7 +193,6 @@ describe('SeriesCrewView (P08)', () => {
     vi.mocked(pipelineService.getPipelineStages).mockResolvedValue(mockStages);
     vi.mocked(seriesService.getSeriesMembers).mockResolvedValue(mockMembers);
     vi.mocked(seriesService.getSeriesProgress).mockResolvedValue(mockProgress);
-    vi.mocked(assignmentService.getAssignments).mockResolvedValue([]);
     vi.mocked(assignmentService.getTaskGrid).mockResolvedValue({
       chapterId: '',
       stages: [],
@@ -276,8 +274,6 @@ describe('SeriesCrewView (P08)', () => {
 
   it('displays warning when chapters are missing required pipeline assignments', async () => {
     // Ch.1 và Ch.2 đều chưa có phân công nào
-    vi.mocked(assignmentService.getAssignments).mockResolvedValue([]);
-
     renderComponent();
 
     // Cảnh báo chưa phân công đủ
@@ -285,8 +281,6 @@ describe('SeriesCrewView (P08)', () => {
   });
 
   it('renders workload table by person', async () => {
-    vi.mocked(assignmentService.getAssignments).mockResolvedValue([]);
-
     renderComponent();
 
     // Header bảng khối lượng
@@ -305,8 +299,6 @@ describe('SeriesCrewView (P08)', () => {
   });
 
   it('opens ChapterAssignmentsModal when clicking "+ Phân công"', async () => {
-    vi.mocked(assignmentService.getAssignments).mockResolvedValue([]);
-
     renderComponent();
 
     const assignBtn = await screen.findByText('+ Phân công');

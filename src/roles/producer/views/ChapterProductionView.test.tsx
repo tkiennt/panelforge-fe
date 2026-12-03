@@ -92,8 +92,8 @@ vi.mock('@/shared/features/task-board/TaskBoard', () => ({
 }));
 
 vi.mock('../modals/ChapterAssignmentsModal', () => ({
-  ChapterAssignmentsModal: ({ chapterId, initialTab }: { chapterId: string; initialTab?: string }) => (
-    <div data-testid='mock-assignments-modal' data-chapter={chapterId} data-tab={initialTab} />
+  ChapterAssignmentsModal: ({ chapterId }: { chapterId: string }) => (
+    <div data-testid='mock-assignments-modal' data-chapter={chapterId} />
   ),
 }));
 
@@ -378,7 +378,6 @@ describe('ChapterProductionView (§3.11.1 & prod-02)', () => {
 
     const modal = await screen.findByTestId('mock-assignments-modal');
     expect(modal).toHaveAttribute('data-chapter', 'chap-12');
-    expect(modal).toHaveAttribute('data-tab', 'task-grid');
   });
 
   it('nút "Lịch sử" mở drawer cả chương, và "Truy vết đầy đủ" mở modal Provenance', async () => {

@@ -3,18 +3,6 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { ChapterAssignmentsModal } from './ChapterAssignmentsModal';
 
-vi.mock('@/services/assignment.service', () => ({
-  assignmentService: {
-    getAssignments: vi.fn().mockResolvedValue([]),
-    getStageProgress: vi.fn().mockResolvedValue([]),
-  },
-}));
-vi.mock('@/services/series.service', () => ({
-  seriesService: { getSeriesMembers: vi.fn().mockResolvedValue([]) },
-}));
-vi.mock('@/services/pipeline.service', () => ({
-  pipelineService: { getSeriesPipeline: vi.fn().mockResolvedValue(null) },
-}));
 vi.mock('@/services/workspace.service', () => ({
   workspaceService: { getWorkspaceById: vi.fn().mockResolvedValue(null) },
 }));
@@ -32,7 +20,6 @@ describe('ChapterAssignmentsModal', () => {
         chapterId='chap-3'
         chapterNumber={3}
         chapterTitle='Trận chiến'
-        initialTab='task-grid'
         onClose={() => {}}
       />,
     );

@@ -714,7 +714,6 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
           chapterId={selectedChapter.chapter.id}
           chapterNumber={selectedChapter.chapter.chapterNumber}
           chapterTitle={selectedChapter.chapter.title}
-          initialTab='task-grid'
           onClose={() => setTaskGridOpen(false)}
           onShowToast={onShowToast}
         />
