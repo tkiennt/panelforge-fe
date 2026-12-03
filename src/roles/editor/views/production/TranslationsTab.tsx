@@ -22,6 +22,14 @@ import {
   EDITOR_DASHBOARD_QUERY_KEY,
   getSeriesReviewStatsQueryKey,
 } from '@/roles/editor/hooks/useEditorQueue';
+import {
+  TranslationBalloonFixForm,
+  pickableBalloons,
+  sourceBalloonKey,
+  translationBalloonKey,
+  type BalloonPicks,
+} from './TranslationBalloonFixForm';
+import type { EditionBalloonRequestItem } from '@/services/chapter-edition.service';
 
 export interface TranslationsTabProps {
   chapter: ChapterDto;
@@ -35,13 +43,34 @@ export interface TranslationsTabProps {
 const errorText = (err: unknown, fallback: string) =>
   err instanceof Error && err.message ? err.message : fallback;
 
+interface TextBox {
+  id: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  text: string;
+  /** Có khi Editor chọn được bóng này để yêu cầu sửa. */
+  pickKey?: string;
+  label?: string;
+}
+
+const boxStyle = (b: TextBox, w: number, h: number): React.CSSProperties => ({
+  left: `${(b.x / w) * 100}%`,
+  top: `${(b.y / h) * 100}%`,
+  width: `${(b.width / w) * 100}%`,
+  height: `${(b.height / h) * 100}%`,
+});
+
 /** Ảnh tranh đã duyệt của trang (không chữ) với các bóng chữ đặt theo toạ độ trang. */
 const PageWithText: React.FC<{
   chapterId: string;
   page: TranslationWorkspacePageDto;
-  boxes: Array<{ id: string; x: number; y: number; width: number; height: number; text: string }>;
+  boxes: TextBox[];
   caption: string;
-}> = ({ chapterId, page, boxes, caption }) => {
+  picked?: BalloonPicks;
+  onTogglePick?: (key: string) => void;
+}> = ({ chapterId, page, boxes, caption, picked, onTogglePick }) => {
   const { t } = useTranslation();
   const artQuery = useQuery({
     queryKey: ['chapters', chapterId, 'pages', page.pageId, 'edition-art-blob'],
@@ -101,21 +130,36 @@ const PageWithText: React.FC<{
             {t('production.translationsTab.noArt', 'Chưa có ảnh tranh')}
           </div>
         )}
-        {boxes.map((b) => (
-          <span
-            key={b.id}
-            title={b.text}
-            className='absolute flex items-center justify-center overflow-hidden rounded-sm bg-studio-paper-pure/90 dark:bg-stone-900/90 p-0.5 text-center text-xs leading-tight text-studio-ink dark:text-stone-100 shadow-xs'
-            style={{
-              left: `${(b.x / w) * 100}%`,
-              top: `${(b.y / h) * 100}%`,
-              width: `${(b.width / w) * 100}%`,
-              height: `${(b.height / h) * 100}%`,
-            }}
-          >
-            {b.text}
-          </span>
-        ))}
+        {boxes.map((b) =>
+          onTogglePick && b.pickKey ? (
+            <button
+              key={b.id}
+              type='button'
+              title={b.text}
+              aria-label={b.label}
+              aria-pressed={Boolean(picked && b.pickKey in picked)}
+              onClick={() => onTogglePick(b.pickKey!)}
+              className={cn(
+                'absolute flex cursor-pointer items-center justify-center overflow-hidden rounded-sm p-0.5 text-center text-xs leading-tight shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-orange-500',
+                picked && b.pickKey in picked
+                  ? 'bg-rose-50/95 text-rose-900 ring-2 ring-rose-500 dark:bg-rose-950/90 dark:text-rose-100'
+                  : 'bg-studio-paper-pure/90 text-studio-ink hover:ring-2 hover:ring-rose-300 dark:bg-stone-900/90 dark:text-stone-100',
+              )}
+              style={boxStyle(b, w, h)}
+            >
+              {b.text}
+            </button>
+          ) : (
+            <span
+              key={b.id}
+              title={b.text}
+              className='absolute flex items-center justify-center overflow-hidden rounded-sm bg-studio-paper-pure/90 dark:bg-stone-900/90 p-0.5 text-center text-xs leading-tight text-studio-ink dark:text-stone-100 shadow-xs'
+              style={boxStyle(b, w, h)}
+            >
+              {b.text}
+            </span>
+          ),
+        )}
       </div>
     </figure>
   );
@@ -136,8 +180,9 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
   const [searchParams, setSearchParams] = useSearchParams();
   const [mode, setMode] = useState<'compare' | 'table'>('compare');
   const [pageIdx, setPageIdx] = useState(0);
-  const [rejectComment, setRejectComment] = useState('');
-  const [rejectError, setRejectError] = useState<string | null>(null);
+  const [picks, setPicks] = useState<BalloonPicks>({});
+  const [overallComment, setOverallComment] = useState('');
+  const [fixOpen, setFixOpen] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -257,8 +302,8 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
     isEditor && !!currentUserId && pageReview?.status === 'Submitted' && !selfReview;
   const waitingForReview = pageReviews.data?.filter((item) => item.status === 'Submitted') ?? [];
   useEffect(() => {
-    setRejectComment('');
-    setRejectError(null);
+    setPicks({});
+    setOverallComment('');
     setActionError(null);
   }, [page?.pageId, selected?.languageCode]);
 
@@ -375,26 +420,25 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
     }
   };
 
-  const decide = async (action: 'Approve' | 'RequestChange') => {
+  const decide = async (
+    action: 'Approve' | 'RequestChange',
+    balloons: EditionBalloonRequestItem[] = [],
+  ) => {
     if (busy || !page || !canDecide) return;
-    if (action === 'RequestChange' && !rejectComment.trim()) {
-      setRejectError(t('production.translationsTab.commentRequired', 'Cần ghi bóng nào, sửa gì'));
-      return;
-    }
+    if (action === 'RequestChange' && balloons.length === 0) return;
     setBusy(true);
-    setRejectError(null);
     setActionError(null);
     try {
       await chapterEditionService.reviewEditionPage(
         chapter.id,
         selected.languageCode,
         page.pageId,
-        {
-          action: action === 'RequestChange' ? 'ReworkRequired' : action,
-          note: action === 'RequestChange' ? rejectComment.trim() : undefined,
-        },
+        action === 'RequestChange'
+          ? { action: 'ReworkRequired', note: overallComment.trim() || undefined, balloons }
+          : { action, note: undefined },
       );
-      setRejectComment('');
+      setPicks({});
+      setOverallComment('');
       toast.success(
         action === 'Approve'
           ? t('production.translationsTab.pageApproved')
@@ -425,19 +469,32 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
     }
   };
 
-  const sourceBoxes = (p: TranslationWorkspacePageDto) =>
+  // Số bóng theo danh sách chọn, để nhãn trên tranh khớp nhãn trong form yêu cầu sửa.
+  const balloonNumbers = new Map(page ? pickableBalloons(page).map((b) => [b.key, b.number]) : []);
+  const pickLabel = (key: string) =>
+    t('production.translationsTab.balloonFix.balloonLabel', { n: balloonNumbers.get(key) ?? 0 });
+
+  // Bóng gốc chỉ chọn được khi chưa có bản dịch (người dịch bỏ sót câu).
+  const sourceBoxes = (p: TranslationWorkspacePageDto): TextBox[] =>
     p.sourceElements
       .filter((el) => Boolean(el.text))
-      .map((el) => ({
-        id: el.elementId,
-        x: el.x,
-        y: el.y,
-        width: el.width,
-        height: el.height,
-        text: el.text ?? '',
-      }));
+      .map((el) => {
+        const pickKey = p.untranslatedSourceElementIds.includes(el.elementId)
+          ? sourceBalloonKey(el.elementId)
+          : undefined;
+        return {
+          id: el.elementId,
+          x: el.x,
+          y: el.y,
+          width: el.width,
+          height: el.height,
+          text: el.text ?? '',
+          pickKey,
+          label: pickKey ? pickLabel(pickKey) : undefined,
+        };
+      });
 
-  const targetBoxes = (p: TranslationWorkspacePageDto) =>
+  const targetBoxes = (p: TranslationWorkspacePageDto): TextBox[] =>
     p.elements
       .filter((el) => Boolean(el.text))
       .map((el) => ({
@@ -447,7 +504,19 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
         width: el.width,
         height: el.height,
         text: el.text ?? '',
+        pickKey: translationBalloonKey(el.elementId),
+        label: pickLabel(translationBalloonKey(el.elementId)),
       }));
+
+  const togglePick = canDecide
+    ? (key: string) =>
+        setPicks((prev) => {
+          const next = { ...prev };
+          if (key in next) delete next[key];
+          else next[key] = '';
+          return next;
+        })
+    : undefined;
 
   const sourceName = getLanguageName(originalLanguage, uiLang);
   const targetName = getLanguageName(selected.languageCode, uiLang);
@@ -563,12 +632,16 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
                     page={page}
                     boxes={sourceBoxes(page)}
                     caption={sourceName}
+                    picked={picks}
+                    onTogglePick={togglePick}
                   />
                   <PageWithText
                     chapterId={chapter.id}
                     page={page}
                     boxes={targetBoxes(page)}
                     caption={targetName}
+                    picked={picks}
+                    onTogglePick={togglePick}
                   />
                 </div>
               ) : (
@@ -741,38 +814,24 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
               >
                 {t('production.translationsTab.approvePage')}
               </Button>
-              <details className='text-xs group'>
+              <details
+                className='text-xs group'
+                open={fixOpen || Object.keys(picks).length > 0}
+                onToggle={(e) => setFixOpen(e.currentTarget.open)}
+              >
                 <summary className='cursor-pointer font-semibold text-rose-700 dark:text-rose-400 hover:text-rose-800 dark:hover:text-rose-300'>
                   {t('production.translationsTab.requestFix', 'Yêu cầu sửa chữ…')}
                 </summary>
-                <div className='mt-2 space-y-2'>
-                  <textarea
-                    value={rejectComment}
-                    onChange={(e) => {
-                      setRejectComment(e.target.value);
-                      setRejectError(null);
-                    }}
-                    rows={3}
-                    placeholder={t(
-                      'production.translationsTab.commentPlaceholder',
-                      'Bóng nào, sửa gì?',
-                    )}
-                    className='w-full rounded-lg border border-studio-line-soft dark:border-stone-700 bg-studio-paper-pure dark:bg-stone-800 p-2 text-xs text-studio-ink dark:text-stone-200 focus:border-orange-500 focus:outline-none'
+                <div className='mt-2'>
+                  <TranslationBalloonFixForm
+                    page={page}
+                    picks={picks}
+                    onPicksChange={setPicks}
+                    overallComment={overallComment}
+                    onOverallCommentChange={setOverallComment}
+                    busy={busy}
+                    onSend={(balloons) => void decide('RequestChange', balloons)}
                   />
-                  {rejectError && (
-                    <p className='text-xs text-rose-600 dark:text-rose-400' role='alert'>
-                      {rejectError}
-                    </p>
-                  )}
-                  <Button
-                    size='sm'
-                    variant='danger'
-                    className='w-full'
-                    disabled={busy}
-                    onClick={() => void decide('RequestChange')}
-                  >
-                    {t('production.translationsTab.sendFix', 'Gửi yêu cầu sửa')}
-                  </Button>
                 </div>
               </details>
             </div>

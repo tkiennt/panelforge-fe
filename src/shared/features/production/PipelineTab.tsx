@@ -21,8 +21,9 @@ const cellBase =
   'rounded-[10px] p-2.5 border transition-colors select-none flex flex-col justify-between gap-1.5';
 const cellFlex = 'flex-1 min-w-0 max-xl:min-w-[140px]';
 const cellAccent =
-  'border-[var(--studio-accent)] ring-1 ring-[var(--studio-accent)] bg-orange-50/20 dark:bg-orange-950/10';
-const cellIdle = 'border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900';
+  'border-[var(--studio-accent)] ring-1 ring-[var(--studio-accent)] bg-studio-accent-soft/20 dark:bg-orange-950/10';
+const cellIdle =
+  'border-studio-line-soft dark:border-stone-800 bg-studio-paper-pure dark:bg-stone-900';
 const countChip = 'px-1.5 py-0.5 rounded text-xs font-medium border';
 
 export interface PipelineChapterInfo {
@@ -106,16 +107,16 @@ export const PipelineTab: React.FC<PipelineTabProps> = ({
 
   if (isPreProduction) {
     return (
-      <div className='p-8 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 text-center'>
-        <GitBranch className='w-10 h-10 mx-auto mb-3 text-stone-300 dark:text-stone-600' />
-        <h3 className='text-sm font-semibold text-stone-800 dark:text-stone-200 mb-1'>
+      <div className='p-8 rounded-xl border border-studio-line-soft dark:border-stone-800 bg-studio-paper-pure dark:bg-stone-900 text-center'>
+        <GitBranch className='w-10 h-10 mx-auto mb-3 text-studio-ink-faint dark:text-stone-600' />
+        <h3 className='text-sm font-semibold text-studio-ink dark:text-stone-200 mb-1'>
           {t(
             'production.pipelineTab.notStartedTitle',
             { number: chapter.chapterNumber },
             'Chương {number} chưa bắt đầu sản xuất.',
           )}
         </h3>
-        <p className='text-xs text-stone-500 dark:text-stone-400 mb-4 max-w-md mx-auto'>
+        <p className='text-xs text-studio-ink-subtle dark:text-stone-400 mb-4 max-w-md mx-auto'>
           {t(
             'production.pipelineTab.notStartedDesc',
             'Chương cần hoàn thành các điều kiện ở Tiền sản xuất trước khi chuyển vào dây chuyền sản xuất.',
@@ -124,7 +125,7 @@ export const PipelineTab: React.FC<PipelineTabProps> = ({
         <button
           type='button'
           onClick={() => onNavigateTab('pre')}
-          className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 text-xs font-medium cursor-pointer transition-colors'
+          className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-studio-line-soft dark:border-stone-700 hover:bg-studio-paper-warm dark:hover:bg-stone-800 text-studio-ink-muted dark:text-stone-300 text-xs font-medium cursor-pointer transition-colors'
         >
           <span>
             {readOnly
@@ -169,18 +170,18 @@ export const PipelineTab: React.FC<PipelineTabProps> = ({
             : cn(cellIdle, stageNavigation && 'hover:border-stone-400 dark:hover:border-stone-600'),
         )}
       >
-        <span className='font-bold text-xs text-stone-900 dark:text-stone-100 truncate'>
+        <span className='font-bold text-xs text-studio-ink dark:text-stone-100 truncate'>
           {workStageLabel(stage.name, lang)}
         </span>
         {parallelStageIds.includes(stage.id) && (
-          <span className='text-xs text-stone-500 dark:text-stone-400 truncate'>
+          <span className='text-xs text-studio-ink-subtle dark:text-stone-400 truncate'>
             {t('production.pipelineTab.parallelSub')}
           </span>
         )}
         <StageMiniBar stages={{ done, review, doing, fix, todo }} />
-        <div className='flex flex-wrap items-center gap-1 text-xs text-stone-600 dark:text-stone-300'>
+        <div className='flex flex-wrap items-center gap-1 text-xs text-studio-ink-muted dark:text-stone-300'>
           <span className='mr-auto whitespace-nowrap'>
-            <strong className='font-semibold text-stone-900 dark:text-stone-100 tabular-nums'>
+            <strong className='font-semibold text-studio-ink dark:text-stone-100 tabular-nums'>
               {done}/{total}
             </strong>{' '}
             {t('production.pipelineTab.doneLabel')}
@@ -202,7 +203,7 @@ export const PipelineTab: React.FC<PipelineTabProps> = ({
 
   const arrow = (
     <ChevronRight
-      className='size-3.5 shrink-0 self-center text-stone-400 dark:text-stone-600'
+      className='size-3.5 shrink-0 self-center text-studio-ink-faint dark:text-stone-600'
       aria-hidden='true'
     />
   );
@@ -245,7 +246,7 @@ export const PipelineTab: React.FC<PipelineTabProps> = ({
 
     if (summary.allStages.length === 0) {
       return (
-        <p className='py-6 text-center text-xs text-stone-500 dark:text-stone-400'>
+        <p className='py-6 text-center text-xs text-studio-ink-subtle dark:text-stone-400'>
           {t('production.pipelineTab.noStages')}
         </p>
       );
@@ -284,7 +285,7 @@ export const PipelineTab: React.FC<PipelineTabProps> = ({
                 'w-[76px] shrink-0 items-center text-center border-dashed',
                 gate.hasAccentBorder
                   ? cellAccent
-                  : 'border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900',
+                  : 'border-studio-line dark:border-stone-700 bg-studio-paper-pure dark:bg-stone-900',
               )}
             >
               <ShieldCheck
@@ -294,7 +295,7 @@ export const PipelineTab: React.FC<PipelineTabProps> = ({
                 )}
                 aria-hidden='true'
               />
-              <strong className='text-xs font-semibold text-stone-900 dark:text-stone-100 tabular-nums'>
+              <strong className='text-xs font-semibold text-studio-ink dark:text-stone-100 tabular-nums'>
                 {gate.approvedCount}/{gate.total}
               </strong>
               {gate.waitingReviewCount > 0 && (
@@ -319,7 +320,7 @@ export const PipelineTab: React.FC<PipelineTabProps> = ({
           className={cn(cellBase, cellFlex, finalReview.hasAccentBorder ? cellAccent : cellIdle)}
         >
           <span
-            className='font-bold text-xs text-stone-900 dark:text-stone-100 truncate'
+            className='font-bold text-xs text-studio-ink dark:text-stone-100 truncate'
             title={t('production.pipelineTab.finalReviewSub')}
           >
             {t('production.pipelineTab.finalGate')}
@@ -330,8 +331,8 @@ export const PipelineTab: React.FC<PipelineTabProps> = ({
               todo: Math.max(0, finalReview.total - finalReview.approvedCount),
             }}
           />
-          <span className='text-xs text-stone-600 dark:text-stone-300 whitespace-nowrap'>
-            <strong className='font-semibold text-stone-900 dark:text-stone-100 tabular-nums'>
+          <span className='text-xs text-studio-ink-muted dark:text-stone-300 whitespace-nowrap'>
+            <strong className='font-semibold text-studio-ink dark:text-stone-100 tabular-nums'>
               {finalReview.approvedCount}/{finalReview.total}
             </strong>{' '}
             {t('production.pipelineTab.approvedLabel')}
@@ -344,7 +345,7 @@ export const PipelineTab: React.FC<PipelineTabProps> = ({
           className={cn(cellBase, cellFlex, signOff.hasAccentBorder ? cellAccent : cellIdle)}
         >
           <span
-            className='font-bold text-xs text-stone-900 dark:text-stone-100 truncate'
+            className='font-bold text-xs text-studio-ink dark:text-stone-100 truncate'
             title={t('production.pipelineTab.producerSignOffSub')}
           >
             {t('production.pipelineTab.producerSignOff')}
@@ -359,7 +360,7 @@ export const PipelineTab: React.FC<PipelineTabProps> = ({
               {t('production.pipelineTab.handedOff')}
             </span>
           ) : readOnly && signOff.state !== 'not_ready' ? (
-            <span className='text-xs text-stone-500 dark:text-stone-400'>
+            <span className='text-xs text-studio-ink-subtle dark:text-stone-400'>
               {signOff.state === 'signed_off'
                 ? t('production.pipelineTab.waitHandOff')
                 : t('production.pipelineTab.waitProducer')}
@@ -375,7 +376,7 @@ export const PipelineTab: React.FC<PipelineTabProps> = ({
                 : t('production.pipelineTab.signOffBtn')}
             </button>
           ) : (
-            <span className='text-xs text-stone-500 dark:text-stone-400'>
+            <span className='text-xs text-studio-ink-subtle dark:text-stone-400'>
               {t('production.pipelineTab.waitingReviewComplete')}
             </span>
           )}

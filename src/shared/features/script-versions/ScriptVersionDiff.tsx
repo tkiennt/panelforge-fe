@@ -136,23 +136,25 @@ export const ScriptVersionDiff: React.FC<ScriptVersionDiffProps> = ({
   if (error) return <p className='p-4 text-xs text-rose-700'>{error}</p>;
   if (!versions)
     return (
-      <div className='flex items-center gap-2 p-4 text-xs text-stone-500'>
+      <div className='flex items-center gap-2 p-4 text-xs text-studio-ink-subtle'>
         <Loader2 className='h-4 w-4 animate-spin' /> {t('scriptStudio.versions.loading')}
       </div>
     );
   if (versions.length === 0 && !allowWorkingCopy)
-    return <p className='p-4 text-xs text-stone-500'>{t('scriptStudio.versions.none')}</p>;
+    return <p className='p-4 text-xs text-studio-ink-subtle'>{t('scriptStudio.versions.none')}</p>;
 
   const selectCls =
-    'min-w-0 flex-1 rounded-md border border-stone-200 bg-white px-2 py-1 text-xs text-stone-800';
+    'min-w-0 flex-1 rounded-md border border-studio-line-soft bg-studio-paper-pure px-2 py-1 text-xs text-studio-ink';
 
   return (
     <div className='flex min-h-0 flex-col' data-testid='script-version-diff'>
-      <div className='flex flex-wrap items-center gap-2 border-b border-stone-200 px-3 py-2 text-xs'>
+      <div className='flex flex-wrap items-center gap-2 border-b border-studio-line-soft px-3 py-2 text-xs'>
         {!hideSelectors && (
           <>
             <label className='flex min-w-0 flex-1 items-center gap-1.5'>
-              <span className='shrink-0 text-stone-500'>{t('scriptStudio.versions.from')}</span>
+              <span className='shrink-0 text-studio-ink-subtle'>
+                {t('scriptStudio.versions.from')}
+              </span>
               <select
                 className={selectCls}
                 value={fromId}
@@ -167,7 +169,9 @@ export const ScriptVersionDiff: React.FC<ScriptVersionDiffProps> = ({
               </select>
             </label>
             <label className='flex min-w-0 flex-1 items-center gap-1.5'>
-              <span className='shrink-0 text-stone-500'>{t('scriptStudio.versions.to')}</span>
+              <span className='shrink-0 text-studio-ink-subtle'>
+                {t('scriptStudio.versions.to')}
+              </span>
               <select className={selectCls} value={toId} onChange={(e) => setToId(e.target.value)}>
                 {allowWorkingCopy && (
                   <option value={WORKING_COPY}>{t('scriptStudio.versions.working')}</option>
@@ -196,16 +200,18 @@ export const ScriptVersionDiff: React.FC<ScriptVersionDiffProps> = ({
 
       <div className='min-h-0 flex-1 overflow-auto text-xs leading-5'>
         {!diff ? (
-          <div className='flex items-center gap-2 p-4 text-xs text-stone-500'>
+          <div className='flex items-center gap-2 p-4 text-xs text-studio-ink-subtle'>
             <Loader2 className='h-4 w-4 animate-spin' /> {t('scriptStudio.versions.loading')}
           </div>
         ) : hunks.length === 0 ? (
-          <p className='p-4 text-xs text-stone-500'>{t('scriptStudio.versions.noChanges')}</p>
+          <p className='p-4 text-xs text-studio-ink-subtle'>
+            {t('scriptStudio.versions.noChanges')}
+          </p>
         ) : (
           hunks.map((h, hi) => (
             <div key={hi}>
               {hi > 0 && (
-                <div className='border-y border-dashed border-stone-200 bg-stone-50 px-3 py-0.5 text-center text-stone-400'>
+                <div className='border-y border-dashed border-studio-line-soft bg-studio-paper-warm px-3 py-0.5 text-center text-studio-ink-faint'>
                   {t('scriptStudio.versions.unchangedGap')}
                 </div>
               )}
@@ -222,8 +228,8 @@ export const ScriptVersionDiff: React.FC<ScriptVersionDiffProps> = ({
                       key={li}
                       className={`whitespace-pre-wrap break-words border-l-4 px-3 py-0.5 ${tone} ${
                         l.rowType === 'page' || l.rowType === 'panel'
-                          ? 'font-bold text-stone-900'
-                          : 'text-stone-800'
+                          ? 'font-bold text-studio-ink'
+                          : 'text-studio-ink'
                       }`}
                     >
                       {l.kind !== 'context' && (

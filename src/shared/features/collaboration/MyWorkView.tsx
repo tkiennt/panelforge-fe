@@ -753,7 +753,7 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
 
     return (
       <PageContainer
-        className='space-y-5 py-6 text-stone-900 font-sans'
+        className='space-y-5 py-6 text-studio-ink font-sans'
         data-testid='writer-workspace-overview'
       >
         <PageHeader
@@ -858,10 +858,10 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
                   </Badge>
                 )}
               </div>
-              <p className='max-w-3xl text-sm leading-relaxed text-stone-700'>
+              <p className='max-w-3xl text-sm leading-relaxed text-studio-ink-muted'>
                 {writerActiveChapter.outline || t('myWork.noOutline')}
               </p>
-              <dl className='flex flex-wrap gap-x-5 gap-y-2 text-xs text-stone-600'>
+              <dl className='flex flex-wrap gap-x-5 gap-y-2 text-xs text-studio-ink-muted'>
                 <div className='flex items-center gap-1.5'>
                   <Film className='h-3.5 w-3.5 text-accent-dark' aria-hidden='true' />
                   <dt className='sr-only'>{t('writerStudio.scenesMetric')}</dt>
@@ -893,7 +893,7 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
               </dl>
             </>
           ) : (
-            <p className='text-sm text-stone-600'>{t('writerStudio.noActiveChapterDesc')}</p>
+            <p className='text-sm text-studio-ink-muted'>{t('writerStudio.noActiveChapterDesc')}</p>
           )}
         </ContinueCard>
 
@@ -1025,7 +1025,7 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
               </OverviewList>
             ) : (
               <OverviewEmpty
-                icon={<Palette className='h-5 w-5 text-stone-400' aria-hidden='true' />}
+                icon={<Palette className='h-5 w-5 text-studio-ink-faint' aria-hidden='true' />}
               >
                 {t('writerStudio.noArtistCollaboration')}
               </OverviewEmpty>
@@ -1051,7 +1051,7 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
   };
 
   return (
-    <PageContainer className='space-y-5 py-6 text-stone-900 font-sans' data-testid='my-work-view'>
+    <PageContainer className='space-y-5 py-6 text-studio-ink font-sans' data-testid='my-work-view'>
       <PageHeader
         icon={isArtist ? <Palette aria-hidden='true' /> : <Layers aria-hidden='true' />}
         eyebrow={
@@ -1148,7 +1148,7 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
           aria-labelledby='my-work-list-title'
         >
           <div className='flex flex-col gap-3 border-b border-head-line pb-3 sm:flex-row sm:items-center sm:justify-between'>
-            <h2 id='my-work-list-title' className='font-serif text-lg font-bold text-stone-900'>
+            <h2 id='my-work-list-title' className='font-serif text-lg font-bold text-studio-ink'>
               {t('myWork.taskListTitle')}
             </h2>
             <div className='flex items-center gap-2'>
@@ -1157,7 +1157,7 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
                 onChange={(e) => selectChapter(e.target.value)}
                 aria-label={t('collaboration.myWork.selectChapterAria')}
                 disabled={loadingChapters && chapters.length === 0}
-                className='h-9 min-w-0 max-w-full cursor-pointer rounded-lg border border-stone-300 bg-white px-3 text-xs font-semibold text-stone-900 focus:border-accent focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-dark'
+                className='h-9 min-w-0 max-w-full cursor-pointer rounded-lg border border-studio-line bg-studio-paper-pure px-3 text-xs font-semibold text-studio-ink focus:border-accent focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-dark'
               >
                 <option value='ALL_STUDIO'>{t('collaboration.myWork.allStudioOption')}</option>
                 {chapters.map((c) => (
@@ -1195,11 +1195,13 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
                 aria-pressed={tab === tabItem.key}
                 className={`inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border px-3.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-dark ${
                   tab === tabItem.key
-                    ? 'border-accent bg-accent-soft text-stone-900'
-                    : 'border-stone-200 bg-white text-stone-600 hover:bg-head-wash hover:text-stone-900'
+                    ? 'border-accent bg-accent-soft text-studio-ink'
+                    : 'border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted hover:bg-head-wash hover:text-studio-ink'
                 }`}
               >
-                <span className={tab === tabItem.key ? 'text-accent-dark' : 'text-stone-500'}>
+                <span
+                  className={tab === tabItem.key ? 'text-accent-dark' : 'text-studio-ink-subtle'}
+                >
                   {tabItem.icon}
                 </span>
                 <span>{tabItem.label}</span>
@@ -1245,16 +1247,16 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
             {artistPrimaryLot ? (
               <>
                 {artistPrimaryLot.dueDate && (
-                  <p className='text-sm text-stone-700'>
+                  <p className='text-sm text-studio-ink-muted'>
                     {t('production.dueDate', {
                       date: formatWorkDeadline(artistPrimaryLot.dueDate, locale),
                     })}
                   </p>
                 )}
                 {artistPrimaryLot.brief && (
-                  <p className='text-sm text-stone-700'>{artistPrimaryLot.brief}</p>
+                  <p className='text-sm text-studio-ink-muted'>{artistPrimaryLot.brief}</p>
                 )}
-                <dl className='flex flex-wrap gap-x-5 gap-y-2 text-xs text-stone-600'>
+                <dl className='flex flex-wrap gap-x-5 gap-y-2 text-xs text-studio-ink-muted'>
                   <div className='flex items-center gap-1.5'>
                     <BookOpen className='h-3.5 w-3.5 text-accent-dark' aria-hidden='true' />
                     <dt className='sr-only'>{t('writerStudio.pagesMetric')}</dt>
@@ -1295,8 +1297,8 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
                               state === 'active'
                                 ? 'border-accent bg-accent-soft text-accent-dark'
                                 : state === 'done'
-                                  ? 'border-stone-200 bg-white text-stone-600'
-                                  : 'border-stone-200 bg-stone-50 text-stone-500'
+                                  ? 'border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted'
+                                  : 'border-studio-line-soft bg-studio-paper-warm text-studio-ink-subtle'
                             }`}
                           >
                             {state === 'done' && (
@@ -1308,7 +1310,10 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
                             {workStageLabel(stage.name, locale)}
                           </span>
                           {index < drawingStages.length - 1 && (
-                            <ChevronRight className='h-3 w-3 text-stone-300' aria-hidden='true' />
+                            <ChevronRight
+                              className='h-3 w-3 text-studio-ink-faint'
+                              aria-hidden='true'
+                            />
                           )}
                         </li>
                       );
@@ -1317,7 +1322,7 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
                 )}
               </>
             ) : (
-              <p className='text-sm text-stone-600'>
+              <p className='text-sm text-studio-ink-muted'>
                 {t('myWork.artistOverview.noActiveProductionDesc')}
               </p>
             )}
@@ -1341,7 +1346,7 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
         seriesId && (
           <div
             data-testid='grid-v3-redirect-hint'
-            className='p-3 rounded-xl bg-orange-50 border border-orange-200 text-orange-950 text-xs flex items-center justify-between gap-3'
+            className='p-3 rounded-xl bg-studio-accent-soft border border-orange-200 text-orange-950 text-xs flex items-center justify-between gap-3'
           >
             <span>
               {t('myWork.gridV3RedirectPrefix')} <strong>{t('myWork.gridV3Name')}</strong>{' '}
@@ -1358,13 +1363,13 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
 
       {isStudioTab ? (
         loadingStudio ? (
-          <div className='py-12 text-center text-stone-500 text-xs'>
+          <div className='py-12 text-center text-studio-ink-subtle text-xs'>
             <Loader2 className='w-6 h-6 animate-spin mx-auto mb-2 text-accent' />
             {t('myWork.loadingStudio')}
           </div>
         ) : studioLots.length === 0 ? (
           <div
-            className='py-12 text-center border border-dashed border-stone-200 bg-white rounded-xl text-xs text-stone-600'
+            className='py-12 text-center border border-dashed border-studio-line-soft bg-studio-paper-pure rounded-xl text-xs text-studio-ink-muted'
             data-testid='studio-work-empty'
           >
             {t('myWork.studioEmpty')}
@@ -1387,13 +1392,13 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
           </div>
         )
       ) : loadingChapters || loadingWork ? (
-        <div className='py-12 text-center text-stone-500 text-xs'>
+        <div className='py-12 text-center text-studio-ink-subtle text-xs'>
           <Loader2 className='w-6 h-6 animate-spin mx-auto mb-2 text-accent' />
           {t('myWork.loadingWork')}
         </div>
       ) : visibleGridLots.length === 0 && visibleGridReviews.length === 0 ? (
         <div
-          className='py-12 text-center border border-dashed border-stone-200 bg-white rounded-xl text-xs text-stone-600 space-y-2'
+          className='py-12 text-center border border-dashed border-studio-line-soft bg-studio-paper-pure rounded-xl text-xs text-studio-ink-muted space-y-2'
           data-testid='my-work-empty'
         >
           <p>
@@ -1460,7 +1465,7 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
                 .map(({ id, lots }) => (
                   <section className='space-y-3' key={id ?? 'all'}>
                     {id && (
-                      <h3 className='text-sm font-semibold text-stone-800'>
+                      <h3 className='text-sm font-semibold text-studio-ink'>
                         {t(`workLabels.${id}`)}
                       </h3>
                     )}
@@ -1575,7 +1580,7 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
               </OverviewList>
             ) : (
               <OverviewEmpty
-                icon={<Palette className='h-5 w-5 text-stone-400' aria-hidden='true' />}
+                icon={<Palette className='h-5 w-5 text-studio-ink-faint' aria-hidden='true' />}
               >
                 {t('myWork.artistOverview.noDesignRequests')}
               </OverviewEmpty>

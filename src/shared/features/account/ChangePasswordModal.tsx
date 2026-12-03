@@ -149,16 +149,16 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
       size='md'
       title='Change Password'
     >
-      <div className='w-[480px] max-w-[95vw] max-h-[90vh] overflow-y-auto bg-white rounded-2xl shadow-2xl border border-[#E7E7E7] relative animate-in zoom-in-95 duration-200 custom-scrollbar'>
+      <div className='w-[480px] max-w-[95vw] max-h-[90vh] overflow-y-auto bg-studio-paper-pure rounded-2xl shadow-2xl border border-studio-line-soft relative animate-in zoom-in-95 duration-200 custom-scrollbar'>
         <div className='h-1.5 w-full bg-gradient-to-r from-[#F97316] via-[#EA580C] to-[#C2410C]'></div>
 
         <div className='p-6 md:p-8'>
           <div className='flex items-center gap-3 mb-5'>
-            <div className='w-10 h-10 rounded-xl bg-[#FFF7ED] border border-[#FDBA74] flex items-center justify-center text-[#F97316] shadow-2xs shrink-0'>
+            <div className='w-10 h-10 rounded-xl bg-studio-accent-soft border border-studio-accent-border flex items-center justify-center text-studio-accent shadow-2xs shrink-0'>
               <KeyRound className='w-5 h-5' />
             </div>
             <div>
-              <p className='text-xs text-[#555555] mt-0.5'>
+              <p className='text-xs text-studio-ink-muted mt-0.5'>
                 Protect your account credentials and studio assets.
               </p>
             </div>
@@ -178,7 +178,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
 
           <form onSubmit={handleSubmit} className='space-y-4'>
             <div>
-              <label className='block text-xs font-medium text-[#171717] mb-1.5'>
+              <label className='block text-xs font-medium text-studio-ink mb-1.5'>
                 Current Password
               </label>
               <input
@@ -186,14 +186,14 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
                 placeholder='••••••••'
-                className='w-full border border-[#E7E7E7] rounded-lg px-3.5 py-2 text-sm focus:border-[#F97316] focus:ring-1 focus:ring-[#F97316] outline-none transition-all'
+                className='w-full border border-studio-line-soft rounded-lg px-3.5 py-2 text-sm focus:border-studio-accent focus:ring-1 focus:ring-studio-accent outline-none transition-all'
                 required
                 disabled={isLoading}
               />
             </div>
 
             <div>
-              <label className='block text-xs font-medium text-[#171717] mb-1.5'>
+              <label className='block text-xs font-medium text-studio-ink mb-1.5'>
                 New Password
               </label>
               <input
@@ -201,7 +201,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder='••••••••'
-                className='w-full border border-[#E7E7E7] rounded-lg px-3.5 py-2 text-sm focus:border-[#F97316] focus:ring-1 focus:ring-[#F97316] outline-none transition-all'
+                className='w-full border border-studio-line-soft rounded-lg px-3.5 py-2 text-sm focus:border-studio-accent focus:ring-1 focus:ring-studio-accent outline-none transition-all'
                 required
                 disabled={isLoading}
               />
@@ -211,7 +211,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
             </div>
 
             <div>
-              <label className='block text-xs font-medium text-[#171717] mb-1.5'>
+              <label className='block text-xs font-medium text-studio-ink mb-1.5'>
                 Confirm New Password
               </label>
               <input
@@ -219,24 +219,24 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder='••••••••'
-                className='w-full border border-[#E7E7E7] rounded-lg px-3.5 py-2 text-sm focus:border-[#F97316] focus:ring-1 focus:ring-[#F97316] outline-none transition-all'
+                className='w-full border border-studio-line-soft rounded-lg px-3.5 py-2 text-sm focus:border-studio-accent focus:ring-1 focus:ring-studio-accent outline-none transition-all'
                 required
                 disabled={isLoading}
               />
             </div>
 
             {/* SECTION: XÁC THỰC MÃ OTP EMAIL */}
-            <div className='pt-2 border-t border-[#E7E7E7] space-y-2'>
+            <div className='pt-2 border-t border-studio-line-soft space-y-2'>
               <div className='flex items-center justify-between'>
-                <label className='text-xs font-semibold text-[#171717] flex items-center gap-1.5'>
-                  <Mail className='w-3.5 h-3.5 text-[#F97316]' />
+                <label className='text-xs font-semibold text-studio-ink flex items-center gap-1.5'>
+                  <Mail className='w-3.5 h-3.5 text-studio-accent' />
                   Email OTP Code
                 </label>
                 <button
                   type='button'
                   onClick={handleSendEmailOtp}
                   disabled={isSendingOtp || countdown > 0 || isLoading}
-                  className='text-xs font-semibold text-[#F97316] hover:text-[#EA580C] disabled:text-[#999999] disabled:cursor-not-allowed flex items-center gap-1 cursor-pointer transition-colors'
+                  className='text-xs font-semibold text-studio-accent hover:text-studio-accent-hover disabled:text-[#999999] disabled:cursor-not-allowed flex items-center gap-1 cursor-pointer transition-colors'
                 >
                   {isSendingOtp ? (
                     <>
@@ -267,7 +267,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
                 value={emailOtp}
                 onChange={(e) => setEmailOtp(e.target.value.replace(/\D/g, ''))}
                 placeholder='Enter 6-digit email OTP'
-                className='w-full text-center tracking-[0.4em] text-base font-mono font-bold py-2 bg-[#FAF8F5] border border-[#E7E7E7] focus:border-[#F97316] focus:bg-white rounded-lg outline-none transition-all text-[#171717]'
+                className='w-full text-center tracking-[0.4em] text-base font-mono font-bold py-2 bg-studio-paper-warm border border-studio-line-soft focus:border-studio-accent focus:bg-studio-paper-pure rounded-lg outline-none transition-all text-studio-ink'
                 disabled={isLoading}
               />
             </div>
@@ -283,7 +283,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
                 </div>
 
                 <div>
-                  <label className='block text-xs font-medium text-[#171717] mb-1.5'>
+                  <label className='block text-xs font-medium text-studio-ink mb-1.5'>
                     Authenticator Code (6 digits)
                   </label>
                   <input
@@ -292,7 +292,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
                     value={otpCode}
                     onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
                     placeholder='000000'
-                    className='w-full text-center tracking-[0.4em] text-lg font-mono font-bold py-2.5 bg-white border border-[#FDBA74] focus:border-[#F97316] focus:ring-1 focus:ring-[#F97316] rounded-lg outline-none transition-all text-[#171717]'
+                    className='w-full text-center tracking-[0.4em] text-lg font-mono font-bold py-2.5 bg-studio-paper-pure border border-studio-accent-border focus:border-studio-accent focus:ring-1 focus:ring-studio-accent rounded-lg outline-none transition-all text-studio-ink'
                     required
                     disabled={isLoading}
                   />
@@ -305,14 +305,14 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
                 type='button'
                 onClick={handleResetForm}
                 disabled={isLoading}
-                className='px-4 py-2 text-xs font-semibold text-[#555555] hover:text-[#171717] hover:bg-[#FAF8F5] rounded-lg transition-colors cursor-pointer disabled:opacity-50'
+                className='px-4 py-2 text-xs font-semibold text-studio-ink-muted hover:text-studio-ink hover:bg-studio-paper-warm rounded-lg transition-colors cursor-pointer disabled:opacity-50'
               >
                 Cancel
               </button>
               <button
                 type='submit'
                 disabled={isLoading || isSuccess}
-                className='bg-[#F97316] hover:bg-[#EA580C] disabled:bg-neutral-400 disabled:cursor-not-allowed text-white text-xs font-semibold py-2 px-5 rounded-lg shadow-sm transition-all cursor-pointer flex items-center gap-2'
+                className='bg-studio-accent hover:bg-studio-accent-hover disabled:bg-neutral-400 disabled:cursor-not-allowed text-studio-accent-ink text-xs font-semibold py-2 px-5 rounded-lg shadow-sm transition-all cursor-pointer flex items-center gap-2'
               >
                 {isLoading ? (
                   <>

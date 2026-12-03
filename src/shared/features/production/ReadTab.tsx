@@ -484,16 +484,16 @@ export const ReadTab: React.FC<ReadTabProps> = ({
   // Trạng thái trống: không có trang ở bất kỳ giai đoạn nào (không hiện điều hướng "Trang 1")
   if (totalPages === 0) {
     return (
-      <div className='p-8 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 text-center'>
-        <BookOpen className='w-10 h-10 mx-auto mb-3 text-stone-300 dark:text-stone-600' />
-        <h3 className='text-sm font-semibold text-stone-800 dark:text-stone-200 mb-1'>
+      <div className='p-8 rounded-xl border border-studio-line-soft dark:border-stone-800 bg-studio-paper-pure dark:bg-stone-900 text-center'>
+        <BookOpen className='w-10 h-10 mx-auto mb-3 text-studio-ink-faint dark:text-stone-600' />
+        <h3 className='text-sm font-semibold text-studio-ink dark:text-stone-200 mb-1'>
           {t(
             'production.readTab.noPagesTitle',
             { number: chapter.chapterNumber },
             `Chương ${chapter.chapterNumber} chưa có trang vẽ.`,
           )}
         </h3>
-        <p className='text-xs text-stone-500 dark:text-stone-400 max-w-md mx-auto'>
+        <p className='text-xs text-studio-ink-subtle dark:text-stone-400 max-w-md mx-auto'>
           {t('production.readTab.noPagesDesc', 'Chương chưa có bản vẽ để đọc.')}
         </p>
       </div>
@@ -515,7 +515,7 @@ export const ReadTab: React.FC<ReadTabProps> = ({
             const dotClass = isErrorTaskGrid
               ? 'bg-stone-300 dark:bg-stone-700'
               : isLoadingTaskGrid
-                ? 'bg-stone-200 dark:bg-stone-800'
+                ? 'bg-studio-track dark:bg-stone-800'
                 : pageStatuses.get(pg.pageNumber) === 'done'
                   ? toneTokens.ok.dot
                   : pageStatuses.get(pg.pageNumber) === 'fix'
@@ -546,8 +546,8 @@ export const ReadTab: React.FC<ReadTabProps> = ({
                 className={cn(
                   'min-w-[38px] px-2 py-1.5 rounded-lg border text-xs font-semibold flex flex-col items-center justify-center transition-all cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-orange-500 focus-visible:outline-offset-1',
                   isSelected
-                    ? 'border-orange-500 bg-orange-50/80 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300 shadow-2xs'
-                    : 'border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 text-stone-700 dark:text-stone-300 hover:border-stone-400 dark:hover:border-stone-600',
+                    ? 'border-orange-500 bg-studio-accent-soft/80 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300 shadow-2xs'
+                    : 'border-studio-line-soft dark:border-stone-800 bg-studio-paper-pure dark:bg-stone-900 text-studio-ink-muted dark:text-stone-300 hover:border-stone-400 dark:hover:border-stone-600',
                 )}
               >
                 <span>{pg.pageNumber}</span>
@@ -573,7 +573,7 @@ export const ReadTab: React.FC<ReadTabProps> = ({
           {t('production.readTab.prevPage', '‹ Trang trước')}
         </Button>
 
-        <span className='text-sm font-bold text-stone-900 dark:text-stone-100'>
+        <span className='text-sm font-bold text-studio-ink dark:text-stone-100'>
           {t(
             'production.readTab.pageTitle',
             { page: activePageNumber },
@@ -644,7 +644,7 @@ export const ReadTab: React.FC<ReadTabProps> = ({
               </Button>
             </div>
           ) : pageScriptRows.length === 0 ? (
-            <p className='text-xs text-stone-500 dark:text-stone-400 italic p-3 m-0'>
+            <p className='text-xs text-studio-ink-subtle dark:text-stone-400 italic p-3 m-0'>
               {t('production.readTab.noScriptForPage', 'Chưa có kịch bản cho trang này.')}
             </p>
           ) : (
@@ -663,8 +663,9 @@ export const ReadTab: React.FC<ReadTabProps> = ({
                     {panelChanged && (
                       <div
                         className={cn(
-                          'flex items-center gap-2 pb-1 text-xs font-semibold text-stone-700 dark:text-stone-300',
-                          idx > 0 && 'mt-2 border-t border-stone-100 pt-2.5 dark:border-stone-800',
+                          'flex items-center gap-2 pb-1 text-xs font-semibold text-studio-ink-muted dark:text-stone-300',
+                          idx > 0 &&
+                            'mt-2 border-t border-studio-line-soft pt-2.5 dark:border-stone-800',
                         )}
                       >
                         <span className='inline-flex size-5 items-center justify-center rounded-full bg-stone-900 text-xs font-bold text-white dark:bg-stone-100 dark:text-stone-900'>
@@ -674,9 +675,9 @@ export const ReadTab: React.FC<ReadTabProps> = ({
                       </div>
                     )}
                     <div className='py-1 pl-7 text-xs'>
-                      <div className='min-w-0 text-stone-800 dark:text-stone-200'>
+                      <div className='min-w-0 text-studio-ink dark:text-stone-200'>
                         {isDesc ? (
-                          <i className='text-xs text-stone-500 dark:text-stone-400 italic'>
+                          <i className='text-xs text-studio-ink-subtle dark:text-stone-400 italic'>
                             {row.text}
                           </i>
                         ) : (
@@ -748,8 +749,8 @@ export const ReadTab: React.FC<ReadTabProps> = ({
           )}
 
           {isLoadingArt ? (
-            <div className='flex items-center justify-center aspect-[300/420] w-full bg-stone-50 dark:bg-stone-900 rounded-lg'>
-              <Loader2 className='w-6 h-6 animate-spin text-stone-400' />
+            <div className='flex items-center justify-center aspect-[300/420] w-full bg-studio-paper-warm dark:bg-stone-900 rounded-lg'>
+              <Loader2 className='w-6 h-6 animate-spin text-studio-ink-faint' />
             </div>
           ) : isErrorArt ? (
             <div className='p-3'>
@@ -762,9 +763,9 @@ export const ReadTab: React.FC<ReadTabProps> = ({
               </Button>
             </div>
           ) : !objectUrl ? (
-            <div className='flex flex-col items-center justify-center bg-stone-50 dark:bg-stone-900/60 border border-stone-200 dark:border-stone-800 rounded-lg aspect-[300/420] w-full text-center p-4'>
-              <BookOpen className='w-8 h-8 text-stone-300 dark:text-stone-600 mb-2' />
-              <span className='text-xs text-stone-500 dark:text-stone-400 font-medium'>
+            <div className='flex flex-col items-center justify-center bg-studio-paper-warm dark:bg-stone-900/60 border border-studio-line-soft dark:border-stone-800 rounded-lg aspect-[300/420] w-full text-center p-4'>
+              <BookOpen className='w-8 h-8 text-studio-ink-faint dark:text-stone-600 mb-2' />
+              <span className='text-xs text-studio-ink-subtle dark:text-stone-400 font-medium'>
                 {t('production.readTab.noArtDrawn', 'Chưa có ảnh vẽ')}
               </span>
             </div>
@@ -772,7 +773,7 @@ export const ReadTab: React.FC<ReadTabProps> = ({
             <div
               style={hasValidDimensions ? { aspectRatio: `${pageW} / ${pageH}` } : undefined}
               className={cn(
-                'relative w-full rounded-lg overflow-hidden border border-stone-200 dark:border-stone-800 flex items-center justify-center bg-stone-100 dark:bg-stone-900',
+                'relative w-full rounded-lg overflow-hidden border border-studio-line-soft dark:border-stone-800 flex items-center justify-center bg-studio-hover dark:bg-stone-900',
                 !hasValidDimensions && 'aspect-[300/420]',
               )}
             >
@@ -917,7 +918,7 @@ export const ReadTab: React.FC<ReadTabProps> = ({
             })}
 
           {/* Ô nhập ghi chú và các nút hành động: luôn dùng được dù API tải có lỗi */}
-          <div className='pt-2 mt-3 border-t border-stone-100 dark:border-stone-800 space-y-2'>
+          <div className='pt-2 mt-3 border-t border-studio-line-soft dark:border-stone-800 space-y-2'>
             {!isEditor && (
               <>
                 <textarea
@@ -937,7 +938,7 @@ export const ReadTab: React.FC<ReadTabProps> = ({
                     'production.readTab.notePlaceholder',
                     'Ghi chú cho Editor (tuỳ chọn)',
                   )}
-                  className='w-full p-2 text-xs rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-1 focus:ring-orange-500 resize-none'
+                  className='w-full p-2 text-xs rounded-lg border border-studio-line-soft dark:border-stone-700 bg-studio-paper-pure dark:bg-stone-800 text-studio-ink dark:text-stone-100 focus:outline-none focus:ring-1 focus:ring-orange-500 resize-none'
                 />
 
                 {currentPageObj && sendErrorsByPage[currentPageObj.id] && (

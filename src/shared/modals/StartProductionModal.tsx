@@ -440,17 +440,17 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
       )}
       closeLabel={t('seriesChaptersModal.startProductionModal.cancel', 'Đóng')}
     >
-      <div className='bg-[#FCFBF8] border border-stone-200/90 rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl animate-in fade-in zoom-in-95 duration-150 overflow-hidden'>
+      <div className='bg-studio-paper-card border border-studio-line-soft/90 rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl animate-in fade-in zoom-in-95 duration-150 overflow-hidden'>
         {/* Header summary */}
-        <div className='px-5 py-3.5 bg-[#FAF8F5] border-b border-stone-200 flex items-center justify-between gap-3 shrink-0'>
+        <div className='px-5 py-3.5 bg-studio-paper-warm border-b border-studio-line-soft flex items-center justify-between gap-3 shrink-0'>
           <div>
-            <h3 className='text-sm font-bold text-stone-900 font-studio'>
+            <h3 className='text-sm font-bold text-studio-ink font-studio'>
               {t(
                 'seriesChaptersModal.startProductionModal.title',
                 'Gate 1: Duyệt kịch bản & Bắt đầu sản xuất',
               )}
             </h3>
-            <p className='text-xs text-stone-500 font-sans'>
+            <p className='text-xs text-studio-ink-subtle font-sans'>
               {t('seriesChaptersModal.startProductionModal.subtitle', {
                 number: chapterNumber ?? '',
                 title: chapterTitle || '',
@@ -463,8 +463,8 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
         {/* Modal content */}
         <div className='p-5 overflow-y-auto space-y-4 text-xs font-sans'>
           {loading ? (
-            <div className='py-12 flex flex-col items-center justify-center gap-2 text-stone-500'>
-              <Loader2 className='w-6 h-6 animate-spin text-[#F97316]' />
+            <div className='py-12 flex flex-col items-center justify-center gap-2 text-studio-ink-subtle'>
+              <Loader2 className='w-6 h-6 animate-spin text-studio-accent' />
               <p className='text-xs font-medium'>
                 {t(
                   'seriesChaptersModal.startProductionModal.loading',
@@ -497,7 +497,7 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
                         )}
                       </p>
                       {cast?.gate?.blockers && cast.gate.blockers.length > 0 && (
-                        <ul className='mt-2 space-y-1.5 text-xs bg-white/80 rounded-lg p-2.5 border border-rose-200'>
+                        <ul className='mt-2 space-y-1.5 text-xs bg-studio-paper-pure/80 rounded-lg p-2.5 border border-rose-200'>
                           {cast.gate.blockers.map((b, idx) => (
                             <li
                               key={b.bibleEntryId || idx}
@@ -640,15 +640,15 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
                   {manifestOutdated.changes.length > 0 && (
                     <ul
                       data-testid='gate1-manifest-outdated-list'
-                      className='space-y-1.5 text-xs bg-white/85 rounded-lg p-2.5 border border-amber-200'
+                      className='space-y-1.5 text-xs bg-studio-paper-pure/85 rounded-lg p-2.5 border border-amber-200'
                     >
                       {manifestOutdated.changes.map((change, idx) => (
                         <li
                           key={`${change.bibleEntryId}-${change.panelId ?? 'chapter'}-${idx}`}
-                          className='flex items-center justify-between gap-2 flex-wrap text-stone-800'
+                          className='flex items-center justify-between gap-2 flex-wrap text-studio-ink'
                         >
                           <div className='flex items-center gap-1.5 flex-wrap min-w-0'>
-                            <span className='font-semibold text-stone-900'>
+                            <span className='font-semibold text-studio-ink'>
                               {change.entryName ||
                                 t(
                                   'seriesChaptersModal.startProductionModal.manifestOutdatedUnknownEntry',
@@ -663,7 +663,7 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
                                 {formatManifestPanelScope(change.panelId)}
                               </span>
                             ) : (
-                              <span className='text-xs text-stone-500'>
+                              <span className='text-xs text-studio-ink-subtle'>
                                 {t(
                                   'seriesChaptersModal.startProductionModal.manifestOutdatedChapterScope',
                                   'Cấp chương',
@@ -693,7 +693,7 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
                     <span className='font-semibold text-xs leading-relaxed'>{submitError}</span>
                   </div>
                   {submitBlockers.length > 0 && (
-                    <ul className='space-y-1.5 text-xs bg-white/80 rounded-lg p-2.5 border border-rose-200'>
+                    <ul className='space-y-1.5 text-xs bg-studio-paper-pure/80 rounded-lg p-2.5 border border-rose-200'>
                       {submitBlockers.map((b, idx) => (
                         <li
                           key={b.bibleEntryId || idx}
@@ -722,12 +722,12 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className='px-5 py-3.5 bg-[#FAF8F5] border-t border-stone-200 flex items-center justify-end gap-2.5 shrink-0'>
+        <div className='px-5 py-3.5 bg-studio-paper-warm border-t border-studio-line-soft flex items-center justify-end gap-2.5 shrink-0'>
           <button
             type='button'
             onClick={onClose}
             disabled={submitting}
-            className='px-4 py-2 rounded-lg border border-stone-300 bg-white text-stone-700 hover:bg-stone-50 font-semibold text-xs transition-studio disabled:opacity-50 cursor-pointer'
+            className='px-4 py-2 rounded-lg border border-studio-line bg-studio-paper-pure text-studio-ink-muted hover:bg-studio-paper-warm font-semibold text-xs transition-studio disabled:opacity-50 cursor-pointer'
           >
             {t('seriesChaptersModal.startProductionModal.cancel', 'Xem lại')}
           </button>
@@ -736,7 +736,7 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
             onClick={handleSubmit}
             disabled={!canSubmit}
             data-testid='gate1-submit-btn'
-            className='px-4 py-2 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white font-bold text-xs transition-studio flex items-center gap-1.5 shadow-xs disabled:opacity-50 cursor-pointer active:scale-98'
+            className='px-4 py-2 rounded-lg bg-studio-accent-hover hover:bg-studio-accent-dark text-studio-accent-ink font-bold text-xs transition-studio flex items-center gap-1.5 shadow-xs disabled:opacity-50 cursor-pointer active:scale-98'
           >
             {submitting ? (
               <>

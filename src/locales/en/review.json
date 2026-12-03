@@ -683,6 +683,10 @@
     "viewOnImage": "View on image",
     "reopenBtn": "Reopen",
     "verifyBtn": "Verify",
+    "pageApprovalSuggestion": {
+      "message": "All change requests for page {page} are complete. Approve this page?",
+      "approveButton": "Approve page"
+    },
     "checklistTitle": "Manga Quality Checklist",
     "checklistHint": "Checked items are automatically attached to notes when you Approve or Submit.",
     "runScriptConsistency": "Run consistency check (Script ↔ Bible)",
@@ -1290,5 +1294,21 @@
     "changeRequestOpenTitle": "Ch.{chapter} · Change request",
     "waitingFixBy": "Waiting for {name} to fix",
     "waitingFix": "Waiting for the assignee to fix"
+  },
+  "changeItemsPicker": {
+    "label": "Frames to fix",
+    "panelOption": "Frame {number}",
+    "commentLabel": "Comment for frame {number}",
+    "commentPlaceholder": "What needs fixing in frame {number}?",
+    "loading": "Loading frames...",
+    "loadFailed": "Could not load this page's frames.",
+    "noPanels": "This cell has no frames to attach a change request to.",
+    "needFrame": "Choose at least one frame to fix.",
+    "needComment": "Add a comment for {count} frame(s) left empty.",
+    "summaryLabel": "Overall note (optional)",
+    "summaryPlaceholder": "Overall note for this return (optional)...",
+    "noFrameSelected": "No frame selected",
+    "pickFrameOnPage": "Click a frame on the page to request changes.",
+    "draftsWithoutFrame": "{count} marked region(s) are not on any frame. Mark them again inside a frame."
   }
 }

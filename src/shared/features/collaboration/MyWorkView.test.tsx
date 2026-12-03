@@ -412,6 +412,61 @@ describe('MyWorkView – Lát cắt 4 (Clean Cutover)', () => {
     });
   });
 
+  it('Q35 / BR-39: thẻ duyệt chỉ gửi trả sửa khi đã chọn khung và nhận xét từng khung', async () => {
+    vi.mocked(assignmentService.getMyTaskLots).mockResolvedValue([]);
+    vi.mocked(assignmentService.getTaskGridReviewQueue).mockResolvedValue([
+      {
+        taskId: 'cell-rev-1',
+        seriesId: 'se-1',
+        seriesTitle: 'Đốm Lửa Trường Sinh',
+        chapterId: 'chap-1',
+        chapterNumber: 1,
+        pipelineStageId: 'stg-pencil',
+        stageName: 'Pencil',
+        pageId: 'p-1',
+        pageNumber: 1,
+        status: 'Submitted',
+        assigneeUserId: 'u-artist',
+        attemptNumber: 1,
+        submittedAt: '2026-11-14T09:00:00Z',
+      },
+    ]);
+    vi.mocked(panelService.getPanelsByPage).mockResolvedValue([
+      { id: 'panel-1', pageId: 'p-1', panelNumber: 1, readingOrder: 1 },
+      { id: 'panel-2', pageId: 'p-1', panelNumber: 2, readingOrder: 2 },
+    ] as any);
+    vi.mocked(assignmentService.requestStageTaskChanges).mockResolvedValue({} as any);
+
+    renderMyWork({ currentUserId: 'u-editor', workspaceRole: 'EDITOR' });
+
+    fireEvent.click(await screen.findByTestId('reject-grid-task-toggle-cell-rev-1'));
+    const confirmBtn = screen.getByTestId('confirm-reject-grid-task-cell-rev-1');
+    expect(
+      await screen.findByTestId('work-card-change-items-cell-rev-1-blocker'),
+    ).toHaveTextContent('Chọn ít nhất một khung cần sửa.');
+    expect(confirmBtn).toBeDisabled();
+
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Khung 1' }));
+    expect(confirmBtn).toBeDisabled();
+    fireEvent.change(screen.getByLabelText('Nhận xét khung 1'), {
+      target: { value: 'Tay nhân vật bị lệch' },
+    });
+    expect(confirmBtn).toBeEnabled();
+    fireEvent.click(confirmBtn);
+
+    await waitFor(() => {
+      expect(assignmentService.requestStageTaskChanges).toHaveBeenCalledWith(
+        'chap-1',
+        'cell-rev-1',
+        {
+          items: [{ panelId: 'panel-1', layer: 'Artwork', comment: 'Tay nhân vật bị lệch' }],
+          comment: null,
+          reworkDueDate: expect.any(String),
+        },
+      );
+    });
+  });
+
   it('Chương chưa có ô lưới V3 thì hiện trạng thái trống', async () => {
     vi.mocked(assignmentService.getTaskGrid).mockResolvedValue({
       chapterId: 'chap-1',

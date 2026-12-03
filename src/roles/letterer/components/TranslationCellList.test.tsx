@@ -102,6 +102,55 @@ const mockPage: TranslationWorkspacePageDto = {
 };
 
 describe('TranslationCellList (L12)', () => {
+  it('IMP-8.5: yêu cầu sửa của Editor hiện thành danh sách để nhảy tới bóng và tô đỏ ô', () => {
+    const cells = buildCells(mockPage);
+    const onJump = vi.fn();
+    const request = {
+      id: 'req-1',
+      pageId: 'p-1',
+      elementId: null,
+      sourceElementId: 'src-2',
+      comment: 'Câu này chưa dịch',
+      requestedByUserId: 'editor-1',
+      requestedByName: 'Editor',
+      requestedAt: '2026-12-03T00:00:00Z',
+    };
+    render(
+      <TranslationCellList
+        page={mockPage}
+        cells={cells}
+        drafts={{}}
+        fits={new Map()}
+        balloonRequests={new Map([['src-2', [request]]])}
+        conflicts={{}}
+        selectedKey={null}
+        readOnly={false}
+        langName='Tiếng Anh'
+        speakerName={() => null}
+        memoryFor={() => null}
+        terminology={[]}
+        canSuggest={false}
+        suggestions={{}}
+        suggesting={{}}
+        search=''
+        onSearchChange={vi.fn()}
+        searchScope='page'
+        onSearchScopeChange={vi.fn()}
+        chapterHits={[]}
+        onJump={onJump}
+        onAcceptAllSuggestions={vi.fn()}
+        onDropAllSuggestions={vi.fn()}
+        handlers={createHandlers()}
+      />,
+    );
+
+    expect(screen.getByText('Editor yêu cầu sửa 1 bóng')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Tới bóng K2' }));
+    expect(onJump).toHaveBeenCalledWith(1, 'src-2');
+    expect(screen.getByTestId('translation-row-request-src-2')).toHaveTextContent('Câu này chưa dịch');
+    expect(screen.queryByTestId('translation-row-request-src-1')).not.toBeInTheDocument();
+  });
+
   it('ô bóng gốc chưa có lớp dịch vẫn nằm trong danh sách theo thứ tự đọc (K1, K2)', () => {
     const cells = buildCells(mockPage);
     expect(cells).toHaveLength(2);

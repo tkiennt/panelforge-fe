@@ -27,7 +27,7 @@ export const TaskBoardList: React.FC<TaskBoardListProps> = ({
   const { t, cellLabel, statusLabel } = useBoardFormat();
 
   return (
-    <div className='overflow-x-auto rounded-xl border border-stone-200/80 bg-white shadow-xs dark:border-stone-700 dark:bg-stone-900'>
+    <div className='overflow-x-auto rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure shadow-xs dark:border-stone-700 dark:bg-stone-900'>
       <table className='w-full min-w-[48rem] border-collapse text-sm' data-testid='task-board-list'>
         <caption className='sr-only'>{t('taskBoard.list.caption')}</caption>
         <thead className='border-b border-head-line bg-head-wash text-xs tracking-wide text-kraft-ink uppercase'>
@@ -57,9 +57,9 @@ export const TaskBoardList: React.FC<TaskBoardListProps> = ({
             </th>
           </tr>
         </thead>
-        <tbody className='divide-y divide-stone-100 dark:divide-stone-800'>
+        <tbody className='divide-y divide-studio-line-soft dark:divide-stone-800'>
           {tasks.map((task) => (
-            <tr key={task.taskId} className='hover:bg-stone-50 dark:hover:bg-stone-800/60'>
+            <tr key={task.taskId} className='hover:bg-studio-paper-warm dark:hover:bg-stone-800/60'>
               {showSeries && (
                 <td className={cn(td, 'max-w-48')}>
                   <span className='flex min-w-0 items-center gap-1.5'>
@@ -67,7 +67,7 @@ export const TaskBoardList: React.FC<TaskBoardListProps> = ({
                       className={cn('size-2 shrink-0 rounded-full', task.seriesColorClass)}
                       aria-hidden='true'
                     />
-                    <span className='truncate text-stone-700 dark:text-stone-300'>
+                    <span className='truncate text-studio-ink-muted dark:text-stone-300'>
                       {task.seriesTitle}
                     </span>
                   </span>
@@ -78,7 +78,7 @@ export const TaskBoardList: React.FC<TaskBoardListProps> = ({
                   type='button'
                   data-testid={`task-row-${task.taskId}`}
                   onClick={(event) => onOpen(task, event.currentTarget)}
-                  className='font-mono text-xs font-semibold text-stone-900 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 dark:text-stone-100'
+                  className='font-mono text-xs font-semibold text-studio-ink underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 dark:text-stone-100'
                 >
                   {cellLabel(task)}
                 </button>
@@ -89,9 +89,11 @@ export const TaskBoardList: React.FC<TaskBoardListProps> = ({
                   kind={task.languageCode ? 'translate' : undefined}
                 />
               </td>
-              <td className={cn(td, 'max-w-40 truncate text-stone-700 dark:text-stone-300')}>
+              <td className={cn(td, 'max-w-40 truncate text-studio-ink-muted dark:text-stone-300')}>
                 {task.assigneeName ?? (
-                  <span className='text-xs text-stone-500'>{t('taskBoard.cell.unassigned')}</span>
+                  <span className='text-xs text-studio-ink-subtle'>
+                    {t('taskBoard.cell.unassigned')}
+                  </span>
                 )}
               </td>
               <td className={td}>
@@ -103,7 +105,9 @@ export const TaskBoardList: React.FC<TaskBoardListProps> = ({
                 {task.dueDate ? (
                   <DueChip task={task} now={now} />
                 ) : (
-                  <span className='text-xs text-stone-500'>{t('taskBoard.drawer.noDue')}</span>
+                  <span className='text-xs text-studio-ink-subtle'>
+                    {t('taskBoard.drawer.noDue')}
+                  </span>
                 )}
               </td>
               <td className={cn(td, 'text-right tabular-nums')}>
@@ -112,7 +116,7 @@ export const TaskBoardList: React.FC<TaskBoardListProps> = ({
                     {task.openChangeRequests}
                   </span>
                 ) : (
-                  <span className='text-stone-500'>0</span>
+                  <span className='text-studio-ink-subtle'>0</span>
                 )}
               </td>
             </tr>

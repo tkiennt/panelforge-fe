@@ -174,7 +174,7 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
     `inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold cursor-pointer ${
       active
         ? 'border-orange-600 bg-orange-600 text-white'
-        : 'border-stone-200 bg-white text-stone-700 hover:border-orange-300'
+        : 'border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted hover:border-studio-accent-border'
     }`;
 
   return (
@@ -184,7 +184,7 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
         data-testid='chapter-language-tabs'
         className='flex flex-wrap items-center gap-2'
       >
-        <Globe className='w-4 h-4 text-stone-500' aria-hidden='true' />
+        <Globe className='w-4 h-4 text-studio-ink-subtle' aria-hidden='true' />
         <button
           type='button'
           aria-pressed={selectedLang === null}
@@ -235,7 +235,10 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
                 return (
                   <React.Fragment key={s}>
                     {idx > 0 && (
-                      <ChevronRight className='w-3.5 h-3.5 text-stone-300' aria-hidden='true' />
+                      <ChevronRight
+                        className='w-3.5 h-3.5 text-studio-ink-faint'
+                        aria-hidden='true'
+                      />
                     )}
                     <li
                       aria-current={s === step ? 'step' : undefined}
@@ -244,7 +247,7 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
                           ? 'bg-orange-600 text-white'
                           : reached
                             ? 'border border-emerald-200 bg-emerald-50 text-emerald-700'
-                            : 'bg-stone-100 text-stone-500'
+                            : 'bg-studio-hover text-studio-ink-subtle'
                       }`}
                     >
                       {reached && s !== step && (
@@ -303,13 +306,13 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
                       {t('translationEdition.openBtn', { lang: selectedLang.toUpperCase() })}
                     </Button>
                     {!chapterApproved && (
-                      <span className='text-xs text-stone-500'>
+                      <span className='text-xs text-studio-ink-subtle'>
                         {t('translationEdition.needsApproval')}
                       </span>
                     )}
                   </>
                 ) : (
-                  <span className='text-xs text-stone-500'>
+                  <span className='text-xs text-studio-ink-subtle'>
                     {t('translationEdition.notOpenedHint')}
                   </span>
                 ))}
@@ -423,7 +426,7 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
             </div>
           }
         >
-          <div className='space-y-3 text-xs text-stone-700'>
+          <div className='space-y-3 text-xs text-studio-ink-muted'>
             {step === 'notOpened' && <p>{t('translationEdition.openHint')}</p>}
             <label className='block font-semibold' htmlFor='edition-assignee'>
               {t('translationEdition.assigneeLabel')}
@@ -450,7 +453,7 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
               value={due}
               min={localDate(new Date())}
               onChange={(e) => setDue(e.target.value)}
-              className='h-9 w-full rounded-lg border border-stone-200 bg-white px-2 text-sm'
+              className='h-9 w-full rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 text-sm'
             />
           </div>
         </Modal>
@@ -485,7 +488,7 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
             value={reopenReason}
             onChange={(e) => setReopenReason(e.target.value)}
             rows={3}
-            className='w-full rounded-lg border border-stone-200 p-2 text-sm'
+            className='w-full rounded-lg border border-studio-line-soft p-2 text-sm'
           />
         </Modal>
       )}

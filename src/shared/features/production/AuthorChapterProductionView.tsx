@@ -246,7 +246,7 @@ export function AuthorChapterProductionView({ role }: { role: AuthorRole }) {
             onSelectChapter={(chapter) => selectChapter(chapter.id)}
             onSelectPublishedChapter={selectChapter}
             renderCardDetail={(chapter) => (
-              <p className='truncate text-xs text-stone-500'>
+              <p className='truncate text-xs text-studio-ink-subtle'>
                 {stageLabel(
                   resolveChapterPhase(chapter.status),
                   progress.data?.chapters
@@ -259,17 +259,17 @@ export function AuthorChapterProductionView({ role }: { role: AuthorRole }) {
               </p>
             )}
           />
-          <section className='space-y-4 rounded-2xl border border-stone-200/80 bg-white p-4 shadow-xs sm:p-5'>
+          <section className='space-y-4 rounded-2xl border border-studio-line-soft/80 bg-studio-paper-pure p-4 shadow-xs sm:p-5'>
             <div className='flex flex-wrap items-center justify-between gap-3'>
               <div className='flex flex-wrap items-center gap-2.5'>
-                <h2 className='text-base font-bold text-stone-900'>
+                <h2 className='text-base font-bold text-studio-ink'>
                   {t('production.chapterCards.defaultChapterTitle', {
                     number: selected.chapterNumber,
                   })}
                   {selected.title && <> · {selected.title}</>}
                 </h2>
                 <PhasePill chapterStatus={selected.status} />
-                <span className='text-xs text-stone-500'>
+                <span className='text-xs text-studio-ink-subtle'>
                   {t('production.totalPages', { count: selected.pagesCount ?? 0 })}
                 </span>
               </div>
@@ -338,7 +338,7 @@ export function AuthorChapterProductionView({ role }: { role: AuthorRole }) {
             ) : (
               <>
                 <div className='flex flex-wrap items-center justify-between gap-3'>
-                  <h3 className='text-sm font-bold text-stone-900'>
+                  <h3 className='text-sm font-bold text-studio-ink'>
                     {t('production.author.myTasks')}
                   </h3>
                   {!artistBlocked && (
@@ -358,10 +358,10 @@ export function AuthorChapterProductionView({ role }: { role: AuthorRole }) {
                   />
                 )}
                 {workItems.length === 0 && !lots.isError && (
-                  <p className='text-sm text-stone-600'>{t('production.author.noTasks')}</p>
+                  <p className='text-sm text-studio-ink-muted'>{t('production.author.noTasks')}</p>
                 )}
                 {workItems.length > 0 && (
-                  <ul className='divide-y divide-stone-200 rounded-xl border border-stone-200'>
+                  <ul className='divide-y divide-studio-line-soft rounded-xl border border-studio-line-soft'>
                     {workItems.map((item) => (
                       <li
                         key={item.id}
@@ -375,9 +375,11 @@ export function AuthorChapterProductionView({ role }: { role: AuthorRole }) {
                             </span>
                             {item.phaseStatus && <StatusPill status={item.phaseStatus} />}
                           </div>
-                          {item.brief && <p className='text-sm text-stone-600'>{item.brief}</p>}
+                          {item.brief && (
+                            <p className='text-sm text-studio-ink-muted'>{item.brief}</p>
+                          )}
                           {item.due && (
-                            <p className='text-xs text-stone-500'>
+                            <p className='text-xs text-studio-ink-subtle'>
                               {t('production.dueDate', {
                                 date: formatWorkDeadline(item.due, lang),
                               })}
