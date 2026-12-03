@@ -41,10 +41,10 @@ describe('FocusWorkspaceLayout Component', () => {
     renderLayout();
 
     const layout = screen.getByTestId('focus-workspace-layout');
-    expect(layout).toHaveClass('bg-[#FAF9F5]', 'text-stone-900');
+    expect(layout).toHaveClass('bg-studio-paper-warm', 'text-studio-ink');
 
     const header = screen.getByTestId('focus-studio-header');
-    expect(header).toHaveClass('bg-white', 'border-stone-200');
+    expect(header).toHaveClass('bg-studio-paper-pure', 'border-studio-line-soft');
     expect(screen.queryByTestId('focus-back-btn')).not.toBeInTheDocument();
 
     // Artist desk: series link returns to the chapter in production (like Letterer)
@@ -111,10 +111,12 @@ describe('FocusWorkspaceLayout Component', () => {
 
     const sidebar = within(screen.getByTestId('app-shell-sidebar'));
     expect(sidebar.getByRole('link', { name: 'Việc của tôi' })).toHaveAttribute(
-      'href', '#/workspaces/ws-1/series/ser-1/my-work',
+      'href',
+      '#/workspaces/ws-1/series/ser-1/my-work',
     );
     expect(sidebar.getByRole('link', { name: 'Lịch' })).toHaveAttribute(
-      'href', '#/workspaces/ws-1/schedule?series=ser-1',
+      'href',
+      '#/workspaces/ws-1/schedule?series=ser-1',
     );
     expect(screen.getByTestId('letterer-desk-content')).toBeInTheDocument();
     expect(screen.queryByTestId('focus-studio-header')).not.toBeInTheDocument();
