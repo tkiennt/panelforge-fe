@@ -295,8 +295,6 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
       };
 
       const result = await chapterService.startProduction(chapterId, body);
-      const createdLots = Array.isArray(result?.lots) ? result.lots : [];
-      void createdLots;
 
       onShowToast?.(
         t('seriesChaptersModal.startProductionModal.toastSuccessTitle', 'Đã bắt đầu sản xuất'),

@@ -154,7 +154,7 @@ export const ScriptScenesDrawer: React.FC<ScriptScenesDrawerProps> = ({
                 <div className={`${isSelected ? 'pl-1.5' : ''} space-y-2`}>
                   <div className='flex items-center justify-between gap-1'>
                     <div className='flex items-center gap-1.5 min-w-0'>
-                      <span className='px-1.5 py-0.5 rounded text-xs font-bold bg-studio-accent-hover/10 text-[#EA580C] border border-studio-accent-hover/20 shrink-0 font-mono'>
+                      <span className='px-1.5 py-0.5 rounded text-xs font-bold bg-studio-accent-hover/10 text-studio-accent-hover border border-studio-accent-hover/20 shrink-0 font-mono'>
                         {t('collaboration.writerStudio.sceneNumber', { n: s.sceneNumber })}
                       </span>
                       <h4

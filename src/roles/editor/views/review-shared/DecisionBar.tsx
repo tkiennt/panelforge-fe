@@ -23,6 +23,8 @@ export const DecisionBar: React.FC<{
   onReturn: () => void;
   onApprove: () => void;
   onApproveAndNext?: () => void;
+  /** Ô thêm dưới nhận xét (vd hạn sửa khi trả bài); mặc định không có. */
+  extra?: React.ReactNode;
 }> = ({
   summary,
   onSummaryChange,
@@ -34,6 +36,7 @@ export const DecisionBar: React.FC<{
   onReturn,
   onApprove,
   onApproveAndNext,
+  extra,
 }) => (
   <div className='shrink-0 space-y-3 border-t border-studio-line-soft bg-studio-paper-warm p-4'>
     <label className='block text-sm font-semibold text-studio-ink'>
@@ -46,6 +49,7 @@ export const DecisionBar: React.FC<{
         className='mt-1 w-full resize-y rounded-md border border-studio-line-soft bg-studio-paper-pure px-3 py-2 text-sm font-normal text-studio-ink focus:border-orange-500 focus:outline-none'
       />
     </label>
+    {extra}
     {warning && (
       <p className='flex items-start gap-1.5 text-xs text-amber-900'>
         <AlertTriangle className='mt-0.5 h-3.5 w-3.5 shrink-0' aria-hidden='true' />

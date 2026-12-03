@@ -59,6 +59,9 @@ import {
   isReopenConflictError,
 } from '@/shared/features/collaboration/ReopenStageTaskForm';
 import { Modal, PageHeader, Spinner } from '@/shared/ui';
+import { ReworkDueField } from '@/shared/features/task-board/ReworkDueField';
+import { suggestReworkDue } from '@/shared/lib/handover';
+import { dueInputToIso } from '@/shared/lib/taskGridSelection';
 import { ReasonForm } from '@/shared/components/ReasonForm';
 import { buildChapterProductionUrl } from '@/app/routePaths';
 import {
@@ -183,7 +186,11 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
   // Return Work Form State
   const [targetAssignmentId, setTargetAssignmentId] = useState<string>('');
   const [returnDescription, setReturnDescription] = useState<string>('');
-  const [returnDueDate, setReturnDueDate] = useState<string>('');
+  // C2: hạn sửa do người trả sửa chọn, gợi ý +2 ngày
+  const [returnDueDate, setReturnDueDate] = useState<string>(() => suggestReworkDue(new Date()));
+  const [rejectGridCellDue, setRejectGridCellDue] = useState<string>(() =>
+    suggestReworkDue(new Date()),
+  );
   const [submittingReturn, setSubmittingReturn] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -902,9 +909,11 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
       const updated = await assignmentService.requestStageTaskChanges(chapterId, cell.id, {
         items: items.length > 0 ? items : undefined,
         comment: trimmed,
+        reworkDueDate: dueInputToIso(rejectGridCellDue),
       });
       setRejectingGridCellId(null);
       setRejectGridCellComment('');
+      setRejectGridCellDue(suggestReworkDue(new Date()));
       applyUpdatedGridCell(cell.id, {
         ...updated,
         status: updated?.status ?? 'ReworkRequired',
@@ -1037,6 +1046,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
           {
             items: items.length > 0 ? items : undefined,
             comment: trimmed,
+            reworkDueDate: dueInputToIso(returnDueDate),
           },
         );
         applyUpdatedGridCell(targetAssignmentId, {
@@ -1051,7 +1061,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
         );
       }
       setReturnDescription('');
-      setReturnDueDate('');
+      setReturnDueDate(suggestReworkDue(new Date()));
       setDraftRegion(null);
       if (reopened) {
         await loadChapterData();
@@ -2390,6 +2400,12 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                                 )}
                                 className='w-full rounded border border-rose-300 bg-studio-paper-pure px-2 py-1.5 text-xs text-studio-ink'
                               />
+                              <ReworkDueField
+                                value={rejectGridCellDue}
+                                onChange={setRejectGridCellDue}
+                                disabled={gridCellBusyId !== null}
+                                testId={`gate2-rework-due-${cell.id}`}
+                              />
                               <div className='flex items-center justify-end gap-1.5'>
                                 <button
                                   type='button'
@@ -2545,7 +2561,9 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                     <input
                       type='date'
                       value={returnDueDate}
+                      min={suggestReworkDue(new Date(), 0)}
                       onChange={(e) => setReturnDueDate(e.target.value)}
+                      data-testid='input-return-due'
                       className='w-full px-2.5 py-1.5 text-xs border border-studio-line rounded-lg bg-studio-paper-pure text-studio-ink focus:outline-hidden focus:ring-2 focus:ring-amber-500'
                     />
                   </div>

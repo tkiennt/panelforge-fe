@@ -9,6 +9,7 @@ import {
   toStageAssignments,
   unassignedPages,
 } from './gate1SplitPlan';
+import { dueInputToIso } from './taskGridSelection';
 
 const stage = (
   id: string,
@@ -94,7 +95,7 @@ describe('gate1SplitPlan', () => {
     });
   });
 
-  it('nhóm Theo trang sinh dải cho mọi công đoạn Artist; chỉ công đoạn đầu thì bỏ phần sau', () => {
+  it('nhóm Theo trang sinh dải cho mọi công đoạn, kể cả khi chỉ giao công đoạn đầu (BE lưu phần sau vào kế hoạch)', () => {
     const groups = [
       {
         key: 'artist',
@@ -105,31 +106,30 @@ describe('gate1SplitPlan', () => {
       { key: 'letter', stageIds: ['letter'], people: ['l'], ranges: splitEven(pages, ['l']) },
     ];
     const due = { pencil: '2026-12-07', ink: '2026-12-11', letter: '2026-12-15' };
-    expect(toStageAssignments(groups, [pencil, ink, letter], due, false)).toEqual([
+    expect(toStageAssignments(groups, due)).toEqual([
       {
         pipelineStageId: 'pencil',
         assigneeId: 'a',
         pageFrom: 1,
         pageTo: 10,
-        dueDate: '2026-12-07T23:59:00Z',
+        dueDate: dueInputToIso('2026-12-07'),
       },
       {
         pipelineStageId: 'ink',
         assigneeId: 'a',
         pageFrom: 1,
         pageTo: 10,
-        dueDate: '2026-12-11T23:59:00Z',
+        dueDate: dueInputToIso('2026-12-11'),
       },
       {
         pipelineStageId: 'letter',
         assigneeId: 'l',
         pageFrom: 1,
         pageTo: 10,
-        dueDate: '2026-12-15T23:59:00Z',
+        dueDate: dueInputToIso('2026-12-15'),
       },
     ]);
-    expect(
-      toStageAssignments(groups, [pencil, ink, letter], due, true).map((a) => a.pipelineStageId),
-    ).toEqual(['pencil']);
+    // Ô hạn bị xoá thì gửi null; Gate1SplitPlanner chặn gửi khi thiếu hạn.
+    expect(toStageAssignments(groups, { ...due, ink: '' })[1].dueDate).toBeNull();
   });
 });

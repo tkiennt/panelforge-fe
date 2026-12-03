@@ -281,7 +281,15 @@
     "save": "Save settings",
     "publish": "Publish {lang} edition",
     "publishBlocked": "Set pricing before publishing.",
-    "publishWithChapterHint": "The original edition is released with the chapter: use \"Publish chapter\" on the Publisher desk so it appears in the Catalog."
+    "publishWithChapterHint": "The original edition is released with the chapter: use \"Publish chapter\" on the Publisher desk so it appears in the Catalog.",
+    "sendBack": {
+      "button": "Send back",
+      "hint": "The Producer handed this edition over. Send it back if the Producer must fix it before release.",
+      "reasonLabel": "Reason for sending back (required)",
+      "confirm": "Send edition back",
+      "toast": "Edition sent back",
+      "sentNote": "Sent back to the Producer: {reason}"
+    }
   },
   "charts": {
     "viewsBySeries": "Reads by series",

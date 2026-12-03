@@ -334,6 +334,7 @@
     "noChapterSelectedTitle": "No chapter selected",
     "noChapterSelectedDesc": "Select a chapter above to view the Task Grid.",
     "autoAssign": {
+      "missingDue": "{count} lot(s) have no due date. Every lot needs a due date.",
       "btn": "Auto-assign",
       "title": "Auto-assign Preview",
       "description": "Review the proposed allocation before saving. You can change assignees or remove lots.",
@@ -511,6 +512,7 @@
     "panelCountAtSubmit": "Panels at submission: {count}",
     "replayTooltip": "Replay page using panel layout and canvas version at submission",
     "replayBtn": "Replay",
+    "impactReviewTitle": "Impact Review",
     "impactWaitingPrereq": "(waiting for prerequisite re-approval)",
     "impactKeepTooltip": "Keep current result and clear outdated flag",
     "impactPrereqNotReadyTooltip": "Prerequisite stage has not been re-approved yet",

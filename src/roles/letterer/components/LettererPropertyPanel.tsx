@@ -36,6 +36,7 @@ import {
 import { BalloonTextEditor } from '@/shared/features/lettering/BalloonTextEditor';
 import { LetteringAiShorten } from '@/shared/features/lettering/LetteringAiShorten';
 import { SfxInput } from '@/shared/features/lettering/SfxInput';
+import { SfxShapeControls } from '@/shared/features/lettering/SfxShapeControls';
 import type { ScriptLineItem } from '@/shared/features/lettering/types';
 
 export type PanelSide = 'left' | 'right';
@@ -406,6 +407,7 @@ export const LettererPropertyPanel: React.FC<LettererPropertyPanelProps> = ({
               </button>
             ))}
           </div>
+          <SfxShapeControls style={text} disabled={readOnly} onChangeStyle={onChangeStyle} />
           {onApplySfxToPage && !readOnly && (
             <div className='space-y-1.5 border-t border-stone-200/80 pt-2'>
               <p className={FIELD_LABEL}>{t('production.lettererProps.sfxBulkTitle')}</p>

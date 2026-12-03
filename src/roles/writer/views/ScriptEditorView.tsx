@@ -2642,7 +2642,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
           >
             <Clapperboard className='w-4 h-4 text-studio-accent-hover' />
             <span>{t('collaboration.writerStudio.sceneOutline', 'Phân cảnh')}</span>
-            <span className='px-1.5 py-0.2 rounded-full text-xs font-bold bg-studio-accent-hover/10 text-[#EA580C] font-mono'>
+            <span className='px-1.5 py-0.2 rounded-full text-xs font-bold bg-studio-accent-hover/10 text-studio-accent-hover font-mono'>
               {filteredScenes.length}
             </span>
           </button>
@@ -2810,7 +2810,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
           >
             <button
               type='button'
-              className='w-7 h-7 rounded flex items-center justify-center text-[#EA580C] bg-studio-accent-hover/10 border border-studio-accent-hover/20 hover:bg-studio-accent-hover hover:text-white transition-colors cursor-pointer'
+              className='w-7 h-7 rounded flex items-center justify-center text-studio-accent-hover bg-studio-accent-hover/10 border border-studio-accent-hover/20 hover:bg-studio-accent-hover hover:text-white transition-colors cursor-pointer'
             >
               <PanelLeft className='w-4 h-4' />
             </button>

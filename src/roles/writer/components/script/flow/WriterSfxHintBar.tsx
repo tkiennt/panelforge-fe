@@ -73,7 +73,7 @@ export const WriterSfxHintBar: React.FC<{
               className={cn(
                 'min-w-7 rounded-md border px-1.5 py-0.5 font-semibold transition-colors disabled:opacity-50',
                 selected
-                  ? 'border-studio-accent-hover bg-studio-accent-hover/10 text-[#EA580C]'
+                  ? 'border-studio-accent-hover bg-studio-accent-hover/10 text-studio-accent-hover'
                   : 'border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted hover:bg-studio-hover',
               )}
             >

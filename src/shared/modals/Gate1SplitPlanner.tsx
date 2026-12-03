@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertCircle, AlertTriangle, RotateCcw, Users } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
+import { workRoleLabel } from '@/shared/lib/workDisplay';
 import type { PipelineStageDto } from '@/services/pipeline.service';
 import type { SeriesMemberDto } from '@/services/series.service';
 import type { ProductionStageAssignmentRequest } from '@/services/chapter.service';
@@ -144,8 +145,12 @@ export const useGate1SplitPlan = (
   );
 
   const assignments: ProductionStageAssignmentRequest[] = useMemo(
-    () => toStageAssignments(groups, stages, dueDates, firstStageOnly),
-    [groups, stages, dueDates, firstStageOnly],
+    () => toStageAssignments(groups, dueDates),
+    [groups, dueDates],
+  );
+
+  const missingDue = stages.filter(
+    (s) => assignments.some((a) => a.pipelineStageId === s.id) && !dueDates[s.id],
   );
 
   return {
@@ -167,9 +172,12 @@ export const useGate1SplitPlan = (
     groupStages,
     issues,
     assignments,
+    missingDue,
     // A5 chỉ cảnh báo trang trống, nhưng công đoạn đầu phải có người để chương chạy được.
+    // ASG-09: mọi lô ở Gate 1 (kể cả phần kế hoạch R1 giao sau) phải có hạn.
     isValid:
       issues.size === 0 &&
+      missingDue.length === 0 &&
       assignments.some(
         (a) => a.pipelineStageId === stages.find((s) => gate1StageRole(s) === 'ARTIST')?.id,
       ),
@@ -193,7 +201,7 @@ export const Gate1SplitPlanner: React.FC<Gate1SplitPlannerProps> = ({
   members,
   workload,
 }) => {
-  const { t } = useTranslation('production');
+  const { t, lang } = useTranslation('production');
   const k = (key: string) => `seriesChaptersModal.startProductionModal.split.${key}`;
   const nameOf = (userId: string) => {
     const m = members.find((x) => x.userId === userId);
@@ -319,7 +327,7 @@ export const Gate1SplitPlanner: React.FC<Gate1SplitPlannerProps> = ({
                   >
                     {t(k('personChip'), {
                       name: nameOf(m.userId),
-                      role: m.seriesRole,
+                      role: workRoleLabel(m.seriesRole ?? '', lang),
                       open: load?.open ?? 0,
                     })}
                   </button>
@@ -394,24 +402,33 @@ export const Gate1SplitPlanner: React.FC<Gate1SplitPlannerProps> = ({
             )}
 
             <div className='flex flex-wrap gap-3'>
-              {groupStages
-                .filter((s) => !isSkipped(s.id))
-                .map((s) => (
-                  <label key={s.id} className='flex items-center gap-1.5 text-xs text-stone-600'>
-                    {t(k('dueDate'), { stage: s.name })}
-                    <input
-                      type='date'
-                      value={plan.dueDates[s.id] ?? ''}
-                      onChange={(e) => plan.setDueDate(s.id, e.target.value)}
-                      data-testid={`gate1-due-${s.id}`}
-                      className='rounded-lg border border-stone-200 bg-white px-2 py-1 text-xs text-stone-800'
-                    />
-                  </label>
-                ))}
+              {groupStages.map((s) => (
+                <label key={s.id} className='flex items-center gap-1.5 text-xs text-stone-600'>
+                  {t(k('dueDate'), { stage: s.name })}
+                  <input
+                    type='date'
+                    value={plan.dueDates[s.id] ?? ''}
+                    onChange={(e) => plan.setDueDate(s.id, e.target.value)}
+                    data-testid={`gate1-due-${s.id}`}
+                    className='rounded-lg border border-stone-200 bg-white px-2 py-1 text-xs text-stone-800'
+                  />
+                </label>
+              ))}
             </div>
           </div>
         );
       })}
+
+      {plan.missingDue.length > 0 && (
+        <div
+          role='alert'
+          data-testid='gate1-missing-due'
+          className='p-2 rounded-lg border border-rose-200 bg-rose-50 text-rose-800 text-xs flex items-center gap-2'
+        >
+          <AlertCircle className='w-4 h-4 text-rose-600 shrink-0' />
+          {t(k('missingDue'), { stages: plan.missingDue.map((s) => s.name).join(', ') })}
+        </div>
+      )}
 
       <div className='pt-3 border-t border-stone-100 space-y-1'>
         <label className='inline-flex items-center gap-2 cursor-pointer font-semibold text-xs text-stone-900'>
@@ -493,7 +510,7 @@ export const Gate1SplitPlanner: React.FC<Gate1SplitPlannerProps> = ({
                       {n}
                     </th>
                     {stages.map((s) => {
-                      const holder = isSkipped(s.id) ? undefined : holderOf(s.id, n);
+                      const holder = holderOf(s.id, n);
                       return (
                         <td
                           key={s.id}
@@ -505,10 +522,10 @@ export const Gate1SplitPlanner: React.FC<Gate1SplitPlannerProps> = ({
                                 : 'text-amber-700'
                           }`}
                         >
-                          {isSkipped(s.id)
-                            ? t(k('autoLater'))
-                            : holder
-                              ? nameOf(holder)
+                          {holder
+                            ? nameOf(holder)
+                            : isSkipped(s.id)
+                              ? t(k('autoLater'))
                               : t(k('noOne'))}
                         </td>
                       );

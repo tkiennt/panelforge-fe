@@ -805,7 +805,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
                   onClick={() => editor && setLineElement(editor, el)}
                   className={`shrink-0 px-2.5 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer disabled:cursor-default disabled:opacity-50 ${
                     isActive
-                      ? 'border border-studio-accent-hover bg-studio-accent-hover/10 text-[#EA580C] shadow-2xs font-bold'
+                      ? 'border border-studio-accent-hover bg-studio-accent-hover/10 text-studio-accent-hover shadow-2xs font-bold'
                       : 'text-studio-ink-muted hover:bg-studio-track/60'
                   }`}
                 >

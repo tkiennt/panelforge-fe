@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ChapterLanguageEditions } from './ChapterLanguageEditions';
 import { TranslationDeskView } from './TranslationDeskView';
 import { chapterEditionService } from '@/services/chapter-edition.service';
@@ -17,7 +18,7 @@ vi.mock('@/services/chapter-edition.service', () => ({
     getPageArtUrl: vi.fn(),
     saveTranslationElement: vi.fn(),
     removeTranslationElement: vi.fn(),
-    submitEditionTranslation: vi.fn(),
+    handOverEdition: vi.fn(),
     reviewEdition: vi.fn(),
   },
 }));
@@ -45,42 +46,51 @@ const edition = (over: Record<string, unknown> = {}) => ({
 
 const renderTabs = (chapterStatus: string) =>
   render(
-    <MemoryRouter>
-      <ChapterLanguageEditions
-        workspaceId='w1'
-        seriesId='s1'
-        chapter={{ id: 'c1', chapterNumber: 1, status: chapterStatus } as any}
-        originalLanguage='vi'
-        selectedLang='en'
-        onSelectLang={vi.fn()}
-        isProducer
-      />
-    </MemoryRouter>,
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <MemoryRouter>
+        <ChapterLanguageEditions
+          workspaceId='w1'
+          seriesId='s1'
+          chapter={{ id: 'c1', chapterNumber: 1, status: chapterStatus } as any}
+          originalLanguage='vi'
+          selectedLang='en'
+          onSelectLang={vi.fn()}
+          isProducer
+        />
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 
 describe('ChapterLanguageEditions (BR-34)', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it.each(['InProduction', 'ChapterApproved'])('opens an edition for the selected Letterer while %s', async (status) => {
-    svc.getChapterEditions.mockResolvedValue([
-      edition({ languageCode: 'vi', status: 'Approved' }),
-      edition(),
-    ]);
-    svc.openEdition.mockResolvedValue(edition({ isOpened: true }));
-    vi.mocked(seriesService.getSeriesMembers).mockResolvedValue([
-      { userId: 'u-letter', fullName: 'Linh', seriesRole: 'Letterer', status: 'Active' },
-      { userId: 'u-editor', fullName: 'Emma', seriesRole: 'Editor', status: 'Active' },
-    ] as any);
-    renderTabs(status);
+  it.each(['InProduction', 'ChapterApproved'])(
+    'opens an edition for the selected Letterer while %s',
+    async (status) => {
+      svc.getChapterEditions.mockResolvedValue([
+        edition({ languageCode: 'vi', status: 'Approved' }),
+        edition(),
+      ]);
+      svc.openEdition.mockResolvedValue(edition({ isOpened: true }));
+      vi.mocked(seriesService.getSeriesMembers).mockResolvedValue([
+        { userId: 'u-letter', fullName: 'Linh', seriesRole: 'Letterer', status: 'Active' },
+        { userId: 'u-editor', fullName: 'Emma', seriesRole: 'Editor', status: 'Active' },
+      ] as any);
+      renderTabs(status);
 
-    fireEvent.click(await screen.findByTestId('edition-open-btn'));
-    const select = await screen.findByTestId('edition-assignee-select');
-    await waitFor(() => expect(select.querySelectorAll('option')).toHaveLength(2)); // placeholder + Linh
-    fireEvent.change(select, { target: { value: 'u-letter' } });
-    fireEvent.click(screen.getByTestId('edition-assign-confirm'));
+      fireEvent.click(await screen.findByTestId('edition-open-btn'));
+      const select = await screen.findByTestId('edition-assignee-select');
+      await waitFor(() => expect(select.querySelectorAll('option')).toHaveLength(2)); // placeholder + Linh
+      fireEvent.change(select, { target: { value: 'u-letter' } });
+      fireEvent.click(screen.getByTestId('edition-assign-confirm'));
 
-    await waitFor(() => expect(svc.openEdition).toHaveBeenCalledWith('c1', 'en', 'u-letter', null));
-  });
+      await waitFor(() =>
+        expect(svc.openEdition).toHaveBeenCalledWith('c1', 'en', 'u-letter', null),
+      );
+    },
+  );
 
   it('sends the chosen due date as the end of that local day', async () => {
     svc.getChapterEditions.mockResolvedValue([
@@ -122,6 +132,38 @@ describe('ChapterLanguageEditions (BR-34)', () => {
     renderTabs('PreProduction');
 
     expect(await screen.findByTestId('edition-open-btn')).toBeEnabled();
+  });
+
+  it('hands over an approved edition and shows the Publisher send-back reason (IMP-6.1/6.2)', async () => {
+    svc.getChapterEditions.mockResolvedValue([
+      edition({
+        status: 'Approved',
+        isOpened: true,
+        sentBackAt: '2026-12-03T00:00:00Z',
+        sendBackReason: 'Sai tên nhân vật',
+      }),
+    ]);
+    svc.handOverEdition.mockResolvedValue(
+      edition({ status: 'Approved', isOpened: true, isHandedOver: true }),
+    );
+    renderTabs('ChapterApproved');
+
+    expect(await screen.findByTestId('edition-sendback-reason-en')).toHaveTextContent(
+      'Sai tên nhân vật',
+    );
+    fireEvent.click(screen.getByTestId('edition-handover-btn'));
+
+    await waitFor(() => expect(svc.handOverEdition).toHaveBeenCalledWith('c1', 'en'));
+  });
+
+  it('shows a handed-over edition without the handover action', async () => {
+    svc.getChapterEditions.mockResolvedValue([
+      edition({ status: 'Approved', isOpened: true, isHandedOver: true }),
+    ]);
+    renderTabs('ChapterApproved');
+
+    expect(await screen.findByTestId('edition-handover-state-en')).toBeInTheDocument();
+    expect(screen.queryByTestId('edition-handover-btn')).not.toBeInTheDocument();
   });
 });
 
@@ -189,13 +231,12 @@ describe('TranslationDeskView (BR-34)', () => {
     svc.getPageArtUrl.mockResolvedValue(null);
   });
 
-  it('saves a translation on blur with the element version (BR-11) and blocks submit until filled', async () => {
+  it('saves a translation on blur with the element version (BR-11)', async () => {
     svc.getTranslationWorkspace.mockResolvedValue(workspace('Draft', true, null));
     svc.saveTranslationElement.mockResolvedValue({ elementId: 'tr1' });
     renderDesk(['LETTERER']);
 
-    expect(await screen.findByTestId('translation-submit-btn')).toBeDisabled();
-    const box = within(screen.getByTestId('translation-row-tr1')).getByRole('textbox');
+    const box = within(await screen.findByTestId('translation-row-tr1')).getByRole('textbox');
     fireEvent.change(box, { target: { value: 'Hello' } });
     fireEvent.blur(box);
 

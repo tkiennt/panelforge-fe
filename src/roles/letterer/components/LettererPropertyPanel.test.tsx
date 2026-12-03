@@ -138,6 +138,35 @@ describe('LettererPropertyPanel (L10)', () => {
     }
   });
 
+  it('SFX: có bộ chỉnh dáng chữ (TASK-14.2), chọn dáng gọi onChangeStyle({ warp })', () => {
+    const onChangeStyle = vi.fn();
+    render(
+      <LettererPropertyPanel
+        element={makeSfx()}
+        originalLang='vi'
+        readOnly={false}
+        canUseAiShorten={true}
+        seriesId='ser-1'
+        pageId='p-1'
+        keepOutCollision={null}
+        onClose={vi.fn()}
+        onCommitText={vi.fn()}
+        onSyncScriptText={vi.fn()}
+        onChangeStyle={onChangeStyle}
+        onRotate={vi.fn()}
+        onPlaceInPanel={vi.fn()}
+        onFitBalloon={vi.fn()}
+        onDelete={vi.fn()}
+        onSuggestPosition={vi.fn()}
+        onReloadPage={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByTestId('lettering-sfx-shape')).toBeInTheDocument();
+    fireEvent.change(screen.getByTestId('lettering-sfx-warp'), { target: { value: 'arc' } });
+    expect(onChangeStyle).toHaveBeenCalledWith(expect.objectContaining({ warp: 'arc' }));
+  });
+
   it('SFX: chỉnh góc nghiêng trong khoảng -45 đến 45 với bước 5 và commit gọi onRotate(deg)', () => {
     const onRotate = vi.fn();
     render(

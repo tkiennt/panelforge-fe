@@ -112,7 +112,7 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
       {/* Header bar */}
       <div className='p-3 border-b border-studio-line-soft/80 bg-studio-paper-pure flex items-center justify-between select-none'>
         <div className='flex items-center gap-2'>
-          <div className='w-7 h-7 rounded-lg bg-studio-accent-hover/10 text-[#EA580C] flex items-center justify-center font-bold'>
+          <div className='w-7 h-7 rounded-lg bg-studio-accent-hover/10 text-studio-accent-hover flex items-center justify-center font-bold'>
             <BookOpen className='w-4 h-4' />
           </div>
           <h3 className='font-headline-sm text-xs font-bold text-studio-ink'>

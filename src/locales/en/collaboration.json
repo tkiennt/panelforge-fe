@@ -203,7 +203,8 @@
       "AiRunCompleted": "AI workflow done",
       "AiRunFailed": "AI workflow failed",
       "AiRunWaitingForHuman": "AI needs your decision",
-      "WorkspaceInvitation": "Studio invitation"
+      "WorkspaceInvitation": "Studio invitation",
+      "EditionSentBack": "Edition sent back"
     },
     "defaultLabel": "Notification",
     "bellAriaUnread": "Notifications, {count} unread",

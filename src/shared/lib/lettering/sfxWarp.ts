@@ -17,13 +17,23 @@ export interface GlyphTransform {
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
+/** Độ cong tối đa theo bề ngang dòng: dáng chữ giống nhau dù chữ dài hay ngắn (θ chỉ phụ thuộc A). */
+export const SFX_MAX_BEND_OF_WIDTH = 0.1;
+
+/** Khoảng trống dọc mỗi phía của khối chữ trong hộp — dáng chữ không đẩy tâm grapheme ra ngoài khoảng này. */
+export const sfxWarpRoom = (boxH: number, textH: number): number => Math.max(0, (boxH - textH) / 2);
+
+/**
+ * dy = amp·g(u), θ = atan(amp·g'(u)/w), amp = A·min(room, 0.1·w), g ∈ [−1, 1].
+ * Trục y hướng xuống: A > 0 thì `arc` cong lên (∩), `arch` võng xuống (∪), `rise` lên dần sang phải.
+ */
 export function sfxWarpAt(
   warp: string | null | undefined,
   amount: number,
   taper: number,
   u: number,
   w: number,
-  h: number,
+  room: number,
 ): GlyphTransform {
   const a = clamp(amount, -1, 1);
   const taperScale = 1 + clamp(taper, -1, 1) * (u - 0.5);
@@ -32,21 +42,22 @@ export function sfxWarpAt(
 
   const s = Math.sin(2 * Math.PI * u);
   const c = Math.cos(2 * Math.PI * u);
-  const [f, df] =
+  const [g, dg] =
     warp === 'arc'
-      ? [4 * u * (1 - u), 4 - 8 * u]
+      ? [1 - 8 * u * (1 - u), 16 * u - 8]
       : warp === 'arch'
-        ? [-4 * u * (1 - u), -(4 - 8 * u)]
+        ? [8 * u * (1 - u) - 1, 8 - 16 * u]
         : warp === 'wave'
-          ? [s / 2, Math.PI * c]
+          ? [-s, -2 * Math.PI * c]
           : warp === 'flag'
-            ? [s * u, s + 2 * Math.PI * u * c]
+            ? [-1.25 * u * s, -1.25 * (s + 2 * Math.PI * u * c)]
             : warp === 'rise'
-              ? [u - 0.5, 1]
+              ? [1 - 2 * u, -2]
               : [0, 0];
+  const amp = a * Math.min(Math.max(0, room), SFX_MAX_BEND_OF_WIDTH * w);
   return {
-    dy: a * h * f,
-    angleDeg: (Math.atan((a * h * df) / w) * 180) / Math.PI,
+    dy: amp * g,
+    angleDeg: (Math.atan((amp * dg) / w) * 180) / Math.PI,
     scale: taperScale,
   };
 }
@@ -92,14 +103,14 @@ export interface PlacedGlyph extends GlyphTransform {
   x: number;
 }
 
-/** Đặt từng grapheme của một dòng quanh điểm neo (căn như textAlign). */
+/** Đặt từng grapheme của một dòng quanh điểm neo (căn như textAlign); `room` = sfxWarpRoom(hộp, khối chữ). */
 export function placeGlyphLine(
   line: string,
   anchorX: number,
   align: 'left' | 'center' | 'right',
   font: string,
   s: TextStyleDto,
-  boxH: number,
+  room: number,
   measure: Measure,
 ): PlacedGlyph[] {
   const gs = graphemes(line);
@@ -112,7 +123,7 @@ export function placeGlyphLine(
     const glyphW = adv[i] - (i < gs.length - 1 ? spacing : 0);
     const cx = x + glyphW / 2;
     x += adv[i];
-    const t = sfxWarpAt(s.warp, s.warpAmount ?? 0, s.taper ?? 0, lineW > 0 ? cx / lineW : 0.5, lineW, boxH);
+    const t = sfxWarpAt(s.warp, s.warpAmount ?? 0, s.taper ?? 0, lineW > 0 ? cx / lineW : 0.5, lineW, room);
     return { text: g, x: startX + cx, ...t };
   });
 }

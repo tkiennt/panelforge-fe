@@ -3489,7 +3489,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                 {perms.canResolveImpact && (
                   <div className='rounded-lg border border-amber-200 bg-amber-50/70 p-3 space-y-2'>
                     <div className='text-xs font-semibold text-amber-900'>
-                      Impact Review{' '}
+                      {t('taskGridV3.impactReviewTitle')}{' '}
                       {perms.prereqReadyForImpact ? '' : t('taskGridV3.impactWaitingPrereq')}
                     </div>
                     <div className='flex flex-wrap items-center gap-1.5'>
