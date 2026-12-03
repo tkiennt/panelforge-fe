@@ -1139,8 +1139,8 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
         ? crs.filter((request) => getChangeRequestPageId(request) === pageId)
         : [];
       const allRequestsVerified =
-        pageRequests.length > 0 &&
-        pageRequests.every((request) => String(request.status) === 'Verified');
+        pageRequests.some((request) => String(request.status) === 'Verified') &&
+        !pageRequests.some((request) => ['Open', 'Resolved'].includes(String(request.status)));
 
       setPageApprovalSuggestion(
         pageId && pageTask && pageTask.status !== 'Approved' && allRequestsVerified
