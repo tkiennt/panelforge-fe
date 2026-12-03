@@ -1098,7 +1098,7 @@ export function AppShell({
     location.pathname.endsWith('/letterer') || location.pathname.endsWith('/letterer/');
 
   return (
-    <div className='h-screen w-full flex overflow-hidden text-stone-900 bg-studio-paper-warm'>
+    <div className='h-screen w-full flex overflow-hidden text-studio-ink bg-studio-paper-warm'>
       {/* --- MOBILE DRAWER (< md) --- */}
       {showSidebar && (
         <SidebarDrawer
@@ -1190,7 +1190,7 @@ export function AppShell({
                 onClick={() => setIsMobileDrawerOpen(true)}
                 aria-label={t('navigation.header.openMenu', 'Mở menu điều hướng')}
                 aria-expanded={isMobileDrawerOpen}
-                className='md:hidden p-2 -ml-2 mr-1 rounded-full text-studio-ink-subtle hover:text-studio-ink hover:bg-orange-50 transition-colors cursor-pointer shrink-0'
+                className='md:hidden p-2 -ml-2 mr-1 rounded-full text-studio-ink-subtle hover:text-studio-ink hover:bg-studio-accent-soft transition-colors cursor-pointer shrink-0'
                 data-testid='appshell-hamburger-btn'
               >
                 <Menu className='w-5 h-5' />
@@ -1311,7 +1311,7 @@ export function AppShell({
                     })().map((item, idx) => (
                       <React.Fragment key={idx}>
                         <span
-                          className='mx-1.5 text-stone-300 font-bold select-none shrink-0'
+                          className='mx-1.5 text-studio-ink-faint font-bold select-none shrink-0'
                           aria-hidden='true'
                         >
                           ›
@@ -1337,7 +1337,7 @@ export function AppShell({
                     ))
                   : isSeriesContext && (
                       <>
-                        <span className='mx-1.5 text-stone-300 font-bold select-none shrink-0'>
+                        <span className='mx-1.5 text-studio-ink-faint font-bold select-none shrink-0'>
                           /
                         </span>
                         <button
@@ -1363,11 +1363,11 @@ export function AppShell({
                         </button>
                         {chapterNumberLabel && (
                           <>
-                            <span className='mx-1.5 text-stone-300 font-bold select-none shrink-0'>
+                            <span className='mx-1.5 text-studio-ink-faint font-bold select-none shrink-0'>
                               /
                             </span>
                             <div
-                              className='flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-orange-700 truncate bg-orange-50 rounded border border-orange-200/80 shrink-0 cursor-pointer'
+                              className='flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-orange-700 truncate bg-studio-accent-soft rounded border border-orange-200/80 shrink-0 cursor-pointer'
                               data-testid='header-chapter-breadcrumb'
                               title={`${t('navigation.header.currentChapter', 'Chương đang mở')}: ${chapterId}`}
                             >
@@ -1439,7 +1439,7 @@ export function AppShell({
                         setUserMenuOpen(false);
                         navigate('/profile');
                       }}
-                      className='w-full text-left flex items-center gap-2 text-xs text-studio-ink-muted hover:text-studio-ink hover:bg-orange-50 px-3 py-2 rounded-lg transition-colors cursor-pointer'
+                      className='w-full text-left flex items-center gap-2 text-xs text-studio-ink-muted hover:text-studio-ink hover:bg-studio-accent-soft px-3 py-2 rounded-lg transition-colors cursor-pointer'
                     >
                       <UserCircle className='w-3.5 h-3.5 text-studio-ink-subtle' />
                       <span>{t('navigation.menu.profile')}</span>
@@ -1451,7 +1451,7 @@ export function AppShell({
                         setUserMenuOpen(false);
                         onOpenChangePassword?.();
                       }}
-                      className='w-full text-left flex items-center gap-2 text-xs text-studio-ink-muted hover:text-studio-ink hover:bg-orange-50 px-3 py-2 rounded-lg transition-colors cursor-pointer'
+                      className='w-full text-left flex items-center gap-2 text-xs text-studio-ink-muted hover:text-studio-ink hover:bg-studio-accent-soft px-3 py-2 rounded-lg transition-colors cursor-pointer'
                     >
                       <KeyRound className='w-3.5 h-3.5 text-studio-ink-subtle' />
                       <span>{t('navigation.menu.changePassword')}</span>
@@ -1463,7 +1463,7 @@ export function AppShell({
                         setUserMenuOpen(false);
                         onOpenTwoFactor?.();
                       }}
-                      className='w-full text-left flex items-center gap-2 text-xs text-studio-ink-muted hover:text-studio-ink hover:bg-orange-50 px-3 py-2 rounded-lg transition-colors cursor-pointer'
+                      className='w-full text-left flex items-center gap-2 text-xs text-studio-ink-muted hover:text-studio-ink hover:bg-studio-accent-soft px-3 py-2 rounded-lg transition-colors cursor-pointer'
                     >
                       <Shield className='w-3.5 h-3.5 text-orange-600' />
                       <span>{t('navigation.menu.twoFactor')}</span>
@@ -1477,7 +1477,7 @@ export function AppShell({
                           setUserMenuOpen(false);
                           navigate('/admin');
                         }}
-                        className='w-full text-left flex items-center gap-2 text-xs text-studio-ink-muted hover:text-studio-ink hover:bg-orange-50 px-3 py-2 rounded-lg transition-colors cursor-pointer'
+                        className='w-full text-left flex items-center gap-2 text-xs text-studio-ink-muted hover:text-studio-ink hover:bg-studio-accent-soft px-3 py-2 rounded-lg transition-colors cursor-pointer'
                       >
                         <LayoutDashboard className='w-3.5 h-3.5 text-orange-600' />
                         <span>{t('navigation.menu.systemDashboard')}</span>
@@ -1490,7 +1490,7 @@ export function AppShell({
                           setUserMenuOpen(false);
                           navigate('/publisher/desk');
                         }}
-                        className='w-full text-left flex items-center gap-2 text-xs text-studio-ink-muted hover:text-studio-ink hover:bg-orange-50 px-3 py-2 rounded-lg transition-colors cursor-pointer'
+                        className='w-full text-left flex items-center gap-2 text-xs text-studio-ink-muted hover:text-studio-ink hover:bg-studio-accent-soft px-3 py-2 rounded-lg transition-colors cursor-pointer'
                       >
                         <Send className='w-3.5 h-3.5 text-orange-600' />
                         <span>{t('navigation.menu.publisherDesk')}</span>
@@ -1504,7 +1504,7 @@ export function AppShell({
                           if (onNavigate) onNavigate('/workspaces');
                           navigate('/workspaces');
                         }}
-                        className='w-full text-left flex items-center gap-2 text-xs text-studio-ink-muted hover:text-studio-ink hover:bg-orange-50 px-3 py-2 rounded-lg transition-colors cursor-pointer'
+                        className='w-full text-left flex items-center gap-2 text-xs text-studio-ink-muted hover:text-studio-ink hover:bg-studio-accent-soft px-3 py-2 rounded-lg transition-colors cursor-pointer'
                       >
                         <Briefcase className='w-3.5 h-3.5 text-orange-600' />
                         <span>{t('navigation.menu.switchWorkspace')}</span>

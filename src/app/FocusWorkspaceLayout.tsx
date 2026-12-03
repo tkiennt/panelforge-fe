@@ -212,7 +212,7 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
                   data-testid='focus-chapter-select'
                   value={activeChapterId || chapters[0].id}
                   onChange={(e) => headerConfig.onSelectChapter?.(e.target.value)}
-                  className='w-auto max-w-[240px] bg-studio-paper-warm border border-studio-line-soft hover:border-orange-300 rounded px-2 py-1 text-xs font-medium text-stone-800 hover:text-studio-accent-hover focus:outline-none focus:ring-1 focus:ring-studio-accent-hover cursor-pointer transition-colors'
+                  className='w-auto max-w-[240px] bg-studio-paper-warm border border-studio-line-soft hover:border-studio-accent-border rounded px-2 py-1 text-xs font-medium text-studio-ink hover:text-studio-accent-hover focus:outline-none focus:ring-1 focus:ring-studio-accent-hover cursor-pointer transition-colors'
                 >
                   {chapters.map((ch) => {
                     const baseLabel = formatChapterLabel(ch.chapterNumber, ch.title);
@@ -338,7 +338,7 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
                             ? 'bg-studio-accent-hover text-studio-accent-ink px-2 py-0.5 font-semibold shadow-2xs'
                             : isCompleted
                               ? 'text-emerald-600 hover:bg-studio-track/60 font-medium px-1.5 py-0.5'
-                              : 'text-stone-400 font-medium px-0.5 cursor-not-allowed'
+                              : 'text-studio-ink-faint font-medium px-0.5 cursor-not-allowed'
                       }`}
                     >
                       {content}
@@ -355,7 +355,7 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
                           ? 'bg-studio-accent-hover text-studio-accent-ink px-2 py-0.5 rounded-full font-semibold shadow-2xs'
                           : isCompleted
                             ? 'text-emerald-600 font-medium px-0.5'
-                            : 'text-stone-400 font-medium px-0.5'
+                            : 'text-studio-ink-faint font-medium px-0.5'
                       }`}
                     >
                       {content}
