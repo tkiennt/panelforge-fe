@@ -775,12 +775,12 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
   }, [isDirty]);
 
   return (
-    <div className='relative flex-1 min-h-0 flex flex-col bg-[#FAF9F5]'>
+    <div className='relative flex-1 min-h-0 flex flex-col bg-studio-paper-warm'>
       <style>{SHEET_CSS}</style>
 
       {/* Header thanh định dạng loại dòng (Trang, Panel, Hành động, Nhân vật, Thoại, ...) */}
       <div
-        className='shrink-0 flex items-center justify-between border-b border-stone-200/90 bg-[#FAF9F5] px-4 py-2 overflow-x-auto custom-scrollbar select-none z-20 shadow-2xs'
+        className='shrink-0 flex items-center justify-between border-b border-studio-line-soft/90 bg-studio-paper-warm px-4 py-2 overflow-x-auto custom-scrollbar select-none z-20 shadow-2xs'
         id='script-flow-editor-toolbar'
       >
         <div className='flex items-center gap-2 shrink-0'>
@@ -805,8 +805,8 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
                   onClick={() => editor && setLineElement(editor, el)}
                   className={`shrink-0 px-2.5 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer disabled:cursor-default disabled:opacity-50 ${
                     isActive
-                      ? 'border border-[#EA580C] bg-[#EA580C]/10 text-[#EA580C] shadow-2xs font-bold'
-                      : 'text-stone-600 hover:bg-stone-200/60'
+                      ? 'border border-studio-accent-hover bg-studio-accent-hover/10 text-[#EA580C] shadow-2xs font-bold'
+                      : 'text-studio-ink-muted hover:bg-studio-track/60'
                   }`}
                 >
                   {t(`scriptStudio.gn.el.${el}`)}
@@ -820,7 +820,9 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
               <WriterSfxHintBar
                 hint={sfxHint}
                 disabled={isReadOnly}
-                onChange={(next) => editor.chain().focus().updateAttributes(GN_LINE, { sfx: next }).run()}
+                onChange={(next) =>
+                  editor.chain().focus().updateAttributes(GN_LINE, { sfx: next }).run()
+                }
               />
             </>
           )}
@@ -828,7 +830,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
       </div>
 
       {flowAiSlot && (
-        <div className='shrink-0 border-b border-[#D4CBBF] bg-[#FAF8F5] px-4 py-3'>
+        <div className='shrink-0 border-b border-[#D4CBBF] bg-studio-paper-warm px-4 py-3'>
           <div className='mx-auto max-w-[760px]'>{flowAiSlot}</div>
         </div>
       )}
@@ -843,18 +845,20 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
       >
         <div
           data-testid='paper-editor-sheet'
-          className='gn-sheet paper-editor-sheet w-full max-w-3xl shrink-0 bg-white rounded-lg shadow-[0_2px_16px_rgba(0,0,0,0.06)] border border-[#E8E3DA] px-6 sm:px-14 py-12 sm:py-16 my-2 sm:my-4 transition-all duration-150 min-h-[960px] cursor-text'
+          className='gn-sheet paper-editor-sheet w-full max-w-3xl shrink-0 bg-studio-paper-pure rounded-lg shadow-[0_2px_16px_rgba(0,0,0,0.06)] border border-[#E8E3DA] px-6 sm:px-14 py-12 sm:py-16 my-2 sm:my-4 transition-all duration-150 min-h-[960px] cursor-text'
         >
-          <div className='border-b border-stone-200/80 pb-3 mb-6 select-none w-full space-y-1.5'>
+          <div className='border-b border-studio-line-soft/80 pb-3 mb-6 select-none w-full space-y-1.5'>
             <div className='flex flex-wrap items-center justify-between gap-2 font-sans'>
-              <div className='flex flex-wrap items-center gap-2 min-w-0 text-xs text-stone-700'>
+              <div className='flex flex-wrap items-center gap-2 min-w-0 text-xs text-studio-ink-muted'>
                 {manuscriptTitle && (
-                  <span className='font-serif font-semibold text-stone-900'>{manuscriptTitle}</span>
+                  <span className='font-serif font-semibold text-studio-ink'>
+                    {manuscriptTitle}
+                  </span>
                 )}
                 {selectedSceneHeading && (
                   <>
-                    {manuscriptTitle && <span className='text-stone-300'>·</span>}
-                    <span className='text-stone-600 truncate'>{selectedSceneHeading}</span>
+                    {manuscriptTitle && <span className='text-studio-ink-faint'>·</span>}
+                    <span className='text-studio-ink-muted truncate'>{selectedSceneHeading}</span>
                   </>
                 )}
               </div>
@@ -868,7 +872,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
               </div>
             </div>
             {!isReadOnly && (
-              <p className='font-sans text-xs text-stone-500'>
+              <p className='font-sans text-xs text-studio-ink-subtle'>
                 {t(
                   'scriptStudio.gn.keyboardHint',
                   'Enter: dòng kế tiếp · Tab: nhân vật / ( ) · Ctrl+1..8: đổi loại dòng · Ctrl+S: lưu',
@@ -950,16 +954,16 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
           {showAiPopover && (
             <div
               id='ai-script-suggestions-popover'
-              className='absolute bottom-20 right-20 w-80 overflow-hidden rounded-xl border border-stone-200/90 bg-[#FFFDF9] font-sans shadow-xl'
+              className='absolute bottom-20 right-20 w-80 overflow-hidden rounded-xl border border-studio-line-soft/90 bg-[#FFFDF9] font-sans shadow-xl'
             >
-              <div className='px-4 py-3 bg-[#FBF9F4] border-b border-stone-200/80 flex items-center justify-between'>
+              <div className='px-4 py-3 bg-[#FBF9F4] border-b border-studio-line-soft/80 flex items-center justify-between'>
                 <div className='flex items-center gap-2'>
                   {hasRealAi ? (
                     <Sparkles className='w-4 h-4 text-violet-600' />
                   ) : (
-                    <FileText className='w-4 h-4 text-stone-700' />
+                    <FileText className='w-4 h-4 text-studio-ink-muted' />
                   )}
-                  <span className='font-headline-sm text-xs font-bold text-stone-900'>
+                  <span className='font-headline-sm text-xs font-bold text-studio-ink'>
                     {hasRealAi
                       ? t('collaboration.writerStudio.templatesAndAi', 'Mẫu & AI')
                       : t('collaboration.writerStudio.quickTemplatesTitle', 'Mẫu nhanh')}
@@ -967,7 +971,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
                 </div>
                 <button
                   type='button'
-                  className='p-1 text-stone-400 hover:text-stone-700 rounded transition-colors cursor-pointer'
+                  className='p-1 text-studio-ink-faint hover:text-studio-ink-muted rounded transition-colors cursor-pointer'
                   onClick={() => setShowAiPopover(false)}
                   title={t('common.actions.close')}
                 >
@@ -978,10 +982,10 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
               <div className='p-3 space-y-3 text-xs'>
                 <div className='space-y-1.5'>
                   <div className='flex items-center justify-between px-0.5'>
-                    <span className='text-xs font-bold uppercase tracking-wider text-stone-500'>
+                    <span className='text-xs font-bold uppercase tracking-wider text-studio-ink-subtle'>
                       {t('collaboration.writerStudio.quickTemplatesTitle', 'Mẫu nhanh')}
                     </span>
-                    <span className='text-xs text-stone-400'>
+                    <span className='text-xs text-studio-ink-faint'>
                       {t(
                         'collaboration.writerStudio.quickTemplatesHint',
                         'Chèn khung định dạng trống vào kịch bản',
@@ -997,9 +1001,9 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
                         'collaboration.writerStudio.templateDialogueDesc',
                         'Dòng Nhân vật + Thoại trống',
                       )}
-                      className='flex flex-col items-center justify-center gap-1 p-2 rounded-lg border border-stone-200/90 bg-white hover:border-stone-400 hover:bg-stone-50 text-stone-800 font-semibold transition-colors cursor-pointer'
+                      className='flex flex-col items-center justify-center gap-1 p-2 rounded-lg border border-studio-line-soft/90 bg-studio-paper-pure hover:border-stone-400 hover:bg-studio-paper-warm text-studio-ink font-semibold transition-colors cursor-pointer'
                     >
-                      <MessageSquare className='w-3.5 h-3.5 text-stone-600' />
+                      <MessageSquare className='w-3.5 h-3.5 text-studio-ink-muted' />
                       <span>{t('collaboration.writerStudio.templateDialogue', 'Thoại')}</span>
                     </button>
                     <button
@@ -1010,7 +1014,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
                         'collaboration.writerStudio.templateSfxDesc',
                         'Dòng hiệu ứng âm thanh trống',
                       )}
-                      className='flex flex-col items-center justify-center gap-1 p-2 rounded-lg border border-stone-200/90 bg-white hover:border-stone-400 hover:bg-stone-50 text-stone-800 font-semibold transition-colors cursor-pointer'
+                      className='flex flex-col items-center justify-center gap-1 p-2 rounded-lg border border-studio-line-soft/90 bg-studio-paper-pure hover:border-stone-400 hover:bg-studio-paper-warm text-studio-ink font-semibold transition-colors cursor-pointer'
                     >
                       <Zap className='w-3.5 h-3.5 text-amber-600' />
                       <span>{t('collaboration.writerStudio.templateSfx', 'SFX')}</span>
@@ -1023,7 +1027,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
                         'collaboration.writerStudio.templateActionDesc',
                         'Dòng mô tả hành động trống',
                       )}
-                      className='flex flex-col items-center justify-center gap-1 p-2 rounded-lg border border-stone-200/90 bg-white hover:border-stone-400 hover:bg-stone-50 text-stone-800 font-semibold transition-colors cursor-pointer'
+                      className='flex flex-col items-center justify-center gap-1 p-2 rounded-lg border border-studio-line-soft/90 bg-studio-paper-pure hover:border-stone-400 hover:bg-studio-paper-warm text-studio-ink font-semibold transition-colors cursor-pointer'
                     >
                       <Clapperboard className='w-3.5 h-3.5 text-emerald-600' />
                       <span>{t('collaboration.writerStudio.templateAction', 'Hành động')}</span>
@@ -1037,7 +1041,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
                       setShowAiPopover(false);
                       setShowImportModal(true);
                     }}
-                    className='w-full flex items-center justify-between p-2 rounded-lg border border-stone-200/90 bg-white hover:border-orange-300 hover:bg-orange-50/50 text-stone-800 font-semibold transition-colors cursor-pointer mt-1'
+                    className='w-full flex items-center justify-between p-2 rounded-lg border border-studio-line-soft/90 bg-studio-paper-pure hover:border-studio-accent-border hover:bg-studio-accent-soft/50 text-studio-ink font-semibold transition-colors cursor-pointer mt-1'
                   >
                     <div className='flex items-center gap-2'>
                       <FileDown className='w-4 h-4 text-orange-600' />
@@ -1045,7 +1049,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
                         <div className='text-xs font-bold'>
                           {t('writer.scriptEditor.importScriptBtn', 'Nhập văn bản thô')}
                         </div>
-                        <div className='text-xs text-stone-500 font-normal'>
+                        <div className='text-xs text-studio-ink-subtle font-normal'>
                           {t(
                             'writer.scriptEditor.importScriptSub',
                             'Tự parse văn xuôi thành kịch bản',
@@ -1053,12 +1057,12 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
                         </div>
                       </div>
                     </div>
-                    <ArrowRight className='w-3.5 h-3.5 text-stone-400' />
+                    <ArrowRight className='w-3.5 h-3.5 text-studio-ink-faint' />
                   </button>
                 </div>
 
                 {onRewriteLineId && effectiveRewriteLineId && (
-                  <div className='border-t border-stone-200/70 pt-2'>
+                  <div className='border-t border-studio-line-soft/70 pt-2'>
                     <button
                       type='button'
                       data-testid={`ai-rewrite-line-${effectiveRewriteLineId}`}
@@ -1083,7 +1087,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
                 )}
 
                 {onRunNextLine && targetSceneId && (
-                  <div className='space-y-1.5 pt-2 border-t border-stone-200/70'>
+                  <div className='space-y-1.5 pt-2 border-t border-studio-line-soft/70'>
                     <div className='text-xs font-bold uppercase tracking-wider text-violet-700 px-0.5 flex items-center gap-1'>
                       <Sparkles className='w-3 h-3' />
                       <span>
@@ -1146,10 +1150,10 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
                               afterLineId: targetAfterLineId,
                             });
                           }}
-                          className='w-full text-left p-2.5 rounded-lg border border-stone-200/80 bg-white hover:border-violet-500 hover:bg-violet-50/40 disabled:opacity-60 cursor-pointer transition-colors shadow-2xs group'
+                          className='w-full text-left p-2.5 rounded-lg border border-studio-line-soft/80 bg-studio-paper-pure hover:border-violet-500 hover:bg-violet-50/40 disabled:opacity-60 cursor-pointer transition-colors shadow-2xs group'
                         >
                           <div className='flex items-center justify-between mb-0.5'>
-                            <span className='font-semibold text-stone-900 group-hover:text-violet-700 flex items-center gap-1.5'>
+                            <span className='font-semibold text-studio-ink group-hover:text-violet-700 flex items-center gap-1.5'>
                               {busy ? (
                                 <Loader2 className='w-3.5 h-3.5 animate-spin text-violet-600' />
                               ) : (
@@ -1157,9 +1161,9 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
                               )}
                               {item.label}
                             </span>
-                            <ArrowRight className='w-3.5 h-3.5 text-stone-400 group-hover:text-violet-600' />
+                            <ArrowRight className='w-3.5 h-3.5 text-studio-ink-faint group-hover:text-violet-600' />
                           </div>
-                          <p className='text-xs text-stone-500 line-clamp-1'>{item.desc}</p>
+                          <p className='text-xs text-studio-ink-subtle line-clamp-1'>{item.desc}</p>
                         </button>
                       );
                     })}
@@ -1167,7 +1171,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
                 )}
 
                 {(onOpenAiDraft || onOpenAiStoryboard) && (
-                  <div className='pt-2 border-t border-stone-200/70 flex items-center justify-between gap-1'>
+                  <div className='pt-2 border-t border-studio-line-soft/70 flex items-center justify-between gap-1'>
                     {onOpenAiDraft && (
                       <button
                         type='button'
@@ -1176,7 +1180,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
                           setShowAiPopover(false);
                           onOpenAiDraft();
                         }}
-                        className='flex-1 text-left px-2 py-1.5 rounded text-xs font-semibold text-stone-700 hover:bg-violet-50 hover:text-violet-700 transition-colors cursor-pointer'
+                        className='flex-1 text-left px-2 py-1.5 rounded text-xs font-semibold text-studio-ink-muted hover:bg-violet-50 hover:text-violet-700 transition-colors cursor-pointer'
                       >
                         {t('collaboration.writerStudio.aiDraftBtn')}
                       </button>
@@ -1189,7 +1193,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
                           setShowAiPopover(false);
                           onOpenAiStoryboard();
                         }}
-                        className='flex-1 text-left px-2 py-1.5 rounded text-xs font-semibold text-stone-700 hover:bg-violet-50 hover:text-violet-700 transition-colors cursor-pointer'
+                        className='flex-1 text-left px-2 py-1.5 rounded text-xs font-semibold text-studio-ink-muted hover:bg-violet-50 hover:text-violet-700 transition-colors cursor-pointer'
                       >
                         {t('collaboration.writerStudio.aiStoryboardBtn')}
                       </button>
@@ -1198,9 +1202,9 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
                 )}
               </div>
 
-              <div className='p-2.5 bg-[#FAF9F5] border-t border-stone-200/80 flex items-center justify-between text-xs'>
-                <span className='text-stone-500 flex items-center gap-1'>
-                  <FileText className='w-3 h-3 text-stone-400' />
+              <div className='p-2.5 bg-studio-paper-warm border-t border-studio-line-soft/80 flex items-center justify-between text-xs'>
+                <span className='text-studio-ink-subtle flex items-center gap-1'>
+                  <FileText className='w-3 h-3 text-studio-ink-faint' />
                   {t(
                     'collaboration.writerStudio.clickToInsert',
                     'Chọn mẫu trống hoặc gọi AI đề xuất',
@@ -1229,7 +1233,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
           role='listbox'
           aria-label={t('scriptStudio.gn.toolbar')}
           style={{ top: menu.top, left: menu.left }}
-          className='fixed z-50 w-48 rounded-lg border border-stone-200 bg-white py-1 shadow-lg text-sm'
+          className='fixed z-50 w-48 rounded-lg border border-studio-line-soft bg-studio-paper-pure py-1 shadow-lg text-sm'
         >
           {GN_ELEMENTS.map((el, i) => (
             <li
@@ -1241,11 +1245,13 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
                 chooseElement(editor, el);
               }}
               className={`flex items-center justify-between px-3 py-1.5 cursor-pointer ${
-                i === menu.index ? 'bg-orange-50 text-primary' : 'text-stone-700 hover:bg-stone-50'
+                i === menu.index
+                  ? 'bg-studio-accent-soft text-primary'
+                  : 'text-studio-ink-muted hover:bg-studio-paper-warm'
               }`}
             >
               <span>{t(`scriptStudio.gn.el.${el}`)}</span>
-              <span className='text-xs text-stone-400 font-mono'>Ctrl+{i + 1}</span>
+              <span className='text-xs text-studio-ink-faint font-mono'>Ctrl+{i + 1}</span>
             </li>
           ))}
         </ul>
