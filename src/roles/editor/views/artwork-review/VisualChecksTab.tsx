@@ -10,7 +10,7 @@ export type VisualDecision = 'Confirmed' | 'Rejected' | 'Ignored' | 'NeedsClarif
 const SEVERITY_BADGE: Record<string, string> = {
   Blocking: 'bg-rose-50 text-rose-800 border-rose-200',
   Warning: 'bg-amber-50 text-amber-800 border-amber-200',
-  Info: 'bg-stone-100 text-stone-600 border-stone-200',
+  Info: 'bg-studio-hover text-studio-ink-muted border-studio-line-soft',
 };
 
 /**
@@ -36,7 +36,7 @@ export const VisualChecksTab: React.FC<{
   return (
     <div className='space-y-4 p-4'>
       <div className='flex items-center justify-between gap-2'>
-        <h3 className='text-sm font-semibold text-stone-800'>{t('artworkReview.checks.title')}</h3>
+        <h3 className='text-sm font-semibold text-studio-ink'>{t('artworkReview.checks.title')}</h3>
         <button
           type='button'
           onClick={onRun}
@@ -47,7 +47,7 @@ export const VisualChecksTab: React.FC<{
           {busy === 'visual' ? t('scriptReview.checks.running') : t('artworkReview.checks.runAi')}
         </button>
       </div>
-      <p className='text-xs text-stone-500'>
+      <p className='text-xs text-studio-ink-subtle'>
         {!report
           ? t('artworkReview.checks.notRun')
           : t('artworkReview.checks.summary', {
@@ -63,13 +63,13 @@ export const VisualChecksTab: React.FC<{
             return (
               <li
                 key={d.findingId}
-                className='rounded-lg border border-stone-200/80 border-l-2 border-l-violet-500 bg-white p-3'
+                className='rounded-lg border border-studio-line-soft/80 border-l-2 border-l-violet-500 bg-studio-paper-pure p-3'
               >
                 <div className='flex items-start justify-between gap-2'>
-                  <p className='text-sm font-semibold text-stone-900'>
+                  <p className='text-sm font-semibold text-studio-ink'>
                     {d.characterName}
                     {d.panelNumber ? (
-                      <span className='ml-1 font-mono text-xs font-normal text-stone-500'>
+                      <span className='ml-1 font-mono text-xs font-normal text-studio-ink-subtle'>
                         {t('artworkReview.checks.panel', { number: d.panelNumber })}
                       </span>
                     ) : null}
@@ -82,7 +82,7 @@ export const VisualChecksTab: React.FC<{
                     {t(`scriptReview.severity.${severity}`, severity)}
                   </span>
                 </div>
-                <p className='mt-1 font-mono text-xs text-stone-600'>
+                <p className='mt-1 font-mono text-xs text-studio-ink-muted'>
                   {t('artworkReview.checks.similarity', {
                     score: Math.round(d.similarityScore * 100),
                     threshold: Math.round(d.threshold * 100),
@@ -99,19 +99,21 @@ export const VisualChecksTab: React.FC<{
                           <img
                             src={img.url}
                             alt={img.label}
-                            className='h-24 w-full rounded border border-stone-200 bg-stone-50 object-contain'
+                            className='h-24 w-full rounded border border-studio-line-soft bg-studio-paper-warm object-contain'
                           />
                         ) : (
-                          <div className='h-24 rounded border border-dashed border-stone-300' />
+                          <div className='h-24 rounded border border-dashed border-studio-line' />
                         )}
-                        <figcaption className='mt-1 text-xs text-stone-500'>{img.label}</figcaption>
+                        <figcaption className='mt-1 text-xs text-studio-ink-subtle'>
+                          {img.label}
+                        </figcaption>
                       </figure>
                     ))}
                   </div>
                 )}
-                <p className='mt-2 text-sm leading-relaxed text-stone-800'>{d.message}</p>
+                <p className='mt-2 text-sm leading-relaxed text-studio-ink'>{d.message}</p>
                 {String(d.status) !== 'Open' && (
-                  <p className='mt-1 text-xs text-stone-500'>
+                  <p className='mt-1 text-xs text-studio-ink-subtle'>
                     {t(`scriptReview.findingStatus.${String(d.status)}`, String(d.status))}
                     {d.triageNote ? ` · ${d.triageNote}` : ''}
                   </p>
@@ -123,7 +125,7 @@ export const VisualChecksTab: React.FC<{
                       <button
                         type='button'
                         onClick={() => onTriage(d, 'Confirmed')}
-                        className='rounded-full border border-stone-200 bg-white px-2.5 py-0.5 text-xs font-semibold text-stone-700 hover:bg-stone-100'
+                        className='rounded-full border border-studio-line-soft bg-studio-paper-pure px-2.5 py-0.5 text-xs font-semibold text-studio-ink-muted hover:bg-studio-hover'
                       >
                         {t('scriptReview.checks.confirm')}
                       </button>
@@ -131,14 +133,14 @@ export const VisualChecksTab: React.FC<{
                     <button
                       type='button'
                       onClick={() => onTriage(d, 'Rejected')}
-                      className='rounded-full border border-stone-200 bg-white px-2.5 py-0.5 text-xs font-semibold text-stone-700 hover:bg-stone-100'
+                      className='rounded-full border border-studio-line-soft bg-studio-paper-pure px-2.5 py-0.5 text-xs font-semibold text-studio-ink-muted hover:bg-studio-hover'
                     >
                       {t('scriptReview.checks.notAnIssue')}
                     </button>
                     <button
                       type='button'
                       onClick={() => setNoteFor({ id: d.findingId, decision: 'Ignored' })}
-                      className='rounded-full border border-stone-200 bg-white px-2.5 py-0.5 text-xs font-semibold text-stone-700 hover:bg-stone-100'
+                      className='rounded-full border border-studio-line-soft bg-studio-paper-pure px-2.5 py-0.5 text-xs font-semibold text-studio-ink-muted hover:bg-studio-hover'
                     >
                       {t('scriptReview.checks.ignore')}
                     </button>
@@ -147,7 +149,7 @@ export const VisualChecksTab: React.FC<{
                       onClick={() =>
                         setNoteFor({ id: d.findingId, decision: 'NeedsClarification' })
                       }
-                      className='rounded-full border border-stone-200 bg-white px-2.5 py-0.5 text-xs font-semibold text-stone-700 hover:bg-stone-100'
+                      className='rounded-full border border-studio-line-soft bg-studio-paper-pure px-2.5 py-0.5 text-xs font-semibold text-studio-ink-muted hover:bg-studio-hover'
                     >
                       {t('scriptReview.checks.clarify')}
                     </button>

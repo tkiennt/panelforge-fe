@@ -34,7 +34,7 @@ const Frame: React.FC<{
   testId: string;
 }> = ({ url, alt, zoom, caption, children, wrapperRef, onMouseDown, drawable, testId }) => (
   <figure className='flex min-w-0 flex-col items-center gap-2'>
-    <figcaption className='text-xs font-semibold text-stone-600'>{caption}</figcaption>
+    <figcaption className='text-xs font-semibold text-studio-ink-muted'>{caption}</figcaption>
     <div
       ref={wrapperRef}
       onMouseDown={onMouseDown}
@@ -48,11 +48,11 @@ const Frame: React.FC<{
           alt={alt}
           draggable={false}
           style={{ height: `calc((100vh - 13rem) * ${zoom})` }}
-          className='w-auto max-w-none border border-stone-200 bg-white object-contain shadow-xs'
+          className='w-auto max-w-none border border-studio-line-soft bg-studio-paper-pure object-contain shadow-xs'
         />
       ) : (
-        <div className='flex aspect-[2/3] h-[60vh] items-center justify-center border border-stone-200 bg-white'>
-          <Loader2 className='h-4 w-4 animate-spin text-stone-500' aria-hidden='true' />
+        <div className='flex aspect-[2/3] h-[60vh] items-center justify-center border border-studio-line-soft bg-studio-paper-pure'>
+          <Loader2 className='h-4 w-4 animate-spin text-studio-ink-subtle' aria-hidden='true' />
         </div>
       )}
       {children}
@@ -147,7 +147,7 @@ export const ArtworkCanvas: React.FC<{
   }, []);
 
   if (!currentUrl && !currentCaption) {
-    return <p className='p-8 text-center text-sm text-stone-500'>{emptyText}</p>;
+    return <p className='p-8 text-center text-sm text-studio-ink-subtle'>{emptyText}</p>;
   }
 
   const startDraw = (e: React.MouseEvent<HTMLDivElement>) => {

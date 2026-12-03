@@ -414,37 +414,37 @@ export const ScriptReviewView: React.FC<ScriptReviewViewProps> = ({
 
   if (loading && !chapter) {
     return (
-      <div className='flex flex-1 flex-col gap-3 bg-[#FAF9F5] p-6' aria-busy='true'>
-        <div className='h-6 w-64 animate-pulse rounded-md bg-stone-200/70' />
-        <div className='h-40 w-full max-w-3xl animate-pulse rounded-xl bg-stone-200/70' />
-        <div className='h-40 w-full max-w-3xl animate-pulse rounded-xl bg-stone-200/70' />
+      <div className='flex flex-1 flex-col gap-3 bg-studio-paper-warm p-6' aria-busy='true'>
+        <div className='h-6 w-64 animate-pulse rounded-md bg-studio-track/70' />
+        <div className='h-40 w-full max-w-3xl animate-pulse rounded-xl bg-studio-track/70' />
+        <div className='h-40 w-full max-w-3xl animate-pulse rounded-xl bg-studio-track/70' />
       </div>
     );
   }
 
   if (loadError || !chapter) {
     return (
-      <div className='flex flex-1 items-center justify-center bg-[#FAF9F5] p-6'>
-        <div className='max-w-md rounded-xl border border-stone-200/80 bg-white p-6 text-center shadow-xs'>
+      <div className='flex flex-1 items-center justify-center bg-studio-paper-warm p-6'>
+        <div className='max-w-md rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure p-6 text-center shadow-xs'>
           <AlertTriangle className='mx-auto h-8 w-8 text-rose-600' aria-hidden='true' />
-          <p className='mt-2 font-serif text-base font-bold text-stone-900'>
+          <p className='mt-2 font-serif text-base font-bold text-studio-ink'>
             {t('scriptReview.errors.loadTitle')}
           </p>
-          <p className='mt-1 text-xs text-stone-500'>
+          <p className='mt-1 text-xs text-studio-ink-subtle'>
             {loadError ?? t('scriptReview.errors.load')}
           </p>
           <div className='mt-4 flex justify-center gap-2'>
             <button
               type='button'
               onClick={loadData}
-              className='rounded-full bg-[#EA580C] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#C2410C]'
+              className='rounded-full bg-studio-accent-hover px-4 py-1.5 text-xs font-semibold text-studio-accent-ink hover:bg-studio-accent-dark'
             >
               {t('scriptReview.common.retry')}
             </button>
             <button
               type='button'
               onClick={backToDesk}
-              className='rounded-full border border-stone-200 bg-white px-4 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-100'
+              className='rounded-full border border-studio-line-soft bg-studio-paper-pure px-4 py-1.5 text-xs font-semibold text-studio-ink-muted hover:bg-studio-hover'
             >
               {t('scriptReview.common.backToDesk')}
             </button>
@@ -473,7 +473,7 @@ export const ScriptReviewView: React.FC<ScriptReviewViewProps> = ({
         : t('scriptReview.tabs.versions');
 
   return (
-    <div className='flex min-h-0 flex-1 flex-col bg-[#FAF9F5] font-sans text-stone-900'>
+    <div className='flex min-h-0 flex-1 flex-col bg-studio-paper-warm font-sans text-studio-ink'>
       <ProducerSharedHeader
         workspaceId={workspaceId}
         seriesId={seriesId}
@@ -515,7 +515,7 @@ export const ScriptReviewView: React.FC<ScriptReviewViewProps> = ({
                 <button
                   type='button'
                   onClick={handleStartProduction}
-                  className='inline-flex items-center gap-1.5 rounded-lg bg-[#EA580C] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#C2410C] shadow-xs cursor-pointer'
+                  className='inline-flex items-center gap-1.5 rounded-lg bg-studio-accent-hover px-3.5 py-1.5 text-xs font-semibold text-studio-accent-ink hover:bg-studio-accent-dark shadow-xs cursor-pointer'
                 >
                   <Play className='h-3.5 w-3.5' aria-hidden='true' />
                   {t('scriptReview.lifecycle.startProduction')}
@@ -550,7 +550,7 @@ export const ScriptReviewView: React.FC<ScriptReviewViewProps> = ({
                   : t('scriptReview.sidePanel.collapse')
               }
               data-testid='toggle-script-sidepanel-btn'
-              className='hidden lg:inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg border border-stone-200 bg-white hover:bg-stone-50 text-xs font-semibold text-stone-700 shrink-0 cursor-pointer transition-colors'
+              className='hidden lg:inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg border border-studio-line-soft bg-studio-paper-pure hover:bg-studio-paper-warm text-xs font-semibold text-studio-ink-muted shrink-0 cursor-pointer transition-colors'
             >
               {sidePanelCollapsed ? (
                 <>
@@ -558,7 +558,7 @@ export const ScriptReviewView: React.FC<ScriptReviewViewProps> = ({
                   <span>{t('scriptReview.sidePanel.toggleLabel')}</span>
                 </>
               ) : (
-                <PanelRightClose className='w-4 h-4 text-stone-500' aria-hidden='true' />
+                <PanelRightClose className='w-4 h-4 text-studio-ink-subtle' aria-hidden='true' />
               )}
             </button>
           </div>
@@ -584,14 +584,14 @@ export const ScriptReviewView: React.FC<ScriptReviewViewProps> = ({
               bibleEntries={seriesBibleEntries}
             />
           ) : (
-            <p className='mx-auto mt-6 max-w-3xl px-4 text-sm text-stone-500'>
+            <p className='mx-auto mt-6 max-w-3xl px-4 text-sm text-studio-ink-subtle'>
               {t('scriptReview.pushed.none')}
             </p>
           )}
         </main>
 
         {!sidePanelCollapsed && (
-          <aside className='flex max-h-[45vh] w-full shrink-0 flex-col border-t border-stone-200 bg-white lg:max-h-none lg:w-[25rem] xl:w-[27rem] lg:min-w-[320px] lg:max-w-[440px] lg:border-l lg:border-t-0 min-w-0'>
+          <aside className='flex max-h-[45vh] w-full shrink-0 flex-col border-t border-studio-line-soft bg-studio-paper-pure lg:max-h-none lg:w-[25rem] xl:w-[27rem] lg:min-w-[320px] lg:max-w-[440px] lg:border-l lg:border-t-0 min-w-0'>
             <div
               role='tablist'
               className='flex shrink-0 border-b border-head-line bg-head-wash px-2 overflow-x-auto'
@@ -606,7 +606,7 @@ export const ScriptReviewView: React.FC<ScriptReviewViewProps> = ({
                   className={`-mb-px border-b-2 px-3 py-2.5 text-xs font-semibold whitespace-nowrap transition-colors duration-150 cursor-pointer ${
                     tab === key
                       ? 'border-accent text-accent-dark'
-                      : 'border-transparent text-stone-600 hover:text-stone-900'
+                      : 'border-transparent text-studio-ink-muted hover:text-studio-ink'
                   }`}
                 >
                   {tabLabel(key)}
@@ -619,22 +619,22 @@ export const ScriptReviewView: React.FC<ScriptReviewViewProps> = ({
                 <>
                   <section
                     aria-label={t('scriptReview.tabs.checks')}
-                    className='border-b border-stone-200'
+                    className='border-b border-studio-line-soft'
                   >
                     {canAiReview && (
                       <div
                         data-testid='editor-ai-review'
-                        className='space-y-2 border-b border-stone-200 p-4'
+                        className='space-y-2 border-b border-studio-line-soft p-4'
                       >
                         {aiScenes.length > 0 ? (
                           <div className='flex flex-wrap items-end gap-2'>
-                            <label className='flex min-w-0 flex-1 flex-col gap-1 text-xs font-medium text-stone-700'>
+                            <label className='flex min-w-0 flex-1 flex-col gap-1 text-xs font-medium text-studio-ink-muted'>
                               {tf('aiAgents.editorReview.sceneLabel')}
                               <select
                                 data-testid='editor-ai-review-scene'
                                 value={aiSceneId}
                                 onChange={(e) => setAiSceneId(e.target.value)}
-                                className='rounded-lg border border-stone-200 bg-white px-2 py-1.5 text-xs'
+                                className='rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 py-1.5 text-xs'
                               >
                                 {aiScenes.map((s) => (
                                   <option key={s.id} value={s.id}>
@@ -655,11 +655,13 @@ export const ScriptReviewView: React.FC<ScriptReviewViewProps> = ({
                             </button>
                           </div>
                         ) : (
-                          <p className='text-xs text-stone-500'>
+                          <p className='text-xs text-studio-ink-subtle'>
                             {tf('aiAgents.editorReview.noScenes')}
                           </p>
                         )}
-                        <p className='text-xs text-stone-500'>{tf('aiAgents.editorReview.hint')}</p>
+                        <p className='text-xs text-studio-ink-subtle'>
+                          {tf('aiAgents.editorReview.hint')}
+                        </p>
                       </div>
                     )}
                     <ChecksTab
@@ -682,27 +684,27 @@ export const ScriptReviewView: React.FC<ScriptReviewViewProps> = ({
                     />
                   </section>
                   <div className='p-4 space-y-4'>
-                    <div className='flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-stone-200'>
+                    <div className='flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-studio-line-soft'>
                       <div>
-                        <h3 className='text-xs font-bold text-stone-900'>
+                        <h3 className='text-xs font-bold text-studio-ink'>
                           {t('scriptReview.entities.title', 'Thực thể trong kịch bản')} (
                           {entities.length})
                         </h3>
-                        <p className='text-xs text-stone-500'>
+                        <p className='text-xs text-studio-ink-subtle'>
                           {t(
                             'scriptReview.entities.subtitle',
                             'Kiểm tra tính sẵn sàng của bản vẽ & hồ sơ nhân vật',
                           )}
                         </p>
                       </div>
-                      <div className='inline-flex p-0.5 rounded-lg bg-stone-100 border border-stone-200 text-xs shrink-0'>
+                      <div className='inline-flex p-0.5 rounded-lg bg-studio-hover border border-studio-line-soft text-xs shrink-0'>
                         <button
                           type='button'
                           onClick={() => setEntityFilter('main')}
                           className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
                             entityFilter === 'main'
-                              ? 'bg-white text-stone-900 shadow-2xs'
-                              : 'text-stone-600 hover:text-stone-900'
+                              ? 'bg-studio-paper-pure text-studio-ink shadow-2xs'
+                              : 'text-studio-ink-muted hover:text-studio-ink'
                           }`}
                         >
                           {t('scriptReview.entities.filterMain', 'Chính')} ({mainEntities.length})
@@ -712,8 +714,8 @@ export const ScriptReviewView: React.FC<ScriptReviewViewProps> = ({
                           onClick={() => setEntityFilter('crowd')}
                           className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
                             entityFilter === 'crowd'
-                              ? 'bg-white text-stone-900 shadow-2xs'
-                              : 'text-stone-600 hover:text-stone-900'
+                              ? 'bg-studio-paper-pure text-studio-ink shadow-2xs'
+                              : 'text-studio-ink-muted hover:text-studio-ink'
                           }`}
                         >
                           {t('scriptReview.entities.filterCrowd', 'Quần chúng')} (
@@ -724,7 +726,7 @@ export const ScriptReviewView: React.FC<ScriptReviewViewProps> = ({
 
                     <div className='space-y-2.5'>
                       {filteredEntities.length === 0 ? (
-                        <p className='py-6 text-center text-xs text-stone-400'>
+                        <p className='py-6 text-center text-xs text-studio-ink-faint'>
                           {t('scriptReview.entities.empty', 'Không có thực thể nào phù hợp')}
                         </p>
                       ) : (
@@ -762,10 +764,10 @@ export const ScriptReviewView: React.FC<ScriptReviewViewProps> = ({
                               data-testid={`script-entity-card-${item.bibleEntryId}`}
                               className={`p-3 rounded-xl border flex items-center justify-between gap-2 transition-colors ${
                                 isHighlighted
-                                  ? 'ring-2 ring-orange-500 bg-orange-50/50 border-orange-300'
+                                  ? 'ring-2 ring-orange-500 bg-studio-accent-soft/50 border-studio-accent-border'
                                   : !isLocked && !isCrowd
                                     ? 'bg-amber-50/50 border-amber-200'
-                                    : 'bg-stone-50/70 border-stone-200 hover:bg-stone-50'
+                                    : 'bg-studio-paper-warm/70 border-studio-line-soft hover:bg-studio-paper-warm'
                               }`}
                             >
                               <div className='flex items-center gap-2.5 min-w-0'>
@@ -774,7 +776,7 @@ export const ScriptReviewView: React.FC<ScriptReviewViewProps> = ({
                                     item.category === 'Location'
                                       ? 'bg-rose-100 text-rose-700'
                                       : isCrowd
-                                        ? 'bg-stone-200 text-stone-700'
+                                        ? 'bg-studio-track text-stone-700'
                                         : 'bg-stone-900 text-white'
                                   }`}
                                 >
@@ -787,10 +789,10 @@ export const ScriptReviewView: React.FC<ScriptReviewViewProps> = ({
                                   )}
                                 </div>
                                 <div className='min-w-0'>
-                                  <div className='text-xs font-bold text-stone-900 truncate'>
+                                  <div className='text-xs font-bold text-studio-ink truncate'>
                                     {item.name}
                                   </div>
-                                  <div className='text-xs text-stone-500 flex items-center gap-1'>
+                                  <div className='text-xs text-studio-ink-subtle flex items-center gap-1'>
                                     <span>
                                       {item.boundRevision?.variantLabel
                                         ? `[${item.boundRevision.variantLabel}]`
@@ -799,7 +801,7 @@ export const ScriptReviewView: React.FC<ScriptReviewViewProps> = ({
                                           : item.category}
                                     </span>
                                     {item.boundRevision?.versionNumber && (
-                                      <span className='font-mono text-xs text-stone-500'>
+                                      <span className='font-mono text-xs text-studio-ink-subtle'>
                                         v{item.boundRevision.versionNumber}
                                       </span>
                                     )}
@@ -847,7 +849,7 @@ export const ScriptReviewView: React.FC<ScriptReviewViewProps> = ({
                                       'scriptReview.entities.openDesignSheet',
                                       'Mở hồ sơ thiết kế',
                                     )}
-                                    className='p-1 rounded-md text-stone-500 hover:text-stone-900 hover:bg-stone-200/70 transition-colors cursor-pointer'
+                                    className='p-1 rounded-md text-studio-ink-subtle hover:text-studio-ink hover:bg-studio-track/70 transition-colors cursor-pointer'
                                   >
                                     <ExternalLink className='w-3.5 h-3.5' aria-hidden='true' />
                                   </button>
@@ -869,7 +871,7 @@ export const ScriptReviewView: React.FC<ScriptReviewViewProps> = ({
                               'Kịch bản đang bị chặn duyệt sản xuất:',
                             )}
                           </p>
-                          <ul className='list-disc pl-4 mt-1 space-y-0.5 text-stone-700'>
+                          <ul className='list-disc pl-4 mt-1 space-y-0.5 text-studio-ink-muted'>
                             {cast.gate.blockers.map((b, idx) => (
                               <li key={idx}>
                                 {typeof b === 'string'
@@ -888,7 +890,9 @@ export const ScriptReviewView: React.FC<ScriptReviewViewProps> = ({
                 </>
               ) : tab === 'comments' ? (
                 comments.length === 0 ? (
-                  <p className='p-4 text-xs text-stone-500'>{t('scriptReview.comments.empty')}</p>
+                  <p className='p-4 text-xs text-studio-ink-subtle'>
+                    {t('scriptReview.comments.empty')}
+                  </p>
                 ) : (
                   <div className='p-3 space-y-3'>
                     {comments.map((c) => {
@@ -896,8 +900,8 @@ export const ScriptReviewView: React.FC<ScriptReviewViewProps> = ({
                       const isSelected = activeLineId === c.scriptLineId;
                       return (
                         <div key={c.id} className='space-y-1'>
-                          <div className='flex items-center justify-between text-xs px-1 text-stone-500'>
-                            <span className='font-semibold text-stone-700'>
+                          <div className='flex items-center justify-between text-xs px-1 text-studio-ink-subtle'>
+                            <span className='font-semibold text-studio-ink-muted'>
                               {locateLabel(c.sceneId, c.scriptLineId)}
                             </span>
                             {stale && (
@@ -923,7 +927,7 @@ export const ScriptReviewView: React.FC<ScriptReviewViewProps> = ({
               ) : tab === 'changes' ? (
                 pushed ? (
                   <>
-                    <p className='border-b border-stone-200 px-3 py-2 text-xs text-stone-500'>
+                    <p className='border-b border-studio-line-soft px-3 py-2 text-xs text-studio-ink-subtle'>
                       {chapter.previousSubmittedVersionId
                         ? t('scriptReview.pushed.sincePrevious')
                         : t('scriptReview.pushed.firstSubmitVsSaved')}
@@ -936,7 +940,9 @@ export const ScriptReviewView: React.FC<ScriptReviewViewProps> = ({
                     />
                   </>
                 ) : (
-                  <p className='p-4 text-xs text-stone-500'>{t('scriptReview.pushed.none')}</p>
+                  <p className='p-4 text-xs text-studio-ink-subtle'>
+                    {t('scriptReview.pushed.none')}
+                  </p>
                 )
               ) : null}
             </div>
