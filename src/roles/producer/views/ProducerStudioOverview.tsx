@@ -45,7 +45,7 @@ import {
   type SeriesStatusFilter,
   type SeriesViewMode,
 } from '@/shared/views/studio-overview/SeriesFilterBar';
-import { SeriesOptionsMenu } from '@/shared/views/studio-overview/SeriesCardItem';
+import { SeriesOptionsMenu } from '@/shared/views/studio-overview/SeriesOptionsMenu';
 import { StudioUsageChips } from '@/shared/views/studio-overview/StudioUsageChips';
 import { formatBytes, formatReadingDirection } from '@/shared/views/studio-overview/formatters';
 import { useToast } from '@/shared/context/ToastContext';
