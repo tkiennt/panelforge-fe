@@ -345,7 +345,7 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
 
       {/* SegTabs 6 loại kèm số và chip chờ */}
       <div
-        className='flex items-center gap-1.5 p-1 bg-stone-100 dark:bg-stone-800 rounded-xl border border-stone-200/80 dark:border-stone-700 overflow-x-auto select-none'
+        className='flex items-center gap-1.5 p-1 bg-studio-hover dark:bg-stone-800 rounded-xl border border-studio-line-soft/80 dark:border-stone-700 overflow-x-auto select-none'
         role='tablist'
         aria-label={t('producer.bible.categoryAria', 'Loại mục Series Bible')}
       >
@@ -364,15 +364,15 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
               onClick={() => handleSelectCategory(c.key)}
               className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
                 isSelected
-                  ? 'bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 shadow-xs'
-                  : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
+                  ? 'bg-studio-paper-pure dark:bg-stone-900 text-studio-ink dark:text-stone-100 shadow-xs'
+                  : 'text-studio-ink-muted dark:text-stone-400 hover:text-studio-ink dark:hover:text-stone-200'
               }`}
             >
               <Icon
-                className={`w-3.5 h-3.5 ${isSelected ? 'text-orange-600' : 'text-stone-400'}`}
+                className={`w-3.5 h-3.5 ${isSelected ? 'text-orange-600' : 'text-studio-ink-faint'}`}
               />
               <span>{c.label}</span>
-              <span className='font-mono text-stone-400'>{count}</span>
+              <span className='font-mono text-studio-ink-faint'>{count}</span>
               {pending > 0 && (
                 <span className='px-1.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'>
                   {t('producer.bible.pendingBadge', { count: pending }, '{count} chờ')}
@@ -386,7 +386,7 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
       {/* Lưới side2: 260px danh sách | chi tiết */}
       <div className='grid grid-cols-1 md:grid-cols-[260px_1fr] gap-4 items-start'>
         {/* CỘT DANH SÁCH (260px) */}
-        <div className='bg-white dark:bg-stone-900 rounded-xl border border-stone-200 dark:border-stone-800 p-2 shadow-xs space-y-1.5'>
+        <div className='bg-studio-paper-pure dark:bg-stone-900 rounded-xl border border-studio-line-soft dark:border-stone-800 p-2 shadow-xs space-y-1.5'>
           {activeCat === 'char' ? (
             <>
               <div className='space-y-1 max-h-[calc(100vh-250px)] overflow-y-auto pr-1'>
@@ -413,14 +413,14 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                       }}
                       className={`p-2.5 rounded-lg text-xs cursor-pointer transition-colors ${
                         isSel
-                          ? 'bg-orange-50/70 dark:bg-orange-950/20 border border-orange-500/40 text-stone-900 dark:text-stone-100'
-                          : 'hover:bg-stone-50 dark:hover:bg-stone-800/60 text-stone-700 dark:text-stone-300'
+                          ? 'bg-studio-accent-soft/70 dark:bg-orange-950/20 border border-orange-500/40 text-studio-ink dark:text-stone-100'
+                          : 'hover:bg-studio-paper-warm dark:hover:bg-stone-800/60 text-studio-ink-muted dark:text-stone-300'
                       }`}
                     >
-                      <div className='font-bold truncate text-stone-900 dark:text-stone-100'>
+                      <div className='font-bold truncate text-studio-ink dark:text-stone-100'>
                         {char.name}
                       </div>
-                      <div className='flex items-center justify-between text-stone-400 mt-0.5 text-xs'>
+                      <div className='flex items-center justify-between text-studio-ink-faint mt-0.5 text-xs'>
                         <span className='truncate'>
                           {char.roleOrType || t('producer.bible.defaultRole', 'Nhân vật')}
                         </span>
@@ -442,12 +442,12 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
               </div>
 
               {onAddEntity && (
-                <div className='pt-2 border-t border-stone-100 dark:border-stone-800'>
+                <div className='pt-2 border-t border-studio-line-soft dark:border-stone-800'>
                   <button
                     type='button'
                     onClick={onAddEntity}
                     aria-label={t('producer.bible.addEntityAria', '+ Thêm mục')}
-                    className='w-full py-1.5 px-3 rounded-lg border border-dashed border-stone-300 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 text-xs font-semibold text-stone-700 dark:text-stone-300 flex items-center justify-center gap-1.5 cursor-pointer transition-colors'
+                    className='w-full py-1.5 px-3 rounded-lg border border-dashed border-studio-line dark:border-stone-700 hover:bg-studio-paper-warm dark:hover:bg-stone-800 text-xs font-semibold text-studio-ink-muted dark:text-stone-300 flex items-center justify-center gap-1.5 cursor-pointer transition-colors'
                   >
                     <Plus className='w-3.5 h-3.5' />
                     <span>{t('producer.bible.newCharacter', '+ Nhân vật')}</span>
@@ -457,7 +457,7 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
             </>
           ) : (
             <>
-              <div className='text-xs text-stone-400 font-semibold px-2 py-1'>
+              <div className='text-xs text-studio-ink-faint font-semibold px-2 py-1'>
                 {categoryConfigs.find((c) => c.key === activeCat)?.label}
               </div>
               <div className='space-y-1 max-h-[calc(100vh-250px)] overflow-y-auto pr-1'>
@@ -486,17 +486,17 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                       }}
                       className={`p-2.5 rounded-lg text-xs cursor-pointer transition-colors ${
                         isSel
-                          ? 'bg-orange-50/70 dark:bg-orange-950/20 border border-orange-500/40 text-stone-900 dark:text-stone-100'
-                          : 'hover:bg-stone-50 dark:hover:bg-stone-800/60 text-stone-700 dark:text-stone-300'
+                          ? 'bg-studio-accent-soft/70 dark:bg-orange-950/20 border border-orange-500/40 text-studio-ink dark:text-stone-100'
+                          : 'hover:bg-studio-paper-warm dark:hover:bg-stone-800/60 text-studio-ink-muted dark:text-stone-300'
                       }`}
                     >
-                      <div className='font-bold truncate text-stone-900 dark:text-stone-100'>
+                      <div className='font-bold truncate text-studio-ink dark:text-stone-100'>
                         {item.name}
                       </div>
-                      <div className='flex items-center justify-between text-stone-400 mt-0.5 text-xs font-mono'>
+                      <div className='flex items-center justify-between text-studio-ink-faint mt-0.5 text-xs font-mono'>
                         <span>{item.code || raw?.code || '—'}</span>
                         {isCanon ? (
-                          <span className='text-stone-400' title='Canon'>
+                          <span className='text-studio-ink-faint' title='Canon'>
                             ✓
                           </span>
                         ) : isPending ? (
@@ -511,12 +511,12 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
               </div>
 
               {onAddEntity && (
-                <div className='pt-2 border-t border-stone-100 dark:border-stone-800'>
+                <div className='pt-2 border-t border-studio-line-soft dark:border-stone-800'>
                   <button
                     type='button'
                     onClick={onAddEntity}
                     aria-label={t('producer.bible.addEntityAria', '+ Thêm mục')}
-                    className='w-full py-1.5 px-3 rounded-lg border border-dashed border-stone-300 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 text-xs font-semibold text-stone-700 dark:text-stone-300 flex items-center justify-center gap-1.5 cursor-pointer transition-colors'
+                    className='w-full py-1.5 px-3 rounded-lg border border-dashed border-studio-line dark:border-stone-700 hover:bg-studio-paper-warm dark:hover:bg-stone-800 text-xs font-semibold text-studio-ink-muted dark:text-stone-300 flex items-center justify-center gap-1.5 cursor-pointer transition-colors'
                   >
                     <Plus className='w-3.5 h-3.5' />
                     <span>{t('producer.bible.newEntry', '+ Mục mới')}</span>
@@ -528,11 +528,11 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
         </div>
 
         {/* CỘT CHI TIẾT */}
-        <div className='bg-white dark:bg-stone-900 rounded-xl border border-stone-200 dark:border-stone-800 p-5 shadow-xs'>
+        <div className='bg-studio-paper-pure dark:bg-stone-900 rounded-xl border border-studio-line-soft dark:border-stone-800 p-5 shadow-xs'>
           {activeCat === 'char' ? (
             !selectedItem ? (
               <EmptyState
-                icon={<User className='w-8 h-8 text-stone-300' />}
+                icon={<User className='w-8 h-8 text-studio-ink-faint' />}
                 title={t('producer.bible.emptyCharacters', 'Series chưa có nhân vật nào.')}
                 action={
                   onAddEntity && (
@@ -549,12 +549,12 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
             ) : (
               <div className='space-y-4'>
                 {/* Header nhân vật */}
-                <div className='flex items-start justify-between gap-3 border-b border-stone-100 dark:border-stone-800 pb-3'>
+                <div className='flex items-start justify-between gap-3 border-b border-studio-line-soft dark:border-stone-800 pb-3'>
                   <div>
-                    <h2 className='text-lg font-bold text-stone-900 dark:text-stone-100'>
+                    <h2 className='text-lg font-bold text-studio-ink dark:text-stone-100'>
                       {selectedItem.name}
                     </h2>
-                    <p className='text-xs text-stone-500 mt-0.5'>
+                    <p className='text-xs text-studio-ink-subtle mt-0.5'>
                       {selectedItem.roleOrType || t('producer.bible.defaultRole', 'Nhân vật')} ·{' '}
                       {t(
                         'producer.bible.erasTotal',
@@ -568,7 +568,7 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                       <button
                         type='button'
                         onClick={() => onOpenDetail(selectedItem)}
-                        className='inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 text-xs font-semibold text-stone-700 dark:text-stone-300 cursor-pointer shadow-2xs'
+                        className='inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-studio-line-soft dark:border-stone-700 hover:bg-studio-paper-warm dark:hover:bg-stone-800 text-xs font-semibold text-studio-ink-muted dark:text-stone-300 cursor-pointer shadow-2xs'
                       >
                         <Edit3 className='w-3.5 h-3.5' />
                         <span>{t('producer.bible.editOrDetail', 'Chi tiết / Sửa')}</span>
@@ -578,7 +578,7 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                       <button
                         type='button'
                         onClick={() => onAddEra(selectedItem)}
-                        className='inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 text-xs font-semibold text-stone-700 dark:text-stone-300 cursor-pointer shadow-2xs'
+                        className='inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-studio-line-soft dark:border-stone-700 hover:bg-studio-paper-warm dark:hover:bg-stone-800 text-xs font-semibold text-studio-ink-muted dark:text-stone-300 cursor-pointer shadow-2xs'
                       >
                         <Plus className='w-3.5 h-3.5' />
                         <span>{t('producer.bible.newEra', '+ Era')}</span>
@@ -588,7 +588,7 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                 </div>
 
                 {/* Khối chọn era (era-tabs chia đều) */}
-                <div className='grid grid-flow-col auto-cols-fr gap-2 border border-stone-200 dark:border-stone-700 rounded-xl p-1 bg-stone-50/60 dark:bg-stone-800/40'>
+                <div className='grid grid-flow-col auto-cols-fr gap-2 border border-studio-line-soft dark:border-stone-700 rounded-xl p-1 bg-studio-paper-warm/60 dark:bg-stone-800/40'>
                   {characterEras.map((era) => {
                     const isEraSel = currentEra?.index === era.index;
                     return (
@@ -598,12 +598,12 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                         onClick={() => handleSelectEra(era.index)}
                         className={`py-2 px-3 rounded-lg text-center cursor-pointer transition-all ${
                           isEraSel
-                            ? 'bg-white dark:bg-stone-900 text-orange-600 font-bold border border-orange-500/40 shadow-xs'
-                            : 'text-stone-600 dark:text-stone-400 hover:text-stone-900'
+                            ? 'bg-studio-paper-pure dark:bg-stone-900 text-orange-600 font-bold border border-orange-500/40 shadow-xs'
+                            : 'text-studio-ink-muted dark:text-stone-400 hover:text-studio-ink'
                         }`}
                       >
                         <div className='text-xs font-semibold truncate'>{era.name}</div>
-                        <div className='text-xs text-stone-400 font-mono truncate mt-0.5'>
+                        <div className='text-xs text-studio-ink-faint font-mono truncate mt-0.5'>
                           {era.range}
                         </div>
                       </button>
@@ -614,7 +614,7 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                 {/* Lưới 200px 1fr: ảnh concept 3/4 · bảng */}
                 <div className='grid grid-cols-1 md:grid-cols-[200px_1fr] gap-4 items-start pt-1'>
                   {/* Ảnh concept 3/4 */}
-                  <div className='aspect-[3/4] rounded-lg overflow-hidden border border-stone-200 dark:border-stone-700 bg-stone-100 dark:bg-stone-800 flex items-center justify-center relative'>
+                  <div className='aspect-[3/4] rounded-lg overflow-hidden border border-studio-line-soft dark:border-stone-700 bg-studio-hover dark:bg-stone-800 flex items-center justify-center relative'>
                     {characterConceptImage ? (
                       <AuthenticatedImage
                         src={characterConceptImage}
@@ -622,7 +622,7 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                         className='w-full h-full object-cover'
                       />
                     ) : (
-                      <div className='flex flex-col items-center justify-center p-4 text-center text-stone-400 gap-1.5'>
+                      <div className='flex flex-col items-center justify-center p-4 text-center text-studio-ink-faint gap-1.5'>
                         <ImageIcon className='w-8 h-8 opacity-40' />
                         <span className='text-xs font-medium'>
                           {t('producer.bible.noConcept', 'Chưa có concept')}
@@ -640,9 +640,9 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                   {/* Bảng thông tin */}
                   <div className='overflow-x-auto'>
                     <table className='w-full text-xs text-left border-collapse'>
-                      <tbody className='divide-y divide-stone-100 dark:divide-stone-800'>
+                      <tbody className='divide-y divide-studio-line-soft dark:divide-stone-800'>
                         <tr>
-                          <td className='py-2.5 pr-3 font-medium text-stone-400 w-[120px]'>
+                          <td className='py-2.5 pr-3 font-medium text-studio-ink-faint w-[120px]'>
                             {t('producer.bible.applyScope', 'Áp dụng')}
                           </td>
                           <td className='py-2.5'>
@@ -652,20 +652,20 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                           </td>
                         </tr>
                         <tr>
-                          <td className='py-2.5 pr-3 font-medium text-stone-400'>
+                          <td className='py-2.5 pr-3 font-medium text-studio-ink-faint'>
                             {t('producer.bible.appearance', 'Ngoại hình')}
                           </td>
-                          <td className='py-2.5 text-stone-800 dark:text-stone-200'>
+                          <td className='py-2.5 text-studio-ink dark:text-stone-200'>
                             {selectedDetails.appearance ||
                               selectedItem.description ||
                               t('producer.bible.appearanceEmpty', 'Chưa có đặc tả ngoại hình.')}
                           </td>
                         </tr>
                         <tr>
-                          <td className='py-2.5 pr-3 font-medium text-stone-400'>
+                          <td className='py-2.5 pr-3 font-medium text-studio-ink-faint'>
                             {t('producer.bible.personality', 'Tính cách')}
                           </td>
-                          <td className='py-2.5 text-stone-800 dark:text-stone-200'>
+                          <td className='py-2.5 text-studio-ink dark:text-stone-200'>
                             {selectedDetails.personality ||
                               selectedRaw?.artistNotes ||
                               t('producer.bible.personalityEmpty', 'Chưa có đặc tả tính cách.')}
@@ -673,7 +673,7 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                         </tr>
                         {currentEra?.status ? (
                           <tr>
-                            <td className='py-2.5 pr-3 font-medium text-stone-400'>
+                            <td className='py-2.5 pr-3 font-medium text-studio-ink-faint'>
                               {t('producer.bible.status', 'Trạng thái')}
                             </td>
                             <td className='py-2.5'>
@@ -697,7 +697,7 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                                         )}
                                 </Badge>
                                 {currentEra.revision?.versionNumber && (
-                                  <span className='text-stone-400 font-mono text-xs'>
+                                  <span className='text-studio-ink-faint font-mono text-xs'>
                                     v{currentEra.revision.versionNumber}
                                   </span>
                                 )}
@@ -711,7 +711,7 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                 </div>
 
                 {characterEras.length > 1 && (
-                  <p className='text-xs text-stone-400 pt-2 border-t border-stone-100 dark:border-stone-800'>
+                  <p className='text-xs text-studio-ink-faint pt-2 border-t border-studio-line-soft dark:border-stone-800'>
                     {t(
                       'producer.bible.artistEraHint',
                       'Artist vẽ chương nào sẽ thấy era tương ứng với chương đó.',
@@ -722,7 +722,7 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
             )
           ) : !selectedItem ? (
             <EmptyState
-              icon={<FileText className='w-8 h-8 text-stone-300' />}
+              icon={<FileText className='w-8 h-8 text-studio-ink-faint' />}
               title={t(
                 'producer.bible.emptyCategory',
                 {
@@ -746,12 +746,12 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
           ) : (
             <div className='space-y-4'>
               {/* Header mục */}
-              <div className='flex items-start justify-between gap-3 border-b border-stone-100 dark:border-stone-800 pb-3'>
+              <div className='flex items-start justify-between gap-3 border-b border-studio-line-soft dark:border-stone-800 pb-3'>
                 <div>
-                  <h2 className='text-lg font-bold text-stone-900 dark:text-stone-100'>
+                  <h2 className='text-lg font-bold text-studio-ink dark:text-stone-100'>
                     {selectedItem.name}
                   </h2>
-                  <p className='text-xs text-stone-500 mt-0.5 font-mono'>
+                  <p className='text-xs text-studio-ink-subtle mt-0.5 font-mono'>
                     {selectedItem.code || selectedRaw?.code || '—'} ·{' '}
                     {selectedItem.description?.slice(0, 50) || selectedItem.name}
                   </p>
@@ -761,7 +761,7 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                     <button
                       type='button'
                       onClick={() => onOpenDetail(selectedItem)}
-                      className='inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 text-xs font-semibold text-stone-700 dark:text-stone-300 cursor-pointer shadow-2xs'
+                      className='inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-studio-line-soft dark:border-stone-700 hover:bg-studio-paper-warm dark:hover:bg-stone-800 text-xs font-semibold text-studio-ink-muted dark:text-stone-300 cursor-pointer shadow-2xs'
                     >
                       <Edit3 className='w-3.5 h-3.5' />
                       <span>{t('producer.bible.editOrDetail', 'Chi tiết / Sửa')}</span>
@@ -788,7 +788,7 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
               {activeCat === 'loc' || activeCat === 'prop' ? (
                 <div className='grid grid-cols-1 md:grid-cols-[180px_1fr] gap-4 items-start'>
                   <div
-                    className={`rounded-lg overflow-hidden border border-stone-200 dark:border-stone-700 bg-stone-100 dark:bg-stone-800 flex items-center justify-center relative ${
+                    className={`rounded-lg overflow-hidden border border-studio-line-soft dark:border-stone-700 bg-studio-hover dark:bg-stone-800 flex items-center justify-center relative ${
                       activeCat === 'loc' ? 'aspect-[4/3]' : 'aspect-square'
                     }`}
                   >
@@ -799,7 +799,7 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                         className='w-full h-full object-cover'
                       />
                     ) : (
-                      <div className='flex flex-col items-center justify-center p-3 text-center text-stone-400 gap-1'>
+                      <div className='flex flex-col items-center justify-center p-3 text-center text-studio-ink-faint gap-1'>
                         <ImageIcon className='w-6 h-6 opacity-40' />
                         <span className='text-xs font-medium'>
                           {t('producer.bible.referenceImage', 'Ảnh tham chiếu')}
@@ -813,30 +813,30 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
 
                   <div className='overflow-x-auto'>
                     <table className='w-full text-xs text-left border-collapse'>
-                      <tbody className='divide-y divide-stone-100 dark:divide-stone-800'>
+                      <tbody className='divide-y divide-studio-line-soft dark:divide-stone-800'>
                         <tr>
-                          <td className='py-2.5 pr-3 font-medium text-stone-400 w-[130px]'>
+                          <td className='py-2.5 pr-3 font-medium text-studio-ink-faint w-[130px]'>
                             {t('producer.bible.description', 'Mô tả')}
                           </td>
-                          <td className='py-2.5 text-stone-800 dark:text-stone-200'>
+                          <td className='py-2.5 text-studio-ink dark:text-stone-200'>
                             {selectedItem.description || '—'}
                           </td>
                         </tr>
                         <tr>
-                          <td className='py-2.5 pr-3 font-medium text-stone-400'>
+                          <td className='py-2.5 pr-3 font-medium text-studio-ink-faint'>
                             {t('producer.bible.usedIn', 'Dùng ở')}
                           </td>
-                          <td className='py-2.5 text-stone-800 dark:text-stone-200'>
+                          <td className='py-2.5 text-studio-ink dark:text-stone-200'>
                             {selectedDetails.chapters
                               ? selectedDetails.chapters.map((n: number) => `Ch.${n}`).join(', ')
                               : t('producer.bible.allSeries', 'Toàn series')}
                           </td>
                         </tr>
                         <tr>
-                          <td className='py-2.5 pr-3 font-medium text-stone-400'>
+                          <td className='py-2.5 pr-3 font-medium text-studio-ink-faint'>
                             {t('producer.bible.priority', 'Ưu tiên')}
                           </td>
-                          <td className='py-2.5 text-stone-800 dark:text-stone-200'>
+                          <td className='py-2.5 text-studio-ink dark:text-stone-200'>
                             {String(
                               selectedRaw?.priority ||
                                 t('producer.bible.priorityStandard', 'Chuẩn'),
@@ -844,10 +844,10 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                           </td>
                         </tr>
                         <tr>
-                          <td className='py-2.5 pr-3 font-medium text-stone-400'>
+                          <td className='py-2.5 pr-3 font-medium text-studio-ink-faint'>
                             {t('producer.bible.strictCheck', 'Kiểm tra nhất quán')}
                           </td>
-                          <td className='py-2.5 text-stone-800 dark:text-stone-200'>
+                          <td className='py-2.5 text-studio-ink dark:text-stone-200'>
                             {selectedRaw?.strictCheck
                               ? t(
                                   'producer.bible.strictCheckOn',
@@ -857,10 +857,10 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                           </td>
                         </tr>
                         <tr>
-                          <td className='py-2.5 pr-3 font-medium text-stone-400'>
+                          <td className='py-2.5 pr-3 font-medium text-studio-ink-faint'>
                             {t('producer.bible.version', 'Phiên bản')}
                           </td>
-                          <td className='py-2.5 text-stone-800 dark:text-stone-200 font-mono'>
+                          <td className='py-2.5 text-studio-ink dark:text-stone-200 font-mono'>
                             v{selectedRaw?.effectiveRevision?.versionNumber || 1}
                           </td>
                         </tr>
@@ -871,40 +871,40 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
               ) : (
                 <div className='overflow-x-auto'>
                   <table className='w-full text-xs text-left border-collapse'>
-                    <tbody className='divide-y divide-stone-100 dark:divide-stone-800'>
+                    <tbody className='divide-y divide-studio-line-soft dark:divide-stone-800'>
                       <tr>
-                        <td className='py-2.5 pr-3 font-medium text-stone-400 w-[130px]'>
+                        <td className='py-2.5 pr-3 font-medium text-studio-ink-faint w-[130px]'>
                           {t('producer.bible.description', 'Mô tả')}
                         </td>
-                        <td className='py-2.5 text-stone-800 dark:text-stone-200'>
+                        <td className='py-2.5 text-studio-ink dark:text-stone-200'>
                           {selectedItem.description || '—'}
                         </td>
                       </tr>
                       <tr>
-                        <td className='py-2.5 pr-3 font-medium text-stone-400'>
+                        <td className='py-2.5 pr-3 font-medium text-studio-ink-faint'>
                           {t('producer.bible.usedIn', 'Dùng ở')}
                         </td>
-                        <td className='py-2.5 text-stone-800 dark:text-stone-200'>
+                        <td className='py-2.5 text-studio-ink dark:text-stone-200'>
                           {selectedDetails.chapters
                             ? selectedDetails.chapters.map((n: number) => `Ch.${n}`).join(', ')
                             : t('producer.bible.allSeries', 'Toàn series')}
                         </td>
                       </tr>
                       <tr>
-                        <td className='py-2.5 pr-3 font-medium text-stone-400'>
+                        <td className='py-2.5 pr-3 font-medium text-studio-ink-faint'>
                           {t('producer.bible.priority', 'Ưu tiên')}
                         </td>
-                        <td className='py-2.5 text-stone-800 dark:text-stone-200'>
+                        <td className='py-2.5 text-studio-ink dark:text-stone-200'>
                           {String(
                             selectedRaw?.priority || t('producer.bible.priorityStandard', 'Chuẩn'),
                           )}
                         </td>
                       </tr>
                       <tr>
-                        <td className='py-2.5 pr-3 font-medium text-stone-400'>
+                        <td className='py-2.5 pr-3 font-medium text-studio-ink-faint'>
                           {t('producer.bible.strictCheck', 'Kiểm tra nhất quán')}
                         </td>
-                        <td className='py-2.5 text-stone-800 dark:text-stone-200'>
+                        <td className='py-2.5 text-studio-ink dark:text-stone-200'>
                           {selectedRaw?.strictCheck
                             ? t(
                                 'producer.bible.strictCheckOn',
@@ -914,10 +914,10 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                         </td>
                       </tr>
                       <tr>
-                        <td className='py-2.5 pr-3 font-medium text-stone-400'>
+                        <td className='py-2.5 pr-3 font-medium text-studio-ink-faint'>
                           {t('producer.bible.version', 'Phiên bản')}
                         </td>
-                        <td className='py-2.5 text-stone-800 dark:text-stone-200 font-mono'>
+                        <td className='py-2.5 text-studio-ink dark:text-stone-200 font-mono'>
                           v{selectedRaw?.effectiveRevision?.versionNumber || 1}
                         </td>
                       </tr>
@@ -942,7 +942,7 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
               {/* Pending notice for Producer (read-only, no canon/rework buttons) */}
               {(Boolean(selectedRaw?.pendingReviewRevision) ||
                 selectedRaw?.effectiveRevision?.reviewStatus === 'ConceptSubmitted') && (
-                <p className='text-xs text-stone-400 pt-2 border-t border-stone-100 dark:border-stone-800'>
+                <p className='text-xs text-studio-ink-faint pt-2 border-t border-studio-line-soft dark:border-stone-800'>
                   {t(
                     'producer.bible.pendingNotice',
                     'Mục này đang chờ Editor xác nhận trước khi có thể sử dụng chính thức trong sản xuất.',

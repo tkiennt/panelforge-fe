@@ -33,9 +33,9 @@ export const SpecFieldsEditor: React.FC<SpecFieldsEditorProps> = ({
         return (
           <fieldset
             key={group.key}
-            className='p-3 bg-stone-50 border border-stone-200 rounded-xl space-y-2'
+            className='p-3 bg-studio-paper-warm border border-studio-line-soft rounded-xl space-y-2'
           >
-            <legend className='px-1 text-xs font-semibold uppercase tracking-wider text-stone-500'>
+            <legend className='px-1 text-xs font-semibold uppercase tracking-wider text-studio-ink-subtle'>
               {getGroupTitle(group.key, t)}
             </legend>
             <div className='grid grid-cols-1 sm:grid-cols-2 gap-3'>
@@ -44,11 +44,14 @@ export const SpecFieldsEditor: React.FC<SpecFieldsEditorProps> = ({
                 const value = values[field.key] ?? '';
                 return (
                   <div key={field.key} className={field.multiline ? 'sm:col-span-2' : undefined}>
-                    <label htmlFor={id} className='block text-xs font-semibold text-stone-700 mb-1'>
+                    <label
+                      htmlFor={id}
+                      className='block text-xs font-semibold text-studio-ink-muted mb-1'
+                    >
                       {getFieldLabel(field, t)}
                     </label>
                     {readOnly ? (
-                      <p id={id} className='text-sm text-stone-800 whitespace-pre-line'>
+                      <p id={id} className='text-sm text-studio-ink whitespace-pre-line'>
                         {value}
                       </p>
                     ) : field.multiline ? (
@@ -58,7 +61,7 @@ export const SpecFieldsEditor: React.FC<SpecFieldsEditorProps> = ({
                         value={value}
                         placeholder={getFieldPlaceholder(field, t)}
                         onChange={(e) => onChange?.(field.key, e.target.value)}
-                        className='w-full min-h-44 max-h-96 px-3 py-2 bg-white border border-stone-300 rounded-lg text-sm leading-relaxed text-stone-900 focus:outline-none focus:border-orange-500 resize-y [field-sizing:content]'
+                        className='w-full min-h-44 max-h-96 px-3 py-2 bg-studio-paper-pure border border-studio-line rounded-lg text-sm leading-relaxed text-studio-ink focus:outline-none focus:border-orange-500 resize-y [field-sizing:content]'
                       />
                     ) : (
                       <input
@@ -67,7 +70,7 @@ export const SpecFieldsEditor: React.FC<SpecFieldsEditorProps> = ({
                         value={value}
                         placeholder={getFieldPlaceholder(field, t)}
                         onChange={(e) => onChange?.(field.key, e.target.value)}
-                        className='w-full px-3 py-1.5 bg-white border border-stone-300 rounded-lg text-sm text-stone-900 focus:outline-none focus:border-orange-500'
+                        className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line rounded-lg text-sm text-studio-ink focus:outline-none focus:border-orange-500'
                       />
                     )}
                   </div>

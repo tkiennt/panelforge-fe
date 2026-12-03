@@ -211,12 +211,12 @@ export const DefineStubModal: React.FC<DefineStubModalProps> = ({
         />
 
         <div>
-          <span className='block text-xs font-semibold text-stone-700 mb-1'>
+          <span className='block text-xs font-semibold text-studio-ink-muted mb-1'>
             {t('bible.defineStub.nameLabel')}
           </span>
           <div
             data-testid='define-entity-name-readonly'
-            className='w-full px-3 py-2 bg-stone-100 border border-stone-200 rounded-lg text-xs font-bold text-stone-700 select-none cursor-not-allowed'
+            className='w-full px-3 py-2 bg-studio-hover border border-studio-line-soft rounded-lg text-xs font-bold text-studio-ink-muted select-none cursor-not-allowed'
           >
             {entity.name}
           </div>
@@ -225,7 +225,7 @@ export const DefineStubModal: React.FC<DefineStubModalProps> = ({
         <div>
           <label
             htmlFor={subtitleInputId}
-            className='block text-xs font-semibold text-stone-700 mb-1'
+            className='block text-xs font-semibold text-studio-ink-muted mb-1'
           >
             {t('bible.defineStub.subtitleLabel')}
           </label>
@@ -248,14 +248,14 @@ export const DefineStubModal: React.FC<DefineStubModalProps> = ({
             }}
             placeholder={t('bible.defineStub.subtitlePlaceholder')}
             data-testid='define-entity-subtitle-input'
-            className='w-full px-3 py-2 bg-white border border-stone-300 rounded-lg text-xs text-stone-900 placeholder:text-stone-500 focus:outline-none focus:border-[#F97316] disabled:opacity-60'
+            className='w-full px-3 py-2 bg-studio-paper-pure border border-studio-line rounded-lg text-xs text-studio-ink placeholder:text-studio-ink-subtle focus:outline-none focus:border-studio-accent disabled:opacity-60'
           />
         </div>
 
         <div>
           <label
             htmlFor={descriptionInputId}
-            className='block text-xs font-semibold text-stone-700 mb-1'
+            className='block text-xs font-semibold text-studio-ink-muted mb-1'
           >
             {t('bible.defineStub.descriptionLabel')}
           </label>
@@ -282,7 +282,7 @@ export const DefineStubModal: React.FC<DefineStubModalProps> = ({
             }}
             placeholder={t('bible.defineStub.descriptionPlaceholder')}
             data-testid='define-entity-description-input'
-            className='w-full px-3 py-2 bg-white border border-stone-300 rounded-lg text-xs text-stone-900 placeholder:text-stone-500 focus:outline-none focus:border-[#F97316] disabled:opacity-60'
+            className='w-full px-3 py-2 bg-studio-paper-pure border border-studio-line rounded-lg text-xs text-studio-ink placeholder:text-studio-ink-subtle focus:outline-none focus:border-studio-accent disabled:opacity-60'
           />
         </div>
 
@@ -296,12 +296,12 @@ export const DefineStubModal: React.FC<DefineStubModalProps> = ({
           </div>
         )}
 
-        <div className='flex items-center justify-end gap-2 pt-3 border-t border-stone-200'>
+        <div className='flex items-center justify-end gap-2 pt-3 border-t border-studio-line-soft'>
           <button
             type='button'
             disabled={isSubmitting}
             onClick={onClose}
-            className='px-3.5 py-1.5 rounded-lg border border-stone-200 hover:bg-stone-50 text-stone-600 text-xs font-semibold cursor-pointer disabled:opacity-50'
+            className='px-3.5 py-1.5 rounded-lg border border-studio-line-soft hover:bg-studio-paper-warm text-studio-ink-muted text-xs font-semibold cursor-pointer disabled:opacity-50'
           >
             {t('bible.defineStub.cancel')}
           </button>
@@ -309,7 +309,7 @@ export const DefineStubModal: React.FC<DefineStubModalProps> = ({
             type='submit'
             disabled={isSubmitting || !description.trim()}
             data-testid='save-define-stub-btn'
-            className='px-4 py-1.5 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-xs disabled:opacity-50 disabled:cursor-not-allowed'
+            className='px-4 py-1.5 rounded-lg bg-studio-accent-hover hover:bg-studio-accent-dark text-studio-accent-ink text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-xs disabled:opacity-50 disabled:cursor-not-allowed'
           >
             {isSubmitting ? (
               <Loader2 className='w-3.5 h-3.5 animate-spin' />
@@ -1389,13 +1389,13 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
   const modalContent = (
     <section
       ref={modalContainerRef}
-      className='space-y-3 rounded-2xl bg-stone-200/60 p-3 animate-in fade-in duration-150'
+      className='space-y-3 rounded-2xl bg-studio-track/60 p-3 animate-in fade-in duration-150'
       aria-labelledby='bible-entity-title'
       data-testid='bible-entity-workbench'
     >
       {/* ================= HEADER: thanh công cụ gọn (Level 2 toolbar như các màn làm việc khác) ================= */}
       <header
-        className={`z-20 border border-stone-200 bg-white shadow-xs ${
+        className={`z-20 border border-studio-line-soft bg-studio-paper-pure shadow-xs ${
           variants.length > 0 ? 'rounded-t-xl' : 'rounded-xl'
         }`}
         data-testid='bible-control-deck'
@@ -1404,14 +1404,14 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
           <button
             type='button'
             onClick={onClose}
-            className='w-9 h-9 shrink-0 rounded-lg border border-stone-200 flex items-center justify-center text-stone-600 hover:text-stone-900 hover:border-stone-400 hover:bg-stone-100 transition-colors cursor-pointer'
+            className='w-9 h-9 shrink-0 rounded-lg border border-studio-line-soft flex items-center justify-center text-studio-ink-muted hover:text-studio-ink hover:border-stone-400 hover:bg-studio-hover transition-colors cursor-pointer'
             title={t('bible.detailModal.backToBibleTitle', 'Quay lại danh sách Series Bible (Esc)')}
             aria-label={t('bible.detailModal.backToBible', 'Series Bible')}
           >
             <ArrowLeft className='w-4 h-4' />
           </button>
           {!isArtistUser && (
-            <div className='w-9 h-9 shrink-0 rounded-lg overflow-hidden border border-stone-200 bg-stone-100 flex items-center justify-center'>
+            <div className='w-9 h-9 shrink-0 rounded-lg overflow-hidden border border-studio-line-soft bg-studio-hover flex items-center justify-center'>
               {entity.imageUrl ? (
                 <AuthenticatedImage
                   src={entity.imageUrl}
@@ -1420,18 +1420,21 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                   data-testid='bible-header-thumb'
                 />
               ) : (
-                <span className='font-serif font-bold text-lg text-stone-800'>
+                <span className='font-serif font-bold text-lg text-studio-ink'>
                   {(entity.name || '?').trim().charAt(0).toUpperCase()}
                 </span>
               )}
             </div>
           )}
           <div className='min-w-0 flex-1'>
-            <nav className='flex items-center gap-1 text-xs text-stone-500' aria-label='breadcrumb'>
+            <nav
+              className='flex items-center gap-1 text-xs text-studio-ink-subtle'
+              aria-label='breadcrumb'
+            >
               <button
                 type='button'
                 onClick={onClose}
-                className='hover:text-stone-900 hover:underline cursor-pointer'
+                className='hover:text-studio-ink hover:underline cursor-pointer'
               >
                 {t('bible.detailModal.backToBible', 'Series Bible')}
               </button>
@@ -1441,7 +1444,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
             <div className='flex items-center gap-2 min-w-0 flex-wrap'>
               <div className='flex items-center gap-2 flex-wrap'>
                 {!isArtistUser && (
-                  <span className='font-mono text-xs font-bold px-2 py-0.5 rounded-full bg-stone-100 text-stone-700 border border-stone-200'>
+                  <span className='font-mono text-xs font-bold px-2 py-0.5 rounded-full bg-studio-hover text-studio-ink-muted border border-studio-line-soft'>
                     {entity.code}
                   </span>
                 )}
@@ -1466,7 +1469,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
               </div>
               <h2
                 id='bible-entity-title'
-                className='text-lg font-bold font-serif text-stone-900 tracking-tight truncate'
+                className='text-lg font-bold font-serif text-studio-ink tracking-tight truncate'
               >
                 {entity.name}
               </h2>
@@ -1479,7 +1482,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                 </span>
               )}
               {isArtistUser && (
-                <span className='text-sm text-stone-500 truncate'>
+                <span className='text-sm text-studio-ink-subtle truncate'>
                   {activeVariant?.variantLabel || t('bible.detailModal.defaultVariant')}
                   {Array.isArray(usages) && usages[0]
                     ? ` · ${t('bible.detailModal.chapterContext', { number: usages[0].chapterNumber })}`
@@ -1487,7 +1490,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                 </span>
               )}
               {!isArtistUser && entity.subtitle && (
-                <span className='text-sm text-stone-500 truncate'>· {entity.subtitle}</span>
+                <span className='text-sm text-studio-ink-subtle truncate'>· {entity.subtitle}</span>
               )}
             </div>
           </div>
@@ -1503,7 +1506,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                       ? 'border-amber-200 bg-amber-50 text-amber-800'
                       : activeRevision?.reviewStatus === 'ReworkRequired'
                         ? 'border-rose-200 bg-rose-50 text-rose-800'
-                        : 'border-stone-200 bg-stone-100 text-stone-700'
+                        : 'border-studio-line-soft bg-studio-hover text-studio-ink-muted'
                 }`}
               >
                 {activeRevision?.reviewStatus === 'ReworkRequired'
@@ -1517,8 +1520,8 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
             )}
             {!isArtistUser && (
               <>
-                <span className='px-3 py-1.5 rounded-full text-xs font-semibold border flex items-center gap-1.5 bg-stone-100 text-stone-700 border-stone-200'>
-                  <User className='w-3.5 h-3.5 text-stone-500' />
+                <span className='px-3 py-1.5 rounded-full text-xs font-semibold border flex items-center gap-1.5 bg-studio-hover text-studio-ink-muted border-studio-line-soft'>
+                  <User className='w-3.5 h-3.5 text-studio-ink-subtle' />
                   {isProducerUser
                     ? t('bible.detailModal.roleProducer')
                     : isWriterUser
@@ -1540,11 +1543,11 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                     className={`px-3.5 py-1.5 rounded-lg text-sm font-semibold flex items-center gap-1.5 border transition-all cursor-pointer shadow-sm ${
                       entity.isCrowd
                         ? 'bg-emerald-50 border-emerald-300 text-emerald-800 hover:bg-emerald-100'
-                        : 'bg-white border-stone-200 text-stone-700 hover:bg-stone-50'
+                        : 'bg-studio-paper-pure border-studio-line-soft text-studio-ink-muted hover:bg-studio-paper-warm'
                     }`}
                   >
                     <Users
-                      className={`w-4 h-4 ${entity.isCrowd ? 'text-emerald-600' : 'text-stone-500'}`}
+                      className={`w-4 h-4 ${entity.isCrowd ? 'text-emerald-600' : 'text-studio-ink-subtle'}`}
                     />
                     <span>
                       {entity.isCrowd ? t('bible.crowd.markedLabel') : t('bible.crowd.setLabel')}
@@ -1554,9 +1557,9 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                 <button
                   type='button'
                   onClick={() => onOpenHistory(entity)}
-                  className='whitespace-nowrap px-3.5 py-1.5 rounded-lg bg-white hover:bg-[#F5F5F4] text-[#292524] border border-[#E7E5E4] text-sm font-semibold flex items-center gap-1.5 shadow-sm transition-all cursor-pointer active:scale-[0.98]'
+                  className='whitespace-nowrap px-3.5 py-1.5 rounded-lg bg-studio-paper-pure hover:bg-[#F5F5F4] text-studio-ink border border-studio-line-soft text-sm font-semibold flex items-center gap-1.5 shadow-sm transition-all cursor-pointer active:scale-[0.98]'
                 >
-                  <History className='w-4 h-4 text-stone-500' />
+                  <History className='w-4 h-4 text-studio-ink-subtle' />
                   <span>{t('bible.detailModal.historyBtn')}</span>
                 </button>
                 {isStubEntity ? (
@@ -1568,14 +1571,14 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                         else setIsLocalDefineOpen(true);
                       }}
                       data-testid='detail-define-stub-btn'
-                      className='px-3.5 py-1.5 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-sm font-semibold flex items-center gap-1.5 shadow-sm transition-all cursor-pointer active:scale-[0.98]'
+                      className='px-3.5 py-1.5 rounded-lg bg-studio-accent-hover hover:bg-studio-accent-dark text-studio-accent-ink text-sm font-semibold flex items-center gap-1.5 shadow-sm transition-all cursor-pointer active:scale-[0.98]'
                     >
                       <Edit3 className='w-4 h-4' />
                       <span>{t('bible.defineStub.action')}</span>
                     </button>
                   ) : (
-                    <span className='px-3 py-1.5 rounded-full bg-stone-100 border border-stone-200 text-stone-600 text-xs font-medium flex items-center gap-1.5'>
-                      <Lock className='w-3.5 h-3.5 text-stone-500' />
+                    <span className='px-3 py-1.5 rounded-full bg-studio-hover border border-studio-line-soft text-studio-ink-muted text-xs font-medium flex items-center gap-1.5'>
+                      <Lock className='w-3.5 h-3.5 text-studio-ink-subtle' />
                       {t('bible.detailModal.readOnlyNotice')}
                     </span>
                   )
@@ -1583,7 +1586,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                   <button
                     type='button'
                     onClick={() => onOpenAddRevision(entity)}
-                    className='px-3.5 py-1.5 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-sm font-semibold flex items-center gap-1.5 shadow-sm transition-all cursor-pointer active:scale-[0.98]'
+                    className='px-3.5 py-1.5 rounded-lg bg-studio-accent-hover hover:bg-studio-accent-dark text-studio-accent-ink text-sm font-semibold flex items-center gap-1.5 shadow-sm transition-all cursor-pointer active:scale-[0.98]'
                   >
                     <GitCommit className='w-4 h-4' />
                     <span>
@@ -1593,8 +1596,8 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                     </span>
                   </button>
                 ) : (
-                  <span className='px-3 py-1.5 rounded-full bg-stone-100 border border-stone-200 text-stone-600 text-xs font-medium flex items-center gap-1.5'>
-                    <Lock className='w-3.5 h-3.5 text-stone-500' />
+                  <span className='px-3 py-1.5 rounded-full bg-studio-hover border border-studio-line-soft text-studio-ink-muted text-xs font-medium flex items-center gap-1.5'>
+                    <Lock className='w-3.5 h-3.5 text-studio-ink-subtle' />
                     {isArtist
                       ? t('bible.detailModal.artistVariantsNotice')
                       : t('bible.detailModal.readOnlyNotice')}
@@ -1606,7 +1609,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
               ref={closeButtonRef}
               type='button'
               onClick={onClose}
-              className='p-1.5 rounded-full hover:bg-stone-200 text-stone-500 hover:text-stone-800 transition-colors cursor-pointer'
+              className='p-1.5 rounded-full hover:bg-studio-track text-studio-ink-subtle hover:text-studio-ink transition-colors cursor-pointer'
               title={t('bible.detailModal.closeTitle', 'Đóng (Esc)')}
               aria-label={t('bible.detailModal.closeAria', 'Đóng cửa sổ chi tiết')}
             >
@@ -1615,7 +1618,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
           </div>
         </div>
         <div
-          className={`flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 px-3 py-1.5 border-t border-stone-200/80 bg-stone-50/70 ${
+          className={`flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 px-3 py-1.5 border-t border-studio-line-soft/80 bg-studio-paper-warm/70 ${
             variants.length === 0 ? 'rounded-b-xl' : ''
           }`}
           data-testid='bible-status-strip'
@@ -1642,13 +1645,13 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                           ? 'bg-rose-600 text-white'
                           : current
                             ? 'bg-orange-500 text-white'
-                            : 'bg-stone-100 text-stone-500 border border-stone-200'
+                            : 'bg-studio-hover text-studio-ink-subtle border border-studio-line-soft'
                     }`}
                   >
                     {done ? <CheckCircle2 className='w-3 h-3' /> : i + 1}
                   </span>
                   <span
-                    className={`text-xs ${current ? 'font-semibold text-stone-900' : 'text-stone-500'}`}
+                    className={`text-xs ${current ? 'font-semibold text-studio-ink' : 'text-studio-ink-subtle'}`}
                   >
                     {rework ? t('bible.detailModal.stepRework', 'Cần vẽ lại') : label}
                   </span>
@@ -1661,9 +1664,9 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
           </ol>
           {!isVisualDesign && (
             <div className='flex items-center gap-1.5 flex-wrap text-xs'>
-              <span className='font-semibold text-stone-800'>{waitingFor}</span>
+              <span className='font-semibold text-studio-ink'>{waitingFor}</span>
               {isMyTurn && (
-                <span className='px-2.5 py-0.5 rounded-full bg-stone-100 text-stone-800 border border-stone-300 text-xs font-semibold'>
+                <span className='px-2.5 py-0.5 rounded-full bg-studio-hover text-studio-ink border border-studio-line text-xs font-semibold'>
                   {t('bible.detailModal.yourTurn', 'Đến lượt bạn')}
                 </span>
               )}
@@ -1678,7 +1681,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
         {variants.length > 0 && (
           <section
             data-testid='variant-selector'
-            className='-mt-3 flex flex-col justify-between gap-2 rounded-b-xl border border-t-0 border-stone-200/90 bg-white px-3 py-2 md:flex-row md:items-center'
+            className='-mt-3 flex flex-col justify-between gap-2 rounded-b-xl border border-t-0 border-studio-line-soft/90 bg-studio-paper-pure px-3 py-2 md:flex-row md:items-center'
             aria-label={
               entity.category === 'characters'
                 ? t('bible.detailModal.characterErasTitle')
@@ -1686,8 +1689,8 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
             }
           >
             <div className='flex items-center gap-2 overflow-x-auto py-0.5 custom-scrollbar min-w-0'>
-              <div className='flex items-center gap-1.5 text-xs font-bold text-stone-600 uppercase tracking-wider mr-1 shrink-0'>
-                <Layers className='w-4 h-4 text-[#EA580C]' />
+              <div className='flex items-center gap-1.5 text-xs font-bold text-studio-ink-muted uppercase tracking-wider mr-1 shrink-0'>
+                <Layers className='w-4 h-4 text-studio-accent-hover' />
                 <span>
                   {entity.category === 'characters'
                     ? t('bible.detailModal.characterErasTitle')
@@ -1725,7 +1728,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                     className={`px-3 py-1.5 rounded-lg border text-xs font-semibold transition-all cursor-pointer flex items-center gap-2 shrink-0 ${
                       isActive
                         ? 'bg-stone-900 text-white border-stone-900 shadow-xs'
-                        : 'bg-white text-stone-700 border-stone-200 hover:border-stone-300 hover:bg-stone-50'
+                        : 'bg-studio-paper-pure text-studio-ink-muted border-studio-line-soft hover:border-studio-line hover:bg-studio-paper-warm'
                     }`}
                   >
                     {variantIcon && <span>{variantIcon}</span>}
@@ -1741,7 +1744,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                         className={`text-xs px-1.5 py-px rounded font-medium border ${
                           isActive
                             ? 'bg-stone-800 text-stone-300 border-stone-700'
-                            : 'bg-stone-100 text-stone-600 border-stone-200'
+                            : 'bg-studio-hover text-studio-ink-muted border-studio-line-soft'
                         }`}
                       >
                         {t('bible.detailModal.draftBadge', 'Bản nháp')}
@@ -1769,7 +1772,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                   onOpenAddRevision(entity, null, false, undefined, false, true);
                 }}
                 data-testid='add-new-variant-btn'
-                className='px-3 py-1.5 border border-dashed border-[#EA580C] hover:border-[#C2410C] text-[#EA580C] hover:text-[#C2410C] hover:bg-orange-50/50 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer shrink-0 shadow-2xs'
+                className='px-3 py-1.5 border border-dashed border-studio-accent-hover hover:border-studio-accent-dark text-studio-accent-hover hover:text-studio-accent-text hover:bg-studio-accent-soft/50 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer shrink-0 shadow-2xs'
                 title={t(
                   'bible.detailModal.createNewVariantTitle',
                   'Tạo biến thể mới (bắt đầu từ v1)',
@@ -1799,16 +1802,16 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
             >
               {seriesId && (
                 <section
-                  className='flex min-w-0 flex-col overflow-hidden rounded-xl border border-stone-300/80 bg-white shadow-sm xl:min-h-0'
+                  className='flex min-w-0 flex-col overflow-hidden rounded-xl border border-studio-line/80 bg-studio-paper-pure shadow-sm xl:min-h-0'
                   data-testid='bible-usages'
                 >
-                  <div className='flex items-center gap-1.5 relative rounded-t-xl border-b border-stone-200 bg-white before:absolute before:inset-y-2.5 before:left-0 before:w-1 before:rounded-r before:bg-orange-500 px-4 py-3 text-sm font-bold text-stone-900'>
+                  <div className='flex items-center gap-1.5 relative rounded-t-xl border-b border-studio-line-soft bg-studio-paper-pure before:absolute before:inset-y-2.5 before:left-0 before:w-1 before:rounded-r before:bg-orange-500 px-4 py-3 text-sm font-bold text-studio-ink'>
                     <FileText className='w-4 h-4 text-accent-dark shrink-0' />
                     <span className='truncate'>{t('bible.detailModal.scriptAppearances')}</span>
                   </div>
                   <div className='min-h-0 p-3 xl:flex-1 xl:overflow-y-auto custom-scrollbar'>
                     {usages === null ? (
-                      <p className='text-xs text-stone-500'>
+                      <p className='text-xs text-studio-ink-subtle'>
                         {t('bible.detailModal.loadingUsages')}
                       </p>
                     ) : usages === 'error' ? (
@@ -1816,7 +1819,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                         {t('bible.detailModal.loadUsagesError')}
                       </p>
                     ) : usages.length === 0 ? (
-                      <p className='text-xs text-stone-500'>
+                      <p className='text-xs text-studio-ink-subtle'>
                         {t('bible.detailModal.noUsagesFound')}
                       </p>
                     ) : (
@@ -1824,16 +1827,16 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                         {usages.map((u) => (
                           <li
                             key={u.chapterId}
-                            className='rounded-lg border border-stone-200/70 bg-stone-50/60 p-2 space-y-1'
+                            className='rounded-lg border border-studio-line-soft/70 bg-studio-paper-warm/60 p-2 space-y-1'
                           >
                             <span className='block min-w-0'>
-                              <span className='font-mono text-xs text-stone-500 mr-1.5'>
+                              <span className='font-mono text-xs text-studio-ink-subtle mr-1.5'>
                                 Ch.{u.chapterNumber}
                               </span>
-                              <span className='text-sm font-medium text-stone-800 break-words'>
+                              <span className='text-sm font-medium text-studio-ink break-words'>
                                 {u.chapterTitle || t('bible.detailModal.untitledChapter')}
                               </span>
-                              <span className='block text-xs text-stone-500'>
+                              <span className='block text-xs text-studio-ink-subtle'>
                                 {t('bible.detailModal.lineCount', { count: u.lineCount })}
                                 {u.isScriptFrozen ? t('bible.detailModal.scriptFrozen') : ''}
                               </span>
@@ -1859,9 +1862,9 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                 </section>
               )}
               {/* CARD 2: PHIÊN BẢN & NHẬT KÝ SỬA ĐỔI (VERSION & AUDIT TRAIL GỘP CHUNG) */}
-              <div className='flex min-w-0 flex-col overflow-hidden rounded-xl border border-stone-300/80 bg-white shadow-sm xl:min-h-0'>
-                <div className='flex items-center justify-between gap-2 relative rounded-t-xl border-b border-stone-200 bg-white before:absolute before:inset-y-2.5 before:left-0 before:w-1 before:rounded-r before:bg-orange-500 px-4 py-3'>
-                  <div className='font-bold text-sm text-stone-900 flex items-center gap-1.5 min-w-0'>
+              <div className='flex min-w-0 flex-col overflow-hidden rounded-xl border border-studio-line/80 bg-studio-paper-pure shadow-sm xl:min-h-0'>
+                <div className='flex items-center justify-between gap-2 relative rounded-t-xl border-b border-studio-line-soft bg-studio-paper-pure before:absolute before:inset-y-2.5 before:left-0 before:w-1 before:rounded-r before:bg-orange-500 px-4 py-3'>
+                  <div className='font-bold text-sm text-studio-ink flex items-center gap-1.5 min-w-0'>
                     <History className='w-4 h-4 text-accent-dark shrink-0' />
                     <span className='truncate'>
                       {t('bible.detailModal.versionsAndAudit', 'Phiên bản & Nhật ký')}
@@ -1870,7 +1873,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                   <button
                     type='button'
                     onClick={() => onOpenHistory(entity)}
-                    className='whitespace-nowrap shrink-0 text-xs font-semibold text-stone-600 hover:text-stone-900 px-2.5 py-1 rounded-md border border-stone-200 bg-white hover:bg-stone-50 transition cursor-pointer'
+                    className='whitespace-nowrap shrink-0 text-xs font-semibold text-studio-ink-muted hover:text-studio-ink px-2.5 py-1 rounded-md border border-studio-line-soft bg-studio-paper-pure hover:bg-studio-paper-warm transition cursor-pointer'
                   >
                     {t('bible.detailModal.historyQuickBtn', 'Lịch sử')}
                   </button>
@@ -1897,12 +1900,12 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                             onClick={() => setSelectedVersionId(rev.id)}
                             className={`flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl border p-2.5 text-left text-xs transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/40 ${
                               isSelected
-                                ? 'bg-stone-100 border-stone-400 shadow-2xs font-semibold'
-                                : 'bg-white border-stone-200 hover:border-stone-300'
+                                ? 'bg-studio-hover border-stone-400 shadow-2xs font-semibold'
+                                : 'bg-studio-paper-pure border-studio-line-soft hover:border-studio-line'
                             }`}
                           >
                             <div className='flex items-center gap-1.5 min-w-0 flex-wrap'>
-                              <span className='font-mono font-bold text-stone-800 shrink-0'>
+                              <span className='font-mono font-bold text-studio-ink shrink-0'>
                                 v{rev.versionNumber}
                               </span>
                               <span
@@ -1910,12 +1913,12 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                                   isCanon && !isSuperseded
                                     ? 'bg-emerald-50 text-emerald-700 border-emerald-200 font-bold'
                                     : isSuperseded
-                                      ? 'bg-stone-100 text-stone-500 border-stone-200'
+                                      ? 'bg-studio-hover text-studio-ink-subtle border-studio-line-soft'
                                       : rev.reviewStatus === 'ConceptSubmitted'
                                         ? 'bg-amber-50 text-amber-700 border-amber-200'
                                         : rev.reviewStatus === 'ReworkRequired'
                                           ? 'bg-rose-50 text-rose-700 border-rose-200'
-                                          : 'bg-stone-100 text-stone-600 border-stone-200'
+                                          : 'bg-studio-hover text-studio-ink-muted border-studio-line-soft'
                                 }`}
                               >
                                 {isCanon && !isSuperseded
@@ -1929,19 +1932,19 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                                         : t('bible.detailModal.draftBadge', 'Bản nháp')}
                               </span>
                               {(rev.currentConceptVersionNumber || 0) > 1 && (
-                                <span className='text-xs px-1.5 py-0.5 rounded bg-stone-100 text-stone-600 border border-stone-200 whitespace-nowrap'>
+                                <span className='text-xs px-1.5 py-0.5 rounded bg-studio-hover text-studio-ink-muted border border-studio-line-soft whitespace-nowrap'>
                                   Bản vẽ lần {rev.currentConceptVersionNumber}
                                 </span>
                               )}
                             </div>
-                            <span className='text-xs text-stone-500 font-mono shrink-0 whitespace-nowrap'>
+                            <span className='text-xs text-studio-ink-subtle font-mono shrink-0 whitespace-nowrap'>
                               {new Date(rev.createdAt).toLocaleDateString(dateLocale)}
                             </span>
                           </button>
                         );
                       })
                     ) : (
-                      <div className='p-2 text-center text-xs text-stone-500 italic'>
+                      <div className='p-2 text-center text-xs text-studio-ink-subtle italic'>
                         {t('bible.detailModal.noRevisions')}
                       </div>
                     )}
@@ -1966,7 +1969,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                           disabled={cancelingReplacementId === activeRevision.id}
                           onClick={() => void handleCancelReplacement(activeRevision)}
                           data-testid={`cancel-replacement-btn-${activeRevision.id}`}
-                          className='w-full py-1.5 px-2 bg-white hover:bg-rose-50 text-rose-700 border border-rose-300 font-semibold text-xs rounded-lg transition-all cursor-pointer disabled:opacity-50'
+                          className='w-full py-1.5 px-2 bg-studio-paper-pure hover:bg-rose-50 text-rose-700 border border-rose-300 font-semibold text-xs rounded-lg transition-all cursor-pointer disabled:opacity-50'
                         >
                           {cancelingReplacementId === activeRevision.id
                             ? t('bible.detailModal.cancelingReplacementBtn', 'Đang huỷ...')
@@ -1976,9 +1979,9 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                     )}
 
                   {activeRevision?.reviewStatus === 'CanonLocked' && (
-                    <div className='p-2.5 bg-stone-50/80 rounded-xl border border-stone-200/80 space-y-1.5 text-xs'>
+                    <div className='p-2.5 bg-studio-paper-warm/80 rounded-xl border border-studio-line-soft/80 space-y-1.5 text-xs'>
                       <div className='flex items-center justify-between'>
-                        <span className='font-bold text-stone-800 flex items-center gap-1.5'>
+                        <span className='font-bold text-studio-ink flex items-center gap-1.5'>
                           <span
                             className={`w-2 h-2 rounded-full ${
                               activeRevision?.reviewStatus === 'CanonLocked'
@@ -1996,7 +1999,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                                 : t('bible.detailModal.draftBadge')}
                           )
                         </span>
-                        <span className='text-xs text-stone-500 font-medium'>
+                        <span className='text-xs text-studio-ink-subtle font-medium'>
                           {activeRevision?.reviewStatus === 'CanonLocked'
                             ? t('bible.detailModal.immutable')
                             : t('bible.detailModal.editable')}
@@ -2009,7 +2012,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                           <button
                             type='button'
                             onClick={() => onOpenAddRevision(entity, activeRevision)}
-                            className='w-full py-1.5 px-2 bg-stone-100 hover:bg-stone-200 text-stone-800 border border-stone-300 font-semibold text-xs rounded-lg transition-all shadow-2xs flex items-center justify-center gap-1.5 cursor-pointer mt-1'
+                            className='w-full py-1.5 px-2 bg-studio-hover hover:bg-studio-track text-studio-ink border border-studio-line font-semibold text-xs rounded-lg transition-all shadow-2xs flex items-center justify-center gap-1.5 cursor-pointer mt-1'
                             title={t('bible.detailModal.supersedeLockedTitle')}
                           >
                             <Plus className='w-3 h-3' />
@@ -2020,10 +2023,10 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                   )}
 
                   {/* AUDIT TRAIL GỘP TRỰC TIẾP VÀO VERSION CARD */}
-                  <div className='flex min-h-0 flex-1 flex-col gap-2 pt-2 border-t border-stone-200/80'>
-                    <div className='font-bold text-xs uppercase tracking-wider text-stone-700 flex items-center justify-between'>
+                  <div className='flex min-h-0 flex-1 flex-col gap-2 pt-2 border-t border-studio-line-soft/80'>
+                    <div className='font-bold text-xs uppercase tracking-wider text-studio-ink-muted flex items-center justify-between'>
                       <span>{t('bible.detailModal.changeHistoryTitle')}</span>
-                      <span className='text-xs font-normal text-stone-500'>
+                      <span className='text-xs font-normal text-studio-ink-subtle'>
                         {t('bible.detailModal.eventCount', { count: auditLogs.length })}
                       </span>
                     </div>
@@ -2032,13 +2035,15 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                       {auditLogs.map((log, i) => (
                         <div
                           key={i}
-                          className='p-2 rounded-lg bg-stone-50 border border-stone-100 flex items-start justify-between gap-2 text-xs'
+                          className='p-2 rounded-lg bg-studio-paper-warm border border-studio-line-soft flex items-start justify-between gap-2 text-xs'
                         >
                           <div className='min-w-0 space-y-0.5'>
-                            <strong className='block truncate text-stone-900'>{log.actor}</strong>
-                            <span className='block line-clamp-2 text-stone-600'>{log.action}</span>
+                            <strong className='block truncate text-studio-ink'>{log.actor}</strong>
+                            <span className='block line-clamp-2 text-studio-ink-muted'>
+                              {log.action}
+                            </span>
                           </div>
-                          <span className='text-xs text-stone-500 shrink-0 font-medium'>
+                          <span className='text-xs text-studio-ink-subtle shrink-0 font-medium'>
                             {log.time}
                           </span>
                         </div>
@@ -2058,7 +2063,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
             <div
               className={
                 activeRevision?.reviewStatus === 'CanonLocked' && !isStubEntity
-                  ? 'space-y-2 rounded-lg border border-stone-200/80 bg-white px-3 py-2'
+                  ? 'space-y-2 rounded-lg border border-studio-line-soft/80 bg-studio-paper-pure px-3 py-2'
                   : 'space-y-2'
               }
               data-testid='detail-status-workflow-banner'
@@ -2083,9 +2088,9 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                 </Alert>
               ) : activeRevision?.reviewStatus === 'CanonLocked' ? (
                 // Trạng thái "Đã khoá Canon" đã có ở badge và stepper phía trên: ở đây chỉ còn lần sửa · ngày duyệt.
-                <div className='flex min-w-0 flex-wrap items-center gap-2 text-xs text-stone-600'>
+                <div className='flex min-w-0 flex-wrap items-center gap-2 text-xs text-studio-ink-muted'>
                   <CheckCircle2 className='h-4 w-4 shrink-0 text-emerald-600' aria-hidden='true' />
-                  <span className='rounded border border-stone-200 bg-stone-50 px-1.5 py-0.5 font-mono font-semibold text-stone-700'>
+                  <span className='rounded border border-studio-line-soft bg-studio-paper-warm px-1.5 py-0.5 font-mono font-semibold text-studio-ink-muted'>
                     {t('bible.detailModal.revisionNumber', {
                       number: activeRevision.versionNumber,
                     })}
@@ -2104,8 +2109,8 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                 <div
                   className={`flex flex-col gap-2 px-1 py-1.5 sm:flex-row sm:items-center ${
                     activeRevision?.reviewStatus === 'CanonLocked'
-                      ? 'border-t border-stone-200/80'
-                      : 'rounded-lg border border-stone-200 bg-white px-3'
+                      ? 'border-t border-studio-line-soft/80'
+                      : 'rounded-lg border border-studio-line-soft bg-studio-paper-pure px-3'
                   }`}
                   data-testid='writer-artist-handoff-bar'
                 >
@@ -2114,26 +2119,26 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                       1
                     </span>
                     <div className='min-w-0'>
-                      <p className='text-xs font-bold text-stone-900'>
+                      <p className='text-xs font-bold text-studio-ink'>
                         {t('bible.detailModal.writerSaveStep', 'Biên kịch · Đặc tả')}
                       </p>
-                      <p className='truncate text-xs text-stone-600'>
+                      <p className='truncate text-xs text-studio-ink-muted'>
                         {specDraftDirty
                           ? t('bible.detailModal.writerUnsavedStep', 'Chưa lưu')
                           : t('bible.detailModal.writerSavedStep', 'Đã lưu')}
                       </p>
                     </div>
                   </div>
-                  <div className='hidden h-px w-8 bg-stone-200 sm:block' aria-hidden='true' />
+                  <div className='hidden h-px w-8 bg-studio-track sm:block' aria-hidden='true' />
                   <div className='flex min-w-0 flex-1 items-center gap-2'>
                     <span className='flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-orange-100 text-xs font-bold text-orange-700'>
                       2
                     </span>
                     <div className='min-w-0'>
-                      <p className='text-xs font-bold text-stone-900'>
+                      <p className='text-xs font-bold text-studio-ink'>
                         {t('bible.detailModal.artistSubmitStep', 'Họa sĩ · Bản vẽ')}
                       </p>
-                      <p className='truncate text-xs text-stone-600'>
+                      <p className='truncate text-xs text-studio-ink-muted'>
                         {conceptFile
                           ? t('bible.detailModal.artistReadyStep', 'Sẵn sàng nộp')
                           : selectedImageUrl
@@ -2161,12 +2166,12 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
               >
                 {/* CARD 1: THÔNG TIN ĐẶC TẢ THU GỌN (METADATA SPECS) — Artist chỉ đọc ghi chú nên giữ thẻ gọn */}
                 <div
-                  className={`flex h-fit flex-col rounded-xl border border-stone-300/80 bg-white shadow-sm ${
+                  className={`flex h-fit flex-col rounded-xl border border-studio-line/80 bg-studio-paper-pure shadow-sm ${
                     isArtistUser ? '' : 'xl:h-full xl:min-h-0'
                   }`}
                 >
-                  <div className='flex items-center justify-between relative rounded-t-xl border-b border-stone-200 bg-white before:absolute before:inset-y-2.5 before:left-0 before:w-1 before:rounded-r before:bg-orange-500 px-5 py-3'>
-                    <div className='font-bold text-base text-stone-900 flex items-center gap-1.5'>
+                  <div className='flex items-center justify-between relative rounded-t-xl border-b border-studio-line-soft bg-studio-paper-pure before:absolute before:inset-y-2.5 before:left-0 before:w-1 before:rounded-r before:bg-orange-500 px-5 py-3'>
+                    <div className='font-bold text-base text-studio-ink flex items-center gap-1.5'>
                       <FileText className='w-4 h-4 text-accent-dark' />
                       <span>{card1Title}</span>
                     </div>
@@ -2174,13 +2179,13 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
 
                   <div className='p-4 sm:p-5 xl:min-h-0 xl:flex-1 xl:overflow-y-auto custom-scrollbar'>
                     {isArtistUser ? (
-                      <div className='space-y-4 rounded-lg bg-stone-50 px-4 py-4'>
+                      <div className='space-y-4 rounded-lg bg-studio-paper-warm px-4 py-4'>
                         {/* Một thẻ duy nhất: dòng đầu là tên · vai trò · tag, thân là ghi chú biên kịch. */}
                         <div className='space-y-1.5' data-testid='artist-entry-summary'>
-                          <p className='text-sm font-semibold text-stone-900'>
+                          <p className='text-sm font-semibold text-studio-ink'>
                             {entity.name}
                             {entity.subtitle && (
-                              <span className='font-normal text-stone-500'>
+                              <span className='font-normal text-studio-ink-subtle'>
                                 {' '}
                                 · {entity.subtitle}
                               </span>
@@ -2194,7 +2199,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                                 .map((tag) => (
                                   <li
                                     key={tag}
-                                    className='rounded-full border border-stone-200 bg-white px-2 py-0.5 text-xs text-stone-600'
+                                    className='rounded-full border border-studio-line-soft bg-studio-paper-pure px-2 py-0.5 text-xs text-studio-ink-muted'
                                   >
                                     {tag}
                                   </li>
@@ -2209,7 +2214,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                               .join('\n');
                             // Mô tả trùng ghi chú biên kịch thì không lặp lại.
                             return notes.includes(desc) ? null : (
-                              <p className='whitespace-pre-line break-words text-sm leading-relaxed text-stone-700'>
+                              <p className='whitespace-pre-line break-words text-sm leading-relaxed text-studio-ink-muted'>
                                 {desc}
                               </p>
                             );
@@ -2224,14 +2229,14 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                           .filter(({ value }) => value)
                           .map(({ field, value }) => (
                             <div key={field.key} className='space-y-1'>
-                              <p className='text-xs font-semibold uppercase tracking-wide text-stone-500'>
+                              <p className='text-xs font-semibold uppercase tracking-wide text-studio-ink-subtle'>
                                 {getFieldLabel(field, t)}
                               </p>
                               <p
                                 className={`whitespace-pre-line break-words text-sm leading-relaxed ${
                                   field.key === 'forbidden'
                                     ? 'font-medium text-rose-800'
-                                    : 'text-stone-900'
+                                    : 'text-studio-ink'
                                 }`}
                               >
                                 {field.key === 'artistNotes'
@@ -2275,7 +2280,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                                         key={field.key}
                                         className={`grid grid-cols-1 gap-x-4 gap-y-2 px-3 py-2 ${
                                           isArtistUser
-                                            ? 'items-start border-b border-stone-100 last:border-b-0'
+                                            ? 'items-start border-b border-studio-line-soft last:border-b-0'
                                             : field.key === 'artistNotes'
                                               ? 'items-start'
                                               : 'min-h-[52px] items-center sm:grid-cols-[150px_1fr]'
@@ -2283,11 +2288,11 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                                           isForbidden
                                             ? 'bg-rose-50 border border-rose-200'
                                             : isArtistUser
-                                              ? 'bg-white'
-                                              : 'rounded-lg bg-stone-50'
+                                              ? 'bg-studio-paper-pure'
+                                              : 'rounded-lg bg-studio-paper-warm'
                                         }`}
                                       >
-                                        <dt className='text-xs font-semibold uppercase tracking-wide text-stone-500'>
+                                        <dt className='text-xs font-semibold uppercase tracking-wide text-studio-ink-subtle'>
                                           {fieldLabel}
                                         </dt>
                                         {editingSpecKeys.has(field.key) ? (
@@ -2309,7 +2314,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                                                     [field.key]: e.target.value,
                                                   })),
                                                 className:
-                                                  'w-full px-3 py-1.5 text-sm bg-white border border-stone-300 rounded-lg focus:outline-none focus:border-stone-500 focus:ring-2 focus:ring-stone-400/20 transition disabled:opacity-60',
+                                                  'w-full px-3 py-1.5 text-sm bg-studio-paper-pure border border-studio-line rounded-lg focus:outline-none focus:border-stone-500 focus:ring-2 focus:ring-stone-400/20 transition disabled:opacity-60',
                                               };
                                               return field.multiline ? (
                                                 <textarea
@@ -2330,7 +2335,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                                           <dd className='flex min-w-0 items-start justify-between gap-2'>
                                             <span
                                               className={`min-w-0 flex-1 whitespace-pre-line break-words text-sm font-medium leading-relaxed ${
-                                                isForbidden ? 'text-rose-800' : 'text-stone-900'
+                                                isForbidden ? 'text-rose-800' : 'text-studio-ink'
                                               }`}
                                             >
                                               {value}
@@ -2344,7 +2349,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                                                   )
                                                 }
                                                 data-testid={`spec-edit-${field.key}`}
-                                                className='shrink-0 p-1 rounded-md text-stone-500 hover:text-stone-900 hover:bg-stone-200 transition cursor-pointer'
+                                                className='shrink-0 p-1 rounded-md text-studio-ink-subtle hover:text-studio-ink hover:bg-studio-track transition cursor-pointer'
                                                 title={t('bible.detailModal.editSpecBtn')}
                                                 aria-label={`${t('bible.detailModal.editSpecBtn')} ${fieldLabel}`}
                                               >
@@ -2371,7 +2376,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                                         placeholder: getFieldPlaceholder(field, t) || fieldLabel,
                                         'data-testid': inputId,
                                         className:
-                                          'w-full px-3 py-1.5 text-sm bg-white border border-stone-200 rounded-lg placeholder:text-stone-500 hover:border-stone-300 focus:outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-500/15 transition disabled:opacity-60',
+                                          'w-full px-3 py-1.5 text-sm bg-studio-paper-pure border border-studio-line-soft rounded-lg placeholder:text-studio-ink-subtle hover:border-studio-line focus:outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-500/15 transition disabled:opacity-60',
                                       };
                                       const onChange = (
                                         e: React.ChangeEvent<
@@ -2385,11 +2390,11 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                                       return (
                                         <div
                                           key={field.key}
-                                          className='grid grid-cols-1 sm:grid-cols-[150px_1fr] gap-x-4 gap-y-1 items-center min-h-[52px] px-3 py-2 rounded-lg bg-stone-50'
+                                          className='grid grid-cols-1 sm:grid-cols-[150px_1fr] gap-x-4 gap-y-1 items-center min-h-[52px] px-3 py-2 rounded-lg bg-studio-paper-warm'
                                         >
                                           <label
                                             htmlFor={inputId}
-                                            className='text-xs font-medium text-stone-500'
+                                            className='text-xs font-medium text-studio-ink-subtle'
                                           >
                                             {fieldLabel}
                                           </label>
@@ -2428,12 +2433,12 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                       </div>
                     )}
                     {canInlineEditSpec && specDraftDirty && (
-                      <div className='sticky bottom-3 flex items-center justify-end gap-2 pt-3 border-t border-stone-200/80 bg-white'>
+                      <div className='sticky bottom-3 flex items-center justify-end gap-2 pt-3 border-t border-studio-line-soft/80 bg-studio-paper-pure'>
                         <button
                           type='button'
                           disabled={savingSpec}
                           onClick={() => setSpecDraft({})}
-                          className='px-3 py-1.5 rounded-lg text-xs font-semibold text-stone-600 hover:bg-stone-100 transition cursor-pointer disabled:opacity-50'
+                          className='px-3 py-1.5 rounded-lg text-xs font-semibold text-studio-ink-muted hover:bg-studio-hover transition cursor-pointer disabled:opacity-50'
                         >
                           {t('bible.detailModal.cancelSpecEdit', 'Huỷ')}
                         </button>
@@ -2461,12 +2466,12 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                   className='min-w-0 self-start space-y-3.5 xl:h-full xl:min-h-0'
                   data-testid='bible-artwork-column'
                 >
-                  <div className='flex h-fit flex-col overflow-hidden rounded-xl border border-stone-300/80 bg-white shadow-sm xl:h-full xl:min-h-0'>
+                  <div className='flex h-fit flex-col overflow-hidden rounded-xl border border-studio-line/80 bg-studio-paper-pure shadow-sm xl:h-full xl:min-h-0'>
                     {/* Artwork Header: Tab Turnaround vs Action / Expressions + Zoom button */}
-                    <div className='flex flex-wrap items-center gap-2 relative rounded-t-xl border-b border-stone-200 bg-white before:absolute before:inset-y-2.5 before:left-0 before:w-1 before:rounded-r before:bg-orange-500 px-5 py-3.5'>
+                    <div className='flex flex-wrap items-center gap-2 relative rounded-t-xl border-b border-studio-line-soft bg-studio-paper-pure before:absolute before:inset-y-2.5 before:left-0 before:w-1 before:rounded-r before:bg-orange-500 px-5 py-3.5'>
                       <div className='flex min-w-fit shrink-0 items-center gap-2'>
-                        <Palette className='w-4 h-4 text-stone-500 shrink-0' />
-                        <span className='whitespace-nowrap font-bold text-sm sm:text-base text-[#1C1917]'>
+                        <Palette className='w-4 h-4 text-studio-ink-subtle shrink-0' />
+                        <span className='whitespace-nowrap font-bold text-sm sm:text-base text-studio-ink'>
                           {visualCardInfo.title}
                         </span>
                       </div>
@@ -2476,20 +2481,20 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                           <button
                             type='button'
                             onClick={() => conceptFileInputRef.current?.click()}
-                            className='inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-stone-300 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-100'
+                            className='inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-studio-line bg-studio-paper-pure px-3 py-1.5 text-xs font-semibold text-studio-ink-muted hover:bg-studio-hover'
                           >
                             <Upload className='h-3.5 w-3.5' />
                             {t('bible.detailModal.chooseArtworkInline')}
                           </button>
                         )}
-                        <div className='flex bg-stone-100 p-0.5 rounded-xl border border-stone-200'>
+                        <div className='flex bg-studio-hover p-0.5 rounded-xl border border-studio-line-soft'>
                           <button
                             type='button'
                             onClick={() => setActiveArtTab('turnaround')}
                             className={`whitespace-nowrap px-2.5 py-1 rounded-lg text-xs transition-colors cursor-pointer ${
                               activeArtTab === 'turnaround'
-                                ? 'border border-stone-200 bg-white text-stone-900 shadow-xs font-bold'
-                                : 'border border-transparent text-stone-500 hover:text-stone-800'
+                                ? 'border border-studio-line-soft bg-studio-paper-pure text-studio-ink shadow-xs font-bold'
+                                : 'border border-transparent text-studio-ink-subtle hover:text-studio-ink'
                             }`}
                           >
                             {visualCardInfo.tab1}
@@ -2499,8 +2504,8 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                             onClick={() => setActiveArtTab('action')}
                             className={`whitespace-nowrap px-2.5 py-1 rounded-lg text-xs transition-colors cursor-pointer ${
                               activeArtTab === 'action'
-                                ? 'border border-stone-200 bg-white text-stone-900 shadow-xs font-bold'
-                                : 'border border-transparent text-stone-500 hover:text-stone-800'
+                                ? 'border border-studio-line-soft bg-studio-paper-pure text-studio-ink shadow-xs font-bold'
+                                : 'border border-transparent text-studio-ink-subtle hover:text-studio-ink'
                             }`}
                           >
                             {visualCardInfo.tab2}
@@ -2520,12 +2525,12 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                             onChange={(event) => selectConceptFile(event.target.files?.[0])}
                           />
                           {conceptFile && (
-                            <div className='flex flex-col gap-2 rounded-lg border border-orange-200 bg-orange-50 px-3 py-2.5 sm:flex-row sm:items-center'>
+                            <div className='flex flex-col gap-2 rounded-lg border border-orange-200 bg-studio-accent-soft px-3 py-2.5 sm:flex-row sm:items-center'>
                               <div className='min-w-0 flex-1'>
-                                <p className='truncate text-xs font-semibold text-stone-900'>
+                                <p className='truncate text-xs font-semibold text-studio-ink'>
                                   {conceptFile.name}
                                 </p>
-                                <p className='text-xs text-stone-500'>
+                                <p className='text-xs text-studio-ink-subtle'>
                                   {(conceptFile.size / 1024 / 1024).toFixed(1)} MB
                                 </p>
                               </div>
@@ -2534,7 +2539,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                                   type='button'
                                   onClick={clearConceptFile}
                                   disabled={isSubmittingConcept}
-                                  className='rounded-full px-3 py-1.5 text-xs font-semibold text-stone-600 hover:bg-white disabled:opacity-50'
+                                  className='rounded-full px-3 py-1.5 text-xs font-semibold text-studio-ink-muted hover:bg-studio-paper-pure disabled:opacity-50'
                                 >
                                   {t('common.actions.cancel', 'Huỷ')}
                                 </button>
@@ -2560,14 +2565,14 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                       {/* Hero Canvas Viewport (To, Rõ Ràng, Nổi Bật) */}
                       {artworkImageUrl ? (
                         <div className='space-y-3'>
-                          <div className='flex items-center justify-between text-xs font-semibold text-stone-700'>
+                          <div className='flex items-center justify-between text-xs font-semibold text-studio-ink-muted'>
                             <div className='flex items-center gap-2 truncate max-w-[320px]'>
-                              <span className='truncate text-xs font-bold text-[#1C1917]'>
+                              <span className='truncate text-xs font-bold text-studio-ink'>
                                 {artworkImageTitle || entity.name}
                               </span>
                               {activeRevision &&
                                 (activeRevision.currentConceptVersionNumber || 0) > 1 && (
-                                  <span className='px-1.5 py-0.5 rounded text-xs font-semibold bg-stone-100 text-stone-600 border border-stone-200 shrink-0'>
+                                  <span className='px-1.5 py-0.5 rounded text-xs font-semibold bg-studio-hover text-studio-ink-muted border border-studio-line-soft shrink-0'>
                                     {t('bible.detailModal.conceptIteration', {
                                       n: activeRevision.currentConceptVersionNumber,
                                       defaultValue: `Bản vẽ lần ${activeRevision.currentConceptVersionNumber}`,
@@ -2600,7 +2605,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                                   title: artworkImageTitle || entity.name,
                                 });
                               }}
-                              className='absolute right-3 top-3 rounded-lg border border-stone-200 bg-white/90 p-2 text-stone-600 shadow-xs transition hover:bg-white hover:text-stone-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/40'
+                              className='absolute right-3 top-3 rounded-lg border border-studio-line-soft bg-studio-paper-pure/90 p-2 text-studio-ink-muted shadow-xs transition hover:bg-studio-paper-pure hover:text-studio-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/40'
                               title={t('bible.detailModal.zoomImageTitle', 'Phóng to ảnh')}
                               aria-label={t('bible.detailModal.zoomImageTitle', 'Phóng to ảnh')}
                             >
@@ -2619,8 +2624,8 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
 
                           {/* Character Sheet Gallery Strip */}
                           {entity.gallery && entity.gallery.length > 0 && (
-                            <div className='space-y-1.5 pt-2 border-t border-stone-200/80'>
-                              <div className='flex items-center justify-between text-xs font-semibold text-stone-700'>
+                            <div className='space-y-1.5 pt-2 border-t border-studio-line-soft/80'>
+                              <div className='flex items-center justify-between text-xs font-semibold text-studio-ink-muted'>
                                 <span>
                                   {t(
                                     'bible.detailModal.anglesAndExpressions',
@@ -2628,7 +2633,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                                     `Góc nhìn & Biểu cảm (${entity.gallery.length}):`,
                                   )}
                                 </span>
-                                <span className='text-xs text-stone-500'>
+                                <span className='text-xs text-studio-ink-subtle'>
                                   {t('bible.detailModal.clickToChangeAngle', 'Bấm để đổi góc xem')}
                                 </span>
                               </div>
@@ -2644,8 +2649,8 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                                     }}
                                     className={`relative flex items-center gap-1.5 px-2 py-1 rounded-lg border shrink-0 transition-all cursor-pointer ${
                                       selectedImageUrl === entity.imageUrl
-                                        ? 'border-stone-400 bg-stone-100 ring-1 ring-stone-400/30'
-                                        : 'border-stone-200 hover:border-stone-300 bg-white'
+                                        ? 'border-stone-400 bg-studio-hover ring-1 ring-stone-400/30'
+                                        : 'border-studio-line-soft hover:border-studio-line bg-studio-paper-pure'
                                     }`}
                                   >
                                     <div className='w-8 h-8 rounded overflow-hidden shrink-0'>
@@ -2655,7 +2660,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                                         className='w-full h-full object-cover'
                                       />
                                     </div>
-                                    <span className='text-xs font-medium text-stone-800'>
+                                    <span className='text-xs font-medium text-studio-ink'>
                                       {t('bible.detailModal.frontView', 'Mặt chính diện')}
                                     </span>
                                   </button>
@@ -2672,8 +2677,8 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                                     }}
                                     className={`relative flex items-center gap-1.5 px-2 py-1 rounded-lg border shrink-0 transition-all cursor-pointer ${
                                       selectedImageUrl === img.url
-                                        ? 'border-stone-400 bg-stone-100 ring-1 ring-stone-400/30'
-                                        : 'border-stone-200 hover:border-stone-300 bg-white'
+                                        ? 'border-stone-400 bg-studio-hover ring-1 ring-stone-400/30'
+                                        : 'border-studio-line-soft hover:border-studio-line bg-studio-paper-pure'
                                     }`}
                                   >
                                     <div className='w-8 h-8 rounded overflow-hidden shrink-0'>
@@ -2686,7 +2691,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                                         className='w-full h-full object-cover'
                                       />
                                     </div>
-                                    <span className='text-xs font-medium text-stone-800'>
+                                    <span className='text-xs font-medium text-studio-ink'>
                                       {img.label ||
                                         t(
                                           'bible.detailModal.angleNumber',
@@ -2729,15 +2734,15 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                           }}
                           className={`flex min-h-[240px] flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed p-6 text-center transition-all group ${
                             isDraggingOver
-                              ? 'border-stone-400 bg-stone-100 shadow-inner ring-4 ring-stone-400/30'
-                              : 'border-stone-300 hover:border-stone-400 bg-stone-50/60 hover:bg-stone-100'
+                              ? 'border-stone-400 bg-studio-hover shadow-inner ring-4 ring-stone-400/30'
+                              : 'border-studio-line hover:border-stone-400 bg-studio-paper-warm/60 hover:bg-studio-hover'
                           }`}
                         >
-                          <div className='w-14 h-14 rounded-2xl bg-stone-100 border border-stone-300 flex items-center justify-center text-stone-500 group-hover:scale-105 group-hover:bg-stone-700 group-hover:text-white transition-all shadow-2xs'>
+                          <div className='w-14 h-14 rounded-2xl bg-studio-hover border border-studio-line flex items-center justify-center text-studio-ink-subtle group-hover:scale-105 group-hover:bg-stone-700 group-hover:text-white transition-all shadow-2xs'>
                             <Upload className='w-7 h-7' />
                           </div>
                           <div className='max-w-md'>
-                            <div className='text-sm sm:text-base font-bold text-stone-900'>
+                            <div className='text-sm sm:text-base font-bold text-studio-ink'>
                               {t('bible.detailModal.noReferenceImage', 'Chưa có bản vẽ')}
                             </div>
                           </div>
@@ -2753,7 +2758,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                                       onOpenAddRevision(entity, activeRevision);
                                     }
                                   }}
-                                  className='inline-flex items-center gap-2 px-6 py-2.5 bg-[#F97316] hover:bg-[#EA580C] text-white rounded-xl text-xs font-bold transition-all cursor-pointer shadow-sm active:scale-[0.98]'
+                                  className='inline-flex items-center gap-2 px-6 py-2.5 bg-studio-accent hover:bg-studio-accent-hover text-studio-accent-ink rounded-xl text-xs font-bold transition-all cursor-pointer shadow-sm active:scale-[0.98]'
                                   title={t(
                                     'bible.detailModal.uploadModelSheetTitle',
                                     'Chọn bản vẽ tham chiếu',
@@ -2762,14 +2767,14 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                                   <Upload className='w-4 h-4' />
                                   <span>{t('bible.detailModal.uploadModelSheet')}</span>
                                 </button>
-                                <div className='flex items-center gap-1.5 text-xs text-stone-500'>
+                                <div className='flex items-center gap-1.5 text-xs text-studio-ink-subtle'>
                                   <span>
                                     {t(
                                       'bible.detailModal.dragDropOrPaste',
                                       'Kéo thả file ảnh vào đây hoặc nhấn',
                                     )}
                                   </span>
-                                  <kbd className='px-1.5 py-0.5 bg-stone-200/80 border border-stone-300 rounded font-mono text-xs text-stone-700 font-semibold'>
+                                  <kbd className='px-1.5 py-0.5 bg-studio-track/80 border border-studio-line rounded font-mono text-xs text-studio-ink-muted font-semibold'>
                                     Ctrl + V
                                   </kbd>
                                   <span>{t('bible.detailModal.toPaste', 'để dán')}</span>
@@ -2778,9 +2783,9 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                                   <button
                                     type='button'
                                     onClick={() => onOpenAddRevision(entity)}
-                                    className='inline-flex items-center gap-1.5 px-3 py-1 bg-white hover:bg-stone-50 border border-stone-200 rounded-lg text-xs font-medium text-stone-600 transition-colors cursor-pointer mt-0.5'
+                                    className='inline-flex items-center gap-1.5 px-3 py-1 bg-studio-paper-pure hover:bg-studio-paper-warm border border-studio-line-soft rounded-lg text-xs font-medium text-studio-ink-muted transition-colors cursor-pointer mt-0.5'
                                   >
-                                    <Edit3 className='w-3 h-3 text-stone-500' />
+                                    <Edit3 className='w-3 h-3 text-studio-ink-subtle' />
                                     <span>
                                       {t(
                                         'bible.detailModal.editSpecOrNewVerArtist',
@@ -2795,9 +2800,9 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                       )}
 
                       {/* ROLE ACTIONS BAR (FOCUSED & MINIMAL) */}
-                      <div className='pt-2 border-t border-stone-100 flex flex-wrap items-center justify-between gap-2'>
+                      <div className='pt-2 border-t border-studio-line-soft flex flex-wrap items-center justify-between gap-2'>
                         {/* Status indicator on the left of action bar */}
-                        <div className='text-xs text-stone-500 flex items-center gap-1.5'>
+                        <div className='text-xs text-studio-ink-subtle flex items-center gap-1.5'>
                           {selectedImageUrl && activeRevision?.reviewStatus === 'CanonLocked' ? (
                             <span className='inline-flex items-center gap-1 text-xs font-semibold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200'>
                               <CheckCircle2 className='w-3 h-3 text-emerald-600' />
@@ -2807,7 +2812,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                               )}
                             </span>
                           ) : selectedImageUrl && activeRevision?.reviewStatus === 'Draft' ? (
-                            <span className='inline-flex items-center gap-1 text-xs font-medium text-stone-600 bg-stone-100 px-2 py-0.5 rounded-md border border-stone-200'>
+                            <span className='inline-flex items-center gap-1 text-xs font-medium text-studio-ink-muted bg-studio-hover px-2 py-0.5 rounded-md border border-studio-line-soft'>
                               {t('bible.detailModal.draftUnsubmitted', 'Bản thảo (Chưa nộp duyệt)')}
                             </span>
                           ) : selectedImageUrl &&
@@ -2873,7 +2878,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                                 onClick={() => void handleLock(activeRevision)}
                                 className={`px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-xs transition-all ${
                                   activeRevision.reviewStatus === 'ReworkRequired'
-                                    ? 'bg-stone-200 text-stone-500 cursor-not-allowed opacity-60'
+                                    ? 'bg-studio-track text-studio-ink-subtle cursor-not-allowed opacity-60'
                                     : 'bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer active:scale-[0.98]'
                                 }`}
                                 title={
@@ -2911,7 +2916,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                               onClick={() => handleRequestRework(activeRevision)}
                               className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-1.5 shadow-2xs transition-all ${
                                 activeRevision.reviewStatus === 'CanonLocked'
-                                  ? 'bg-stone-100 text-stone-500 border border-stone-200 cursor-not-allowed opacity-50'
+                                  ? 'bg-studio-hover text-studio-ink-subtle border border-studio-line-soft cursor-not-allowed opacity-50'
                                   : 'bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 cursor-pointer active:scale-[0.98]'
                               }`}
                               title={
@@ -2973,12 +2978,12 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                       {/* CONCEPT REVIEW: VERSIONS LIST (BIB-10 FE) */}
                       {conceptVersions.length > 0 && (
                         <div
-                          className='mt-4 pt-3 border-t border-stone-200/80 space-y-2'
+                          className='mt-4 pt-3 border-t border-studio-line-soft/80 space-y-2'
                           data-testid='concept-versions-list'
                         >
-                          <div className='flex items-center justify-between text-xs font-bold text-stone-700'>
+                          <div className='flex items-center justify-between text-xs font-bold text-studio-ink-muted'>
                             <div className='flex items-center gap-1.5'>
-                              <History className='w-3.5 h-3.5 text-stone-500' />
+                              <History className='w-3.5 h-3.5 text-studio-ink-subtle' />
                               <span>
                                 {t(
                                   'bible.detailModal.conceptSubmissions',
@@ -2987,7 +2992,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                                 )}
                               </span>
                             </div>
-                            <span className='text-stone-500 font-normal'>
+                            <span className='text-studio-ink-subtle font-normal'>
                               {t(
                                 'bible.detailModal.clickToReviewSubmissions',
                                 'Nhấn để xem lại từng bản nộp',
@@ -3010,14 +3015,14 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                                   }}
                                   className={`px-3 py-1.5 rounded-xl text-xs font-medium border shrink-0 transition-all cursor-pointer flex items-center gap-2 ${
                                     isSelected
-                                      ? 'bg-stone-100 border-stone-500 text-stone-800 shadow-2xs font-bold ring-1 ring-stone-400/30'
-                                      : 'bg-white border-stone-200 text-stone-700 hover:border-stone-300'
+                                      ? 'bg-studio-hover border-stone-500 text-studio-ink shadow-2xs font-bold ring-1 ring-stone-400/30'
+                                      : 'bg-studio-paper-pure border-studio-line-soft text-studio-ink-muted hover:border-studio-line'
                                   }`}
                                   data-testid={`concept-version-item-${verNum}`}
                                 >
                                   <span className='w-2 h-2 rounded-full bg-orange-500' />
                                   <span>Bản vẽ {verNum}</span>
-                                  <span className='text-stone-500 font-mono text-xs'>
+                                  <span className='text-studio-ink-subtle font-mono text-xs'>
                                     {evt.createdAt
                                       ? new Date(evt.createdAt).toLocaleDateString('vi-VN')
                                       : ''}
@@ -3040,17 +3045,17 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                 >
                   <div
                     id='concept-comments-section'
-                    className='flex min-w-0 flex-col gap-3 rounded-xl border border-stone-200/90 bg-white p-4 shadow-[0_2px_10px_-3px_rgba(23,23,23,0.06)]'
+                    className='flex min-w-0 flex-col gap-3 rounded-xl border border-studio-line-soft/90 bg-studio-paper-pure p-4 shadow-[0_2px_10px_-3px_rgba(23,23,23,0.06)]'
                     data-testid='concept-comments-section'
                     tabIndex={-1}
                   >
                     <div className='flex items-center justify-between'>
-                      <div className='flex items-center gap-2 text-xs sm:text-sm font-bold text-stone-900'>
-                        <MessageSquare className='w-4 h-4 text-stone-500' />
+                      <div className='flex items-center gap-2 text-xs sm:text-sm font-bold text-studio-ink'>
+                        <MessageSquare className='w-4 h-4 text-studio-ink-subtle' />
                         <span>
                           {t('bible.detailModal.conceptCommentsTitle', 'Nhận xét Concept Art')}
                         </span>
-                        <span className='px-2 py-0.5 rounded-full bg-stone-100 text-stone-600 text-xs font-semibold'>
+                        <span className='px-2 py-0.5 rounded-full bg-studio-hover text-studio-ink-muted text-xs font-semibold'>
                           {conceptComments.length}
                         </span>
                       </div>
@@ -3058,11 +3063,11 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
 
                     {/* Comments List */}
                     {loadingComments ? (
-                      <div className='py-4 text-center text-xs text-stone-500'>
+                      <div className='py-4 text-center text-xs text-studio-ink-subtle'>
                         {t('bible.detailModal.loadingComments', 'Đang tải nhận xét...')}
                       </div>
                     ) : conceptComments.length === 0 ? (
-                      <div className='p-3 text-center text-xs text-stone-500 italic bg-stone-50/60 rounded-xl border border-stone-200/60'>
+                      <div className='p-3 text-center text-xs text-studio-ink-subtle italic bg-studio-paper-warm/60 rounded-xl border border-studio-line-soft/60'>
                         {t(
                           'bible.detailModal.noCommentsYet',
                           'Chưa có nhận xét nào cho bản vẽ này.',
@@ -3082,18 +3087,18 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                               key={c.id}
                               className={`p-3 rounded-xl border text-xs space-y-2 transition-all ${
                                 isResolved
-                                  ? 'bg-stone-50/70 border-stone-200 text-stone-500 opacity-80'
-                                  : 'bg-white border-stone-200 shadow-2xs text-stone-800'
+                                  ? 'bg-studio-paper-warm/70 border-studio-line-soft text-studio-ink-subtle opacity-80'
+                                  : 'bg-studio-paper-pure border-studio-line-soft shadow-2xs text-studio-ink'
                               }`}
                               data-testid={`concept-comment-${c.id}`}
                             >
                               <div className='flex items-center justify-between gap-2'>
                                 <div className='flex items-center gap-2 min-w-0'>
-                                  <span className='font-bold text-stone-900 truncate'>
+                                  <span className='font-bold text-studio-ink truncate'>
                                     {authorName}
                                   </span>
                                   {authorRole && (
-                                    <span className='whitespace-nowrap rounded-full bg-stone-100 px-1.5 py-0.5 text-xs font-semibold text-stone-600'>
+                                    <span className='whitespace-nowrap rounded-full bg-studio-hover px-1.5 py-0.5 text-xs font-semibold text-studio-ink-muted'>
                                       {authorRole === 'WRITER'
                                         ? t('bible.detailModal.roleWriter')
                                         : authorRole === 'ARTIST'
@@ -3103,7 +3108,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                                             : t('bible.detailModal.roleViewer')}
                                     </span>
                                   )}
-                                  <span className='text-stone-500 font-mono text-xs'>
+                                  <span className='text-studio-ink-subtle font-mono text-xs'>
                                     {new Date(c.createdAt).toLocaleDateString('vi-VN')}
                                   </span>
                                 </div>
@@ -3118,7 +3123,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                                     <button
                                       type='button'
                                       onClick={() => void handleResolveComment(c.id, isResolved)}
-                                      className='px-2 py-0.5 text-xs font-medium text-stone-600 hover:text-stone-900 bg-stone-100 hover:bg-stone-200 rounded border border-stone-200 transition cursor-pointer'
+                                      className='px-2 py-0.5 text-xs font-medium text-studio-ink-muted hover:text-studio-ink bg-studio-hover hover:bg-studio-track rounded border border-studio-line-soft transition cursor-pointer'
                                       data-testid={`resolve-comment-btn-${c.id}`}
                                       title={
                                         isResolved
@@ -3143,7 +3148,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                                       onClick={() =>
                                         setActiveReplyId(activeReplyId === c.id ? null : c.id)
                                       }
-                                      className='px-2 py-0.5 text-xs font-medium text-stone-500 hover:text-stone-900 bg-stone-100 hover:bg-stone-200 rounded border border-stone-300 transition cursor-pointer flex items-center gap-1'
+                                      className='px-2 py-0.5 text-xs font-medium text-studio-ink-subtle hover:text-studio-ink bg-studio-hover hover:bg-studio-track rounded border border-studio-line transition cursor-pointer flex items-center gap-1'
                                       data-testid={`reply-comment-btn-${c.id}`}
                                     >
                                       <CornerDownRight className='w-3 h-3' />
@@ -3153,13 +3158,13 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                                 </div>
                               </div>
 
-                              <p className='text-xs leading-relaxed text-stone-800 whitespace-pre-wrap'>
+                              <p className='text-xs leading-relaxed text-studio-ink whitespace-pre-wrap'>
                                 {c.body}
                               </p>
 
                               {/* Nested Replies */}
                               {c.replies && c.replies.length > 0 && (
-                                <div className='pl-3 border-l-2 border-stone-200 space-y-1.5 pt-1 mt-1'>
+                                <div className='pl-3 border-l-2 border-studio-line-soft space-y-1.5 pt-1 mt-1'>
                                   {c.replies.map((r) => {
                                     const replyAuthorName =
                                       r.authorDisplayName?.trim() ||
@@ -3168,17 +3173,17 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                                     return (
                                       <div
                                         key={r.id}
-                                        className='bg-stone-50 p-2 rounded-lg text-xs space-y-1'
+                                        className='bg-studio-paper-warm p-2 rounded-lg text-xs space-y-1'
                                       >
-                                        <div className='flex items-center gap-2 text-xs text-stone-500'>
-                                          <span className='font-bold text-stone-800'>
+                                        <div className='flex items-center gap-2 text-xs text-studio-ink-subtle'>
+                                          <span className='font-bold text-studio-ink'>
                                             {replyAuthorName}
                                           </span>
                                           <span className='font-mono'>
                                             {new Date(r.createdAt).toLocaleDateString('vi-VN')}
                                           </span>
                                         </div>
-                                        <p className='text-stone-700'>{r.body}</p>
+                                        <p className='text-studio-ink-muted'>{r.body}</p>
                                       </div>
                                     );
                                   })}
@@ -3212,7 +3217,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                                       'bible.detailModal.replyPlaceholder',
                                       'Viết câu trả lời...',
                                     )}
-                                    className='min-w-0 flex-1 px-3 py-1.5 text-xs bg-stone-50 border border-stone-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#F97316]'
+                                    className='min-w-0 flex-1 px-3 py-1.5 text-xs bg-studio-paper-warm border border-studio-line-soft rounded-lg focus:outline-none focus:ring-1 focus:ring-studio-accent'
                                     data-testid={`reply-input-${c.id}`}
                                   />
                                   <button
@@ -3251,7 +3256,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                             'bible.detailModal.newCommentPlaceholder',
                             'Thêm nhận xét về bản vẽ Concept Art...',
                           )}
-                          className='min-w-0 flex-1 px-3 py-2 text-xs bg-stone-50 hover:bg-white border border-stone-200 rounded-xl focus:outline-none focus:ring-1 focus:ring-[#F97316] transition'
+                          className='min-w-0 flex-1 px-3 py-2 text-xs bg-studio-paper-warm hover:bg-studio-paper-pure border border-studio-line-soft rounded-xl focus:outline-none focus:ring-1 focus:ring-studio-accent transition'
                           data-testid='create-concept-comment-input'
                         />
                         <button
@@ -3303,13 +3308,13 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
         size='md'
         closeLabel={t('bible.view.closeBtn')}
       >
-        <div className='p-5 space-y-4 text-stone-900'>
-          <p className='text-xs text-stone-600 leading-relaxed'>
+        <div className='p-5 space-y-4 text-studio-ink'>
+          <p className='text-xs text-studio-ink-muted leading-relaxed'>
             {t('bible.detailModal.requestInfoModalDescPrefix')}{' '}
-            <strong className='font-bold text-stone-900'>{entity.name}</strong>.
+            <strong className='font-bold text-studio-ink'>{entity.name}</strong>.
           </p>
           <div>
-            <label className='block text-xs font-bold text-stone-700 mb-1.5'>
+            <label className='block text-xs font-bold text-studio-ink-muted mb-1.5'>
               {t('bible.detailModal.requestInfoFieldLabel')}
             </label>
             <select
@@ -3319,7 +3324,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                   e.target.value as 'desc' | 'name' | 'subtitle' | 'attributes' | 'all',
                 )
               }
-              className='w-full px-3 py-2 text-xs border border-stone-300 rounded-lg bg-white focus:outline-none focus:border-amber-500'
+              className='w-full px-3 py-2 text-xs border border-studio-line rounded-lg bg-studio-paper-pure focus:outline-none focus:border-amber-500'
             >
               <option value='desc'>{t('bible.detailModal.requestInfoFieldDesc')}</option>
               <option value='name'>{t('bible.detailModal.requestInfoFieldName')}</option>
@@ -3331,7 +3336,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
             </select>
           </div>
           <div>
-            <label className='block text-xs font-bold text-stone-700 mb-1.5'>
+            <label className='block text-xs font-bold text-studio-ink-muted mb-1.5'>
               {t('bible.detailModal.requestInfoNoteLabel')}
             </label>
             <textarea
@@ -3339,14 +3344,14 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
               value={requestInfoNote}
               onChange={(e) => setRequestInfoNote(e.target.value)}
               placeholder={t('bible.detailModal.requestInfoNotePlaceholder')}
-              className='w-full px-3 py-2 text-xs border border-stone-300 rounded-lg bg-white focus:outline-none focus:border-amber-500'
+              className='w-full px-3 py-2 text-xs border border-studio-line rounded-lg bg-studio-paper-pure focus:outline-none focus:border-amber-500'
             />
           </div>
-          <div className='flex items-center justify-end gap-2 pt-2 border-t border-stone-200'>
+          <div className='flex items-center justify-end gap-2 pt-2 border-t border-studio-line-soft'>
             <button
               type='button'
               onClick={() => setIsRequestInfoOpen(false)}
-              className='px-3 py-1.5 text-xs font-semibold text-stone-600 hover:text-stone-800'
+              className='px-3 py-1.5 text-xs font-semibold text-studio-ink-muted hover:text-studio-ink'
             >
               {t('bible.detailModal.cancel')}
             </button>
