@@ -278,6 +278,7 @@ describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () =>
 
     // Search filter across the chapter after opting into the all-chapter mode.
     fireEvent.click(screen.getByTestId('canva-script-mode-all'));
+    fireEvent.click(screen.getByTestId('canva-script-search-toggle'));
     const searchInput = screen.getByTestId('canva-input-search-script');
     fireEvent.change(searchInput, { target: { value: 'Hắc Long' } });
     expect(screen.getAllByText(/Thanh Hà/i).length).toBeGreaterThan(0);
