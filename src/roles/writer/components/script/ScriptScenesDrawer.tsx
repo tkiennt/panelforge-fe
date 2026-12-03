@@ -1,16 +1,9 @@
 import React, { useState } from 'react';
-import {
-  Clapperboard,
-  Edit2,
-  PanelLeftClose,
-  Plus,
-  PlusCircle,
-  Search,
-  Trash2,
-} from 'lucide-react';
+import { Clapperboard, Edit2, PanelLeftClose, Plus, PlusCircle, Trash2 } from 'lucide-react';
 import type { SceneDetailDto, SceneDto } from '@/services/scriptLine.service';
 import { useTranslation } from '@/lib/i18n';
 import { parseScenePanelRange } from '../../utils/sceneUtils';
+import { SearchInput } from '@/shared/ui';
 
 interface ScriptScenesDrawerProps {
   scenes: SceneDto[];
@@ -97,16 +90,12 @@ export const ScriptScenesDrawer: React.FC<ScriptScenesDrawerProps> = ({
 
       {scenes.length > 3 && (
         <div className='px-3 pt-3 bg-studio-paper-pure/50'>
-          <label className='relative block'>
-            <Search className='w-3.5 h-3.5 text-studio-ink-faint absolute left-2.5 top-2.5' />
-            <input
-              type='text'
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={t('scriptStudio.scenes.search', 'Tìm phân cảnh...')}
-              className='w-full pl-8 pr-2 py-1.5 text-xs rounded-lg border border-studio-line-soft bg-studio-paper-pure outline-none focus:border-primary text-studio-ink placeholder:text-studio-ink-faint'
-            />
-          </label>
+          <SearchInput
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t('scriptStudio.scenes.search', 'Tìm phân cảnh...')}
+            clearLabel={t('common.clear')}
+          />
         </div>
       )}
 

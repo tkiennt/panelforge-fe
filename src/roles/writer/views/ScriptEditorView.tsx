@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useParams, useSearchParams, useNavigate, Link } from 'react-router-dom';
 import {
-  RefreshCw,
   BookOpen,
   MessageSquare,
   History,
@@ -96,7 +95,7 @@ import { ElementConflictModal } from '@/shared/modals/ElementConflictModal';
 import { TypeToConfirmModal } from '@/shared/components/lucian';
 import { useTranslation } from '@/lib/i18n';
 import { useConfirm } from '@/shared/context/ConfirmContext';
-import { Modal } from '@/shared/ui';
+import { Modal, Spinner } from '@/shared/ui';
 
 interface ScriptEditorViewProps {
   onShowToast?: (title: string, desc: string) => void;
@@ -2830,7 +2829,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
           chapterScenesDetail.length === 0 &&
           !selectedScene ? (
             <div className='flex-1 flex flex-col items-center justify-center text-center p-12 text-studio-ink-subtle'>
-              <RefreshCw className='w-6 h-6 animate-spin text-studio-accent-text mb-3' />
+              <Spinner size='lg' tone='brand' className='mx-auto mb-3 flex w-fit' />
               <p className='font-serif text-base text-studio-ink'>
                 {t('writer.scriptEditor.loadingScript')}
               </p>

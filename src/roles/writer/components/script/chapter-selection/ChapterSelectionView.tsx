@@ -9,7 +9,6 @@ import {
   Calendar,
   Clock,
   CheckCircle2,
-  X,
   Layers,
   ChevronRight,
   Search,
@@ -23,7 +22,17 @@ import {
 import { ChapterDto, CreateChapterRequest } from '@/services/chapter.service';
 import { SeriesDetailDto } from '@/services/series.service';
 import { formatChapterOption } from '@/roles/writer/utils/chapterFormat';
-import { Button, Card, CardBody, Modal, PageHeader, StatusBadge } from '@/shared/ui';
+import {
+  Button,
+  Card,
+  CardBody,
+  Modal,
+  PageHeader,
+  ProgressBar,
+  SearchInput,
+  Spinner,
+  StatusBadge,
+} from '@/shared/ui';
 import { formatSeriesFormat } from '@/shared/utils/seriesFormat';
 import { useTranslation } from '@/lib/i18n';
 
@@ -341,25 +350,14 @@ export const ChapterSelectionView: React.FC<ChapterSelectionViewProps> = ({
       <div className='bg-studio-paper-pure border border-studio-line-soft/80 rounded-2xl p-4 shadow-xs space-y-3'>
         <div className='flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3'>
           {/* Trái: Ô tìm kiếm nhanh */}
-          <div className='relative flex-1 min-w-[240px] max-w-lg'>
-            <Search className='w-4 h-4 text-studio-ink-subtle absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none' />
-            <input
-              type='text'
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={t('chapterSelectionView.searchPlaceholder')}
-              className='w-full pl-9 pr-8 py-2 text-xs bg-studio-paper-pure border border-head-line rounded-xl outline-none focus:border-studio-accent-dark focus:ring-1 focus:ring-[#C2410C] transition-all placeholder:text-studio-ink-faint'
-            />
-            {searchQuery && (
-              <button
-                type='button'
-                onClick={() => setSearchQuery('')}
-                className='absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-studio-ink-subtle hover:text-studio-ink rounded-md transition-colors'
-              >
-                <X className='w-3.5 h-3.5' />
-              </button>
-            )}
-          </div>
+          <SearchInput
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            onClear={() => setSearchQuery('')}
+            placeholder={t('chapterSelectionView.searchPlaceholder')}
+            clearLabel={t('common.clear')}
+            className='min-w-[240px] max-w-lg flex-1'
+          />
 
           {/* Phải: Sắp xếp, View toggle & Nút Tạo chương */}
           <div className='flex items-center gap-2.5 flex-wrap justify-between lg:justify-end'>
@@ -524,7 +522,7 @@ export const ChapterSelectionView: React.FC<ChapterSelectionViewProps> = ({
       {/* 3. NỘI DUNG HIỂN THỊ DANH SÁCH CHƯƠNG */}
       {loadingChapters ? (
         <div className='text-center py-24 text-xs text-studio-ink-subtle bg-studio-paper-pure border border-head-line rounded-2xl'>
-          <div className='inline-block animate-spin rounded-full h-7 w-7 border-2 border-studio-accent-dark border-t-transparent mb-3' />
+          <Spinner size='xl' tone='brand' className='mx-auto mb-3 flex w-fit' />
           <p>{t('chapterSelectionView.loadingChapters')}</p>
         </div>
       ) : chapters.length === 0 ? (
@@ -651,18 +649,15 @@ export const ChapterSelectionView: React.FC<ChapterSelectionViewProps> = ({
                           {t('chapterSelectionView.pagesCount', { count: chapter.pagesCount ?? 0 })}
                         </span>
                       </div>
-                      <div className='w-full h-1.5 rounded-full bg-studio-hover overflow-hidden'>
-                        <div
-                          className='h-full bg-studio-accent-hover rounded-full transition-all duration-500'
-                          style={{
-                            width: chapter.isScriptFrozen
-                              ? '100%'
-                              : (chapter.pagesCount ?? 0) > 0
-                                ? '60%'
-                                : '10%',
-                          }}
-                        />
-                      </div>
+                      <ProgressBar
+                        value={
+                          chapter.isScriptFrozen ? 100 : (chapter.pagesCount ?? 0) > 0 ? 60 : 10
+                        }
+                        max={100}
+                        tone='brand'
+                        label={t('chapterSelectionView.scriptProgress')}
+                        className='h-1.5'
+                      />
                     </div>
                   )}
 
