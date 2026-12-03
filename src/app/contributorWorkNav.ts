@@ -13,6 +13,7 @@ import {
   buildChapterProductionUrl,
   buildSeriesPath,
   buildSeriesWorkBoardUrl,
+  buildStudioBoardUrl,
   buildWorkspacePath,
 } from './routePaths';
 
@@ -20,13 +21,17 @@ export const contributorWorkNav = (
   workspaceId: string,
   seriesId: string | undefined,
   t: (key: string) => string,
-  options?: { writer?: boolean; viewingFeedback?: boolean },
+  options?: { writer?: boolean; viewingFeedback?: boolean; pathname?: string },
 ) => {
   const schedule = buildWorkspacePath(workspaceId, 'schedule');
   // Trang /my-work toàn cục nằm ngoài khung studio (mất sidebar); trong studio dùng bản lọc theo studio.
   const myWork = seriesId
     ? buildSeriesPath(workspaceId, seriesId, 'my-work')
     : buildWorkspacePath(workspaceId, 'my-work');
+  // Cả ba mục "của tôi" bám theo ngữ cảnh đang xem: trong series là bảng việc của series, ngoài là của studio.
+  const boardPath = seriesId
+    ? buildSeriesPath(workspaceId, seriesId, 'work')
+    : buildWorkspacePath(workspaceId, 'board');
   return {
     section: t('navigation.letterer.myGroup'),
     items: [
@@ -46,6 +51,14 @@ export const contributorWorkNav = (
             },
           ]
         : []),
+      {
+        icon: Columns3,
+        label: t('navigation.menu.taskBoard'),
+        href: seriesId
+          ? buildSeriesWorkBoardUrl(workspaceId, seriesId)
+          : buildStudioBoardUrl(workspaceId),
+        isActive: options?.pathname === boardPath,
+      },
       {
         icon: Calendar,
         label: t('navigation.letterer.schedule'),
@@ -77,7 +90,6 @@ export const contributorSeriesNav = (
   { pathname, chapterId, pendingCount = 0, biblePending = false }: ContributorSeriesNavOptions,
 ): { section: string; items: SidebarNavItem[] }[] => {
   const series = (sub: string) => buildSeriesPath(workspaceId, seriesId, sub);
-  const workBoard = buildSeriesWorkBoardUrl(workspaceId, seriesId);
   const onScript = pathname.startsWith(series('script'));
 
   const resources: SidebarNavItem[] = [
@@ -138,17 +150,6 @@ export const contributorSeriesNav = (
 
   return [
     { section: t('navigation.letterer.seriesResources'), items: resources },
-    {
-      section: t('navigation.letterer.production'),
-      items: [
-        ...production,
-        {
-          icon: Columns3,
-          label: t('navigation.menu.taskBoard'),
-          href: workBoard,
-          isActive: pathname === series('work'),
-        },
-      ],
-    },
+    { section: t('navigation.letterer.production'), items: production },
   ];
 };

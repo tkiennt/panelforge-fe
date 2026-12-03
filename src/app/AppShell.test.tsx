@@ -50,6 +50,14 @@ describe('AppShell Component', () => {
                 }
               />
               <Route
+                path='/workspaces/:workspaceId/*'
+                element={
+                  <AppShell currentUser={user} {...props}>
+                    <div data-testid='outlet-content'>Content</div>
+                  </AppShell>
+                }
+              />
+              <Route
                 path='/*'
                 element={
                   <AppShell currentUser={user} {...props}>

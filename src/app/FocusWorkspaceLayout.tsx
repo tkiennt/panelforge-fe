@@ -213,9 +213,10 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
                 >
                   {chapters.map((ch) => {
                     const baseLabel = formatChapterLabel(ch.chapterNumber, ch.title);
-                    const displayLabel = isWriterScriptEditor && headerConfig?.showScriptSuffix !== false
-                      ? `${baseLabel} ${t('navigation.breadcrumbs.scriptSuffix', '(Kịch bản)')}`
-                      : baseLabel;
+                    const displayLabel =
+                      isWriterScriptEditor && headerConfig?.showScriptSuffix !== false
+                        ? `${baseLabel} ${t('navigation.breadcrumbs.scriptSuffix', '(Kịch bản)')}`
+                        : baseLabel;
                     return (
                       <option key={ch.id} value={ch.id}>
                         {displayLabel}
@@ -295,7 +296,8 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
                     />
                   )}
                   <span>
-                    {idx + 1}. {normalizedRole === 'ARTIST' || normalizedRole === 'LETTERER'
+                    {idx + 1}.{' '}
+                    {normalizedRole === 'ARTIST' || normalizedRole === 'LETTERER'
                       ? workStageLabel(stage.label)
                       : stage.label}
                     {isCurrent ? ` (${t('navigation.focus.inProgressTag', 'đang làm')})` : ''}
@@ -650,7 +652,12 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
 
   const navSections = useMemo(() => {
     const myWorkSections = workspaceId
-      ? [contributorWorkNav(workspaceId, seriesId, t, { writer: effectiveRole === 'WRITER' })]
+      ? [
+          contributorWorkNav(workspaceId, seriesId, t, {
+            writer: effectiveRole === 'WRITER',
+            pathname: location.pathname,
+          }),
+        ]
       : [];
     const seriesManagementSection = {
       section: t('navigation.sections.seriesManagement', 'QUẢN LÝ SERIES'),

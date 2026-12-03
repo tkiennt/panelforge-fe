@@ -332,12 +332,14 @@ export function AppShell({
     workspaceRole: currentUser?.workspaceRole,
   });
 
-  const lettererTodos = useLettererTodos(isLetterer && workspaceId ? workspaceId : '');
+  // Thành viên thường dùng cùng nguồn việc để liệt kê series có việc của mình.
+  const listsOwnSeries = isLetterer || effectiveRole === 'MEMBER';
+  const lettererTodos = useLettererTodos(listsOwnSeries && workspaceId ? workspaceId : '');
 
   const { data: allWorkspaceSeries = [] } = useQuery({
     queryKey: ['app-shell-series-list', workspaceId],
     queryFn: () => seriesService.getSeriesList(workspaceId!),
-    enabled: Boolean(workspaceId && (isEditor || isLetterer)),
+    enabled: Boolean(workspaceId && (isEditor || listsOwnSeries)),
     staleTime: 60 * 1000,
   });
 
@@ -777,140 +779,53 @@ export function AppShell({
             effectiveRole === 'WRITER' &&
             location.pathname.endsWith('/my-work') &&
             searchParams.get('view') === 'feedback',
+          pathname: location.pathname,
         })
       : null;
-    if (contributorNav && effectiveRole === 'MEMBER') {
+    // Một khung chung cho mọi vai sáng tác: "Của tôi" (Việc của tôi · Bảng việc · Lịch) bám theo
+    // studio hoặc series đang xem, rồi tới phần series. Đổi ngữ cảnh chỉ đổi đích, không đổi mục.
+    const myGroup = contributorNav ? [contributorNav] : [];
+
+    if (
+      isSeriesContext &&
+      (effectiveRole === 'WRITER' || effectiveRole === 'ARTIST' || effectiveRole === 'LETTERER')
+    ) {
       return [
-        contributorNav,
+        ...myGroup,
+        ...contributorSeriesNav(effectiveRole, workspaceId!, seriesId!, t, {
+          pathname: location.pathname,
+          ...(effectiveRole === 'LETTERER'
+            ? {
+                pendingCount: lettererTodos.seriesTodoCounts[seriesId!] ?? 0,
+                biblePending: hasPendingBibleItems,
+              }
+            : {}),
+        }),
+      ];
+    }
+
+    if (effectiveRole === 'WRITER' || effectiveRole === 'ARTIST') {
+      return [
+        ...myGroup,
         {
-          section: t('navigation.sections.desk'),
+          section: t('navigation.letterer.seriesGroup', 'SERIES'),
           items: [
             {
-              icon: Columns3,
-              label: t('navigation.menu.taskBoard', 'Bảng việc'),
-              href: buildStudioBoardUrl(workspaceId!),
-              isActive: location.pathname === buildWorkspacePath(workspaceId!, 'board'),
+              icon: LayoutDashboard,
+              label: t('navigation.menu.seriesList'),
+              href: seriesListHref,
+              isActive: isStudioHome,
             },
           ],
         },
       ];
     }
 
-    if (effectiveRole === 'WRITER') {
-      if (isSeriesContext) {
-        return [
-          ...(contributorNav ? [contributorNav] : []),
-          ...contributorSeriesNav('WRITER', workspaceId!, seriesId!, t, {
-            pathname: location.pathname,
-          }),
-        ];
-      } else {
-        return [
-          ...(contributorNav ? [contributorNav] : []),
-          {
-            section: t('navigation.sections.desk'),
-            items: [
-              {
-                icon: LayoutDashboard,
-                label: t('navigation.menu.seriesList'),
-                href: seriesListHref,
-                isActive: isStudioHome,
-              },
-              ...(workspaceId
-                ? [
-                    {
-                      icon: Columns3,
-                      label: t('navigation.menu.taskBoard', 'Bảng việc'),
-                      href: buildStudioBoardUrl(workspaceId),
-                      isActive: location.pathname === buildWorkspacePath(workspaceId, 'board'),
-                    },
-                  ]
-                : []),
-            ],
-          },
-        ];
-      }
-    }
-
-    if (effectiveRole === 'ARTIST') {
-      if (isSeriesContext) {
-        return [
-          ...(contributorNav ? [contributorNav] : []),
-          ...contributorSeriesNav('ARTIST', workspaceId!, seriesId!, t, {
-            pathname: location.pathname,
-          }),
-        ];
-      } else {
-        return [
-          ...(contributorNav ? [contributorNav] : []),
-          {
-            section: t('navigation.sections.desk'),
-            items: [
-              {
-                icon: LayoutDashboard,
-                label: t('navigation.menu.seriesList'),
-                href: seriesListHref,
-                isActive: isStudioHome,
-              },
-              ...(workspaceId
-                ? [
-                    {
-                      icon: Columns3,
-                      label: t('navigation.menu.taskBoard', 'Bảng việc'),
-                      href: buildStudioBoardUrl(workspaceId),
-                      isActive: location.pathname === buildWorkspacePath(workspaceId, 'board'),
-                    },
-                  ]
-                : []),
-            ],
-          },
-        ];
-      }
-    }
-
-    if (effectiveRole === 'LETTERER') {
-      if (isSeriesContext) {
-        return [
-          ...(contributorNav ? [contributorNav] : []),
-          ...contributorSeriesNav('LETTERER', workspaceId!, seriesId!, t, {
-            pathname: location.pathname,
-            pendingCount: seriesId ? (lettererTodos.seriesTodoCounts[seriesId] ?? 0) : 0,
-            biblePending: hasPendingBibleItems,
-          }),
-        ];
-      } else {
-        const studioItems = [
-          {
-            icon: Layers,
-            label: t('navigation.letterer.myWork', 'Việc của tôi'),
-            href: `/workspaces/${workspaceId}/overview`,
-            badge:
-              lettererTodos.todos.length > 0
-                ? {
-                    type: 'count',
-                    count: lettererTodos.todos.length,
-                    color: 'bg-rose-500 text-white',
-                  }
-                : undefined,
-          },
-          {
-            icon: Columns3,
-            label: t('navigation.menu.taskBoard', 'Bảng việc'),
-            href: buildStudioBoardUrl(workspaceId!),
-            isActive: location.pathname === buildWorkspacePath(workspaceId!, 'board'),
-          },
-          {
-            icon: Calendar,
-            label: t('navigation.letterer.schedule', 'Lịch hạn'),
-            href: `/workspaces/${workspaceId}/schedule`,
-          },
-        ];
-
-        const lettererSeries = allWorkspaceSeries.filter((s) =>
-          lettererTodos.seriesIdsWithWork.has(s.id),
-        );
-
-        const seriesItems = lettererSeries.map((s) => {
+    if (effectiveRole === 'LETTERER' || effectiveRole === 'MEMBER') {
+      // Series có việc của mình, kèm số việc còn chờ; vào series là tới màn sản xuất chương.
+      const seriesItems: SidebarNavItem[] = allWorkspaceSeries
+        .filter((s) => lettererTodos.seriesIdsWithWork.has(s.id))
+        .map((s) => {
           const count = lettererTodos.seriesTodoCounts[s.id] ?? 0;
           return {
             icon: () => (
@@ -924,23 +839,34 @@ export function AppShell({
             badge: count > 0 ? { type: 'count', count } : '›',
           };
         });
+      const seriesSection =
+        seriesItems.length > 0
+          ? [{ section: t('navigation.letterer.seriesGroup', 'SERIES'), items: seriesItems }]
+          : [];
 
-        const sections: { section: string; items: SidebarNavItem[] }[] = [
-          {
-            section: t('navigation.letterer.myGroup', 'CỦA TÔI'),
-            items: studioItems,
-          },
-        ];
+      if (effectiveRole === 'MEMBER') return [...myGroup, ...seriesSection];
 
-        if (seriesItems.length > 0) {
-          sections.push({
-            section: t('navigation.letterer.seriesGroup', 'SERIES'),
-            items: seriesItems,
-          });
-        }
-
-        return sections;
-      }
+      // Letterer có trang tổng quan riêng ở cấp studio thay cho trang "Việc của tôi" chung.
+      const lettererMyGroup = myGroup.map((section) => ({
+        ...section,
+        items: section.items.map((item, index) =>
+          index === 0
+            ? {
+                ...item,
+                href: `/workspaces/${workspaceId}/overview`,
+                badge:
+                  lettererTodos.todos.length > 0
+                    ? {
+                        type: 'count',
+                        count: lettererTodos.todos.length,
+                        color: 'bg-rose-500 text-white',
+                      }
+                    : undefined,
+              }
+            : item,
+        ),
+      }));
+      return [...lettererMyGroup, ...seriesSection];
     }
 
     const base = roleNavConfig[effectiveRole] || [];
