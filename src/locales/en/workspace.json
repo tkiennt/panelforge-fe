@@ -1436,6 +1436,7 @@
       "panelTitle": "Work Status by Series",
       "panelNote": "open pages × stages",
       "noProdChapter": "No chapter in production",
+      "quietStrip": "Nothing needs your decision · no series has a chapter in production",
       "mostFix": "{series} Ch.{chapter} currently has the most rework required.",
       "loadError": "Failed to load progress",
       "gridError": "Failed to load"

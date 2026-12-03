@@ -14,3 +14,7 @@ export const toneIndex = (key: string, mod: number) => {
  */
 export const studioToneMap = (ids: string[]) =>
   new Map([...ids].sort().map((id, i) => [id, i % TONE_COUNT] as const));
+
+/** Tên dài trên bìa screentone thì chữ nhỏ lại (CSS `.ws-tone-title[data-len]`) để không bị cắt. */
+export const toneTitleLength = (title: string): 'long' | 'xlong' | undefined =>
+  title.length > 28 ? 'xlong' : title.length > 16 ? 'long' : undefined;

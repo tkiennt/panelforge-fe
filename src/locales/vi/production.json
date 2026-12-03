@@ -3552,7 +3552,11 @@
       "crNoDispute": "Không có tranh luận",
       "reads": "Lượt đọc · Ch.{number}",
       "readsNoChapter": "Lượt đọc",
-      "readsCompared": "{sign}{percent}% so với Ch.{prevNumber}"
+      "readsCompared": "{sign}{percent}% so với Ch.{prevNumber}",
+      "published": "Chương đã phát hành",
+      "latestRelease": "Mới nhất {date}",
+      "totalReads": "Tổng lượt đọc",
+      "totalReadsSub": "trên {count} chương"
     },
     "panels": {
       "stageProgress": "Tiến độ công đoạn",
@@ -3579,6 +3583,7 @@
       "inProgressChapters": "Các chương đang làm",
       "inProgressChaptersNote": "bấm để mở chương",
       "noInProgressChapters": "Không có chương đang làm.",
+      "noInProgressHint": "Không còn chương đang làm. Tạo chương mới khi bắt đầu phần tiếp theo.",
       "publishedChaptersHeader": "Chương đã phát hành",
       "publishedChaptersCount": "{count} chương đã phát hành",
       "noPublishedChapters": "Chưa có chương đã phát hành.",

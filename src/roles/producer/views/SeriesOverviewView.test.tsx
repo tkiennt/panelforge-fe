@@ -362,6 +362,22 @@ describe('SeriesOverviewView.test.tsx', () => {
     expect(screen.getByText(/Phát hành 05\/01/)).toBeInTheDocument();
   });
 
+  it('series không còn chương đang làm: số liệu chương đã phát hành, tổng lượt đọc, danh sách mở sẵn', async () => {
+    vi.mocked(chapterService.getChaptersBySeries).mockResolvedValue([mockChapters[0]] as any);
+    renderView();
+
+    expect(await screen.findByTestId('kpi-published')).toHaveTextContent('1');
+    expect(screen.getByTestId('kpi-published')).toHaveTextContent('Mới nhất 05/01');
+    expect(screen.queryByTestId('kpi-in-progress')).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getByTestId('kpi-total-reads')).toBeInTheDocument());
+    expect(screen.queryByTestId('kpi-open-cr')).not.toBeInTheDocument();
+    // Danh sách chương đã phát hành mở sẵn và có nút tạo chương ngay chỗ trống
+    expect(screen.getByTestId('details-published-summary').closest('details')).toHaveAttribute(
+      'open',
+    );
+    expect(screen.getByTestId('btn-create-chapter-empty')).toBeInTheDocument();
+  });
+
   it('chương hẹn giờ nằm trong bảng ở nhóm Hậu kỳ và ghi Hẹn phát hành {date}', async () => {
     const chaptersWithScheduled = [
       ...mockChapters,

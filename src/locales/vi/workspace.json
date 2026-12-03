@@ -1436,6 +1436,7 @@
       "panelTitle": "Tình trạng việc theo series",
       "panelNote": "trang × công đoạn đang mở",
       "noProdChapter": "Chưa có chương sản xuất",
+      "quietStrip": "Không có việc cần bạn quyết định · chưa series nào có chương đang sản xuất",
       "mostFix": "{series} Ch.{chapter} đang có nhiều việc cần sửa nhất.",
       "loadError": "Không thể tải tiến độ",
       "gridError": "Lỗi tải"

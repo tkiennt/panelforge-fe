@@ -1,6 +1,6 @@
 import React from 'react';
 import '../workspaceShelf.css';
-import { TONE_COUNT, toneIndex } from './studioTones';
+import { TONE_COUNT, toneIndex, toneTitleLength } from './studioTones';
 
 /**
  * Bìa khi bộ truyện chưa có ảnh: nền screentone kiểu manga + tên truyện như logo tựa truyện.
@@ -16,7 +16,7 @@ export const ScreentoneCover: React.FC<{ id: string; title: string; testId?: str
     data-testid={testId}
     aria-hidden='true'
   >
-    <span className='ws-tone-title' data-title={title} />
+    <span className='ws-tone-title' data-title={title} data-len={toneTitleLength(title)} />
   </div>
 );
 

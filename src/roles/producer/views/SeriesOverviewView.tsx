@@ -513,6 +513,21 @@ export const SeriesOverviewView: React.FC = () => {
   };
 
   const showReadsPanel = !isPendingChapters && !isErrorChapters && publishedChapters.length > 0;
+  // Series đã ra hết chương đang làm: số liệu ưu tiên nội dung đã phát hành thay cho các ô "0"
+  const isQuietSeries = showReadsPanel && inProgressChapters.length === 0;
+  const latestReleaseAt = useMemo(() => {
+    const times = publishedChapters
+      .map((c) => (c.chapter.publishedAt ? new Date(c.chapter.publishedAt).getTime() : NaN))
+      .filter((v) => !Number.isNaN(v));
+    return times.length > 0 ? new Date(Math.max(...times)).toISOString() : null;
+  }, [publishedChapters]);
+  const totalReads = useMemo(
+    () =>
+      seriesReaderStats?.chapters
+        ? publishedChapters.reduce((n, c) => n + (viewsByChapterMap.get(c.chapter.id) ?? 0), 0)
+        : null,
+    [seriesReaderStats, publishedChapters, viewsByChapterMap],
+  );
 
   // Suggested chapter number for CreateChapterModal
   const suggestedChapterNumber = useMemo(() => {
@@ -701,37 +716,50 @@ export const SeriesOverviewView: React.FC = () => {
 
         {/* KPI Row */}
         <KpiRow>
-          {/* KPI 1: Chương đang làm */}
-          <KpiCard
-            data-testid='kpi-in-progress'
-            label={t('producerOverview.kpi.inProgress', 'Chương đang làm')}
-            value={
-              isErrorChapters ? (
-                <InlineRetry onRetry={() => void refetchChapters()} />
-              ) : isPendingChapters ? (
-                '…'
-              ) : (
-                inProgressKpi.inProgressCount
-              )
-            }
-            footer={
-              !isPendingChapters &&
-              !isErrorChapters &&
-              !isPendingReviewStats &&
-              !isErrorReviewStats &&
-              inProgressKpi.inProgressCount > 0 ? (
-                <PhaseBar
-                  mode='counts'
-                  showLabels
-                  phases={{
-                    pre: inProgressKpi.preProductionCount,
-                    in: inProgressKpi.productionCount,
-                    post: inProgressKpi.postProductionCount,
-                  }}
-                />
-              ) : undefined
-            }
-          />
+          {/* KPI 1: Chương đang làm (series không còn chương đang làm → chương đã phát hành) */}
+          {isQuietSeries ? (
+            <KpiCard
+              data-testid='kpi-published'
+              label={t('producerOverview.kpi.published')}
+              value={publishedChapters.length}
+              subLine={
+                latestReleaseAt
+                  ? t('producerOverview.kpi.latestRelease', { date: formatDate(latestReleaseAt) })
+                  : undefined
+              }
+            />
+          ) : (
+            <KpiCard
+              data-testid='kpi-in-progress'
+              label={t('producerOverview.kpi.inProgress', 'Chương đang làm')}
+              value={
+                isErrorChapters ? (
+                  <InlineRetry onRetry={() => void refetchChapters()} />
+                ) : isPendingChapters ? (
+                  '…'
+                ) : (
+                  inProgressKpi.inProgressCount
+                )
+              }
+              footer={
+                !isPendingChapters &&
+                !isErrorChapters &&
+                !isPendingReviewStats &&
+                !isErrorReviewStats &&
+                inProgressKpi.inProgressCount > 0 ? (
+                  <PhaseBar
+                    mode='counts'
+                    showLabels
+                    phases={{
+                      pre: inProgressKpi.preProductionCount,
+                      in: inProgressKpi.productionCount,
+                      post: inProgressKpi.postProductionCount,
+                    }}
+                  />
+                ) : undefined
+              }
+            />
+          )}
 
           {/* KPI 2: Trang xong · Ch.n — ẩn khi không có chương đang sản xuất */}
           {showPagesDoneKpi && (
@@ -798,38 +826,63 @@ export const SeriesOverviewView: React.FC = () => {
             />
           )}
 
-          {/* KPI 3: Yêu cầu sửa đang mở */}
-          <KpiCard
-            data-testid='kpi-open-cr'
-            label={t('producerOverview.kpi.openCr', 'Yêu cầu sửa đang mở')}
-            value={
-              isErrorChapters ? (
-                <InlineRetry onRetry={() => void refetchChapters()} />
-              ) : isErrorReviewStats ? (
-                <InlineRetry onRetry={() => void refetchReviewStats()} />
-              ) : isPendingChapters || isPendingReviewStats ? (
-                '…'
-              ) : openCrKpi.openCount != null ? (
-                <span className={openCrKpi.openCount > 0 ? 'text-rose-600 dark:text-rose-400' : ''}>
-                  {openCrKpi.openCount}
-                </span>
-              ) : (
-                '—'
-              )
-            }
-            subLine={
-              !isErrorChapters && !isErrorReviewStats && openCrKpi.hasDisputedData
-                ? openCrKpi.disputedCount && openCrKpi.disputedCount > 0
-                  ? t(
-                      'producerOverview.kpi.crDisputed',
-                      { count: openCrKpi.disputedCount },
-                      `${openCrKpi.disputedCount} đang tranh luận`,
-                    )
-                  : t('producerOverview.kpi.crNoDispute', 'Không có tranh luận')
-                : undefined
-            }
-            subLineTone={openCrKpi.disputedCount && openCrKpi.disputedCount > 0 ? 'bad' : undefined}
-          />
+          {/* KPI 3: Yêu cầu sửa đang mở (series không còn chương đang làm và không có yêu cầu sửa → tổng lượt đọc) */}
+          {isQuietSeries && !isPendingReviewStats && !isErrorReviewStats && !openCrKpi.openCount ? (
+            <KpiCard
+              data-testid='kpi-total-reads'
+              label={t('producerOverview.kpi.totalReads')}
+              value={
+                isErrorReaderStats ? (
+                  <InlineRetry onRetry={() => void refetchReaderStats()} />
+                ) : isPendingReaderStats ? (
+                  '…'
+                ) : totalReads != null ? (
+                  numberFmt.format(totalReads)
+                ) : (
+                  '—'
+                )
+              }
+              subLine={t('producerOverview.kpi.totalReadsSub', {
+                count: publishedChapters.length,
+              })}
+            />
+          ) : (
+            <KpiCard
+              data-testid='kpi-open-cr'
+              label={t('producerOverview.kpi.openCr', 'Yêu cầu sửa đang mở')}
+              value={
+                isErrorChapters ? (
+                  <InlineRetry onRetry={() => void refetchChapters()} />
+                ) : isErrorReviewStats ? (
+                  <InlineRetry onRetry={() => void refetchReviewStats()} />
+                ) : isPendingChapters || isPendingReviewStats ? (
+                  '…'
+                ) : openCrKpi.openCount != null ? (
+                  <span
+                    className={openCrKpi.openCount > 0 ? 'text-rose-600 dark:text-rose-400' : ''}
+                  >
+                    {openCrKpi.openCount}
+                  </span>
+                ) : (
+                  '—'
+                )
+              }
+              subLine={
+                !isErrorChapters && !isErrorReviewStats && openCrKpi.hasDisputedData
+                  ? openCrKpi.disputedCount && openCrKpi.disputedCount > 0
+                    ? t(
+                        'producerOverview.kpi.crDisputed',
+                        { count: openCrKpi.disputedCount },
+                        `${openCrKpi.disputedCount} đang tranh luận`,
+                      )
+                    : t('producerOverview.kpi.crNoDispute', 'Không có tranh luận')
+                  : undefined
+              }
+              subLineTone={
+                openCrKpi.disputedCount && openCrKpi.disputedCount > 0 ? 'bad' : undefined
+              }
+            />
+          )}
 
           {/* KPI 4: Lượt đọc · Ch.n — chỉ khi đã có chương phát hành */}
           {showReadsPanel && (
@@ -1044,8 +1097,24 @@ export const SeriesOverviewView: React.FC = () => {
               ) : isPendingChapters ? (
                 <div className='py-6 text-center text-stone-400'>…</div>
               ) : inProgressChapters.length === 0 ? (
-                <div className='text-xs text-stone-500 py-6 text-center'>
-                  {t('producerOverview.panels.noInProgressChapters', 'Không có chương đang làm.')}
+                <div className='flex flex-col items-center gap-2.5 py-6 text-center text-xs text-stone-500'>
+                  <span>
+                    {publishedChapters.length > 0
+                      ? t('producerOverview.panels.noInProgressHint')
+                      : t(
+                          'producerOverview.panels.noInProgressChapters',
+                          'Không có chương đang làm.',
+                        )}
+                  </span>
+                  <Button
+                    variant='secondary'
+                    size='sm'
+                    onClick={() => setCreateChapterOpen(true)}
+                    data-testid='btn-create-chapter-empty'
+                  >
+                    <Plus className='size-3.5 mr-1' aria-hidden='true' />
+                    {t('producerOverview.createChapterBtn', '+ Chương')}
+                  </Button>
                 </div>
               ) : (
                 <div className='overflow-x-auto min-w-0 max-w-full'>
@@ -1239,7 +1308,10 @@ export const SeriesOverviewView: React.FC = () => {
 
               {/* Collapsible Published Chapters Section */}
               {(isPendingChapters || isErrorChapters || publishedChapters.length > 0) && (
-                <details className='mt-3.5 pt-3 border-t border-stone-100 dark:border-stone-800 text-xs'>
+                <details
+                  open={isQuietSeries}
+                  className='mt-3.5 pt-3 border-t border-stone-100 dark:border-stone-800 text-xs'
+                >
                   <summary
                     className='text-stone-500 hover:text-stone-800 dark:hover:text-stone-200 cursor-pointer font-medium select-none'
                     data-testid='details-published-summary'

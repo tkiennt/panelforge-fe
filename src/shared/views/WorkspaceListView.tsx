@@ -23,7 +23,7 @@ import { formatBytes } from './studio-overview/formatters';
 import { PendingInvitations, TodayTasks, type PendingInvitation } from './WorkspaceShelfSections';
 import { Alert, Card, CardBody, PageHeader } from '@/shared/ui';
 import { sortByDue, type TodayTask } from './workspaceShelfTasks';
-import { studioToneMap } from './studio-overview/studioTones';
+import { studioToneMap, toneTitleLength } from './studio-overview/studioTones';
 import { WorkspaceDto, WorkspaceRole, normalizeWorkspaceRole } from '@/types';
 import { workspaceService } from '@/services/workspace.service';
 import { CreateWorkspaceModal } from '@/roles/producer/modals/CreateWorkspaceModal';
@@ -465,7 +465,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
         className={`ws-tone-art ws-tone-${studioTones.get(ws.id) ?? studioTone(ws.id)} ws-pattern-${studioTone(`${ws.id}#pattern`) % 4}${size === 'hero' ? ' ws-tone-art-hero' : ''}`}
         aria-hidden='true'
       >
-        <span className='ws-tone-title' data-title={ws.name} />
+        <span className='ws-tone-title' data-title={ws.name} data-len={toneTitleLength(ws.name)} />
       </div>
     );
     if (ws.coverUrl) {
