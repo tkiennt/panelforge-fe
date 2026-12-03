@@ -4006,6 +4006,8 @@
     "untranslatedMark": "(untranslated)",
     "overflowMark": "OVERFLOW +{n} lines",
     "resizeHandle": "Drag to resize the balloon",
+    "rotateHandle": "Drag to rotate the balloon (hold Shift to snap to 15°)",
+    "tailHandle": "Drag the tail toward the speaker",
     "reviewNoteTitle": "Editor requested changes",
     "terms": "Terms to keep:",
     "pendingSuggestions": "{count} suggestions pending",

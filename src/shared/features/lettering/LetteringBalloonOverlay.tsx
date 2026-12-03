@@ -245,7 +245,7 @@ const outlineClass = (
 };
 
 /** Vẽ lại khi font web tải xong: ngắt dòng đo bằng canvas, đo trước khi có font sẽ lệch. */
-function useFontsVersion(): number {
+export function useFontsVersion(): number {
   const [version, setVersion] = React.useState(0);
   React.useEffect(() => {
     const fonts = typeof document !== 'undefined' ? document.fonts : undefined;
@@ -262,8 +262,14 @@ function useFontsVersion(): number {
   return version;
 }
 
-const BalloonShape: React.FC<{
-  element: ElementSnapshotDto;
+/** Phần bóng đủ để vẽ: bàn chữ gốc truyền `ElementSnapshotDto`, bàn dịch truyền bóng của lớp bản dịch. */
+export type BalloonShapeElement = Pick<
+  ElementSnapshotDto,
+  'elementId' | 'elementType' | 'style' | 'width' | 'height' | 'content' | 'texts'
+>;
+
+export const BalloonShape: React.FC<{
+  element: BalloonShapeElement;
   activeLang?: string;
   pageWidth: number;
   /** Đuôi đang kéo (chưa lưu) — ưu tiên hơn đuôi đã lưu. */
@@ -336,8 +342,8 @@ const BalloonShape: React.FC<{
 };
 
 /** Tay nắm đầu đuôi bóng oval: kéo để chỉ về người nói, thả mới lưu. */
-const TailHandle: React.FC<{
-  element: ElementSnapshotDto;
+export const TailHandle: React.FC<{
+  element: Pick<ElementSnapshotDto, 'elementId' | 'width' | 'height'>;
   tail: TailPoint;
   title: string;
   onMove: (tail: TailPoint) => void;

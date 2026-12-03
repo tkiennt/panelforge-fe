@@ -779,6 +779,8 @@ export default function LettererTranslationMode({
         translationLabel={t('production.lettererTranslate.translationCaption', { lang: langName })}
         onSelect={(key) => (key ? focusCell(key) : setSelectedKey(null))}
         onCommitBox={(cell, box) => desk.editCell(cell, 'box', { box })}
+        onCommitRotation={(cell, rotation) => desk.editCell(cell, 'rotation', { rotation })}
+        onCommitTail={(cell, tail) => desk.editCell(cell, 'tail', { tail })}
       />
     </div>
   );
