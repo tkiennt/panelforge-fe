@@ -76,8 +76,8 @@ export const ProfileCoverPickerDialog: React.FC<Props> = ({
         key={key}
         className={`group relative flex flex-col gap-1.5 rounded-xl border-2 p-1.5 cursor-pointer transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[#C2410C] ${
           isSelected
-            ? 'border-[#F97316] bg-[#FFF2E6]'
-            : 'border-[#D8D2C5] bg-white hover:border-[#F97316]/60'
+            ? 'border-studio-accent bg-studio-accent-soft'
+            : 'border-studio-line bg-studio-paper-pure hover:border-studio-accent/60'
         }`}
         data-testid={`profile-cover-option-${id ?? 'default'}`}
       >
@@ -92,7 +92,7 @@ export const ProfileCoverPickerDialog: React.FC<Props> = ({
         />
         <span className='relative block w-full aspect-[3/1] overflow-hidden rounded-lg bg-[#ECE7DC]'>
           {brokenThumbs[cover.id] ? (
-            <span className='absolute inset-0 flex items-center justify-center text-[#57534E]'>
+            <span className='absolute inset-0 flex items-center justify-center text-studio-ink-muted'>
               <ImageOff className='w-5 h-5' aria-hidden='true' />
             </span>
           ) : (
@@ -105,20 +105,20 @@ export const ProfileCoverPickerDialog: React.FC<Props> = ({
             />
           )}
           {isSelected && (
-            <span className='absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-[#F97316] text-white flex items-center justify-center shadow'>
+            <span className='absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-studio-accent text-studio-accent-ink flex items-center justify-center shadow'>
               <Check className='w-3.5 h-3.5' aria-hidden='true' />
             </span>
           )}
         </span>
         <span className='flex items-center justify-between gap-2 px-0.5 text-xs'>
-          <span className='font-semibold text-[#1C1917] truncate'>{title}</span>
+          <span className='font-semibold text-studio-ink truncate'>{title}</span>
           {isSaved && (
-            <span className='shrink-0 text-xs font-bold text-[#C2410C] bg-white border border-[#F97316]/40 px-1.5 rounded'>
+            <span className='shrink-0 text-xs font-bold text-studio-accent-text bg-studio-paper-pure border border-studio-accent/40 px-1.5 rounded'>
               {t('profile.coverPicker.inUseBadge')}
             </span>
           )}
         </span>
-        {hint && <span className='px-0.5 text-xs text-[#57534E]'>{hint}</span>}
+        {hint && <span className='px-0.5 text-xs text-studio-ink-muted'>{hint}</span>}
       </label>
     );
   };
@@ -134,14 +134,14 @@ export const ProfileCoverPickerDialog: React.FC<Props> = ({
     >
       <div
         data-testid='profile-cover-dialog'
-        className='w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-[#FCFBF8] border border-[#D8D2C5] rounded-2xl shadow-2xl p-5 space-y-4'
+        className='w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-studio-paper-card border border-studio-line rounded-2xl shadow-2xl p-5 space-y-4'
       >
         <div className='flex items-start justify-between gap-3'>
           <div>
-            <h2 id='profile-cover-dialog-title' className='text-base font-bold text-[#1C1917]'>
+            <h2 id='profile-cover-dialog-title' className='text-base font-bold text-studio-ink'>
               {t('profile.coverPicker.title')}
             </h2>
-            <p id='profile-cover-dialog-desc' className='text-xs text-[#57534E] mt-0.5'>
+            <p id='profile-cover-dialog-desc' className='text-xs text-studio-ink-muted mt-0.5'>
               {t('profile.coverPicker.desc')}
             </p>
           </div>
@@ -150,7 +150,7 @@ export const ProfileCoverPickerDialog: React.FC<Props> = ({
             onClick={cancel}
             disabled={saving}
             aria-label={t('profile.coverPicker.closeWithoutSaving')}
-            className='p-1.5 rounded-lg text-[#57534E] hover:bg-[#F3F0E9] cursor-pointer disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-[#C2410C]'
+            className='p-1.5 rounded-lg text-studio-ink-muted hover:bg-studio-paper cursor-pointer disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-[#C2410C]'
           >
             <X className='w-4 h-4' />
           </button>
@@ -181,7 +181,7 @@ export const ProfileCoverPickerDialog: React.FC<Props> = ({
             type='button'
             onClick={cancel}
             disabled={saving}
-            className='min-h-9 px-4 rounded-lg border border-[#D8D2C5] bg-white text-sm font-semibold text-[#44403C] hover:bg-[#F3F0E9] cursor-pointer disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-[#C2410C]'
+            className='min-h-9 px-4 rounded-lg border border-studio-line bg-studio-paper-pure text-sm font-semibold text-studio-ink-muted hover:bg-studio-paper cursor-pointer disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-[#C2410C]'
           >
             {t('profile.coverPicker.cancel')}
           </button>
@@ -190,7 +190,7 @@ export const ProfileCoverPickerDialog: React.FC<Props> = ({
             onClick={() => void apply()}
             disabled={saving}
             data-testid='profile-cover-apply'
-            className='min-h-9 px-4 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-sm font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer disabled:cursor-wait disabled:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C2410C]'
+            className='min-h-9 px-4 rounded-lg bg-studio-accent-hover hover:bg-studio-accent-dark text-sm font-semibold text-studio-accent-ink inline-flex items-center gap-1.5 cursor-pointer disabled:cursor-wait disabled:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C2410C]'
           >
             {saving && <Loader2 className='w-4 h-4 animate-spin' aria-hidden='true' />}
             {saving ? t('profile.coverPicker.saving') : t('profile.coverPicker.apply')}
