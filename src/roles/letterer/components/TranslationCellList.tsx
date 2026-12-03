@@ -598,8 +598,6 @@ const TranslationCellItem = memo(function TranslationCellItem({
 
       {selected && !readOnly && cell.isSfx && handlers.onSfx && (
         <SfxTranslationTools
-          sourceText={el.sourceText ?? null}
-          originalLang={originalLang}
           lang={lang}
           text={value}
           fontFamily={cellStyle(el).fontFamily}

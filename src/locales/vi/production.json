@@ -3947,15 +3947,9 @@
     "startCell": "Bắt đầu"
   },
   "sfxInput": {
-    "fromLibrary": "Từ kho SFX",
-    "searching": "Đang tra kho…",
-    "noLibraryMatch": "SFX gốc chưa có trong kho. Gõ bản dịch rồi chọn font và cỡ bên dưới.",
-    "nearMatches": "Không khớp hẳn, các mục gần giống:",
-    "inUse": "Đang dùng",
     "textLabel": "Chữ SFX",
-    "placeholder": "Gõ để tìm trong kho SFX: bùm, rầm, vút…",
+    "placeholder": "Gõ chữ SFX: BÙM, RẦM, VÚT…",
     "lockedHint": "SFX gắn dòng kịch bản: chữ theo kịch bản, chỉ chỉnh font và cỡ.",
-    "suggestions": "Gợi ý từ kho SFX",
     "previewFallback": "BÙM",
     "fontLabel": "Font SFX",
     "fontsError": "Không tải được danh mục font",
@@ -4137,7 +4131,6 @@
       "use": "Dùng",
       "keepWithGloss": "Giữ gốc, chú thích: {gloss}",
       "keepReason": "Giữ SFX gốc theo gợi ý AI, có chú thích",
-      "library": "Từ kho: {text}",
       "unavailable": "Chưa gợi ý được SFX. Series cần bật dịch bằng AI (Gemini hoặc OpenAI)."
     },
     "copyShape": "Lấy dáng từ bản gốc",

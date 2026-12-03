@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { sfxLibraryService, sfxSizeToPx } from '@/services/sfxLibrary.service';
+import { fontService, sfxSizeToPx } from '@/services/font.service';
 import { translate, useTranslation } from '@/lib/i18n';
 import type { PageDto } from '@/services/page.service';
 import {
@@ -577,7 +577,7 @@ export function useLetteringBalloons(
       const hint = type === 'SOUND_EFFECT' ? scriptLine?.sfx : null;
       if (hint && (hint.fontFamily || hint.sizeLevel)) {
         try {
-          const catalog = hint.sizeLevel ? await sfxLibraryService.getFontCatalog() : null;
+          const catalog = hint.sizeLevel ? await fontService.getCatalog() : null;
           const hinted = {
             ...initialStyle,
             ...(hint.fontFamily ? { fontFamily: hint.fontFamily } : {}),

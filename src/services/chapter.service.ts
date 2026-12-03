@@ -4,7 +4,7 @@ import { translate } from '@/lib/i18n';
 import type { ScriptLineKind, ScriptLineRefInput } from './scriptLine.service';
 import type { ChapterCastBlockerDto } from './chapterCast.service';
 import type { StageTaskLotDto } from '@/types/pipeline';
-import type { SfxSizeLevel } from './sfxLibrary.service';
+import type { SfxSizeLevel } from './font.service';
 
 export interface ScriptTreeCast {
   entryId: string;
@@ -23,7 +23,6 @@ export interface ScriptTreeLine {
 
 /** Font và bậc cỡ Writer chọn cho dòng SFX; Letterer dùng làm mặc định khi đặt chữ. */
 export interface ScriptLineSfxHint {
-  entryId?: string | null;
   fontFamily?: string | null;
   sizeLevel?: SfxSizeLevel | null;
 }

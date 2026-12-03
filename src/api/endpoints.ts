@@ -47,12 +47,7 @@ export const API_ENDPOINTS = {
     TEMPLATES: '/pipeline-templates',
     ACTIVE_TEMPLATES: '/pipeline-templates/active',
   },
-  SFX_LIBRARY: {
-    ENTRIES: '/sfx-library/entries',
-    ENTRY: (id: string) => `/sfx-library/entries/${id}`,
-    ENTRY_ARCHIVED: (id: string) => `/sfx-library/entries/${id}/archived`,
-    FONTS: '/sfx-library/fonts',
-  },
+  FONTS: '/fonts',
   ADMIN: {
     USERS: '/Admin/users',
     SYSTEM_CONFIG: '/Admin/config',

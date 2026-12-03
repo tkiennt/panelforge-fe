@@ -8,7 +8,6 @@ import { ResourcesView } from './modules/resources/ResourcesView';
 import { SessionPolicySettings } from './modules/SessionPolicySettings';
 import { EmailSettingsView } from './modules/EmailSettingsView';
 import { EmailLogsView } from './modules/EmailLogsView';
-import { AdminSfxLibraryView } from './modules/AdminSfxLibraryView';
 import { ReaderStatsView } from '@/shared/views/ReaderStatsView';
 import { AdminUserDetailView } from './modules/details/AdminUserDetailView';
 import { AdminStudioDetailView } from './modules/details/AdminStudioDetailView';
@@ -23,7 +22,6 @@ export type AdminTab =
   | 'session-policy'
   | 'email-settings'
   | 'email-logs'
-  | 'sfx-library'
   | 'audit'
   | 'analytics'
   | 'system-health';
@@ -37,7 +35,6 @@ const VALID_TABS: AdminTab[] = [
   'session-policy',
   'email-settings',
   'email-logs',
-  'sfx-library',
   'audit',
   'analytics',
   'system-health',
@@ -112,7 +109,6 @@ export const AdminDashboard: React.FC = () => {
         {activeTab === 'session-policy' && <SessionPolicySettings />}
         {activeTab === 'email-settings' && <EmailSettingsView />}
         {activeTab === 'email-logs' && <EmailLogsView />}
-        {activeTab === 'sfx-library' && <AdminSfxLibraryView />}
         {activeTab === 'audit' && (
           <AdminAuditLogView
             key={searchParams.get('userEmail') ?? ''}

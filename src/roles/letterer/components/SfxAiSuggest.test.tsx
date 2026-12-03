@@ -14,7 +14,6 @@ const suggestion: SfxSuggestionDto = {
     { text: 'WHAM', acceptanceToken: 't2' },
   ],
   gloss: 'punch',
-  library: [{ text: 'THUD', reading: null, meaning: 'dull hit' }],
 };
 
 describe('SfxAiSuggest (TASK-14.9)', () => {
@@ -28,7 +27,6 @@ describe('SfxAiSuggest (TASK-14.9)', () => {
     fireEvent.click(screen.getByTestId('sfx-ai-ask'));
     await waitFor(() => expect(screen.getAllByTestId('sfx-ai-option')).toHaveLength(2));
     expect(onUse).not.toHaveBeenCalled();
-    expect(screen.getByText(/dull hit/)).toBeInTheDocument();
 
     fireEvent.click(screen.getAllByTestId('sfx-ai-option')[1]);
     expect(onUse).toHaveBeenCalledWith('WHAM', 't2');

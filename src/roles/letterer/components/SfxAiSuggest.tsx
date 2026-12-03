@@ -60,12 +60,6 @@ export const SfxAiSuggest: React.FC<SfxAiSuggestProps> = ({
 
       {result && (
         <div className='space-y-1.5'>
-          {result.library.map((m) => (
-            <p key={m.text} className='text-violet-800'>
-              {t('production.lettererTranslate.sfxAi.library', { text: m.text })}
-              {m.meaning ? ` · ${m.meaning}` : ''}
-            </p>
-          ))}
           {(result.reading || result.meaning) && (
             <dl className='grid grid-cols-[auto_1fr] gap-x-2'>
               {result.reading && (

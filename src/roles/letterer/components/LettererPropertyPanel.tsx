@@ -332,7 +332,6 @@ export const LettererPropertyPanel: React.FC<LettererPropertyPanelProps> = ({
             fontFamily={text.fontFamily}
             fontSize={text.fontSize}
             pageHeight={pageHeight}
-            version={element.version}
             readOnly={readOnly}
             textLocked={Boolean(element.scriptLineId)}
             onCommitText={onCommitText}

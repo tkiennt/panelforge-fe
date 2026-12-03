@@ -2,7 +2,7 @@ import React from 'react';
 import { X } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import { SFX_SIZE_LEVELS, type SfxSizeLevel } from '@/services/sfxLibrary.service';
+import { SFX_SIZE_LEVELS, type SfxSizeLevel } from '@/services/font.service';
 import type { ScriptLineSfxHint } from '@/services/chapter.service';
 import { useFontCatalog } from '@/shared/features/lettering/SfxInput';
 
@@ -19,8 +19,8 @@ export const WriterSfxHintBar: React.FC<{
   const fonts = (useFontCatalog().data?.fonts ?? []).filter((f) => f.forSfx);
 
   const update = (patch: Partial<ScriptLineSfxHint>) => {
-    const next = { entryId: hint?.entryId ?? null, fontFamily: hint?.fontFamily ?? null, sizeLevel: hint?.sizeLevel ?? null, ...patch };
-    onChange(next.entryId || next.fontFamily || next.sizeLevel ? next : null);
+    const next = { fontFamily: hint?.fontFamily ?? null, sizeLevel: hint?.sizeLevel ?? null, ...patch };
+    onChange(next.fontFamily || next.sizeLevel ? next : null);
   };
 
   return (

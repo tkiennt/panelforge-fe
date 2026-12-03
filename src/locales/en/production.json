@@ -3947,15 +3947,9 @@
     "startCell": "Start"
   },
   "sfxInput": {
-    "fromLibrary": "From the SFX library",
-    "searching": "Searching the library…",
-    "noLibraryMatch": "This SFX is not in the library. Type a translation, then pick a font and size below.",
-    "nearMatches": "No exact match. Close entries:",
-    "inUse": "In use",
     "textLabel": "SFX text",
-    "placeholder": "Type to search the SFX library: boom, crash, whoosh…",
+    "placeholder": "Type the SFX: BOOM, CRASH, WHOOSH…",
     "lockedHint": "This SFX follows its script line: only font and size can change.",
-    "suggestions": "SFX library suggestions",
     "previewFallback": "BOOM",
     "fontLabel": "SFX font",
     "fontsError": "Could not load the font catalog",
@@ -4137,7 +4131,6 @@
       "use": "Use",
       "keepWithGloss": "Keep original, gloss: {gloss}",
       "keepReason": "Original SFX kept with a gloss, as suggested by AI",
-      "library": "Library: {text}",
       "unavailable": "Could not suggest an SFX. The series needs AI translation (Gemini or OpenAI)."
     },
     "copyShape": "Copy shape from original",

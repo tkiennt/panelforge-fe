@@ -156,7 +156,6 @@ export interface SfxSuggestionDto {
   meaning: string | null;
   options: { text: string; acceptanceToken: string }[];
   gloss: string | null;
-  library: { text: string; reading: string | null; meaning: string | null }[];
 }
 
 export interface TranslationSuggestionBatchDto {
