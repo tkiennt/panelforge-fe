@@ -148,7 +148,7 @@ export const SeriesOptionsMenu: React.FC<SeriesOptionsMenuProps> = ({
         aria-controls={menuId}
         {...invokerAttrs(menuId)}
         onClick={handleToggleMenuClick}
-        className='focus-ring inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-stone-400 transition-studio hover:bg-head-wash hover:text-stone-900 cursor-pointer'
+        className='focus-ring inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-studio-ink-faint transition-studio hover:bg-head-wash hover:text-studio-ink cursor-pointer'
       >
         <MoreVertical className='size-4' aria-hidden='true' />
       </button>
@@ -160,14 +160,14 @@ export const SeriesOptionsMenu: React.FC<SeriesOptionsMenuProps> = ({
         data-placement='bottom-end'
         data-testid={`series-options-menu-${s.id}`}
         aria-label={t('workspace.seriesCard.optionsMenuAria', { title: s.title })}
-        className={`pf-sb-popover-menu w-52 bg-white rounded-xl shadow-xl border border-stone-200 p-1.5 text-stone-900 ${
+        className={`pf-sb-popover-menu w-52 bg-studio-paper-pure rounded-xl shadow-xl border border-studio-line-soft p-1.5 text-studio-ink ${
           !hasNativeInvoker() && !menuOpen ? 'hidden' : ''
         }`}
       >
         <button
           type='button'
           onClick={() => runMenuAction(() => onOpenPipeline({ id: s.id, title: s.title }))}
-          className='focus-ring w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-stone-700 hover:bg-head-wash hover:text-stone-900 flex items-center gap-2 transition-studio cursor-pointer'
+          className='focus-ring w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-studio-ink-muted hover:bg-head-wash hover:text-studio-ink flex items-center gap-2 transition-studio cursor-pointer'
         >
           <Sliders className='w-3.5 h-3.5 text-blue-600 shrink-0' aria-hidden='true' />
           <span>{t('workspace.studioHub.series.menuPipeline')}</span>
@@ -175,26 +175,26 @@ export const SeriesOptionsMenu: React.FC<SeriesOptionsMenuProps> = ({
         <button
           type='button'
           onClick={() => runMenuAction(() => onOpenPresets({ id: s.id, title: s.title }))}
-          className='focus-ring w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-stone-700 hover:bg-head-wash hover:text-stone-900 flex items-center gap-2 transition-studio cursor-pointer'
+          className='focus-ring w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-studio-ink-muted hover:bg-head-wash hover:text-studio-ink flex items-center gap-2 transition-studio cursor-pointer'
         >
-          <ListOrdered className='w-3.5 h-3.5 text-stone-600 shrink-0' aria-hidden='true' />
+          <ListOrdered className='w-3.5 h-3.5 text-studio-ink-muted shrink-0' aria-hidden='true' />
           <span>{t('workspace.studioHub.series.menuTypography')}</span>
         </button>
         {onOpenMembers && (
           <button
             type='button'
             onClick={() => runMenuAction(() => onOpenMembers({ id: s.id, title: s.title }))}
-            className='focus-ring w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-stone-700 hover:bg-head-wash hover:text-stone-900 flex items-center gap-2 transition-studio cursor-pointer'
+            className='focus-ring w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-studio-ink-muted hover:bg-head-wash hover:text-studio-ink flex items-center gap-2 transition-studio cursor-pointer'
           >
             <Users className='w-3.5 h-3.5 text-emerald-600 shrink-0' aria-hidden='true' />
             <span>{t('workspace.studioHub.series.menuCrew')}</span>
           </button>
         )}
-        <hr className='border-stone-100 my-1' />
+        <hr className='border-studio-line-soft my-1' />
         <button
           type='button'
           onClick={() => runMenuAction(() => onPickCover({ id: s.id, title: s.title }))}
-          className='focus-ring w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-stone-700 hover:bg-head-wash hover:text-stone-900 flex items-center gap-2 transition-studio cursor-pointer'
+          className='focus-ring w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-studio-ink-muted hover:bg-head-wash hover:text-studio-ink flex items-center gap-2 transition-studio cursor-pointer'
         >
           <ImagePlus className='w-3.5 h-3.5 text-accent-dark shrink-0' aria-hidden='true' />
           <span>
@@ -207,18 +207,18 @@ export const SeriesOptionsMenu: React.FC<SeriesOptionsMenuProps> = ({
           <button
             type='button'
             onClick={() => runMenuAction(() => onClearCover(s.id))}
-            className='focus-ring w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-stone-700 hover:bg-head-wash hover:text-stone-900 flex items-center gap-2 transition-studio cursor-pointer'
+            className='focus-ring w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-studio-ink-muted hover:bg-head-wash hover:text-studio-ink flex items-center gap-2 transition-studio cursor-pointer'
           >
-            <ImageOff className='w-3.5 h-3.5 text-stone-500 shrink-0' aria-hidden='true' />
+            <ImageOff className='w-3.5 h-3.5 text-studio-ink-subtle shrink-0' aria-hidden='true' />
             <span>{t('workspace.studioHub.series.menuClearCover')}</span>
           </button>
         )}
         <button
           type='button'
           onClick={() => runMenuAction(() => onEditSeries(s))}
-          className='focus-ring w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-stone-700 hover:bg-head-wash hover:text-stone-900 flex items-center gap-2 transition-studio cursor-pointer'
+          className='focus-ring w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-studio-ink-muted hover:bg-head-wash hover:text-studio-ink flex items-center gap-2 transition-studio cursor-pointer'
         >
-          <Edit2 className='w-3.5 h-3.5 text-stone-600 shrink-0' aria-hidden='true' />
+          <Edit2 className='w-3.5 h-3.5 text-studio-ink-muted shrink-0' aria-hidden='true' />
           <span>{t('workspace.studioHub.series.menuEdit')}</span>
         </button>
         <button
@@ -268,8 +268,8 @@ export const SeriesCardItem: React.FC<SeriesCardItemProps> = ({
     : isPreProd
       ? {
           label: t('workspace.studioHub.series.statusPreProd'),
-          badgeClass: 'bg-stone-50 text-stone-700 border-stone-200',
-          icon: <Clock className='w-3.5 h-3.5 text-stone-500' aria-hidden='true' />,
+          badgeClass: 'bg-studio-paper-warm text-studio-ink-muted border-studio-line-soft',
+          icon: <Clock className='w-3.5 h-3.5 text-studio-ink-subtle' aria-hidden='true' />,
         }
       : {
           label: t('workspace.studioHub.series.statusInProd'),
@@ -305,7 +305,7 @@ export const SeriesCardItem: React.FC<SeriesCardItemProps> = ({
       data-testid={`open-series-btn-${s.id}`}
       className={`focus-ring group/cover relative block shrink-0 overflow-hidden bg-head-wash text-left cursor-pointer ${
         isGrid
-          ? 'w-full aspect-[3/4] rounded-xl border border-stone-200/80 shadow-xs transition-studio group-hover:border-orange-300 group-hover:shadow-md'
+          ? 'w-full aspect-[3/4] rounded-xl border border-studio-line-soft/80 shadow-xs transition-studio group-hover:border-studio-accent-border group-hover:shadow-md'
           : 'w-32 sm:w-36 aspect-[3/4] rounded-lg ring-1 ring-inset ring-black/10'
       }`}
     >
@@ -362,7 +362,7 @@ export const SeriesCardItem: React.FC<SeriesCardItemProps> = ({
       type='button'
       onClick={() => onOpenSeries(s.id)}
       data-testid={`series-title-btn-${s.id}`}
-      className={`focus-ring block w-full text-left font-serif font-bold leading-snug text-balance text-stone-900 line-clamp-2 hover:text-accent-dark transition-studio cursor-pointer ${
+      className={`focus-ring block w-full text-left font-serif font-bold leading-snug text-balance text-studio-ink line-clamp-2 hover:text-accent-dark transition-studio cursor-pointer ${
         isGrid ? 'text-base' : 'text-lg'
       }`}
     >
@@ -388,10 +388,10 @@ export const SeriesCardItem: React.FC<SeriesCardItemProps> = ({
   const viewsEl =
     viewsText !== null && isProducerOrAdmin ? (
       <span
-        className='inline-flex items-center gap-1 whitespace-nowrap text-xs text-stone-600 tabular-nums'
+        className='inline-flex items-center gap-1 whitespace-nowrap text-xs text-studio-ink-muted tabular-nums'
         data-testid={`series-views-${s.id}`}
       >
-        <Eye className='w-3.5 h-3.5 text-stone-400 shrink-0' aria-hidden='true' />
+        <Eye className='w-3.5 h-3.5 text-studio-ink-faint shrink-0' aria-hidden='true' />
         <span>{t('workspace.studioHub.series.viewsCount', { views: viewsText })}</span>
       </span>
     ) : null;
@@ -425,16 +425,16 @@ export const SeriesCardItem: React.FC<SeriesCardItemProps> = ({
         <div className='relative'>
           {coverButton}
           {optionsMenu && (
-            <div className='absolute right-1.5 top-1.5 rounded-lg bg-white/90 shadow-xs'>
+            <div className='absolute right-1.5 top-1.5 rounded-lg bg-studio-paper-pure/90 shadow-xs'>
               {optionsMenu}
             </div>
           )}
         </div>
         <div className='min-w-0 space-y-1 px-0.5'>
           <h3 className='min-w-0'>{titleButton}</h3>
-          <p className='truncate text-xs text-stone-500'>{genreText}</p>
+          <p className='truncate text-xs text-studio-ink-subtle'>{genreText}</p>
           {updatedText && (
-            <p className='truncate text-xs text-stone-500 tabular-nums'>{updatedText}</p>
+            <p className='truncate text-xs text-studio-ink-subtle tabular-nums'>{updatedText}</p>
           )}
         </div>
       </article>
@@ -453,17 +453,17 @@ export const SeriesCardItem: React.FC<SeriesCardItemProps> = ({
           <h3 className='min-w-0 flex-1'>{titleButton}</h3>
           {optionsMenu}
         </div>
-        <div className='flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs text-stone-500'>
+        <div className='flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs text-studio-ink-subtle'>
           {statusBadge}
           {languagesChip}
           <span className='min-w-0 truncate'>{genreText}</span>
           {viewsEl}
         </div>
         {synopsis && (
-          <p className='line-clamp-2 text-sm leading-relaxed text-stone-600'>{synopsis}</p>
+          <p className='line-clamp-2 text-sm leading-relaxed text-studio-ink-muted'>{synopsis}</p>
         )}
-        <div className='mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-stone-100 pt-2.5'>
-          <p className='flex min-w-0 flex-wrap items-center gap-x-2 text-xs text-stone-500 tabular-nums'>
+        <div className='mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-studio-line-soft pt-2.5'>
+          <p className='flex min-w-0 flex-wrap items-center gap-x-2 text-xs text-studio-ink-subtle tabular-nums'>
             <span className='whitespace-nowrap'>{chaptersText}</span>
             {updatedText && (
               <>
@@ -477,7 +477,7 @@ export const SeriesCardItem: React.FC<SeriesCardItemProps> = ({
               <button
                 type='button'
                 onClick={() => onOpenMembers({ id: s.id, title: s.title })}
-                className='focus-ring inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-stone-200 bg-white px-2.5 text-xs font-medium text-stone-700 transition-studio hover:bg-head-wash hover:text-stone-900 cursor-pointer'
+                className='focus-ring inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2.5 text-xs font-medium text-studio-ink-muted transition-studio hover:bg-head-wash hover:text-studio-ink cursor-pointer'
               >
                 <Users className='w-3.5 h-3.5 text-emerald-600 shrink-0' aria-hidden='true' />
                 <span>{t('workspace.studioHub.series.crewQuick')}</span>
@@ -487,7 +487,7 @@ export const SeriesCardItem: React.FC<SeriesCardItemProps> = ({
               <button
                 type='button'
                 onClick={() => onOpenPipeline({ id: s.id, title: s.title })}
-                className='focus-ring inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-stone-200 bg-white px-2.5 text-xs font-medium text-stone-700 transition-studio hover:bg-head-wash hover:text-stone-900 cursor-pointer'
+                className='focus-ring inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2.5 text-xs font-medium text-studio-ink-muted transition-studio hover:bg-head-wash hover:text-studio-ink cursor-pointer'
               >
                 <Sliders className='w-3.5 h-3.5 text-blue-600 shrink-0' aria-hidden='true' />
                 <span>{t('workspace.studioHub.series.pipelineQuick')}</span>
