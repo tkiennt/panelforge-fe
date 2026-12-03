@@ -652,6 +652,43 @@ describe('AiAssistPanel (Writer · Script)', () => {
     ).toBeInTheDocument();
     expect(onReload).toHaveBeenCalledTimes(1);
     expect(review).toHaveBeenCalledTimes(2);
+    expect(screen.queryByTestId('ai-rerun-after-conflict-btn')).not.toBeInTheDocument();
+  });
+
+  it('Accept trả 409 do Series Bible đổi (TASK-397): hiện đúng thông điệp và nút Chạy lại AI', async () => {
+    vi.spyOn(aiAgentsService, 'getSuggestions').mockResolvedValue([suggestion()]);
+    vi.spyOn(aiAgentsService, 'getRun')
+      .mockResolvedValueOnce(run({ brief: 'Cảnh gặp lại ở sân ga' }))
+      .mockResolvedValueOnce(run({ id: 'r2', brief: 'Cảnh gặp lại ở sân ga' }));
+    const bibleChangedMsg =
+      'Series Bible đã đổi sau khi AI chạy (An). Chạy lại AI để đề xuất dựa trên Bible hiện tại.';
+    vi.spyOn(aiAgentsService, 'review').mockRejectedValueOnce(
+      new AiApiError(bibleChangedMsg, 'CONFLICT', 409),
+    );
+    const runWorkflow = vi
+      .spyOn(aiAgentsService, 'runWorkflow')
+      .mockResolvedValueOnce({ runId: 'r2', status: 'Queued', provider: 'Mock', model: 'm' });
+
+    renderPanel();
+    fireEvent.click(await screen.findByRole('button', { name: /Accept/ }));
+
+    expect(await screen.findByTestId('ai-error')).toHaveTextContent(bibleChangedMsg);
+    expect(onReload).toHaveBeenCalledTimes(1);
+
+    const rerunBtn = await screen.findByTestId('ai-rerun-after-conflict-btn');
+    expect(rerunBtn).toHaveTextContent('Chạy lại AI');
+    fireEvent.click(rerunBtn);
+
+    await waitFor(() => expect(runWorkflow).toHaveBeenCalledTimes(1));
+    expect(runWorkflow).toHaveBeenCalledWith(
+      's1',
+      expect.objectContaining({
+        workflowType: 'Script',
+        chapterId: 'c1',
+        sceneId: 'sc1',
+        brief: 'Cảnh gặp lại ở sân ga',
+      }),
+    );
   });
 
   it('Reject bị chặn 403 khi ngoài phạm vi được giao (canDecide = true, canAccept = false): hiện đúng message Backend, giữ đề xuất Pending và không tự gửi lại', async () => {

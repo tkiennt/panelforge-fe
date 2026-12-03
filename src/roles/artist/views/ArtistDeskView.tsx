@@ -81,6 +81,12 @@ import { ArtistCanvasViewport, type PageSketch } from '../components/desk/Artist
 import { PanelFrameOverlay, type PanelArtworkData } from '../components/desk/PanelFrameOverlay';
 import { ChangeRequestRegionOverlay } from '../components/desk/ChangeRequestRegionOverlay';
 import { SplitPanelStrip } from '../components/desk/SplitPanelStrip';
+import { ArtistVisualConsistencyPanel } from '../components/desk/ArtistVisualConsistencyPanel';
+import {
+  OPEN_FINDING_STATUSES,
+  deviationMatchesPage,
+} from '@/shared/features/script-review/reviewModel';
+import type { ImageConsistencyResultDto, VisualConsistencyReportDto } from '@/types/pipeline';
 import { ArtworkVersionStrip } from '../components/desk/ArtworkVersionStrip';
 import { LetteringBalloonOverlay } from '@/shared/features/lettering/LetteringBalloonOverlay';
 import { ArtworkPreviewDialog } from '../components/desk/ArtistDeskDialogs';
@@ -1948,6 +1954,103 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     () => (selectedPage ? panelArtworksByPageId[selectedPage.id] || {} : {}),
     [selectedPage, panelArtworksByPageId],
   );
+
+  // TASK-419 + TASK-420: Báo cáo lệch Vision của chương & nút Tự kiểm thiết kế cho panel đang chọn
+  const [visualReport, setVisualReport] = useState<VisualConsistencyReportDto | null>(null);
+  const [selfCheckLoading, setSelfCheckLoading] = useState(false);
+  const [selfCheckResult, setSelfCheckResult] = useState<ImageConsistencyResultDto | null>(null);
+  const [selfCheckError, setSelfCheckError] = useState<string | null>(null);
+
+  const loadVisualConsistencyReport = useCallback(async (chapId: string | null) => {
+    if (!chapId || typeof assignmentService.getVisualConsistencyReport !== 'function') {
+      setVisualReport(null);
+      return;
+    }
+    try {
+      const report = await assignmentService.getVisualConsistencyReport(chapId);
+      setVisualReport(report ?? null);
+    } catch {
+      setVisualReport(null);
+    }
+  }, []);
+
+  useEffect(() => {
+    setSelfCheckResult(null);
+    setSelfCheckError(null);
+    void loadVisualConsistencyReport(currentChapterId);
+  }, [currentChapterId, loadVisualConsistencyReport]);
+
+  useEffect(() => {
+    setSelfCheckResult(null);
+    setSelfCheckError(null);
+  }, [selectedPageId, selectedPanelId]);
+
+  const visionDeviationPageIds = useMemo(() => {
+    const ids = new Set<string>();
+    const deviations = visualReport?.deviations ?? [];
+    if (deviations.length === 0) return ids;
+    const openSet = new Set(OPEN_FINDING_STATUSES);
+    const pageByNumber = new Map(pages.map((p) => [p.pageNumber, p.id]));
+    const pageIdByPanelId = new Map<string, string>();
+    for (const [pgId, list] of Object.entries(panelsByPageId)) {
+      for (const panel of list) pageIdByPanelId.set(panel.id, pgId);
+    }
+    for (const d of deviations) {
+      if (!d.isDeviation || !openSet.has(String(d.status))) continue;
+      if (d.pageId) {
+        ids.add(d.pageId);
+      } else if (d.panelId && pageIdByPanelId.has(d.panelId)) {
+        ids.add(pageIdByPanelId.get(d.panelId)!);
+      } else if (d.pageNumber != null && pageByNumber.has(d.pageNumber)) {
+        ids.add(pageByNumber.get(d.pageNumber)!);
+      }
+    }
+    return ids;
+  }, [visualReport, pages, panelsByPageId]);
+
+  const currentPageVisualDeviations = useMemo(() => {
+    const deviations = visualReport?.deviations ?? [];
+    if (!selectedPage || deviations.length === 0) return [];
+    const panelIds = new Set(currentPagePanels.map((p) => p.id));
+    return deviations.filter((d) => {
+      if (!d.isDeviation) return false;
+      const st = String(d.status);
+      if (st === 'Ignored' || st === 'Rejected' || st === 'Resolved') return false;
+      if (d.pageId || (d.panelId && panelIds.size > 0)) {
+        return deviationMatchesPage(d, selectedPage.id, panelIds);
+      }
+      if (d.pageNumber != null) return d.pageNumber === selectedPage.pageNumber;
+      return false;
+    });
+  }, [visualReport, selectedPage, currentPagePanels]);
+
+  const selectedPanelForVisionCheck = useMemo(() => {
+    if (!aiPanel || !currentPageArtworks[aiPanel.id]?.imageUrl) return null;
+    return {
+      id: aiPanel.id,
+      panelNumber: aiPanel.panelNumber || aiPanel.readingOrder || 1,
+    };
+  }, [aiPanel, currentPageArtworks]);
+
+  const handleSelfCheckSelectedPanel = useCallback(
+    async (panelId: string) => {
+      if (!panelId || selfCheckLoading) return;
+      setSelfCheckLoading(true);
+      setSelfCheckError(null);
+      try {
+        const result = await assignmentService.checkPanelImageConsistency(panelId);
+        setSelfCheckResult(result);
+        if (!result.skipped && currentChapterId) {
+          void loadVisualConsistencyReport(currentChapterId);
+        }
+      } catch (err: any) {
+        setSelfCheckError(err?.message || t('artist.visualConsistency.selfCheck.errorFallback'));
+      } finally {
+        setSelfCheckLoading(false);
+      }
+    },
+    [selfCheckLoading, currentChapterId, loadVisualConsistencyReport, t],
+  );
   const hasCurrentPageArtwork = Object.keys(currentPageArtworks).length > 0;
   const hasPendingCurrentPageArtwork = Object.values(currentPageArtworks).some(
     (artwork) => artwork.pendingUpload,
@@ -3590,6 +3693,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           suggestedPanelCount={
             selectedPage ? expectedPanelCounts[selectedPage.pageNumber] : undefined
           }
+          visionDeviationPageIds={visionDeviationPageIds}
           onSelectPage={(id) => setSelectedPageId(id)}
           onAddPage={handleAddPage}
           onDuplicatePage={() => {
@@ -3753,6 +3857,23 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
                 onSave={handleSaveLayout}
               />
             )}
+            {!isLetterStage &&
+              activeSidebarTab !== 'lettering' &&
+              (currentPageVisualDeviations.length > 0 ||
+                Boolean(selectedPanelForVisionCheck) ||
+                Boolean(selfCheckResult) ||
+                Boolean(selfCheckError)) && (
+                <ArtistVisualConsistencyPanel
+                  deviations={currentPageVisualDeviations}
+                  panels={currentPagePanels}
+                  selectedPanel={selectedPanelForVisionCheck}
+                  selfCheckLoading={selfCheckLoading}
+                  selfCheckResult={selfCheckResult}
+                  selfCheckError={selfCheckError}
+                  onSelfCheckPanel={handleSelfCheckSelectedPanel}
+                  onPreviewArtwork={setPreviewArtwork}
+                />
+              )}
           </div>
 
           {currentChapterId &&
@@ -3824,6 +3945,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
             }
             canEdit={!isPageReadOnly && !isLetterStage}
             dirtyPageIds={dirtyArtworkPageIds}
+            visionDeviationPageIds={visionDeviationPageIds}
             expectedPanelCounts={expectedPanelCounts}
             panelCountsByPageId={panelCountsByPageId}
           />

@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect, useCallback, useId, useRef } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 import {
   BookOpen,
   Search,
@@ -37,6 +37,7 @@ import {
   PanelRightOpen,
   Lightbulb,
   MoreHorizontal,
+  Languages,
 } from 'lucide-react';
 import { BibleEntity, MangaProject, normalizeWorkspaceRole } from '@/types';
 import {
@@ -75,6 +76,7 @@ import { ReworkModal } from './ReworkModal';
 import { useQueryClient, useQuery } from '@tanstack/react-query';
 import { chapterService } from '@/services/chapter.service';
 import { ArtistBibleOverview } from './ArtistBibleOverview';
+import { BibleGlossaryPanel } from './BibleGlossaryPanel';
 import { ProducerBibleLayout } from './ProducerBibleLayout';
 
 /** Phần riêng của Writer/Artist gắn vào màn tổng quan Bible dạng danh sách + chi tiết (như Letterer). */
@@ -221,6 +223,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
 }) => {
   const confirm = useConfirm();
   const { t, lang } = useTranslation();
+  const { seriesId: routeSeriesId } = useParams<{ seriesId?: string }>();
   const referenceLimit = useUploadLimit('referenceImage');
   const [searchParams, setSearchParams] = useSearchParams();
   const [localEntities, setLocalEntities] = useState<BibleEntity[]>(entities);
@@ -232,7 +235,10 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
   const [activeTab, setActiveTab] = useState<string>(() => {
     const tabParam = searchParams.get('tab');
     if (tabParam === 'review') return 'review';
-    if (tabParam && ['characters', 'locations', 'terminology', 'style', 'all'].includes(tabParam)) {
+    if (
+      tabParam &&
+      ['characters', 'locations', 'terminology', 'style', 'glossary', 'all'].includes(tabParam)
+    ) {
       return tabParam;
     }
     return 'all';
@@ -302,7 +308,12 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
 
   // Dynamic Series resolution
   const [availableSeries, setAvailableSeries] = useState<MangaProject[]>([]);
-  const [selectedSeriesId, setSelectedSeriesId] = useState<string>(activeProject?.id || '');
+  const [seriesLangMap, setSeriesLangMap] = useState<
+    Record<string, { originalLanguage?: string; releaseLanguages?: string[] }>
+  >({});
+  const [selectedSeriesId, setSelectedSeriesId] = useState<string>(
+    routeSeriesId || activeProject?.id || '',
+  );
 
   useEffect(() => {
     const loadSeries = async () => {
@@ -312,6 +323,17 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
         const targetWsId = workspaceId || ws?.id;
         if (targetWsId) {
           const list = await seriesService.getSeriesList(targetWsId);
+          setSeriesLangMap(
+            Object.fromEntries(
+              list.map((s) => [
+                s.id,
+                {
+                  originalLanguage: s.originalLanguage,
+                  releaseLanguages: s.releaseLanguages,
+                },
+              ]),
+            ),
+          );
           const mapped: MangaProject[] = list.map((s) => ({
             id: s.id,
             title: s.title,
@@ -332,7 +354,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
             lastUpdated: s.updatedAt || s.createdAt || t('bible.view.timeJustNow', 'Vừa xong'),
           }));
           setAvailableSeries(mapped);
-          if (!activeProject?.id && mapped.length > 0) {
+          if (!routeSeriesId && !activeProject?.id && mapped.length > 0) {
             setSelectedSeriesId(mapped[0].id);
             if (onSelectSeries) onSelectSeries(mapped[0]);
           }
@@ -342,13 +364,14 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
       }
     };
     loadSeries();
-  }, [workspaceId, activeProject?.id, onSelectSeries, t]);
+  }, [workspaceId, routeSeriesId, activeProject?.id, onSelectSeries, t]);
 
   useEffect(() => {
-    if (activeProject?.id) {
-      setSelectedSeriesId(activeProject.id);
+    const nextSeriesId = routeSeriesId || activeProject?.id;
+    if (nextSeriesId) {
+      setSelectedSeriesId(nextSeriesId);
     }
-  }, [activeProject?.id]);
+  }, [routeSeriesId, activeProject?.id]);
 
   // Sync search query from URL parameter
   const urlSearchParam = searchParams.get('search');
@@ -373,11 +396,12 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
       setActiveTab('review');
     } else if (
       tabParam &&
-      ['all', 'characters', 'locations', 'terminology', 'style'].includes(tabParam)
+      ['all', 'characters', 'locations', 'terminology', 'style', 'glossary'].includes(tabParam)
     ) {
       setActiveTab(tabParam);
     }
-    const entityId = searchParams.get('entityId');
+    const entityId =
+      searchParams.get('entityId') || searchParams.get('bibleEntryId') || searchParams.get('entry');
     if (entityId && localEntities.length > 0) {
       const found = localEntities.find((e) => e.id === entityId);
       if (found) {
@@ -1647,78 +1671,105 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                       {t('bible.view.tabRules', 'Quy tắc')} ({categoryCounts.style})
                     </span>
                   </button>
+                  <button
+                    type='button'
+                    onClick={() => setActiveTab('glossary')}
+                    className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
+                      activeTab === 'glossary'
+                        ? 'bg-studio-paper-pure font-semibold text-studio-ink shadow-xs'
+                        : 'text-studio-ink-muted hover:text-studio-ink'
+                    }`}
+                    data-testid='tab-category-glossary'
+                  >
+                    <Languages
+                      className={`w-3.5 h-3.5 ${activeTab === 'glossary' ? 'text-orange-600' : 'text-studio-ink-subtle'}`}
+                    />
+                    <span>{t('bible.glossary.tabLabel', 'Thuật ngữ dịch')}</span>
+                  </button>
                 </div>
 
                 {/* Search, Filter & View Controls */}
-                <div className='flex items-center gap-2.5 flex-1 lg:max-w-lg'>
-                  <div className='relative flex-1'>
-                    <Search className='w-3.5 h-3.5 absolute left-2.5 top-2.5 text-studio-ink-faint' />
-                    <input
-                      data-testid='bible-search-input'
-                      type='text'
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder={getSearchPlaceholder()}
-                      className='w-full pl-8 pr-3 py-1.5 rounded-lg bg-studio-paper-warm border border-studio-line-soft/80 text-xs text-studio-ink placeholder-stone-400 focus:outline-none focus:bg-studio-paper-pure focus:border-orange-500'
-                    />
+                {activeTab !== 'glossary' && (
+                  <div className='flex items-center gap-2.5 flex-1 lg:max-w-lg'>
+                    <div className='relative flex-1'>
+                      <Search className='w-3.5 h-3.5 absolute left-2.5 top-2.5 text-studio-ink-faint' />
+                      <input
+                        data-testid='bible-search-input'
+                        type='text'
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder={getSearchPlaceholder()}
+                        className='w-full pl-8 pr-3 py-1.5 rounded-lg bg-studio-paper-warm border border-studio-line-soft/80 text-xs text-studio-ink placeholder-stone-400 focus:outline-none focus:bg-studio-paper-pure focus:border-orange-500'
+                      />
+                    </div>
+
+                    <select
+                      data-testid='bible-status-filter'
+                      value={statusFilter}
+                      onChange={(e) => setStatusFilter(e.target.value as any)}
+                      className='px-2.5 py-1.5 rounded-lg bg-studio-paper-warm border border-studio-line-soft/80 text-xs text-studio-ink-muted font-medium focus:outline-none focus:border-orange-500 cursor-pointer'
+                    >
+                      <option value='ALL'>{t('bible.view.statusAll', 'Tất cả trạng thái')}</option>
+                      <option value='ConceptSubmitted'>
+                        {t('bible.view.statusPending', 'Chờ khóa chuẩn')}
+                      </option>
+                      <option value='CanonLocked'>
+                        {t('bible.view.statusLocked', 'Đã khóa chuẩn')}
+                      </option>
+                      <option value='ReworkRequired'>
+                        {t('bible.view.statusFilterRework', 'Cần vẽ lại')}
+                      </option>
+                      <option value='Draft'>{t('bible.view.statusFilterDraft', 'Bản thảo')}</option>
+                    </select>
+
+                    {hasActiveFilters && (
+                      <button
+                        type='button'
+                        onClick={handleResetFilters}
+                        className='px-2 py-1.5 text-xs text-orange-600 hover:text-orange-700 font-semibold cursor-pointer'
+                      >
+                        {t('bible.view.resetFilters', 'Xóa bộ lọc')}
+                      </button>
+                    )}
+
+                    <div
+                      className={`${isArtist || isWriter || isEditor ? 'hidden' : 'hidden sm:inline-flex'} p-0.5 rounded-lg bg-studio-hover border border-studio-line-soft/80 text-xs`}
+                    >
+                      <button
+                        type='button'
+                        onClick={() => handleToggleViewMode('grid')}
+                        className={`p-1 rounded ${viewMode === 'grid' ? 'bg-studio-paper-pure shadow-xs text-studio-ink' : 'text-studio-ink-subtle hover:text-studio-ink'}`}
+                        aria-label={t('bible.view.gridViewAria', 'Xem dạng lưới')}
+                      >
+                        <LayoutGrid className='w-3.5 h-3.5' />
+                      </button>
+                      <button
+                        type='button'
+                        onClick={() => handleToggleViewMode('list')}
+                        className={`p-1 rounded ${viewMode === 'list' ? 'bg-studio-paper-pure shadow-xs text-studio-ink' : 'text-studio-ink-subtle hover:text-studio-ink'}`}
+                        aria-label={t('bible.view.listViewAria', 'Xem dạng danh sách')}
+                      >
+                        <List className='w-3.5 h-3.5' />
+                      </button>
+                    </div>
                   </div>
-
-                  <select
-                    data-testid='bible-status-filter'
-                    value={statusFilter}
-                    onChange={(e) => setStatusFilter(e.target.value as any)}
-                    className='px-2.5 py-1.5 rounded-lg bg-studio-paper-warm border border-studio-line-soft/80 text-xs text-studio-ink-muted font-medium focus:outline-none focus:border-orange-500 cursor-pointer'
-                  >
-                    <option value='ALL'>{t('bible.view.statusAll', 'Tất cả trạng thái')}</option>
-                    <option value='ConceptSubmitted'>
-                      {t('bible.view.statusPending', 'Chờ khóa chuẩn')}
-                    </option>
-                    <option value='CanonLocked'>
-                      {t('bible.view.statusLocked', 'Đã khóa chuẩn')}
-                    </option>
-                    <option value='ReworkRequired'>
-                      {t('bible.view.statusFilterRework', 'Cần vẽ lại')}
-                    </option>
-                    <option value='Draft'>{t('bible.view.statusFilterDraft', 'Bản thảo')}</option>
-                  </select>
-
-                  {hasActiveFilters && (
-                    <button
-                      type='button'
-                      onClick={handleResetFilters}
-                      className='px-2 py-1.5 text-xs text-orange-600 hover:text-orange-700 font-semibold cursor-pointer'
-                    >
-                      {t('bible.view.resetFilters', 'Xóa bộ lọc')}
-                    </button>
-                  )}
-
-                  <div
-                    className={`${isArtist || isWriter || isEditor ? 'hidden' : 'hidden sm:inline-flex'} p-0.5 rounded-lg bg-studio-hover border border-studio-line-soft/80 text-xs`}
-                  >
-                    <button
-                      type='button'
-                      onClick={() => handleToggleViewMode('grid')}
-                      className={`p-1 rounded ${viewMode === 'grid' ? 'bg-studio-paper-pure shadow-xs text-studio-ink' : 'text-studio-ink-subtle hover:text-studio-ink'}`}
-                      aria-label={t('bible.view.gridViewAria', 'Xem dạng lưới')}
-                    >
-                      <LayoutGrid className='w-3.5 h-3.5' />
-                    </button>
-                    <button
-                      type='button'
-                      onClick={() => handleToggleViewMode('list')}
-                      className={`p-1 rounded ${viewMode === 'list' ? 'bg-studio-paper-pure shadow-xs text-studio-ink' : 'text-studio-ink-subtle hover:text-studio-ink'}`}
-                      aria-label={t('bible.view.listViewAria', 'Xem dạng danh sách')}
-                    >
-                      <List className='w-3.5 h-3.5' />
-                    </button>
-                  </div>
-                </div>
+                )}
               </div>
             </div>
           </div>
 
+          {activeTab === 'glossary' && effectiveSeries?.id && (
+            <BibleGlossaryPanel
+              seriesId={effectiveSeries.id}
+              originalLanguage={seriesLangMap[effectiveSeries.id]?.originalLanguage}
+              releaseLanguages={seriesLangMap[effectiveSeries.id]?.releaseLanguages}
+              canEdit={canRequestRework}
+              onShowToast={onShowToast}
+            />
+          )}
+
           {/* DRAWING QUEUE BANNER IF ACTIVE */}
-          {!isArtist && !isWriter && designQueue.length > 0 && (
+          {activeTab !== 'glossary' && !isArtist && !isWriter && designQueue.length > 0 && (
             <div className='rounded-xl border border-amber-200/80 bg-amber-50/40 p-4 space-y-3'>
               <div className='flex items-center justify-between'>
                 <div className='flex items-center gap-2'>
@@ -1827,7 +1878,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
           )}
 
           {/* UIQ-11o: Editor dùng chung màn tổng quan Series Bible với Writer/Artist */}
-          {(isArtist || isWriter || isEditor) && (
+          {activeTab !== 'glossary' && (isArtist || isWriter || isEditor) && (
             <ArtistBibleOverview
               role={isWriter ? 'writer' : isEditor ? 'editor' : 'artist'}
               entities={localEntities}
@@ -1844,7 +1895,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
           )}
 
           {/* VIEW PANEL: TWO-COLUMN MANGA PAPER & INK WORKSPACE */}
-          {!isArtist && !isWriter && !isEditor && (
+          {activeTab !== 'glossary' && !isArtist && !isWriter && !isEditor && (
             <div className='grid grid-cols-1 lg:grid-cols-12 gap-5 items-start font-sans'>
               {/* CỘT TRÁI (35% - lg:col-span-4): Danh sách thực thể */}
               <div className='lg:col-span-4 space-y-2.5'>
@@ -2506,6 +2557,12 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
           onClose={() => {
             setWorkbenchOpen(false);
             setWorkbenchRevisionId(undefined);
+            if (searchParams.has('entityId') || searchParams.has('bibleEntryId')) {
+              const next = new URLSearchParams(searchParams);
+              next.delete('entityId');
+              next.delete('bibleEntryId');
+              setSearchParams(next, { replace: true });
+            }
           }}
           onOpenHistory={(e) => {
             void handleOpenHistory(e);

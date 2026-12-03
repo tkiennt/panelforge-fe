@@ -22,6 +22,7 @@ import { beforeEach } from 'vitest';
 
 beforeEach(() => {
   vi.spyOn(assignmentService, 'getChangeRequests').mockResolvedValue([]);
+  vi.spyOn(assignmentService, 'getVisualConsistencyReport').mockResolvedValue(null as any);
   vi.spyOn(chapterEditionService, 'getChapterEditions').mockResolvedValue([]);
 });
 
@@ -2462,6 +2463,229 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
           );
           expect(screen.getByAltText('color-panel1.png')).toBeInTheDocument();
         });
+      } finally {
+        localStorage.removeItem('user');
+      }
+    });
+  });
+
+  describe('TASK-419 & TASK-420: Báo cáo lệch Vision và nút Tự kiểm thiết kế trên ArtistDeskView', () => {
+    it('tải báo cáo Vision khi mở chương, hiện badge Lệch thiết kế trên thumbnail trang và cho Artist bấm Tự kiểm thiết kế trên panel có ảnh', async () => {
+      const page1Id = '11111111-1111-1111-1111-111111111111';
+      const page2Id = '22222222-2222-2222-2222-222222222222';
+      const panel1Id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+      const stageId = 'stage-ink-1';
+
+      Element.prototype.scrollIntoView = vi.fn();
+      localStorage.setItem('user', JSON.stringify({ id: 'artist-1', fullName: 'Họa sĩ A' }));
+      vi.spyOn(chapterService, 'getChaptersBySeries').mockResolvedValue({
+        items: [
+          {
+            id: 'chap-1',
+            chapterNumber: 1,
+            title: 'Chương 1',
+            status: 'InProduction',
+            isScriptFrozen: true,
+          },
+        ],
+        totalCount: 1,
+        pageIndex: 1,
+        pageSize: 50,
+        totalPages: 1,
+      } as any);
+      vi.spyOn(pipelineService, 'getSeriesPipeline').mockResolvedValue({
+        id: 'pipe-1',
+        stages: [{ id: stageId, name: 'Ink', stageOrder: 2, allowedRole: 'Artist' }],
+      } as any);
+      vi.spyOn(pageService, 'getPagesByChapter').mockResolvedValue([
+        {
+          id: page1Id,
+          chapterId: 'chap-1',
+          pageNumber: 1,
+          widthPx: 1200,
+          heightPx: 1800,
+          dpi: 300,
+        },
+        {
+          id: page2Id,
+          chapterId: 'chap-1',
+          pageNumber: 2,
+          widthPx: 1200,
+          heightPx: 1800,
+          dpi: 300,
+        },
+      ] as any);
+      vi.spyOn(panelService, 'getPanelsByPage').mockImplementation(async (pgId) =>
+        pgId === page1Id
+          ? ([
+              {
+                id: panel1Id,
+                pageId: page1Id,
+                panelNumber: 1,
+                readingOrder: 1,
+                boundingBox: JSON.stringify({ x: 0, y: 0, w: 100, h: 100 }),
+              },
+            ] as any)
+          : [],
+      );
+      vi.spyOn(artworkService, 'getArtworks').mockImplementation(async (_chap, pgId) =>
+        pgId === page1Id
+          ? ([
+              {
+                id: 'art-1',
+                assetId: 'asset-1',
+                chapterId: 'chap-1',
+                pageId: page1Id,
+                panelId: panel1Id,
+                pipelineStageId: stageId,
+                versionNumber: 1,
+                fileName: 'panel-1.png',
+                contentType: 'image/png',
+                sizeBytes: 1024,
+                sha256: 'sha-1',
+                reused: false,
+                uploadedByUserId: 'artist-1',
+                createdAt: '2026-11-30T08:00:00Z',
+              },
+            ] as any)
+          : [],
+      );
+      vi.spyOn(artworkService, 'getArtworkAccessLink').mockResolvedValue({
+        url: '/api/assets/download?token=panel-1',
+        expiresAtUtc: new Date(Date.now() + 300000).toISOString(),
+      });
+      vi.spyOn(assignmentService, 'getTaskGrid').mockResolvedValue({
+        chapterId: 'chap-1',
+        stages: [{ id: stageId, name: 'Ink', stageOrder: 2, allowedRole: 'Artist' }],
+        pages: [
+          { id: page1Id, pageNumber: 1 },
+          { id: page2Id, pageNumber: 2 },
+        ],
+        lots: [],
+        tasks: [
+          {
+            id: 'task-1',
+            pipelineStageId: stageId,
+            pageId: page1Id,
+            status: 'InProgress',
+            assigneeUserId: 'artist-1',
+            isInputOutdated: false,
+            isStartable: false,
+          },
+        ],
+      } as any);
+
+      vi.spyOn(assignmentService, 'getVisualConsistencyReport').mockResolvedValue({
+        chapterId: 'chap-1',
+        chapterNumber: 1,
+        chapterTitle: 'Chương 1',
+        checkedAt: '2026-11-30T08:00:00Z',
+        threshold: 0.8,
+        totalEvaluated: 2,
+        passedCount: 0,
+        deviationCount: 2,
+        openDeviationCount: 1,
+        blockingDeviationCount: 0,
+        deviations: [
+          {
+            findingId: 'vis-1',
+            chapterId: 'chap-1',
+            characterId: 'char-1',
+            characterName: 'Kaito',
+            characterSheetVersion: 2,
+            characterSheetImageUrl: 'https://cdn.example/sheet.png',
+            pageId: page1Id,
+            pageNumber: 1,
+            panelId: panel1Id,
+            panelNumber: 1,
+            artworkUrl: 'https://cdn.example/panel1.png',
+            similarityScore: 0.64,
+            threshold: 0.8,
+            isDeviation: true,
+            severity: 'Warning',
+            message: 'Lệch kiểu tóc',
+            summaryReason: 'Mái tóc không khớp sheet v2',
+            status: 'Confirmed',
+            triageNote: 'Sửa lại tóc giúp anh',
+            detectedAt: '2026-11-30T08:00:00Z',
+            detailedDeviations: [{ aspect: 'hair', description: 'Tóc quá ngắn' }],
+          },
+          {
+            findingId: 'vis-2',
+            chapterId: 'chap-1',
+            characterId: 'char-1',
+            characterName: 'Kaito',
+            pageId: page2Id,
+            pageNumber: 2,
+            panelId: null,
+            panelNumber: 1,
+            similarityScore: 0.7,
+            threshold: 0.8,
+            isDeviation: true,
+            severity: 'Warning',
+            message: 'Lỗi đã cũ ở trang 2',
+            status: 'Stale',
+            detectedAt: '2026-11-29T08:00:00Z',
+          },
+        ],
+      });
+
+      const selfCheckSpy = vi
+        .spyOn(assignmentService, 'checkPanelImageConsistency')
+        .mockResolvedValue({
+          panelId: panel1Id,
+          characterId: 'char-1',
+          characterName: 'Kaito',
+          score: 0.92,
+          threshold: 0.8,
+          passed: true,
+          skipped: false,
+          summaryReason: 'Khớp thiết kế nhân vật Kaito',
+          deviations: [],
+        });
+
+      try {
+        render(
+          <MemoryRouter initialEntries={['/workspaces/ws-1/series/ser-1/artist?chapterId=chap-1']}>
+            <ToastProvider>
+              <ConfirmProvider>
+                <Routes>
+                  <Route
+                    path='/workspaces/:workspaceId/series/:seriesId/artist'
+                    element={<ArtistDeskView workspaceRole='ARTIST' initialScriptLines={[]} />}
+                  />
+                </Routes>
+              </ConfirmProvider>
+            </ToastProvider>
+          </MemoryRouter>,
+        );
+
+        // Badge 'Lệch thiết kế' chỉ hiện trên trang 1 (có lỗi đang mở), không hiện trên trang 2 (chỉ có Stale)
+        expect(await screen.findByTestId('vision-deviation-badge-1')).toHaveTextContent(
+          'Lệch thiết kế',
+        );
+        expect(screen.queryByTestId('vision-deviation-badge-2')).not.toBeInTheDocument();
+
+        // Panel bên phải hiển thị lệch của trang 1
+        const visionPanel = await screen.findByTestId('artist-visual-consistency-panel');
+        expect(visionPanel).toHaveTextContent('Kaito');
+        expect(visionPanel).toHaveTextContent('Sửa lại tóc giúp anh');
+        expect(visionPanel).toHaveTextContent('Tóc quá ngắn');
+
+        // Chọn panel 1 có ảnh -> hiện nút Tự kiểm thiết kế (không tự chạy)
+        const panelItem = await screen.findByTestId('split-strip-item-1');
+        fireEvent.click(within(panelItem).getByRole('button', { name: /Chọn khung 1/i }));
+
+        const checkBtn = await screen.findByTestId('artist-self-check-vision-btn');
+        expect(selfCheckSpy).not.toHaveBeenCalled();
+
+        fireEvent.click(checkBtn);
+        await waitFor(() => {
+          expect(selfCheckSpy).toHaveBeenCalledWith(panel1Id);
+        });
+        expect(await screen.findByTestId('artist-self-check-result')).toHaveTextContent(
+          'Đạt thiết kế',
+        );
       } finally {
         localStorage.removeItem('user');
       }

@@ -49,6 +49,8 @@ import {
 import {
   OPEN_FINDING_STATUSES,
   crStatus,
+  deviationMatchesPage,
+  isConflictError,
   isCrClosed,
   newDraftId,
   readDrafts,
@@ -110,6 +112,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
   const [submissions, setSubmissions] = useState<SubmissionDto[]>([]);
   const [changeRequests, setChangeRequests] = useState<ChangeRequestDto[]>([]);
   const [visualReport, setVisualReport] = useState<VisualConsistencyReportDto | null>(null);
+  const [triageConflict, setTriageConflict] = useState<string | null>(null);
   const [chapterNumber, setChapterNumber] = useState<number | null>(null);
   const [pageNumber, setPageNumber] = useState<number | null>(null);
 
@@ -121,7 +124,10 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
   const [activeId, setActiveId] = useState<string | null>(null);
   const [compare, setCompare] = useState(false);
   const [zoomIndex, setZoomIndex] = useState(2);
-  const [tab, setTab] = useState<'notes' | 'checks'>('notes');
+  const initialTabParam = search.get('tab');
+  const [tab, setTab] = useState<'notes' | 'checks'>(
+    initialTabParam === 'checks' || initialTabParam === 'consistency' ? 'checks' : 'notes',
+  );
   const [summary, setSummary] = useState('');
   // C2: hạn sửa do người trả bài chọn, gợi ý +2 ngày
   const [reworkDue, setReworkDue] = useState(() => suggestReworkDue(new Date()));
@@ -145,7 +151,28 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
   }, [chapterId, taskId, effectiveWsId, seriesId, navigate, workspaceRole]);
 
   const loadData = useCallback(async () => {
-    if (!chapterId || !taskId) return;
+    if (!chapterId) return;
+    if (!taskId) {
+      setAssignment({
+        id: '',
+        seriesId: seriesId || '',
+        chapterId,
+        entityType: 'Chapter',
+        targetEntityId: chapterId,
+        pipelineStageId: '',
+        stageName: t('chapterReview.wholeChapter'),
+        stageOrder: 99,
+        assigneeUserId: '',
+        assignedRole: 'Editor' as any,
+        brief: t('chapterReview.wholeChapter'),
+        dueDate: null,
+        priority: 'Medium' as any,
+        status: 'UnderReview' as any,
+        createdAt: new Date().toISOString(),
+      });
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setLoadError(null);
     try {
@@ -653,19 +680,49 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
   const handleRunVisual = () =>
     run(
       'visual',
-      async () => setVisualReport(await assignmentService.runVisualConsistencyCheck(chapterId)),
+      async () => {
+        setTriageConflict(null);
+        setVisualReport(await assignmentService.runVisualConsistencyCheck(chapterId));
+      },
       t('artworkReview.toast.visualFailed'),
     );
 
-  const handleTriageVisual = (d: VisualDeviationDto, decision: VisualDecision, note?: string) =>
+  const handleReloadVisual = () =>
     run(
-      d.findingId,
+      'visual',
       async () => {
-        await assignmentService.triageConsistencyFinding(chapterId, d.findingId, decision, note);
         setVisualReport(await assignmentService.getVisualConsistencyReport(chapterId));
+        setTriageConflict(null);
       },
-      t('scriptReview.toast.triageFailed'),
+      t('artworkReview.toast.visualFailed'),
     );
+
+  const handleTriageVisual = async (
+    d: VisualDeviationDto,
+    decision: VisualDecision,
+    note?: string,
+  ) => {
+    setBusy(d.findingId);
+    setTriageConflict(null);
+    try {
+      await assignmentService.triageConsistencyFinding(chapterId, d.findingId, decision, note);
+      setVisualReport(await assignmentService.getVisualConsistencyReport(chapterId));
+    } catch (err) {
+      if (isConflictError(err)) {
+        const msg = errorMessage(err, t('scriptReview.checks.triageConflict'));
+        setTriageConflict(msg);
+        onShowToast?.(t('scriptReview.toast.triageConflictTitle'), msg);
+      } else {
+        onShowToast?.(
+          t('scriptReview.toast.triageFailed'),
+          errorMessage(err, t('scriptReview.errors.generic')),
+        );
+        await loadData();
+      }
+    } finally {
+      setBusy(null);
+    }
+  };
 
   const handleImpact = () =>
     run(
@@ -875,12 +932,15 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
         : unclosed > 0
           ? t('scriptReview.decision.blockedByUnclosed', { count: unclosed })
           : null;
+  const targetPanelId =
+    String(assignment.entityType) === 'Panel' ? assignment.targetEntityId : null;
+  const pagePanelIds = new Set(arts.panels.map((p) => p.id));
   const pageDeviations = (visualReport?.deviations ?? []).filter(
     (d) =>
       d.isDeviation &&
       String(d.severity) === 'Blocking' &&
       OPEN_FINDING_STATUSES.includes(String(d.status)) &&
-      (!arts.pageId || !d.pageId || d.pageId === arts.pageId),
+      deviationMatchesPage(d, arts.pageId, pagePanelIds, targetPanelId),
   ).length;
 
   const notice = (() => {
@@ -1246,8 +1306,12 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
               <VisualChecksTab
                 report={visualReport}
                 pageId={arts.pageId}
+                panels={arts.panels}
+                panelId={targetPanelId}
                 canTriage={!!work?.isReviewer}
                 busy={busy}
+                triageConflict={triageConflict}
+                onReload={handleReloadVisual}
                 onRun={handleRunVisual}
                 onTriage={handleTriageVisual}
               />

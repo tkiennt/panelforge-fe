@@ -297,7 +297,7 @@
       "rejectReopen": "Decline",
       "recheck": "Check again",
       "checkedAt": "Checked at {time} · code rules, no AI",
-      "codeRules": "Automatic checks, run when the review opens.",
+      "codeRules": "Code rules, no AI. Runs automatically when starting production, accepting an AI script, or when the Producer approves the chapter.",
       "entitiesTitle": "Entities in script ({count})",
       "entitiesSubtitle": "Check artwork & character sheet readiness (Bible Gate)",
       "filterAll": "All ({count})",
@@ -313,7 +313,9 @@
       "entityRoleCrowd": "Crowd",
       "entityRoleMain": "Main",
       "blockedByEntitiesPrefix": "Script approval is blocked because",
-      "blockedByEntitiesSuffix": "has incomplete canon design sheets."
+      "blockedByEntitiesSuffix": "has incomplete canon design sheets.",
+      "rejectReason": "Reason it is not an issue (required)",
+      "triageConflict": "This finding was just updated by another check or reviewer. Reload and triage again."
     },
     "severity": {
       "Blocking": "Blocking",
@@ -367,7 +369,8 @@
       "crFailed": "Could not update the change request",
       "triageFailed": "Could not save the triage",
       "checkFailed": "Could not run the consistency check",
-      "canonFailed": "Could not update the script state"
+      "canonFailed": "Could not update the script state",
+      "triageConflictTitle": "Triage conflict (409)"
     },
     "errors": {
       "loadTitle": "Could not open the script",
@@ -497,7 +500,8 @@
       "sheet": "Character sheet",
       "artwork": "Artwork",
       "clarifyQuestion": "Question for the artist",
-      "runAi": "Run AI check"
+      "runAi": "Run AI check",
+      "staleVisualBadge": "Stale – needs image re-check"
     },
     "impact": {
       "title": "Impact review needed",
@@ -788,7 +792,8 @@
     "panelLabel": "Panel {page}.{panel}",
     "panelOpenCrs": "{count} change requests ⚑",
     "panelMatched": "Matches ✓",
-    "panelDirectionFallback": "Panel content from the scene script..."
+    "panelDirectionFallback": "Panel content from the scene script...",
+    "staleVisualBadge": "Stale – needs image re-check"
   },
   "readerView": {
     "chapterLabel": "Chapter {number}",
@@ -973,7 +978,8 @@
       "clearPin": "Clear pin",
       "inputPlaceholder": "Write feedback for this page or chapter...",
       "shortcutHint": "Ctrl/Cmd + Enter to send",
-      "submitBtn": "Post comment"
+      "submitBtn": "Post comment",
+      "clearPanel": "Clear panel"
     },
     "reworkModal": {
       "title": "Convert comment to rework request",
@@ -1013,7 +1019,8 @@
       "chapterReopenedDesc": "Chapter {number} is now back in production.",
       "actionFailedTitle": "Action failed",
       "actionFailed": "Could not complete the action. Please try again."
-    }
+    },
+    "panelAlt": "Chapter {chapter} - Page {page} - Panel {panel}"
   },
   "reopenForm": {
     "openBtn": "Reopen for edits",

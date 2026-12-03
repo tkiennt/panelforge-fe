@@ -85,7 +85,7 @@ export const getEditionStatusDisplay = (
     return {
       key: 'missing',
       label: isEn ? 'Not prepared' : 'Chưa chuẩn bị',
-      badgeClass: 'bg-stone-100 text-stone-500 border-stone-200',
+      badgeClass: 'bg-studio-hover text-studio-ink-subtle border-studio-line-soft',
       dotClass: 'bg-stone-400',
     };
   }
@@ -132,7 +132,7 @@ export const getEditionStatusDisplay = (
     return {
       key: 'draft',
       label: isEn ? 'Translating' : 'Đang dịch',
-      badgeClass: 'bg-orange-50 text-orange-700 border-orange-200',
+      badgeClass: 'bg-studio-accent-soft text-orange-700 border-orange-200',
       dotClass: 'bg-orange-500',
     };
   }
@@ -140,7 +140,7 @@ export const getEditionStatusDisplay = (
   return {
     key: 'missing',
     label: isEn ? 'Not prepared' : 'Chưa chuẩn bị',
-    badgeClass: 'bg-stone-100 text-stone-500 border-stone-200',
+    badgeClass: 'bg-studio-hover text-studio-ink-subtle border-studio-line-soft',
     dotClass: 'bg-stone-400',
   };
 };

@@ -21,6 +21,8 @@ export interface DraftPinTarget {
   chapterNumber: number;
   pageId: string | null;
   pageNumber: number | null;
+  panelId?: string | null;
+  panelNumber?: number | null;
   assetReferenceId: string | null;
   pinX: number | null;
   pinY: number | null;
@@ -375,10 +377,13 @@ export const CommentPanelContent: React.FC<CommentPanelContentProps> = ({
           <div className='flex items-center gap-1.5 min-w-0 truncate'>
             <MapPin className='w-3.5 h-3.5 text-orange-600 shrink-0' aria-hidden='true' />
             {draftTarget ? (
-              <span className='truncate'>
+              <span data-testid='series-reader-comment-target' className='truncate'>
                 {t('seriesReader.comments.chapterShort', { number: draftTarget.chapterNumber })}
                 {draftTarget.pageNumber != null
                   ? ` · ${t('seriesReader.comments.pageShort', { number: draftTarget.pageNumber })}`
+                  : ''}
+                {draftTarget.panelNumber != null
+                  ? ` · ${t('seriesReader.comments.panelShort', { number: draftTarget.panelNumber })}`
                   : ''}
                 {draftTarget.pinX != null && draftTarget.pinY != null
                   ? ` (${Math.round(draftTarget.pinX * 100)}%, ${Math.round(draftTarget.pinY * 100)}%)`
@@ -390,14 +395,19 @@ export const CommentPanelContent: React.FC<CommentPanelContentProps> = ({
               </span>
             )}
           </div>
-          {draftTarget?.pinX != null && (
+          {(draftTarget?.pinX != null || draftTarget?.panelId != null) && (
             <button
               type='button'
               onClick={onClearPin}
+              data-testid='series-reader-clear-target-btn'
               className='text-xs text-studio-ink-subtle hover:text-studio-ink inline-flex items-center gap-0.5 cursor-pointer shrink-0'
             >
               <X className='w-3.5 h-3.5' aria-hidden='true' />
-              <span>{t('seriesReader.comments.clearPin')}</span>
+              <span>
+                {draftTarget.pinX != null
+                  ? t('seriesReader.comments.clearPin')
+                  : t('seriesReader.comments.clearPanel')}
+              </span>
             </button>
           )}
         </div>

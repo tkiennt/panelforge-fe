@@ -50,7 +50,7 @@ export const ProductionStageStepper: React.FC<ProductionStageStepperProps> = ({
             <span
               className={`size-5.5 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
                 isCurrent
-                  ? 'bg-[var(--studio-accent)] text-white'
+                  ? 'bg-[var(--studio-accent)] text-studio-accent-ink'
                   : isPassed
                     ? 'bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400'
                     : 'bg-studio-hover dark:bg-stone-800 text-studio-ink-faint dark:text-stone-500'

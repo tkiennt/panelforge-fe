@@ -4,23 +4,37 @@ import {
   FileEdit,
   CheckCircle2,
   AlertCircle,
+  AlertTriangle,
   XCircle,
   Bell,
   MessageSquare,
   type LucideIcon,
 } from 'lucide-react';
 import type { NotificationDto } from '@/types';
+import { normalizeWorkspaceRole } from '@/types/auth';
 import { assignmentService } from '@/services/assignment.service';
 import { chapterService } from '@/services/chapter.service';
 import { seriesService } from '@/services/series.service';
 import {
   buildArtistTaskGridUrl,
+  buildBibleUrl,
   buildChapterReleaseUrl,
+  buildChapterReviewUrl,
   buildPageReviewUrl,
   buildReviewInboxUrl,
+  buildScriptReviewUrl,
   buildSeriesPath,
   buildWorkspacePath,
 } from '@/app/routePaths';
+
+const BIBLE_NOTIFICATION_TYPES = new Set<string>([
+  'ConceptCommentAdded',
+  'ConceptCommentReplied',
+  'BibleConceptSubmitted',
+  'BibleConceptReworkRequested',
+  'BibleCanonLocked',
+  'ReworkLoopWarning',
+]);
 
 export interface NotificationBadgeConfig {
   icon: LucideIcon;
@@ -35,12 +49,13 @@ export const getNotificationBadge = (type: string): NotificationBadgeConfig => {
     // 1. "Chá» duyá»‡t" (Pending Review / Submitted): DÃ¹ng icon Ä‘á»“ng há»“ (Clock) tÃ´ng cam (amber/orange) Ä‘á»“ng bá»™ vá»›i text "Chá» duyá»‡t"
     case 'AssignmentSubmitted':
     case 'ChapterReadyForPublication':
+    case 'BibleConceptSubmitted':
       return {
         icon: Clock,
-        bg: 'bg-orange-50',
+        bg: 'bg-studio-accent-soft',
         text: 'text-orange-600',
         border: 'border-orange-200',
-        containerClass: 'bg-orange-50 text-orange-600 border-orange-200',
+        containerClass: 'bg-studio-accent-soft text-orange-600 border-orange-200',
       };
 
     // 2. "ÄÃ£ sá»­a xong" (Resolved / Revised): DÃ¹ng icon cÃ´ng cá»¥ chá»‰nh sá»­a (FileEdit) tÃ´ng mÃ u xanh dÆ°Æ¡ng (blue)
@@ -59,6 +74,7 @@ export const getNotificationBadge = (type: string): NotificationBadgeConfig => {
     case 'AssignmentReady':
     case 'PageCommentResolved':
     case 'AiRunCompleted':
+    case 'BibleCanonLocked':
       return {
         icon: CheckCircle2,
         bg: 'bg-emerald-50',
@@ -75,12 +91,32 @@ export const getNotificationBadge = (type: string): NotificationBadgeConfig => {
     case 'ChangeRequestOverdue':
     case 'PageCommentReopened':
     case 'AiRunFailed':
+    case 'BibleConceptReworkRequested':
       return {
         icon: AlertCircle,
         bg: 'bg-rose-50',
         text: 'text-rose-600',
         border: 'border-rose-200',
         containerClass: 'bg-rose-50 text-rose-600 border-rose-200',
+      };
+
+    case 'ReworkLoopWarning':
+    case 'ChangeRequestObjected':
+      return {
+        icon: AlertCircle,
+        bg: 'bg-amber-50',
+        text: 'text-amber-600',
+        border: 'border-amber-200',
+        containerClass: 'bg-amber-50 text-amber-600 border-amber-200',
+      };
+
+    case 'BibleChangeAffectsChapters':
+      return {
+        icon: AlertTriangle,
+        bg: 'bg-amber-50',
+        text: 'text-amber-700',
+        border: 'border-amber-200',
+        containerClass: 'bg-amber-50 text-amber-700 border-amber-200',
       };
 
     // Sáº¯p Ä‘áº¿n háº¡n: TÃ´ng vÃ ng há»• phÃ¡ch (amber)
@@ -122,19 +158,19 @@ export const getNotificationBadge = (type: string): NotificationBadgeConfig => {
     case 'AssignmentUnassigned':
       return {
         icon: XCircle,
-        bg: 'bg-stone-100',
-        text: 'text-stone-600',
-        border: 'border-stone-200',
-        containerClass: 'bg-stone-100 text-stone-600 border-stone-200',
+        bg: 'bg-studio-hover',
+        text: 'text-studio-ink-muted',
+        border: 'border-studio-line-soft',
+        containerClass: 'bg-studio-hover text-studio-ink-muted border-studio-line-soft',
       };
 
     default:
       return {
         icon: Bell,
-        bg: 'bg-stone-100',
-        text: 'text-stone-600',
-        border: 'border-stone-200',
-        containerClass: 'bg-stone-100 text-stone-600 border-stone-200',
+        bg: 'bg-studio-hover',
+        text: 'text-studio-ink-muted',
+        border: 'border-studio-line-soft',
+        containerClass: 'bg-studio-hover text-studio-ink-muted border-studio-line-soft',
       };
   }
 };
@@ -148,10 +184,12 @@ export const getNotificationBadge = (type: string): NotificationBadgeConfig => {
  * - Chương sẵn sàng/phát hành: `buildChapterReleaseUrl`.
  * - Assignment V2: `my-work?chapterId=&assignmentId=`.
  * - Tự tra `seriesId` / `workspaceId` qua `chapterService` / `seriesService` khi đang đứng ngoài series.
+ * - Bible (`bibleEntryId` hoặc loại Bible không có chương): Series Bible mở đúng mục.
+ * - `BibleChangeAffectsChapters` có chương: tab Nhất quán (Writer → tab Kiểm tra của duyệt kịch bản).
  */
 export async function resolveNotificationTargetPath(
   n: NotificationDto,
-  ctx?: { workspaceId?: string; seriesId?: string },
+  ctx?: { workspaceId?: string; seriesId?: string; workspaceRole?: string | null },
 ): Promise<string | null> {
   let resolvedWsId = ctx?.workspaceId || undefined;
   let resolvedSeriesId = ctx?.seriesId || undefined;
@@ -166,6 +204,55 @@ export async function resolveNotificationTargetPath(
     } catch {
       // ignore malformed storage
     }
+  }
+
+  // TASK-417 (BE TASK-416): Bible đổi làm chương đang làm có lỗi kịch bản mới hoặc lỗi ảnh cần kiểm lại.
+  // Phải xử lý trước nhánh Bible chung vì thông báo luôn mang bibleEntryId nhưng khi có chapterId thì mở tab Nhất quán của chương.
+  if (n.type === 'BibleChangeAffectsChapters') {
+    let targetSeriesId = n.seriesId || resolvedSeriesId;
+    if (!targetSeriesId && n.chapterId) {
+      const chap = await chapterService.getChapterById(n.chapterId).catch(() => null);
+      if (chap?.seriesId) targetSeriesId = chap.seriesId;
+    }
+    if (targetSeriesId && (!resolvedWsId || (n.seriesId && n.seriesId !== ctx?.seriesId))) {
+      const ser = await seriesService.getSeriesById(targetSeriesId).catch(() => null);
+      if (ser?.workspaceId) resolvedWsId = ser.workspaceId;
+    }
+    if (!resolvedWsId || !targetSeriesId) {
+      return resolvedWsId ? buildWorkspacePath(resolvedWsId) : null;
+    }
+    if (n.chapterId) {
+      const rawRole =
+        ctx?.workspaceRole ??
+        (typeof window !== 'undefined' ? localStorage.getItem('workspaceRole') : null);
+      const normRole = normalizeWorkspaceRole(rawRole);
+      if (normRole === 'WRITER') {
+        return buildScriptReviewUrl(resolvedWsId, targetSeriesId, n.chapterId, 'checks');
+      }
+      return buildChapterReviewUrl(resolvedWsId, targetSeriesId, n.chapterId, 'consistency');
+    }
+    return buildBibleUrl(resolvedWsId, targetSeriesId, { entry: n.bibleEntryId });
+  }
+
+  // Thông báo Series Bible (TASK-380 / TASK-406): mở đúng Series Bible và chọn đúng mục (entityId).
+  // ReworkLoopWarning dùng chung cho ô việc (có chapterId, không có bibleEntryId) và concept Bible (có seriesId/bibleEntryId).
+  const isBibleNotification =
+    Boolean(n.bibleEntryId) || (BIBLE_NOTIFICATION_TYPES.has(String(n.type)) && !n.chapterId);
+
+  if (isBibleNotification) {
+    const targetSeriesId = n.seriesId || resolvedSeriesId;
+    if (targetSeriesId) {
+      if (!resolvedWsId || (n.seriesId && n.seriesId !== ctx?.seriesId)) {
+        const ser = await seriesService.getSeriesById(targetSeriesId).catch(() => null);
+        if (ser?.workspaceId) {
+          resolvedWsId = ser.workspaceId;
+        }
+      }
+      if (resolvedWsId) {
+        return buildBibleUrl(resolvedWsId, targetSeriesId, { entry: n.bibleEntryId });
+      }
+    }
+    return null;
   }
 
   if (!n.chapterId) {

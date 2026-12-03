@@ -33,7 +33,14 @@
     "AssignmentDueSoon": "Due Soon",
     "AssignmentOverdue": "Overdue",
     "ChangeRequestDueSoon": "Revision Due Soon",
-    "ChangeRequestOverdue": "Revision Overdue"
+    "ChangeRequestOverdue": "Revision Overdue",
+    "ConceptCommentAdded": "New Concept Comment",
+    "ConceptCommentReplied": "Concept Reply",
+    "BibleConceptSubmitted": "Concept Submitted",
+    "BibleConceptReworkRequested": "Concept Rework Requested",
+    "BibleCanonLocked": "Canon Locked",
+    "ReworkLoopWarning": "Rework Loop Warning",
+    "BibleChangeAffectsChapters": "Bible Changed — Consistency Alert"
   },
   "bellAriaUnread": "Notifications, {count} unread",
   "bellAria": "Notifications",

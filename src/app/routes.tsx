@@ -1347,6 +1347,17 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                     )}
                   />
                   <Route
+                    path='chapters/:chapterId/review'
+                    element={guard(
+                      ['EDITOR', 'PRODUCER', 'ARTIST', 'LETTERER', 'WRITER', 'ADMINISTRATOR'],
+                      <ReviewView
+                        currentUserId={currentUserInfo?.id}
+                        workspaceRole={currentWorkspaceRole}
+                        onShowToast={showToast}
+                      />,
+                    )}
+                  />
+                  <Route
                     path='chapters/:chapterId/review/:taskId'
                     element={guard(
                       ['EDITOR', 'PRODUCER', 'ARTIST', 'LETTERER', 'WRITER'],
@@ -1383,6 +1394,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
               path='notifications'
               element={
                 <NotificationCenterView
+                  workspaceRole={currentWorkspaceRole}
                   onNavigateToWorkspace={(workspaceId) => navigate(`/workspaces/${workspaceId}`)}
                 />
               }
@@ -1532,6 +1544,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                       <TranslationDeskView
                         workspaceRole={currentWorkspaceRole}
                         userRoles={activeProjectRoles}
+                        currentUserId={currentUserInfo?.id}
                         onShowToast={showToast}
                       />
                     )

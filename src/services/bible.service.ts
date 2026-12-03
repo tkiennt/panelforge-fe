@@ -584,7 +584,80 @@ export const bibleService = {
       throw extractError(error, translate('errors.services.bible.requestReworkFailed'));
     }
   },
+
+  /**
+   * GET /api/series/{seriesId}/bible/glossary?lang={lang}
+   * Bảng thuật ngữ dịch của Series cho một ngôn ngữ (BR-34, TASK-401). Mọi thành viên Series xem được.
+   */
+  async getGlossary(seriesId: string, lang: string): Promise<BibleGlossaryRowDto[]> {
+    try {
+      const response = await axiosClient.get<BibleGlossaryRowDto[]>(
+        `/series/${seriesId}/bible/glossary`,
+        { params: { lang } },
+      );
+      return response.data ?? [];
+    } catch (error) {
+      throw extractError(error, translate('errors.services.bible.getGlossaryFailed'));
+    }
+  },
+
+  /**
+   * PUT /api/series/{seriesId}/bible/entries/{entryId}/glossary/{lang}
+   * Producer, Writer, Editor chốt hoặc đổi thuật ngữ dịch. 409 khi hai người lưu cùng lúc.
+   */
+  async upsertGlossaryTerm(
+    seriesId: string,
+    entryId: string,
+    lang: string,
+    term: string,
+  ): Promise<BibleGlossaryTermDto> {
+    try {
+      const response = await axiosClient.put<BibleGlossaryTermDto>(
+        `/series/${seriesId}/bible/entries/${entryId}/glossary/${encodeURIComponent(lang)}`,
+        { term },
+      );
+      return response.data;
+    } catch (error) {
+      throw extractError(error, translate('errors.services.bible.saveGlossaryTermFailed'));
+    }
+  },
+
+  /**
+   * DELETE /api/series/{seriesId}/bible/entries/{entryId}/glossary/{lang}
+   * Producer, Writer, Editor bỏ thuật ngữ đã chốt (trả 204).
+   */
+  async deleteGlossaryTerm(seriesId: string, entryId: string, lang: string): Promise<void> {
+    try {
+      await axiosClient.delete(
+        `/series/${seriesId}/bible/entries/${entryId}/glossary/${encodeURIComponent(lang)}`,
+      );
+    } catch (error) {
+      throw extractError(error, translate('errors.services.bible.deleteGlossaryTermFailed'));
+    }
+  },
 };
+
+export const GLOSSARY_TERM_MAX_LENGTH = 200;
+
+/** BE: BibleGlossaryRowDto (GetBibleGlossaryQuery). term === null nghĩa là mục chưa chốt. */
+export interface BibleGlossaryRowDto {
+  entryId: string;
+  entryName: string;
+  category: BibleCategory;
+  languageCode: string;
+  term: string | null;
+  updatedAt: string | null;
+}
+
+/** BE: BibleGlossaryTermDto (UpsertBibleGlossaryTermCommand). */
+export interface BibleGlossaryTermDto {
+  entryId: string;
+  entryName: string;
+  category: BibleCategory;
+  languageCode: string;
+  term: string;
+  updatedAt: string | null;
+}
 
 /** BE: BibleEntryUsageDto (GetBibleEntryUsagesQuery). */
 export interface BibleEntryUsageDto {

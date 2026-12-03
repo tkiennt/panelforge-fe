@@ -10,6 +10,9 @@ import {
   Lock,
   AlertTriangle,
   Clock,
+  RotateCcw,
+  ShieldAlert,
+  Sparkles,
   Undo2,
 } from 'lucide-react';
 import { ChapterCastDto, chapterCastService } from '@/services/chapterCast.service';
@@ -42,6 +45,7 @@ import {
 import {
   aiAgentsService,
   createsScriptVersionOnAccept,
+  isBibleStaleAiConflict,
   type AiSuggestionDto,
   type AiSuggestionKind,
   type NextLineKind,
@@ -54,7 +58,8 @@ import {
 import { toAiReadingDirection } from '@/shared/features/ai-agents/aiViewUtils';
 import { pageService, PageDto } from '@/services/page.service';
 import { panelService } from '@/services/panel.service';
-import { PanelDto } from '@/types/pipeline';
+import { ConsistencyFindingDto, PanelDto } from '@/types/pipeline';
+import { OPEN_FINDING_STATUSES } from '@/shared/features/script-review/reviewModel';
 import { generateTempCode, saveTempBibleCode } from '@/shared/utils/tempBibleCodes';
 import { ChapterSelectionView } from '../components/script/chapter-selection';
 import { bibleService, BibleEntryDto } from '@/services/bible.service';
@@ -104,7 +109,7 @@ import { ElementConflictModal } from '@/shared/modals/ElementConflictModal';
 import { TypeToConfirmModal } from '@/shared/components/lucian';
 import { useTranslation } from '@/lib/i18n';
 import { useConfirm } from '@/shared/context/ConfirmContext';
-import { Modal, Spinner } from '@/shared/ui';
+import { Drawer, Modal, Spinner } from '@/shared/ui';
 
 interface ScriptEditorViewProps {
   onShowToast?: (title: string, desc: string) => void;
@@ -569,6 +574,32 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
   // BIB-16: Thực thể chương (Chapter Cast) & Giai đoạn Panel
   const [chapterCast, setChapterCast] = useState<ChapterCastDto | null>(null);
   const [loadingCast, setLoadingCast] = useState(false);
+
+  // TASK-418: Lỗi nhất quán ngay trong màn soạn kịch bản
+  const [consistencyFindings, setConsistencyFindings] = useState<ConsistencyFindingDto[]>([]);
+  const [loadingFindings, setLoadingFindings] = useState(false);
+  const [runningConsistencyCheck, setRunningConsistencyCheck] = useState(false);
+  const [consistencyError, setConsistencyError] = useState<string | null>(null);
+  const [highlightedFindingLineId, setHighlightedFindingLineId] = useState<string | null>(null);
+  const [findingJumpSeq, setFindingJumpSeq] = useState(0);
+
+  const openConsistencyFindings = useMemo(() => {
+    const openSet = new Set(OPEN_FINDING_STATUSES);
+    const rank = (s: string) => (s === 'Blocking' ? 3 : s === 'Warning' ? 2 : 1);
+    return consistencyFindings
+      .filter((f) => openSet.has(String(f.status)))
+      .sort((a, b) => rank(String(b.severity)) - rank(String(a.severity)));
+  }, [consistencyFindings]);
+
+  const mutedConsistencyFindings = useMemo(() => {
+    const mutedSet = new Set(['Stale', 'Ignored', 'Rejected']);
+    return consistencyFindings.filter((f) => mutedSet.has(String(f.status)));
+  }, [consistencyFindings]);
+
+  const blockingFindingsCount = useMemo(
+    () => openConsistencyFindings.filter((f) => String(f.severity) === 'Blocking').length,
+    [openConsistencyFindings],
+  );
   const [isPanelStageModalOpen, setIsPanelStageModalOpen] = useState(false);
   const [activePanelJump, setActivePanelJump] = useState<{
     pageNumber?: number | null;
@@ -700,13 +731,66 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
     }
   }, [seriesId]);
 
+  const loadConsistencyFindings = useCallback(
+    async (chapId?: string) => {
+      const id = chapId || currentChapter?.id;
+      if (!id || typeof assignmentService.getConsistencyFindings !== 'function') {
+        setConsistencyFindings([]);
+        return;
+      }
+      setLoadingFindings(true);
+      try {
+        const list = await assignmentService.getConsistencyFindings(id);
+        setConsistencyFindings(Array.isArray(list) ? list : []);
+        setConsistencyError(null);
+      } catch (err: any) {
+        setConsistencyError(err?.message || t('scriptStudio.consistency.loadError'));
+      } finally {
+        setLoadingFindings(false);
+      }
+    },
+    [currentChapter?.id, t],
+  );
+
+  const handleRunConsistencyCheck = useCallback(async () => {
+    const id = currentChapter?.id;
+    if (!id || runningConsistencyCheck) return;
+    setRunningConsistencyCheck(true);
+    setConsistencyError(null);
+    try {
+      await assignmentService.runConsistencyCheck(id);
+      await loadConsistencyFindings(id);
+    } catch (err: any) {
+      setConsistencyError(err?.message || t('scriptStudio.consistency.recheckError'));
+    } finally {
+      setRunningConsistencyCheck(false);
+    }
+  }, [currentChapter?.id, runningConsistencyCheck, loadConsistencyFindings, t]);
+
+  const handleJumpToFinding = useCallback(
+    (finding: ConsistencyFindingDto) => {
+      if (!finding.scriptLineId) return;
+      setActiveCommentLineId(null);
+      setHighlightedFindingLineId(finding.scriptLineId);
+      setFindingJumpSeq((n) => n + 1);
+      setActiveRightDrawer(null);
+    },
+    [setActiveRightDrawer],
+  );
+
   useEffect(() => {
     if (currentChapter?.id) {
       void loadChapterCast(currentChapter.id);
+      void loadConsistencyFindings(currentChapter.id);
+      setHighlightedFindingLineId(null);
+      setConsistencyError(null);
     } else {
       setChapterCast(null);
+      setConsistencyFindings([]);
+      setHighlightedFindingLineId(null);
+      setConsistencyError(null);
     }
-  }, [currentChapter?.id, loadChapterCast]);
+  }, [currentChapter?.id, loadChapterCast, loadConsistencyFindings]);
 
   const notify = useCallback(
     (title: string, desc: string) => {
@@ -1133,6 +1217,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
             );
           }
           void loadChapterCast(chapterId);
+          void loadConsistencyFindings(chapterId);
         } catch (refreshErr) {
           console.error('Lỗi làm mới kịch bản sau khi lưu:', refreshErr);
         }
@@ -1189,6 +1274,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
       selectedScene,
       seriesId,
       loadChapterCast,
+      loadConsistencyFindings,
       notify,
       t,
     ],
@@ -2083,6 +2169,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
         flowDirtyRef.current = false;
         setWorkingCopySyncTick((n) => n + 1);
         void loadChapterCast(chapId);
+        void loadConsistencyFindings(chapId);
 
         if (currentChapter?.status === 'InProduction' && assignmentService?.getTaskGrid) {
           void assignmentService
@@ -2125,6 +2212,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
       refreshChapterDetail,
       selectedScene?.id,
       loadChapterCast,
+      loadConsistencyFindings,
     ],
   );
 
@@ -2212,11 +2300,13 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
     Record<string, AiSuggestionDto>
   >({});
   const [lineCopilotErrors, setLineCopilotErrors] = useState<Record<string, string>>({});
+  const [lineCopilotRerunable, setLineCopilotRerunable] = useState<Record<string, boolean>>({});
   const [aiScriptPreview, setAiScriptPreview] = useState<AiSuggestionDto | null>(null);
 
   useEffect(() => {
     setLineCopilotSuggestions({});
     setLineCopilotErrors({});
+    setLineCopilotRerunable({});
     setActiveCopilotLineId(null);
     setRunningNextLineKind(null);
   }, [currentChapter?.id]);
@@ -2227,6 +2317,12 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
     setRewritingLineId(lineId);
     setActiveCopilotLineId(lineId);
     setLineCopilotErrors((prev) => {
+      const next = { ...prev };
+      delete next[lineId];
+      return next;
+    });
+    setLineCopilotRerunable((prev) => {
+      if (!prev[lineId]) return prev;
       const next = { ...prev };
       delete next[lineId];
       return next;
@@ -2274,6 +2370,12 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
       delete next[slotKey];
       return next;
     });
+    setLineCopilotRerunable((prev) => {
+      if (!prev[slotKey]) return prev;
+      const next = { ...prev };
+      delete next[slotKey];
+      return next;
+    });
     try {
       const sug = await aiAgentsService.runNextLine(effectiveSeriesId, {
         sceneId,
@@ -2306,6 +2408,12 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
     if (!effectiveSeriesId || !currentChapter) return;
     setDecidingLineId(lineId);
     setLineCopilotErrors((prev) => {
+      const next = { ...prev };
+      delete next[lineId];
+      return next;
+    });
+    setLineCopilotRerunable((prev) => {
+      if (!prev[lineId]) return prev;
       const next = { ...prev };
       delete next[lineId];
       return next;
@@ -2352,13 +2460,33 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
     } catch (err: any) {
       const msg = err?.message || t('writer.scriptEditor.aiDecisionFallback');
       setLineCopilotErrors((prev) => ({ ...prev, [lineId]: msg }));
+      if (decision === 'accept' && isBibleStaleAiConflict(err)) {
+        setLineCopilotRerunable((prev) => ({ ...prev, [lineId]: true }));
+      }
       notify(t('writer.scriptEditor.aiDecisionErrorTitle'), msg);
-      if (err?.status === 409) {
+      if (err?.status === 409 || err?.code === 'CONFLICT') {
         setConcurrencyError(msg);
         await handleAiReload();
       }
     } finally {
       setDecidingLineId((cur) => (cur === lineId ? null : cur));
+    }
+  };
+
+  const handleRerunLineCopilot = async (slotKey: string) => {
+    const sug = lineCopilotSuggestions[slotKey];
+    if (!sug) return;
+    setConcurrencyError(null);
+    if (sug.kind === 'LineRewrite') {
+      await handleRewriteLineById(slotKey);
+    } else if (sug.kind === 'ScriptLineInsert') {
+      const p = sug.payload as unknown as NextLineSuggestion;
+      await handleRunNextLine({
+        sceneId: p.sceneId,
+        kind: p.kind as NextLineKind,
+        afterLineId: p.afterLineId ?? null,
+        speaker: p.speaker ?? null,
+      });
     }
   };
 
@@ -3012,9 +3140,31 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
                     {lineCopilotErrors[activeCopilotLineId] && (
                       <div
                         role='alert'
-                        className='rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800'
+                        data-testid='copilot-ai-error'
+                        className='flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800'
                       >
-                        {lineCopilotErrors[activeCopilotLineId]}
+                        <span className='min-w-0 flex-1'>
+                          {lineCopilotErrors[activeCopilotLineId]}
+                        </span>
+                        {lineCopilotRerunable[activeCopilotLineId] &&
+                          canEditScript &&
+                          !isChapterLocked &&
+                          lineCopilotSuggestions[activeCopilotLineId] && (
+                            <button
+                              type='button'
+                              data-testid='copilot-rerun-ai-btn'
+                              disabled={
+                                rewritingLineId === activeCopilotLineId ||
+                                runningNextLineKind !== null ||
+                                decidingLineId === activeCopilotLineId
+                              }
+                              onClick={() => void handleRerunLineCopilot(activeCopilotLineId)}
+                              className='shrink-0 inline-flex items-center gap-1 rounded-lg border border-rose-300 bg-white px-2.5 py-1 text-xs font-semibold text-rose-800 hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50'
+                            >
+                              <Sparkles className='h-3 w-3' aria-hidden='true' />
+                              {t('features.aiAgents.assist.rerunAi', 'Chạy lại AI')}
+                            </button>
+                          )}
                       </div>
                     )}
                     {canEditScript &&
@@ -3102,6 +3252,12 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
               isSceneOutlineOpen={activeLeftDrawer === 'scenes'}
               activeRightDrawer={activeRightDrawer}
               onToggleRightDrawer={toggleRightDrawer}
+              openFindingsCount={openConsistencyFindings.length}
+              blockingFindingsCount={blockingFindingsCount}
+              findings={consistencyFindings}
+              highlightedFindingLineId={highlightedFindingLineId}
+              findingJumpSeq={findingJumpSeq}
+              onOpenConsistencyDrawer={() => toggleRightDrawer('consistency')}
             />
           )}
         </div>
@@ -3180,6 +3336,200 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
           />
         )}
       </div>
+
+      {/* TASK-418: Drawer Nhất quán (dùng shared/ui/Drawer) — Writer chỉ xem & kiểm lại, không triage */}
+      <Drawer
+        isOpen={activeRightDrawer === 'consistency'}
+        onClose={() => setActiveRightDrawer(null)}
+        placement='right'
+        size='md'
+        closeLabel={t('scriptStudio.consistency.closeDrawer')}
+        data-testid='script-consistency-drawer'
+        title={
+          <span className='inline-flex items-center gap-2'>
+            <ShieldAlert
+              className={`w-4 h-4 ${
+                blockingFindingsCount > 0
+                  ? 'text-rose-600'
+                  : openConsistencyFindings.length > 0
+                    ? 'text-amber-600'
+                    : 'text-stone-600'
+              }`}
+              aria-hidden='true'
+            />
+            <span>{t('scriptStudio.consistency.drawerTitle')}</span>
+            {openConsistencyFindings.length > 0 && (
+              <span
+                className={`px-2 py-0.5 rounded-full text-xs font-mono font-bold ${
+                  blockingFindingsCount > 0
+                    ? 'bg-rose-100 text-rose-800'
+                    : 'bg-amber-100 text-amber-900'
+                }`}
+              >
+                {openConsistencyFindings.length}
+              </span>
+            )}
+          </span>
+        }
+      >
+        <div className='p-4 space-y-4'>
+          <div className='flex items-center justify-between gap-2 pb-3 border-b border-stone-200'>
+            <p className='text-xs text-stone-600'>
+              {openConsistencyFindings.length > 0
+                ? t('scriptStudio.consistency.summaryOpen', {
+                    open: openConsistencyFindings.length,
+                    blocking: blockingFindingsCount,
+                  })
+                : t('scriptStudio.consistency.summaryClean')}
+            </p>
+            {!isArtistReference && currentChapter?.id && (
+              <button
+                type='button'
+                data-testid='consistency-recheck-btn'
+                disabled={runningConsistencyCheck || loadingFindings}
+                onClick={() => void handleRunConsistencyCheck()}
+                className='inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-white px-3 py-1 text-xs font-semibold text-stone-700 hover:bg-stone-100 disabled:opacity-50 cursor-pointer shrink-0'
+              >
+                <RotateCcw
+                  className={`w-3.5 h-3.5 ${runningConsistencyCheck ? 'animate-spin' : ''}`}
+                  aria-hidden='true'
+                />
+                <span>
+                  {runningConsistencyCheck
+                    ? t('scriptStudio.consistency.rechecking')
+                    : t('scriptStudio.consistency.recheckBtn')}
+                </span>
+              </button>
+            )}
+          </div>
+
+          {consistencyError && (
+            <div
+              role='alert'
+              data-testid='consistency-drawer-error'
+              className='rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800 flex items-start gap-2'
+            >
+              <AlertTriangle className='w-4 h-4 shrink-0 mt-0.5 text-rose-600' aria-hidden='true' />
+              <span>{consistencyError}</span>
+            </div>
+          )}
+
+          {openConsistencyFindings.length === 0 ? (
+            <div className='rounded-xl border border-dashed border-stone-200 bg-[#FAF9F5] p-6 text-center text-xs text-stone-500'>
+              {t('scriptStudio.consistency.emptyOpen')}
+            </div>
+          ) : (
+            <ul className='space-y-2.5' data-testid='consistency-open-findings-list'>
+              {openConsistencyFindings.map((f) => {
+                const severity = String(f.severity);
+                const isBlocking = severity === 'Blocking';
+                const isWarning = severity === 'Warning';
+                const hasLine = Boolean(f.scriptLineId);
+                return (
+                  <li
+                    key={f.id}
+                    data-testid={`consistency-finding-item-${f.id}`}
+                    data-severity={severity}
+                    className={`rounded-xl border border-l-4 bg-white p-3 space-y-1.5 transition-colors ${
+                      isBlocking
+                        ? 'border-rose-200 border-l-rose-500'
+                        : isWarning
+                          ? 'border-amber-200 border-l-amber-500'
+                          : 'border-stone-200 border-l-stone-400'
+                    }`}
+                  >
+                    <div className='flex items-center justify-between gap-2'>
+                      <span className='font-mono text-[11px] text-stone-500'>{f.ruleCode}</span>
+                      <span
+                        className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
+                          isBlocking
+                            ? 'bg-rose-50 text-rose-800 border-rose-200'
+                            : isWarning
+                              ? 'bg-amber-50 text-amber-800 border-amber-200'
+                              : 'bg-stone-100 text-stone-600 border-stone-200'
+                        }`}
+                      >
+                        {tReview(`scriptReview.severity.${severity}`, severity)}
+                      </span>
+                    </div>
+                    <p className='text-xs font-medium leading-relaxed text-stone-900'>
+                      {f.message}
+                    </p>
+                    {f.evidence && (
+                      <p className='border-l-2 border-stone-200 pl-2 text-xs italic text-stone-600'>
+                        {f.evidence}
+                      </p>
+                    )}
+                    {String(f.status) !== 'Open' && (
+                      <p className='text-[11px] text-stone-500'>
+                        {tReview(
+                          `scriptReview.findingStatus.${String(f.status)}`,
+                          String(f.status),
+                        )}
+                        {f.triageNote ? ` · ${f.triageNote}` : ''}
+                      </p>
+                    )}
+                    {hasLine ? (
+                      <button
+                        type='button'
+                        data-testid={`consistency-finding-jump-${f.id}`}
+                        onClick={() => handleJumpToFinding(f)}
+                        className='inline-flex items-center gap-1 text-xs font-semibold text-[#C2410C] hover:underline cursor-pointer'
+                      >
+                        <span>{t('scriptStudio.consistency.jumpToLine')} →</span>
+                      </button>
+                    ) : (
+                      <p className='text-[11px] text-stone-400'>
+                        {t('scriptStudio.consistency.noLineAttached')}
+                      </p>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+
+          {mutedConsistencyFindings.length > 0 && (
+            <div
+              className='pt-3 border-t border-stone-200 space-y-2'
+              data-testid='consistency-muted-findings-section'
+            >
+              <h3 className='text-xs font-semibold text-stone-500'>
+                {t('scriptStudio.consistency.mutedSectionTitle', {
+                  count: mutedConsistencyFindings.length,
+                })}
+              </h3>
+              <ul className='space-y-2'>
+                {mutedConsistencyFindings.map((f) => {
+                  const statusStr = String(f.status);
+                  return (
+                    <li
+                      key={f.id}
+                      data-testid={`consistency-muted-item-${f.id}`}
+                      className='rounded-lg border border-stone-200 bg-stone-50 p-2.5 opacity-60 space-y-1'
+                    >
+                      <div className='flex items-center justify-between gap-2'>
+                        <span className='font-mono text-[11px] text-stone-500'>{f.ruleCode}</span>
+                        <span className='rounded-full border border-stone-300 bg-white px-2 py-0.5 text-[11px] text-stone-600'>
+                          {statusStr === 'Stale'
+                            ? t('scriptStudio.consistency.staleLabel')
+                            : tReview(`scriptReview.findingStatus.${statusStr}`, statusStr)}
+                        </span>
+                      </div>
+                      <p className='text-xs text-stone-700'>{f.message}</p>
+                      {f.evidence && (
+                        <p className='border-l-2 border-stone-300 pl-2 text-[11px] italic text-stone-500'>
+                          {f.evidence}
+                        </p>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+        </div>
+      </Drawer>
 
       {activeRightDrawer === 'ai-draft' &&
         (seriesId || currentChapter?.seriesId) &&
