@@ -5,7 +5,7 @@ import { useTranslation } from '@/lib/i18n';
 import { Plus, Users, ChevronRight, X } from 'lucide-react';
 import { PageHeader } from '@/shared/ui/Surface';
 import { Button } from '@/shared/ui/Button';
-import { Card } from '@/shared/ui';
+import { Card, Skeleton } from '@/shared/ui';
 import { DashboardEmptyState } from '@/shared/ui/dashboard/DashboardEmptyState';
 import { DashboardErrorState } from '@/shared/ui/dashboard/DashboardErrorState';
 import { CountChip } from '@/shared/ui/CountChip';
@@ -767,7 +767,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
           ) : todos.length > 0 ? (
             <>
               {subtitleParts[0]}
-              <strong className='font-bold text-stone-900 dark:text-stone-100 tabular-nums'>
+              <strong className='font-bold text-studio-ink dark:text-stone-100 tabular-nums'>
                 {numberFmt.format(todos.length)}
               </strong>
               {subtitleParts[1]}
@@ -894,7 +894,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
           {isPendingSeriesList ? (
             <div className='space-y-2' aria-busy='true'>
               {[0, 1].map((n) => (
-                <div key={n} className='h-4 rounded bg-stone-100 dark:bg-stone-800 animate-pulse' />
+                <Skeleton key={n} className='h-4 rounded' />
               ))}
             </div>
           ) : isErrorSeriesList ? (
@@ -905,7 +905,9 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
               block
             />
           ) : seriesList.length === 0 ? (
-            <p className='py-2 text-stone-500'>{t('producerStudioOverview.series.empty')}</p>
+            <p className='py-2 text-studio-ink-subtle'>
+              {t('producerStudioOverview.series.empty')}
+            </p>
           ) : (
             <div className='space-y-2'>
               {seriesList.map((s) => {
@@ -926,7 +928,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
                     className='grid grid-cols-[110px_1fr_auto] max-md:grid-cols-[80px_1fr_auto] items-center gap-2.5 py-0.5'
                   >
                     <span
-                      className='truncate font-medium text-stone-700 dark:text-stone-300'
+                      className='truncate font-medium text-studio-ink-muted dark:text-stone-300'
                       title={s.title}
                     >
                       {s.title}
@@ -938,8 +940,8 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
                 if (data?.isPending || data?.isReviewPending || tq?.isPending) {
                   return statusRow(
                     <>
-                      <span className='h-3.5 rounded bg-stone-100 dark:bg-stone-800 animate-pulse' />
-                      <span className='text-stone-500'>…</span>
+                      <Skeleton className='h-3.5 rounded' />
+                      <span className='text-studio-ink-subtle'>…</span>
                     </>,
                   );
                 }
@@ -975,10 +977,10 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
                 if (!data?.productionChapter) {
                   return statusRow(
                     <>
-                      <span className='text-stone-500 italic truncate'>
+                      <span className='text-studio-ink-subtle italic truncate'>
                         {t('producerStudioOverview.status.noProdChapter')}
                       </span>
-                      <span className='text-stone-500'>—</span>
+                      <span className='text-studio-ink-subtle'>—</span>
                     </>,
                   );
                 }
@@ -995,7 +997,10 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
               <StageLegend />
 
               {mostFixChapter && (
-                <p data-testid='most-fix-note' className='text-stone-600 dark:text-stone-400'>
+                <p
+                  data-testid='most-fix-note'
+                  className='text-studio-ink-muted dark:text-stone-400'
+                >
                   {t('producerStudioOverview.status.mostFix', {
                     series: mostFixChapter.seriesTitle,
                     chapter: mostFixChapter.chapterNumber,
@@ -1012,7 +1017,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
           <div className='flex flex-wrap items-center gap-2'>
             <h2
               id='studio-series-heading'
-              className='text-base font-bold text-stone-900 dark:text-stone-100'
+              className='text-base font-bold text-studio-ink dark:text-stone-100'
             >
               {t('producerStudioOverview.series.sectionTitle')}
             </h2>
@@ -1025,15 +1030,18 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
             <Link
               to={`/workspaces/${workspaceId}/members`}
               data-testid='studio-hub-members-link'
-              className='focus-ring inline-flex items-center gap-1 rounded-sm font-semibold text-stone-600 hover:text-accent-dark transition-studio tabular-nums'
+              className='focus-ring inline-flex items-center gap-1 rounded-sm font-semibold text-studio-ink-muted hover:text-accent-dark transition-studio tabular-nums'
             >
-              <Users className='size-3.5 shrink-0 text-stone-400' aria-hidden='true' />
+              <Users className='size-3.5 shrink-0 text-studio-ink-faint' aria-hidden='true' />
               <span>
                 {t('workspace.studioHub.series.metaMembers', {
                   members: numberFmt.format(members.length),
                 })}
               </span>
-              <ChevronRight className='size-3.5 shrink-0 text-stone-400' aria-hidden='true' />
+              <ChevronRight
+                className='size-3.5 shrink-0 text-studio-ink-faint'
+                aria-hidden='true'
+              />
             </Link>
           </div>
           <StudioUsageChips
@@ -1084,10 +1092,10 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
           <Card className='border-dashed p-4'>
             <div className='flex flex-col sm:flex-row items-center justify-between gap-3'>
               <div className='flex-1'>
-                <h3 className='text-sm font-bold text-stone-900 dark:text-stone-100'>
+                <h3 className='text-sm font-bold text-studio-ink dark:text-stone-100'>
                   {t('workspace.seriesShelf.noMatchTitle')}
                 </h3>
-                <p className='text-stone-600 dark:text-stone-400'>
+                <p className='text-studio-ink-muted dark:text-stone-400'>
                   {t('workspace.seriesShelf.noMatchDesc')}
                 </p>
               </div>

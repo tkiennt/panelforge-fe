@@ -4,7 +4,7 @@ import { useTranslation } from '@/lib/i18n';
 import { CheckCircle2 } from 'lucide-react';
 import { Panel } from '@/shared/ui/dashboard/Panel';
 import { formatDate } from '@/shared/ui/dashboard/format';
-import { toneTokens } from '@/shared/ui/dashboard/statusTokens';
+import { Badge } from '@/shared/ui';
 import { CheckRow } from './CheckRow';
 import { chapterService } from '@/services/chapter.service';
 import { ChapterAssignmentsModal } from '../../modals/ChapterAssignmentsModal';
@@ -60,23 +60,20 @@ export const PreProductionTab: React.FC<PreProductionTabProps> = ({
         <Panel
           title={t('production.preTab.panelTitle', 'Tiền sản xuất')}
           actions={
-            <span
-              className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium ${toneTokens.ok.chip}`}
-            >
-              <span className='size-1.5 rounded-full bg-emerald-500' aria-hidden='true' />
+            <Badge tone='success' size='sm' dot>
               {t('production.preTab.completedChip', 'Đã hoàn tất')}
-            </span>
+            </Badge>
           }
         >
-          <div className='divide-y divide-stone-100 dark:divide-stone-800 text-xs'>
+          <div className='divide-y divide-studio-line-soft dark:divide-stone-800 text-xs'>
             <div className='py-2.5 flex items-center justify-between'>
               <div className='flex items-center gap-2'>
                 <CheckCircle2 className='w-4 h-4 text-emerald-600 shrink-0' aria-hidden='true' />
-                <span className='font-semibold text-stone-800 dark:text-stone-200'>
+                <span className='font-semibold text-studio-ink dark:text-stone-200'>
                   {t('production.preTab.checkScript', 'Kịch bản')}
                 </span>
               </div>
-              <span className='text-stone-500 dark:text-stone-400'>
+              <span className='text-studio-ink-subtle dark:text-stone-400'>
                 {t('production.preTab.scriptLocked', 'Đã khóa')}
               </span>
             </div>
@@ -84,11 +81,11 @@ export const PreProductionTab: React.FC<PreProductionTabProps> = ({
             <div className='py-2.5 flex items-center justify-between'>
               <div className='flex items-center gap-2'>
                 <CheckCircle2 className='w-4 h-4 text-emerald-600 shrink-0' aria-hidden='true' />
-                <span className='font-semibold text-stone-800 dark:text-stone-200'>
+                <span className='font-semibold text-studio-ink dark:text-stone-200'>
                   {t('production.preTab.checkBible', 'Series Bible')}
                 </span>
               </div>
-              <span className='text-stone-500 dark:text-stone-400'>
+              <span className='text-studio-ink-subtle dark:text-stone-400'>
                 {t('production.preTab.bibleLocked', 'Canon đã khóa')}
               </span>
             </div>
@@ -96,17 +93,17 @@ export const PreProductionTab: React.FC<PreProductionTabProps> = ({
             <div className='py-2.5 flex items-center justify-between'>
               <div className='flex items-center gap-2'>
                 <CheckCircle2 className='w-4 h-4 text-emerald-600 shrink-0' aria-hidden='true' />
-                <span className='font-semibold text-stone-800 dark:text-stone-200'>
+                <span className='font-semibold text-studio-ink dark:text-stone-200'>
                   {t('production.preTab.checkAssignment', 'Phân công')}
                 </span>
               </div>
-              <span className='text-stone-500 dark:text-stone-400'>
+              <span className='text-studio-ink-subtle dark:text-stone-400'>
                 {t('production.preTab.assignmentComplete', 'Đủ công đoạn')}
               </span>
             </div>
           </div>
 
-          <div className='mt-3 pt-3 border-t border-stone-100 dark:border-stone-800 text-xs text-stone-500 dark:text-stone-400'>
+          <div className='mt-3 pt-3 border-t border-studio-line-soft dark:border-stone-800 text-xs text-studio-ink-subtle dark:text-stone-400'>
             {startedText}
           </div>
         </Panel>
@@ -144,7 +141,7 @@ export const PreProductionTab: React.FC<PreProductionTabProps> = ({
         <button
           type='button'
           onClick={() => onNavigateTab('script')}
-          className='px-2.5 py-1 rounded-lg border border-stone-200 dark:border-stone-700 text-stone-700 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-stone-800 text-xs font-medium cursor-pointer transition-colors shrink-0'
+          className='px-2.5 py-1 rounded-lg border border-studio-line-soft dark:border-stone-700 text-studio-ink-muted dark:text-stone-300 hover:bg-studio-paper-warm dark:hover:bg-stone-800 text-xs font-medium cursor-pointer transition-colors shrink-0'
         >
           {t('production.preTab.viewScriptBtn', 'Xem kịch bản')}
         </button>
@@ -165,7 +162,7 @@ export const PreProductionTab: React.FC<PreProductionTabProps> = ({
         <button
           type='button'
           onClick={() => onNavigateTab('script')}
-          className='px-2.5 py-1 rounded-lg border border-stone-200 dark:border-stone-700 text-stone-700 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-stone-800 text-xs font-medium cursor-pointer transition-colors shrink-0'
+          className='px-2.5 py-1 rounded-lg border border-studio-line-soft dark:border-stone-700 text-studio-ink-muted dark:text-stone-300 hover:bg-studio-paper-warm dark:hover:bg-stone-800 text-xs font-medium cursor-pointer transition-colors shrink-0'
         >
           {t('production.preTab.viewBibleBtn', 'Xem Bible')}
         </button>
@@ -186,7 +183,7 @@ export const PreProductionTab: React.FC<PreProductionTabProps> = ({
         <button
           type='button'
           onClick={() => setAssignmentsOpen(true)}
-          className='px-2.5 py-1 rounded-lg border border-stone-200 dark:border-stone-700 text-stone-700 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-stone-800 text-xs font-medium cursor-pointer transition-colors shrink-0'
+          className='px-2.5 py-1 rounded-lg border border-studio-line-soft dark:border-stone-700 text-studio-ink-muted dark:text-stone-300 hover:bg-studio-paper-warm dark:hover:bg-stone-800 text-xs font-medium cursor-pointer transition-colors shrink-0'
         >
           {t('production.preTab.viewGridBtn', 'Phân công')}
         </button>
@@ -222,7 +219,7 @@ export const PreProductionTab: React.FC<PreProductionTabProps> = ({
           `${passedCount}/${totalCount} đạt`,
         )}
       >
-        <div className='divide-y divide-stone-100 dark:divide-stone-800 text-xs'>
+        <div className='divide-y divide-studio-line-soft dark:divide-stone-800 text-xs'>
           {conditions.map((cond) => (
             <CheckRow
               key={cond.id}
@@ -241,7 +238,7 @@ export const PreProductionTab: React.FC<PreProductionTabProps> = ({
       <Panel title={t('production.preTab.decisionTitle', 'Quyết định')} className='self-start'>
         <div className='text-xs space-y-3.5'>
           {unmetConditions.length > 0 ? (
-            <p className='text-stone-700 dark:text-stone-300 leading-relaxed'>
+            <p className='text-studio-ink-muted dark:text-stone-300 leading-relaxed'>
               {t('production.preTab.remainingConditionsPrefix', 'Còn ')}
               <strong>{unmetConditions.length}</strong>{' '}
               {t(
@@ -251,7 +248,7 @@ export const PreProductionTab: React.FC<PreProductionTabProps> = ({
               )}
             </p>
           ) : (
-            <p className='text-stone-700 dark:text-stone-300 leading-relaxed'>
+            <p className='text-studio-ink-muted dark:text-stone-300 leading-relaxed'>
               {t(
                 'production.preTab.allConditionsMet',
                 'Mọi điều kiện đã đạt. Bắt đầu sản xuất sẽ khóa kịch bản và tạo việc cho từng trang.',

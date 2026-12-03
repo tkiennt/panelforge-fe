@@ -10,7 +10,6 @@ import {
   Trash2,
   CheckCircle2,
   AlertCircle,
-  Loader2,
   Sparkles,
   ToggleLeft,
   ToggleRight,
@@ -27,7 +26,7 @@ import {
   UpdateConsistencyRuleRequest,
 } from '@/services/series.service';
 import { useConfirm } from '@/shared/context/ConfirmContext';
-import { Modal } from '@/shared/ui';
+import { Modal, Spinner } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 
 interface SeriesPresetsModalProps {
@@ -346,11 +345,11 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
       title={t('producer.seriesPresetsModal.modalTitle', { seriesTitle })}
       closeLabel={t('producer.seriesPresetsModal.closeLabel')}
     >
-      <div className='bg-white border border-[#E7E7E7] rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl animate-in fade-in zoom-in-95 duration-150'>
+      <div className='bg-studio-paper-pure border border-studio-line-soft rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl animate-in fade-in zoom-in-95 duration-150'>
         {/* Header */}
-        <div className='p-5 border-b border-[#E7E7E7] flex items-center justify-between bg-[#FAF8F5] rounded-t-2xl'>
+        <div className='p-5 border-b border-studio-line-soft flex items-center justify-between bg-studio-paper-warm rounded-t-2xl'>
           <div className='flex items-center gap-3'>
-            <div className='w-9 h-9 rounded-xl bg-[#FFF7ED] border border-[#FDBA74] flex items-center justify-center text-[#F97316] shadow-2xs'>
+            <div className='w-9 h-9 rounded-xl bg-studio-accent-soft border border-studio-accent-border flex items-center justify-center text-[#F97316] shadow-2xs'>
               <Sliders className='w-5 h-5' />
             </div>
             <div>
@@ -358,11 +357,11 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                 <span className='px-2 py-0.5 rounded bg-[#171717] text-white font-mono text-xs font-bold'>
                   NFR-08 // PRESETS &amp; RULES
                 </span>
-                <span className='text-xs text-[#888888] font-mono'>
+                <span className='text-xs text-studio-ink-subtle font-mono'>
                   Lettering &amp; Consistency
                 </span>
               </div>
-              <h2 className='text-base font-bold text-[#171717] mt-0.5'>
+              <h2 className='text-base font-bold text-studio-ink mt-0.5'>
                 {t('producer.seriesPresetsModal.modalTitle', { seriesTitle })}
               </h2>
             </div>
@@ -370,20 +369,20 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
 
           <button
             onClick={onClose}
-            className='w-8 h-8 rounded-lg hover:bg-white border border-transparent hover:border-[#E7E7E7] flex items-center justify-center text-[#888888] hover:text-[#171717] transition-all cursor-pointer'
+            className='w-8 h-8 rounded-lg hover:bg-studio-paper-pure border border-transparent hover:border-studio-line-soft flex items-center justify-center text-studio-ink-subtle hover:text-studio-ink transition-all cursor-pointer'
           >
             <X className='w-4 h-4' />
           </button>
         </div>
 
         {/* Tab Navigation */}
-        <div className='flex border-b border-[#E7E7E7] bg-[#FAF8F5] px-6 text-xs font-semibold'>
+        <div className='flex border-b border-studio-line-soft bg-studio-paper-warm px-6 text-xs font-semibold'>
           <button
             onClick={() => setActiveTab('typography')}
             className={`py-3 px-4 border-b-2 transition-all cursor-pointer flex items-center gap-2 ${
               activeTab === 'typography'
-                ? 'border-[#F97316] text-[#F97316]'
-                : 'border-transparent text-[#737373] hover:text-[#171717]'
+                ? 'border-studio-accent text-studio-accent'
+                : 'border-transparent text-studio-ink-subtle hover:text-studio-ink'
             }`}
           >
             <Type className='w-4 h-4' />
@@ -393,8 +392,8 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
             onClick={() => setActiveTab('consistency')}
             className={`py-3 px-4 border-b-2 transition-all cursor-pointer flex items-center gap-2 ${
               activeTab === 'consistency'
-                ? 'border-[#F97316] text-[#F97316]'
-                : 'border-transparent text-[#737373] hover:text-[#171717]'
+                ? 'border-studio-accent text-studio-accent'
+                : 'border-transparent text-studio-ink-subtle hover:text-studio-ink'
             }`}
           >
             <ShieldCheck className='w-4 h-4' />
@@ -415,14 +414,16 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
           {activeTab === 'typography' && (
             <div className='space-y-4'>
               <div className='flex items-center justify-between'>
-                <p className='text-[#737373]'>{t('producer.seriesPresetsModal.typographyDesc')}</p>
+                <p className='text-studio-ink-subtle'>
+                  {t('producer.seriesPresetsModal.typographyDesc')}
+                </p>
                 <button
                   onClick={() => {
                     resetPresetForm();
                     setEditingPreset(null);
                     setShowAddPreset(!showAddPreset);
                   }}
-                  className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#F97316] hover:bg-[#EA580C] text-white text-xs font-semibold shadow-xs cursor-pointer'
+                  className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-studio-accent hover:bg-studio-accent-hover text-studio-accent-ink text-xs font-semibold shadow-xs cursor-pointer'
                 >
                   <Plus className='w-3.5 h-3.5' />
                   <span>
@@ -437,10 +438,10 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
               {showAddPreset && (
                 <form
                   onSubmit={handleSavePreset}
-                  className='p-4 bg-[#FAF8F5] border border-[#E7E7E7] rounded-xl space-y-3 animate-in fade-in duration-150'
+                  className='p-4 bg-studio-paper-warm border border-studio-line-soft rounded-xl space-y-3 animate-in fade-in duration-150'
                 >
-                  <div className='font-bold text-xs text-[#171717] flex items-center gap-1.5'>
-                    <Sparkles className='w-3.5 h-3.5 text-[#F97316]' />
+                  <div className='font-bold text-xs text-studio-ink flex items-center gap-1.5'>
+                    <Sparkles className='w-3.5 h-3.5 text-studio-accent' />
                     <span>
                       {editingPreset
                         ? t('producer.seriesPresetsModal.editPresetHeading', {
@@ -452,7 +453,7 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
 
                   <div className='grid grid-cols-1 sm:grid-cols-3 gap-3'>
                     <div>
-                      <label className='block font-semibold text-[#171717] mb-1'>
+                      <label className='block font-semibold text-studio-ink mb-1'>
                         {t('producer.seriesPresetsModal.presetNameLabel')}
                       </label>
                       <input
@@ -461,16 +462,18 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                         placeholder={t('producer.seriesPresetsModal.presetNamePlaceholder')}
                         value={presetName}
                         onChange={(e) => setPresetName(e.target.value)}
-                        className='w-full px-3 py-1.5 bg-white border border-[#E7E7E7] rounded-lg focus:outline-none focus:border-[#F97316]'
+                        className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg focus:outline-none focus:border-studio-accent'
                       />
                     </div>
 
                     <div>
-                      <label className='block font-semibold text-[#171717] mb-1'>Font Family</label>
+                      <label className='block font-semibold text-studio-ink mb-1'>
+                        Font Family
+                      </label>
                       <select
                         value={fontFamily}
                         onChange={(e) => setFontFamily(e.target.value)}
-                        className='w-full px-3 py-1.5 bg-white border border-[#E7E7E7] rounded-lg focus:outline-none focus:border-[#F97316]'
+                        className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg focus:outline-none focus:border-studio-accent'
                       >
                         {COMMON_FONTS.map((f) => (
                           <option key={f} value={f}>
@@ -481,13 +484,13 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                     </div>
 
                     <div>
-                      <label className='block font-semibold text-[#171717] mb-1'>
+                      <label className='block font-semibold text-studio-ink mb-1'>
                         {t('producer.seriesPresetsModal.usageTypeLabel')}
                       </label>
                       <select
                         value={usageType}
                         onChange={(e) => setUsageType(e.target.value)}
-                        className='w-full px-3 py-1.5 bg-white border border-[#E7E7E7] rounded-lg focus:outline-none focus:border-[#F97316]'
+                        className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg focus:outline-none focus:border-studio-accent'
                       >
                         {USAGE_TYPES.map((u) => (
                           <option key={u} value={u}>
@@ -498,7 +501,7 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                     </div>
 
                     <div>
-                      <label className='block font-semibold text-[#171717] mb-1'>
+                      <label className='block font-semibold text-studio-ink mb-1'>
                         {t('producer.seriesPresetsModal.fontSizeLabel')}
                       </label>
                       <input
@@ -507,18 +510,18 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                         max={72}
                         value={fontSize}
                         onChange={(e) => setFontSize(parseInt(e.target.value, 10) || 14)}
-                        className='w-full px-3 py-1.5 bg-white border border-[#E7E7E7] rounded-lg focus:outline-none focus:border-[#F97316]'
+                        className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg focus:outline-none focus:border-studio-accent'
                       />
                     </div>
 
                     <div>
-                      <label className='block font-semibold text-[#171717] mb-1'>
+                      <label className='block font-semibold text-studio-ink mb-1'>
                         {t('producer.seriesPresetsModal.fontWeightLabel')}
                       </label>
                       <select
                         value={fontWeight}
                         onChange={(e) => setFontWeight(parseInt(e.target.value, 10) || 400)}
-                        className='w-full px-3 py-1.5 bg-white border border-[#E7E7E7] rounded-lg focus:outline-none focus:border-[#F97316]'
+                        className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg focus:outline-none focus:border-studio-accent'
                       >
                         <option value={400}>Regular (400)</option>
                         <option value={600}>SemiBold (600)</option>
@@ -528,13 +531,13 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                     </div>
 
                     <div>
-                      <label className='block font-semibold text-[#171717] mb-1'>
+                      <label className='block font-semibold text-studio-ink mb-1'>
                         {t('producer.seriesPresetsModal.textAlignLabel')}
                       </label>
                       <select
                         value={textAlign}
                         onChange={(e) => setTextAlign(e.target.value)}
-                        className='w-full px-3 py-1.5 bg-white border border-[#E7E7E7] rounded-lg focus:outline-none focus:border-[#F97316]'
+                        className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg focus:outline-none focus:border-studio-accent'
                       >
                         <option value='Center'>
                           {t('producer.seriesPresetsModal.alignCenter')}
@@ -555,15 +558,15 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                     />
                     <label
                       htmlFor='isDefaultCheck'
-                      className='text-xs text-[#171717] cursor-pointer'
+                      className='text-xs text-studio-ink cursor-pointer'
                     >
                       {t('producer.seriesPresetsModal.isDefaultLabel')}
                     </label>
                   </div>
 
                   {/* Live Preview Box */}
-                  <div className='p-3 bg-white border border-[#E7E7E7] rounded-lg space-y-1 text-center'>
-                    <span className='text-xs text-[#888888] font-mono'>
+                  <div className='p-3 bg-studio-paper-pure border border-studio-line-soft rounded-lg space-y-1 text-center'>
+                    <span className='text-xs text-studio-ink-subtle font-mono'>
                       {t('producer.seriesPresetsModal.previewLabel')}
                     </span>
                     <div
@@ -574,7 +577,7 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                         fontStyle: fontStyle.toLowerCase(),
                         textAlign: textAlign.toLowerCase() as any,
                       }}
-                      className='text-[#171717] truncate'
+                      className='text-studio-ink truncate'
                     >
                       {t('producer.seriesPresetsModal.previewSampleText')}
                     </div>
@@ -584,17 +587,17 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                     <button
                       type='button'
                       onClick={() => setShowAddPreset(false)}
-                      className='px-3 py-1 rounded-lg border border-[#E7E7E7] bg-white text-[#555555]'
+                      className='px-3 py-1 rounded-lg border border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted'
                     >
                       {t('producer.seriesPresetsModal.cancelBtn')}
                     </button>
                     <button
                       type='submit'
                       disabled={actionLoading}
-                      className='px-3.5 py-1 rounded-lg bg-[#F97316] hover:bg-[#EA580C] text-white font-semibold flex items-center gap-1.5'
+                      className='px-3.5 py-1 rounded-lg bg-studio-accent hover:bg-studio-accent-hover text-studio-accent-ink font-semibold flex items-center gap-1.5'
                     >
                       {actionLoading ? (
-                        <Loader2 className='w-3 h-3 animate-spin' />
+                        <Spinner size='xs' tone='current' />
                       ) : (
                         <Save className='w-3 h-3' />
                       )}
@@ -606,12 +609,12 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
 
               {/* Presets Grid */}
               {loadingPresets ? (
-                <div className='py-8 text-center text-[#888888]'>
-                  <Loader2 className='w-5 h-5 animate-spin mx-auto mb-1 text-[#F97316]' />
+                <div className='py-8 text-center text-studio-ink-subtle'>
+                  <Spinner size='md' tone='brand' className='mx-auto mb-1 flex w-fit' />
                   <span>{t('producer.seriesPresetsModal.loadingPresets')}</span>
                 </div>
               ) : presets.length === 0 ? (
-                <div className='py-8 text-center bg-[#FAF8F5] rounded-xl border border-dashed border-[#E7E7E7] text-[#888888]'>
+                <div className='py-8 text-center bg-studio-paper-warm rounded-xl border border-dashed border-studio-line-soft text-[#888888]'>
                   {t('producer.seriesPresetsModal.emptyPresets')}
                 </div>
               ) : (
@@ -619,18 +622,18 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                   {presets.map((p) => (
                     <div
                       key={p.id}
-                      className='p-3.5 bg-[#FAF8F5] hover:bg-white rounded-xl border border-[#E7E7E7] hover:border-[#F97316] transition-all space-y-2'
+                      className='p-3.5 bg-studio-paper-warm hover:bg-studio-paper-pure rounded-xl border border-studio-line-soft hover:border-studio-accent transition-all space-y-2'
                     >
                       <div className='flex items-center justify-between'>
                         <div className='flex items-center gap-2'>
-                          <span className='font-bold text-[#171717]'>{p.name}</span>
+                          <span className='font-bold text-studio-ink'>{p.name}</span>
                           {p.isDefault && (
                             <span className='px-1.5 py-0.5 rounded text-xs font-mono bg-emerald-50 text-emerald-700 border border-emerald-200'>
                               DEFAULT
                             </span>
                           )}
                         </div>
-                        <span className='text-xs font-mono bg-white px-2 py-0.5 rounded border border-[#E7E7E7] text-[#555555]'>
+                        <span className='text-xs font-mono bg-studio-paper-pure px-2 py-0.5 rounded border border-studio-line-soft text-studio-ink-muted'>
                           {p.usageType}
                         </span>
                       </div>
@@ -642,12 +645,12 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                           fontWeight: p.fontWeight,
                           textAlign: p.textAlign.toLowerCase() as any,
                         }}
-                        className='p-2 bg-white rounded-lg border border-[#E7E7E7] text-[#171717] truncate'
+                        className='p-2 bg-studio-paper-pure rounded-lg border border-studio-line-soft text-studio-ink truncate'
                       >
                         Sample Manga Dialogue Text
                       </div>
 
-                      <div className='flex items-center justify-between pt-1 text-xs font-mono text-[#737373]'>
+                      <div className='flex items-center justify-between pt-1 text-xs font-mono text-studio-ink-subtle'>
                         <span>
                           {p.fontFamily} • {p.fontSize}px • w{p.fontWeight}
                         </span>
@@ -655,7 +658,7 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                           <button
                             type='button'
                             onClick={() => handleStartEditPreset(p)}
-                            className='p-1 hover:text-[#171717]'
+                            className='p-1 hover:text-studio-ink'
                             title={t('producer.seriesPresetsModal.editTooltip')}
                           >
                             <Edit2 className='w-3 h-3' />
@@ -681,14 +684,16 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
           {activeTab === 'consistency' && (
             <div className='space-y-4'>
               <div className='flex items-center justify-between'>
-                <p className='text-[#737373]'>{t('producer.seriesPresetsModal.consistencyDesc')}</p>
+                <p className='text-studio-ink-subtle'>
+                  {t('producer.seriesPresetsModal.consistencyDesc')}
+                </p>
                 <button
                   onClick={() => {
                     resetRuleForm();
                     setEditingRule(null);
                     setShowAddRule(!showAddRule);
                   }}
-                  className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#F97316] hover:bg-[#EA580C] text-white text-xs font-semibold shadow-xs cursor-pointer'
+                  className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-studio-accent hover:bg-studio-accent-hover text-studio-accent-ink text-xs font-semibold shadow-xs cursor-pointer'
                 >
                   <Plus className='w-3.5 h-3.5' />
                   <span>
@@ -703,10 +708,10 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
               {showAddRule && (
                 <form
                   onSubmit={handleSaveRule}
-                  className='p-4 bg-[#FAF8F5] border border-[#E7E7E7] rounded-xl space-y-3 animate-in fade-in duration-150'
+                  className='p-4 bg-studio-paper-warm border border-studio-line-soft rounded-xl space-y-3 animate-in fade-in duration-150'
                 >
-                  <div className='font-bold text-xs text-[#171717] flex items-center gap-1.5'>
-                    <Sparkles className='w-3.5 h-3.5 text-[#F97316]' />
+                  <div className='font-bold text-xs text-studio-ink flex items-center gap-1.5'>
+                    <Sparkles className='w-3.5 h-3.5 text-studio-accent' />
                     <span>
                       {editingRule
                         ? t('producer.seriesPresetsModal.editRuleHeading', {
@@ -718,7 +723,7 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
 
                   <div className='grid grid-cols-1 sm:grid-cols-3 gap-3'>
                     <div>
-                      <label className='block font-semibold text-[#171717] mb-1'>
+                      <label className='block font-semibold text-studio-ink mb-1'>
                         {t('producer.seriesPresetsModal.ruleNameLabel')}
                       </label>
                       <input
@@ -727,18 +732,18 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                         placeholder={t('producer.seriesPresetsModal.ruleNamePlaceholder')}
                         value={ruleName}
                         onChange={(e) => setRuleName(e.target.value)}
-                        className='w-full px-3 py-1.5 bg-white border border-[#E7E7E7] rounded-lg focus:outline-none focus:border-[#F97316]'
+                        className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg focus:outline-none focus:border-studio-accent'
                       />
                     </div>
 
                     <div>
-                      <label className='block font-semibold text-[#171717] mb-1'>
+                      <label className='block font-semibold text-studio-ink mb-1'>
                         {t('producer.seriesPresetsModal.ruleTypeLabel')}
                       </label>
                       <select
                         value={ruleType}
                         onChange={(e) => setRuleType(e.target.value)}
-                        className='w-full px-3 py-1.5 bg-white border border-[#E7E7E7] rounded-lg focus:outline-none focus:border-[#F97316]'
+                        className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg focus:outline-none focus:border-studio-accent'
                       >
                         {RULE_TYPES.map((rt) => (
                           <option key={rt} value={rt}>
@@ -749,13 +754,13 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                     </div>
 
                     <div>
-                      <label className='block font-semibold text-[#171717] mb-1'>
+                      <label className='block font-semibold text-studio-ink mb-1'>
                         {t('producer.seriesPresetsModal.severityLabel')}
                       </label>
                       <select
                         value={ruleSeverity}
                         onChange={(e) => setRuleSeverity(e.target.value)}
-                        className='w-full px-3 py-1.5 bg-white border border-[#E7E7E7] rounded-lg focus:outline-none focus:border-[#F97316]'
+                        className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg focus:outline-none focus:border-studio-accent'
                       >
                         {SEVERITIES.map((s) => (
                           <option key={s} value={s}>
@@ -767,7 +772,7 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                   </div>
 
                   <div>
-                    <label className='block font-semibold text-[#171717] mb-1'>
+                    <label className='block font-semibold text-studio-ink mb-1'>
                       {t('producer.seriesPresetsModal.ruleDescLabel')}
                     </label>
                     <textarea
@@ -775,7 +780,7 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                       placeholder={t('producer.seriesPresetsModal.ruleDescPlaceholder')}
                       value={ruleDescription}
                       onChange={(e) => setRuleDescription(e.target.value)}
-                      className='w-full px-3 py-1.5 bg-white border border-[#E7E7E7] rounded-lg focus:outline-none focus:border-[#F97316]'
+                      className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg focus:outline-none focus:border-studio-accent'
                     />
                   </div>
 
@@ -789,7 +794,7 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                     />
                     <label
                       htmlFor='ruleEnabledCheck'
-                      className='text-xs text-[#171717] cursor-pointer'
+                      className='text-xs text-studio-ink cursor-pointer'
                     >
                       {t('producer.seriesPresetsModal.ruleEnabledLabel')}
                     </label>
@@ -799,17 +804,17 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                     <button
                       type='button'
                       onClick={() => setShowAddRule(false)}
-                      className='px-3 py-1 rounded-lg border border-[#E7E7E7] bg-white text-[#555555]'
+                      className='px-3 py-1 rounded-lg border border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted'
                     >
                       {t('producer.seriesPresetsModal.cancelBtn')}
                     </button>
                     <button
                       type='submit'
                       disabled={actionLoading}
-                      className='px-3.5 py-1 rounded-lg bg-[#F97316] hover:bg-[#EA580C] text-white font-semibold flex items-center gap-1.5'
+                      className='px-3.5 py-1 rounded-lg bg-studio-accent hover:bg-studio-accent-hover text-studio-accent-ink font-semibold flex items-center gap-1.5'
                     >
                       {actionLoading ? (
-                        <Loader2 className='w-3 h-3 animate-spin' />
+                        <Spinner size='xs' tone='current' />
                       ) : (
                         <Save className='w-3 h-3' />
                       )}
@@ -821,12 +826,12 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
 
               {/* Rules List */}
               {loadingRules ? (
-                <div className='py-8 text-center text-[#888888]'>
-                  <Loader2 className='w-5 h-5 animate-spin mx-auto mb-1 text-[#F97316]' />
+                <div className='py-8 text-center text-studio-ink-subtle'>
+                  <Spinner size='md' tone='brand' className='mx-auto mb-1 flex w-fit' />
                   <span>{t('producer.seriesPresetsModal.loadingRules')}</span>
                 </div>
               ) : rules.length === 0 ? (
-                <div className='py-8 text-center bg-[#FAF8F5] rounded-xl border border-dashed border-[#E7E7E7] text-[#888888]'>
+                <div className='py-8 text-center bg-studio-paper-warm rounded-xl border border-dashed border-studio-line-soft text-[#888888]'>
                   {t('producer.seriesPresetsModal.emptyRules')}
                 </div>
               ) : (
@@ -834,11 +839,11 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                   {rules.map((r) => (
                     <div
                       key={r.id}
-                      className='p-3.5 bg-[#FAF8F5] hover:bg-white rounded-xl border border-[#E7E7E7] transition-all flex items-start justify-between gap-3'
+                      className='p-3.5 bg-studio-paper-warm hover:bg-studio-paper-pure rounded-xl border border-studio-line-soft transition-all flex items-start justify-between gap-3'
                     >
                       <div className='space-y-1 flex-1'>
                         <div className='flex items-center gap-2'>
-                          <span className='font-bold text-[#171717]'>{r.name}</span>
+                          <span className='font-bold text-studio-ink'>{r.name}</span>
                           <span
                             className={`px-1.5 py-0.5 rounded text-xs font-mono font-bold ${
                               r.severity === 'Error'
@@ -850,11 +855,11 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                           >
                             {r.severity}
                           </span>
-                          <span className='text-xs font-mono bg-white px-2 py-0.5 rounded border border-[#E7E7E7] text-[#555555]'>
+                          <span className='text-xs font-mono bg-studio-paper-pure px-2 py-0.5 rounded border border-studio-line-soft text-studio-ink-muted'>
                             {r.ruleType}
                           </span>
                         </div>
-                        <p className='text-xs text-[#555555] leading-relaxed'>
+                        <p className='text-xs text-studio-ink-muted leading-relaxed'>
                           {r.description || t('producer.seriesPresetsModal.noDescription')}
                         </p>
                       </div>
@@ -863,7 +868,7 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                         <button
                           type='button'
                           onClick={() => handleToggleRuleStatus(r)}
-                          className='p-1 text-[#888888] hover:text-[#171717]'
+                          className='p-1 text-studio-ink-subtle hover:text-studio-ink'
                           title={
                             r.isEnabled
                               ? t('producer.seriesPresetsModal.toggleDisableTooltip')
@@ -873,20 +878,20 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                           {r.isEnabled ? (
                             <ToggleRight className='w-6 h-6 text-[#10B981]' />
                           ) : (
-                            <ToggleLeft className='w-6 h-6 text-[#888888]' />
+                            <ToggleLeft className='w-6 h-6 text-studio-ink-subtle' />
                           )}
                         </button>
                         <button
                           type='button'
                           onClick={() => handleStartEditRule(r)}
-                          className='p-1.5 rounded-lg hover:bg-white border border-transparent hover:border-[#E7E7E7] text-[#555555]'
+                          className='p-1.5 rounded-lg hover:bg-studio-paper-pure border border-transparent hover:border-studio-line-soft text-studio-ink-muted'
                         >
                           <Edit2 className='w-3.5 h-3.5' />
                         </button>
                         <button
                           type='button'
                           onClick={() => handleDeleteRule(r)}
-                          className='p-1.5 rounded-lg hover:bg-red-50 text-[#888888] hover:text-red-600'
+                          className='p-1.5 rounded-lg hover:bg-red-50 text-studio-ink-subtle hover:text-red-600'
                         >
                           <Trash2 className='w-3.5 h-3.5' />
                         </button>
@@ -900,7 +905,7 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className='p-4 bg-[#FAF8F5] border-t border-[#E7E7E7] rounded-b-2xl flex justify-end'>
+        <div className='p-4 bg-studio-paper-warm border-t border-studio-line-soft rounded-b-2xl flex justify-end'>
           <button
             type='button'
             onClick={onClose}

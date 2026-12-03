@@ -385,7 +385,7 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
             <button
               type='button'
               onClick={() => setCreateChapterOpen(true)}
-              className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 text-xs font-semibold cursor-pointer transition-colors'
+              className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-studio-line-soft dark:border-stone-700 hover:bg-studio-paper-warm dark:hover:bg-stone-800 text-studio-ink-muted dark:text-stone-300 text-xs font-semibold cursor-pointer transition-colors'
             >
               <Plus className='w-3.5 h-3.5' />
               <span>{t('production.chapterProduction.newChapterBtn', '+ Chương mới')}</span>
@@ -442,7 +442,7 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
           <button
             type='button'
             onClick={() => setCreateChapterOpen(true)}
-            className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 text-xs font-semibold cursor-pointer transition-colors'
+            className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-studio-line-soft dark:border-stone-700 hover:bg-studio-paper-warm dark:hover:bg-stone-800 text-studio-ink-muted dark:text-stone-300 text-xs font-semibold cursor-pointer transition-colors'
           >
             <Plus className='w-3.5 h-3.5' />
             <span>{t('production.chapterProduction.newChapterBtn', '+ Chương mới')}</span>
@@ -505,7 +505,7 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
                       : 'production.chapterProduction.showChapters',
                   )}
                   data-testid='chapter-rail-toggle'
-                  className='focus-ring inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-stone-200 text-stone-600 hover:bg-stone-50 dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800'
+                  className='focus-ring inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-studio-line-soft text-studio-ink-muted hover:bg-studio-paper-warm dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800'
                 >
                   {railOpen ? (
                     <PanelLeftClose className='size-4' aria-hidden='true' />
@@ -513,13 +513,13 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
                     <PanelLeftOpen className='size-4' aria-hidden='true' />
                   )}
                 </button>
-                <h2 className='text-sm sm:text-base font-bold text-stone-900 dark:text-stone-100 truncate'>
+                <h2 className='text-sm sm:text-base font-bold text-studio-ink dark:text-stone-100 truncate'>
                   Ch.{selectedChapter.chapter.chapterNumber} ·{' '}
                   {selectedChapter.chapter.title ||
                     t('production.chapterProduction.untitled', 'Chưa đặt tên')}
                 </h2>
                 <PhasePill phase={selectedChapter.phase} variant='full' dot={true} />
-                <span className='text-xs text-stone-500 dark:text-stone-400'>
+                <span className='text-xs text-studio-ink-subtle dark:text-stone-400'>
                   {selectedChapter.pageCount}{' '}
                   {t('production.chapterProduction.pagesCount', 'trang')} ·{' '}
                   {selectedChapter.phase === 'published'
@@ -541,9 +541,9 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
                     setHistoryDrawerPage(null);
                     setHistoryDrawerOpen(true);
                   }}
-                  className='inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-stone-200 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 text-xs font-medium cursor-pointer transition-colors'
+                  className='inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-studio-line-soft dark:border-stone-700 hover:bg-studio-paper-warm dark:hover:bg-stone-800 text-studio-ink-muted dark:text-stone-300 text-xs font-medium cursor-pointer transition-colors'
                 >
-                  <History className='w-3.5 h-3.5 text-stone-500' />
+                  <History className='w-3.5 h-3.5 text-studio-ink-subtle' />
                   <span>{t('production.chapterProduction.historyBtn', 'Lịch sử')}</span>
                 </button>
 
@@ -607,7 +607,7 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
                         type='button'
                         onClick={() => setTaskGridOpen(true)}
                         data-testid='open-task-grid'
-                        className='inline-flex h-8 items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-2.5 text-xs font-semibold text-stone-700 hover:border-orange-300 hover:text-orange-700 focus-visible:outline-2 focus-visible:outline-orange-500 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200'
+                        className='inline-flex h-8 items-center gap-1.5 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2.5 text-xs font-semibold text-studio-ink-muted hover:border-orange-300 hover:text-orange-700 focus-visible:outline-2 focus-visible:outline-orange-500 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200'
                       >
                         <Grid3x3 className='w-4 h-4' />
                         {t('production.gridTab.openTaskGrid')}

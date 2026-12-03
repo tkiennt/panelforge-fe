@@ -16,7 +16,7 @@ const markClass = (passed: boolean, mandatory: boolean) =>
     ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400'
     : mandatory
       ? 'bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400'
-      : 'bg-stone-100 text-stone-500 dark:bg-stone-800 dark:text-stone-400';
+      : 'bg-studio-hover text-studio-ink-subtle dark:bg-stone-800 dark:text-stone-400';
 
 export const CheckRow: React.FC<CheckRowProps> = ({
   passed,
@@ -37,7 +37,7 @@ export const CheckRow: React.FC<CheckRowProps> = ({
     </div>
     <div className='min-w-0'>
       <div className='flex items-center gap-2 flex-wrap'>
-        <span className='text-[13px] font-bold text-stone-900 dark:text-stone-100'>{title}</span>
+        <span className='text-[13px] font-bold text-studio-ink dark:text-stone-100'>{title}</span>
         {chip && (
           <span
             className={`px-2 py-0.5 rounded-full text-xs font-medium ${toneTokens[chip.tone].chip}`}
@@ -47,7 +47,7 @@ export const CheckRow: React.FC<CheckRowProps> = ({
         )}
       </div>
       {description && (
-        <p className='mt-0.5 text-xs text-stone-500 dark:text-stone-400'>{description}</p>
+        <p className='mt-0.5 text-xs text-studio-ink-subtle dark:text-stone-400'>{description}</p>
       )}
     </div>
     {action ? <div>{action}</div> : <span />}

@@ -113,7 +113,7 @@ export const EditorBreadcrumb: React.FC<EditorBreadcrumbProps> = ({
 
   return (
     <nav
-      className='flex items-center text-xs font-semibold text-stone-900 min-w-0'
+      className='flex items-center text-xs font-semibold text-studio-ink min-w-0'
       aria-label='Editor breadcrumb'
       data-testid='editor-breadcrumb'
     >
@@ -137,10 +137,10 @@ export const EditorBreadcrumb: React.FC<EditorBreadcrumbProps> = ({
           <button
             type='button'
             onClick={onNavigateSeries}
-            className={`font-semibold min-w-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg hover:bg-stone-100 transition-colors cursor-pointer ${
+            className={`font-semibold min-w-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg hover:bg-studio-hover transition-colors cursor-pointer ${
               isProduction || isBible || isTaskBoard || chapterId
-                ? 'text-stone-600 hover:text-stone-900'
-                : 'text-stone-900'
+                ? 'text-studio-ink-muted hover:text-studio-ink'
+                : 'text-studio-ink'
             }`}
             title={t('navigation.header.goToSeries', 'Chuyển đến Series Workspace')}
           >
@@ -158,7 +158,7 @@ export const EditorBreadcrumb: React.FC<EditorBreadcrumbProps> = ({
               <button
                 type='button'
                 onClick={() => productionHref && navigate(productionHref)}
-                className='text-stone-500 hover:text-stone-900 hover:bg-stone-100 px-2 py-1 rounded-md transition-colors font-medium shrink-0 cursor-pointer'
+                className='text-studio-ink-subtle hover:text-studio-ink hover:bg-studio-hover px-2 py-1 rounded-md transition-colors font-medium shrink-0 cursor-pointer'
                 data-testid='editor-production-crumb'
               >
                 {t('navigation.menu.chapterProduction', 'Sản xuất chương')}
@@ -187,7 +187,7 @@ export const EditorBreadcrumb: React.FC<EditorBreadcrumbProps> = ({
               >
                 ›
               </span>
-              <span className='font-bold text-stone-900 truncate'>
+              <span className='font-bold text-studio-ink truncate'>
                 {t('navigation.menu.bible', 'Series Bible')}
               </span>
             </>
@@ -199,7 +199,7 @@ export const EditorBreadcrumb: React.FC<EditorBreadcrumbProps> = ({
               >
                 ›
               </span>
-              <span className='font-bold text-stone-900 truncate'>
+              <span className='font-bold text-studio-ink truncate'>
                 {t('navigation.menu.taskBoard', 'Bảng việc')}
               </span>
             </>
@@ -228,7 +228,7 @@ export const EditorBreadcrumb: React.FC<EditorBreadcrumbProps> = ({
             ›
           </span>
           <span
-            className='truncate px-2 py-1 text-stone-900 font-bold'
+            className='truncate px-2 py-1 text-studio-ink font-bold'
             data-testid='editor-studio-subpage-crumb'
           >
             {studioSubpageLabel}

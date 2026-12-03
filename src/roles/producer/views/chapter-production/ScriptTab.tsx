@@ -2,7 +2,8 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
-import { Lock, FileText, ExternalLink, RotateCcw, Loader2 } from 'lucide-react';
+import { Lock, FileText, ExternalLink, RotateCcw } from 'lucide-react';
+import { Badge, Spinner } from '@/shared/ui';
 import { Panel } from '@/shared/ui/dashboard/Panel';
 import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
 import type { ProducerChapterInfo } from '../../lib/chapterProduction';
@@ -139,21 +140,20 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({ chapterInfo, workspaceId, 
           />
 
           {isLocked ? (
-            <span className='inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-300 border border-stone-200 dark:border-stone-700'>
-              <Lock className='w-3 h-3' />
+            <Badge tone='neutral' icon={<Lock aria-hidden='true' />}>
               {t('production.scriptTab.statusFrozen', 'Đã khoá')}
-            </span>
+            </Badge>
           ) : isInReview ? (
-            <span className='inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200 dark:border-amber-800'>
+            <Badge tone='warning'>
               {t('production.scriptTab.statusInReview', 'Chờ Editor duyệt')}
-            </span>
+            </Badge>
           ) : isDraft ? (
-            <span className='inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-400 border border-stone-200 dark:border-stone-700'>
+            <Badge tone='neutral'>
               {t('production.scriptTab.statusDraft', 'Writer đang viết')}
-            </span>
+            </Badge>
           ) : null}
 
-          <span className='text-xs text-stone-500 dark:text-stone-400'>
+          <span className='text-xs text-studio-ink-subtle dark:text-stone-400'>
             {t('production.scriptTab.readOnlyNotice', 'chỉ xem')}
           </span>
         </div>
@@ -163,10 +163,10 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({ chapterInfo, workspaceId, 
             to={buildScriptReviewUrl(workspaceId, seriesId, chapter.id)}
             target='_blank'
             rel='noopener noreferrer'
-            className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 text-xs font-medium cursor-pointer transition-colors'
+            className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-studio-line-soft dark:border-stone-700 hover:bg-studio-paper-warm dark:hover:bg-stone-800 text-studio-ink-muted dark:text-stone-300 text-xs font-medium cursor-pointer transition-colors'
           >
             <span>{t('production.scriptTab.openReviewDetail', 'Đánh giá kịch bản')}</span>
-            <ExternalLink className='w-3.5 h-3.5 text-stone-400' />
+            <ExternalLink className='w-3.5 h-3.5 text-studio-ink-faint' />
           </Link>
         )}
       </div>
@@ -174,8 +174,8 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({ chapterInfo, workspaceId, 
       {activeSubTab === 'script' && (
         <div>
           {scriptLoading && (
-            <div className='p-12 text-center text-xs text-stone-500'>
-              <Loader2 className='w-8 h-8 mx-auto mb-2 animate-spin text-orange-500' />
+            <div className='p-12 text-center text-xs text-studio-ink-subtle'>
+              <Spinner size='xl' tone='brand' className='mx-auto mb-2 flex w-fit' />
               <p>{t('production.scriptTab.loadingScript', 'Đang tải kịch bản…')}</p>
             </div>
           )}
@@ -189,7 +189,7 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({ chapterInfo, workspaceId, 
                   if (versionsQuery.error) void versionsQuery.refetch();
                   if (scriptQuery.error) void scriptQuery.refetch();
                 }}
-                className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-xs font-medium text-stone-700 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-stone-700 cursor-pointer'
+                className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-studio-paper-pure dark:bg-stone-800 border border-studio-line-soft dark:border-stone-700 text-xs font-medium text-studio-ink-muted dark:text-stone-300 hover:bg-studio-paper-warm dark:hover:bg-stone-700 cursor-pointer'
               >
                 <RotateCcw className='w-3.5 h-3.5' />
                 <span>{t('production.scriptTab.retryBtn', 'Thử lại')}</span>
@@ -198,9 +198,9 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({ chapterInfo, workspaceId, 
           )}
 
           {!scriptLoading && !scriptError && isDraft && (
-            <div className='p-12 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 text-center'>
+            <div className='p-12 rounded-xl border border-studio-line-soft dark:border-stone-800 bg-studio-paper-pure dark:bg-stone-900 text-center'>
               <FileText className='w-10 h-10 mx-auto mb-3 text-stone-300 dark:text-stone-600' />
-              <p className='text-xs text-stone-600 dark:text-stone-400 max-w-md mx-auto'>
+              <p className='text-xs text-studio-ink-muted dark:text-stone-400 max-w-md mx-auto'>
                 {t(
                   'production.scriptTab.draftWithoutWriter',
                   { number: chapter.chapterNumber },
@@ -214,9 +214,9 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({ chapterInfo, workspaceId, 
             !scriptError &&
             !isDraft &&
             (!scriptDetail || pagesMap.length === 0) && (
-              <div className='p-12 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 text-center'>
+              <div className='p-12 rounded-xl border border-studio-line-soft dark:border-stone-800 bg-studio-paper-pure dark:bg-stone-900 text-center'>
                 <FileText className='w-10 h-10 mx-auto mb-3 text-stone-300 dark:text-stone-600' />
-                <p className='text-xs text-stone-500 dark:text-stone-400'>
+                <p className='text-xs text-studio-ink-subtle dark:text-stone-400'>
                   {t(
                     'production.scriptTab.noScriptAvailable',
                     'Chưa có bản nộp kịch bản nào cho chương này.',
@@ -230,7 +230,7 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({ chapterInfo, workspaceId, 
               <Panel className='p-3 sm:p-4 space-y-4'>
                 {pagesMap.map(([pageNum, rows]) => (
                   <div key={pageNum} className='space-y-1.5'>
-                    <div className='pt-2 pb-1 border-b border-stone-100 dark:border-stone-800'>
+                    <div className='pt-2 pb-1 border-b border-studio-line-soft dark:border-stone-800'>
                       <span className='text-xs font-bold text-orange-600 dark:text-orange-500'>
                         {t('production.scriptTab.pageHeading', { page: pageNum }, 'Trang {page}')}
                       </span>
@@ -251,15 +251,15 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({ chapterInfo, workspaceId, 
                         return (
                           <div
                             key={row.key || `row-${pageNum}-${idx}`}
-                            className='grid grid-cols-[34px_96px_1fr] items-start gap-2 py-1.5 px-2 rounded-lg hover:bg-stone-50 dark:hover:bg-stone-800/50 text-xs transition-colors'
+                            className='grid grid-cols-[34px_96px_1fr] items-start gap-2 py-1.5 px-2 rounded-lg hover:bg-studio-paper-warm dark:hover:bg-stone-800/50 text-xs transition-colors'
                           >
-                            <div className='text-stone-400 dark:text-stone-500 font-mono select-none'>
+                            <div className='text-studio-ink-faint dark:text-stone-500 font-mono select-none'>
                               {row.panel && row.panel > 0 ? `K${row.panel}` : ''}
                             </div>
 
                             <div className='truncate'>
                               {isActionOrNarration ? (
-                                <span className='text-stone-400 dark:text-stone-500 italic font-medium'>
+                                <span className='text-studio-ink-faint dark:text-stone-500 italic font-medium'>
                                   {t('production.scriptTab.descriptionLabel', 'Mô tả')}
                                 </span>
                               ) : (
@@ -274,7 +274,7 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({ chapterInfo, workspaceId, 
                                   className={`text-left font-semibold truncate cursor-pointer transition-colors ${
                                     showWarning
                                       ? 'text-amber-700 dark:text-amber-400 hover:underline'
-                                      : 'text-stone-800 dark:text-stone-200 hover:text-orange-600 dark:hover:text-orange-400'
+                                      : 'text-studio-ink dark:text-stone-200 hover:text-orange-600 dark:hover:text-orange-400'
                                   }`}
                                   title={t(
                                     'production.scriptTab.viewInBibleTitle',
@@ -291,8 +291,8 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({ chapterInfo, workspaceId, 
                             <div
                               className={
                                 isActionOrNarration
-                                  ? 'italic text-stone-500 dark:text-stone-400 break-words'
-                                  : 'text-stone-800 dark:text-stone-200 break-words'
+                                  ? 'italic text-studio-ink-subtle dark:text-stone-400 break-words'
+                                  : 'text-studio-ink dark:text-stone-200 break-words'
                               }
                             >
                               {row.text}
@@ -316,8 +316,8 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({ chapterInfo, workspaceId, 
                   className='p-3'
                 >
                   {isBibleLoading ? (
-                    <div className='p-6 text-center text-xs text-stone-500'>
-                      <Loader2 className='w-6 h-6 mx-auto mb-2 animate-spin text-orange-500' />
+                    <div className='p-6 text-center text-xs text-studio-ink-subtle'>
+                      <Spinner size='lg' tone='brand' className='mx-auto mb-2 flex w-fit' />
                       <p>
                         {t('production.scriptTab.loadingBible', 'Đang tải dữ liệu Series Bible…')}
                       </p>
@@ -340,14 +340,14 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({ chapterInfo, workspaceId, 
                           if (castQuery.error) void castQuery.refetch();
                           if (bibleQuery.error) void bibleQuery.refetch();
                         }}
-                        className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-xs font-medium text-stone-700 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-stone-700 cursor-pointer'
+                        className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-studio-paper-pure dark:bg-stone-800 border border-studio-line-soft dark:border-stone-700 text-xs font-medium text-studio-ink-muted dark:text-stone-300 hover:bg-studio-paper-warm dark:hover:bg-stone-700 cursor-pointer'
                       >
                         <RotateCcw className='w-3.5 h-3.5' />
                         <span>{t('production.scriptTab.retryBtn', 'Thử lại')}</span>
                       </button>
                     </div>
                   ) : characters.length === 0 ? (
-                    <p className='text-xs text-stone-500 p-2'>
+                    <p className='text-xs text-studio-ink-subtle p-2'>
                       {t('production.scriptTab.noCharactersFound', 'Không tìm thấy nhân vật nào.')}
                     </p>
                   ) : (
@@ -361,13 +361,13 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({ chapterInfo, workspaceId, 
                               setActiveSubTab('bible');
                               setSelectedCharName(char.name);
                             }}
-                            className='w-full flex items-center justify-between p-2 rounded-lg text-left text-xs border border-transparent hover:border-stone-200 dark:hover:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 transition-colors cursor-pointer'
+                            className='w-full flex items-center justify-between p-2 rounded-lg text-left text-xs border border-transparent hover:border-studio-line-soft dark:hover:border-stone-700 hover:bg-studio-paper-warm dark:hover:bg-stone-800 transition-colors cursor-pointer'
                           >
                             <div className='min-w-0 pr-2'>
-                              <div className='font-bold text-stone-900 dark:text-stone-100 truncate'>
+                              <div className='font-bold text-studio-ink dark:text-stone-100 truncate'>
                                 {char.name}
                               </div>
-                              <div className='text-xs text-stone-400 dark:text-stone-500'>
+                              <div className='text-xs text-studio-ink-faint dark:text-stone-500'>
                                 {t(
                                   'production.scriptTab.linesCount',
                                   { count: char.lineCount },
@@ -378,7 +378,7 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({ chapterInfo, workspaceId, 
 
                             <div className='shrink-0'>
                               {char.status === 'crowd' && (
-                                <span className='px-2 py-0.5 rounded text-xs font-medium bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-300'>
+                                <span className='px-2 py-0.5 rounded text-xs font-medium bg-studio-hover text-studio-ink-muted dark:bg-stone-800 dark:text-stone-300'>
                                   {t('production.scriptTab.chipCrowd', 'Quần chúng')}
                                 </span>
                               )}
@@ -410,7 +410,7 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({ chapterInfo, workspaceId, 
                     </div>
                   )}
 
-                  <p className='text-xs text-stone-400 dark:text-stone-500 mt-3 pt-2 border-t border-stone-100 dark:border-stone-800'>
+                  <p className='text-xs text-studio-ink-faint dark:text-stone-500 mt-3 pt-2 border-t border-studio-line-soft dark:border-stone-800'>
                     {t(
                       'production.scriptTab.producerNoticeFooter',
                       'Bấm tên nhân vật để xem thiết kế theo đúng era của chương. Producer chỉ xem — Writer sửa, Editor duyệt.',

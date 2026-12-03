@@ -6,7 +6,6 @@ import {
   Trash2,
   Shield,
   Mail,
-  Loader2,
   Search,
   CheckCircle2,
   Sparkles,
@@ -23,7 +22,7 @@ import { useConfirm } from '@/shared/context/ConfirmContext';
 import { useToast } from '@/shared/context/ToastContext';
 import { useTranslation } from '@/lib/i18n';
 import '@/styles/modules/lucian/lucian-285.css';
-import { Modal } from '@/shared/ui';
+import { Modal, Spinner } from '@/shared/ui';
 
 export interface SeriesMembersModalProps {
   isOpen: boolean;
@@ -392,7 +391,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
       closeLabel={tProd('producer.seriesMembersModal.closeLabel')}
       footer={
         <>
-          <div className='mr-auto flex items-center gap-2 text-xs text-[#737373]'>
+          <div className='mr-auto flex items-center gap-2 text-xs text-studio-ink-subtle'>
             <span className='w-2 h-2 rounded-full bg-emerald-500 shrink-0 inline-block' />
             <span className='font-mono'>
               {tProd('producer.seriesMembersModal.footerStatus', {
@@ -403,7 +402,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
           <button
             type='button'
             onClick={onClose}
-            className='px-4 py-2 rounded-xl bg-[#FFFFFF] hover:bg-[#F3F1EB] active:scale-[0.98] border border-[#E7E7E7] text-[#171717] text-xs font-bold transition-all cursor-pointer shadow-2xs'
+            className='px-4 py-2 rounded-xl bg-studio-paper-pure hover:bg-studio-paper active:scale-[0.98] border border-studio-line-soft text-[#171717] text-xs font-bold transition-all cursor-pointer shadow-2xs'
           >
             {tProd('producer.seriesMembersModal.footerClose')}
           </button>
@@ -423,7 +422,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                     ? 'bg-rose-50/70 border-rose-200/90 text-rose-950'
                     : statusAlert.type === 'warning'
                       ? 'bg-amber-50/70 border-amber-200/90 text-amber-950'
-                      : 'bg-[#F9F7F3] border-[#E5E0D8] text-stone-900'
+                      : 'bg-studio-paper-warm border-studio-line-soft text-stone-900'
               }`}
               role='status'
             >
@@ -436,7 +435,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                         ? 'bg-rose-100 text-rose-700'
                         : statusAlert.type === 'warning'
                           ? 'bg-amber-100 text-amber-700'
-                          : 'bg-stone-200/80 text-stone-700'
+                          : 'bg-studio-track/80 text-stone-700'
                   }`}
                 >
                   {statusAlert.type === 'success' && <CheckCircle2 className='w-3.5 h-3.5' />}
@@ -454,7 +453,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                 type='button'
                 onClick={() => setStatusAlert(null)}
                 aria-label={tProd('producer.seriesMembersModal.closeAlertLabel')}
-                className='w-6 h-6 rounded-md hover:bg-black/5 flex items-center justify-center text-stone-400 hover:text-stone-700 transition-colors shrink-0'
+                className='w-6 h-6 rounded-md hover:bg-black/5 flex items-center justify-center text-studio-ink-faint hover:text-studio-ink-muted transition-colors shrink-0'
               >
                 <X className='w-3.5 h-3.5' />
               </button>
@@ -466,24 +465,24 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
         <div className='flex-1 overflow-y-auto custom-scrollbar p-4 sm:p-6'>
           <div className='grid grid-cols-1 lg:grid-cols-2 gap-5 items-start'>
             {/* ==================== CỘT 1: TALENT POOL SẴN SÀNG ==================== */}
-            <div className='bg-[#FFFFFF] rounded-2xl border border-[#E7E7E7] shadow-xs flex flex-col min-h-[260px] max-h-[520px] overflow-hidden'>
+            <div className='bg-studio-paper-pure rounded-2xl border border-studio-line-soft shadow-xs flex flex-col min-h-[260px] max-h-[520px] overflow-hidden'>
               {/* Header Cột 1 */}
-              <div className='p-3.5 sm:p-4 bg-[#FAF8F4] border-b border-[#E7E7E7] space-y-2.5 shrink-0'>
+              <div className='p-3.5 sm:p-4 bg-studio-paper-warm border-b border-studio-line-soft space-y-2.5 shrink-0'>
                 <div className='flex items-center justify-between'>
                   <div className='flex items-center gap-2'>
                     <div className='w-6 h-6 rounded-lg bg-orange-100/70 border border-orange-200 text-orange-600 flex items-center justify-center shrink-0'>
                       <UserPlus className='w-3.5 h-3.5' />
                     </div>
                     <div>
-                      <h4 className='text-xs font-bold text-[#171717] tracking-tight'>
+                      <h4 className='text-xs font-bold text-studio-ink tracking-tight'>
                         {tProd('producer.seriesMembersModal.candidatePoolTitle')}
                       </h4>
-                      <p className='text-xs text-[#737373]'>
+                      <p className='text-xs text-studio-ink-subtle'>
                         {tProd('producer.seriesMembersModal.candidatePoolSubtitle')}
                       </p>
                     </div>
                   </div>
-                  <span className='text-[10.5px] font-mono px-2 py-0.5 rounded-md bg-white text-[#737373] font-semibold border border-[#E7E7E7] shrink-0'>
+                  <span className='text-[10.5px] font-mono px-2 py-0.5 rounded-md bg-studio-paper-pure text-studio-ink-subtle font-semibold border border-studio-line-soft shrink-0'>
                     {tProd('producer.seriesMembersModal.personCount', {
                       count: availableWorkspaceMembers.length,
                     })}
@@ -492,19 +491,19 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
 
                 {/* Search input ứng viên */}
                 <div className='relative'>
-                  <Search className='w-3.5 h-3.5 text-[#737373] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none' />
+                  <Search className='w-3.5 h-3.5 text-studio-ink-subtle absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none' />
                   <input
                     type='text'
                     placeholder={tProd('producer.seriesMembersModal.candidatePoolSearch')}
                     value={candidateSearchQuery}
                     onChange={(e) => setCandidateSearchQuery(e.target.value)}
-                    className='w-full h-8 pl-8 pr-7 text-xs rounded-lg border border-[#E7E7E7] bg-white text-[#171717] placeholder-[#737373] focus:outline-none focus:border-orange-500'
+                    className='w-full h-8 pl-8 pr-7 text-xs rounded-lg border border-studio-line-soft bg-studio-paper-pure text-studio-ink placeholder-[#737373] focus:outline-none focus:border-orange-500'
                   />
                   {candidateSearchQuery && (
                     <button
                       type='button'
                       onClick={() => setCandidateSearchQuery('')}
-                      className='absolute right-2.5 top-1/2 -translate-y-1/2 text-[#737373] hover:text-[#171717]'
+                      className='absolute right-2.5 top-1/2 -translate-y-1/2 text-studio-ink-subtle hover:text-studio-ink'
                     >
                       <X className='w-3 h-3' />
                     </button>
@@ -515,23 +514,23 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
               {/* Danh sách hiển thị ra hết */}
               <div className='flex-1 overflow-y-auto custom-scrollbar p-3 space-y-2.5'>
                 {loading ? (
-                  <div className='py-20 text-center text-[#737373] text-xs flex flex-col items-center justify-center gap-2'>
-                    <Loader2 className='w-6 h-6 animate-spin text-orange-500' />
+                  <div className='py-20 text-center text-studio-ink-subtle text-xs flex flex-col items-center justify-center gap-2'>
+                    <Spinner size='lg' tone='brand' />
                     <span className='font-mono text-xs'>
                       {tProd('producer.seriesMembersModal.loadingCandidates')}
                     </span>
                   </div>
                 ) : filteredCandidates.length === 0 ? (
-                  <div className='py-10 px-4 text-center space-y-2 text-[#737373]'>
+                  <div className='py-10 px-4 text-center space-y-2 text-studio-ink-subtle'>
                     <CheckCircle2 className='w-9 h-9 text-emerald-600 mx-auto' />
-                    <p className='text-xs font-semibold text-[#171717]'>
+                    <p className='text-xs font-semibold text-studio-ink'>
                       {candidateSearchQuery
                         ? tProd('producer.seriesMembersModal.candidatePoolEmptySearch')
                         : tProd('producer.seriesMembersModal.candidatePoolEmptyAll', {
                             workspaceName: displayWsName,
                           })}
                     </p>
-                    <p className='text-xs text-[#737373] max-w-xs mx-auto leading-relaxed'>
+                    <p className='text-xs text-studio-ink-subtle max-w-xs mx-auto leading-relaxed'>
                       {candidateSearchQuery
                         ? tProd('producer.seriesMembersModal.candidatePoolEmptySearchDesc')
                         : tProd('producer.seriesMembersModal.candidatePoolEmptyAllDesc', {
@@ -543,7 +542,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                         <a
                           href={`/workspaces/${workspaceId}/members`}
                           onClick={onClose}
-                          className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-stone-50 hover:bg-orange-50 border border-stone-200 hover:border-orange-200 text-stone-700 hover:text-orange-600 text-xs font-medium transition-colors cursor-pointer shadow-2xs'
+                          className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-studio-paper-warm hover:bg-orange-50 border border-studio-line-soft hover:border-orange-200 text-studio-ink-muted hover:text-orange-600 text-xs font-medium transition-colors cursor-pointer shadow-2xs'
                         >
                           <UserPlus className='w-3.5 h-3.5' />
                           <span>{tProd('producer.seriesMembersModal.manageWorkspaceMembers')}</span>
@@ -564,7 +563,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                     return (
                       <div
                         key={candidate.userId}
-                        className='p-3 bg-[#FAF8F4]/70 hover:bg-[#FAF8F4] border border-[#E7E7E7] rounded-xl transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs group'
+                        className='p-3 bg-studio-paper-warm/70 hover:bg-studio-paper-warm border border-studio-line-soft rounded-xl transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs group'
                       >
                         {/* Thông tin nhân sự: Tên chữ to, dưới đó có email nhỏ */}
                         <div className='flex items-center gap-3 min-w-0 flex-1'>
@@ -584,16 +583,16 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                           </div>
                           <div className='min-w-0 flex-1'>
                             <div className='flex items-center gap-2 flex-wrap'>
-                              <span className='text-sm font-bold text-[#171717] tracking-tight truncate'>
+                              <span className='text-sm font-bold text-studio-ink tracking-tight truncate'>
                                 {displayName}
                               </span>
                               {candidate.role && (
-                                <span className='text-xs font-mono px-1.5 py-0.5 rounded-md bg-white border border-[#E7E7E7] text-[#555555] font-semibold shrink-0'>
+                                <span className='text-xs font-mono px-1.5 py-0.5 rounded-md bg-studio-paper-pure border border-studio-line-soft text-studio-ink-muted font-semibold shrink-0'>
                                   {candidate.role}
                                 </span>
                               )}
                             </div>
-                            <span className='text-xs font-mono text-[#737373] truncate block mt-0.5'>
+                            <span className='text-xs font-mono text-studio-ink-subtle truncate block mt-0.5'>
                               {candidate.email}
                             </span>
                           </div>
@@ -612,7 +611,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                             }
                             disabled={isAdding}
                             data-testid={`candidate-role-${candidate.userId}`}
-                            className='h-8 rounded-lg border border-stone-200 bg-white px-2 text-xs font-semibold text-stone-800'
+                            className='h-8 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 text-xs font-semibold text-studio-ink'
                           >
                             <option value='Writer'>{tProd('members.roles.writer')}</option>
                             <option value='Artist'>{tProd('members.roles.artist')}</option>
@@ -627,7 +626,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                             title={tProd('producer.seriesMembersModal.candidatePoolAddBtn')}
                           >
                             {isAdding ? (
-                              <Loader2 className='w-3.5 h-3.5 animate-spin' />
+                              <Spinner size='sm' tone='current' />
                             ) : (
                               <>
                                 <Plus className='w-3.5 h-3.5 text-orange-400' />
@@ -646,24 +645,24 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
             </div>
 
             {/* ==================== CỘT 2: THÀNH VIÊN TRONG BỘ TRUYỆN ==================== */}
-            <div className='bg-[#FFFFFF] rounded-2xl border border-[#E7E7E7] shadow-xs flex flex-col min-h-[360px] max-h-[520px] overflow-hidden'>
+            <div className='bg-studio-paper-pure rounded-2xl border border-studio-line-soft shadow-xs flex flex-col min-h-[360px] max-h-[520px] overflow-hidden'>
               {/* Header Cột 2 */}
-              <div className='p-3.5 sm:p-4 bg-[#FAF8F4] border-b border-[#E7E7E7] space-y-2.5 shrink-0'>
+              <div className='p-3.5 sm:p-4 bg-studio-paper-warm border-b border-studio-line-soft space-y-2.5 shrink-0'>
                 <div className='flex items-center justify-between'>
                   <div className='flex items-center gap-2'>
-                    <div className='w-6 h-6 rounded-lg bg-stone-100 border border-stone-200 text-stone-700 flex items-center justify-center shrink-0'>
+                    <div className='w-6 h-6 rounded-lg bg-studio-hover border border-studio-line-soft text-studio-ink-muted flex items-center justify-center shrink-0'>
                       <Shield className='w-3.5 h-3.5' />
                     </div>
                     <div>
-                      <h4 className='text-xs font-bold text-[#171717] tracking-tight'>
+                      <h4 className='text-xs font-bold text-studio-ink tracking-tight'>
                         {tProd('producer.seriesMembersModal.rosterTitle')}
                       </h4>
-                      <p className='text-xs text-[#737373]'>
+                      <p className='text-xs text-studio-ink-subtle'>
                         {tProd('producer.seriesMembersModal.rosterSubtitle')}
                       </p>
                     </div>
                   </div>
-                  <span className='text-[10.5px] font-mono px-2 py-0.5 rounded-md bg-white text-stone-800 font-bold border border-[#E7E7E7] shrink-0'>
+                  <span className='text-[10.5px] font-mono px-2 py-0.5 rounded-md bg-studio-paper-pure text-studio-ink font-bold border border-studio-line-soft shrink-0'>
                     {tProd('producer.seriesMembersModal.memberCount', {
                       count: seriesMembers.length,
                     })}
@@ -673,19 +672,19 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                 {/* Toolbar tìm kiếm & lọc vai trò */}
                 <div className='flex items-center gap-2'>
                   <div className='relative flex-1 min-w-0'>
-                    <Search className='w-3.5 h-3.5 text-[#737373] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none' />
+                    <Search className='w-3.5 h-3.5 text-studio-ink-subtle absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none' />
                     <input
                       type='text'
                       placeholder={tProd('producer.seriesMembersModal.rosterSearch')}
                       value={seriesSearchQuery}
                       onChange={(e) => setSeriesSearchQuery(e.target.value)}
-                      className='w-full h-8 pl-8 pr-7 text-xs rounded-lg border border-[#E7E7E7] bg-white text-[#171717] placeholder-[#737373] focus:outline-none focus:border-orange-500'
+                      className='w-full h-8 pl-8 pr-7 text-xs rounded-lg border border-studio-line-soft bg-studio-paper-pure text-studio-ink placeholder-[#737373] focus:outline-none focus:border-orange-500'
                     />
                     {seriesSearchQuery && (
                       <button
                         type='button'
                         onClick={() => setSeriesSearchQuery('')}
-                        className='absolute right-2.5 top-1/2 -translate-y-1/2 text-[#737373] hover:text-[#171717]'
+                        className='absolute right-2.5 top-1/2 -translate-y-1/2 text-studio-ink-subtle hover:text-studio-ink'
                       >
                         <X className='w-3 h-3' />
                       </button>
@@ -695,7 +694,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                   <select
                     value={filterRole}
                     onChange={(e) => setFilterRole(e.target.value)}
-                    className='h-8 px-2.5 text-xs font-semibold rounded-lg border border-[#E7E7E7] bg-white text-[#171717] focus:outline-none focus:border-orange-500 shrink-0 w-32 cursor-pointer'
+                    className='h-8 px-2.5 text-xs font-semibold rounded-lg border border-studio-line-soft bg-studio-paper-pure text-studio-ink focus:outline-none focus:border-orange-500 shrink-0 w-32 cursor-pointer'
                   >
                     <option value='ALL'>
                       {tProd('producer.seriesMembersModal.rosterAllRoles')}
@@ -713,21 +712,21 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
               {/* Danh sách thành viên Series */}
               <div className='flex-1 overflow-y-auto custom-scrollbar p-3 space-y-2.5'>
                 {loading ? (
-                  <div className='py-20 text-center text-[#737373] text-xs flex flex-col items-center justify-center gap-2'>
-                    <Loader2 className='w-6 h-6 animate-spin text-orange-500' />
+                  <div className='py-20 text-center text-studio-ink-subtle text-xs flex flex-col items-center justify-center gap-2'>
+                    <Spinner size='lg' tone='brand' />
                     <span className='font-mono text-xs'>
                       {tProd('producer.seriesMembersModal.loadingSeriesMembers')}
                     </span>
                   </div>
                 ) : filteredSeriesMembers.length === 0 ? (
-                  <div className='py-20 px-4 text-center space-y-2 text-[#737373]'>
+                  <div className='py-20 px-4 text-center space-y-2 text-studio-ink-subtle'>
                     <Users className='w-9 h-9 text-stone-300 mx-auto' />
-                    <p className='text-xs font-semibold text-[#171717]'>
+                    <p className='text-xs font-semibold text-studio-ink'>
                       {seriesSearchQuery || filterRole !== 'ALL'
                         ? tProd('producer.seriesMembersModal.rosterEmptySearch')
                         : tProd('producer.seriesMembersModal.rosterEmpty')}
                     </p>
-                    <p className='text-xs text-[#737373] max-w-xs mx-auto leading-relaxed'>
+                    <p className='text-xs text-studio-ink-subtle max-w-xs mx-auto leading-relaxed'>
                       {seriesSearchQuery || filterRole !== 'ALL'
                         ? tProd('producer.seriesMembersModal.rosterEmptySearchDesc')
                         : tProd('producer.seriesMembersModal.rosterEmptyDesc')}
@@ -795,7 +794,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                         className={`p-3 rounded-xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs ${
                           isProducer
                             ? 'bg-amber-50/40 border-amber-200/90 hover:bg-amber-50/60'
-                            : 'bg-white hover:bg-[#FAF8F4] border-[#E7E7E7]'
+                            : 'bg-studio-paper-pure hover:bg-studio-paper-warm border-studio-line-soft'
                         }`}
                       >
                         {/* Thông tin thành viên: Tên chữ to, dưới đó có email nhỏ */}
@@ -817,7 +816,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
 
                           <div className='min-w-0 flex-1'>
                             <div className='flex items-center gap-2 flex-wrap'>
-                              <span className='text-sm font-bold text-[#171717] tracking-tight truncate'>
+                              <span className='text-sm font-bold text-studio-ink tracking-tight truncate'>
                                 {displayName}
                               </span>
                               {isProducer && (
@@ -829,7 +828,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                                 </span>
                               )}
                               {m.joinedAt && (
-                                <span className='text-[10.5px] font-mono text-[#737373] hidden sm:inline'>
+                                <span className='text-[10.5px] font-mono text-studio-ink-subtle hidden sm:inline'>
                                   •{' '}
                                   {new Date(m.joinedAt).toLocaleDateString(
                                     lang === 'en' ? 'en-US' : 'vi-VN',
@@ -837,7 +836,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                                 </span>
                               )}
                             </div>
-                            <span className='text-xs font-mono text-[#737373] truncate block mt-0.5'>
+                            <span className='text-xs font-mono text-studio-ink-subtle truncate block mt-0.5'>
                               {m.email}
                             </span>
                           </div>
@@ -871,7 +870,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                                   type='button'
                                   disabled={isRowActionLoading}
                                   onClick={() => handleRemoveMember(m)}
-                                  className='w-7 h-7 rounded-lg text-[#737373] hover:text-[#DC2626] hover:bg-[#FEE2E2]/60 border border-transparent hover:border-[#FECACA] flex items-center justify-center transition-all cursor-pointer'
+                                  className='w-7 h-7 rounded-lg text-studio-ink-subtle hover:text-[#DC2626] hover:bg-[#FEE2E2]/60 border border-transparent hover:border-[#FECACA] flex items-center justify-center transition-all cursor-pointer'
                                   title={tProd('producer.seriesMembersModal.removeMemberTooltip')}
                                 >
                                   <Trash2 className='w-3.5 h-3.5' />

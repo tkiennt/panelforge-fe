@@ -219,14 +219,14 @@ export const StudioScheduleView: React.FC<{ readOnly?: boolean }> = ({ readOnly 
 
       {filteredSeries && (
         <div
-          className='flex items-center gap-2 text-xs text-stone-600 dark:text-stone-300'
+          className='flex items-center gap-2 text-xs text-studio-ink-muted dark:text-stone-300'
           data-testid='schedule-series-filter'
         >
           <span>{t('producer.schedule.filteredBySeries', { title: filteredSeries.title })}</span>
           <button
             type='button'
             onClick={clearSeriesFilter}
-            className='focus-ring inline-flex cursor-pointer items-center gap-1 rounded-full border border-stone-200/80 bg-white px-2 py-0.5 font-medium text-stone-700 hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200'
+            className='focus-ring inline-flex cursor-pointer items-center gap-1 rounded-full border border-studio-line-soft/80 bg-studio-paper-pure px-2 py-0.5 font-medium text-studio-ink-muted hover:bg-studio-paper-warm dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200'
           >
             <X className='size-3.5' aria-hidden='true' />
             {t('producer.schedule.clearSeriesFilter')}
@@ -237,14 +237,16 @@ export const StudioScheduleView: React.FC<{ readOnly?: boolean }> = ({ readOnly 
       {view === 'release' ? (
         <Panel className='p-4'>
           {isSeriesLoading ? (
-            <div className='py-8 text-center text-sm text-stone-500'>{t('common.loading')}</div>
+            <div className='py-8 text-center text-sm text-studio-ink-subtle'>
+              {t('common.loading')}
+            </div>
           ) : isSeriesError ? (
             <div className='py-6 text-center text-sm text-rose-700 flex flex-col items-center gap-2'>
               <span>{t('producer.schedule.loadError')}</span>
               <button
                 type='button'
                 onClick={() => refetchSeries()}
-                className='focus-ring px-3 py-1.5 text-xs font-medium text-stone-700 bg-stone-100 hover:bg-stone-200 rounded-lg cursor-pointer'
+                className='focus-ring px-3 py-1.5 text-xs font-medium text-studio-ink-muted bg-studio-hover hover:bg-studio-track rounded-lg cursor-pointer'
               >
                 {t('common.retry')}
               </button>
@@ -263,14 +265,16 @@ export const StudioScheduleView: React.FC<{ readOnly?: boolean }> = ({ readOnly 
           {/* Main Gantt Timeline Panel */}
           <Panel className='p-4'>
             {isSeriesLoading ? (
-              <div className='py-12 text-center text-sm text-stone-500'>{t('common.loading')}</div>
+              <div className='py-12 text-center text-sm text-studio-ink-subtle'>
+                {t('common.loading')}
+              </div>
             ) : isSeriesError ? (
               <div className='py-8 text-center text-sm text-rose-700 flex flex-col items-center gap-2'>
                 <span>{t('producer.schedule.loadError')}</span>
                 <button
                   type='button'
                   onClick={() => refetchSeries()}
-                  className='focus-ring px-3 py-1.5 text-xs font-medium text-stone-700 bg-stone-100 hover:bg-stone-200 rounded-lg cursor-pointer'
+                  className='focus-ring px-3 py-1.5 text-xs font-medium text-studio-ink-muted bg-studio-hover hover:bg-studio-track rounded-lg cursor-pointer'
                 >
                   {t('common.retry')}
                 </button>
@@ -286,7 +290,9 @@ export const StudioScheduleView: React.FC<{ readOnly?: boolean }> = ({ readOnly 
                 renderUndatedAction={
                   readOnly
                     ? undefined
-                    : (seriesId, chapter) => <ChapterDueDateForm seriesId={seriesId} chapter={chapter} />
+                    : (seriesId, chapter) => (
+                        <ChapterDueDateForm seriesId={seriesId} chapter={chapter} />
+                      )
                 }
               />
             )}
@@ -299,7 +305,7 @@ export const StudioScheduleView: React.FC<{ readOnly?: boolean }> = ({ readOnly 
           >
             {attentionItems.length > 0 ? (
               <div
-                className='divide-y divide-stone-100 dark:divide-stone-800'
+                className='divide-y divide-studio-line-soft dark:divide-stone-800'
                 data-testid='attention-list'
               >
                 {attentionItems.map((item) => {
@@ -324,11 +330,11 @@ export const StudioScheduleView: React.FC<{ readOnly?: boolean }> = ({ readOnly 
 
                       {/* Title & Description */}
                       <div className='min-w-0'>
-                        <div className='text-sm font-bold text-stone-900 dark:text-stone-100 truncate'>
+                        <div className='text-sm font-bold text-studio-ink dark:text-stone-100 truncate'>
                           {item.seriesName} · Ch.{item.chapter.chapterNumber}
                           {item.chapter.title ? ` · ${item.chapter.title}` : ''}
                         </div>
-                        <div className='text-xs text-stone-500 dark:text-stone-400 truncate mt-0.5'>
+                        <div className='text-xs text-studio-ink-subtle dark:text-stone-400 truncate mt-0.5'>
                           {phaseLabel} · {item.waitText}
                         </div>
                       </div>
@@ -350,7 +356,7 @@ export const StudioScheduleView: React.FC<{ readOnly?: boolean }> = ({ readOnly 
                 })}
               </div>
             ) : (
-              <p className='text-xs text-stone-500 dark:text-stone-400 py-2 m-0'>
+              <p className='text-xs text-studio-ink-subtle dark:text-stone-400 py-2 m-0'>
                 {t('producer.schedule.noAttention')}
               </p>
             )}

@@ -179,26 +179,29 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
 
   return (
     <header
-      className='h-16 bg-white border-b border-stone-200 px-3 flex items-center justify-between gap-2 shrink-0 z-30 select-none'
+      className='h-16 bg-studio-paper-pure border-b border-studio-line-soft px-3 flex items-center justify-between gap-2 shrink-0 z-30 select-none'
       data-testid='focus-studio-header'
     >
       {/* Phía trái: Breadcrumb Series › Chương n: <title> (Stitch) */}
       <nav
         aria-label={t('navigation.focus.breadcrumbAria')}
-        className='flex items-center gap-1 min-w-0 shrink-0 text-xs text-stone-600'
+        className='flex items-center gap-1 min-w-0 shrink-0 text-xs text-studio-ink-muted'
       >
         <Link
           to={resolvedSeriesPath}
           data-testid='focus-series-link'
           title={t('navigation.focus.openSeriesTooltip', { title: resolvedSeriesTitle })}
-          className='font-semibold text-stone-900 hover:text-[#EA580C] transition-colors truncate max-w-[140px] sm:max-w-[165px] shrink-0'
+          className='font-semibold text-studio-ink hover:text-studio-accent-hover transition-colors truncate max-w-[140px] sm:max-w-[165px] shrink-0'
         >
           {resolvedSeriesTitle}
         </Link>
 
         {(chapters.length > 0 || activeChapterId) && (
           <>
-            <ChevronRight className='w-3.5 h-3.5 text-stone-400 shrink-0' aria-hidden='true' />
+            <ChevronRight
+              className='w-3.5 h-3.5 text-studio-ink-faint shrink-0'
+              aria-hidden='true'
+            />
             <div
               data-testid='focus-chapter-breadcrumb'
               className='inline-flex items-center min-w-0 shrink-0 max-w-[240px]'
@@ -209,7 +212,7 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
                   data-testid='focus-chapter-select'
                   value={activeChapterId || chapters[0].id}
                   onChange={(e) => headerConfig.onSelectChapter?.(e.target.value)}
-                  className='w-auto max-w-[240px] bg-[#FAF9F5] border border-[#E7E5E4] hover:border-orange-300 rounded px-2 py-1 text-xs font-medium text-stone-800 hover:text-[#EA580C] focus:outline-none focus:ring-1 focus:ring-[#EA580C] cursor-pointer transition-colors'
+                  className='w-auto max-w-[240px] bg-studio-paper-warm border border-studio-line-soft hover:border-orange-300 rounded px-2 py-1 text-xs font-medium text-stone-800 hover:text-studio-accent-hover focus:outline-none focus:ring-1 focus:ring-studio-accent-hover cursor-pointer transition-colors'
                 >
                   {chapters.map((ch) => {
                     const baseLabel = formatChapterLabel(ch.chapterNumber, ch.title);
@@ -228,7 +231,7 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
                 <Link
                   to={resolvedChapterPath}
                   data-testid='focus-chapter-link'
-                  className='font-semibold text-stone-900 hover:text-[#EA580C] transition-colors truncate'
+                  className='font-semibold text-studio-ink hover:text-studio-accent-hover transition-colors truncate'
                 >
                   {(() => {
                     const base = activeChapter
@@ -244,7 +247,7 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
               )}
             </div>
             {headerConfig?.chapterMeta && (
-              <span className='text-xs text-stone-600' data-testid='focus-chapter-meta'>
+              <span className='text-xs text-studio-ink-muted' data-testid='focus-chapter-meta'>
                 {headerConfig.chapterMeta}
               </span>
             )}
@@ -253,8 +256,11 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
 
         {stages.length === 0 && !activeChapterId && chapters.length === 0 && (
           <>
-            <ChevronRight className='w-3.5 h-3.5 text-stone-400 shrink-0' aria-hidden='true' />
-            <span className='font-semibold text-stone-900 truncate'>
+            <ChevronRight
+              className='w-3.5 h-3.5 text-studio-ink-faint shrink-0'
+              aria-hidden='true'
+            />
+            <span className='font-semibold text-studio-ink truncate'>
               {getReadableWorkspaceTitle(pathname, t)}
             </span>
           </>
@@ -268,7 +274,7 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
             data-testid='focus-stage-stepper'
             role='list'
             aria-label={t('navigation.focus.stageProgressAria')}
-            className='hidden xl:flex items-center gap-1 px-2 py-1 rounded-full bg-[#FAF9F5] border border-[#E7E5E4] text-xs shrink-0'
+            className='hidden xl:flex items-center gap-1 px-2 py-1 rounded-full bg-studio-paper-warm border border-studio-line-soft text-xs shrink-0'
           >
             {stages.map((stage, idx) => {
               const isCompleted = isStageFlowCompleted || idx < currentStageIndex;
@@ -286,7 +292,7 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
                     />
                   ) : isCurrent ? (
                     <span
-                      className='w-1.5 h-1.5 rounded-full bg-white shrink-0'
+                      className='w-1.5 h-1.5 rounded-full bg-studio-accent-ink shrink-0'
                       aria-hidden='true'
                     />
                   ) : (
@@ -311,7 +317,10 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
               return (
                 <React.Fragment key={stage.id}>
                   {idx > 0 && (
-                    <ChevronRight className='w-3 h-3 text-stone-400 shrink-0' aria-hidden='true' />
+                    <ChevronRight
+                      className='w-3 h-3 text-studio-ink-faint shrink-0'
+                      aria-hidden='true'
+                    />
                   )}
                   {isClickable ? (
                     <button
@@ -326,9 +335,9 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
                         isViewing && !isCurrent
                           ? 'bg-amber-100 text-amber-900 ring-1 ring-amber-400 px-2 py-0.5 font-semibold shadow-2xs'
                           : isCurrent
-                            ? 'bg-[#EA580C] text-white px-2 py-0.5 font-semibold shadow-2xs'
+                            ? 'bg-studio-accent-hover text-studio-accent-ink px-2 py-0.5 font-semibold shadow-2xs'
                             : isCompleted
-                              ? 'text-emerald-600 hover:bg-stone-200/60 font-medium px-1.5 py-0.5'
+                              ? 'text-emerald-600 hover:bg-studio-track/60 font-medium px-1.5 py-0.5'
                               : 'text-stone-400 font-medium px-0.5 cursor-not-allowed'
                       }`}
                     >
@@ -343,7 +352,7 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
                       aria-current={isCurrent ? 'step' : undefined}
                       className={`flex items-center gap-1 transition-all whitespace-nowrap select-none ${
                         isCurrent
-                          ? 'bg-[#EA580C] text-white px-2 py-0.5 rounded-full font-semibold shadow-2xs'
+                          ? 'bg-studio-accent-hover text-studio-accent-ink px-2 py-0.5 rounded-full font-semibold shadow-2xs'
                           : isCompleted
                             ? 'text-emerald-600 font-medium px-0.5'
                             : 'text-stone-400 font-medium px-0.5'
@@ -366,7 +375,7 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
             to={headerConfig.readerUrl}
             data-testid='focus-header-read-btn'
             title={t('navigation.focus.readChapterTooltip', 'Đọc thử toàn bộ chương')}
-            className='inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-white hover:bg-stone-50 border border-[#E7E5E4] text-stone-700 text-xs font-medium active:scale-95 transition-all cursor-pointer shrink-0 whitespace-nowrap'
+            className='inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-studio-paper-pure hover:bg-studio-paper-warm border border-studio-line-soft text-studio-ink-muted text-xs font-medium active:scale-95 transition-all cursor-pointer shrink-0 whitespace-nowrap'
           >
             <BookOpen className='w-3.5 h-3.5 text-orange-600' />
             <span className='hidden sm:inline'>
@@ -387,7 +396,7 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
                 : headerConfig?.withdrawDisabledReason ||
                   t('navigation.focus.withdrawDisabledTooltip')
             }
-            className='inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-white hover:bg-stone-50 border border-[#E7E5E4] text-stone-700 text-xs font-medium active:scale-95 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 shrink-0 whitespace-nowrap'
+            className='inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-studio-paper-pure hover:bg-studio-paper-warm border border-studio-line-soft text-studio-ink-muted text-xs font-medium active:scale-95 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 shrink-0 whitespace-nowrap'
           >
             {headerConfig?.isWithdrawingStage ? (
               <Loader2 className='w-3.5 h-3.5 animate-spin' />
@@ -426,7 +435,7 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
                     ? t('navigation.focus.submitFinalTooltip')
                     : t('navigation.focus.submitStageTooltip')
               }
-              className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-semibold shadow-2xs active:scale-95 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed shrink-0 whitespace-nowrap'
+              className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-studio-accent-hover hover:bg-studio-accent-dark text-studio-accent-ink text-xs font-semibold shadow-2xs active:scale-95 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed shrink-0 whitespace-nowrap'
             >
               {isSubmittingStage ? (
                 <Loader2 className='w-3.5 h-3.5 animate-spin' />
@@ -449,9 +458,9 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
             onClick={onEnterFocusMode}
             title={t('navigation.focus.zenModeTooltip')}
             data-testid='focus-zen-toggle-btn'
-            className='flex items-center gap-1 px-2 py-1.5 rounded bg-white border border-[#E7E5E4] text-xs font-medium text-stone-600 hover:text-stone-900 hover:bg-stone-50 active:scale-95 transition-all cursor-pointer shrink-0'
+            className='flex items-center gap-1 px-2 py-1.5 rounded bg-studio-paper-pure border border-studio-line-soft text-xs font-medium text-studio-ink-muted hover:text-studio-ink hover:bg-studio-paper-warm active:scale-95 transition-all cursor-pointer shrink-0'
           >
-            <Maximize2 className='w-3.5 h-3.5 text-stone-500' />
+            <Maximize2 className='w-3.5 h-3.5 text-studio-ink-subtle' />
             <span className='hidden 2xl:inline'>{t('navigation.focus.zenModeBtn')}</span>
             <span className='sr-only 2xl:hidden'>{t('navigation.focus.zenModeBtn')}</span>
           </button>
@@ -460,7 +469,7 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
         {!isWriterScriptEditor && (
           <div className='flex items-center gap-1.5 pl-0.5'>
             <div
-              className='w-8 h-8 rounded-full bg-[#EA580C] text-white flex items-center justify-center text-xs font-semibold shrink-0'
+              className='w-8 h-8 rounded-full bg-studio-accent-hover text-studio-accent-ink flex items-center justify-center text-xs font-semibold shrink-0'
               title={resolvedUserName}
             >
               {userInitials || 'PF'}
@@ -709,7 +718,11 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
               icon: BookMarked,
               label: t('navigation.menu.bible', 'Series Bible'),
               href: `/workspaces/${workspaceId}/series/${seriesId}/bible`,
-              badge: { type: 'text', text: 'VAULT', color: 'bg-stone-100 text-stone-600' },
+              badge: {
+                type: 'text',
+                text: 'VAULT',
+                color: 'bg-studio-hover text-studio-ink-muted',
+              },
             },
           ],
         },
@@ -757,14 +770,14 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
     if (!badge) return null;
     if (typeof badge === 'number' || typeof badge === 'string') {
       return (
-        <span className='px-1.5 py-0.5 rounded-full bg-stone-100 text-stone-600 font-bold text-xs shrink-0'>
+        <span className='px-1.5 py-0.5 rounded-full bg-studio-hover text-studio-ink-muted font-bold text-xs shrink-0'>
           {badge}
         </span>
       );
     }
     if (badge.type === 'count') {
       return (
-        <span className='px-1.5 py-0.5 rounded-full bg-stone-100 text-stone-600 font-bold text-xs shrink-0'>
+        <span className='px-1.5 py-0.5 rounded-full bg-studio-hover text-studio-ink-muted font-bold text-xs shrink-0'>
           {badge.count}
         </span>
       );
@@ -777,7 +790,7 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
     if (badge.type === 'text') {
       return (
         <span
-          className={`text-xs font-mono px-1.5 py-0.5 rounded font-semibold ${badge.color || 'bg-stone-100 text-stone-600'} shrink-0 max-w-[80px] truncate`}
+          className={`text-xs font-mono px-1.5 py-0.5 rounded font-semibold ${badge.color || 'bg-studio-hover text-studio-ink-muted'} shrink-0 max-w-[80px] truncate`}
         >
           {badge.text}
         </span>
@@ -799,7 +812,7 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
   return (
     <FocusHeaderContext.Provider value={contextValue}>
       <div
-        className={`h-screen w-full flex overflow-hidden bg-[#FAF9F5] text-stone-900 select-none transition-all duration-200 ease-out ${
+        className={`h-screen w-full flex overflow-hidden bg-studio-paper-warm text-studio-ink select-none transition-all duration-200 ease-out ${
           isExiting
             ? 'opacity-0 scale-[0.995] filter blur-[0.5px] pointer-events-none'
             : 'opacity-100 scale-100 filter-none'
@@ -814,7 +827,7 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
             <button
               type='button'
               onClick={() => setIsZenMode(false)}
-              className='flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/95 backdrop-blur-md border border-stone-200 text-xs text-stone-900 hover:bg-stone-50 shadow-md cursor-pointer transition-all active:scale-95'
+              className='flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-studio-paper-pure/95 backdrop-blur-md border border-studio-line-soft text-xs text-studio-ink hover:bg-studio-paper-warm shadow-md cursor-pointer transition-all active:scale-95'
               title={t('navigation.focus.exitZenTooltip')}
             >
               <Minimize2 className='w-3.5 h-3.5 text-orange-600' />
@@ -841,7 +854,7 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
           />
         )}
 
-        <div className='flex-1 flex flex-col min-w-0 h-full bg-[#FAF9F5] relative overflow-hidden'>
+        <div className='flex-1 flex flex-col min-w-0 h-full bg-studio-paper-warm relative overflow-hidden'>
           {!isZenMode && !isLettererDesk && (
             <FocusStudioHeaderBar
               workspaceId={workspaceId}

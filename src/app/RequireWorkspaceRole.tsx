@@ -32,7 +32,7 @@ export const RequireWorkspaceRole: React.FC<RequireWorkspaceRoleProps> = ({
     return (
       <div className='p-6 max-w-2xl mx-auto py-12' data-testid='workspace-role-forbidden'>
         <Alert tone='danger' title={t('navigation.guard.forbiddenTitle')} className='shadow-xs'>
-          <p className='text-sm text-stone-600 mt-1'>
+          <p className='text-sm text-studio-ink-muted mt-1'>
             {t('navigation.guard.forbiddenDesc', { role: effectiveRole })}
           </p>
         </Alert>

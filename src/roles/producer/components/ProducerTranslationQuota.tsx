@@ -90,7 +90,7 @@ export function ProducerTranslationQuota({
       <dl className='grid gap-3 sm:grid-cols-2'>
         {meters.map(([unit, meter]) => (
           <div key={unit} className='min-w-0'>
-            <dt className='text-xs font-medium text-stone-600 dark:text-stone-300'>
+            <dt className='text-xs font-medium text-studio-ink-muted dark:text-stone-300'>
               {t(`${key}.${unit}`)}
             </dt>
             <dd className='tabular-nums'>
@@ -108,7 +108,7 @@ export function ProducerTranslationQuota({
         ))}
       </dl>
       {!!data.translationProviderUsage?.length && (
-        <ul className='mt-3 space-y-1 border-t border-stone-200 pt-2 text-xs dark:border-stone-800'>
+        <ul className='mt-3 space-y-1 border-t border-studio-line-soft pt-2 text-xs dark:border-stone-800'>
           {data.translationProviderUsage.map((entry) => (
             <li
               key={`${entry.provider}/${entry.meter}`}
@@ -123,7 +123,7 @@ export function ProducerTranslationQuota({
         </ul>
       )}
       {data.translationNextResetAt && (
-        <p className='mt-2 text-xs text-stone-600 dark:text-stone-300'>
+        <p className='mt-2 text-xs text-studio-ink-muted dark:text-stone-300'>
           {t(`${key}.resets`, {
             date: new Intl.DateTimeFormat(lang, {
               dateStyle: 'medium',

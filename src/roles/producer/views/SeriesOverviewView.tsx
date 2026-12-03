@@ -9,6 +9,7 @@ import { useTranslation } from '@/lib/i18n';
 import { AlertCircle, Plus, ShieldCheck } from 'lucide-react';
 import { Card, PageHeader } from '@/shared/ui/Surface';
 import { Button } from '@/shared/ui/Button';
+import { Skeleton } from '@/shared/ui';
 import { DashboardErrorState } from '@/shared/ui/dashboard/DashboardErrorState';
 import { KpiRow } from '@/shared/ui/dashboard/KpiRow';
 import { KpiCard } from '@/shared/ui/dashboard/KpiCard';
@@ -77,7 +78,7 @@ const StageGateMarker: React.FC<{
       ? 'text-emerald-700 dark:text-emerald-300'
       : waiting > 0
         ? 'text-amber-700 dark:text-amber-300'
-        : 'text-stone-500 dark:text-stone-400';
+        : 'text-studio-ink-subtle dark:text-stone-400';
   return (
     <div
       className={`flex items-center gap-2 py-0.5 text-xs ${tone}`}
@@ -116,9 +117,9 @@ const PreProductionRow: React.FC<PreProductionRowProps> = ({ chapter, onNavigate
 
   if (isPending) {
     return (
-      <div className='py-2.5 flex items-center justify-between text-xs animate-pulse'>
-        <div className='h-4 bg-stone-200 dark:bg-stone-800 rounded w-1/3' />
-        <div className='h-4 bg-stone-200 dark:bg-stone-800 rounded w-1/4' />
+      <div className='py-2.5 flex items-center justify-between text-xs'>
+        <Skeleton className='h-4 rounded w-1/3' />
+        <Skeleton className='h-4 rounded w-1/4' />
       </div>
     );
   }
@@ -127,9 +128,9 @@ const PreProductionRow: React.FC<PreProductionRowProps> = ({ chapter, onNavigate
     return (
       <div
         data-testid={`pre-row-error-${chapter.id}`}
-        className='py-2.5 flex items-center justify-between text-xs border-b border-stone-100 dark:border-stone-800'
+        className='py-2.5 flex items-center justify-between text-xs border-b border-studio-line-soft dark:border-stone-800'
       >
-        <span className='font-semibold text-stone-900 dark:text-stone-100'>
+        <span className='font-semibold text-studio-ink dark:text-stone-100'>
           Ch.{chapter.chapterNumber} · {chapter.title}
         </span>
         <span className='text-rose-600 dark:text-rose-400 font-medium flex items-center gap-1.5'>
@@ -170,12 +171,12 @@ const PreProductionRow: React.FC<PreProductionRowProps> = ({ chapter, onNavigate
           }
         }
       }}
-      className='py-2.5 px-2 -mx-2 rounded-lg hover:bg-stone-50 dark:hover:bg-stone-850/60 transition-colors cursor-pointer border-b border-stone-100 dark:border-stone-800 last:border-b-0 flex items-center justify-between gap-3 text-xs'
+      className='py-2.5 px-2 -mx-2 rounded-lg hover:bg-studio-paper-warm dark:hover:bg-stone-850/60 transition-colors cursor-pointer border-b border-studio-line-soft dark:border-stone-800 last:border-b-0 flex items-center justify-between gap-3 text-xs'
     >
       <div className='flex items-center gap-2 min-w-0'>
         <span className={`size-2 rounded-full shrink-0 ${dotClass}`} aria-hidden='true' />
         <div className='min-w-0'>
-          <div className='font-semibold text-stone-900 dark:text-stone-100 truncate'>
+          <div className='font-semibold text-studio-ink dark:text-stone-100 truncate'>
             Ch.{chapter.chapterNumber} · {chapter.title}
           </div>
           <div className='flex flex-wrap items-center gap-1.5 mt-1'>
@@ -195,7 +196,7 @@ const PreProductionRow: React.FC<PreProductionRowProps> = ({ chapter, onNavigate
           </div>
         </div>
       </div>
-      <div className='text-stone-500 dark:text-stone-400 font-medium shrink-0'>
+      <div className='text-studio-ink-subtle dark:text-stone-400 font-medium shrink-0'>
         {t(
           'producerOverview.panels.readyCount',
           { passed: passedCount, total: totalMandatoryCount },
@@ -573,7 +574,7 @@ export const SeriesOverviewView: React.FC = () => {
           type='button'
           onClick={() => openStageGrid(chapterId, stg.id)}
           title={t('producerOverview.panels.openStageGrid', { stage: stg.name })}
-          className='focus-ring max-w-full truncate rounded text-left hover:text-stone-900 hover:underline dark:hover:text-stone-100 cursor-pointer'
+          className='focus-ring max-w-full truncate rounded text-left hover:text-studio-ink hover:underline dark:hover:text-stone-100 cursor-pointer'
         >
           {stg.name}
         </button>
@@ -600,8 +601,8 @@ export const SeriesOverviewView: React.FC = () => {
   if (isPendingSeries && !seriesFailed) {
     return (
       <div className='p-6 space-y-4'>
-        <div className='h-8 bg-stone-200 dark:bg-stone-800 rounded w-1/4 animate-pulse' />
-        <div className='h-4 bg-stone-200 dark:bg-stone-800 rounded w-1/3 animate-pulse' />
+        <Skeleton className='h-8 rounded w-1/4' />
+        <Skeleton className='h-4 rounded w-1/3' />
       </div>
     );
   }
@@ -641,7 +642,7 @@ export const SeriesOverviewView: React.FC = () => {
           <div className='flex items-center gap-2'>
             <Link
               to={buildSeriesWorkBoardUrl(workspaceId, seriesId)}
-              className='focus-ring text-xs text-stone-600 hover:text-stone-900 px-2.5 py-1.5 rounded-lg border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 hover:bg-stone-50 dark:hover:bg-stone-850 transition-colors font-medium'
+              className='focus-ring text-xs text-studio-ink-muted hover:text-studio-ink px-2.5 py-1.5 rounded-lg border border-studio-line-soft dark:border-stone-800 bg-studio-paper-pure dark:bg-stone-900 hover:bg-studio-paper-warm dark:hover:bg-stone-850 transition-colors font-medium'
               data-testid='link-work-board'
             >
               {t('producerOverview.workBoard', 'Bảng việc')}
@@ -849,7 +850,7 @@ export const SeriesOverviewView: React.FC = () => {
               </Panel>
             ) : isPendingChapters ? (
               <Panel title={t('producerOverview.panels.preProductionReady', 'Sẵn sàng sản xuất')}>
-                <div className='py-6 text-center text-stone-400'>…</div>
+                <div className='py-6 text-center text-studio-ink-faint'>…</div>
               </Panel>
             ) : isErrorReviewStats ? (
               <Panel title={t('producerOverview.panels.preProductionReady', 'Sẵn sàng sản xuất')}>
@@ -861,7 +862,7 @@ export const SeriesOverviewView: React.FC = () => {
               </Panel>
             ) : isPendingReviewStats ? (
               <Panel title={t('producerOverview.panels.preProductionReady', 'Sẵn sàng sản xuất')}>
-                <div className='py-6 text-center text-stone-400'>…</div>
+                <div className='py-6 text-center text-studio-ink-faint'>…</div>
               </Panel>
             ) : targetChapter ? (
               <Panel
@@ -890,7 +891,7 @@ export const SeriesOverviewView: React.FC = () => {
                     onRetry={() => void refetchTaskGrid()}
                   />
                 ) : isPendingTaskGrid ? (
-                  <div className='py-6 text-center text-stone-400'>…</div>
+                  <div className='py-6 text-center text-studio-ink-faint'>…</div>
                 ) : isErrorPipelineStages && (!taskGrid?.stages || taskGrid.stages.length === 0) ? (
                   <InlineRetry
                     className='p-3'
@@ -898,7 +899,7 @@ export const SeriesOverviewView: React.FC = () => {
                     onRetry={() => void refetchPipelineStages()}
                   />
                 ) : isPendingPipelineStages ? (
-                  <div className='py-6 text-center text-stone-400'>…</div>
+                  <div className='py-6 text-center text-studio-ink-faint'>…</div>
                 ) : pipelineSummary && pipelineSummary.allStages.length > 0 ? (
                   <>
                     <div className='space-y-2 py-1'>
@@ -920,7 +921,7 @@ export const SeriesOverviewView: React.FC = () => {
                     <StageLegend />
                   </>
                 ) : (
-                  <div className='text-xs text-stone-400 py-6 text-center'>
+                  <div className='text-xs text-studio-ink-faint py-6 text-center'>
                     {t('producerOverview.panels.noTasks', 'Chưa có việc')}
                   </div>
                 )}
@@ -930,7 +931,7 @@ export const SeriesOverviewView: React.FC = () => {
                 title={t('producerOverview.panels.preProductionReady', 'Sẵn sàng sản xuất')}
                 note={t('producerOverview.panels.preProductionReadyNote', 'chương ở tiền sản xuất')}
               >
-                <div className='divide-y divide-stone-100 dark:divide-stone-800'>
+                <div className='divide-y divide-studio-line-soft dark:divide-stone-800'>
                   {preProductionChapters.map((ch) => (
                     <PreProductionRow
                       key={ch.chapter.id}
@@ -957,9 +958,9 @@ export const SeriesOverviewView: React.FC = () => {
                 onRetry={() => void refetchChapters()}
               />
             ) : isPendingChapters ? (
-              <div className='py-6 text-center text-stone-400'>…</div>
+              <div className='py-6 text-center text-studio-ink-faint'>…</div>
             ) : inProgressChapters.length === 0 ? (
-              <div className='text-xs text-stone-500 py-6 text-center'>
+              <div className='text-xs text-studio-ink-subtle py-6 text-center'>
                 {t('producerOverview.panels.noInProgressChapters', 'Không có chương đang làm.')}
               </div>
             ) : (
@@ -982,7 +983,7 @@ export const SeriesOverviewView: React.FC = () => {
                 )}
                 <table className='w-full text-left text-xs'>
                   <thead>
-                    <tr className='border-b border-stone-200 dark:border-stone-800 text-stone-500 font-medium'>
+                    <tr className='border-b border-studio-line-soft dark:border-stone-800 text-studio-ink-subtle font-medium'>
                       <th className='py-2.5 pr-3'>
                         {t('producerOverview.table.colChapter', 'Chương')}
                       </th>
@@ -1000,7 +1001,7 @@ export const SeriesOverviewView: React.FC = () => {
                       </th>
                     </tr>
                   </thead>
-                  <tbody className='divide-y divide-stone-100 dark:divide-stone-800'>
+                  <tbody className='divide-y divide-studio-line-soft dark:divide-stone-800'>
                     {inProgressChapters.map((c) => {
                       const isPhaseUncertain = isChapterPhaseUncertain(
                         c.chapter,
@@ -1035,9 +1036,7 @@ export const SeriesOverviewView: React.FC = () => {
                         const taskTotal = Object.values(byStatus).reduce((sum, n) => sum + n, 0);
                         const unassigned = byStatus.Unassigned ?? 0;
                         const parts = [
-                          c.progress &&
-                            taskTotal === 0 &&
-                            t('producerOverview.table.waitNoTasks'),
+                          c.progress && taskTotal === 0 && t('producerOverview.table.waitNoTasks'),
                           unassigned > 0 &&
                             t('producerOverview.table.waitUnassigned', { count: unassigned }),
                           cr > 0 && t('producerOverview.table.waitCr', { count: cr }),
@@ -1076,7 +1075,7 @@ export const SeriesOverviewView: React.FC = () => {
                           key={c.chapter.id}
                           data-testid={`chapter-row-${c.chapter.id}`}
                           onClick={handleRowClick}
-                          className='hover:bg-stone-50 dark:hover:bg-stone-850/60 cursor-pointer transition-colors'
+                          className='hover:bg-studio-paper-warm dark:hover:bg-stone-850/60 cursor-pointer transition-colors'
                         >
                           <td className='py-2.5 pr-3'>
                             <Link
@@ -1086,12 +1085,12 @@ export const SeriesOverviewView: React.FC = () => {
                               onClick={(e) => {
                                 e.stopPropagation();
                               }}
-                              className='font-semibold text-stone-900 dark:text-stone-100 hover:text-accent focus-ring rounded transition-colors inline-block'
+                              className='font-semibold text-studio-ink dark:text-stone-100 hover:text-accent focus-ring rounded transition-colors inline-block'
                             >
                               Ch.{c.chapter.chapterNumber}
                               {c.chapter.title ? ` · ${c.chapter.title}` : ''}
                             </Link>
-                            <div className='text-stone-500 dark:text-stone-400'>
+                            <div className='text-studio-ink-subtle dark:text-stone-400'>
                               {c.pageCount > 0
                                 ? t(
                                     'producerOverview.table.pagesUnit',
@@ -1103,9 +1102,9 @@ export const SeriesOverviewView: React.FC = () => {
                           </td>
                           <td className='py-2.5 px-3'>
                             {isPhaseUncertain && isPendingReviewStats ? (
-                              <span className='text-stone-400'>…</span>
+                              <span className='text-studio-ink-faint'>…</span>
                             ) : isPhaseUncertain && isErrorReviewStats ? (
-                              <span className='text-stone-500 dark:text-stone-400 font-medium'>
+                              <span className='text-studio-ink-subtle dark:text-stone-400 font-medium'>
                                 {t('producerOverview.table.phaseUncertain', 'Chưa rõ')}
                               </span>
                             ) : (
@@ -1115,9 +1114,9 @@ export const SeriesOverviewView: React.FC = () => {
                           <td className='py-2.5 px-3'>
                             <div className='w-full min-w-[120px] max-w-[200px]'>
                               {isPhaseUncertain && isPendingReviewStats ? (
-                                <span className='text-stone-400'>…</span>
+                                <span className='text-studio-ink-faint'>…</span>
                               ) : isPhaseUncertain && isErrorReviewStats ? (
-                                <span className='text-stone-400'>—</span>
+                                <span className='text-studio-ink-faint'>—</span>
                               ) : c.phase === 'production' && isErrorProgress ? (
                                 <span className='text-xs text-rose-600 flex items-center gap-1'>
                                   <span>—</span>
@@ -1133,25 +1132,27 @@ export const SeriesOverviewView: React.FC = () => {
                                   </button>
                                 </span>
                               ) : c.phase === 'production' && isPendingProgress ? (
-                                <span className='text-stone-400'>…</span>
+                                <span className='text-studio-ink-faint'>…</span>
                               ) : c.phase === 'production' && !c.progress ? (
-                                <span className='text-stone-400'>—</span>
+                                <span className='text-studio-ink-faint'>—</span>
                               ) : (
                                 <div className='flex items-center gap-2'>
                                   <PhaseBar phases={c.prog} className='flex-1' />
-                                  <span className='w-9 shrink-0 text-right text-xs font-medium tabular-nums text-stone-600 dark:text-stone-300'>
+                                  <span className='w-9 shrink-0 text-right text-xs font-medium tabular-nums text-studio-ink-muted dark:text-stone-300'>
                                     {progressPercent}%
                                   </span>
                                 </div>
                               )}
                             </div>
                           </td>
-                          <td className='py-2.5 px-3 text-stone-500 dark:text-stone-400'>
+                          <td className='py-2.5 px-3 text-studio-ink-subtle dark:text-stone-400'>
                             {waitText}
                           </td>
                           <td
                             className={`py-2.5 pl-3 text-right font-medium tabular-nums ${
-                              isOverdue ? toneTokens.bad.text : 'text-stone-600 dark:text-stone-300'
+                              isOverdue
+                                ? toneTokens.bad.text
+                                : 'text-studio-ink-muted dark:text-stone-300'
                             }`}
                             title={isOverdue ? t('producerOverview.table.overdueDue') : undefined}
                           >
@@ -1183,9 +1184,9 @@ export const SeriesOverviewView: React.FC = () => {
 
             {/* Collapsible Published Chapters Section */}
             {(isPendingChapters || isErrorChapters || publishedChapters.length > 0) && (
-              <details className='mt-3.5 pt-3 border-t border-stone-100 dark:border-stone-800 text-xs'>
+              <details className='mt-3.5 pt-3 border-t border-studio-line-soft dark:border-stone-800 text-xs'>
                 <summary
-                  className='text-stone-500 hover:text-stone-800 dark:hover:text-stone-200 cursor-pointer font-medium select-none'
+                  className='text-studio-ink-subtle hover:text-studio-ink dark:hover:text-stone-200 cursor-pointer font-medium select-none'
                   data-testid='details-published-summary'
                 >
                   {isPendingChapters
@@ -1212,9 +1213,9 @@ export const SeriesOverviewView: React.FC = () => {
                     </button>
                   </div>
                 ) : isPendingChapters ? (
-                  <div className='py-2 text-stone-400'>…</div>
+                  <div className='py-2 text-studio-ink-faint'>…</div>
                 ) : publishedChapters.length === 0 ? (
-                  <div className='py-2 text-stone-400'>
+                  <div className='py-2 text-studio-ink-faint'>
                     {t(
                       'producerOverview.panels.noPublishedChapters',
                       'Chưa có chương đã phát hành.',
@@ -1222,7 +1223,7 @@ export const SeriesOverviewView: React.FC = () => {
                   </div>
                 ) : (
                   <table className='w-full mt-2 text-left text-xs'>
-                    <tbody className='divide-y divide-stone-100 dark:divide-stone-800'>
+                    <tbody className='divide-y divide-studio-line-soft dark:divide-stone-800'>
                       {[...publishedChapters]
                         .sort((a, b) => b.chapter.chapterNumber - a.chapter.chapterNumber)
                         .map((c) => {
@@ -1231,11 +1232,11 @@ export const SeriesOverviewView: React.FC = () => {
 
                           return (
                             <tr key={c.chapter.id} className='py-2'>
-                              <td className='py-2 font-medium text-stone-800 dark:text-stone-200'>
+                              <td className='py-2 font-medium text-studio-ink dark:text-stone-200'>
                                 Ch.{c.chapter.chapterNumber}
                                 {c.chapter.title ? ` · ${c.chapter.title}` : ''}
                               </td>
-                              <td className='py-2 text-stone-500 dark:text-stone-400'>
+                              <td className='py-2 text-studio-ink-subtle dark:text-stone-400'>
                                 {relDate
                                   ? t(
                                       'producerOverview.table.publishedOn',
@@ -1244,7 +1245,7 @@ export const SeriesOverviewView: React.FC = () => {
                                     )
                                   : '—'}
                               </td>
-                              <td className='py-2 text-right font-medium text-stone-800 dark:text-stone-200 tabular-nums'>
+                              <td className='py-2 text-right font-medium text-studio-ink dark:text-stone-200 tabular-nums'>
                                 {views != null
                                   ? t(
                                       'producerOverview.table.readsUnit',
@@ -1278,7 +1279,7 @@ export const SeriesOverviewView: React.FC = () => {
               }
             >
               {throughputData.points.length === 0 ? (
-                <div className='h-[150px] flex items-center justify-center text-stone-500 text-xs text-center px-4'>
+                <div className='h-[150px] flex items-center justify-center text-studio-ink-subtle text-xs text-center px-4'>
                   {t('producerOverview.panels.weeklyPagesEmpty')}
                 </div>
               ) : (
@@ -1302,7 +1303,7 @@ export const SeriesOverviewView: React.FC = () => {
               note={t('producerOverview.panels.crReasonsNote')}
             >
               {crReasons.length === 0 ? (
-                <div className='h-[150px] flex items-center justify-center text-stone-500 text-xs text-center px-4'>
+                <div className='h-[150px] flex items-center justify-center text-studio-ink-subtle text-xs text-center px-4'>
                   {t('producerOverview.panels.crReasonsEmpty')}
                 </div>
               ) : (

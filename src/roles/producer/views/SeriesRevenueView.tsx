@@ -12,7 +12,7 @@ import { revenuePendingAdapter } from '@/services/pending/revenuePending.adapter
 import { formatChapterLabel } from '@/shared/features/pipeline-board/productionBoard.utils';
 import { getLanguageToken } from '@/roles/producer/lib/langTokens';
 import { fmt, money, formatDate } from '@/shared/ui/dashboard/format';
-import { Alert, Badge, Card, CardHeader, EmptyState } from '@/shared/ui';
+import { Alert, Badge, Card, CardHeader, EmptyState, ProgressBar, Skeleton } from '@/shared/ui';
 import { cn } from '@/lib/utils';
 
 export interface SeriesRevenueViewProps {
@@ -225,7 +225,7 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
   const isLoadingInitial = isSeriesLoading || isChaptersLoading;
 
   return (
-    <div className='w-full min-h-screen bg-stone-50 dark:bg-stone-900 font-sans text-stone-900 dark:text-stone-100 flex flex-col min-w-0'>
+    <div className='w-full min-h-screen bg-studio-paper-warm dark:bg-stone-900 font-sans text-studio-ink dark:text-stone-100 flex flex-col min-w-0'>
       <ProducerSharedHeader
         mode='series'
         hideBackLink
@@ -248,7 +248,7 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
                   id='revenue-status-filter'
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
-                  className='px-2.5 py-1.5 rounded-lg bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-stone-800 dark:text-stone-200 text-xs font-medium cursor-pointer shadow-2xs'
+                  className='px-2.5 py-1.5 rounded-lg bg-studio-paper-pure dark:bg-stone-800 border border-studio-line-soft dark:border-stone-700 text-studio-ink dark:text-stone-200 text-xs font-medium cursor-pointer shadow-2xs'
                 >
                   <option value='all'>
                     {t('producer.seriesRevenue.filterStatusAll', 'Tất cả trạng thái')}
@@ -265,7 +265,7 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
 
             {hasMultipleLanguages && (
               <div
-                className='inline-flex rounded-lg border border-stone-200 dark:border-stone-700 bg-stone-100 dark:bg-stone-800 p-0.5'
+                className='inline-flex rounded-lg border border-studio-line-soft dark:border-stone-700 bg-studio-hover dark:bg-stone-800 p-0.5'
                 role='group'
                 aria-label={t('producer.seriesRevenue.filterLanguageAria', 'Lọc theo ngôn ngữ')}
               >
@@ -276,8 +276,8 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
                   className={cn(
                     'px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer',
                     selectedLang === 'all'
-                      ? 'bg-white dark:bg-stone-700 text-stone-900 dark:text-stone-100 shadow-xs'
-                      : 'text-stone-600 dark:text-stone-400 hover:text-stone-900',
+                      ? 'bg-studio-paper-pure dark:bg-stone-700 text-studio-ink dark:text-stone-100 shadow-xs'
+                      : 'text-studio-ink-muted dark:text-stone-400 hover:text-studio-ink',
                   )}
                 >
                   {t('producer.seriesRevenue.allLanguages', 'Tất cả')}
@@ -293,8 +293,8 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
                       className={cn(
                         'px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer',
                         isSel
-                          ? 'bg-white dark:bg-stone-700 text-stone-900 dark:text-stone-100 shadow-xs'
-                          : 'text-stone-600 dark:text-stone-400 hover:text-stone-900',
+                          ? 'bg-studio-paper-pure dark:bg-stone-700 text-studio-ink dark:text-stone-100 shadow-xs'
+                          : 'text-studio-ink-muted dark:text-stone-400 hover:text-studio-ink',
                       )}
                     >
                       {getLanguageToken(code).label}
@@ -316,7 +316,7 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
             <button
               type='button'
               onClick={() => refetchSeries()}
-              className='inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-stone-200 bg-white hover:bg-stone-50 cursor-pointer'
+              className='inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-studio-line-soft bg-studio-paper-pure hover:bg-studio-paper-warm cursor-pointer'
             >
               <RotateCw className='w-3.5 h-3.5' />
               <span>{t('common.retry', 'Thử lại')}</span>
@@ -332,7 +332,7 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
             <button
               type='button'
               onClick={() => refetchChapters()}
-              className='inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-stone-200 bg-white hover:bg-stone-50 cursor-pointer'
+              className='inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-studio-line-soft bg-studio-paper-pure hover:bg-studio-paper-warm cursor-pointer'
             >
               <RotateCw className='w-3.5 h-3.5' />
               <span>{t('common.retry', 'Thử lại')}</span>
@@ -341,19 +341,19 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
         )}
 
         {isLoadingInitial && (
-          <div className='space-y-4 animate-pulse'>
+          <div className='space-y-4'>
             <div className='grid grid-cols-1 sm:grid-cols-3 gap-4'>
-              <div className='h-28 rounded-xl bg-stone-200/70' />
-              <div className='h-28 rounded-xl bg-stone-200/70' />
-              <div className='h-28 rounded-xl bg-stone-200/70' />
+              <Skeleton className='h-28 rounded-xl bg-studio-track/70' />
+              <Skeleton className='h-28 rounded-xl bg-studio-track/70' />
+              <Skeleton className='h-28 rounded-xl bg-studio-track/70' />
             </div>
-            <div className='h-64 rounded-xl bg-stone-200/70' />
+            <Skeleton className='h-64 rounded-xl bg-studio-track/70' />
           </div>
         )}
 
         {!isLoadingInitial && !isChaptersError && publishedChapters.length === 0 && (
           <EmptyState
-            icon={<BookOpen className='w-6 h-6 text-stone-400' />}
+            icon={<BookOpen className='w-6 h-6 text-studio-ink-faint' />}
             title={t('producer.seriesRevenue.emptyPublished', 'Chưa có chương phát hành.')}
             description={t(
               'producer.seriesRevenue.emptyPublishedDesc',
@@ -367,13 +367,13 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
             {/* 3 KPI Cards */}
             <div className='grid grid-cols-1 sm:grid-cols-3 gap-4 items-stretch'>
               {/* Card 1: Doanh thu */}
-              <div className='p-4 rounded-xl bg-white dark:bg-stone-800 border border-stone-200/90 dark:border-stone-700 shadow-xs flex flex-col justify-between gap-2'>
-                <div className='flex items-center justify-between text-stone-500 text-xs font-semibold'>
+              <div className='p-4 rounded-xl bg-studio-paper-pure dark:bg-stone-800 border border-studio-line-soft/90 dark:border-stone-700 shadow-xs flex flex-col justify-between gap-2'>
+                <div className='flex items-center justify-between text-studio-ink-subtle text-xs font-semibold'>
                   <span>{kpiRevenueTitle}</span>
                   <TrendingUp className='w-4 h-4 text-orange-600' aria-hidden='true' />
                 </div>
                 {isRevenueLoading ? (
-                  <div className='h-8 w-24 bg-stone-200 dark:bg-stone-700 rounded animate-pulse' />
+                  <Skeleton className='h-8 w-24 rounded' />
                 ) : isRevenueError ? (
                   <div className='flex items-center gap-2 text-rose-600 text-xs'>
                     <span>{t('producer.seriesRevenue.loadError', 'Lỗi')}</span>
@@ -386,13 +386,13 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
                     </button>
                   </div>
                 ) : (
-                  <div className='text-2xl font-bold text-stone-900 dark:text-stone-100 font-mono'>
+                  <div className='text-2xl font-bold text-studio-ink dark:text-stone-100 font-mono'>
                     {seriesRevenue?.totalRevenueVnd != null
                       ? money(seriesRevenue.totalRevenueVnd, locale)
                       : '—'}
                   </div>
                 )}
-                <div className='text-xs pt-2 border-t border-stone-100 dark:border-stone-700 text-stone-500'>
+                <div className='text-xs pt-2 border-t border-studio-line-soft dark:border-stone-700 text-studio-ink-subtle'>
                   {seriesRevenue?.totalRevenueVnd == null
                     ? t('producer.seriesRevenue.notConnected', 'Chưa kết nối cổng thanh toán')
                     : t('producer.seriesRevenue.subtitle', 'Doanh thu series')}
@@ -400,13 +400,13 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
               </div>
 
               {/* Card 2: Lượt đọc */}
-              <div className='p-4 rounded-xl bg-white dark:bg-stone-800 border border-stone-200/90 dark:border-stone-700 shadow-xs flex flex-col justify-between gap-2'>
-                <div className='flex items-center justify-between text-stone-500 text-xs font-semibold'>
+              <div className='p-4 rounded-xl bg-studio-paper-pure dark:bg-stone-800 border border-studio-line-soft/90 dark:border-stone-700 shadow-xs flex flex-col justify-between gap-2'>
+                <div className='flex items-center justify-between text-studio-ink-subtle text-xs font-semibold'>
                   <span>{kpiReadsTitle}</span>
                   <Eye className='w-4 h-4 text-emerald-600' aria-hidden='true' />
                 </div>
                 {isReaderLoading ? (
-                  <div className='h-8 w-24 bg-stone-200 dark:bg-stone-700 rounded animate-pulse' />
+                  <Skeleton className='h-8 w-24 rounded' />
                 ) : isReaderError ? (
                   <div className='flex items-center gap-2 text-rose-600 text-xs'>
                     <span>{t('producer.seriesRevenue.loadError', 'Lỗi')}</span>
@@ -420,7 +420,7 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
                   </div>
                 ) : (
                   <div className='flex items-baseline gap-2'>
-                    <span className='text-2xl font-bold text-stone-900 dark:text-stone-100 font-mono tabular-nums'>
+                    <span className='text-2xl font-bold text-studio-ink dark:text-stone-100 font-mono tabular-nums'>
                       {seriesRevenue?.totalReads != null
                         ? fmt(seriesRevenue.totalReads, locale)
                         : totalViews != null
@@ -429,8 +429,8 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
                     </span>
                   </div>
                 )}
-                <div className='text-xs pt-2 border-t border-stone-100 dark:border-stone-700 text-stone-500 flex items-center gap-1.5'>
-                  <Users className='w-3.5 h-3.5 text-stone-400' aria-hidden='true' />
+                <div className='text-xs pt-2 border-t border-studio-line-soft dark:border-stone-700 text-studio-ink-subtle flex items-center gap-1.5'>
+                  <Users className='w-3.5 h-3.5 text-studio-ink-faint' aria-hidden='true' />
                   <span>
                     {uniqueReaders != null
                       ? t(
@@ -444,12 +444,12 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
               </div>
 
               {/* Card 3: TB / chương */}
-              <div className='p-4 rounded-xl bg-white dark:bg-stone-800 border border-stone-200/90 dark:border-stone-700 shadow-xs flex flex-col justify-between gap-2'>
-                <div className='flex items-center justify-between text-stone-500 text-xs font-semibold'>
+              <div className='p-4 rounded-xl bg-studio-paper-pure dark:bg-stone-800 border border-studio-line-soft/90 dark:border-stone-700 shadow-xs flex flex-col justify-between gap-2'>
+                <div className='flex items-center justify-between text-studio-ink-subtle text-xs font-semibold'>
                   <span>{t('producer.seriesRevenue.kpiAvg', 'TB / chương')}</span>
                   <BookOpen className='w-4 h-4 text-blue-600' aria-hidden='true' />
                 </div>
-                <div className='text-2xl font-bold text-stone-900 dark:text-stone-100 font-mono'>
+                <div className='text-2xl font-bold text-studio-ink dark:text-stone-100 font-mono'>
                   {publishedChapters.length > 0 && seriesRevenue?.totalRevenueVnd != null
                     ? money(
                         Math.round(seriesRevenue.totalRevenueVnd / publishedChapters.length),
@@ -457,7 +457,7 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
                       )
                     : '—'}
                 </div>
-                <div className='text-xs pt-2 border-t border-stone-100 dark:border-stone-700 text-stone-500'>
+                <div className='text-xs pt-2 border-t border-studio-line-soft dark:border-stone-700 text-studio-ink-subtle'>
                   {t(
                     'producer.seriesRevenue.publishedChaptersCount',
                     { count: publishedChapters.length },
@@ -483,7 +483,7 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
               />
               <div className='p-5 space-y-4'>
                 {/* Horizontal progress ratio bar */}
-                <div className='w-full h-3 bg-stone-100 dark:bg-stone-800 rounded-full overflow-hidden flex'>
+                <div className='w-full h-3 bg-studio-hover dark:bg-stone-800 rounded-full overflow-hidden flex'>
                   {languageBreakdown.map((item) => {
                     const token = getLanguageToken(item.code);
                     if (item.percent <= 0) return null;
@@ -503,7 +503,7 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
                 {/* Table */}
                 <div className='overflow-x-auto'>
                   <table className='w-full text-left border-collapse text-xs'>
-                    <thead className='bg-stone-50/80 dark:bg-stone-800/60 border-b border-stone-200 dark:border-stone-700 text-stone-600 dark:text-stone-300 uppercase tracking-wide font-semibold'>
+                    <thead className='bg-studio-paper-warm/80 dark:bg-stone-800/60 border-b border-studio-line-soft dark:border-stone-700 text-studio-ink-muted dark:text-stone-300 uppercase tracking-wide font-semibold'>
                       <tr>
                         <th className='py-2.5 px-4'>
                           {t('producer.seriesRevenue.colLanguage', 'Ngôn ngữ')}
@@ -519,14 +519,14 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
                         </th>
                       </tr>
                     </thead>
-                    <tbody className='divide-y divide-stone-100 dark:divide-stone-800 text-stone-800 dark:text-stone-200'>
+                    <tbody className='divide-y divide-studio-line-soft dark:divide-stone-800 text-studio-ink dark:text-stone-200'>
                       {languageBreakdown.map((item) => {
                         const token = getLanguageToken(item.code);
                         const isOriginal = item.code === (series?.originalLanguage || 'vi');
                         return (
                           <tr
                             key={item.code}
-                            className='hover:bg-stone-50/60 dark:hover:bg-stone-800/40 transition-colors'
+                            className='hover:bg-studio-paper-warm/60 dark:hover:bg-stone-800/40 transition-colors'
                           >
                             <td className='py-3 px-4'>
                               <div className='flex items-center gap-2'>
@@ -536,10 +536,12 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
                                     token.bgClass,
                                   )}
                                 />
-                                <span className='font-semibold text-stone-900 dark:text-stone-100'>
+                                <span className='font-semibold text-studio-ink dark:text-stone-100'>
                                   {token.label}
                                 </span>
-                                <span className='text-stone-400 font-mono'>({token.code})</span>
+                                <span className='text-studio-ink-faint font-mono'>
+                                  ({token.code})
+                                </span>
                                 {isOriginal && (
                                   <Badge tone='info'>
                                     {t('producer.seriesRevenue.originalBadge', 'gốc')}
@@ -550,10 +552,10 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
                             <td className='py-3 px-4 text-right font-mono font-medium'>
                               {item.revenueVnd > 0 ? money(item.revenueVnd, locale) : '—'}
                             </td>
-                            <td className='py-3 px-4 text-right font-mono text-stone-600 dark:text-stone-400'>
+                            <td className='py-3 px-4 text-right font-mono text-studio-ink-muted dark:text-stone-400'>
                               {item.reads > 0 ? fmt(item.reads, locale) : '—'}
                             </td>
-                            <td className='py-3 px-4 text-right font-mono font-bold text-stone-800 dark:text-stone-200'>
+                            <td className='py-3 px-4 text-right font-mono font-bold text-studio-ink dark:text-stone-200'>
                               {item.percent}%
                             </td>
                           </tr>
@@ -580,14 +582,14 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
                 }
               />
               {isEditionsError && (
-                <div className='p-4 border-b border-stone-200 dark:border-stone-700 flex items-center justify-between gap-3 bg-rose-50/50 dark:bg-rose-950/20'>
+                <div className='p-4 border-b border-studio-line-soft dark:border-stone-700 flex items-center justify-between gap-3 bg-rose-50/50 dark:bg-rose-950/20'>
                   <span className='text-xs text-rose-600 dark:text-rose-400'>
                     {t('producer.seriesRevenue.editionsError', 'Không thể tải thông tin ấn bản')}
                   </span>
                   <button
                     type='button'
                     onClick={() => refetchEditions()}
-                    className='inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 hover:bg-stone-50 cursor-pointer'
+                    className='inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-lg border border-studio-line-soft dark:border-stone-700 bg-studio-paper-pure dark:bg-stone-800 hover:bg-studio-paper-warm cursor-pointer'
                   >
                     <RotateCw className='w-3 h-3' />
                     <span>{t('common.retry', 'Thử lại')}</span>
@@ -596,7 +598,7 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
               )}
               <div className='overflow-x-auto'>
                 <table className='w-full text-left border-collapse text-xs min-w-[700px]'>
-                  <thead className='bg-stone-50/80 dark:bg-stone-800/60 border-b border-stone-200 dark:border-stone-700 text-stone-600 dark:text-stone-300 uppercase tracking-wide font-semibold'>
+                  <thead className='bg-studio-paper-warm/80 dark:bg-stone-800/60 border-b border-studio-line-soft dark:border-stone-700 text-studio-ink-muted dark:text-stone-300 uppercase tracking-wide font-semibold'>
                     <tr>
                       <th className='py-3 px-4 min-w-[200px]'>
                         {t('producer.seriesRevenue.colChapter', 'Chương')}
@@ -622,7 +624,7 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
                       </th>
                     </tr>
                   </thead>
-                  <tbody className='divide-y divide-stone-100 dark:divide-stone-800 text-stone-800 dark:text-stone-200'>
+                  <tbody className='divide-y divide-studio-line-soft dark:divide-stone-800 text-studio-ink dark:text-stone-200'>
                     {filteredChapters.map((chap) => {
                       const st = chapterStatsById.get(chap.id);
                       const revenueItem = seriesRevenue?.chapters?.find(
@@ -638,34 +640,34 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
                       return (
                         <tr
                           key={chap.id}
-                          className='hover:bg-stone-50/60 dark:hover:bg-stone-800/40 transition-colors'
+                          className='hover:bg-studio-paper-warm/60 dark:hover:bg-stone-800/40 transition-colors'
                         >
                           {/* 1. Tên chương */}
                           <td className='py-3 px-4'>
-                            <div className='font-bold text-stone-900 dark:text-stone-100'>
+                            <div className='font-bold text-studio-ink dark:text-stone-100'>
                               {formatChapterLabel(
                                 chap.chapterNumber,
                                 chap.title || t('producer.seriesRevenue.draftTitle', 'Bản thảo'),
                               )}
                             </div>
                             {chap.publishedAt && (
-                              <div className='text-stone-400 text-xs'>
+                              <div className='text-studio-ink-faint text-xs'>
                                 {formatDate(chap.publishedAt)}
                               </div>
                             )}
                           </td>
 
                           {/* 2. Lượt xem từ ReaderStats */}
-                          <td className='py-3 px-4 text-right font-mono tabular-nums text-stone-800 dark:text-stone-200'>
+                          <td className='py-3 px-4 text-right font-mono tabular-nums text-studio-ink dark:text-stone-200'>
                             {st ? (
                               <span>
                                 {fmt(st.views, locale)}{' '}
-                                <span className='text-stone-500'>
+                                <span className='text-studio-ink-subtle'>
                                   ({fmt(st.uniqueReaders, locale)})
                                 </span>
                               </span>
                             ) : (
-                              <span className='text-stone-400'>—</span>
+                              <span className='text-studio-ink-faint'>—</span>
                             )}
                           </td>
 
@@ -682,7 +684,7 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
                             return (
                               <td key={code} className='py-3 px-4 text-right font-mono'>
                                 {revAmount > 0 ? (
-                                  <span className='font-medium text-stone-900 dark:text-stone-100'>
+                                  <span className='font-medium text-studio-ink dark:text-stone-100'>
                                     {money(revAmount, locale)}
                                   </span>
                                 ) : edition ? (
@@ -724,7 +726,7 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
                                     {t('producer.seriesRevenue.noEdition', 'Chưa có bản')}
                                   </Badge>
                                 ) : (
-                                  <span className='text-stone-400'>—</span>
+                                  <span className='text-studio-ink-faint'>—</span>
                                 )}
                               </td>
                             );
@@ -733,13 +735,14 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
                           {/* 4. Tổng doanh thu chương */}
                           <td className='py-3 px-4 text-right'>
                             <div className='flex items-center justify-end gap-2'>
-                              <div className='w-16 h-1.5 bg-stone-100 dark:bg-stone-800 rounded-full overflow-hidden'>
-                                <div
-                                  className='h-full bg-orange-500 rounded-full'
-                                  style={{ width: `${ratio}%` }}
-                                />
-                              </div>
-                              <span className='font-mono font-bold text-stone-900 dark:text-stone-100'>
+                              <ProgressBar
+                                value={ratio}
+                                max={100}
+                                tone='brand'
+                                label={t('producer.seriesRevenue.colTotal', 'Tổng')}
+                                className='w-16 h-1.5'
+                              />
+                              <span className='font-mono font-bold text-studio-ink dark:text-stone-100'>
                                 {chapterTotalRev > 0 ? money(chapterTotalRev, locale) : '—'}
                               </span>
                             </div>

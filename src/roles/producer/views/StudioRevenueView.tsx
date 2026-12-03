@@ -13,7 +13,7 @@ import {
 } from '@/shared/ui/dashboard';
 import { Panel } from '@/shared/ui/dashboard/Panel';
 import { fmt, money, mil, formatMonth } from '@/shared/ui/dashboard/format';
-import { EmptyState, Card, CardHeader, CardBody } from '@/shared/ui';
+import { EmptyState, Card, CardHeader, CardBody, Skeleton } from '@/shared/ui';
 import { StatBarChart, type StatBarDatum } from '@/shared/ui/charts/StatBarChart';
 import { hasAnyValue, rankWithOther } from '@/shared/ui/charts/chartData';
 import { TimeseriesPresetTabs, TrendCard } from '@/shared/ui/charts/TrendCard';
@@ -352,7 +352,7 @@ export const StudioRevenueView: React.FC = () => {
           })}
           value={
             isMonthlyLoading ? (
-              <span className='text-stone-400'>…</span>
+              <span className='text-studio-ink-faint'>…</span>
             ) : monthlyData ? (
               mil(currentMonthTotal, locale)
             ) : (
@@ -369,7 +369,7 @@ export const StudioRevenueView: React.FC = () => {
                 }
               >
                 {momGrowth.formatted}{' '}
-                <span className='text-stone-400 font-normal'>
+                <span className='text-studio-ink-faint font-normal'>
                   {t('producer.revenue.growthSuffix', { month: prevMonthLabel })}
                 </span>
               </span>
@@ -384,7 +384,7 @@ export const StudioRevenueView: React.FC = () => {
           label={t('producer.revenue.kpiPeriod', { period: periodLabelTranslated })}
           value={
             isMonthlyLoading ? (
-              <span className='text-stone-400'>…</span>
+              <span className='text-studio-ink-faint'>…</span>
             ) : monthlyData ? (
               mil(totalPeriodVnd, locale)
             ) : (
@@ -399,7 +399,7 @@ export const StudioRevenueView: React.FC = () => {
           label={t('producer.revenue.kpiTotalReads', 'Lượt đọc (toàn bộ)')}
           value={
             isReaderLoading ? (
-              <span className='text-stone-400'>…</span>
+              <span className='text-studio-ink-faint'>…</span>
             ) : readerStats?.totalViews != null ? (
               fmt(totalReads, locale)
             ) : (
@@ -414,7 +414,7 @@ export const StudioRevenueView: React.FC = () => {
           label={t('producer.revenue.kpiLeadingSeries', 'Series dẫn đầu')}
           value={
             leadingSeries ? (
-              <span className='text-lg font-bold truncate block pt-1 text-stone-900 dark:text-stone-100'>
+              <span className='text-lg font-bold truncate block pt-1 text-studio-ink dark:text-stone-100'>
                 {leadingSeries.title}
               </span>
             ) : (
@@ -423,7 +423,7 @@ export const StudioRevenueView: React.FC = () => {
           }
           subLine={
             leadingSeries && leadingSeries.percent > 0 ? (
-              <span className='text-xs text-stone-400'>
+              <span className='text-xs text-studio-ink-faint'>
                 {leadingSeries.percent}%{' '}
                 {t('producer.revenue.shareOfMonth', {
                   month: formatMonth(currentMonthNumber, locale),
@@ -457,7 +457,7 @@ export const StudioRevenueView: React.FC = () => {
               className='p-4'
             >
               {isMonthlyLoading && !monthlyFailed ? (
-                <div className='h-48 rounded-lg bg-stone-100 dark:bg-stone-800 animate-pulse' />
+                <Skeleton className='h-48 rounded-lg' />
               ) : monthlyFailed ? (
                 <DashboardErrorState
                   title={t('producer.revenue.loadError', 'Không thể tải số liệu doanh thu')}
@@ -492,7 +492,7 @@ export const StudioRevenueView: React.FC = () => {
               className='p-4'
             >
               {isMonthlyLoading && !monthlyFailed ? (
-                <div className='h-48 rounded-lg bg-stone-100 dark:bg-stone-800 animate-pulse' />
+                <Skeleton className='h-48 rounded-lg' />
               ) : monthlyFailed ? (
                 <DashboardErrorState
                   title={t('producer.revenue.loadError', 'Không thể tải số liệu doanh thu')}
@@ -514,20 +514,20 @@ export const StudioRevenueView: React.FC = () => {
                     return (
                       <div key={item.seriesId} className='space-y-1.5'>
                         <div className='flex items-center justify-between text-xs'>
-                          <span className='font-semibold text-stone-800 dark:text-stone-200 truncate'>
+                          <span className='font-semibold text-studio-ink dark:text-stone-200 truncate'>
                             {item.seriesTitle}
                           </span>
                           <div className='flex items-center gap-2 tabular-nums'>
-                            <span className='font-bold text-stone-900 dark:text-stone-100 font-mono'>
+                            <span className='font-bold text-studio-ink dark:text-stone-100 font-mono'>
                               {mil(item.amountVnd, locale)}
                             </span>
-                            <span className='text-stone-400 font-mono w-[38px] text-right'>
+                            <span className='text-studio-ink-faint font-mono w-[38px] text-right'>
                               {item.percent}%
                             </span>
                           </div>
                         </div>
                         {/* Thanh 8px */}
-                        <div className='w-full h-2 bg-stone-100 dark:bg-stone-800 rounded-full overflow-hidden'>
+                        <div className='w-full h-2 bg-studio-hover dark:bg-stone-800 rounded-full overflow-hidden'>
                           <div
                             className={`h-full rounded-full transition-all ${token.bgClass}`}
                             style={{ width: `${item.percent}%` }}
@@ -548,7 +548,7 @@ export const StudioRevenueView: React.FC = () => {
             className='p-4 mt-1'
           >
             {isLangLoading && !langFailed ? (
-              <div className='h-40 rounded-lg bg-stone-100 dark:bg-stone-800 animate-pulse' />
+              <Skeleton className='h-40 rounded-lg' />
             ) : langFailed ? (
               <DashboardErrorState
                 title={t('producer.revenue.loadError', 'Không thể tải số liệu doanh thu')}
@@ -565,7 +565,7 @@ export const StudioRevenueView: React.FC = () => {
             ) : (
               <>
                 {/* Thanh chồng 16px */}
-                <div className='w-full h-4 rounded-md overflow-hidden flex bg-stone-100 dark:bg-stone-800 mb-3.5'>
+                <div className='w-full h-4 rounded-md overflow-hidden flex bg-studio-hover dark:bg-stone-800 mb-3.5'>
                   {langRevenues.map((l) => {
                     const token = getLanguageToken(l.code);
                     if (l.monthAmountVnd <= 0) return null;
@@ -583,7 +583,7 @@ export const StudioRevenueView: React.FC = () => {
                 {/* Bảng 5 cột */}
                 <div className='overflow-x-auto'>
                   <table className='w-full text-sm text-left border-collapse min-w-[500px]'>
-                    <thead className='text-xs font-medium text-stone-500 border-b border-stone-200 dark:border-stone-800'>
+                    <thead className='text-xs font-medium text-studio-ink-subtle border-b border-studio-line-soft dark:border-stone-800'>
                       <tr>
                         <th scope='col' className='py-2 px-3'>
                           {t('producer.revenue.colLanguage', 'Ngôn ngữ')}
@@ -602,28 +602,28 @@ export const StudioRevenueView: React.FC = () => {
                         </th>
                       </tr>
                     </thead>
-                    <tbody className='divide-y divide-stone-100 dark:divide-stone-800 text-xs'>
+                    <tbody className='divide-y divide-studio-line-soft dark:divide-stone-800 text-xs'>
                       {langRevenues.map((l) => {
                         const token = getLanguageToken(l.code);
                         return (
                           <tr
                             key={l.code}
-                            className='hover:bg-stone-50/50 dark:hover:bg-stone-800/40'
+                            className='hover:bg-studio-paper-warm/50 dark:hover:bg-stone-800/40'
                           >
-                            <td className='py-2.5 px-3 font-semibold text-stone-900 dark:text-stone-100 flex items-center gap-1.5'>
+                            <td className='py-2.5 px-3 font-semibold text-studio-ink dark:text-stone-100 flex items-center gap-1.5'>
                               <span className={`w-2.5 h-2.5 rounded-full ${token.bgClass}`} />
                               <span>{token.label}</span>
                             </td>
-                            <td className='py-2.5 px-3 text-right font-bold text-stone-900 dark:text-stone-100 tabular-nums font-mono'>
+                            <td className='py-2.5 px-3 text-right font-bold text-studio-ink dark:text-stone-100 tabular-nums font-mono'>
                               {mil(l.monthAmountVnd, locale)}
                             </td>
-                            <td className='py-2.5 px-3 text-right text-stone-500 tabular-nums font-mono'>
+                            <td className='py-2.5 px-3 text-right text-studio-ink-subtle tabular-nums font-mono'>
                               {l.percent}%
                             </td>
-                            <td className='py-2.5 px-3 text-right text-stone-700 dark:text-stone-300 tabular-nums font-mono'>
+                            <td className='py-2.5 px-3 text-right text-studio-ink-muted dark:text-stone-300 tabular-nums font-mono'>
                               {mil(l.totalAmountVnd, locale)}
                             </td>
-                            <td className='py-2.5 px-3 text-stone-600 dark:text-stone-400'>
+                            <td className='py-2.5 px-3 text-studio-ink-muted dark:text-stone-400'>
                               {l.seriesTitles.join(', ')}
                             </td>
                           </tr>
@@ -645,20 +645,20 @@ export const StudioRevenueView: React.FC = () => {
         className='p-4 mt-1'
       >
         {isSeriesLoading && !seriesFailed ? (
-          <div className='h-40 rounded-lg bg-stone-100 dark:bg-stone-800 animate-pulse' />
+          <Skeleton className='h-40 rounded-lg' />
         ) : seriesFailed ? (
           <DashboardErrorState
             title={t('producer.revenue.loadError', 'Không thể tải số liệu series')}
             onRetry={() => refetchSeries({ throwOnError: true })}
           />
         ) : seriesSummary.length === 0 ? (
-          <p className='text-xs text-stone-400 py-4 text-center'>
+          <p className='text-xs text-studio-ink-faint py-4 text-center'>
             {t('producer.revenue.emptyRevenue', 'Chưa có dữ liệu doanh thu')}
           </p>
         ) : (
           <div className='overflow-x-auto'>
             <table className='w-full text-sm text-left border-collapse min-w-[620px]'>
-              <thead className='text-xs font-medium text-stone-500 border-b border-stone-200 dark:border-stone-800'>
+              <thead className='text-xs font-medium text-studio-ink-subtle border-b border-studio-line-soft dark:border-stone-800'>
                 <tr>
                   <th scope='col' className='py-2.5 px-3'>
                     {t('producer.revenue.colSeriesName', 'Series')}
@@ -678,7 +678,7 @@ export const StudioRevenueView: React.FC = () => {
                   <th scope='col' className='py-2.5 px-2 w-8' />
                 </tr>
               </thead>
-              <tbody className='divide-y divide-stone-100 dark:divide-stone-800 text-xs'>
+              <tbody className='divide-y divide-studio-line-soft dark:divide-stone-800 text-xs'>
                 {seriesSummary.map((s) => {
                   const token = getSeriesToken(s.seriesId, orderedSeriesIds);
                   return (
@@ -687,7 +687,7 @@ export const StudioRevenueView: React.FC = () => {
                       onClick={() =>
                         navigate(`/workspaces/${workspaceId}/series/${s.seriesId}/revenue`)
                       }
-                      className='hover:bg-stone-50/70 dark:hover:bg-stone-800/40 cursor-pointer transition-colors group'
+                      className='hover:bg-studio-paper-warm/70 dark:hover:bg-stone-800/40 cursor-pointer transition-colors group'
                       role='button'
                       tabIndex={0}
                       onKeyDown={(e) => {
@@ -700,26 +700,26 @@ export const StudioRevenueView: React.FC = () => {
                       <td className='py-3 px-3'>
                         <div className='flex items-center gap-2'>
                           <span className={`w-2 h-2 rounded-full ${token.bgClass}`} />
-                          <span className='font-bold text-stone-900 dark:text-stone-100 group-hover:text-[var(--studio-accent)] transition-colors'>
+                          <span className='font-bold text-studio-ink dark:text-stone-100 group-hover:text-[var(--studio-accent)] transition-colors'>
                             {s.seriesTitle}
                           </span>
                         </div>
                       </td>
-                      <td className='py-3 px-3 text-right text-stone-700 dark:text-stone-300 tabular-nums font-mono'>
+                      <td className='py-3 px-3 text-right text-studio-ink-muted dark:text-stone-300 tabular-nums font-mono'>
                         {s.publishedChapters}
                       </td>
-                      <td className='py-3 px-3 text-right text-stone-700 dark:text-stone-300 tabular-nums font-mono'>
+                      <td className='py-3 px-3 text-right text-studio-ink-muted dark:text-stone-300 tabular-nums font-mono'>
                         {fmt(s.reads, locale)}
                       </td>
-                      <td className='py-3 px-3 text-right font-bold text-stone-900 dark:text-stone-100 tabular-nums font-mono'>
+                      <td className='py-3 px-3 text-right font-bold text-studio-ink dark:text-stone-100 tabular-nums font-mono'>
                         {s.revenueVnd > 0 ? money(s.revenueVnd, locale) : '—'}
                       </td>
-                      <td className='py-3 px-3 text-right text-stone-600 dark:text-stone-400 tabular-nums font-mono'>
+                      <td className='py-3 px-3 text-right text-studio-ink-muted dark:text-stone-400 tabular-nums font-mono'>
                         {s.averagePerChapterVnd !== null && s.averagePerChapterVnd > 0
                           ? money(s.averagePerChapterVnd, locale)
                           : '—'}
                       </td>
-                      <td className='py-3 px-2 text-right text-stone-400 group-hover:text-stone-600 transition-colors'>
+                      <td className='py-3 px-2 text-right text-studio-ink-faint group-hover:text-studio-ink-muted transition-colors'>
                         <ChevronRight className='w-4 h-4 ml-auto' />
                       </td>
                     </tr>
@@ -741,7 +741,7 @@ export const StudioRevenueView: React.FC = () => {
         className='p-4 mt-1'
       >
         {isReaderLoading && !readerFailed ? (
-          <div className='h-48 rounded-lg bg-stone-100 dark:bg-stone-800 animate-pulse' />
+          <Skeleton className='h-48 rounded-lg' />
         ) : readerFailed ? (
           <DashboardErrorState
             title={t('producer.revenue.loadError', 'Không thể tải thống kê lượt đọc')}
@@ -756,21 +756,21 @@ export const StudioRevenueView: React.FC = () => {
           <div className='space-y-5'>
             {/* KPI nhỏ: Tổng lượt xem · Độc giả riêng biệt */}
             <div className='grid grid-cols-1 sm:grid-cols-2 gap-3.5'>
-              <div className='rounded-xl border border-stone-200/90 dark:border-stone-700 bg-white dark:bg-stone-800 p-3.5 shadow-2xs'>
-                <div className='flex items-center gap-1.5 text-xs font-medium text-stone-500'>
+              <div className='rounded-xl border border-studio-line-soft/90 dark:border-stone-700 bg-studio-paper-pure dark:bg-stone-800 p-3.5 shadow-2xs'>
+                <div className='flex items-center gap-1.5 text-xs font-medium text-studio-ink-subtle'>
                   <Eye className='w-4 h-4 text-emerald-600' />
                   {t('readerStats.totalViews', 'Tổng lượt đọc')}
                 </div>
-                <div className='text-2xl font-mono font-bold text-stone-900 dark:text-stone-100 mt-1 tabular-nums'>
+                <div className='text-2xl font-mono font-bold text-studio-ink dark:text-stone-100 mt-1 tabular-nums'>
                   {fmt(readerStats.totalViews, locale)}
                 </div>
               </div>
-              <div className='rounded-xl border border-stone-200/90 dark:border-stone-700 bg-white dark:bg-stone-800 p-3.5 shadow-2xs'>
-                <div className='flex items-center gap-1.5 text-xs font-medium text-stone-500'>
+              <div className='rounded-xl border border-studio-line-soft/90 dark:border-stone-700 bg-studio-paper-pure dark:bg-stone-800 p-3.5 shadow-2xs'>
+                <div className='flex items-center gap-1.5 text-xs font-medium text-studio-ink-subtle'>
                   <Users className='w-4 h-4 text-orange-600' />
                   {t('readerStats.uniqueReaders', 'Độc giả riêng biệt')}
                 </div>
-                <div className='text-2xl font-mono font-bold text-stone-900 dark:text-stone-100 mt-1 tabular-nums'>
+                <div className='text-2xl font-mono font-bold text-studio-ink dark:text-stone-100 mt-1 tabular-nums'>
                   {fmt(readerStats.totalUniqueReaders, locale)}
                 </div>
               </div>
@@ -818,9 +818,9 @@ export const StudioRevenueView: React.FC = () => {
 
             {/* Bảng mở rộng tới từng chương */}
             {readerSeries.length > 0 && (
-              <div className='overflow-x-auto border border-stone-200 dark:border-stone-700 rounded-xl'>
+              <div className='overflow-x-auto border border-studio-line-soft dark:border-stone-700 rounded-xl'>
                 <table className='w-full text-xs text-left border-collapse min-w-[560px]'>
-                  <thead className='bg-stone-50/80 dark:bg-stone-800/60 border-b border-stone-200 dark:border-stone-700 text-stone-600 dark:text-stone-300 uppercase tracking-wide font-semibold'>
+                  <thead className='bg-studio-paper-warm/80 dark:bg-stone-800/60 border-b border-studio-line-soft dark:border-stone-700 text-studio-ink-muted dark:text-stone-300 uppercase tracking-wide font-semibold'>
                     <tr>
                       <th className='py-2.5 px-3'>{t('readerStats.series', 'Bộ truyện')}</th>
                       <th className='py-2.5 px-3 text-right'>
@@ -831,12 +831,12 @@ export const StudioRevenueView: React.FC = () => {
                       </th>
                     </tr>
                   </thead>
-                  <tbody className='divide-y divide-stone-100 dark:divide-stone-800'>
+                  <tbody className='divide-y divide-studio-line-soft dark:divide-stone-800'>
                     {readerSeries.map((s) => {
                       const isOpen = Boolean(expandedSeries[s.seriesId]);
                       return (
                         <React.Fragment key={s.seriesId}>
-                          <tr className='hover:bg-stone-50/70 dark:hover:bg-stone-800/40 transition-colors'>
+                          <tr className='hover:bg-studio-paper-warm/70 dark:hover:bg-stone-800/40 transition-colors'>
                             <td className='px-3 py-2.5'>
                               <button
                                 type='button'
@@ -847,20 +847,20 @@ export const StudioRevenueView: React.FC = () => {
                                   }))
                                 }
                                 aria-expanded={isOpen}
-                                className='flex items-center gap-1.5 font-semibold text-stone-900 dark:text-stone-100 hover:text-orange-600 cursor-pointer'
+                                className='flex items-center gap-1.5 font-semibold text-studio-ink dark:text-stone-100 hover:text-orange-600 cursor-pointer'
                               >
                                 {isOpen ? (
-                                  <ChevronDown className='w-3.5 h-3.5 text-stone-400' />
+                                  <ChevronDown className='w-3.5 h-3.5 text-studio-ink-faint' />
                                 ) : (
-                                  <ChevronRight className='w-3.5 h-3.5 text-stone-400' />
+                                  <ChevronRight className='w-3.5 h-3.5 text-studio-ink-faint' />
                                 )}
                                 <span>{s.title}</span>
                               </button>
                             </td>
-                            <td className='px-3 py-2.5 text-right font-mono tabular-nums text-stone-800 dark:text-stone-200'>
+                            <td className='px-3 py-2.5 text-right font-mono tabular-nums text-studio-ink dark:text-stone-200'>
                               {fmt(s.views, locale)}
                             </td>
-                            <td className='px-3 py-2.5 text-right font-mono tabular-nums text-stone-800 dark:text-stone-200'>
+                            <td className='px-3 py-2.5 text-right font-mono tabular-nums text-studio-ink dark:text-stone-200'>
                               {fmt(s.uniqueReaders, locale)}
                             </td>
                           </tr>
@@ -868,10 +868,10 @@ export const StudioRevenueView: React.FC = () => {
                             s.chapters.map((c) => (
                               <tr
                                 key={c.chapterId}
-                                className='bg-stone-50/50 dark:bg-stone-850/40 text-stone-600 dark:text-stone-400'
+                                className='bg-studio-paper-warm/50 dark:bg-stone-850/40 text-studio-ink-muted dark:text-stone-400'
                               >
                                 <td className='pl-8 pr-3 py-1.5'>
-                                  <span className='font-medium text-stone-900 dark:text-stone-200'>
+                                  <span className='font-medium text-studio-ink dark:text-stone-200'>
                                     {t(
                                       'readerStats.chapterLabel',
                                       { number: c.chapterNumber },
@@ -880,7 +880,7 @@ export const StudioRevenueView: React.FC = () => {
                                   </span>
                                   {c.title && <span> · {c.title}</span>}
                                   {!c.isPublished && (
-                                    <span className='ml-2 px-1.5 py-0.5 rounded text-xs bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 border border-stone-200 dark:border-stone-700'>
+                                    <span className='ml-2 px-1.5 py-0.5 rounded text-xs bg-studio-hover dark:bg-stone-800 text-studio-ink-muted dark:text-stone-400 border border-studio-line-soft dark:border-stone-700'>
                                       {t('readerStats.unpublished', 'Chưa phát hành')}
                                     </span>
                                   )}

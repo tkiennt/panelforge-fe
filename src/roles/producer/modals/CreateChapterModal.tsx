@@ -102,7 +102,7 @@ export const CreateChapterModal: React.FC<CreateChapterModalProps> = ({
         )}
 
         <div>
-          <label className='block font-semibold text-stone-700 dark:text-stone-300 mb-1'>
+          <label className='block font-semibold text-studio-ink-muted dark:text-stone-300 mb-1'>
             {t('production.createChapterModal.chapterNumberLabel', 'Số chương')} *
           </label>
           <input
@@ -111,12 +111,12 @@ export const CreateChapterModal: React.FC<CreateChapterModalProps> = ({
             value={chapterNumber}
             onChange={(e) => setChapterNumber(parseInt(e.target.value, 10) || 1)}
             required
-            className='w-full px-3 py-2 rounded-lg border border-stone-200 dark:border-stone-700 dark:bg-stone-800 text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-1 focus:ring-orange-500'
+            className='w-full px-3 py-2 rounded-lg border border-studio-line-soft dark:border-stone-700 dark:bg-stone-800 text-studio-ink dark:text-stone-100 focus:outline-none focus:ring-1 focus:ring-orange-500'
           />
         </div>
 
         <div>
-          <label className='block font-semibold text-stone-700 dark:text-stone-300 mb-1'>
+          <label className='block font-semibold text-studio-ink-muted dark:text-stone-300 mb-1'>
             {t('production.createChapterModal.chapterTitleLabel', 'Tên chương')}
           </label>
           <input
@@ -127,24 +127,24 @@ export const CreateChapterModal: React.FC<CreateChapterModalProps> = ({
               'production.createChapterModal.chapterTitlePlaceholder',
               'Ví dụ: Cuộc gặp gỡ định mệnh',
             )}
-            className='w-full px-3 py-2 rounded-lg border border-stone-200 dark:border-stone-700 dark:bg-stone-800 text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-1 focus:ring-orange-500'
+            className='w-full px-3 py-2 rounded-lg border border-studio-line-soft dark:border-stone-700 dark:bg-stone-800 text-studio-ink dark:text-stone-100 focus:outline-none focus:ring-1 focus:ring-orange-500'
           />
         </div>
 
         <div>
-          <label className='block font-semibold text-stone-700 dark:text-stone-300 mb-1'>
+          <label className='block font-semibold text-studio-ink-muted dark:text-stone-300 mb-1'>
             {t('production.createChapterModal.targetReleaseDateLabel', 'Hạn phát hành dự kiến')}
           </label>
           <input
             type='date'
             value={targetReleaseDate}
             onChange={(e) => setTargetReleaseDate(e.target.value)}
-            className='w-full px-3 py-2 rounded-lg border border-stone-200 dark:border-stone-700 dark:bg-stone-800 text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-1 focus:ring-orange-500'
+            className='w-full px-3 py-2 rounded-lg border border-studio-line-soft dark:border-stone-700 dark:bg-stone-800 text-studio-ink dark:text-stone-100 focus:outline-none focus:ring-1 focus:ring-orange-500'
           />
         </div>
 
         <div>
-          <label className='block font-semibold text-stone-700 dark:text-stone-300 mb-1'>
+          <label className='block font-semibold text-studio-ink-muted dark:text-stone-300 mb-1'>
             {t('production.createChapterModal.outlineLabel', 'Đề cương tóm tắt')}
           </label>
           <textarea
@@ -155,16 +155,16 @@ export const CreateChapterModal: React.FC<CreateChapterModalProps> = ({
               'production.createChapterModal.outlinePlaceholder',
               'Tóm tắt ngắn gọn nội dung chương, tuyến sự kiện...',
             )}
-            className='w-full px-3 py-2 rounded-lg border border-stone-200 dark:border-stone-700 dark:bg-stone-800 text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-1 focus:ring-orange-500'
+            className='w-full px-3 py-2 rounded-lg border border-studio-line-soft dark:border-stone-700 dark:bg-stone-800 text-studio-ink dark:text-stone-100 focus:outline-none focus:ring-1 focus:ring-orange-500'
           />
         </div>
 
-        <div className='flex justify-end gap-2 pt-3 border-t border-stone-100 dark:border-stone-800'>
+        <div className='flex justify-end gap-2 pt-3 border-t border-studio-line-soft dark:border-stone-800'>
           <button
             type='button'
             onClick={onClose}
             disabled={isSubmitting}
-            className='px-3 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 text-stone-700 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-stone-800 transition-colors cursor-pointer'
+            className='px-3 py-1.5 rounded-lg border border-studio-line-soft dark:border-stone-700 text-studio-ink-muted dark:text-stone-300 hover:bg-studio-paper-warm dark:hover:bg-stone-800 transition-colors cursor-pointer'
           >
             {t('production.createChapterModal.cancel', 'Hủy')}
           </button>

@@ -112,10 +112,10 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
         <UserPlus className='w-5 h-5 text-orange-600' />
       </div>
       <div>
-        <div className='font-bold text-stone-900 text-base'>
+        <div className='font-bold text-studio-ink text-base'>
           {t('members.studioInviteModal.title')}
         </div>
-        <div className='text-xs text-stone-500 font-normal mt-0.5'>
+        <div className='text-xs text-studio-ink-subtle font-normal mt-0.5'>
           {t('members.studioInviteModal.subtitle')}
         </div>
       </div>
@@ -127,7 +127,7 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
       <button
         type='button'
         onClick={onClose}
-        className='px-4 py-2.5 rounded-xl border border-stone-200 bg-white font-medium text-stone-700 hover:bg-stone-50 cursor-pointer transition-colors text-xs'
+        className='px-4 py-2.5 rounded-xl border border-studio-line-soft bg-studio-paper-pure font-medium text-studio-ink-muted hover:bg-studio-paper-warm cursor-pointer transition-colors text-xs'
       >
         {t('members.studioInviteModal.cancelBtn')}
       </button>
@@ -169,11 +169,11 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
         )}
 
         <div className='flex flex-col gap-1.5'>
-          <label htmlFor='invite-member-email' className='font-semibold text-stone-800 text-xs'>
+          <label htmlFor='invite-member-email' className='font-semibold text-studio-ink text-xs'>
             {t('members.studioInviteModal.emailLabel')} <span className='text-orange-600'>*</span>
           </label>
           <div className='relative'>
-            <Mail className='w-4 h-4 text-stone-400 absolute left-3 top-2.5' />
+            <Mail className='w-4 h-4 text-studio-ink-faint absolute left-3 top-2.5' />
             <input
               id='invite-member-email'
               type='text'
@@ -181,14 +181,14 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder={t('members.studioInviteModal.emailPlaceholder')}
-              className='w-full bg-white border border-stone-200 rounded-xl pl-9 pr-3.5 py-2 text-stone-800 text-xs focus:outline-none focus:ring-1 focus:ring-orange-600 shadow-2xs font-medium placeholder:text-stone-400'
+              className='w-full bg-studio-paper-pure border border-studio-line-soft rounded-xl pl-9 pr-3.5 py-2 text-studio-ink text-xs focus:outline-none focus:ring-1 focus:ring-orange-600 shadow-2xs font-medium placeholder:text-studio-ink-faint'
             />
           </div>
         </div>
 
         <div className='flex flex-col gap-2'>
           <div className='flex items-center justify-between'>
-            <label className='font-semibold text-stone-800 text-xs'>
+            <label className='font-semibold text-studio-ink text-xs'>
               {t('members.studioInviteModal.roleLabel')} <span className='text-orange-600'>*</span>
             </label>
           </div>
@@ -201,7 +201,7 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
                   className={`border rounded-xl px-3.5 py-2.5 flex items-center gap-3 cursor-pointer transition-colors ${
                     isSelected
                       ? 'border-orange-600 bg-orange-50/50'
-                      : 'border-stone-200 hover:bg-stone-50'
+                      : 'border-studio-line-soft hover:bg-studio-paper-warm'
                   }`}
                 >
                   <input
@@ -213,8 +213,10 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
                     className='accent-orange-600 shrink-0'
                   />
                   <div className='flex-1 flex flex-col'>
-                    <span className='font-semibold text-stone-900 text-xs'>{t(role.titleKey)}</span>
-                    <p className='text-xs text-stone-500 mt-0.5'>{t(role.descKey)}</p>
+                    <span className='font-semibold text-studio-ink text-xs'>
+                      {t(role.titleKey)}
+                    </span>
+                    <p className='text-xs text-studio-ink-subtle mt-0.5'>{t(role.descKey)}</p>
                   </div>
                 </label>
               );

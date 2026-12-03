@@ -103,8 +103,8 @@ export const ChapterExportPanel: React.FC<ChapterExportPanelProps> = ({
             key={code}
             className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs cursor-pointer ${
               formats.includes(code)
-                ? 'border-stone-900 text-stone-900 font-semibold dark:border-stone-100 dark:text-stone-100'
-                : 'border-stone-200 text-stone-500 dark:border-stone-700'
+                ? 'border-stone-900 text-studio-ink font-semibold dark:border-stone-100 dark:text-stone-100'
+                : 'border-studio-line-soft text-studio-ink-subtle dark:border-stone-700'
             }`}
           >
             <input
@@ -119,14 +119,16 @@ export const ChapterExportPanel: React.FC<ChapterExportPanelProps> = ({
       </fieldset>
 
       {jobs.length > 0 && (
-        <ul className='mt-3 divide-y divide-stone-100 dark:divide-stone-800 text-xs'>
+        <ul className='mt-3 divide-y divide-studio-line-soft dark:divide-stone-800 text-xs'>
           {jobs.map((job) => (
             <li key={job.id} className='flex items-center gap-2 py-2'>
-              <span className='font-semibold text-stone-900 dark:text-stone-100'>{job.format}</span>
+              <span className='font-semibold text-studio-ink dark:text-stone-100'>
+                {job.format}
+              </span>
               <Badge tone={STATUS_TONE[job.status]}>
                 {t(`producer.exportView.status.${job.status}`)}
               </Badge>
-              <span className='text-stone-500 dark:text-stone-400 tabular-nums'>
+              <span className='text-studio-ink-subtle dark:text-stone-400 tabular-nums'>
                 {formatDateTime(job.createdAt)}
               </span>
               <span className='flex-1' />
