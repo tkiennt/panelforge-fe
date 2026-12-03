@@ -947,12 +947,6 @@
     "saveChangesBtn": "Save Changes",
     "coverTitleFor": "Choose a cover for “{title}”"
   },
-  "profileExtra": {
-    "avatarAlt": "Avatar of {name}",
-    "defaultAuthorName": "PanelForge Author",
-    "usernameIdLabel": "Username handle",
-    "internalBadge": "Internal"
-  },
   "overviewView": {
     "serverConnectError": "Unable to connect to the server.",
     "loadDataErrorTitle": "Failed to load data",

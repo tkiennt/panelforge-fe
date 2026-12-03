@@ -947,12 +947,6 @@
     "saveChangesBtn": "Lưu Thay Đổi",
     "coverTitleFor": "Chọn ảnh bìa cho “{title}”"
   },
-  "profileExtra": {
-    "avatarAlt": "Ảnh đại diện của {name}",
-    "defaultAuthorName": "Tác Giả PanelForge",
-    "usernameIdLabel": "Username định danh",
-    "internalBadge": "Nội bộ"
-  },
   "overviewView": {
     "serverConnectError": "Không thể kết nối máy chủ.",
     "loadDataErrorTitle": "Lỗi tải dữ liệu",
