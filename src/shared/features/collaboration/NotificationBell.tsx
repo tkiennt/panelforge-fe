@@ -283,7 +283,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                         fontSize: '12.5px',
                         lineHeight: '1.35',
                         marginBottom: '2px',
-                        color: '#1C1917',
+                        color: 'var(--studio-ink)',
                       }}
                     >
                       {t('notifications.invitationTitle', {
@@ -292,7 +292,12 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                       })}
                     </b>
                     <p
-                      style={{ margin: 0, fontSize: '11.5px', color: '#57534E', lineHeight: '1.4' }}
+                      style={{
+                        margin: 0,
+                        fontSize: '11.5px',
+                        color: 'var(--studio-ink-muted)',
+                        lineHeight: '1.4',
+                      }}
                     >
                       {t('notifications.invitationDesc', {
                         owner: inv.ownerName || inv.ownerEmail,
@@ -379,7 +384,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                           style={{
                             margin: 0,
                             fontSize: '11.5px',
-                            color: '#57534E',
+                            color: 'var(--studio-ink-muted)',
                             lineHeight: '1.4',
                           }}
                         >
