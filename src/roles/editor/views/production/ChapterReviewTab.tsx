@@ -177,31 +177,42 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
   const pageTasksForPreview = (taskGrid?.tasks ?? []).filter(
     (task) => task.pageId === currentPageObj?.id,
   );
-  const laterArtworkStageIds = useMemo(() => new Set(
-    [...(pipelineStages ?? []), ...(taskGrid?.stages ?? [])]
-      .filter((stage) => ['ink', 'color'].includes(stage.slug?.toLowerCase() ?? ''))
-      .map((stage) => stage.id),
-  ), [pipelineStages, taskGrid?.stages]);
-  const letteringStageIds = useMemo(() => new Set(
-    (taskGrid?.stages ?? [])
-      .filter((stage) => isLetteringStage(stage, pipelineStages))
-      .map((stage) => stage.id),
-  ), [pipelineStages, taskGrid?.stages]);
+  const laterArtworkStageIds = useMemo(
+    () =>
+      new Set(
+        [...(pipelineStages ?? []), ...(taskGrid?.stages ?? [])]
+          .filter((stage) => ['ink', 'color'].includes(stage.slug?.toLowerCase() ?? ''))
+          .map((stage) => stage.id),
+      ),
+    [pipelineStages, taskGrid?.stages],
+  );
+  const letteringStageIds = useMemo(
+    () =>
+      new Set(
+        (taskGrid?.stages ?? [])
+          .filter((stage) => isLetteringStage(stage, pipelineStages))
+          .map((stage) => stage.id),
+      ),
+    [pipelineStages, taskGrid?.stages],
+  );
   const isReviewable = (task: StageTaskDto) =>
     task.status === 'Submitted' || task.status === 'UnderReview' || task.status === 'Approved';
   const isPencilReview = pageTasksForPreview.some(
-    (task) => task.pipelineStageId === gate1StageId &&
+    (task) =>
+      task.pipelineStageId === gate1StageId &&
       (task.status === 'Submitted' || task.status === 'UnderReview'),
   );
   const stagesForPreview = effectiveStages.filter((stage) =>
-    isPencilReview ? stage.id === gate1StageId :
-      !laterArtworkStageIds.has(stage.id) || pageTasksForPreview.some(
-        (task) => task.pipelineStageId === stage.id && isReviewable(task),
-      ),
+    isPencilReview
+      ? stage.id === gate1StageId
+      : !laterArtworkStageIds.has(stage.id) ||
+        pageTasksForPreview.some((task) => task.pipelineStageId === stage.id && isReviewable(task)),
   );
-  const drawLettering = !isPencilReview && pageTasksForPreview.some((task) =>
-    isReviewable(task) && letteringStageIds.has(task.pipelineStageId),
-  );
+  const drawLettering =
+    !isPencilReview &&
+    pageTasksForPreview.some(
+      (task) => isReviewable(task) && letteringStageIds.has(task.pipelineStageId),
+    );
   const artOnlyStages = stagesForPreview.filter((stage) => !letteringStageIds.has(stage.id));
   const fullPreviewStages = drawLettering ? artOnlyStages : stagesForPreview;
   const stagesKey = fullPreviewStages.map((s) => `${s.id}:${s.stageOrder}`).join(',');
@@ -271,11 +282,22 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
     error: prodArtError,
     refetch: refetchProdArt,
   } = useQuery({
-    queryKey: ['chapters', chapter.id, 'pages', currentPageObj?.id, 'prod-artwork', stagesKey, artworkSubmissionKey, drawLettering],
+    queryKey: [
+      'chapters',
+      chapter.id,
+      'pages',
+      currentPageObj?.id,
+      'prod-artwork',
+      stagesKey,
+      artworkSubmissionKey,
+      drawLettering,
+    ],
     queryFn: () =>
       chapter.id && currentPageObj?.id && fullPreviewStages.length > 0
         ? drawLettering
-          ? artworkService.fetchPageArtUrl(chapter.id, currentPageObj.id, fullPreviewStages, { drawText: true })
+          ? artworkService.fetchPageArtUrl(chapter.id, currentPageObj.id, fullPreviewStages, {
+              drawText: true,
+            })
           : artworkService.fetchPageArtUrl(chapter.id, currentPageObj.id, fullPreviewStages)
         : null,
     enabled: Boolean(
@@ -594,17 +616,20 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
 
   // Nút duyệt bị khoá khi còn phiếu Open hoặc Resolved chưa xác minh trên trang
   const approvalBlockingCrCount = useMemo(() => {
-    const deferredArtworkTasks = new Set(currentPageTasks.filter((task) =>
-      laterArtworkStageIds.has(task.pipelineStageId) && !isReviewable(task),
-    ).map((task) => task.id));
+    const deferredArtworkTasks = new Set(
+      currentPageTasks
+        .filter((task) => laterArtworkStageIds.has(task.pipelineStageId) && !isReviewable(task))
+        .map((task) => task.id),
+    );
     const unverifiedCrs = currentPageCrs.filter((cr) => {
       if (deferredArtworkTasks.has(cr.stageTaskId ?? cr.assignmentId ?? '')) return false;
       const s = String(cr.status);
       return s === 'Open' || s === 'Resolved';
     });
-    return unverifiedCrs.length + currentPageV3ReworkTasks.filter(
-      (task) => !deferredArtworkTasks.has(task.id),
-    ).length;
+    return (
+      unverifiedCrs.length +
+      currentPageV3ReworkTasks.filter((task) => !deferredArtworkTasks.has(task.id)).length
+    );
   }, [currentPageCrs, currentPageTasks, currentPageV3ReworkTasks, laterArtworkStageIds]);
 
   // Luồng duyệt trang V3
@@ -705,7 +730,15 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
   });
 
   const sketchQuery = useQuery({
-    queryKey: ['chapters', chapter.id, 'pages', currentPageObj?.id, 'sketch', sketchStage?.id, artworkSubmissionKey],
+    queryKey: [
+      'chapters',
+      chapter.id,
+      'pages',
+      currentPageObj?.id,
+      'sketch',
+      sketchStage?.id,
+      artworkSubmissionKey,
+    ],
     queryFn: () =>
       chapter.id && currentPageObj?.id && sketchStage
         ? artworkService.fetchPageArtUrl(chapter.id, currentPageObj.id, [sketchStage])
@@ -736,13 +769,24 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
   ];
 
   const displayedArtUrl = viewMode === 'art' ? artOnlyQuery.data : artUrl;
-  const isDisplayedArtLoading = viewMode === 'art' ? artOnlyQuery.isLoading
-    : isArtLoading || (viewMode === 'compare' && sketchQuery.isLoading);
-  const displayedArtError = viewMode === 'art' ? artOnlyQuery.error
-    : isArtError ? (artError ?? true)
-      : viewMode === 'compare' ? sketchQuery.error : null;
-  const retryDisplayedArt = viewMode === 'art' ? artOnlyQuery.refetch
-    : viewMode === 'compare' && !isArtError ? sketchQuery.refetch : refetchArt;
+  const isDisplayedArtLoading =
+    viewMode === 'art'
+      ? artOnlyQuery.isLoading
+      : isArtLoading || (viewMode === 'compare' && sketchQuery.isLoading);
+  const displayedArtError =
+    viewMode === 'art'
+      ? artOnlyQuery.error
+      : isArtError
+        ? (artError ?? true)
+        : viewMode === 'compare'
+          ? sketchQuery.error
+          : null;
+  const retryDisplayedArt =
+    viewMode === 'art'
+      ? artOnlyQuery.refetch
+      : viewMode === 'compare' && !isArtError
+        ? sketchQuery.refetch
+        : refetchArt;
   const canMarkRegion = canReview && !stageReview.isSubmitting && viewMode !== 'compare';
 
   const isDirty = stageReview.isDirty;
