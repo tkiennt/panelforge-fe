@@ -34,6 +34,8 @@ const toneTileClasses: Record<SurfaceTone, string> = {
 
 export interface PageHeaderProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'title'> {
   icon?: React.ReactNode;
+  /** Hình nhận diện đặt thay ô icon (vd bìa series), không bọc khung icon. Chỉ dùng ở variant page/card. */
+  media?: React.ReactNode;
   eyebrow?: React.ReactNode;
   title?: React.ReactNode;
   titleAriaLabel?: string;
@@ -49,6 +51,7 @@ export interface PageHeaderProps extends Omit<React.HTMLAttributes<HTMLDivElemen
 export const PageHeader = forwardRef<HTMLDivElement, PageHeaderProps>(function PageHeader(
   {
     icon,
+    media,
     eyebrow,
     title,
     titleAriaLabel,
@@ -125,8 +128,9 @@ export const PageHeader = forwardRef<HTMLDivElement, PageHeaderProps>(function P
     >
       {children ?? (
         <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
-          <div className={cn('flex gap-3.5', isCard ? 'items-center' : 'items-start')}>
-            {icon && (
+          <div className={cn('flex gap-3.5', isCard || media ? 'items-center' : 'items-start')}>
+            {media}
+            {!media && icon && (
               <div className='grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent-dark [&_svg]:size-5'>
                 {icon}
               </div>

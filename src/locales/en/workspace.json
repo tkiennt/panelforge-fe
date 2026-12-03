@@ -1452,6 +1452,8 @@
       "emptyFiltered": "No matching series found.",
       "chapterShort": "Ch.{number}",
       "activeCount": "{count} in progress",
+      "chapterCount": "{count} chapters",
+      "noChapters": "No chapters yet",
       "noDue": "No due date",
       "openCr": "{count} change requests",
       "noOpenCr": "No change requests"

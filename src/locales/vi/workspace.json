@@ -1452,6 +1452,8 @@
       "emptyFiltered": "Không tìm thấy bộ truyện phù hợp.",
       "chapterShort": "Ch.{number}",
       "activeCount": "{count} đang làm",
+      "chapterCount": "{count} chương",
+      "noChapters": "Chưa có chương",
       "noDue": "Chưa có hạn",
       "openCr": "{count} yêu cầu sửa",
       "noOpenCr": "Không có yêu cầu sửa"

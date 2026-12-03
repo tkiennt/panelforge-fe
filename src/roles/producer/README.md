@@ -21,6 +21,7 @@ Giám đốc Sản xuất (Producer) chịu trách nhiệm vận hành Studio Wo
   - `ProducerReaderStatsView.tsx` (`/workspaces/:workspaceId/reader-stats`): Thống kê lượt đọc độc giả trực tuyến theo bộ truyện và chương (tái sử dụng `ReaderStatsView` với `PageHeader` và `Card`).
   - `ScriptReviewView.tsx` (`/series/:seriesId/chapters/:chapterId/script/review`): Cổng duyệt kịch bản, kiểm tra tính nhất quán lời thoại và đối chiếu Series Bible.
   - `ReviewView.tsx` (`/series/:seriesId/chapters/:chapterId/review/:taskId`): Cổng đọc duyệt bản thảo và soát khung tranh.
+  - `SeriesOverviewView.tsx` (`/series/:seriesId/overview`): Tổng quan series của Producer. Khung có lề riêng như Tổng quan studio (shell không thêm padding); header có bìa series 3:4 (`AuthenticatedImage`, thiếu ảnh → `ScreentoneCover`) qua prop `media` của `PageHeader`, thông tin (định dạng, chiều đọc, số chương) dạng chip.
   - `SeriesBibleView.tsx` (`/series/:seriesId/bible`): Thư viện thiết kế, hồ sơ nhân vật và quy tắc lore của Series.
 
 ## 3. Modals nghiệp vụ

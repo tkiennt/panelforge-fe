@@ -25,6 +25,8 @@ export interface SeriesCompactRow {
   /** Chapter shown with its phase bar; null when there is none or its data failed. */
   currentChapter: { chapterNumber: number; prog: [number, number, number] } | null;
   activeCount: number;
+  /** Tổng số chương của series; lưới dùng cho series đã hoàn thành thay cho "0 đang làm". */
+  chapterCount?: number;
   /** Nearest due date (epoch ms) among unpublished chapters. */
   nearestDue: number | null;
   isDueOverdue: boolean;
@@ -137,7 +139,9 @@ export const SeriesCompactList: React.FC<SeriesCompactListProps> = ({
                 <GridCover id={row.id} title={row.title} coverUrl={row.coverUrl} />
                 <span className='ws-tile-scrim' aria-hidden='true' />
 
-                <span className='absolute left-2 top-2 inline-flex max-w-[calc(100%-3rem)] items-center gap-1.5 rounded bg-white/90 px-1.5 py-0.5 font-semibold text-stone-800 shadow-2xs'>
+                <span
+                  className={`absolute left-2 top-2 inline-flex max-w-[calc(100%-1rem)] items-center gap-1.5 rounded bg-white/90 px-1.5 py-0.5 font-semibold text-stone-800 shadow-2xs ${renderMenu ? 'group-focus-within:max-w-[calc(100%-3rem)] group-hover:max-w-[calc(100%-3rem)] [@media(hover:none)]:max-w-[calc(100%-3rem)]' : ''}`}
+                >
                   <span
                     className={`size-2 shrink-0 rounded-full ${STATUS_DOT[row.status]}`}
                     aria-hidden='true'
@@ -159,7 +163,7 @@ export const SeriesCompactList: React.FC<SeriesCompactListProps> = ({
 
               {renderMenu && (
                 <div
-                  className='absolute right-1.5 top-1.5 rounded-lg bg-white/90 shadow-2xs'
+                  className='absolute right-1.5 top-1.5 rounded-lg bg-white/90 opacity-0 shadow-2xs transition-opacity focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100'
                   data-testid={`series-menu-${row.id}`}
                 >
                   {renderMenu(row.id)}
@@ -197,9 +201,15 @@ export const SeriesCompactList: React.FC<SeriesCompactListProps> = ({
                       ? '…'
                       : row.isError
                         ? '—'
-                        : t('producerStudioOverview.series.activeCount', {
-                            count: numberFmt.format(row.activeCount),
-                          })}
+                        : row.status === 'completed' && row.chapterCount !== undefined
+                          ? t('producerStudioOverview.series.chapterCount', {
+                              count: numberFmt.format(row.chapterCount),
+                            })
+                          : row.status === 'pre-prod'
+                            ? t('producerStudioOverview.series.noChapters')
+                            : t('producerStudioOverview.series.activeCount', {
+                                count: numberFmt.format(row.activeCount),
+                              })}
                   </span>
                   {!row.isPending && row.nearestDue !== null && (
                     <span

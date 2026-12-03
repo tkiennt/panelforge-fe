@@ -33,7 +33,8 @@ Thư mục `src/shared/` chứa toàn bộ các màn hình (views), tính năng 
 - `Metric`: nhãn, số liệu mono và gợi ý ngắn.
 - `Avatar`: ảnh có kích thước cố định/lazy-load hoặc chữ cái đầu.
 - `CountChip`: chip đếm bằng màu giấy kraft dùng cho header và tab.
-- `PageHeader` / `SectionHeader` / `Card` / `CardHeader` / `CardBody`: bề mặt và phân cấp header theo DESIGN_RULES §4.8.
+- `PageHeader` / `SectionHeader` / `Card` / `CardHeader` / `CardBody`: bề mặt và phân cấp header theo DESIGN_RULES §4.8. `PageHeader` có prop tuỳ chọn `media` (vd bìa series) đặt thay ô icon.
+- `features/series-list/SeriesCompactList.tsx`: thư viện series Producer (Danh sách/Lưới). Ở lưới, nhãn trạng thái trên bìa hiện đủ chữ; menu ⋮ chỉ hiện khi rê chuột/focus (luôn hiện trên máy cảm ứng); dòng dưới tên theo trạng thái: hoàn thành → số chương, tiền kỳ → "Chưa có chương", đang sản xuất → số chương đang làm + hạn.
 - `Modal` / `Drawer` / `ConfirmDialog` / `Alert` / `Toast`: overlay và phản hồi dùng chung.
 - `features/collaboration/WorkspaceOverview.tsx`: khối tổng quan dùng chung cho màn "Công việc của tôi" của mọi vai trò (`OverviewMetrics`, `ContinueCard`, `OverviewPanel`, `OverviewRow`, `DesignStatus`, `DesignThumb`, `OverviewLinkButton`). Writer và Artist cùng bố cục: `PageHeader` → hàng số liệu (bấm để mở/cuộn tới mục) → thẻ "Tiếp tục" → hai panel → danh sách công việc. Chỉ dùng token studio, không hex cứng.
 

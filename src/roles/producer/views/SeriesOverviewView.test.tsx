@@ -231,6 +231,9 @@ describe('SeriesOverviewView.test.tsx', () => {
     expect(workBoardLink).toBeInTheDocument();
     expect(workBoardLink).toHaveAttribute('href', '/workspaces/ws-1/series/ser-1/work');
     expect(workBoardLink).toHaveTextContent('Bảng việc');
+    // Header có bìa series (chưa có ảnh → bìa screentone) và thông tin dạng chip
+    expect(screen.getByTestId('series-header-cover')).toBeInTheDocument();
+    expect(screen.getByText('Manga').className).toContain('rounded-full');
   });
 
   it('danh sách chương tải lỗi: hiện lỗi và không hiện 0 hay "Chưa phát hành chương nào"', async () => {
