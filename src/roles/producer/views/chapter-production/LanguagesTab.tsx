@@ -87,7 +87,7 @@ export const LanguagesTab: React.FC<LanguagesTabProps> = ({
     if (embedded) return null;
     return (
       <div className='p-8 rounded-xl border border-studio-line-soft dark:border-stone-800 bg-studio-paper-pure dark:bg-stone-900 text-center'>
-        <Languages className='w-10 h-10 mx-auto mb-3 text-stone-300 dark:text-stone-600' />
+        <Languages className='w-10 h-10 mx-auto mb-3 text-studio-ink-faint dark:text-stone-600' />
         <h3 className='text-sm font-semibold text-studio-ink dark:text-stone-200 mb-1'>
           {t('production.langTab.singleLangTitle', 'Series chỉ phát hành một ngôn ngữ.')}
         </h3>
@@ -113,7 +113,7 @@ export const LanguagesTab: React.FC<LanguagesTabProps> = ({
     if (embedded) return null;
     return (
       <div className='p-8 rounded-xl border border-studio-line-soft dark:border-stone-800 bg-studio-paper-pure dark:bg-stone-900 text-center'>
-        <Languages className='w-10 h-10 mx-auto mb-3 text-stone-300 dark:text-stone-600' />
+        <Languages className='w-10 h-10 mx-auto mb-3 text-studio-ink-faint dark:text-stone-600' />
         <h3 className='text-sm font-semibold text-studio-ink dark:text-stone-200 mb-1'>
           {t(
             'production.langTab.notReadyTitle',

@@ -200,7 +200,7 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
                   key={role.value}
                   className={`border rounded-xl px-3.5 py-2.5 flex items-center gap-3 cursor-pointer transition-colors ${
                     isSelected
-                      ? 'border-orange-600 bg-orange-50/50'
+                      ? 'border-orange-600 bg-studio-accent-soft/50'
                       : 'border-studio-line-soft hover:bg-studio-paper-warm'
                   }`}
                 >

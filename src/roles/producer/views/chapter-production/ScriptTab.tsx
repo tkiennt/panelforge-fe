@@ -199,7 +199,7 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({ chapterInfo, workspaceId, 
 
           {!scriptLoading && !scriptError && isDraft && (
             <div className='p-12 rounded-xl border border-studio-line-soft dark:border-stone-800 bg-studio-paper-pure dark:bg-stone-900 text-center'>
-              <FileText className='w-10 h-10 mx-auto mb-3 text-stone-300 dark:text-stone-600' />
+              <FileText className='w-10 h-10 mx-auto mb-3 text-studio-ink-faint dark:text-stone-600' />
               <p className='text-xs text-studio-ink-muted dark:text-stone-400 max-w-md mx-auto'>
                 {t(
                   'production.scriptTab.draftWithoutWriter',
@@ -215,7 +215,7 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({ chapterInfo, workspaceId, 
             !isDraft &&
             (!scriptDetail || pagesMap.length === 0) && (
               <div className='p-12 rounded-xl border border-studio-line-soft dark:border-stone-800 bg-studio-paper-pure dark:bg-stone-900 text-center'>
-                <FileText className='w-10 h-10 mx-auto mb-3 text-stone-300 dark:text-stone-600' />
+                <FileText className='w-10 h-10 mx-auto mb-3 text-studio-ink-faint dark:text-stone-600' />
                 <p className='text-xs text-studio-ink-subtle dark:text-stone-400'>
                   {t(
                     'production.scriptTab.noScriptAvailable',
