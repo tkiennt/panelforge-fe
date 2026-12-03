@@ -115,20 +115,20 @@ export const getActionTone = (act?: string | null): AdminTone => {
  * Trả về class Tailwind tương ứng cho badge trong AuditLogModal
  */
 export const getAuditStatusBadgeClass = (action?: string | null): string => {
-  if (!action) return 'bg-stone-100 text-stone-700 border border-stone-200';
+  if (!action) return 'bg-studio-hover text-studio-ink-muted border border-studio-line-soft';
   const upper = action.trim().toUpperCase();
 
   if (upper === 'LOGIN') {
     return 'bg-emerald-50 text-emerald-700 border border-emerald-200';
   }
   if (upper === 'LOGOUT') {
-    return 'bg-stone-100 text-stone-700 border border-stone-200';
+    return 'bg-studio-hover text-studio-ink-muted border border-studio-line-soft';
   }
   if (upper === 'SESSIONS_REVOKED' || upper === 'REVOKE_SESSION' || upper.includes('REVOKE')) {
     return 'bg-rose-50 text-rose-700 border border-rose-200';
   }
   if (upper.includes('REFRESHTOKEN')) {
-    return 'bg-stone-100 text-stone-700 border border-stone-200';
+    return 'bg-studio-hover text-studio-ink-muted border border-studio-line-soft';
   }
   if (upper.includes('CREATE') || upper.includes('ADD')) {
     return 'bg-emerald-50 text-emerald-700 border border-emerald-200';
@@ -146,5 +146,5 @@ export const getAuditStatusBadgeClass = (action?: string | null): string => {
     return 'bg-amber-50 text-amber-700 border border-amber-200';
   }
 
-  return 'bg-stone-100 text-stone-700 border border-stone-200';
+  return 'bg-studio-hover text-studio-ink-muted border border-studio-line-soft';
 };
