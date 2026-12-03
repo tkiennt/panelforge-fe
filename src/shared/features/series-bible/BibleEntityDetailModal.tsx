@@ -2588,6 +2588,8 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                               src={artworkImageUrl}
                               alt={artworkImageTitle || entity.name}
                               className='h-full w-full object-contain'
+                              errorText={t('bible.detailModal.artworkLoadFailed')}
+                              retryLabel={t('bible.detailModal.artworkRetry')}
                             />
                             <button
                               type='button'
