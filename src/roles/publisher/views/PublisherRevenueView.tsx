@@ -299,7 +299,12 @@ export const PublisherRevenueView: React.FC = () => {
                     </td>
                     <td className='px-4 py-2.5 text-right tabular-nums'>
                       {r.pendingCount > 0 ? (
-                        <Badge tone='warning' appearance='solid' size='sm' className='font-semibold'>
+                        <Badge
+                          tone='warning'
+                          appearance='solid'
+                          size='sm'
+                          className='font-semibold'
+                        >
                           {r.pendingCount}
                         </Badge>
                       ) : (

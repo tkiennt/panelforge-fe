@@ -213,7 +213,7 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
   if (loading) {
     return (
       <div className='min-h-full bg-[#F3F0E9] p-12 flex flex-col items-center justify-center space-y-3'>
-        <Spinner size='lg' tone='brand' />
+        <Spinner size='xl' tone='brand' />
         <p className='text-xs font-semibold text-stone-600'>{t('detail.loading')}</p>
       </div>
     );

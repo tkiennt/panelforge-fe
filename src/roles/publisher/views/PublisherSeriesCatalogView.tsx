@@ -113,11 +113,7 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
             disabled={loading}
             className='px-3.5 py-2 bg-[#FCFBF8] border border-[#D8D2C5] hover:bg-[#F3F0E9] text-xs font-semibold text-[#57534E] hover:text-[#1C1917] rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs'
           >
-            {loading ? (
-              <Spinner size='sm' tone='current' />
-            ) : (
-              <RefreshCw className='w-3.5 h-3.5' />
-            )}
+            {loading ? <Spinner size='sm' tone='current' /> : <RefreshCw className='w-3.5 h-3.5' />}
             <span>{t('shared.refresh')}</span>
           </button>
           <button
@@ -250,7 +246,7 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
       {/* Series Grid (2-column layout like Manga catalog) */}
       {loading ? (
         <div className='bg-[#FCFBF8] border border-[#D8D2C5] rounded-2xl p-16 text-center text-[#57534E] space-y-3 shadow-2xs'>
-          <Spinner size='lg' tone='brand' className='mx-auto' />
+          <Spinner size='xl' tone='brand' className='mx-auto' />
           <p className='text-xs font-semibold'>{t('catalog.loading')}</p>
         </div>
       ) : seriesList.length === 0 ? (

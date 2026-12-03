@@ -95,7 +95,9 @@ export const PublishScheduleModal: React.FC<PublishScheduleModalProps> = ({
   const originalEdition: ChapterLanguageStatusDto | undefined = manage?.languages.find(
     (l) => l.language === originalLanguage,
   );
-  const needsPricing = !!manage && !(originalEdition?.isPricingConfigured ?? originalEdition?.isMonetizationConfigured);
+  const needsPricing =
+    !!manage &&
+    !(originalEdition?.isPricingConfigured ?? originalEdition?.isMonetizationConfigured);
   const translations = manage?.languages.filter((l) => l.language !== originalLanguage) ?? [];
   // BE chỉ hẹn giờ được ấn bản gốc (qua chương); ấn bản dịch phát hành ngay.
   const translationsToPublish = publishMode === 'now' ? selectedTranslations : [];
@@ -479,11 +481,7 @@ export const PublishScheduleModal: React.FC<PublishScheduleModalProps> = ({
             disabled={loading || (needsPricing && priceType === null)}
             className='px-4 py-1.5 text-xs font-semibold bg-[#F97316] hover:bg-[#EA580C] text-white rounded-xl shadow-xs flex items-center gap-1.5 disabled:opacity-50 transition-colors cursor-pointer active:scale-95'
           >
-            {loading ? (
-              <Spinner size='sm' tone='current' />
-            ) : (
-              <Send className='w-3.5 h-3.5' />
-            )}
+            {loading ? <Spinner size='sm' tone='current' /> : <Send className='w-3.5 h-3.5' />}
             <span>
               {publishMode === 'now'
                 ? t('scheduleModal.confirmPublish')
