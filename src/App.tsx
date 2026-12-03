@@ -40,6 +40,7 @@ import { ErrorBoundary } from '@/shared/components/ErrorBoundary';
 import { auth, onAuthStateChanged } from '@/config/firebase';
 import { User } from 'firebase/auth';
 import { useTranslation } from '@/lib/i18n';
+import { useColorMode } from '@/app/useColorMode';
 
 const IS_DEV_MODE = import.meta.env.VITE_DEV_MODE === 'true';
 
@@ -1117,6 +1118,8 @@ function AppContent() {
 }
 
 export default function App() {
+  // Giữ `data-theme` đúng trên mọi trang (kể cả trang không có thanh bên) và theo hệ thống khi chọn Hệ thống.
+  useColorMode();
   return (
     <BrowserRouter>
       <ErrorBoundary>
