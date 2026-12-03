@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import React from 'react';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { ChapterReviewView } from './ChapterReviewView';
 import type { AssignmentDto } from '@/types';
@@ -34,6 +35,7 @@ vi.mock('@/services/assignment.service', () => ({
     approveStageTask: vi.fn(),
     requestStageTaskChanges: vi.fn(),
     reopenStageTask: vi.fn(),
+    verifyChangeRequest: vi.fn(),
   },
   extractError: vi.fn((err: any) => err?.message || 'Có lỗi xảy ra'),
 }));
@@ -185,6 +187,7 @@ describe('ChapterReviewView Component', () => {
     (assignmentService.getConsistencyFindings as any).mockResolvedValue([]);
     (assignmentService.getStageTaskSubmissions as any).mockResolvedValue([]);
     (assignmentService.getVisualConsistencyReport as any).mockResolvedValue(null);
+    (assignmentService.verifyChangeRequest as any).mockResolvedValue({});
     (artworkService.getArtworks as any).mockResolvedValue([]);
     (panelService.getPanelsByPage as any).mockResolvedValue(mockPanelsPage1);
     (elementService.getPageSnapshot as any).mockResolvedValue({ elements: [] });
@@ -492,10 +495,9 @@ describe('ChapterReviewView Component', () => {
         ),
       );
       expect(confirmBtn).toBeDisabled();
-      fireEvent.change(
-        screen.getByTestId('gate2-change-items-grid-cell-ink-p1-comment-panel-2'),
-        { target: { value: 'Nét mực khung 2 bị đứt nét' } },
-      );
+      fireEvent.change(screen.getByTestId('gate2-change-items-grid-cell-ink-p1-comment-panel-2'), {
+        target: { value: 'Nét mực khung 2 bị đứt nét' },
+      });
       expect(confirmBtn).not.toBeDisabled();
       fireEvent.click(confirmBtn);
 
@@ -511,5 +513,137 @@ describe('ChapterReviewView Component', () => {
       });
       expect(getTaskGridMock).toHaveBeenCalledTimes(2);
     }
+  });
+
+  const pageReviewTaskGrid = {
+    chapterId: 'chap-1',
+    stages: [
+      {
+        id: 'stage-letter',
+        name: 'Letter',
+        stageOrder: 6,
+        allowedRole: 'Letterer',
+        isApprovalGate: true,
+        granularity: 'Page',
+        isEnabled: true,
+        prerequisiteStageIds: [],
+      },
+      {
+        id: 'stage-review',
+        name: 'Review',
+        stageOrder: 7,
+        allowedRole: 'Editor',
+        isApprovalGate: true,
+        granularity: 'Chapter',
+        isEnabled: true,
+        prerequisiteStageIds: ['stage-letter'],
+      },
+    ],
+    lots: [],
+    tasks: [
+      {
+        id: 'page-task-1',
+        pipelineStageId: 'stage-letter',
+        pageId: 'page-1',
+        status: 'Submitted',
+        assigneeUserId: 'letterer-1',
+        isInputOutdated: false,
+        isStartable: false,
+      },
+      {
+        id: 'review-assign-1',
+        pipelineStageId: 'stage-review',
+        pageId: null,
+        status: 'InProgress',
+        assigneeUserId: 'editor-1',
+        isInputOutdated: false,
+        isStartable: false,
+      },
+    ],
+  };
+
+  const resolvedRequest = (id: string) => ({
+    id,
+    assignmentId: 'page-task-1',
+    stageTaskId: 'page-task-1',
+    chapterId: 'chap-1',
+    responsibleUserId: 'letterer-1',
+    createdByUserId: 'editor-1',
+    description: `Phiếu sửa ${id}`,
+    status: 'Resolved' as const,
+    createdAt: '2026-10-17T00:00:00Z',
+  });
+
+  const renderPageReview = () =>
+    render(
+      <MemoryRouter>
+        <ChapterReviewView
+          assignment={mockAssignment}
+          chapterId='chap-1'
+          seriesId='series-1'
+          effectiveWsId='ws-1'
+          effectiveRole='EDITOR'
+          currentUserId='editor-1'
+        />
+      </MemoryRouter>,
+    );
+
+  it('suggests page approval after the last change request is verified', async () => {
+    const user = userEvent.setup();
+    const request = resolvedRequest('cr-last');
+    vi.mocked(assignmentService.getTaskGrid).mockResolvedValue(pageReviewTaskGrid as any);
+    vi.mocked(assignmentService.getChangeRequests)
+      .mockResolvedValueOnce([request])
+      .mockResolvedValue([{ ...request, status: 'Verified' }]);
+
+    renderPageReview();
+    await user.click(await screen.findByRole('button', { name: 'Xác minh đạt' }));
+
+    const suggestion = await screen.findByTestId('page-approval-suggestion-page-1');
+    expect(suggestion).toHaveTextContent('Đã xử lý hết phiếu sửa của trang 1. Duyệt trang này?');
+    expect(within(suggestion).getByRole('button', { name: 'Duyệt trang' })).toBeInTheDocument();
+  });
+
+  it('does not suggest page approval while another change request remains open', async () => {
+    const user = userEvent.setup();
+    const verifiedRequest = resolvedRequest('cr-verified');
+    const openRequest = resolvedRequest('cr-open');
+    vi.mocked(assignmentService.getTaskGrid).mockResolvedValue(pageReviewTaskGrid as any);
+    vi.mocked(assignmentService.getChangeRequests)
+      .mockResolvedValueOnce([verifiedRequest, openRequest])
+      .mockResolvedValue([
+        { ...verifiedRequest, status: 'Verified' },
+        { ...openRequest, status: 'Open' },
+      ]);
+
+    renderPageReview();
+    const verifyButtons = await screen.findAllByRole('button', { name: 'Xác minh đạt' });
+    await user.click(verifyButtons[0]);
+
+    await waitFor(() => expect(assignmentService.verifyChangeRequest).toHaveBeenCalledOnce());
+    expect(screen.queryByTestId('page-approval-suggestion-page-1')).not.toBeInTheDocument();
+  });
+
+  it('approves the page once from the suggestion', async () => {
+    const user = userEvent.setup();
+    const request = resolvedRequest('cr-approve');
+    vi.mocked(assignmentService.getTaskGrid).mockResolvedValue(pageReviewTaskGrid as any);
+    vi.mocked(assignmentService.getChangeRequests)
+      .mockResolvedValueOnce([request])
+      .mockResolvedValue([{ ...request, status: 'Verified' }]);
+    vi.mocked(assignmentService.approveStageTask).mockResolvedValue({
+      ...pageReviewTaskGrid.tasks[0],
+      status: 'Approved',
+    } as any);
+
+    renderPageReview();
+    await user.click(await screen.findByRole('button', { name: 'Xác minh đạt' }));
+    const suggestion = await screen.findByTestId('page-approval-suggestion-page-1');
+    await user.click(within(suggestion).getByRole('button', { name: 'Duyệt trang' }));
+
+    await waitFor(() =>
+      expect(assignmentService.approveStageTask).toHaveBeenCalledWith('chap-1', 'page-task-1'),
+    );
+    expect(assignmentService.approveStageTask).toHaveBeenCalledOnce();
   });
 });
