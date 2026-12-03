@@ -221,6 +221,7 @@ const renderDesk = (roles: string[]) =>
           path='/workspaces/:workspaceId/series/:seriesId/chapters/:chapterId/translate/:lang'
           element={<TranslationDeskView userRoles={roles} />}
         />
+        <Route path='*' element={<div data-testid='navigated-away' />} />
       </Routes>
     </MemoryRouter>,
   );
@@ -250,24 +251,17 @@ describe('TranslationDeskView (BR-34)', () => {
     );
   });
 
-  it('lets the Editor review side by side and requires a comment to send it back', async () => {
+  it('lets the Editor review side by side and sends change requests to the balloon review screen', async () => {
     svc.getTranslationWorkspace.mockResolvedValue(workspace('InReview', false, 'Hello'));
-    svc.reviewEdition.mockResolvedValue({});
     renderDesk(['EDITOR']);
 
     expect(await screen.findByTestId('translation-side-by-side')).toBeInTheDocument();
     const back = screen.getByTestId('translation-review-request-change');
-    expect(back).toBeDisabled();
-    fireEvent.change(within(screen.getByTestId('translation-review-box')).getByRole('textbox'), {
-      target: { value: 'Sai giọng' },
-    });
+    expect(back).toBeEnabled();
     fireEvent.click(back);
 
-    await waitFor(() =>
-      expect(svc.reviewEdition).toHaveBeenCalledWith('c1', 'en', {
-        action: 'RequestChange',
-        comment: 'Sai giọng',
-      }),
-    );
+    // IMP-8.5: không gửi yêu cầu sửa chỉ có nhận xét; Editor chọn bóng ở màn thẩm định theo trang
+    expect(await screen.findByTestId('navigated-away')).toBeInTheDocument();
+    expect(svc.reviewEdition).not.toHaveBeenCalled();
   });
 });
