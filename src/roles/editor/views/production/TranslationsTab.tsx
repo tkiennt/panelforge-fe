@@ -13,6 +13,7 @@ import { EmptyState } from '@/shared/ui/EmptyState';
 import { Alert } from '@/shared/ui/Alert';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { Button } from '@/shared/ui/Button';
+import { ProgressBar } from '@/shared/ui';
 import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
 import { getLangToken, getLanguageName } from '@/shared/ui/dashboard/statusTokens';
 import { useToast } from '@/shared/context/ToastContext';
@@ -672,12 +673,16 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
                   {bubbleStats.done}/{bubbleStats.total}
                 </span>
               </div>
-              <div className='h-2 w-full overflow-hidden rounded bg-studio-hover dark:bg-stone-800'>
-                <div
-                  className='h-full bg-emerald-500 transition-all'
-                  style={{ width: `${(bubbleStats.done / bubbleStats.total) * 100}%` }}
-                />
-              </div>
+              <ProgressBar
+                value={bubbleStats.done}
+                max={bubbleStats.total}
+                tone='success'
+                label={t('production.translationsTab.bubbles', {
+                  done: bubbleStats.done,
+                  total: bubbleStats.total,
+                })}
+                className='w-full'
+              />
             </div>
           )}
 

@@ -51,6 +51,7 @@ import {
   readDrafts,
   writeDrafts,
 } from '@/shared/features/script-review/reviewModel';
+import { Skeleton } from '@/shared/ui';
 
 interface ReviewViewProps {
   currentUserId?: string | null;
@@ -784,8 +785,8 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
   if (loading && !assignment) {
     return (
       <div className='flex flex-1 gap-6 bg-studio-paper-warm p-6' aria-busy='true'>
-        <div className='h-[70vh] flex-1 animate-pulse rounded-xl bg-studio-track/70' />
-        <div className='hidden h-[70vh] w-96 animate-pulse rounded-xl bg-studio-track/70 lg:block' />
+        <Skeleton className='h-[70vh] flex-1 rounded-xl bg-studio-track/70' />
+        <Skeleton className='hidden h-[70vh] w-96 rounded-xl bg-studio-track/70 lg:block' />
       </div>
     );
   }
@@ -1153,7 +1154,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
 
           <div className='min-h-0 flex-1 overflow-auto'>
             {arts.loading && !current ? (
-              <div className='m-6 h-[60vh] animate-pulse rounded-xl bg-studio-track/70' />
+              <Skeleton className='m-6 h-[60vh] rounded-xl bg-studio-track/70' />
             ) : arts.loadError ? (
               <p className='p-8 text-center text-sm text-rose-800'>
                 {errorMessage(arts.loadError, t('artworkReview.errors.artwork'))}

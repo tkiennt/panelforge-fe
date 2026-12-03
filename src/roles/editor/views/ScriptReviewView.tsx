@@ -15,7 +15,7 @@ import { aiAgentsService, type SceneLite } from '@/services/aiAgents.service';
 import { AiAssistPanel } from '@/shared/features/ai-agents/AiAssistPanel';
 import { toAiReadingDirection } from '@/shared/features/ai-agents/aiViewUtils';
 import { buildBibleUrl, buildChapterProductionUrl, buildScriptReviewUrl } from '@/app/routePaths';
-import { Badge } from '@/shared/ui';
+import { AvatarInitials, Badge, Skeleton } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 import {
   chapterService,
@@ -415,9 +415,9 @@ export const ScriptReviewView: React.FC<ScriptReviewViewProps> = ({
   if (loading && !chapter) {
     return (
       <div className='flex flex-1 flex-col gap-3 bg-studio-paper-warm p-6' aria-busy='true'>
-        <div className='h-6 w-64 animate-pulse rounded-md bg-studio-track/70' />
-        <div className='h-40 w-full max-w-3xl animate-pulse rounded-xl bg-studio-track/70' />
-        <div className='h-40 w-full max-w-3xl animate-pulse rounded-xl bg-studio-track/70' />
+        <Skeleton className='h-6 w-64 bg-studio-track/70' />
+        <Skeleton className='h-40 w-full max-w-3xl rounded-xl bg-studio-track/70' />
+        <Skeleton className='h-40 w-full max-w-3xl rounded-xl bg-studio-track/70' />
       </div>
     );
   }
@@ -750,14 +750,6 @@ export const ScriptReviewView: React.FC<ScriptReviewViewProps> = ({
                               item.bibleStatus === 'ReworkRequired');
                           const isHighlighted = highlightedEntityId === item.bibleEntryId;
 
-                          const initials =
-                            item.name
-                              .split(' ')
-                              .map((w) => w[0])
-                              .slice(0, 2)
-                              .join('')
-                              .toUpperCase() || 'ID';
-
                           return (
                             <div
                               key={item.bibleEntryId}
@@ -771,23 +763,28 @@ export const ScriptReviewView: React.FC<ScriptReviewViewProps> = ({
                               }`}
                             >
                               <div className='flex items-center gap-2.5 min-w-0'>
-                                <div
-                                  className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
-                                    item.category === 'Location'
-                                      ? 'bg-rose-100 text-rose-700'
-                                      : isCrowd
-                                        ? 'bg-studio-track text-stone-700'
-                                        : 'bg-stone-900 text-white'
-                                  }`}
-                                >
-                                  {item.category === 'Location' ? (
-                                    <MapPin className='w-3.5 h-3.5' />
-                                  ) : isCrowd ? (
-                                    <Users className='w-3.5 h-3.5' />
-                                  ) : (
-                                    initials
-                                  )}
-                                </div>
+                                {item.category === 'Location' || isCrowd ? (
+                                  <div
+                                    className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
+                                      item.category === 'Location'
+                                        ? 'bg-rose-100 text-rose-700'
+                                        : 'bg-studio-track text-studio-ink-muted'
+                                    }`}
+                                  >
+                                    {item.category === 'Location' ? (
+                                      <MapPin className='w-3.5 h-3.5' />
+                                    ) : (
+                                      <Users className='w-3.5 h-3.5' />
+                                    )}
+                                  </div>
+                                ) : (
+                                  <AvatarInitials
+                                    id={item.bibleEntryId}
+                                    name={item.name}
+                                    size={32}
+                                    className='bg-stone-900 text-xs font-bold'
+                                  />
+                                )}
                                 <div className='min-w-0'>
                                   <div className='text-xs font-bold text-studio-ink truncate'>
                                     {item.name}
