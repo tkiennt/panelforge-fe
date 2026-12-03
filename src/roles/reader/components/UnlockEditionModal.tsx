@@ -132,20 +132,24 @@ export const UnlockEditionModal: React.FC<UnlockEditionModalProps> = ({
       footer={footer}
     >
       {target && (
-        <div className='space-y-3 text-sm text-stone-700'>
+        <div className='space-y-3 text-sm text-studio-ink-muted'>
           <p>
             {t('workspace.reader.unlock.desc', {
               language: formatContentLanguageName(target.language, lang),
             })}
           </p>
-          <dl className='divide-y divide-stone-200/80 rounded-xl border border-stone-200/80 bg-[#FAF9F5]'>
+          <dl className='divide-y divide-studio-line-soft/80 rounded-xl border border-studio-line-soft/80 bg-studio-paper-warm'>
             <div className='flex items-center justify-between px-3 py-2'>
-              <dt className='text-xs text-stone-500'>{t('workspace.reader.unlock.price')}</dt>
+              <dt className='text-xs text-studio-ink-subtle'>
+                {t('workspace.reader.unlock.price')}
+              </dt>
               <dd className='font-semibold tabular-nums'>{price.format(target.priceVnd)}</dd>
             </div>
             {isSignedIn && (
               <div className='flex items-center justify-between px-3 py-2'>
-                <dt className='text-xs text-stone-500'>{t('workspace.reader.unlock.balance')}</dt>
+                <dt className='text-xs text-studio-ink-subtle'>
+                  {t('workspace.reader.unlock.balance')}
+                </dt>
                 <dd className='font-semibold tabular-nums'>
                   {balance === null ? '…' : price.format(balance)}
                 </dd>
@@ -153,7 +157,9 @@ export const UnlockEditionModal: React.FC<UnlockEditionModalProps> = ({
             )}
           </dl>
           {!isSignedIn && (
-            <p className='text-xs text-stone-500'>{t('workspace.reader.unlock.loginHint')}</p>
+            <p className='text-xs text-studio-ink-subtle'>
+              {t('workspace.reader.unlock.loginHint')}
+            </p>
           )}
           {isSignedIn && shortfall > 0 && (
             <Alert tone='warning' className='text-xs'>

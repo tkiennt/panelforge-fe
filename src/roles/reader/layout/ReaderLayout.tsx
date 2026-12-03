@@ -29,7 +29,7 @@ const navClass = ({ isActive }: { isActive: boolean }) =>
   `inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold transition-colors active:translate-y-px focus-visible:outline-2 focus-visible:outline-studio-accent focus-visible:outline-offset-2 disabled:opacity-45 sm:px-3 ${
     isActive
       ? 'bg-studio-accent-hover text-paper-canvas'
-      : 'text-stone-300 hover:bg-white/10 hover:text-paper-canvas'
+      : 'text-studio-ink-faint hover:bg-white/10 hover:text-paper-canvas'
   }`;
 
 /** Khung marketplace của độc giả: mọi trang dưới `/catalog`, không có thành phần Studio. */
@@ -135,7 +135,7 @@ export const ReaderLayout: React.FC<ReaderLayoutProps> = ({
                 <button
                   type='button'
                   onClick={onLogout}
-                  className='grid size-9 shrink-0 place-items-center rounded-full border border-white/15 text-stone-300 transition-colors hover:bg-white/10 hover:text-paper-canvas active:translate-y-px focus-visible:outline-2 focus-visible:outline-studio-accent focus-visible:outline-offset-2 disabled:opacity-45'
+                  className='grid size-9 shrink-0 place-items-center rounded-full border border-white/15 text-studio-ink-faint transition-colors hover:bg-white/10 hover:text-paper-canvas active:translate-y-px focus-visible:outline-2 focus-visible:outline-studio-accent focus-visible:outline-offset-2 disabled:opacity-45'
                   title={t('workspace.reader.layout.logout')}
                   aria-label={t('workspace.reader.layout.logout')}
                 >
