@@ -52,7 +52,7 @@ export interface MyTaskLotViewItem extends MyTaskLotDto {
 }
 
 const CELL_STATUS_CLS: Record<string, string> = {
-  Unassigned: 'bg-stone-100 text-stone-600 border-stone-300',
+  Unassigned: 'bg-studio-hover text-studio-ink-muted border-studio-line',
   Assigned: 'bg-sky-50 text-sky-800 border-sky-300',
   InProgress: 'bg-amber-50 text-amber-900 border-amber-300',
   Submitted: 'bg-violet-50 text-violet-900 border-violet-300',
@@ -199,7 +199,10 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
     setError(null);
     try {
       const updated = await assignmentService.submitStageTasks(lot.chapterId, taskIds);
-      onToast?.(t('collaboration.taskGrid.submittedGridToast'), `${workStageLabel(lot.stageName, lang)} · ${scopeDesc}`);
+      onToast?.(
+        t('collaboration.taskGrid.submittedGridToast'),
+        `${workStageLabel(lot.stageName, lang)} · ${scopeDesc}`,
+      );
       if (
         onCellsUpdated &&
         Array.isArray(updated) &&
@@ -266,16 +269,16 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
     <article
       id={`assignment-${lot.id}`}
       data-testid={`task-lot-card-${lot.id}`}
-      className={`rounded-2xl border bg-white p-4 space-y-3 shadow-xs transition-all ${
+      className={`rounded-2xl border bg-studio-paper-pure p-4 space-y-3 shadow-xs transition-all ${
         isLotHighlighted
-          ? 'border-[#F97316] ring-2 ring-[#F97316]/30 bg-[#FFFDF9]'
-          : 'border-[#D8D2C5]'
+          ? 'border-studio-accent ring-2 ring-studio-accent/30 bg-[#FFFDF9]'
+          : 'border-studio-line'
       }`}
     >
       <div className='flex flex-wrap items-start justify-between gap-2.5'>
         <div className='space-y-1 min-w-0'>
           {showSeriesHeader && (
-            <div className='inline-flex flex-wrap items-center gap-1.5 text-xs font-semibold text-[#C2410C] bg-[#FFF2E6] px-2.5 py-0.5 rounded-md border border-[#F97316]/30'>
+            <div className='inline-flex flex-wrap items-center gap-1.5 text-xs font-semibold text-studio-accent-text bg-studio-accent-soft px-2.5 py-0.5 rounded-md border border-studio-accent/30'>
               <span>{lot.seriesTitle}</span>
               <span>·</span>
               <span>
@@ -288,7 +291,7 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
             <span className='px-2.5 py-0.5 rounded-lg bg-[#1C1917] text-white text-xs font-bold'>
               {lot.stageOrder}. {workStageLabel(lot.stageName, lang)}
             </span>
-            <span className='px-2 py-0.5 rounded-md bg-[#F3F0E9] border border-[#D8D2C5] text-xs font-mono font-semibold text-[#1C1917]'>
+            <span className='px-2 py-0.5 rounded-md bg-studio-paper border border-studio-line text-xs font-mono font-semibold text-studio-ink'>
               {t('collaboration.taskGrid.approvedCells', {
                 approved: approvedCount,
                 total: lot.tasks.length,
@@ -300,7 +303,7 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
               </span>
             )}
           </div>
-          {lot.brief && <p className='text-sm font-semibold text-[#1C1917]'>{lot.brief}</p>}
+          {lot.brief && <p className='text-sm font-semibold text-studio-ink'>{lot.brief}</p>}
         </div>
 
         <div className='flex flex-wrap items-center gap-2'>
@@ -336,9 +339,9 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
           {isOwner && baseSeriesPath && roleUpper === 'WRITER' && (
             <Link
               to={`${baseSeriesPath}/script/editor?chapterId=${encodeURIComponent(lot.chapterId)}`}
-              className='h-8 px-3 rounded-xl border border-[#EA580C]/30 bg-[#FFF1EC] hover:bg-[#FFE6DC] text-[#EA580C] text-xs font-semibold inline-flex items-center gap-1.5'
+              className='h-8 px-3 rounded-xl border border-studio-accent-hover/30 bg-[#FFF1EC] hover:bg-[#FFE6DC] text-studio-accent-hover text-xs font-semibold inline-flex items-center gap-1.5'
             >
-              <PenTool className='w-3.5 h-3.5 text-[#EA580C]' />
+              <PenTool className='w-3.5 h-3.5 text-studio-accent-hover' />
               <span>
                 {t('collaboration.writerStudio.openScriptChapter', { chapter: lot.chapterNumber })}{' '}
                 →
@@ -366,7 +369,7 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
           {baseSeriesPath && (
             <Link
               to={`${baseSeriesPath}/workspace?chapterId=${encodeURIComponent(lot.chapterId)}`}
-              className='h-8 px-3 rounded-xl border border-[#D8D2C5] bg-[#FCFBF8] hover:bg-[#F3F0E9] text-[#1C1917] text-xs font-semibold inline-flex items-center gap-1'
+              className='h-8 px-3 rounded-xl border border-studio-line bg-studio-paper-card hover:bg-studio-paper text-studio-ink text-xs font-semibold inline-flex items-center gap-1'
             >
               <span>{t('collaboration.taskGrid.openGridV3')}</span>
               <ArrowUpRight className='w-3.5 h-3.5' />
@@ -375,17 +378,17 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
         </div>
       </div>
 
-      <div className='flex flex-wrap items-center gap-4 text-xs text-[#57534E] font-mono'>
+      <div className='flex flex-wrap items-center gap-4 text-xs text-studio-ink-muted font-mono'>
         {assigneeName && (
           <span className='inline-flex items-center gap-1'>
-            <User className='w-3.5 h-3.5 text-[#F97316]' />
+            <User className='w-3.5 h-3.5 text-studio-accent' />
             <strong>{t('collaboration.taskGrid.assigneeLabel')}</strong> {assigneeName} (
             {workRoleLabel(lot.assignedRole, lang)})
           </span>
         )}
         {lot.dueDate && (
           <span className='inline-flex items-center gap-1'>
-            <Calendar className='w-3.5 h-3.5 text-stone-400' />
+            <Calendar className='w-3.5 h-3.5 text-studio-ink-faint' />
             <strong>{t('collaboration.taskGrid.dueLabel')}</strong>{' '}
             {formatWorkDeadline(lot.dueDate, lang)}
           </span>
@@ -415,201 +418,204 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
       )}
 
       <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 pt-1'>
-        {lot.tasks.filter((cell) => !hideCompletedCells || isOpenWorkCell(cell)).map((cell) => {
-          const metaCls =
-            CELL_STATUS_CLS[cell.status] ?? 'bg-stone-100 text-stone-700 border-stone-300';
-          const metaLabel = t(`collaboration.taskGrid.status.${cell.status}`, cell.status);
-          const canStart =
-            isOwner &&
-            roleUpper !== 'ARTIST' &&
-            (cell.status === 'Assigned' || cell.status === 'ReworkRequired');
-          const canSubmit = isOwner && cell.status === 'InProgress';
-          const canWithdraw = isOwner && cell.status === 'Submitted';
-          const attemptCount = cell.attemptCount ?? 0;
-          const isHighlighted = highlightedId === cell.id;
-          const reworkDisplay = resolveReworkReasonDisplay(cell, reworkComments[cell.id]);
-          const reworkTooltip = reworkDisplay
-            ? reworkDisplay.kind === 'reopen'
-              ? `${t('taskGridV3.reopenReasonPrefix', 'Producer mở lại:')} ${reworkDisplay.text}`
-              : `${t('taskGridV3.lastDecisionLabel', 'Nhận xét lần duyệt gần nhất')}: ${reworkDisplay.text}`
-            : undefined;
+        {lot.tasks
+          .filter((cell) => !hideCompletedCells || isOpenWorkCell(cell))
+          .map((cell) => {
+            const metaCls =
+              CELL_STATUS_CLS[cell.status] ??
+              'bg-studio-hover text-studio-ink-muted border-studio-line';
+            const metaLabel = t(`collaboration.taskGrid.status.${cell.status}`, cell.status);
+            const canStart =
+              isOwner &&
+              roleUpper !== 'ARTIST' &&
+              (cell.status === 'Assigned' || cell.status === 'ReworkRequired');
+            const canSubmit = isOwner && cell.status === 'InProgress';
+            const canWithdraw = isOwner && cell.status === 'Submitted';
+            const attemptCount = cell.attemptCount ?? 0;
+            const isHighlighted = highlightedId === cell.id;
+            const reworkDisplay = resolveReworkReasonDisplay(cell, reworkComments[cell.id]);
+            const reworkTooltip = reworkDisplay
+              ? reworkDisplay.kind === 'reopen'
+                ? `${t('taskGridV3.reopenReasonPrefix', 'Producer mở lại:')} ${reworkDisplay.text}`
+                : `${t('taskGridV3.lastDecisionLabel', 'Nhận xét lần duyệt gần nhất')}: ${reworkDisplay.text}`
+              : undefined;
 
-          return (
-            <div
-              key={cell.id}
-              id={`assignment-${cell.id}`}
-              data-testid={`lot-cell-${cell.id}`}
-              title={reworkTooltip}
-              className={`rounded-xl border p-2.5 text-xs flex flex-col justify-between gap-2 ${
-                isHighlighted
-                  ? 'border-[#F97316] bg-[#FFF7ED] ring-2 ring-[#F97316]/30'
-                  : 'border-stone-200 bg-[#FCFBF8]'
-              }`}
-            >
-              <div className='space-y-1'>
-                <div className='flex items-center justify-between gap-2 flex-wrap'>
-                  <span className='font-bold text-[#1C1917]'>
-                    {cellScopeLabel(cell.pageNumber, t)}
-                  </span>
-                  <div className='flex items-center gap-1'>
-                    {attemptCount > 0 && (
-                      <span
-                        data-testid={`lot-cell-attempt-${cell.id}`}
-                        className='px-1.5 py-0.5 rounded bg-stone-100 border border-stone-200 text-xs font-mono font-semibold text-stone-700'
-                      >
-                        {t('taskGridV3.attemptBadge', {
-                          count: attemptCount,
-                          defaultValue: `Lần nộp #${attemptCount}`,
-                        })}
-                      </span>
-                    )}
-                    <span
-                      className={`px-2 py-0.5 rounded-full border text-xs font-semibold ${metaCls}`}
-                    >
-                      {metaLabel}
+            return (
+              <div
+                key={cell.id}
+                id={`assignment-${cell.id}`}
+                data-testid={`lot-cell-${cell.id}`}
+                title={reworkTooltip}
+                className={`rounded-xl border p-2.5 text-xs flex flex-col justify-between gap-2 ${
+                  isHighlighted
+                    ? 'border-studio-accent bg-studio-accent-soft ring-2 ring-studio-accent/30'
+                    : 'border-studio-line-soft bg-studio-paper-card'
+                }`}
+              >
+                <div className='space-y-1'>
+                  <div className='flex items-center justify-between gap-2 flex-wrap'>
+                    <span className='font-bold text-studio-ink'>
+                      {cellScopeLabel(cell.pageNumber, t)}
                     </span>
+                    <div className='flex items-center gap-1'>
+                      {attemptCount > 0 && (
+                        <span
+                          data-testid={`lot-cell-attempt-${cell.id}`}
+                          className='px-1.5 py-0.5 rounded bg-studio-hover border border-studio-line-soft text-xs font-mono font-semibold text-studio-ink-muted'
+                        >
+                          {t('taskGridV3.attemptBadge', {
+                            count: attemptCount,
+                            defaultValue: `Lần nộp #${attemptCount}`,
+                          })}
+                        </span>
+                      )}
+                      <span
+                        className={`px-2 py-0.5 rounded-full border text-xs font-semibold ${metaCls}`}
+                      >
+                        {metaLabel}
+                      </span>
+                    </div>
                   </div>
+
+                  {reworkDisplay && (
+                    <div
+                      data-testid={
+                        reworkDisplay.kind === 'reopen'
+                          ? `lot-cell-rework-reopen-${cell.id}`
+                          : `lot-cell-rework-comment-${cell.id}`
+                      }
+                      className='rounded-lg bg-rose-50 border border-rose-200 px-2 py-1 text-xs text-rose-900'
+                    >
+                      {reworkDisplay.kind === 'reopen' ? (
+                        <>
+                          🔄{' '}
+                          <span className='font-semibold'>
+                            {t('taskGridV3.reopenReasonPrefix', 'Producer mở lại:')}
+                          </span>{' '}
+                          {reworkDisplay.text}
+                        </>
+                      ) : (
+                        <>
+                          💬{' '}
+                          <span className='font-semibold'>
+                            {t('taskGridV3.lastDecisionPrefix', 'Nhận xét gần nhất:')}
+                          </span>{' '}
+                          {reworkDisplay.text}
+                        </>
+                      )}
+                    </div>
+                  )}
+
+                  {cell.isInputOutdated && (
+                    <div className='rounded-lg bg-amber-50 border border-amber-300 px-2 py-1 text-xs text-amber-900'>
+                      <span className='font-semibold'>
+                        {t('collaboration.taskGrid.inputOutdatedLabel')}
+                      </span>{' '}
+                      {cell.outdatedReason || t('collaboration.taskGrid.inputOutdatedDefault')}
+                    </div>
+                  )}
+
+                  {(cell.status === 'ReworkRequired' || cell.isInputOutdated) &&
+                    (cell.flaggedPanelIds?.length ?? 0) > 0 &&
+                    (() => {
+                      const nums = Array.from(
+                        new Set(
+                          (cell.flaggedPanelIds ?? [])
+                            .map((pid) => panelNumberById[pid])
+                            .filter((n): n is number => Number.isFinite(n)),
+                        ),
+                      ).sort((a, b) => a - b);
+                      return (
+                        <div
+                          data-testid={`lot-cell-flagged-panels-${cell.id}`}
+                          className='inline-flex items-center gap-1 rounded-md border border-rose-200 bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-800'
+                        >
+                          <AlertTriangle
+                            className='w-3 h-3 shrink-0 text-rose-600'
+                            aria-hidden='true'
+                          />
+                          <span>
+                            {nums.length > 0
+                              ? t('collaboration.taskGrid.flaggedPanels', {
+                                  panels: nums.join(', '),
+                                })
+                              : t('collaboration.taskGrid.flaggedPanelsCount', {
+                                  count: cell.flaggedPanelIds?.length ?? 0,
+                                })}
+                          </span>
+                        </div>
+                      );
+                    })()}
+
+                  {canStart && !cell.isStartable && (
+                    <p className='text-xs text-studio-ink-subtle flex items-center gap-1'>
+                      <Lock className='w-3 h-3 text-amber-600 shrink-0' />
+                      <span>{t('collaboration.taskGrid.waitingPrerequisite')}</span>
+                    </p>
+                  )}
                 </div>
 
-                {reworkDisplay && (
-                  <div
-                    data-testid={
-                      reworkDisplay.kind === 'reopen'
-                        ? `lot-cell-rework-reopen-${cell.id}`
-                        : `lot-cell-rework-comment-${cell.id}`
-                    }
-                    className='rounded-lg bg-rose-50 border border-rose-200 px-2 py-1 text-xs text-rose-900'
-                  >
-                    {reworkDisplay.kind === 'reopen' ? (
-                      <>
-                        🔄{' '}
-                        <span className='font-semibold'>
-                          {t('taskGridV3.reopenReasonPrefix', 'Producer mở lại:')}
-                        </span>{' '}
-                        {reworkDisplay.text}
-                      </>
-                    ) : (
-                      <>
-                        💬{' '}
-                        <span className='font-semibold'>
-                          {t('taskGridV3.lastDecisionPrefix', 'Nhận xét gần nhất:')}
-                        </span>{' '}
-                        {reworkDisplay.text}
-                      </>
+                {(canStart || canSubmit || canWithdraw) && (
+                  <div className='flex items-center gap-1.5 pt-1 flex-wrap'>
+                    {canStart && (
+                      <button
+                        type='button'
+                        data-testid={`start-lot-cell-${cell.id}`}
+                        disabled={!cell.isStartable || busyKey !== null}
+                        onClick={() => void handleStartCell(cell)}
+                        className='inline-flex items-center gap-1 rounded-lg bg-[#1C1917] hover:bg-stone-800 text-white px-2.5 py-1 text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed'
+                      >
+                        {busyKey === `start:${cell.id}` ? (
+                          <Loader2 className='w-3 h-3 animate-spin' />
+                        ) : (
+                          <Play className='w-3 h-3 text-studio-accent' />
+                        )}
+                        <span>
+                          {cell.status === 'ReworkRequired'
+                            ? t('collaboration.taskGrid.startRework')
+                            : t('collaboration.taskGrid.startShort')}
+                        </span>
+                      </button>
+                    )}
+                    {canSubmit && (
+                      <button
+                        type='button'
+                        data-testid={`submit-lot-cell-${cell.id}`}
+                        disabled={cell.isInputOutdated || busyKey !== null}
+                        onClick={() =>
+                          void handleSubmitCells([cell.id], cellScopeLabel(cell.pageNumber, t))
+                        }
+                        className='inline-flex items-center gap-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed'
+                      >
+                        {busyKey === `submit:${cell.id}` ? (
+                          <Loader2 className='w-3 h-3 animate-spin' />
+                        ) : (
+                          <Send className='w-3 h-3' />
+                        )}
+                        <span>{t('collaboration.taskGrid.submitShort')}</span>
+                      </button>
+                    )}
+                    {canWithdraw && (
+                      <button
+                        type='button'
+                        data-testid={`withdraw-lot-cell-${cell.id}`}
+                        disabled={busyKey !== null}
+                        onClick={() => void handleWithdrawCell(cell)}
+                        className='inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 px-2.5 py-1 text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed'
+                      >
+                        {busyKey === `withdraw:${cell.id}` ? (
+                          <Loader2 className='w-3 h-3 animate-spin' />
+                        ) : (
+                          <Undo2 className='w-3 h-3' />
+                        )}
+                        <span>{t('taskGridV3.withdrawBtn', 'Rút bài')}</span>
+                      </button>
                     )}
                   </div>
-                )}
-
-                {cell.isInputOutdated && (
-                  <div className='rounded-lg bg-amber-50 border border-amber-300 px-2 py-1 text-xs text-amber-900'>
-                    <span className='font-semibold'>
-                      {t('collaboration.taskGrid.inputOutdatedLabel')}
-                    </span>{' '}
-                    {cell.outdatedReason || t('collaboration.taskGrid.inputOutdatedDefault')}
-                  </div>
-                )}
-
-                {(cell.status === 'ReworkRequired' || cell.isInputOutdated) &&
-                  (cell.flaggedPanelIds?.length ?? 0) > 0 &&
-                  (() => {
-                    const nums = Array.from(
-                      new Set(
-                        (cell.flaggedPanelIds ?? [])
-                          .map((pid) => panelNumberById[pid])
-                          .filter((n): n is number => Number.isFinite(n)),
-                      ),
-                    ).sort((a, b) => a - b);
-                    return (
-                      <div
-                        data-testid={`lot-cell-flagged-panels-${cell.id}`}
-                        className='inline-flex items-center gap-1 rounded-md border border-rose-200 bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-800'
-                      >
-                        <AlertTriangle
-                          className='w-3 h-3 shrink-0 text-rose-600'
-                          aria-hidden='true'
-                        />
-                        <span>
-                          {nums.length > 0
-                            ? t('collaboration.taskGrid.flaggedPanels', {
-                                panels: nums.join(', '),
-                              })
-                            : t('collaboration.taskGrid.flaggedPanelsCount', {
-                                count: cell.flaggedPanelIds?.length ?? 0,
-                              })}
-                        </span>
-                      </div>
-                    );
-                  })()}
-
-                {canStart && !cell.isStartable && (
-                  <p className='text-xs text-stone-500 flex items-center gap-1'>
-                    <Lock className='w-3 h-3 text-amber-600 shrink-0' />
-                    <span>{t('collaboration.taskGrid.waitingPrerequisite')}</span>
-                  </p>
                 )}
               </div>
-
-              {(canStart || canSubmit || canWithdraw) && (
-                <div className='flex items-center gap-1.5 pt-1 flex-wrap'>
-                  {canStart && (
-                    <button
-                      type='button'
-                      data-testid={`start-lot-cell-${cell.id}`}
-                      disabled={!cell.isStartable || busyKey !== null}
-                      onClick={() => void handleStartCell(cell)}
-                      className='inline-flex items-center gap-1 rounded-lg bg-[#1C1917] hover:bg-stone-800 text-white px-2.5 py-1 text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed'
-                    >
-                      {busyKey === `start:${cell.id}` ? (
-                        <Loader2 className='w-3 h-3 animate-spin' />
-                      ) : (
-                        <Play className='w-3 h-3 text-[#F97316]' />
-                      )}
-                      <span>
-                        {cell.status === 'ReworkRequired'
-                          ? t('collaboration.taskGrid.startRework')
-                          : t('collaboration.taskGrid.startShort')}
-                      </span>
-                    </button>
-                  )}
-                  {canSubmit && (
-                    <button
-                      type='button'
-                      data-testid={`submit-lot-cell-${cell.id}`}
-                      disabled={cell.isInputOutdated || busyKey !== null}
-                      onClick={() =>
-                        void handleSubmitCells([cell.id], cellScopeLabel(cell.pageNumber, t))
-                      }
-                      className='inline-flex items-center gap-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed'
-                    >
-                      {busyKey === `submit:${cell.id}` ? (
-                        <Loader2 className='w-3 h-3 animate-spin' />
-                      ) : (
-                        <Send className='w-3 h-3' />
-                      )}
-                      <span>{t('collaboration.taskGrid.submitShort')}</span>
-                    </button>
-                  )}
-                  {canWithdraw && (
-                    <button
-                      type='button'
-                      data-testid={`withdraw-lot-cell-${cell.id}`}
-                      disabled={busyKey !== null}
-                      onClick={() => void handleWithdrawCell(cell)}
-                      className='inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 px-2.5 py-1 text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed'
-                    >
-                      {busyKey === `withdraw:${cell.id}` ? (
-                        <Loader2 className='w-3 h-3 animate-spin' />
-                      ) : (
-                        <Undo2 className='w-3 h-3' />
-                      )}
-                      <span>{t('taskGridV3.withdrawBtn', 'Rút bài')}</span>
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-          );
-        })}
+            );
+          })}
       </div>
     </article>
   );
@@ -669,7 +675,10 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
     setError(null);
     try {
       await assignmentService.approveStageTask(item.chapterId, item.taskId);
-      onToast?.(t('collaboration.taskGrid.approvedCellToast'), `${workStageLabel(item.stageName, lang)} · ${scope}`);
+      onToast?.(
+        t('collaboration.taskGrid.approvedCellToast'),
+        `${workStageLabel(item.stageName, lang)} · ${scope}`,
+      );
       onChanged();
     } catch (err: any) {
       const msg = errorMessage(err, t('collaboration.taskGrid.approveCellError'));
@@ -696,7 +705,10 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
       setRejectOpen(false);
       setComment('');
       setChangeItems([]);
-      onToast?.(t('collaboration.taskGrid.reworkRequestedToast'), `${workStageLabel(item.stageName, lang)} · ${scope}`);
+      onToast?.(
+        t('collaboration.taskGrid.reworkRequestedToast'),
+        `${workStageLabel(item.stageName, lang)} · ${scope}`,
+      );
       onChanged();
     } catch (err: any) {
       const msg = errorMessage(err, t('collaboration.taskGrid.requestChangesError'));
@@ -748,13 +760,15 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
     <article
       id={`assignment-${item.taskId}`}
       data-testid={`grid-review-card-${item.taskId}`}
-      className={`rounded-2xl border bg-white p-4 space-y-3 shadow-xs ${
-        highlighted ? 'border-[#F97316] ring-2 ring-[#F97316]/30 bg-[#FFFDF9]' : 'border-[#D8D2C5]'
+      className={`rounded-2xl border bg-studio-paper-pure p-4 space-y-3 shadow-xs ${
+        highlighted
+          ? 'border-studio-accent ring-2 ring-studio-accent/30 bg-[#FFFDF9]'
+          : 'border-studio-line'
       }`}
     >
       <div className='flex flex-wrap items-start justify-between gap-2.5'>
         <div className='space-y-1'>
-          <div className='inline-flex flex-wrap items-center gap-1.5 text-xs font-semibold text-[#C2410C] bg-[#FFF2E6] px-2.5 py-0.5 rounded-md border border-[#F97316]/30'>
+          <div className='inline-flex flex-wrap items-center gap-1.5 text-xs font-semibold text-studio-accent-text bg-studio-accent-soft px-2.5 py-0.5 rounded-md border border-studio-accent/30'>
             <span>{item.seriesTitle}</span>
             <span>·</span>
             <span>
@@ -766,7 +780,7 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
             <span className='px-2.5 py-0.5 rounded-lg bg-[#1C1917] text-white text-xs font-bold'>
               {workStageLabel(item.stageName, lang)}
             </span>
-            <span className='px-2 py-0.5 rounded-md bg-stone-100 border border-stone-300 text-xs font-semibold text-stone-800'>
+            <span className='px-2 py-0.5 rounded-md bg-studio-hover border border-studio-line text-xs font-semibold text-studio-ink'>
               {scope}
             </span>
             <span className={`px-2 py-0.5 rounded-full border text-xs font-semibold ${metaCls}`}>
@@ -776,9 +790,9 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
               Boolean(currentUserId && item.reviewerUserId === currentUserId) && (
                 <span
                   data-testid={`grid-review-assigned-to-you-${item.taskId}`}
-                  className='inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-orange-200 bg-orange-50 text-xs font-semibold text-[#C2410C]'
+                  className='inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-orange-200 bg-studio-accent-soft text-xs font-semibold text-studio-accent-text'
                 >
-                  <User className='w-3 h-3 text-[#EA580C] shrink-0' />
+                  <User className='w-3 h-3 text-studio-accent-hover shrink-0' />
                   <span>{t('taskGridV3.assignedToYouChip', 'Được phân cho bạn')}</span>
                 </span>
               )}
@@ -792,7 +806,7 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
               </span>
             )}
             {item.attemptNumber != null && (
-              <span className='text-xs font-mono text-[#57534E]'>
+              <span className='text-xs font-mono text-studio-ink-muted'>
                 {t('collaboration.taskGrid.attemptNumber', { attempt: item.attemptNumber })}
               </span>
             )}
@@ -802,7 +816,7 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
         {workspaceId && item.seriesId && (
           <Link
             to={`/workspaces/${workspaceId}/series/${item.seriesId}/workspace?chapterId=${encodeURIComponent(item.chapterId)}`}
-            className='h-8 px-3 rounded-xl border border-[#D8D2C5] bg-[#FCFBF8] hover:bg-[#F3F0E9] text-[#1C1917] text-xs font-semibold inline-flex items-center gap-1'
+            className='h-8 px-3 rounded-xl border border-studio-line bg-studio-paper-card hover:bg-studio-paper text-studio-ink text-xs font-semibold inline-flex items-center gap-1'
           >
             <span>{t('collaboration.taskGrid.viewOnGridV3')}</span>
             <ArrowUpRight className='w-3.5 h-3.5' />
@@ -810,14 +824,14 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
         )}
       </div>
 
-      <div className='flex flex-wrap items-center gap-4 text-xs text-[#57534E] font-mono'>
+      <div className='flex flex-wrap items-center gap-4 text-xs text-studio-ink-muted font-mono'>
         <span className='inline-flex items-center gap-1'>
-          <User className='w-3.5 h-3.5 text-[#F97316]' />
+          <User className='w-3.5 h-3.5 text-studio-accent' />
           <strong>{t('collaboration.taskGrid.submitterLabel')}</strong> {assigneeName}
         </span>
         {item.submittedAt && (
           <span className='inline-flex items-center gap-1'>
-            <Calendar className='w-3.5 h-3.5 text-stone-400' />
+            <Calendar className='w-3.5 h-3.5 text-studio-ink-faint' />
             <strong>{t('collaboration.taskGrid.submittedAtLabel')}</strong>{' '}
             {new Intl.DateTimeFormat(undefined, {
               day: '2-digit',
@@ -871,7 +885,7 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
               data-testid={`force-release-review-${item.taskId}`}
               disabled={busy !== null}
               onClick={() => void handleReleaseReview()}
-              className='inline-flex items-center gap-1 rounded-lg border border-indigo-300 bg-white hover:bg-indigo-100 text-indigo-900 px-2.5 py-1 text-xs font-semibold cursor-pointer disabled:opacity-50'
+              className='inline-flex items-center gap-1 rounded-lg border border-indigo-300 bg-studio-paper-pure hover:bg-indigo-100 text-indigo-900 px-2.5 py-1 text-xs font-semibold cursor-pointer disabled:opacity-50'
             >
               {busy === 'release' ? (
                 <Loader2 className='w-3 h-3 animate-spin' />
@@ -946,7 +960,7 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
                   data-testid={`force-release-review-${item.taskId}`}
                   disabled={busy !== null}
                   onClick={() => void handleReleaseReview()}
-                  className='inline-flex items-center gap-1.5 rounded-xl border border-indigo-300 bg-white hover:bg-indigo-100 text-indigo-900 px-3 py-1.5 text-xs font-semibold cursor-pointer disabled:opacity-50'
+                  className='inline-flex items-center gap-1.5 rounded-xl border border-indigo-300 bg-studio-paper-pure hover:bg-indigo-100 text-indigo-900 px-3 py-1.5 text-xs font-semibold cursor-pointer disabled:opacity-50'
                 >
                   <Unlock className='w-3.5 h-3.5' />
                   <span>{t('taskGridV3.forceReleaseReviewBtn', 'Gỡ khoá duyệt')}</span>
@@ -958,7 +972,7 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
         <button
           type='button'
           onClick={() => void toggleHistory()}
-          className='inline-flex items-center gap-1.5 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-stone-700 px-3 py-1.5 text-xs font-semibold cursor-pointer'
+          className='inline-flex items-center gap-1.5 rounded-xl border border-studio-line bg-studio-paper-pure hover:bg-studio-paper-warm text-studio-ink-muted px-3 py-1.5 text-xs font-semibold cursor-pointer'
         >
           <History className='w-3.5 h-3.5' />
           <span>{t('collaboration.taskGrid.historyBtn')}</span>
@@ -981,7 +995,7 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
             onChange={(e) => setComment(e.target.value)}
             placeholder={t('review.changeItemsPicker.summaryPlaceholder')}
             aria-label={t('review.changeItemsPicker.summaryLabel')}
-            className='w-full rounded-lg border border-rose-300 bg-white px-2.5 py-1.5 text-xs text-stone-900'
+            className='w-full rounded-lg border border-rose-300 bg-studio-paper-pure px-2.5 py-1.5 text-xs text-studio-ink'
           />
           <ReworkDueField
             value={reworkDue}
@@ -997,7 +1011,7 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
                 setComment('');
                 setChangeItems([]);
               }}
-              className='px-2.5 py-1 rounded-lg border border-stone-300 bg-white text-xs font-semibold text-stone-700 cursor-pointer'
+              className='px-2.5 py-1 rounded-lg border border-studio-line bg-studio-paper-pure text-xs font-semibold text-studio-ink-muted cursor-pointer'
             >
               {t('collaboration.taskGrid.cancel')}
             </button>
@@ -1016,21 +1030,21 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
       )}
 
       {historyOpen && (
-        <div className='rounded-xl border border-stone-200 bg-[#FCFBF8] p-3 space-y-1.5 text-xs'>
+        <div className='rounded-xl border border-studio-line-soft bg-studio-paper-card p-3 space-y-1.5 text-xs'>
           {loadingHistory ? (
-            <div className='flex items-center gap-1.5 text-stone-500'>
+            <div className='flex items-center gap-1.5 text-studio-ink-subtle'>
               <Loader2 className='w-3.5 h-3.5 animate-spin' />
               <span>{t('collaboration.taskGrid.loadingHistory')}</span>
             </div>
           ) : !submissions || submissions.length === 0 ? (
-            <p className='text-stone-500'>{t('collaboration.taskGrid.emptyHistory')}</p>
+            <p className='text-studio-ink-subtle'>{t('collaboration.taskGrid.emptyHistory')}</p>
           ) : (
             submissions.map((sub) => {
               const panelCount = parseStageTaskPanelLayout(sub.panelLayoutJson).length;
               return (
                 <div
                   key={sub.id}
-                  className='rounded-lg border border-stone-200 bg-white p-2 space-y-0.5'
+                  className='rounded-lg border border-studio-line-soft bg-studio-paper-pure p-2 space-y-0.5'
                 >
                   <div className='flex items-center justify-between gap-2 font-semibold'>
                     <span>
@@ -1039,7 +1053,7 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
                         status: sub.status,
                       })}
                     </span>
-                    <span className='text-xs font-mono text-stone-500'>
+                    <span className='text-xs font-mono text-studio-ink-subtle'>
                       {t('collaboration.taskGrid.artworkCount', {
                         count: sub.artworkReferenceIds?.length ?? 0,
                       })}
@@ -1047,7 +1061,9 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
                     </span>
                   </div>
                   {sub.decisionComment && (
-                    <p className='text-stone-700 italic'>&ldquo;{sub.decisionComment}&rdquo;</p>
+                    <p className='text-studio-ink-muted italic'>
+                      &ldquo;{sub.decisionComment}&rdquo;
+                    </p>
                   )}
                 </div>
               );
