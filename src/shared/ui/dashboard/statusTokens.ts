@@ -1,4 +1,5 @@
 import { chapterStatusToPhase, type ChapterProductionPhase } from '@/shared/lib/productionPhase';
+import type { SurfaceTone } from '../Surface';
 
 export type TaskStatus = 'todo' | 'doing' | 'review' | 'fix' | 'done';
 
@@ -143,6 +144,54 @@ export const phaseTokens: Record<ProductionPhaseKey, PhaseToken> = {
 };
 
 export { chapterStatusToPhase };
+
+/**
+ * Màu cho `Badge`/`StatusBadge` theo `SurfaceTone`. Mọi pill trạng thái (Badge, StatusBadge,
+ * StatusPill, PhasePill) lấy màu từ file này; `soft` giữ đúng màu Badge trước khi gom.
+ */
+export interface SurfaceToneToken {
+  soft: string;
+  solid: string;
+  dot: string;
+}
+
+export const surfaceToneTokens: Record<SurfaceTone, SurfaceToneToken> = {
+  brand: {
+    soft: 'border-orange-200 bg-orange-50 text-orange-800 dark:border-orange-800/60 dark:bg-orange-950/40 dark:text-orange-300',
+    solid: 'border-transparent bg-orange-600 text-white dark:bg-orange-500 dark:text-stone-950',
+    dot: 'bg-orange-500 dark:bg-orange-400',
+  },
+  ai: {
+    soft: 'border-violet-200 bg-violet-50 text-violet-800 dark:border-violet-800/60 dark:bg-violet-950/40 dark:text-violet-300',
+    solid: 'border-transparent bg-violet-600 text-white dark:bg-violet-500',
+    dot: 'bg-violet-500 dark:bg-violet-400',
+  },
+  success: {
+    soft: 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300',
+    solid: 'border-transparent bg-emerald-600 text-white dark:bg-emerald-500 dark:text-stone-950',
+    dot: 'bg-emerald-500 dark:bg-emerald-400',
+  },
+  warning: {
+    soft: 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-300',
+    solid: 'border-transparent bg-amber-700 text-white dark:bg-amber-400 dark:text-stone-950',
+    dot: 'bg-amber-500 dark:bg-amber-400',
+  },
+  danger: {
+    soft: 'border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-800/60 dark:bg-rose-950/40 dark:text-rose-300',
+    solid: 'border-transparent bg-rose-600 text-white dark:bg-rose-500',
+    dot: 'bg-rose-500 dark:bg-rose-400',
+  },
+  info: {
+    soft: 'border-blue-200 bg-blue-50 text-blue-800 dark:border-blue-800/60 dark:bg-blue-950/40 dark:text-blue-300',
+    solid: 'border-transparent bg-blue-600 text-white dark:bg-blue-500',
+    dot: 'bg-blue-500 dark:bg-blue-400',
+  },
+  neutral: {
+    soft: 'border-stone-200 bg-stone-100 text-stone-700 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300',
+    solid: 'border-transparent bg-stone-700 text-white dark:bg-stone-300 dark:text-stone-950',
+    dot: 'bg-stone-400 dark:bg-stone-500',
+  },
+};
 
 export type DashboardTone = 'ok' | 'warn' | 'doing' | 'bad' | 'todo' | 'ai' | 'brand' | 'muted';
 

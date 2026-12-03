@@ -15,16 +15,7 @@ import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { getStatusTone, type StatusIconName, type StatusKind } from '@/shared/lib/statusTone';
 import type { SurfaceTone } from './Surface';
-
-const toneClasses: Record<SurfaceTone, string> = {
-  brand: 'border-orange-200 bg-orange-50 text-orange-800',
-  ai: 'border-violet-200 bg-violet-50 text-violet-800',
-  success: 'border-emerald-200 bg-emerald-50 text-emerald-800',
-  warning: 'border-amber-200 bg-amber-50 text-amber-800',
-  danger: 'border-rose-200 bg-rose-50 text-rose-800',
-  info: 'border-blue-200 bg-blue-50 text-blue-800',
-  neutral: 'border-stone-200 bg-stone-100 text-stone-700',
-};
+import { surfaceToneTokens } from './dashboard/statusTokens';
 
 const statusIcons = {
   circle: Circle,
@@ -42,25 +33,50 @@ const statusIcons = {
   React.ComponentType<{ className?: string; 'aria-hidden'?: boolean }>
 >;
 
+export type BadgeAppearance = 'soft' | 'solid';
+export type BadgeSize = 'sm' | 'md';
+
 export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
   tone?: SurfaceTone;
   icon?: React.ReactNode;
+  /** `soft` (mặc định): nền nhạt có viền. `solid`: nền đậm chữ trắng, cho nhãn cần nổi trên ảnh/thumbnail. */
+  appearance?: BadgeAppearance;
+  /** `md` (mặc định) giữ kích thước cũ; `sm` gọn hơn cho hàng dày đặc. */
+  size?: BadgeSize;
+  /** Chấm màu trước nhãn. `true` dùng màu của `tone`; chuỗi là class màu riêng (vd từ `taskStatusTokens`). */
+  dot?: boolean | string;
 }
 
+const sizeClasses: Record<BadgeSize, string> = {
+  sm: 'gap-1.5 px-2 py-0.5',
+  md: 'gap-1 px-2.5 py-0.5',
+};
+
 export const Badge = forwardRef<HTMLSpanElement, BadgeProps>(function Badge(
-  { tone = 'neutral', icon, className, children, ...props },
+  { tone = 'neutral', icon, appearance = 'soft', size = 'md', dot, className, children, ...props },
   ref,
 ) {
+  const token = surfaceToneTokens[tone];
   return (
     <span
       ref={ref}
       className={cn(
-        'inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-medium',
-        toneClasses[tone],
+        'inline-flex shrink-0 items-center whitespace-nowrap rounded-full border text-xs font-medium',
+        sizeClasses[size],
+        token[appearance],
         className,
       )}
       {...props}
     >
+      {dot && (
+        <span
+          aria-hidden='true'
+          className={cn(
+            'size-1.5 shrink-0 rounded-full',
+            typeof dot === 'string' ? dot : appearance === 'solid' ? 'bg-current' : token.dot,
+          )}
+        />
+      )}
       {icon && <span className='[&_svg]:size-3.5'>{icon}</span>}
       {children}
     </span>

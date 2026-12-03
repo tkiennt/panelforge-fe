@@ -424,6 +424,29 @@ describe('UIQ-10 shared primitives', () => {
     expect(screen.getByTestId('approved-status')).toHaveClass('bg-emerald-50');
   });
 
+  it('keeps soft md badge by default and supports solid, small and dot options', () => {
+    render(
+      <>
+        <Badge data-testid='default'>Default</Badge>
+        <Badge tone='danger' appearance='solid' size='sm' dot data-testid='solid'>
+          Lỗi
+        </Badge>
+        <Badge tone='info' dot='bg-pink-500' data-testid='custom-dot'>
+          Custom
+        </Badge>
+      </>,
+    );
+    const def = screen.getByTestId('default');
+    expect(def).toHaveClass('bg-stone-100', 'px-2.5');
+    expect(def.querySelector('[aria-hidden="true"]')).toBeNull();
+    const solid = screen.getByTestId('solid');
+    expect(solid).toHaveClass('bg-rose-600', 'text-white', 'px-2');
+    expect(solid.querySelector('[aria-hidden="true"]')).toHaveClass('bg-current');
+    expect(screen.getByTestId('custom-dot').querySelector('[aria-hidden="true"]')).toHaveClass(
+      'bg-pink-500',
+    );
+  });
+
   it('wires field labels, hints, errors, and native controls', () => {
     render(
       <>
