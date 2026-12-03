@@ -54,12 +54,16 @@ describe('creator board model', () => {
     ).toBe('review');
   });
 
-  it('reads creator params with role default and leaves the producer board unchanged', () => {
+  it('reads creator params with role default and status lanes for every board', () => {
     const empty = new URLSearchParams();
     const producer = readBoardParams(empty, 'series', 'ser-1');
     expect(producer.group).toBe('chapter');
     expect(producer.filters.who).toBe('all');
     expect(producer.filters.statuses).toEqual([]);
+    // KPI Chờ duyệt mở bảng Producer với ?st=review.
+    expect(
+      readBoardParams(new URLSearchParams('st=review'), 'series', 'ser-1').filters.statuses,
+    ).toEqual(['review']);
     expect(readBoardParams(new URLSearchParams('flags=waiting'), 'studio').filters.flags).toEqual(
       [],
     );

@@ -34,12 +34,15 @@ export interface TaskBoardFiltersProps {
   onClear: () => void;
   /** Bảng nhúng trong màn một chương: chương đã khoá, cột đã là công đoạn. */
   hideChapterAndStage?: boolean;
-  /** Bảng vai sáng tác: lọc người (của tôi/người khác/tất cả) và bật tắt làn trạng thái. */
+  /** Bảng vai sáng tác: lọc người (của tôi/người khác/tất cả) và cờ riêng của vai sáng tác. */
   creator?: {
     flags: readonly QuickFlag[];
-    statusCounts: Record<StatusLane, number> | null;
     onWho: (who: WhoFilter) => void;
-    onToggleStatus: (lane: StatusLane) => void;
+  };
+  /** Bật tắt làn trạng thái (đang làm, chờ duyệt, cần sửa...). Không truyền thì ẩn nhóm lọc. */
+  status?: {
+    counts: Record<StatusLane, number> | null;
+    onToggle: (lane: StatusLane) => void;
   };
 }
 
@@ -102,6 +105,7 @@ export const TaskBoardFilters: React.FC<TaskBoardFiltersProps> = ({
   onClear,
   hideChapterAndStage = false,
   creator,
+  status,
 }) => {
   const { t } = useBoardFormat();
   const flags = creator?.flags ?? QUICK_FLAGS;
@@ -210,7 +214,7 @@ export const TaskBoardFilters: React.FC<TaskBoardFiltersProps> = ({
           </Button>
         )}
       </div>
-      {creator && (
+      {status && (
         <div
           role='group'
           aria-label={t('taskBoard.filters.statusAria')}
@@ -227,7 +231,7 @@ export const TaskBoardFilters: React.FC<TaskBoardFiltersProps> = ({
                 type='button'
                 aria-pressed={pressed}
                 data-testid={`task-board-status-${lane}`}
-                onClick={() => creator.onToggleStatus(lane)}
+                onClick={() => status.onToggle(lane)}
                 className={chipClass(pressed)}
               >
                 <span
@@ -238,8 +242,8 @@ export const TaskBoardFilters: React.FC<TaskBoardFiltersProps> = ({
                   aria-hidden='true'
                 />
                 {t(`taskBoard.lanes.${lane}`)}
-                {creator.statusCounts && (
-                  <span className='tabular-nums opacity-70'>{creator.statusCounts[lane]}</span>
+                {status.counts && (
+                  <span className='tabular-nums opacity-70'>{status.counts[lane]}</span>
                 )}
               </button>
             );

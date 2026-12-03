@@ -817,7 +817,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
           label={t('producerStudioOverview.kpi.waitingReview')}
           value={attentionValue(attention.waitingReview)}
           subLine={t('producerStudioOverview.kpi.waitingReviewSub')}
-          onClick={() => navigate(buildStudioBoardUrl(workspaceId))}
+          onClick={() => navigate(buildStudioBoardUrl(workspaceId, { statuses: 'review' }))}
         />
 
         <KpiCard

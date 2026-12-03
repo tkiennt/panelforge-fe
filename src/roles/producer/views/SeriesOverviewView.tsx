@@ -692,7 +692,9 @@ export const SeriesOverviewView: React.FC = () => {
           label={tStudio('producerStudioOverview.kpi.waitingReview')}
           value={isErrorProgress ? '—' : isPendingProgress ? '…' : attention.waitingReview}
           subLine={tStudio('producerStudioOverview.kpi.waitingReviewSub')}
-          onClick={() => navigate(buildSeriesWorkBoardUrl(workspaceId, seriesId))}
+          onClick={() =>
+            navigate(buildSeriesWorkBoardUrl(workspaceId, seriesId, { statuses: 'review' }))
+          }
         />
 
         <KpiCard

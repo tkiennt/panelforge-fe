@@ -38,12 +38,13 @@ export const buildSeriesOverviewUrl = (workspaceId: string, seriesId: string): s
 /** Bảng việc cấp studio. `flags` là bộ lọc nhanh của TaskBoard (vd `overdue`). */
 export const buildStudioBoardUrl = (
   workspaceId: string,
-  params?: { seriesId?: string; flags?: string; assigneeId?: string },
+  params?: { seriesId?: string; flags?: string; assigneeId?: string; statuses?: string },
 ): string => {
   const query = new URLSearchParams();
   if (params?.seriesId) query.set('series', params.seriesId);
   if (params?.assigneeId) query.set('assignee', params.assigneeId);
   if (params?.flags) query.set('flags', params.flags);
+  if (params?.statuses) query.set('st', params.statuses);
   return withQuery(buildWorkspacePath(workspaceId, 'board'), query);
 };
 
@@ -67,11 +68,12 @@ export const buildStudioScheduleUrl = (
 export const buildSeriesWorkBoardUrl = (
   workspaceId: string,
   seriesId: string,
-  params?: { chapterId?: string; flags?: string },
+  params?: { chapterId?: string; flags?: string; statuses?: string },
 ): string => {
   const query = new URLSearchParams();
   if (params?.chapterId) query.set('chapter', params.chapterId);
   if (params?.flags) query.set('flags', params.flags);
+  if (params?.statuses) query.set('st', params.statuses);
   return withQuery(buildSeriesPath(workspaceId, seriesId, 'work'), query);
 };
 

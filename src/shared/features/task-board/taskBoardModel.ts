@@ -191,11 +191,9 @@ export function readBoardParams(
     : (WHO_FILTERS as readonly string[]).includes(whoParam ?? '')
       ? (whoParam as WhoFilter)
       : creator.defaultWho;
-  const statuses = creator
-    ? (params.get('st') ?? '')
-        .split(',')
-        .filter((v): v is StatusLane => (STATUS_LANES as readonly string[]).includes(v))
-    : [];
+  const statuses = (params.get('st') ?? '')
+    .split(',')
+    .filter((v): v is StatusLane => (STATUS_LANES as readonly string[]).includes(v));
   return {
     filters: {
       seriesId: scope === 'series' ? (lockedSeriesId ?? null) : params.get('series'),

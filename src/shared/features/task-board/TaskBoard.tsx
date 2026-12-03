@@ -302,7 +302,7 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
   }, [data.isLoading, statusFiltered, now, shownFlags]);
   /** Số việc mỗi làn sau các bộ lọc khác (người, chương, cờ), để biết bật làn nào sẽ thấy gì. */
   const statusCounts = useMemo(() => {
-    if (!creatorMode || data.isLoading) return null;
+    if (data.isLoading) return null;
     const flagged = applyFlags(selectFiltered, filters.flags, now);
     return Object.fromEntries(
       STATUS_LANES.map((lane) => [
@@ -310,7 +310,7 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
         flagged.filter((task) => statusLaneOf(task) === lane).length,
       ]),
     ) as Record<StatusLane, number>;
-  }, [creatorMode, data.isLoading, selectFiltered, filters.flags, now]);
+  }, [data.isLoading, selectFiltered, filters.flags, now]);
 
   const lanes = useMemo(
     () => (group === 'none' ? null : groupTasks([...visible].sort(compareCell), group)),
@@ -531,16 +531,8 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
             }
             onToggleFlag={toggleFlag}
             onClear={clearFilters}
-            creator={
-              creatorMode
-                ? {
-                    flags: CREATOR_FLAGS,
-                    statusCounts,
-                    onWho: setWho,
-                    onToggleStatus: toggleStatus,
-                  }
-                : undefined
-            }
+            creator={creatorMode ? { flags: CREATOR_FLAGS, onWho: setWho } : undefined}
+            status={{ counts: statusCounts, onToggle: toggleStatus }}
           />
 
           {data.seriesErrors.map((error) => (
