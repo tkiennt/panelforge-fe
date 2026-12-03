@@ -21,8 +21,11 @@ import {
   defaultTail,
   layoutBalloonText,
   letteringCase,
+  defaultMeasure,
   type TailPoint,
 } from '@/shared/lib/lettering/balloonRender';
+import { glyphMeasure, hasGlyphEffects, placeGlyphLine } from '@/shared/lib/lettering/sfxWarp';
+import type { TextStyleDto } from '@/services/element.service';
 import { pageUnit, resolveTextStyle, textStyleCss } from '@/shared/lib/lettering/textStyle';
 import type { ResizeHandle } from './useLetteringBalloons';
 
@@ -282,15 +285,36 @@ export const BalloonShape: React.FC<{
   const fill = fillRgba(appearance);
   const rawText = activeLang && b.texts?.[activeLang] ? b.texts[activeLang] : (b.content ?? '');
   // Cùng bố cục với bản xuất: ngắt dòng hình thoi, câu tràn tự thu nhỏ, bản EN in hoa
+  const glyphs = hasGlyphEffects(textStyle);
   const layout = layoutBalloonText(
     letteringCase(rawText, activeLang),
     textStyle,
     appearance.shape,
     b.width,
     b.height,
+    glyphs ? glyphMeasure(textStyle, defaultMeasure) : defaultMeasure,
   );
   const { area } = layout;
   const align = textStyle.align ?? 'center';
+
+  // Viền kép / chữ rỗng ruột: CSS không vẽ được, dùng cùng đường SVG với chữ có dáng
+  const svgText =
+    glyphs || !!(textStyle.outerStrokeColor && textStyle.outerStrokeWidth) || (textStyle.textOpacity ?? 1) < 1;
+  if (svgText)
+    return (
+      <div className='relative w-full h-full overflow-visible'>
+        <svg
+          viewBox={`0 0 ${b.width} ${b.height}`}
+          className='absolute inset-0 w-full h-full overflow-visible pointer-events-none'
+          aria-hidden='true'
+        >
+          {path && appearance.shape !== 'none' && (
+            <path d={path} fill={fill} stroke={appearance.borderColor} strokeWidth={appearance.borderWidth} />
+          )}
+          <GlyphText style={textStyle} layout={layout} align={align} boxH={b.height} testId={`lettering-text-${b.elementId}`} />
+        </svg>
+      </div>
+    );
 
   return (
     <div className='relative w-full h-full overflow-visible'>
@@ -338,6 +362,62 @@ export const BalloonShape: React.FC<{
         </span>
       </div>
     </div>
+  );
+};
+
+/**
+ * SFX có dáng (plan 14 §3.2): mỗi grapheme một <text> theo cùng công thức với ảnh xuất, toạ độ là px trang (viewBox).
+ * Thứ tự vẽ: viền ngoài → viền trong → ruột chữ.
+ */
+const GlyphText: React.FC<{
+  style: TextStyleDto;
+  layout: ReturnType<typeof layoutBalloonText>;
+  align: 'left' | 'center' | 'right';
+  boxH: number;
+  testId: string;
+}> = ({ style, layout, align, boxH, testId }) => {
+  const { area, lines, lineHeightPx, font } = layout;
+  const x = align === 'left' ? area.x : align === 'right' ? area.x + area.w : area.x + area.w / 2;
+  const top = area.y + area.h / 2 - layout.textHeight / 2 + lineHeightPx / 2;
+  const inner = style.strokeColor && style.strokeWidth ? style.strokeWidth : 0;
+  const outer = style.outerStrokeColor && style.outerStrokeWidth ? inner + style.outerStrokeWidth : 0;
+  const passes = [
+    outer ? { stroke: style.outerStrokeColor!, width: outer * 2, fill: 'none', opacity: 1 } : null,
+    inner ? { stroke: style.strokeColor!, width: inner * 2, fill: 'none', opacity: 1 } : null,
+    { stroke: 'none', width: 0, fill: style.color ?? '#171717', opacity: style.textOpacity ?? 1 },
+  ].filter((p): p is NonNullable<typeof p> => !!p && (p.fill === 'none' || p.opacity > 0));
+  const skew = -(style.skew ?? 0);
+
+  return (
+    <g data-testid={testId} data-font-size={layout.fontSize} className='select-none'>
+      {lines.flatMap((line, i) =>
+        placeGlyphLine(line, x, align, font, style, boxH, defaultMeasure).map((g, j) => (
+          <g
+            key={`${i}-${j}`}
+            transform={`translate(${g.x} ${top + i * lineHeightPx + g.dy}) rotate(${g.angleDeg}) skewX(${skew}) scale(${g.scale})`}
+          >
+            {passes.map((p, k) => (
+              <text
+                key={k}
+                textAnchor='middle'
+                dominantBaseline='central'
+                fontFamily={`'${style.fontFamily}', sans-serif`}
+                fontSize={layout.fontSize}
+                fontWeight={style.bold ? 700 : 400}
+                fontStyle={style.italic ? 'italic' : 'normal'}
+                fill={p.fill}
+                fillOpacity={p.opacity}
+                stroke={p.stroke}
+                strokeWidth={p.width}
+                strokeLinejoin='round'
+              >
+                {g.text}
+              </text>
+            ))}
+          </g>
+        )),
+      )}
+    </g>
   );
 };
 
