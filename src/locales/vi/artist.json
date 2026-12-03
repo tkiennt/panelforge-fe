@@ -24,7 +24,16 @@
     "notDrawn": "Chưa vẽ",
     "unpagedScenes": "Phân cảnh chưa gán trang",
     "directionLabel": "Chỉ dẫn",
-    "emptyPanelNotice": "Khung trống — chưa có mô tả/thoại"
+    "emptyPanelNotice": "Khung trống — chưa có mô tả/thoại",
+    "toDraw": "Cần vẽ",
+    "dialogueCount": "Thoại ({count})",
+    "progress": "Đã vẽ {done}/{total} khung",
+    "onlyUndrawn": "Chỉ khung chưa vẽ",
+    "prevPanel": "Khung trước",
+    "nextPanel": "Khung sau",
+    "moreOptions": "Tuỳ chọn hiển thị",
+    "fontSize": "Cỡ chữ",
+    "pagePanel": "Trang {page} · Khung {panel}"
   },
   "letteringScript": {
     "title": "Kịch bản truyện",

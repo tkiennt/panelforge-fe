@@ -685,7 +685,9 @@
     "cancelingReplacementBtn": "Đang huỷ...",
     "cancelReplacementSuccessTitle": "Đã huỷ bản thay thế",
     "cancelReplacementErrorTitle": "Không thể huỷ bản thay thế",
-    "imageTooLargeDesc": "Ảnh phải nhỏ hơn hoặc bằng {max} MB."
+    "imageTooLargeDesc": "Ảnh phải nhỏ hơn hoặc bằng {max} MB.",
+    "artworkLoadFailed": "Không tải được bản vẽ",
+    "artworkRetry": "Thử lại"
   },
   "view": {
     "canonHub": "Kho Canon",

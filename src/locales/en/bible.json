@@ -685,7 +685,9 @@
     "cancelingReplacementBtn": "Canceling...",
     "cancelReplacementSuccessTitle": "Replacement canceled",
     "cancelReplacementErrorTitle": "Could not cancel replacement",
-    "imageTooLargeDesc": "Image must be {max} MB or smaller."
+    "imageTooLargeDesc": "Image must be {max} MB or smaller.",
+    "artworkLoadFailed": "Could not load the drawing",
+    "artworkRetry": "Try again"
   },
   "view": {
     "canonHub": "Canon Hub",

@@ -107,6 +107,7 @@ describe('ArtistScriptReader', () => {
 
   it('persists one of three comfortable font sizes', () => {
     renderReader();
+    fireEvent.click(screen.getByTestId('canva-script-more'));
     fireEvent.click(screen.getByRole('button', { name: 'Tăng cỡ chữ' }));
     expect(localStorage.getItem('pf.artist.scriptReader.fontStep')).toBe('2');
     expect(screen.getByRole('button', { name: 'Tăng cỡ chữ' })).toBeDisabled();
@@ -118,13 +119,39 @@ describe('ArtistScriptReader', () => {
       chapterPanels: [
         { id: 'panel-1', pageNumber: 1, panelNumber: 1, direction: 'Cảnh cổng thành' },
         { id: 'panel-empty', pageNumber: 1, panelNumber: 2, direction: 'Toàn cảnh hoàng hôn' },
+        { id: 'panel-blank', pageNumber: 1, panelNumber: 4 },
       ],
     });
     // Panel 1 có dòng
     expect(screen.getByTestId('script-panel-section-1-1')).toBeInTheDocument();
     // Panel 2 rỗng không có dòng nào trong kịch bản vẫn được render
     expect(screen.getByTestId('script-panel-section-1-2')).toBeInTheDocument();
-    expect(screen.getByText('Toàn cảnh hoàng hôn')).toBeInTheDocument();
+    expect(screen.getAllByText('Toàn cảnh hoàng hôn').length).toBeGreaterThan(0);
     expect(screen.getByText('Khung trống — chưa có mô tả/thoại')).toBeInTheDocument();
+  });
+
+  it('pins the selected panel with prev/next, shows page progress and filters undrawn panels', () => {
+    const props = renderReader({
+      selectedPanelId: 'panel-2b',
+      selectedPanelNumber: 2,
+      artworkPanelKeys: new Set(['panel-1']),
+      chapterPanels: [
+        { id: 'panel-1', pageNumber: 1, panelNumber: 1, direction: 'Cảnh cổng thành' },
+        { id: 'panel-2b', pageNumber: 1, panelNumber: 2, direction: 'Toàn cảnh hoàng hôn' },
+        { id: 'panel-3b', pageNumber: 1, panelNumber: 3, direction: 'Cận mặt' },
+      ],
+    });
+
+    const pinned = screen.getByTestId('canva-script-pinned');
+    expect(pinned).toHaveTextContent('Trang 1 · Khung 2');
+    expect(pinned).toHaveTextContent('Toàn cảnh hoàng hôn');
+    expect(screen.getByTestId('canva-script-progress')).toHaveTextContent('Đã vẽ 1/3 khung');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Khung sau' }));
+    expect(props.onSelectPanel).toHaveBeenCalledWith(1, 3);
+
+    fireEvent.click(screen.getByTestId('canva-script-only-undrawn'));
+    expect(screen.queryByTestId('script-panel-section-1-1')).not.toBeInTheDocument();
+    expect(screen.getByTestId('script-panel-section-1-3')).toBeInTheDocument();
   });
 });
