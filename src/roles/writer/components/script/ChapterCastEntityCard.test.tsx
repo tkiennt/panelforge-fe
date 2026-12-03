@@ -75,4 +75,91 @@ describe('ChapterCastEntityCard', () => {
     fireEvent.click(screen.getByRole('button', { name: /Về bản kế thừa/ }));
     expect(onChange).toHaveBeenCalledWith('naruto', null);
   });
+
+  describe('Q23 điểm 6: xem trước trước khi đổi bản', () => {
+    const preview = {
+      chapterId: 'c3',
+      bibleEntryId: 'naruto',
+      boundRevisionId: 'r-skip',
+      chosenByWriter: true,
+      affectedChapterNumbers: [4, 5],
+      warnings: ['Chương 6 đã đóng băng kịch bản với bản khác.'],
+    };
+
+    it('chọn bản chỉ xem trước, xác nhận mới gọi lệnh đổi', async () => {
+      const onPreview = vi.fn().mockResolvedValue(preview);
+      const onChange = vi.fn().mockResolvedValue(preview);
+      render(
+        <ChapterCastEntityCard
+          entity={baseEntity}
+          canEdit
+          onChangeRevision={onChange}
+          onPreviewRevision={onPreview}
+        />,
+      );
+
+      fireEvent.change(screen.getByRole('combobox'), { target: { value: 'r-skip' } });
+
+      expect(onPreview).toHaveBeenCalledWith('naruto', 'r-skip');
+      const box = await screen.findByTestId('chapter-cast-revision-preview');
+      expect(box).toHaveTextContent('Các chương phía sau sẽ kế thừa: Ch. 4, 5');
+      expect(box).toHaveTextContent('Chương 6 đã đóng băng kịch bản với bản khác.');
+      expect(box).toHaveTextContent('Cảnh báo không chặn việc đổi bản.');
+      expect(onChange).not.toHaveBeenCalled();
+
+      // Cảnh báo không chặn: nút xác nhận vẫn bấm được
+      fireEvent.click(screen.getByRole('button', { name: 'Xác nhận đổi bản' }));
+      expect(onChange).toHaveBeenCalledWith('naruto', 'r-skip');
+      await waitFor(() =>
+        expect(screen.queryByTestId('chapter-cast-revision-preview')).not.toBeInTheDocument(),
+      );
+    });
+
+    it('huỷ ở bước xem trước thì không đổi gì', async () => {
+      const onPreview = vi.fn().mockResolvedValue(preview);
+      const onChange = vi.fn();
+      render(
+        <ChapterCastEntityCard
+          entity={baseEntity}
+          canEdit
+          onChangeRevision={onChange}
+          onPreviewRevision={onPreview}
+        />,
+      );
+
+      fireEvent.change(screen.getByRole('combobox'), { target: { value: 'r-skip' } });
+      await screen.findByTestId('chapter-cast-revision-preview');
+      fireEvent.click(screen.getByRole('button', { name: 'Huỷ' }));
+
+      expect(screen.queryByTestId('chapter-cast-revision-preview')).not.toBeInTheDocument();
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it('về bản kế thừa cũng xem trước, báo khi không chương nào bị ảnh hưởng', async () => {
+      const onPreview = vi.fn().mockResolvedValue({
+        ...preview,
+        chosenByWriter: false,
+        affectedChapterNumbers: [],
+        warnings: [],
+      });
+      const onChange = vi.fn().mockResolvedValue(null);
+      render(
+        <ChapterCastEntityCard
+          entity={{ ...baseEntity, chosenByWriter: true, inheritedFromChapterNumber: null }}
+          canEdit
+          onChangeRevision={onChange}
+          onPreviewRevision={onPreview}
+        />,
+      );
+
+      fireEvent.click(screen.getByRole('button', { name: /Về bản kế thừa/ }));
+
+      expect(onPreview).toHaveBeenCalledWith('naruto', null);
+      expect(await screen.findByTestId('chapter-cast-revision-preview')).toHaveTextContent(
+        'Không chương nào khác bị ảnh hưởng.',
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Xác nhận đổi bản' }));
+      expect(onChange).toHaveBeenCalledWith('naruto', null);
+    });
+  });
 });

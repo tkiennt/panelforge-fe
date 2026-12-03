@@ -118,7 +118,7 @@ describe('MemberSeriesPortal (TASK-367 / DESIGN_RULES §4.8)', () => {
     const ctaBtn = screen.getByTestId('open-series-btn-series-1');
     expect(ctaBtn).toHaveTextContent('Xem việc của tôi');
     expect(ctaBtn).not.toHaveClass('w-full');
-    expect(ctaBtn).toHaveClass('bg-white');
+    expect(ctaBtn).toHaveClass('bg-studio-paper-pure');
 
     fireEvent.click(ctaBtn);
     expect(onOpenSeries).toHaveBeenCalledWith('series-1');
@@ -211,7 +211,7 @@ describe('MemberSeriesPortal (TASK-367 / DESIGN_RULES §4.8)', () => {
     expect(items[1]).toHaveTextContent('Trang 9');
 
     expect(screen.getByTestId('open-series-btn-series-2')).toHaveClass('bg-orange-600');
-    expect(screen.getByTestId('open-series-btn-series-1')).toHaveClass('bg-white');
+    expect(screen.getByTestId('open-series-btn-series-1')).toHaveClass('bg-studio-paper-pure');
 
     // Editor Automation button works
     fireEvent.click(screen.getByRole('button', { name: 'Automation' }));

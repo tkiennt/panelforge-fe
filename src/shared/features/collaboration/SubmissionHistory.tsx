@@ -22,7 +22,7 @@ const STATUS_STYLE: Record<string, { labelKey: string; className: string }> = {
   },
   Superseded: {
     labelKey: 'submissionHistory.status.Superseded',
-    className: 'bg-stone-100 text-stone-600 border-stone-200',
+    className: 'bg-studio-hover text-studio-ink-muted border-studio-line-soft',
   },
 };
 
@@ -33,7 +33,7 @@ export const SubmissionHistory: React.FC<SubmissionHistoryProps> = ({ submission
 
   if (submissions.length === 0) {
     return (
-      <p className='text-xs text-stone-400' data-testid='submission-history-empty'>
+      <p className='text-xs text-studio-ink-faint' data-testid='submission-history-empty'>
         {t('submissionHistory.empty')}
       </p>
     );
@@ -41,7 +41,7 @@ export const SubmissionHistory: React.FC<SubmissionHistoryProps> = ({ submission
 
   return (
     <div className='space-y-2' data-testid='submission-history'>
-      <div className='flex items-center gap-1.5 text-xs font-bold text-stone-900'>
+      <div className='flex items-center gap-1.5 text-xs font-bold text-studio-ink'>
         <History className='w-3.5 h-3.5 text-orange-600' />
         <span>{t('submissionHistory.title', { count: submissions.length })}</span>
       </div>
@@ -51,10 +51,10 @@ export const SubmissionHistory: React.FC<SubmissionHistoryProps> = ({ submission
           return (
             <li
               key={s.id}
-              className='p-2 rounded-lg bg-[#FAF9F5] border border-stone-200/80 text-xs space-y-1'
+              className='p-2 rounded-lg bg-studio-paper-warm border border-studio-line-soft/80 text-xs space-y-1'
             >
               <div className='flex items-center justify-between gap-2'>
-                <span className='font-mono font-semibold text-stone-900'>
+                <span className='font-mono font-semibold text-studio-ink'>
                   {t('submissionHistory.attempt', { attempt: s.attemptNumber })}
                 </span>
                 <span
@@ -63,7 +63,7 @@ export const SubmissionHistory: React.FC<SubmissionHistoryProps> = ({ submission
                   {t(style.labelKey)}
                 </span>
               </div>
-              <div className='text-stone-500 font-mono text-xs'>
+              <div className='text-studio-ink-subtle font-mono text-xs'>
                 {t('submissionHistory.submittedAt', {
                   date: new Date(s.submittedAt).toLocaleString(dateLocale),
                 })}
@@ -78,20 +78,20 @@ export const SubmissionHistory: React.FC<SubmissionHistoryProps> = ({ submission
                 )}
               </div>
               {s.decisionComment && (
-                <div className='text-stone-800 text-xs'>
+                <div className='text-studio-ink text-xs'>
                   <strong>{t('submissionHistory.returnReason')}</strong> {s.decisionComment}
                 </div>
               )}
               {s.scriptRevisionIds && s.scriptRevisionIds.length > 0 && (
                 <div
-                  className='flex items-center gap-1.5 flex-wrap text-xs text-stone-600 pt-0.5'
+                  className='flex items-center gap-1.5 flex-wrap text-xs text-studio-ink-muted pt-0.5'
                   data-testid='submission-script-revisions'
                 >
                   <span className='font-semibold'>{t('submissionHistory.scriptRevisions')}</span>
                   {s.scriptRevisionIds.map((revId) => (
                     <span
                       key={revId}
-                      className='px-1.5 py-0.5 bg-stone-100 border border-stone-200 rounded font-mono text-xs text-stone-700'
+                      className='px-1.5 py-0.5 bg-studio-hover border border-studio-line-soft rounded font-mono text-xs text-studio-ink-muted'
                       title={revId}
                     >
                       {revId.length > 8 ? `${revId.slice(0, 8)}…` : revId}

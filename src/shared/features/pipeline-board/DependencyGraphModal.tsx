@@ -62,10 +62,10 @@ export const DependencyGraphModal: React.FC<DependencyGraphModalProps> = ({
     >
       <div
         ref={modalRef}
-        className='bg-[#FCFBF8] border border-[#D8D2C5] rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl animate-in fade-in zoom-in-95 duration-150 overflow-hidden'
+        className='bg-studio-paper-card border border-studio-line rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl animate-in fade-in zoom-in-95 duration-150 overflow-hidden'
       >
         {/* Header */}
-        <div className='p-5 border-b border-[#D8D2C5] bg-[#F3F0E9] flex items-center justify-between'>
+        <div className='p-5 border-b border-studio-line bg-studio-paper flex items-center justify-between'>
           <div className='flex items-center gap-3'>
             <div className='w-9 h-9 rounded-xl bg-orange-100 border border-orange-200 flex items-center justify-center text-[#F97316] shadow-2xs'>
               <Network className='w-5 h-5' aria-hidden='true' />
@@ -75,7 +75,7 @@ export const DependencyGraphModal: React.FC<DependencyGraphModalProps> = ({
                 <span className='px-2 py-0.5 rounded bg-[#1C1917] text-white font-mono text-xs font-bold'>
                   DAG VISUALIZER
                 </span>
-                <span className='text-xs text-stone-500 font-mono'>
+                <span className='text-xs text-studio-ink-subtle font-mono'>
                   {t('dependencyGraph.subtitle')}
                 </span>
               </div>
@@ -84,9 +84,11 @@ export const DependencyGraphModal: React.FC<DependencyGraphModalProps> = ({
         </div>
 
         {/* Legend & Stats Banner */}
-        <div className='px-6 py-3 bg-[#FAF8F5] border-b border-[#E7E5E4] flex flex-wrap items-center justify-between gap-3 text-xs'>
+        <div className='px-6 py-3 bg-studio-paper-warm border-b border-studio-line-soft flex flex-wrap items-center justify-between gap-3 text-xs'>
           <div className='flex items-center gap-4 flex-wrap'>
-            <span className='font-semibold text-stone-700'>{t('dependencyGraph.legend')}</span>
+            <span className='font-semibold text-studio-ink-muted'>
+              {t('dependencyGraph.legend')}
+            </span>
             <div className='flex items-center gap-1.5 text-emerald-800'>
               <span className='w-2.5 h-2.5 rounded-full bg-emerald-500'></span>
               <span>{t('dependencyGraph.legendApproved')}</span>
@@ -96,7 +98,7 @@ export const DependencyGraphModal: React.FC<DependencyGraphModalProps> = ({
               <span>{t('dependencyGraph.legendPending')}</span>
             </div>
             <div className='flex items-center gap-1.5 text-orange-800'>
-              <span className='w-2.5 h-2.5 rounded-full bg-[#F97316] ring-2 ring-orange-200'></span>
+              <span className='w-2.5 h-2.5 rounded-full bg-studio-accent ring-2 ring-orange-200'></span>
               <span>
                 {t('dependencyGraph.legendTarget', {
                   state: targetTask.isCreating
@@ -107,9 +109,9 @@ export const DependencyGraphModal: React.FC<DependencyGraphModalProps> = ({
             </div>
           </div>
 
-          <div className='text-xs font-mono text-stone-600'>
+          <div className='text-xs font-mono text-studio-ink-muted'>
             {dependencies.length === 0 ? (
-              <span className='text-stone-400 italic'>
+              <span className='text-studio-ink-faint italic'>
                 {t('dependencyGraph.noPredecessorsSelected')}
               </span>
             ) : (
@@ -130,12 +132,12 @@ export const DependencyGraphModal: React.FC<DependencyGraphModalProps> = ({
         {/* Graph Body */}
         <div className='p-6 overflow-y-auto flex-1 custom-scrollbar space-y-6'>
           {dependencies.length === 0 ? (
-            <div className='py-12 text-center text-stone-500 bg-white rounded-xl border border-dashed border-stone-300 p-6 space-y-2'>
-              <Info className='w-8 h-8 text-stone-400 mx-auto' />
-              <p className='text-sm font-medium text-stone-700'>
+            <div className='py-12 text-center text-studio-ink-subtle bg-studio-paper-pure rounded-xl border border-dashed border-studio-line p-6 space-y-2'>
+              <Info className='w-8 h-8 text-studio-ink-faint mx-auto' />
+              <p className='text-sm font-medium text-studio-ink-muted'>
                 {t('dependencyGraph.emptyTitle')}
               </p>
-              <p className='text-xs text-stone-500 max-w-md mx-auto'>
+              <p className='text-xs text-studio-ink-subtle max-w-md mx-auto'>
                 {t('dependencyGraph.emptyDesc')}
               </p>
             </div>
@@ -143,11 +145,11 @@ export const DependencyGraphModal: React.FC<DependencyGraphModalProps> = ({
             <div className='flex flex-col md:flex-row items-center justify-between gap-6 relative'>
               {/* Left Column: Predecessors */}
               <div className='w-full md:w-5/12 space-y-3'>
-                <div className='text-xs font-bold uppercase tracking-wider text-stone-500 flex items-center justify-between'>
+                <div className='text-xs font-bold uppercase tracking-wider text-studio-ink-subtle flex items-center justify-between'>
                   <span>
                     {t('dependencyGraph.predecessorsHeading', { count: dependencies.length })}
                   </span>
-                  <span className='text-xs text-stone-400 font-normal'>
+                  <span className='text-xs text-studio-ink-faint font-normal'>
                     {t('dependencyGraph.mustFinishFirst')}
                   </span>
                 </div>
@@ -165,7 +167,7 @@ export const DependencyGraphModal: React.FC<DependencyGraphModalProps> = ({
                         }`}
                       >
                         <div className='flex items-start justify-between gap-2'>
-                          <div className='font-semibold text-stone-900 leading-snug line-clamp-2'>
+                          <div className='font-semibold text-studio-ink leading-snug line-clamp-2'>
                             {node.brief}
                           </div>
                           <span
@@ -188,14 +190,14 @@ export const DependencyGraphModal: React.FC<DependencyGraphModalProps> = ({
                           </span>
                         </div>
 
-                        <div className='mt-2 pt-2 border-t border-black/5 flex flex-wrap items-center justify-between gap-1 text-xs text-stone-600'>
+                        <div className='mt-2 pt-2 border-t border-black/5 flex flex-wrap items-center justify-between gap-1 text-xs text-studio-ink-muted'>
                           <span>{node.contextText || t('dependencyGraph.chapterFallback')}</span>
                           {node.assigneeName && (
-                            <span className='font-medium text-stone-700'>
+                            <span className='font-medium text-studio-ink-muted'>
                               👤 {node.assigneeName}
                             </span>
                           )}
-                          <span className='font-mono text-xs text-stone-400'>
+                          <span className='font-mono text-xs text-studio-ink-faint'>
                             #{node.id.slice(0, 8)}
                           </span>
                         </div>
@@ -206,26 +208,26 @@ export const DependencyGraphModal: React.FC<DependencyGraphModalProps> = ({
               </div>
 
               {/* Center Connectors (Arrow Direction) */}
-              <div className='shrink-0 flex md:flex-col items-center justify-center gap-2 text-stone-400 py-2'>
+              <div className='shrink-0 flex md:flex-col items-center justify-center gap-2 text-studio-ink-faint py-2'>
                 <div className='hidden md:flex flex-col items-center gap-1.5'>
                   <div className='w-0.5 h-8 bg-stone-300 rounded'></div>
-                  <div className='w-7 h-7 rounded-full bg-white border border-[#D8D2C5] flex items-center justify-center text-[#F97316] shadow-xs'>
+                  <div className='w-7 h-7 rounded-full bg-studio-paper-pure border border-studio-line flex items-center justify-center text-studio-accent shadow-xs'>
                     <ArrowRight className='w-4 h-4' />
                   </div>
                   <div className='w-0.5 h-8 bg-stone-300 rounded'></div>
                 </div>
-                <span className='text-xs font-mono uppercase tracking-widest text-stone-500 font-semibold px-2 py-1 bg-stone-100 rounded border border-stone-200'>
+                <span className='text-xs font-mono uppercase tracking-widest text-studio-ink-subtle font-semibold px-2 py-1 bg-studio-hover rounded border border-studio-line-soft'>
                   {t('dependencyGraph.approvalRequired')}
                 </span>
                 <div className='md:hidden flex items-center gap-1.5'>
                   <div className='w-8 h-0.5 bg-stone-300 rounded'></div>
-                  <ArrowRight className='w-4 h-4 text-[#F97316]' />
+                  <ArrowRight className='w-4 h-4 text-studio-accent' />
                 </div>
               </div>
 
               {/* Right Column: Target Task */}
               <div className='w-full md:w-5/12 space-y-3'>
-                <div className='text-xs font-bold uppercase tracking-wider text-[#F97316] flex items-center justify-between'>
+                <div className='text-xs font-bold uppercase tracking-wider text-studio-accent flex items-center justify-between'>
                   <span className='flex items-center gap-1.5'>
                     <Sparkles className='w-3.5 h-3.5' />
                     <span>
@@ -234,38 +236,38 @@ export const DependencyGraphModal: React.FC<DependencyGraphModalProps> = ({
                         : t('dependencyGraph.targetTaskHeading')}
                     </span>
                   </span>
-                  <span className='text-xs text-stone-400 font-normal'>
+                  <span className='text-xs text-studio-ink-faint font-normal'>
                     {t('dependencyGraph.startsAfter')}
                   </span>
                 </div>
 
-                <div className='p-4 rounded-xl border-2 border-[#F97316] bg-white text-xs space-y-3 shadow-md relative overflow-hidden'>
-                  <div className='absolute top-0 right-0 bg-[#F97316] text-white font-mono text-xs font-bold px-2 py-0.5 rounded-bl-lg'>
+                <div className='p-4 rounded-xl border-2 border-studio-accent bg-studio-paper-pure text-xs space-y-3 shadow-md relative overflow-hidden'>
+                  <div className='absolute top-0 right-0 bg-studio-accent text-studio-accent-ink font-mono text-xs font-bold px-2 py-0.5 rounded-bl-lg'>
                     {targetTask.isCreating
                       ? t('dependencyGraph.creatingBadge')
                       : t('dependencyGraph.targetBadge')}
                   </div>
 
                   <div>
-                    <span className='text-xs font-bold text-orange-700 bg-orange-50 px-2 py-0.5 rounded border border-orange-200 inline-block mb-1'>
+                    <span className='text-xs font-bold text-orange-700 bg-studio-accent-soft px-2 py-0.5 rounded border border-orange-200 inline-block mb-1'>
                       {targetTask.stageName || 'Pipeline Stage'}
                     </span>
-                    <h4 className='text-sm font-bold text-[#1C1917] leading-snug'>
+                    <h4 className='text-sm font-bold text-studio-ink leading-snug'>
                       {targetTask.title || t('dependencyGraph.untitledBrief')}
                     </h4>
                   </div>
 
-                  <div className='pt-2 border-t border-stone-100 text-xs text-stone-600 space-y-1'>
+                  <div className='pt-2 border-t border-studio-line-soft text-xs text-studio-ink-muted space-y-1'>
                     <div className='flex items-center justify-between'>
                       <span>{t('dependencyGraph.contextLabel')}</span>
-                      <strong className='text-stone-800'>
+                      <strong className='text-studio-ink'>
                         {targetTask.contextText || t('dependencyGraph.chapterFallback')}
                       </strong>
                     </div>
                     {targetTask.assigneeName && (
                       <div className='flex items-center justify-between'>
                         <span>{t('dependencyGraph.assigneeLabel')}</span>
-                        <strong className='text-stone-800'>{targetTask.assigneeName}</strong>
+                        <strong className='text-studio-ink'>{targetTask.assigneeName}</strong>
                       </div>
                     )}
                   </div>
@@ -302,12 +304,12 @@ export const DependencyGraphModal: React.FC<DependencyGraphModalProps> = ({
           )}
 
           {/* Explanation Footer Note */}
-          <div className='p-3.5 bg-[#FAF8F5] rounded-xl border border-[#D8D2C5] text-xs text-stone-600 space-y-1.5'>
-            <div className='font-semibold text-stone-800 flex items-center gap-1.5'>
-              <Info className='w-3.5 h-3.5 text-[#F97316]' />
+          <div className='p-3.5 bg-studio-paper-warm rounded-xl border border-studio-line text-xs text-studio-ink-muted space-y-1.5'>
+            <div className='font-semibold text-studio-ink flex items-center gap-1.5'>
+              <Info className='w-3.5 h-3.5 text-studio-accent' />
               <span>{t('dependencyGraph.rulesTitle')}</span>
             </div>
-            <ul className='list-disc list-inside space-y-0.5 text-xs text-stone-600 pl-1'>
+            <ul className='list-disc list-inside space-y-0.5 text-xs text-studio-ink-muted pl-1'>
               <li>
                 {t('dependencyGraph.rule1Prefix')}{' '}
                 <strong>{t('dependencyGraph.rule1Action')}</strong>{' '}
@@ -323,7 +325,7 @@ export const DependencyGraphModal: React.FC<DependencyGraphModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className='p-4 border-t border-[#D8D2C5] bg-[#F3F0E9] flex justify-end'>
+        <div className='p-4 border-t border-studio-line bg-studio-paper flex justify-end'>
           <button
             type='button'
             onClick={onClose}

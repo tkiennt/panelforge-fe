@@ -40,6 +40,12 @@ import { formatWorkDeadline, workRoleLabel, workStageLabel } from '@/shared/lib/
 import { ReworkDueField } from '@/shared/features/task-board/ReworkDueField';
 import { suggestReworkDue } from '@/shared/lib/handover';
 import { dueInputToIso } from '@/shared/lib/taskGridSelection';
+import { PanelChangeItemsPicker } from './PanelChangeItemsPicker';
+import {
+  buildPanelChangeItems,
+  getPanelChangeItemsIssue,
+  type PanelCommentDraft,
+} from './panelChangeItems';
 
 export interface MyTaskLotViewItem extends MyTaskLotDto {
   assigneeUserId?: string | null;
@@ -637,6 +643,7 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
   const [busy, setBusy] = useState<'approve' | 'reject' | 'release' | null>(null);
   const [rejectOpen, setRejectOpen] = useState(false);
   const [comment, setComment] = useState('');
+  const [changeItems, setChangeItems] = useState<PanelCommentDraft[]>([]);
   const [reworkDue, setReworkDue] = useState(() => suggestReworkDue(new Date()));
   const [historyOpen, setHistoryOpen] = useState(false);
   const [submissions, setSubmissions] = useState<StageTaskSubmissionDto[] | null>(null);
@@ -675,27 +682,20 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
   };
 
   const handleRequestChanges = async () => {
+    if (getPanelChangeItemsIssue(changeItems)) return;
     const trimmed = comment.trim();
-    if (!trimmed) return;
     setBusy('reject');
     setError(null);
     try {
-      const panels = item.pageId
-        ? await panelService.getPanelsByPage(item.pageId).catch(() => [])
-        : [];
       const layer = item.stageName?.toLowerCase().includes('letter') ? 'Lettering' : 'Artwork';
-      const items = panels.map((p) => ({
-        panelId: p.id,
-        layer: layer as any,
-        comment: trimmed,
-      }));
       await assignmentService.requestStageTaskChanges(item.chapterId, item.taskId, {
-        items: items.length > 0 ? items : undefined,
-        comment: trimmed,
+        items: buildPanelChangeItems(changeItems, layer),
+        comment: trimmed || null,
         reworkDueDate: dueInputToIso(reworkDue),
       });
       setRejectOpen(false);
       setComment('');
+      setChangeItems([]);
       onToast?.(t('collaboration.taskGrid.reworkRequestedToast'), `${workStageLabel(item.stageName, lang)} · ${scope}`);
       onChanged();
     } catch (err: any) {
@@ -967,12 +967,20 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
 
       {rejectOpen && !isSelfSubmission && (
         <div className='rounded-xl border border-rose-200 bg-rose-50/70 p-3 space-y-2'>
+          <PanelChangeItemsPicker
+            pageId={item.pageId}
+            panels={item.pageId ? undefined : []}
+            value={changeItems}
+            onChange={setChangeItems}
+            disabled={busy !== null}
+            testIdPrefix={`work-card-change-items-${item.taskId}`}
+          />
           <textarea
             rows={2}
             value={comment}
             onChange={(e) => setComment(e.target.value)}
-            placeholder={t('collaboration.taskGrid.rejectCommentPlaceholder')}
-            aria-label={t('collaboration.taskGrid.rejectCommentAria')}
+            placeholder={t('review.changeItemsPicker.summaryPlaceholder')}
+            aria-label={t('review.changeItemsPicker.summaryLabel')}
             className='w-full rounded-lg border border-rose-300 bg-white px-2.5 py-1.5 text-xs text-stone-900'
           />
           <ReworkDueField
@@ -987,6 +995,7 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
               onClick={() => {
                 setRejectOpen(false);
                 setComment('');
+                setChangeItems([]);
               }}
               className='px-2.5 py-1 rounded-lg border border-stone-300 bg-white text-xs font-semibold text-stone-700 cursor-pointer'
             >
@@ -995,7 +1004,7 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
             <button
               type='button'
               data-testid={`confirm-reject-grid-task-${item.taskId}`}
-              disabled={busy !== null || !comment.trim()}
+              disabled={busy !== null || getPanelChangeItemsIssue(changeItems) !== null}
               onClick={() => void handleRequestChanges()}
               className='inline-flex items-center gap-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white px-3 py-1 text-xs font-semibold cursor-pointer disabled:opacity-50'
             >

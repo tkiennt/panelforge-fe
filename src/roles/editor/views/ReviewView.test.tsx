@@ -127,6 +127,8 @@ const renderView = (role = 'EDITOR', userId = 'editor-1') =>
   );
 
 /** jsdom không đo layout: cho vùng ảnh kích thước 100×100 để toạ độ chuột đổi ra 0–1. */
+const FULL_PAGE_BOX = '{"x":0,"y":0,"width":1200,"height":1800}';
+
 const sizeImage = (el: HTMLElement) => {
   el.getBoundingClientRect = () =>
     ({
@@ -242,7 +244,7 @@ describe('ReviewView (CF3: duyệt bản nộp tranh)', () => {
   it('returns the work with the overall comment after marking an area', async () => {
     const user = userEvent.setup();
     vi.mocked(panelService.getPanelsByPage).mockResolvedValue([
-      { id: 'panel-1', pageId: 'p1', panelNumber: 1 } as any,
+      { id: 'panel-1', pageId: 'p1', panelNumber: 1, boundingBox: FULL_PAGE_BOX } as any,
     ]);
     renderView();
     drawBox(await screen.findByTestId('review-current-image'));
@@ -271,10 +273,32 @@ describe('ReviewView (CF3: duyệt bản nộp tranh)', () => {
     );
   });
 
+  it('blocks returning while a marked area lies on no frame (Q35 / BR-39)', async () => {
+    const user = userEvent.setup();
+    vi.mocked(panelService.getPanelsByPage).mockResolvedValue([
+      {
+        id: 'panel-1',
+        pageId: 'p1',
+        panelNumber: 1,
+        boundingBox: '{"x":1080,"y":1620,"width":120,"height":180}',
+      } as any,
+    ]);
+    renderView();
+    drawBox(await screen.findByTestId('review-current-image'));
+    await user.type(screen.getByLabelText('Mô tả vùng cần sửa'), 'Mặt Mira lệch');
+    await user.type(screen.getByPlaceholderText(/Đánh giá tổng quát/), 'Chưa ổn');
+
+    expect(
+      screen.getByText('1 vùng khoanh không nằm trên khung nào. Khoanh lại trong một khung.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Trả bài · 1 yêu cầu sửa/ })).toBeDisabled();
+    expect(assignmentService.requestStageTaskChanges).not.toHaveBeenCalled();
+  });
+
   it('blocks returning while a marked area has no description', async () => {
     const user = userEvent.setup();
     vi.mocked(panelService.getPanelsByPage).mockResolvedValue([
-      { id: 'panel-1', pageId: 'p1', panelNumber: 1 } as any,
+      { id: 'panel-1', pageId: 'p1', panelNumber: 1, boundingBox: FULL_PAGE_BOX } as any,
     ]);
     renderView();
     drawBox(await screen.findByTestId('review-current-image'));
@@ -311,7 +335,7 @@ describe('ReviewView (CF3: duyệt bản nộp tranh)', () => {
       } as any,
     ]);
     vi.mocked(panelService.getPanelsByPage).mockResolvedValue([
-      { id: 'panel-1', pageId: 'p1', panelNumber: 1 } as any,
+      { id: 'panel-1', pageId: 'p1', panelNumber: 1, boundingBox: FULL_PAGE_BOX } as any,
     ]);
 
     const user = userEvent.setup();

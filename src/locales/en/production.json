@@ -2760,7 +2760,12 @@
     "panelStageHint": "Later chapters do not inherit per-panel revisions. Changes are saved with the next script save.",
     "cancel": "Cancel",
     "applyPanelStage": "Apply",
-    "noPanelsSaved": "This chapter has no saved panels yet."
+    "noPanelsSaved": "This chapter has no saved panels yet.",
+    "previewTitle": "Preview of the revision change",
+    "previewNoImpact": "No other chapter is affected.",
+    "previewWarningsHint": "Warnings do not block the change.",
+    "confirmRevisionChange": "Confirm change",
+    "revisionPreviewFailed": "Could not preview the revision change"
   },
   "seriesDashboard": {
     "workBoard": "Task board",
@@ -3237,7 +3242,7 @@
     "waitProducer": "Waiting for producer sign-off",
     "nothingForYou": "Nothing waiting for you",
     "scriptWaiting": "Script waiting for you",
-    "layoutWaiting": "{n} layouts",
+    "pencilWaiting": "{n} Pencil pages",
     "pageWaiting": "{n} page batches",
     "kpi": {
       "waiting": "Waiting for you",
@@ -3252,7 +3257,7 @@
     "kind": {
       "Bible": "Bible",
       "Script": "Script",
-      "Layout": "Layout",
+      "Pencil": "Pencil",
       "Page": "Page",
       "Resubmitted": "Resubmitted",
       "Dispute": "Dispute",

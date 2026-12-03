@@ -19,7 +19,7 @@ const STAGE_KIND_CLASSES: Record<BoardStageKind, string> = {
   color: 'border-fuchsia-200 bg-fuchsia-50 text-fuchsia-800',
   letter: 'border-teal-200 bg-teal-50 text-teal-800',
   translate: 'border-lime-200 bg-lime-50 text-lime-800',
-  other: 'border-stone-200 bg-stone-100 text-stone-700',
+  other: 'border-studio-line-soft bg-studio-hover text-studio-ink-muted',
 };
 
 export const STAGE_KIND_DOTS: Record<BoardStageKind, string> = {

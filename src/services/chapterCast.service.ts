@@ -147,6 +147,22 @@ export const chapterCastService = {
   },
 
   /**
+   * GET /api/chapters/{chapterId}/cast/{entryId}/revision/preview?revisionId=
+   * Xem trước việc đổi bản (Q23 điểm 6): cùng kết quả với lệnh đổi nhưng không lưu.
+   */
+  previewChapterCastRevision: async (
+    chapterId: string,
+    entryId: string,
+    revisionId?: string | null,
+  ): Promise<SetChapterCastRevisionResultDto> => {
+    const res = await axiosClient.get<SetChapterCastRevisionResultDto>(
+      `/chapters/${chapterId}/cast/${entryId}/revision/preview`,
+      { params: revisionId ? { revisionId } : undefined },
+    );
+    return res.data;
+  },
+
+  /**
    * POST /api/series/{seriesId}/bible/entries/{entryId}/define
    * Writer định nghĩa cho mục nháp (IsStub) (BIB-13, 4A, Q19).
    */

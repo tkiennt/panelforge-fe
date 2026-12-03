@@ -362,7 +362,7 @@ export const SeriesImagePickerDialog: React.FC<Props> = ({
   // Xem trước theo đúng tỷ lệ hiển thị
   const preview =
     choice?.type === 'remove' ? (
-      <div className='w-full h-full flex items-center justify-center text-xs text-[#57534E] bg-[#F3F0E9]'>
+      <div className='w-full h-full flex items-center justify-center text-xs text-studio-ink-muted bg-studio-paper'>
         {t('seriesIdentity.willUseDefault')}
       </div>
     ) : selectedPreset ? (
@@ -424,7 +424,7 @@ export const SeriesImagePickerDialog: React.FC<Props> = ({
         style={{ objectPosition: isAvatar ? '50% 50%' : SERIES_BANNER_POSITION }}
       />
     ) : (
-      <div className='w-full h-full flex items-center justify-center text-xs text-[#57534E] bg-[#F3F0E9]'>
+      <div className='w-full h-full flex items-center justify-center text-xs text-studio-ink-muted bg-studio-paper'>
         {t('seriesIdentity.noImage')}
       </div>
     );
@@ -440,14 +440,14 @@ export const SeriesImagePickerDialog: React.FC<Props> = ({
     >
       <div
         data-testid={`series-${kind}-dialog`}
-        className='w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-[#FCFBF8] border border-[#D8D2C5] rounded-2xl shadow-2xl p-5 space-y-4'
+        className='w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-studio-paper-card border border-studio-line rounded-2xl shadow-2xl p-5 space-y-4'
       >
         <div className='flex items-start justify-between gap-3'>
           <div>
-            <h2 id='series-image-dialog-title' className='text-base font-bold text-[#1C1917]'>
+            <h2 id='series-image-dialog-title' className='text-base font-bold text-studio-ink'>
               {title}
             </h2>
-            <p className='text-xs text-[#57534E] mt-0.5'>
+            <p className='text-xs text-studio-ink-muted mt-0.5'>
               {isAvatar ? t('seriesIdentity.avatarRuleHint') : t('seriesIdentity.bannerRuleHint')} ·{' '}
               {SERIES_IMAGE_RULES.label(coverLimit.maxMb)}. {t('seriesIdentity.applyHint')}
             </p>
@@ -457,7 +457,7 @@ export const SeriesImagePickerDialog: React.FC<Props> = ({
             onClick={close}
             disabled={saving}
             aria-label={t('seriesIdentity.closeNoSave')}
-            className={`p-1.5 rounded-lg text-[#57534E] hover:bg-[#F3F0E9] cursor-pointer ${ring}`}
+            className={`p-1.5 rounded-lg text-studio-ink-muted hover:bg-studio-paper cursor-pointer ${ring}`}
           >
             <X className='w-4 h-4' />
           </button>
@@ -467,7 +467,7 @@ export const SeriesImagePickerDialog: React.FC<Props> = ({
         <div className='space-y-3'>
           <div className='flex flex-col sm:flex-row sm:items-start gap-4'>
             <div
-              className={`${isAvatar ? 'w-44 h-44 sm:w-48 sm:h-48' : 'w-full'} ${ratioClass} rounded-xl overflow-hidden border border-[#D8D2C5] bg-[#ECE7DC] shrink-0 shadow-xs`}
+              className={`${isAvatar ? 'w-44 h-44 sm:w-48 sm:h-48' : 'w-full'} ${ratioClass} rounded-xl overflow-hidden border border-studio-line bg-[#ECE7DC] shrink-0 shadow-xs`}
               data-testid='series-image-preview'
             >
               {preview}
@@ -476,17 +476,17 @@ export const SeriesImagePickerDialog: React.FC<Props> = ({
             {/* Bảng điều khiển khi đang chọn ảnh tải lên */}
             {choice?.type === 'upload' && (
               <div className='flex-1 space-y-2.5 min-w-0'>
-                <div className='text-xs font-semibold text-[#44403C]'>
+                <div className='text-xs font-semibold text-studio-ink-muted'>
                   {t('seriesIdentity.displayModeLabel')}
                 </div>
-                <div className='flex items-center gap-1.5 p-1 bg-[#F3F0E9] rounded-lg border border-[#D8D2C5] w-fit'>
+                <div className='flex items-center gap-1.5 p-1 bg-studio-paper rounded-lg border border-studio-line w-fit'>
                   <button
                     type='button'
                     onClick={() => setFitMode('contain')}
                     className={`min-h-7 px-2.5 py-1 text-xs font-semibold rounded-md transition-all inline-flex items-center gap-1.5 cursor-pointer ${
                       fitMode === 'contain'
-                        ? 'bg-white text-[#C2410C] shadow-xs'
-                        : 'text-[#57534E] hover:text-[#1C1917]'
+                        ? 'bg-studio-paper-pure text-studio-accent-text shadow-xs'
+                        : 'text-studio-ink-muted hover:text-studio-ink'
                     } ${ring}`}
                   >
                     <Maximize2 className='w-3.5 h-3.5' />
@@ -497,8 +497,8 @@ export const SeriesImagePickerDialog: React.FC<Props> = ({
                     onClick={() => setFitMode('cover')}
                     className={`min-h-7 px-2.5 py-1 text-xs font-semibold rounded-md transition-all inline-flex items-center gap-1.5 cursor-pointer ${
                       fitMode === 'cover'
-                        ? 'bg-white text-[#C2410C] shadow-xs'
-                        : 'text-[#57534E] hover:text-[#1C1917]'
+                        ? 'bg-studio-paper-pure text-studio-accent-text shadow-xs'
+                        : 'text-studio-ink-muted hover:text-studio-ink'
                     } ${ring}`}
                   >
                     <Crop className='w-3.5 h-3.5' />
@@ -507,13 +507,13 @@ export const SeriesImagePickerDialog: React.FC<Props> = ({
                 </div>
 
                 {fitMode === 'contain' ? (
-                  <p className='text-xs text-[#78716C] leading-relaxed'>
+                  <p className='text-xs text-studio-ink-subtle leading-relaxed'>
                     {t('seriesIdentity.fitContainDesc')}
                   </p>
                 ) : (
                   <div className='space-y-2 pt-1'>
-                    <div className='flex items-center gap-2 text-xs text-[#57534E]'>
-                      <span className='font-medium text-[#44403C]'>
+                    <div className='flex items-center gap-2 text-xs text-studio-ink-muted'>
+                      <span className='font-medium text-studio-ink-muted'>
                         {t('seriesIdentity.zoomLabel')}
                       </span>
                       <button
@@ -521,7 +521,7 @@ export const SeriesImagePickerDialog: React.FC<Props> = ({
                         onClick={() => setZoom((z) => Math.max(1, Number((z - 0.1).toFixed(2))))}
                         disabled={zoom <= 1}
                         aria-label={t('seriesIdentity.zoomOutAria')}
-                        className={`p-1 rounded border border-[#D8D2C5] bg-white hover:bg-[#F3F0E9] disabled:opacity-40 cursor-pointer ${ring}`}
+                        className={`p-1 rounded border border-studio-line bg-studio-paper-pure hover:bg-studio-paper disabled:opacity-40 cursor-pointer ${ring}`}
                       >
                         <ZoomOut className='w-3.5 h-3.5' />
                       </button>
@@ -540,17 +540,17 @@ export const SeriesImagePickerDialog: React.FC<Props> = ({
                         onClick={() => setZoom((z) => Math.min(3, Number((z + 0.1).toFixed(2))))}
                         disabled={zoom >= 3}
                         aria-label={t('seriesIdentity.zoomInAria')}
-                        className={`p-1 rounded border border-[#D8D2C5] bg-white hover:bg-[#F3F0E9] disabled:opacity-40 cursor-pointer ${ring}`}
+                        className={`p-1 rounded border border-studio-line bg-studio-paper-pure hover:bg-studio-paper disabled:opacity-40 cursor-pointer ${ring}`}
                       >
                         <ZoomIn className='w-3.5 h-3.5' />
                       </button>
-                      <span className='w-9 text-right font-mono text-xs font-semibold text-[#44403C]'>
+                      <span className='w-9 text-right font-mono text-xs font-semibold text-studio-ink-muted'>
                         {Math.round(zoom * 100)}%
                       </span>
                     </div>
 
                     <div className='flex items-center gap-2'>
-                      <span className='text-xs text-[#78716C]'>
+                      <span className='text-xs text-studio-ink-subtle'>
                         {t('seriesIdentity.dragPanHint')}
                       </span>
                       {(zoom > 1 || pan.x !== 0 || pan.y !== 0) && (
@@ -560,7 +560,7 @@ export const SeriesImagePickerDialog: React.FC<Props> = ({
                             setZoom(1);
                             setPan({ x: 0, y: 0 });
                           }}
-                          className={`text-xs text-[#C2410C] hover:underline font-semibold inline-flex items-center gap-1 cursor-pointer ml-auto ${ring}`}
+                          className={`text-xs text-studio-accent-text hover:underline font-semibold inline-flex items-center gap-1 cursor-pointer ml-auto ${ring}`}
                         >
                           <RotateCcw className='w-3 h-3' />
                           {t('seriesIdentity.resetBtn')}
@@ -575,7 +575,7 @@ export const SeriesImagePickerDialog: React.FC<Props> = ({
         </div>
 
         <div>
-          <div className='text-xs font-semibold text-[#44403C] mb-2'>
+          <div className='text-xs font-semibold text-studio-ink-muted mb-2'>
             {t('seriesIdentity.presetsTitle')}
           </div>
           <div
@@ -595,7 +595,7 @@ export const SeriesImagePickerDialog: React.FC<Props> = ({
                     setSaveError(null);
                     setChoice({ type: 'preset', id: p.id });
                   }}
-                  className={`relative rounded-lg border-2 overflow-hidden ${ratioClass} cursor-pointer ${on ? 'border-[#F97316]' : 'border-[#D8D2C5] hover:border-[#F97316]/60'} ${ring}`}
+                  className={`relative rounded-lg border-2 overflow-hidden ${ratioClass} cursor-pointer ${on ? 'border-studio-accent' : 'border-studio-line hover:border-studio-accent/60'} ${ring}`}
                 >
                   <img
                     src={p.thumb}
@@ -604,7 +604,7 @@ export const SeriesImagePickerDialog: React.FC<Props> = ({
                     style={{ objectPosition: p.position }}
                   />
                   {on && (
-                    <span className='absolute top-1 right-1 w-5 h-5 rounded-full bg-[#F97316] text-white flex items-center justify-center'>
+                    <span className='absolute top-1 right-1 w-5 h-5 rounded-full bg-studio-accent text-studio-accent-ink flex items-center justify-center'>
                       <Check className='w-3 h-3' aria-hidden='true' />
                     </span>
                   )}
@@ -630,7 +630,7 @@ export const SeriesImagePickerDialog: React.FC<Props> = ({
             type='button'
             onClick={() => fileRef.current?.click()}
             disabled={saving}
-            className={`min-h-9 px-3 rounded-lg border border-[#D8D2C5] bg-white text-sm font-semibold text-[#44403C] hover:bg-[#F3F0E9] inline-flex items-center gap-1.5 cursor-pointer ${ring}`}
+            className={`min-h-9 px-3 rounded-lg border border-studio-line bg-studio-paper-pure text-sm font-semibold text-studio-ink-muted hover:bg-studio-paper inline-flex items-center gap-1.5 cursor-pointer ${ring}`}
           >
             <Upload className='w-4 h-4' aria-hidden='true' />
             {choice?.type === 'upload'
@@ -643,7 +643,7 @@ export const SeriesImagePickerDialog: React.FC<Props> = ({
               onClick={() => setChoice({ type: 'remove' })}
               aria-pressed={choice?.type === 'remove'}
               disabled={saving}
-              className={`min-h-9 px-3 rounded-lg text-sm font-semibold cursor-pointer ${choice?.type === 'remove' ? 'bg-[#FFF2E6] text-[#C2410C]' : 'text-[#57534E] hover:bg-[#F3F0E9]'} ${ring}`}
+              className={`min-h-9 px-3 rounded-lg text-sm font-semibold cursor-pointer ${choice?.type === 'remove' ? 'bg-studio-accent-soft text-studio-accent-text' : 'text-studio-ink-muted hover:bg-studio-paper'} ${ring}`}
             >
               {t('seriesIdentity.resetToDefault')}
             </button>
@@ -664,7 +664,7 @@ export const SeriesImagePickerDialog: React.FC<Props> = ({
             type='button'
             onClick={close}
             disabled={saving}
-            className={`min-h-9 px-4 rounded-lg border border-[#D8D2C5] bg-white text-sm font-semibold text-[#44403C] hover:bg-[#F3F0E9] cursor-pointer disabled:opacity-50 ${ring}`}
+            className={`min-h-9 px-4 rounded-lg border border-studio-line bg-studio-paper-pure text-sm font-semibold text-studio-ink-muted hover:bg-studio-paper cursor-pointer disabled:opacity-50 ${ring}`}
           >
             {t('seriesIdentity.cancel')}
           </button>
@@ -673,7 +673,7 @@ export const SeriesImagePickerDialog: React.FC<Props> = ({
             onClick={() => void apply()}
             disabled={!choice || saving}
             data-testid='series-image-apply'
-            className={`min-h-9 px-4 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-sm font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer disabled:bg-stone-200 disabled:text-stone-500 disabled:cursor-not-allowed ${ring}`}
+            className={`min-h-9 px-4 rounded-lg bg-studio-accent-hover hover:bg-studio-accent-dark text-sm font-semibold text-studio-accent-ink inline-flex items-center gap-1.5 cursor-pointer disabled:bg-studio-track disabled:text-studio-ink-subtle disabled:cursor-not-allowed ${ring}`}
           >
             {saving && <Loader2 className='w-4 h-4 animate-spin' aria-hidden='true' />}
             {saving ? t('seriesIdentity.saving') : t('seriesIdentity.apply')}

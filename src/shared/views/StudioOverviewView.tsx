@@ -904,7 +904,7 @@ export const StudioOverviewView: React.FC = () => {
   if (!isProducerOrAdmin) {
     if (wsRole === 'EDITOR' && activeTab === 'automation') {
       return (
-        <div className='flex-1 bg-[#FAF9F5] min-h-full px-4 md:px-8 xl:px-10 py-6 space-y-6 text-stone-900 font-sans'>
+        <div className='flex-1 bg-studio-paper-warm min-h-full px-4 md:px-8 xl:px-10 py-6 space-y-6 text-studio-ink font-sans'>
           <StudioAutomationTab
             workspaceId={activeWorkspace?.id || workspaceId}
             workspaceName={activeWorkspace?.name}
@@ -948,7 +948,7 @@ export const StudioOverviewView: React.FC = () => {
   );
 
   return (
-    <div className='flex-1 bg-[#FAF9F5] min-h-full px-4 md:px-8 xl:px-12 py-5 text-stone-900 font-sans'>
+    <div className='flex-1 bg-studio-paper-warm min-h-full px-4 md:px-8 xl:px-12 py-5 text-studio-ink font-sans'>
       <div className='max-w-[1440px] mx-auto w-full space-y-5'>
         {/* Chọn ảnh bìa có sẵn của hệ thống */}
         <CoverPickerModal
@@ -1000,7 +1000,7 @@ export const StudioOverviewView: React.FC = () => {
               )}
 
               {isSwitchingWorkspace ? (
-                <div className='py-12 text-center text-stone-400 animate-pulse'>…</div>
+                <div className='py-12 text-center text-studio-ink-faint animate-pulse'>…</div>
               ) : isProducerOrAdmin ? (
                 <div className='space-y-5'>
                   <ProducerStudioOverview
@@ -1036,7 +1036,7 @@ export const StudioOverviewView: React.FC = () => {
                         </div>
                         <div className='min-w-0'>
                           <div className='flex flex-wrap items-center gap-2'>
-                            <h1 className='font-serif text-xl sm:text-2xl font-bold leading-tight text-stone-900'>
+                            <h1 className='font-serif text-xl sm:text-2xl font-bold leading-tight text-studio-ink'>
                               {t('workspace.studioHub.series.pageTitle')}
                             </h1>
                             <CountChip className='tabular-nums'>
@@ -1051,10 +1051,10 @@ export const StudioOverviewView: React.FC = () => {
                               type='button'
                               onClick={() => setActiveTab('members')}
                               data-testid='studio-hub-members-link'
-                              className='focus-ring inline-flex items-center gap-1 rounded-sm text-xs font-semibold text-stone-600 hover:text-accent-dark transition-studio cursor-pointer tabular-nums'
+                              className='focus-ring inline-flex items-center gap-1 rounded-sm text-xs font-semibold text-studio-ink-muted hover:text-accent-dark transition-studio cursor-pointer tabular-nums'
                             >
                               <Users
-                                className='size-3.5 shrink-0 text-stone-400'
+                                className='size-3.5 shrink-0 text-studio-ink-faint'
                                 aria-hidden='true'
                               />
                               <span>
@@ -1063,7 +1063,7 @@ export const StudioOverviewView: React.FC = () => {
                                 })}
                               </span>
                               <ChevronRight
-                                className='size-3.5 shrink-0 text-stone-400'
+                                className='size-3.5 shrink-0 text-studio-ink-faint'
                                 aria-hidden='true'
                               />
                             </button>

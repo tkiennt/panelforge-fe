@@ -1,6 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { BookOpen, CheckCircle2, Flag, Loader2, MessageSquare, History } from 'lucide-react';
+import {
+  AlertTriangle,
+  BookOpen,
+  CheckCircle2,
+  Flag,
+  Loader2,
+  MessageSquare,
+  History,
+} from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { Badge, Button, EmptyState, PageHeader } from '@/shared/ui';
 import {
@@ -109,10 +117,6 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
         );
         const panelsMap = Object.fromEntries(panelsEntries);
         setPanelsByPage(panelsMap);
-
-        if (panelsEntries[0]?.[1]?.[0]) {
-          setSelectedPanelId(panelsEntries[0][1][0].id);
-        }
       }
     } catch (err: any) {
       onShowToast(t('readerView.loadErrorTitle'), err.message || t('readerView.loadErrorDesc'));
@@ -143,7 +147,7 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
   );
 
   const selectedPanel = useMemo(
-    () => currentPagePanels.find((p) => p.id === selectedPanelId) || currentPagePanels[0] || null,
+    () => currentPagePanels.find((p) => p.id === selectedPanelId) || null,
     [currentPagePanels, selectedPanelId],
   );
 
@@ -184,11 +188,17 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
   );
 
   const currentPanelChangeRequests = useMemo(() => {
-    if (!selectedPanel) return [];
+    if (!selectedPanel) {
+      return changeRequests.filter(
+        (c) =>
+          (c.pageId && c.pageId === currentPage?.id) ||
+          currentPagePanels.some((p) => p.id === c.panelId),
+      );
+    }
     return changeRequests.filter(
       (c) => c.panelId === selectedPanel.id || (c.pageId && c.pageId === currentPage?.id),
     );
-  }, [changeRequests, selectedPanel, currentPage]);
+  }, [changeRequests, selectedPanel, currentPage, currentPagePanels]);
 
   // Find assignee artist for selected panel/page
   const currentTask = useMemo(() => {
@@ -219,8 +229,8 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
 
         setCurrentPageId((current) => {
           if (current === pageId) return current;
-          const firstPanel = panelsByPage[pageId]?.[0];
-          setSelectedPanelId(firstPanel?.id ?? null);
+          // Q35 / BR-39: sang trang mới thì người duyệt phải tự chọn khung, không chọn sẵn khung đầu.
+          setSelectedPanelId(null);
           return pageId;
         });
       },
@@ -240,15 +250,13 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
   }, [pages, panelsByPage]);
 
   const handleAddComment = async (type: 'comment' | 'rework') => {
-    if (!canReview || !commentText.trim() || !chapterId) return;
+    if (!canReview || !commentText.trim() || !chapterId || !selectedPanel) return;
     setSubmittingComment(true);
     try {
       if (currentTask) {
         const comment = commentText.trim();
         await assignmentService.requestStageTaskChanges(chapterId, currentTask.id, {
-          items: selectedPanel
-            ? [{ panelId: selectedPanel.id, layer: 'Artwork', comment }]
-            : undefined,
+          items: [{ panelId: selectedPanel.id, layer: 'Artwork', comment }],
           comment,
           reworkDueDate: dueInputToIso(reworkDue),
         });
@@ -259,7 +267,7 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
           id: `cr-${Date.now()}`,
           assignmentId: '',
           chapterId,
-          panelId: selectedPanel?.id,
+          panelId: selectedPanel.id,
           pageId: currentPage?.id,
           description: commentText.trim(),
           status: 'Open' as const,
@@ -272,7 +280,7 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
       setCommentText('');
       onShowToast(
         type === 'rework' ? t('readerView.reworkRequestedTitle') : t('readerView.commentSentTitle'),
-        t('readerView.commentForPanelDesc', { number: selectedPanel?.panelNumber ?? 1 }),
+        t('readerView.commentForPanelDesc', { number: selectedPanel.panelNumber }),
       );
     } catch (err: any) {
       onShowToast(
@@ -633,9 +641,11 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
                         id='selected-panel-badge'
                         className='font-bold text-orange-700 bg-orange-50 px-2 py-0.5 rounded border border-orange-200'
                       >
-                        {t('readerView.selectedPanelBadge', {
-                          number: selectedPanel?.panelNumber || 1,
-                        })}
+                        {selectedPanel
+                          ? t('readerView.selectedPanelBadge', {
+                              number: selectedPanel.panelNumber,
+                            })
+                          : t('changeItemsPicker.noFrameSelected')}
                       </span>
                       <span className='text-xs text-stone-500 font-mono'>
                         {t('readerView.artistLabel', {
@@ -655,6 +665,15 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
                       )}
                       className='w-full text-xs p-2 rounded-lg bg-white border border-stone-200 focus:outline-none focus:border-stone-400 placeholder-stone-400 resize-none shadow-2xs'
                     />
+                    {!selectedPanel && (
+                      <p
+                        data-testid='reader-change-blocker'
+                        className='flex items-start gap-1 text-xs text-amber-800'
+                      >
+                        <AlertTriangle className='w-3.5 h-3.5 shrink-0 mt-px' aria-hidden='true' />
+                        <span>{t('changeItemsPicker.pickFrameOnPage')}</span>
+                      </p>
+                    )}
                     {currentTask && (
                       <ReworkDueField
                         value={reworkDue}
@@ -667,7 +686,7 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
                     <div className='flex items-center gap-1.5 pt-1'>
                       <button
                         type='button'
-                        disabled={submittingComment || !commentText.trim()}
+                        disabled={submittingComment || !commentText.trim() || !selectedPanel}
                         onClick={() => handleAddComment('comment')}
                         className='flex-1 py-1.5 px-2 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50'
                       >
@@ -675,7 +694,7 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
                       </button>
                       <button
                         type='button'
-                        disabled={submittingComment || !commentText.trim()}
+                        disabled={submittingComment || !commentText.trim() || !selectedPanel}
                         onClick={() => handleAddComment('rework')}
                         className='flex-1 py-1.5 px-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-colors shadow-xs flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50'
                       >

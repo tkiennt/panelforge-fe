@@ -2760,7 +2760,12 @@
     "panelStageHint": "Chương sau không kế thừa bản theo Panel. Thay đổi được lưu cùng lần Lưu kịch bản.",
     "cancel": "Huỷ",
     "applyPanelStage": "Áp dụng",
-    "noPanelsSaved": "Chương chưa có Panel đã lưu."
+    "noPanelsSaved": "Chương chưa có Panel đã lưu.",
+    "previewTitle": "Xem trước thay đổi bản",
+    "previewNoImpact": "Không chương nào khác bị ảnh hưởng.",
+    "previewWarningsHint": "Cảnh báo không chặn việc đổi bản.",
+    "confirmRevisionChange": "Xác nhận đổi bản",
+    "revisionPreviewFailed": "Không xem trước được thay đổi bản"
   },
   "seriesDashboard": {
     "workBoard": "Bảng việc",
@@ -3237,7 +3242,7 @@
     "waitProducer": "Chờ Producer chốt",
     "nothingForYou": "Không có mục chờ bạn",
     "scriptWaiting": "Kịch bản chờ bạn duyệt",
-    "layoutWaiting": "{n} bố cục",
+    "pencilWaiting": "{n} trang Pencil",
     "pageWaiting": "{n} đợt trang",
     "kpi": {
       "waiting": "Chờ bạn duyệt",
@@ -3252,7 +3257,7 @@
     "kind": {
       "Bible": "Bible",
       "Script": "Kịch bản",
-      "Layout": "Bố cục",
+      "Pencil": "Pencil",
       "Page": "Trang",
       "Resubmitted": "Nộp lại",
       "Dispute": "Tranh luận",

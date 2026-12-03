@@ -146,13 +146,13 @@ export const QuotaIncreaseRequestModal: React.FC<QuotaIncreaseRequestModalProps>
         </Field>
 
         {current !== null && (
-          <p className='text-xs text-stone-600'>
+          <p className='text-xs text-studio-ink-muted'>
             {t('workspace.quota.current', { value: describe(type, current) })}
           </p>
         )}
 
         {isUnlimited ? (
-          <p className='text-sm text-stone-600'>{t('workspace.quota.unlimitedNote')}</p>
+          <p className='text-sm text-studio-ink-muted'>{t('workspace.quota.unlimitedNote')}</p>
         ) : hasPending ? (
           <p className='p-3 rounded-lg border border-amber-200 bg-amber-50 text-sm text-amber-900'>
             {t('workspace.quota.pendingNote')}
@@ -193,16 +193,16 @@ export const QuotaIncreaseRequestModal: React.FC<QuotaIncreaseRequestModalProps>
           </p>
         )}
 
-        <section className='pt-3 border-t border-stone-200/80 space-y-2'>
-          <h3 className='text-xs font-semibold text-stone-700'>
+        <section className='pt-3 border-t border-studio-line-soft/80 space-y-2'>
+          <h3 className='text-xs font-semibold text-studio-ink-muted'>
             {t('workspace.quota.historyTitle')}
           </h3>
           {history.length === 0 ? (
-            <p className='text-xs text-stone-500'>{t('workspace.quota.historyEmpty')}</p>
+            <p className='text-xs text-studio-ink-subtle'>{t('workspace.quota.historyEmpty')}</p>
           ) : (
             <ul className='space-y-2'>
               {history.slice(0, 5).map((r) => (
-                <li key={r.id} className='text-xs text-stone-700 space-y-0.5'>
+                <li key={r.id} className='text-xs text-studio-ink-muted space-y-0.5'>
                   <div className='flex flex-wrap items-center gap-2'>
                     <Badge tone={STATUS_TONE[r.status]}>
                       {t(`workspace.quota.status.${r.status}`)}
@@ -210,11 +210,11 @@ export const QuotaIncreaseRequestModal: React.FC<QuotaIncreaseRequestModalProps>
                     <span className='font-medium'>
                       {t(`workspace.quota.types.${r.resourceType}`)}
                     </span>
-                    <span className='tabular-nums text-stone-500'>
+                    <span className='tabular-nums text-studio-ink-subtle'>
                       {describe(r.resourceType, r.currentQuota)} →{' '}
                       {describe(r.resourceType, r.requestedQuota)}
                     </span>
-                    <span className='text-stone-500 tabular-nums'>
+                    <span className='text-studio-ink-subtle tabular-nums'>
                       {new Date(r.createdAt).toLocaleDateString(locale)}
                     </span>
                   </div>
@@ -226,7 +226,7 @@ export const QuotaIncreaseRequestModal: React.FC<QuotaIncreaseRequestModalProps>
                     </div>
                   )}
                   {r.reviewNote && (
-                    <div className='text-stone-500 break-words'>
+                    <div className='text-studio-ink-subtle break-words'>
                       {t('workspace.quota.adminNote', { note: r.reviewNote })}
                     </div>
                   )}

@@ -303,10 +303,10 @@ export const editorQueueKindTokens: Record<EditorQueueKind, EditorQueueKindToken
     fill: 'fill-violet-500 dark:fill-violet-400',
     stroke: 'stroke-violet-500 dark:stroke-violet-400',
   },
-  Layout: {
-    kind: 'Layout',
-    labelKey: 'dashboard.editorQueueKind.Layout',
-    defaultLabel: 'Bố cục',
+  Pencil: {
+    kind: 'Pencil',
+    labelKey: 'dashboard.editorQueueKind.Pencil',
+    defaultLabel: 'Pencil',
     chip: 'bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800/60',
     dot: 'bg-orange-500 dark:bg-orange-400',
     fill: 'fill-[var(--studio-accent)]',
