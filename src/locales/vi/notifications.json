@@ -33,7 +33,14 @@
     "AssignmentDueSoon": "Sắp đến hạn",
     "AssignmentOverdue": "Đã quá hạn",
     "ChangeRequestDueSoon": "Hạn sửa sắp đến",
-    "ChangeRequestOverdue": "Hạn sửa đã quá hạn"
+    "ChangeRequestOverdue": "Hạn sửa đã quá hạn",
+    "ConceptCommentAdded": "Góp ý concept mới",
+    "ConceptCommentReplied": "Trả lời góp ý concept",
+    "BibleConceptSubmitted": "Concept chờ duyệt",
+    "BibleConceptReworkRequested": "Concept cần vẽ lại",
+    "BibleCanonLocked": "Đã khoá Canon",
+    "ReworkLoopWarning": "Cảnh báo vòng sửa",
+    "BibleChangeAffectsChapters": "Bible đổi — kiểm tra nhất quán"
   },
   "bellAriaUnread": "Thông báo, {count} chưa đọc",
   "bellAria": "Thông báo",

@@ -189,4 +189,57 @@ describe('NotificationCenterView Component', () => {
       );
     });
   });
+
+  it('hiển thị BibleChangeAffectsChapters và điều hướng Editor sang màn duyệt chương tab Nhất quán (TASK-417)', async () => {
+    vi.mocked(notificationService.getNotifications).mockResolvedValueOnce({
+      items: [
+        {
+          id: 'notif-bible-change',
+          type: 'BibleChangeAffectsChapters',
+          title: 'Bible thay đổi ảnh hưởng chương',
+          message: 'Chương 5 có lỗi ảnh cần kiểm lại.',
+          assignmentId: null,
+          chapterId: 'chap-5',
+          seriesId: 'series-9',
+          bibleEntryId: 'entry-2',
+          readAt: null,
+          createdAt: '2026-11-30T08:00:00Z',
+        },
+      ],
+      totalCount: 1,
+      unreadCount: 1,
+      pageIndex: 1,
+      pageSize: 50,
+    });
+    vi.mocked(seriesService.getSeriesById).mockResolvedValueOnce({
+      id: 'series-9',
+      workspaceId: 'ws-9',
+    } as any);
+
+    const LocationEcho = () => {
+      const loc = useLocation();
+      return <div data-testid='center-location'>{loc.pathname + loc.search}</div>;
+    };
+
+    render(
+      <MemoryRouter initialEntries={['/notifications']}>
+        <Routes>
+          <Route
+            path='/notifications'
+            element={<NotificationCenterView workspaceRole='EDITOR' />}
+          />
+          <Route path='*' element={<LocationEcho />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText('Bible đổi — kiểm tra nhất quán')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Bible thay đổi ảnh hưởng chương'));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('center-location')).toHaveTextContent(
+        '/workspaces/ws-9/series/series-9/chapters/chap-5/review?tab=consistency',
+      );
+    });
+  });
 });

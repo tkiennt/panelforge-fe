@@ -88,6 +88,7 @@ export interface ArtistCanvaSidebarProps {
   suggestedPanelCount?: number;
   pages: ArtistPageItem[];
   selectedPageId: string;
+  visionDeviationPageIds?: ReadonlySet<string>;
   onSelectPage: (pageId: string) => void;
   onAddPage: () => void;
   onDuplicatePage: (pageId: string) => void;
@@ -181,6 +182,7 @@ export interface ArtistCanvaSidebarProps {
 export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
   pages,
   selectedPageId,
+  visionDeviationPageIds,
   onSelectPage,
   onAddPage,
   onDuplicatePage,
@@ -965,9 +967,18 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
                         </p>
                       </div>
 
-                      <div className='flex items-center justify-between text-xs text-[var(--sb-muted)]'>
+                      <div className='flex items-center justify-between gap-1 text-xs text-[var(--sb-muted)]'>
                         <span>{t('canvaSidebar.panelsCount', { count: page.panelsCount })}</span>
-                        <span>{page.format || t('canvaSidebar.standardFormatFallback')}</span>
+                        {visionDeviationPageIds?.has(page.id) ? (
+                          <span
+                            data-testid={`sidebar-vision-badge-${page.pageNumber}`}
+                            className='rounded-full border border-amber-300 bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900'
+                          >
+                            {t('visualConsistency.badgeLabel')}
+                          </span>
+                        ) : (
+                          <span>{page.format || t('canvaSidebar.standardFormatFallback')}</span>
+                        )}
                       </div>
                     </div>
 

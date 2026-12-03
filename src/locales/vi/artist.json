@@ -1073,5 +1073,44 @@
   },
   "changeRegion": {
     "markAria": "Vùng sửa {num}: {text}"
+  },
+  "visualConsistency": {
+    "badgeLabel": "Lệch thiết kế",
+    "badgeTooltip": "Trang {page} có cảnh báo lệch thiết kế nhân vật",
+    "panelTitle": "Kiểm tra thiết kế (Vision)",
+    "warningOnlyNote": "Vision chỉ cảnh báo (Warning), không chặn duyệt trang.",
+    "emptyPage": "Trang này chưa có cảnh báo lệch thiết kế nào.",
+    "panelNumber": "Khung #{number}",
+    "sheetVersion": "v{version}",
+    "scoreLabel": "Độ khớp {score}% (ngưỡng {threshold}%)",
+    "lockedSheetLabel": "Thiết kế đã khoá",
+    "panelArtworkLabel": "Ảnh khung tranh",
+    "editorNoteLabel": "Ghi chú của Editor",
+    "status": {
+      "Confirmed": "Editor xác nhận cần sửa",
+      "Open": "Cảnh báo đang mở",
+      "NeedsClarification": "Cần làm rõ",
+      "Stale": "Đã cũ"
+    },
+    "aspects": {
+      "hair": "Tóc",
+      "face": "Khuôn mặt",
+      "outfit": "Trang phục",
+      "accessory": "Phụ kiện",
+      "shape": "Dáng / Tỷ lệ",
+      "color": "Màu sắc",
+      "detail": "Chi tiết"
+    },
+    "selfCheck": {
+      "title": "Tự kiểm khung đang chọn",
+      "button": "Tự kiểm thiết kế",
+      "running": "Đang kiểm Vision...",
+      "quotaHint": "Mỗi lần kiểm tốn quota AI của Studio (~108 neuron Cloudflare), hệ thống không tự chạy — chỉ chạy khi bạn bấm.",
+      "passedBadge": "Đạt thiết kế",
+      "failedBadge": "Phát hiện lệch",
+      "skippedBadge": "Bỏ qua",
+      "resultTitle": "Kết quả tự kiểm Khung #{number}",
+      "errorFallback": "Không thể tự kiểm thiết kế cho khung này."
+    }
   }
 }

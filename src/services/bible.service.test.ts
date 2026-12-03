@@ -383,4 +383,77 @@ describe('bibleService', () => {
       );
     });
   });
+
+  describe('Translation Glossary (TASK-401 / TASK-407)', () => {
+    it('gọi GET /series/{seriesId}/bible/glossary?lang=en', async () => {
+      const mockRows = [
+        {
+          entryId,
+          entryName: 'Làng Lá',
+          category: 'Location',
+          languageCode: 'en',
+          term: 'Leaf Village',
+          updatedAt: '2026-11-30T03:00:00Z',
+        },
+        {
+          entryId: 'entry-char',
+          entryName: 'Lam',
+          category: 'Character',
+          languageCode: 'en',
+          term: null,
+          updatedAt: null,
+        },
+      ];
+      get.mockResolvedValueOnce({ data: mockRows });
+
+      const result = await bibleService.getGlossary(seriesId, 'en');
+
+      expect(get).toHaveBeenCalledWith(`/series/${seriesId}/bible/glossary`, {
+        params: { lang: 'en' },
+      });
+      expect(result).toEqual(mockRows);
+    });
+
+    it('gọi PUT /series/{seriesId}/bible/entries/{entryId}/glossary/{lang} và giữ nguyên status 409 khi xung đột', async () => {
+      const saved = {
+        entryId,
+        entryName: 'Làng Lá',
+        category: 'Location',
+        languageCode: 'en',
+        term: 'Hidden Leaf',
+        updatedAt: '2026-11-30T03:10:00Z',
+      };
+      put.mockResolvedValueOnce({ data: saved });
+
+      const result = await bibleService.upsertGlossaryTerm(seriesId, entryId, 'en', 'Hidden Leaf');
+      expect(put).toHaveBeenCalledWith(`/series/${seriesId}/bible/entries/${entryId}/glossary/en`, {
+        term: 'Hidden Leaf',
+      });
+      expect(result).toEqual(saved);
+
+      put.mockRejectedValueOnce({
+        response: {
+          status: 409,
+          data: {
+            error: 'Thuật ngữ của mục này vừa được người khác lưu, tải lại rồi sửa.',
+            code: 'CONFLICT',
+          },
+        },
+      });
+      await expect(
+        bibleService.upsertGlossaryTerm(seriesId, entryId, 'en', 'Leaf Village'),
+      ).rejects.toMatchObject({
+        status: 409,
+        code: 'CONFLICT',
+      });
+    });
+
+    it('gọi DELETE /series/{seriesId}/bible/entries/{entryId}/glossary/{lang}', async () => {
+      del.mockResolvedValueOnce({});
+
+      await bibleService.deleteGlossaryTerm(seriesId, entryId, 'en');
+
+      expect(del).toHaveBeenCalledWith(`/series/${seriesId}/bible/entries/${entryId}/glossary/en`);
+    });
+  });
 });

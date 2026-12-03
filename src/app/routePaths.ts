@@ -222,8 +222,29 @@ export const buildScriptReviewUrl = (
   workspaceId: string,
   seriesId: string,
   chapterId: string,
-): string =>
-  buildSeriesPath(workspaceId, seriesId, `chapters/${encodeURIComponent(chapterId)}/script/review`);
+  tab?: 'entities' | 'comments' | 'changes' | 'checks',
+): string => {
+  const query = tab ? `?tab=${encodeURIComponent(tab)}` : '';
+  return buildSeriesPath(
+    workspaceId,
+    seriesId,
+    `chapters/${encodeURIComponent(chapterId)}/script/review${query}`,
+  );
+};
+
+export const buildChapterReviewUrl = (
+  workspaceId: string,
+  seriesId: string,
+  chapterId: string,
+  tab?: 'changes' | 'checklist' | 'consistency',
+): string => {
+  const query = tab ? `?tab=${encodeURIComponent(tab)}` : '';
+  return buildSeriesPath(
+    workspaceId,
+    seriesId,
+    `chapters/${encodeURIComponent(chapterId)}/review${query}`,
+  );
+};
 
 export const buildTaskReviewUrl = (
   workspaceId: string,

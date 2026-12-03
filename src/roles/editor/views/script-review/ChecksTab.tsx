@@ -12,7 +12,11 @@ import type { ChapterDto } from '@/services/chapter.service';
 import type { ChapterCastDto } from '@/services/chapterCast.service';
 import type { ConsistencyFindingDto } from '@/types/pipeline';
 import { anchorKey } from '@/shared/features/script-review/scriptReviewModel';
-import { OPEN_FINDING_STATUSES, isAiFinding } from '@/shared/features/script-review/reviewModel';
+import {
+  OPEN_FINDING_STATUSES,
+  isAiFinding,
+  isVisualFinding,
+} from '@/shared/features/script-review/reviewModel';
 import { ReasonForm } from '@/shared/components/ReasonForm';
 
 export type FindingDecision = 'Confirmed' | 'Rejected' | 'Ignored' | 'NeedsClarification';
@@ -22,14 +26,17 @@ interface ChecksTabProps {
   cast: ChapterCastDto | null;
   findings: ConsistencyFindingDto[];
   locateLabel: (sceneId: string | null | undefined, lineId: string | null | undefined) => string;
+  locatePanelLabel?: (panelId: string) => string;
   onSelectAnchor: (key: string) => void;
   canTriage: boolean;
   canComment: boolean;
   isProducer: boolean;
   busy: string | null;
   onRunCheck: () => void;
-  /** Thời điểm kiểm tra gần nhất (tự chạy khi mở phiên duyệt). */
+  /** Thời điểm kiểm tra gần nhất (BE tự kiểm khi bắt đầu sản xuất, khi Accept script AI và khi Producer duyệt chương). */
   checkedAt: string | null;
+  triageConflict?: string | null;
+  onReloadFindings?: () => void;
   onTriage: (finding: ConsistencyFindingDto, decision: FindingDecision, note?: string) => void;
   onFindingToComment: (finding: ConsistencyFindingDto) => void;
   openComments?: number;
@@ -51,6 +58,7 @@ export const ChecksTab: React.FC<ChecksTabProps> = ({
   cast,
   findings,
   locateLabel,
+  locatePanelLabel,
   onSelectAnchor,
   canTriage,
   canComment,
@@ -58,6 +66,8 @@ export const ChecksTab: React.FC<ChecksTabProps> = ({
   busy,
   onRunCheck,
   checkedAt,
+  triageConflict,
+  onReloadFindings,
   onTriage,
   onFindingToComment,
   openComments,
@@ -168,14 +178,39 @@ export const ChecksTab: React.FC<ChecksTabProps> = ({
                 blocking: blockingOpen,
               })}
         </p>
+        {triageConflict && (
+          <div
+            role='alert'
+            data-testid='checks-triage-conflict'
+            className='mt-2 flex items-start justify-between gap-2 rounded-lg border border-amber-300 bg-amber-50 p-2.5 text-xs text-amber-900'
+          >
+            <span className='min-w-0 flex-1'>{triageConflict}</span>
+            {onReloadFindings && (
+              <button
+                type='button'
+                data-testid='checks-triage-reload-btn'
+                onClick={onReloadFindings}
+                className='shrink-0 rounded-full border border-amber-400 bg-white px-2.5 py-0.5 text-xs font-semibold text-amber-900 hover:bg-amber-100'
+              >
+                {t('scriptReview.common.retry')}
+              </button>
+            )}
+          </div>
+        )}
         {openFindings.length > 0 && (
           <ul className='mt-2 space-y-2'>
             {openFindings.map((f) => {
               const severity = String(f.severity);
-              const hasAnchor = !!(f.sceneId || f.scriptLineId);
+              const visual = isVisualFinding(f.ruleCode);
+              const hasAnchor = !visual && !!(f.sceneId || f.scriptLineId);
+              const panelBadge = f.panelId
+                ? (locatePanelLabel?.(f.panelId) ??
+                  t('artworkReview.checks.panel', { number: `#${f.panelId.slice(0, 8)}` }))
+                : null;
               return (
                 <li
                   key={f.id}
+                  data-panel-id={f.panelId ?? undefined}
                   className={`rounded-lg border border-l-2 border-studio-line-soft/80 bg-studio-paper-pure p-3 ${
                     isAiFinding(f.ruleCode) ? 'border-l-violet-500' : 'border-l-amber-500'
                   }`}
@@ -194,6 +229,14 @@ export const ChecksTab: React.FC<ChecksTabProps> = ({
                   {f.evidence && (
                     <p className='mt-1 border-l-2 border-studio-line-soft pl-2 text-xs italic text-studio-ink-muted'>
                       {f.evidence}
+                    </p>
+                  )}
+                  {panelBadge && (
+                    <p
+                      data-panel-id={f.panelId ?? undefined}
+                      className='mt-1 font-mono text-xs text-stone-600'
+                    >
+                      {panelBadge}
                     </p>
                   )}
                   {hasAnchor && (
@@ -235,7 +278,7 @@ export const ChecksTab: React.FC<ChecksTabProps> = ({
                       )}
                       <button
                         type='button'
-                        onClick={() => onTriage(f, 'Rejected')}
+                        onClick={() => setNoteFor({ id: f.id, decision: 'Rejected' })}
                         className='rounded-full border border-studio-line-soft bg-studio-paper-pure px-2.5 py-0.5 text-xs font-semibold text-studio-ink-muted hover:bg-studio-hover'
                       >
                         {t('scriptReview.checks.notAnIssue')}
@@ -262,12 +305,16 @@ export const ChecksTab: React.FC<ChecksTabProps> = ({
                       label={
                         noteFor.decision === 'Ignored'
                           ? t('scriptReview.checks.ignoreReason')
-                          : t('scriptReview.checks.clarifyQuestion')
+                          : noteFor.decision === 'Rejected'
+                            ? t('scriptReview.checks.rejectReason')
+                            : t('scriptReview.checks.clarifyQuestion')
                       }
                       confirmLabel={
                         noteFor.decision === 'Ignored'
                           ? t('scriptReview.checks.ignore')
-                          : t('scriptReview.checks.clarify')
+                          : noteFor.decision === 'Rejected'
+                            ? t('scriptReview.checks.notAnIssue')
+                            : t('scriptReview.checks.clarify')
                       }
                       onCancel={() => setNoteFor(null)}
                       onConfirm={(note) => {

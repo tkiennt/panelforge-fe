@@ -970,6 +970,25 @@
     },
     "chapters": {
       "title": "Chapters"
+    },
+    "consistency": {
+      "drawerTitle": "Consistency",
+      "closeDrawer": "Close Consistency drawer",
+      "toolbarLabel": "Consistency",
+      "toolbarBadgeTooltip": "{count} open consistency findings — click to inspect",
+      "toolbarCleanTooltip": "No open consistency findings — click to check",
+      "recheckBtn": "Re-check",
+      "rechecking": "Checking...",
+      "recheckError": "Failed to run consistency check.",
+      "loadError": "Failed to load consistency findings.",
+      "summaryOpen": "{open} open findings ({blocking} blocking)",
+      "summaryClean": "No open consistency findings detected.",
+      "emptyOpen": "This script currently has no open consistency findings.",
+      "jumpToLine": "Jump to script line",
+      "noLineAttached": "Chapter-level finding (no specific line)",
+      "mutedSectionTitle": "Stale / Dismissed ({count})",
+      "staleLabel": "Stale – needs recheck",
+      "gutterTooltip": "Consistency issue: {message}"
     }
   },
   "createProjectModal": {
@@ -1881,7 +1900,53 @@
       "emptyRules": "No Consistency Rules for this Series yet.",
       "noDescription": "No detailed description.",
       "toggleDisableTooltip": "Enabled - Click to disable",
-      "toggleEnableTooltip": "Disabled - Click to enable"
+      "toggleEnableTooltip": "Disabled - Click to enable",
+      "ruleTypes": {
+        "BannedPattern": "Banned Pattern",
+        "DialogueOverflow": "Dialogue Overflow",
+        "CharacterDeath": "Character Death",
+        "PropAvailability": "Bible Entry by Chapter"
+      },
+      "legacyRuleTypeBadge": "Legacy type",
+      "legacyRuleTypeOption": "Legacy type ({type}) — please pick a new type",
+      "legacyRuleTypeNotice": "This rule uses a legacy type ({type}) that the checker no longer accepts. Please select one of the 4 supported rule types before saving.",
+      "legacyRuleTypeRequired": "Please select one of the 4 supported rule types before saving.",
+      "severities": {
+        "Info": "Info",
+        "Warning": "Warning",
+        "Error": "Blocking Error (Error)"
+      },
+      "severityErrorNote": "Error severity blocks chapter approval when violated.",
+      "patternLabel": "Banned Pattern (Regex) *",
+      "patternPlaceholder": "e.g. idiot|damn",
+      "patternHint": "Regular expression matching banned words in dialogue. Example: idiot|damn",
+      "patternRequired": "Please enter a regex pattern for Banned Pattern.",
+      "maxCharsLabel": "Max Characters *",
+      "maxCharsPlaceholder": "e.g. 120",
+      "maxCharsRequired": "Max characters must be greater than 0.",
+      "characterLabel": "Character (Series Bible) *",
+      "characterPlaceholder": "-- Select character --",
+      "characterEmpty": "No characters found in Series Bible.",
+      "characterRequired": "Please select a character.",
+      "diesAtChapterLabel": "Dies at Chapter *",
+      "diesAtChapterPlaceholder": "e.g. 5",
+      "diesAtChapterRequired": "Death chapter must be at least 1.",
+      "revivesAtChapterLabel": "Revives at Chapter (optional)",
+      "revivesAtChapterPlaceholder": "Leave blank if never revived",
+      "bibleEntryLabel": "Series Bible Entry *",
+      "bibleEntryPlaceholder": "-- Select Bible entry --",
+      "bibleEntryEmpty": "No entries found in Series Bible.",
+      "bibleEntryRequired": "Please select a Series Bible entry.",
+      "notBeforeChapterLabel": "Available from Chapter *",
+      "notBeforeChapterPlaceholder": "e.g. 3",
+      "notBeforeChapterRequired": "Start chapter must be at least 1.",
+      "configSummary": {
+        "pattern": "Pattern: /{pattern}/",
+        "maxChars": "Max {count} chars",
+        "characterDeath": "{name}: dies at chapter {dies}",
+        "characterDeathRevives": "{name}: dies ch. {dies}, revives ch. {revives}",
+        "propAvailability": "{name}: available from chapter {chapter}"
+      }
     },
     "dependencySelector": {
       "status": {
@@ -2962,7 +3027,13 @@
       "reviewComment": "Comment for the translator",
       "reviewApprove": "Approve",
       "reviewRequestChange": "Request changes",
-      "reviewPickBalloons": "Pick balloons to fix"
+      "reviewPickBalloons": "Pick balloons to fix",
+      "glossaryTab": "Glossary",
+      "glossaryCount": "{count} glossary mismatch",
+      "glossaryJumpHint": "Click to jump to a balloon with a glossary warning",
+      "glossaryPageWarnAria": "Page has glossary warnings",
+      "glossaryWarningsTitle": "Glossary warnings ({count}) — click to jump",
+      "pageShort": "P.{n}"
     },
     "leadAssignee": "Lead: {name}",
     "reassignLeadBtn": "Change lead translator",

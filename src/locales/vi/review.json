@@ -297,7 +297,7 @@
       "rejectReopen": "Từ chối",
       "recheck": "Kiểm tra lại",
       "checkedAt": "Đã kiểm tra lúc {time} · luật bằng code, không dùng AI",
-      "codeRules": "Kiểm tra tự động, chạy khi mở duyệt.",
+      "codeRules": "Luật bằng code, không dùng AI. Tự kiểm khi bắt đầu sản xuất, khi Accept kịch bản AI và khi Producer duyệt chương.",
       "entitiesTitle": "Tài liệu tham chiếu trong kịch bản ({count})",
       "entitiesSubtitle": "Kiểm tra tính sẵn sàng của bản vẽ & hồ sơ nhân vật (Bible Gate)",
       "filterAll": "Tất cả ({count})",
@@ -313,7 +313,9 @@
       "entityRoleCrowd": "Quần chúng",
       "entityRoleMain": "Chính",
       "blockedByEntitiesPrefix": "Kịch bản đang bị chặn duyệt do",
-      "blockedByEntitiesSuffix": "chưa hoàn thiện hồ sơ thiết kế chuẩn."
+      "blockedByEntitiesSuffix": "chưa hoàn thiện hồ sơ thiết kế chuẩn.",
+      "rejectReason": "Lý do không phải lỗi (bắt buộc)",
+      "triageConflict": "Phát hiện vừa được cập nhật bởi lượt kiểm khác hoặc người khác. Tải lại rồi phân loại lại."
     },
     "severity": {
       "Blocking": "Chặn",
@@ -367,7 +369,8 @@
       "crFailed": "Không cập nhật được yêu cầu sửa",
       "triageFailed": "Không lưu được phân loại",
       "checkFailed": "Không chạy được kiểm tra nhất quán",
-      "canonFailed": "Không cập nhật được trạng thái kịch bản"
+      "canonFailed": "Không cập nhật được trạng thái kịch bản",
+      "triageConflictTitle": "Xung đột phân loại (409)"
     },
     "errors": {
       "loadTitle": "Không mở được kịch bản",
@@ -497,7 +500,8 @@
       "sheet": "Character sheet",
       "artwork": "Bản vẽ",
       "clarifyQuestion": "Câu hỏi cần Artist làm rõ",
-      "runAi": "Chạy kiểm tra AI"
+      "runAi": "Chạy kiểm tra AI",
+      "staleVisualBadge": "Cũ – cần kiểm ảnh lại"
     },
     "impact": {
       "title": "Cần kiểm tra ảnh hưởng",
@@ -788,7 +792,8 @@
     "panelLabel": "Khung {page}.{panel}",
     "panelOpenCrs": "Có {count} góp ý sửa ⚑",
     "panelMatched": "Đã khớp ✓",
-    "panelDirectionFallback": "Nội dung khung tranh theo kịch bản phân cảnh..."
+    "panelDirectionFallback": "Nội dung khung tranh theo kịch bản phân cảnh...",
+    "staleVisualBadge": "Cũ – cần kiểm ảnh lại"
   },
   "readerView": {
     "chapterLabel": "Chương {number}",
@@ -973,7 +978,8 @@
       "clearPin": "Bỏ ghim",
       "inputPlaceholder": "Nhập góp ý chỉnh sửa cho trang hoặc chương...",
       "shortcutHint": "Ctrl/Cmd + Enter để gửi",
-      "submitBtn": "Gửi góp ý"
+      "submitBtn": "Gửi góp ý",
+      "clearPanel": "Bỏ chọn khung"
     },
     "reworkModal": {
       "title": "Chuyển góp ý thành yêu cầu sửa",
@@ -1013,7 +1019,8 @@
       "chapterReopenedDesc": "Chương {number} đã chuyển về trạng thái Đang sản xuất.",
       "actionFailedTitle": "Thao tác thất bại",
       "actionFailed": "Không thể thực hiện thao tác, vui lòng thử lại."
-    }
+    },
+    "panelAlt": "Chương {chapter} - Trang {page} - Khung {panel}"
   },
   "reopenForm": {
     "openBtn": "Mở lại để sửa",

@@ -284,6 +284,7 @@ export type NotificationType =
   | 'AssignmentChangesRequested'
   | 'ChangeRequestResolved'
   | 'ChangeRequestReopened'
+  | 'ChangeRequestObjected'
   | 'ChapterReadyForPublication'
   | 'ChapterReopened'
   | 'ChapterPublished'
@@ -292,6 +293,13 @@ export type NotificationType =
   | 'ChangeRequestDueSoon'
   | 'ChangeRequestOverdue'
   | 'AssignmentReady'
+  | 'ConceptCommentAdded'
+  | 'ConceptCommentReplied'
+  | 'BibleConceptSubmitted'
+  | 'BibleConceptReworkRequested'
+  | 'BibleCanonLocked'
+  | 'ReworkLoopWarning'
+  | 'BibleChangeAffectsChapters'
   | string;
 
 export interface NotificationDto {
@@ -304,6 +312,9 @@ export interface NotificationDto {
   /** Tuỳ chọn: định danh trang/công đoạn khi thông báo gắn thẳng ô duyệt (TASK-390). */
   pageId?: string | null;
   stageId?: string | null;
+  /** Tuỳ chọn: định danh Series và mục Bible cho thông báo Series Bible (TASK-380 / TASK-406). */
+  seriesId?: string | null;
+  bibleEntryId?: string | null;
   readAt?: string | null;
   createdAt: string;
 }
@@ -412,6 +423,8 @@ export interface ConsistencyFindingDto {
   triagedAt?: string | null;
   lastDetectedAt: string;
   createdAt: string;
+  /** Panel của finding ảnh (IMAGE_INCONSISTENCY, VISUAL_CHARACTER_DEVIATION); null với finding kịch bản. */
+  panelId?: string | null;
 }
 
 export interface ConsistencyCheckResultDto {
@@ -476,6 +489,8 @@ export interface ImageConsistencyResultDto {
   characterSheetUrl?: string | null;
   /** true = KHÔNG gọi AI (panel chưa có ảnh, không gắn nhân vật, hoặc nhân vật chưa có character sheet). */
   skipped?: boolean;
+  /** Kết quả chi tiết theo từng nhân vật trong panel (Swagger ImageConsistencyResultDto.characters). */
+  characters?: ImageConsistencyResultDto[] | null;
 }
 
 export interface VisualConsistencyReportDto {

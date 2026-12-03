@@ -31,6 +31,7 @@ export interface ArtistBottomPageStripProps {
   canEdit?: boolean;
   onOpenReader?: () => void;
   dirtyPageIds?: ReadonlySet<string>;
+  visionDeviationPageIds?: ReadonlySet<string>;
   expectedPanelCounts?: Record<number, number>;
   panelCountsByPageId?: Record<string, number>;
 }
@@ -57,6 +58,7 @@ export const ArtistBottomPageStrip: React.FC<ArtistBottomPageStripProps> = ({
   canEdit = true,
   onOpenReader,
   dirtyPageIds,
+  visionDeviationPageIds,
   expectedPanelCounts,
   panelCountsByPageId,
 }) => {
@@ -82,6 +84,7 @@ export const ArtistBottomPageStrip: React.FC<ArtistBottomPageStripProps> = ({
               const expectedCount = expectedPanelCounts?.[page.pageNumber];
               const actualCount = panelCountsByPageId?.[page.id] ?? 0;
               const hasPanelMismatch = expectedCount !== undefined && actualCount !== expectedCount;
+              const hasVisionDeviation = Boolean(visionDeviationPageIds?.has(page.id));
               return (
                 <div
                   key={page.id || index}
@@ -169,6 +172,15 @@ export const ArtistBottomPageStrip: React.FC<ArtistBottomPageStripProps> = ({
                   >
                     {t('bottomPageStrip.pageAria', { pageNumber: page.pageNumber })}
                   </span>
+                  {hasVisionDeviation && (
+                    <span
+                      data-testid={`vision-deviation-badge-${page.pageNumber}`}
+                      title={t('visualConsistency.badgeTooltip', { page: page.pageNumber })}
+                      className='rounded-full border border-amber-300 bg-amber-100 px-1.5 py-0 text-[10px] font-semibold leading-tight text-amber-900 whitespace-nowrap'
+                    >
+                      {t('visualConsistency.badgeLabel')}
+                    </span>
+                  )}
                 </div>
               );
             })}

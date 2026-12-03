@@ -802,4 +802,100 @@ describe('ReviewView (CF3: duyệt bản nộp tranh)', () => {
       expect(assignmentService.reopenStageTask).toHaveBeenCalledTimes(2);
     });
   });
+
+  it('VisualChecksTab (TASK-398): phân giải panel theo panelId, bắt buộc lý do Rejected và báo tải lại khi 409', async () => {
+    const user = userEvent.setup();
+    vi.mocked(panelService.getPanelsByPage).mockResolvedValue([
+      {
+        id: 'pnl-p1-2',
+        pageId: 'p1',
+        panelNumber: 2,
+        readingOrder: 2,
+        boundingBox: '{"x":0,"y":0,"w":1,"h":1}',
+      },
+    ] as any);
+    const report = {
+      chapterId: 'c1',
+      threshold: 0.75,
+      deviations: [
+        {
+          findingId: 'vf-panel-2',
+          chapterId: 'c1',
+          characterId: 'loc-1',
+          characterName: 'Nhà ga cũ',
+          pageId: null,
+          panelId: 'pnl-p1-2',
+          panelNumber: null,
+          similarityScore: 0.58,
+          threshold: 0.75,
+          isDeviation: true,
+          severity: 'Warning',
+          message: 'Thiết kế địa điểm lệch cấu trúc cửa vòm',
+          status: 'Open',
+          detectedAt: '2026-11-30T08:00:00Z',
+        },
+        {
+          findingId: 'vf-other-page',
+          chapterId: 'c1',
+          characterId: 'ch-other',
+          characterName: 'Khung trang khác',
+          pageId: null,
+          panelId: 'pnl-other-page',
+          panelNumber: 9,
+          similarityScore: 0.5,
+          threshold: 0.75,
+          isDeviation: true,
+          severity: 'Warning',
+          message: 'Không thuộc trang này',
+          status: 'Open',
+          detectedAt: '2026-11-30T08:00:00Z',
+        },
+      ],
+    };
+    vi.mocked(assignmentService.getVisualConsistencyReport).mockResolvedValue(report as any);
+
+    const conflictErr: any = new Error(
+      'Finding vừa được cập nhật bởi lượt kiểm khác hoặc người khác. Tải lại rồi quyết định lại.',
+    );
+    conflictErr.status = 409;
+    conflictErr.code = 'CONFLICT';
+    vi.mocked(assignmentService.triageConsistencyFinding).mockRejectedValueOnce(conflictErr);
+
+    renderView();
+    await user.click(await screen.findByRole('tab', { name: 'Kiểm tra' }));
+
+    // Lọc đúng theo panelId và hiển thị "khung 2" từ danh sách panels của trang
+    expect(screen.getByText('Nhà ga cũ')).toBeInTheDocument();
+    const panelTag = screen.getByText('khung 2');
+    expect(panelTag).toHaveAttribute('data-panel-id', 'pnl-p1-2');
+    expect(screen.queryByText('Khung trang khác')).not.toBeInTheDocument();
+
+    // Bắt buộc lý do khi bấm "Không phải lỗi" (Rejected)
+    await user.click(screen.getByRole('button', { name: 'Không phải lỗi' }));
+    const confirmBtn = screen.getAllByRole('button', { name: 'Không phải lỗi' }).at(-1)!;
+    expect(confirmBtn).toBeDisabled();
+    await user.type(screen.getByLabelText(/Lý do không phải lỗi/i), 'Vẽ góc nhìn từ trong ra');
+    expect(confirmBtn).toBeEnabled();
+
+    await user.click(confirmBtn);
+    await waitFor(() =>
+      expect(assignmentService.triageConsistencyFinding).toHaveBeenCalledWith(
+        'c1',
+        'vf-panel-2',
+        'Rejected',
+        'Vẽ góc nhìn từ trong ra',
+      ),
+    );
+
+    // Gặp 409 xmin → hiện cảnh báo và nút Tải lại
+    expect(await screen.findByTestId('visual-triage-conflict')).toHaveTextContent(
+      /Tải lại rồi quyết định lại/i,
+    );
+    const beforeCalls = vi.mocked(assignmentService.getVisualConsistencyReport).mock.calls.length;
+    await user.click(screen.getByTestId('visual-triage-reload-btn'));
+    await waitFor(() =>
+      expect(assignmentService.getVisualConsistencyReport).toHaveBeenCalledTimes(beforeCalls + 1),
+    );
+    expect(screen.queryByTestId('visual-triage-conflict')).not.toBeInTheDocument();
+  });
 });
