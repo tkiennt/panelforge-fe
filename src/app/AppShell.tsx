@@ -32,6 +32,7 @@ import {
   CheckSquare,
   Server,
   BookOpen,
+  ChevronRight,
   ChevronDown,
   Bell,
   Search,
@@ -65,8 +66,14 @@ import { SERIES_QUERY_KEYS } from '@/hooks/queries/useSeries';
 import { getSeriesToken } from '@/roles/producer/lib/seriesTokens';
 import { getProducerBreadcrumb } from './producerBreadcrumb';
 import { AppShellSidebar, type SidebarNavItem } from './AppShellSidebar';
-import { SIDEBAR_ID } from './sidebarTheme';
+import { isSidebarTheme, SIDEBAR_ID, SIDEBAR_THEMES } from './sidebarTheme';
 import { useSidebarTheme } from './useSidebarTheme';
+import { StudioSidebarArtworkPicker } from './StudioSidebarArtworkPicker';
+import {
+  readStudioSidebarArtwork,
+  saveStudioSidebarArtwork,
+  STUDIO_SIDEBAR_ARTWORK,
+} from './studioSidebarArtwork';
 import { NotificationBell } from '@/shared/features/collaboration/NotificationBell';
 import { SidebarDrawer } from '@/shared/components/SidebarDrawer';
 import { getRoleDefaultPath } from '@/roles/roles';
@@ -238,6 +245,12 @@ export function AppShell({
   const isPublisher =
     currentUser.role === 'PUBLISHER' || location.pathname.startsWith('/publisher');
   const isAdminPortal = location.pathname === '/admin' || location.pathname.startsWith('/admin/');
+  const hasAdminNavigation =
+    (currentUser.role === 'ADMINISTRATOR' || currentUser.activeRoles?.includes('ADMINISTRATOR')) &&
+    !currentUser.workspaceRole;
+  const isProfileRoute = /^\/profile\/?$/.test(location.pathname);
+  const isStudioProfile = isProfileRoute && currentUser.role === 'USER';
+  const profileAppearance = isProfileRoute && (hasAdminNavigation || isStudioProfile);
 
   // Thành viên thường của studio không có vai studio: không được rơi về menu Producer.
   const isPlainStudioMember =
@@ -245,13 +258,15 @@ export function AppShell({
     activeWorkspace?.id === params.workspaceId &&
     activeWorkspace.isOwner !== true &&
     !activeWorkspace.currentUserRole;
-  const effectiveRole = currentUser.workspaceRole
-    ? String(currentUser.workspaceRole).toUpperCase()
-    : currentUser.activeRoles && currentUser.activeRoles.length > 0
-      ? String(currentUser.activeRoles[0]).toUpperCase()
-      : isPlainStudioMember && currentUser.role !== 'ADMINISTRATOR'
-        ? 'MEMBER'
-        : 'PRODUCER';
+  const effectiveRole = isStudioProfile
+    ? 'MEMBER'
+    : currentUser.workspaceRole
+      ? String(currentUser.workspaceRole).toUpperCase()
+      : currentUser.activeRoles && currentUser.activeRoles.length > 0
+        ? String(currentUser.activeRoles[0]).toUpperCase()
+        : isPlainStudioMember && currentUser.role !== 'ADMINISTRATOR'
+          ? 'MEMBER'
+          : 'PRODUCER';
 
   // Lịch của vai sáng tác mở từ trong series mang `?series=`: giữ menu series thay vì rơi về menu studio.
   const scheduleSeriesId =
@@ -405,13 +420,21 @@ export function AppShell({
   // Dynamic configuration based on context
   const getNavSections = () => {
     const roleNavConfig = getRoleNavConfig(t);
-    if (
-      isAdminPortal ||
-      ((currentUser.role === 'ADMINISTRATOR' ||
-        currentUser.activeRoles?.includes('ADMINISTRATOR')) &&
-        !currentUser.workspaceRole)
-    ) {
+    if (isAdminPortal || hasAdminNavigation) {
       return roleNavConfig['ADMINISTRATOR'] || [];
+    }
+
+    if (isStudioProfile) {
+      return [
+        {
+          section: t('navigation.sections.workspace'),
+          items: [
+            { icon: Briefcase, label: t('profile.workspaceBreadcrumb'), href: '/workspaces' },
+            { icon: CheckSquare, label: t('navigation.menu.myWork'), href: '/my-work' },
+            { icon: Bell, label: t('profile.studio.notifications'), href: '/notifications' },
+          ],
+        },
+      ];
     }
 
     // Publisher (vai trò hệ thống) không có vai trò Workspace: effectiveRole mặc định là PRODUCER,
@@ -965,6 +988,14 @@ export function AppShell({
   };
 
   const [sidebarTheme, handleChangeSidebarTheme] = useSidebarTheme();
+  const [sidebarArtwork, setSidebarArtwork] = useState(readStudioSidebarArtwork);
+  const [artworkPickerOpen, setArtworkPickerOpen] = useState(false);
+  const profileArtworkProps = isStudioProfile
+    ? {
+        artworkUrl: STUDIO_SIDEBAR_ARTWORK.find(({ id }) => id === sidebarArtwork)?.src,
+        onOpenArtworkPicker: () => setArtworkPickerOpen(true),
+      }
+    : {};
 
   const navSections = rawSections.map((sec) => ({
     ...sec,
@@ -1079,6 +1110,7 @@ export function AppShell({
   };
 
   const headerRoleDisplay = (() => {
+    if (isStudioProfile) return null;
     const raw =
       currentUser.workspaceRole ||
       (currentUser.role && String(currentUser.role).toUpperCase() !== 'USER'
@@ -1098,7 +1130,9 @@ export function AppShell({
     location.pathname.endsWith('/letterer') || location.pathname.endsWith('/letterer/');
 
   return (
-    <div className='h-screen w-full flex overflow-hidden text-studio-ink bg-studio-paper-warm'>
+    <div
+      className={`h-screen w-full flex overflow-hidden text-studio-ink bg-studio-paper-warm${profileAppearance ? ' profile-shell' : ''}${isStudioProfile ? ' member-profile-shell' : profileAppearance ? ' admin-profile-shell' : ''}`}
+    >
       {/* --- MOBILE DRAWER (< md) --- */}
       {showSidebar && (
         <SidebarDrawer
@@ -1132,8 +1166,10 @@ export function AppShell({
             onSelectSeries={onSelectSeries}
             isRailExpanded={true}
             isMobileDrawer={true}
+            profileAppearance={profileAppearance}
             theme={sidebarTheme}
             onChangeTheme={handleChangeSidebarTheme}
+            {...profileArtworkProps}
           />
         </SidebarDrawer>
       )}
@@ -1156,8 +1192,10 @@ export function AppShell({
           isCollapsed={isSidebarCollapsed}
           onToggleSidebar={handleToggleSidebar}
           isMobileDrawer={false}
+          profileAppearance={profileAppearance}
           theme={sidebarTheme}
           onChangeTheme={handleChangeSidebarTheme}
+          {...profileArtworkProps}
         />
       )}
 
@@ -1196,7 +1234,24 @@ export function AppShell({
                 <Menu className='w-5 h-5' />
               </button>
             )}
-            {isAdminPortal ? (
+            {profileAppearance ? (
+              <nav className='profile-breadcrumb' aria-label={t('profile.accountBreadcrumb')}>
+                <StudioSwitcher
+                  activeWorkspaceId={activeWorkspace?.id || workspaceId}
+                  activeWorkspaceName={activeWorkspace?.name}
+                  triggerLabel={
+                    <>
+                      <Briefcase size={14} className='sm:hidden' aria-hidden='true' />
+                      <span className='sr-only sm:not-sr-only'>
+                        {t('profile.workspaceBreadcrumb')}
+                      </span>
+                    </>
+                  }
+                />
+                <ChevronRight size={14} aria-hidden='true' />
+                <span aria-current='page'>{t('profile.accountBreadcrumb')}</span>
+              </nav>
+            ) : isAdminPortal ? (
               <div className='flex items-center gap-3' data-testid='admin-portal-header'>
                 <BrandMark size={28} className='shrink-0' />
                 <div className='flex items-center gap-2'>
@@ -1382,7 +1437,27 @@ export function AppShell({
             )}
           </div>
 
-          <div className='flex items-center gap-2.5 md:gap-3 shrink-0'>
+          <div
+            className={`flex items-center gap-2.5 md:gap-3 shrink-0${profileAppearance ? ' profile-header-actions' : ''}`}
+          >
+            {profileAppearance && (
+              <label className='profile-theme-control' title={t('navigation.sidebar.appearance')}>
+                <Palette size={17} aria-hidden='true' />
+                <select
+                  aria-label={t('navigation.sidebar.appearance')}
+                  value={sidebarTheme}
+                  onChange={({ target: { value } }) => {
+                    if (isSidebarTheme(value)) handleChangeSidebarTheme(value);
+                  }}
+                >
+                  {SIDEBAR_THEMES.map(({ id }) => (
+                    <option key={id} value={id}>
+                      {t(`navigation.sidebar.themes.${id}`)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             {/* Chuyển đổi ngôn ngữ VI / EN */}
             <LanguageSwitcher />
 
@@ -1540,6 +1615,16 @@ export function AppShell({
           </div>
         </main>
       </div>
+      {isStudioProfile && artworkPickerOpen && (
+        <StudioSidebarArtworkPicker
+          selected={sidebarArtwork}
+          onSelect={(id) => {
+            setSidebarArtwork(id);
+            saveStudioSidebarArtwork(id);
+          }}
+          onClose={() => setArtworkPickerOpen(false)}
+        />
+      )}
     </div>
   );
 }

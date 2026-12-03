@@ -200,7 +200,7 @@ export function SeriesFilterBar<S extends string = SeriesSortBy>({
 
   return (
     <div
-      className={`${sticky ? 'sticky top-0 z-20' : ''} -mx-1 space-y-3 bg-studio-paper-warm px-1 pt-2 font-sans`}
+      className={`${sticky ? 'sticky top-0 z-20 border-b border-studio-line-soft/70 pb-2.5' : ''} -mx-1 space-y-3 bg-studio-paper-warm px-1 pt-2 font-sans`}
       id='series-filters-wrapper'
     >
       <div className='flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-studio-line-soft/80 dark:border-stone-800'>

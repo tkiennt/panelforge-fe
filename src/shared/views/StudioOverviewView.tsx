@@ -1,19 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { QueryClientContext } from '@tanstack/react-query';
-import {
-  Briefcase,
-  ChevronRight,
-  Plus,
-  CheckCircle2,
-  UserPlus,
-  AlertTriangle,
-  Search,
-  Calendar,
-  History,
-  Layers,
-  Users,
-} from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
 import {
   workspaceService,
   WorkspaceDto,
@@ -31,15 +19,8 @@ import { systemImageToFile, type SystemImage } from '@/shared/utils/systemImages
 import { buildSeriesPath } from '@/app/routePaths';
 import { normalizeWorkspaceRole } from '@/types/auth';
 import { readCachedWorkspace, writeCachedWorkspace } from '@/types/workspace';
-import {
-  SeriesFilterBar,
-  type SeriesStatusFilter,
-  type SeriesViewMode,
-} from './studio-overview/SeriesFilterBar';
 import { StudioGovernanceBar } from './studio-overview/StudioGovernanceBar';
 import { QuotaIncreaseRequestModal } from './studio-overview/QuotaIncreaseRequestModal';
-import { SeriesShelf } from './studio-overview/SeriesShelf';
-import { SeriesResourceStrip } from './studio-overview/SeriesResourceStrip';
 import { MembersTabContent } from './studio-overview/MembersTabContent';
 import { StudioScheduleTab } from './studio-overview/StudioScheduleTab';
 import { StudioAuditTab } from './studio-overview/StudioAuditTab';
@@ -47,8 +28,7 @@ import { StudioAutomationTab } from './studio-overview/StudioAutomationTab';
 import { MemberSeriesPortal } from './studio-overview/MemberSeriesPortal';
 import { ProducerStudioOverview } from '@/roles/producer/views/ProducerStudioOverview';
 import { isMemberPending } from '@/roles/producer/lib/studioOverview';
-import { StudioSwitcher } from '@/shared/components/StudioSwitcher';
-import { Alert, Button, Card, CountChip } from '@/shared/ui';
+import { Alert } from '@/shared/ui';
 import {
   CoverPickerModal,
   CreateSeriesModal,
@@ -58,17 +38,15 @@ import { WorkspaceAuditModal, EditMemberAccessModal } from './studio-overview/St
 import { CreateWorkspaceModal } from '@/roles/producer/modals/CreateWorkspaceModal';
 import { useConfirm } from '@/shared/context/ConfirmContext';
 import { useToast } from '@/shared/context/ToastContext';
-import { formatReadingDirection } from './studio-overview/formatters';
 import { useTranslation } from '@/lib/i18n';
 
 const STUDIO_TABS = ['series', 'members', 'schedule', 'audit', 'automation'] as const;
-const SERIES_VIEW_STORAGE_KEY = 'pf.studioSeriesView';
 type StudioTab = (typeof STUDIO_TABS)[number];
 
 export const StudioOverviewView: React.FC = () => {
   const navigate = useNavigate();
   const queryClient = React.useContext(QueryClientContext);
-  const { t, lang } = useTranslation();
+  const { t } = useTranslation();
   const confirm = useConfirm();
   const { workspaceId } = useParams();
   const [, setWorkspaces] = useState<WorkspaceDto[]>([]);
@@ -189,28 +167,6 @@ export const StudioOverviewView: React.FC = () => {
   const [editMemberError, setEditMemberError] = useState<string | null>(null);
   const [savingMemberRole, setSavingMemberRole] = useState(false);
 
-  // Search, Filter & Sort states for Series Library
-  const [searchQuery, setSearchQuery] = useState('');
-  const [genreFilter, setGenreFilter] = useState('ALL');
-  const [directionFilter, setDirectionFilter] = useState('ALL');
-  const [statusFilter, setStatusFilter] = useState<SeriesStatusFilter>('ALL');
-  const [sortBy, setSortBy] = useState<'recent' | 'az' | 'za' | 'chapters'>('recent');
-  // Chế độ hiển thị thẻ bộ truyện: lưới bìa (mặc định) hoặc danh sách; nhớ lựa chọn trên máy này.
-  const [seriesViewMode, setSeriesViewMode] = useState<SeriesViewMode>(() => {
-    try {
-      return localStorage.getItem(SERIES_VIEW_STORAGE_KEY) === 'list' ? 'list' : 'grid';
-    } catch {
-      return 'grid';
-    }
-  });
-  const handleSeriesViewMode = (mode: SeriesViewMode) => {
-    setSeriesViewMode(mode);
-    try {
-      localStorage.setItem(SERIES_VIEW_STORAGE_KEY, mode);
-    } catch {
-      /* ignore */
-    }
-  };
   const [loadError, setLoadError] = useState<string | null>(null);
 
   // CanCreateStudio check (B3 / F4)
@@ -765,15 +721,6 @@ export const StudioOverviewView: React.FC = () => {
     }
   };
 
-  // Reset search, filters and sort when active workspace changes
-  useEffect(() => {
-    setSearchQuery('');
-    setGenreFilter('ALL');
-    setDirectionFilter('ALL');
-    setStatusFilter('ALL');
-    setSortBy('recent');
-  }, [activeWorkspace?.id, workspaceId]);
-
   const handleOpenSeries = (sId: string) => {
     const wsId = activeWorkspace?.id || workspaceId;
     if (wsId) navigate(buildSeriesPath(wsId, sId));
@@ -796,84 +743,6 @@ export const StudioOverviewView: React.FC = () => {
     }
   }, [activeWorkspace?.id, workspaceId]);
 
-  const availableGenres = React.useMemo(() => {
-    const genres = new Set<string>();
-    seriesList.forEach((s) => {
-      if (s.genre && s.genre.trim()) {
-        genres.add(s.genre.trim());
-      }
-    });
-    return Array.from(genres);
-  }, [seriesList]);
-
-  const filteredAndSortedSeries = React.useMemo(() => {
-    return seriesList
-      .filter((s) => {
-        const q = searchQuery.toLowerCase().trim();
-        const matchesSearch =
-          !q ||
-          s.title.toLowerCase().includes(q) ||
-          (s.synopsis && s.synopsis.toLowerCase().includes(q)) ||
-          (s.genre && s.genre.toLowerCase().includes(q)) ||
-          (s.storyArc && s.storyArc.toLowerCase().includes(q));
-
-        const matchesGenre =
-          genreFilter === 'ALL' || (s.genre && s.genre.toLowerCase() === genreFilter.toLowerCase());
-
-        const dirInfo = formatReadingDirection(s.readingDirection);
-        const matchesDirection =
-          directionFilter === 'ALL' ||
-          (directionFilter === 'RTL' && dirInfo.type === 'rtl') ||
-          (directionFilter === 'LTR' && dirInfo.type === 'ltr') ||
-          (directionFilter === 'VERTICAL' && dirInfo.type === 'vertical');
-
-        const isCompleted = s.isCompleted;
-        const isPreProd = !isCompleted && (s.chaptersCount ?? 0) === 0;
-        const isInProd = !isCompleted && (s.chaptersCount ?? 0) > 0;
-        const matchesStatus =
-          statusFilter === 'ALL' ||
-          (statusFilter === 'COMPLETED' && isCompleted) ||
-          (statusFilter === 'IN_PROD' && isInProd) ||
-          (statusFilter === 'PRE_PROD' && isPreProd);
-
-        return matchesSearch && matchesGenre && matchesDirection && matchesStatus;
-      })
-      .sort((a, b) => {
-        if (sortBy === 'recent') {
-          const timeA = new Date(a.updatedAt || a.createdAt).getTime();
-          const timeB = new Date(b.updatedAt || b.createdAt).getTime();
-          return timeB - timeA;
-        }
-        if (sortBy === 'az') {
-          return a.title.localeCompare(b.title, lang === 'en' ? 'en' : 'vi');
-        }
-        if (sortBy === 'za') {
-          return b.title.localeCompare(a.title, lang === 'en' ? 'en' : 'vi');
-        }
-        if (sortBy === 'chapters') {
-          return (b.chaptersCount ?? 0) - (a.chaptersCount ?? 0);
-        }
-        return 0;
-      });
-  }, [seriesList, searchQuery, genreFilter, directionFilter, statusFilter, sortBy, lang]);
-
-  const statusCounts = useMemo(() => {
-    let inProd = 0;
-    let preProd = 0;
-    let completed = 0;
-    seriesList.forEach((s) => {
-      if (s.isCompleted) completed++;
-      else if ((s.chaptersCount ?? 0) > 0) inProd++;
-      else preProd++;
-    });
-    return {
-      all: seriesList.length,
-      inProd,
-      preProd,
-      completed,
-    };
-  }, [seriesList]);
-
   const viewsBySeries = useMemo(
     () =>
       Object.fromEntries(
@@ -886,19 +755,6 @@ export const StudioOverviewView: React.FC = () => {
       ),
     [readerStats],
   );
-
-  const isFiltering =
-    searchQuery.trim() !== '' ||
-    genreFilter !== 'ALL' ||
-    directionFilter !== 'ALL' ||
-    statusFilter !== 'ALL';
-
-  const handleClearFilters = () => {
-    setSearchQuery('');
-    setGenreFilter('ALL');
-    setDirectionFilter('ALL');
-    setStatusFilter('ALL');
-  };
 
   // Writers, artists, letterers and editors land on their own series picker, not the studio governance hub.
   if (!isProducerOrAdmin) {
@@ -936,13 +792,7 @@ export const StudioOverviewView: React.FC = () => {
   const storageQuota = workspaceUsage
     ? workspaceUsage.storage.quota
     : activeWorkspace?.storageQuotaBytes;
-  const seriesPanelA11y =
-    wsRole === 'EDITOR'
-      ? { role: 'tabpanel', id: 'tabpanel-series', 'aria-labelledby': 'tab-series' }
-      : {};
-  const numberFmt = new Intl.NumberFormat(lang);
 
-  const totalChapters = seriesList.reduce((acc, s) => acc + (s.chaptersCount ?? 0), 0);
   const isSwitchingWorkspace = Boolean(
     workspaceId && activeWorkspace && activeWorkspace.id !== workspaceId && loading,
   );
@@ -1001,7 +851,7 @@ export const StudioOverviewView: React.FC = () => {
 
               {isSwitchingWorkspace ? (
                 <div className='py-12 text-center text-studio-ink-faint animate-pulse'>…</div>
-              ) : isProducerOrAdmin ? (
+              ) : (
                 <div className='space-y-5'>
                   <ProducerStudioOverview
                     key={workspaceId || activeWorkspace?.id || ''}
@@ -1021,108 +871,6 @@ export const StudioOverviewView: React.FC = () => {
                     onEditSeries={handleOpenEditSeries}
                     onDeleteSeries={handleDeleteSeries}
                     onOpenSeries={handleOpenSeries}
-                  />
-                </div>
-              ) : (
-                <div {...seriesPanelA11y} className='space-y-5'>
-                  <Card className='px-4 py-3 sm:px-5'>
-                    <div className='flex flex-wrap items-center justify-between gap-x-4 gap-y-3'>
-                      <div className='flex min-w-0 items-center gap-3.5'>
-                        <div
-                          className='grid size-10 shrink-0 place-items-center rounded-xl border border-head-line bg-head-wash text-accent-dark'
-                          aria-hidden='true'
-                        >
-                          <Layers className='size-5' />
-                        </div>
-                        <div className='min-w-0'>
-                          <div className='flex flex-wrap items-center gap-2'>
-                            <h1 className='font-serif text-xl sm:text-2xl font-bold leading-tight text-studio-ink'>
-                              {t('workspace.studioHub.series.pageTitle')}
-                            </h1>
-                            <CountChip className='tabular-nums'>
-                              {t('workspace.studioHub.series.metaContent', {
-                                series: numberFmt.format(seriesList.length),
-                                chapters: numberFmt.format(totalChapters),
-                              })}
-                            </CountChip>
-                          </div>
-                          <div className='mt-0.5'>
-                            <button
-                              type='button'
-                              onClick={() => setActiveTab('members')}
-                              data-testid='studio-hub-members-link'
-                              className='focus-ring inline-flex items-center gap-1 rounded-sm text-xs font-semibold text-studio-ink-muted hover:text-accent-dark transition-studio cursor-pointer tabular-nums'
-                            >
-                              <Users
-                                className='size-3.5 shrink-0 text-studio-ink-faint'
-                                aria-hidden='true'
-                              />
-                              <span>
-                                {t('workspace.studioHub.series.metaMembers', {
-                                  members: numberFmt.format(members.length),
-                                })}
-                              </span>
-                              <ChevronRight
-                                className='size-3.5 shrink-0 text-studio-ink-faint'
-                                aria-hidden='true'
-                              />
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className='flex flex-1 flex-wrap items-center justify-between gap-3 sm:justify-end xl:flex-initial xl:shrink-0'>
-                        <SeriesResourceStrip
-                          storageUsed={storageUsed ?? 0}
-                          storageQuota={storageQuota ?? 0}
-                          usage={workspaceUsage}
-                        />
-                      </div>
-                    </div>
-                  </Card>
-
-                  {/* Search, Filter & Sort Toolbar */}
-                  <SeriesFilterBar
-                    viewMode={seriesViewMode}
-                    onViewModeChange={handleSeriesViewMode}
-                    searchQuery={searchQuery}
-                    onSearchChange={setSearchQuery}
-                    onClearSearch={() => setSearchQuery('')}
-                    genreFilter={genreFilter}
-                    onGenreFilterChange={setGenreFilter}
-                    availableGenres={availableGenres}
-                    directionFilter={directionFilter}
-                    onDirectionFilterChange={setDirectionFilter}
-                    statusFilter={statusFilter}
-                    onStatusFilterChange={setStatusFilter}
-                    statusCounts={statusCounts}
-                    sortBy={sortBy}
-                    onSortByChange={setSortBy}
-                    isFiltering={isFiltering}
-                    onClearFilters={handleClearFilters}
-                  />
-
-                  <SeriesShelf
-                    loading={loading}
-                    totalCount={seriesList.length}
-                    series={filteredAndSortedSeries}
-                    canCreate={isProducerOrAdmin}
-                    onCreateSeries={() => setCreateSeriesModalOpen(true)}
-                    onClearFilters={handleClearFilters}
-                    viewsBySeries={viewsBySeries}
-                    viewMode={seriesViewMode}
-                    onOpenSeries={handleOpenSeries}
-                    openLabel={t(
-                      `workspace.library.open.${isProducer ? 'default' : (wsRole ?? 'default')}`,
-                      t('workspace.library.open.default'),
-                    )}
-                    onOpenPipeline={(ser) => setSelectedPipelineSeries(ser)}
-                    onOpenPresets={(ser) => setSelectedPresetsSeries(ser)}
-                    onOpenMembers={(ser) => setSelectedMembersSeries(ser)}
-                    onPickCover={(ser) => setCoverPickerSeries(ser)}
-                    onClearCover={(sId) => void handleClearCover(sId)}
-                    onEditSeries={handleOpenEditSeries}
-                    onDeleteSeries={handleDeleteSeries}
                   />
                 </div>
               )}

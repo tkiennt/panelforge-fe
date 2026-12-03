@@ -126,7 +126,7 @@ describe('StudioScheduleView (P02)', () => {
     renderComponent();
 
     // Kiểm tra tiêu đề trang
-    expect(await screen.findByText('Lịch')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Lịch' })).toBeInTheDocument();
 
     // Nhóm theo series
     expect(await screen.findByText('Series One')).toBeInTheDocument();

@@ -1,5 +1,5 @@
-import React from 'react';
-import { Check, Download, Eye, ImageOff, PanelsTopLeft, Trash2 } from 'lucide-react';
+import React, { useState } from 'react';
+import { Check, Download, Eye, ImageOff, Loader2, PanelsTopLeft, Trash2 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import type { PanelDto } from '@/types/pipeline';
 import type { PanelArtworkData } from './PanelFrameOverlay';
@@ -43,6 +43,12 @@ export const SplitPanelStrip: React.FC<SplitPanelStripProps> = ({
     (a, b) => (a.readingOrder || a.panelNumber) - (b.readingOrder || b.panelNumber),
   );
   const filled = ordered.filter((panel) => artworks[panel.id]).length;
+  const missing = ordered.length - filled;
+  // Lọc nhanh các khung còn thiếu ảnh khi trang có nhiều khung.
+  const [onlyMissing, setOnlyMissing] = useState(false);
+  const showOnlyMissing = onlyMissing && missing > 0;
+  const visible = showOnlyMissing ? ordered.filter((panel) => !artworks[panel.id]) : ordered;
+  const percent = ordered.length ? Math.round((filled / ordered.length) * 100) : 0;
 
   return (
     <aside
@@ -61,11 +67,42 @@ export const SplitPanelStrip: React.FC<SplitPanelStripProps> = ({
           </span>
         </div>
         <p className='mt-1 text-xs text-studio-ink-subtle'>{t('splitStrip.previewHint')}</p>
+        <div
+          className='mt-2 h-1.5 w-full overflow-hidden rounded-full bg-studio-track'
+          role='progressbar'
+          aria-valuemin={0}
+          aria-valuemax={ordered.length}
+          aria-valuenow={filled}
+          aria-label={t('splitStrip.progressAria', { filled, total: ordered.length })}
+          data-testid='split-strip-progress'
+        >
+          <div className='h-full rounded-full bg-emerald-500' style={{ width: `${percent}%` }} />
+        </div>
+        <div className='mt-2 flex items-center justify-between gap-2 text-xs'>
+          <span className='text-studio-ink-muted'>
+            {t('splitStrip.progressLabel', { filled, total: ordered.length })}
+          </span>
+          {missing > 0 && (
+            <button
+              type='button'
+              aria-pressed={showOnlyMissing}
+              onClick={() => setOnlyMissing((v) => !v)}
+              data-testid='split-strip-filter-missing'
+              className={`focus-ring rounded-full border px-2 py-0.5 font-semibold cursor-pointer ${
+                showOnlyMissing
+                  ? 'border-accent bg-accent-soft text-accent-dark'
+                  : 'border-studio-line-soft text-studio-ink-muted hover:bg-studio-paper-warm'
+              }`}
+            >
+              {t('splitStrip.filterMissing', { count: missing })}
+            </button>
+          )}
+        </div>
       </header>
 
       <ul className='min-h-0 flex-1 space-y-2 overflow-y-auto p-2 custom-scrollbar'>
-        {ordered.map((panel, idx) => {
-          const panelNum = panel.panelNumber || idx + 1;
+        {visible.map((panel) => {
+          const panelNum = panel.panelNumber || ordered.indexOf(panel) + 1;
           const artwork = artworks[panel.id];
           const isSelected = selectedPanelId === panel.id;
           const isFlagged = Boolean(flaggedPanelIds?.has(panel.id));
@@ -100,9 +137,8 @@ export const SplitPanelStrip: React.FC<SplitPanelStripProps> = ({
                       className='h-full w-full select-none object-cover'
                     />
                   ) : (
-                    <span className='flex h-full w-full flex-col items-center justify-center gap-1 text-xs text-studio-ink-faint'>
-                      <ImageOff className='h-4 w-4' aria-hidden='true' />
-                      {t('splitStrip.empty')}
+                    <span className='flex h-full w-full items-center justify-center text-studio-ink-faint'>
+                      <ImageOff className='h-5 w-5' aria-hidden='true' />
                     </span>
                   )}
                   <span

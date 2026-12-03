@@ -251,6 +251,9 @@ describe('SeriesOverviewView.test.tsx', () => {
     expect(workBoardLink).toBeInTheDocument();
     expect(workBoardLink).toHaveAttribute('href', '/workspaces/ws-1/series/ser-1/work');
     expect(workBoardLink).toHaveTextContent('Bảng việc');
+    // Header có bìa series (chưa có ảnh → bìa screentone) và thông tin dạng chip
+    expect(screen.getByTestId('series-header-cover')).toBeInTheDocument();
+    expect(screen.getByText('Manga').className).toContain('rounded-full');
   });
 
   it('danh sách chương tải lỗi: hiện lỗi và không hiện 0 hay "Chưa phát hành chương nào"', async () => {
@@ -360,6 +363,18 @@ describe('SeriesOverviewView.test.tsx', () => {
     const publishedDetails = screen.getByTestId('details-published-summary');
     expect(publishedDetails).toHaveTextContent('1 chương đã phát hành');
     expect(screen.getByText(/Phát hành 05\/01/)).toBeInTheDocument();
+  });
+
+  it('series không còn chương đang làm: số liệu chương đã phát hành, danh sách mở sẵn', async () => {
+    vi.mocked(chapterService.getChaptersBySeries).mockResolvedValue([mockChapters[0]] as any);
+    renderView();
+
+    expect(await screen.findByTestId('kpi-published')).toHaveTextContent('1');
+    expect(screen.getByTestId('kpi-published')).toHaveTextContent('Mới nhất 05/01');
+    expect(screen.queryByTestId('kpi-in-progress')).not.toBeInTheDocument();
+    expect(screen.getByTestId('details-published-summary').closest('details')).toHaveAttribute(
+      'open',
+    );
   });
 
   it('chương hẹn giờ nằm ở tab Nghiệm thu và ghi Hẹn phát hành', async () => {

@@ -38,6 +38,8 @@ export type SeriesImageKind = 'avatar' | 'banner';
 export interface SeriesDto {
   id: string;
   workspaceId: string;
+  /** Caller role supplied by the access-filtered workspace series list. */
+  currentUserRole?: string | number | null;
   title: string;
   synopsis?: string | null;
   storyArc?: string | null;
@@ -65,8 +67,6 @@ export interface SeriesDto {
 }
 
 export interface SeriesDetailDto extends SeriesDto {
-  /** Spec D10: vai trò của người gọi trong Series (null = chưa được gán). */
-  currentUserRole?: string | number | null;
   /** ASG-10: cách chia việc mặc định ở Gate 1 (null = chưa chọn). */
   defaultSplitMode?: 'ByPage' | 'ByStage' | 'Combined' | null;
   bibleId?: string | null;
@@ -316,11 +316,26 @@ export const retryUnlessForbidden = (failureCount: number, error: unknown): bool
 
 export const seriesService = {
   getTranslationConfig: async (seriesId: string) =>
-    (await axiosClient.get<SeriesTranslationConfigDto>(`/series/${seriesId}/translation-config`)).data,
-  updateTranslationConfig: async (seriesId: string, settings: SeriesTranslationSettings, expectedVersion: number | null) =>
-    (await axiosClient.put<SeriesTranslationConfigDto>(`/series/${seriesId}/translation-config`, { settings, expectedVersion })).data,
+    (await axiosClient.get<SeriesTranslationConfigDto>(`/series/${seriesId}/translation-config`))
+      .data,
+  updateTranslationConfig: async (
+    seriesId: string,
+    settings: SeriesTranslationSettings,
+    expectedVersion: number | null,
+  ) =>
+    (
+      await axiosClient.put<SeriesTranslationConfigDto>(`/series/${seriesId}/translation-config`, {
+        settings,
+        expectedVersion,
+      })
+    ).data,
   testTranslationProvider: async (seriesId: string, provider: TranslationProvider) =>
-    (await axiosClient.post<TranslationProviderHealthDto>(`/series/${seriesId}/translation-config/test`, { provider })).data,
+    (
+      await axiosClient.post<TranslationProviderHealthDto>(
+        `/series/${seriesId}/translation-config/test`,
+        { provider },
+      )
+    ).data,
   /** GET /workspaces/{workspaceId}/series — ném lỗi khi thất bại (dùng cho ProducerStudioOverview) */
   async fetchSeriesList(workspaceId: string, search?: string): Promise<SeriesDto[]> {
     const res = await axiosClient.get(`/workspaces/${workspaceId}/series`, {

@@ -318,13 +318,17 @@ export const workspaceService = {
     }
   },
 
-  getMyWorkspaces: async (): Promise<WorkspaceDto[]> => {
+  fetchMyWorkspaces: async (): Promise<WorkspaceDto[]> => {
     // Luôn gọi API: phiên nằm ở cookie HttpOnly, localStorage 'user' có thể chưa kịp ghi lúc
     // App vừa khôi phục phiên (trước đây chặn ở đây làm danh sách Studio rỗng khi mới mở app).
     // 401 khi chưa đăng nhập không phát 'auth:unauthorized' (clearSession chỉ phát khi đã có phiên).
+    const response = await axiosClient.get<WorkspaceDto[]>('/Workspaces');
+    return response.data;
+  },
+
+  getMyWorkspaces: async (): Promise<WorkspaceDto[]> => {
     try {
-      const response = await axiosClient.get('/Workspaces');
-      return response.data;
+      return await workspaceService.fetchMyWorkspaces();
     } catch (error) {
       console.warn('workspaceService.getMyWorkspaces error:', error);
       return [];
@@ -555,7 +559,10 @@ export const workspaceService = {
       await axiosClient.post(`/workspaces/${workspaceId}/publishers/${publisherUserId}`);
     } catch (error) {
       throw new Error(
-        await parseErrorResponse(error, translate('errors.services.workspace.grantPublisherFailed')),
+        await parseErrorResponse(
+          error,
+          translate('errors.services.workspace.grantPublisherFailed'),
+        ),
       );
     }
   },
@@ -566,7 +573,10 @@ export const workspaceService = {
       await axiosClient.delete(`/workspaces/${workspaceId}/publishers/${publisherUserId}`);
     } catch (error) {
       throw new Error(
-        await parseErrorResponse(error, translate('errors.services.workspace.revokePublisherFailed')),
+        await parseErrorResponse(
+          error,
+          translate('errors.services.workspace.revokePublisherFailed'),
+        ),
       );
     }
   },

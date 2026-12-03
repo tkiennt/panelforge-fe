@@ -3654,7 +3654,11 @@
       "crNoDispute": "No disputes",
       "reads": "Reads · Ch.{number}",
       "readsNoChapter": "Reads",
-      "readsCompared": "{sign}{percent}% vs Ch.{prevNumber}"
+      "readsCompared": "{sign}{percent}% vs Ch.{prevNumber}",
+      "published": "Published chapters",
+      "latestRelease": "Latest {date}",
+      "totalReads": "Total reads",
+      "totalReadsSub": "across {count} chapters"
     },
     "panels": {
       "stageProgress": "Stage Progress",
@@ -3681,6 +3685,7 @@
       "inProgressChapters": "Chapters in Progress",
       "inProgressChaptersNote": "click to open chapter",
       "noInProgressChapters": "No chapters currently in progress.",
+      "noInProgressHint": "No chapters in progress. Create a chapter when the next part starts.",
       "publishedChaptersHeader": "Published chapters",
       "publishedChaptersCount": "{count} published chapters",
       "noPublishedChapters": "No chapters published yet.",

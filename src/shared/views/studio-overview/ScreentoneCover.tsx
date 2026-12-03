@@ -1,12 +1,6 @@
 import React from 'react';
 import '../workspaceShelf.css';
-
-// Tông / kiểu screentone cố định theo id (không ngẫu nhiên để không đổi khi render lại)
-const toneIndex = (key: string, mod: number) => {
-  let h = 0;
-  for (let i = 0; i < key.length; i += 1) h = (h * 31 + key.charCodeAt(i)) >>> 0;
-  return h % mod;
-};
+import { TONE_COUNT, toneIndex, toneTitleLength } from './studioTones';
 
 /**
  * Bìa khi bộ truyện chưa có ảnh: nền screentone kiểu manga + tên truyện như logo tựa truyện.
@@ -18,10 +12,37 @@ export const ScreentoneCover: React.FC<{ id: string; title: string; testId?: str
   testId = 'screentone-cover',
 }) => (
   <div
-    className={`ws-tone-art ws-tone-art-portrait ws-tone-${toneIndex(id, 6)} ws-pattern-${toneIndex(`${id}#pattern`, 4)}`}
+    className={`ws-tone-art ws-tone-art-portrait ws-tone-${toneIndex(id, TONE_COUNT)} ws-pattern-${toneIndex(`${id}#pattern`, 4)}`}
     data-testid={testId}
     aria-hidden='true'
   >
-    <span className='ws-tone-title' data-title={title} />
+    <span className='ws-tone-title' data-title={title} data-len={toneTitleLength(title)} />
   </div>
 );
+
+/**
+ * Ô vuông nhỏ của studio (menu chuyển studio): cùng tông/hoa văn với thẻ ở màn chọn studio,
+ * chữ cái đầu của tên studio làm "logo". `tone` lấy từ `studioToneMap` để khớp màu thẻ.
+ */
+export const StudioToneThumb: React.FC<{ id: string; name: string; tone?: number }> = ({
+  id,
+  name,
+  tone,
+}) => {
+  const initials =
+    name
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((w) => w.charAt(0))
+      .join('') || '?';
+  return (
+    <div
+      className={`ws-tone-art ws-tone-art-thumb ws-tone-${tone ?? toneIndex(id, TONE_COUNT)} ws-pattern-${toneIndex(`${id}#pattern`, 4)}`}
+      data-testid={`studio-tone-thumb-${id}`}
+      aria-hidden='true'
+    >
+      <span className='ws-tone-title' data-title={initials} />
+    </div>
+  );
+};

@@ -503,9 +503,18 @@ export const adminService = {
   getTranslationProviders: async () =>
     (await axiosClient.get<AdminTranslationProviderDto[]>('/admin/translation-providers')).data,
   setTranslationProviderEnabled: async (provider: TranslationProvider, enabled: boolean) =>
-    (await axiosClient.put<AdminTranslationProviderDto>(`/admin/translation-providers/${provider}`, { enabled })).data,
+    (
+      await axiosClient.put<AdminTranslationProviderDto>(
+        `/admin/translation-providers/${provider}`,
+        { enabled },
+      )
+    ).data,
   testTranslationProvider: async (provider: TranslationProvider) =>
-    (await axiosClient.post<TranslationProviderHealthDto>(`/admin/translation-providers/${provider}/test`)).data,
+    (
+      await axiosClient.post<TranslationProviderHealthDto>(
+        `/admin/translation-providers/${provider}/test`,
+      )
+    ).data,
   getAllUsers: async (page = 1, pageSize = 20): Promise<AdminUsersResponse> => {
     const currentRole = localStorage.getItem('userRole');
     if (
@@ -561,6 +570,11 @@ export const adminService = {
     }
   },
 
+  fetchSystemStats: async (): Promise<SystemStatsResponse> => {
+    const response = await axiosClient.get<SystemStatsResponse>('/Admin/system-stats');
+    return response.data;
+  },
+
   getSystemStats: async (): Promise<SystemStatsResponse> => {
     const currentRole = localStorage.getItem('userRole');
     if (
@@ -579,8 +593,7 @@ export const adminService = {
     }
 
     try {
-      const response = await axiosClient.get('/Admin/system-stats');
-      return response.data;
+      return await adminService.fetchSystemStats();
     } catch (error: any) {
       console.warn('adminService.getSystemStats error:', error.message);
       return {

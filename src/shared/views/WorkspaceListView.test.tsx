@@ -66,6 +66,22 @@ describe('WorkspaceListView Component', () => {
     );
   });
 
+  it('enters the studio when clicking the card name or the "enter studio" label', async () => {
+    vi.spyOn(workspaceService, 'getMyWorkspaces').mockResolvedValue([ws()] as any);
+    const onSelectMock = vi.fn();
+    renderView({ onSelectWorkspace: onSelectMock });
+
+    fireEvent.click(await screen.findByTestId('ws-card-enter-ws-1'));
+    expect(onSelectMock).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'ws-1' }));
+
+    fireEvent.click(screen.getByRole('heading', { name: 'Alpha Studio' }));
+    expect(onSelectMock).toHaveBeenCalledTimes(2);
+    // Nhãn luôn hiện ở chân card (không chờ rê chuột)
+    expect(screen.getByTestId('ws-card-enter-ws-1').className).not.toContain('opacity-0');
+    // Bàn phím vẫn chỉ có một điểm dừng: nút bìa
+    expect(screen.getAllByRole('button', { name: /Alpha Studio/ })).toHaveLength(1);
+  });
+
   it('shows the real total in the heading and a recent-studio row only for an accessible id', async () => {
     vi.spyOn(workspaceService, 'getMyWorkspaces').mockResolvedValue([
       ws(),
@@ -74,7 +90,7 @@ describe('WorkspaceListView Component', () => {
     const onSelectMock = vi.fn();
     const { unmount } = renderView({ onSelectWorkspace: onSelectMock, recentWorkspaceId: 'ws-2' });
 
-    await waitFor(() => expect(screen.getByTestId('ws-summary')).toHaveTextContent('2'));
+    await waitFor(() => expect(document.getElementById('dir-total-badge')).toHaveTextContent('2'));
     fireEvent.click(screen.getByRole('button', { name: /Tiếp tục|Continue/i }));
     expect(onSelectMock).toHaveBeenCalledWith(expect.objectContaining({ id: 'ws-2' }));
     unmount();
@@ -296,20 +312,36 @@ describe('WorkspaceListView Component', () => {
         pendingEditorReviews: 4,
       }),
     ] as any);
+    // Số bài chờ duyệt trên card lấy từ /me/work (cùng nguồn với dải "Việc của bạn")
+    vi.mocked(assignmentService.getMyWork).mockResolvedValue([
+      {
+        workspaceId: 'ws-editor',
+        workspaceName: 'Mappa Japan Studio',
+        lots: [],
+        reviewQueue: [1, 2, 3, 4].map((n) => ({
+          taskId: `review-${n}`,
+          seriesId: 'series-1',
+          seriesTitle: 'Series',
+          chapterId: 'chap-1',
+          chapterNumber: 1,
+          pipelineStageId: 'stage-ink',
+          stageName: 'Ink',
+          pageNumber: n,
+          status: 'Submitted',
+        })),
+      },
+    ] as never);
     const onSelectMock = vi.fn();
     renderView({ onSelectWorkspace: onSelectMock });
 
     await waitFor(() => {
       expect(screen.getByText('Mappa Japan Studio')).toBeInTheDocument();
     });
-    expect(
-      within(screen.getByRole('article', { name: 'Mappa Japan Studio' })).getByText(
-        '4 bài chờ duyệt',
-      ),
-    ).toBeInTheDocument();
-    expect(screen.getByText('Chọn bộ truyện để duyệt')).toBeInTheDocument();
+    const card = within(screen.getByRole('article', { name: 'Mappa Japan Studio' }));
+    expect(await card.findByText('4 bài chờ duyệt')).toBeInTheDocument();
+    expect(card.getByText('Chọn bộ truyện để duyệt')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /Mappa Japan Studio/ }));
+    fireEvent.click(card.getByRole('button', { name: /Mappa Japan Studio/ }));
     expect(onSelectMock).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'ws-editor', currentUserRole: 'EDITOR' }),
     );
@@ -560,7 +592,8 @@ describe('WorkspaceListView Component', () => {
     const shelf = await screen.findByTestId('ws-series-shelf');
     expect(shelf.textContent).toContain('Mưa');
     expect(shelf.textContent).toContain('+3');
-    expect(screen.getByTestId('ws-summary').textContent).toMatch(/cả 1 studio|all 1 studios/);
+    // Sở hữu mọi studio: câu tóm tắt lặp lại con số ở tiêu đề nên không hiện
+    expect(screen.queryByTestId('ws-summary')).not.toBeInTheDocument();
     expect(screen.queryByTestId('ws-chip-pending')).not.toBeInTheDocument();
     expect(screen.queryByTestId('ws-chip-reviews')).not.toBeInTheDocument();
   });

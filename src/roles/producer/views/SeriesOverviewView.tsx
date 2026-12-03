@@ -9,6 +9,8 @@ import { useQuery, useQueries, type UseQueryResult } from '@tanstack/react-query
 import { useTranslation } from '@/lib/i18n';
 import { AlertCircle, Plus, ShieldCheck } from 'lucide-react';
 import { Card, PageHeader } from '@/shared/ui/Surface';
+import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
+import { ScreentoneCover } from '@/shared/views/studio-overview/ScreentoneCover';
 import { Button } from '@/shared/ui/Button';
 import { Skeleton } from '@/shared/ui';
 import { DashboardErrorState } from '@/shared/ui/dashboard/DashboardErrorState';
@@ -516,6 +518,14 @@ export const SeriesOverviewView: React.FC = () => {
   };
 
   const showReadsPanel = !isPendingChapters && !isErrorChapters && publishedChapters.length > 0;
+  // Series đã ra hết chương đang làm: số liệu ưu tiên nội dung đã phát hành thay cho các ô "0"
+  const isQuietSeries = showReadsPanel && inProgressChapters.length === 0;
+  const latestReleaseAt = useMemo(() => {
+    const times = publishedChapters
+      .map((c) => (c.chapter.publishedAt ? new Date(c.chapter.publishedAt).getTime() : NaN))
+      .filter((v) => !Number.isNaN(v));
+    return times.length > 0 ? new Date(Math.max(...times)).toISOString() : null;
+  }, [publishedChapters]);
 
   // Suggested chapter number for CreateChapterModal
   const suggestedChapterNumber = useMemo(() => {
@@ -524,7 +534,9 @@ export const SeriesOverviewView: React.FC = () => {
   }, [chapters]);
 
   // Subtitle generation
-  const subtitle = useMemo(() => {
+  const seriesCover = series?.coverUrl || series?.avatarUrl || null;
+
+  const subtitleParts = useMemo(() => {
     const parts: string[] = [];
     if (series?.format) {
       const formatKey = `producerOverview.formats.${series.format.toLowerCase()}`;
@@ -551,7 +563,7 @@ export const SeriesOverviewView: React.FC = () => {
         ),
       );
     }
-    return parts.join(' · ');
+    return parts;
   }, [
     series?.format,
     series?.readingDirection,
@@ -625,12 +637,40 @@ export const SeriesOverviewView: React.FC = () => {
       className='space-y-4 px-7 pt-5 pb-10 min-w-0 text-xs max-md:p-4'
       data-testid='series-overview-view'
     >
-      {/* Header */}
+      {/* Header: bìa series + tên + thông tin dạng chip */}
       <PageHeader
+        media={
+          series ? (
+            <div
+              className='aspect-[3/4] w-14 shrink-0 overflow-hidden rounded-lg border border-studio-line-soft bg-studio-paper-warm shadow-xs'
+              data-testid='series-header-cover'
+            >
+              {seriesCover ? (
+                <AuthenticatedImage
+                  src={seriesCover}
+                  alt=''
+                  width={56}
+                  height={75}
+                  className='h-full w-full object-cover'
+                  fallback={<ScreentoneCover id={series.id} title={series.title} />}
+                />
+              ) : (
+                <ScreentoneCover id={series.id} title={series.title} />
+              )}
+            </div>
+          ) : undefined
+        }
         title={series?.title}
         description={
-          <span className='inline-flex flex-wrap items-center gap-x-2 gap-y-1'>
-            <span>{subtitle}</span>
+          <span className='inline-flex flex-wrap items-center gap-1.5'>
+            {subtitleParts.map((part) => (
+              <span
+                key={part}
+                className='rounded-full border border-studio-line-soft bg-studio-paper-pure px-2 py-0.5 text-xs font-medium text-studio-ink-muted'
+              >
+                {part}
+              </span>
+            ))}
             <ProducerTranslationQuota
               workspaceId={workspaceId}
               variant='chip'
@@ -721,37 +761,50 @@ export const SeriesOverviewView: React.FC = () => {
           onClick={() => navigate(buildStudioScheduleUrl(workspaceId, { seriesId }))}
         />
 
-        {/* KPI 1: Chương đang làm */}
-        <KpiCard
-          data-testid='kpi-in-progress'
-          label={t('producerOverview.kpi.inProgress', 'Chương đang làm')}
-          value={
-            isErrorChapters ? (
-              <InlineRetry onRetry={() => void refetchChapters()} />
-            ) : isPendingChapters ? (
-              '…'
-            ) : (
-              inProgressKpi.inProgressCount
-            )
-          }
-          footer={
-            !isPendingChapters &&
-            !isErrorChapters &&
-            !isPendingReviewStats &&
-            !isErrorReviewStats &&
-            inProgressKpi.inProgressCount > 0 ? (
-              <PhaseBar
-                mode='counts'
-                showLabels
-                phases={{
-                  pre: inProgressKpi.preProductionCount,
-                  in: inProgressKpi.productionCount,
-                  post: inProgressKpi.postProductionCount,
-                }}
-              />
-            ) : undefined
-          }
-        />
+        {/* KPI 1: Chương đang làm (series không còn chương đang làm → chương đã phát hành) */}
+        {isQuietSeries ? (
+          <KpiCard
+            data-testid='kpi-published'
+            label={t('producerOverview.kpi.published')}
+            value={publishedChapters.length}
+            subLine={
+              latestReleaseAt
+                ? t('producerOverview.kpi.latestRelease', { date: formatDate(latestReleaseAt) })
+                : undefined
+            }
+          />
+        ) : (
+          <KpiCard
+            data-testid='kpi-in-progress'
+            label={t('producerOverview.kpi.inProgress', 'Chương đang làm')}
+            value={
+              isErrorChapters ? (
+                <InlineRetry onRetry={() => void refetchChapters()} />
+              ) : isPendingChapters ? (
+                '…'
+              ) : (
+                inProgressKpi.inProgressCount
+              )
+            }
+            footer={
+              !isPendingChapters &&
+              !isErrorChapters &&
+              !isPendingReviewStats &&
+              !isErrorReviewStats &&
+              inProgressKpi.inProgressCount > 0 ? (
+                <PhaseBar
+                  mode='counts'
+                  showLabels
+                  phases={{
+                    pre: inProgressKpi.preProductionCount,
+                    in: inProgressKpi.productionCount,
+                    post: inProgressKpi.postProductionCount,
+                  }}
+                />
+              ) : undefined
+            }
+          />
+        )}
 
         {/* KPI 4: Lượt đọc · Ch.n — chỉ khi đã có chương phát hành */}
         {showReadsPanel && (
@@ -984,7 +1037,10 @@ export const SeriesOverviewView: React.FC = () => {
 
             {/* Collapsible Published Chapters Section */}
             {(isPendingChapters || isErrorChapters || publishedChapters.length > 0) && (
-              <details className='mt-3.5 pt-3 border-t border-studio-line-soft dark:border-stone-800 text-xs'>
+              <details
+                open={isQuietSeries}
+                className='mt-3.5 pt-3 border-t border-studio-line-soft dark:border-stone-800 text-xs'
+              >
                 <summary
                   className='text-studio-ink-subtle hover:text-studio-ink dark:hover:text-stone-200 cursor-pointer font-medium select-none'
                   data-testid='details-published-summary'

@@ -47,8 +47,23 @@ describe('SplitPanelStrip', () => {
     expect(screen.getByText('Khung')).toBeInTheDocument();
     expect(screen.getByText('2/3')).toBeInTheDocument();
     expect(screen.getByAltText('Ảnh khung 1')).toHaveAttribute('src', 'blob:http://localhost/a');
-    expect(screen.getAllByText('Chưa có ảnh khung')).toHaveLength(2);
+    expect(screen.getByText('2/3 khung có ảnh')).toBeInTheDocument();
+    expect(screen.getByTestId('split-strip-progress')).toHaveAttribute('aria-valuenow', '2');
+    expect(screen.getByText('Chưa có ảnh khung')).toBeInTheDocument();
     expect(screen.queryByTestId('split-strip-remove-2')).not.toBeInTheDocument();
+  });
+
+  it('filters down to panels that still need art and keeps their reading-order number', () => {
+    setup();
+    const filter = screen.getByTestId('split-strip-filter-missing');
+    expect(filter).toHaveTextContent('Chưa có ảnh (1)');
+    fireEvent.click(filter);
+    expect(filter).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getAllByTestId(/^split-strip-item-/).map((el) => el.dataset.testid)).toEqual([
+      'split-strip-item-2',
+    ]);
+    fireEvent.click(filter);
+    expect(screen.getAllByTestId(/^split-strip-item-/)).toHaveLength(3);
   });
 
   it('downloads each image as its own file', () => {

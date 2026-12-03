@@ -115,6 +115,10 @@ import { getStoredCurrentUserId } from '@/types/workspace';
 import { normalizeWorkspaceRole, resolveReworkReasonDisplay } from '@/types';
 import { useTranslation } from '@/lib/i18n';
 
+/** Từ bề rộng này ngăn công cụ mở sẵn mà tranh vẫn đủ chỗ. */
+const WIDE_DESK_MIN_WIDTH = 1536;
+const DIALOGUE_LAYER_KEY = 'pf.artist.showDialogue';
+
 export type { PanelArtworkData };
 
 export interface ArtistDeskViewProps {
@@ -277,12 +281,8 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     Record<string, 'page' | 'panel'>
   >({});
   const [uploadingPanelId, setUploadingPanelId] = useState<string | null>(null);
-  const [selectedPanelNumberOverride, setSelectedPanelNumberOverride] = useState<number | null>(
-    null,
-  );
   const handleSelectPanelById = useCallback((panelId: string | null) => {
     setSelectedPanelId(panelId);
-    setSelectedPanelNumberOverride(null);
   }, []);
 
   const tabFromUrl = searchParams.get('tab') as CanvaSidebarTab | null;
@@ -290,8 +290,12 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   const defaultTab = requestedTab === 'lettering' ? 'script' : requestedTab || 'script';
 
   const [activeSidebarTab, setActiveSidebarTab] = useState<CanvaSidebarTab | undefined>(defaultTab);
+  // Ngăn công cụ (Kịch bản…) chỉ mở sẵn trên màn rộng hoặc khi URL chỉ định tab; laptop 1366px
+  // để chỗ cho tranh, bấm icon ở thanh trái để mở.
   const [isSidebarDrawerOpen, setIsSidebarDrawerOpen] = useState<boolean | undefined>(
-    defaultTab ? true : undefined,
+    () =>
+      Boolean(requestedTab) ||
+      (typeof window !== 'undefined' && window.innerWidth >= WIDE_DESK_MIN_WIDTH),
   );
 
   // Yêu cầu chỉnh sửa công đoạn (Sidetab Change Requests)
@@ -307,7 +311,31 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
 
   // Điều khiển thanh trang & khung vẽ
   const [isFilmstripOpen, setIsFilmstripOpen] = useState(true);
+  // Lớp bóng thoại (việc của Letterer) mặc định mờ để không che nét vẽ; lựa chọn được nhớ lại.
+  const [showDialogue, setShowDialogue] = useState(() => {
+    try {
+      return localStorage.getItem(DIALOGUE_LAYER_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const toggleDialogue = useCallback(() => {
+    setShowDialogue((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(DIALOGUE_LAYER_KEY, String(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  }, []);
+
+  // 100% = trang vừa khung canvas; đổi trang thì về lại vừa khung.
   const [zoomScale, setZoomScale] = useState(1.0);
+  useEffect(() => {
+    setZoomScale(1.0);
+  }, [selectedPageId]);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -1558,6 +1586,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       onSubmitStage: handleSubmitStage,
       submitButtonLabel: t('artist.deskView.submitButtonLabel'),
       showWithdrawButton: true,
+      withdrawInMenu: true,
       onWithdrawStage: withdrawableCell
         ? handleWithdrawStage
         : rollbackablePencilCell
@@ -1882,7 +1911,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       if (!selectedPage) return;
       setArtworkUploadModeByPageId((prev) => ({ ...prev, [selectedPage.id]: mode }));
       setSelectedPanelId(null);
-      setSelectedPanelNumberOverride(null);
     },
     [selectedPage],
   );
@@ -1901,14 +1929,14 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     [rawBibleEntries],
   );
   const selectedPanelNumber = useMemo(() => {
-    if (!selectedPanelId) return selectedPanelNumberOverride;
+    if (!selectedPanelId) return null;
     const found = currentPagePanels.find((p) => p.id === selectedPanelId);
     if (found) return found.panelNumber || found.readingOrder || 1;
     const fromMap = panelPageMap[selectedPanelId];
     if (fromMap) return fromMap.panelNumber;
     const match = selectedPanelId.match(/(\d+)$/);
-    return match ? Number(match[1]) : selectedPanelNumberOverride;
-  }, [selectedPanelId, selectedPanelNumberOverride, currentPagePanels, panelPageMap]);
+    return match ? Number(match[1]) : null;
+  }, [selectedPanelId, currentPagePanels, panelPageMap]);
   const currentTemplateId = selectedPage ? activeTemplateByPageId[selectedPage.id] || null : null;
   const currentSketch = useMemo(
     () => (selectedPage ? fullPageSketchesByPageId[selectedPage.id] || null : null),
@@ -1920,14 +1948,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     () => (selectedPage ? panelArtworksByPageId[selectedPage.id] || {} : {}),
     [selectedPage, panelArtworksByPageId],
   );
-  const artworkPanelKeys = useMemo<Set<string | number>>(() => {
-    const keys = new Set<string | number>();
-    Object.values(currentPageArtworks).forEach((artwork) => {
-      keys.add(artwork.panelId);
-      keys.add(artwork.panelNumber);
-    });
-    return keys;
-  }, [currentPageArtworks]);
   const hasCurrentPageArtwork = Object.keys(currentPageArtworks).length > 0;
   const hasPendingCurrentPageArtwork = Object.values(currentPageArtworks).some(
     (artwork) => artwork.pendingUpload,
@@ -3431,6 +3451,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
             onSubmitStage: handleSubmitStage,
             submitButtonLabel: t('artist.deskView.submitButtonLabel'),
             showWithdrawButton: true,
+            withdrawInMenu: true,
             onWithdrawStage: withdrawableCell
               ? handleWithdrawStage
               : rollbackablePencilCell
@@ -3621,17 +3642,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
               loadPageHistory(selectedPageId);
             }
           }}
-          artworkPanelKeys={artworkPanelKeys}
-          onSelectPanel={(pageNumber, panelNumber) => {
-            const targetPage = pages.find((page) => page.pageNumber === pageNumber);
-            if (!targetPage) return;
-            setSelectedPageId(targetPage.id);
-            const targetPanel = (panelsByPageId[targetPage.id] || []).find(
-              (panel) => (panel.panelNumber || panel.readingOrder) === panelNumber,
-            );
-            setSelectedPanelId(targetPanel?.id || null);
-            setSelectedPanelNumberOverride(panelNumber);
-          }}
           theme='paper'
         />
 
@@ -3693,7 +3703,14 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
                 />
               )}
               {selectedPage && balloons.pageElements.length > 0 && (
-                <div inert className='absolute inset-0 pointer-events-none'>
+                <div
+                  inert
+                  data-testid='artist-dialogue-layer'
+                  data-visible={showDialogue ? 'true' : 'false'}
+                  className={`absolute inset-0 pointer-events-none transition-opacity duration-150 motion-reduce:transition-none ${
+                    showDialogue ? 'opacity-100' : 'opacity-20'
+                  }`}
+                >
                   <LetteringBalloonOverlay
                     elements={balloons.pageElements}
                     pageWidth={selectedPage.widthPx || 1200}
@@ -3801,18 +3818,14 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
             onZoomChange={setZoomScale}
             isFullscreen={isFullscreen}
             onToggleFullscreen={handleToggleFullscreen}
+            dialogueVisible={showDialogue}
+            onToggleDialogue={
+              selectedPage && balloons.pageElements.length > 0 ? toggleDialogue : undefined
+            }
             canEdit={!isPageReadOnly && !isLetterStage}
             dirtyPageIds={dirtyArtworkPageIds}
             expectedPanelCounts={expectedPanelCounts}
             panelCountsByPageId={panelCountsByPageId}
-            onOpenReader={
-              workspaceId && seriesId && currentChapterId
-                ? () =>
-                    navigate(
-                      `/workspaces/${workspaceId}/series/${seriesId}/chapters/${currentChapterId}/reader`,
-                    )
-                : undefined
-            }
           />
         </div>
       </div>

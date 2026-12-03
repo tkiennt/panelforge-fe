@@ -747,6 +747,8 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                     user={firebaseUser}
                     onLogout={handleLogout}
                     onShowToast={showToast}
+                    twoFactorEnabled={currentUserInfo?.isTwoFactorEnabled}
+                    onOpenChangePassword={() => setIsChangePasswordModalOpen(true)}
                     onOpenTwoFactor={() => setIsTwoFactorModalOpen(true)}
                     variant={isReader ? 'reader' : 'studio'}
                   />
@@ -1367,9 +1369,13 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
               path='profile'
               element={
                 <UserProfileView
+                  activeWorkspaceId={activeWorkspace?.id}
                   user={firebaseUser}
                   onLogout={handleLogout}
                   onShowToast={showToast}
+                  twoFactorEnabled={currentUserInfo?.isTwoFactorEnabled}
+                  onOpenChangePassword={() => setIsChangePasswordModalOpen(true)}
+                  onOpenTwoFactor={() => setIsTwoFactorModalOpen(true)}
                 />
               }
             />

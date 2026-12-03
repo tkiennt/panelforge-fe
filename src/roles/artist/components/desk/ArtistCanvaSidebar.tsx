@@ -78,12 +78,6 @@ export interface BibleEntityItem {
   status?: string;
 }
 
-export interface SidebarChapterOption {
-  id: string;
-  chapterNumber: number;
-  title?: string | null;
-}
-
 export interface ArtistCanvaSidebarProps {
   suggestedPanelCount?: number;
   pages: ArtistPageItem[];
@@ -100,9 +94,6 @@ export interface ArtistCanvaSidebarProps {
   sceneTitle?: string;
   sceneSlugline?: string;
   chapterTitle?: string;
-  chapters?: SidebarChapterOption[];
-  selectedChapterId?: string | null;
-  onSelectChapter?: (chapterId: string) => void;
   isLoadingScript?: boolean;
   selectedPanelId?: string | null;
   selectedPanelNumber?: number | null;
@@ -111,8 +102,6 @@ export interface ArtistCanvaSidebarProps {
   bibleEntities?: BibleEntityItem[];
   seriesTitle?: string;
   isLoadingBible?: boolean;
-  artworkPanelKeys?: Set<string | number>;
-  onSelectPanel?: (pageNumber: number, panelNumber: number) => void;
   // Panel Template props (Áp dụng tức thì vào trang hiện tại)
   templates?: FrameTemplateDto[];
   activeTemplateId?: string | null;
@@ -190,9 +179,6 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
   scriptLines = DEFAULT_SCRIPT_LINES,
   chapterPanels,
   chapterTitle,
-  chapters,
-  selectedChapterId,
-  onSelectChapter,
   isLoadingScript = false,
   selectedPanelId = null,
   selectedPanelNumber = null,
@@ -200,8 +186,6 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
   bibleEntities = DEFAULT_BIBLE_ENTITIES,
   seriesTitle = 'Huyết Thống Viễn Cổ',
   isLoadingBible = false,
-  artworkPanelKeys = new Set<string | number>(),
-  onSelectPanel,
   templates = DEFAULT_FRAME_TEMPLATES,
   suggestedPanelCount,
   activeTemplateId = null,
@@ -1060,16 +1044,10 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
             scriptLines={scriptLines}
             chapterPanels={chapterPanels}
             activePageNumber={activePageNumber}
-            chapterTitle={chapterTitle}
-            chapters={chapters}
-            selectedChapterId={selectedChapterId}
-            onSelectChapter={onSelectChapter}
             isLoading={isLoadingScript}
             bibleEntities={bibleEntities}
             selectedPanelId={selectedPanelId}
             selectedPanelNumber={selectedPanelNumber}
-            artworkPanelKeys={artworkPanelKeys}
-            onSelectPanel={onSelectPanel}
             width={scriptDrawerWidth}
             onWidthChange={updateScriptDrawerWidth}
           />

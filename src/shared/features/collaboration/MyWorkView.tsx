@@ -1474,6 +1474,9 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
                         !currentUserId ||
                         !lot.assigneeUserId ||
                         lot.assigneeUserId === currentUserId;
+                      // Việc của chính mình thì không cần dòng "Người nhận".
+                      const showAssignee =
+                        Boolean(lot.assigneeUserId) && lot.assigneeUserId !== currentUserId;
                       return (
                         <TaskLotWorkCard
                           key={lot.id}
@@ -1481,7 +1484,9 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
                           lot={lot}
                           isOwner={isOwner}
                           assigneeName={
-                            lot.assigneeUserId ? memberName(lot.assigneeUserId) : undefined
+                            showAssignee && lot.assigneeUserId
+                              ? memberName(lot.assigneeUserId)
+                              : undefined
                           }
                           highlightedId={highlightedId}
                           hideCompletedCells={tab === 'mine'}

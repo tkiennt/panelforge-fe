@@ -3,7 +3,7 @@ import { chapterReadinessQueryKey, taskGridQueryKey } from '@/shared/lib/chapter
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useQueries, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
-import { Plus, Users, ChevronRight, X } from 'lucide-react';
+import { Plus, Users, ChevronRight, X, CheckCircle2 } from 'lucide-react';
 import { PageHeader } from '@/shared/ui/Surface';
 import { Button } from '@/shared/ui/Button';
 import { Card, Skeleton } from '@/shared/ui';
@@ -50,7 +50,7 @@ import {
   type SeriesStatusFilter,
   type SeriesViewMode,
 } from '@/shared/views/studio-overview/SeriesFilterBar';
-import { SeriesOptionsMenu } from '@/shared/views/studio-overview/SeriesCardItem';
+import { SeriesOptionsMenu } from '@/shared/views/studio-overview/SeriesOptionsMenu';
 import { StudioUsageChips } from '@/shared/views/studio-overview/StudioUsageChips';
 import { formatReadingDirection } from '@/shared/views/studio-overview/formatters';
 import { useToast } from '@/shared/context/ToastContext';
@@ -726,11 +726,31 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
           ? { chapterNumber: currentChapter.chapter.chapterNumber, prog: currentChapter.prog }
           : null,
       activeCount: actChapters.length,
+      chapterCount: s.chaptersCount,
       nearestDue,
       isDueOverdue: nearestDue !== null && nearestDue < today,
       openCr: sData?.openCrCount ?? null,
     };
   });
+
+  const studioIsQuiet =
+    !hasTodosPending &&
+    !hasTodosError &&
+    todos.length === 0 &&
+    !isPendingSeriesList &&
+    !isErrorSeriesList &&
+    seriesList.length > 0 &&
+    seriesList.every((s) => {
+      const d = seriesDataMap.get(s.id);
+      return (
+        d !== undefined &&
+        !d.isPending &&
+        !d.hasError &&
+        !d.isReviewPending &&
+        !d.isReviewError &&
+        !d.productionChapter
+      );
+    });
 
   const todoItems: NeedsYouItem[] = todos.map((todo) => ({
     id: todo.id,
@@ -860,158 +880,170 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
         />
       </KpiRow>
 
-      <div className='grid grid-cols-1 lg:grid-cols-12 gap-4 items-start'>
-        <NeedsYouPanel
-          className='lg:col-span-8'
-          items={todoItems}
-          isLoading={hasTodosPending}
-          error={hasTodosError ? { onRetry: refetchAllErrored } : null}
-          labels={{
-            title: t('producerStudioOverview.todos.panelTitle'),
-            note: t('producerStudioOverview.todos.panelNote'),
-            empty: t('producerStudioOverview.todos.empty'),
-            showAll: t('producerStudioOverview.todos.viewAll', {
-              count: numberFmt.format(todos.length),
-            }),
-            showLess: t('producerStudioOverview.todos.showLess'),
-            loadError: t('producerStudioOverview.todos.loadError'),
-            partialError: t('producerStudioOverview.todos.partialWarning'),
-            retry: retryLabel,
-          }}
-          emphasis
-          testIds={{
-            panel: 'panel-todos',
-            item: (id) => `todo-item-${id}`,
-            toggle: 'todos-toggle-all',
-          }}
-        />
-
-        <Panel
-          data-testid='panel-work-status'
-          className='lg:col-span-4'
-          title={t('producerStudioOverview.status.panelTitle')}
-          note={t('producerStudioOverview.status.panelNote')}
+      {studioIsQuiet ? (
+        // Không có việc chờ và không series nào đang sản xuất: một dòng tóm tắt thay cho hai panel
+        // gần như trống, để lưới series lên gần đầu trang
+        <p
+          data-testid='studio-quiet-strip'
+          className='flex items-center gap-2 rounded-xl border border-emerald-200/80 bg-emerald-50/60 px-4 py-2.5 text-xs font-medium text-emerald-800 dark:border-emerald-900/50 dark:bg-emerald-950/20 dark:text-emerald-300'
         >
-          {isPendingSeriesList ? (
-            <div className='space-y-2' aria-busy='true'>
-              {[0, 1].map((n) => (
-                <Skeleton key={n} className='h-4 rounded' />
-              ))}
-            </div>
-          ) : isErrorSeriesList ? (
-            <InlineRetry
-              message={t('producerStudioOverview.status.loadError')}
-              retryLabel={retryLabel}
-              onRetry={() => void refetchSeriesList()}
-              block
-            />
-          ) : seriesList.length === 0 ? (
-            <p className='py-2 text-studio-ink-subtle'>
-              {t('producerStudioOverview.series.empty')}
-            </p>
-          ) : (
-            <div className='space-y-2'>
-              {seriesList.map((s) => {
-                const data = seriesDataMap.get(s.id);
-                const seriesGrids = taskGridQueries.filter(
-                  (_, i) => productionChapterTargets[i]?.seriesId === s.id,
-                );
-                const tq = {
-                  isPending: seriesGrids.some((q) => q.isPending),
-                  isError: seriesGrids.some((q) => q.isError),
-                  refetch: () =>
-                    Promise.all(seriesGrids.filter((q) => q.isError).map((q) => q.refetch())),
-                };
+          <CheckCircle2 className='size-4 shrink-0' aria-hidden='true' />
+          {t('producerStudioOverview.status.quietStrip')}
+        </p>
+      ) : (
+        <div className='grid grid-cols-1 lg:grid-cols-12 gap-4 items-start'>
+          <NeedsYouPanel
+            className='lg:col-span-8'
+            items={todoItems}
+            isLoading={hasTodosPending}
+            error={hasTodosError ? { onRetry: refetchAllErrored } : null}
+            labels={{
+              title: t('producerStudioOverview.todos.panelTitle'),
+              note: t('producerStudioOverview.todos.panelNote'),
+              empty: t('producerStudioOverview.todos.empty'),
+              showAll: t('producerStudioOverview.todos.viewAll', {
+                count: numberFmt.format(todos.length),
+              }),
+              showLess: t('producerStudioOverview.todos.showLess'),
+              loadError: t('producerStudioOverview.todos.loadError'),
+              partialError: t('producerStudioOverview.todos.partialWarning'),
+              retry: retryLabel,
+            }}
+            emphasis
+            testIds={{
+              panel: 'panel-todos',
+              item: (id) => `todo-item-${id}`,
+              toggle: 'todos-toggle-all',
+            }}
+          />
 
-                const statusRow = (content: React.ReactNode) => (
-                  <div
-                    key={s.id}
-                    className='grid grid-cols-[110px_1fr_auto] max-md:grid-cols-[80px_1fr_auto] items-center gap-2.5 py-0.5'
-                  >
-                    <span
-                      className='truncate font-medium text-studio-ink-muted dark:text-stone-300'
-                      title={s.title}
+          <Panel
+            data-testid='panel-work-status'
+            className='lg:col-span-4'
+            title={t('producerStudioOverview.status.panelTitle')}
+            note={t('producerStudioOverview.status.panelNote')}
+          >
+            {isPendingSeriesList ? (
+              <div className='space-y-2' aria-busy='true'>
+                {[0, 1].map((n) => (
+                  <Skeleton key={n} className='h-4 rounded' />
+                ))}
+              </div>
+            ) : isErrorSeriesList ? (
+              <InlineRetry
+                message={t('producerStudioOverview.status.loadError')}
+                retryLabel={retryLabel}
+                onRetry={() => void refetchSeriesList()}
+                block
+              />
+            ) : seriesList.length === 0 ? (
+              <p className='py-2 text-studio-ink-subtle'>
+                {t('producerStudioOverview.series.empty')}
+              </p>
+            ) : (
+              <div className='space-y-2'>
+                {seriesList.map((s) => {
+                  const data = seriesDataMap.get(s.id);
+                  const seriesGrids = taskGridQueries.filter(
+                    (_, i) => productionChapterTargets[i]?.seriesId === s.id,
+                  );
+                  const tq = {
+                    isPending: seriesGrids.some((q) => q.isPending),
+                    isError: seriesGrids.some((q) => q.isError),
+                    refetch: () =>
+                      Promise.all(seriesGrids.filter((q) => q.isError).map((q) => q.refetch())),
+                  };
+
+                  const statusRow = (content: React.ReactNode) => (
+                    <div
+                      key={s.id}
+                      className='grid grid-cols-[110px_1fr_auto] max-md:grid-cols-[80px_1fr_auto] items-center gap-2.5 py-0.5'
                     >
-                      {s.title}
-                    </span>
-                    {content}
-                  </div>
-                );
-
-                if (data?.isPending || data?.isReviewPending || tq?.isPending) {
-                  return statusRow(
-                    <>
-                      <Skeleton className='h-3.5 rounded' />
-                      <span className='text-studio-ink-subtle'>…</span>
-                    </>,
-                  );
-                }
-
-                if (data?.hasError || data?.isReviewError || tq?.isError) {
-                  return statusRow(
-                    <>
-                      <span className='text-rose-700 dark:text-rose-300'>
-                        {t('producerStudioOverview.status.gridError')}
-                      </span>
-                      <button
-                        type='button'
-                        onClick={() => {
-                          if (tq?.isError) {
-                            void tq.refetch();
-                            return;
-                          }
-                          const idx = seriesIds.indexOf(s.id);
-                          if (idx < 0) return;
-                          if (chapterQueries[idx]?.isError) void chapterQueries[idx].refetch();
-                          if (progressQueries[idx]?.isError) void progressQueries[idx].refetch();
-                          if (reviewStatsQueries[idx]?.isError)
-                            void reviewStatsQueries[idx].refetch();
-                        }}
-                        className='focus-ring underline text-rose-700 hover:text-rose-800 cursor-pointer font-medium'
+                      <span
+                        className='truncate font-medium text-studio-ink-muted dark:text-stone-300'
+                        title={s.title}
                       >
-                        {retryLabel}
-                      </button>
-                    </>,
-                  );
-                }
-
-                if (!data?.productionChapter) {
-                  return statusRow(
-                    <>
-                      <span className='text-studio-ink-subtle italic truncate'>
-                        {t('producerStudioOverview.status.noProdChapter')}
+                        {s.title}
                       </span>
-                      <span className='text-studio-ink-subtle'>—</span>
-                    </>,
+                      {content}
+                    </div>
                   );
-                }
 
-                return (
-                  <StageStackBar
-                    key={s.id}
-                    label={s.title}
-                    stages={sumStageCounts(seriesGrids.map((q) => countTaskGridStages(q.data)))}
-                  />
-                );
-              })}
+                  if (data?.isPending || data?.isReviewPending || tq?.isPending) {
+                    return statusRow(
+                      <>
+                        <Skeleton className='h-3.5 rounded' />
+                        <span className='text-studio-ink-subtle'>…</span>
+                      </>,
+                    );
+                  }
 
-              <StageLegend />
+                  if (data?.hasError || data?.isReviewError || tq?.isError) {
+                    return statusRow(
+                      <>
+                        <span className='text-rose-700 dark:text-rose-300'>
+                          {t('producerStudioOverview.status.gridError')}
+                        </span>
+                        <button
+                          type='button'
+                          onClick={() => {
+                            if (tq?.isError) {
+                              void tq.refetch();
+                              return;
+                            }
+                            const idx = seriesIds.indexOf(s.id);
+                            if (idx < 0) return;
+                            if (chapterQueries[idx]?.isError) void chapterQueries[idx].refetch();
+                            if (progressQueries[idx]?.isError) void progressQueries[idx].refetch();
+                            if (reviewStatsQueries[idx]?.isError)
+                              void reviewStatsQueries[idx].refetch();
+                          }}
+                          className='focus-ring underline text-rose-700 hover:text-rose-800 cursor-pointer font-medium'
+                        >
+                          {retryLabel}
+                        </button>
+                      </>,
+                    );
+                  }
 
-              {mostFixChapter && (
-                <p
-                  data-testid='most-fix-note'
-                  className='text-studio-ink-muted dark:text-stone-400'
-                >
-                  {t('producerStudioOverview.status.mostFix', {
-                    series: mostFixChapter.seriesTitle,
-                    chapter: mostFixChapter.chapterNumber,
-                  })}
-                </p>
-              )}
-            </div>
-          )}
-        </Panel>
-      </div>
+                  if (!data?.productionChapter) {
+                    return statusRow(
+                      <>
+                        <span className='text-studio-ink-subtle italic truncate'>
+                          {t('producerStudioOverview.status.noProdChapter')}
+                        </span>
+                        <span className='text-studio-ink-subtle'>—</span>
+                      </>,
+                    );
+                  }
+
+                  return (
+                    <StageStackBar
+                      key={s.id}
+                      label={s.title}
+                      stages={sumStageCounts(seriesGrids.map((q) => countTaskGridStages(q.data)))}
+                    />
+                  );
+                })}
+
+                <StageLegend />
+
+                {mostFixChapter && (
+                  <p
+                    data-testid='most-fix-note'
+                    className='text-studio-ink-muted dark:text-stone-400'
+                  >
+                    {t('producerStudioOverview.status.mostFix', {
+                      series: mostFixChapter.seriesTitle,
+                      chapter: mostFixChapter.chapterNumber,
+                    })}
+                  </p>
+                )}
+              </div>
+            )}
+          </Panel>
+        </div>
+      )}
 
       <section className='space-y-3 pt-1' aria-labelledby='studio-series-heading'>
         <div className='flex flex-wrap items-center justify-between gap-2'>

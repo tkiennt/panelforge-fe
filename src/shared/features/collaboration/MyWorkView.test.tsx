@@ -298,6 +298,9 @@ describe('MyWorkView – Lát cắt 4 (Clean Cutover)', () => {
     expect((await screen.findAllByText('Vẽ chì trang 1-2')).length).toBeGreaterThan(0);
     expect(assignmentService.getTaskGridReviewQueue).not.toHaveBeenCalled();
 
+    // Việc của chính mình không lặp lại dòng "Người nhận".
+    expect(screen.getByTestId('grid-lots-list')).not.toHaveTextContent('Người nhận');
+    expect(screen.getByTestId('lot-open-artist-desk')).toBeInTheDocument();
     expect(screen.queryByTestId('start-lot-cell-cell-start')).not.toBeInTheDocument();
     expect(document.querySelector('a[href*="/artist/desk?chapterId=chap-1"]')).toBeInTheDocument();
     expect(assignmentService.startStageTask).not.toHaveBeenCalled();

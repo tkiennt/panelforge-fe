@@ -370,36 +370,46 @@
   background: #e7e1d6;
 }
 
-/* Six fixed tones, picked from the studio / member id */
+/* Eight fixed tones, picked from the studio / member id (8 lowers the odds two studios share one) */
 .ws-tone-0 {
-  --ws-bg: #f6e3d3;
-  --ws-glow: rgba(234, 88, 12, 0.22);
+  --ws-bg: #fbd9bf;
+  --ws-glow: rgba(234, 88, 12, 0.26);
   --ws-ink: #9a3412;
 }
 .ws-tone-1 {
-  --ws-bg: #dfe9dc;
-  --ws-glow: rgba(77, 124, 15, 0.2);
+  --ws-bg: #d4e7c5;
+  --ws-glow: rgba(77, 124, 15, 0.24);
   --ws-ink: #3f6212;
 }
 .ws-tone-2 {
-  --ws-bg: #dbe6f1;
-  --ws-glow: rgba(29, 78, 216, 0.18);
+  --ws-bg: #cfe0f5;
+  --ws-glow: rgba(29, 78, 216, 0.22);
   --ws-ink: #1e3a8a;
 }
 .ws-tone-3 {
-  --ws-bg: #e7def0;
-  --ws-glow: rgba(109, 40, 217, 0.18);
+  --ws-bg: #e2d4f5;
+  --ws-glow: rgba(109, 40, 217, 0.22);
   --ws-ink: #5b21b6;
 }
 .ws-tone-4 {
-  --ws-bg: #f1dcdc;
-  --ws-glow: rgba(190, 18, 60, 0.18);
+  --ws-bg: #f7d0d6;
+  --ws-glow: rgba(190, 18, 60, 0.22);
   --ws-ink: #9f1239;
 }
 .ws-tone-5 {
-  --ws-bg: #f3e8c8;
-  --ws-glow: rgba(180, 83, 9, 0.2);
+  --ws-bg: #f8e3a8;
+  --ws-glow: rgba(180, 83, 9, 0.24);
   --ws-ink: #854d0e;
+}
+.ws-tone-6 {
+  --ws-bg: #c8ebe4;
+  --ws-glow: rgba(15, 118, 110, 0.22);
+  --ws-ink: #115e59;
+}
+.ws-tone-7 {
+  --ws-bg: #e4ddd2;
+  --ws-glow: rgba(68, 64, 60, 0.2);
+  --ws-ink: #44403c;
 }
 
 .ws-avatar {
@@ -428,10 +438,16 @@
 .ws-role-letterer {
   background: #0f766e;
 }
+/* Owner badge on a cover: light chip so it does not compete with the art */
+.ws-role-badge.ws-role-owner {
+  background: rgba(255, 255, 255, 0.92);
+  color: #c2410c;
+  box-shadow: 0 1px 2px rgba(28, 25, 23, 0.12);
+}
 
 /* ── Screentone art for studios with no image: manga texture fixed per studio + title set like a logo ── */
 .ws-tone-art {
-  --ws-line: color-mix(in srgb, var(--ws-ink, #9a3412) 26%, transparent);
+  --ws-line: color-mix(in srgb, var(--ws-ink, #9a3412) 34%, transparent);
   position: relative;
   display: flex;
   align-items: center;
@@ -571,4 +587,31 @@
   max-width: 100%;
   -webkit-line-clamp: 4;
   font-size: clamp(1.05rem, 12cqi, 1.9rem);
+}
+
+/* Small square studio thumb (studio switcher menu) */
+.ws-tone-art-thumb {
+  justify-content: center;
+  padding: 0;
+}
+
+.ws-tone-art-thumb .ws-tone-title {
+  max-width: 100%;
+  -webkit-line-clamp: 1;
+  font-size: 0.95rem;
+  text-align: center;
+}
+
+/* Long names shrink instead of being clipped (data-len from toneTitleLength) */
+.ws-tone-title[data-len='long'] {
+  font-size: clamp(0.95rem, 7cqi, 1.7rem);
+}
+.ws-tone-title[data-len='xlong'] {
+  font-size: clamp(0.9rem, 5.5cqi, 1.35rem);
+}
+.ws-tone-art-portrait .ws-tone-title[data-len='long'] {
+  font-size: clamp(0.95rem, 9.5cqi, 1.55rem);
+}
+.ws-tone-art-portrait .ws-tone-title[data-len='xlong'] {
+  font-size: clamp(0.85rem, 8cqi, 1.25rem);
 }

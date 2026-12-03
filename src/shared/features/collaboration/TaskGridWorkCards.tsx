@@ -269,7 +269,7 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
     <article
       id={`assignment-${lot.id}`}
       data-testid={`task-lot-card-${lot.id}`}
-      className={`rounded-2xl border bg-studio-paper-pure p-4 space-y-3 shadow-xs transition-all ${
+      className={`rounded-2xl border bg-studio-paper-pure p-3 space-y-2 shadow-xs transition-all ${
         isLotHighlighted
           ? 'border-studio-accent ring-2 ring-studio-accent/30 bg-[#FFFDF9]'
           : 'border-studio-line'
@@ -351,9 +351,10 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
           {isOwner && workspaceId && baseSeriesPath && roleUpper === 'ARTIST' && (
             <Link
               to={lotHref(workspaceId, lot)}
+              data-testid='lot-open-artist-desk'
               className='h-8 px-3 rounded-xl bg-accent text-white hover:bg-accent-dark text-xs font-semibold inline-flex items-center gap-1.5'
             >
-              <Palette className='w-3.5 h-3.5' />
+              <Palette className='w-3.5 h-3.5' aria-hidden='true' />
               <span>{t('collaboration.taskGrid.openArtistDesk')}</span>
             </Link>
           )}
@@ -378,7 +379,7 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
         </div>
       </div>
 
-      <div className='flex flex-wrap items-center gap-4 text-xs text-studio-ink-muted font-mono'>
+      <div className='flex flex-wrap items-center gap-4 text-xs text-studio-ink-muted'>
         {assigneeName && (
           <span className='inline-flex items-center gap-1'>
             <User className='w-3.5 h-3.5 text-studio-accent' />
@@ -824,7 +825,7 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
         )}
       </div>
 
-      <div className='flex flex-wrap items-center gap-4 text-xs text-studio-ink-muted font-mono'>
+      <div className='flex flex-wrap items-center gap-4 text-xs text-studio-ink-muted'>
         <span className='inline-flex items-center gap-1'>
           <User className='w-3.5 h-3.5 text-studio-accent' />
           <strong>{t('collaboration.taskGrid.submitterLabel')}</strong> {assigneeName}

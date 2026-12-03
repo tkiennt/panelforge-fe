@@ -73,6 +73,38 @@ describe('FocusWorkspaceLayout Component', () => {
     expect(screen.getByTestId('app-shell-sidebar')).toBeInTheDocument();
   });
 
+  it('collapses the app sidebar on the artist drawing desk and lets the user open it for the visit', () => {
+    localStorage.removeItem('pf.sidebar.collapsed');
+    render(
+      <MemoryRouter initialEntries={['/workspaces/ws-1/series/ser-1/artist/desk?chapterId=01']}>
+        <Routes>
+          <Route
+            element={
+              <FocusWorkspaceLayout
+                currentUser={dummyUser}
+                activeWorkspace={{ id: 'ws-1', name: 'Manga Studio X' }}
+                activeSeries={{ id: 'ser-1', title: 'Chainsaw Blade', subtitle: 'Arc 1' }}
+              />
+            }
+          >
+            <Route
+              path='/workspaces/:workspaceId/series/:seriesId/artist/desk'
+              element={<div data-testid='artist-desk-content'>Desk</div>}
+            />
+          </Route>
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(screen.getByTestId('app-shell-sidebar')).toHaveAttribute('data-collapsed', 'true');
+    expect(localStorage.getItem('pf.sidebar.collapsed')).toBeNull();
+  });
+
+  it('keeps the remembered sidebar state outside the drawing desk', () => {
+    localStorage.removeItem('pf.sidebar.collapsed');
+    renderLayout();
+    expect(screen.getByTestId('app-shell-sidebar')).toHaveAttribute('data-collapsed', 'false');
+  });
+
   it('supports toggling full focus mode on and off cleanly for artist desk', () => {
     renderLayout();
 

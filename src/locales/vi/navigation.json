@@ -222,6 +222,7 @@
     "withdrawDisabledTooltip": "Chưa có bài nộp ở công đoạn này hoặc bạn không có quyền rút bài",
     "withdrawing": "Đang rút...",
     "withdrawBtn": "Rút bài",
+    "moreActions": "Thao tác khác",
     "resubmitBtn": "Nộp bản mới",
     "resubmitting": "Đang nộp bản mới...",
     "resubmitTooltip": "Nộp bản sửa thay cho bản đang chờ duyệt; bản cũ vẫn giữ trong lịch sử",

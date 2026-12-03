@@ -41,6 +41,8 @@ export interface FocusHeaderConfig {
   isResubmittingStage?: boolean;
   /** BR-27: Editor đã mở duyệt (UnderReview) → không nộp bản mới, hiện lý do. */
   resubmitLockedReason?: string;
+  /** Đưa Rút bài / Quay lại công đoạn trước vào menu ⋯ để không nằm sát nút Nộp (bàn vẽ Artist). */
+  withdrawInMenu?: boolean;
   readerUrl?: string;
 }
 
