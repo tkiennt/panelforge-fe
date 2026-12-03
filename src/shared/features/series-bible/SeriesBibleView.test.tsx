@@ -326,6 +326,7 @@ describe('SeriesBibleView UX/UI improvements', () => {
         effectiveRevision: {
           ...mockEntries[0].effectiveRevision!,
           stageName: 'Lúc nhỏ',
+          age: '12',
         },
       },
     ];
@@ -346,7 +347,9 @@ describe('SeriesBibleView UX/UI improvements', () => {
     });
 
     // Thẻ hiện nhãn biến thể tạo hình (UIQ-11h)
-    expect(screen.getByTestId('bible-card-variant-entry-chr-1').textContent).toContain('Lúc nhỏ');
+    const variantLabel = screen.getByTestId('bible-card-variant-entry-chr-1');
+    expect(variantLabel).toHaveTextContent('Lúc nhỏ');
+    expect(variantLabel).not.toHaveTextContent('12');
     expect(screen.queryByText(/Ch\.1–19/i)).toBeNull();
   });
 
@@ -460,7 +463,7 @@ describe('SeriesBibleView UX/UI improvements', () => {
       workspaceId: 'ws-1',
       name: 'Series Bible',
       version: 1,
-      entries: mockEntries,
+      entries: [{ ...mockEntries[0], age: '20' }],
     });
 
     (bibleService.getEntryHistory as any).mockResolvedValue([
@@ -524,6 +527,7 @@ describe('SeriesBibleView UX/UI improvements', () => {
           expect.objectContaining({
             variantLabel: 'Thiếu niên',
             summary: 'Tạo biến thể thiếu niên cho nhân vật',
+            age: '20',
           }),
         );
       },

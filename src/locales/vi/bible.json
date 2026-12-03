@@ -115,10 +115,6 @@
         "label": "Ghi chú nhân vật & Yêu cầu thiết kế",
         "placeholder": "Viết tự do mọi thông tin Writer muốn chuyển cho Artist: ngoại hình, tính cách, trang phục, biểu cảm, chi tiết nhận diện và điều cần tránh…"
       },
-      "height": {
-        "label": "Chiều cao",
-        "placeholder": "vd. 168 cm"
-      },
       "build": {
         "label": "Dáng người",
         "placeholder": "vd. gầy, vai hẹp"
@@ -372,6 +368,7 @@
     "newVariantLabel": "Nhãn biến thể mới",
     "newVariantPlaceholder": "Ví dụ: Mặc định, Lúc nhỏ, Trưởng thành...",
     "newVariantHelp": "Nhãn bắt buộc và không được trùng với biến thể đang hoạt động khác của mục.",
+    "legacyAge": "Tuổi đã ghi trước đây: {age} — hãy chuyển vào ghi chú",
     "summaryLabelSupersede": "Lý do thay thế bản đã khoá *",
     "summaryLabelArtist": "Ghi chú nộp bài / Lời nhắn gửi Biên kịch & Biên tập viên *",
     "summaryLabelDefault": "Tóm tắt thay đổi *",
