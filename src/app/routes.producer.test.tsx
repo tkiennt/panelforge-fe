@@ -145,7 +145,6 @@ vi.mock('@/services/assignment.service', async (importOriginal) => {
     assignmentService: {
       ...original.assignmentService,
       getMyTaskLots: vi.fn().mockResolvedValue(lots),
-      getMyWorkspaceAssignments: vi.fn().mockResolvedValue([]),
       getTaskGrid: vi.fn().mockResolvedValue({ stages: [], tasks: [], pages: [] }),
     },
   };
@@ -248,9 +247,11 @@ describe('Producer Routes & Redirects (prod-01)', () => {
       renderRoutes('/workspaces/ws-1/series/ser-1', {
         currentWorkspaceRole: role,
         activeProjectRoles: [role],
-        activeWorkspace: { id: 'ws-1', name: 'Studio Test', currentUserRole: null } as React.ComponentProps<
-          typeof AppRoutes
-        >['activeWorkspace'],
+        activeWorkspace: {
+          id: 'ws-1',
+          name: 'Studio Test',
+          currentUserRole: null,
+        } as React.ComponentProps<typeof AppRoutes>['activeWorkspace'],
         verifiedSeriesRole: role,
       });
       expect(await screen.findByTestId('series-my-work')).toBeInTheDocument();
@@ -263,7 +264,9 @@ describe('Producer Routes & Redirects (prod-01)', () => {
       activeProjectRoles: [],
       verifiedSeriesRole: null,
     });
-    expect(await screen.findByText('Bạn chưa được phân vai trong bộ truyện này.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Bạn chưa được phân vai trong bộ truyện này.'),
+    ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Quay lại studio' }));
     expect(await screen.findByTestId('studio-overview-view')).toBeInTheDocument();
   });

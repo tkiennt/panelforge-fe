@@ -104,7 +104,6 @@ vi.mock('@/services/assignment.service', () => ({
     runConsistencyCheck: vi.fn(),
     getConsistencyFindings: vi.fn(),
     triageConsistencyFinding: vi.fn(),
-    getAssignments: vi.fn(),
     getChangeRequests: vi.fn().mockResolvedValue([]),
   },
 }));
@@ -295,7 +294,6 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
     });
     vi.mocked(chapterService.getScriptComments).mockResolvedValue([]);
     vi.mocked(assignmentService.getConsistencyFindings).mockResolvedValue([]);
-    vi.mocked(assignmentService.getAssignments).mockResolvedValue([]);
     vi.mocked(assignmentService.getChangeRequests).mockResolvedValue([]);
     vi.mocked(workspaceService.getMembers).mockResolvedValue([]);
   });
@@ -304,9 +302,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
     const user = userEvent.setup();
     renderView();
 
-    expect(
-      await screen.findByText('Bàn viết kịch bản'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Bàn viết kịch bản')).toBeInTheDocument();
     // Tiêu đề cảnh nằm trong ngăn kéo phân cảnh; bàn viết hiện thoại và chỉ dẫn cảnh của dòng
     expect(await screen.findByText(/Họ đang di chuyển/)).toBeInTheDocument();
     expect(screen.getByText(/Akira nhìn xuống đoàn xe/)).toBeInTheDocument();
@@ -506,7 +502,8 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
     // Chèn mẫu định dạng nhanh để tạo thay đổi chưa lưu
     await user.click(await screen.findByTestId('script-actions-trigger'));
     expect(screen.getByRole('button', { name: 'Thêm dòng kịch bản' })).toHaveAttribute(
-      'title', 'Thêm dòng kịch bản',
+      'title',
+      'Thêm dòng kịch bản',
     );
     await user.click(screen.getByTestId('rail-ai-btn'));
     await user.click(await screen.findByTestId('quick-template-sfx'));
@@ -1517,7 +1514,9 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
       await screen.findByText(/Họ đang di chuyển/);
 
       const submitBtn = await screen.findByTestId('test-header-submit-script-btn');
-      expect(screen.getByTestId('test-header-script-status')).toHaveTextContent(/Đang viết.*27\/12/);
+      expect(screen.getByTestId('test-header-script-status')).toHaveTextContent(
+        /Đang viết.*27\/12/,
+      );
       expect(screen.getByTestId('test-header-script-title')).not.toHaveTextContent('(Kịch bản)');
       expect(screen.queryByRole('button', { name: 'Rút về bản thảo' })).not.toBeInTheDocument();
       await user.click(submitBtn);

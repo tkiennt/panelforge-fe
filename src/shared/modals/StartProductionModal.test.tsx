@@ -205,7 +205,6 @@ describe('StartProductionModal Component', () => {
     // Click submit
     vi.mocked(chapterService.startProduction).mockResolvedValueOnce({
       chapter: { id: 'chap-1', status: 'InProduction' } as any,
-      assignments: [],
       lots: [],
     });
 
@@ -292,7 +291,6 @@ describe('StartProductionModal Component', () => {
   it('ASG-09: chia đều theo trang, cảnh báo trang chưa có người nhưng vẫn cho bắt đầu', async () => {
     vi.mocked(chapterService.startProduction).mockResolvedValueOnce({
       chapter: { id: 'chap-1', status: 'InProduction' } as any,
-      assignments: [],
       lots: [],
     });
     render(<StartProductionModal {...defaultProps} />);
@@ -342,7 +340,6 @@ describe('StartProductionModal Component', () => {
     } as any);
     vi.mocked(chapterService.startProduction).mockResolvedValueOnce({
       chapter: { id: 'chap-1', status: 'InProduction' } as any,
-      assignments: [],
       lots: [],
     });
     render(<StartProductionModal {...defaultProps} />);
@@ -435,7 +432,6 @@ describe('StartProductionModal Component', () => {
 
     const mockLotsResult = {
       chapter: { id: 'chap-1', status: 'InProduction' } as any,
-      assignments: [],
       lots: [
         {
           id: 'lot-1',
@@ -481,7 +477,6 @@ describe('StartProductionModal Component', () => {
 
     vi.mocked(chapterService.startProduction).mockResolvedValueOnce({
       chapter: { id: 'chap-1', status: 'InProduction' } as any,
-      assignments: [],
       lots: [],
     });
 
@@ -716,7 +711,6 @@ describe('StartProductionModal Component', () => {
     // Retry succeeds after Writer re-submits
     vi.mocked(chapterService.startProduction).mockResolvedValueOnce({
       chapter: { id: 'chap-1', status: 'InProduction' } as any,
-      assignments: [],
       lots: [],
     });
     fireEvent.click(screen.getByTestId('gate1-submit-btn'));

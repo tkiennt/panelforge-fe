@@ -2,7 +2,6 @@
 import axiosClient from '../api/axiosClient';
 import { translate } from '@/lib/i18n';
 import type { ScriptLineKind, ScriptLineRefInput } from './scriptLine.service';
-import type { AssignmentDto } from './assignment.service';
 import type { ChapterCastBlockerDto } from './chapterCast.service';
 import type { StageTaskLotDto } from '@/types/pipeline';
 
@@ -132,8 +131,6 @@ export interface ScriptManifestOutdatedDetails {
 
 export interface StartChapterProductionResultDto {
   chapter: ChapterDto;
-  /** Luôn rỗng: Gate 1 giao trên Lưới V3 (xem `lots`). */
-  assignments: AssignmentDto[];
   /** Các lô lưới Gate 1 vừa giao (Pencil + Letterer theo dải trang). */
   lots: StageTaskLotDto[];
 }
@@ -611,24 +608,6 @@ export const chapterService = {
    * Producer duyệt chương hoàn tất sản xuất (POST /api/chapters/{chapterId}/approve)
    * Chuyển trạng thái từ InProduction -> Approved
    */
-  /**
-   * Nộp toàn bộ bản thảo chương sang hàng đợi thẩm định của Editor/Producer (POST /api/chapters/{chapterId}/submit-manuscript)
-   * Độc lập, không bắt buộc phải có phân công việc (Assign) trước đó.
-   */
-  submitManuscript: async (chapterId: string, stageId?: string): Promise<any> => {
-    try {
-      const url = stageId
-        ? `/chapters/${chapterId}/submit-manuscript?stageId=${encodeURIComponent(stageId)}`
-        : `/chapters/${chapterId}/submit-manuscript`;
-      const response = await axiosClient.post(url);
-      return response.data;
-    } catch (error) {
-      throw new Error(
-        extractError(error, translate('errors.services.chapter.submitManuscriptFailed')),
-      );
-    }
-  },
-
   approveChapter: async (chapterId: string): Promise<ChapterReviewDto> => {
     try {
       const response = await axiosClient.post(`/chapters/${chapterId}/approve`);

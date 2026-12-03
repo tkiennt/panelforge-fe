@@ -7,7 +7,6 @@ import { StudioOverviewView } from './StudioOverviewView';
 import { workspaceService } from '@/services/workspace.service';
 import { seriesService } from '@/services/series.service';
 import { pipelineService } from '@/services/pipeline.service';
-import { assignmentService } from '@/services/assignment.service';
 import axiosClient from '@/api/axiosClient';
 
 const mockWorkspace = {
@@ -139,7 +138,6 @@ describe('StudioOverviewView Library UX/UI', () => {
     });
     vi.spyOn(seriesService, 'getSeriesList').mockResolvedValue(mockSeriesList as any);
     vi.spyOn(seriesService, 'fetchSeriesList').mockResolvedValue(mockSeriesList as any);
-    vi.spyOn(assignmentService, 'getMyWorkspaceAssignments').mockResolvedValue([]);
     vi.spyOn(pipelineService, 'getActivePipelineTemplates').mockResolvedValue([]);
   });
 

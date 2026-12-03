@@ -106,13 +106,6 @@ describe('LettererDeskView', () => {
     vi.mocked(panelService.getPanelsByPage).mockResolvedValue([]);
     vi.mocked(artworkService.getArtworks).mockResolvedValue([]);
     vi.mocked(scriptLineService.getScenesByChapter).mockResolvedValue([]);
-    vi.mocked(assignmentService.getAssignments).mockResolvedValue({
-      items: [],
-      totalCount: 0,
-      pageIndex: 1,
-      pageSize: 50,
-      totalPages: 1,
-    } as any);
     vi.mocked(assignmentService.getChangeRequests).mockResolvedValue([]);
     vi.mocked(assignmentService.fetchChangeRequests).mockResolvedValue([]);
     vi.mocked(authService.getMe).mockResolvedValue({ id: 'user-1' } as any);

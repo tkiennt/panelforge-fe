@@ -118,22 +118,6 @@ export interface AssignmentDto {
   impactReviewReason?: string | null;
 }
 
-/** POST .../assignments/{id}/transfer — chuyển giao trang/khung của việc cả chương (Artist/Letterer). */
-export interface TransferAssignmentScopeRequest {
-  targetType: 'Page' | 'Panel';
-  targetIds: string[];
-  newAssigneeUserId: string;
-  reason: string;
-  brief?: string | null;
-  dueDate?: string | null;
-}
-
-/** POST .../assignments/{id}/impact-review — Keep giữ kết quả, Rework yêu cầu làm lại. */
-export interface ResolveImpactReviewRequest {
-  decision: 'Keep' | 'Rework';
-  reason: string;
-}
-
 /** Việc cá nhân xuyên chương: GET /api/workspaces/{workspaceId}/my-assignments */
 export interface WorkspaceAssignmentDto extends AssignmentDto {
   seriesTitle: string;
@@ -144,127 +128,6 @@ export interface WorkspaceAssignmentDto extends AssignmentDto {
   stageName: string;
   stageOrder: number;
   stageColorCode?: string | null;
-}
-
-export interface CreateAssignmentRequest {
-  entityType: WorkflowEntityType;
-  targetEntityId?: string | null;
-  pipelineStageId: string;
-  assigneeUserId: string;
-  brief: string;
-  referenceNotes?: string | null;
-  dueDate?: string | null;
-  priority?: AssignmentPriority;
-  dependsOnAssignmentId?: string | null;
-  dependsOnAssignmentIds?: string[];
-}
-
-/** Giao hàng loạt theo AssignmentGranularity của stage. PageIds null/rỗng = mọi trang của chương. DryRun = true: xem trước */
-export interface CreateBulkAssignmentRequest {
-  pipelineStageId: string;
-  assigneeUserId: string;
-  brief: string;
-  pageIds?: string[] | null;
-  referenceNotes?: string | null;
-  dueDate?: string | null;
-  priority?: AssignmentPriority;
-  dryRun?: boolean;
-}
-
-/** Một việc trong đợt giao hàng loạt */
-export interface BulkAssignmentItemDto {
-  entityType: WorkflowEntityType;
-  targetEntityId: string;
-  pageNumber?: number | null;
-  conflictReason?: string | null;
-  assignmentId?: string | null;
-  dependsOnAssignmentIds?: string[] | null;
-}
-
-/** Kết quả giao việc hàng loạt (hoặc bản xem trước khi dryRun = true) */
-export interface BulkAssignmentResultDto {
-  batchId?: string | null;
-  dryRun: boolean;
-  granularity: WorkflowEntityType;
-  createdCount: number;
-  items: BulkAssignmentItemDto[];
-}
-
-/** Ứng viên nhận việc đã xếp hạng cho stage */
-export interface AssigneeSuggestionDto {
-  userId: string;
-  fullName: string;
-  avatarUrl?: string | null;
-  role: WorkspaceRole;
-  activeAssignmentCount: number;
-  overdueCount: number;
-  stageExperienceCount: number;
-  isSeriesMember: boolean;
-  reasons: string[];
-}
-
-/** Một dòng của kế hoạch giao việc: stage + người nhận */
-export interface AssignmentPlanStageRequest {
-  pipelineStageId: string;
-  assigneeUserId: string;
-  brief?: string | null;
-  pageIds?: string[] | null;
-  dueDate?: string | null;
-}
-
-/** Giao nhiều stage một lần theo kế hoạch */
-export interface CreateAssignmentPlanRequest {
-  stages: AssignmentPlanStageRequest[];
-  brief: string;
-  referenceNotes?: string | null;
-  dueDate?: string | null;
-  priority?: AssignmentPriority;
-  dryRun?: boolean;
-}
-
-/** Kết quả từng stage trong kế hoạch giao việc */
-export interface AssignmentPlanStageResultDto {
-  pipelineStageId: string;
-  stageName: string;
-  assigneeUserId: string;
-  granularity?: WorkflowEntityType | null;
-  skippedReason?: string | null;
-  items: BulkAssignmentItemDto[];
-}
-
-/** Kết quả giao việc theo kế hoạch (hoặc xem trước khi dryRun = true) */
-export interface AssignmentPlanResultDto {
-  batchId?: string | null;
-  dryRun: boolean;
-  createdCount: number;
-  stages: AssignmentPlanStageResultDto[];
-}
-
-/** Mẫu phân công từng stage từ chương trước */
-export interface AssignmentPlanTemplateStageDto {
-  pipelineStageId: string;
-  stageName: string;
-  stageOrder: number;
-  assigneeUserId: string;
-  assigneeName: string;
-  brief?: string | null;
-}
-
-/** Mẫu giao việc lấy từ chương gần nhất của Series đã có việc */
-export interface AssignmentPlanTemplateDto {
-  sourceChapterId?: string | null;
-  sourceChapterNumber?: number | null;
-  stages: AssignmentPlanTemplateStageDto[];
-}
-
-export interface UpdateAssignmentRequest {
-  brief: string;
-  referenceNotes?: string | null;
-  dueDate?: string | null;
-  priority: AssignmentPriority;
-  assigneeUserId: string;
-  dependsOnAssignmentId?: string | null;
-  dependsOnAssignmentIds?: string[];
 }
 
 export type StageProgressStatus =
@@ -378,27 +241,6 @@ export interface ChangeRequestItemRequest {
   /** Phải đi kèm sceneId của phân cảnh chứa dòng. */
   scriptLineId?: string;
   quotedText?: string;
-}
-
-export interface RequestAssignmentChangesRequest {
-  comment: string;
-  changes?: ChangeRequestItemRequest[];
-  /** Chống quyết định nhầm: id của lần nộp Pending đang xem; lệch → 409. */
-  expectedSubmissionId?: string;
-}
-
-export interface ApproveAssignmentRequest {
-  /** Chống quyết định nhầm: id của lần nộp Pending đang xem; lệch → 409. */
-  expectedSubmissionId?: string;
-}
-
-export interface ReturnWorkFromReviewRequest {
-  targetAssignmentId: string;
-  description: string;
-  regionJson?: string;
-  panelId?: string;
-  assetReferenceId?: string;
-  dueDate?: string;
 }
 
 // ==========================================
@@ -726,38 +568,6 @@ export interface SeriesReviewStatsDto {
   decisions: ReviewDecisionPointDto[];
   avgReviewHours?: number | null;
   bible?: BibleReviewSummaryDto | null;
-}
-
-export interface EditorReviewQueueItemDto {
-  assignmentId: string;
-  chapterId: string;
-  chapterNumber: number;
-  chapterTitle: string;
-  seriesId: string;
-  seriesTitle: string;
-  pipelineStageId: string;
-  stageName: string;
-  /** Định danh ổn định của công đoạn (vd. 'script', 'ink', 'letter') — dùng để rẽ nhánh, không dùng stageName. */
-  stageSlug: string;
-  stageOrder: number;
-  stageColorCode: string;
-  gate: 'gate1' | 'gate2';
-  status: AssignmentStatus;
-  entityType: WorkflowEntityType;
-  targetEntityId?: string | null;
-  scopeLabel: string;
-  assigneeUserId?: string | null;
-  assigneeName?: string | null;
-  assigneeAvatarUrl?: string | null;
-  latestSubmissionId?: string | null;
-  submissionAttempt: number;
-  submittedAt?: string | null;
-  isSelfSubmission: boolean;
-  openChangeRequestsCount: number;
-  dueDate?: string | null;
-  priority: AssignmentPriority;
-  createdAt: string;
-  artworkReferenceIds?: string[];
 }
 
 // ==========================================
@@ -1159,19 +969,6 @@ export interface TaskGridReviewItemDto {
   awaitingStageName?: string | null;
   attemptNumber?: number | null;
   submittedAt?: string | null;
-}
-
-export interface MigrateSkippedDto {
-  assignmentId: string;
-  chapterId: string;
-  reason: string;
-}
-
-/** Kết quả chuyển Assignment V2 sang Lưới V3 (POST /api/series/{seriesId}/task-grid/migrate-assignments). */
-export interface MigrateAssignmentsResultDto {
-  migrated: number;
-  cellsAssigned: number;
-  skipped: MigrateSkippedDto[];
 }
 
 /** Lấy nhận xét lần duyệt gần nhất từ danh sách lịch sử nộp của ô (mới nhất trước). */
