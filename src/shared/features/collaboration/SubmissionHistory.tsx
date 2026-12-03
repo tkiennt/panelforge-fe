@@ -48,10 +48,14 @@ export const SubmissionHistory: React.FC<SubmissionHistoryProps> = ({ submission
       <ol className='space-y-1.5'>
         {submissions.map((s) => {
           const style = STATUS_STYLE[String(s.status)] ?? STATUS_STYLE.Pending;
+          const isSuperseded = String(s.status) === 'Superseded';
           return (
             <li
               key={s.id}
-              className='p-2 rounded-lg bg-[#FAF9F5] border border-stone-200/80 text-xs space-y-1'
+              data-status={String(s.status)}
+              className={`p-2 rounded-lg bg-[#FAF9F5] border border-stone-200/80 text-xs space-y-1 ${
+                isSuperseded ? 'opacity-75' : ''
+              }`}
             >
               <div className='flex items-center justify-between gap-2'>
                 <span className='font-mono font-semibold text-stone-900'>
@@ -77,6 +81,11 @@ export const SubmissionHistory: React.FC<SubmissionHistoryProps> = ({ submission
                   </>
                 )}
               </div>
+              {isSuperseded && (
+                <div className='text-stone-600 text-xs' data-testid='submission-superseded-hint'>
+                  {t('submissionHistory.supersededHint')}
+                </div>
+              )}
               {s.decisionComment && (
                 <div className='text-stone-800 text-xs'>
                   <strong>{t('submissionHistory.returnReason')}</strong> {s.decisionComment}

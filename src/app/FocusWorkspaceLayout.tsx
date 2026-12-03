@@ -24,6 +24,7 @@ import {
 import { BrandMark } from '@/shared/components/BrandMark';
 import { ErrorBoundary } from '@/shared/components/ErrorBoundary';
 import { RouteFallback } from '@/shared/components/RouteFallback';
+import { FocusResubmitControl } from './FocusResubmitControl';
 import { MangaProject } from '@/types';
 import { getRoleDefaultPath } from '@/roles/roles';
 import { seriesService } from '@/services/series.service';
@@ -410,6 +411,12 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
             </span>
           </button>
         )}
+
+        <FocusResubmitControl
+          onResubmit={headerConfig?.onResubmitStage}
+          isResubmitting={headerConfig?.isResubmittingStage}
+          lockedReason={headerConfig?.resubmitLockedReason}
+        />
 
         {headerConfig?.onSubmitStage &&
           (isStageFlowCompleted ? (
