@@ -4127,6 +4127,19 @@
       "placeholder": "Nghĩa ngắn, ví dụ: BÙM",
       "hint": "{n}/{max} ký tự · kéo chú thích trên trang để dời chỗ"
     },
+    "sfxAi": {
+      "title": "Gợi ý AI cho SFX",
+      "ask": "Gợi ý SFX",
+      "asking": "Đang gợi ý…",
+      "reading": "Đọc là",
+      "meaning": "Nghĩa",
+      "options": "Chữ tương đương",
+      "use": "Dùng",
+      "keepWithGloss": "Giữ gốc, chú thích: {gloss}",
+      "keepReason": "Giữ SFX gốc theo gợi ý AI, có chú thích",
+      "library": "Từ kho: {text}",
+      "unavailable": "Chưa gợi ý được SFX. Series cần bật dịch bằng AI (Gemini hoặc OpenAI)."
+    },
     "copyShape": "Lấy dáng từ bản gốc",
     "copyShapeHint": "Chép dáng cong, độ cong, nghiêng, to dần và góc xoay của SFX gốc sang bản dịch",
     "sideBySide": "Song song bản gốc",

@@ -720,6 +720,14 @@ export function useTranslationDesk({
     });
   };
 
+  /** Gợi ý AI cho SFX (TASK-14.9): dùng một chữ tương đương, kèm vé để BE ghi provider vào bản dịch. */
+  const acceptSfxOption = (cell: TranslationCell, text: string, token: string) =>
+    guardEdit(() => {
+      acceptedTokens.current[`${suggestionScope}/${cell.key}`] = token;
+      pushUndo({ key: cell.key, kind: 'text', before: snapshot(cell, 'text'), after: { text }, at: Date.now() });
+      applyPatch(cell.key, { text });
+    });
+
   /** Bóng chỉ có ở bản dịch. Bóng gốc chưa có lớp dịch đã là một ô (lớp ảo), gõ vào là Upsert theo id bóng gốc. */
   const addBalloon = () =>
     guardEdit(() => {
@@ -809,6 +817,7 @@ export function useTranslationDesk({
     flushCell: (key: string) => (pageId ? flushCell(pageId, key) : Promise.resolve()),
     flushAll,
     editCell,
+    acceptSfxOption,
     undo,
     redo,
     canUndo: undoStack.length > 0,

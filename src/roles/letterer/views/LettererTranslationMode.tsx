@@ -868,6 +868,13 @@ export default function LettererTranslationMode({
     onRemove: desk.removeBalloon,
     onResolveConflict: (cell, choice) => desk.resolveConflict(cell.key, choice),
     onGloss: (cell, gloss) => desk.editCell(cell, 'gloss', { gloss }),
+    onSuggestSfx: (cell) =>
+      chapterEditionService.suggestSfx(chapterId!, lang, page!.pageId, cell.element.sourceElementId!),
+    onUseSfxOption: desk.acceptSfxOption,
+    onKeepSfxWithGloss: (cell, gloss) => {
+      desk.setDisposition(cell, 'KeepOriginal', t('production.lettererTranslate.sfxAi.keepReason'));
+      desk.editCell(cell, 'gloss', { gloss });
+    },
     onCopyShape: (cell) => {
       if (cell.source)
         desk.editCell(cell, 'shape', { shape: sfxShapeOf(cell.source.style), rotation: cell.source.rotation });
