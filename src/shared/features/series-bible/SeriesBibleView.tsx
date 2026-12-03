@@ -1332,7 +1332,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
 
   return (
     <PageContainer
-      className={`space-y-5 pb-12 font-sans ${isArtist || isWriter || isEditor ? 'min-h-full bg-stone-200/50 pt-4' : 'pt-2'}`}
+      className={`space-y-5 pb-12 font-sans ${isArtist || isWriter || isEditor ? 'min-h-full bg-studio-track/50 pt-4' : 'pt-2'}`}
     >
       {isProducer ? (
         !workbenchOpen && (
@@ -1382,7 +1382,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
               );
             if (todo || (isWriter && entry.isStub))
               return (
-                <span className='shrink-0 rounded-full bg-orange-50 px-1.5 text-xs font-semibold text-orange-800'>
+                <span className='shrink-0 rounded-full bg-studio-accent-soft px-1.5 text-xs font-semibold text-orange-800'>
                   {isArtist
                     ? t('bible.view.contributor.badgeDraw', 'Cần vẽ')
                     : t('bible.view.contributor.badgeDefine', 'Cần định nghĩa')}
@@ -1467,7 +1467,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
           <div
             className={
               isArtist || isWriter || isEditor
-                ? 'overflow-hidden rounded-xl border border-stone-300/80 bg-white shadow-sm'
+                ? 'overflow-hidden rounded-xl border border-studio-line/80 bg-studio-paper-pure shadow-sm'
                 : 'contents'
             }
             data-testid='bible-header-block'
@@ -1514,7 +1514,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                         }
                       }}
                       aria-label={t('bible.view.selectSeriesAria', 'Chọn Series')}
-                      className='px-2.5 py-1.5 bg-stone-50 border border-stone-200/80 rounded-lg text-xs font-semibold text-stone-700 focus:outline-none focus:border-orange-500 cursor-pointer'
+                      className='px-2.5 py-1.5 bg-studio-paper-warm border border-studio-line-soft/80 rounded-lg text-xs font-semibold text-studio-ink-muted focus:outline-none focus:border-orange-500 cursor-pointer'
                     >
                       {availableSeries.map((x) => (
                         <option key={x.id} value={x.id}>
@@ -1528,7 +1528,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                     <button
                       type='button'
                       onClick={() => setAddEntityOpen(true)}
-                      className='px-3.5 py-1.5 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer'
+                      className='px-3.5 py-1.5 rounded-lg bg-studio-accent-hover hover:bg-studio-accent-dark text-studio-accent-ink text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer'
                       data-testid='add-bible-entry-btn'
                     >
                       <Plus className='w-4 h-4' />
@@ -1540,10 +1540,10 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                     </button>
                   ) : (
                     <span
-                      className='px-3 py-1.5 rounded-lg bg-stone-100 border border-stone-200/80 text-stone-600 text-xs font-medium flex items-center gap-1.5'
+                      className='px-3 py-1.5 rounded-lg bg-studio-hover border border-studio-line-soft/80 text-studio-ink-muted text-xs font-medium flex items-center gap-1.5'
                       data-testid='bible-readonly-badge'
                     >
-                      <Lock className='w-3.5 h-3.5 text-stone-500' />
+                      <Lock className='w-3.5 h-3.5 text-studio-ink-subtle' />
                       <span>{t('bible.view.readOnlyBadge', 'Chế độ chỉ xem')}</span>
                     </span>
                   )}
@@ -1553,12 +1553,12 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
 
             {/* CATEGORY & FILTER TOOLBAR */}
             <div
-              className={`select-none p-3 ${isArtist || isWriter || isEditor ? '' : 'rounded-xl border border-stone-300/80 bg-white shadow-sm'}`}
+              className={`select-none p-3 ${isArtist || isWriter || isEditor ? '' : 'rounded-xl border border-studio-line/80 bg-studio-paper-pure shadow-sm'}`}
             >
               <div className='flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3'>
                 {/* Segmented Tabs (acts as sidebar for test assertions) */}
                 <div
-                  className='inline-flex p-1 rounded-lg bg-stone-100 border border-stone-200/80 text-xs flex-wrap gap-0.5'
+                  className='inline-flex p-1 rounded-lg bg-studio-hover border border-studio-line-soft/80 text-xs flex-wrap gap-0.5'
                   data-testid='bible-sidebar'
                 >
                   <button
@@ -1566,13 +1566,13 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                     onClick={() => setActiveTab('all')}
                     className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
                       activeTab === 'all'
-                        ? 'bg-white font-semibold text-stone-900 shadow-xs'
+                        ? 'bg-studio-paper-pure font-semibold text-studio-ink shadow-xs'
                         : `text-stone-600 hover:text-stone-900 ${categoryCounts.all === 0 ? 'opacity-50' : ''}`
                     }`}
                     data-testid='tab-category-all'
                   >
                     <LayoutGrid
-                      className={`w-3.5 h-3.5 ${activeTab === 'all' ? 'text-orange-600' : 'text-stone-500'}`}
+                      className={`w-3.5 h-3.5 ${activeTab === 'all' ? 'text-orange-600' : 'text-studio-ink-subtle'}`}
                     />
                     <span>
                       {t('bible.view.tabAll', 'Tất cả')} ({categoryCounts.all})
@@ -1583,13 +1583,13 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                     onClick={() => setActiveTab('characters')}
                     className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
                       activeTab === 'characters'
-                        ? 'bg-white font-semibold text-stone-900 shadow-xs'
+                        ? 'bg-studio-paper-pure font-semibold text-studio-ink shadow-xs'
                         : `text-stone-600 hover:text-stone-900 ${categoryCounts.characters === 0 ? 'opacity-50' : ''}`
                     }`}
                     data-testid='tab-category-characters'
                   >
                     <User
-                      className={`w-3.5 h-3.5 ${activeTab === 'characters' ? 'text-orange-600' : 'text-stone-500'}`}
+                      className={`w-3.5 h-3.5 ${activeTab === 'characters' ? 'text-orange-600' : 'text-studio-ink-subtle'}`}
                     />
                     <span>
                       {t('bible.view.tabCharacters', 'Nhân vật')} ({categoryCounts.characters})
@@ -1600,13 +1600,13 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                     onClick={() => setActiveTab('locations')}
                     className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
                       activeTab === 'locations'
-                        ? 'bg-white font-semibold text-stone-900 shadow-xs'
+                        ? 'bg-studio-paper-pure font-semibold text-studio-ink shadow-xs'
                         : `text-stone-600 hover:text-stone-900 ${categoryCounts.locations === 0 ? 'opacity-50' : ''}`
                     }`}
                     data-testid='tab-category-locations'
                   >
                     <MapPin
-                      className={`w-3.5 h-3.5 ${activeTab === 'locations' ? 'text-orange-600' : 'text-stone-500'}`}
+                      className={`w-3.5 h-3.5 ${activeTab === 'locations' ? 'text-orange-600' : 'text-studio-ink-subtle'}`}
                     />
                     <span>
                       {t('bible.view.tabLocations', 'Địa điểm')} ({categoryCounts.locations})
@@ -1617,13 +1617,13 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                     onClick={() => setActiveTab('terminology')}
                     className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
                       activeTab === 'terminology'
-                        ? 'bg-white font-semibold text-stone-900 shadow-xs'
+                        ? 'bg-studio-paper-pure font-semibold text-studio-ink shadow-xs'
                         : `text-stone-600 hover:text-stone-900 ${categoryCounts.terminology === 0 ? 'opacity-50' : ''}`
                     }`}
                     data-testid='tab-category-terminology'
                   >
                     <Wrench
-                      className={`w-3.5 h-3.5 ${activeTab === 'terminology' ? 'text-orange-600' : 'text-stone-500'}`}
+                      className={`w-3.5 h-3.5 ${activeTab === 'terminology' ? 'text-orange-600' : 'text-studio-ink-subtle'}`}
                     />
                     <span>
                       {t('bible.view.tabProps', 'Đạo cụ')} ({categoryCounts.terminology})
@@ -1634,13 +1634,13 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                     onClick={() => setActiveTab('style')}
                     className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
                       activeTab === 'style'
-                        ? 'bg-white font-semibold text-stone-900 shadow-xs'
+                        ? 'bg-studio-paper-pure font-semibold text-studio-ink shadow-xs'
                         : `text-stone-600 hover:text-stone-900 ${categoryCounts.style === 0 ? 'opacity-50' : ''}`
                     }`}
                     data-testid='tab-category-style'
                   >
                     <ShieldCheck
-                      className={`w-3.5 h-3.5 ${activeTab === 'style' ? 'text-orange-600' : 'text-stone-500'}`}
+                      className={`w-3.5 h-3.5 ${activeTab === 'style' ? 'text-orange-600' : 'text-studio-ink-subtle'}`}
                     />
                     <span>
                       {t('bible.view.tabRules', 'Quy tắc')} ({categoryCounts.style})
@@ -1651,14 +1651,14 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                 {/* Search, Filter & View Controls */}
                 <div className='flex items-center gap-2.5 flex-1 lg:max-w-lg'>
                   <div className='relative flex-1'>
-                    <Search className='w-3.5 h-3.5 absolute left-2.5 top-2.5 text-stone-400' />
+                    <Search className='w-3.5 h-3.5 absolute left-2.5 top-2.5 text-studio-ink-faint' />
                     <input
                       data-testid='bible-search-input'
                       type='text'
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder={getSearchPlaceholder()}
-                      className='w-full pl-8 pr-3 py-1.5 rounded-lg bg-stone-50 border border-stone-200/80 text-xs text-stone-800 placeholder-stone-400 focus:outline-none focus:bg-white focus:border-orange-500'
+                      className='w-full pl-8 pr-3 py-1.5 rounded-lg bg-studio-paper-warm border border-studio-line-soft/80 text-xs text-studio-ink placeholder-stone-400 focus:outline-none focus:bg-studio-paper-pure focus:border-orange-500'
                     />
                   </div>
 
@@ -1666,7 +1666,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                     data-testid='bible-status-filter'
                     value={statusFilter}
                     onChange={(e) => setStatusFilter(e.target.value as any)}
-                    className='px-2.5 py-1.5 rounded-lg bg-stone-50 border border-stone-200/80 text-xs text-stone-700 font-medium focus:outline-none focus:border-orange-500 cursor-pointer'
+                    className='px-2.5 py-1.5 rounded-lg bg-studio-paper-warm border border-studio-line-soft/80 text-xs text-studio-ink-muted font-medium focus:outline-none focus:border-orange-500 cursor-pointer'
                   >
                     <option value='ALL'>{t('bible.view.statusAll', 'Tất cả trạng thái')}</option>
                     <option value='ConceptSubmitted'>
@@ -1692,12 +1692,12 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                   )}
 
                   <div
-                    className={`${isArtist || isWriter || isEditor ? 'hidden' : 'hidden sm:inline-flex'} p-0.5 rounded-lg bg-stone-100 border border-stone-200/80 text-xs`}
+                    className={`${isArtist || isWriter || isEditor ? 'hidden' : 'hidden sm:inline-flex'} p-0.5 rounded-lg bg-studio-hover border border-studio-line-soft/80 text-xs`}
                   >
                     <button
                       type='button'
                       onClick={() => handleToggleViewMode('grid')}
-                      className={`p-1 rounded ${viewMode === 'grid' ? 'bg-white shadow-xs text-stone-900' : 'text-stone-500 hover:text-stone-900'}`}
+                      className={`p-1 rounded ${viewMode === 'grid' ? 'bg-studio-paper-pure shadow-xs text-studio-ink' : 'text-studio-ink-subtle hover:text-studio-ink'}`}
                       aria-label={t('bible.view.gridViewAria', 'Xem dạng lưới')}
                     >
                       <LayoutGrid className='w-3.5 h-3.5' />
@@ -1705,7 +1705,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                     <button
                       type='button'
                       onClick={() => handleToggleViewMode('list')}
-                      className={`p-1 rounded ${viewMode === 'list' ? 'bg-white shadow-xs text-stone-900' : 'text-stone-500 hover:text-stone-900'}`}
+                      className={`p-1 rounded ${viewMode === 'list' ? 'bg-studio-paper-pure shadow-xs text-studio-ink' : 'text-studio-ink-subtle hover:text-studio-ink'}`}
                       aria-label={t('bible.view.listViewAria', 'Xem dạng danh sách')}
                     >
                       <List className='w-3.5 h-3.5' />
@@ -1745,14 +1745,14 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                   return (
                     <div
                       key={queueKey}
-                      className='bg-white rounded-xl border border-amber-200 p-3 flex items-center justify-between gap-2 shadow-xs'
+                      className='bg-studio-paper-pure rounded-xl border border-amber-200 p-3 flex items-center justify-between gap-2 shadow-xs'
                     >
                       <div className='min-w-0 flex-1'>
                         <div className='flex items-center gap-1.5 flex-wrap'>
-                          <span className='font-mono font-bold text-xs px-1.5 py-0.5 bg-stone-100 text-stone-800 rounded'>
+                          <span className='font-mono font-bold text-xs px-1.5 py-0.5 bg-studio-hover text-studio-ink rounded'>
                             {item.code}
                           </span>
-                          <span className='font-semibold text-xs text-stone-900 truncate'>
+                          <span className='font-semibold text-xs text-studio-ink truncate'>
                             {item.name}
                           </span>
                         </div>
@@ -1811,7 +1811,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                             setSelectedEntity(matchedEntity);
                             setWorkbenchOpen(true);
                           }}
-                          className='px-2.5 py-1 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-lg text-xs font-semibold shrink-0 cursor-pointer transition-colors border border-stone-300 flex items-center gap-1'
+                          className='px-2.5 py-1 bg-studio-hover hover:bg-studio-track text-studio-ink-muted rounded-lg text-xs font-semibold shrink-0 cursor-pointer transition-colors border border-studio-line flex items-center gap-1'
                           data-testid={`view-concept-history-${item.entryId}`}
                         >
                           <Eye className='w-3 h-3' />
@@ -1848,7 +1848,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
               {/* CỘT TRÁI (35% - lg:col-span-4): Danh sách thực thể */}
               <div className='lg:col-span-4 space-y-2.5'>
                 <div className='flex items-center justify-between text-xs px-1'>
-                  <span className='font-bold uppercase tracking-wider text-stone-500'>
+                  <span className='font-bold uppercase tracking-wider text-studio-ink-subtle'>
                     {activeTab === 'characters'
                       ? t('bible.view.listLabelCharacters', 'DANH SÁCH THỰC THỂ')
                       : activeTab === 'locations'
@@ -1859,7 +1859,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                             ? t('bible.view.listLabelRules', 'DANH SÁCH QUY TẮC')
                             : t('bible.view.listLabelAll', 'TẤT CẢ THỰC THỂ')}
                   </span>
-                  <span className='text-stone-400 font-mono'>
+                  <span className='text-studio-ink-faint font-mono'>
                     {t(
                       'bible.view.itemsShown',
                       { count: filteredEntities.length },
@@ -1870,7 +1870,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
 
                 <div className='space-y-2.5' id='master-entities-list'>
                   {filteredEntities.length === 0 ? (
-                    <div className='bg-white border border-stone-200/80 rounded-xl p-6 text-center text-xs text-stone-500'>
+                    <div className='bg-studio-paper-pure border border-studio-line-soft/80 rounded-xl p-6 text-center text-xs text-studio-ink-subtle'>
                       {t('bible.view.emptyTitle', 'Không tìm thấy mục tri thức nào')}
                     </div>
                   ) : (
@@ -1893,8 +1893,8 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                           onClick={() => setSelectedEntity(entity)}
                           className={`rounded-xl p-3 shadow-xs cursor-pointer space-y-2 transition-all ${
                             isSelected
-                              ? 'bg-white border-2 border-orange-500'
-                              : 'bg-white border border-stone-200/80 hover:border-orange-300'
+                              ? 'bg-studio-paper-pure border-2 border-orange-500'
+                              : 'bg-studio-paper-pure border border-studio-line-soft/80 hover:border-studio-accent-border'
                           }`}
                           data-testid={`bible-card-${entity.id}`}
                         >
@@ -1912,10 +1912,10 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                                 )}
                               </div>
                               <div className='min-w-0'>
-                                <h3 className='font-bold text-stone-900 text-sm truncate flex items-center gap-1.5'>
+                                <h3 className='font-bold text-studio-ink text-sm truncate flex items-center gap-1.5'>
                                   <span>{entity.name}</span>
                                   {effRev?.stageName && (
-                                    <span className='text-xs font-normal text-stone-500'>
+                                    <span className='text-xs font-normal text-studio-ink-subtle'>
                                       · {effRev.stageName}
                                     </span>
                                   )}
@@ -1943,8 +1943,8 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
 
                           {/* Timeline Variants if Character */}
                           {entity.category === 'characters' && isSelected && (
-                            <div className='pt-2 border-t border-stone-100 space-y-1.5'>
-                              <div className='flex items-center justify-between text-xs font-semibold text-stone-600 px-0.5'>
+                            <div className='pt-2 border-t border-studio-line-soft space-y-1.5'>
+                              <div className='flex items-center justify-between text-xs font-semibold text-studio-ink-muted px-0.5'>
                                 <div className='flex items-center gap-1 text-orange-700'>
                                   <GitCommit className='w-3.5 h-3.5' />
                                   <span className='uppercase tracking-wider font-bold'>
@@ -1953,10 +1953,10 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                                 </div>
                               </div>
                               <div className='space-y-1 pt-0.5'>
-                                <div className='p-1.5 rounded-lg bg-orange-50/70 border border-orange-200/60 flex items-center justify-between text-xs'>
+                                <div className='p-1.5 rounded-lg bg-studio-accent-soft/70 border border-orange-200/60 flex items-center justify-between text-xs'>
                                   <div className='flex items-center gap-1.5 min-w-0'>
                                     <span className='w-1.5 h-1.5 rounded-full bg-orange-600 shrink-0'></span>
-                                    <span className='truncate font-semibold text-stone-900 text-xs'>
+                                    <span className='truncate font-semibold text-studio-ink text-xs'>
                                       {effRev?.stageName ||
                                         t('bible.view.defaultVariant', 'Mặc định')}
                                     </span>
@@ -1973,7 +1973,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                           )}
 
                           {/* Footer Info & Selection Indicator */}
-                          <div className='flex items-center justify-between pt-2 border-t border-stone-100 text-xs text-stone-500'>
+                          <div className='flex items-center justify-between pt-2 border-t border-studio-line-soft text-xs text-studio-ink-subtle'>
                             <span className='truncate'>
                               {entity.imageUrl ? (
                                 <span className='inline-flex items-center gap-1 text-emerald-700 font-medium'>
@@ -1990,12 +1990,12 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                                 <ChevronRight className='w-3.5 h-3.5' />
                               </span>
                             ) : (
-                              <ChevronRight className='w-3.5 h-3.5 text-stone-400' />
+                              <ChevronRight className='w-3.5 h-3.5 text-studio-ink-faint' />
                             )}
                           </div>
 
                           {/* Action buttons on card for test compatibility */}
-                          <div className='flex items-center gap-1.5 pt-1.5 border-t border-stone-100 flex-wrap'>
+                          <div className='flex items-center gap-1.5 pt-1.5 border-t border-studio-line-soft flex-wrap'>
                             {isArtist && effRev?.reviewStatus === 'ConceptSubmitted' && (
                               <button
                                 type='button'
@@ -2031,7 +2031,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                                   e.stopPropagation();
                                   void handleOpenAddRevision(entity);
                                 }}
-                                className='px-2 py-0.5 rounded bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-medium'
+                                className='px-2 py-0.5 rounded bg-studio-hover hover:bg-studio-track text-studio-ink-muted text-xs font-medium'
                                 data-testid={
                                   entity.isStub
                                     ? `define-stub-btn-${entity.id}`
@@ -2055,7 +2055,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                                 className={`px-2 py-0.5 rounded text-xs font-semibold transition-colors ${
                                   entity.isCrowd
                                     ? 'bg-emerald-100 text-emerald-800'
-                                    : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
+                                    : 'bg-studio-hover text-studio-ink-muted hover:bg-studio-track'
                                 }`}
                                 data-testid={`crowd-badge-${entity.id}`}
                               >
@@ -2084,15 +2084,15 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
               {/* CỘT PHẢI (65% - lg:col-span-8): Chi tiết Inspector Pane */}
               <div className='lg:col-span-8 min-w-0'>
                 {!selectedEntity ? (
-                  <div className='bg-white border border-stone-200/80 rounded-xl p-12 text-center text-stone-500 shadow-xs'>
+                  <div className='bg-studio-paper-pure border border-studio-line-soft/80 rounded-xl p-12 text-center text-studio-ink-subtle shadow-xs'>
                     <p className='text-sm'>
                       {t('bible.drawer.selectToView', 'Chọn một mục để xem chi tiết.')}
                     </p>
                   </div>
                 ) : (
-                  <div className='bg-white border border-stone-200/80 rounded-xl p-6 shadow-xs space-y-6 min-w-0'>
+                  <div className='bg-studio-paper-pure border border-studio-line-soft/80 rounded-xl p-6 shadow-xs space-y-6 min-w-0'>
                     {/* Header Chi tiết */}
-                    <div className='flex flex-wrap items-start justify-between gap-4 pb-5 border-b border-stone-200/80 min-w-0'>
+                    <div className='flex flex-wrap items-start justify-between gap-4 pb-5 border-b border-studio-line-soft/80 min-w-0'>
                       <div className='flex items-start gap-4 min-w-0 flex-1'>
                         <div className='w-14 h-14 rounded-xl bg-stone-900 text-orange-500 font-bold text-lg flex items-center justify-center shrink-0 border border-stone-800 shadow-xs'>
                           {selectedEntity.category === 'characters' ? (
@@ -2115,13 +2115,13 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
 
                         <div className='min-w-0 flex-1'>
                           <div className='flex items-center gap-2.5 flex-wrap'>
-                            <h2 className='text-xl font-bold text-stone-900 leading-tight break-words'>
+                            <h2 className='text-xl font-bold text-studio-ink leading-tight break-words'>
                               {selectedEntity.name}
                             </h2>
 
                             {renderStatusPill(activeEffRev?.reviewStatus)}
 
-                            <span className='text-xs font-mono font-medium px-2 py-0.5 rounded bg-stone-100 text-stone-700'>
+                            <span className='text-xs font-mono font-medium px-2 py-0.5 rounded bg-studio-hover text-studio-ink-muted'>
                               v{activeEffRev?.versionNumber || 1}{' '}
                               {activeEffRev?.reviewStatus === 'CanonLocked' ? 'Canon' : 'Revision'}
                             </span>
@@ -2139,10 +2139,10 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                             )}
                           </div>
 
-                          <div className='flex items-center gap-3 text-xs text-stone-500 mt-1.5 flex-wrap'>
+                          <div className='flex items-center gap-3 text-xs text-studio-ink-subtle mt-1.5 flex-wrap'>
                             <span
                               data-testid='bible-detail-category'
-                              className='font-medium text-orange-700 bg-orange-50 px-2 py-0.5 rounded border border-orange-200'
+                              className='font-medium text-orange-700 bg-studio-accent-soft px-2 py-0.5 rounded border border-orange-200'
                             >
                               {t(
                                 `bible.categories.${selectedEntity.category}`,
@@ -2207,7 +2207,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                             aria-controls={entityActionsMenuId}
                             {...invokerAttrs(entityActionsMenuId)}
                             onClick={handleToggleEntityMenuClick}
-                            className='focus-ring p-1.5 rounded-lg bg-white border border-stone-200/80 hover:bg-stone-50 text-stone-700 transition-colors cursor-pointer min-w-8 min-h-8 flex items-center justify-center'
+                            className='focus-ring p-1.5 rounded-lg bg-studio-paper-pure border border-studio-line-soft/80 hover:bg-studio-paper-warm text-studio-ink-muted transition-colors cursor-pointer min-w-8 min-h-8 flex items-center justify-center'
                           >
                             <MoreHorizontal className='w-4 h-4' aria-hidden='true' />
                           </button>
@@ -2219,7 +2219,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                             data-placement='bottom-end'
                             data-testid='bible-entity-actions-menu'
                             aria-label={t('bible.view.moreActionsAria', 'Thao tác khác')}
-                            className={`pf-sb-popover-menu w-60 bg-white rounded-xl shadow-xl border border-stone-200 p-1.5 text-stone-900 ${
+                            className={`pf-sb-popover-menu w-60 bg-studio-paper-pure rounded-xl shadow-xl border border-studio-line-soft p-1.5 text-studio-ink ${
                               !hasNativeInvoker() && !entityMenuOpen ? 'hidden' : ''
                             }`}
                           >
@@ -2227,10 +2227,10 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                               <button
                                 type='button'
                                 onClick={() => runEntityMenuAction(() => setWorkbenchOpen(true))}
-                                className='focus-ring w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-stone-700 hover:bg-stone-50 hover:text-stone-900 flex items-center gap-2 transition-colors cursor-pointer'
+                                className='focus-ring w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-studio-ink-muted hover:bg-studio-paper-warm hover:text-studio-ink flex items-center gap-2 transition-colors cursor-pointer'
                                 data-testid='open-workbench-btn'
                               >
-                                <PanelRightOpen className='w-3.5 h-3.5 text-stone-600 shrink-0' />
+                                <PanelRightOpen className='w-3.5 h-3.5 text-studio-ink-muted shrink-0' />
                                 <span>{t('bible.view.openWorkbench', 'Chi tiết')}</span>
                               </button>
                             )}
@@ -2252,9 +2252,9 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                                   }
                                 })
                               }
-                              className='focus-ring w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-stone-700 hover:bg-stone-50 hover:text-stone-900 flex items-center gap-2 transition-colors cursor-pointer'
+                              className='focus-ring w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-studio-ink-muted hover:bg-studio-paper-warm hover:text-studio-ink flex items-center gap-2 transition-colors cursor-pointer'
                             >
-                              <Download className='w-3.5 h-3.5 text-stone-500 shrink-0' />
+                              <Download className='w-3.5 h-3.5 text-studio-ink-subtle shrink-0' />
                               <span>
                                 {selectedEntity.category === 'characters'
                                   ? t('bible.view.exportModelSheet', 'Xuất Model Sheet (PDF/ZIP)')
@@ -2267,10 +2267,10 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                               onClick={() =>
                                 runEntityMenuAction(() => void handleOpenHistory(selectedEntity))
                               }
-                              className='focus-ring w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-stone-700 hover:bg-stone-50 hover:text-stone-900 flex items-center gap-2 transition-colors cursor-pointer'
+                              className='focus-ring w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-studio-ink-muted hover:bg-studio-paper-warm hover:text-studio-ink flex items-center gap-2 transition-colors cursor-pointer'
                               data-testid='history-modal-btn'
                             >
-                              <History className='w-3.5 h-3.5 text-stone-500 shrink-0' />
+                              <History className='w-3.5 h-3.5 text-studio-ink-subtle shrink-0' />
                               <span>{t('bible.view.actionFeedback', 'Góp ý')}</span>
                             </button>
 
@@ -2290,10 +2290,10 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                                       ),
                                   )
                                 }
-                                className='focus-ring w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-stone-700 hover:bg-stone-50 hover:text-stone-900 flex items-center gap-2 transition-colors cursor-pointer'
+                                className='focus-ring w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-studio-ink-muted hover:bg-studio-paper-warm hover:text-studio-ink flex items-center gap-2 transition-colors cursor-pointer'
                                 data-testid='add-new-variant-btn'
                               >
-                                <Plus className='w-3.5 h-3.5 text-stone-500 shrink-0' />
+                                <Plus className='w-3.5 h-3.5 text-studio-ink-subtle shrink-0' />
                                 <span>{t('bible.view.addVariantBtn', '+ Biến thể')}</span>
                               </button>
                             )}
@@ -2329,9 +2329,9 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                                     () => void handleOpenAddRevision(selectedEntity, activeEffRev),
                                   )
                                 }
-                                className='focus-ring w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-stone-800 hover:bg-stone-50 flex items-center gap-2 transition-colors cursor-pointer'
+                                className='focus-ring w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-studio-ink hover:bg-studio-paper-warm flex items-center gap-2 transition-colors cursor-pointer'
                               >
-                                <Lock className='w-3.5 h-3.5 text-stone-600 shrink-0' />
+                                <Lock className='w-3.5 h-3.5 text-studio-ink-muted shrink-0' />
                                 <span>
                                   {t('bible.canonLock.supersedeAction', 'Thay thế bản khoá')}
                                 </span>
@@ -2347,11 +2347,11 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                       {/* Cột trái (7 cols): Artwork Frame */}
                       <div className='xl:col-span-7 space-y-3'>
                         {/* Artwork Container */}
-                        <div className='rounded-xl border border-stone-200/80 bg-stone-50 overflow-hidden shadow-xs'>
+                        <div className='rounded-xl border border-studio-line-soft/80 bg-studio-paper-warm overflow-hidden shadow-xs'>
                           {/* Main Image Frame */}
                           <div className='relative w-full bg-stone-900/5 p-2 overflow-hidden flex items-center justify-center min-h-[300px]'>
                             {selectedEntity.imageUrl ? (
-                              <div className='relative w-full rounded-lg overflow-hidden border border-stone-200/80 bg-white shadow-xs group'>
+                              <div className='relative w-full rounded-lg overflow-hidden border border-studio-line-soft/80 bg-studio-paper-pure shadow-xs group'>
                                 <AuthenticatedImage
                                   src={selectedEntity.imageUrl}
                                   alt={selectedEntity.name}
@@ -2365,8 +2365,8 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                                 />
                               </div>
                             ) : (
-                              <div className='text-center p-8 text-stone-400 space-y-2'>
-                                <Box className='w-12 h-12 mx-auto text-stone-300' />
+                              <div className='text-center p-8 text-studio-ink-faint space-y-2'>
+                                <Box className='w-12 h-12 mx-auto text-studio-ink-faint' />
                                 <p className='text-xs'>
                                   {t(
                                     'bible.detailModal.noReferenceImage',
@@ -2378,14 +2378,14 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                           </div>
 
                           {/* Notes line bottom */}
-                          <div className='px-3.5 py-2 bg-white border-t border-stone-200/80 text-xs text-stone-600 flex items-center justify-between'>
+                          <div className='px-3.5 py-2 bg-studio-paper-pure border-t border-studio-line-soft/80 text-xs text-studio-ink-muted flex items-center justify-between'>
                             <div>
-                              <span className='font-semibold text-stone-800'>
+                              <span className='font-semibold text-studio-ink'>
                                 {t('bible.view.notesLabel', 'Ghi chú:')}{' '}
                               </span>
                               <span>{selectedEntity.description || '—'}</span>
                             </div>
-                            <div className='text-stone-500 font-mono'>
+                            <div className='text-studio-ink-subtle font-mono'>
                               {selectedEntity.lockedAt
                                 ? t('bible.view.approvedOn', {
                                     date: new Date(selectedEntity.lockedAt).toLocaleDateString(
@@ -2402,12 +2402,12 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                       {/* Cột phải (5 cols): Specs & Guidance Cards */}
                       <div className='xl:col-span-5 space-y-4 text-xs'>
                         {/* Ghi chú gốc của mục Bible (đặc tả §10.3: không tách thành ô thuộc tính) */}
-                        <div className='p-5 rounded-xl bg-white border border-stone-200/80 shadow-xs space-y-4 text-xs'>
+                        <div className='p-5 rounded-xl bg-studio-paper-pure border border-studio-line-soft/80 shadow-xs space-y-4 text-xs'>
                           <div className='space-y-3'>
-                            <div className='flex items-center justify-between pb-2 border-b border-stone-200/80'>
+                            <div className='flex items-center justify-between pb-2 border-b border-studio-line-soft/80'>
                               <div className='flex items-center gap-2'>
                                 <User className='w-4 h-4 text-orange-600' />
-                                <h3 className='text-xs font-bold text-stone-900 uppercase tracking-wider'>
+                                <h3 className='text-xs font-bold text-studio-ink uppercase tracking-wider'>
                                   {t('bible.view.generalInfoTitle', 'THÔNG TIN CHUNG')}
                                 </h3>
                               </div>
@@ -2435,7 +2435,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                               );
                               if (!age && !notes) {
                                 return (
-                                  <p className='pt-1 text-stone-500 italic'>
+                                  <p className='pt-1 text-studio-ink-subtle italic'>
                                     {t('bible.view.characterNotesEmpty')}
                                   </p>
                                 );
@@ -2444,20 +2444,20 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                                 <dl className='space-y-3 pt-1'>
                                   {age && (
                                     <div className='flex items-baseline justify-between gap-3'>
-                                      <dt className='text-stone-600'>
+                                      <dt className='text-studio-ink-muted'>
                                         {t('bible.spec.fields.age.label')}
                                       </dt>
-                                      <dd className='font-semibold text-stone-900 text-right'>
+                                      <dd className='font-semibold text-studio-ink text-right'>
                                         {age}
                                       </dd>
                                     </div>
                                   )}
                                   {notes && (
                                     <div className='space-y-1'>
-                                      <dt className='text-stone-600'>
+                                      <dt className='text-studio-ink-muted'>
                                         {t('bible.spec.fields.artistNotes.label')}
                                       </dt>
-                                      <dd className='whitespace-pre-line leading-relaxed text-stone-800'>
+                                      <dd className='whitespace-pre-line leading-relaxed text-studio-ink'>
                                         {notes}
                                       </dd>
                                     </div>
@@ -2675,12 +2675,12 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
       >
         <div className='p-4 space-y-4 max-h-[70vh] overflow-y-auto text-xs'>
           {loadingHistory ? (
-            <div className='py-8 text-center text-stone-500 flex items-center justify-center gap-2'>
+            <div className='py-8 text-center text-studio-ink-subtle flex items-center justify-center gap-2'>
               <Loader2 className='w-4 h-4 animate-spin' />
               <span>{t('bible.view.loadingHistory', 'Đang tải lịch sử phiên bản...')}</span>
             </div>
           ) : historyRevisions.length === 0 ? (
-            <p className='py-6 text-center text-stone-500'>
+            <p className='py-6 text-center text-studio-ink-subtle'>
               {t('bible.view.noHistory', 'Chưa có phiên bản nào được ghi nhận.')}
             </p>
           ) : (
@@ -2688,14 +2688,14 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
               {historyRevisions.map((rev) => (
                 <div
                   key={rev.id}
-                  className='p-3.5 bg-stone-50 border border-stone-200/80 rounded-xl space-y-2'
+                  className='p-3.5 bg-studio-paper-warm border border-studio-line-soft/80 rounded-xl space-y-2'
                 >
                   <div className='flex items-center justify-between'>
                     <div className='flex items-center gap-2'>
-                      <span className='font-mono font-bold text-xs px-2 py-0.5 rounded bg-white border border-stone-200/80'>
+                      <span className='font-mono font-bold text-xs px-2 py-0.5 rounded bg-studio-paper-pure border border-studio-line-soft/80'>
                         v{rev.versionNumber}
                       </span>
-                      <span className='font-semibold text-stone-900'>
+                      <span className='font-semibold text-studio-ink'>
                         {rev.stageName || t('bible.view.defaultVariant', 'Mặc định')}
                       </span>
                       {rev.reviewStatus === 'CanonLocked' ? (
@@ -2712,12 +2712,12 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                         </span>
                       ) : null}
                     </div>
-                    <span className='text-xs text-stone-400 font-mono'>
+                    <span className='text-xs text-studio-ink-faint font-mono'>
                       {new Date(rev.createdAt).toLocaleString()}
                     </span>
                   </div>
 
-                  {rev.summary && <p className='text-xs text-stone-700'>{rev.summary}</p>}
+                  {rev.summary && <p className='text-xs text-studio-ink-muted'>{rev.summary}</p>}
 
                   {rev.reworkFeedback && (
                     <div className='p-2 rounded bg-rose-50 border border-rose-200 text-xs text-rose-800'>
@@ -2728,8 +2728,8 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                     </div>
                   )}
 
-                  <div className='flex items-center justify-between pt-2 border-t border-stone-200/60'>
-                    <span className='text-xs text-stone-400'>
+                  <div className='flex items-center justify-between pt-2 border-t border-studio-line-soft/60'>
+                    <span className='text-xs text-studio-ink-faint'>
                       {t('bible.view.revisionRecordedLabel', 'Đã lưu phiên bản')}
                     </span>
                     <div className='flex items-center gap-1.5'>

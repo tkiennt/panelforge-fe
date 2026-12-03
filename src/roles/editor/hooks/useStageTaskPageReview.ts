@@ -700,13 +700,25 @@ export function useStageTaskPageReview({
     }
 
     const approvableTaskIds = approvable.map((t) => t.id);
+    // BR-27: gửi đúng lần nộp đang xem; Artist vừa nộp bản mới thì BE trả 409 thay vì duyệt nhầm bản cũ
+    const viewedSubmissionIds = approvable
+      .map((t) => pendingSubmissionsMap[t.id]?.submissionId)
+      .filter((id): id is string => Boolean(id));
     submittingSession?.markDecisionInFlight(approvableTaskIds);
 
     try {
       if (approvable.length === 1) {
-        await assignmentService.approveStageTask(chapterId, approvable[0].id);
+        await assignmentService.approveStageTask(
+          chapterId,
+          approvable[0].id,
+          viewedSubmissionIds[0] ?? null,
+        );
       } else {
-        await assignmentService.approveStageTasks(chapterId, approvableTaskIds);
+        await assignmentService.approveStageTasks(
+          chapterId,
+          approvableTaskIds,
+          viewedSubmissionIds.length === approvable.length ? viewedSubmissionIds : undefined,
+        );
       }
 
       for (const t of approvable) {
@@ -807,6 +819,7 @@ export function useStageTaskPageReview({
 
       if (isConflict) {
         queryClient.invalidateQueries({ queryKey: ['task-grid', chapterId] });
+        queryClient.invalidateQueries({ queryKey: ['stage-task-submissions', chapterId] });
         queryClient.invalidateQueries({
           queryKey: ['chapters', chapterId, 'changeRequests', 'strict'],
         });
@@ -840,6 +853,7 @@ export function useStageTaskPageReview({
     t,
     onPageChange,
     allPages,
+    pendingSubmissionsMap,
   ]);
 
   // Gửi yêu cầu sửa

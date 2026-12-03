@@ -111,10 +111,10 @@ export const ChapterReadingMode: React.FC<ChapterReadingModeProps> = ({
         onClick={() => onReviewPage(page.id)}
         title={t('readerView.readingModeOpenReview')}
         data-testid={`reading-page-${page.pageNumber}`}
-        className='block w-full max-w-3xl mx-auto bg-white shadow-xs cursor-pointer focus-visible:outline-2 focus-visible:outline-orange-500'
+        className='pf-paper-light block w-full max-w-3xl mx-auto bg-studio-paper-pure shadow-xs cursor-pointer focus-visible:outline-2 focus-visible:outline-orange-500'
       >
         {src === undefined ? (
-          <div className='flex aspect-[2/3] items-center justify-center text-stone-400'>
+          <div className='flex aspect-[2/3] items-center justify-center text-studio-ink-faint'>
             <Loader2
               className='h-5 w-5 animate-spin'
               aria-label={t('readerView.readingModeLoading')}
@@ -127,7 +127,7 @@ export const ChapterReadingMode: React.FC<ChapterReadingModeProps> = ({
             className='block w-full'
           />
         ) : (
-          <div className='flex aspect-[2/3] items-center justify-center border border-dashed border-stone-300 text-sm text-stone-500'>
+          <div className='flex aspect-[2/3] items-center justify-center border border-dashed border-studio-line text-sm text-studio-ink-subtle'>
             {t('readerView.readingModeEmptyPage', { page: page.pageNumber })}
           </div>
         )}

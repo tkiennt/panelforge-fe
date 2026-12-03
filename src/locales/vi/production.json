@@ -113,6 +113,18 @@
     "requestFix": "Yêu cầu sửa chữ…",
     "commentPlaceholder": "Bóng nào, sửa gì?",
     "sendFix": "Gửi yêu cầu sửa",
+    "balloonFix": {
+      "pickAtLeastOne": "Chọn ít nhất một bóng cần sửa.",
+      "missingComments": "Còn {count} bóng chưa có nhận xét.",
+      "hint": "Chọn bóng trên trang hoặc trong danh sách, mỗi bóng ghi một nhận xét.",
+      "balloonLabel": "Bóng {n}",
+      "untranslated": "chưa dịch",
+      "commentPlaceholder": "Sửa gì ở bóng này?",
+      "commentFor": "Nhận xét cho bóng {n}",
+      "overallLabel": "Nhận xét chung (tuỳ chọn)",
+      "overallPlaceholder": "Ghi chú chung cho cả trang",
+      "sendWithCount": "Gửi yêu cầu sửa {count} bóng"
+    },
     "artError": "Không tải được ảnh tranh",
     "noArt": "Chưa có ảnh tranh"
   },
@@ -2949,7 +2961,8 @@
       "conflict": "Bóng vừa được người khác sửa, đã tải lại",
       "reviewComment": "Nhận xét cho người dịch",
       "reviewApprove": "Đạt",
-      "reviewRequestChange": "Yêu cầu sửa"
+      "reviewRequestChange": "Yêu cầu sửa",
+      "reviewPickBalloons": "Chọn bóng cần sửa"
     },
     "leadAssignee": "Phụ trách chính: {name}",
     "reassignLeadBtn": "Đổi người phụ trách chính",
@@ -4128,6 +4141,11 @@
     "meterDetail": "{chars} ký tự · {size}px",
     "reshaped": "đã chỉnh bóng",
     "addedBalloon": "Bóng thêm ở bản dịch",
+    "balloonRequests": {
+      "title": "Editor yêu cầu sửa {count} bóng",
+      "jump": "Tới bóng K{n}",
+      "rowTitle": "Editor yêu cầu sửa"
+    },
     "staleTitle": "Câu gốc đã đổi — soát lại bản dịch",
     "staleNew": "Câu gốc mới: {text}",
     "memory": "Đã dịch ở Tr.{page}: {text}",

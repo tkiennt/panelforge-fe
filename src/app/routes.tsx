@@ -71,7 +71,9 @@ const SeriesIndexRedirect: React.FC<
         <Alert
           tone='warning'
           title={t(
-            seriesUnavailable ? 'navigation.guard.seriesUnavailable' : 'navigation.guard.noSeriesRole',
+            seriesUnavailable
+              ? 'navigation.guard.seriesUnavailable'
+              : 'navigation.guard.noSeriesRole',
           )}
         />
         <Button
@@ -809,7 +811,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
               ) : currentRole === 'PUBLISHER' ? (
                 <Navigate to='/publisher/series' replace />
               ) : (
-                <div className='relative h-screen w-full overflow-y-auto custom-scrollbar bg-[#FAF8F4]'>
+                <div className='relative h-screen w-full overflow-y-auto custom-scrollbar bg-studio-paper-warm'>
                   <WorkspaceListView
                     onSelectWorkspace={handleSelectWorkspace}
                     currentUser={{
@@ -837,7 +839,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
               currentRole === 'PUBLISHER' ? (
                 <Navigate to='/publisher/series' replace />
               ) : (
-                <div className='h-screen w-full overflow-y-auto custom-scrollbar bg-[#FAF8F4]'>
+                <div className='h-screen w-full overflow-y-auto custom-scrollbar bg-studio-paper-warm'>
                   <StudioResourcesView />
                 </div>
               )
@@ -955,7 +957,9 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                         ),
                         LETTERER: <LettererScheduleView />,
                       }}
-                      fallback={<StudioScheduleView readOnly={currentWorkspaceRole !== 'PRODUCER'} />}
+                      fallback={
+                        <StudioScheduleView readOnly={currentWorkspaceRole !== 'PRODUCER'} />
+                      }
                     />
                   }
                 />

@@ -259,16 +259,16 @@ export const Gate1SplitPlanner: React.FC<Gate1SplitPlannerProps> = ({
 
   return (
     <div
-      className='rounded-xl border border-stone-200 bg-white p-4 space-y-4 shadow-2xs'
+      className='rounded-xl border border-studio-line-soft bg-studio-paper-pure p-4 space-y-4 shadow-2xs'
       data-testid='gate1-split-planner'
     >
       <div className='flex flex-wrap items-center justify-between gap-2'>
         <div className='flex items-center gap-2'>
-          <Users className='w-4 h-4 text-[#F97316]' />
-          <span className='font-bold text-xs text-stone-900'>{t(k('title'))}</span>
+          <Users className='w-4 h-4 text-studio-accent' />
+          <span className='font-bold text-xs text-studio-ink'>{t(k('title'))}</span>
         </div>
         <div
-          className='flex items-center gap-1 p-0.5 bg-stone-100 rounded-lg border border-stone-200'
+          className='flex items-center gap-1 p-0.5 bg-studio-hover rounded-lg border border-studio-line-soft'
           role='group'
         >
           {MODES.map((m) => (
@@ -280,8 +280,8 @@ export const Gate1SplitPlanner: React.FC<Gate1SplitPlannerProps> = ({
               data-testid={`gate1-mode-${m}`}
               className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-all ${
                 plan.mode === m
-                  ? 'bg-white text-stone-900 shadow-2xs'
-                  : 'text-stone-500 hover:text-stone-700'
+                  ? 'bg-studio-paper-pure text-studio-ink shadow-2xs'
+                  : 'text-studio-ink-subtle hover:text-studio-ink-muted'
               }`}
             >
               {t(k(`mode.${m}`))}
@@ -289,7 +289,7 @@ export const Gate1SplitPlanner: React.FC<Gate1SplitPlannerProps> = ({
           ))}
         </div>
       </div>
-      <p className='text-xs text-stone-500'>{t(k(`modeHint.${plan.mode}`))}</p>
+      <p className='text-xs text-studio-ink-subtle'>{t(k(`modeHint.${plan.mode}`))}</p>
 
       {plan.groups.map((g) => {
         const groupStages = plan.groupStages(g);
@@ -299,13 +299,15 @@ export const Gate1SplitPlanner: React.FC<Gate1SplitPlannerProps> = ({
           <div
             key={g.key}
             data-testid={`gate1-group-${g.key}`}
-            className={`rounded-lg border border-stone-200 bg-[#FAF9F5] p-3 space-y-2.5 ${skipped ? 'opacity-60' : ''}`}
+            className={`rounded-lg border border-studio-line-soft bg-studio-paper-warm p-3 space-y-2.5 ${skipped ? 'opacity-60' : ''}`}
           >
             <div className='flex flex-wrap items-center justify-between gap-2'>
-              <span className='text-xs font-bold text-stone-900'>
+              <span className='text-xs font-bold text-studio-ink'>
                 {groupStages.map((s) => s.name).join(' · ')}
               </span>
-              {skipped && <span className='text-xs text-stone-500'>{t(k('autoLater'))}</span>}
+              {skipped && (
+                <span className='text-xs text-studio-ink-subtle'>{t(k('autoLater'))}</span>
+              )}
             </div>
 
             <div className='flex flex-wrap gap-1.5'>
@@ -321,8 +323,8 @@ export const Gate1SplitPlanner: React.FC<Gate1SplitPlannerProps> = ({
                     data-testid={`gate1-person-${g.key}-${m.userId}`}
                     className={`rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
                       picked
-                        ? 'border-[#F97316] bg-orange-50 text-[#C2410C]'
-                        : 'border-stone-200 bg-white text-stone-700 hover:border-stone-300'
+                        ? 'border-studio-accent bg-studio-accent-soft text-studio-accent-text'
+                        : 'border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted hover:border-studio-line'
                     }`}
                   >
                     {t(k('personChip'), {
@@ -334,7 +336,7 @@ export const Gate1SplitPlanner: React.FC<Gate1SplitPlannerProps> = ({
                 );
               })}
               {plan.candidatesFor(g).length === 0 && (
-                <span className='text-xs text-stone-500'>{t(k('noCandidates'))}</span>
+                <span className='text-xs text-studio-ink-subtle'>{t(k('noCandidates'))}</span>
               )}
             </div>
 
@@ -345,10 +347,10 @@ export const Gate1SplitPlanner: React.FC<Gate1SplitPlannerProps> = ({
                     key={`${r.assigneeId}-${index}`}
                     className='flex flex-wrap items-center gap-2 text-xs'
                   >
-                    <span className='min-w-28 font-medium text-stone-800'>
+                    <span className='min-w-28 font-medium text-studio-ink'>
                       {nameOf(r.assigneeId)}
                     </span>
-                    <label className='flex items-center gap-1 text-stone-500'>
+                    <label className='flex items-center gap-1 text-studio-ink-subtle'>
                       {t('seriesChaptersModal.startProductionModal.fromPage')}
                       <input
                         type='number'
@@ -357,10 +359,10 @@ export const Gate1SplitPlanner: React.FC<Gate1SplitPlannerProps> = ({
                           plan.setRange(g.key, index, { pageFrom: Number(e.target.value) })
                         }
                         data-testid={`gate1-range-${g.key}-${index}-from`}
-                        className='w-14 rounded-lg border border-stone-200 bg-white px-2 py-1 text-center font-mono font-bold text-stone-800'
+                        className='w-14 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 py-1 text-center font-mono font-bold text-studio-ink'
                       />
                     </label>
-                    <label className='flex items-center gap-1 text-stone-500'>
+                    <label className='flex items-center gap-1 text-studio-ink-subtle'>
                       {t('seriesChaptersModal.startProductionModal.toPage')}
                       <input
                         type='number'
@@ -369,10 +371,10 @@ export const Gate1SplitPlanner: React.FC<Gate1SplitPlannerProps> = ({
                           plan.setRange(g.key, index, { pageTo: Number(e.target.value) })
                         }
                         data-testid={`gate1-range-${g.key}-${index}-to`}
-                        className='w-14 rounded-lg border border-stone-200 bg-white px-2 py-1 text-center font-mono font-bold text-stone-800'
+                        className='w-14 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 py-1 text-center font-mono font-bold text-studio-ink'
                       />
                     </label>
-                    <span className='text-stone-500'>
+                    <span className='text-studio-ink-subtle'>
                       {t(k('pageCount'), { count: r.pageTo - r.pageFrom + 1 })}
                     </span>
                   </div>
@@ -381,7 +383,7 @@ export const Gate1SplitPlanner: React.FC<Gate1SplitPlannerProps> = ({
                   <button
                     type='button'
                     onClick={() => plan.resplit(g.key)}
-                    className='inline-flex items-center gap-1 text-xs font-bold text-[#EA580C] hover:text-[#C2410C]'
+                    className='inline-flex items-center gap-1 text-xs font-bold text-studio-accent-hover hover:text-studio-accent-text'
                   >
                     <RotateCcw className='w-3.5 h-3.5' />
                     {t(k('resplit'))}
@@ -403,14 +405,17 @@ export const Gate1SplitPlanner: React.FC<Gate1SplitPlannerProps> = ({
 
             <div className='flex flex-wrap gap-3'>
               {groupStages.map((s) => (
-                <label key={s.id} className='flex items-center gap-1.5 text-xs text-stone-600'>
+                <label
+                  key={s.id}
+                  className='flex items-center gap-1.5 text-xs text-studio-ink-muted'
+                >
                   {t(k('dueDate'), { stage: s.name })}
                   <input
                     type='date'
                     value={plan.dueDates[s.id] ?? ''}
                     onChange={(e) => plan.setDueDate(s.id, e.target.value)}
                     data-testid={`gate1-due-${s.id}`}
-                    className='rounded-lg border border-stone-200 bg-white px-2 py-1 text-xs text-stone-800'
+                    className='rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 py-1 text-xs text-studio-ink'
                   />
                 </label>
               ))}
@@ -430,33 +435,35 @@ export const Gate1SplitPlanner: React.FC<Gate1SplitPlannerProps> = ({
         </div>
       )}
 
-      <div className='pt-3 border-t border-stone-100 space-y-1'>
-        <label className='inline-flex items-center gap-2 cursor-pointer font-semibold text-xs text-stone-900'>
+      <div className='pt-3 border-t border-studio-line-soft space-y-1'>
+        <label className='inline-flex items-center gap-2 cursor-pointer font-semibold text-xs text-studio-ink'>
           <input
             type='checkbox'
             checked={plan.firstStageOnly}
             onChange={(e) => plan.setFirstStageOnly(e.target.checked)}
             data-testid='gate1-first-stage-only-checkbox'
-            className='rounded border-stone-300 accent-[#F97316]'
+            className='rounded border-studio-line accent-[#F97316]'
           />
           {t('seriesChaptersModal.startProductionModal.firstStageOnlyLabel')}
         </label>
-        <p className='text-xs text-stone-500 pl-6 leading-relaxed'>
+        <p className='text-xs text-studio-ink-subtle pl-6 leading-relaxed'>
           {t('seriesChaptersModal.startProductionModal.firstStageOnlyHint')}
         </p>
         {plan.mode !== plan.seriesDefaultMode && (
-          <label className='inline-flex items-center gap-2 cursor-pointer font-semibold text-xs text-stone-900'>
+          <label className='inline-flex items-center gap-2 cursor-pointer font-semibold text-xs text-studio-ink'>
             <input
               type='checkbox'
               checked={plan.saveAsSeriesDefault}
               onChange={(e) => plan.setSaveAsSeriesDefault(e.target.checked)}
               data-testid='gate1-save-default-mode'
-              className='rounded border-stone-300 accent-[#F97316]'
+              className='rounded border-studio-line accent-[#F97316]'
             />
             {t(k('saveAsSeriesDefault'), { mode: t(k(`mode.${plan.mode}`)) })}
           </label>
         )}
-        <p className='text-xs text-stone-500 pl-6 leading-relaxed'>{t(k('planSavedHint'))}</p>
+        <p className='text-xs text-studio-ink-subtle pl-6 leading-relaxed'>
+          {t(k('planSavedHint'))}
+        </p>
       </div>
 
       {missing.length > 0 && (
@@ -485,10 +492,10 @@ export const Gate1SplitPlanner: React.FC<Gate1SplitPlannerProps> = ({
 
       {pageNumbers.length > 0 && (
         <div className='space-y-2'>
-          <p className='text-xs font-bold text-stone-900'>{t(k('previewTitle'))}</p>
-          <div className='max-h-56 overflow-auto rounded-lg border border-stone-200'>
+          <p className='text-xs font-bold text-studio-ink'>{t(k('previewTitle'))}</p>
+          <div className='max-h-56 overflow-auto rounded-lg border border-studio-line-soft'>
             <table className='w-full text-xs' data-testid='gate1-preview'>
-              <thead className='sticky top-0 bg-stone-50 text-stone-600'>
+              <thead className='sticky top-0 bg-studio-paper-warm text-studio-ink-muted'>
                 <tr>
                   <th scope='col' className='px-2 py-1.5 text-left font-semibold'>
                     {t(k('pageColumn'))}
@@ -502,10 +509,10 @@ export const Gate1SplitPlanner: React.FC<Gate1SplitPlannerProps> = ({
               </thead>
               <tbody>
                 {pageNumbers.map((n) => (
-                  <tr key={n} className='border-t border-stone-100'>
+                  <tr key={n} className='border-t border-studio-line-soft'>
                     <th
                       scope='row'
-                      className='px-2 py-1 text-left font-mono font-bold text-stone-700'
+                      className='px-2 py-1 text-left font-mono font-bold text-studio-ink-muted'
                     >
                       {n}
                     </th>
@@ -516,9 +523,9 @@ export const Gate1SplitPlanner: React.FC<Gate1SplitPlannerProps> = ({
                           key={s.id}
                           className={`px-2 py-1 ${
                             isSkipped(s.id)
-                              ? 'text-stone-400'
+                              ? 'text-studio-ink-faint'
                               : holder
-                                ? 'text-stone-800'
+                                ? 'text-studio-ink'
                                 : 'text-amber-700'
                           }`}
                         >
@@ -537,7 +544,7 @@ export const Gate1SplitPlanner: React.FC<Gate1SplitPlannerProps> = ({
           </div>
           {summary.length > 0 && (
             <ul
-              className='flex flex-wrap gap-x-4 gap-y-1 text-xs text-stone-600'
+              className='flex flex-wrap gap-x-4 gap-y-1 text-xs text-studio-ink-muted'
               data-testid='gate1-person-summary'
             >
               {summary.map(([userId, s]) => (

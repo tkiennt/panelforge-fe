@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { TranslationsTab } from './TranslationsTab';
 import {
   chapterEditionService,
@@ -189,24 +189,56 @@ describe('E12 · TranslationsTab', () => {
     );
   });
 
-  it('Yêu cầu sửa bắt buộc lý do, rồi gửi {action:"RequestChange", comment}', async () => {
+  it('IMP-8.5: yêu cầu sửa cần chọn bóng và nhận xét từng bóng, rồi gửi balloons', async () => {
     vi.mocked(chapterEditionService.getChapterEditions).mockResolvedValue([
       edition({ languageCode: 'en', status: 'InReview' }),
     ]);
     renderTab();
-    const send = await screen.findByRole('button', { name: 'Gửi yêu cầu sửa' });
-    fireEvent.click(send);
-    expect(await screen.findByRole('alert')).toHaveTextContent('Cần ghi bóng nào, sửa gì');
-    expect(chapterEditionService.reviewEditionPage).not.toHaveBeenCalled();
+    const send = await screen.findByRole('button', { name: 'Gửi yêu cầu sửa', hidden: true });
+    expect(send).toBeDisabled();
+    expect(send).toHaveAccessibleDescription('Chọn ít nhất một bóng cần sửa.');
 
-    fireEvent.change(screen.getByPlaceholderText('Bóng nào, sửa gì?'), {
-      target: { value: '  Bóng 2 chưa dịch  ' },
+    // Bóng 2 chưa dịch: bấm thẳng trên ảnh để chọn.
+    fireEvent.click(screen.getByRole('button', { name: 'Bóng 2', pressed: false }));
+    expect(screen.getByRole('checkbox', { name: 'Bóng 2', hidden: true })).toBeChecked();
+    const sendOne = screen.getByRole('button', { name: 'Gửi yêu cầu sửa 1 bóng', hidden: true });
+    expect(sendOne).toBeDisabled();
+    expect(sendOne).toHaveAccessibleDescription('Còn 1 bóng chưa có nhận xét.');
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Nhận xét cho bóng 2', hidden: true }), {
+      target: { value: '  Câu này chưa dịch  ' },
     });
-    fireEvent.click(send);
+    expect(sendOne).toBeEnabled();
+    fireEvent.click(sendOne);
     await waitFor(() =>
       expect(chapterEditionService.reviewEditionPage).toHaveBeenCalledWith('ch-12', 'en', 'p-1', {
         action: 'ReworkRequired',
-        note: 'Bóng 2 chưa dịch',
+        note: undefined,
+        balloons: [
+          { pageId: 'p-1', elementId: null, sourceElementId: 'src-2', comment: 'Câu này chưa dịch' },
+        ],
+      }),
+    );
+  });
+
+  it('IMP-8.5: chọn bóng đã dịch gửi elementId, kèm nhận xét chung', async () => {
+    vi.mocked(chapterEditionService.getChapterEditions).mockResolvedValue([
+      edition({ languageCode: 'en', status: 'InReview' }),
+    ]);
+    renderTab();
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Bóng 1', hidden: true }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Nhận xét cho bóng 1', hidden: true }), {
+      target: { value: 'Dịch sát hơn' },
+    });
+    fireEvent.change(screen.getByPlaceholderText('Ghi chú chung cho cả trang'), {
+      target: { value: 'Soát lại giọng nhân vật' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Gửi yêu cầu sửa 1 bóng', hidden: true }));
+    await waitFor(() =>
+      expect(chapterEditionService.reviewEditionPage).toHaveBeenCalledWith('ch-12', 'en', 'p-1', {
+        action: 'ReworkRequired',
+        note: 'Soát lại giọng nhân vật',
+        balloons: [{ pageId: 'p-1', elementId: 'el-1', sourceElementId: null, comment: 'Dịch sát hơn' }],
       }),
     );
   });
@@ -246,8 +278,9 @@ describe('E12 · TranslationsTab', () => {
     ]);
     renderTab();
     fireEvent.click(await screen.findByRole('tab', { name: 'Bảng chữ' }));
-    expect(await screen.findByText('The storm is coming.')).toBeInTheDocument();
-    expect(screen.getByText('— chưa sửa')).toBeInTheDocument();
+    const table = await screen.findByRole('table');
+    expect(within(table).getByText('The storm is coming.')).toBeInTheDocument();
+    expect(within(table).getByText('— chưa sửa')).toBeInTheDocument();
     expect(screen.getByText('1/2')).toBeInTheDocument();
   });
 

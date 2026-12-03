@@ -536,17 +536,18 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
             comment: summary.trim(),
           });
         } else {
+          // Q35 / BR-39: mỗi vùng khoanh phải nằm trên khung người duyệt khoanh; không gán khung thay.
+          if (
+            drafts.length === 0 ||
+            drafts.some((d) => d.panelIds.length === 0 || !d.text.trim())
+          ) {
+            return;
+          }
           const items: StageTaskChangeItemRequest[] = drafts.flatMap((d) => {
-            const panelIds =
-              d.panelIds.length > 0
-                ? d.panelIds
-                : arts.panels.length > 0
-                  ? [arts.panels[0].id]
-                  : [];
-            return panelIds.map((panelId) => ({
+            return d.panelIds.map((panelId) => ({
               panelId,
               layer: d.layer,
-              comment: d.text.trim() || summary.trim(),
+              comment: d.text.trim(),
               region: d.box
                 ? {
                     x: Math.round(d.box.x * 100) / 100,
@@ -852,6 +853,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
   // ── Điều kiện quyết định ──
   const unclosed = countUnclosed(changeRequests, true);
   const emptyDrafts = drafts.filter((d) => !d.text.trim()).length;
+  const draftsWithoutFrame = drafts.filter((d) => d.panelIds.length === 0).length;
   const draftRequestCount = drafts.reduce(
     (count, draft) => count + Math.max(draft.panelIds.length, 1),
     0,
@@ -1288,9 +1290,11 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
                     ? t('artworkReview.decision.needAtLeastOneDraft')
                     : arts.panels.length === 0
                       ? t('artworkReview.decision.noPanelsOnPage')
-                      : emptyDrafts > 0
-                        ? t('artworkReview.decision.emptyDrafts', { count: emptyDrafts })
-                        : null
+                      : draftsWithoutFrame > 0
+                        ? t('changeItemsPicker.draftsWithoutFrame', { count: draftsWithoutFrame })
+                        : emptyDrafts > 0
+                          ? t('artworkReview.decision.emptyDrafts', { count: emptyDrafts })
+                          : null
               }
               approveBlocker={approveBlocker}
               busy={busy === 'return' || busy === 'approve' ? busy : null}

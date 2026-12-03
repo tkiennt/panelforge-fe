@@ -40,7 +40,7 @@ export const ElementConflictModal: React.FC<ElementConflictModalProps> = ({
       title={title || t('common.modals.elementConflict.title')}
       description={subtitle || 'Optimistic Concurrency Control — ELEMENT_VERSION_CONFLICT'}
     >
-      <div className='bg-white rounded-2xl border border-red-200 shadow-2xl max-w-lg w-full p-6 space-y-4'>
+      <div className='bg-studio-paper-pure rounded-2xl border border-red-200 shadow-2xl max-w-lg w-full p-6 space-y-4'>
         {/* Content */}
         <div className='space-y-3 text-xs'>
           <div className='p-3.5 bg-amber-50/70 border border-amber-200 rounded-xl text-amber-900 space-y-1.5'>
@@ -61,12 +61,12 @@ export const ElementConflictModal: React.FC<ElementConflictModalProps> = ({
           </div>
 
           {errorMessage && (
-            <div className='p-2.5 bg-stone-50 border border-stone-200 rounded-lg text-stone-600 font-mono text-xs'>
+            <div className='p-2.5 bg-studio-paper-warm border border-studio-line-soft rounded-lg text-studio-ink-muted font-mono text-xs'>
               {t('common.modals.elementConflict.serverMessage', { message: errorMessage })}
             </div>
           )}
 
-          <p className='text-[#555555] font-medium'>
+          <p className='text-studio-ink-muted font-medium'>
             {t('common.modals.elementConflict.chooseResolution')}
           </p>
 
@@ -115,10 +115,10 @@ export const ElementConflictModal: React.FC<ElementConflictModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className='flex justify-end pt-2 border-t border-[#E7E7E7]'>
+        <div className='flex justify-end pt-2 border-t border-studio-line-soft'>
           <button
             onClick={onClose}
-            className='px-4 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-semibold rounded-xl transition-colors cursor-pointer'
+            className='px-4 py-1.5 bg-studio-hover hover:bg-studio-track text-studio-ink-muted text-xs font-semibold rounded-xl transition-colors cursor-pointer'
           >
             {t('common.actions.close')}
           </button>

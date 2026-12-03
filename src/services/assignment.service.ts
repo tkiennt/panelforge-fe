@@ -649,10 +649,16 @@ export const assignmentService = {
   },
 
   /** Duyệt một ô StageTask (POST /api/chapters/{chapterId}/task-grid/tasks/{taskId}/approve) — Editor/Producer khác người làm */
-  approveStageTask: async (chapterId: string, taskId: string): Promise<StageTaskDto> => {
+  /** `submissionId`: lần nộp Editor đang xem; Artist đã nộp bản mới thì BE trả 409 (BR-27). */
+  approveStageTask: async (
+    chapterId: string,
+    taskId: string,
+    submissionId?: string | null,
+  ): Promise<StageTaskDto> => {
     try {
       const response = await axiosClient.post(
         `/chapters/${chapterId}/task-grid/tasks/${taskId}/approve`,
+        submissionId ? { submissionId } : undefined,
       );
       return response.data;
     } catch (error: any) {
@@ -667,10 +673,15 @@ export const assignmentService = {
   },
 
   /** Duyệt nhiều ô StageTask một lần, tất cả hoặc không (POST /api/chapters/{chapterId}/task-grid/tasks/approve) — Editor/Producer */
-  approveStageTasks: async (chapterId: string, taskIds: string[]): Promise<StageTaskDto[]> => {
+  approveStageTasks: async (
+    chapterId: string,
+    taskIds: string[],
+    submissionIds?: string[],
+  ): Promise<StageTaskDto[]> => {
     try {
       const response = await axiosClient.post(`/chapters/${chapterId}/task-grid/tasks/approve`, {
         taskIds,
+        ...(submissionIds && submissionIds.length > 0 ? { submissionIds } : {}),
       });
       return response.data || [];
     } catch (error: any) {
@@ -699,32 +710,7 @@ export const assignmentService = {
             : { comment: commentOrRequest }
           : { ...commentOrRequest };
 
-      if (!payload.items || payload.items.length === 0) {
-        try {
-          const gridRes = await axiosClient.get(`/chapters/${chapterId}/task-grid`);
-          const task = gridRes?.data?.tasks?.find((t: any) => t.id === taskId);
-          if (task?.pageId) {
-            const panelsRes = await axiosClient.get(`/pages/${task.pageId}/panels`);
-            const panels = panelsRes?.data || [];
-            if (panels.length > 0) {
-              const stages = gridRes?.data?.stages || [];
-              const st = stages.find((s: any) => s.id === task.pipelineStageId);
-              const isLettering =
-                st?.allowedRole === 'Letterer' || st?.slug === 'letter' || st?.slug === 'lettering';
-              const layer = isLettering ? 'Lettering' : 'Artwork';
-              const commentText = payload.comment || 'Yêu cầu sửa';
-              payload.items = panels.map((p: any) => ({
-                panelId: p.id,
-                layer,
-                comment: commentText,
-              }));
-            }
-          }
-        } catch {
-          // Bỏ qua nếu không tự động lấy được panel
-        }
-      }
-
+      // Q35 / BR-39: người duyệt phải tự chọn khung và nhận xét từng khung; không tự gắn cả trang.
       const response = await axiosClient.post(
         `/chapters/${chapterId}/task-grid/tasks/${taskId}/request-changes`,
         payload,

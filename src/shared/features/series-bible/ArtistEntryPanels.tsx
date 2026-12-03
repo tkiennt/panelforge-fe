@@ -5,9 +5,10 @@ import { useTranslation } from '@/lib/i18n';
 import { buildSeriesPath } from '@/app/routePaths';
 import type { BibleEntryUsageDto, BibleReviewStatus } from '@/services/bible.service';
 
-const cardClass = 'flex min-w-0 flex-col rounded-xl border border-stone-300/80 bg-white shadow-sm';
+const cardClass =
+  'flex min-w-0 flex-col rounded-xl border border-studio-line/80 bg-studio-paper-pure shadow-sm';
 const headClass =
-  'relative flex items-center gap-1.5 rounded-t-xl border-b border-stone-200/80 px-4 py-3 text-base font-bold text-stone-900 before:absolute before:inset-y-2.5 before:left-0 before:w-1 before:rounded-r before:bg-orange-500';
+  'relative flex items-center gap-1.5 rounded-t-xl border-b border-studio-line-soft/80 px-4 py-3 text-base font-bold text-studio-ink before:absolute before:inset-y-2.5 before:left-0 before:w-1 before:rounded-r before:bg-orange-500';
 
 const RouterAwareLink: React.FC<{ to: string; className: string; children: React.ReactNode }> = ({
   to,
@@ -46,13 +47,13 @@ export const ArtistEntryContext: React.FC<{
               const label = (
                 <>
                   <span className='min-w-0 flex-1'>
-                    <span className='mr-1.5 font-mono text-xs text-stone-600'>
+                    <span className='mr-1.5 font-mono text-xs text-studio-ink-muted'>
                       Ch.{u.chapterNumber}
                     </span>
-                    <span className='text-sm font-medium text-stone-800 break-words'>
+                    <span className='text-sm font-medium text-studio-ink break-words'>
                       {u.chapterTitle || t('bible.detailModal.untitledChapter')}
                     </span>
-                    <span className='block text-xs text-stone-600'>
+                    <span className='block text-xs text-studio-ink-muted'>
                       {t('bible.detailModal.lineCount', { count: u.lineCount })}
                     </span>
                   </span>
@@ -63,13 +64,16 @@ export const ArtistEntryContext: React.FC<{
                   {workspaceId && seriesId ? (
                     <RouterAwareLink
                       to={`${buildSeriesPath(workspaceId, seriesId, 'artist')}?chapter=${encodeURIComponent(u.chapterId)}`}
-                      className='focus-ring flex items-center gap-2 rounded-lg border border-stone-200/70 bg-stone-50/60 p-2 hover:border-orange-400 hover:bg-orange-50'
+                      className='focus-ring flex items-center gap-2 rounded-lg border border-studio-line-soft/70 bg-studio-paper-warm/60 p-2 hover:border-orange-400 hover:bg-studio-accent-soft'
                     >
                       {label}
-                      <ArrowRight className='size-3.5 shrink-0 text-stone-500' aria-hidden='true' />
+                      <ArrowRight
+                        className='size-3.5 shrink-0 text-studio-ink-subtle'
+                        aria-hidden='true'
+                      />
                     </RouterAwareLink>
                   ) : (
-                    <div className='flex items-center gap-2 rounded-lg border border-stone-200/70 bg-stone-50/60 p-2'>
+                    <div className='flex items-center gap-2 rounded-lg border border-studio-line-soft/70 bg-studio-paper-warm/60 p-2'>
                       {label}
                     </div>
                   )}
@@ -85,7 +89,7 @@ export const ArtistEntryContext: React.FC<{
 
 /** Nền theo trạng thái để "Việc cần làm tiếp" nổi bật nhất cột (cùng màu ngữ nghĩa của app). */
 const NEXT_TONE = {
-  brand: 'border-orange-300 bg-orange-50',
+  brand: 'border-studio-accent-border bg-studio-accent-soft',
   warn: 'border-amber-300 bg-amber-50',
   bad: 'border-rose-300 bg-rose-50',
   ok: 'border-emerald-300 bg-emerald-50',
@@ -177,7 +181,7 @@ export const ArtistEntryProgress: React.FC<{
           {t('bible.detailModal.nextStepTitle', 'Việc cần làm tiếp')}
         </div>
         <div className='flex flex-wrap items-center justify-between gap-2 p-4'>
-          <p className='flex min-w-0 flex-1 items-start gap-1.5 text-sm font-medium text-stone-900'>
+          <p className='flex min-w-0 flex-1 items-start gap-1.5 text-sm font-medium text-studio-ink'>
             {next.done && (
               <CheckCircle2
                 className='mt-0.5 size-4 shrink-0 text-emerald-600'
@@ -209,13 +213,13 @@ export const ArtistEntryProgress: React.FC<{
             {history.map((log, i) => (
               <li
                 key={i}
-                className='flex items-start justify-between gap-2 rounded-lg border border-stone-100 bg-stone-50 p-2'
+                className='flex items-start justify-between gap-2 rounded-lg border border-studio-line-soft bg-studio-paper-warm p-2'
               >
                 <span className='min-w-0 space-y-0.5'>
-                  <strong className='block truncate text-stone-900'>{log.actor}</strong>
-                  <span className='block break-words text-stone-600'>{log.action}</span>
+                  <strong className='block truncate text-studio-ink'>{log.actor}</strong>
+                  <span className='block break-words text-studio-ink-muted'>{log.action}</span>
                 </span>
-                <span className='shrink-0 font-medium text-stone-500'>{log.time}</span>
+                <span className='shrink-0 font-medium text-studio-ink-subtle'>{log.time}</span>
               </li>
             ))}
           </ol>

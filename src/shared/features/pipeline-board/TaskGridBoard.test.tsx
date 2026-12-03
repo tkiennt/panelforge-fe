@@ -7,6 +7,7 @@ import { assignmentService } from '@/services/assignment.service';
 import { workspaceService } from '@/services/workspace.service';
 import { chapterService } from '@/services/chapter.service';
 import { elementService } from '@/services/element.service';
+import { panelService } from '@/services/panel.service';
 import { buildPageComposite } from '@/shared/utils/compositePageRenderer';
 import { parseStageTaskCanvasVersions, parseStageTaskPanelLayout, type TaskGridDto } from '@/types';
 import { aiAgentsService, AiApiError } from '@/services/aiAgents.service';
@@ -398,11 +399,19 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
     });
   });
 
-  it('Lát cắt 2 & 2b: Reviewer bấm "Yêu cầu sửa" trên ô Submitted và nhập nhận xét bắt buộc gọi requestStageTaskChanges', async () => {
+  it('Lát cắt 2 & 2b (Q35 / BR-39): Reviewer phải chọn khung và nhận xét từng khung trước khi trả về', async () => {
     vi.mocked(assignmentService.requestStageTaskChanges).mockResolvedValueOnce({
       id: 'task-p2-ink',
       status: 'ReworkRequired',
     } as any);
+    vi.mocked(panelService.getPanelsByPage).mockImplementation(async (pageId: string) =>
+      pageId === 'page-2'
+        ? ([
+            { id: 'panel-a', pageId: 'page-2', panelNumber: 1 },
+            { id: 'panel-b', pageId: 'page-2', panelNumber: 2 },
+          ] as any)
+        : [],
+    );
 
     render(
       <TaskGridBoard
@@ -419,18 +428,34 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
     const btn = await screen.findByRole('button', { name: /Yêu cầu sửa/i });
     fireEvent.click(btn);
 
-    const commentInput = screen.getByLabelText('Nhận xét yêu cầu sửa');
-    fireEvent.change(commentInput, { target: { value: 'Cần tỉa lại bóng đổ trang 2' } });
-    fireEvent.click(screen.getByRole('button', { name: /Xác nhận trả về/i }));
+    const confirmBtn = screen.getByRole('button', { name: /Xác nhận trả về/i });
+    // Chưa chọn khung: nút khoá và nêu lý do, không tự chọn khung đầu tiên
+    expect(await screen.findByText('Chọn ít nhất một khung cần sửa.')).toBeInTheDocument();
+    expect(confirmBtn).toBeDisabled();
+
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Khung 2' }));
+    expect(screen.getByText('Nhập nhận xét cho 1 khung còn trống.')).toBeInTheDocument();
+    expect(confirmBtn).toBeDisabled();
+
+    fireEvent.change(screen.getByLabelText('Nhận xét khung 2'), {
+      target: { value: 'Cần tỉa lại bóng đổ khung 2' },
+    });
+    expect(confirmBtn).toBeEnabled();
+    fireEvent.click(confirmBtn);
 
     await waitFor(() => {
       expect(assignmentService.requestStageTaskChanges).toHaveBeenCalledWith(
         'chap-1',
         'task-p2-ink',
-        // ASG-12: hạn sửa mặc định gợi ý sau 2 ngày
-        { comment: 'Cần tỉa lại bóng đổ trang 2', reworkDueDate: expect.any(String) },
+        // ASG-12: hạn sửa mặc định gợi ý sau 2 ngày; nhận xét chung để trống là hợp lệ
+        {
+          items: [{ panelId: 'panel-b', layer: 'Artwork', comment: 'Cần tỉa lại bóng đổ khung 2' }],
+          comment: null,
+          reworkDueDate: expect.any(String),
+        },
       );
     });
+    vi.mocked(panelService.getPanelsByPage).mockResolvedValue([]);
   });
 
   it('Lát cắt 2b: Bấm "Lịch sử nộp" gọi getStageTaskSubmissions và hiển thị các lần nộp kèm nhận xét', async () => {
@@ -838,7 +863,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
     expect(screen.getByRole('button', { name: 'Nộp' })).toBeInTheDocument();
   });
 
-  it('LỖI 4: Khung nhập nhận xét "Yêu cầu sửa" trên ô cấp Chương (cột Review) chiếm toàn chiều rộng ô, nút "Xác nhận trả về" luôn nhìn thấy và bấm được', async () => {
+  it('LỖI 4: Khung nhập nhận xét "Yêu cầu sửa" trên ô cấp Chương (cột Review) chiếm toàn chiều rộng ô, nút "Xác nhận trả về" luôn nhìn thấy và bị khoá vì ô không có khung', async () => {
     const gridWithChapterReview = {
       chapterId: 'chap-1',
       stages: [
@@ -898,7 +923,7 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
     expect(screen.getByTestId('task-detail-drawer')).toContainElement(formBox);
     expect(formBox.className).toContain('w-full');
 
-    const textarea = screen.getByLabelText('Nhận xét yêu cầu sửa');
+    const textarea = screen.getByLabelText('Nhận xét chung (không bắt buộc)');
     expect(textarea.tagName).toBe('TEXTAREA');
     expect(textarea.className).toContain('w-full');
 
@@ -906,16 +931,12 @@ describe('TaskGridBoard (Lưới giao việc V3 – Lát cắt 1)', () => {
     expect(confirmBtn).toBeVisible();
     expect(confirmBtn.parentElement?.className).toContain('flex-wrap');
 
+    // Q35 / BR-39: ô cấp Chương không có khung nên không gửi được yêu cầu sửa theo khung
     fireEvent.change(textarea, { target: { value: 'Cần chỉnh lại nhịp thoại trang cuối' } });
+    expect(screen.getByText('Ô này không có khung nào để gắn yêu cầu sửa.')).toBeInTheDocument();
+    expect(confirmBtn).toBeDisabled();
     fireEvent.click(confirmBtn);
-
-    await waitFor(() => {
-      expect(assignmentService.requestStageTaskChanges).toHaveBeenCalledWith(
-        'chap-1',
-        'task-chap-review',
-        { comment: 'Cần chỉnh lại nhịp thoại trang cuối', reworkDueDate: expect.any(String) },
-      );
-    });
+    expect(assignmentService.requestStageTaskChanges).not.toHaveBeenCalled();
   });
 
   it('Làm mờ ô Cancelled, hiện đủ phạm vi trang của lô và hiện lastDecisionComment ở ô ReworkRequired + tooltip', async () => {

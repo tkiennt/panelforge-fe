@@ -123,7 +123,7 @@ const compactActionClass = (severity: NeedsYouSeverity) =>
     'focus-ring shrink-0 rounded-full border px-3 py-1 text-xs font-semibold transition-colors',
     severity === 'bad'
       ? 'border-transparent bg-[var(--studio-accent)] text-white hover:opacity-90'
-      : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200 dark:hover:bg-stone-800',
+      : 'border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted hover:bg-studio-paper-warm dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200 dark:hover:bg-stone-800',
   );
 
 export const NeedsYouPanel: React.FC<NeedsYouPanelProps> = ({
@@ -208,7 +208,7 @@ export const NeedsYouPanel: React.FC<NeedsYouPanelProps> = ({
           // The card the pointer or keyboard is on lights its action orange, so the colour follows
           // attention instead of being pinned to one position.
           emphasis &&
-            'group-hover:border-transparent group-hover:bg-[#EA580C] group-hover:text-white group-hover:hover:bg-[#C2410C] group-focus-within:border-transparent group-focus-within:bg-[#EA580C] group-focus-within:text-white',
+            'group-hover:border-transparent group-hover:bg-studio-accent-hover group-hover:text-white group-hover:hover:bg-studio-accent-dark group-focus-within:border-transparent group-focus-within:bg-studio-accent-hover group-focus-within:text-white',
         )}
       >
         {item.actionLabel}
@@ -217,7 +217,7 @@ export const NeedsYouPanel: React.FC<NeedsYouPanelProps> = ({
   };
 
   const list = (
-    <ul className='divide-y divide-stone-100 dark:divide-stone-800'>
+    <ul className='divide-y divide-studio-line-soft dark:divide-stone-800'>
       {visible.map((item) => (
         <li
           key={item.id}
@@ -234,17 +234,17 @@ export const NeedsYouPanel: React.FC<NeedsYouPanelProps> = ({
             aria-hidden='true'
           />
           <div className='min-w-0 flex-1'>
-            <div className='text-xs font-semibold text-stone-900 dark:text-stone-100 truncate'>
+            <div className='text-xs font-semibold text-studio-ink dark:text-stone-100 truncate'>
               {item.title}
             </div>
             {compact ? (
               item.description && (
-                <div className='text-xs text-stone-500 dark:text-stone-400 truncate'>
+                <div className='text-xs text-studio-ink-subtle dark:text-stone-400 truncate'>
                   {item.description}
                 </div>
               )
             ) : (
-              <div className='text-xs text-stone-500 dark:text-stone-400 truncate'>
+              <div className='text-xs text-studio-ink-subtle dark:text-stone-400 truncate'>
                 <span>{item.description}</span>
                 {item.onRetryDescription && (
                   <button
@@ -275,7 +275,7 @@ export const NeedsYouPanel: React.FC<NeedsYouPanelProps> = ({
             data-testid={testIds.item?.(item.id)}
             data-severity={item.severity}
             className={cn(
-              'group flex min-w-0 flex-col gap-2 rounded-lg border border-stone-200/80 border-l-4 bg-white p-3 shadow-xs transition-[border-color,box-shadow] hover:border-orange-200 hover:shadow-sm focus-within:border-orange-200 dark:border-stone-800 dark:bg-stone-900',
+              'group flex min-w-0 flex-col gap-2 rounded-lg border border-studio-line-soft/80 border-l-4 bg-studio-paper-pure p-3 shadow-xs transition-[border-color,box-shadow] hover:border-orange-200 hover:shadow-sm focus-within:border-orange-200 dark:border-stone-800 dark:bg-stone-900',
               sev.border,
             )}
           >
@@ -286,11 +286,11 @@ export const NeedsYouPanel: React.FC<NeedsYouPanelProps> = ({
               {t(sev.labelKey, sev.defaultLabel)}
             </span>
             <div className='min-w-0 flex-1'>
-              <div className='text-sm font-semibold text-stone-900 dark:text-stone-100'>
+              <div className='text-sm font-semibold text-studio-ink dark:text-stone-100'>
                 {item.title}
               </div>
               {(item.description || item.onRetryDescription) && (
-                <div className='mt-0.5 text-xs text-stone-600 dark:text-stone-400'>
+                <div className='mt-0.5 text-xs text-studio-ink-muted dark:text-stone-400'>
                   <span>{item.description}</span>
                   {item.onRetryDescription && (
                     <button
@@ -319,7 +319,7 @@ export const NeedsYouPanel: React.FC<NeedsYouPanelProps> = ({
       data-testid={testIds.toggle}
       className={
         compact
-          ? 'focus-ring mt-2 rounded text-xs font-medium text-stone-600 underline hover:text-stone-900 dark:text-stone-300 dark:hover:text-stone-100'
+          ? 'focus-ring mt-2 rounded text-xs font-medium text-studio-ink-muted underline hover:text-studio-ink dark:text-stone-300 dark:hover:text-stone-100'
           : 'focus-ring mt-2 inline-flex items-center gap-1 rounded-sm text-xs font-semibold text-accent-dark hover:underline cursor-pointer'
       }
     >
@@ -338,7 +338,10 @@ export const NeedsYouPanel: React.FC<NeedsYouPanelProps> = ({
       return (
         <div className='space-y-2' aria-busy='true'>
           {[0, 1, 2].map((n) => (
-            <div key={n} className='h-10 rounded-lg bg-stone-100 dark:bg-stone-800 animate-pulse' />
+            <div
+              key={n}
+              className='h-10 rounded-lg bg-studio-hover dark:bg-stone-800 animate-pulse'
+            />
           ))}
         </div>
       );

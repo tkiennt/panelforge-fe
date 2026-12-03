@@ -89,11 +89,11 @@ export const ChapterPicker: React.FC<ChapterPickerProps> = ({
                 className={cn(
                   'focus-ring flex items-center gap-2 rounded-full border py-1 pl-3 pr-1.5 text-left transition-colors cursor-pointer',
                   isSelected
-                    ? 'border-[var(--studio-accent)] bg-orange-50 ring-1 ring-[var(--studio-accent)] dark:bg-orange-950/30'
-                    : 'border-stone-200 bg-white hover:border-stone-400 dark:border-stone-800 dark:bg-stone-900 dark:hover:border-stone-600',
+                    ? 'border-[var(--studio-accent)] bg-studio-accent-soft ring-1 ring-[var(--studio-accent)] dark:bg-orange-950/30'
+                    : 'border-studio-line-soft bg-studio-paper-pure hover:border-stone-400 dark:border-stone-800 dark:bg-stone-900 dark:hover:border-stone-600',
                 )}
               >
-                <span className='max-w-[180px] truncate text-xs font-semibold text-stone-900 dark:text-stone-100'>
+                <span className='max-w-[180px] truncate text-xs font-semibold text-studio-ink dark:text-stone-100'>
                   Ch.{item.chapter.chapterNumber} · {item.chapter.title || untitled}
                 </span>
                 {showProgress && <PhaseBar phases={item.prog} className='w-12 shrink-0' />}
@@ -101,7 +101,7 @@ export const ChapterPicker: React.FC<ChapterPickerProps> = ({
                   <span
                     className={cn(
                       'text-xs tabular-nums shrink-0',
-                      overdue ? toneTokens.bad.text : 'text-stone-500 dark:text-stone-400',
+                      overdue ? toneTokens.bad.text : 'text-studio-ink-subtle dark:text-stone-400',
                     )}
                   >
                     {t('production.chapterProduction.dueDateShort')}{' '}
@@ -130,21 +130,21 @@ export const ChapterPicker: React.FC<ChapterPickerProps> = ({
           className={cn(
             'flex items-center gap-2 rounded-full border py-1 pl-3 pr-1 text-xs',
             publishedSelected
-              ? 'border-[var(--studio-accent)] bg-orange-50 ring-1 ring-[var(--studio-accent)] dark:bg-orange-950/30'
-              : 'border-stone-200 bg-white dark:border-stone-800 dark:bg-stone-900',
+              ? 'border-[var(--studio-accent)] bg-studio-accent-soft ring-1 ring-[var(--studio-accent)] dark:bg-orange-950/30'
+              : 'border-studio-line-soft bg-studio-paper-pure dark:border-stone-800 dark:bg-stone-900',
           )}
         >
-          <span className='font-semibold text-stone-700 dark:text-stone-200'>
+          <span className='font-semibold text-studio-ink-muted dark:text-stone-200'>
             {t('production.chapterProduction.publishedCardTitle')}
           </span>
-          <span className='rounded-full bg-stone-100 px-1.5 text-stone-600 tabular-nums dark:bg-stone-800 dark:text-stone-300'>
+          <span className='rounded-full bg-studio-hover px-1.5 text-studio-ink-muted tabular-nums dark:bg-stone-800 dark:text-stone-300'>
             {published.length}
           </span>
           <select
             aria-label={t('production.chapterProduction.selectPublishedAria')}
             value={publishedSelected ? selectedId : ''}
             onChange={(e) => onSelectPublished(e.target.value)}
-            className='max-w-[200px] cursor-pointer rounded-full border border-stone-200 bg-white px-2 py-1 text-xs text-stone-900 focus:outline-none focus:ring-1 focus:ring-[var(--studio-accent)] dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100'
+            className='max-w-[200px] cursor-pointer rounded-full border border-studio-line-soft bg-studio-paper-pure px-2 py-1 text-xs text-studio-ink focus:outline-none focus:ring-1 focus:ring-[var(--studio-accent)] dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100'
           >
             <option value='' disabled>
               {t('production.chapterProduction.selectPublishedPlaceholder')}

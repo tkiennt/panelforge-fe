@@ -28,6 +28,7 @@ import { clampFontSize } from '@/shared/lib/lettering/textStyle';
 import { useLettererDeskFrame } from '@/roles/letterer/hooks/useLettererDeskFrame';
 import { useTranslationDesk } from '@/roles/letterer/hooks/useTranslationDesk';
 import {
+  balloonRequestsByCell,
   buildCells,
   buildChapterMemory,
   fitCellFontSize,
@@ -167,6 +168,8 @@ export default function LettererTranslationMode({
     [cells, drafts],
   );
   const memory = useMemo(() => buildChapterMemory(ws), [ws]);
+  const balloonRequests = useMemo(() => (page ? balloonRequestsByCell(page) : new Map()), [page]);
+  const flaggedKeys = useMemo(() => new Set(balloonRequests.keys()), [balloonRequests]);
   const terminology = useMemo(
     () =>
       page
@@ -817,6 +820,7 @@ export default function LettererTranslationMode({
         cells={cells}
         drafts={drafts}
         fits={fits}
+        flaggedKeys={flaggedKeys}
         artUrl={desk.artUrl}
         zoom={zoom}
         selectedKey={selectedKey}
@@ -919,6 +923,7 @@ export default function LettererTranslationMode({
               cells={cells}
               drafts={drafts}
               fits={fits}
+              balloonRequests={balloonRequests}
               conflicts={desk.conflicts}
               selectedKey={selectedKey}
               readOnly={readOnly}

@@ -77,7 +77,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
               className={`relative flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
                 isActive
                   ? 'bg-stone-900 text-white font-bold shadow-xs'
-                  : 'text-stone-700 hover:bg-studio-track hover:text-studio-ink'
+                  : 'text-studio-ink-muted hover:bg-studio-track hover:text-studio-ink'
               } ${isSmall ? 'text-xs' : 'text-sm'}`}
             >
               <span>{getLanguageLabel(lang)}</span>

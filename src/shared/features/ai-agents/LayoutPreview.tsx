@@ -40,7 +40,7 @@ export const LayoutPreview: React.FC<{
                 type='button'
                 onClick={() => setPageIdx(i)}
                 className={`rounded border-[1.5px] border-[#171717] px-2 py-0.5 text-xs font-semibold ${
-                  i === pageIdx ? 'bg-[#171717] text-white' : 'bg-white'
+                  i === pageIdx ? 'bg-[#171717] text-white' : 'bg-studio-paper-pure'
                 }`}
               >
                 {t('aiAgents.layoutPreview.pageLabel', { page: p.pageNumber })}
@@ -98,7 +98,7 @@ export const LayoutPreview: React.FC<{
             );
           })}
         </svg>
-        <div className='mt-1 text-center text-xs font-semibold text-[#525252]'>
+        <div className='mt-1 text-center text-xs font-semibold text-studio-ink-muted'>
           {t('aiAgents.layoutPreview.readingDirectionLabel', { direction: directionLabel })}
         </div>
       </div>
@@ -113,8 +113,8 @@ export const LayoutPreview: React.FC<{
               onMouseLeave={() => setHover(null)}
               className={`rounded-lg border-[1.5px] p-2 text-xs ${
                 hover === p.readingOrder
-                  ? 'border-[#F97316] bg-[#FFF7ED]'
-                  : 'border-[#E7E7E7] bg-white'
+                  ? 'border-studio-accent bg-studio-accent-soft'
+                  : 'border-studio-line-soft bg-studio-paper-pure'
               }`}
             >
               <div className='flex flex-wrap items-center gap-2'>
@@ -125,7 +125,7 @@ export const LayoutPreview: React.FC<{
                 <span className='rounded bg-[#EAE6DF] px-1.5 py-0.5 text-xs font-semibold'>
                   {p.camera}
                 </span>
-                <span className='font-mono text-xs text-[#737373]'>
+                <span className='font-mono text-xs text-studio-ink-subtle'>
                   bbox {p.bbox.x.toFixed(2)}, {p.bbox.y.toFixed(2)}, {p.bbox.w.toFixed(2)}×
                   {p.bbox.h.toFixed(2)}
                 </span>
@@ -136,7 +136,7 @@ export const LayoutPreview: React.FC<{
                   <span
                     key={id}
                     title={lines[id]?.text}
-                    className='rounded border border-[#FDBA74] bg-[#FFF7ED] px-1 text-xs text-[#C2410C]'
+                    className='rounded border border-studio-accent-border bg-studio-accent-soft px-1 text-xs text-studio-accent-text'
                   >
                     {t('aiAgents.layoutPreview.lineOrder', { order: lines[id]?.order ?? '?' })}
                   </span>

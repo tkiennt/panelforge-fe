@@ -128,9 +128,9 @@ export const getCategoryBadgeStyle = (category: string | number): string => {
     return 'bg-blue-50 text-blue-800 border-blue-300';
   }
   if (catStr.includes('style') || catStr.includes('rule') || catStr === '5') {
-    return 'bg-stone-100 text-stone-800 border-stone-300';
+    return 'bg-studio-hover text-studio-ink border-studio-line';
   }
-  return 'bg-stone-50 text-stone-700 border-stone-200';
+  return 'bg-studio-paper-warm text-studio-ink-muted border-studio-line-soft';
 };
 
 export const getCategoryIcon = (category: string, className = 'w-4 h-4') => {
