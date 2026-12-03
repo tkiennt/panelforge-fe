@@ -1,12 +1,22 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { User, signOut } from 'firebase/auth';
-import { useNavigate } from 'react-router-dom';
-import { Camera, Upload } from 'lucide-react';
+import {
+  Camera,
+  KeyRound,
+  Languages,
+  LogOut,
+  Mail,
+  Monitor,
+  Pencil,
+  Phone,
+  ShieldCheck,
+  Upload,
+  UserRound,
+} from 'lucide-react';
 import { auth } from '@/config/firebase';
 import { useTranslation, type SupportedLanguage } from '@/lib/i18n';
 import { authService } from '@/services/auth.service';
 import { userService, type UserProfileDto } from '@/services/user.service';
-import { workspaceService, type WorkspaceDto } from '@/services/workspace.service';
 import { ChangePasswordModal } from '@/shared/features/account/ChangePasswordModal';
 import { TwoFactorSetupModal } from '@/shared/features/account/TwoFactorSetupModal';
 import {
@@ -17,7 +27,6 @@ import {
   Card,
   CardBody,
   CardHeader,
-  EmptyState,
   Field,
   IconButton,
   Input,
@@ -29,14 +38,21 @@ import { getLanguageName } from '@/shared/ui/dashboard/statusTokens';
 import { PROFILE_COVER_PRESETS, resolveProfileCover } from '@/shared/utils/profileCovers';
 import { SYSTEM_AVATARS } from '@/shared/utils/systemImages';
 import { normalizeSystemRole } from '@/types/auth';
+import { StudioProfile } from './StudioProfile';
+import { AdminProfileDashboard } from './AdminProfileDashboard';
+import './UserProfileView.css';
+import './AdminProfileDashboard.css';
 
 export interface UserProfileProps {
   user?: User | null;
   onLogout: () => void;
+  twoFactorEnabled?: boolean;
+  onOpenChangePassword?: () => void;
   onOpenTwoFactor?: () => void;
   onShowToast?: (title: string, desc: string, type?: 'success' | 'error') => void;
   /** 'reader': độc giả không thuộc Studio nào, ẩn mọi phần về Studio. */
   variant?: 'studio' | 'reader';
+  activeWorkspaceId?: string;
 }
 
 /** language null = chưa đổi, theo ngôn ngữ giao diện hiện tại (cùng thiết lập với nút VI/EN). */
@@ -89,7 +105,8 @@ const PersonalInfoForm: React.FC<{
   profile: UserProfileDto;
   onChange: (profile: UserProfileDto) => void;
   onSaved: () => void;
-}> = ({ profile, onChange, onSaved }) => {
+  onCancel?: () => void;
+}> = ({ profile, onChange, onSaved, onCancel }) => {
   const { t, lang, setLang } = useTranslation();
   const [draft, setDraft] = useState<Draft>(() => toDraft(profile));
   const [errors, setErrors] = useState<DraftErrors>({});
@@ -210,16 +227,22 @@ const PersonalInfoForm: React.FC<{
           {saveError}
         </Alert>
       )}
-      {(infoChanged || languageChanged) && (
+      {(infoChanged || languageChanged || onCancel) && (
         <div className='flex gap-2 @lg:col-span-2'>
-          <Button type='submit' variant='primary' loading={saving}>
-            {t('profile.saveChanges')}
-          </Button>
+          {(infoChanged || languageChanged) && (
+            <Button type='submit' variant='primary' loading={saving}>
+              {t('profile.saveChanges')}
+            </Button>
+          )}
           <Button
             type='button'
             variant='ghost'
             disabled={saving}
             onClick={() => {
+              if (onCancel) {
+                onCancel();
+                return;
+              }
               setDraft(saved);
               setErrors({});
               setSaveError('');
@@ -233,127 +256,102 @@ const PersonalInfoForm: React.FC<{
   );
 };
 
-const ReadOnlyInfo: React.FC<{ profile: UserProfileDto }> = ({ profile }) => {
-  const { t } = useTranslation();
+const ReadOnlyInfo: React.FC<{ profile: UserProfileDto; studio?: boolean; admin?: boolean }> = ({
+  profile,
+  studio,
+  admin,
+}) => {
+  const { t, lang } = useTranslation();
   const rows = [
-    [t('profile.nameLabel'), profile.username],
-    [t('profile.email'), profile.email],
-    [t('profile.phoneLabel'), profile.phoneNumber || t('profile.notUpdated')],
+    { label: t('profile.nameLabel'), value: profile.username, icon: UserRound },
+    { label: t('profile.email'), value: profile.email, icon: Mail },
+    {
+      label: t('profile.phoneLabel'),
+      value: profile.phoneNumber || t('profile.notUpdated'),
+      icon: Phone,
+    },
   ];
+  if (studio)
+    rows.push({
+      label: t('profile.languageLabel'),
+      value: getLanguageName(lang, lang),
+      icon: Languages,
+    });
+  if (admin)
+    rows.push({
+      label: t('profile.admin.roleLabel'),
+      value: t('navigation.roles.admin'),
+      icon: ShieldCheck,
+    });
   return (
     <>
-      <dl className='grid gap-4 @lg:grid-cols-2'>
-        {rows.map(([label, value]) => (
+      <dl className='profile-details'>
+        {rows.map(({ label, value, icon: Icon }) => (
           <div key={label}>
-            <dt className='text-xs font-semibold text-stone-600'>{label}</dt>
-            <dd className='break-words text-sm text-stone-900'>{value}</dd>
+            <dt>
+              {(studio || admin) && <Icon size={16} aria-hidden='true' />}
+              {label}
+            </dt>
+            <dd>{value}</dd>
           </div>
         ))}
       </dl>
-      <p className='mt-4 text-xs text-stone-600'>{t('profile.adminReadOnly')}</p>
+      {!studio && <p className='profile-read-only'>{t('profile.adminReadOnly')}</p>}
     </>
   );
 };
 
-const Section: React.FC<{ title: string; id?: string; children: React.ReactNode }> = ({
-  title,
-  id,
-  children,
-}) => (
-  <Card as='section'>
-    <CardHeader id={id} title={title} titleAs='h2' />
+const Section: React.FC<{
+  title: string;
+  icon: React.ReactNode;
+  id?: string;
+  actions?: React.ReactNode;
+  children: React.ReactNode;
+}> = ({ title, icon, id, actions, children }) => (
+  <Card as='section' className='profile-card'>
+    <CardHeader
+      className='profile-card-header'
+      id={id}
+      icon={icon}
+      title={title}
+      titleAs='h2'
+      actions={actions}
+    />
     <CardBody className='@container'>{children}</CardBody>
   </Card>
 );
 
-const SecurityRow: React.FC<{ label: React.ReactNode; children: React.ReactNode }> = ({
-  label,
-  children,
-}) => (
-  <div className='flex items-center justify-between gap-3 border-stone-200 py-3 text-sm font-semibold text-stone-900 first:pt-0 last:pb-0 not-first:border-t'>
-    <div className='flex min-w-0 flex-wrap items-center gap-2'>{label}</div>
-    <div className='shrink-0'>{children}</div>
+const SecurityRow: React.FC<{
+  label: React.ReactNode;
+  description: string;
+  icon: React.ReactNode;
+  children: React.ReactNode;
+}> = ({ label, description, icon, children }) => (
+  <div className='profile-security-row'>
+    <div className='profile-security-detail'>
+      <span className='profile-security-icon'>{icon}</span>
+      <div className='min-w-0'>
+        <div className='flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold'>{label}</div>
+        <p>{description}</p>
+      </div>
+    </div>
+    {children}
   </div>
 );
-
-const MyStudios: React.FC = () => {
-  const { t } = useTranslation();
-  const navigate = useNavigate();
-  const [studios, setStudios] = useState<WorkspaceDto[] | null>(null);
-  const [failed, setFailed] = useState(false);
-
-  const load = useCallback(async () => {
-    setFailed(false);
-    try {
-      setStudios((await workspaceService.getMyWorkspaces()) ?? []);
-    } catch {
-      setFailed(true);
-    }
-  }, []);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  if (failed) {
-    return (
-      <Alert
-        tone='danger'
-        action={
-          <Button size='sm' className='mt-2' onClick={() => void load()}>
-            {t('profile.retry')}
-          </Button>
-        }
-      >
-        {t('profile.errors.studiosFailed')}
-      </Alert>
-    );
-  }
-  if (!studios) return <Skeleton className='h-12 w-full' />;
-  if (studios.length === 0) {
-    return (
-      <EmptyState
-        title={t('profile.noWorkspaces')}
-        description={t('profile.noWorkspacesDesc')}
-        action={
-          <Button onClick={() => navigate('/workspaces')}>{t('profile.exploreWorkspaces')}</Button>
-        }
-      />
-    );
-  }
-  return (
-    <ul className='grid gap-2.5 @md:grid-cols-2 @2xl:grid-cols-3'>
-      {studios.map((studio) => (
-        <li key={studio.id}>
-          <button
-            type='button'
-            onClick={() => navigate(`/workspaces/${studio.id}`)}
-            className='h-full w-full cursor-pointer rounded-lg border border-stone-200 bg-white p-4 text-left transition-colors hover:bg-stone-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-600'
-          >
-            <span className='block break-words text-sm font-semibold text-stone-900'>
-              {studio.name}
-            </span>
-            <span className='text-xs text-stone-600'>
-              {studio.isOwner
-                ? t('profile.studioOwner')
-                : t(`workspace.roles.${String(studio.currentUserRole || 'member').toLowerCase()}`)}
-            </span>
-          </button>
-        </li>
-      ))}
-    </ul>
-  );
-};
 
 export const UserProfileView: React.FC<UserProfileProps> = ({
   user: firebaseUser,
   onLogout,
+  twoFactorEnabled,
+  onOpenChangePassword,
   onOpenTwoFactor,
   onShowToast,
   variant = 'studio',
+  activeWorkspaceId,
 }) => {
   const { t } = useTranslation();
   const [profile, setProfile] = useState<UserProfileDto | null>(null);
+  const [editingInfo, setEditingInfo] = useState(false);
   const [loadError, setLoadError] = useState('');
   const [avatarFailed, setAvatarFailed] = useState(false);
   const [avatarSaving, setAvatarSaving] = useState(false);
@@ -362,10 +360,11 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
   const fileRef = useRef<HTMLInputElement>(null);
   const coverSaving = useRef(false);
   const [activeToken, setActiveToken] = useState('');
-  const [twoFactorOn, setTwoFactorOn] = useState(() => {
+  const [storedTwoFactor, setStoredTwoFactor] = useState(() => {
     const stored = readStoredUser();
     return Boolean(stored.isTwoFactorEnabled ?? stored.twoFactorEnabled);
   });
+  const twoFactorOn = twoFactorEnabled ?? storedTwoFactor;
 
   const notify = (message: string, type: 'success' | 'error' = 'success') =>
     onShowToast?.(
@@ -440,6 +439,10 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
   };
 
   const handleOpen2FA = async () => {
+    if (onOpenTwoFactor) {
+      onOpenTwoFactor();
+      return;
+    }
     let token = localStorage.getItem('token') || '';
     if (firebaseUser) {
       try {
@@ -450,12 +453,20 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
       }
     }
     setActiveToken(token);
-    if (onOpenTwoFactor) onOpenTwoFactor();
-    else setOpenDialog('2fa');
+    setOpenDialog('2fa');
+  };
+
+  const handleOpenPassword = () => {
+    if (onOpenChangePassword) {
+      onOpenChangePassword();
+      return;
+    }
+    setActiveToken(localStorage.getItem('token') || '');
+    setOpenDialog('password');
   };
 
   const rememberTwoFactorState = (enabled: boolean) => {
-    setTwoFactorOn(enabled);
+    setStoredTwoFactor(enabled);
     localStorage.setItem(
       'user',
       JSON.stringify({
@@ -487,9 +498,25 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
     }
   };
 
+  const role = profile && normalizeSystemRole(profile.role);
+  const showStudios = variant === 'studio' && role === 'USER';
+  const showAdmin = variant === 'studio' && role === 'ADMINISTRATOR';
+  const pageHeading = (
+    <header className='profile-heading'>
+      <span className='profile-heading-icon'>
+        <UserRound aria-hidden='true' />
+      </span>
+      <div>
+        <h1>{t('profile.pageTitle')}</h1>
+        <p>{t(showStudios ? 'profile.studio.pageDescription' : 'profile.pageDescription')}</p>
+      </div>
+    </header>
+  );
+
   if (!profile) {
     return (
-      <div className='mx-auto w-full max-w-5xl p-4 sm:p-6'>
+      <div className='profile-page'>
+        {pageHeading}
         {loadError ? (
           <Alert
             tone='danger'
@@ -512,108 +539,155 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
     );
   }
 
-  const role = normalizeSystemRole(profile.role);
   const canEdit = role !== 'ADMINISTRATOR';
-  const showStudios = variant === 'studio' && role === 'USER';
   const cover = resolveProfileCover(profile.profileCoverPresetId);
   const recoveryCodesLeft = readStoredUser().twoFactorRecoveryCodesLeft;
 
-  return (
-    <div className='@container mx-auto w-full max-w-4xl space-y-5 p-4 sm:p-6'>
-      <Card>
+  const identity = (summary?: React.ReactNode, scope?: React.ReactNode) => (
+    <Card as='section' className='profile-identity' aria-labelledby='profile-identity-name'>
+      <div className='profile-cover' aria-hidden='true'>
         <img
-          src={cover.src}
+          src={showAdmin ? '/images/admin-profile-harbor.webp' : cover.src}
           alt=''
           width={2172}
           height={724}
           fetchPriority='high'
-          className='h-40 w-full object-cover @2xl:h-56'
-          style={{ objectPosition: cover.position }}
+          style={showAdmin ? undefined : { objectPosition: cover.position }}
         />
-        <div className='flex flex-col gap-4 px-5 pb-5 @2xl:flex-row @2xl:items-end @2xl:justify-between'>
-          <div className='flex min-w-0 items-end gap-4'>
-            <div className='relative -mt-10 shrink-0'>
-              <Avatar
-                src={avatarFailed ? null : profile.avatar}
-                name={profile.username}
-                className='size-24 border-4 border-white bg-stone-100 text-2xl text-stone-700'
-                onErrorCapture={() => setAvatarFailed(true)}
+      </div>
+      <div className='profile-identity-body'>
+        <div className='profile-identity-person'>
+          <div className='relative shrink-0'>
+            <Avatar
+              src={avatarFailed ? null : profile.avatar}
+              name={profile.username}
+              className='profile-avatar'
+              onErrorCapture={() => setAvatarFailed(true)}
+            />
+            {canEdit && (
+              <IconButton
+                variant='secondary'
+                className='absolute -bottom-1 -right-1'
+                aria-label={t('profile.changeAvatar')}
+                title={t('profile.changeAvatar')}
+                icon={<Camera aria-hidden='true' />}
+                onClick={() => {
+                  setAvatarError('');
+                  setOpenDialog('avatar');
+                }}
               />
-              {canEdit && (
-                <IconButton
-                  variant='secondary'
-                  className='absolute -bottom-1 -right-1'
-                  aria-label={t('profile.changeAvatar')}
-                  title={t('profile.changeAvatar')}
-                  icon={<Camera aria-hidden='true' />}
-                  onClick={() => {
-                    setAvatarError('');
-                    setOpenDialog('avatar');
-                  }}
-                />
-              )}
-            </div>
-            <h1 className='min-w-0 break-words pt-3 font-serif text-2xl font-bold text-stone-900'>
-              {profile.username}
-            </h1>
+            )}
           </div>
-          {canEdit && (
-            <div
-              role='group'
-              aria-label={t('profile.changeCover')}
-              className='grid shrink-0 grid-cols-6 gap-1.5'
-            >
-              {PROFILE_COVER_PRESETS.map((preset) => (
-                <button
-                  key={preset.id}
-                  type='button'
-                  aria-label={preset.name}
-                  aria-pressed={preset.id === cover.id}
-                  title={preset.name}
-                  onClick={() => void handlePickCover(preset.id)}
-                  className='cursor-pointer overflow-hidden rounded-md border-2 border-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-600 aria-pressed:border-orange-500 @2xl:w-14'
-                >
-                  <img
-                    src={preset.thumb}
-                    alt=''
-                    width={56}
-                    height={36}
-                    className='h-9 w-full object-cover'
-                    style={{ objectPosition: preset.position }}
-                  />
-                </button>
-              ))}
-            </div>
-          )}
+          <div className='min-w-0'>
+            <h2 id='profile-identity-name'>{profile.username}</h2>
+            {(showStudios || showAdmin) && (
+              <>
+                <p className='member-profile-email'>{profile.email}</p>
+                <div className='member-profile-identity-badges'>
+                  {scope}
+                  {showAdmin && (
+                    <span className='admin-profile-role'>
+                      <ShieldCheck size={14} aria-hidden='true' />
+                      {t('navigation.roles.admin')}
+                    </span>
+                  )}
+                  <span className='member-profile-status' data-active={profile.isActive}>
+                    {t(
+                      profile.isActive
+                        ? 'profile.studio.activeAccount'
+                        : 'profile.studio.inactiveAccount',
+                    )}
+                  </span>
+                </div>
+              </>
+            )}
+            {!canEdit && !showAdmin && (
+              <span className='profile-role'>{t('navigation.roles.admin')}</span>
+            )}
+          </div>
         </div>
-      </Card>
+        {canEdit && (
+          <div role='group' aria-label={t('profile.changeCover')} className='profile-cover-options'>
+            {PROFILE_COVER_PRESETS.map((preset) => (
+              <button
+                key={preset.id}
+                type='button'
+                aria-label={preset.name}
+                aria-pressed={preset.id === cover.id}
+                title={preset.name}
+                onClick={() => void handlePickCover(preset.id)}
+                className='profile-cover-option'
+              >
+                <img
+                  src={preset.thumb}
+                  alt=''
+                  width={56}
+                  height={36}
+                  className='h-9 w-full object-cover'
+                  style={{ objectPosition: preset.position }}
+                />
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      {summary}
+    </Card>
+  );
 
-      <Section title={t('profile.infoSection')} id='profile-info-title'>
-        {canEdit ? (
+  const settings = (onViewSessions?: () => void) => (
+    <div className='profile-settings'>
+      <Section
+        title={t('profile.infoSection')}
+        id='profile-info-title'
+        icon={<UserRound aria-hidden='true' />}
+        actions={
+          showStudios &&
+          !editingInfo && (
+            <Button
+              size='sm'
+              variant='secondary'
+              leadingIcon={<Pencil aria-hidden='true' />}
+              onClick={() => setEditingInfo(true)}
+            >
+              {t('profile.studio.editInfo')}
+            </Button>
+          )
+        }
+      >
+        {canEdit && (!showStudios || editingInfo) ? (
           <PersonalInfoForm
             profile={profile}
             onChange={applyProfile}
-            onSaved={() => notify(t('profile.feedbackSuccess'))}
+            onSaved={() => {
+              setEditingInfo(false);
+              notify(t('profile.feedbackSuccess'));
+            }}
+            onCancel={showStudios ? () => setEditingInfo(false) : undefined}
           />
         ) : (
-          <ReadOnlyInfo profile={profile} />
+          <ReadOnlyInfo profile={profile} studio={showStudios} admin={showAdmin} />
         )}
       </Section>
 
-      <Section title={t('profile.securitySection')}>
-        <SecurityRow label={t('profile.passwordLabel')}>
-          <Button
-            size='sm'
-
-            onClick={() => {
-              setActiveToken(localStorage.getItem('token') || '');
-              setOpenDialog('password');
-            }}
-          >
+      <Section
+        title={t(
+          showStudios || showAdmin ? 'profile.studio.securityTitle' : 'profile.securitySection',
+        )}
+        icon={<ShieldCheck aria-hidden='true' />}
+      >
+        <SecurityRow
+          label={t('profile.passwordLabel')}
+          description={t('profile.passwordDescription')}
+          icon={<KeyRound aria-hidden='true' />}
+        >
+          <Button size='sm' onClick={handleOpenPassword}>
             {t('profile.changePassword')}
           </Button>
         </SecurityRow>
         <SecurityRow
+          description={t('profile.twoFactorDescription')}
+          icon={<ShieldCheck aria-hidden='true' />}
           label={
             <>
               {t('profile.twoFactorTitle')}
@@ -627,17 +701,58 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
             {t(twoFactorOn ? 'profile.manage2fa' : 'profile.setup2fa')}
           </Button>
         </SecurityRow>
-        <SecurityRow label={t('profile.sessionLabel')}>
-          <Button size='sm' onClick={() => void handleLogout()}>
-            {t('profile.logout')}
-          </Button>
+        <SecurityRow
+          label={t('profile.sessionLabel')}
+          description={t(
+            onViewSessions ? 'profile.admin.sessionsDescription' : 'profile.sessionDescription',
+          )}
+          icon={onViewSessions ? <Monitor aria-hidden='true' /> : <LogOut aria-hidden='true' />}
+        >
+          {onViewSessions ? (
+            <Button size='sm' onClick={onViewSessions}>
+              {t('profile.admin.viewSessions')}
+            </Button>
+          ) : (
+            <Button size='sm' className='profile-logout' onClick={() => void handleLogout()}>
+              {t('profile.logout')}
+            </Button>
+          )}
         </SecurityRow>
       </Section>
+    </div>
+  );
 
-      {showStudios && (
-        <Section title={t('profile.workspacesSection')}>
-          <MyStudios />
-        </Section>
+  return (
+    <div
+      className={
+        showStudios
+          ? 'profile-page member-profile-page'
+          : showAdmin
+            ? 'profile-page admin-profile-page'
+            : 'profile-page'
+      }
+    >
+      {pageHeading}
+      {showStudios ? (
+        <StudioProfile
+          key={activeWorkspaceId}
+          accountId={profile.id}
+          activeWorkspaceId={activeWorkspaceId}
+          renderIdentity={identity}
+          settings={settings()}
+        />
+      ) : showAdmin ? (
+        <AdminProfileDashboard
+          accountId={profile.id}
+          renderIdentity={identity}
+          renderSettings={settings}
+          onLogout={() => void handleLogout()}
+        />
+      ) : (
+        <>
+          {identity()}
+          {settings()}
+        </>
       )}
 
       <Modal

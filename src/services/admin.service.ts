@@ -561,6 +561,11 @@ export const adminService = {
     }
   },
 
+  fetchSystemStats: async (): Promise<SystemStatsResponse> => {
+    const response = await axiosClient.get<SystemStatsResponse>('/Admin/system-stats');
+    return response.data;
+  },
+
   getSystemStats: async (): Promise<SystemStatsResponse> => {
     const currentRole = localStorage.getItem('userRole');
     if (
@@ -579,8 +584,7 @@ export const adminService = {
     }
 
     try {
-      const response = await axiosClient.get('/Admin/system-stats');
-      return response.data;
+      return await adminService.fetchSystemStats();
     } catch (error: any) {
       console.warn('adminService.getSystemStats error:', error.message);
       return {

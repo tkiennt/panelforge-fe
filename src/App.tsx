@@ -986,7 +986,10 @@ function AppContent() {
         twoFactorEnabled={currentUserInfo?.isTwoFactorEnabled ?? false}
         isTwoFactorEnabled={currentUserInfo?.isTwoFactorEnabled ?? false}
         onSuccess={() => {
-          showToast('Change Password', 'Account password updated successfully!');
+          showToast(
+            t('profile.changePasswordModal.title'),
+            t('profile.changePasswordModal.successMsg'),
+          );
         }}
       />
 

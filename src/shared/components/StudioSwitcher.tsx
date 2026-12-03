@@ -11,6 +11,7 @@ import { studioToneMap } from '@/shared/views/studio-overview/studioTones';
 export interface StudioSwitcherProps {
   activeWorkspaceId?: string;
   activeWorkspaceName?: string;
+  triggerLabel?: React.ReactNode;
   className?: string;
   onCreateNewStudio?: () => void;
   onSelectStudio?: (workspace: WorkspaceDto) => void;
@@ -19,6 +20,7 @@ export interface StudioSwitcherProps {
 export const StudioSwitcher: React.FC<StudioSwitcherProps> = ({
   activeWorkspaceId,
   activeWorkspaceName,
+  triggerLabel,
   className = '',
   onCreateNewStudio,
   onSelectStudio,
@@ -140,7 +142,7 @@ export const StudioSwitcher: React.FC<StudioSwitcherProps> = ({
         className='flex items-center gap-1.5 px-2.5 py-1 rounded-md hover:bg-stone-100 transition-colors text-stone-900 font-semibold text-xs cursor-pointer border border-transparent hover:border-stone-200 select-none max-w-[280px] sm:max-w-[340px]'
         title={t('navigation.header.switchStudio', 'Chuyển đổi Studio làm việc')}
       >
-        <span className='font-semibold text-stone-900 truncate'>{displayName}</span>
+        <span className='font-semibold text-stone-900 truncate'>{triggerLabel ?? displayName}</span>
         <ChevronDown
           className={`w-4 h-4 text-stone-400 shrink-0 transition-transform duration-200 ${
             isOpen ? 'rotate-180 text-orange-600' : ''

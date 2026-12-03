@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   BookOpen,
   ChevronsUpDown,
+  Image,
   LogOut,
   Settings,
   Check,
@@ -21,6 +22,7 @@ import { SeriesDto, seriesService } from '@/services/series.service';
 import { useTranslation } from '@/lib/i18n';
 import { SidebarItem } from '@/shared/ui';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
+import { BrandMark } from '@/shared/components/BrandMark';
 import { SIDEBAR_ID, SIDEBAR_THEMES, type SidebarTheme } from './sidebarTheme';
 
 /** Ảnh đại diện người dùng; ảnh lỗi/không có thì hiện chữ viết tắt (giống header AppShell). */
@@ -98,6 +100,9 @@ export interface AppShellSidebarProps {
   onChangeTheme?: (theme: SidebarTheme) => void;
   activeChapterNumber?: number | null;
   surfaceClassName?: string;
+  profileAppearance?: boolean;
+  artworkUrl?: string;
+  onOpenArtworkPicker?: () => void;
 }
 
 type PopoverPlacement = 'bottom' | 'top' | 'right-start' | 'right-end';
@@ -191,6 +196,9 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
   onChangeTheme,
   activeChapterNumber,
   surfaceClassName,
+  profileAppearance = false,
+  artworkUrl,
+  onOpenArtworkPicker,
 }) => {
   const { t } = useTranslation();
   const location = useLocation();
@@ -248,8 +256,8 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
   }, [workspaceId]);
 
   useEffect(() => {
-    if (workspaceId && showFullContent) loadSeries();
-  }, [workspaceId, showFullContent, loadSeries]);
+    if (!profileAppearance && workspaceId && showFullContent) loadSeries();
+  }, [profileAppearance, workspaceId, showFullContent, loadSeries]);
 
   // Sync native Popover API toggle state for series switcher (no document mousedown listener).
   useEffect(() => {
@@ -469,6 +477,7 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
     for (const candidate of candidates) {
       if (!candidate) continue;
       const lower = String(candidate).trim().toLowerCase();
+      if (profileAppearance && lower === 'administrator') return 'admin';
       if (KNOWN_ROLE_KEYS.has(lower)) return lower;
     }
     if (location.pathname.includes('/artist')) return 'artist';
@@ -477,7 +486,10 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
     if (location.pathname.includes('/script')) return 'writer';
     return 'member';
   })();
-  const userRoleDisplay = t(`navigation.roles.${resolvedRoleKey}`, t('navigation.roles.member'));
+  const memberProfile = profileAppearance && currentUser.role === 'USER';
+  const userRoleDisplay = memberProfile
+    ? ''
+    : t(`navigation.roles.${resolvedRoleKey}`, t('navigation.roles.member'));
 
   const matchedSeries = seriesId ? seriesList.find((s) => s.id === seriesId) : undefined;
   const seriesStatusMeta = (() => {
@@ -746,6 +758,25 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
             </>
           )}
 
+          {onOpenArtworkPicker && (
+            <>
+              <hr className='my-1.5 border-[var(--sb-border)]' />
+              <button
+                type='button'
+                role='menuitem'
+                data-testid='studio-sidebar-artwork-open'
+                className='pf-sb-action w-full min-h-9 px-2.5 py-1.5 flex items-center gap-2.5 rounded-lg text-xs font-medium cursor-pointer text-left'
+                onClick={() => {
+                  closeUserMenu();
+                  onOpenArtworkPicker();
+                }}
+              >
+                <Image className='size-4 shrink-0' aria-hidden='true' />
+                {t('profile.studio.sidebarArtwork.title')}
+              </button>
+            </>
+          )}
+
           {onLogout && (
             <>
               <hr className='my-1.5 border-[var(--sb-border)]' />
@@ -773,7 +804,15 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
     <aside
       id={isMobileDrawer ? undefined : SIDEBAR_ID}
       data-sb-theme={theme}
-      style={{ width: isMobileDrawer ? '100%' : showFullContent ? '256px' : '64px' }}
+      data-profile-appearance={profileAppearance || undefined}
+      data-member-profile={memberProfile || undefined}
+      data-admin-profile={(profileAppearance && !memberProfile) || undefined}
+      style={{
+        width: isMobileDrawer ? '100%' : showFullContent ? '256px' : '64px',
+        ...(artworkUrl && memberProfile
+          ? { '--studio-sidebar-artwork': `url(${artworkUrl})` }
+          : {}),
+      }}
       className={
         isMobileDrawer
           ? `pf-sidebar w-full flex flex-col select-none h-full overflow-hidden ${surfaceClassName || ''}`
@@ -790,7 +829,15 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
         <div className='pf-sb-chrome h-16 px-4 flex items-center justify-between border-b shrink-0'>
           {showFullContent ? (
             <div className='flex items-center justify-between w-full min-w-0'>
-              {isProducer && !seriesId ? (
+              {profileAppearance ? (
+                <span className='profile-sidebar-brand'>
+                  <BrandMark size={24} tone={theme === 'paper' ? 'ink' : 'paper'} />
+                  <span>
+                    {t('workspace.studioHub.brand')}
+                    <small>Manga Production Studio</small>
+                  </span>
+                </span>
+              ) : isProducer && !seriesId ? (
                 <span className='pf-sb-text text-xs font-bold uppercase tracking-wider truncate'>
                   {activeWorkspace?.name || t('navigation.producer.studioGroup', 'Studio')}
                 </span>
@@ -832,7 +879,10 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
             </div>
           ) : (
             <div className='flex flex-col items-center justify-center w-full gap-1 py-1'>
-              {(!isProducer || seriesId) && (
+              {profileAppearance && (
+                <BrandMark size={18} tone={theme === 'paper' ? 'ink' : 'paper'} />
+              )}
+              {!profileAppearance && (!isProducer || seriesId) && (
                 <button
                   type='button'
                   data-testid='sidebar-workspace-switcher'
@@ -879,7 +929,7 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
         </div>
 
         {/* Card: BỘ TRUYỆN ĐANG MỞ / SELECT ĐỔI SERIES */}
-        {isProducer ? (
+        {profileAppearance ? null : isProducer ? (
           seriesId ? (
             showFullContent ? (
               <div className='shrink-0 px-4 py-2.5'>
@@ -1137,6 +1187,7 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
               <button
                 type='button'
                 data-testid='sidebar-user-profile-btn'
+                aria-current={profileAppearance ? 'page' : undefined}
                 onClick={(e) => handleNavClick(e, '/profile')}
                 title={profileSettingsLabel}
                 aria-label={`${currentUser.name} — ${profileSettingsLabel}`}
