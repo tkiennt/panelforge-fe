@@ -6,8 +6,6 @@ import {
   Clock,
   Globe,
   Languages,
-  Loader2,
-  Search,
   Send,
   Tag,
 } from 'lucide-react';
@@ -22,6 +20,8 @@ import {
   formatEditionPricingLabel,
   getEditionStatusDisplay,
 } from '@/shared/lib/multilingual';
+import { Badge, SearchInput, Spinner } from '@/shared/ui';
+import { useTranslation } from '@/lib/i18n';
 
 export type SeriesPublishingTab = 'matrix' | 'editions' | 'pricing' | 'chapters';
 
@@ -57,6 +57,7 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
   onOpenPublishModal,
   onSwitchToMatrix,
 }) => {
+  const { t } = useTranslation('common');
   const isEn = uiLang === 'en';
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
@@ -127,7 +128,7 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
   if (loadingEditions && Object.keys(manageByChapterId).length === 0) {
     return (
       <div className='py-12 flex flex-col items-center justify-center gap-2 text-stone-500'>
-        <Loader2 className='w-5 h-5 animate-spin text-[#EA580C]' />
+        <Spinner size='md' tone='brand' />
         <span className='text-xs'>
           {isEn ? 'Loading language editions...' : 'Đang tải trạng thái các ấn bản ngôn ngữ...'}
         </span>
@@ -286,12 +287,13 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
         className='rounded-xl border border-stone-200/90 hover:border-[#F97316] bg-[#FCFBF8] hover:bg-[#FFF9F3] p-2.5 transition-all space-y-2'
       >
         <div className='flex items-center justify-between gap-1.5 flex-wrap'>
-          <span
-            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-xs font-semibold ${statusInfo.badgeClass}`}
+          <Badge
+            size='sm'
+            dot={statusInfo.dotClass}
+            className={`gap-1 font-semibold ${statusInfo.badgeClass}`}
           >
-            <span className={`w-1.5 h-1.5 rounded-full ${statusInfo.dotClass}`} />
             <span>{statusInfo.label}</span>
-          </span>
+          </Badge>
           <span
             className={`text-xs font-mono font-semibold ${
               priceInfo.tone === 'paid'
@@ -350,16 +352,14 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
       {/* Matrix Controls: Search + Language Filter + Status Filter */}
       <div className='flex flex-wrap items-center justify-between gap-3'>
         <div className='flex flex-wrap items-center gap-2 flex-1'>
-          <label className='relative min-w-[180px] flex-1 max-w-xs'>
-            <Search className='w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-stone-400' />
-            <input
-              type='text'
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={isEn ? 'Search chapter...' : 'Tìm theo số hoặc tên chương...'}
-              className='w-full pl-8 pr-3 py-1.5 rounded-xl border border-[#D8D2C5] bg-white text-xs text-stone-800 focus:outline-none focus:border-[#F97316]'
-            />
-          </label>
+          <SearchInput
+            type='text'
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder={isEn ? 'Search chapter...' : 'Tìm theo số hoặc tên chương...'}
+            clearLabel={t('clear')}
+            className='min-w-[180px] flex-1 max-w-xs'
+          />
 
           <div className='flex items-center gap-1.5'>
             <Languages className='w-3.5 h-3.5 text-[#C2410C]' />

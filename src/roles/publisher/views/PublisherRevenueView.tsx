@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CreditCard, Loader2, AlertTriangle, Search, ChevronRight } from 'lucide-react';
+import { CreditCard, AlertTriangle, ChevronRight } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { getApiErrorMessage } from '@/lib/api-error';
 import { monetizationService, type PublisherRevenueDto } from '@/services/payment.service';
 import { publisherService } from '@/services/publisher.service';
-import { Card, CardBody, CardHeader } from '@/shared/ui';
+import { Badge, Card, CardBody, CardHeader, SearchInput, Spinner } from '@/shared/ui';
 import { StatBarChart } from '@/shared/ui/charts/StatBarChart';
 import { hasAnyValue, rankWithOther } from '@/shared/ui/charts/chartData';
 import type { ReaderTimeseriesDto } from '@/services/workspace.service';
@@ -155,16 +155,15 @@ export const PublisherRevenueView: React.FC = () => {
       )}
 
       <div className='flex flex-wrap gap-2.5'>
-        <label className='relative flex-1 min-w-[200px]'>
-          <Search className='w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#A3A3A3]' />
-          <input
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-            placeholder={t('revenue.searchPlaceholder')}
-            aria-label={t('revenue.searchPlaceholder')}
-            className='w-full pl-9 pr-3 py-2 rounded-xl border border-[#E7E7E7] text-sm focus:outline-none focus:border-[#F97316]'
-          />
-        </label>
+        <SearchInput
+          type='text'
+          value={searchInput}
+          onChange={(e) => setSearchInput(e.target.value)}
+          placeholder={t('revenue.searchPlaceholder')}
+          aria-label={t('revenue.searchPlaceholder')}
+          clearLabel={t('common.clear')}
+          className='flex-1 min-w-[200px]'
+        />
         <select
           value={workspaceId}
           onChange={(e) => setWorkspaceId(e.target.value)}
@@ -259,7 +258,7 @@ export const PublisherRevenueView: React.FC = () => {
 
       {loading ? (
         <div className='flex justify-center py-16 text-[#737373]'>
-          <Loader2 className='w-5 h-5 animate-spin' />
+          <Spinner size='md' tone='muted' label={t('common.loading')} />
         </div>
       ) : data && data.series.length === 0 ? (
         <p className='text-center text-sm text-[#737373] py-10'>{t('revenue.empty')}</p>
@@ -300,9 +299,9 @@ export const PublisherRevenueView: React.FC = () => {
                     </td>
                     <td className='px-4 py-2.5 text-right tabular-nums'>
                       {r.pendingCount > 0 ? (
-                        <span className='px-2 py-0.5 rounded-full bg-amber-500 text-white text-xs font-semibold'>
+                        <Badge tone='warning' appearance='solid' size='sm' className='font-semibold'>
                           {r.pendingCount}
-                        </span>
+                        </Badge>
                       ) : (
                         '0'
                       )}
