@@ -30,7 +30,8 @@ interface DeskPagesData {
 const isOpenCell = (task: StageTaskDto) =>
   task.status === 'InProgress' || task.status === 'ReworkRequired';
 
-export type LettererReadOnlyReason = 'noCell' | 'notMine' | 'notStarted' | 'submitted' | 'done';
+export type LettererReadOnlyReason =
+  'noCell' | 'notMine' | 'locked' | 'notStarted' | 'submitted' | 'done';
 
 const getReadOnlyReason = (
   cell: { task: StageTaskDto; isMine: boolean } | null,
@@ -48,7 +49,8 @@ const getReadOnlyReason = (
     case 'Cancelled':
       return 'done';
     default:
-      return 'notStarted';
+      // Ô chưa mở được (vd chờ Editor duyệt bố cục) thì không tự bắt đầu, nêu đúng lý do khoá.
+      return cell.task.isStartable === false ? 'locked' : 'notStarted';
   }
 };
 

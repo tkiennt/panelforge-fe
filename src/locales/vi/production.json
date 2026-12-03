@@ -3950,6 +3950,7 @@
     "readOnlyReason": {
       "noCell": "Trang này chưa có ô Chữ nên chưa sửa được",
       "notMine": "Ô Chữ của trang này thuộc người khác",
+      "locked": "Trang chưa mở cho Chữ, đang chờ Editor duyệt bố cục",
       "notStarted": "Đang mở ô Chữ để kéo và đổi cỡ bóng…",
       "submitted": "Ô Chữ đã nộp, đang chờ duyệt",
       "done": "Ô Chữ đã duyệt, không sửa được nữa"

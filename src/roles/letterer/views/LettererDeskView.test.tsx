@@ -308,6 +308,33 @@ describe('LettererDeskView', () => {
     expect(screen.queryByRole('button', { name: /^Bắt đầu/ })).not.toBeInTheDocument();
   });
 
+  it('ô Chữ của tôi còn khoá (chờ duyệt bố cục): không tự bắt đầu, nêu lý do khoá', async () => {
+    vi.mocked(assignmentService.getTaskGrid).mockResolvedValue({
+      chapterId: 'chap-1',
+      stages: [{ id: 'stage-letter', name: 'Letter', stageOrder: 4, allowedRole: 'Letterer' }],
+      pages: [{ id: 'page-1', pageNumber: 1 }],
+      tasks: [
+        {
+          id: 'task-letter-1',
+          pipelineStageId: 'stage-letter',
+          pageId: 'page-1',
+          status: 'Pending',
+          assigneeUserId: 'user-1',
+          isStartable: false,
+        },
+      ],
+      lots: [],
+    } as any);
+    vi.mocked(assignmentService.startStageTask).mockClear();
+
+    renderDesk('LETTERER');
+
+    expect(
+      await screen.findByText('Trang chưa mở cho Chữ, đang chờ Editor duyệt bố cục'),
+    ).toBeInTheDocument();
+    expect(assignmentService.startStageTask).not.toHaveBeenCalled();
+  });
+
   it('ô Chữ đang làm: không hiện câu chỉ xem', async () => {
     mockMyLetterCell('InProgress');
 

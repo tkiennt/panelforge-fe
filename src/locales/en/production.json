@@ -3950,6 +3950,7 @@
     "readOnlyReason": {
       "noCell": "This page has no Lettering cell yet",
       "notMine": "This page's Lettering cell belongs to someone else",
+      "locked": "This page is not open for lettering yet, waiting for the Editor to approve the layout",
       "notStarted": "Opening the lettering cell so you can drag and resize balloons…",
       "submitted": "Lettering cell submitted, awaiting review",
       "done": "Lettering cell approved, no longer editable"
