@@ -213,18 +213,74 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
             <p className='text-xs font-bold uppercase tracking-widest text-[#EA580C]'>
               {t('workspace.reader.pricing.eyebrow')}
             </p>
+            {/* Producer đã có quyền tạo Studio: trang là nơi mua thêm tài nguyên, không phải "mở Studio" */}
             <h1 className='mt-2 font-serif text-4xl font-bold leading-tight text-stone-900 sm:text-5xl'>
-              {t('workspace.reader.pricing.title')}
+              {t(
+                canCreateStudio
+                  ? 'workspace.reader.pricing.titleOwned'
+                  : 'workspace.reader.pricing.title',
+              )}
             </h1>
             <p className='mt-3 max-w-xl text-base leading-relaxed text-stone-600'>
-              {t('workspace.reader.pricing.subtitle')}
+              {t(
+                canCreateStudio
+                  ? 'workspace.reader.pricing.subtitleOwned'
+                  : 'workspace.reader.pricing.subtitle',
+              )}
             </p>
-            {isSignedIn && balance !== null && (
-              <p className='mt-5 inline-flex items-center gap-2 rounded-full border border-orange-200 bg-orange-50 px-3 py-1.5 text-sm font-semibold text-orange-900'>
-                <Wallet className='w-4 h-4' aria-hidden='true' />
-                {t('workspace.reader.pricing.balance', { amount: money.format(balance) })}
+            {canCreateStudio && (
+              <p
+                className='mt-4 flex flex-wrap items-center gap-2 text-sm'
+                data-testid='pricing-owned-chip'
+              >
+                <span className='inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 font-semibold text-emerald-800'>
+                  <Check className='w-4 h-4' aria-hidden='true' />
+                  {t('workspace.reader.pricing.ownedChip')}
+                </span>
+                <button
+                  type='button'
+                  onClick={() => void onStudioUnlocked()}
+                  className='focus-ring inline-flex cursor-pointer items-center gap-1 rounded font-semibold text-accent-dark hover:underline'
+                >
+                  {t('workspace.reader.pricing.goStudio')}
+                  <ArrowRight className='w-4 h-4' aria-hidden='true' />
+                </button>
               </p>
             )}
+            <div className='mt-5 flex flex-wrap items-center gap-2.5'>
+              {isSignedIn && balance !== null && (
+                <>
+                  <p className='inline-flex items-center gap-2 rounded-full border border-orange-200 bg-orange-50 px-3 py-1.5 text-sm font-semibold text-orange-900 tabular-nums'>
+                    <Wallet className='w-4 h-4' aria-hidden='true' />
+                    {t('workspace.reader.pricing.balance', { amount: money.format(balance) })}
+                  </p>
+                  <Button
+                    size='sm'
+                    variant='secondary'
+                    leadingIcon={<QrCode className='w-4 h-4' />}
+                    onClick={() => navigate('/catalog/wallet')}
+                    data-testid='pricing-topup-btn'
+                  >
+                    {t('workspace.reader.pricing.topupWallet')}
+                  </Button>
+                </>
+              )}
+              {plans && plans.length > 0 && (
+                <Button
+                  size='sm'
+                  variant='primary'
+                  trailingIcon={<ArrowRight className='w-4 h-4' />}
+                  onClick={() =>
+                    document
+                      .getElementById('pricing-plans-section')
+                      ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                  }
+                  data-testid='pricing-see-plans-btn'
+                >
+                  {t('workspace.reader.pricing.seePlans')}
+                </Button>
+              )}
+            </div>
           </div>
 
           {/* Minh hoạ trang truyện: khung panel đi nét, không phải số liệu. */}
@@ -250,22 +306,6 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
           </Alert>
         )}
 
-        {canCreateStudio && (
-          <Alert tone='info' className='text-sm'>
-            <div className='flex flex-wrap items-center justify-between gap-3'>
-              <span>{t('workspace.reader.pricing.alreadyOwned')}</span>
-              <Button
-                size='sm'
-                variant='secondary'
-                trailingIcon={<ArrowRight className='w-4 h-4' />}
-                onClick={() => void onStudioUnlocked()}
-              >
-                {t('workspace.reader.pricing.goStudio')}
-              </Button>
-            </div>
-          </Alert>
-        )}
-
         {bought && !bought.openedStudio && (
           <Alert tone='success' className='text-sm' role='status'>
             {t('workspace.reader.pricing.boughtMore', {
@@ -276,7 +316,11 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
           </Alert>
         )}
 
-        <section aria-labelledby='pricing-plans'>
+        <section
+          aria-labelledby='pricing-plans'
+          id='pricing-plans-section'
+          className='scroll-mt-20'
+        >
           <h2 id='pricing-plans' className='sr-only'>
             {t('workspace.reader.pricing.plansTitle')}
           </h2>
@@ -287,9 +331,31 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
               ))}
             </RevealGrid>
           ) : plans.length === 0 ? (
-            <Alert tone='info' className='text-sm'>
-              {t('workspace.reader.pricing.notOnSale')}
-            </Alert>
+            <div
+              className='flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-head-line bg-head-wash/50 px-6 py-10 text-center'
+              data-testid='pricing-empty'
+            >
+              <span className='grid size-12 place-items-center rounded-xl bg-white text-accent-dark shadow-xs'>
+                <ShoppingBag className='w-5 h-5' aria-hidden='true' />
+              </span>
+              <h3 className='font-serif text-xl font-bold text-stone-900'>
+                {t('workspace.reader.pricing.emptyTitle')}
+              </h3>
+              <p className='max-w-md text-sm leading-relaxed text-stone-600'>
+                {t('workspace.reader.pricing.notOnSale')}{' '}
+                {isSignedIn && t('workspace.reader.pricing.emptyHint')}
+              </p>
+              {isSignedIn && (
+                <Button
+                  size='sm'
+                  variant='secondary'
+                  leadingIcon={<QrCode className='w-4 h-4' />}
+                  onClick={() => navigate('/catalog/wallet')}
+                >
+                  {t('workspace.reader.pricing.topupWallet')}
+                </Button>
+              )}
+            </div>
           ) : (
             <ul
               className={cn(
@@ -354,7 +420,25 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
                       </li>
                     )}
                   </ul>
-                  <div className='mt-auto pt-6'>{planAction(plan)}</div>
+                  <div className='mt-auto space-y-2 pt-6'>
+                    {isSignedIn && balance !== null && (
+                      <p
+                        className={cn(
+                          'flex items-center justify-center gap-1.5 text-xs font-semibold tabular-nums',
+                          balance >= plan.priceVnd ? 'text-emerald-700' : 'text-amber-700',
+                        )}
+                        data-testid={`plan-wallet-${plan.id}`}
+                      >
+                        <Wallet className='w-3.5 h-3.5' aria-hidden='true' />
+                        {balance >= plan.priceVnd
+                          ? t('workspace.reader.pricing.walletEnough')
+                          : t('workspace.reader.pricing.walletShort', {
+                              amount: money.format(plan.priceVnd - balance),
+                            })}
+                      </p>
+                    )}
+                    {planAction(plan)}
+                  </div>
                 </li>
               ))}
             </ul>
@@ -365,69 +449,77 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
           </p>
         </section>
 
-        <section aria-labelledby='pricing-steps'>
-          <h2 id='pricing-steps' className='font-serif text-2xl font-bold text-stone-900'>
-            {t('workspace.reader.pricing.stepsTitle')}
-          </h2>
-          <ol className='mt-4 grid gap-3 md:grid-cols-3'>
-            {STEPS.map(({ key, Icon }, i) => (
-              <li
-                key={key}
-                className='flex gap-3 rounded-xl border border-stone-200/80 bg-white p-4 shadow-xs'
-              >
-                <span className='grid size-10 shrink-0 place-items-center rounded-lg bg-orange-50 text-[#EA580C]'>
-                  <Icon className='w-4 h-4' aria-hidden='true' />
-                </span>
-                <div>
-                  <p className='text-sm font-semibold text-stone-900'>
-                    <span className='mr-1 font-mono text-stone-400'>{i + 1}.</span>
-                    {t(`workspace.reader.pricing.${key}`)}
-                  </p>
-                  <p className='mt-1 text-xs leading-relaxed text-stone-600'>
-                    {t(`workspace.reader.pricing.${key}Desc`)}
-                  </p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        <div className='grid gap-10 lg:grid-cols-[1fr_1fr]'>
-          <section aria-labelledby='pricing-team'>
-            <h2 id='pricing-team' className='font-serif text-2xl font-bold text-stone-900'>
-              {t('workspace.reader.pricing.teamTitle')}
+        {/* Ba bước và giới thiệu đội ngũ dành cho người chưa có Studio */}
+        {!canCreateStudio && (
+          <section aria-labelledby='pricing-steps'>
+            <h2 id='pricing-steps' className='font-serif text-2xl font-bold text-stone-900'>
+              {t('workspace.reader.pricing.stepsTitle')}
             </h2>
-            <p className='mt-1 text-sm text-stone-600'>
-              {t('workspace.reader.pricing.teamSubtitle')}
-            </p>
-            <ul className='mt-4 grid gap-2 sm:grid-cols-2'>
-              {STUDIO_ROLES.map(({ id, Icon, tone }) => (
+            <ol className='mt-4 grid gap-3 md:grid-cols-3'>
+              {STEPS.map(({ key, Icon }, i) => (
                 <li
-                  key={id}
-                  className='flex gap-3 rounded-xl border border-stone-200/80 bg-white p-3 shadow-xs'
+                  key={key}
+                  className='flex gap-3 rounded-xl border border-stone-200/80 bg-white p-4 shadow-xs'
                 >
-                  <span
-                    className={`grid size-8 shrink-0 place-items-center rounded-lg ring-1 ${tone}`}
-                  >
+                  <span className='grid size-10 shrink-0 place-items-center rounded-lg bg-orange-50 text-[#EA580C]'>
                     <Icon className='w-4 h-4' aria-hidden='true' />
                   </span>
-                  <div className='min-w-0'>
-                    <p className='flex items-center gap-2 text-sm font-bold text-stone-900'>
-                      {t(`workspace.shelf.role.${id}`)}
-                      {id === 'producer' && (
-                        <Check className='w-3.5 h-3.5 text-[#EA580C]' aria-hidden='true' />
-                      )}
+                  <div>
+                    <p className='text-sm font-semibold text-stone-900'>
+                      <span className='mr-1 font-mono text-stone-400'>{i + 1}.</span>
+                      {t(`workspace.reader.pricing.${key}`)}
                     </p>
-                    <p className='mt-0.5 text-xs leading-relaxed text-stone-600'>
-                      {t(`workspace.reader.studioRoles.${id}.summary`)}
+                    <p className='mt-1 text-xs leading-relaxed text-stone-600'>
+                      {t(`workspace.reader.pricing.${key}Desc`)}
                     </p>
                   </div>
                 </li>
               ))}
-            </ul>
+            </ol>
           </section>
+        )}
 
-          <section aria-labelledby='pricing-faq'>
+        <div className={cn('grid gap-10', !canCreateStudio && 'lg:grid-cols-[1fr_1fr]')}>
+          {!canCreateStudio && (
+            <section aria-labelledby='pricing-team'>
+              <h2 id='pricing-team' className='font-serif text-2xl font-bold text-stone-900'>
+                {t('workspace.reader.pricing.teamTitle')}
+              </h2>
+              <p className='mt-1 text-sm text-stone-600'>
+                {t('workspace.reader.pricing.teamSubtitle')}
+              </p>
+              <ul className='mt-4 grid gap-2 sm:grid-cols-2'>
+                {STUDIO_ROLES.map(({ id, Icon, tone }) => (
+                  <li
+                    key={id}
+                    className='flex gap-3 rounded-xl border border-stone-200/80 bg-white p-3 shadow-xs'
+                  >
+                    <span
+                      className={`grid size-8 shrink-0 place-items-center rounded-lg ring-1 ${tone}`}
+                    >
+                      <Icon className='w-4 h-4' aria-hidden='true' />
+                    </span>
+                    <div className='min-w-0'>
+                      <p className='flex items-center gap-2 text-sm font-bold text-stone-900'>
+                        {t(`workspace.shelf.role.${id}`)}
+                        {id === 'producer' && (
+                          <Check className='w-3.5 h-3.5 text-[#EA580C]' aria-hidden='true' />
+                        )}
+                      </p>
+                      <p className='mt-0.5 text-xs leading-relaxed text-stone-600'>
+                        {t(`workspace.reader.studioRoles.${id}.summary`)}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          <section
+            aria-labelledby='pricing-faq'
+            className={cn(canCreateStudio && 'mx-auto w-full max-w-3xl')}
+          >
             <h2 id='pricing-faq' className='font-serif text-2xl font-bold text-stone-900'>
               {t('workspace.reader.pricing.faqTitle')}
             </h2>

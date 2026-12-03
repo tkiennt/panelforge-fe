@@ -156,6 +156,7 @@ describe('ReaderPricingView', () => {
     renderView();
 
     expect(await screen.findByText(/Chưa có gói Studio nào/)).toBeInTheDocument();
+    expect(screen.getByTestId('pricing-empty')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Mua bằng Ví' })).not.toBeInTheDocument();
   });
 
@@ -184,6 +185,31 @@ describe('ReaderPricingView', () => {
 
     expect(await screen.findByText(/Đã mua Khởi đầu/)).toBeInTheDocument();
     expect(onStudioUnlocked).not.toHaveBeenCalled();
+  });
+
+  it('tells a producer this page buys more resources and hides the newcomer steps', async () => {
+    vi.mocked(walletService.getMyWallet).mockResolvedValue(wallet(500_000));
+    renderView({ canCreateStudio: true });
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Mua thêm tài nguyên cho Studio' }),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('pricing-owned-chip')).toBeInTheDocument();
+    expect(screen.queryByText('Bắt đầu trong 3 bước')).not.toBeInTheDocument();
+    expect(screen.queryByText('Đội ngũ trong một Studio')).not.toBeInTheDocument();
+  });
+
+  it('shows the wallet top-up next to the balance and whether the wallet covers each plan', async () => {
+    vi.mocked(walletService.getMyWallet).mockResolvedValue(wallet(150_000));
+    const { container } = renderView();
+
+    expect(await screen.findByTestId('pricing-topup-btn')).toBeInTheDocument();
+    expect(screen.getByTestId('pricing-see-plans-btn')).toBeInTheDocument();
+    const lines = [...document.querySelectorAll('[data-testid^="plan-wallet-"]')].map(
+      (n) => n.textContent ?? '',
+    );
+    expect(lines.length).toBeGreaterThan(0);
+    expect(lines.some((l) => /Ví đủ|Ví còn thiếu/.test(l))).toBe(true);
   });
 
   it('sends only one purchase when the confirm button is clicked twice', async () => {
