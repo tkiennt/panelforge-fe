@@ -717,6 +717,23 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
     [onShowToast],
   );
 
+  // Q23 điểm 6: xem trước chương sau kế thừa và cảnh báo chương đã đóng băng, trước khi Writer xác nhận đổi bản.
+  const handlePreviewChapterRevision = useCallback(
+    async (entryId: string, revisionId: string | null) => {
+      if (!currentChapter?.id) return null;
+      try {
+        return await chapterCastService.previewChapterCastRevision(currentChapter.id, entryId, revisionId);
+      } catch (err: any) {
+        notify(
+          t('production.cast.revisionPreviewFailed', 'Không xem trước được thay đổi bản'),
+          err?.response?.data?.error ?? err?.response?.data?.message ?? err?.message ?? '',
+        );
+        return null;
+      }
+    },
+    [currentChapter?.id, notify, t],
+  );
+
   // Q18/Q23: Writer đổi bản tạo hình của chương hoặc về bản kế thừa (revisionId = null).
   const handleChangeChapterRevision = useCallback(
     async (entryId: string, revisionId: string | null) => {
@@ -3104,6 +3121,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
               onClose={() => setActiveRightDrawer(null)}
               canEditCast={canEditCast}
               onChangeChapterRevision={handleChangeChapterRevision}
+              onPreviewChapterRevision={handlePreviewChapterRevision}
               onOpenPanelStage={() => setIsPanelStageModalOpen(true)}
             />
           </aside>

@@ -37,6 +37,10 @@ export interface ScriptRightBiblePanelProps {
     entryId: string,
     revisionId: string | null,
   ) => Promise<SetChapterCastRevisionResultDto | null>;
+  onPreviewChapterRevision?: (
+    entryId: string,
+    revisionId: string | null,
+  ) => Promise<SetChapterCastRevisionResultDto | null>;
   onOpenPanelStage?: () => void;
 }
 
@@ -50,6 +54,7 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
   onSelectEntity,
   canEditCast = false,
   onChangeChapterRevision,
+  onPreviewChapterRevision,
   onOpenPanelStage,
 }) => {
   const { t } = useTranslation('production');
@@ -239,6 +244,7 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
                       entity={entity}
                       canEdit={canEditCast}
                       onChangeRevision={onChangeChapterRevision}
+                      onPreviewRevision={onPreviewChapterRevision}
                       onSelect={() => {
                         const entry = findBibleEntry(entity.bibleEntryId);
                         if (entry) onSelectEntity?.(entry);

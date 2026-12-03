@@ -16,19 +16,31 @@ export interface ChapterCastEntityCardProps {
     entryId: string,
     revisionId: string | null,
   ) => Promise<SetChapterCastRevisionResultDto | null>;
+  /** Q23 điểm 6: xem trước ảnh hưởng (không lưu). Có thì phải xác nhận trước khi gọi onChangeRevision. */
+  onPreviewRevision?: (
+    entryId: string,
+    revisionId: string | null,
+  ) => Promise<SetChapterCastRevisionResultDto | null>;
   onSelect?: () => void;
+}
+
+interface PendingChange {
+  revisionId: string | null;
+  preview: SetChapterCastRevisionResultDto;
 }
 
 export const ChapterCastEntityCard: React.FC<ChapterCastEntityCardProps> = ({
   entity,
   canEdit,
   onChangeRevision,
+  onPreviewRevision,
   onSelect,
 }) => {
   const { t } = useTranslation('production');
   const selectId = useId();
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<SetChapterCastRevisionResultDto | null>(null);
+  const [pending, setPending] = useState<PendingChange | null>(null);
 
   const revisionText = (rev: { variantLabel?: string | null; versionNumber: number }) =>
     `${rev.variantLabel || t('production.cast.defaultVariant', 'Mặc định')} · v${rev.versionNumber}`;
@@ -54,13 +66,42 @@ export const ChapterCastEntityCard: React.FC<ChapterCastEntityCardProps> = ({
     setBusy(true);
     try {
       setResult(await onChangeRevision(entity.bibleEntryId, revisionId));
+      setPending(null);
     } finally {
       setBusy(false);
     }
   };
 
-  const affected = result?.affectedChapterNumbers ?? [];
-  const warnings = result?.warnings ?? [];
+  const request = async (revisionId: string | null) => {
+    if (!onPreviewRevision) {
+      await change(revisionId);
+      return;
+    }
+    setBusy(true);
+    setResult(null);
+    try {
+      const preview = await onPreviewRevision(entity.bibleEntryId, revisionId);
+      setPending(preview ? { revisionId, preview } : null);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const shown = pending?.preview ?? result;
+  const affected = shown?.affectedChapterNumbers ?? [];
+  const warnings = shown?.warnings ?? [];
+  const affectedText =
+    affected.length > 0
+      ? t('production.cast.affectedChaptersInherit', {
+          chapters: affected.join(', '),
+          defaultValue: `Các chương phía sau sẽ kế thừa: Ch. ${affected.join(', ')}`,
+        })
+      : null;
+  const selectValue = pending
+    ? (pending.revisionId ?? '')
+    : entity.chosenByWriter && bound
+      ? bound.revisionId
+      : '';
 
   return (
     <div
@@ -118,10 +159,10 @@ export const ChapterCastEntityCard: React.FC<ChapterCastEntityCardProps> = ({
           ) : (
             <Select
               id={selectId}
-              disabled={busy}
-              value={entity.chosenByWriter && bound ? bound.revisionId : ''}
+              disabled={busy || pending != null}
+              value={selectValue}
               onChange={(e) => {
-                if (e.target.value) void change(e.target.value);
+                if (e.target.value) void request(e.target.value);
               }}
             >
               <option value=''>{t('production.cast.selectRevisionPlaceholder', '-- Chọn bản --')}</option>
@@ -132,13 +173,13 @@ export const ChapterCastEntityCard: React.FC<ChapterCastEntityCardProps> = ({
               ))}
             </Select>
           )}
-          {entity.chosenByWriter && (
+          {entity.chosenByWriter && !pending && (
             <Button
               size='sm'
               variant='ghost'
               disabled={busy}
               leadingIcon={<RotateCcw className='w-3.5 h-3.5' />}
-              onClick={() => void change(null)}
+              onClick={() => void request(null)}
             >
               {t('production.cast.resetToInherited', 'Về bản kế thừa')}
             </Button>
@@ -146,16 +187,35 @@ export const ChapterCastEntityCard: React.FC<ChapterCastEntityCardProps> = ({
         </div>
       )}
 
-      {result && (affected.length > 0 || warnings.length > 0) && (
-        <Alert tone={warnings.length > 0 ? 'warning' : 'info'}>
-          {affected.length > 0 && (
-            <p>
-              {t('production.cast.affectedChaptersInherit', {
-                chapters: affected.join(', '),
-                defaultValue: `Các chương phía sau sẽ kế thừa: Ch. ${affected.join(', ')}`,
-              })}
+      {pending && (
+        <Alert
+          data-testid='chapter-cast-revision-preview'
+          tone={warnings.length > 0 ? 'warning' : 'info'}
+          title={t('production.cast.previewTitle', 'Xem trước thay đổi bản')}
+        >
+          <p>{affectedText ?? t('production.cast.previewNoImpact', 'Không chương nào khác bị ảnh hưởng.')}</p>
+          {warnings.map((w) => (
+            <p key={w}>{w}</p>
+          ))}
+          {warnings.length > 0 && (
+            <p className='text-studio-ink-muted'>
+              {t('production.cast.previewWarningsHint', 'Cảnh báo không chặn việc đổi bản.')}
             </p>
           )}
+          <div className='flex flex-wrap gap-1.5 pt-1.5'>
+            <Button size='sm' variant='primary' disabled={busy} onClick={() => void change(pending.revisionId)}>
+              {t('production.cast.confirmRevisionChange', 'Xác nhận đổi bản')}
+            </Button>
+            <Button size='sm' variant='ghost' disabled={busy} onClick={() => setPending(null)}>
+              {t('production.cast.cancel', 'Huỷ')}
+            </Button>
+          </div>
+        </Alert>
+      )}
+
+      {!pending && result && (affectedText || warnings.length > 0) && (
+        <Alert tone={warnings.length > 0 ? 'warning' : 'info'}>
+          {affectedText && <p>{affectedText}</p>}
           {warnings.map((w) => (
             <p key={w}>{w}</p>
           ))}
