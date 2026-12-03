@@ -8,6 +8,7 @@ import {
   Trash2,
   TriangleAlert,
   Wand2,
+  Waves,
 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -28,6 +29,7 @@ import { SfxTranslationTools, type SfxApplyPatch } from '@/roles/letterer/compon
 import {
   cellStyle,
   measureCell,
+  sameShapeAsSource,
   TEXT_OVERFLOW,
   type CellFit,
   type TranslationCell,
@@ -101,6 +103,8 @@ export type TranslationCellHandlers = {
   onResolveConflict: (cell: TranslationCell, choice: 'mine' | 'server') => void;
   /** Ô SFX: dùng mục kho, đổi font SFX hoặc bậc cỡ. */
   onSfx?: (cell: TranslationCell, patch: SfxApplyPatch) => void;
+  /** Ô SFX: chép dáng chữ và góc xoay của SFX gốc sang bản dịch. */
+  onCopyShape?: (cell: TranslationCell) => void;
   /** Ô SFX giữ gốc: chú thích nhỏ ('' = xoá). */
   onGloss?: (cell: TranslationCell, gloss: string) => void;
 };
@@ -597,6 +601,19 @@ const TranslationCellItem = memo(function TranslationCellItem({
           pageHeight={pageHeight}
           onApply={(patch) => handlers.onSfx?.(cell, patch)}
         />
+      )}
+
+      {selected && !readOnly && cell.isSfx && handlers.onCopyShape && !sameShapeAsSource(cell) && (
+        <Button
+          size='sm'
+          variant='ghost'
+          data-testid='sfx-copy-shape'
+          title={t('production.lettererTranslate.copyShapeHint')}
+          leadingIcon={<Waves className='h-3.5 w-3.5' aria-hidden='true' />}
+          onClick={() => handlers.onCopyShape?.(cell)}
+        >
+          {t('production.lettererTranslate.copyShape')}
+        </Button>
       )}
 
       {selected && !readOnly && cell.isSfx && el.disposition === 'KeepOriginal' && handlers.onGloss && (

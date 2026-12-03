@@ -4127,6 +4127,8 @@
       "placeholder": "Short meaning, e.g. BOOM",
       "hint": "{n}/{max} characters · drag the gloss on the page to move it"
     },
+    "copyShape": "Copy shape from original",
+    "copyShapeHint": "Copy the original SFX's shape, bend, slant, taper and rotation to the translation",
     "sideBySide": "Side by side with original",
     "sourceLayer": "Source text",
     "undo": "Undo balloon change",

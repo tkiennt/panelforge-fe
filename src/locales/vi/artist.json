@@ -202,8 +202,7 @@
       "outerStrokeWidth": "Viền ngoài",
       "outerStrokeColor": "Màu viền ngoài",
       "hollow": "Rỗng ruột",
-      "hollowNeedsStroke": "Cần có viền chữ trước khi làm rỗng ruột",
-      "fromSource": "Lấy dáng từ bản gốc"
+      "hollowNeedsStroke": "Cần có viền chữ trước khi làm rỗng ruột"
     }
   },
   "deskLayout": {

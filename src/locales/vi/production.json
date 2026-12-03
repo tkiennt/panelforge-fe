@@ -4127,6 +4127,8 @@
       "placeholder": "Nghĩa ngắn, ví dụ: BÙM",
       "hint": "{n}/{max} ký tự · kéo chú thích trên trang để dời chỗ"
     },
+    "copyShape": "Lấy dáng từ bản gốc",
+    "copyShapeHint": "Chép dáng cong, độ cong, nghiêng, to dần và góc xoay của SFX gốc sang bản dịch",
     "sideBySide": "Song song bản gốc",
     "sourceLayer": "Chữ gốc",
     "undo": "Hoàn tác thao tác bóng",

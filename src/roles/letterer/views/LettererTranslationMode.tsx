@@ -34,6 +34,7 @@ import {
   measureCell,
   measureCellCached,
   pageTerminology,
+  sfxShapeOf,
   submitBlockOf,
   type CellFit,
   type SubmitBlock,
@@ -867,6 +868,10 @@ export default function LettererTranslationMode({
     onRemove: desk.removeBalloon,
     onResolveConflict: (cell, choice) => desk.resolveConflict(cell.key, choice),
     onGloss: (cell, gloss) => desk.editCell(cell, 'gloss', { gloss }),
+    onCopyShape: (cell) => {
+      if (cell.source)
+        desk.editCell(cell, 'shape', { shape: sfxShapeOf(cell.source.style), rotation: cell.source.rotation });
+    },
     onSfx: (cell, patch) =>
       desk.editCell(cell, 'sfx', {
         ...patch,

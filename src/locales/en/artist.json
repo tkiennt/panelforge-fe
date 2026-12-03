@@ -202,8 +202,7 @@
       "outerStrokeWidth": "Outer stroke",
       "outerStrokeColor": "Outer stroke colour",
       "hollow": "Hollow",
-      "hollowNeedsStroke": "Add a text stroke before making the letters hollow",
-      "fromSource": "Copy shape from original"
+      "hollowNeedsStroke": "Add a text stroke before making the letters hollow"
     }
   },
   "deskLayout": {

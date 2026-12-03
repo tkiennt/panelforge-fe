@@ -92,6 +92,28 @@ export const textStyleOf = (style: EditionTextStyleDto | null | undefined): Text
     ? { ...style, fontFamily: style.fontFamily, fontSize: style.fontSize }
     : null;
 
+/** Dáng chữ SFX chép được giữa bản gốc và bản dịch (plan 14 §3.3 mục 3); null = chữ thẳng. */
+export type SfxShape = Pick<TextStyleDto, 'warp' | 'warpAmount' | 'skew' | 'taper'>;
+
+export const sfxShapeOf = (style: EditionTextStyleDto | null | undefined): SfxShape => {
+  const s = textStyleOf(style);
+  return { warp: s?.warp ?? null, warpAmount: s?.warpAmount ?? null, skew: s?.skew ?? null, taper: s?.taper ?? null };
+};
+
+/** Bóng dịch đã cùng dáng và góc xoay với SFX gốc chưa (để ẩn nút "Lấy dáng từ bản gốc"). */
+export const sameShapeAsSource = (cell: Pick<TranslationCell, 'element' | 'source'>): boolean => {
+  if (!cell.source) return true;
+  const a = sfxShapeOf(cell.element.style);
+  const b = sfxShapeOf(cell.source.style);
+  return (
+    a.warp === b.warp &&
+    a.warpAmount === b.warpAmount &&
+    a.skew === b.skew &&
+    a.taper === b.taper &&
+    cell.element.rotation === cell.source.rotation
+  );
+};
+
 export const toEditionStyle = (style: TextStyleDto | null): EditionTextStyleDto | null =>
   style ? { ...style } : null;
 
