@@ -14,15 +14,11 @@
     "noMatch": "No matching content found.",
     "noScriptForPage": "Page {page} has no script yet.",
     "viewAllChapter": "View full chapter",
-    "panelLabel": "Panel {number}",
-    "unassignedPanel": "Unassigned panel",
-    "hasArtwork": "Has artwork",
     "unpagedScenes": "Unassigned scenes",
     "directionLabel": "Direction",
     "moreOptions": "Display options",
     "fontSize": "Text size",
-    "pageHeading": "Page {page}",
-    "blankPanels": "No separate script for panel {panels}."
+    "pageHeading": "Page {page}"
   },
   "letteringScript": {
     "title": "Comic Script",

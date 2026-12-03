@@ -270,14 +270,10 @@ describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () =>
 
     // Verify continuous manuscript container
     expect(screen.getByTestId('canva-script-manuscript-flow')).toBeInTheDocument();
-    expect(screen.getByTestId('canva-script-mode-current-page')).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    expect(screen.getByTestId('script-panel-section-1-1')).toBeInTheDocument();
+    expect(screen.getByTestId('canva-script-mode-all')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('script-passage-1-1')).toBeInTheDocument();
 
-    // Search filter across the chapter after opting into the all-chapter mode.
-    fireEvent.click(screen.getByTestId('canva-script-mode-all'));
+    // Search filter across the chapter.
     fireEvent.click(screen.getByTestId('canva-script-search-toggle'));
     const searchInput = screen.getByTestId('canva-input-search-script');
     fireEvent.change(searchInput, { target: { value: 'Hắc Long' } });

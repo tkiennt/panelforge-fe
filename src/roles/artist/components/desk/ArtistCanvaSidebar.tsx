@@ -99,8 +99,6 @@ export interface ArtistCanvaSidebarProps {
   bibleEntities?: BibleEntityItem[];
   seriesTitle?: string;
   isLoadingBible?: boolean;
-  artworkPanelKeys?: Set<string | number>;
-  onSelectPanel?: (pageNumber: number, panelNumber: number) => void;
   // Panel Template props (Áp dụng tức thì vào trang hiện tại)
   templates?: FrameTemplateDto[];
   activeTemplateId?: string | null;
@@ -185,8 +183,6 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
   bibleEntities = DEFAULT_BIBLE_ENTITIES,
   seriesTitle = 'Huyết Thống Viễn Cổ',
   isLoadingBible = false,
-  artworkPanelKeys = new Set<string | number>(),
-  onSelectPanel,
   templates = DEFAULT_FRAME_TEMPLATES,
   activeTemplateId = null,
   onSelectTemplate,
@@ -1036,8 +1032,6 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
             bibleEntities={bibleEntities}
             selectedPanelId={selectedPanelId}
             selectedPanelNumber={selectedPanelNumber}
-            artworkPanelKeys={artworkPanelKeys}
-            onSelectPanel={onSelectPanel}
             width={scriptDrawerWidth}
             onWidthChange={updateScriptDrawerWidth}
           />

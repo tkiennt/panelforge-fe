@@ -241,12 +241,8 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     Record<string, 'page' | 'panel'>
   >({});
   const [uploadingPanelId, setUploadingPanelId] = useState<string | null>(null);
-  const [selectedPanelNumberOverride, setSelectedPanelNumberOverride] = useState<number | null>(
-    null,
-  );
   const handleSelectPanelById = useCallback((panelId: string | null) => {
     setSelectedPanelId(panelId);
-    setSelectedPanelNumberOverride(null);
   }, []);
 
   const tabFromUrl = searchParams.get('tab') as CanvaSidebarTab | null;
@@ -1917,7 +1913,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       if (!selectedPage) return;
       setArtworkUploadModeByPageId((prev) => ({ ...prev, [selectedPage.id]: mode }));
       setSelectedPanelId(null);
-      setSelectedPanelNumberOverride(null);
     },
     [selectedPage],
   );
@@ -1936,14 +1931,14 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     [rawBibleEntries],
   );
   const selectedPanelNumber = useMemo(() => {
-    if (!selectedPanelId) return selectedPanelNumberOverride;
+    if (!selectedPanelId) return null;
     const found = currentPagePanels.find((p) => p.id === selectedPanelId);
     if (found) return found.panelNumber || found.readingOrder || 1;
     const fromMap = panelPageMap[selectedPanelId];
     if (fromMap) return fromMap.panelNumber;
     const match = selectedPanelId.match(/(\d+)$/);
-    return match ? Number(match[1]) : selectedPanelNumberOverride;
-  }, [selectedPanelId, selectedPanelNumberOverride, currentPagePanels, panelPageMap]);
+    return match ? Number(match[1]) : null;
+  }, [selectedPanelId, currentPagePanels, panelPageMap]);
   const currentTemplateId = selectedPage ? activeTemplateByPageId[selectedPage.id] || null : null;
   const currentSketch = useMemo(
     () => (selectedPage ? fullPageSketchesByPageId[selectedPage.id] || null : null),
@@ -1955,14 +1950,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     () => (selectedPage ? panelArtworksByPageId[selectedPage.id] || {} : {}),
     [selectedPage, panelArtworksByPageId],
   );
-  const artworkPanelKeys = useMemo<Set<string | number>>(() => {
-    const keys = new Set<string | number>();
-    Object.values(currentPageArtworks).forEach((artwork) => {
-      keys.add(artwork.panelId);
-      keys.add(artwork.panelNumber);
-    });
-    return keys;
-  }, [currentPageArtworks]);
   const hasCurrentPageArtwork = Object.keys(currentPageArtworks).length > 0;
   const hasPendingCurrentPageArtwork = Object.values(currentPageArtworks).some(
     (artwork) => artwork.pendingUpload,
@@ -3609,17 +3596,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
             if (selectedPageId) {
               loadPageHistory(selectedPageId);
             }
-          }}
-          artworkPanelKeys={artworkPanelKeys}
-          onSelectPanel={(pageNumber, panelNumber) => {
-            const targetPage = pages.find((page) => page.pageNumber === pageNumber);
-            if (!targetPage) return;
-            setSelectedPageId(targetPage.id);
-            const targetPanel = (panelsByPageId[targetPage.id] || []).find(
-              (panel) => (panel.panelNumber || panel.readingOrder) === panelNumber,
-            );
-            setSelectedPanelId(targetPanel?.id || null);
-            setSelectedPanelNumberOverride(panelNumber);
           }}
           theme='paper'
         />

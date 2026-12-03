@@ -14,15 +14,11 @@
     "noMatch": "Không tìm thấy nội dung phù hợp.",
     "noScriptForPage": "Trang {page} chưa có kịch bản.",
     "viewAllChapter": "Xem cả chương",
-    "panelLabel": "Khung {number}",
-    "unassignedPanel": "Chưa gán khung",
-    "hasArtwork": "Đã có tranh",
     "unpagedScenes": "Phân cảnh chưa gán trang",
     "directionLabel": "Chỉ dẫn",
     "moreOptions": "Tuỳ chọn hiển thị",
     "fontSize": "Cỡ chữ",
-    "pageHeading": "Trang {page}",
-    "blankPanels": "Khung {panels} chưa có kịch bản riêng."
+    "pageHeading": "Trang {page}"
   },
   "letteringScript": {
     "title": "Script truyện",

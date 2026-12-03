@@ -172,15 +172,9 @@ describe('ArtistDeskView - Integrated Canva Sidebar (Script & Bible) + Bottom Pa
       </MemoryRouter>,
     );
 
-    // Script opens by default on the page currently being drawn.
-    expect(screen.getByTestId('canva-script-mode-current-page')).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    // Script opens as one continuous chapter.
+    expect(screen.getByTestId('canva-script-mode-all')).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByTestId('script-line-line-1')).toBeInTheDocument();
-    expect(screen.queryByTestId('script-line-line-6')).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByTestId('canva-script-mode-all'));
     expect(screen.getByTestId('script-line-line-6')).toBeInTheDocument();
 
     // Filter to current page mode -> shows Page 1 only, then updates to Page 2 when page 2 selected
@@ -190,7 +184,7 @@ describe('ArtistDeskView - Integrated Canva Sidebar (Script & Bible) + Bottom Pa
 
     const card2 = screen.getByTestId('canva-page-card-2');
     fireEvent.click(card2.querySelector('[role="button"]')!);
-    expect(screen.getByTestId('script-panel-section-2-1')).toBeInTheDocument();
+    expect(screen.getByTestId('script-passage-2-1')).toBeInTheDocument();
     expect(screen.getByTestId('script-line-line-6')).toBeInTheDocument();
     expect(screen.queryByTestId('script-line-line-1')).not.toBeInTheDocument();
   });
@@ -386,8 +380,8 @@ describe('ArtistDeskView - Real API Series Bible & Continuous Script Integration
 
     // Opt into the full chapter before verifying cross-page and unpaged content.
     fireEvent.click(screen.getByTestId('canva-script-mode-all'));
-    expect(screen.getByTestId('script-panel-section-1-1')).toBeInTheDocument();
-    expect(screen.getByTestId('script-panel-section-2-2')).toBeInTheDocument();
+    expect(screen.getByTestId('script-passage-1-1')).toBeInTheDocument();
+    expect(screen.getByTestId('script-passage-2-2')).toBeInTheDocument();
     // Character name resolved from Bible entry ID
     expect(screen.getAllByText('Kurogane').length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText(/Thanh kiếm này vẫn chưa đủ sắc\./i)).toBeInTheDocument();
@@ -1764,7 +1758,7 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
       expect(screen.getByTestId('script-line-line-2')).toBeInTheDocument();
     });
 
-    it('filters by pageId/pageNumber and highlights by panelNumber from GET /api/scenes/{sceneId} (TASK-6)', async () => {
+    it('filters by pageId/pageNumber from GET /api/scenes/{sceneId} (TASK-6)', async () => {
       Element.prototype.scrollIntoView = vi.fn();
       vi.spyOn(artworkService, 'getArtworks').mockResolvedValue([]);
       vi.spyOn(elementService, 'getPageSnapshot').mockResolvedValue({
@@ -1901,22 +1895,15 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
       await waitFor(() => {
         expect(screen.getByTestId('script-line-ln-p1-k1')).toBeInTheDocument();
       });
+      fireEvent.click(screen.getByTestId('canva-script-mode-current-page'));
       expect(screen.getByTestId('script-line-ln-p1-k2')).toBeInTheDocument();
       expect(screen.queryByTestId('script-line-ln-p2-k3')).not.toBeInTheDocument();
       expect(screen.queryByTestId('script-line-ln-unpaged')).not.toBeInTheDocument();
 
-      // Selecting Khung #2 highlights only ln-p1-k2
-      fireEvent.click(screen.getByTestId('script-panel-section-1-2'));
-      expect(screen.getByTestId('script-panel-section-1-2')).toHaveAttribute(
-        'aria-current',
-        'true',
-      );
-      expect(screen.getByTestId('script-panel-section-1-1')).not.toHaveAttribute('aria-current');
-
-      // Switch to Page 2 -> shows Page 2 line in Panel 3 card
+      // Switch to Page 2 -> shows Page 2 line
       const card2 = screen.getByTestId('canva-page-card-2');
       fireEvent.click(card2.querySelector('[role="button"]')!);
-      expect(screen.getByTestId('script-panel-section-2-3')).toHaveTextContent('Khung 3');
+      expect(screen.getByTestId('script-passage-2-3')).toBeInTheDocument();
       expect(screen.getByTestId('script-line-ln-p2-k3')).toBeInTheDocument();
       expect(screen.queryByTestId('script-line-ln-p1-k1')).not.toBeInTheDocument();
 
