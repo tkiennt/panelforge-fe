@@ -41,6 +41,7 @@ import {
   fetchSketchFile,
   hasPanelCountChanged,
   isAspectRatioMismatched,
+  isPanelImageAspectRatioMismatched,
   preflightPanelArtworkBlobs,
   resolveArtistReadingDirection,
   resolveRecutStrategy,
@@ -121,6 +122,31 @@ export interface ArtistDeskViewProps {
   initialScriptLines?: ScriptLineItem[];
   initialBibleEntities?: BibleEntityItem[];
   initialSidebarTab?: CanvaSidebarTab;
+}
+
+async function readImageDimensions(file: File): Promise<{ width: number; height: number } | null> {
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    image.src = objectUrl;
+    if (typeof image.decode === 'function') {
+      await image.decode().catch(() => undefined);
+    } else if (!image.complete) {
+      return null;
+    }
+    const width = image.naturalWidth || image.width;
+    const height = image.naturalHeight || image.height;
+    return width > 0 && height > 0 ? { width, height } : null;
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
+function formatAspectRatio(width: number, height: number): string {
+  return (width / height)
+    .toFixed(2)
+    .replace(/\.00$/, '')
+    .replace(/(\.\d)0$/, '$1');
 }
 
 /**
@@ -2438,6 +2464,34 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
         toast.error(t('artist.deskView.noUploadPermission'));
         return;
       }
+
+      const targetPanel = currentPagePanels.find(
+        (panel) => panel.id === panelId || panel.panelNumber === panelNum,
+      );
+      if (targetPanel) {
+        const pageWidth = selectedPage.widthPx || 1200;
+        const pageHeight = selectedPage.heightPx || 1800;
+        const frame = parseBoundingBox(targetPanel.boundingBox, pageWidth, pageHeight);
+        const image = await readImageDimensions(file);
+        if (
+          image &&
+          isPanelImageAspectRatioMismatched(image.width, image.height, frame.pixelW, frame.pixelH)
+        ) {
+          const accepted = await confirm({
+            title: t('artist.deskView.panelAspectRatioMismatchTitle'),
+            description: t('artist.deskView.panelAspectRatioMismatchDesc', {
+              panel: targetPanel.panelNumber || panelNum,
+              expected: formatAspectRatio(frame.pixelW, frame.pixelH),
+              actual: formatAspectRatio(image.width, image.height),
+            }),
+            confirmLabel: t('artist.deskView.panelAspectRatioKeep'),
+            cancelLabel: t('artist.canvaSidebar.cancelBtn'),
+            variant: 'warning',
+          });
+          if (!accepted) return;
+        }
+      }
+
       setUploadingPanelId(panelId);
       // Bố cục chưa lưu thì khung chưa có mã trên server: giữ ảnh ở máy, tải lên khi lưu bố cục.
       const isLayoutSaved = Boolean(savedLayoutByPageId[selectedPage.id]);
@@ -2531,7 +2585,9 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       uploadingPanelId,
       validateArtworkFile,
       canUploadCurrentPageArtwork,
+      currentPagePanels,
       currentChapterId,
+      confirm,
       artistStages,
       currentStageIndex,
       savedLayoutByPageId,
