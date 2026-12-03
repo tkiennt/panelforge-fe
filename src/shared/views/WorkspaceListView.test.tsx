@@ -76,6 +76,8 @@ describe('WorkspaceListView Component', () => {
 
     fireEvent.click(screen.getByRole('heading', { name: 'Alpha Studio' }));
     expect(onSelectMock).toHaveBeenCalledTimes(2);
+    // Nhãn luôn hiện ở chân card (không chờ rê chuột)
+    expect(screen.getByTestId('ws-card-enter-ws-1').className).not.toContain('opacity-0');
     // Bàn phím vẫn chỉ có một điểm dừng: nút bìa
     expect(screen.getAllByRole('button', { name: /Alpha Studio/ })).toHaveLength(1);
   });
@@ -88,7 +90,7 @@ describe('WorkspaceListView Component', () => {
     const onSelectMock = vi.fn();
     const { unmount } = renderView({ onSelectWorkspace: onSelectMock, recentWorkspaceId: 'ws-2' });
 
-    await waitFor(() => expect(screen.getByTestId('ws-summary')).toHaveTextContent('2'));
+    await waitFor(() => expect(document.getElementById('dir-total-badge')).toHaveTextContent('2'));
     fireEvent.click(screen.getByRole('button', { name: /Tiếp tục|Continue/i }));
     expect(onSelectMock).toHaveBeenCalledWith(expect.objectContaining({ id: 'ws-2' }));
     unmount();
@@ -572,7 +574,8 @@ describe('WorkspaceListView Component', () => {
     const shelf = await screen.findByTestId('ws-series-shelf');
     expect(shelf.textContent).toContain('Mưa');
     expect(shelf.textContent).toContain('+3');
-    expect(screen.getByTestId('ws-summary').textContent).toMatch(/cả 1 studio|all 1 studios/);
+    // Sở hữu mọi studio: câu tóm tắt lặp lại con số ở tiêu đề nên không hiện
+    expect(screen.queryByTestId('ws-summary')).not.toBeInTheDocument();
     expect(screen.queryByTestId('ws-chip-pending')).not.toBeInTheDocument();
     expect(screen.queryByTestId('ws-chip-reviews')).not.toBeInTheDocument();
   });
