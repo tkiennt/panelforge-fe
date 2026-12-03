@@ -96,7 +96,7 @@ export const PanelModelSheetBlock: React.FC<PanelModelSheetBlockProps> = ({
         data-testid='panel-model-sheet-no-panel'
         className={`p-3 rounded-xl border border-studio-line-soft/80 bg-studio-paper-warm/50 text-center text-xs text-studio-ink-faint font-sans ${className}`}
       >
-        <BookOpen className='w-4 h-4 mx-auto mb-1 text-stone-300 stroke-[1.5]' />
+        <BookOpen className='w-4 h-4 mx-auto mb-1 text-studio-ink-faint stroke-[1.5]' />
         <p>{t('bible.drawer.noPanelSelection', 'Chưa chọn khung tranh')}</p>
       </div>
     );
@@ -147,7 +147,7 @@ export const PanelModelSheetBlock: React.FC<PanelModelSheetBlockProps> = ({
         data-testid='panel-model-sheet-empty'
         className={`p-4 rounded-xl border border-dashed border-studio-line-soft bg-studio-paper-pure text-center text-xs text-studio-ink-faint font-sans ${className}`}
       >
-        <BookOpen className='w-5 h-5 mx-auto mb-1.5 text-stone-300 stroke-[1.5]' />
+        <BookOpen className='w-5 h-5 mx-auto mb-1.5 text-studio-ink-faint stroke-[1.5]' />
         <p>{t('bible.panelModelSheet.empty', 'Khung này chưa có Model Sheet tham chiếu.')}</p>
       </div>
     );
@@ -231,7 +231,7 @@ export const PanelModelSheetBlock: React.FC<PanelModelSheetBlockProps> = ({
                   />
                 ) : (
                   <User
-                    className='w-5 h-5 text-stone-300 stroke-[1.5]'
+                    className='w-5 h-5 text-studio-ink-faint stroke-[1.5]'
                     data-testid='model-sheet-no-image-icon'
                   />
                 )}
@@ -254,7 +254,7 @@ export const PanelModelSheetBlock: React.FC<PanelModelSheetBlockProps> = ({
                       — {variantName} (v{versionNum})
                     </span>
                   </h4>
-                  <ExternalLink className='w-3 h-3 text-stone-300 group-hover:text-studio-accent transition-colors shrink-0' />
+                  <ExternalLink className='w-3 h-3 text-studio-ink-faint group-hover:text-studio-accent transition-colors shrink-0' />
                 </div>
 
                 {/* Nhãn biến thể: "Flashback - <variant> v1" hoặc "<variant> v1" */}
@@ -264,7 +264,7 @@ export const PanelModelSheetBlock: React.FC<PanelModelSheetBlockProps> = ({
                     className={`inline-flex items-center px-1.5 py-0.5 rounded text-xs font-mono font-medium border ${
                       isPanelSpecificStage
                         ? 'bg-violet-50 text-violet-700 border-violet-200/80 font-bold'
-                        : 'bg-studio-paper-warm text-stone-600 border-studio-line-soft/80'
+                        : 'bg-studio-paper-warm text-studio-ink-muted border-studio-line-soft/80'
                     }`}
                   >
                     {stageLabel}
@@ -326,7 +326,7 @@ export const PanelModelSheetBlock: React.FC<PanelModelSheetBlockProps> = ({
                 />
               ) : (
                 <div className='text-center text-studio-ink-faint space-y-1'>
-                  <User className='w-10 h-10 mx-auto text-stone-300' />
+                  <User className='w-10 h-10 mx-auto text-studio-ink-faint' />
                   <p className='text-xs'>{t('bible.panelModelSheet.noImage', 'Chưa có ảnh')}</p>
                 </div>
               )}

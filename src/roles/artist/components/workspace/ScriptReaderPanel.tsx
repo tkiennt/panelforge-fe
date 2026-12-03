@@ -62,7 +62,7 @@ export const ScriptReaderPanel: React.FC<ScriptReaderPanelProps> = ({
       <div className='flex-1 overflow-y-auto custom-scrollbar p-3.5 space-y-2.5'>
         {lines.length === 0 ? (
           <div className='h-full flex flex-col items-center justify-center text-center p-6 text-studio-ink-faint'>
-            <BookOpen className='w-8 h-8 stroke-[1.5] text-stone-300 mb-2' />
+            <BookOpen className='w-8 h-8 stroke-[1.5] text-studio-ink-faint mb-2' />
             <p className='text-xs font-serif italic'>{t('scriptReaderPanel.emptyScript')}</p>
           </div>
         ) : (
@@ -92,7 +92,7 @@ export const ScriptReaderPanel: React.FC<ScriptReaderPanelProps> = ({
                       className={`text-xs font-mono font-bold px-1.5 py-0.5 rounded transition-colors ${
                         isLinkedToSelectedPanel
                           ? 'bg-orange-500 text-white shadow-2xs'
-                          : 'bg-studio-hover text-stone-600 group-hover:bg-studio-track'
+                          : 'bg-studio-hover text-studio-ink-muted group-hover:bg-studio-track'
                       }`}
                     >
                       {t('scriptReaderPanel.panelBadge', {
@@ -102,7 +102,7 @@ export const ScriptReaderPanel: React.FC<ScriptReaderPanelProps> = ({
                   ) : (
                     <span
                       title={t('scriptReaderPanel.unassignedPanelTitle')}
-                      className='text-xs font-mono text-stone-300'
+                      className='text-xs font-mono text-studio-ink-faint'
                     >
                       —
                     </span>

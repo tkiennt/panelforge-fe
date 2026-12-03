@@ -335,7 +335,7 @@ export const ArtistChapterSelectionView: React.FC<ArtistChapterSelectionViewProp
             className={`px-3 py-1 rounded-full text-xs font-bold transition-all cursor-pointer ${
               statusFilter === 'all'
                 ? 'bg-stone-900 text-white shadow-xs'
-                : 'bg-studio-paper-pure text-stone-600 border border-head-line hover:bg-studio-paper-warm'
+                : 'bg-studio-paper-pure text-studio-ink-muted border border-head-line hover:bg-studio-paper-warm'
             }`}
           >
             {t('chapterSelection.filterAll', { count: stats.total })}
