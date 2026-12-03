@@ -49,7 +49,7 @@ export const StageStackBar = forwardRef<HTMLDivElement, StageStackBarProps>(func
       {...props}
     >
       <div
-        className='truncate text-stone-700 dark:text-stone-300 font-medium'
+        className='truncate text-studio-ink-muted dark:text-stone-300 font-medium'
         title={typeof label === 'string' ? label : tooltipTitle}
       >
         {label}
@@ -58,7 +58,7 @@ export const StageStackBar = forwardRef<HTMLDivElement, StageStackBarProps>(func
       <div ref={trackRef} className='min-w-0'>
         {total === 0 ? (
           <div
-            className='h-3.5 rounded bg-stone-100/70 dark:bg-stone-800/50 border border-dashed border-stone-200 dark:border-stone-700 flex items-center justify-center text-xs text-stone-500 dark:text-stone-400 px-2'
+            className='h-3.5 rounded bg-studio-hover/70 dark:bg-stone-800/50 border border-dashed border-studio-line-soft dark:border-stone-700 flex items-center justify-center text-xs text-studio-ink-subtle dark:text-stone-400 px-2'
             data-testid='stage-stack-empty'
           >
             {t('dashboard.stageStack.noTasks', 'Chưa có việc')}
@@ -66,7 +66,7 @@ export const StageStackBar = forwardRef<HTMLDivElement, StageStackBarProps>(func
         ) : (
           <div
             data-in={inView}
-            className='u472-bar h-3.5 rounded bg-stone-100 dark:bg-stone-800 flex gap-[2px] p-0.5 overflow-hidden'
+            className='u472-bar h-3.5 rounded bg-studio-hover dark:bg-stone-800 flex gap-[2px] p-0.5 overflow-hidden'
             data-testid='stage-stack-track'
           >
             {statusOrder
@@ -102,7 +102,7 @@ export const StageStackBar = forwardRef<HTMLDivElement, StageStackBarProps>(func
         )}
       </div>
 
-      <div className='text-right text-stone-700 dark:text-stone-300 font-medium tabular-nums'>
+      <div className='text-right text-studio-ink-muted dark:text-stone-300 font-medium tabular-nums'>
         {total > 0 ? `${donePercent}%` : '-'}
       </div>
     </div>

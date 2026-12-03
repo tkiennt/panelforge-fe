@@ -19,7 +19,7 @@ export const StageLegend = forwardRef<HTMLDivElement, StageLegendProps>(function
     <div
       ref={ref}
       className={cn(
-        'flex items-center justify-between gap-4 text-xs text-stone-500 dark:text-stone-400 mt-3 pt-2.5 border-t border-stone-100 dark:border-stone-800',
+        'flex items-center justify-between gap-4 text-xs text-studio-ink-subtle dark:text-stone-400 mt-3 pt-2.5 border-t border-studio-line-soft dark:border-stone-800',
         className,
       )}
       {...props}
