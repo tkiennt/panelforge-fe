@@ -123,11 +123,13 @@ const PageStage: React.FC<PageStageProps> = ({
 
   return (
     <figure className='m-0 space-y-1'>
-      {label && <figcaption className='text-xs font-semibold text-stone-600'>{label}</figcaption>}
+      {label && (
+        <figcaption className='text-xs font-semibold text-studio-ink-muted'>{label}</figcaption>
+      )}
       <div
         ref={frameRef}
         data-testid='translation-page-stage'
-        className='relative w-full overflow-hidden rounded-lg border border-stone-200 bg-white shadow-xs'
+        className='relative w-full overflow-hidden rounded-lg border border-studio-line-soft bg-studio-paper-pure shadow-xs'
         style={{ aspectRatio: `${W} / ${H}`, containerType: 'inline-size' }}
       >
         {artUrl && (
@@ -159,7 +161,7 @@ const PageStage: React.FC<PageStageProps> = ({
               data-testid={`translation-balloon-${b.id}`}
               onPointerDown={(e) => startDrag(e, b, 'move')}
               onClick={() => onSelect?.(b.id)}
-              className={`absolute flex items-center justify-center overflow-hidden rounded-[40%] border bg-white px-[4%] text-center font-comic leading-tight text-stone-900 ${
+              className={`absolute flex items-center justify-center overflow-hidden rounded-[40%] border bg-studio-paper-pure px-[4%] text-center font-comic leading-tight text-studio-ink ${
                 selected ? 'border-orange-500 ring-2 ring-orange-400' : 'border-stone-800'
               } ${editable ? 'cursor-move touch-none' : ''}`}
               style={{
@@ -382,7 +384,8 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
         <EmptyState title={t('translationEdition.loadError')} description={error} />
       </div>
     );
-  if (!ws) return <p className='p-8 text-xs text-stone-500'>{t('translationEdition.loading')}</p>;
+  if (!ws)
+    return <p className='p-8 text-xs text-studio-ink-subtle'>{t('translationEdition.loading')}</p>;
 
   const backUrl = buildChapterProductionUrl(workspaceId, seriesId, {
     chapterId,
@@ -393,23 +396,26 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
   const warningsFor = (id: string) => page?.warnings.filter((w) => w.elementId === id) ?? [];
 
   return (
-    <div className='flex h-full min-h-0 flex-col bg-[#FAF9F5]' data-testid='translation-desk'>
-      <header className='flex flex-wrap items-center gap-3 border-b border-stone-200 bg-white px-4 py-2'>
+    <div
+      className='flex h-full min-h-0 flex-col bg-studio-paper-warm'
+      data-testid='translation-desk'
+    >
+      <header className='flex flex-wrap items-center gap-3 border-b border-studio-line-soft bg-studio-paper-pure px-4 py-2'>
         <Link
           to={backUrl}
-          className='inline-flex items-center gap-1 text-xs font-semibold text-stone-600 hover:text-stone-900'
+          className='inline-flex items-center gap-1 text-xs font-semibold text-studio-ink-muted hover:text-studio-ink'
         >
           <ArrowLeft className='h-3.5 w-3.5' aria-hidden='true' />
           {t('translationEdition.desk.back')}
         </Link>
-        <h1 className='text-sm font-bold text-stone-900'>
+        <h1 className='text-sm font-bold text-studio-ink'>
           {t('translationEdition.desk.title', {
             from: ws.originalLanguage.toUpperCase(),
             to: lang.toUpperCase(),
           })}
         </h1>
         <Badge tone={EDITION_STEP_TONE[step]}>{t(`translationEdition.step.${step}`)}</Badge>
-        <span className='text-xs text-stone-600' data-testid='translation-progress'>
+        <span className='text-xs text-studio-ink-muted' data-testid='translation-progress'>
           {t('translationEdition.desk.progress', { done: totals.filled, total: totals.balloons })}
         </span>
         {totals.overflow > 0 && (
@@ -476,8 +482,8 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
                   }}
                   className={`flex w-full items-center justify-between rounded-lg border px-2 py-1.5 text-xs font-semibold cursor-pointer ${
                     i === pageIdx
-                      ? 'border-orange-500 bg-orange-50 text-orange-800'
-                      : 'border-stone-200 bg-white text-stone-700'
+                      ? 'border-orange-500 bg-studio-accent-soft text-orange-800'
+                      : 'border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted'
                   }`}
                 >
                   {t('translationEdition.desk.page', { n: p.pageNumber })}
@@ -503,7 +509,7 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
                 >
                   {t('translationEdition.desk.addBalloon')}
                 </Button>
-                <label className='inline-flex items-center gap-1.5 text-xs text-stone-700'>
+                <label className='inline-flex items-center gap-1.5 text-xs text-studio-ink-muted'>
                   <input
                     type='checkbox'
                     checked={showOriginal}
@@ -558,11 +564,13 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
             className='min-h-0 space-y-2 overflow-y-auto'
             data-testid='translation-sheet'
           >
-            <h2 className='text-xs font-bold uppercase tracking-wide text-stone-500'>
+            <h2 className='text-xs font-bold uppercase tracking-wide text-studio-ink-subtle'>
               {t('translationEdition.desk.sheet')}
             </h2>
             {page.elements.length === 0 && (
-              <p className='text-xs text-stone-500'>{t('translationEdition.desk.emptyPage')}</p>
+              <p className='text-xs text-studio-ink-subtle'>
+                {t('translationEdition.desk.emptyPage')}
+              </p>
             )}
             {page.elements.map((el) => {
               const overflow = warningsFor(el.elementId).find(
@@ -578,11 +586,11 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
                   key={el.elementId}
                   data-testid={`translation-row-${el.elementId}`}
                   onClick={() => setSelectedId(el.elementId)}
-                  className={`space-y-1.5 rounded-xl border bg-white p-2.5 ${
-                    selectedId === el.elementId ? 'border-orange-400' : 'border-stone-200'
+                  className={`space-y-1.5 rounded-xl border bg-studio-paper-pure p-2.5 ${
+                    selectedId === el.elementId ? 'border-orange-400' : 'border-studio-line-soft'
                   }`}
                 >
-                  <p className='text-xs text-stone-600'>
+                  <p className='text-xs text-studio-ink-muted'>
                     {el.sourceText ?? t('translationEdition.desk.newBalloon')}
                   </p>
                   {el.isSourceChanged && (
@@ -602,7 +610,7 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
                       if (canEdit && draft !== undefined && draft !== (el.text ?? ''))
                         void saveElement(el, { text: draft });
                     }}
-                    className='w-full rounded-lg border border-stone-200 p-2 text-sm'
+                    className='w-full rounded-lg border border-studio-line-soft p-2 text-sm'
                   />
                   {overflow && (
                     <div className='space-y-1 rounded-lg bg-amber-50 p-2 text-xs text-amber-900'>
@@ -619,7 +627,7 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
                             onChange={(e) =>
                               setAckDrafts((d) => ({ ...d, [el.elementId]: e.target.value }))
                             }
-                            className='min-w-0 flex-1 rounded border border-amber-300 bg-white px-2 py-1'
+                            className='min-w-0 flex-1 rounded border border-amber-300 bg-studio-paper-pure px-2 py-1'
                           />
                           <Button
                             size='sm'
@@ -665,8 +673,8 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
             })}
 
             {canEdit && page.untranslatedSourceElementIds.length > 0 && (
-              <div className='space-y-1 rounded-xl border border-dashed border-stone-300 p-2.5 text-xs'>
-                <p className='font-semibold text-stone-700'>
+              <div className='space-y-1 rounded-xl border border-dashed border-studio-line p-2.5 text-xs'>
+                <p className='font-semibold text-studio-ink-muted'>
                   {t('translationEdition.desk.uncovered')}
                 </p>
                 {page.untranslatedSourceElementIds.map((id) => {
@@ -688,7 +696,7 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
                           style: src.style ?? null,
                         })
                       }
-                      className='block w-full truncate rounded border border-stone-200 bg-white px-2 py-1 text-left hover:border-orange-300 cursor-pointer'
+                      className='block w-full truncate rounded border border-studio-line-soft bg-studio-paper-pure px-2 py-1 text-left hover:border-studio-accent-border cursor-pointer'
                     >
                       + {src.text}
                     </button>
@@ -708,7 +716,7 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
                   value={reviewComment}
                   onChange={(e) => setReviewComment(e.target.value)}
                   rows={3}
-                  className='w-full rounded-lg border border-stone-200 p-2 text-sm'
+                  className='w-full rounded-lg border border-studio-line-soft p-2 text-sm'
                 />
                 <div className='flex gap-2'>
                   <Button
