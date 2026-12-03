@@ -7,7 +7,6 @@ import { chapterEditionService, type ChapterEditionDto } from '@/services/chapte
 import { seriesService, type SeriesDto } from '@/services/series.service';
 import { workspaceService } from '@/services/workspace.service';
 import { pipelineService, type SeriesPipelineDto } from '@/services/pipeline.service';
-import { resolveApprovalGateStages } from '@/roles/editor/views/scroll-review/scrollReviewUtils';
 import { getStoredCurrentUserId, readCachedWorkspace } from '@/types/workspace';
 import type { WorkspaceRole } from '@/types';
 import type {
@@ -115,24 +114,19 @@ export function filterEditorSeries(
   });
 }
 
+/**
+ * IMP-8.7: ô thuộc công đoạn vẽ đầu tiên của pipeline (vai trò Artist, thứ tự nhỏ nhất) là lượt duyệt Pencil;
+ * còn lại là duyệt trang. Lấy từ cấu hình pipeline, không đoán theo tên công đoạn.
+ */
 export function determineGridItemKind(
   seriesPipeline: SeriesPipelineDto | undefined,
   pipelineStageId?: string | null,
-): 'Layout' | 'Page' {
-  if (!seriesPipeline || !pipelineStageId) {
-    return 'Layout';
-  }
-  const stages = seriesPipeline.stages ?? [];
-  const gateStages = resolveApprovalGateStages(stages);
-  if (gateStages.length === 0) {
-    return 'Layout';
-  }
-  const firstGate = gateStages[0];
-  const itemStage = stages.find((st) => st.id === pipelineStageId);
-  if (!itemStage) {
-    return 'Layout';
-  }
-  return itemStage.stageOrder <= firstGate.stageOrder ? 'Layout' : 'Page';
+): 'Pencil' | 'Page' {
+  if (!seriesPipeline || !pipelineStageId) return 'Page';
+  const firstArtStage = [...(seriesPipeline.stages ?? [])]
+    .filter((st) => st.isEnabled !== false && String(st.allowedRole ?? '').toUpperCase() === 'ARTIST')
+    .sort((a, b) => a.stageOrder - b.stageOrder)[0];
+  return firstArtStage?.id === pipelineStageId ? 'Pencil' : 'Page';
 }
 
 function compareWaitingSince(a: EditorQueueItem, b: EditorQueueItem): number {
@@ -201,7 +195,7 @@ export async function fetchEditorDashboard(
     seriesTitle?: string | null;
     chapterId: string;
     chapterNumber: number;
-    kind: 'Layout' | 'Page';
+    kind: 'Pencil' | 'Page';
     stageName: string;
     stageSlug?: string;
     pipelineStageId?: string;
@@ -453,7 +447,7 @@ export function summarizeQueue(queueItems: EditorQueueItem[]) {
   const countsByKind: EditorDashboardCountsByKind = {
     bible: queueItems.filter((i) => i.kind === 'Bible').length,
     script: queueItems.filter((i) => i.kind === 'Script').length,
-    layout: queueItems.filter((i) => i.kind === 'Layout').length,
+    pencil: queueItems.filter((i) => i.kind === 'Pencil').length,
     page: queueItems.filter((i) => i.kind === 'Page').length,
     resubmitted: queueItems.filter((i) => i.kind === 'Resubmitted' || i.isResubmission).length,
     dispute: queueItems.filter((i) => i.kind === 'Dispute').length,

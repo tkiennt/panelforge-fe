@@ -4,7 +4,7 @@
  */
 
 export type EditorQueueKind =
-  'Bible' | 'Script' | 'Layout' | 'Page' | 'Resubmitted' | 'Dispute' | 'Translation';
+  'Bible' | 'Script' | 'Pencil' | 'Page' | 'Resubmitted' | 'Dispute' | 'Translation';
 
 export type EditorQueuePhase = 'PreProduction' | 'Production' | 'Translation';
 
@@ -66,7 +66,7 @@ export type EditorQueueItemDto = EditorQueueItem;
 export interface EditorDashboardCountsByKind {
   bible: number;
   script: number;
-  layout: number;
+  pencil: number;
   page: number;
   resubmitted: number;
   dispute: number;

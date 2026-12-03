@@ -133,7 +133,7 @@ describe('E02 · EditorReviewQueueView', () => {
       countsByKind: {
         bible: 1,
         script: 0,
-        layout: 0,
+        pencil: 0,
         page: 1,
         resubmitted: 0,
         dispute: 0,

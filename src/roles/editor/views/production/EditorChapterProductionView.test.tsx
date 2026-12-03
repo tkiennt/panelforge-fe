@@ -423,7 +423,7 @@ describe('EditorChapterProductionView', () => {
           id: 'q-1',
           chapterId: 'ch-2',
           title: 'Bài nộp phác thảo',
-          kind: 'Layout',
+          kind: 'Pencil',
           target: { taskId: 'task-2' },
         } as any,
       ],

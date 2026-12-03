@@ -38,6 +38,7 @@ describe('useEditorQueue & fetchEditorDashboard (studio-ui-0b-fix)', () => {
         id: 'stg-layout',
         name: 'Phác thảo / Layout',
         slug: 'custom-stage-one',
+        allowedRole: 'Artist',
         stageOrder: 1,
         isApprovalGate: true,
         isEnabled: true,
@@ -48,6 +49,7 @@ describe('useEditorQueue & fetchEditorDashboard (studio-ui-0b-fix)', () => {
         id: 'stg-pencil',
         name: 'Chỉnh sửa nét',
         slug: 'custom-stage-two',
+        allowedRole: 'Artist',
         stageOrder: 2,
         isApprovalGate: false,
         isEnabled: true,
@@ -58,6 +60,7 @@ describe('useEditorQueue & fetchEditorDashboard (studio-ui-0b-fix)', () => {
         id: 'stg-letter',
         name: 'Hoàn thiện & Thoại',
         slug: 'custom-stage-final',
+        allowedRole: 'Letterer',
         stageOrder: 3,
         isApprovalGate: true,
         isEnabled: true,
@@ -194,11 +197,39 @@ describe('useEditorQueue & fetchEditorDashboard (studio-ui-0b-fix)', () => {
   });
 
   describe('2. Pipeline Gate mapping (derive review gates from pipeline)', () => {
-    it('determines Layout for stages at or before first gate, Page for subsequent stages', () => {
-      // defaultPipeline: Stage 1 (isApprovalGate: true), Stage 2 (false), Stage 3 (isApprovalGate: true)
-      expect(determineGridItemKind(defaultPipeline, 'stg-layout')).toBe('Layout');
+    it('determines Pencil for the first Artist stage, Page for every later stage', () => {
+      // defaultPipeline: Stage 1 Artist (gate), Stage 2 Artist, Stage 3 Letterer (gate)
+      expect(determineGridItemKind(defaultPipeline, 'stg-layout')).toBe('Pencil');
       expect(determineGridItemKind(defaultPipeline, 'stg-pencil')).toBe('Page');
       expect(determineGridItemKind(defaultPipeline, 'stg-letter')).toBe('Page');
+      expect(determineGridItemKind(undefined, 'stg-layout')).toBe('Page');
+    });
+
+    it('does not label a later gated art stage as Pencil when the first art stage has no gate', () => {
+      // Mặc định: Pencil, Ink không cổng; Color, Letter có cổng → ô Color là duyệt trang, không phải Pencil
+      const stage = (id: string, order: number, role: string, gate: boolean) => ({
+        id,
+        name: `Stage ${order}`,
+        slug: `stage-${order}`,
+        allowedRole: role,
+        stageOrder: order,
+        isApprovalGate: gate,
+        isEnabled: true,
+        isInitial: false,
+        isTerminal: false,
+      });
+      const pipeline = {
+        ...defaultPipeline,
+        stages: [
+          stage('pen', 1, 'Artist', false),
+          stage('ink', 2, 'Artist', false),
+          stage('col', 3, 'Artist', true),
+          stage('let', 4, 'Letterer', true),
+        ],
+      } as SeriesPipelineDto;
+      expect(determineGridItemKind(pipeline, 'pen')).toBe('Pencil');
+      expect(determineGridItemKind(pipeline, 'col')).toBe('Page');
+      expect(determineGridItemKind(pipeline, 'let')).toBe('Page');
     });
 
     it('maps TaskGrid review item kind strictly by pipeline stages without relying on slug names', async () => {
@@ -231,7 +262,7 @@ describe('useEditorQueue & fetchEditorDashboard (studio-ui-0b-fix)', () => {
 
       const res = await fetchEditorDashboard(workspaceId, { currentUserId });
 
-      const layoutItem = res.queue.find((i) => i.kind === 'Layout');
+      const layoutItem = res.queue.find((i) => i.kind === 'Pencil');
       const pageItem = res.queue.find((i) => i.kind === 'Page');
 
       expect(layoutItem).toBeDefined();
@@ -460,7 +491,7 @@ describe('useEditorQueue & fetchEditorDashboard (studio-ui-0b-fix)', () => {
       // Layout with page range
       const layoutDescVi = describeQueueItem(
         {
-          kind: 'Layout',
+          kind: 'Pencil',
           phase: 'Production',
           seriesId: 's-1',
           chapterNumber: 12,
@@ -525,7 +556,7 @@ describe('useEditorQueue & fetchEditorDashboard (studio-ui-0b-fix)', () => {
       // There are 0 Dispute items and 0 Resubmitted items in queue
       expect(res.countsByKind.dispute).toBe(0); // NOT 3
       expect(res.countsByKind.resubmitted).toBe(0); // NOT 2
-      expect(res.countsByKind.layout).toBe(1);
+      expect(res.countsByKind.pencil).toBe(1);
 
       // KPI counts remain separated
       expect(res.disputedCount).toBe(3);
@@ -699,7 +730,7 @@ describe('useEditorQueue & fetchEditorDashboard (studio-ui-0b-fix)', () => {
 
       // Không tính vào số chờ duyệt (queue trống)
       expect(res.queue).toHaveLength(0);
-      expect(res.countsByKind.layout).toBe(0);
+      expect(res.countsByKind.pencil).toBe(0);
     });
 
     it('(c) edition InReview tạo mục Translation dẫn tới tab=translations&lang=', () => {
