@@ -51,17 +51,17 @@ export const RecoveryCodesPanel: React.FC<RecoveryCodesPanelProps> = ({
       <div className='flex items-start gap-2'>
         <LifeBuoy className='mt-0.5 size-4 shrink-0 text-amber-700' aria-hidden='true' />
         <div>
-          <h3 id='pf-2fa-recovery-title' className='text-sm font-bold text-stone-900'>
+          <h3 id='pf-2fa-recovery-title' className='text-sm font-bold text-studio-ink'>
             {t('profile.twoFactorModal.recoveryTitle')}
           </h3>
-          <p className='mt-0.5 text-xs leading-relaxed text-stone-700'>
+          <p className='mt-0.5 text-xs leading-relaxed text-studio-ink-muted'>
             {t('profile.twoFactorModal.recoveryDesc')}
           </p>
         </div>
       </div>
 
       <ol
-        className='grid select-all grid-cols-2 gap-x-4 gap-y-1.5 rounded-lg border border-stone-200 bg-white px-4 py-3 font-mono text-sm font-semibold tracking-wider text-stone-900'
+        className='grid select-all grid-cols-2 gap-x-4 gap-y-1.5 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-4 py-3 font-mono text-sm font-semibold tracking-wider text-studio-ink'
         aria-label={t('profile.twoFactorModal.recoveryTitle')}
       >
         {codes.map((code) => (
@@ -85,12 +85,12 @@ export const RecoveryCodesPanel: React.FC<RecoveryCodesPanelProps> = ({
         </Button>
       </div>
 
-      <label className='flex cursor-pointer items-start gap-2 text-xs font-medium text-stone-800'>
+      <label className='flex cursor-pointer items-start gap-2 text-xs font-medium text-studio-ink'>
         <input
           type='checkbox'
           checked={acknowledged}
           onChange={(e) => onAcknowledgedChange(e.target.checked)}
-          className='mt-0.5 size-4 rounded border-stone-300 text-orange-600 focus:ring-orange-500'
+          className='mt-0.5 size-4 rounded border-studio-line text-orange-600 focus:ring-orange-500'
         />
         {t('profile.twoFactorModal.recoverySavedAck')}
       </label>

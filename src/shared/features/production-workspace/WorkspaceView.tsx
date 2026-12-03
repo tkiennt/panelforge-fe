@@ -66,11 +66,11 @@ export interface WorkspaceViewProps {
 }
 
 const CHAPTER_STATUS_CLS: Record<string, string> = {
-  PreProduction: 'text-stone-800 bg-stone-100 border-stone-200',
+  PreProduction: 'text-studio-ink bg-studio-hover border-studio-line-soft',
   InProduction: 'text-amber-800 bg-amber-50 border-amber-200',
   ChapterApproved: 'text-emerald-800 bg-emerald-50 border-emerald-200',
   Approved: 'text-emerald-800 bg-emerald-50 border-emerald-200',
-  HandedOffAndPublished: 'text-stone-800 bg-stone-100 border-stone-200',
+  HandedOffAndPublished: 'text-studio-ink bg-studio-hover border-studio-line-soft',
   Published: 'text-emerald-800 bg-emerald-50 border-emerald-200',
 };
 
@@ -294,10 +294,10 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
         <div className='w-16 h-16 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-center text-rose-600 mb-4'>
           <ShieldAlert className='w-8 h-8' />
         </div>
-        <h2 className='text-xl font-serif font-semibold text-stone-900 mb-2'>
+        <h2 className='text-xl font-serif font-semibold text-studio-ink mb-2'>
           {tf('productionWorkspace.workspace.restrictedTitle')}
         </h2>
-        <p className='text-sm text-stone-500 max-w-md mb-4'>
+        <p className='text-sm text-studio-ink-subtle max-w-md mb-4'>
           {tf('productionWorkspace.workspace.restrictedDesc')}
         </p>
         <button
@@ -315,7 +315,9 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
   const statusMeta = currentChapter
     ? {
         label: t(`workbench.chapterStatus.${statusKey}`, statusKey),
-        cls: CHAPTER_STATUS_CLS[statusKey] ?? 'text-stone-800 bg-stone-100 border-stone-200',
+        cls:
+          CHAPTER_STATUS_CLS[statusKey] ??
+          'text-studio-ink bg-studio-hover border-studio-line-soft',
       }
     : null;
 
@@ -374,7 +376,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
   const completionPercent = totalPanels > 0 ? Math.round((approvedPanels / totalPanels) * 100) : 0;
 
   return (
-    <div className='w-full min-h-screen min-w-0 bg-[#FAF9F5] font-sans text-stone-900'>
+    <div className='w-full min-h-screen min-w-0 bg-studio-paper-warm font-sans text-studio-ink'>
       {/* Hidden Accessible Heading for Section Landmark */}
       <h1 className='sr-only'>{tf('productionWorkspace.workspace.workflowTitle')}</h1>
 
@@ -401,7 +403,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
         actionCta={
           <div className='flex items-center gap-2'>
             {/* Sub-tab switch inside Production Workspace: Board vs Team */}
-            <div className='inline-flex items-center rounded-lg border border-stone-200 bg-stone-50 p-0.5 text-xs'>
+            <div className='inline-flex items-center rounded-lg border border-studio-line-soft bg-studio-paper-warm p-0.5 text-xs'>
               <button
                 type='button'
                 onClick={() => {
@@ -415,8 +417,8 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                 data-testid='production-subtab-board'
                 className={`px-2.5 py-1 rounded-md font-semibold transition-colors cursor-pointer ${
                   activeSubtab === 'progress'
-                    ? 'bg-white text-stone-900 shadow-2xs'
-                    : 'text-stone-600 hover:text-stone-900'
+                    ? 'bg-studio-paper-pure text-studio-ink shadow-2xs'
+                    : 'text-studio-ink-muted hover:text-studio-ink'
                 }`}
               >
                 Bảng sản xuất
@@ -434,8 +436,8 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                 data-testid='production-subtab-crew'
                 className={`px-2.5 py-1 rounded-md font-semibold transition-colors cursor-pointer ${
                   activeSubtab === 'crew'
-                    ? 'bg-white text-stone-900 shadow-2xs'
-                    : 'text-stone-600 hover:text-stone-900'
+                    ? 'bg-studio-paper-pure text-studio-ink shadow-2xs'
+                    : 'text-studio-ink-muted hover:text-studio-ink'
                 }`}
               >
                 Ê-kíp & Tải việc
@@ -453,9 +455,9 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
               }}
               aria-label={tf('productionWorkspace.workspace.refreshAria')}
               title={tf('productionWorkspace.workspace.refreshAria')}
-              className='inline-flex h-8 w-8 items-center justify-center rounded-lg border border-stone-200 bg-stone-50 text-stone-700 hover:bg-stone-100 hover:text-stone-900 shadow-2xs transition-colors cursor-pointer'
+              className='inline-flex h-8 w-8 items-center justify-center rounded-lg border border-studio-line-soft bg-studio-paper-warm text-studio-ink-muted hover:bg-studio-hover hover:text-studio-ink shadow-2xs transition-colors cursor-pointer'
             >
-              <RefreshCw className='h-3.5 w-3.5 text-stone-500' aria-hidden='true' />
+              <RefreshCw className='h-3.5 w-3.5 text-studio-ink-subtle' aria-hidden='true' />
             </button>
 
             {/* Contextual Action: Overview if still PreProduction */}
@@ -487,11 +489,11 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
         {activeSubtab === 'progress' && (
           <div className='space-y-4 min-w-0' id='view-progress'>
             {/* Compact Production Snapshot Strip (không lặp lại 3 card lớn từ Overview) */}
-            <div className='rounded-xl bg-white border border-stone-200/90 px-4 py-3 shadow-2xs flex flex-wrap items-center justify-between gap-x-6 gap-y-2.5 text-xs'>
+            <div className='rounded-xl bg-studio-paper-pure border border-studio-line-soft/90 px-4 py-3 shadow-2xs flex flex-wrap items-center justify-between gap-x-6 gap-y-2.5 text-xs'>
               <div className='flex flex-wrap items-center gap-x-5 gap-y-2 min-w-0'>
                 {/* Script snapshot */}
                 <div className='flex items-center gap-2'>
-                  <span className='text-stone-500 font-medium'>
+                  <span className='text-studio-ink-subtle font-medium'>
                     {t('workbench.snapshot.scriptLabel')}
                   </span>
                   <span
@@ -507,7 +509,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                     {scriptStatusLabel(currentChapter)}
                   </span>
                   {chapterReadiness?.script.productionVersionNumber && (
-                    <span className='text-stone-600'>
+                    <span className='text-studio-ink-muted'>
                       v{chapterReadiness.script.productionVersionNumber}
                     </span>
                   )}
@@ -530,10 +532,10 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
 
                 {/* Chapter Bible snapshot */}
                 <div className='flex items-center gap-2'>
-                  <span className='text-stone-500 font-medium'>
+                  <span className='text-studio-ink-subtle font-medium'>
                     {t('workbench.snapshot.bibleLabel')}
                   </span>
-                  <span className='font-bold text-stone-900' data-testid='readiness-bible-locked'>
+                  <span className='font-bold text-studio-ink' data-testid='readiness-bible-locked'>
                     {chapterReadiness
                       ? `${chapterReadiness.bible.readyCount}/${chapterReadiness.bible.requiredTotal}`
                       : t('workbench.readiness.bibleLocked', {
@@ -560,11 +562,11 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
               {/* Compact Progress Summary */}
               <div className='flex flex-wrap items-center gap-3 shrink-0'>
                 <div className='flex items-center gap-2'>
-                  <span className='text-stone-500 font-medium'>
+                  <span className='text-studio-ink-subtle font-medium'>
                     {t('workbench.snapshot.progressLabel')}
                   </span>
                   <span
-                    className='font-bold text-stone-900 tabular-nums'
+                    className='font-bold text-studio-ink tabular-nums'
                     data-testid='readiness-page-percent'
                   >
                     {chapterReadiness
@@ -592,7 +594,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                     />
                   </div>
                 </div>
-                <span className='text-stone-500 tabular-nums'>
+                <span className='text-studio-ink-subtle tabular-nums'>
                   {chapterReadiness
                     ? t('workbench.snapshot.completedPages', {
                         completed: chapterReadiness.production.completedPages,
@@ -638,10 +640,10 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                   />
                 ) : (
                   <div className='rounded-xl border border-dashed border-head-line bg-head-wash p-10 text-center'>
-                    <div className='font-semibold text-stone-900'>
+                    <div className='font-semibold text-studio-ink'>
                       {t('taskGridV3.noChapterSelectedTitle', 'Chưa chọn chương')}
                     </div>
-                    <p className='mt-1 text-sm text-stone-500'>
+                    <p className='mt-1 text-sm text-studio-ink-subtle'>
                       {t(
                         'taskGridV3.noChapterSelectedDesc',
                         'Chọn một chương ở phía trên để xem Lưới Giao Việc.',
@@ -660,25 +662,25 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
         {activeSubtab === 'chapters' && (
           <div className='space-y-6' id='view-chapters'>
             {/* Banner card */}
-            <div className='p-5 rounded-xl bg-white border border-stone-200 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4'>
+            <div className='p-5 rounded-xl bg-studio-paper-pure border border-studio-line-soft shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4'>
               <div className='flex items-center gap-3'>
                 <div className='w-10 h-10 rounded-xl bg-orange-100 text-orange-700 flex items-center justify-center shrink-0'>
                   <Calendar className='w-5 h-5' />
                 </div>
                 <div>
                   <div className='flex items-center gap-2.5 flex-wrap'>
-                    <h3 className='text-lg font-bold text-stone-900 leading-tight'>
+                    <h3 className='text-lg font-bold text-studio-ink leading-tight'>
                       {t('workbench.chaptersOverview.bannerTitle', {
                         seriesTitle: seriesTitle || t('workbench.seriesFallback'),
                       })}
                     </h3>
                     {seriesDetail?.format && (
-                      <span className='px-2.5 py-0.5 rounded-full bg-orange-50 text-orange-700 border border-orange-200 text-xs font-semibold'>
+                      <span className='px-2.5 py-0.5 rounded-full bg-studio-accent-soft text-orange-700 border border-orange-200 text-xs font-semibold'>
                         {seriesDetail.format}
                       </span>
                     )}
                   </div>
-                  <p className='text-xs text-stone-500 mt-0.5'>
+                  <p className='text-xs text-studio-ink-subtle mt-0.5'>
                     {t('workbench.chaptersOverview.bannerDesc', { count: chapters.length })}
                   </p>
                 </div>
@@ -698,18 +700,18 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
             {/* 4 KPI Cards */}
             <div className='grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4'>
               {/* KPI 1: Tổng số chương */}
-              <div className='p-4 rounded-xl bg-white border border-stone-200 shadow-xs space-y-2'>
-                <div className='flex items-center justify-between text-stone-500 text-xs uppercase tracking-wider font-medium'>
+              <div className='p-4 rounded-xl bg-studio-paper-pure border border-studio-line-soft shadow-xs space-y-2'>
+                <div className='flex items-center justify-between text-studio-ink-subtle text-xs uppercase tracking-wider font-medium'>
                   <span>{t('workbench.chaptersOverview.kpiTotalChapters', 'Tổng số chương')}</span>
-                  <BookOpen className='w-4 h-4 text-stone-400' />
+                  <BookOpen className='w-4 h-4 text-studio-ink-faint' />
                 </div>
                 <div className='flex items-baseline gap-2'>
-                  <span className='text-2xl font-bold text-stone-900'>{chapters.length}</span>
-                  <span className='text-xs text-stone-500'>
+                  <span className='text-2xl font-bold text-studio-ink'>{chapters.length}</span>
+                  <span className='text-xs text-studio-ink-subtle'>
                     {t('workbench.chaptersOverview.kpiVolDesc')}
                   </span>
                 </div>
-                <div className='text-xs text-stone-500 pt-1 border-t border-stone-100'>
+                <div className='text-xs text-studio-ink-subtle pt-1 border-t border-studio-line-soft'>
                   {t('workbench.chaptersOverview.kpiSummary', {
                     published: publishedCount,
                     approved: approvedCount,
@@ -719,8 +721,8 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
               </div>
 
               {/* KPI 2: Tổng số trang hoàn tất */}
-              <div className='p-4 rounded-xl bg-white border border-stone-200 shadow-xs space-y-2'>
-                <div className='flex items-center justify-between text-stone-500 text-xs uppercase tracking-wider font-medium'>
+              <div className='p-4 rounded-xl bg-studio-paper-pure border border-studio-line-soft shadow-xs space-y-2'>
+                <div className='flex items-center justify-between text-studio-ink-subtle text-xs uppercase tracking-wider font-medium'>
                   <span>
                     {t('workbench.chaptersOverview.kpiCompletedPages', 'Tổng số trang hoàn tất')}
                   </span>
@@ -732,7 +734,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                   </span>
                   <span className='text-xs text-emerald-700 font-medium'>{completionPercent}%</span>
                 </div>
-                <div className='w-full bg-stone-100 h-1.5 rounded-full overflow-hidden'>
+                <div className='w-full bg-studio-hover h-1.5 rounded-full overflow-hidden'>
                   <div
                     className='bg-emerald-600 h-full'
                     style={{ width: `${completionPercent}%` }}
@@ -741,15 +743,15 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
               </div>
 
               {/* KPI 3: Chương trọng tâm Sprint */}
-              <div className='p-4 rounded-xl bg-white border border-stone-200 shadow-xs space-y-2'>
-                <div className='flex items-center justify-between text-stone-500 text-xs uppercase tracking-wider font-medium'>
+              <div className='p-4 rounded-xl bg-studio-paper-pure border border-studio-line-soft shadow-xs space-y-2'>
+                <div className='flex items-center justify-between text-studio-ink-subtle text-xs uppercase tracking-wider font-medium'>
                   <span>
                     {t('workbench.chaptersOverview.kpiSprintFocus', 'Chương trọng tâm Sprint')}
                   </span>
                   <Clock className='w-4 h-4 text-orange-600' />
                 </div>
                 <div className='flex items-baseline gap-2'>
-                  <span className='text-2xl font-bold text-stone-900'>
+                  <span className='text-2xl font-bold text-studio-ink'>
                     CH.
                     {currentChapter?.chapterNumber
                       ? String(currentChapter.chapterNumber).padStart(2, '0')
@@ -760,37 +762,37 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                     {currentMetrics.percent}%)
                   </span>
                 </div>
-                <div className='text-xs text-stone-500 pt-1 border-t border-stone-100'>
+                <div className='text-xs text-studio-ink-subtle pt-1 border-t border-studio-line-soft'>
                   {statusMeta?.label || t('workbench.chapterStatus.InProduction')}
                 </div>
               </div>
 
               {/* KPI 4: Hạn bàn giao NXB kế tiếp */}
-              <div className='p-4 rounded-xl bg-white border border-stone-200 shadow-xs space-y-2'>
-                <div className='flex items-center justify-between text-stone-500 text-xs uppercase tracking-wider font-medium'>
+              <div className='p-4 rounded-xl bg-studio-paper-pure border border-studio-line-soft shadow-xs space-y-2'>
+                <div className='flex items-center justify-between text-studio-ink-subtle text-xs uppercase tracking-wider font-medium'>
                   <span>
                     {t('workbench.chaptersOverview.kpiNextDeadline', 'Hạn bàn giao NXB kế tiếp')}
                   </span>
-                  <Calendar className='w-4 h-4 text-stone-400' />
+                  <Calendar className='w-4 h-4 text-studio-ink-faint' />
                 </div>
                 <div className='flex items-baseline gap-2'>
-                  <span className='text-2xl font-bold text-stone-900'>
+                  <span className='text-2xl font-bold text-studio-ink'>
                     {formatShortDate(currentChapter?.targetReleaseDate) || '—'}
                   </span>
-                  <span className='text-xs text-stone-500'>
+                  <span className='text-xs text-studio-ink-subtle'>
                     {deadlineHint(currentChapter?.targetReleaseDate)}
                   </span>
                 </div>
-                <div className='text-xs text-stone-500 pt-1 border-t border-stone-100'>
+                <div className='text-xs text-studio-ink-subtle pt-1 border-t border-studio-line-soft'>
                   {currentChapterFormattedTitle}
                 </div>
               </div>
             </div>
 
             {/* Filter Pills */}
-            <div className='p-3.5 bg-white rounded-xl border border-stone-200 shadow-xs flex flex-wrap items-center justify-between gap-3'>
+            <div className='p-3.5 bg-studio-paper-pure rounded-xl border border-studio-line-soft shadow-xs flex flex-wrap items-center justify-between gap-3'>
               <div className='flex flex-wrap items-center gap-2'>
-                <span className='text-xs font-bold text-stone-900 mr-1'>
+                <span className='text-xs font-bold text-studio-ink mr-1'>
                   {t('workbench.chaptersOverview.filterLabel', 'Bộ lọc:')}
                 </span>
                 <button
@@ -799,7 +801,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                   className={`px-2.5 py-1 rounded-md text-xs font-medium cursor-pointer transition-colors ${
                     chapterFilter === 'all'
                       ? 'bg-stone-900 text-white'
-                      : 'bg-white border border-stone-200 text-stone-700 hover:bg-stone-50'
+                      : 'bg-studio-paper-pure border border-studio-line-soft text-studio-ink-muted hover:bg-studio-paper-warm'
                   }`}
                 >
                   {t('workbench.chaptersOverview.filterAll', {
@@ -813,7 +815,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                   className={`px-2.5 py-1 rounded-md text-xs font-medium cursor-pointer transition-colors ${
                     chapterFilter === 'inProd'
                       ? 'bg-orange-600 text-white'
-                      : 'bg-white border border-stone-200 text-orange-700 hover:bg-orange-50'
+                      : 'bg-studio-paper-pure border border-studio-line-soft text-orange-700 hover:bg-studio-accent-soft'
                   }`}
                 >
                   {t('workbench.chaptersOverview.filterInProd', { count: inProdCount })}
@@ -824,7 +826,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                   className={`px-2.5 py-1 rounded-md text-xs font-medium cursor-pointer transition-colors ${
                     chapterFilter === 'published'
                       ? 'bg-emerald-700 text-white'
-                      : 'bg-white border border-stone-200 text-emerald-700 hover:bg-emerald-50'
+                      : 'bg-studio-paper-pure border border-studio-line-soft text-emerald-700 hover:bg-emerald-50'
                   }`}
                 >
                   {t('workbench.chaptersOverview.filterPublished', {
@@ -848,8 +850,8 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                     key={chap.id}
                     className={`p-4 rounded-xl flex flex-col justify-between space-y-4 transition-all ${
                       isCurrent
-                        ? 'bg-orange-50/40 border-2 border-orange-500 shadow-xs'
-                        : 'bg-white border border-stone-200 shadow-xs hover:border-stone-400'
+                        ? 'bg-studio-accent-soft/40 border-2 border-orange-500 shadow-xs'
+                        : 'bg-studio-paper-pure border border-studio-line-soft shadow-xs hover:border-stone-400'
                     }`}
                   >
                     <div className='space-y-2'>
@@ -862,7 +864,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                           </span>
                         ) : isInProd ? (
                           <span className='px-2 py-0.5 rounded-full bg-orange-500 text-white text-xs font-bold flex items-center gap-1'>
-                            <span className='w-1.5 h-1.5 rounded-full bg-white' />
+                            <span className='w-1.5 h-1.5 rounded-full bg-studio-paper-pure' />
                             {t('workbench.chaptersOverview.inProdSprint', 'Đang sản xuất (Sprint)')}
                           </span>
                         ) : (
@@ -877,20 +879,20 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                         )}
                       </div>
 
-                      <h4 className='text-sm font-bold text-stone-900'>
+                      <h4 className='text-sm font-bold text-studio-ink'>
                         {formatChapterLabel(
                           chap.chapterNumber,
                           chap.title || tf('productionWorkspace.workspace.draftFallback'),
                         )}
                       </h4>
-                      <p className='text-xs text-stone-500 line-clamp-2'>
+                      <p className='text-xs text-studio-ink-subtle line-clamp-2'>
                         {chap.outline || t('workbench.chaptersOverview.outlineFallback')}
                       </p>
                     </div>
 
                     <div className='space-y-2'>
                       <div className='flex items-center justify-between text-xs'>
-                        <span className='text-stone-500'>
+                        <span className='text-studio-ink-subtle'>
                           {t('workbench.chaptersOverview.progressLabel', 'Tiến độ:')}
                         </span>
                         <span
@@ -910,7 +912,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                             : scriptStatusLabel(chap)}
                         </span>
                       </div>
-                      <div className='w-full bg-stone-100 h-1.5 rounded-full overflow-hidden'>
+                      <div className='w-full bg-studio-hover h-1.5 rounded-full overflow-hidden'>
                         <div
                           className={`h-full ${
                             isPublished
@@ -965,7 +967,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                             buildSeriesReaderUrl(workspaceId, seriesId, { chapterId: chap.id }),
                           )
                         }
-                        className='w-full py-2 rounded-lg bg-stone-50 hover:bg-stone-100 border border-stone-200 text-stone-700 text-xs font-medium transition-colors flex items-center justify-center gap-1 cursor-pointer'
+                        className='w-full py-2 rounded-lg bg-studio-paper-warm hover:bg-studio-hover border border-studio-line-soft text-studio-ink-muted text-xs font-medium transition-colors flex items-center justify-center gap-1 cursor-pointer'
                       >
                         <span>
                           {t('workbench.chaptersOverview.viewPrintBtn', 'Xem lại bản in')}
@@ -979,7 +981,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                           setCurrentChapterId(chap.id);
                           handleSwitchSubtab('progress');
                         }}
-                        className='w-full py-2 rounded-lg bg-stone-50 hover:bg-stone-100 border border-stone-200 text-stone-700 text-xs font-medium transition-colors flex items-center justify-center gap-1 cursor-pointer'
+                        className='w-full py-2 rounded-lg bg-studio-paper-warm hover:bg-studio-hover border border-studio-line-soft text-studio-ink-muted text-xs font-medium transition-colors flex items-center justify-center gap-1 cursor-pointer'
                       >
                         <span>
                           {t('workbench.chaptersOverview.enterChapterBtn', 'Vào chi tiết chương →')}
@@ -1002,10 +1004,10 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
             {/* Crew Compact Header & KPI Strip */}
             <div className='flex flex-col sm:flex-row sm:items-center justify-between gap-3'>
               <div>
-                <h3 className='text-lg font-bold text-stone-900 leading-tight'>
+                <h3 className='text-lg font-bold text-studio-ink leading-tight'>
                   {t('workbench.crewOverview.bannerTitle', 'Quản lý Ê-kíp & Phân công nhân sự')}
                 </h3>
-                <p className='text-xs text-stone-500 mt-0.5'>
+                <p className='text-xs text-studio-ink-subtle mt-0.5'>
                   {t('workbench.crewOverview.bannerSubtitle', {
                     seriesTitle: seriesTitle || 'Series',
                     chapter: currentChapter?.chapterNumber || '01',
@@ -1030,22 +1032,22 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
             {/* 4 Equal-Height KPI Cards for Crew */}
             <div className='grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 items-stretch'>
               {/* KPI 1: Tổng quy mô */}
-              <div className='p-4 rounded-xl bg-white border border-stone-200 shadow-xs space-y-2'>
-                <div className='flex items-center justify-between text-stone-500 text-xs uppercase tracking-wider font-medium'>
+              <div className='p-4 rounded-xl bg-studio-paper-pure border border-studio-line-soft shadow-xs space-y-2'>
+                <div className='flex items-center justify-between text-studio-ink-subtle text-xs uppercase tracking-wider font-medium'>
                   <span>{t('workbench.crewOverview.kpiSize', 'Tổng quy mô ê-kíp')}</span>
-                  <Users className='w-4 h-4 text-stone-400' />
+                  <Users className='w-4 h-4 text-studio-ink-faint' />
                 </div>
                 <div className='flex items-baseline gap-2'>
-                  <span className='text-2xl font-bold text-stone-900'>{seriesMembers.length}</span>
-                  <span className='text-xs text-stone-500'>
+                  <span className='text-2xl font-bold text-studio-ink'>{seriesMembers.length}</span>
+                  <span className='text-xs text-studio-ink-subtle'>
                     {t('workbench.crewOverview.kpiSizeUnit', 'nhân sự cốt lõi')}
                   </span>
                 </div>
               </div>
 
               {/* KPI 2: Trạng thái sẵn sàng */}
-              <div className='p-4 rounded-xl bg-white border border-stone-200 shadow-xs space-y-2'>
-                <div className='flex items-center justify-between text-stone-500 text-xs uppercase tracking-wider font-medium'>
+              <div className='p-4 rounded-xl bg-studio-paper-pure border border-studio-line-soft shadow-xs space-y-2'>
+                <div className='flex items-center justify-between text-studio-ink-subtle text-xs uppercase tracking-wider font-medium'>
                   <span>{t('workbench.crewOverview.kpiReadiness', 'Trạng thái sẵn sàng')}</span>
                   <CheckCircle2 className='w-4 h-4 text-emerald-600' />
                 </div>
@@ -1056,7 +1058,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                       : 0}
                     %
                   </span>
-                  <span className='text-xs text-stone-500'>
+                  <span className='text-xs text-studio-ink-subtle'>
                     {t('workbench.crewOverview.kpiReadinessSub', {
                       ready: crewMetrics.ready,
                       total: seriesMembers.length,
@@ -1064,8 +1066,8 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                   </span>
                 </div>
                 <div
-                  className={`text-xs pt-1 border-t border-stone-100 font-medium ${
-                    crewMetrics.withOverdue > 0 ? 'text-amber-700' : 'text-stone-500'
+                  className={`text-xs pt-1 border-t border-studio-line-soft font-medium ${
+                    crewMetrics.withOverdue > 0 ? 'text-amber-700' : 'text-studio-ink-subtle'
                   }`}
                 >
                   {crewMetrics.withOverdue > 0
@@ -1077,20 +1079,20 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
               </div>
 
               {/* KPI 3: Khối lượng công việc */}
-              <div className='p-4 rounded-xl bg-white border border-stone-200 shadow-xs space-y-2'>
-                <div className='flex items-center justify-between text-stone-500 text-xs uppercase tracking-wider font-medium'>
+              <div className='p-4 rounded-xl bg-studio-paper-pure border border-studio-line-soft shadow-xs space-y-2'>
+                <div className='flex items-center justify-between text-studio-ink-subtle text-xs uppercase tracking-wider font-medium'>
                   <span>
                     {t('workbench.crewOverview.kpiWorkload', 'Việc đang mở (mọi chương)')}
                   </span>
-                  <Clock className='w-4 h-4 text-stone-400' />
+                  <Clock className='w-4 h-4 text-studio-ink-faint' />
                 </div>
                 <div className='flex items-baseline gap-2'>
-                  <span className='text-2xl font-bold text-stone-900'>{crewMetrics.open}</span>
-                  <span className='text-xs text-stone-500'>
+                  <span className='text-2xl font-bold text-studio-ink'>{crewMetrics.open}</span>
+                  <span className='text-xs text-studio-ink-subtle'>
                     {t('workbench.crewOverview.kpiWorkloadSub', { avg: crewMetrics.avgOpen })}
                   </span>
                 </div>
-                <div className='w-full bg-stone-100 h-1.5 rounded-full overflow-hidden'>
+                <div className='w-full bg-studio-hover h-1.5 rounded-full overflow-hidden'>
                   <div
                     className='bg-orange-600 h-full'
                     style={{
@@ -1101,25 +1103,25 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
               </div>
 
               {/* KPI 4: Nhiệm vụ tuần hoàn tất */}
-              <div className='p-4 rounded-xl bg-white border border-stone-200 shadow-xs space-y-2'>
-                <div className='flex items-center justify-between text-stone-500 text-xs uppercase tracking-wider font-medium'>
+              <div className='p-4 rounded-xl bg-studio-paper-pure border border-studio-line-soft shadow-xs space-y-2'>
+                <div className='flex items-center justify-between text-studio-ink-subtle text-xs uppercase tracking-wider font-medium'>
                   <span>
                     {t(
                       'workbench.crewOverview.kpiWeeklyTasks',
                       'Lượt giao việc hoàn tất (mọi chương)',
                     )}
                   </span>
-                  <Check className='w-4 h-4 text-stone-400' />
+                  <Check className='w-4 h-4 text-studio-ink-faint' />
                 </div>
                 <div className='flex items-baseline gap-2'>
-                  <span className='text-2xl font-bold text-stone-900' data-testid='crew-done'>
+                  <span className='text-2xl font-bold text-studio-ink' data-testid='crew-done'>
                     {crewMetrics.done} / {crewMetrics.total}
                   </span>
                   <span className='text-xs text-emerald-700 font-medium'>
                     {crewMetrics.donePercent}%
                   </span>
                 </div>
-                <div className='text-xs text-stone-500 pt-1 border-t border-stone-100'>
+                <div className='text-xs text-studio-ink-subtle pt-1 border-t border-studio-line-soft'>
                   {t('workbench.crewOverview.kpiWeeklyTasksDeadline', {
                     chapter: currentChapter?.chapterNumber ?? '—',
                     date:
@@ -1136,7 +1138,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                 icon={<Users className='w-4 h-4' />}
                 title={
                   <div className='flex items-center gap-2'>
-                    <span className='text-xs font-bold text-stone-900 uppercase tracking-wider'>
+                    <span className='text-xs font-bold text-studio-ink uppercase tracking-wider'>
                       {t('workbench.crewOverview.rosterTitle', {
                         chapter: currentChapter?.chapterNumber || '01',
                         defaultValue: `Bảng phân bổ nhân sự Chapter ${currentChapter?.chapterNumber || '01'}`,
@@ -1158,7 +1160,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                       className={`px-2.5 py-1 rounded-md font-medium cursor-pointer transition-colors ${
                         crewRoleFilter === 'all'
                           ? 'bg-stone-900 text-white'
-                          : 'bg-white border border-stone-200 text-stone-700 hover:bg-stone-100'
+                          : 'bg-studio-paper-pure border border-studio-line-soft text-studio-ink-muted hover:bg-studio-hover'
                       }`}
                     >
                       {t('workbench.crewOverview.filterAllRoles', 'Tất cả vai trò')}
@@ -1169,7 +1171,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                       className={`px-2.5 py-1 rounded-md font-medium cursor-pointer transition-colors ${
                         crewRoleFilter === 'artist'
                           ? 'bg-stone-900 text-white'
-                          : 'bg-white border border-stone-200 text-stone-700 hover:bg-stone-100'
+                          : 'bg-studio-paper-pure border border-studio-line-soft text-studio-ink-muted hover:bg-studio-hover'
                       }`}
                     >
                       {t('workbench.crewOverview.filterArtists', 'Họa sĩ vẽ')}
@@ -1180,7 +1182,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                       className={`px-2.5 py-1 rounded-md font-medium cursor-pointer transition-colors ${
                         crewRoleFilter === 'tech'
                           ? 'bg-stone-900 text-white'
-                          : 'bg-white border border-stone-200 text-stone-700 hover:bg-stone-100'
+                          : 'bg-studio-paper-pure border border-studio-line-soft text-studio-ink-muted hover:bg-studio-hover'
                       }`}
                     >
                       {t('workbench.crewOverview.filterTech', 'Kỹ thuật & Thoại')}
@@ -1213,10 +1215,10 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                       </th>
                     </tr>
                   </thead>
-                  <tbody className='divide-y divide-stone-200 text-stone-800'>
+                  <tbody className='divide-y divide-studio-line-soft text-studio-ink'>
                     {filteredMembers.length === 0 ? (
                       <tr>
-                        <td colSpan={6} className='py-6 text-center text-stone-500'>
+                        <td colSpan={6} className='py-6 text-center text-studio-ink-subtle'>
                           {t('workbench.crewOverview.emptyRoster')}
                         </td>
                       </tr>
@@ -1254,13 +1256,13 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                                     label: isLeader
                                       ? t('workbench.crewOverview.leaderStatus')
                                       : t('workbench.crewOverview.statusIdle'),
-                                    cls: 'bg-stone-50 text-stone-600 border-stone-200',
+                                    cls: 'bg-studio-paper-warm text-studio-ink-muted border-studio-line-soft',
                                   };
 
                         return (
                           <tr
                             key={member.userId || idx}
-                            className='hover:bg-stone-50/60 transition-colors'
+                            className='hover:bg-studio-paper-warm/60 transition-colors'
                           >
                             <td className='py-3 px-4'>
                               <div className='flex items-center gap-3'>
@@ -1268,10 +1270,10 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                                   {initials}
                                 </div>
                                 <div>
-                                  <div className='text-xs font-bold text-stone-900'>
+                                  <div className='text-xs font-bold text-studio-ink'>
                                     {member.fullName || t('workbench.crewOverview.memberFallback')}
                                   </div>
-                                  <div className='text-xs text-stone-500'>
+                                  <div className='text-xs text-studio-ink-subtle'>
                                     {member.email || `${member.userId.slice(0, 8)}…`}
                                   </div>
                                 </div>
@@ -1288,7 +1290,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                                 {workRoleLabel(member.seriesRole || 'Member', lang)}
                               </span>
                             </td>
-                            <td className='py-3 px-4 text-stone-600'>
+                            <td className='py-3 px-4 text-studio-ink-muted'>
                               {member.seriesRole === 'Producer'
                                 ? t('workbench.crewOverview.producerScope')
                                 : t('workbench.crewOverview.memberScope', {
@@ -1315,7 +1317,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                                     })}
                                   </span>
                                 </div>
-                                <div className='w-full bg-stone-100 h-1.5 rounded-full overflow-hidden'>
+                                <div className='w-full bg-studio-hover h-1.5 rounded-full overflow-hidden'>
                                   <div
                                     className='h-full bg-emerald-600'
                                     style={{ width: `${load.percent}%` }}
@@ -1327,7 +1329,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                               <button
                                 type='button'
                                 onClick={() => handleSwitchSubtab('progress')}
-                                className='px-2.5 py-1 rounded bg-stone-50 border border-stone-200 text-stone-700 hover:bg-stone-100 font-medium text-xs cursor-pointer'
+                                className='px-2.5 py-1 rounded bg-studio-paper-warm border border-studio-line-soft text-studio-ink-muted hover:bg-studio-hover font-medium text-xs cursor-pointer'
                               >
                                 {t('workbench.crewOverview.btnAssignPages', 'Giao trang')}
                               </button>

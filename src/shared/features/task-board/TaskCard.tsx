@@ -28,7 +28,7 @@ export const DueChip: React.FC<{ task: BoardTask; now: number }> = ({ task, now 
     ? 'text-rose-700 dark:text-rose-300'
     : isDueSoon(task, now)
       ? 'text-amber-700 dark:text-amber-300'
-      : 'text-stone-500 dark:text-stone-400';
+      : 'text-studio-ink-subtle dark:text-stone-400';
   return (
     <span
       className={cn(
@@ -64,11 +64,11 @@ export const TaskCard: React.FC<TaskCardProps> = ({
       data-testid={`task-card-${task.taskId}`}
       onClick={(event) => onOpen(task, event.currentTarget)}
       className={cn(
-        'flex w-full min-w-0 flex-col gap-1 rounded-lg border border-stone-200/80 bg-white px-2 py-1.5 text-left shadow-xs transition-colors hover:border-orange-300 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-orange-500 dark:border-stone-700 dark:bg-stone-900',
+        'flex w-full min-w-0 flex-col gap-1 rounded-lg border border-studio-line-soft/80 bg-studio-paper-pure px-2 py-1.5 text-left shadow-xs transition-colors hover:border-studio-accent-border focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-orange-500 dark:border-stone-700 dark:bg-stone-900',
         onToggleSelect && 'pl-8',
         mine && 'border-l-[3px] border-l-orange-500 dark:border-l-orange-400',
         selected &&
-          'border-orange-400 bg-orange-50/60 shadow-md ring-1 ring-orange-400 dark:bg-orange-950/30',
+          'border-orange-400 bg-studio-accent-soft/60 shadow-md ring-1 ring-orange-400 dark:bg-orange-950/30',
       )}
     >
       <span className='flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1'>
@@ -81,7 +81,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
             <span className='sr-only'>{task.seriesTitle}</span>
           </>
         )}
-        <span className='shrink-0 font-mono text-xs font-semibold text-stone-900 dark:text-stone-100'>
+        <span className='shrink-0 font-mono text-xs font-semibold text-studio-ink dark:text-stone-100'>
           {cellLabel(task)}
         </span>
         {mine && <span className='sr-only'>{t('taskBoard.cell.mine')}</span>}
@@ -157,14 +157,14 @@ export const TaskCard: React.FC<TaskCardProps> = ({
                 size={18}
               />
               <span
-                className='line-clamp-2 min-w-0 text-xs leading-tight break-words text-stone-700 dark:text-stone-300'
+                className='line-clamp-2 min-w-0 text-xs leading-tight break-words text-studio-ink-muted dark:text-stone-300'
                 title={task.assigneeName}
               >
                 {task.assigneeName}
               </span>
             </>
           ) : (
-            <span className='text-xs text-stone-500 dark:text-stone-400'>
+            <span className='text-xs text-studio-ink-subtle dark:text-stone-400'>
               {t('taskBoard.cell.unassigned')}
             </span>
           )}

@@ -710,32 +710,7 @@ export const assignmentService = {
             : { comment: commentOrRequest }
           : { ...commentOrRequest };
 
-      if (!payload.items || payload.items.length === 0) {
-        try {
-          const gridRes = await axiosClient.get(`/chapters/${chapterId}/task-grid`);
-          const task = gridRes?.data?.tasks?.find((t: any) => t.id === taskId);
-          if (task?.pageId) {
-            const panelsRes = await axiosClient.get(`/pages/${task.pageId}/panels`);
-            const panels = panelsRes?.data || [];
-            if (panels.length > 0) {
-              const stages = gridRes?.data?.stages || [];
-              const st = stages.find((s: any) => s.id === task.pipelineStageId);
-              const isLettering =
-                st?.allowedRole === 'Letterer' || st?.slug === 'letter' || st?.slug === 'lettering';
-              const layer = isLettering ? 'Lettering' : 'Artwork';
-              const commentText = payload.comment || 'Yêu cầu sửa';
-              payload.items = panels.map((p: any) => ({
-                panelId: p.id,
-                layer,
-                comment: commentText,
-              }));
-            }
-          }
-        } catch {
-          // Bỏ qua nếu không tự động lấy được panel
-        }
-      }
-
+      // Q35 / BR-39: người duyệt phải tự chọn khung và nhận xét từng khung; không tự gắn cả trang.
       const response = await axiosClient.post(
         `/chapters/${chapterId}/task-grid/tasks/${taskId}/request-changes`,
         payload,

@@ -14,7 +14,7 @@ export const SeriesAvatarFallback: React.FC<{ title: string; className?: string 
       aria-hidden='true'
     >
       {/* Manga Book Spine Binding effect on the left edge */}
-      <div className='absolute left-0 top-0 bottom-0 w-2.5 bg-gradient-to-r from-orange-400/25 via-orange-300/10 to-transparent border-r border-orange-300/30 pointer-events-none' />
+      <div className='absolute left-0 top-0 bottom-0 w-2.5 bg-gradient-to-r from-orange-400/25 via-orange-300/10 to-transparent border-r border-studio-accent-border/30 pointer-events-none' />
 
       {/* Manga Halftone Screentone Texture (Chấm trame manga tinh tế) */}
       <div
@@ -24,20 +24,20 @@ export const SeriesAvatarFallback: React.FC<{ title: string; className?: string 
 
       {/* Top Manga Studio Stamp */}
       <div className='relative z-10 flex items-center justify-between pl-2'>
-        <span className='text-[8px] font-mono font-bold tracking-widest text-[#EA580C] uppercase'>
+        <span className='text-[8px] font-mono font-bold tracking-widest text-studio-accent-hover uppercase'>
           MANGA VOL.1
         </span>
-        <span className='w-1.5 h-1.5 rounded-full bg-[#F97316]/70' />
+        <span className='w-1.5 h-1.5 rounded-full bg-studio-accent/70' />
       </div>
 
       {/* Center Stylized Initial with Inked Comic Diamond Framing */}
       <div className='relative z-10 flex-1 flex items-center justify-center pl-1'>
         <div className='relative flex items-center justify-center w-13 h-13 sm:w-15 sm:h-15'>
           {/* Subtle manga diamond emblem in background */}
-          <div className='absolute inset-0 rotate-45 border border-[#EA580C]/25 bg-white/45 rounded-sm shadow-2xs' />
+          <div className='absolute inset-0 rotate-45 border border-studio-accent-hover/25 bg-studio-paper-pure/45 rounded-sm shadow-2xs' />
           <span
             style={{ fontFamily: "'Playfair Display', 'Lora', 'Be Vietnam Pro', Georgia, serif" }}
-            className='relative text-3xl sm:text-4xl font-black text-[#C2410C] tracking-tight drop-shadow-xs'
+            className='relative text-3xl sm:text-4xl font-black text-studio-accent-text tracking-tight drop-shadow-xs'
           >
             {initial}
           </span>

@@ -41,7 +41,7 @@ interface Props {
 
 const REASONS: HandoverReason[] = ['Absent', 'Slow', 'Quality', 'Other'];
 const fieldCls =
-  'block w-full min-w-0 rounded border border-stone-300 bg-white px-2 py-1.5 text-xs text-stone-900';
+  'block w-full min-w-0 rounded border border-studio-line bg-studio-paper-pure px-2 py-1.5 text-xs text-studio-ink';
 
 /**
  * ASG-11: form đổi người / bàn giao ô. Ô chưa bắt đầu chỉ cần người mới; ô đang làm dở cần lý do (Khác kèm ghi chú)
@@ -83,14 +83,14 @@ export const HandoverForm = ({
   return (
     <div
       data-testid={`reassign-task-form-${testId}`}
-      className='w-full min-w-0 box-border rounded-lg border border-orange-300 bg-orange-50/80 p-3 space-y-2'
+      className='w-full min-w-0 box-border rounded-lg border border-studio-accent-border bg-studio-accent-soft/80 p-3 space-y-2'
     >
-      <div className='text-xs font-bold text-stone-900'>
+      <div className='text-xs font-bold text-studio-ink'>
         {isHandover ? t('taskGridV3.handover.title') : t('taskGridV3.reassignTitle')}
       </div>
 
       {summary && (
-        <p data-testid={`handover-summary-${testId}`} className='text-xs text-stone-700'>
+        <p data-testid={`handover-summary-${testId}`} className='text-xs text-studio-ink-muted'>
           {t('taskGridV3.handover.summary', {
             change: summary.change,
             confirm: summary.confirm,
@@ -137,11 +137,11 @@ export const HandoverForm = ({
             ))}
           </select>
           <fieldset className='space-y-1'>
-            <legend className='text-xs font-semibold text-stone-700'>
+            <legend className='text-xs font-semibold text-studio-ink-muted'>
               {t('taskGridV3.handover.takeoverLabel')}
             </legend>
             {(['Continue', 'Restart'] as HandoverTakeover[]).map((mode) => (
-              <label key={mode} className='flex items-start gap-1.5 text-xs text-stone-800'>
+              <label key={mode} className='flex items-start gap-1.5 text-xs text-studio-ink'>
                 <input
                   type='radio'
                   name={`handover-takeover-${testId}`}
@@ -191,7 +191,7 @@ export const HandoverForm = ({
         <button
           type='button'
           onClick={onCancel}
-          className='shrink-0 whitespace-nowrap rounded border border-stone-300 bg-white px-2.5 py-1 text-xs font-medium text-stone-700 cursor-pointer'
+          className='shrink-0 whitespace-nowrap rounded border border-studio-line bg-studio-paper-pure px-2.5 py-1 text-xs font-medium text-studio-ink-muted cursor-pointer'
         >
           {t('taskGridV3.cancelBtn')}
         </button>
@@ -202,7 +202,7 @@ export const HandoverForm = ({
           onClick={() =>
             onConfirm({ userId, brief, dueDate, reason: reason || null, note, takeover })
           }
-          className='shrink-0 whitespace-nowrap rounded bg-[#EA580C] hover:bg-[#C2410C] text-white px-2.5 py-1 text-xs font-semibold disabled:opacity-50 cursor-pointer'
+          className='shrink-0 whitespace-nowrap rounded bg-studio-accent-hover hover:bg-studio-accent-dark text-studio-accent-ink px-2.5 py-1 text-xs font-semibold disabled:opacity-50 cursor-pointer'
         >
           {busy ? t('taskGridV3.reassigningBtn') : t('taskGridV3.reassignConfirmBtn')}
         </button>

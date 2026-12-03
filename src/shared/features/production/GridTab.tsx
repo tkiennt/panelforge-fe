@@ -42,7 +42,7 @@ const CELL_STATUS_CLASSES: Record<TaskStatus, string> = {
   review: 'bg-amber-500 dark:bg-amber-600 text-white',
   doing: 'bg-blue-500 dark:bg-blue-600 text-white',
   fix: 'bg-rose-500 dark:bg-rose-600 text-white',
-  todo: 'bg-stone-300 dark:bg-stone-700 opacity-60 text-stone-700 dark:text-stone-300',
+  todo: 'bg-stone-300 dark:bg-stone-700 opacity-60 text-studio-ink-muted dark:text-stone-300',
 };
 
 const layoutGateBackground = (stripe: number, gap: number) =>
@@ -126,16 +126,16 @@ export const GridTab: React.FC<GridTabProps> = ({
   // --- Render Pre-production Empty State ---
   if (phase === 'preProduction') {
     return (
-      <div className='p-8 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 text-center'>
-        <LayoutGrid className='w-10 h-10 mx-auto mb-3 text-stone-300 dark:text-stone-600' />
-        <h3 className='text-sm font-semibold text-stone-800 dark:text-stone-200 mb-1'>
+      <div className='p-8 rounded-xl border border-studio-line-soft dark:border-stone-800 bg-studio-paper-pure dark:bg-stone-900 text-center'>
+        <LayoutGrid className='w-10 h-10 mx-auto mb-3 text-studio-ink-faint dark:text-stone-600' />
+        <h3 className='text-sm font-semibold text-studio-ink dark:text-stone-200 mb-1'>
           {t(
             'production.gridTab.notStartedTitle',
             { number: chapter.chapterNumber },
             'Chương {number} chưa bắt đầu sản xuất.',
           )}
         </h3>
-        <p className='text-xs text-stone-500 dark:text-stone-400 mb-4 max-w-md mx-auto'>
+        <p className='text-xs text-studio-ink-subtle dark:text-stone-400 mb-4 max-w-md mx-auto'>
           {t(
             'production.gridTab.notStartedDesc',
             'Lưới công đoạn chỉ mở sau khi chương được bắt đầu sản xuất.',
@@ -144,7 +144,7 @@ export const GridTab: React.FC<GridTabProps> = ({
         <button
           type='button'
           onClick={() => onNavigateTab('pre')}
-          className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 text-xs font-medium cursor-pointer transition-colors'
+          className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-studio-line-soft dark:border-stone-700 hover:bg-studio-paper-warm dark:hover:bg-stone-800 text-studio-ink-muted dark:text-stone-300 text-xs font-medium cursor-pointer transition-colors'
         >
           <span>{t('production.gridTab.viewPreBtn', 'Xem tiền sản xuất')}</span>
           <ArrowRight className='w-3.5 h-3.5' />
@@ -157,7 +157,7 @@ export const GridTab: React.FC<GridTabProps> = ({
   return (
     <div className='space-y-3.5'>
       {/* Chú giải trên (mb 10): 5 trạng thái + ô sọc “Chờ duyệt bố cục” */}
-      <div className='flex items-center gap-3 flex-wrap text-xs text-stone-600 dark:text-stone-400'>
+      <div className='flex items-center gap-3 flex-wrap text-xs text-studio-ink-muted dark:text-stone-400'>
         {LEGEND_STATUSES.map((st) => {
           const token = taskStatusTokens[st];
           return (
@@ -175,7 +175,7 @@ export const GridTab: React.FC<GridTabProps> = ({
         })}
         <div className='flex items-center gap-1.5'>
           <span
-            className='size-2.5 rounded-[3px] shrink-0 border border-stone-200 dark:border-stone-700'
+            className='size-2.5 rounded-[3px] shrink-0 border border-studio-line-soft dark:border-stone-700'
             style={{ background: layoutGateBackground(2, 5) }}
             aria-hidden='true'
           />
@@ -187,7 +187,7 @@ export const GridTab: React.FC<GridTabProps> = ({
         {/* Panel cuộn ngang chứa bảng min-width: 540px */}
         <Panel className='overflow-x-auto min-w-0 p-4'>
           {isGridLoading ? (
-            <div className='flex items-center justify-center p-12 text-stone-400'>
+            <div className='flex items-center justify-center p-12 text-studio-ink-faint'>
               <Loader2 className='w-6 h-6 animate-spin mr-2' />
               <span className='text-xs'>
                 {t('production.gridTab.loading', 'Đang tải lưới công đoạn...')}
@@ -197,25 +197,25 @@ export const GridTab: React.FC<GridTabProps> = ({
             <table className='w-full min-w-[540px] border-collapse text-left text-xs'>
               <thead>
                 <tr>
-                  <th className='w-16 min-w-[64px] text-xs font-medium text-stone-500 dark:text-stone-400 p-2 border-b border-stone-200 dark:border-stone-800 whitespace-nowrap text-left'>
+                  <th className='w-16 min-w-[64px] text-xs font-medium text-studio-ink-subtle dark:text-stone-400 p-2 border-b border-studio-line-soft dark:border-stone-800 whitespace-nowrap text-left'>
                     {t('production.gridTab.pageColHeader', 'Trang')}
                   </th>
                   {sortedStages.map((stage) => (
                     <th
                       key={stage.id}
-                      className='p-2 border-b border-stone-200 dark:border-stone-800 whitespace-nowrap text-left'
+                      className='p-2 border-b border-studio-line-soft dark:border-stone-800 whitespace-nowrap text-left'
                     >
                       <div className='max-w-40'>
                         <div
                           title={workStageLabel(stage.name, lang)}
-                          className='truncate px-1.5 py-1 text-xs font-semibold text-stone-700 dark:text-stone-300'
+                          className='truncate px-1.5 py-1 text-xs font-semibold text-studio-ink-muted dark:text-stone-300'
                         >
                           {workStageLabel(stage.name, lang)}
                         </div>
                         {(stageAssigneeNames.get(stage.id)?.length ?? 0) > 0 && (
                           <div
                             title={stageAssigneeNames.get(stage.id)?.join(', ')}
-                            className='truncate px-1.5 text-xs font-normal text-stone-500 dark:text-stone-400'
+                            className='truncate px-1.5 text-xs font-normal text-studio-ink-subtle dark:text-stone-400'
                           >
                             {stageAssigneeNames.get(stage.id)?.join(', ')}
                           </div>
@@ -228,8 +228,8 @@ export const GridTab: React.FC<GridTabProps> = ({
               <tbody>
                 {sortedPages.map((page) => (
                   <tr key={page.id}>
-                    <td className='p-1 border-b border-stone-100 dark:border-stone-800/60 whitespace-nowrap'>
-                      <span className='px-1.5 py-1 text-xs text-stone-500 dark:text-stone-400'>
+                    <td className='p-1 border-b border-studio-line-soft dark:border-stone-800/60 whitespace-nowrap'>
+                      <span className='px-1.5 py-1 text-xs text-studio-ink-subtle dark:text-stone-400'>
                         {t(
                           'production.gridTab.pageRowLabel',
                           { number: page.pageNumber },
@@ -295,7 +295,7 @@ export const GridTab: React.FC<GridTabProps> = ({
                       return (
                         <td
                           key={stage.id}
-                          className='p-1 border-b border-stone-100 dark:border-stone-800/60 text-center'
+                          className='p-1 border-b border-studio-line-soft dark:border-stone-800/60 text-center'
                         >
                           {canOpen ? (
                             <button

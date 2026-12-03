@@ -58,7 +58,7 @@ export const ReworkModal: React.FC<ReworkModalProps> = React.memo(
             <button
               type='button'
               onClick={onClose}
-              className='px-3.5 py-1.5 border border-stone-200 rounded-lg text-xs font-semibold text-stone-600 hover:bg-stone-50 cursor-pointer'
+              className='px-3.5 py-1.5 border border-studio-line-soft rounded-lg text-xs font-semibold text-studio-ink-muted hover:bg-studio-paper-warm cursor-pointer'
             >
               {t('bible.reworkModal.cancel')}
             </button>
@@ -77,7 +77,7 @@ export const ReworkModal: React.FC<ReworkModalProps> = React.memo(
         }
       >
         <div>
-          <label className='block text-xs font-semibold text-stone-800 mb-1.5'>
+          <label className='block text-xs font-semibold text-studio-ink mb-1.5'>
             {reasonLabelOverride || t('bible.reworkModal.reasonLabel')}
           </label>
           <textarea
@@ -87,9 +87,9 @@ export const ReworkModal: React.FC<ReworkModalProps> = React.memo(
             placeholder={reasonPlaceholderOverride || t('bible.reworkModal.reasonPlaceholder')}
             value={localReason}
             onChange={(e) => setLocalReason(e.target.value)}
-            className='w-full px-3 py-2 bg-[#FAF8F5] border border-stone-300 rounded-lg text-xs text-stone-900 focus:outline-none focus:border-rose-500 resize-none'
+            className='w-full px-3 py-2 bg-studio-paper-warm border border-studio-line rounded-lg text-xs text-studio-ink focus:outline-none focus:border-rose-500 resize-none'
           />
-          <p className='text-xs text-stone-500 mt-1'>
+          <p className='text-xs text-studio-ink-subtle mt-1'>
             {reasonHelpOverride || t('bible.reworkModal.reasonHelp')}
           </p>
         </div>

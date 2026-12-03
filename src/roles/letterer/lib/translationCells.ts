@@ -1,4 +1,5 @@
 import type {
+  EditionBalloonChangeRequestDto,
   TextStyleDto as EditionTextStyleDto,
   TranslationElementDto,
   TranslationSourceElementDto,
@@ -81,6 +82,25 @@ export function buildCells(page: TranslationWorkspacePageDto): TranslationCell[]
         isVirtual: element.version === 0 && element.elementId === element.sourceElementId,
       };
     });
+}
+
+/**
+ * IMP-8.5: yêu cầu sửa của Editor theo khoá ô dịch. Bóng gốc chưa dịch giữ khoá = id bóng gốc, nên khi người dịch
+ * thêm bản dịch cho câu bị sót, yêu cầu vẫn nằm đúng ô.
+ */
+export function balloonRequestsByCell(
+  page: TranslationWorkspacePageDto,
+): Map<string, EditionBalloonChangeRequestDto[]> {
+  const keyByElementId = new Map(page.elements.map((el) => [el.elementId, cellKeyOf(el)]));
+  const result = new Map<string, EditionBalloonChangeRequestDto[]>();
+  for (const request of page.balloonRequests ?? []) {
+    const key =
+      request.sourceElementId ??
+      (request.elementId ? (keyByElementId.get(request.elementId) ?? request.elementId) : null);
+    if (!key) continue;
+    result.set(key, [...(result.get(key) ?? []), request]);
+  }
+  return result;
 }
 
 export const findCellElement = (page: TranslationWorkspacePageDto | undefined, key: string) =>
