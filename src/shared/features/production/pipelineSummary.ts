@@ -51,6 +51,11 @@ export interface PipelineSummary {
   allStages: PipelineStageSummary[];
 }
 
+/** PipelineStageDto (the fallback when the grid has no stages) carries no granularity: treat as per page. */
+function isChapterScoped(stage: PipelineStageDto | TaskGridStageDto): boolean {
+  return 'granularity' in stage && stage.granularity === 'Chapter';
+}
+
 /**
  * Hàm thuần tính toán số liệu và trạng thái các thẻ trong tab Pipeline (P13).
  * `gateStageId`: undefined → cổng duyệt bố cục sau công đoạn đầu; null hoặc id không có → không có cổng.
@@ -96,11 +101,12 @@ export function buildPipelineSummary(
       else todo++;
     }
 
-    // If tasks are missing for some pages, count them as todo
-    const total = totalPages > 0 ? totalPages : done + review + doing + fix + todo;
-    if (stageTasks.length < totalPages) {
-      todo += totalPages - stageTasks.length;
+    // A chapter-scoped stage (e.g. Review) has one task for the whole chapter, not one per page.
+    const expectedTasks = isChapterScoped(stage) ? 1 : totalPages;
+    if (stageTasks.length < expectedTasks) {
+      todo += expectedTasks - stageTasks.length;
     }
+    const total = done + review + doing + fix + todo;
 
     const isDone = total > 0 && done === total;
     let hasAccentBorder = false;
@@ -162,7 +168,9 @@ export function buildPipelineSummary(
         (t) => t.pageId === page.id && enabledStageIds.has(t.pipelineStageId),
       );
       const isPageDone = sortedStages.every((s) => {
-        const stageTasks = pageTasks.filter((t) => t.pipelineStageId === s.id);
+        const stageTasks = isChapterScoped(s)
+          ? tasks.filter((t) => t.pipelineStageId === s.id)
+          : pageTasks.filter((t) => t.pipelineStageId === s.id);
         const active = stageTasks.filter((t) => t.status !== 'Cancelled');
         if (stageTasks.length === 0) return false;
         return active.every((t) => mapGridTaskStatus(t.status) === 'done');
