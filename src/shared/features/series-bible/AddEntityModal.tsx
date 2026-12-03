@@ -170,7 +170,7 @@ export const AddEntityModal: React.FC<AddEntityModalProps> = ({
       className='font-sans'
       title={
         <span className='flex items-center gap-2.5'>
-          <span className='flex size-8 items-center justify-center rounded-lg border border-orange-200 bg-orange-50 text-[#F97316]'>
+          <span className='flex size-8 items-center justify-center rounded-lg border border-orange-200 bg-studio-accent-soft text-studio-accent'>
             <BookOpen className='size-4' aria-hidden='true' />
           </span>
           {t('bible.addEntityModal.title')}
@@ -184,7 +184,7 @@ export const AddEntityModal: React.FC<AddEntityModalProps> = ({
           <div className='sm:col-span-2'>
             <label
               htmlFor='bible-entity-name'
-              className='block text-xs font-semibold text-stone-800 mb-1'
+              className='block text-xs font-semibold text-studio-ink mb-1'
             >
               {t('bible.addEntityModal.nameLabel')} <span className='text-red-500'>*</span>
             </label>
@@ -196,14 +196,14 @@ export const AddEntityModal: React.FC<AddEntityModalProps> = ({
               placeholder={t('bible.addEntityModal.namePlaceholder')}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className='w-full px-3 py-2 bg-[#FAF8F5] focus:bg-white rounded-lg border border-[#E7E7E7] text-xs text-stone-900 placeholder-stone-400 focus:outline-none focus:border-[#F97316] transition-colors'
+              className='w-full px-3 py-2 bg-studio-paper-warm focus:bg-studio-paper-pure rounded-lg border border-studio-line-soft text-xs text-studio-ink placeholder-stone-400 focus:outline-none focus:border-studio-accent transition-colors'
             />
           </div>
 
           <div>
             <label
               htmlFor='bible-entity-code'
-              className='block text-xs font-semibold text-stone-800 mb-1'
+              className='block text-xs font-semibold text-studio-ink mb-1'
             >
               {t('bible.addEntityModal.codeLabel')}
             </label>
@@ -213,11 +213,11 @@ export const AddEntityModal: React.FC<AddEntityModalProps> = ({
               placeholder={t('bible.addEntityModal.codePlaceholder')}
               value={code}
               onChange={(e) => setCode(e.target.value)}
-              className='w-full px-3 py-2 bg-[#FAF8F5] focus:bg-white rounded-lg border border-[#E7E7E7] font-mono text-xs text-stone-900 placeholder-stone-400 uppercase focus:outline-none focus:border-[#F97316] transition-colors'
+              className='w-full px-3 py-2 bg-studio-paper-warm focus:bg-studio-paper-pure rounded-lg border border-studio-line-soft font-mono text-xs text-studio-ink placeholder-stone-400 uppercase focus:outline-none focus:border-studio-accent transition-colors'
             />
             {tempCodes.length > 0 && (
               <div className='mt-1.5' data-testid='temp-bible-code-suggestions'>
-                <span className='text-xs text-stone-500 font-medium block mb-1'>
+                <span className='text-xs text-studio-ink-subtle font-medium block mb-1'>
                   {t('bible.addEntityModal.tempCodeSuggestions')}
                 </span>
                 <div className='flex flex-wrap gap-1'>
@@ -267,7 +267,7 @@ export const AddEntityModal: React.FC<AddEntityModalProps> = ({
         <div>
           <label
             htmlFor='bible-entity-category'
-            className='block text-xs font-semibold text-stone-800 mb-1'
+            className='block text-xs font-semibold text-studio-ink mb-1'
           >
             {t('bible.addEntityModal.categoryLabel')} <span className='text-red-500'>*</span>
           </label>
@@ -277,7 +277,7 @@ export const AddEntityModal: React.FC<AddEntityModalProps> = ({
             onChange={(e) => {
               setCategory(e.target.value as BibleCategory);
             }}
-            className='w-full px-3 py-2 bg-[#FAF8F5] focus:bg-white rounded-lg border border-[#E7E7E7] text-xs text-stone-900 font-medium focus:outline-none focus:border-[#F97316] cursor-pointer'
+            className='w-full px-3 py-2 bg-studio-paper-warm focus:bg-studio-paper-pure rounded-lg border border-studio-line-soft text-xs text-studio-ink font-medium focus:outline-none focus:border-studio-accent cursor-pointer'
           >
             <option value='characters'>{t('bible.categories.characters')}</option>
             <option value='locations'>{t('bible.categories.locations')}</option>
@@ -287,11 +287,11 @@ export const AddEntityModal: React.FC<AddEntityModalProps> = ({
         </div>
 
         {/* Biến thể tạo hình (Variant Label) & Cờ Quần chúng */}
-        <div className='p-3.5 bg-[#FAF8F5] border border-[#E7E7E7] rounded-xl space-y-3'>
+        <div className='p-3.5 bg-studio-paper-warm border border-studio-line-soft rounded-xl space-y-3'>
           <div>
             <label
               htmlFor='bible-entity-variant-label'
-              className='block text-xs font-semibold text-stone-800 mb-1'
+              className='block text-xs font-semibold text-studio-ink mb-1'
             >
               {t('bible.addEntityModal.variantLabel')} <span className='text-red-500'>*</span>
             </label>
@@ -303,30 +303,32 @@ export const AddEntityModal: React.FC<AddEntityModalProps> = ({
               value={variantLabel}
               onChange={(e) => setVariantLabel(e.target.value)}
               required
-              className='w-full px-3 py-2 bg-white rounded-lg border border-[#E7E7E7] text-xs text-stone-900 placeholder-stone-400 focus:outline-none focus:border-[#F97316] transition-colors'
+              className='w-full px-3 py-2 bg-studio-paper-pure rounded-lg border border-studio-line-soft text-xs text-studio-ink placeholder-stone-400 focus:outline-none focus:border-studio-accent transition-colors'
               data-testid='bible-variant-label-input'
             />
-            <p className='text-xs text-stone-500 mt-1'>{t('bible.addEntityModal.variantHelp')}</p>
+            <p className='text-xs text-studio-ink-subtle mt-1'>
+              {t('bible.addEntityModal.variantHelp')}
+            </p>
           </div>
 
           <div className='pt-1'>
             <label
               htmlFor='bible-entity-is-crowd'
-              className='flex items-start gap-2.5 cursor-pointer p-2.5 bg-white border border-stone-200 rounded-lg hover:border-stone-300 transition-colors'
+              className='flex items-start gap-2.5 cursor-pointer p-2.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg hover:border-studio-line transition-colors'
             >
               <input
                 id='bible-entity-is-crowd'
                 type='checkbox'
                 checked={isCrowd}
                 onChange={(e) => setIsCrowd(e.target.checked)}
-                className='mt-0.5 rounded text-[#F97316] focus:ring-[#F97316] w-4 h-4 cursor-pointer'
+                className='mt-0.5 rounded text-studio-accent focus:ring-studio-accent w-4 h-4 cursor-pointer'
                 data-testid='bible-crowd-checkbox'
               />
               <div>
-                <span className='text-xs font-semibold text-stone-900 block'>
+                <span className='text-xs font-semibold text-studio-ink block'>
                   {t('bible.addEntityModal.crowdCheckboxLabel')}
                 </span>
-                <p className='text-xs text-stone-500'>
+                <p className='text-xs text-studio-ink-subtle'>
                   {t('bible.addEntityModal.crowdCheckboxHelp')}
                 </p>
               </div>
@@ -346,16 +348,16 @@ export const AddEntityModal: React.FC<AddEntityModalProps> = ({
 
         {!isArtist ? (
           <div
-            className='p-4 rounded-xl border border-dashed border-[#D8D2C5] bg-[#F7F5F0] text-center space-y-2'
+            className='p-4 rounded-xl border border-dashed border-studio-line bg-[#F7F5F0] text-center space-y-2'
             data-testid='artist-role-separation-banner'
           >
             <div className='w-8 h-8 rounded-full bg-[#E5DFD3] text-[#78716C] flex items-center justify-center mx-auto'>
               <HelpCircle className='w-4 h-4' />
             </div>
-            <p className='text-xs font-semibold text-[#44403C]'>
+            <p className='text-xs font-semibold text-studio-ink-muted'>
               {t('bible.addEntityModal.artistOnlyBannerTitle')}
             </p>
-            <p className='text-xs text-[#78716C] max-w-md mx-auto leading-relaxed'>
+            <p className='text-xs text-studio-ink-subtle max-w-md mx-auto leading-relaxed'>
               {t('bible.addEntityModal.artistOnlyBannerBefore')}{' '}
               <b>{t('bible.addEntityModal.artistOnlyBannerQueue')}</b>{' '}
               {t('bible.addEntityModal.artistOnlyBannerAfter')}
@@ -366,16 +368,16 @@ export const AddEntityModal: React.FC<AddEntityModalProps> = ({
             {/* Reference Sheet Image Upload Dropzone */}
             <div>
               <div className='flex items-center justify-between mb-1'>
-                <label className='text-xs font-semibold text-stone-800 flex items-center gap-1.5'>
+                <label className='text-xs font-semibold text-studio-ink flex items-center gap-1.5'>
                   <span>{t('bible.addEntityModal.refSheetLabel')}</span>
-                  <span className='text-xs text-stone-400 font-normal'>
+                  <span className='text-xs text-studio-ink-faint font-normal'>
                     {t('bible.addEntityModal.recommended')}
                   </span>
                 </label>
                 <button
                   type='button'
                   onClick={() => setShowUrlInput((v) => !v)}
-                  className='text-xs text-[#F97316] hover:underline font-medium flex items-center gap-1 cursor-pointer'
+                  className='text-xs text-studio-accent hover:underline font-medium flex items-center gap-1 cursor-pointer'
                 >
                   <LinkIcon className='w-3 h-3' />
                   <span>
@@ -399,9 +401,9 @@ export const AddEntityModal: React.FC<AddEntityModalProps> = ({
               />
 
               {imageUrl ? (
-                <div className='p-3 bg-stone-50 border border-stone-200 rounded-xl flex items-center justify-between gap-3'>
+                <div className='p-3 bg-studio-paper-warm border border-studio-line-soft rounded-xl flex items-center justify-between gap-3'>
                   <div className='flex items-center gap-3 min-w-0'>
-                    <div className='w-14 h-14 rounded-lg overflow-hidden border border-stone-200 bg-stone-900 shrink-0 relative'>
+                    <div className='w-14 h-14 rounded-lg overflow-hidden border border-studio-line-soft bg-stone-900 shrink-0 relative'>
                       <AuthenticatedImage
                         src={imageUrl}
                         alt={name || 'Reference Sheet Preview'}
@@ -414,7 +416,7 @@ export const AddEntityModal: React.FC<AddEntityModalProps> = ({
                         {t('bible.addEntityModal.imageLoadedValid')}
                       </span>
                       <p
-                        className='text-xs text-stone-500 truncate font-mono mt-0.5 max-w-[220px]'
+                        className='text-xs text-studio-ink-subtle truncate font-mono mt-0.5 max-w-[220px]'
                         title={imageUrl}
                       >
                         {imageUrl}
@@ -426,7 +428,7 @@ export const AddEntityModal: React.FC<AddEntityModalProps> = ({
                     <button
                       type='button'
                       onClick={() => fileInputRef.current?.click()}
-                      className='px-2.5 py-1 text-xs font-semibold rounded-lg bg-white border border-[#E7E7E7] hover:bg-stone-50 text-stone-700 transition-colors'
+                      className='px-2.5 py-1 text-xs font-semibold rounded-lg bg-studio-paper-pure border border-studio-line-soft hover:bg-studio-paper-warm text-studio-ink-muted transition-colors'
                     >
                       {t('bible.addEntityModal.changeImage')}
                     </button>
@@ -451,27 +453,27 @@ export const AddEntityModal: React.FC<AddEntityModalProps> = ({
                   onClick={() => fileInputRef.current?.click()}
                   className={`p-5 rounded-xl border-2 border-dashed transition-all text-center cursor-pointer flex flex-col items-center justify-center gap-1.5 ${
                     isDragActive
-                      ? 'border-[#F97316] bg-[#FFF7ED]'
-                      : 'border-stone-300 hover:border-[#F97316] bg-[#FAF8F5] hover:bg-[#FFFDF9]'
+                      ? 'border-studio-accent bg-studio-accent-soft'
+                      : 'border-studio-line hover:border-studio-accent bg-studio-paper-warm hover:bg-[#FFFDF9]'
                   }`}
                 >
                   {uploadingImage ? (
-                    <div className='flex items-center gap-2 text-xs font-semibold text-[#F97316] py-2'>
+                    <div className='flex items-center gap-2 text-xs font-semibold text-studio-accent py-2'>
                       <Loader2 className='w-4 h-4 animate-spin' />
                       <span>{t('bible.addEntityModal.uploadingToStorage')}</span>
                     </div>
                   ) : (
                     <>
-                      <div className='w-9 h-9 rounded-full bg-white border border-stone-200 flex items-center justify-center text-[#F97316] shadow-2xs mb-0.5'>
+                      <div className='w-9 h-9 rounded-full bg-studio-paper-pure border border-studio-line-soft flex items-center justify-center text-studio-accent shadow-2xs mb-0.5'>
                         <Upload className='w-4 h-4' />
                       </div>
-                      <p className='text-xs font-semibold text-stone-800'>
+                      <p className='text-xs font-semibold text-studio-ink'>
                         {t('bible.addEntityModal.dropzoneTitle')}{' '}
-                        <span className='text-[#F97316] underline'>
+                        <span className='text-studio-accent underline'>
                           {t('bible.addEntityModal.dropzoneBrowse')}
                         </span>
                       </p>
-                      <p className='text-xs text-stone-500'>
+                      <p className='text-xs text-studio-ink-subtle'>
                         {t('bible.addEntityModal.dropzoneFormats', { max: referenceLimit.maxMb })}
                       </p>
                     </>
@@ -486,7 +488,7 @@ export const AddEntityModal: React.FC<AddEntityModalProps> = ({
                     placeholder={t('bible.addEntityModal.dropzoneUrlPlaceholder')}
                     value={imageUrl}
                     onChange={(e) => setImageUrl(e.target.value)}
-                    className='w-full px-3 py-1.5 bg-[#FAF8F5] focus:bg-white rounded-lg border border-[#E7E7E7] text-xs text-stone-900 focus:outline-none focus:border-[#F97316]'
+                    className='w-full px-3 py-1.5 bg-studio-paper-warm focus:bg-studio-paper-pure rounded-lg border border-studio-line-soft text-xs text-studio-ink focus:outline-none focus:border-studio-accent'
                   />
                 </div>
               )}
@@ -498,7 +500,7 @@ export const AddEntityModal: React.FC<AddEntityModalProps> = ({
         <div>
           <label
             htmlFor='bible-entity-desc'
-            className='block text-xs font-semibold text-stone-800 mb-1'
+            className='block text-xs font-semibold text-studio-ink mb-1'
           >
             {t('bible.spec.fields.artistNotes.label')} <span className='text-red-500'>*</span>
           </label>
@@ -509,22 +511,22 @@ export const AddEntityModal: React.FC<AddEntityModalProps> = ({
             placeholder={t('bible.spec.fields.artistNotes.placeholder')}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            className='w-full min-h-44 max-h-96 px-3 py-2 bg-[#FAF8F5] focus:bg-white rounded-lg border border-[#E7E7E7] text-sm leading-relaxed text-stone-900 placeholder-stone-400 focus:outline-none focus:border-[#F97316] transition-colors resize-y [field-sizing:content]'
+            className='w-full min-h-44 max-h-96 px-3 py-2 bg-studio-paper-warm focus:bg-studio-paper-pure rounded-lg border border-studio-line-soft text-sm leading-relaxed text-studio-ink placeholder-stone-400 focus:outline-none focus:border-studio-accent transition-colors resize-y [field-sizing:content]'
           ></textarea>
         </div>
 
-        <div className='pt-3 border-t border-stone-100 flex items-center justify-end gap-2.5'>
+        <div className='pt-3 border-t border-studio-line-soft flex items-center justify-end gap-2.5'>
           <button
             type='button'
             onClick={onClose}
-            className='px-4 py-2 bg-white hover:bg-stone-50 border border-stone-200 text-stone-600 text-xs font-semibold rounded-full transition-colors cursor-pointer'
+            className='px-4 py-2 bg-studio-paper-pure hover:bg-studio-paper-warm border border-studio-line-soft text-studio-ink-muted text-xs font-semibold rounded-full transition-colors cursor-pointer'
           >
             {t('bible.addEntityModal.cancel')}
           </button>
           <button
             type='submit'
             disabled={uploadingImage || !name.trim() || !description.trim() || !variantLabel.trim()}
-            className='px-4 py-2 bg-[#EA580C] hover:bg-[#C2410C] disabled:opacity-50 text-white text-xs font-semibold rounded-full shadow-soft-sm transition-all cursor-pointer flex items-center gap-1.5'
+            className='px-4 py-2 bg-studio-accent-hover hover:bg-studio-accent-dark disabled:opacity-50 text-studio-accent-ink text-xs font-semibold rounded-full shadow-soft-sm transition-all cursor-pointer flex items-center gap-1.5'
           >
             <Plus className='w-3.5 h-3.5' />
             <span>

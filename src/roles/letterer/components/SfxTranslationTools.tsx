@@ -27,7 +27,7 @@ export const SfxTranslationTools: React.FC<SfxTranslationToolsProps> = ({
 }) => (
   <div
     data-testid='sfx-translation-tools'
-    className='space-y-3 rounded-md border border-stone-200/80 bg-stone-50 p-2 text-xs'
+    className='space-y-3 rounded-md border border-studio-line-soft/80 bg-studio-paper-warm p-2 text-xs'
     onClick={(e) => e.stopPropagation()}
   >
     <SfxFontPicker

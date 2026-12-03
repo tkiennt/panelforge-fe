@@ -9,7 +9,10 @@ import { EmptyState } from '@/shared/ui/EmptyState';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { toCategoryKey } from '@/shared/features/production/bibleCategory';
 import { LetteringScriptPanel } from '@/shared/features/lettering/LetteringScriptPanel';
-import { pageLetteringProgress, suggestBalloonType } from '@/shared/features/lettering/letteringScript';
+import {
+  pageLetteringProgress,
+  suggestBalloonType,
+} from '@/shared/features/lettering/letteringScript';
 import type { ChapterPanelRef, ScriptLineItem } from '@/shared/features/lettering/types';
 import type { LetteringDesk } from '@/shared/features/lettering/useLetteringDesk';
 import {
@@ -169,7 +172,7 @@ export const LettererLetterPanels: React.FC<LettererLetterPanelsProps> = ({
   return (
     <div className='flex h-full min-h-0 flex-col'>
       <Tabs
-        className='shrink-0 border-b border-stone-200/80 px-2'
+        className='shrink-0 border-b border-studio-line-soft/80 px-2'
         aria-label={t('production.lettererDesk.panelsAria', 'Bảng đặt chữ')}
         value={tab}
         onChange={(id) => onTabChange(id as LetterPanelTab)}
@@ -243,20 +246,22 @@ export const LettererLetterPanels: React.FC<LettererLetterPanelsProps> = ({
               />
             )}
             {letteringNotes.length > 0 && (
-              <details className='mx-3 mb-3 rounded-lg border border-stone-200/80 bg-white px-3 py-2 text-xs'>
-                <summary className='cursor-pointer text-stone-700'>
+              <details className='mx-3 mb-3 rounded-lg border border-studio-line-soft/80 bg-studio-paper-pure px-3 py-2 text-xs'>
+                <summary className='cursor-pointer text-studio-ink-muted'>
                   <span className='font-semibold'>
                     {t('production.lettererDesk.notesTitle', 'Lưu ý chữ')}
                   </span>{' '}
-                  <span className='text-stone-500'>
+                  <span className='text-studio-ink-subtle'>
                     {t('production.lettererDesk.notesSource', 'từ Series Bible')}
                   </span>
                 </summary>
                 <ul className='mt-2 space-y-1.5'>
                   {letteringNotes.map((entry) => (
-                    <li key={entry.id} className='border-l-2 border-stone-200 pl-2'>
-                      <p className='font-semibold text-stone-900'>{entry.name}</p>
-                      {entry.description && <p className='text-stone-600'>{entry.description}</p>}
+                    <li key={entry.id} className='border-l-2 border-studio-line-soft pl-2'>
+                      <p className='font-semibold text-studio-ink'>{entry.name}</p>
+                      {entry.description && (
+                        <p className='text-studio-ink-muted'>{entry.description}</p>
+                      )}
                     </li>
                   ))}
                 </ul>

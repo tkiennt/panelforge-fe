@@ -816,7 +816,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
               ) : currentRole === 'PUBLISHER' ? (
                 <Navigate to='/publisher/series' replace />
               ) : (
-                <div className='relative h-screen w-full overflow-y-auto custom-scrollbar bg-[#FAF8F4]'>
+                <div className='relative h-screen w-full overflow-y-auto custom-scrollbar bg-studio-paper-warm'>
                   <WorkspaceListView
                     onSelectWorkspace={handleSelectWorkspace}
                     currentUser={{
@@ -844,7 +844,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
               currentRole === 'PUBLISHER' ? (
                 <Navigate to='/publisher/series' replace />
               ) : (
-                <div className='h-screen w-full overflow-y-auto custom-scrollbar bg-[#FAF8F4]'>
+                <div className='h-screen w-full overflow-y-auto custom-scrollbar bg-studio-paper-warm'>
                   <StudioResourcesView />
                 </div>
               )

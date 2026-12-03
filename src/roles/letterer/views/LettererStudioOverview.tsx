@@ -112,16 +112,16 @@ const EditionProgressItem: React.FC<EditionProgressItemProps> = ({ edition, work
   const targetUrl = `/workspaces/${workspaceId}/series/${edition.seriesId}/production?tab=loc&chapter=${edition.chapterId}`;
 
   return (
-    <div className='flex flex-col gap-2 rounded-lg border border-stone-200/80 bg-stone-50/50 p-3.5 transition-colors hover:bg-stone-50'>
+    <div className='flex flex-col gap-2 rounded-lg border border-studio-line-soft/80 bg-studio-paper-warm/50 p-3.5 transition-colors hover:bg-studio-paper-warm'>
       <div className='flex items-start justify-between gap-2'>
         <div className='min-w-0'>
-          <h4 className='truncate text-sm font-semibold text-stone-900'>
+          <h4 className='truncate text-sm font-semibold text-studio-ink'>
             {edition.seriesTitle || t('letterer.overview.seriesFallback', 'Series')} —{' '}
             {t('letterer.overview.chapter', 'Chương')} {edition.chapterNumber} (
             {edition.languageCode.toUpperCase()})
           </h4>
           {edition.chapterTitle && (
-            <p className='truncate text-xs text-stone-500'>{edition.chapterTitle}</p>
+            <p className='truncate text-xs text-studio-ink-subtle'>{edition.chapterTitle}</p>
           )}
         </div>
         <Badge tone={statusInfo.tone}>{statusInfo.label}</Badge>
@@ -129,11 +129,11 @@ const EditionProgressItem: React.FC<EditionProgressItemProps> = ({ edition, work
 
       {percent !== null && progressText !== null && (
         <div className='flex flex-col gap-1'>
-          <div className='flex items-center justify-between text-xs text-stone-500'>
+          <div className='flex items-center justify-between text-xs text-studio-ink-subtle'>
             <span>{progressText}</span>
-            <span className='font-medium text-stone-700'>{percent}%</span>
+            <span className='font-medium text-studio-ink-muted'>{percent}%</span>
           </div>
-          <div className='h-1.5 w-full overflow-hidden rounded-full bg-stone-200'>
+          <div className='h-1.5 w-full overflow-hidden rounded-full bg-studio-track'>
             <div
               className='h-full rounded-full bg-accent transition-all duration-300'
               style={{ width: `${percent}%` }}
@@ -254,7 +254,7 @@ export const LettererStudioOverview: React.FC<LettererStudioOverviewProps> = ({
           ) : totalTodosCount > 0 ? (
             <span>
               {t('letterer.overview.pendingPrefix', 'Có')}{' '}
-              <strong className='font-semibold text-stone-900'>{totalTodosCount}</strong>{' '}
+              <strong className='font-semibold text-studio-ink'>{totalTodosCount}</strong>{' '}
               {t('letterer.overview.pendingSuffix', 'việc đang chờ bạn')}
             </span>
           ) : (
@@ -304,7 +304,7 @@ export const LettererStudioOverview: React.FC<LettererStudioOverviewProps> = ({
             <CardHeader
               title={
                 <div className='flex items-center gap-2'>
-                  <span className='font-bold text-stone-900'>
+                  <span className='font-bold text-studio-ink'>
                     {t('letterer.overview.todosTitle', 'Cần bạn làm')}
                   </span>
                   {!todosUnknown && <Badge tone='neutral'>{totalTodosCount}</Badge>}
@@ -327,7 +327,7 @@ export const LettererStudioOverview: React.FC<LettererStudioOverviewProps> = ({
               {todosLoading && totalTodosCount === 0 ? (
                 <Skeleton className='h-40 w-full rounded-lg' />
               ) : totalTodosCount === 0 && !todosUnknown ? (
-                <div className='flex flex-col items-center justify-center p-8 text-center text-stone-500'>
+                <div className='flex flex-col items-center justify-center p-8 text-center text-studio-ink-subtle'>
                   <CheckCircle2 className='mb-2 size-10 text-emerald-500' />
                   <p className='text-sm font-medium'>
                     {t('letterer.overview.allTasksDone', 'Không có việc nào đang chờ bạn.')}
@@ -364,7 +364,7 @@ export const LettererStudioOverview: React.FC<LettererStudioOverviewProps> = ({
 
                     {groupedTodos.groupInWeek.length > 0 && (
                       <div className='flex flex-col gap-2'>
-                        <div className='text-xs font-semibold uppercase tracking-wider text-stone-700'>
+                        <div className='text-xs font-semibold uppercase tracking-wider text-studio-ink-muted'>
                           {t('letterer.todos.groupInWeek', 'Trong tuần')}
                         </div>
                         <div className='flex flex-col gap-2'>
@@ -377,7 +377,7 @@ export const LettererStudioOverview: React.FC<LettererStudioOverviewProps> = ({
 
                     {groupedTodos.groupAfterWeek.length > 0 && (
                       <div className='flex flex-col gap-2'>
-                        <div className='text-xs font-semibold uppercase tracking-wider text-stone-500'>
+                        <div className='text-xs font-semibold uppercase tracking-wider text-studio-ink-subtle'>
                           {t('letterer.todos.groupAfterWeek', 'Sau 1 tuần')}
                         </div>
                         <div className='flex flex-col gap-2'>
@@ -390,7 +390,7 @@ export const LettererStudioOverview: React.FC<LettererStudioOverviewProps> = ({
 
                     {groupedTodos.groupNoDue.length > 0 && (
                       <div className='flex flex-col gap-2'>
-                        <div className='text-xs font-semibold uppercase tracking-wider text-stone-500'>
+                        <div className='text-xs font-semibold uppercase tracking-wider text-studio-ink-subtle'>
                           {t('letterer.todos.groupNoDue', 'Không có hạn')}
                         </div>
                         <div className='flex flex-col gap-2'>
@@ -412,7 +412,7 @@ export const LettererStudioOverview: React.FC<LettererStudioOverviewProps> = ({
             <CardHeader
               title={
                 <div className='flex items-center gap-2'>
-                  <span className='font-bold text-stone-900'>
+                  <span className='font-bold text-studio-ink'>
                     {t('letterer.overview.editionsTitle', 'Bản dịch của bạn')}
                   </span>
                   <Badge tone='neutral'>{todosData.editionTasks.length}</Badge>
@@ -438,8 +438,8 @@ export const LettererStudioOverview: React.FC<LettererStudioOverviewProps> = ({
               ) : todosData.isEditionsLoading ? (
                 <Skeleton className='h-32 w-full rounded-lg' />
               ) : todosData.editionTasks.length === 0 ? (
-                <div className='flex flex-col items-center justify-center p-8 text-center text-stone-500'>
-                  <BookOpen className='mb-2 size-8 text-stone-400' />
+                <div className='flex flex-col items-center justify-center p-8 text-center text-studio-ink-subtle'>
+                  <BookOpen className='mb-2 size-8 text-studio-ink-faint' />
                   <p className='text-sm'>
                     {t('letterer.overview.noEditions', 'Chưa được giao bản dịch nào.')}
                   </p>
@@ -460,7 +460,7 @@ export const LettererStudioOverview: React.FC<LettererStudioOverviewProps> = ({
 
       <div className='flex flex-col gap-4'>
         <div className='flex items-center justify-between'>
-          <h3 className='text-lg font-bold text-stone-900'>
+          <h3 className='text-lg font-bold text-studio-ink'>
             {t('letterer.overview.yourSeriesTitle', 'Series của bạn')}
           </h3>
         </div>
@@ -490,7 +490,7 @@ export const LettererStudioOverview: React.FC<LettererStudioOverviewProps> = ({
             <Skeleton className='h-40 rounded-xl' />
           </div>
         ) : relevantSeries.length === 0 ? (
-          <div className='rounded-xl border border-stone-200 bg-white p-8 text-center text-stone-500'>
+          <div className='rounded-xl border border-studio-line-soft bg-studio-paper-pure p-8 text-center text-studio-ink-subtle'>
             <p className='text-sm font-medium'>
               {t('letterer.overview.noSeriesWork', 'Bạn chưa có việc trong series nào.')}
             </p>
@@ -542,20 +542,20 @@ const TodoItemRow: React.FC<{ todo: LettererTodo }> = ({ todo }) => {
   const isPrimary = todo.level === 'bad' || (todo.dueInfo != null && todo.dueInfo.days <= 3);
 
   return (
-    <div className='flex items-center justify-between gap-3 rounded-lg border border-stone-200/80 bg-white p-3.5 transition-all hover:border-stone-300 hover:shadow-sm'>
+    <div className='flex items-center justify-between gap-3 rounded-lg border border-studio-line-soft/80 bg-studio-paper-pure p-3.5 transition-all hover:border-studio-line hover:shadow-sm'>
       <div className='flex min-w-0 items-start gap-3'>
         <div className='pt-0.5'>{icon}</div>
         <div className='min-w-0'>
           <div className='flex items-center gap-1.5'>
-            <span className='truncate text-xs text-stone-500'>{todo.seriesTitle}</span>
-            <span className='text-xs text-stone-400'>·</span>
-            <span className='truncate text-xs font-medium text-stone-800'>
+            <span className='truncate text-xs text-studio-ink-subtle'>{todo.seriesTitle}</span>
+            <span className='text-xs text-studio-ink-faint'>·</span>
+            <span className='truncate text-xs font-medium text-studio-ink'>
               {t('letterer.overview.chapter', 'Chương')} {todo.chapterNumber}
             </span>
           </div>
-          <h4 className='break-words text-sm font-semibold text-stone-900'>{todo.title}</h4>
+          <h4 className='break-words text-sm font-semibold text-studio-ink'>{todo.title}</h4>
           <div className='mt-1 flex flex-wrap items-center gap-1.5'>
-            <span className='text-xs text-stone-500'>{todo.description}</span>
+            <span className='text-xs text-studio-ink-subtle'>{todo.description}</span>
             {todo.chipLabel && <Badge tone={todo.chipTone || 'neutral'}>{todo.chipLabel}</Badge>}
             {todo.isEditorReviewRequested && (
               <Badge tone='danger'>
@@ -602,13 +602,13 @@ const SeriesWorkCard: React.FC<SeriesWorkCardProps> = ({
   return (
     <Link
       to={`/workspaces/${workspaceId}/series/${series.id}/production`}
-      className='group block rounded-xl border border-stone-200/90 bg-white p-4 shadow-sm transition-all hover:border-stone-300 hover:shadow-md'
+      className='group block rounded-xl border border-studio-line-soft/90 bg-studio-paper-pure p-4 shadow-sm transition-all hover:border-studio-line hover:shadow-md'
     >
       <div className='flex flex-col justify-between h-full'>
         <div className='flex flex-col gap-3'>
           <div className='flex items-start gap-3'>
             {coverUrl ? (
-              <div className='size-12 shrink-0 overflow-hidden rounded-lg border border-stone-200 bg-stone-100'>
+              <div className='size-12 shrink-0 overflow-hidden rounded-lg border border-studio-line-soft bg-studio-hover'>
                 <AuthenticatedImage
                   src={coverUrl}
                   alt={series.title}
@@ -621,10 +621,10 @@ const SeriesWorkCard: React.FC<SeriesWorkCardProps> = ({
               </div>
             )}
             <div className='min-w-0 flex-1'>
-              <h4 className='truncate text-base font-bold text-stone-900 group-hover:text-accent-dark transition-colors'>
+              <h4 className='truncate text-base font-bold text-studio-ink group-hover:text-accent-dark transition-colors'>
                 {series.title}
               </h4>
-              <p className='text-xs text-stone-500'>
+              <p className='text-xs text-studio-ink-subtle'>
                 {todoCount > 0 ? (
                   <span className='font-medium text-accent-dark'>
                     {t('letterer.overview.seriesTasksRemaining', {
@@ -648,7 +648,7 @@ const SeriesWorkCard: React.FC<SeriesWorkCardProps> = ({
                 return (
                   <span
                     key={ch.chapterId}
-                    className='inline-flex items-center rounded bg-stone-100 px-2 py-0.5 text-xs font-medium text-stone-700'
+                    className='inline-flex items-center rounded bg-studio-hover px-2 py-0.5 text-xs font-medium text-studio-ink-muted'
                   >
                     Ch.{ch.chapterNumber} · {phaseLabel}
                   </span>
@@ -658,8 +658,8 @@ const SeriesWorkCard: React.FC<SeriesWorkCardProps> = ({
           )}
         </div>
 
-        <div className='mt-4 flex justify-end border-t border-stone-100 pt-3'>
-          <span className='inline-flex items-center text-xs font-medium text-stone-600 group-hover:text-stone-900'>
+        <div className='mt-4 flex justify-end border-t border-studio-line-soft pt-3'>
+          <span className='inline-flex items-center text-xs font-medium text-studio-ink-muted group-hover:text-studio-ink'>
             {t('letterer.overview.actionEnterSeries', 'Vào series')}
             <ArrowRight className='ml-1.5 size-3.5' />
           </span>

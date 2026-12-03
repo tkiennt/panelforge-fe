@@ -36,6 +36,11 @@ export interface FocusHeaderConfig {
   withdrawDisabledReason?: string;
   isWithdrawingStage?: boolean;
   withdrawButtonLabel?: string;
+  /** BR-27: ô còn chờ duyệt (Submitted) → nút "Nộp bản mới". */
+  onResubmitStage?: () => void;
+  isResubmittingStage?: boolean;
+  /** BR-27: Editor đã mở duyệt (UnderReview) → không nộp bản mới, hiện lý do. */
+  resubmitLockedReason?: string;
   readerUrl?: string;
 }
 

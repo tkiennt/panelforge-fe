@@ -159,7 +159,7 @@ export const ProducerSharedHeader: React.FC<ProducerSharedHeaderProps> = ({
   return (
     <header
       data-testid='producer-shared-header'
-      className='w-full bg-white/95 backdrop-blur-md border-b border-stone-200 sticky top-0 z-[var(--studio-z-sticky)] px-4 sm:px-6 lg:px-8 py-2.5 shadow-[inset_0_2px_0_var(--studio-accent)]'
+      className='w-full bg-studio-paper-pure/95 backdrop-blur-md border-b border-studio-line-soft sticky top-0 z-[var(--studio-z-sticky)] px-4 sm:px-6 lg:px-8 py-2.5 shadow-[inset_0_2px_0_var(--studio-accent)]'
     >
       <div className='max-w-[1640px] mx-auto'>
         <div className='flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-x-3 gap-y-2'>
@@ -183,7 +183,7 @@ export const ProducerSharedHeader: React.FC<ProducerSharedHeaderProps> = ({
 
               {isSeriesMode ? (
                 <div className='flex flex-wrap items-center gap-2'>
-                  <h2 className='font-serif text-lg font-bold text-stone-900 leading-tight truncate'>
+                  <h2 className='font-serif text-lg font-bold text-studio-ink leading-tight truncate'>
                     {seriesTitle || t('workbench.seriesFallback')}
                   </h2>
                   <Badge tone='neutral' icon={<BookOpen aria-hidden='true' />}>
@@ -193,7 +193,7 @@ export const ProducerSharedHeader: React.FC<ProducerSharedHeaderProps> = ({
                 </div>
               ) : (
                 <div className='flex flex-wrap items-center gap-2'>
-                  <h2 className='min-w-0 text-base font-bold text-stone-900 leading-tight break-words'>
+                  <h2 className='min-w-0 text-base font-bold text-studio-ink leading-tight break-words'>
                     {seriesTitle ? `${seriesTitle} · ` : ''}
                     {currentChapterFormattedTitle}
                   </h2>
@@ -243,9 +243,9 @@ export const ProducerSharedHeader: React.FC<ProducerSharedHeaderProps> = ({
               )}
 
               {subtitle ? (
-                <p className='text-xs text-stone-500 mt-0.5 truncate'>{subtitle}</p>
+                <p className='text-xs text-studio-ink-subtle mt-0.5 truncate'>{subtitle}</p>
               ) : !isSeriesMode && seriesFormat ? (
-                <p className='text-xs text-stone-500 mt-0.5 truncate'>{seriesFormat}</p>
+                <p className='text-xs text-studio-ink-subtle mt-0.5 truncate'>{seriesFormat}</p>
               ) : null}
             </div>
           </div>
@@ -263,7 +263,7 @@ export const ProducerSharedHeader: React.FC<ProducerSharedHeaderProps> = ({
                   value={effectiveChapterId}
                   onChange={handleSelectChange}
                   disabled={loadingChapters || chapters.length === 0}
-                  className='px-3 py-1.5 rounded-lg bg-stone-50 border border-stone-200 text-stone-800 text-xs font-medium focus:outline-none focus:border-accent cursor-pointer shadow-2xs max-w-[220px] truncate'
+                  className='px-3 py-1.5 rounded-lg bg-studio-paper-warm border border-studio-line-soft text-studio-ink text-xs font-medium focus:outline-none focus:border-accent cursor-pointer shadow-2xs max-w-[220px] truncate'
                 >
                   {chapters.length === 0 ? (
                     <option value=''>{t('workbench.loadingChapters')}</option>

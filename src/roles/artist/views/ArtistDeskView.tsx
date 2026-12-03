@@ -41,6 +41,7 @@ import {
   fetchSketchFile,
   hasPanelCountChanged,
   isAspectRatioMismatched,
+  isPanelImageAspectRatioMismatched,
   preflightPanelArtworkBlobs,
   resolveArtistReadingDirection,
   resolveRecutStrategy,
@@ -121,6 +122,31 @@ export interface ArtistDeskViewProps {
   initialScriptLines?: ScriptLineItem[];
   initialBibleEntities?: BibleEntityItem[];
   initialSidebarTab?: CanvaSidebarTab;
+}
+
+async function readImageDimensions(file: File): Promise<{ width: number; height: number } | null> {
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    image.src = objectUrl;
+    if (typeof image.decode === 'function') {
+      await image.decode().catch(() => undefined);
+    } else if (!image.complete) {
+      return null;
+    }
+    const width = image.naturalWidth || image.width;
+    const height = image.naturalHeight || image.height;
+    return width > 0 && height > 0 ? { width, height } : null;
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
+function formatAspectRatio(width: number, height: number): string {
+  return (width / height)
+    .toFixed(2)
+    .replace(/\.00$/, '')
+    .replace(/(\.\d)0$/, '$1');
 }
 
 /**
@@ -1457,6 +1483,45 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     }
   }, [isWithdrawingStage, currentChapterId, withdrawableCell, artistStages, toast, t]);
 
+  // BR-27 (chốt 2026-12-03): ô của mình ở trang này Editor đã mở duyệt → không nộp bản mới, hiện lý do
+  const underReviewCell = useMemo(() => {
+    if (!currentChapterId || !selectedPage || withdrawableCell) return null;
+    const me = getStoredCurrentUserId();
+    const mine = gridTasks.filter(
+      (t) =>
+        t.status === 'UnderReview' &&
+        (me ? t.assigneeUserId === me : Boolean(t.assigneeUserId)) &&
+        (!t.pageId || t.pageId === selectedPage.id),
+    );
+    return (
+      (currentStage && mine.find((t) => t.pipelineStageId === currentStage.id)) || mine[0] || null
+    );
+  }, [currentChapterId, selectedPage, withdrawableCell, gridTasks, currentStage]);
+
+  // BR-27: ô còn chờ duyệt (Submitted) → nộp bản mới thay bản đang chờ, không cần rút bài
+  const [isResubmittingStage, setIsResubmittingStage] = useState(false);
+  const handleResubmitStage = useCallback(async () => {
+    if (isResubmittingStage || !currentChapterId || !withdrawableCell) return;
+    setIsResubmittingStage(true);
+    try {
+      await assignmentService.submitStageTasks(currentChapterId, [withdrawableCell.id]);
+      toast.success(
+        t('artist.deskView.resubmitSuccessTitle'),
+        t('artist.deskView.resubmitSuccessDesc'),
+      );
+    } catch (err: any) {
+      const { message: backendMsg } = readStageTaskError(err);
+      toast.error(backendMsg || t('artist.deskView.resubmitErrorFallback'));
+    } finally {
+      const refreshed = await assignmentService.getTaskGrid(currentChapterId).catch(() => null);
+      if (refreshed?.tasks) setGridTasks(refreshed.tasks.filter((t) => t.status !== 'Cancelled'));
+      setIsResubmittingStage(false);
+    }
+  }, [isResubmittingStage, currentChapterId, withdrawableCell, toast, t]);
+  const resubmitLockedReason = underReviewCell
+    ? t('artist.deskView.resubmitLockedReason')
+    : undefined;
+
   const chapterBlockKey =
     activeChapter && (activeChapter.status != null || activeChapter.isScriptFrozen != null)
       ? getArtistChapterBlockKey(activeChapter)
@@ -1505,6 +1570,9 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
         !withdrawableCell && rollbackablePencilCell
           ? t('artist.deskView.rollbackPencilButton')
           : t('artist.deskView.withdrawButtonLabel'),
+      onResubmitStage: withdrawableCell ? handleResubmitStage : undefined,
+      isResubmittingStage,
+      resubmitLockedReason,
       readerUrl:
         workspaceId && seriesId && currentChapterId
           ? `/workspaces/${workspaceId}/series/${seriesId}/chapters/${currentChapterId}/reader`
@@ -1531,6 +1599,9 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     isWithdrawingStage,
     rollbackablePencilCell,
     isRollingBack,
+    handleResubmitStage,
+    isResubmittingStage,
+    resubmitLockedReason,
     workspaceId,
     seriesId,
   ]);
@@ -1962,9 +2033,10 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
         (t.status === 'InProgress' || t.status === 'ReworkRequired') &&
         (me ? t.assigneeUserId === me : Boolean(t.assigneeUserId)),
     );
+    // Submitted: người giữ ô được tải ảnh để nộp bản mới khi còn chờ duyệt (TASK-38, BR-27).
     const holdsOpenStageCell = stagePageCells.some(
       (t) =>
-        (t.status === 'InProgress' || t.status === 'ReworkRequired') &&
+        (t.status === 'InProgress' || t.status === 'ReworkRequired' || t.status === 'Submitted') &&
         (me ? t.assigneeUserId === me : Boolean(t.assigneeUserId)),
     );
     const isProducerOnUnassignedStage =
@@ -2438,6 +2510,34 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
         toast.error(t('artist.deskView.noUploadPermission'));
         return;
       }
+
+      const targetPanel = currentPagePanels.find(
+        (panel) => panel.id === panelId || panel.panelNumber === panelNum,
+      );
+      if (targetPanel) {
+        const pageWidth = selectedPage.widthPx || 1200;
+        const pageHeight = selectedPage.heightPx || 1800;
+        const frame = parseBoundingBox(targetPanel.boundingBox, pageWidth, pageHeight);
+        const image = await readImageDimensions(file);
+        if (
+          image &&
+          isPanelImageAspectRatioMismatched(image.width, image.height, frame.pixelW, frame.pixelH)
+        ) {
+          const accepted = await confirm({
+            title: t('artist.deskView.panelAspectRatioMismatchTitle'),
+            description: t('artist.deskView.panelAspectRatioMismatchDesc', {
+              panel: targetPanel.panelNumber || panelNum,
+              expected: formatAspectRatio(frame.pixelW, frame.pixelH),
+              actual: formatAspectRatio(image.width, image.height),
+            }),
+            confirmLabel: t('artist.deskView.panelAspectRatioKeep'),
+            cancelLabel: t('artist.canvaSidebar.cancelBtn'),
+            variant: 'warning',
+          });
+          if (!accepted) return;
+        }
+      }
+
       setUploadingPanelId(panelId);
       // Bố cục chưa lưu thì khung chưa có mã trên server: giữ ảnh ở máy, tải lên khi lưu bố cục.
       const isLayoutSaved = Boolean(savedLayoutByPageId[selectedPage.id]);
@@ -2531,7 +2631,9 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       uploadingPanelId,
       validateArtworkFile,
       canUploadCurrentPageArtwork,
+      currentPagePanels,
       currentChapterId,
+      confirm,
       artistStages,
       currentStageIndex,
       savedLayoutByPageId,
@@ -3341,6 +3443,9 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
               !withdrawableCell && rollbackablePencilCell
                 ? t('artist.deskView.rollbackPencilButton')
                 : t('artist.deskView.withdrawButtonLabel'),
+            onResubmitStage: withdrawableCell ? handleResubmitStage : undefined,
+            isResubmittingStage,
+            resubmitLockedReason,
             readerUrl:
               workspaceId && seriesId && currentChapterId
                 ? `/workspaces/${workspaceId}/series/${seriesId}/chapters/${currentChapterId}/reader`

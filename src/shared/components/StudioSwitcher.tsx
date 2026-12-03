@@ -232,8 +232,8 @@ export const StudioSwitcher: React.FC<StudioSwitcherProps> = ({
                     onClick={() => handleSelect(ws)}
                     className={`w-full px-3 py-2 rounded-lg text-left flex items-center justify-between transition-colors cursor-pointer ${
                       isActive
-                        ? 'bg-orange-50/80 text-stone-900 font-medium'
-                        : 'text-stone-800 hover:bg-studio-paper-warm'
+                        ? 'bg-studio-accent-soft/80 text-studio-ink font-medium'
+                        : 'text-studio-ink hover:bg-studio-paper-warm'
                     }`}
                   >
                     <div className='flex items-center gap-2.5 min-w-0'>
@@ -273,7 +273,7 @@ export const StudioSwitcher: React.FC<StudioSwitcherProps> = ({
               type='button'
               data-testid='studio-switcher-create-btn'
               onClick={handleCreateNew}
-              className='w-full px-2.5 py-2 text-left flex items-center gap-2 text-orange-600 hover:bg-orange-50 font-medium rounded-lg cursor-pointer transition-colors'
+              className='w-full px-2.5 py-2 text-left flex items-center gap-2 text-orange-600 hover:bg-studio-accent-soft font-medium rounded-lg cursor-pointer transition-colors'
             >
               <Plus className='w-4 h-4' />
               <span>{t('workspace.studioHub.switcher.createNew')}</span>

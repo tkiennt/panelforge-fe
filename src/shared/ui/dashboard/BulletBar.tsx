@@ -38,7 +38,7 @@ export const BulletBar: React.FC<BulletBarProps> = ({
       className={cn('relative h-2 flex-1', className)}
       data-testid='bullet-bar'
     >
-      <div className='absolute inset-0 flex overflow-hidden rounded-full bg-stone-100 dark:bg-stone-800'>
+      <div className='absolute inset-0 flex overflow-hidden rounded-full bg-studio-hover dark:bg-stone-800'>
         {segments.map((s, i) =>
           s.value > 0 ? (
             <div

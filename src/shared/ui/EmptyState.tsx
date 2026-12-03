@@ -48,7 +48,7 @@ export const EmptyState = forwardRef<HTMLDivElement, EmptyStateProps>(function E
     >
       {illustration && <div className='mb-4'>{illustration}</div>}
       {!illustration && icon && (
-        <div className='mb-4 grid size-11 place-items-center rounded-xl bg-orange-50 text-orange-700 [&_svg]:size-5'>
+        <div className='mb-4 grid size-11 place-items-center rounded-xl bg-studio-accent-soft text-orange-700 [&_svg]:size-5'>
           {icon}
         </div>
       )}

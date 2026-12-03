@@ -117,6 +117,28 @@ export interface TranslationWorkspacePageDto {
   /** Trang đủ điều kiện dịch, còn sửa được và người gọi được giao dịch. */
   canEdit: boolean;
   editLockReason?: 'waitingForPencil' | 'waitingForOriginalLetter' | null;
+  /** IMP-8.5: bóng Editor yêu cầu sửa còn mở (đóng khi người dịch nộp lại trang). */
+  balloonRequests?: EditionBalloonChangeRequestDto[] | null;
+}
+
+/** Bóng Editor yêu cầu sửa: elementId = bóng lớp bản dịch, sourceElementId = bóng gốc chưa có bản dịch. */
+export interface EditionBalloonChangeRequestDto {
+  id: string;
+  pageId: string;
+  elementId?: string | null;
+  sourceElementId?: string | null;
+  comment: string;
+  requestedByUserId: string;
+  requestedByName?: string | null;
+  requestedAt: string;
+}
+
+/** Một bóng trong yêu cầu sửa: đúng một trong elementId / sourceElementId, comment bắt buộc. */
+export interface EditionBalloonRequestItem {
+  pageId: string;
+  elementId?: string | null;
+  sourceElementId?: string | null;
+  comment: string;
 }
 
 export interface TranslationWorkspaceDto {
@@ -197,6 +219,8 @@ export interface EditionTaskDto {
 export interface ReviewEditionRequest {
   action: 'Approve' | 'RequestChange' | 1 | 2;
   comment?: string;
+  /** Bắt buộc khi RequestChange (IMP-8.5). */
+  balloons?: EditionBalloonRequestItem[];
 }
 
 export interface ReopenEditionRequest {
@@ -305,6 +329,7 @@ export const chapterEditionService = {
       const res = await axiosClient.post(`/chapters/${chapterId}/editions/${lang}/review`, {
         action: actionNumber,
         comment: req.comment,
+        balloons: req.balloons,
       });
       return res.data;
     } catch (err: any) {
@@ -578,7 +603,12 @@ export const chapterEditionService = {
     chapterId: string,
     lang: string,
     pageId: string,
-    request: { action: 'Approve' | 'ReworkRequired'; note?: string },
+    request: {
+      action: 'Approve' | 'ReworkRequired';
+      note?: string;
+      /** Bắt buộc khi ReworkRequired (IMP-8.5): bóng của chính trang này. */
+      balloons?: EditionBalloonRequestItem[];
+    },
   ): Promise<void> => {
     try {
       await axiosClient.post(

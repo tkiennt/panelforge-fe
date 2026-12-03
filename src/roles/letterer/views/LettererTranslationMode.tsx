@@ -1,7 +1,19 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowDownToLine, ArrowUpToLine, Columns2, Eye, Keyboard, Minus, Plus, Redo2, RefreshCw, Send, Undo2 } from 'lucide-react';
+import {
+  ArrowDownToLine,
+  ArrowUpToLine,
+  Columns2,
+  Eye,
+  Keyboard,
+  Minus,
+  Plus,
+  Redo2,
+  RefreshCw,
+  Send,
+  Undo2,
+} from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { buildSeriesPath } from '@/app/routePaths';
@@ -28,6 +40,7 @@ import { clampFontSize } from '@/shared/lib/lettering/textStyle';
 import { useLettererDeskFrame } from '@/roles/letterer/hooks/useLettererDeskFrame';
 import { useTranslationDesk } from '@/roles/letterer/hooks/useTranslationDesk';
 import {
+  balloonRequestsByCell,
   buildCells,
   buildChapterMemory,
   fitCellFontSize,
@@ -167,6 +180,8 @@ export default function LettererTranslationMode({
     [cells, drafts],
   );
   const memory = useMemo(() => buildChapterMemory(ws), [ws]);
+  const balloonRequests = useMemo(() => (page ? balloonRequestsByCell(page) : new Map()), [page]);
+  const flaggedKeys = useMemo(() => new Set(balloonRequests.keys()), [balloonRequests]);
   const terminology = useMemo(
     () =>
       page
@@ -361,14 +376,10 @@ export default function LettererTranslationMode({
 
   const changeMode = (mode: string) => {
     if (mode === lang) return;
-    void desk
-      .flushAll()
-      .then(() => selectMode(mode, chapterId, page?.pageNumber ?? pageNumber));
+    void desk.flushAll().then(() => selectMode(mode, chapterId, page?.pageNumber ?? pageNumber));
   };
   const selectChapter = (id: string) =>
-    void desk
-      .flushAll()
-      .then(() => selectMode(LETTER_MODE, id));
+    void desk.flushAll().then(() => selectMode(LETTER_MODE, id));
   const exit = () =>
     void desk
       .flushAll()
@@ -377,7 +388,9 @@ export default function LettererTranslationMode({
       );
 
   const saveState = desk.saveState;
-  const applicableCells = cells.filter((c) => c.element.disposition !== 'NotApplicable' || desk.drafts[c.key]?.trim());
+  const applicableCells = cells.filter(
+    (c) => c.element.disposition !== 'NotApplicable' || desk.drafts[c.key]?.trim(),
+  );
   const untranslatedCount = applicableCells.filter((c) => !textOf(c).trim()).length;
   const overflowCount = applicableCells.filter((c) => fits.get(c.key)?.overflow).length;
   const canSuggest = !readOnly && desk.ws?.strategy !== 'Manual';
@@ -438,7 +451,7 @@ export default function LettererTranslationMode({
       <div className='flex flex-wrap items-center gap-2 text-xs'>
         {desk.pageStatuses && (
           <span
-            className='font-semibold text-stone-600'
+            className='font-semibold text-studio-ink-muted'
             title={t('production.lettererTranslate.editionProgressTitle', { lang: langName })}
           >
             {t('production.lettererTranslate.approvedPages', {
@@ -448,7 +461,7 @@ export default function LettererTranslationMode({
           </span>
         )}
         {desk.pageStatuses && !desk.isLoading && !desk.error && totalBalloons > 0 && (
-          <span className='font-semibold text-stone-600'>
+          <span className='font-semibold text-studio-ink-muted'>
             {t('production.lettererTranslate.pageDetail', {
               done: translatedBalloons,
               total: totalBalloons,
@@ -465,7 +478,7 @@ export default function LettererTranslationMode({
             {pageStateLabel[pageStatus.status]}
           </span>
         )}
-        <span aria-live='polite' className='text-stone-500'>
+        <span aria-live='polite' className='text-studio-ink-subtle'>
           {saveState.kind === 'saving' && t('production.lettererTranslate.saving')}
           {saveState.kind === 'saved' && t('production.lettererTranslate.saved')}
         </span>
@@ -532,7 +545,7 @@ export default function LettererTranslationMode({
         >
           <Minus className='h-4 w-4' aria-hidden='true' />
         </Button>
-        <span className='w-12 text-center text-xs font-semibold text-stone-700'>
+        <span className='w-12 text-center text-xs font-semibold text-studio-ink-muted'>
           {Math.round(zoom * 100)}%
         </span>
         <Button
@@ -564,7 +577,11 @@ export default function LettererTranslationMode({
         {t('production.lettererTranslate.sourceLayer')}
       </Button>
       {cells.some((c) => c.isSfx) && (
-        <div role='radiogroup' aria-label={t('production.lettererTranslate.sfxView.label')} className='flex items-center gap-1'>
+        <div
+          role='radiogroup'
+          aria-label={t('production.lettererTranslate.sfxView.label')}
+          className='flex items-center gap-1'
+        >
           {(['original', 'translated', 'overlay'] as const).map((mode) => (
             <Button
               key={mode}
@@ -613,12 +630,24 @@ export default function LettererTranslationMode({
         <>
           {canSuggest && cells.some((cell) => cell.source?.text?.trim()) && (
             <>
-              <Button size='sm' variant='secondary' disabled={suggestionBusy}
-                onClick={() => void desk.requestBatchSuggestions(cells.filter((c) => c.element.disposition !== 'NotApplicable'))}>
+              <Button
+                size='sm'
+                variant='secondary'
+                disabled={suggestionBusy}
+                onClick={() =>
+                  void desk.requestBatchSuggestions(
+                    cells.filter((c) => c.element.disposition !== 'NotApplicable'),
+                  )
+                }
+              >
                 {t(`production.lettererTranslate.${suggestionAction}Page`)}
               </Button>
-              <Button size='sm' variant='ghost' disabled={suggestionBusy || !selectedCell?.source?.text?.trim()}
-                onClick={() => selectedCell && void desk.requestBatchSuggestions([selectedCell])}>
+              <Button
+                size='sm'
+                variant='ghost'
+                disabled={suggestionBusy || !selectedCell?.source?.text?.trim()}
+                onClick={() => selectedCell && void desk.requestBatchSuggestions([selectedCell])}
+              >
                 {t(`production.lettererTranslate.${suggestionAction}Selected`)}
               </Button>
             </>
@@ -651,7 +680,7 @@ export default function LettererTranslationMode({
           </Button>
         </>
       )}
-      <span className='ml-auto text-xs text-stone-500'>
+      <span className='ml-auto text-xs text-studio-ink-subtle'>
         {readOnly ? t('production.lettererDesk.viewOnly') : t('production.lettererTranslate.hint')}
       </span>
       <Button
@@ -665,9 +694,9 @@ export default function LettererTranslationMode({
       <div
         id={shortcutsId}
         popover='auto'
-        className='m-auto w-72 rounded-lg border border-stone-200/80 bg-white p-3 text-xs text-stone-700 shadow-lg'
+        className='m-auto w-72 rounded-lg border border-studio-line-soft/80 bg-studio-paper-pure p-3 text-xs text-studio-ink-muted shadow-lg'
       >
-        <p className='mb-1.5 font-semibold text-stone-900'>
+        <p className='mb-1.5 font-semibold text-studio-ink'>
           {t('production.lettererTranslate.shortcutsTitle')}
         </p>
         <ul className='space-y-1'>
@@ -764,11 +793,13 @@ export default function LettererTranslationMode({
       {page && !page.canEdit && (
         <Alert
           tone='info'
-          title={page.editLockReason
-            ? t(`production.lettererTranslate.${page.editLockReason}`)
-            : pageStatus?.assigneeName
-              ? t('production.lettererTranslate.notMyPage', { name: pageStatus.assigneeName })
-              : t('production.lettererDesk.viewOnly')}
+          title={
+            page.editLockReason
+              ? t(`production.lettererTranslate.${page.editLockReason}`)
+              : pageStatus?.assigneeName
+                ? t('production.lettererTranslate.notMyPage', { name: pageStatus.assigneeName })
+                : t('production.lettererDesk.viewOnly')
+          }
         />
       )}
       {desk.isSubmitted && (
@@ -817,6 +848,7 @@ export default function LettererTranslationMode({
         cells={cells}
         drafts={drafts}
         fits={fits}
+        flaggedKeys={flaggedKeys}
         artUrl={desk.artUrl}
         zoom={zoom}
         selectedKey={selectedKey}
@@ -869,7 +901,12 @@ export default function LettererTranslationMode({
     onResolveConflict: (cell, choice) => desk.resolveConflict(cell.key, choice),
     onGloss: (cell, gloss) => desk.editCell(cell, 'gloss', { gloss }),
     onSuggestSfx: (cell) =>
-      chapterEditionService.suggestSfx(chapterId!, lang, page!.pageId, cell.element.sourceElementId!),
+      chapterEditionService.suggestSfx(
+        chapterId!,
+        lang,
+        page!.pageId,
+        cell.element.sourceElementId!,
+      ),
     onUseSfxOption: desk.acceptSfxOption,
     onKeepSfxWithGloss: (cell, gloss) => {
       desk.setDisposition(cell, 'KeepOriginal', t('production.lettererTranslate.sfxAi.keepReason'));
@@ -877,7 +914,10 @@ export default function LettererTranslationMode({
     },
     onCopyShape: (cell) => {
       if (cell.source)
-        desk.editCell(cell, 'shape', { shape: sfxShapeOf(cell.source.style), rotation: cell.source.rotation });
+        desk.editCell(cell, 'shape', {
+          shape: sfxShapeOf(cell.source.style),
+          rotation: cell.source.rotation,
+        });
     },
     onSfx: (cell, patch) =>
       desk.editCell(cell, 'sfx', {
@@ -919,6 +959,7 @@ export default function LettererTranslationMode({
               cells={cells}
               drafts={drafts}
               fits={fits}
+              balloonRequests={balloonRequests}
               conflicts={desk.conflicts}
               selectedKey={selectedKey}
               readOnly={readOnly}

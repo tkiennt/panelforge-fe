@@ -349,7 +349,7 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
         {/* Header */}
         <div className='p-5 border-b border-studio-line-soft flex items-center justify-between bg-studio-paper-warm rounded-t-2xl'>
           <div className='flex items-center gap-3'>
-            <div className='w-9 h-9 rounded-xl bg-studio-accent-soft border border-studio-accent-border flex items-center justify-center text-[#F97316] shadow-2xs'>
+            <div className='w-9 h-9 rounded-xl bg-studio-accent-soft border border-studio-accent-border flex items-center justify-center text-studio-accent shadow-2xs'>
               <Sliders className='w-5 h-5' />
             </div>
             <div>
@@ -614,7 +614,7 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                   <span>{t('producer.seriesPresetsModal.loadingPresets')}</span>
                 </div>
               ) : presets.length === 0 ? (
-                <div className='py-8 text-center bg-studio-paper-warm rounded-xl border border-dashed border-studio-line-soft text-[#888888]'>
+                <div className='py-8 text-center bg-studio-paper-warm rounded-xl border border-dashed border-studio-line-soft text-studio-ink-subtle'>
                   {t('producer.seriesPresetsModal.emptyPresets')}
                 </div>
               ) : (
@@ -831,7 +831,7 @@ export const SeriesPresetsModal: React.FC<SeriesPresetsModalProps> = ({
                   <span>{t('producer.seriesPresetsModal.loadingRules')}</span>
                 </div>
               ) : rules.length === 0 ? (
-                <div className='py-8 text-center bg-studio-paper-warm rounded-xl border border-dashed border-studio-line-soft text-[#888888]'>
+                <div className='py-8 text-center bg-studio-paper-warm rounded-xl border border-dashed border-studio-line-soft text-studio-ink-subtle'>
                   {t('producer.seriesPresetsModal.emptyRules')}
                 </div>
               ) : (

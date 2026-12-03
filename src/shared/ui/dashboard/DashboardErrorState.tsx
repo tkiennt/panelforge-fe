@@ -102,7 +102,7 @@ export const DashboardErrorState: React.FC<DashboardErrorStateProps> = ({
     f: 'bg-rose-500',
     cur: 'bg-amber-500',
     ok: 'bg-emerald-500',
-    idle: 'bg-stone-200 dark:bg-stone-700',
+    idle: 'bg-studio-track dark:bg-stone-700',
   };
 
   let statusLine: string;
@@ -136,15 +136,15 @@ export const DashboardErrorState: React.FC<DashboardErrorStateProps> = ({
             <path className='u090-cord' d='M162 35C188 35 194 16 236 16' />
           </g>
         </svg>
-        <p className='mt-4 text-sm font-semibold text-stone-900 dark:text-stone-100'>
+        <p className='mt-4 text-sm font-semibold text-studio-ink dark:text-stone-100'>
           {title ?? t(`${KEY}.title`, 'Không tải được dữ liệu')}
         </p>
-        <p className='mt-1 text-xs text-stone-500 dark:text-stone-400'>
+        <p className='mt-1 text-xs text-studio-ink-subtle dark:text-stone-400'>
           {description ?? t(`${KEY}.description`, 'Lỗi này thường chỉ là tạm thời')}
         </p>
       </div>
 
-      <div className='mt-3 flex items-center gap-2 text-xs font-medium text-stone-600 dark:text-stone-300 tabular-nums'>
+      <div className='mt-3 flex items-center gap-2 text-xs font-medium text-studio-ink-muted dark:text-stone-300 tabular-nums'>
         <span className='u090-dots flex gap-1' aria-hidden='true'>
           {dots.map((k, i) => (
             <i key={i} data-k={k} className={cn('h-1.5 w-[18px] rounded-full', dotClass[k])} />
@@ -169,7 +169,7 @@ export const DashboardErrorState: React.FC<DashboardErrorStateProps> = ({
           </button>
           <div id={detailsId} className='u090-det'>
             <div>
-              <code className='mt-1.5 block rounded-xl bg-stone-100 dark:bg-stone-800 px-3 py-2.5 text-left font-mono text-xs text-stone-600 dark:text-stone-300 whitespace-pre-wrap break-all'>
+              <code className='mt-1.5 block rounded-xl bg-studio-hover dark:bg-stone-800 px-3 py-2.5 text-left font-mono text-xs text-studio-ink-muted dark:text-stone-300 whitespace-pre-wrap break-all'>
                 {details}
               </code>
             </div>

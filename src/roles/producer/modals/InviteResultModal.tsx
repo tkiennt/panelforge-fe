@@ -79,12 +79,14 @@ export const InviteResultModal: React.FC<InviteResultModalProps> = ({
             className={`p-3 rounded-xl border flex items-center gap-3 ${
               failureCount > 0
                 ? 'bg-red-50 border-red-200 text-red-800'
-                : 'bg-studio-paper-warm border-studio-line-soft text-stone-500'
+                : 'bg-studio-paper-warm border-studio-line-soft text-studio-ink-subtle'
             }`}
           >
             <div
               className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm shrink-0 ${
-                failureCount > 0 ? 'bg-red-100 text-red-700' : 'bg-studio-track text-stone-500'
+                failureCount > 0
+                  ? 'bg-red-100 text-red-700'
+                  : 'bg-studio-track text-studio-ink-subtle'
               }`}
             >
               {failureCount}

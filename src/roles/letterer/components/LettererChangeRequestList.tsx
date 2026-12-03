@@ -78,11 +78,11 @@ const ObjectionForm: React.FC<{
 
   return (
     <details className='mt-2 text-xs'>
-      <summary className='cursor-pointer font-semibold text-stone-600 hover:text-stone-900'>
+      <summary className='cursor-pointer font-semibold text-studio-ink-muted hover:text-studio-ink'>
         {t('production.lettererCr.objectToggle', 'Phản đối yêu cầu này…')}
       </summary>
       <div className='mt-2 space-y-2'>
-        <label htmlFor={fieldId} className='block font-semibold text-stone-700'>
+        <label htmlFor={fieldId} className='block font-semibold text-studio-ink-muted'>
           {t('production.lettererCr.reasonLabel', 'Lý do (bắt buộc)')}
         </label>
         <textarea
@@ -96,10 +96,10 @@ const ObjectionForm: React.FC<{
           aria-invalid={Boolean(error)}
           aria-describedby={error ? `${fieldId}-error` : undefined}
           className={cn(
-            'w-full rounded-lg border bg-white p-2 text-xs text-stone-900 focus:outline-hidden focus:ring-1',
+            'w-full rounded-lg border bg-studio-paper-pure p-2 text-xs text-studio-ink focus:outline-hidden focus:ring-1',
             error
               ? 'border-rose-400 focus:ring-rose-500'
-              : 'border-stone-300 focus:ring-orange-500',
+              : 'border-studio-line focus:ring-orange-500',
           )}
         />
         {error && (
@@ -128,7 +128,7 @@ export const LettererChangeRequestList: React.FC<LettererChangeRequestListProps>
 
   if (items.length === 0) {
     return (
-      <p className='text-xs text-stone-500'>
+      <p className='text-xs text-studio-ink-subtle'>
         {emptyText ?? t('production.lettererCr.empty', 'Không có yêu cầu sửa.')}
       </p>
     );
@@ -144,9 +144,12 @@ export const LettererChangeRequestList: React.FC<LettererChangeRequestListProps>
   return (
     <ul className='space-y-2.5'>
       {items.map((item) => (
-        <li key={item.key} className='rounded-lg border border-stone-200/80 bg-white p-3'>
+        <li
+          key={item.key}
+          className='rounded-lg border border-studio-line-soft/80 bg-studio-paper-pure p-3'
+        >
           <div className='flex flex-wrap items-center justify-between gap-2'>
-            <span className='text-xs font-semibold text-stone-900'>
+            <span className='text-xs font-semibold text-studio-ink'>
               {item.panelNumber != null
                 ? t(
                     'production.lettererCr.panelLayer',
@@ -170,8 +173,8 @@ export const LettererChangeRequestList: React.FC<LettererChangeRequestListProps>
               {stateLabel[item.state]}
             </span>
           </div>
-          <p className='mt-1.5 whitespace-pre-line text-xs text-stone-800'>{item.description}</p>
-          <p className='mt-1 text-xs text-stone-500'>
+          <p className='mt-1.5 whitespace-pre-line text-xs text-studio-ink'>{item.description}</p>
+          <p className='mt-1 text-xs text-studio-ink-subtle'>
             {[
               item.round != null && item.round > 0
                 ? t('production.lettererCr.round', { n: item.round }, `vòng ${item.round}`)
@@ -197,7 +200,9 @@ export const LettererChangeRequestList: React.FC<LettererChangeRequestListProps>
                 {t('production.lettererCr.keptByEditor', 'Editor giữ yêu cầu:')}
               </span>{' '}
               {item.keepReason}
-              {item.keptAt && <span className='text-stone-500'> · {formatDate(item.keptAt)}</span>}
+              {item.keptAt && (
+                <span className='text-studio-ink-subtle'> · {formatDate(item.keptAt)}</span>
+              )}
             </div>
           )}
           {item.isMine && item.state === 'open' && (

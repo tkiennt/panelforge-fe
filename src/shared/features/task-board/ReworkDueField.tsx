@@ -18,7 +18,7 @@ export const ReworkDueField: React.FC<ReworkDueFieldProps> = ({
 }) => {
   const { t } = useTranslation('pipeline');
   return (
-    <label className='flex items-center gap-2 text-xs font-semibold text-stone-700'>
+    <label className='flex items-center gap-2 text-xs font-semibold text-studio-ink-muted'>
       <span className='shrink-0'>{t('taskGridV3.reworkDueLabel')}</span>
       <input
         type='date'
@@ -27,7 +27,7 @@ export const ReworkDueField: React.FC<ReworkDueFieldProps> = ({
         min={suggestReworkDue(new Date(), 0)}
         onChange={(e) => onChange(e.target.value)}
         data-testid={testId}
-        className='min-w-0 flex-1 rounded-lg border border-stone-200 bg-white px-2 py-1 text-xs font-normal text-stone-800 focus:outline-none focus:border-orange-500 disabled:opacity-60'
+        className='min-w-0 flex-1 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 py-1 text-xs font-normal text-studio-ink focus:outline-none focus:border-orange-500 disabled:opacity-60'
       />
     </label>
   );

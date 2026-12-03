@@ -1100,7 +1100,7 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
     expect(screen.getByTestId('canvas-panel-frame-2')).toBeInTheDocument();
   });
 
-  it('keeps a panel image added before saving and uploads it to the saved panel on save', async () => {
+  it('warns for a mismatched panel image and keeps it when the artist confirms', async () => {
     const pageGuid = '11111111-1111-1111-1111-111111111111';
     const chapGuid = '22222222-2222-2222-2222-222222222222';
     const tplGuid = '33333333-3333-3333-3333-333333333333';
@@ -1176,18 +1176,36 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
       blob: async () => new Blob(['png'], { type: 'image/png' }),
       json: async () => ({}),
     })) as any;
+    vi.stubGlobal(
+      'Image',
+      class {
+        naturalWidth = 1000;
+        naturalHeight = 1000;
+        width = 1000;
+        height = 1000;
+        complete = false;
+        onload: (() => void) | null = null;
+        onerror: (() => void) | null = null;
+        decode = async () => undefined;
+        set src(_value: string) {
+          queueMicrotask(() => this.onload?.());
+        }
+      },
+    );
 
     try {
       render(
         <ToastProvider>
-          <MemoryRouter initialEntries={['/workspaces/ws-real/series/ser-real/artist']}>
-            <Routes>
-              <Route
-                path='/workspaces/:workspaceId/series/:seriesId/artist'
-                element={<ArtistDeskView workspaceRole='ARTIST' />}
-              />
-            </Routes>
-          </MemoryRouter>
+          <ConfirmProvider>
+            <MemoryRouter initialEntries={['/workspaces/ws-real/series/ser-real/artist']}>
+              <Routes>
+                <Route
+                  path='/workspaces/:workspaceId/series/:seriesId/artist'
+                  element={<ArtistDeskView workspaceRole='ARTIST' />}
+                />
+              </Routes>
+            </MemoryRouter>
+          </ConfirmProvider>
         </ToastProvider>,
       );
       fireEvent.click(screen.getByTestId('canva-tab-templates'));
@@ -1202,6 +1220,13 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
       fireEvent.drop(await screen.findByTestId('panel-dropzone-2'), {
         dataTransfer: { files: [new File(['art'], 'panel2-new.png', { type: 'image/png' })] },
       });
+
+      expect(
+        await screen.findByText('Ảnh panel 2 lệch tỉ lệ khung (khung 1.5, ảnh 1). Vẫn giữ ảnh?'),
+      ).toBeInTheDocument();
+      expect(screen.queryByAltText('panel2-new.png')).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Vẫn giữ ảnh' }));
+
       expect(await screen.findByAltText('panel2-new.png')).toBeInTheDocument();
       expect(
         screen.getByText('Đã nạp panel2-new.png vào Khung #2. Ảnh sẽ được tải lên khi lưu bố cục.'),
@@ -1218,6 +1243,7 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
       expect((file as File).name).toBe('panel2-new.png');
     } finally {
       globalThis.fetch = realFetch;
+      vi.unstubAllGlobals();
     }
   });
 

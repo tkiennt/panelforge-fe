@@ -1,5 +1,5 @@
 import React, { memo, useCallback, useRef, useState } from 'react';
-import { RotateCw } from 'lucide-react';
+import { MessageSquareWarning, RotateCw } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type {
@@ -58,12 +58,14 @@ const Stage: React.FC<StageProps> = ({
   const H = page.heightPx || 1800;
   return (
     <figure className='m-0 flex shrink-0 flex-col gap-1'>
-      {label && <figcaption className='text-xs font-semibold text-stone-600'>{label}</figcaption>}
+      {label && (
+        <figcaption className='text-xs font-semibold text-studio-ink-muted'>{label}</figcaption>
+      )}
       <div
         ref={frameRef}
         data-testid='translation-page-stage'
         onClick={onBackgroundClick}
-        className='relative overflow-hidden rounded-sm border border-stone-300/80 bg-white shadow-md'
+        className='pf-paper-light relative overflow-hidden rounded-sm border border-studio-line/80 bg-studio-paper-pure shadow-md'
         style={{
           width: LETTERER_CANVAS_BASE_WIDTH * zoom,
           aspectRatio: `${W} / ${H}`,
@@ -122,6 +124,8 @@ interface BalloonProps {
   draft: DragDraft | null;
   selected: boolean;
   hovered: boolean;
+  /** IMP-8.5: Editor yêu cầu sửa bóng này. */
+  flagged?: boolean;
   readOnly: boolean;
   W: number;
   H: number;
@@ -139,6 +143,7 @@ const TranslationBalloon = memo(function TranslationBalloon({
   draft,
   selected,
   hovered,
+  flagged = false,
   readOnly,
   W,
   H,
@@ -154,7 +159,9 @@ const TranslationBalloon = memo(function TranslationBalloon({
   const style = textStyleOf(el.style);
   const shape = resolveAppearance(el.elementType, appearanceFromStyle(style)).shape;
   const tail =
-    draft?.tail ?? tailFromStyle(style) ?? defaultTail(Math.round(box.width), Math.round(box.height));
+    draft?.tail ??
+    tailFromStyle(style) ??
+    defaultTail(Math.round(box.width), Math.round(box.height));
   const isEmpty = !text.trim();
   const overflowLines = fit && fit.overflow ? Math.max(1, fit.lines - fit.capacity) : 0;
   const shapeElement = {
@@ -182,6 +189,7 @@ const TranslationBalloon = memo(function TranslationBalloon({
         shape === 'none' && 'rounded-sm border border-dotted border-stone-500/70',
         isEmpty && 'ring-2 ring-dashed ring-rose-400',
         overflowLines > 0 && 'ring-2 ring-rose-500',
+        flagged && !hovered && !selected && 'ring-[3px] ring-rose-500 ring-offset-1',
         hovered && !selected && 'ring-2 ring-stone-900/60',
         selected && 'ring-[3px] ring-orange-500',
         !readOnly && 'cursor-move touch-none',
@@ -203,6 +211,15 @@ const TranslationBalloon = memo(function TranslationBalloon({
       >
         {cell.order}
       </span>
+      {flagged && (
+        <span
+          aria-hidden='true'
+          data-testid={`translation-balloon-flag-${cell.key}`}
+          className='absolute -right-2 -top-2 z-10 flex h-5 w-5 items-center justify-center rounded-full bg-rose-600 text-white'
+        >
+          <MessageSquareWarning className='h-3.5 w-3.5' />
+        </span>
+      )}
       {overflowLines > 0 && (
         <span className='absolute left-1/2 top-full z-10 mt-0.5 -translate-x-1/2 whitespace-nowrap rounded bg-rose-600 px-1 text-xs font-bold text-white'>
           {t('production.lettererTranslate.overflowMark', { n: overflowLines })}
@@ -218,7 +235,7 @@ const TranslationBalloon = memo(function TranslationBalloon({
               title={t('production.lettererTranslate.resizeHandle')}
               onPointerDown={(e) => onPointerDown(e, cell, { kind: 'resize', corner: c.id })}
               className={cn(
-                'absolute z-20 h-4 w-4 touch-none rounded-full border-2 border-orange-500 bg-white',
+                'absolute z-20 h-4 w-4 touch-none rounded-full border-2 border-orange-500 bg-studio-paper-pure',
                 c.position,
                 c.cursor,
               )}
@@ -229,7 +246,7 @@ const TranslationBalloon = memo(function TranslationBalloon({
             data-testid={`translation-rotate-${cell.key}`}
             title={t('production.lettererTranslate.rotateHandle')}
             onPointerDown={(e) => onPointerDown(e, cell, { kind: 'rotate' })}
-            className='absolute -top-8 left-1/2 z-20 flex h-5 w-5 -translate-x-1/2 cursor-grab touch-none items-center justify-center rounded-full border-2 border-orange-500 bg-white text-orange-600'
+            className='absolute -top-8 left-1/2 z-20 flex h-5 w-5 -translate-x-1/2 cursor-grab touch-none items-center justify-center rounded-full border-2 border-orange-500 bg-studio-paper-pure text-orange-600'
           >
             <RotateCw className='h-3 w-3' />
           </span>
@@ -262,6 +279,8 @@ export interface TranslationDeskCanvasProps {
   zoom: number;
   selectedKey: string | null;
   hoveredKey: string | null;
+  /** IMP-8.5: khoá ô các bóng Editor yêu cầu sửa (viền đỏ). */
+  flaggedKeys?: ReadonlySet<string>;
   readOnly: boolean;
   /** Phím `\`: hiện chữ gốc mờ ngay trên trang dịch. */
   showSourceText: boolean;
@@ -295,6 +314,7 @@ export const TranslationDeskCanvas: React.FC<TranslationDeskCanvasProps> = ({
   zoom,
   selectedKey,
   hoveredKey,
+  flaggedKeys,
   readOnly,
   showSourceText,
   sideBySide,
@@ -334,7 +354,9 @@ export const TranslationDeskCanvas: React.FC<TranslationDeskCanvasProps> = ({
       const dx = (ev.clientX - origin.x) * scale;
       const dy = (ev.clientY - origin.y) * scale;
       if (mode.kind === 'move') {
-        latestDraft = { box: { ...start, x: Math.round(start.x + dx), y: Math.round(start.y + dy) } };
+        latestDraft = {
+          box: { ...start, x: Math.round(start.x + dx), y: Math.round(start.y + dy) },
+        };
       } else if (mode.kind === 'resize') {
         const r = resizeFromCorner(
           { x: start.x, y: start.y, w: start.width, h: start.height },
@@ -346,8 +368,7 @@ export const TranslationDeskCanvas: React.FC<TranslationDeskCanvasProps> = ({
         );
         latestDraft = { box: { x: r.x, y: r.y, width: r.w, height: r.h } };
       } else {
-        const raw =
-          (Math.atan2(ev.clientY - center.y, ev.clientX - center.x) * 180) / Math.PI + 90;
+        const raw = (Math.atan2(ev.clientY - center.y, ev.clientX - center.x) * 180) / Math.PI + 90;
         const step = ev.shiftKey ? 15 : 1;
         let deg = Math.round(raw / step) * step;
         if (deg > 180) deg -= 360;
@@ -397,7 +418,7 @@ export const TranslationDeskCanvas: React.FC<TranslationDeskCanvasProps> = ({
       key={`ghost-${src.elementId}`}
       aria-hidden='true'
       className={cn(
-        'pointer-events-none absolute flex items-center justify-center overflow-hidden border border-dashed border-stone-400 bg-white/60 px-[4%] text-center opacity-70',
+        'pointer-events-none absolute flex items-center justify-center overflow-hidden border border-dashed border-stone-400 bg-studio-paper-pure/60 px-[4%] text-center opacity-70',
         isNarration(src.elementType) ? 'rounded-sm' : 'rounded-[40%]',
       )}
       style={{ ...place(src, W, H), zIndex: src.zIndex + 1 }}
@@ -497,28 +518,34 @@ export const TranslationDeskCanvas: React.FC<TranslationDeskCanvasProps> = ({
           .filter((src) => isSfxElement(src.elementType))
           .map((src) => sourceBalloon(src, sfxView === 'overlay' ? 0.35 : 1))}
       {cells
-        .filter((cell) => sfxView !== 'original' && cell.element.disposition === 'KeepOriginal' && cell.element.gloss)
+        .filter(
+          (cell) =>
+            sfxView !== 'original' &&
+            cell.element.disposition === 'KeepOriginal' &&
+            cell.element.gloss,
+        )
         .map(glossLabel)}
       {cells
         .filter((cell) => sfxView !== 'original' || !isSfxElement(cell.element.elementType))
         .map((cell) => (
-        <TranslationBalloon
-          key={cell.key}
-          cell={cell}
-          text={drafts[cell.key] ?? cell.element.text ?? ''}
-          fit={fits.get(cell.key)}
-          draft={drag?.key === cell.key ? drag.draft : null}
-          selected={selectedKey === cell.key}
-          hovered={hoveredKey === cell.key}
-          readOnly={readOnly}
-          W={W}
-          H={H}
-          onPointerDown={onBalloonPointerDown}
-          onSelect={onBalloonSelect}
-          onTailMove={onTailMove}
-          onTailCommit={onTailCommit}
-        />
-      ))}
+          <TranslationBalloon
+            key={cell.key}
+            cell={cell}
+            text={drafts[cell.key] ?? cell.element.text ?? ''}
+            fit={fits.get(cell.key)}
+            draft={drag?.key === cell.key ? drag.draft : null}
+            selected={selectedKey === cell.key}
+            hovered={hoveredKey === cell.key}
+            flagged={flaggedKeys?.has(cell.key) ?? false}
+            readOnly={readOnly}
+            W={W}
+            H={H}
+            onPointerDown={onBalloonPointerDown}
+            onSelect={onBalloonSelect}
+            onTailMove={onTailMove}
+            onTailCommit={onTailCommit}
+          />
+        ))}
     </Stage>
   );
 

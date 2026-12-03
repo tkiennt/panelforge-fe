@@ -51,7 +51,7 @@ export const FilterChips = forwardRef<HTMLDivElement, FilterChipsProps>(function
               'inline-flex items-center gap-1.5 px-2.5 py-1 text-xs rounded-full border transition-all cursor-pointer whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-orange-500 focus-visible:outline-offset-1',
               selected
                 ? 'border-stone-800 dark:border-stone-200 bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 font-semibold shadow-xs'
-                : 'border-stone-200 dark:border-stone-700 bg-transparent text-stone-600 dark:text-stone-400 hover:border-stone-400 dark:hover:border-stone-500 font-medium',
+                : 'border-studio-line-soft dark:border-stone-700 bg-transparent text-studio-ink-muted dark:text-stone-400 hover:border-stone-400 dark:hover:border-stone-500 font-medium',
             )}
           >
             <span>{opt.label}</span>
@@ -60,7 +60,7 @@ export const FilterChips = forwardRef<HTMLDivElement, FilterChipsProps>(function
                 className={cn(
                   'text-xs tabular-nums',
                   selected
-                    ? 'text-stone-300 dark:text-stone-600 font-normal'
+                    ? 'text-studio-ink-faint dark:text-stone-600 font-normal'
                     : 'text-studio-ink-subtle',
                 )}
               >

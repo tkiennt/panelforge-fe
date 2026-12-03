@@ -5,6 +5,7 @@ import {
   fetchSketchFile,
   hasPanelCountChanged,
   isAspectRatioMismatched,
+  isPanelImageAspectRatioMismatched,
   preflightPanelArtworkBlobs,
   resolveArtistReadingDirection,
   resolveRecutStrategy,
@@ -47,6 +48,20 @@ describe('artistDeskSplit - isAspectRatioMismatched', () => {
     expect(isAspectRatioMismatched(1200, 1700, 1200, 1800, ASPECT_RATIO_CONFIRM_TOLERANCE)).toBe(
       true,
     );
+  });
+});
+
+describe('artistDeskSplit - isPanelImageAspectRatioMismatched', () => {
+  it('accepts an image with the same ratio as its panel frame', () => {
+    expect(isPanelImageAspectRatioMismatched(750, 1000, 900, 1200)).toBe(false);
+  });
+
+  it('detects an image that is wider than its panel frame', () => {
+    expect(isPanelImageAspectRatioMismatched(1000, 1000, 900, 1200)).toBe(true);
+  });
+
+  it('detects an image that is taller than its panel frame', () => {
+    expect(isPanelImageAspectRatioMismatched(500, 1000, 900, 1200)).toBe(true);
   });
 });
 

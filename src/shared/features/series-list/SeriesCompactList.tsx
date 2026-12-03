@@ -77,19 +77,22 @@ export const SeriesCompactListSkeleton: React.FC<{ variant?: 'list' | 'grid' }> 
     <div className={GRID_CLASS} aria-busy='true'>
       {[0, 1, 2, 3].map((n) => (
         <div key={n} className='space-y-2.5 animate-pulse'>
-          <div className='aspect-[3/4] w-full rounded-xl bg-stone-200/70 dark:bg-stone-800' />
-          <div className='h-4 w-3/4 rounded bg-stone-200/70 dark:bg-stone-800' />
-          <div className='h-3 w-1/2 rounded bg-stone-100 dark:bg-stone-800' />
+          <div className='aspect-[3/4] w-full rounded-xl bg-studio-track/70 dark:bg-stone-800' />
+          <div className='h-4 w-3/4 rounded bg-studio-track/70 dark:bg-stone-800' />
+          <div className='h-3 w-1/2 rounded bg-studio-hover dark:bg-stone-800' />
         </div>
       ))}
     </div>
   ) : (
-    <Card className='divide-y divide-stone-100 dark:divide-stone-800 text-xs' aria-busy='true'>
+    <Card
+      className='divide-y divide-studio-line-soft dark:divide-stone-800 text-xs'
+      aria-busy='true'
+    >
       {[0, 1, 2].map((n) => (
         <div key={n} className='flex items-center gap-3 px-4 py-3 animate-pulse'>
-          <span className='size-2.5 rounded-full bg-stone-200 dark:bg-stone-700' />
-          <span className='h-3.5 w-40 rounded bg-stone-200 dark:bg-stone-700' />
-          <span className='h-2 w-24 rounded bg-stone-100 dark:bg-stone-800' />
+          <span className='size-2.5 rounded-full bg-studio-track dark:bg-stone-700' />
+          <span className='h-3.5 w-40 rounded bg-studio-track dark:bg-stone-700' />
+          <span className='h-2 w-24 rounded bg-studio-hover dark:bg-stone-800' />
         </div>
       ))}
     </Card>
@@ -131,13 +134,13 @@ export const SeriesCompactList: React.FC<SeriesCompactListProps> = ({
                 className={`focus-ring relative block aspect-[3/4] w-full cursor-pointer overflow-hidden rounded-xl border bg-head-wash text-left shadow-xs transition-studio group-hover:shadow-md ${
                   row.isDueOverdue
                     ? 'border-rose-400 ring-2 ring-rose-200'
-                    : 'border-stone-200/80 group-hover:border-orange-300 dark:border-stone-700'
+                    : 'border-studio-line-soft/80 group-hover:border-studio-accent-border dark:border-stone-700'
                 }`}
               >
                 <GridCover id={row.id} title={row.title} coverUrl={row.coverUrl} />
                 <span className='ws-tile-scrim' aria-hidden='true' />
 
-                <span className='absolute left-2 top-2 inline-flex max-w-[calc(100%-3rem)] items-center gap-1.5 rounded bg-white/90 px-1.5 py-0.5 font-semibold text-stone-800 shadow-2xs'>
+                <span className='absolute left-2 top-2 inline-flex max-w-[calc(100%-3rem)] items-center gap-1.5 rounded bg-studio-paper-pure/90 px-1.5 py-0.5 font-semibold text-studio-ink shadow-2xs'>
                   <span
                     className={`size-2 shrink-0 rounded-full ${STATUS_DOT[row.status]}`}
                     aria-hidden='true'
@@ -146,8 +149,8 @@ export const SeriesCompactList: React.FC<SeriesCompactListProps> = ({
                 </span>
 
                 {row.currentChapter && (
-                  <span className='absolute inset-x-2 bottom-2 flex items-center gap-2 rounded-lg bg-white/90 px-2 py-1.5 shadow-2xs'>
-                    <span className='shrink-0 font-semibold text-stone-700 tabular-nums'>
+                  <span className='absolute inset-x-2 bottom-2 flex items-center gap-2 rounded-lg bg-studio-paper-pure/90 px-2 py-1.5 shadow-2xs'>
+                    <span className='shrink-0 font-semibold text-studio-ink-muted tabular-nums'>
                       {t('producerStudioOverview.series.chapterShort', {
                         number: row.currentChapter.chapterNumber,
                       })}
@@ -159,7 +162,7 @@ export const SeriesCompactList: React.FC<SeriesCompactListProps> = ({
 
               {renderMenu && (
                 <div
-                  className='absolute right-1.5 top-1.5 rounded-lg bg-white/90 shadow-2xs'
+                  className='absolute right-1.5 top-1.5 rounded-lg bg-studio-paper-pure/90 shadow-2xs'
                   data-testid={`series-menu-${row.id}`}
                 >
                   {renderMenu(row.id)}
@@ -172,11 +175,11 @@ export const SeriesCompactList: React.FC<SeriesCompactListProps> = ({
                   onClick={() => onOpen(row.id)}
                   title={openAria}
                   data-testid={`series-title-btn-${row.id}`}
-                  className='focus-ring block max-w-full rounded-sm text-left font-serif text-base font-bold leading-snug text-stone-900 line-clamp-2 transition-colors hover:text-accent-dark dark:text-stone-100 cursor-pointer'
+                  className='focus-ring block max-w-full rounded-sm text-left font-serif text-base font-bold leading-snug text-studio-ink line-clamp-2 transition-colors hover:text-accent-dark dark:text-stone-100 cursor-pointer'
                 >
                   {row.title}
                 </button>
-                <p className='flex items-center gap-1.5 truncate text-stone-500 dark:text-stone-400'>
+                <p className='flex items-center gap-1.5 truncate text-studio-ink-subtle dark:text-stone-400'>
                   {row.formatLabel && <span>{row.formatLabel}</span>}
                   {row.views !== undefined && row.views > 0 && (
                     <span
@@ -184,14 +187,14 @@ export const SeriesCompactList: React.FC<SeriesCompactListProps> = ({
                       data-testid={`series-views-${row.id}`}
                     >
                       {row.formatLabel && <span aria-hidden='true'>·</span>}
-                      <Eye className='size-3.5 text-stone-400' aria-hidden='true' />
+                      <Eye className='size-3.5 text-studio-ink-faint' aria-hidden='true' />
                       {t('workspace.studioHub.series.viewsCount', {
                         views: numberFmt.format(row.views),
                       })}
                     </span>
                   )}
                 </p>
-                <p className='flex flex-wrap items-center gap-x-2 gap-y-1 text-stone-600 dark:text-stone-300 tabular-nums'>
+                <p className='flex flex-wrap items-center gap-x-2 gap-y-1 text-studio-ink-muted dark:text-stone-300 tabular-nums'>
                   <span>
                     {row.isPending
                       ? '…'
@@ -232,7 +235,7 @@ export const SeriesCompactList: React.FC<SeriesCompactListProps> = ({
   }
 
   return (
-    <Card className='@container divide-y divide-stone-100 dark:divide-stone-800 text-xs'>
+    <Card className='@container divide-y divide-studio-line-soft dark:divide-stone-800 text-xs'>
       {rows.map((row) => (
         <div
           key={row.id}
@@ -240,7 +243,7 @@ export const SeriesCompactList: React.FC<SeriesCompactListProps> = ({
           aria-label={row.title}
           data-status={row.status}
           data-testid={`series-card-${row.id}`}
-          className='flex flex-wrap @3xl:grid @3xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_7rem_6.5rem_7rem_auto] items-center gap-x-4 gap-y-1.5 px-4 py-2.5 hover:bg-stone-50/70 dark:hover:bg-stone-800/40 transition-colors'
+          className='flex flex-wrap @3xl:grid @3xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_7rem_6.5rem_7rem_auto] items-center gap-x-4 gap-y-1.5 px-4 py-2.5 hover:bg-studio-paper-warm/70 dark:hover:bg-stone-800/40 transition-colors'
         >
           <div className='flex items-center gap-2.5 min-w-0 basis-full @3xl:basis-auto'>
             <span
@@ -253,11 +256,11 @@ export const SeriesCompactList: React.FC<SeriesCompactListProps> = ({
                 onClick={() => onOpen(row.id)}
                 title={`${openLabel}: ${row.title}`}
                 data-testid={`series-title-btn-${row.id}`}
-                className='focus-ring block max-w-full truncate rounded-sm text-left font-serif text-sm font-bold text-stone-900 dark:text-stone-100 hover:text-accent-dark transition-colors cursor-pointer'
+                className='focus-ring block max-w-full truncate rounded-sm text-left font-serif text-sm font-bold text-studio-ink dark:text-stone-100 hover:text-accent-dark transition-colors cursor-pointer'
               >
                 {row.title}
               </button>
-              <div className='flex items-center gap-1.5 text-stone-500 dark:text-stone-400 truncate'>
+              <div className='flex items-center gap-1.5 text-studio-ink-subtle dark:text-stone-400 truncate'>
                 <span>{row.statusLabel}</span>
                 {row.formatLabel && (
                   <>
@@ -271,7 +274,7 @@ export const SeriesCompactList: React.FC<SeriesCompactListProps> = ({
                     data-testid={`series-views-${row.id}`}
                   >
                     <span aria-hidden='true'>·</span>
-                    <Eye className='size-3.5 text-stone-400' aria-hidden='true' />
+                    <Eye className='size-3.5 text-studio-ink-faint' aria-hidden='true' />
                     {t('workspace.studioHub.series.viewsCount', {
                       views: numberFmt.format(row.views),
                     })}
@@ -283,10 +286,10 @@ export const SeriesCompactList: React.FC<SeriesCompactListProps> = ({
 
           <div className='min-w-0 w-32 @3xl:w-auto'>
             {row.isPending ? (
-              <span className='block h-2 rounded-full bg-stone-100 dark:bg-stone-800 animate-pulse' />
+              <span className='block h-2 rounded-full bg-studio-hover dark:bg-stone-800 animate-pulse' />
             ) : row.currentChapter ? (
               <div className='flex items-center gap-2'>
-                <span className='shrink-0 text-stone-500 tabular-nums'>
+                <span className='shrink-0 text-studio-ink-subtle tabular-nums'>
                   {t('producerStudioOverview.series.chapterShort', {
                     number: row.currentChapter.chapterNumber,
                   })}
@@ -294,11 +297,11 @@ export const SeriesCompactList: React.FC<SeriesCompactListProps> = ({
                 <PhaseBar phases={row.currentChapter.prog} />
               </div>
             ) : (
-              <span className='text-stone-500'>—</span>
+              <span className='text-studio-ink-subtle'>—</span>
             )}
           </div>
 
-          <span className='text-stone-600 dark:text-stone-300 tabular-nums'>
+          <span className='text-studio-ink-muted dark:text-stone-300 tabular-nums'>
             {row.isPending
               ? '…'
               : row.isError
@@ -312,7 +315,7 @@ export const SeriesCompactList: React.FC<SeriesCompactListProps> = ({
             className={`tabular-nums ${
               row.isDueOverdue
                 ? 'text-rose-700 dark:text-rose-300 font-semibold'
-                : 'text-stone-600 dark:text-stone-300'
+                : 'text-studio-ink-muted dark:text-stone-300'
             }`}
           >
             {row.isPending
@@ -326,7 +329,7 @@ export const SeriesCompactList: React.FC<SeriesCompactListProps> = ({
 
           <span className='tabular-nums'>
             {row.openCr === null ? (
-              <span className='text-stone-500'>—</span>
+              <span className='text-studio-ink-subtle'>—</span>
             ) : row.openCr > 0 ? (
               <span
                 className={`inline-flex items-center rounded-full border px-2 py-0.5 font-medium ${toneTokens.bad.chip}`}
@@ -336,7 +339,9 @@ export const SeriesCompactList: React.FC<SeriesCompactListProps> = ({
                 })}
               </span>
             ) : (
-              <span className='text-stone-500'>{t('producerStudioOverview.series.noOpenCr')}</span>
+              <span className='text-studio-ink-subtle'>
+                {t('producerStudioOverview.series.noOpenCr')}
+              </span>
             )}
           </span>
 

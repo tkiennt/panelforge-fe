@@ -63,8 +63,8 @@ export function Toast({ toast, closeLabel, onClose }: ToastProps) {
   return (
     <div
       className={cn(
-        'u070-t !relative !inset-auto !left-auto !right-auto !top-auto !transform-none flex items-start gap-3.5 min-h-[60px] p-4 rounded-2xl bg-white dark:bg-[#1C1917] text-[#1C1917] dark:text-[#FCFBF8]',
-        'shadow-[0_12px_36px_-6px_rgba(28,27,27,0.16)] border border-stone-200/90 dark:border-stone-800 border-l-[5px] pointer-events-auto select-none overflow-hidden backdrop-blur-md transition-all',
+        'u070-t !relative !inset-auto !left-auto !right-auto !top-auto !transform-none flex items-start gap-3.5 min-h-[60px] p-4 rounded-2xl bg-studio-paper-pure dark:bg-[#1C1917] text-studio-ink dark:text-[#FCFBF8]',
+        'shadow-[0_12px_36px_-6px_rgba(28,27,27,0.16)] border border-studio-line-soft/90 dark:border-stone-800 border-l-[5px] pointer-events-auto select-none overflow-hidden backdrop-blur-md transition-all',
         `u070-type-${toast.tone}`,
       )}
       style={
@@ -82,7 +82,7 @@ export function Toast({ toast, closeLabel, onClose }: ToastProps) {
       }}
     >
       <span
-        className='u070-ic flex-shrink-0 flex items-center justify-center w-9 h-9 rounded-xl bg-stone-100 dark:bg-stone-800 shadow-2xs'
+        className='u070-ic flex-shrink-0 flex items-center justify-center w-9 h-9 rounded-xl bg-studio-hover dark:bg-stone-800 shadow-2xs'
         style={{ color: colors[toast.tone] }}
         aria-hidden='true'
         data-testid={toast.iconTestId ?? `toast-icon-${toastType}`}
@@ -90,11 +90,11 @@ export function Toast({ toast, closeLabel, onClose }: ToastProps) {
         <Icon className='size-5' />
       </span>
       <div className='u070-tx flex-1 min-w-0 flex flex-col gap-0.5 text-left'>
-        <b className='text-sm font-semibold text-stone-900 dark:text-stone-100 whitespace-pre-line break-words leading-snug'>
+        <b className='text-sm font-semibold text-studio-ink dark:text-stone-100 whitespace-pre-line break-words leading-snug'>
           {toast.title}
         </b>
         {toast.description && (
-          <small className='text-xs text-stone-600 dark:text-stone-400 whitespace-pre-line break-words leading-relaxed'>
+          <small className='text-xs text-studio-ink-muted dark:text-stone-400 whitespace-pre-line break-words leading-relaxed'>
             {toast.description}
           </small>
         )}
@@ -110,7 +110,7 @@ export function Toast({ toast, closeLabel, onClose }: ToastProps) {
       </div>
       <button
         type='button'
-        className='u070-x flex-shrink-0 p-1 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 rounded-lg hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors cursor-pointer'
+        className='u070-x flex-shrink-0 p-1 text-studio-ink-faint hover:text-studio-ink-muted dark:hover:text-stone-200 rounded-lg hover:bg-studio-hover dark:hover:bg-stone-800 transition-colors cursor-pointer'
         aria-label={closeLabel}
         onClick={() => onClose(toast.id)}
       >

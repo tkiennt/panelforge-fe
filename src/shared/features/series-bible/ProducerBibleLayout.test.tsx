@@ -205,6 +205,12 @@ describe('ProducerBibleLayout (P07)', () => {
     expect(screen.queryByRole('button', { name: /Duyệt concept/i })).not.toBeInTheDocument();
   });
 
+  it('opens the entry detail when clicking "Chi tiết"', () => {
+    renderComponent('/workspaces/ws-1/series/ser-1/bible?cat=char&entry=char-1');
+    fireEvent.click(screen.getAllByRole('button', { name: /Chi tiết/ })[0]);
+    expect(mockOnOpenDetail).toHaveBeenCalledWith(expect.objectContaining({ id: 'char-1' }));
+  });
+
   it('switches category when clicking another category tab', () => {
     renderComponent();
 

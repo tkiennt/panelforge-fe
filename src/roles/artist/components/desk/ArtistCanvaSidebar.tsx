@@ -1299,7 +1299,7 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
                     className={`px-2.5 py-1 rounded text-xs whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
                       templateCategoryFilter === cat.id
                         ? 'bg-studio-accent-hover text-studio-accent-ink font-semibold'
-                        : 'bg-studio-paper-warm text-stone-600 hover:text-studio-ink border border-studio-line-soft font-medium'
+                        : 'bg-studio-paper-warm text-studio-ink-muted hover:text-studio-ink border border-studio-line-soft font-medium'
                     }`}
                   >
                     {cat.label}
@@ -1322,7 +1322,7 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
                     className={`px-2.5 py-0.5 rounded-full text-xs font-medium transition-colors cursor-pointer ${
                       templateCountFilter === f.id
                         ? 'bg-stone-800 text-white'
-                        : 'bg-studio-hover text-stone-600 hover:bg-studio-track'
+                        : 'bg-studio-hover text-studio-ink-muted hover:bg-studio-track'
                     }`}
                   >
                     {f.label}
@@ -1488,7 +1488,7 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
                             className={`font-mono text-xs px-1.5 py-0.5 rounded shrink-0 ${
                               isSelected
                                 ? 'bg-studio-accent-hover text-studio-accent-ink font-semibold'
-                                : 'bg-studio-hover text-stone-700'
+                                : 'bg-studio-hover text-studio-ink-muted'
                             }`}
                           >
                             {t('canvaSidebar.templatePanelCount', {
@@ -1606,7 +1606,7 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
                                   ? 'bg-rose-50 border-rose-200 text-rose-700'
                                   : isOpen
                                     ? 'bg-amber-50 border-amber-200 text-amber-800'
-                                    : 'bg-studio-hover border-studio-line-soft text-stone-700'
+                                    : 'bg-studio-hover border-studio-line-soft text-studio-ink-muted'
                               }`}
                             >
                               {locationText}
@@ -1620,7 +1620,7 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
                                     ? 'bg-amber-50 border-amber-200 text-amber-800'
                                     : isVerified
                                       ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
-                                      : 'bg-studio-hover border-studio-line-soft text-stone-700'
+                                      : 'bg-studio-hover border-studio-line-soft text-studio-ink-muted'
                               }`}
                             >
                               {isOpen

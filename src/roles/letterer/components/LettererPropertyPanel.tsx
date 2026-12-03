@@ -83,11 +83,11 @@ const OPTION_BTN = (active: boolean) =>
   cn(
     'h-8 min-w-8 px-2.5 inline-flex items-center justify-center rounded-lg border text-xs font-semibold cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed',
     active
-      ? 'bg-orange-50 border-orange-400 text-orange-700'
-      : 'bg-white border-stone-200 text-stone-600 hover:bg-stone-50',
+      ? 'bg-studio-accent-soft border-orange-400 text-orange-700'
+      : 'bg-studio-paper-pure border-studio-line-soft text-studio-ink-muted hover:bg-studio-paper-warm',
   );
 
-const FIELD_LABEL = 'block text-xs font-semibold text-stone-700';
+const FIELD_LABEL = 'block text-xs font-semibold text-studio-ink-muted';
 
 const sfxColorKey = (color: string | undefined): SfxColorKey | null => {
   const hit = (Object.keys(SFX_COLORS) as SfxColorKey[]).find(
@@ -188,7 +188,7 @@ export const LettererPropertyPanel: React.FC<LettererPropertyPanelProps> = ({
       >
         <Minus className='h-3.5 w-3.5' aria-hidden='true' />
       </button>
-      <span className='min-w-12 text-center text-xs font-semibold tabular-nums text-stone-800'>
+      <span className='min-w-12 text-center text-xs font-semibold tabular-nums text-studio-ink'>
         {t('production.lettererProps.sizePx', { size: text.fontSize }, `${text.fontSize}px`)}
       </span>
       <button
@@ -210,14 +210,14 @@ export const LettererPropertyPanel: React.FC<LettererPropertyPanelProps> = ({
       className='space-y-4 p-3'
     >
       <header className='flex items-center justify-between gap-2'>
-        <h3 className='text-sm font-bold text-stone-900'>
+        <h3 className='text-sm font-bold text-studio-ink'>
           {t('production.lettererProps.title', 'Thuộc tính thoại')}
         </h3>
         <button
           type='button'
           aria-label={t('production.lettererProps.close', 'Đóng thuộc tính')}
           onClick={onClose}
-          className='cursor-pointer rounded-md p-1 text-stone-500 hover:bg-stone-100 hover:text-stone-900'
+          className='cursor-pointer rounded-md p-1 text-studio-ink-subtle hover:bg-studio-hover hover:text-studio-ink'
         >
           <X className='h-4 w-4' aria-hidden='true' />
         </button>
@@ -225,11 +225,11 @@ export const LettererPropertyPanel: React.FC<LettererPropertyPanelProps> = ({
 
       <div
         data-testid='lettering-property-script'
-        className='rounded-lg border border-stone-200/80 bg-stone-50 px-3 py-2 text-xs'
+        className='rounded-lg border border-studio-line-soft/80 bg-studio-paper-warm px-3 py-2 text-xs'
       >
         {element.scriptLineId ? (
           <>
-            <p className='text-stone-500'>
+            <p className='text-studio-ink-subtle'>
               {scriptLine?.panelNumber != null
                 ? t(
                     'production.lettererProps.linkedPanel',
@@ -238,12 +238,12 @@ export const LettererPropertyPanel: React.FC<LettererPropertyPanelProps> = ({
                   )
                 : t('production.lettererProps.linked', 'Liên kết kịch bản')}
             </p>
-            <p className='mt-0.5 text-stone-800'>
-              <span className='font-semibold text-stone-900'>{speaker}:</span> {scriptText ?? '…'}
+            <p className='mt-0.5 text-studio-ink'>
+              <span className='font-semibold text-studio-ink'>{speaker}:</span> {scriptText ?? '…'}
             </p>
           </>
         ) : (
-          <p className='text-stone-500'>
+          <p className='text-studio-ink-subtle'>
             {t('production.lettererProps.unlinked', 'Bóng chưa liên kết dòng kịch bản')}
           </p>
         )}
@@ -257,7 +257,7 @@ export const LettererPropertyPanel: React.FC<LettererPropertyPanelProps> = ({
           <p className='font-semibold'>
             {t('production.lettererProps.staleTitle', 'Writer đã sửa thoại — cần cập nhật chữ')}
           </p>
-          <p className='text-stone-600'>
+          <p className='text-studio-ink-muted'>
             {t(
               'production.lettererProps.staleNew',
               { text: scriptText ?? '—' },
@@ -353,7 +353,7 @@ export const LettererPropertyPanel: React.FC<LettererPropertyPanelProps> = ({
               {t('production.lettererProps.outline', 'Viền nền')}
             </button>
           </div>
-          <div className='flex items-center gap-2 text-xs text-stone-700'>
+          <div className='flex items-center gap-2 text-xs text-studio-ink-muted'>
             <span className='font-semibold'>
               {t('production.lettererProps.tilt', 'Góc nghiêng')}
             </span>
@@ -408,7 +408,7 @@ export const LettererPropertyPanel: React.FC<LettererPropertyPanelProps> = ({
           </div>
           <SfxShapeControls style={text} disabled={readOnly} onChangeStyle={onChangeStyle} />
           {onApplySfxToPage && !readOnly && (
-            <div className='space-y-1.5 border-t border-stone-200/80 pt-2'>
+            <div className='space-y-1.5 border-t border-studio-line-soft/80 pt-2'>
               <p className={FIELD_LABEL}>{t('production.lettererProps.sfxBulkTitle')}</p>
               <div className='flex flex-wrap gap-1.5'>
                 <Button
@@ -464,7 +464,7 @@ export const LettererPropertyPanel: React.FC<LettererPropertyPanelProps> = ({
               onChange={(e) =>
                 onChangeStyle({ balloonShape: e.target.value as TextStyleDto['balloonShape'] })
               }
-              className='h-9 w-full cursor-pointer rounded-lg border border-stone-200 bg-white px-2 text-xs focus:border-orange-500 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50'
+              className='h-9 w-full cursor-pointer rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 text-xs focus:border-orange-500 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50'
             >
               {shapeOptions.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -578,8 +578,8 @@ export const LettererPropertyPanel: React.FC<LettererPropertyPanelProps> = ({
         />
       )}
 
-      <details className='rounded-lg border border-stone-200/80 bg-white px-3 py-2 text-xs'>
-        <summary className='cursor-pointer font-semibold text-stone-700'>
+      <details className='rounded-lg border border-studio-line-soft/80 bg-studio-paper-pure px-3 py-2 text-xs'>
+        <summary className='cursor-pointer font-semibold text-studio-ink-muted'>
           {t('production.lettererProps.advanced', 'Kiểu nâng cao')}
         </summary>
         <fieldset disabled={readOnly} className='m-0 mt-2 min-w-0 space-y-2 border-0 p-0'>
@@ -589,7 +589,7 @@ export const LettererPropertyPanel: React.FC<LettererPropertyPanelProps> = ({
               data-testid='lettering-font-family'
               value={text.fontFamily}
               onChange={(e) => onChangeStyle({ fontFamily: e.target.value })}
-              className='h-9 w-full cursor-pointer rounded-lg border border-stone-200 bg-white px-2 text-xs focus:border-orange-500 focus:outline-none'
+              className='h-9 w-full cursor-pointer rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 text-xs focus:border-orange-500 focus:outline-none'
             >
               {TEXT_FONTS.map((f) => (
                 <option key={f.family} value={f.family}>
@@ -608,7 +608,7 @@ export const LettererPropertyPanel: React.FC<LettererPropertyPanelProps> = ({
             ).map(([key, value, field]) => (
               <label
                 key={key}
-                className='flex items-center justify-between gap-1 rounded-lg border border-stone-200 px-2 py-1 text-xs text-stone-600'
+                className='flex items-center justify-between gap-1 rounded-lg border border-studio-line-soft px-2 py-1 text-xs text-studio-ink-muted'
               >
                 {t(`production.lettererProps.colors.${key}`)}
                 <input

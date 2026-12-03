@@ -263,7 +263,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                   style={{ padding: '10px 14px', background: 'rgba(249, 115, 22, 0.05)' }}
                 >
                   <span
-                    className='w-9 h-9 rounded-full flex items-center justify-center shrink-0 border bg-orange-50 border-orange-200 text-orange-700 shadow-xs mt-0.5 text-sm font-bold'
+                    className='w-9 h-9 rounded-full flex items-center justify-center shrink-0 border bg-studio-accent-soft border-orange-200 text-orange-700 shadow-xs mt-0.5 text-sm font-bold'
                     aria-hidden='true'
                   >
                     ✉
@@ -305,7 +305,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
             </li>
           ))}
           {filteredItems.length === 0 && invitations.length === 0 ? (
-            <li className='p-6 text-center text-xs text-[#888888] font-medium'>
+            <li className='p-6 text-center text-xs text-studio-ink-subtle font-medium'>
               {t('notifications.empty')}
             </li>
           ) : (
@@ -345,7 +345,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                                 : isDueSoon
                                   ? 'text-amber-600 font-bold flex items-center gap-1'
                                   : n.readAt
-                                    ? 'text-[#888888]'
+                                    ? 'text-studio-ink-subtle'
                                     : `${badge.text} font-bold flex items-center gap-1`
                             }
                           >

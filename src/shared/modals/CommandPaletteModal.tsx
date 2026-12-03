@@ -138,7 +138,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
         description: t('common.modals.commandPalette.nav.dashboardDesc'),
         icon: LayoutGrid,
         viewKey: 'dashboard',
-        color: 'text-[#F97316]',
+        color: 'text-studio-accent',
       },
       {
         id: 'workflow',
@@ -202,7 +202,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
         description: t('common.modals.commandPalette.nav.notificationsDesc'),
         icon: Bell,
         path: '/notifications',
-        color: 'text-[#F97316]',
+        color: 'text-studio-accent',
       },
     ],
     [t],
@@ -277,28 +277,28 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
       size='lg'
       title={t('common.modals.commandPalette.title')}
     >
-      <div className='bg-[#FCFBF8] border border-[#D8D2C5] rounded-2xl max-w-xl w-full shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150 flex flex-col'>
+      <div className='bg-studio-paper-card border border-studio-line rounded-2xl max-w-xl w-full shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150 flex flex-col'>
         {/* Search Input Bar */}
-        <div className='p-3.5 border-b border-[#D8D2C5] bg-[#F8F6F0] flex items-center gap-3'>
-          <Search className='w-5 h-5 text-[#78716C] shrink-0' />
+        <div className='p-3.5 border-b border-studio-line bg-studio-paper-warm flex items-center gap-3'>
+          <Search className='w-5 h-5 text-studio-ink-subtle shrink-0' />
           <input
             type='text'
             placeholder={t('common.modals.commandPalette.searchPlaceholder')}
             value={query}
             autoFocus
             onChange={(e) => setQuery(e.target.value)}
-            className='w-full text-sm text-[#1C1917] placeholder-[#78716C] bg-transparent focus:outline-none font-sans'
+            className='w-full text-sm text-studio-ink placeholder-[#78716C] bg-transparent focus:outline-none font-sans'
           />
           {query && (
             <button
               type='button'
               onClick={() => setQuery('')}
-              className='text-xs text-[#78716C] hover:text-[#1C1917] p-1'
+              className='text-xs text-studio-ink-subtle hover:text-studio-ink p-1'
             >
               <X className='w-4 h-4' />
             </button>
           )}
-          <span className='text-xs font-mono text-[#78716C] bg-[#EFECE6] px-1.5 py-0.5 rounded border border-[#D8D2C5] shrink-0'>
+          <span className='text-xs font-mono text-studio-ink-subtle bg-[#EFECE6] px-1.5 py-0.5 rounded border border-studio-line shrink-0'>
             ESC
           </span>
         </div>
@@ -308,7 +308,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
           {/* Quick Navigation Views */}
           {filteredNavItems.length > 0 && (
             <div>
-              <div className='px-2.5 py-1 text-xs font-mono font-bold uppercase tracking-wider text-[#78716C]'>
+              <div className='px-2.5 py-1 text-xs font-mono font-bold uppercase tracking-wider text-studio-ink-subtle'>
                 {t('common.modals.commandPalette.navSection')}
               </div>
               <div className='space-y-0.5 mt-1'>
@@ -322,29 +322,29 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
                       type='button'
                       disabled={isDisabled}
                       onClick={() => handleSelectNav(item)}
-                      className={`w-full text-left px-2.5 py-2 rounded-lg flex items-center justify-between text-[#1C1917] transition-colors group ${
+                      className={`w-full text-left px-2.5 py-2 rounded-lg flex items-center justify-between text-studio-ink transition-colors group ${
                         isDisabled
                           ? 'opacity-40 cursor-not-allowed bg-transparent'
-                          : 'hover:bg-[#F3F0E9] cursor-pointer'
+                          : 'hover:bg-studio-paper cursor-pointer'
                       }`}
                     >
                       <div className='flex items-center gap-2.5 min-w-0'>
                         <Icon className={`w-4 h-4 shrink-0 ${item.color}`} />
                         <div className='truncate'>
-                          <span className='font-semibold text-xs block text-[#1C1917]'>
+                          <span className='font-semibold text-xs block text-studio-ink'>
                             {item.label}
                           </span>
-                          <span className='text-xs text-[#78716C] truncate block'>
+                          <span className='text-xs text-studio-ink-subtle truncate block'>
                             {item.description}
                           </span>
                         </div>
                       </div>
                       {isDisabled ? (
-                        <span className='text-xs text-[#A8A29E] shrink-0 ml-2'>
+                        <span className='text-xs text-studio-ink-faint shrink-0 ml-2'>
                           {t('common.modals.commandPalette.needSeries')}
                         </span>
                       ) : (
-                        <span className='text-xs font-mono text-[#78716C] group-hover:text-[#F97316] shrink-0 ml-2'>
+                        <span className='text-xs font-mono text-studio-ink-subtle group-hover:text-studio-accent shrink-0 ml-2'>
                           {t('common.modals.commandPalette.openKey')}
                         </span>
                       )}
@@ -358,10 +358,10 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
           {/* Matching Series from Live API */}
           {filteredSeries.length > 0 && (
             <div>
-              <div className='px-2.5 py-1 text-xs font-mono font-bold uppercase tracking-wider text-[#78716C] flex items-center justify-between'>
+              <div className='px-2.5 py-1 text-xs font-mono font-bold uppercase tracking-wider text-studio-ink-subtle flex items-center justify-between'>
                 <span>{t('common.modals.commandPalette.seriesSection')}</span>
                 {isSearchingApi && (
-                  <span className='text-xs text-[#F97316]'>
+                  <span className='text-xs text-studio-accent'>
                     {t('common.modals.commandPalette.loadingApi')}
                   </span>
                 )}
@@ -372,15 +372,15 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
                     key={series.id}
                     type='button'
                     onClick={() => handleSelectSeries(series)}
-                    className='w-full text-left px-2.5 py-2 rounded-lg hover:bg-[#F3F0E9] flex items-center justify-between text-[#1C1917] transition-colors cursor-pointer group'
+                    className='w-full text-left px-2.5 py-2 rounded-lg hover:bg-studio-paper flex items-center justify-between text-studio-ink transition-colors cursor-pointer group'
                   >
                     <div className='flex items-center gap-2.5 min-w-0'>
-                      <BookMarked className='w-4 h-4 text-[#F97316] shrink-0' />
+                      <BookMarked className='w-4 h-4 text-studio-accent shrink-0' />
                       <div className='truncate'>
-                        <span className='font-semibold text-xs block text-[#1C1917] truncate'>
+                        <span className='font-semibold text-xs block text-studio-ink truncate'>
                           {series.title}
                         </span>
-                        <span className='text-xs text-[#78716C] truncate block'>
+                        <span className='text-xs text-studio-ink-subtle truncate block'>
                           {series.genre || 'Manga'} • {series.format || 'Standard B5'} •{' '}
                           {t('common.modals.commandPalette.chaptersCount', {
                             count: series.chaptersCount || 0,
@@ -388,7 +388,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
                         </span>
                       </div>
                     </div>
-                    <span className='text-xs font-mono text-[#78716C] group-hover:text-[#F97316] shrink-0 ml-2'>
+                    <span className='text-xs font-mono text-studio-ink-subtle group-hover:text-studio-accent shrink-0 ml-2'>
                       {t('common.modals.commandPalette.enterSeries')}
                     </span>
                   </button>
@@ -400,7 +400,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
           {/* Matching Storyboard Pages */}
           {filteredCards.length > 0 && (
             <div>
-              <div className='px-2.5 py-1 text-xs font-mono font-bold uppercase tracking-wider text-[#78716C]'>
+              <div className='px-2.5 py-1 text-xs font-mono font-bold uppercase tracking-wider text-studio-ink-subtle'>
                 {t('common.modals.commandPalette.pagesSection')}
               </div>
               <div className='space-y-0.5 mt-1'>
@@ -412,17 +412,17 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
                       onSelectCard(card);
                       onClose();
                     }}
-                    className='w-full text-left px-2.5 py-2 rounded-lg hover:bg-[#F3F0E9] flex items-center justify-between text-[#1C1917] transition-colors cursor-pointer'
+                    className='w-full text-left px-2.5 py-2 rounded-lg hover:bg-studio-paper flex items-center justify-between text-studio-ink transition-colors cursor-pointer'
                   >
                     <div className='flex items-center gap-2 truncate'>
                       <span className='px-1.5 py-0.5 bg-[#EAE5DC] rounded text-xs font-mono font-bold text-[#1C1917]'>
                         {card.pageNumber}
                       </span>
-                      <span className='truncate text-xs font-medium text-[#1C1917]'>
+                      <span className='truncate text-xs font-medium text-studio-ink'>
                         {card.title}
                       </span>
                     </div>
-                    <span className='text-xs font-mono uppercase text-[#78716C] shrink-0 ml-2'>
+                    <span className='text-xs font-mono uppercase text-studio-ink-subtle shrink-0 ml-2'>
                       {card.stage}
                     </span>
                   </button>
@@ -434,7 +434,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
           {/* Matching Lore & Cast Entities */}
           {filteredEntities.length > 0 && (
             <div>
-              <div className='px-2.5 py-1 text-xs font-mono font-bold uppercase tracking-wider text-[#78716C]'>
+              <div className='px-2.5 py-1 text-xs font-mono font-bold uppercase tracking-wider text-studio-ink-subtle'>
                 {t('common.modals.commandPalette.entitiesSection')}
               </div>
               <div className='space-y-0.5 mt-1'>
@@ -446,12 +446,14 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
                       onSelectEntity(ent);
                       onClose();
                     }}
-                    className='w-full text-left px-2.5 py-2 rounded-lg hover:bg-[#F3F0E9] flex items-center justify-between text-[#1C1917] transition-colors cursor-pointer'
+                    className='w-full text-left px-2.5 py-2 rounded-lg hover:bg-studio-paper flex items-center justify-between text-studio-ink transition-colors cursor-pointer'
                   >
                     <div className='flex items-center gap-2 truncate'>
                       <span className='w-2 h-2 rounded-full bg-[#10B981] shrink-0' />
-                      <span className='font-semibold text-xs text-[#1C1917]'>{ent.name}</span>
-                      <span className='text-[#78716C] text-xs truncate'>({ent.subtitle})</span>
+                      <span className='font-semibold text-xs text-studio-ink'>{ent.name}</span>
+                      <span className='text-studio-ink-subtle text-xs truncate'>
+                        ({ent.subtitle})
+                      </span>
                     </div>
                     <span className='text-xs font-mono text-[#8B5CF6] shrink-0 ml-2'>
                       LoRA {ent.loraWeight}
@@ -464,7 +466,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
         </div>
 
         {/* Footer info */}
-        <div className='p-3 bg-[#F8F6F0] border-t border-[#D8D2C5] text-xs text-[#78716C] font-mono flex items-center justify-between'>
+        <div className='p-3 bg-studio-paper-warm border-t border-studio-line text-xs text-studio-ink-subtle font-mono flex items-center justify-between'>
           <span>
             {t('common.modals.commandPalette.footerUseKeys')}
             <strong>↑↓</strong>
@@ -472,7 +474,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
             <strong>Enter</strong>
             {t('common.modals.commandPalette.footerToSelect')}
           </span>
-          <span className='text-[#C2410C] font-bold'>PanelForge Studio Global</span>
+          <span className='text-studio-accent-text font-bold'>PanelForge Studio Global</span>
         </div>
       </div>
     </Modal>
