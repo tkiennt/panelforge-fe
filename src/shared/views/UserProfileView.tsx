@@ -49,9 +49,9 @@ const AVATAR_PRESETS = SYSTEM_AVATARS;
 
 const WORKSPACE_ROLE_CONFIG: Record<string, { bg: string; text: string; border: string }> = {
   PRODUCER: {
-    bg: 'bg-[#FFF2E6]',
-    text: 'text-[#C2410C]',
-    border: 'border-[#FDBA74]',
+    bg: 'bg-studio-accent-soft',
+    text: 'text-studio-accent-text',
+    border: 'border-studio-accent-border',
   },
   ARTIST: {
     bg: 'bg-purple-50',
@@ -74,9 +74,9 @@ const WORKSPACE_ROLE_CONFIG: Record<string, { bg: string; text: string; border: 
     border: 'border-amber-200',
   },
   READER: {
-    bg: 'bg-stone-50',
-    text: 'text-stone-700',
-    border: 'border-stone-200',
+    bg: 'bg-studio-paper-warm',
+    text: 'text-studio-ink-muted',
+    border: 'border-studio-line-soft',
   },
 };
 
@@ -515,8 +515,8 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
 
   if (loadingProfile && !profile) {
     return (
-      <div className='w-full min-h-[70vh] flex flex-col items-center justify-center gap-3 bg-[#F3F0E9] text-[#44403C]'>
-        <RefreshCw className='w-8 h-8 animate-spin text-[#F97316]' />
+      <div className='w-full min-h-[70vh] flex flex-col items-center justify-center gap-3 bg-studio-paper text-studio-ink-muted'>
+        <RefreshCw className='w-8 h-8 animate-spin text-studio-accent' />
         <p className='text-sm font-medium'>
           {t('profile.loadingProfile', 'Đang nạp hồ sơ tác giả PanelForge...')}
         </p>
@@ -525,7 +525,7 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
   }
 
   return (
-    <div className='w-full min-h-screen min-w-0 bg-[#F3F0E9] font-sans text-[#44403C] selection:bg-[#F97316]/20'>
+    <div className='w-full min-h-screen min-w-0 bg-studio-paper font-sans text-studio-ink-muted selection:bg-studio-accent/20'>
       {/* Scoped CSS keyframes for Manga Cover entrance sequence & manuscript ink motions */}
       <style>{`
         @keyframes mangaCoverSpreadEnter {
@@ -715,27 +715,27 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
 
       <div className='flex min-w-0 flex-col gap-6 px-4 py-5 sm:px-6 lg:px-8 lg:py-6 w-full'>
         {/* Header ngữ cảnh đồng bộ với WorkspaceView (Quy trình sản xuất) */}
-        <header className='flex min-w-0 flex-col gap-4 border-b border-[#D8D2C5] pb-5 lg:flex-row lg:items-end lg:justify-between'>
+        <header className='flex min-w-0 flex-col gap-4 border-b border-studio-line pb-5 lg:flex-row lg:items-end lg:justify-between'>
           <div className='min-w-0'>
             {/* Nhãn phân loại phụ */}
             <div className='flex items-center gap-2 mb-1.5'>
-              <h1 className='inline-flex items-center rounded border border-stone-300 bg-stone-200/70 px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-stone-700 font-mono'>
+              <h1 className='inline-flex items-center rounded border border-studio-line bg-studio-track/70 px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-studio-ink-muted font-mono'>
                 {t('profile.headerBadge', 'Hồ sơ cá nhân')}
               </h1>
               {!isReaderProfile && (
-                <span className='inline-flex items-center rounded-md border border-stone-300 bg-[#FCFBF8] px-2 py-0.5 text-xs font-semibold text-[#57534E]'>
+                <span className='inline-flex items-center rounded-md border border-studio-line bg-studio-paper-card px-2 py-0.5 text-xs font-semibold text-studio-ink-muted'>
                   Studio Creator
                 </span>
               )}
             </div>
 
             {/* Tiêu đề chính */}
-            <h2 className='font-serif text-2xl font-bold tracking-tight text-[#44403C] sm:text-3xl'>
+            <h2 className='font-serif text-2xl font-bold tracking-tight text-studio-ink-muted sm:text-3xl'>
               {isReaderProfile
                 ? t('profile.readerProfileTitle')
                 : t('profile.authorProfileTitle', 'Hồ Sơ Tác Giả & Không Gian Sáng Tác')}
             </h2>
-            <p className='text-xs sm:text-sm text-[#57534E] mt-1'>
+            <p className='text-xs sm:text-sm text-studio-ink-muted mt-1'>
               {isReaderProfile
                 ? t('profile.readerProfileSubtitle')
                 : t('profile.authorProfileSubtitle')}
@@ -749,10 +749,10 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
               onClick={() => void loadProfile()}
               aria-label={t('profile.refreshAria', 'Làm mới hồ sơ')}
               title={t('profile.refreshAria', 'Làm mới hồ sơ')}
-              className={`inline-flex min-h-10 items-center gap-2 rounded-lg border border-[#D8D2C5] bg-[#FCFBF8] px-3.5 text-sm font-semibold text-[#44403C] hover:bg-white shadow-2xs transition-colors cursor-pointer active:scale-[0.99] ${focusRing}`}
+              className={`inline-flex min-h-10 items-center gap-2 rounded-lg border border-studio-line bg-studio-paper-card px-3.5 text-sm font-semibold text-studio-ink-muted hover:bg-studio-paper-pure shadow-2xs transition-colors cursor-pointer active:scale-[0.99] ${focusRing}`}
             >
               <RefreshCw
-                className={`h-4 w-4 text-[#57534E] ${loadingProfile ? 'animate-spin' : ''}`}
+                className={`h-4 w-4 text-studio-ink-muted ${loadingProfile ? 'animate-spin' : ''}`}
                 aria-hidden='true'
               />
               <span className='max-sm:sr-only'>{t('profile.syncBtn', 'Đồng bộ')}</span>
@@ -831,7 +831,7 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
           ref={mangaSpreadRef}
           aria-label={t('profile.coverAria', 'Ảnh bìa và thông tin tác giả')}
           data-testid='profile-banner'
-          className={`pf-profile-banner relative isolate w-full min-w-0 overflow-hidden rounded-2xl border border-[#D8D2C5] bg-[#FCFBF8] shadow-[0_12px_36px_rgba(68,64,60,0.08)] ${
+          className={`pf-profile-banner relative isolate w-full min-w-0 overflow-hidden rounded-2xl border border-studio-line bg-studio-paper-card shadow-[0_12px_36px_rgba(68,64,60,0.08)] ${
             !hasAnimatedMount ? 'pf-cover-enter' : ''
           }`}
         >
@@ -871,9 +871,9 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
             type='button'
             onClick={() => setIsCoverPickerOpen(true)}
             data-testid='change-cover-btn'
-            className={`absolute top-3 left-3 z-20 inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-[#FCFBF8]/90 hover:bg-white border border-[#D8D2C5] px-3 text-xs font-semibold text-[#44403C] shadow-xs backdrop-blur-sm cursor-pointer ${focusRing}`}
+            className={`absolute top-3 left-3 z-20 inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-studio-paper-card/90 hover:bg-studio-paper-pure border border-studio-line px-3 text-xs font-semibold text-studio-ink-muted shadow-xs backdrop-blur-sm cursor-pointer ${focusRing}`}
           >
-            <ImageIcon className='w-3.5 h-3.5 text-[#C2410C]' aria-hidden='true' />
+            <ImageIcon className='w-3.5 h-3.5 text-studio-accent-text' aria-hidden='true' />
             {t('profile.changeCover', 'Đổi ảnh bìa')}
           </button>
 
@@ -882,18 +882,18 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
             {/* Vùng trái: avatar trên nền ảnh rõ */}
             <div className='flex items-end px-5 pt-32 sm:pt-40 md:pt-6 md:pb-6 md:px-7'>
               <div className='relative'>
-                <div className='w-28 h-28 sm:w-32 sm:h-32 lg:w-36 lg:h-36 rounded-2xl border-[3px] border-[#FCFBF8] bg-[#FCFBF8] p-0.5 shadow-[0_8px_24px_rgba(28,25,23,0.25)]'>
+                <div className='w-28 h-28 sm:w-32 sm:h-32 lg:w-36 lg:h-36 rounded-2xl border-[3px] border-[#FCFBF8] bg-studio-paper-card p-0.5 shadow-[0_8px_24px_rgba(28,25,23,0.25)]'>
                   {profile?.avatar && profile.avatar.trim() && !avatarImgError ? (
                     <img
                       src={profile.avatar}
                       alt={t('workspace.profileExtra.avatarAlt', { name: profile.username })}
-                      className='w-full h-full rounded-[13px] object-cover bg-stone-100 select-none'
+                      className='w-full h-full rounded-[13px] object-cover bg-studio-hover select-none'
                       onError={() => setAvatarImgError(true)}
                       data-testid='profile-avatar-img'
                     />
                   ) : (
                     <div
-                      className='w-full h-full rounded-[13px] bg-[#FFF2E6] flex items-center justify-center text-[#C2410C] font-serif font-black text-4xl select-none'
+                      className='w-full h-full rounded-[13px] bg-studio-accent-soft flex items-center justify-center text-studio-accent-text font-serif font-black text-4xl select-none'
                       data-testid='profile-avatar-fallback'
                     >
                       {userInitials}
@@ -906,7 +906,7 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
                   title={t('profile.changeAvatar')}
                   aria-label={t('profile.changeAvatar')}
                   data-testid='change-avatar-btn'
-                  className={`absolute -bottom-2 -right-2 w-9 h-9 rounded-full bg-[#FCFBF8] border-2 border-[#D8D2C5] text-[#44403C] hover:border-[#F97316] hover:text-[#C2410C] flex items-center justify-center shadow-md cursor-pointer active:scale-95 ${focusRing}`}
+                  className={`absolute -bottom-2 -right-2 w-9 h-9 rounded-full bg-studio-paper-card border-2 border-studio-line text-studio-ink-muted hover:border-studio-accent hover:text-studio-accent-text flex items-center justify-center shadow-md cursor-pointer active:scale-95 ${focusRing}`}
                 >
                   <Camera className='w-4 h-4' aria-hidden='true' />
                 </button>
@@ -926,7 +926,7 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
                     style={{
                       fontFamily: "'Playfair Display', 'Lora', 'Be Vietnam Pro', Georgia, serif",
                     }}
-                    className='pf-ink-bleed-title relative z-10 text-2xl sm:text-3xl lg:text-4xl font-bold text-[#1C1917] tracking-tight leading-tight break-words [overflow-wrap:anywhere] select-text'
+                    className='pf-ink-bleed-title relative z-10 text-2xl sm:text-3xl lg:text-4xl font-bold text-studio-ink tracking-tight leading-tight break-words [overflow-wrap:anywhere] select-text'
                     data-testid='profile-display-name'
                   >
                     {profile?.username || t('workspace.profileExtra.defaultAuthorName')}
@@ -947,20 +947,26 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
                     />
                   </svg>
                 </div>
-                <p className='mt-1 text-sm font-mono text-[#57534E] break-all'>
+                <p className='mt-1 text-sm font-mono text-studio-ink-muted break-all'>
                   @{profile?.username?.toLowerCase().replace(/\s+/g, '_') || 'creator'}
                 </p>
               </div>
 
-              <dl className='flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#44403C]'>
+              <dl className='flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-studio-ink-muted'>
                 <div className='inline-flex items-center gap-1.5 min-w-0'>
                   <dt className='sr-only'>Email</dt>
-                  <Mail className='w-3.5 h-3.5 text-[#C2410C] shrink-0' aria-hidden='true' />
+                  <Mail
+                    className='w-3.5 h-3.5 text-studio-accent-text shrink-0'
+                    aria-hidden='true'
+                  />
                   <dd className='break-all'>{profile?.email}</dd>
                 </div>
                 <div className='inline-flex items-center gap-1.5'>
                   <dt className='sr-only'>{t('profile.role', 'Vai trò hệ thống')}</dt>
-                  <Shield className='w-3.5 h-3.5 text-[#C2410C] shrink-0' aria-hidden='true' />
+                  <Shield
+                    className='w-3.5 h-3.5 text-studio-accent-text shrink-0'
+                    aria-hidden='true'
+                  />
                   <dd>
                     {profile?.role === 'ADMINISTRATOR'
                       ? t('profile.systemRoles.admin', 'Quản trị viên hệ thống')
@@ -971,7 +977,10 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
                 </div>
                 <div className='inline-flex items-center gap-1.5'>
                   <dt className='sr-only'>{t('profile.joinedDate', 'Ngày tham gia')}</dt>
-                  <Calendar className='w-3.5 h-3.5 text-[#C2410C] shrink-0' aria-hidden='true' />
+                  <Calendar
+                    className='w-3.5 h-3.5 text-studio-accent-text shrink-0'
+                    aria-hidden='true'
+                  />
                   <dd>{formattedJoinDate}</dd>
                 </div>
                 {!isReaderProfile && (
@@ -979,7 +988,10 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
                     <dt className='sr-only'>
                       {t('profile.activeWorkspaces', 'Studio đang tham gia')}
                     </dt>
-                    <Building2 className='w-3.5 h-3.5 text-[#C2410C] shrink-0' aria-hidden='true' />
+                    <Building2
+                      className='w-3.5 h-3.5 text-studio-accent-text shrink-0'
+                      aria-hidden='true'
+                    />
                     <dd>
                       {loadingWorkspaces
                         ? t('profile.loadingWorkspaces', 'Đang tải…')
@@ -989,7 +1001,10 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
                 )}
                 <div className='inline-flex items-center gap-1.5'>
                   <dt className='sr-only'>{t('profile.twoFactorTitle', 'Xác thực hai lớp')}</dt>
-                  <Key className='w-3.5 h-3.5 text-[#C2410C] shrink-0' aria-hidden='true' />
+                  <Key
+                    className='w-3.5 h-3.5 text-studio-accent-text shrink-0'
+                    aria-hidden='true'
+                  />
                   <dd className={is2faActive ? 'text-emerald-800' : 'text-amber-800'}>
                     2FA{' '}
                     {is2faActive
@@ -1004,7 +1019,7 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
                   <button
                     type='button'
                     onClick={() => setIsEditing(true)}
-                    className={`inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-[#F97316] hover:bg-[#EA580C] px-4 text-sm font-semibold text-white shadow-xs cursor-pointer active:scale-[0.99] ${focusRing}`}
+                    className={`inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-studio-accent hover:bg-studio-accent-hover px-4 text-sm font-semibold text-studio-accent-ink shadow-xs cursor-pointer active:scale-[0.99] ${focusRing}`}
                   >
                     <Edit3 className='h-3.5 w-3.5' aria-hidden='true' />
                     {t('profile.editProfile', 'Chỉnh sửa hồ sơ')}
@@ -1036,19 +1051,19 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
         <div className='grid grid-cols-1 lg:grid-cols-12 gap-6 items-start w-full min-w-0'>
           {/* ================= CỘT TRÁI (7 COLS): THÔNG TIN HỒ SƠ & FORM CHỈNH SỬA ================= */}
           <div className='lg:col-span-7 space-y-6 min-w-0'>
-            <div className='pf-editorial-card bg-[#FCFBF8] border border-[#D8D2C5] rounded-xl p-5 sm:p-6 shadow-2xs'>
+            <div className='pf-editorial-card bg-studio-paper-card border border-studio-line rounded-xl p-5 sm:p-6 shadow-2xs'>
               <div className='flex items-center justify-between pb-4 border-b border-[#E7E2D9] mb-5'>
                 <div>
-                  <h3 className='text-base font-serif font-bold text-[#44403C]'>
+                  <h3 className='text-base font-serif font-bold text-studio-ink-muted'>
                     {t('profile.title', 'Thông Tin Hồ Sơ Cá Nhân')}
                   </h3>
-                  <p className='text-xs text-[#57534E] mt-0.5'>{t('profile.subtitle')}</p>
+                  <p className='text-xs text-studio-ink-muted mt-0.5'>{t('profile.subtitle')}</p>
                 </div>
                 <span
                   className={`text-xs font-mono px-2 py-0.5 rounded-md font-semibold border ${
                     isEditing
-                      ? 'bg-[#FFF2E6] text-[#C2410C] border-[#FDBA74]'
-                      : 'bg-[#F3F0E9] text-[#57534E] border-[#D8D2C5]'
+                      ? 'bg-studio-accent-soft text-studio-accent-text border-studio-accent-border'
+                      : 'bg-studio-paper text-studio-ink-muted border-studio-line'
                   }`}
                 >
                   {isEditing
@@ -1061,58 +1076,58 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
                 /* VIEW MODE: Bảng hiển thị thông tin rõ ràng */
                 <div className='space-y-4 animate-in fade-in-50 duration-200'>
                   <div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>
-                    <div className='p-3.5 bg-white border border-[#E7E2D9] rounded-lg shadow-2xs'>
-                      <span className='text-xs font-mono uppercase tracking-wider text-[#57534E] block mb-1 font-semibold'>
+                    <div className='p-3.5 bg-studio-paper-pure border border-[#E7E2D9] rounded-lg shadow-2xs'>
+                      <span className='text-xs font-mono uppercase tracking-wider text-studio-ink-muted block mb-1 font-semibold'>
                         {t('profile.fullNameLabel', 'Tên hiển thị / Bút danh')}
                       </span>
-                      <span className='text-sm font-semibold text-[#44403C] block'>
+                      <span className='text-sm font-semibold text-studio-ink-muted block'>
                         {profile?.username || '—'}
                       </span>
                     </div>
 
-                    <div className='p-3.5 bg-white border border-[#E7E2D9] rounded-lg shadow-2xs'>
-                      <span className='text-xs font-mono uppercase tracking-wider text-[#57534E] block mb-1 font-semibold'>
+                    <div className='p-3.5 bg-studio-paper-pure border border-[#E7E2D9] rounded-lg shadow-2xs'>
+                      <span className='text-xs font-mono uppercase tracking-wider text-studio-ink-muted block mb-1 font-semibold'>
                         {t('workspace.profileExtra.usernameIdLabel')}
                       </span>
-                      <span className='text-sm font-mono text-[#44403C] block'>
+                      <span className='text-sm font-mono text-studio-ink-muted block'>
                         @{profile?.username?.toLowerCase().replace(/\s+/g, '_') || 'creator'}
                       </span>
                     </div>
 
-                    <div className='p-3.5 bg-white border border-[#E7E2D9] rounded-lg shadow-2xs'>
+                    <div className='p-3.5 bg-studio-paper-pure border border-[#E7E2D9] rounded-lg shadow-2xs'>
                       <div className='flex items-center justify-between mb-1'>
-                        <span className='text-xs font-mono uppercase tracking-wider text-[#57534E] font-semibold'>
+                        <span className='text-xs font-mono uppercase tracking-wider text-studio-ink-muted font-semibold'>
                           {t('profile.email')}
                         </span>
-                        <span className='text-xs font-mono text-[#57534E] bg-[#EFECE6] px-1.5 rounded'>
+                        <span className='text-xs font-mono text-studio-ink-muted bg-[#EFECE6] px-1.5 rounded'>
                           {t('workspace.profileExtra.internalBadge')}
                         </span>
                       </div>
-                      <span className='text-sm font-medium text-[#44403C] block truncate'>
+                      <span className='text-sm font-medium text-studio-ink-muted block truncate'>
                         {profile?.email || '—'}
                       </span>
                     </div>
 
-                    <div className='p-3.5 bg-white border border-[#E7E2D9] rounded-lg shadow-2xs'>
-                      <span className='text-xs font-mono uppercase tracking-wider text-[#57534E] block mb-1 font-semibold'>
+                    <div className='p-3.5 bg-studio-paper-pure border border-[#E7E2D9] rounded-lg shadow-2xs'>
+                      <span className='text-xs font-mono uppercase tracking-wider text-studio-ink-muted block mb-1 font-semibold'>
                         {t('profile.phoneLabel', 'Số điện thoại liên hệ')}
                       </span>
-                      <span className='text-sm text-[#44403C] block'>
+                      <span className='text-sm text-studio-ink-muted block'>
                         {profile?.phoneNumber ? (
                           <span className='font-mono tabular-nums'>{profile.phoneNumber}</span>
                         ) : (
-                          <span className='text-[#A8A29E] italic text-xs'>
+                          <span className='text-studio-ink-faint italic text-xs'>
                             {t('profile.notUpdated', 'Chưa cập nhật')}
                           </span>
                         )}
                       </span>
                     </div>
 
-                    <div className='p-3.5 bg-white border border-[#E7E2D9] rounded-lg shadow-2xs'>
-                      <span className='text-xs font-mono uppercase tracking-wider text-[#57534E] block mb-1 font-semibold'>
+                    <div className='p-3.5 bg-studio-paper-pure border border-[#E7E2D9] rounded-lg shadow-2xs'>
+                      <span className='text-xs font-mono uppercase tracking-wider text-studio-ink-muted block mb-1 font-semibold'>
                         {t('profile.role', 'Vai trò hệ thống')}
                       </span>
-                      <span className='text-sm font-medium text-[#44403C] block'>
+                      <span className='text-sm font-medium text-studio-ink-muted block'>
                         {profile?.role === 'ADMINISTRATOR'
                           ? t('profile.systemRoles.admin', 'Quản trị viên (Admin)')
                           : isReaderProfile
@@ -1121,8 +1136,8 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
                       </span>
                     </div>
 
-                    <div className='p-3.5 bg-white border border-[#E7E2D9] rounded-lg shadow-2xs'>
-                      <span className='text-xs font-mono uppercase tracking-wider text-[#57534E] block mb-1 font-semibold'>
+                    <div className='p-3.5 bg-studio-paper-pure border border-[#E7E2D9] rounded-lg shadow-2xs'>
+                      <span className='text-xs font-mono uppercase tracking-wider text-studio-ink-muted block mb-1 font-semibold'>
                         {t('profile.statusLabel', 'Trạng thái kích hoạt')}
                       </span>
                       <span className='text-sm font-medium text-emerald-700 flex items-center gap-1.5'>
@@ -1133,15 +1148,15 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
                   </div>
 
                   {/* Mã tác giả sáng tác */}
-                  <div className='p-3.5 bg-white border border-[#E7E2D9] rounded-lg flex items-center justify-between text-xs shadow-2xs'>
+                  <div className='p-3.5 bg-studio-paper-pure border border-[#E7E2D9] rounded-lg flex items-center justify-between text-xs shadow-2xs'>
                     <div className='flex items-center gap-2.5 min-w-0'>
-                      <Lock className='w-4 h-4 text-[#57534E] shrink-0' />
+                      <Lock className='w-4 h-4 text-studio-ink-muted shrink-0' />
                       <div className='min-w-0'>
-                        <span className='font-semibold text-[#44403C] block'>
+                        <span className='font-semibold text-studio-ink-muted block'>
                           {t('profile.authorCode', 'Mã tác giả sáng tác')}
                         </span>
                         <span
-                          className='text-xs font-mono text-[#57534E] block truncate'
+                          className='text-xs font-mono text-studio-ink-muted block truncate'
                           title={profile?.id}
                         >
                           {profile?.id ? `PF-${profile.id.slice(0, 8).toUpperCase()}` : '—'}
@@ -1157,7 +1172,7 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
                     <button
                       type='button'
                       onClick={() => setIsEditing(true)}
-                      className={`min-h-10 px-4 py-2 bg-[#F97316] hover:bg-[#EA580C] text-white text-xs font-semibold rounded-lg flex items-center gap-1.5 shadow-2xs transition-all cursor-pointer active:scale-[0.99] ${focusRing}`}
+                      className={`min-h-10 px-4 py-2 bg-studio-accent hover:bg-studio-accent-hover text-studio-accent-ink text-xs font-semibold rounded-lg flex items-center gap-1.5 shadow-2xs transition-all cursor-pointer active:scale-[0.99] ${focusRing}`}
                     >
                       <Edit3 className='w-3.5 h-3.5' />
                       <span>{t('profile.editThisInfo', 'Chỉnh sửa thông tin này')}</span>
@@ -1174,10 +1189,10 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
                   <div>
                     <label
                       htmlFor='edit-username'
-                      className='block text-xs font-bold text-[#44403C] mb-1'
+                      className='block text-xs font-bold text-studio-ink-muted mb-1'
                     >
                       {t('profile.fullNameLabel', 'Tên hiển thị / Bút danh tác giả')}{' '}
-                      <span className='text-[#C2410C]'>*</span>
+                      <span className='text-studio-accent-text'>*</span>
                     </label>
                     <input
                       id='edit-username'
@@ -1191,10 +1206,10 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
                       }}
                       placeholder={t('profile.fullNamePlaceholder', 'Ví dụ: Tatsuki Fujimoto')}
                       maxLength={30}
-                      className={`min-h-10 w-full px-3.5 py-2 bg-white border rounded-lg text-xs sm:text-sm text-[#44403C] transition-colors ${focusRing} ${
+                      className={`min-h-10 w-full px-3.5 py-2 bg-studio-paper-pure border rounded-lg text-xs sm:text-sm text-studio-ink-muted transition-colors ${focusRing} ${
                         formErrors.username
                           ? 'border-rose-400 focus:border-rose-500'
-                          : 'border-[#D8D2C5] focus:border-[#C2410C]'
+                          : 'border-studio-line focus:border-studio-accent-dark'
                       }`}
                     />
                     <div className='flex justify-between items-center mt-1'>
@@ -1203,9 +1218,11 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
                           {formErrors.username}
                         </span>
                       ) : (
-                        <span className='text-xs text-[#57534E]'>{t('profile.fullNameHint')}</span>
+                        <span className='text-xs text-studio-ink-muted'>
+                          {t('profile.fullNameHint')}
+                        </span>
                       )}
-                      <span className='text-xs font-mono text-[#57534E] tabular-nums'>
+                      <span className='text-xs font-mono text-studio-ink-muted tabular-nums'>
                         {editUsername.length}/30
                       </span>
                     </div>
@@ -1215,7 +1232,7 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
                   <div>
                     <label
                       htmlFor='edit-phone'
-                      className='block text-xs font-bold text-[#44403C] mb-1'
+                      className='block text-xs font-bold text-studio-ink-muted mb-1'
                     >
                       {t('profile.phoneLabel', 'Số điện thoại liên hệ (Tùy chọn)')}
                     </label>
@@ -1230,10 +1247,10 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
                         }
                       }}
                       placeholder={t('profile.phonePlaceholder', 'Ví dụ: +84 901 234 567')}
-                      className={`min-h-10 w-full px-3.5 py-2 bg-white border rounded-lg text-xs sm:text-sm text-[#44403C] transition-colors ${focusRing} ${
+                      className={`min-h-10 w-full px-3.5 py-2 bg-studio-paper-pure border rounded-lg text-xs sm:text-sm text-studio-ink-muted transition-colors ${focusRing} ${
                         formErrors.phone
                           ? 'border-rose-400 focus:border-rose-500'
-                          : 'border-[#D8D2C5] focus:border-[#C2410C]'
+                          : 'border-studio-line focus:border-studio-accent-dark'
                       }`}
                     />
                     {formErrors.phone ? (
@@ -1241,7 +1258,7 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
                         {formErrors.phone}
                       </span>
                     ) : (
-                      <span className='text-xs text-[#57534E] mt-1 block'>
+                      <span className='text-xs text-studio-ink-muted mt-1 block'>
                         {t('profile.phoneHint')}
                       </span>
                     )}
@@ -1250,13 +1267,16 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
                   {/* Field: Avatar URL */}
                   <div>
                     <div className='flex items-center justify-between mb-1'>
-                      <label htmlFor='edit-avatar' className='text-xs font-bold text-[#44403C]'>
+                      <label
+                        htmlFor='edit-avatar'
+                        className='text-xs font-bold text-studio-ink-muted'
+                      >
                         {t('profile.avatarUrlLabel', 'Đường dẫn ảnh đại diện (Avatar URL)')}
                       </label>
                       <button
                         type='button'
                         onClick={() => setIsAvatarPickerOpen(true)}
-                        className='text-xs text-[#C2410C] hover:underline font-semibold cursor-pointer'
+                        className='text-xs text-studio-accent-text hover:underline font-semibold cursor-pointer'
                       >
                         {t('profile.choosePresetBtn', 'Chọn mẫu tác giả có sẵn')}
                       </button>
@@ -1272,10 +1292,10 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
                         }
                       }}
                       placeholder={t('profile.avatarPlaceholder')}
-                      className={`min-h-10 w-full px-3.5 py-2 bg-white border rounded-lg text-xs sm:text-sm text-[#44403C] transition-colors ${focusRing} ${
+                      className={`min-h-10 w-full px-3.5 py-2 bg-studio-paper-pure border rounded-lg text-xs sm:text-sm text-studio-ink-muted transition-colors ${focusRing} ${
                         formErrors.avatar
                           ? 'border-rose-400 focus:border-rose-500'
-                          : 'border-[#D8D2C5] focus:border-[#C2410C]'
+                          : 'border-studio-line focus:border-studio-accent-dark'
                       }`}
                     />
                     {formErrors.avatar && (
@@ -1286,17 +1306,17 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
 
                     {/* Quick Avatar Preview in Edit Mode */}
                     {editAvatar.trim() && (
-                      <div className='mt-2 p-2.5 bg-white border border-[#E7E2D9] rounded-lg flex items-center gap-3'>
+                      <div className='mt-2 p-2.5 bg-studio-paper-pure border border-[#E7E2D9] rounded-lg flex items-center gap-3'>
                         <img
                           src={editAvatar}
                           alt='Preview'
-                          className='w-10 h-10 rounded-full border border-[#D8D2C5] object-cover bg-[#F8F6F0]'
+                          className='w-10 h-10 rounded-full border border-studio-line object-cover bg-studio-paper-warm'
                           onError={(e) => {
                             (e.target as HTMLElement).style.opacity = '0.3';
                           }}
                         />
-                        <div className='text-xs text-[#57534E] truncate'>
-                          <span className='font-semibold text-[#44403C] block'>
+                        <div className='text-xs text-studio-ink-muted truncate'>
+                          <span className='font-semibold text-studio-ink-muted block'>
                             {t('profile.previewImage', 'Xem trước ảnh')}
                           </span>
                           <span className='truncate block max-w-md'>{editAvatar}</span>
@@ -1307,7 +1327,7 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
 
                   {/* Field: Read-Only Email */}
                   <div>
-                    <label className='block text-xs font-bold text-[#57534E] mb-1'>
+                    <label className='block text-xs font-bold text-studio-ink-muted mb-1'>
                       {t('profile.emailLabel', 'Địa chỉ Email tài khoản (Chỉ đọc)')}
                     </label>
                     <div className='relative'>
@@ -1315,11 +1335,11 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
                         type='email'
                         disabled
                         value={profile?.email || ''}
-                        className='min-h-10 w-full px-3.5 py-2 bg-[#FAF8F5] border border-[#E7E2D9] rounded-lg text-xs sm:text-sm text-[#57534E] cursor-not-allowed select-none'
+                        className='min-h-10 w-full px-3.5 py-2 bg-studio-paper-warm border border-[#E7E2D9] rounded-lg text-xs sm:text-sm text-studio-ink-muted cursor-not-allowed select-none'
                       />
-                      <Lock className='w-4 h-4 text-[#57534E] absolute right-3.5 top-1/2 -translate-y-1/2' />
+                      <Lock className='w-4 h-4 text-studio-ink-muted absolute right-3.5 top-1/2 -translate-y-1/2' />
                     </div>
-                    <span className='text-xs text-[#57534E] mt-1 block'>
+                    <span className='text-xs text-studio-ink-muted mt-1 block'>
                       {t('profile.emailHint')}
                     </span>
                   </div>
@@ -1330,14 +1350,14 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
                       type='button'
                       onClick={handleCancelEdit}
                       disabled={saving}
-                      className={`min-h-10 px-4 py-2 rounded-lg border border-[#D8D2C5] bg-[#FCFBF8] hover:bg-white text-[#44403C] text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 active:scale-[0.99] ${focusRing}`}
+                      className={`min-h-10 px-4 py-2 rounded-lg border border-studio-line bg-studio-paper-card hover:bg-studio-paper-pure text-studio-ink-muted text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 active:scale-[0.99] ${focusRing}`}
                     >
                       {t('profile.cancel', 'Hủy bỏ')}
                     </button>
                     <button
                       type='submit'
                       disabled={saving}
-                      className={`min-h-10 px-5 py-2 rounded-lg bg-[#F97316] hover:bg-[#EA580C] text-white text-xs font-semibold transition-all flex items-center gap-1.5 shadow-2xs cursor-pointer disabled:opacity-50 active:scale-[0.99] ${focusRing}`}
+                      className={`min-h-10 px-5 py-2 rounded-lg bg-studio-accent hover:bg-studio-accent-hover text-studio-accent-ink text-xs font-semibold transition-all flex items-center gap-1.5 shadow-2xs cursor-pointer disabled:opacity-50 active:scale-[0.99] ${focusRing}`}
                     >
                       {saving ? (
                         <>
@@ -1359,19 +1379,19 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
 
           {/* ================= CỘT PHẢI (5 COLS): BẢO MẬT & PHIÊN ĐĂNG NHẬP ================= */}
           <div className='lg:col-span-5 space-y-6 min-w-0'>
-            <div className='pf-editorial-card bg-[#FCFBF8] border border-[#D8D2C5] rounded-xl p-5 sm:p-6 shadow-2xs space-y-4'>
+            <div className='pf-editorial-card bg-studio-paper-card border border-studio-line rounded-xl p-5 sm:p-6 shadow-2xs space-y-4'>
               <div className='flex items-center gap-2 pb-2 border-b border-[#E7E2D9]'>
-                <ShieldCheck className='w-4 h-4 text-[#C2410C]' />
-                <h4 className='text-xs font-mono font-bold tracking-wider uppercase text-[#44403C]'>
+                <ShieldCheck className='w-4 h-4 text-studio-accent-text' />
+                <h4 className='text-xs font-mono font-bold tracking-wider uppercase text-studio-ink-muted'>
                   {t('profile.securitySection', 'Bảo Mật & Phiên Đăng Nhập')}
                 </h4>
               </div>
 
               {/* 2FA Status Box */}
-              <div className='p-3.5 bg-white border border-[#D8D2C5] rounded-lg space-y-2'>
+              <div className='p-3.5 bg-studio-paper-pure border border-studio-line rounded-lg space-y-2'>
                 <div className='flex items-center justify-between'>
-                  <span className='text-xs font-semibold text-[#44403C] flex items-center gap-1.5'>
-                    <Key className='w-3.5 h-3.5 text-[#C2410C]' />
+                  <span className='text-xs font-semibold text-studio-ink-muted flex items-center gap-1.5'>
+                    <Key className='w-3.5 h-3.5 text-studio-accent-text' />
                     {t('profile.twoFactorTitle', 'Xác Thực 2 Bước (2FA)')}
                   </span>
                   {is2faActive ? (
@@ -1384,15 +1404,15 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
                     </span>
                   )}
                 </div>
-                <p className='text-xs text-[#57534E] leading-relaxed'>
+                <p className='text-xs text-studio-ink-muted leading-relaxed'>
                   {t('profile.twoFactorDesc')}
                 </p>
                 <button
                   type='button'
                   onClick={() => void handleOpen2FA()}
-                  className={`w-full mt-1 min-h-10 px-3 py-2 bg-[#FCFBF8] hover:bg-white text-[#44403C] border border-[#D8D2C5] hover:border-[#F97316] text-xs font-semibold rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs active:scale-[0.99] ${focusRing}`}
+                  className={`w-full mt-1 min-h-10 px-3 py-2 bg-studio-paper-card hover:bg-studio-paper-pure text-studio-ink-muted border border-studio-line hover:border-studio-accent text-xs font-semibold rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs active:scale-[0.99] ${focusRing}`}
                 >
-                  <Key className='w-3.5 h-3.5 text-[#C2410C]' />
+                  <Key className='w-3.5 h-3.5 text-studio-accent-text' />
                   <span>
                     {is2faActive
                       ? t('profile.manage2fa', 'Quản lý Google Authenticator')
@@ -1409,9 +1429,9 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
                   setActiveJwtToken(token);
                   setIsChangePasswordOpen(true);
                 }}
-                className={`w-full min-h-10 px-3 py-2 bg-[#FCFBF8] hover:bg-white text-[#44403C] border border-[#D8D2C5] hover:border-[#F97316] text-xs font-semibold rounded-lg transition-all flex items-center justify-center gap-2 cursor-pointer shadow-2xs active:scale-[0.99] ${focusRing}`}
+                className={`w-full min-h-10 px-3 py-2 bg-studio-paper-card hover:bg-studio-paper-pure text-studio-ink-muted border border-studio-line hover:border-studio-accent text-xs font-semibold rounded-lg transition-all flex items-center justify-center gap-2 cursor-pointer shadow-2xs active:scale-[0.99] ${focusRing}`}
               >
-                <KeyRound className='w-3.5 h-3.5 text-[#57534E]' />
+                <KeyRound className='w-3.5 h-3.5 text-studio-ink-muted' />
                 <span>{t('profile.changePasswordBtn', 'Đổi mật khẩu tài khoản')}</span>
               </button>
 
@@ -1420,7 +1440,7 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
                 <button
                   type='button'
                   onClick={() => void handleLogoutClick()}
-                  className={`w-full min-h-10 px-4 py-2.5 rounded-lg border border-[#D8D2C5] bg-[#FAF8F5] hover:bg-[#EFECE6] text-[#57534E] hover:text-[#44403C] text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer active:scale-[0.99] ${focusRing}`}
+                  className={`w-full min-h-10 px-4 py-2.5 rounded-lg border border-studio-line bg-studio-paper-warm hover:bg-[#EFECE6] text-studio-ink-muted hover:text-studio-ink-muted text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer active:scale-[0.99] ${focusRing}`}
                 >
                   <LogOut className='w-3.5 h-3.5' />
                   <span>{t('profile.logoutBtn', 'Đăng xuất khỏi thiết bị này')}</span>
@@ -1435,37 +1455,37 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
         {/* ========================================================================= */}
         {!isReaderProfile && (
           <div className='w-full min-w-0'>
-            <div className='pf-editorial-card bg-[#FCFBF8] border border-[#D8D2C5] rounded-xl p-5 sm:p-6 shadow-2xs space-y-4'>
+            <div className='pf-editorial-card bg-studio-paper-card border border-studio-line rounded-xl p-5 sm:p-6 shadow-2xs space-y-4'>
               <div className='flex items-center justify-between pb-3 border-b border-[#E7E2D9]'>
                 <div className='flex items-center gap-2'>
-                  <Building2 className='w-4 h-4 text-[#F97316]' />
-                  <h3 className='text-sm sm:text-base font-serif font-bold text-[#44403C]'>
+                  <Building2 className='w-4 h-4 text-studio-accent' />
+                  <h3 className='text-sm sm:text-base font-serif font-bold text-studio-ink-muted'>
                     {t('profile.workspacesSection')}
                   </h3>
                 </div>
-                <span className='text-xs font-mono text-[#57534E] tabular-nums'>
+                <span className='text-xs font-mono text-studio-ink-muted tabular-nums'>
                   {workspaces.length} Studio
                 </span>
               </div>
 
-              <p className='text-xs text-[#57534E] leading-relaxed'>
+              <p className='text-xs text-studio-ink-muted leading-relaxed'>
                 {t('profile.workspacesDesc')}
               </p>
 
               {loadingWorkspaces ? (
-                <div className='py-8 text-center text-[#57534E] flex items-center justify-center gap-2'>
-                  <RefreshCw className='w-4 h-4 animate-spin text-[#F97316]' />
+                <div className='py-8 text-center text-studio-ink-muted flex items-center justify-center gap-2'>
+                  <RefreshCw className='w-4 h-4 animate-spin text-studio-accent' />
                   <span className='text-xs'>
                     {t('profile.loadingWorkspaces', 'Đang tải danh sách xưởng truyện tranh...')}
                   </span>
                 </div>
               ) : workspaces.length === 0 ? (
-                <div className='py-8 text-center bg-white border border-dashed border-[#D8D2C5] rounded-lg p-5 space-y-2'>
-                  <Briefcase className='w-6 h-6 text-[#A8A29E] mx-auto' />
-                  <p className='text-xs font-semibold text-[#44403C]'>
+                <div className='py-8 text-center bg-studio-paper-pure border border-dashed border-studio-line rounded-lg p-5 space-y-2'>
+                  <Briefcase className='w-6 h-6 text-studio-ink-faint mx-auto' />
+                  <p className='text-xs font-semibold text-studio-ink-muted'>
                     {t('profile.noWorkspaces', 'Bạn chưa tham gia xưởng truyện tranh nào.')}
                   </p>
-                  <p className='text-xs text-[#57534E] max-w-sm mx-auto'>
+                  <p className='text-xs text-studio-ink-muted max-w-sm mx-auto'>
                     {t('profile.noWorkspacesDesc')}
                   </p>
                   <button
@@ -1478,7 +1498,7 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
                   </button>
                 </div>
               ) : (
-                <div className='divide-y divide-[#E7E2D9] border border-[#E7E2D9] rounded-lg overflow-hidden bg-white'>
+                <div className='divide-y divide-[#E7E2D9] border border-[#E7E2D9] rounded-lg overflow-hidden bg-studio-paper-pure'>
                   {workspaces.map((ws) => {
                     const roleKey = String(ws.currentUserRole || 'ARTIST').toUpperCase();
                     const roleBadge =
@@ -1487,20 +1507,20 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
                     return (
                       <div
                         key={ws.id}
-                        className='p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#FAF8F5] transition-colors'
+                        className='p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-studio-paper-warm transition-colors'
                       >
                         <div className='space-y-1 min-w-0'>
                           <div className='flex items-center gap-2 flex-wrap'>
-                            <span className='text-xs sm:text-sm font-bold text-[#44403C] truncate'>
+                            <span className='text-xs sm:text-sm font-bold text-studio-ink-muted truncate'>
                               {ws.name}
                             </span>
                             {ws.isOwner && (
-                              <span className='text-xs font-mono font-bold bg-[#EAE5DC] text-[#44403C] px-1.5 py-0.2 rounded'>
+                              <span className='text-xs font-mono font-bold bg-studio-paper-deckle text-studio-ink-muted px-1.5 py-0.2 rounded'>
                                 {t('profile.studioOwner', 'CHỦ STUDIO')}
                               </span>
                             )}
                           </div>
-                          <div className='flex items-center gap-2 text-xs text-[#57534E] font-mono tabular-nums'>
+                          <div className='flex items-center gap-2 text-xs text-studio-ink-muted font-mono tabular-nums'>
                             <span>
                               {t('profile.membersCount', '{count} thành viên').replace(
                                 '{count}',
@@ -1526,10 +1546,10 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
                           <button
                             type='button'
                             onClick={() => navigate(`/workspaces/${ws.id}`)}
-                            className={`min-h-9 px-3 py-1 bg-[#FCFBF8] hover:bg-white border border-[#D8D2C5] text-[#44403C] text-xs font-semibold rounded-lg transition-colors cursor-pointer flex items-center gap-1 shadow-2xs active:scale-[0.99] ${focusRing}`}
+                            className={`min-h-9 px-3 py-1 bg-studio-paper-card hover:bg-studio-paper-pure border border-studio-line text-studio-ink-muted text-xs font-semibold rounded-lg transition-colors cursor-pointer flex items-center gap-1 shadow-2xs active:scale-[0.99] ${focusRing}`}
                           >
                             <span>{t('profile.enterStudio', 'Vào xưởng')}</span>
-                            <ArrowRight className='w-3 h-3 text-[#57534E]' />
+                            <ArrowRight className='w-3 h-3 text-studio-ink-muted' />
                           </button>
                         </div>
                       </div>
@@ -1551,25 +1571,25 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
           size='md'
           title={t('profile.presetModalTitle', 'Chọn ảnh đại diện có sẵn')}
         >
-          <div className='bg-[#FCFBF8] border border-[#D8D2C5] rounded-xl shadow-2xl max-w-lg w-full p-5 space-y-4 animate-in fade-in zoom-in-95 duration-150'>
+          <div className='bg-studio-paper-card border border-studio-line rounded-xl shadow-2xl max-w-lg w-full p-5 space-y-4 animate-in fade-in zoom-in-95 duration-150'>
             <div className='flex items-center justify-between pb-3 border-b border-[#E7E2D9]'>
               <div className='flex items-center gap-2'>
-                <Camera className='w-4 h-4 text-[#F97316]' />
-                <h3 id='avatar-modal-title' className='text-sm font-bold text-[#44403C]'>
+                <Camera className='w-4 h-4 text-studio-accent' />
+                <h3 id='avatar-modal-title' className='text-sm font-bold text-studio-ink-muted'>
                   {t('profile.presetModalTitle', 'Chọn ảnh đại diện có sẵn')}
                 </h3>
               </div>
               <button
                 type='button'
                 onClick={() => setIsAvatarPickerOpen(false)}
-                className='text-[#57534E] hover:text-[#44403C] cursor-pointer p-1'
+                className='text-studio-ink-muted hover:text-studio-ink-muted cursor-pointer p-1'
                 aria-label={t('profile.presetModalClose', 'Đóng hộp thoại')}
               >
                 <X className='w-4 h-4' />
               </button>
             </div>
 
-            <p className='text-xs text-[#57534E]'>{t('profile.presetModalDesc')}</p>
+            <p className='text-xs text-studio-ink-muted'>{t('profile.presetModalDesc')}</p>
 
             <div className='grid grid-cols-3 gap-3' data-testid='system-avatar-grid'>
               {AVATAR_PRESETS.map((preset) => (
@@ -1578,14 +1598,14 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
                   type='button'
                   onClick={() => void handleApplyAvatar(preset.url)}
                   aria-pressed={editAvatar === preset.url}
-                  className={`p-2 rounded-lg border ${editAvatar === preset.url ? 'border-[#F97316] bg-[#FFF2E6]' : 'border-[#D8D2C5]'} hover:border-[#F97316] bg-white hover:bg-[#FFF2E6]/50 flex flex-col items-center gap-2 transition-all cursor-pointer ${focusRing}`}
+                  className={`p-2 rounded-lg border ${editAvatar === preset.url ? 'border-studio-accent bg-studio-accent-soft' : 'border-studio-line'} hover:border-studio-accent bg-studio-paper-pure hover:bg-studio-accent-soft/50 flex flex-col items-center gap-2 transition-all cursor-pointer ${focusRing}`}
                 >
                   <img
                     src={preset.url}
                     alt={preset.name}
-                    className='w-full aspect-square rounded-xl object-cover border border-[#D8D2C5] bg-[#FAF8F5]'
+                    className='w-full aspect-square rounded-xl object-cover border border-studio-line bg-studio-paper-warm'
                   />
-                  <span className='text-xs font-semibold text-[#44403C] text-center'>
+                  <span className='text-xs font-semibold text-studio-ink-muted text-center'>
                     {preset.name}
                   </span>
                 </button>
@@ -1596,7 +1616,7 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
               <button
                 type='button'
                 onClick={() => setIsAvatarPickerOpen(false)}
-                className={`min-h-9 px-4 py-1.5 bg-[#FCFBF8] hover:bg-white border border-[#D8D2C5] text-[#44403C] text-xs font-semibold rounded-lg cursor-pointer ${focusRing}`}
+                className={`min-h-9 px-4 py-1.5 bg-studio-paper-card hover:bg-studio-paper-pure border border-studio-line text-studio-ink-muted text-xs font-semibold rounded-lg cursor-pointer ${focusRing}`}
               >
                 {t('profile.close', 'Đóng')}
               </button>

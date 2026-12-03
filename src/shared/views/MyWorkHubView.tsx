@@ -120,7 +120,7 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({
     );
 
   const selectClass =
-    'h-8 rounded-lg border border-stone-200 bg-white px-2 text-xs font-semibold text-stone-800';
+    'h-8 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 text-xs font-semibold text-studio-ink';
 
   const page = (
     <PageContainer className='max-w-[1840px] mx-auto space-y-5 py-6 md:py-8'>
@@ -154,8 +154,8 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({
 
       {(visibleEditionTasks.length > 0 || Boolean(editionError)) && (
         <section className='space-y-2' data-testid='my-translation-tasks'>
-          <h2 className='flex items-center gap-1.5 text-sm font-bold text-stone-900'>
-            <Languages className='h-4 w-4 text-stone-500' aria-hidden='true' />
+          <h2 className='flex items-center gap-1.5 text-sm font-bold text-studio-ink'>
+            <Languages className='h-4 w-4 text-studio-ink-subtle' aria-hidden='true' />
             {t('production.translationEdition.myTasksTitle')}
           </h2>
           {editionError ? (
@@ -194,12 +194,12 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({
                       data-testid={`my-translation-task-${task.editionId}`}
                     >
                       <div className='min-w-0 flex-1'>
-                        <p className='truncate text-sm font-bold text-stone-900'>
+                        <p className='truncate text-sm font-bold text-studio-ink'>
                           {task.seriesTitle} ·{' '}
                           {t('workspace.myWorkHub.chapter', { n: task.chapterNumber })}
                           {task.chapterTitle ? `: ${task.chapterTitle}` : ''}
                         </p>
-                        <p className='text-xs text-stone-500'>
+                        <p className='text-xs text-studio-ink-subtle'>
                           {studioName ? `${studioName} · ` : ''}
                           {task.originalLanguage.toUpperCase()} → {task.languageCode.toUpperCase()}{' '}
                           · {t('production.translationEdition.pageCount', { n: task.pageCount })}
@@ -243,7 +243,7 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({
             className={`rounded-full border px-3 py-1 text-xs font-semibold cursor-pointer ${
               bucket === b
                 ? 'border-orange-600 bg-orange-600 text-white'
-                : 'border-stone-200 bg-white text-stone-700 hover:border-orange-300'
+                : 'border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted hover:border-studio-accent-border'
             }`}
           >
             {t(`workspace.myWorkHub.bucket.${b}`)} ({counts[b]})
@@ -277,7 +277,7 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({
           }
         />
       ) : studios === null ? (
-        <p className='text-xs text-stone-500'>{t('workspace.myWorkHub.loading')}</p>
+        <p className='text-xs text-studio-ink-subtle'>{t('workspace.myWorkHub.loading')}</p>
       ) : shown.length === 0 ? (
         <EmptyState title={t('workspace.myWorkHub.empty')} />
       ) : (
@@ -295,12 +295,12 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({
                 data-testid={`my-work-item-${item.key}`}
               >
                 <div className='min-w-0 flex-1'>
-                  <p className='truncate text-sm font-bold text-stone-900'>
+                  <p className='truncate text-sm font-bold text-studio-ink'>
                     {item.seriesTitle} ·{' '}
                     {t('workspace.myWorkHub.chapter', { n: item.chapterNumber })}
                     {item.chapterTitle ? `: ${item.chapterTitle}` : ''}
                   </p>
-                  <p className='text-xs text-stone-500'>
+                  <p className='text-xs text-studio-ink-subtle'>
                     {item.workspaceName} · {workStageLabel(item.stageName, lang)}
                     {item.pages.length > 0
                       ? ` · ${t('workspace.myWorkHub.pages', { pages: item.pages.join(', ') })}`
@@ -331,7 +331,7 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({
                 {item.isOverdue ? (
                   <Badge tone='danger'>{t('workspace.myWorkHub.overdue')}</Badge>
                 ) : item.dueDate ? (
-                  <span className='text-xs text-stone-500'>
+                  <span className='text-xs text-studio-ink-subtle'>
                     {t('workspace.myWorkHub.due', {
                       date: formatWorkDeadline(item.dueDate, lang),
                     })}
@@ -347,7 +347,7 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({
 
   if (!currentUser) return page;
   return (
-    <div className='h-screen w-full overflow-y-auto custom-scrollbar bg-[#FAF9F5]'>
+    <div className='h-screen w-full overflow-y-auto custom-scrollbar bg-studio-paper-warm'>
       <StudioDirectoryHeader
         currentUser={currentUser}
         onLogout={onLogout}
