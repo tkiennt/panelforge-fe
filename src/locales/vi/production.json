@@ -3229,7 +3229,7 @@
     "waitProducer": "Chờ Producer chốt",
     "nothingForYou": "Không có mục chờ bạn",
     "scriptWaiting": "Kịch bản chờ bạn duyệt",
-    "layoutWaiting": "{n} bố cục",
+    "pencilWaiting": "{n} trang Pencil",
     "pageWaiting": "{n} đợt trang",
     "kpi": {
       "waiting": "Chờ bạn duyệt",
@@ -3244,7 +3244,7 @@
     "kind": {
       "Bible": "Bible",
       "Script": "Kịch bản",
-      "Layout": "Bố cục",
+      "Pencil": "Pencil",
       "Page": "Trang",
       "Resubmitted": "Nộp lại",
       "Dispute": "Tranh luận",

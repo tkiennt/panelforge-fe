@@ -223,13 +223,13 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
         ? t('production.seriesOverview.waitProducer', 'Chờ Producer chốt')
         : t('production.seriesOverview.nothingForYou', 'Không có mục chờ bạn');
     }
-    const layout = items.filter((q) => q.kind === 'Layout').length;
+    const pencil = items.filter((q) => q.kind === 'Pencil').length;
     const page = items.filter((q) => q.kind === 'Page').length;
     const script = items.filter((q) => q.kind === 'Script').length;
     return [
       script > 0 ? t('production.seriesOverview.scriptWaiting', 'Kịch bản chờ bạn duyệt') : null,
-      layout > 0
-        ? t('production.seriesOverview.layoutWaiting', { n: layout }, `${layout} bố cục`)
+      pencil > 0
+        ? t('production.seriesOverview.pencilWaiting', { n: pencil }, `${pencil} trang Pencil`)
         : null,
       page > 0
         ? t('production.seriesOverview.pageWaiting', { n: page }, `${page} đợt trang`)

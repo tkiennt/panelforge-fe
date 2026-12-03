@@ -127,15 +127,6 @@ export interface ScrollScriptPageNode {
   panels: ScrollScriptPanelNode[];
 }
 
-const PENCIL_PATTERN = /pencil|sketch|rough|thumbnail|phac|phác/i;
-
-export function isPencilStage(
-  stage?: Pick<ScrollStageInfo, 'name' | 'slug' | 'allowedRole' | 'track'> | null,
-): boolean {
-  if (!stage || isLetteringStage(stage)) return false;
-  return PENCIL_PATTERN.test(stage.slug) || PENCIL_PATTERN.test(stage.name);
-}
-
 /** Phân loại trạng thái hiển thị của 1 trang ở công đoạn đang xem (TASK-387 mục 4–6). */
 export function classifyScrollPageState(task: StageTaskDto | null): ScrollPageVisualState {
   if (!task) return 'not_submitted';
@@ -536,9 +527,12 @@ export function resolveGridStages(
   return sorted.filter((s) => !SCRIPT_PATTERN.test(s.slug) && !SCRIPT_PATTERN.test(s.name));
 }
 
+/** IMP-8.7: Pencil là công đoạn vẽ đầu tiên (vai trò Artist, thứ tự nhỏ nhất) theo pipeline, không đoán theo tên. */
 export function pickPencilStage(stages: ScrollStageInfo[]): ScrollStageInfo | null {
-  const explicit = stages.find((s) => isPencilStage(s));
-  if (explicit) return explicit;
+  const firstArt = [...stages]
+    .filter((s) => String(s.allowedRole ?? '').toUpperCase() === 'ARTIST')
+    .sort((a, b) => a.stageOrder - b.stageOrder)[0];
+  if (firstArt) return firstArt;
   const trackA = stages.find((s) => !isLetteringStage(s));
   return trackA ?? stages[0] ?? null;
 }
