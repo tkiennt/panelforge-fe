@@ -201,7 +201,7 @@ describe('ReaderPricingView', () => {
 
   it('shows the wallet top-up next to the balance and whether the wallet covers each plan', async () => {
     vi.mocked(walletService.getMyWallet).mockResolvedValue(wallet(150_000));
-    const { container } = renderView();
+    renderView();
 
     expect(await screen.findByTestId('pricing-topup-btn')).toBeInTheDocument();
     expect(screen.getByTestId('pricing-see-plans-btn')).toBeInTheDocument();
@@ -210,6 +210,39 @@ describe('ReaderPricingView', () => {
     );
     expect(lines.length).toBeGreaterThan(0);
     expect(lines.some((l) => /Ví đủ|Ví còn thiếu/.test(l))).toBe(true);
+  });
+
+  it('compares plans by price per GB and marks the cheapest one', async () => {
+    vi.mocked(walletService.getMyWallet).mockResolvedValue(wallet(0));
+    renderView();
+
+    const table = await screen.findByTestId('pricing-compare');
+    expect(within(table).getByText('Giá mỗi GB')).toBeInTheDocument();
+    expect(screen.getByTestId('plan-unit-plan-starter')).toHaveTextContent('/ GB');
+    expect(
+      within(screen.getByTestId('plan-unit-plan-pro')).getByText('Rẻ nhất mỗi GB'),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('plan-unit-plan-starter')).queryByText('Rẻ nhất mỗi GB'),
+    ).not.toBeInTheDocument();
+  });
+
+  it('skips the comparison when only one plan is on sale', async () => {
+    vi.mocked(walletService.getStudioPlans).mockResolvedValue([plan()]);
+    vi.mocked(walletService.getMyWallet).mockResolvedValue(wallet(0));
+    renderView();
+
+    expect(await screen.findByText('Khởi đầu')).toBeInTheDocument();
+    expect(screen.queryByTestId('pricing-compare')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('plan-unit-plan-starter')).not.toBeInTheDocument();
+  });
+
+  it('puts the producer role on its own row as the role a newcomer gets', async () => {
+    vi.mocked(walletService.getMyWallet).mockResolvedValue(wallet(0));
+    renderView();
+
+    expect(await screen.findByTestId('pricing-role-producer')).toHaveTextContent('Vai trò của bạn');
+    expect(screen.getByTestId('pricing-role-editor')).not.toHaveTextContent('Vai trò của bạn');
   });
 
   it('sends only one purchase when the confirm button is clicked twice', async () => {
