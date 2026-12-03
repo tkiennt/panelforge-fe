@@ -44,7 +44,7 @@ export const ReviewHandoffModal: React.FC<ReviewHandoffModalProps> = ({ token, o
       >
         <div className='flex items-center justify-between mb-4'>
           <div className='flex items-center gap-2'>
-            <Smartphone className='w-4 h-4 text-[#F97316]' />
+            <Smartphone className='w-4 h-4 text-studio-accent' />
             <h2 id='review-handoff-title' className='text-sm font-bold'>
               {t('common.modals.reviewHandoff.title')}
             </h2>
