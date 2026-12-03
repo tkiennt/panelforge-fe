@@ -543,6 +543,57 @@ describe('chapterProduction lib (§3.11.1 & P01 §3)', () => {
       expect(confirmed.producerSignOff.hasAccentBorder).toBe(true);
     });
 
+    it('công đoạn cấp chương (Review) có 1 việc, không đếm theo số trang', () => {
+      const stages: any = [
+        { id: 'stg-1', name: 'Phác thảo', stageOrder: 1, granularity: 'Page' },
+        { id: 'stg-rv', name: 'Review', stageOrder: 2, granularity: 'Chapter' },
+      ];
+      const task = (id: string, stageId: string, pageId: string | null, status: string) => ({
+        id,
+        pipelineStageId: stageId,
+        pageId,
+        status: status as any,
+        rowVersion: 1,
+        isInputOutdated: false,
+        isStartable: true,
+      });
+      const pageTasks = mockPages.map((p) => task(`t-${p.id}`, 'stg-1', p.id, 'Approved'));
+      const grid = { chapterId: 'chap-1', stages, pages: mockPages, lots: [], tasks: pageTasks };
+
+      const missing = buildPipelineSummary(
+        grid,
+        stages,
+        'production',
+        false,
+        null,
+      ).allStages.find((s) => s.id === 'stg-rv');
+      expect(missing).toMatchObject({ todo: 1, total: 1 });
+
+      const inProgress = buildPipelineSummary(
+        { ...grid, tasks: [...pageTasks, task('t-rv', 'stg-rv', null, 'InProgress')] },
+        stages,
+        'production',
+        false,
+        null,
+      );
+      const review = inProgress.allStages.find((s) => s.id === 'stg-rv');
+      expect(review).toMatchObject({ doing: 1, todo: 0, total: 1 });
+      expect(inProgress.finalReview.approvedCount).toBe(0);
+
+      const approved = buildPipelineSummary(
+        { ...grid, tasks: [...pageTasks, task('t-rv', 'stg-rv', null, 'Approved')] },
+        stages,
+        'production',
+        false,
+        null,
+      );
+      expect(approved.allStages.find((s) => s.id === 'stg-rv')).toMatchObject({
+        done: 1,
+        total: 1,
+      });
+      expect(approved.finalReview.approvedCount).toBe(3);
+    });
+
     it('Đã phát hành: Producer chốt ở trạng thái handed_off và không có viền accent', () => {
       const grid = {
         chapterId: 'chap-1',
