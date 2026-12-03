@@ -4,7 +4,7 @@ import React from 'react';
 export const BlankPageSketch: React.FC<{ className?: string }> = ({ className = 'w-16 h-20' }) => (
   <svg
     viewBox='0 0 96 128'
-    className={`${className} text-stone-400 shrink-0`}
+    className={`${className} text-studio-ink-faint shrink-0`}
     fill='none'
     aria-hidden='true'
   >

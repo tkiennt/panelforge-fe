@@ -649,10 +649,16 @@ export const assignmentService = {
   },
 
   /** Duyệt một ô StageTask (POST /api/chapters/{chapterId}/task-grid/tasks/{taskId}/approve) — Editor/Producer khác người làm */
-  approveStageTask: async (chapterId: string, taskId: string): Promise<StageTaskDto> => {
+  /** `submissionId`: lần nộp Editor đang xem; Artist đã nộp bản mới thì BE trả 409 (BR-27). */
+  approveStageTask: async (
+    chapterId: string,
+    taskId: string,
+    submissionId?: string | null,
+  ): Promise<StageTaskDto> => {
     try {
       const response = await axiosClient.post(
         `/chapters/${chapterId}/task-grid/tasks/${taskId}/approve`,
+        submissionId ? { submissionId } : undefined,
       );
       return response.data;
     } catch (error: any) {
@@ -667,10 +673,15 @@ export const assignmentService = {
   },
 
   /** Duyệt nhiều ô StageTask một lần, tất cả hoặc không (POST /api/chapters/{chapterId}/task-grid/tasks/approve) — Editor/Producer */
-  approveStageTasks: async (chapterId: string, taskIds: string[]): Promise<StageTaskDto[]> => {
+  approveStageTasks: async (
+    chapterId: string,
+    taskIds: string[],
+    submissionIds?: string[],
+  ): Promise<StageTaskDto[]> => {
     try {
       const response = await axiosClient.post(`/chapters/${chapterId}/task-grid/tasks/approve`, {
         taskIds,
+        ...(submissionIds && submissionIds.length > 0 ? { submissionIds } : {}),
       });
       return response.data || [];
     } catch (error: any) {

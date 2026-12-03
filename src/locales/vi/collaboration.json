@@ -146,8 +146,9 @@
       "Pending": "Chờ duyệt",
       "Approved": "Đã duyệt",
       "Rejected": "Bị trả về",
-      "Superseded": "Đã thay thế"
+      "Superseded": "Đã có bản mới"
     },
+    "supersededHint": "Bản này không còn chờ duyệt; duyệt bản mới nhất.",
     "empty": "Chưa có lần nộp nào.",
     "title": "Lịch sử nộp ({count})",
     "attempt": "Lần {attempt}",
