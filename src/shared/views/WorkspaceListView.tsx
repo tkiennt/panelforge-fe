@@ -23,6 +23,7 @@ import { formatBytes } from './studio-overview/formatters';
 import { PendingInvitations, TodayTasks, type PendingInvitation } from './WorkspaceShelfSections';
 import { Alert, Card, CardBody, PageHeader } from '@/shared/ui';
 import { sortByDue, type TodayTask } from './workspaceShelfTasks';
+import { studioToneMap } from './studio-overview/studioTones';
 import { WorkspaceDto, WorkspaceRole, normalizeWorkspaceRole } from '@/types';
 import { workspaceService } from '@/services/workspace.service';
 import { CreateWorkspaceModal } from '@/roles/producer/modals/CreateWorkspaceModal';
@@ -432,8 +433,9 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
   const studioTone = (key: string) => {
     let h = 0;
     for (let i = 0; i < key.length; i += 1) h = (h * 31 + key.charCodeAt(i)) >>> 0;
-    return h % 6;
+    return h % 8;
   };
+  const studioTones = useMemo(() => studioToneMap(workspaces.map((w) => w.id)), [workspaces]);
   const dateFormat = useMemo(() => new Intl.DateTimeFormat(lang, { dateStyle: 'medium' }), [lang]);
   // Mọi studio được mời đều cùng một chủ → bỏ dòng "Được mời bởi …" lặp lại trên từng thẻ
   const singleInviter = useMemo(() => {
@@ -460,7 +462,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
     // Chưa có ảnh nào (hoặc ảnh tải lỗi): nền screentone kiểu manga (cố định theo id) + tên studio như logo tựa truyện
     const toneArt = (
       <div
-        className={`ws-tone-art ws-tone-${studioTone(ws.id)} ws-pattern-${studioTone(`${ws.id}#pattern`) % 4}${size === 'hero' ? ' ws-tone-art-hero' : ''}`}
+        className={`ws-tone-art ws-tone-${studioTones.get(ws.id) ?? studioTone(ws.id)} ws-pattern-${studioTone(`${ws.id}#pattern`) % 4}${size === 'hero' ? ' ws-tone-art-hero' : ''}`}
         aria-hidden='true'
       >
         <span className='ws-tone-title' data-title={ws.name} />
@@ -558,7 +560,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
             type='button'
             onClick={() => onSelectWorkspace(ws)}
             aria-label={`${t('workspace.shelf.enter')}: ${ws.name}`}
-            className={`focus-ring relative block aspect-[2/1] w-full cursor-pointer overflow-hidden rounded-xl border bg-head-wash shadow-xs transition-studio group-hover:shadow-md ${
+            className={`focus-ring relative block aspect-[5/2] w-full cursor-pointer overflow-hidden rounded-xl border bg-head-wash shadow-xs transition-studio group-hover:shadow-md ${
               isFeatured
                 ? 'border-orange-400 ring-2 ring-orange-200'
                 : 'border-stone-200/80 group-hover:border-orange-300'
@@ -569,7 +571,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
 
             <span className='absolute left-2 top-2 flex flex-col items-start gap-1'>
               <span
-                className={`ws-role-badge ws-role-${roleKey(ws).toLowerCase()} inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-bold`}
+                className={`ws-role-badge ws-role-${ws.isOwner ? 'owner' : roleKey(ws).toLowerCase()} inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-bold`}
               >
                 {ws.isOwner ? (
                   <>
@@ -617,10 +619,33 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
               onClick={() => setCoverModalWorkspace(ws)}
               title={t('workspace.shelf.changeCover')}
               aria-label={t('workspace.shelf.changeCover')}
-              className='focus-ring absolute right-2 top-2 grid size-7 cursor-pointer place-items-center rounded-full bg-white/90 text-stone-700 shadow-xs transition-colors hover:text-orange-600'
+              className='focus-ring absolute right-2 top-2 grid size-7 cursor-pointer place-items-center rounded-full bg-white/90 text-stone-700 opacity-0 shadow-xs transition-[color,opacity] hover:text-orange-600 focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100'
             >
               <Camera className='w-3.5 h-3.5' aria-hidden='true' />
             </button>
+          )}
+
+          {/* Dung lượng: vạch mảnh sát đáy bìa, số liệu nằm cùng hàng series bên dưới */}
+          {mayManageCover && quota > 0 && (
+            <div
+              className='pointer-events-none absolute inset-x-px bottom-px h-[3px] overflow-hidden rounded-b-xl bg-stone-900/10'
+              role='progressbar'
+              aria-label={t('workspace.shelf.storage')}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={storagePercent}
+            >
+              <div
+                className={`h-full transition-all duration-500 ${
+                  storagePercent >= 90
+                    ? 'bg-rose-500'
+                    : storagePercent >= 75
+                      ? 'bg-amber-500'
+                      : 'bg-orange-600'
+                }`}
+                style={{ width: `${storagePercent}%` }}
+              />
+            </div>
           )}
         </div>
 
@@ -643,26 +668,46 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
             <p className='line-clamp-2 text-xs leading-relaxed text-stone-600'>{descriptionText}</p>
           )}
 
-          {previews.length > 0 && (
-            <p
-              className='truncate text-xs text-stone-600'
-              data-testid='ws-series-shelf'
-              title={previews.map((s) => s.title).join(', ')}
-            >
-              <BookOpen
-                className='mr-1 inline w-3.5 h-3.5 align-[-2px] text-accent-dark'
-                aria-hidden='true'
-              />
-              {previews
-                .slice(0, 2)
-                .map((s) => s.title)
-                .join(', ')}
-              {moreSeries > 0 && (
-                <span className='ml-1 font-semibold text-stone-500 tabular-nums'>
-                  +{moreSeries}
+          {(previews.length > 0 || (mayManageCover && quota > 0)) && (
+            <div className='flex items-center gap-2 text-xs'>
+              {previews.length > 0 && (
+                <p
+                  className='min-w-0 flex-1 truncate text-stone-600'
+                  data-testid='ws-series-shelf'
+                  title={previews.map((s) => s.title).join(', ')}
+                >
+                  <BookOpen
+                    className='mr-1 inline w-3.5 h-3.5 align-[-2px] text-accent-dark'
+                    aria-hidden='true'
+                  />
+                  {previews
+                    .slice(0, 2)
+                    .map((s) => s.title)
+                    .join(', ')}
+                  {moreSeries > 0 && (
+                    <span className='ml-1 font-semibold text-stone-500 tabular-nums'>
+                      +{moreSeries}
+                    </span>
+                  )}
+                </p>
+              )}
+              {mayManageCover && quota > 0 && (
+                <span
+                  className='ml-auto inline-flex shrink-0 items-center gap-1 text-stone-500 tabular-nums'
+                  data-testid='ws-card-storage'
+                  title={t('workspace.studioHub.directory.storageLabel', {
+                    used: formatBytes(used),
+                    quota: formatBytes(quota),
+                  })}
+                >
+                  <HardDrive className='w-3.5 h-3.5' aria-hidden='true' />
+                  {formatBytes(used)} / {formatBytes(quota)}
+                  <span className='font-mono font-semibold text-stone-600'>
+                    · {storagePercentLabel}
+                  </span>
                 </span>
               )}
-            </p>
+            </div>
           )}
 
           {(reviews > 0 || isEditor) && (
@@ -685,41 +730,6 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
             <span className='sr-only'>
               {t('workspace.shelf.pendingForYou', { count: pending })}
             </span>
-          )}
-
-          {mayManageCover && quota > 0 && (
-            <div className='pt-1' data-testid='ws-card-storage'>
-              <div className='mb-1 flex items-center justify-between text-xs text-stone-500 tabular-nums'>
-                <span>
-                  {t('workspace.studioHub.directory.storageLabel', {
-                    used: formatBytes(used),
-                    quota: formatBytes(quota),
-                  })}
-                </span>
-                <span className='font-mono font-semibold text-stone-600'>
-                  {storagePercentLabel}
-                </span>
-              </div>
-              <div
-                className='h-1 w-full overflow-hidden rounded-full bg-stone-200/80'
-                role='progressbar'
-                aria-label={t('workspace.shelf.storage')}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={storagePercent}
-              >
-                <div
-                  className={`h-full rounded-full transition-all duration-500 ${
-                    storagePercent >= 90
-                      ? 'bg-rose-500'
-                      : storagePercent >= 75
-                        ? 'bg-amber-500'
-                        : 'bg-orange-600'
-                  }`}
-                  style={{ width: `${storagePercent}%` }}
-                />
-              </div>
-            </div>
           )}
 
           <div className='mt-auto flex items-center justify-between gap-2 border-t border-stone-200/70 pt-2.5'>

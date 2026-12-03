@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Briefcase, ChevronDown, Plus, Check, Grid, Building2, Users, Loader2 } from 'lucide-react';
 import { workspaceService } from '@/services/workspace.service';
@@ -6,6 +6,7 @@ import { WorkspaceDto, normalizeWorkspaceRole } from '@/types';
 import { useTranslation } from '@/lib/i18n';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { StudioToneThumb } from '@/shared/views/studio-overview/ScreentoneCover';
+import { studioToneMap } from '@/shared/views/studio-overview/studioTones';
 
 export interface StudioSwitcherProps {
   activeWorkspaceId?: string;
@@ -94,6 +95,8 @@ export const StudioSwitcher: React.FC<StudioSwitcherProps> = ({
   }, [fetchWorkspaces]);
 
   const currentWorkspace = workspaces.find((w) => w.id === activeWorkspaceId);
+  // Cùng cách chia tông với màn chọn studio để ô màu khớp thẻ
+  const tones = useMemo(() => studioToneMap(workspaces.map((w) => w.id)), [workspaces]);
   const displayName = activeWorkspaceName || currentWorkspace?.name || 'Studio Workspace';
 
   const handleSelect = (ws: WorkspaceDto) => {
@@ -208,10 +211,12 @@ export const StudioSwitcher: React.FC<StudioSwitcherProps> = ({
                             height={40}
                             loading='lazy'
                             className='h-full w-full object-cover'
-                            fallback={<StudioToneThumb id={ws.id} name={ws.name} />}
+                            fallback={
+                              <StudioToneThumb id={ws.id} name={ws.name} tone={tones.get(ws.id)} />
+                            }
                           />
                         ) : (
-                          <StudioToneThumb id={ws.id} name={ws.name} />
+                          <StudioToneThumb id={ws.id} name={ws.name} tone={tones.get(ws.id)} />
                         )}
                       </div>
                       <div className='min-w-0'>
