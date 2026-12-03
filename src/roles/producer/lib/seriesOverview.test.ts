@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import type { ChapterDto } from '@/services/chapter.service';
+import type { ChapterDto, ChapterReadinessDto } from '@/services/chapter.service';
 import type { TaskGridDto } from '@/types/pipeline';
 import type { ProducerChapterInfo } from './chapterProduction';
 import {
@@ -14,6 +14,10 @@ import {
   isChapterScheduledRelease,
   isChapterPhaseUncertain,
   normalizeOverviewChapters,
+  getAcceptanceState,
+  getBibleRemaining,
+  getProductionPageProgress,
+  getScriptState,
 } from './seriesOverview';
 
 const createMockChapterInfo = (
@@ -612,5 +616,59 @@ describe('seriesOverview.ts', () => {
       expect(normalized[0].phase).toBe('postProduction');
       expect(normalized[1].phase).toBe('published');
     });
+  });
+});
+
+describe('tab chương Tổng quan series', () => {
+  const readiness = (patch: Record<string, unknown>) => patch as unknown as ChapterReadinessDto;
+
+  it('kịch bản: Đang viết / Đã nộp / Đã chốt theo readiness', () => {
+    expect(
+      getScriptState(readiness({ script: { scriptStatus: 'Draft', isScriptFrozen: false } })),
+    ).toBe('draft');
+    expect(
+      getScriptState(readiness({ script: { scriptStatus: 'InReview', isScriptFrozen: false } })),
+    ).toBe('inReview');
+    expect(
+      getScriptState(readiness({ script: { scriptStatus: 'InReview', isScriptFrozen: true } })),
+    ).toBe('frozen');
+  });
+
+  it('Bible còn phải chốt = cần - đã sẵn sàng, không âm', () => {
+    expect(getBibleRemaining(readiness({ bible: { requiredTotal: 5, readyCount: 3 } }))).toBe(2);
+    expect(getBibleRemaining(readiness({ bible: { requiredTotal: 2, readyCount: 4 } }))).toBe(0);
+  });
+
+  it('trang xong công đoạn đầu lấy theo stageOrder, trang xong hết lấy completedPages', () => {
+    const p = getProductionPageProgress(
+      readiness({
+        production: {
+          totalPages: 10,
+          completedPages: 2,
+          stages: [
+            { stageName: 'Ink', stageOrder: 2, approvedTasks: 2 },
+            { stageName: 'Pencil', stageOrder: 1, approvedTasks: 12 },
+          ],
+        },
+      }),
+    );
+    expect(p).toEqual({ firstStage: { name: 'Pencil', done: 10 }, allDone: 2, totalPages: 10 });
+    expect(
+      getProductionPageProgress(
+        readiness({ production: { totalPages: 0, completedPages: 0, stages: [] } }),
+      ).firstStage,
+    ).toBeNull();
+  });
+
+  it('nghiệm thu: chờ Producer chốt / đã chốt chờ bàn giao / đã bàn giao', () => {
+    expect(getAcceptanceState(createMockChapterInfo(1, 'postProduction', { locked: false }))).toBe(
+      'waitingProducer',
+    );
+    expect(getAcceptanceState(createMockChapterInfo(1, 'postProduction', { locked: true }))).toBe(
+      'approvedWaitingHandoff',
+    );
+    const handed = createMockChapterInfo(1, 'postProduction', { locked: true });
+    handed.chapter = { ...handed.chapter, isHandedOff: true };
+    expect(getAcceptanceState(handed)).toBe('handedOff');
   });
 });

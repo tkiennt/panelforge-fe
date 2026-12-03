@@ -200,6 +200,26 @@ describe('SeriesOverviewView.test.tsx', () => {
       tasks: [],
       lots: [],
     } as any);
+    vi.mocked(chapterService.getChapterReadiness).mockImplementation(
+      async (chapterId: string) =>
+        ({
+          chapterId,
+          checks: [],
+          blockers: [],
+          warnings: [],
+          summary: { required: 0, passed: 0, remaining: 0 },
+          script: { scriptStatus: 'InReview', isScriptFrozen: false },
+          bible: { requiredTotal: 5, readyCount: 3 },
+          production: {
+            totalPages: 24,
+            completedPages: 1,
+            stages: [
+              { stageId: 'st-ink', stageName: 'Ink', stageOrder: 2, approvedTasks: 1 },
+              { stageId: 'st-pencil', stageName: 'Pencil', stageOrder: 1, approvedTasks: 3 },
+            ],
+          },
+        }) as any,
+    );
     vi.mocked(seriesOverviewPendingAdapter.getSeriesThroughput).mockResolvedValue(null);
     vi.mocked(seriesOverviewPendingAdapter.getChangeRequestReasons).mockResolvedValue(null);
     vi.mocked(seriesOverviewPendingAdapter.getSeriesDisputedCrCount).mockResolvedValue(null);
@@ -289,13 +309,12 @@ describe('SeriesOverviewView.test.tsx', () => {
     expect(screen.getByTestId('kpi-overdue')).toHaveTextContent('Thử lại');
     expect(screen.getByTestId('kpi-waiting-review')).toHaveTextContent('—');
 
-    // Bảng Các chương đang làm vẫn hiển thị các hàng chương
-    expect(screen.getByTestId('chapter-row-chap-2')).toBeInTheDocument();
-    expect(screen.getByTestId('chapter-row-chap-3')).toBeInTheDocument();
-
-    // Chỉ ô tiến độ của chương đang sản xuất hiện lỗi hoặc "—" kèm nút thử lại
-    const chap2Row = screen.getByTestId('chapter-row-chap-2');
-    expect(chap2Row).toHaveTextContent('Thử lại');
+    // Tab Sản xuất mở sẵn, số trang lấy từ readiness nên không phụ thuộc tiến độ series
+    expect(await screen.findByTestId('overview-row-chap-2')).toHaveTextContent(
+      'Trang xong Pencil 3/24',
+    );
+    fireEvent.click(screen.getByTestId('overview-tab-acceptance'));
+    expect(screen.getByTestId('overview-row-chap-3')).toBeInTheDocument();
   });
 
   it('thống kê duyệt lỗi: KPI yêu cầu sửa hiện lỗi và không hiện "Chưa có chương đang sản xuất"', async () => {
@@ -331,28 +350,19 @@ describe('SeriesOverviewView.test.tsx', () => {
     expect(screen.queryByText('Chưa có yêu cầu sửa.')).not.toBeInTheDocument();
   });
 
-  it('chương đã bàn giao nằm trong bảng và ngày phát hành lấy từ publishedAt', async () => {
+  it('chương đã bàn giao nằm ở tab Nghiệm thu và ngày phát hành lấy từ publishedAt', async () => {
     renderView();
 
-    await waitFor(() => {
-      expect(screen.getByText('Thần Thoại Kiếm Khách')).toBeInTheDocument();
-    });
+    fireEvent.click(await screen.findByTestId('overview-tab-acceptance'));
+    expect(screen.getByTestId('overview-row-chap-3')).toHaveTextContent('Đã bàn giao');
 
-    // Chương 3 (đã bàn giao nhưng chưa phát hành) nằm trong bảng Các chương đang làm
-    const chap3Row = screen.getByTestId('chapter-row-chap-3');
-    expect(chap3Row).toBeInTheDocument();
-    // Cột "Đang chờ" ghi "Đã bàn giao · chờ phát hành"
-    expect(chap3Row).toHaveTextContent('Đã bàn giao · chờ phát hành');
-
-    // Mục gập "Chương đã phát hành" mở ra chỉ có chap-1
+    // Mục gập "Chương đã phát hành" chỉ có chap-1
     const publishedDetails = screen.getByTestId('details-published-summary');
     expect(publishedDetails).toHaveTextContent('1 chương đã phát hành');
-
-    // Ngày phát hành lấy từ publishedAt: '2026-01-05T00:00:00Z'
     expect(screen.getByText(/Phát hành 05\/01/)).toBeInTheDocument();
   });
 
-  it('chương hẹn giờ nằm trong bảng ở nhóm Hậu kỳ và ghi Hẹn phát hành {date}', async () => {
+  it('chương hẹn giờ nằm ở tab Nghiệm thu và ghi Hẹn phát hành', async () => {
     const chaptersWithScheduled = [
       ...mockChapters,
       {
@@ -373,13 +383,34 @@ describe('SeriesOverviewView.test.tsx', () => {
 
     renderView();
 
-    await waitFor(() => {
-      expect(screen.getByText('Thần Thoại Kiếm Khách')).toBeInTheDocument();
-    });
+    fireEvent.click(await screen.findByTestId('overview-tab-acceptance'));
+    expect(screen.getByTestId('overview-row-chap-4')).toHaveTextContent(/Hẹn phát hành/);
+  });
 
-    const chap4Row = screen.getByTestId('chapter-row-chap-4');
-    expect(chap4Row).toBeInTheDocument();
-    expect(chap4Row).toHaveTextContent(/Hẹn phát hành/);
+  it('tab Tiền kỳ hiện trạng thái kịch bản và số mục Bible còn phải chốt', async () => {
+    vi.mocked(chapterService.getChaptersBySeries).mockResolvedValue([
+      ...mockChapters,
+      {
+        id: 'chap-5',
+        seriesId: 'ser-1',
+        chapterNumber: 5,
+        title: 'Kịch bản mới',
+        status: 'PreProduction',
+        isHandedOff: false,
+        publishedAt: null,
+        pagesCount: 0,
+        scenesCount: 0,
+        versionVector: 1,
+        createdAt: '2026-01-05T00:00:00Z',
+      },
+    ] as any);
+
+    renderView();
+
+    fireEvent.click(await screen.findByTestId('overview-tab-preprod'));
+    const row = await screen.findByTestId('overview-row-chap-5');
+    await waitFor(() => expect(row).toHaveTextContent('Đã nộp, chờ duyệt'));
+    expect(row).toHaveTextContent('Còn 2 cần chốt');
   });
 
   it('KPI quá hạn và sắp đến hạn mở trang đã lọc theo series', async () => {
@@ -396,18 +427,20 @@ describe('SeriesOverviewView.test.tsx', () => {
     expect(mockNavigate).toHaveBeenCalledWith('/workspaces/ws-1/schedule?series=ser-1');
   });
 
-  it('bấm chương mở đúng URL', async () => {
+  it('nút Mở bảng duyệt mở màn chương ở tab theo giai đoạn', async () => {
     renderView();
 
-    await waitFor(() => {
-      expect(screen.getByTestId('chapter-row-chap-2')).toBeInTheDocument();
-    });
-
-    const row = screen.getByTestId('chapter-row-chap-2');
-    fireEvent.click(row);
-
+    const row = await screen.findByTestId('overview-row-chap-2');
+    expect(row).toHaveTextContent('Trang xong hết 1/24');
+    fireEvent.click(screen.getByTestId('open-review-board-chap-2'));
     expect(mockNavigate).toHaveBeenCalledWith(
-      '/workspaces/ws-1/series/ser-1/production?chapter=chap-2',
+      '/workspaces/ws-1/series/ser-1/production?chapter=chap-2&tab=grid',
+    );
+
+    fireEvent.click(screen.getByTestId('overview-tab-acceptance'));
+    fireEvent.click(screen.getByTestId('open-review-board-chap-3'));
+    expect(mockNavigate).toHaveBeenCalledWith(
+      '/workspaces/ws-1/series/ser-1/production?chapter=chap-3&tab=postproduction',
     );
   });
 });

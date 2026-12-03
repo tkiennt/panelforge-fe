@@ -447,3 +447,70 @@ export function buildSeriesTodos(params: BuildSeriesTodosParams): SeriesTodoItem
 
   return todos.sort((a, b) => severityWeight[a.severity] - severityWeight[b.severity]);
 }
+
+/** Ba tab chương của Tổng quan series, theo giai đoạn đang làm (chương đã phát hành nằm ngoài). */
+export type OverviewPhaseTab = 'preprod' | 'production' | 'acceptance';
+
+export const OVERVIEW_TAB_OF_PHASE: Partial<
+  Record<ProducerChapterInfo['phase'], OverviewPhaseTab>
+> = {
+  preProduction: 'preprod',
+  production: 'production',
+  postProduction: 'acceptance',
+};
+
+/** Tab màn sản xuất chương mà nút "Mở bảng duyệt" mở cho từng giai đoạn. */
+export const CHAPTER_TAB_OF_OVERVIEW_TAB: Record<
+  OverviewPhaseTab,
+  'pre' | 'grid' | 'postproduction'
+> = {
+  preprod: 'pre',
+  production: 'grid',
+  acceptance: 'postproduction',
+};
+
+export type ScriptState = 'draft' | 'inReview' | 'frozen';
+
+export function getScriptState(readiness: ChapterReadinessDto): ScriptState {
+  if (readiness.script.isScriptFrozen || readiness.script.scriptStatus === 'Frozen')
+    return 'frozen';
+  if (readiness.script.scriptStatus === 'InReview') return 'inReview';
+  return 'draft';
+}
+
+/** Số mục Series Bible chương này cần mà chưa chốt (chưa định nghĩa, chưa có hình, chờ duyệt, đang sửa). */
+export function getBibleRemaining(readiness: ChapterReadinessDto): number {
+  const { requiredTotal, readyCount } = readiness.bible;
+  return Math.max(0, requiredTotal - readyCount);
+}
+
+export interface ProductionPageProgress {
+  /** Công đoạn đầu (cổng duyệt bố cục, thường là Pencil); null khi series chưa bật công đoạn nào. */
+  firstStage: { name: string; done: number } | null;
+  allDone: number;
+  totalPages: number;
+}
+
+/**
+ * Trang xong công đoạn đầu và trang xong hết, lấy từ readiness của API.
+ * Công đoạn đầu là cổng duyệt bố cục mặc định (xem `buildPipelineSummary`), mỗi trang một việc.
+ */
+export function getProductionPageProgress(readiness: ChapterReadinessDto): ProductionPageProgress {
+  const { stages, totalPages, completedPages } = readiness.production;
+  const first = [...stages].sort((a, b) => a.stageOrder - b.stageOrder)[0];
+  return {
+    firstStage: first
+      ? { name: first.stageName, done: Math.min(first.approvedTasks, totalPages) }
+      : null,
+    allDone: completedPages,
+    totalPages,
+  };
+}
+
+export type AcceptanceState = 'waitingProducer' | 'approvedWaitingHandoff' | 'handedOff';
+
+export function getAcceptanceState(info: ProducerChapterInfo): AcceptanceState {
+  if (info.chapter.isHandedOff || info.chapter.status === 'HandedOffAndPublished')
+    return 'handedOff';
+  return info.locked ? 'approvedWaitingHandoff' : 'waitingProducer';
+}

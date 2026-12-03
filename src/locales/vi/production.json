@@ -3712,6 +3712,35 @@
       "openWorkBoardBtn": "Mở Bảng việc",
       "noDueDateTitle": "{count} chương chưa có hạn",
       "openScheduleBtn": "Mở Lịch"
+    },
+    "phaseTabs": {
+      "tablistAria": "Giai đoạn chương",
+      "preprod": "Tiền kỳ",
+      "production": "Sản xuất",
+      "acceptance": "Nghiệm thu",
+      "empty": {
+        "preprod": "Chưa có chương nào ở Tiền kỳ",
+        "production": "Chưa có chương nào đang sản xuất",
+        "acceptance": "Chưa có chương nào ở Nghiệm thu"
+      },
+      "openReviewBoard": "Mở bảng duyệt",
+      "due": "Hạn {date}",
+      "scriptLabel": "Kịch bản",
+      "scriptState": {
+        "draft": "Đang viết",
+        "inReview": "Đã nộp, chờ duyệt",
+        "frozen": "Đã chốt"
+      },
+      "bibleLabel": "Series Bible",
+      "bibleReady": "Đã đủ",
+      "bibleRemaining": "Còn {count} cần chốt",
+      "firstStageProgress": "Trang xong {stage} {done}/{total}",
+      "allDoneProgress": "Trang xong hết {done}/{total}",
+      "acceptanceState": {
+        "waitingProducer": "Đang chờ Producer chốt",
+        "approvedWaitingHandoff": "Producer đã chốt, chờ bàn giao",
+        "handedOff": "Đã bàn giao"
+      }
     }
   },
   "stageStepper": {
