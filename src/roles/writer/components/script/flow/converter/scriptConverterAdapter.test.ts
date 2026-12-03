@@ -404,4 +404,58 @@ Caption: Một đêm mưa lạnh giá.
     expect(captionNode).toBeDefined();
     expect(captionNode?.content?.[0]?.text).toBe('Một đêm mưa lạnh giá.');
   });
+
+  describe('auto-paging không để lại panel rỗng ở cuối', () => {
+    it('văn bản một câu thoại "MINH: Xin chào" chỉ sinh Trang -> Panel -> Nhân vật -> Thoại', () => {
+      const nodes = convertScriptTextToEditorNodes('MINH: Xin chào');
+      expect(nodes.map((n) => n.attrs?.el)).toEqual(['page', 'panel', 'character', 'dialogue']);
+    });
+
+    it('khối cuối cùng không phải panel khi văn bản lấp đầy đúng số panel của trang', () => {
+      const text = ['MINH: Một', 'LAN: Hai', 'MINH: Ba', 'LAN: Bốn'].join('\n');
+      const blocks = parseScriptTextToBlocks(text, { targetPanelsPerPage: 4 });
+      expect(blocks[blocks.length - 1].type).toBe('dialogue');
+      expect(blocks.filter((b) => b.type === 'page')).toHaveLength(1);
+      expect(blocks.filter((b) => b.type === 'panel')).toHaveLength(4);
+    });
+  });
+
+  describe('giữ nguyên mô tả panel khi import', () => {
+    it('"Panel 1: Cận cảnh Minh" giữ góc máy và phần mô tả còn lại', () => {
+      const blocks = parseScriptTextToBlocks('Trang 1\nPanel 1: Cận cảnh Minh');
+      const panel = blocks.find((b) => b.type === 'panel');
+      expect(panel?.cameraAngle).toBe('Cận cảnh');
+      expect(panel?.description).toBe('Minh');
+
+      const nodes = convertScriptTextToEditorNodes('Trang 1\nPanel 1: Cận cảnh Minh');
+      const panelNode = nodes.find((n) => n.attrs?.el === 'panel');
+      expect(panelNode?.content?.[0]?.text).toBe('[Cận cảnh] Minh');
+    });
+
+    it('mô tả có từ khóa góc máy ở giữa câu vẫn giữ đủ chữ', () => {
+      const nodes = convertScriptTextToEditorNodes(
+        'Trang 1\nPanel 1: Minh đứng dưới mưa, cận cảnh khuôn mặt',
+      );
+      const text = nodes.find((n) => n.attrs?.el === 'panel')?.content?.[0]?.text ?? '';
+      expect(text).toContain('Minh đứng dưới mưa, cận cảnh khuôn mặt');
+    });
+
+    it('thẻ góc máy trong ngoặc vuông kèm mô tả phía sau không mất chữ', () => {
+      const nodes = convertScriptTextToEditorNodes('Trang 1\nPanel 1: [Close-up] Minh khóc');
+      const text = nodes.find((n) => n.attrs?.el === 'panel')?.content?.[0]?.text;
+      expect(text).toBe('[Cận cảnh] Minh khóc');
+    });
+
+    it('mô tả tự do không có góc máy được giữ nguyên', () => {
+      const nodes = convertScriptTextToEditorNodes('Trang 1\nPanel 1: Goku chạy vào rừng');
+      const text = nodes.find((n) => n.attrs?.el === 'panel')?.content?.[0]?.text ?? '';
+      expect(text).toContain('Goku chạy vào rừng');
+    });
+
+    it('Screenplay Flow Blocks cũng giữ mô tả panel', () => {
+      const nodes = convertScriptTextToScreenplayBlocks('Trang 1\nPanel 1: Cận cảnh Minh');
+      const panel = nodes.find((n) => n.attrs.blockType === 'panel_heading');
+      expect(panel.content[0].text).toBe('" Panel 1.1: [Cận cảnh] Minh');
+    });
+  });
 });
