@@ -78,8 +78,22 @@ vi.mock('@/shared/features/provenance/ChapterProvenanceModal', () => ({
 }));
 
 vi.mock('@/shared/features/task-board/TaskBoard', () => ({
-  TaskBoard: ({ lockedChapter }: { lockedChapter?: { id: string } }) => (
-    <div data-testid='mock-task-board' data-chapter={lockedChapter?.id} />
+  TaskBoard: ({
+    lockedChapter,
+    headerActions,
+  }: {
+    lockedChapter?: { id: string };
+    headerActions?: React.ReactNode;
+  }) => (
+    <div data-testid='mock-task-board' data-chapter={lockedChapter?.id}>
+      {headerActions}
+    </div>
+  ),
+}));
+
+vi.mock('../modals/ChapterAssignmentsModal', () => ({
+  ChapterAssignmentsModal: ({ chapterId, initialTab }: { chapterId: string; initialTab?: string }) => (
+    <div data-testid='mock-assignments-modal' data-chapter={chapterId} data-tab={initialTab} />
   ),
 }));
 
@@ -355,6 +369,16 @@ describe('ChapterProductionView (§3.11.1 & prod-02)', () => {
 
     expect(await screen.findByTestId('mock-task-board')).toHaveAttribute('data-chapter', 'chap-12');
     expect(screen.queryByTestId('mock-task-grid')).not.toBeInTheDocument();
+  });
+
+  it('tab Phân công lúc sản xuất có nút mở lưới ô việc của chương', async () => {
+    renderComponent('/workspaces/ws-1/series/ser-1/production?chapter=chap-12&tab=grid');
+
+    fireEvent.click(await screen.findByTestId('open-task-grid'));
+
+    const modal = await screen.findByTestId('mock-assignments-modal');
+    expect(modal).toHaveAttribute('data-chapter', 'chap-12');
+    expect(modal).toHaveAttribute('data-tab', 'task-grid');
   });
 
   it('nút "Lịch sử" mở drawer cả chương, và "Truy vết đầy đủ" mở modal Provenance', async () => {

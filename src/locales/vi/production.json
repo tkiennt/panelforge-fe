@@ -3428,6 +3428,7 @@
     "remindToast": "Đã nhắc {name}",
     "noEligibleAssignee": "Không ai làm được cả {count} công đoạn đã chọn — hãy chọn theo từng công đoạn.",
     "skippedLocked": "Bỏ qua {count} ô đã nộp, đang duyệt, đã duyệt hoặc đầu vào đã đổi.",
+    "openTaskGrid": "Lưới ô việc",
     "doneCellsRetained": "{count} ô đã xong sẽ được giữ nguyên.",
     "batchAssignBtn": "Giao {count} việc",
     "assignSuccessTitle": "Phân công việc",

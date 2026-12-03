@@ -2,7 +2,7 @@ import React, { useState, useMemo, useEffect, useCallback, useSyncExternalStore 
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
-import { Plus, History, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { Plus, History, PanelLeftClose, PanelLeftOpen, Grid3x3 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { PageHeader } from '@/shared/ui/Surface';
 import { EmptyState } from '@/shared/ui/EmptyState';
@@ -25,6 +25,7 @@ import {
 } from '../lib/chapterProduction';
 import { isChapterArchived, normalizeOverviewChapters } from '../lib/seriesOverview';
 import { CreateChapterModal } from '../modals/CreateChapterModal';
+import { ChapterAssignmentsModal } from '../modals/ChapterAssignmentsModal';
 import { ChapterRail } from '@/shared/features/production/ChapterRail';
 import { TaskBoard } from '@/shared/features/task-board/TaskBoard';
 import { AssignTranslationButton } from '@/shared/features/language-edition/AssignTranslationButton';
@@ -82,6 +83,7 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
   const [gridRailOpen, setGridRailOpen] = useState(false);
   const midScreen = useSyncExternalStore(subscribeMidScreen, isMidScreen);
   const [provenanceOpen, setProvenanceOpen] = useState(false);
+  const [taskGridOpen, setTaskGridOpen] = useState(false);
   const [historyDrawerOpen, setHistoryDrawerOpen] = useState(false);
   const [historyDrawerPage, setHistoryDrawerPage] = useState<number | null>(null);
   const [renderTime] = useState(() => Date.now());
@@ -600,6 +602,17 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
                     scope='series'
                     viewerRole={currentUserRole}
                     lockedChapter={selectedChapter.chapter}
+                    headerActions={
+                      <button
+                        type='button'
+                        onClick={() => setTaskGridOpen(true)}
+                        data-testid='open-task-grid'
+                        className='inline-flex h-8 items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-2.5 text-xs font-semibold text-stone-700 hover:border-orange-300 hover:text-orange-700 focus-visible:outline-2 focus-visible:outline-orange-500 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200'
+                      >
+                        <Grid3x3 className='w-4 h-4' />
+                        {t('production.gridTab.openTaskGrid')}
+                      </button>
+                    }
                     columnActions={{
                       translate: (
                         <AssignTranslationButton
@@ -693,6 +706,19 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
       )}
 
       {/* Provenance Modal */}
+      {taskGridOpen && selectedChapter && (
+        <ChapterAssignmentsModal
+          isOpen={taskGridOpen}
+          workspaceId={workspaceId}
+          seriesId={seriesId}
+          chapterId={selectedChapter.chapter.id}
+          chapterNumber={selectedChapter.chapter.chapterNumber}
+          chapterTitle={selectedChapter.chapter.title}
+          initialTab='task-grid'
+          onClose={() => setTaskGridOpen(false)}
+          onShowToast={onShowToast}
+        />
+      )}
       {provenanceOpen && selectedChapter && (
         <ChapterProvenanceModal
           seriesId={seriesId}

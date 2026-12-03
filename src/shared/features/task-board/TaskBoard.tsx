@@ -63,6 +63,8 @@ export interface TaskBoardProps {
   currentUserId?: string | null;
   /** Chỉ bảng Producer nhúng truyền vào; vai sáng tác không có thao tác giao việc. */
   columnActions?: Partial<Record<BoardColumnId, React.ReactNode>>;
+  /** Nút thêm ở đầu bảng, trước chọn nhóm và kiểu xem. */
+  headerActions?: React.ReactNode;
 }
 
 /**
@@ -99,6 +101,7 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
   lockedChapter,
   currentUserId,
   columnActions,
+  headerActions,
 }) => {
   const { workspaceId = '', seriesId } = useParams<{ workspaceId: string; seriesId: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -458,6 +461,7 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
         }
         actions={
           <div className='flex flex-wrap items-center gap-2'>
+            {headerActions}
             {view === 'board' && (
               <label className='inline-flex items-center gap-1.5 text-xs text-stone-600 dark:text-stone-400'>
                 {t('taskBoard.group.label')}

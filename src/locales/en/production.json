@@ -3428,6 +3428,7 @@
     "remindToast": "Reminded {name}",
     "noEligibleAssignee": "No team member can perform all {count} selected stages — please assign per stage.",
     "skippedLocked": "Skipping {count} cells that are submitted, in review, approved or have changed input.",
+    "openTaskGrid": "Task grid",
     "doneCellsRetained": "{count} completed cells will be kept unchanged.",
     "batchAssignBtn": "Assign {count} tasks",
     "assignSuccessTitle": "Assignment updated",
