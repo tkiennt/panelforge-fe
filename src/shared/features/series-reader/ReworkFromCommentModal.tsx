@@ -138,17 +138,17 @@ export const ReworkFromCommentModal: React.FC<ReworkFromCommentModalProps> = ({
         )}
 
         {comment?.panelNumber != null && (
-          <div className='rounded-lg border border-orange-200 bg-orange-50 px-2.5 py-1.5 text-xs text-orange-900'>
+          <div className='rounded-lg border border-orange-200 bg-studio-accent-soft px-2.5 py-1.5 text-xs text-orange-900'>
             {t('seriesReader.reworkModal.pinnedPanelNote', { panel: comment.panelNumber })}
           </div>
         )}
 
         <div className='space-y-2'>
-          <p className='text-xs font-semibold text-stone-700'>
+          <p className='text-xs font-semibold text-studio-ink-muted'>
             {t('seriesReader.reworkModal.selectTaskLabel')}
           </p>
           {candidateTasks.length === 0 ? (
-            <p className='text-xs text-stone-500 italic'>
+            <p className='text-xs text-studio-ink-subtle italic'>
               {t('seriesReader.reworkModal.noTasksAvailable')}
             </p>
           ) : (
@@ -164,10 +164,10 @@ export const ReworkFromCommentModal: React.FC<ReworkFromCommentModalProps> = ({
                     key={task.id}
                     className={`flex items-center justify-between gap-3 p-2.5 rounded-xl border text-xs transition-colors ${
                       !eligible
-                        ? 'bg-stone-50 border-stone-200/70 text-stone-400 cursor-not-allowed opacity-70'
+                        ? 'bg-studio-paper-warm border-studio-line-soft/70 text-studio-ink-faint cursor-not-allowed opacity-70'
                         : checked
-                          ? 'bg-orange-50/70 border-orange-400 text-stone-900 cursor-pointer'
-                          : 'bg-white border-stone-200 hover:border-orange-300 text-stone-800 cursor-pointer'
+                          ? 'bg-studio-accent-soft/70 border-orange-400 text-studio-ink cursor-pointer'
+                          : 'bg-studio-paper-pure border-studio-line-soft hover:border-studio-accent-border text-studio-ink cursor-pointer'
                     }`}
                   >
                     <div className='flex items-center gap-2.5 min-w-0'>
@@ -184,12 +184,14 @@ export const ReworkFromCommentModal: React.FC<ReworkFromCommentModalProps> = ({
                         <div className='font-semibold truncate'>
                           {stageName}
                           {isChapterLevel && (
-                            <span className='ml-1.5 font-normal text-stone-500'>
+                            <span className='ml-1.5 font-normal text-studio-ink-subtle'>
                               ({t('seriesReader.reworkModal.chapterLevel')})
                             </span>
                           )}
                         </div>
-                        <div className='text-xs text-stone-500 truncate'>{assigneeLabel}</div>
+                        <div className='text-xs text-studio-ink-subtle truncate'>
+                          {assigneeLabel}
+                        </div>
                       </div>
                     </div>
                     {renderStatusBadge(task)}
@@ -203,7 +205,7 @@ export const ReworkFromCommentModal: React.FC<ReworkFromCommentModalProps> = ({
         <div className='space-y-1.5'>
           <label
             htmlFor='rework-reason-input'
-            className='block text-xs font-semibold text-stone-700'
+            className='block text-xs font-semibold text-studio-ink-muted'
           >
             {t('seriesReader.reworkModal.reasonLabel')}
           </label>
@@ -225,9 +227,11 @@ export const ReworkFromCommentModal: React.FC<ReworkFromCommentModalProps> = ({
               }
             }}
             placeholder={t('seriesReader.reworkModal.reasonPlaceholder')}
-            className='w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs text-stone-900 placeholder:text-stone-400 focus:border-orange-500 focus:outline-none'
+            className='w-full rounded-xl border border-studio-line bg-studio-paper-pure px-3 py-2 text-xs text-studio-ink placeholder:text-studio-ink-faint focus:border-orange-500 focus:outline-none'
           />
-          <p className='text-xs text-stone-500'>{t('seriesReader.reworkModal.reasonHint')}</p>
+          <p className='text-xs text-studio-ink-subtle'>
+            {t('seriesReader.reworkModal.reasonHint')}
+          </p>
         </div>
       </div>
     </Modal>

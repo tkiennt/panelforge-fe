@@ -66,7 +66,7 @@ export const Panel = forwardRef<HTMLDivElement, PanelProps>(function Panel(
       className={cn(
         'p-4 min-w-0',
         attention &&
-          'border-orange-200 border-l-4 border-l-[#EA580C] bg-orange-50/60 dark:border-orange-900/60 dark:border-l-orange-500 dark:bg-orange-950/20',
+          'border-orange-200 border-l-4 border-l-[#EA580C] bg-studio-accent-soft/60 dark:border-orange-900/60 dark:border-l-orange-500 dark:bg-orange-950/20',
         className,
       )}
       data-tone={attention ? 'attention' : undefined}
@@ -78,12 +78,14 @@ export const Panel = forwardRef<HTMLDivElement, PanelProps>(function Panel(
           {/* Wraps instead of truncating, so a narrow panel moves its note below a full title. */}
           <div className='flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0'>
             {title && (
-              <h3 className='flex items-center gap-2 text-base font-bold leading-6 tracking-tight text-stone-950 dark:text-stone-50'>
+              <h3 className='flex items-center gap-2 text-base font-bold leading-6 tracking-tight text-studio-ink dark:text-stone-50'>
                 {Icon && (
                   <Icon
                     className={cn(
                       'size-4 shrink-0',
-                      attention ? 'text-[#EA580C]' : 'text-stone-500 dark:text-stone-400',
+                      attention
+                        ? 'text-studio-accent-hover'
+                        : 'text-studio-ink-subtle dark:text-stone-400',
                     )}
                     aria-hidden='true'
                   />
@@ -103,7 +105,7 @@ export const Panel = forwardRef<HTMLDivElement, PanelProps>(function Panel(
               </CountChip>
             )}
             {note && (
-              <span className='text-xs font-normal text-stone-500 dark:text-stone-400 truncate'>
+              <span className='text-xs font-normal text-studio-ink-subtle dark:text-stone-400 truncate'>
                 {note}
               </span>
             )}

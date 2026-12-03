@@ -162,9 +162,9 @@ export function stageLabel(
   if (phase === 'published') return t('production.stageStepper.publish', 'Phát hành');
   const ordered = [...(stages ?? [])].sort((a, b) => a.stageOrder - b.stageOrder);
   if (preferLatestWorked) {
-    const latest = [...ordered].reverse().find(
-      (s) => s.inProgress + s.submitted + s.inReview + s.changesRequested + s.approved > 0,
-    );
+    const latest = [...ordered]
+      .reverse()
+      .find((s) => s.inProgress + s.submitted + s.inReview + s.changesRequested + s.approved > 0);
     if (latest) return workStageLabel(latest.name, lang);
   }
   const current = ordered.find((s) => {
@@ -172,7 +172,9 @@ export function stageLabel(
       s.notStarted + s.inProgress + s.submitted + s.inReview + s.changesRequested + s.approved;
     return total === 0 || s.approved < total;
   });
-  return current ? workStageLabel(current.name, lang) : t('production.stageStepper.finalReview', 'Duyệt trang cuối');
+  return current
+    ? workStageLabel(current.name, lang)
+    : t('production.stageStepper.finalReview', 'Duyệt trang cuối');
 }
 
 export interface ChapterStageStepperProps extends BuildStageStepsInput {
@@ -197,10 +199,10 @@ export const ChapterStageStepper: React.FC<ChapterStageStepperProps> = ({
           aria-current={step.state === 'current' ? 'step' : undefined}
           className={cn(
             'min-w-[7.5rem] shrink-0 rounded-lg border px-2.5 py-2',
-            step.state === 'current' && 'border-orange-500 bg-orange-50/70',
-            step.state === 'parallel' && 'border-blue-400 bg-white',
-            step.state === 'done' && 'border-stone-200/80 bg-white',
-            step.state === 'todo' && 'border-stone-200/80 bg-stone-50/60',
+            step.state === 'current' && 'border-orange-500 bg-studio-accent-soft/70',
+            step.state === 'parallel' && 'border-blue-400 bg-studio-paper-pure',
+            step.state === 'done' && 'border-studio-line-soft/80 bg-studio-paper-pure',
+            step.state === 'todo' && 'border-studio-line-soft/80 bg-studio-paper-warm/60',
           )}
         >
           <div className='flex items-center gap-1.5'>
@@ -229,14 +231,14 @@ export const ChapterStageStepper: React.FC<ChapterStageStepperProps> = ({
             <span
               className={cn(
                 'truncate text-xs font-semibold',
-                step.state === 'todo' ? 'text-stone-500' : 'text-stone-900',
+                step.state === 'todo' ? 'text-studio-ink-subtle' : 'text-studio-ink',
               )}
             >
               {step.label}
             </span>
           </div>
           {(step.progress || step.note) && (
-            <div className='mt-1 space-y-0.5 text-xs text-stone-500'>
+            <div className='mt-1 space-y-0.5 text-xs text-studio-ink-subtle'>
               {step.progress && <div>{step.progress}</div>}
               {step.note && <div className={toneTokens.warn.text}>{step.note}</div>}
             </div>

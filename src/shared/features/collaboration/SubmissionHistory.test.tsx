@@ -50,4 +50,29 @@ describe('SubmissionHistory', () => {
     expect(screen.getByText('Lần 2')).toBeInTheDocument();
     expect(screen.getByText('Chờ duyệt')).toBeInTheDocument();
   });
+
+  it('BR-27: bản cũ khi Artist nộp bản mới hiện nhãn "Đã có bản mới" kèm lời nhắc duyệt bản mới nhất', () => {
+    const base = {
+      assignmentId: 'cell-1',
+      chapterId: 'chap-1',
+      submittedByUserId: 'user-artist-001',
+      artworkReferenceIds: [],
+    };
+    render(
+      <SubmissionHistory
+        submissions={[
+          { ...base, id: 'sub-2', attemptNumber: 2, status: 'Pending', submittedAt: '2026-12-03T10:00:00Z' },
+          { ...base, id: 'sub-1', attemptNumber: 1, status: 'Superseded', submittedAt: '2026-12-03T08:00:00Z' },
+        ]}
+      />,
+    );
+
+    const items = screen.getAllByRole('listitem');
+    expect(items[0]).toHaveAttribute('data-status', 'Pending');
+    expect(items[0]).toHaveTextContent('Chờ duyệt');
+    expect(items[1]).toHaveAttribute('data-status', 'Superseded');
+    expect(items[1]).toHaveTextContent('Đã có bản mới');
+    expect(screen.getAllByTestId('submission-superseded-hint')).toHaveLength(1);
+    expect(items[1]).toHaveTextContent('Bản này không còn chờ duyệt; duyệt bản mới nhất.');
+  });
 });

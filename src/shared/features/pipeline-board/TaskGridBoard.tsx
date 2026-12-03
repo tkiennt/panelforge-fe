@@ -59,6 +59,12 @@ import {
   ReopenStageTaskForm,
   isReopenConflictError,
 } from '@/shared/features/collaboration/ReopenStageTaskForm';
+import { PanelChangeItemsPicker } from '@/shared/features/collaboration/PanelChangeItemsPicker';
+import {
+  buildPanelChangeItems,
+  getPanelChangeItemsIssue,
+  type PanelCommentDraft,
+} from '@/shared/features/collaboration/panelChangeItems';
 import { canHoldStageRole, formatPageRangeLabel } from './productionBoard.utils';
 import { useTranslation } from '@/lib/i18n';
 import { chapterService } from '@/services/chapter.service';
@@ -117,7 +123,7 @@ export interface TaskGridBoardProps {
 const STATUS_STYLE: Record<StageTaskStatus, { labelKey: string; cls: string }> = {
   Unassigned: {
     labelKey: 'taskGridV3.status.Unassigned',
-    cls: 'bg-stone-100 text-stone-600 border-stone-300',
+    cls: 'bg-studio-hover text-studio-ink-muted border-studio-line',
   },
   Assigned: {
     labelKey: 'taskGridV3.status.Assigned',
@@ -145,7 +151,7 @@ const STATUS_STYLE: Record<StageTaskStatus, { labelKey: string; cls: string }> =
   },
   Cancelled: {
     labelKey: 'taskGridV3.status.Cancelled',
-    cls: 'bg-stone-100 text-stone-400 border-stone-200 line-through',
+    cls: 'bg-studio-hover text-studio-ink-faint border-studio-line-soft line-through',
   },
 };
 
@@ -230,6 +236,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
   // Trạng thái yêu cầu sửa ô Submitted/UnderReview (Editor/Producer - BR-06)
   const [requestingChangesTaskId, setRequestingChangesTaskId] = useState<string | null>(null);
   const [requestChangesComment, setRequestChangesComment] = useState('');
+  const [requestChangesItems, setRequestChangesItems] = useState<PanelCommentDraft[]>([]);
   // ASG-12: hạn sửa do người trả về chọn, gợi ý sau 2 ngày
   const [requestChangesDue, setRequestChangesDue] = useState(() => suggestReworkDue(new Date()));
 
@@ -1298,42 +1305,34 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
   };
 
   const handleRequestChanges = async (task: StageTaskDto) => {
+    if (getPanelChangeItemsIssue(requestChangesItems)) return;
     const trimmed = requestChangesComment.trim();
-    if (!trimmed) {
-      setError(t('taskGridV3.requestChangesRequired'));
-      return;
-    }
     setActionLoading(`requestChanges:${task.id}`);
     setError(null);
     try {
-      const panels = task.pageId
-        ? await panelService.getPanelsByPage(task.pageId).catch(() => [])
-        : [];
       const st = grid?.stages.find((s) => s.id === task.pipelineStageId);
       const isLettering =
         st?.allowedRole === 'Letterer' || Boolean(st?.name?.toLowerCase().includes('letter'));
       const layer: ChangeRequestLayer = isLettering ? 'Lettering' : 'Artwork';
-      const items: StageTaskChangeItemRequest[] = panels.map((p) => ({
-        panelId: p.id,
-        layer,
-        comment: trimmed,
-      }));
+      const items: StageTaskChangeItemRequest[] = buildPanelChangeItems(requestChangesItems, layer);
       const updated = await assignmentService.requestStageTaskChanges(chapterId, task.id, {
-        items: items.length > 0 ? items : undefined,
-        comment: trimmed,
+        items,
+        comment: trimmed || null,
         reworkDueDate: requestChangesDue
           ? new Date(`${requestChangesDue}T23:59:59`).toISOString()
           : null,
       });
       setRequestingChangesTaskId(null);
       setRequestChangesComment('');
+      setRequestChangesItems([]);
       applyUpdatedTasks([
         {
           ...updated,
           id: task.id,
           status: updated?.status ?? 'ReworkRequired',
           reviewerUserId: updated?.reviewerUserId ?? null,
-          lastDecisionComment: updated?.lastDecisionComment ?? trimmed,
+          lastDecisionComment:
+            updated?.lastDecisionComment ?? (trimmed || items.map((i) => i.comment).join('; ')),
         },
       ]);
       onShowToast?.(
@@ -1780,6 +1779,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
     setReopenGate3Conflict(false);
     setRequestingChangesTaskId(null);
     setRequestChangesComment('');
+    setRequestChangesItems([]);
     setReassigningTaskId(null);
     setHistoryTaskId(null);
   };
@@ -1793,14 +1793,14 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
         return (
           <div
             data-testid={`cancelled-task-cell-${cancelled.id}`}
-            className='w-full min-w-0 min-h-[38px] box-border px-2 py-1.5 rounded-lg border border-dashed border-stone-200 bg-stone-50/80 flex items-center justify-center text-xs text-stone-400 opacity-55 line-through'
+            className='w-full min-w-0 min-h-[38px] box-border px-2 py-1.5 rounded-lg border border-dashed border-studio-line-soft bg-studio-paper-warm/80 flex items-center justify-center text-xs text-studio-ink-faint opacity-55 line-through'
           >
             {t('taskGridV3.cancelledCell')}
           </div>
         );
       }
       return (
-        <div className='min-h-[38px] px-2 py-1.5 flex items-center justify-center text-xs text-stone-400 italic'>
+        <div className='min-h-[38px] px-2 py-1.5 flex items-center justify-center text-xs text-studio-ink-faint italic'>
           {t('taskGridV3.unassignedCell')}
         </div>
       );
@@ -1811,7 +1811,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
       ? { label: t(statusStyle.labelKey), cls: statusStyle.cls }
       : {
           label: task.status,
-          cls: 'bg-stone-100 text-stone-700 border-stone-300',
+          cls: 'bg-studio-hover text-studio-ink-muted border-studio-line',
         };
     const statusDotCls = STATUS_DOT[task.status] ?? 'bg-stone-400';
     const perms = getTaskPermissions(task, stage);
@@ -1862,8 +1862,8 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
           isSelected
             ? 'ring-2 ring-accent border-accent bg-accent-soft/50'
             : isActiveDrawer
-              ? 'ring-2 ring-stone-800 border-stone-800 bg-stone-50'
-              : 'bg-white border-stone-200 hover:border-stone-400 hover:bg-stone-50/70'
+              ? 'ring-2 ring-stone-800 border-stone-800 bg-studio-paper-warm'
+              : 'bg-studio-paper-pure border-studio-line-soft hover:border-stone-400 hover:bg-studio-paper-warm/70'
         }`}
       >
         <button
@@ -1892,10 +1892,10 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
               >
                 {getInitials(assigneeName)}
               </span>
-              <span className='truncate font-medium text-stone-800'>{assigneeName}</span>
+              <span className='truncate font-medium text-studio-ink'>{assigneeName}</span>
             </>
           ) : (
-            <span className='truncate text-stone-500'>{meta.label}</span>
+            <span className='truncate text-studio-ink-subtle'>{meta.label}</span>
           )}
         </button>
 
@@ -2118,18 +2118,18 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
         <div className='flex flex-wrap items-center gap-2.5 min-w-0'>
           <div className='flex items-center gap-2'>
             <Grid className='h-4 w-4 text-accent-dark shrink-0' />
-            <span className='font-bold text-sm text-stone-900'>{t('taskGridV3.boardTitle')}</span>
+            <span className='font-bold text-sm text-studio-ink'>{t('taskGridV3.boardTitle')}</span>
           </div>
 
           {currentUserId && (
-            <div className='inline-flex rounded-lg border border-stone-200 bg-white p-0.5 text-xs font-medium'>
+            <div className='inline-flex rounded-lg border border-studio-line-soft bg-studio-paper-pure p-0.5 text-xs font-medium'>
               <button
                 type='button'
                 onClick={() => handleAssigneeFilterChange('all')}
                 className={`rounded-md px-2.5 py-1 transition-colors cursor-pointer ${
                   assigneeFilter === 'all'
-                    ? 'bg-stone-100 font-semibold text-stone-900'
-                    : 'text-stone-600 hover:text-stone-900'
+                    ? 'bg-studio-hover font-semibold text-studio-ink'
+                    : 'text-studio-ink-muted hover:text-studio-ink'
                 }`}
               >
                 {t('taskGridV3.filterAll', 'Tất cả')}
@@ -2139,8 +2139,8 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                 onClick={() => handleAssigneeFilterChange('mine')}
                 className={`rounded-md px-2.5 py-1 transition-colors cursor-pointer ${
                   assigneeFilter === 'mine'
-                    ? 'bg-orange-50 font-semibold text-orange-700'
-                    : 'text-stone-600 hover:text-stone-900'
+                    ? 'bg-studio-accent-soft font-semibold text-orange-700'
+                    : 'text-studio-ink-muted hover:text-studio-ink'
                 }`}
               >
                 {t('taskGridV3.filterMine', 'Của tôi')}
@@ -2148,7 +2148,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
             </div>
           )}
           {canCoordinateAssign && (
-            <label className='inline-flex items-center gap-1.5 text-xs font-medium text-stone-700'>
+            <label className='inline-flex items-center gap-1.5 text-xs font-medium text-studio-ink-muted'>
               <input
                 type='checkbox'
                 data-testid='task-grid-only-not-started'
@@ -2202,7 +2202,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                 className={`rounded-lg border px-2.5 py-1 text-xs font-semibold inline-flex items-center transition-colors ${
                   automationChipModel.isOn
                     ? 'bg-emerald-50 border-emerald-300 text-emerald-800 hover:bg-emerald-100'
-                    : 'bg-stone-100 border-stone-200 text-stone-600 hover:bg-stone-200/70'
+                    : 'bg-studio-hover border-studio-line-soft text-studio-ink-muted hover:bg-studio-track/70'
                 }`}
               >
                 {automationChipModel.label}
@@ -2215,7 +2215,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                 className={`rounded-lg border px-2.5 py-1 text-xs font-semibold inline-flex items-center transition-colors ${
                   automationChipModel.isOn
                     ? 'bg-emerald-50 border-emerald-300 text-emerald-800 hover:bg-emerald-100'
-                    : 'bg-stone-100 border-stone-200 text-stone-600 hover:bg-stone-200/70'
+                    : 'bg-studio-hover border-studio-line-soft text-studio-ink-muted hover:bg-studio-track/70'
                 }`}
               >
                 {automationChipModel.label}
@@ -2234,7 +2234,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
             <span
               data-testid='disabled-stage-tasks-note'
               title={t('taskGridV3.disabledStageNoteTooltip')}
-              className='rounded-lg bg-stone-100/80 border border-dashed border-stone-300 px-2.5 py-1 text-xs text-stone-500 opacity-75'
+              className='rounded-lg bg-studio-hover/80 border border-dashed border-studio-line px-2.5 py-1 text-xs text-studio-ink-subtle opacity-75'
             >
               {t('taskGridV3.disabledStageNote', { count: disabledStageTasks.length })}
             </span>
@@ -2299,7 +2299,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
               data-testid='auto-assign-btn'
               disabled={autoAssignLoading}
               onClick={handleOpenAutoAssign}
-              className='inline-flex items-center gap-1.5 rounded-lg border border-[#FDBA74] bg-[#FFF7ED] hover:bg-orange-100 text-[#C2410C] px-3 py-1.5 text-xs font-semibold cursor-pointer shadow-xs disabled:opacity-50'
+              className='inline-flex items-center gap-1.5 rounded-lg border border-studio-accent-border bg-studio-accent-soft hover:bg-orange-100 text-studio-accent-text px-3 py-1.5 text-xs font-semibold cursor-pointer shadow-xs disabled:opacity-50'
             >
               {autoAssignLoading ? (
                 <Loader2 className='h-3.5 w-3.5 animate-spin' />
@@ -2317,8 +2317,8 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
               onClick={handleGenerate}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer shadow-xs disabled:opacity-50 ${
                 activeTasks.length === 0
-                  ? 'bg-[#F97316] hover:bg-[#EA580C] text-white'
-                  : 'border border-stone-300 bg-white hover:bg-stone-50 text-stone-700'
+                  ? 'bg-studio-accent hover:bg-studio-accent-hover text-studio-accent-ink'
+                  : 'border border-studio-line bg-studio-paper-pure hover:bg-studio-paper-warm text-studio-ink-muted'
               }`}
             >
               {actionLoading === 'generate' ? (
@@ -2334,7 +2334,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
             type='button'
             onClick={() => void loadGrid()}
             disabled={loading}
-            className='inline-flex items-center gap-1.5 rounded-lg border border-stone-300 bg-white hover:bg-stone-50 text-stone-700 px-2.5 py-1.5 text-xs font-semibold cursor-pointer'
+            className='inline-flex items-center gap-1.5 rounded-lg border border-studio-line bg-studio-paper-pure hover:bg-studio-paper-warm text-studio-ink-muted px-2.5 py-1.5 text-xs font-semibold cursor-pointer'
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>{t('taskGridV3.reloadBtn')}</span>
@@ -2381,7 +2381,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
               data-testid='error-reload-grid-btn'
               disabled={loading}
               onClick={() => void loadGrid()}
-              className='inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-white hover:bg-rose-100 px-2.5 py-1 text-xs font-semibold text-rose-900 disabled:opacity-50 cursor-pointer shrink-0'
+              className='inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-studio-paper-pure hover:bg-rose-100 px-2.5 py-1 text-xs font-semibold text-rose-900 disabled:opacity-50 cursor-pointer shrink-0'
             >
               <RefreshCw className={`h-3 w-3 ${loading ? 'animate-spin' : ''}`} />
               <span>{t('taskGridV3.reloadGridBtn')}</span>
@@ -2392,10 +2392,10 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
 
       {/* Bảng điều khiển Giao Lô / Chia Đều cho Producer / Editor khi có chọn ô Unassigned */}
       {canCoordinateAssign && selectedUnassignedIds.size > 0 && (
-        <div className='rounded-xl border border-[#FDBA74] bg-[#FFF7ED] p-4 space-y-3 shadow-xs'>
+        <div className='rounded-xl border border-studio-accent-border bg-studio-accent-soft p-4 space-y-3 shadow-xs'>
           <div className='flex flex-wrap items-center justify-between gap-2'>
-            <div className='flex items-center gap-2 text-xs font-bold text-stone-900'>
-              <Users className='h-4 w-4 text-[#F97316]' />
+            <div className='flex items-center gap-2 text-xs font-bold text-studio-ink'>
+              <Users className='h-4 w-4 text-studio-accent' />
               <span>
                 {t('taskGridV3.assignLotHeader', { count: selectedUnassignedIds.size })}
                 {requiredRoleForSelection
@@ -2409,14 +2409,14 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                 setSelectedUnassignedIds(new Set());
                 setDryRunPreview(null);
               }}
-              className='text-xs text-stone-500 hover:text-stone-900 underline cursor-pointer'
+              className='text-xs text-studio-ink-subtle hover:text-studio-ink underline cursor-pointer'
             >
               {t('taskGridV3.deselectAllCellsBtn')}
             </button>
           </div>
 
           <div className='space-y-1.5'>
-            <div className='text-xs font-semibold text-stone-700'>
+            <div className='text-xs font-semibold text-studio-ink-muted'>
               {t('taskGridV3.selectMembersHint')}
             </div>
             <div className='flex flex-wrap gap-2'>
@@ -2432,8 +2432,8 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                       key={m.userId}
                       className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs cursor-pointer transition-colors ${
                         checked
-                          ? 'border-[#F97316] bg-white font-bold text-stone-900'
-                          : 'border-stone-200 bg-white/70 text-stone-700 hover:bg-white'
+                          ? 'border-studio-accent bg-studio-paper-pure font-bold text-studio-ink'
+                          : 'border-studio-line-soft bg-studio-paper-pure/70 text-studio-ink-muted hover:bg-studio-paper-pure'
                       }`}
                     >
                       <input
@@ -2446,7 +2446,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                         className='h-3.5 w-3.5 accent-[#F97316]'
                       />
                       <span>{m.fullName || m.email.split('@')[0]}</span>
-                      <span className='text-xs text-stone-400 font-mono'>
+                      <span className='text-xs text-studio-ink-faint font-mono'>
                         ({workRoleLabel(m.role, lang)})
                       </span>
                     </label>
@@ -2458,7 +2458,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
 
           <div className='grid grid-cols-1 sm:grid-cols-2 gap-3'>
             <div>
-              <label className='block text-xs font-semibold text-stone-700 mb-1'>
+              <label className='block text-xs font-semibold text-studio-ink-muted mb-1'>
                 {t('taskGridV3.lotBriefLabel')}
               </label>
               <input
@@ -2466,18 +2466,18 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                 value={lotBrief}
                 onChange={(e) => setLotBrief(e.target.value)}
                 placeholder={t('taskGridV3.lotBriefPlaceholder')}
-                className='w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs'
+                className='w-full rounded-lg border border-studio-line bg-studio-paper-pure px-2.5 py-1.5 text-xs'
               />
             </div>
             <div>
-              <label className='block text-xs font-semibold text-stone-700 mb-1'>
+              <label className='block text-xs font-semibold text-studio-ink-muted mb-1'>
                 {t('taskGridV3.lotDueDateLabel')}
               </label>
               <input
                 type='date'
                 value={lotDueDate}
                 onChange={(e) => setLotDueDate(e.target.value)}
-                className='w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs'
+                className='w-full rounded-lg border border-studio-line bg-studio-paper-pure px-2.5 py-1.5 text-xs'
               />
             </div>
           </div>
@@ -2496,7 +2496,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
               type='button'
               disabled={actionLoading === 'dryRun' || selectedAssigneeIds.length === 0}
               onClick={() => handleAssignLots(true)}
-              className='rounded-lg border border-stone-300 bg-white hover:bg-stone-50 px-3 py-1.5 text-xs font-semibold text-stone-800 disabled:opacity-50 cursor-pointer'
+              className='rounded-lg border border-studio-line bg-studio-paper-pure hover:bg-studio-paper-warm px-3 py-1.5 text-xs font-semibold text-studio-ink disabled:opacity-50 cursor-pointer'
             >
               {actionLoading === 'dryRun' ? t('taskGridV3.checkingBtn') : t('taskGridV3.dryRunBtn')}
             </button>
@@ -2538,19 +2538,19 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
 
       {/* Lô Closed (mọi ô đã bỏ gán / huỷ) không còn việc gì: ẩn khỏi danh sách */}
       {grid && grid.lots.some((l) => l.status !== 'Closed') && (
-        <div className='rounded-xl border border-stone-200 bg-white px-3.5 py-2 space-y-2'>
+        <div className='rounded-xl border border-studio-line-soft bg-studio-paper-pure px-3.5 py-2 space-y-2'>
           <button
             type='button'
             data-testid='toggle-assigned-lots-btn'
             onClick={() => setLotsExpanded((v) => !v)}
             aria-expanded={lotsExpanded}
-            className='w-full flex items-center justify-between gap-2 text-xs font-bold text-stone-800 cursor-pointer'
+            className='w-full flex items-center justify-between gap-2 text-xs font-bold text-studio-ink cursor-pointer'
           >
             <span className='inline-flex items-center gap-1.5'>
               {lotsExpanded ? (
-                <ChevronDown className='h-3.5 w-3.5 text-stone-500' aria-hidden='true' />
+                <ChevronDown className='h-3.5 w-3.5 text-studio-ink-subtle' aria-hidden='true' />
               ) : (
-                <ChevronRight className='h-3.5 w-3.5 text-stone-500' aria-hidden='true' />
+                <ChevronRight className='h-3.5 w-3.5 text-studio-ink-subtle' aria-hidden='true' />
               )}
               <span>
                 {t('taskGridV3.assignedLotsTitle', {
@@ -2558,7 +2558,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                 })}
               </span>
             </span>
-            <span className='text-xs font-normal text-stone-500'>
+            <span className='text-xs font-normal text-studio-ink-subtle'>
               {lotsExpanded ? t('taskGridV3.collapseLots') : t('taskGridV3.expandLots')}
             </span>
           </button>
@@ -2589,12 +2589,12 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                       data-testid={`grid-lot-pill-${lot.id}`}
                       className={`rounded-lg border px-2.5 py-1 text-xs flex items-center gap-2 min-w-0 ${
                         isLotStageDisabled
-                          ? 'border-dashed border-stone-300 bg-stone-100/60 text-stone-400 opacity-50'
+                          ? 'border-dashed border-studio-line bg-studio-hover/60 text-studio-ink-faint opacity-50'
                           : lot.isOverdue
                             ? 'border-rose-300 bg-rose-50 text-rose-900'
                             : lot.status === 'Completed'
                               ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-                              : 'border-stone-200 bg-stone-50 text-stone-700'
+                              : 'border-studio-line-soft bg-studio-paper-warm text-studio-ink-muted'
                       }`}
                     >
                       <span className='font-bold shrink-0'>{displayStageName(stg?.name, t)}</span>
@@ -2602,28 +2602,28 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                         <span
                           data-testid={`lot-auto-badge-${lot.id}`}
                           title={lot.autoAssignReason || undefined}
-                          className='shrink-0 rounded bg-orange-50 border border-orange-200 px-1.5 py-0 text-xs font-semibold text-[#C2410C]'
+                          className='shrink-0 rounded bg-studio-accent-soft border border-orange-200 px-1.5 py-0 text-xs font-semibold text-studio-accent-text'
                         >
                           {t('taskGridV3.autoAssignedBadge')}
                         </span>
                       )}
                       {isLotStageDisabled && (
-                        <span className='shrink-0 rounded bg-stone-200 px-1 py-0 text-xs font-mono text-stone-600'>
+                        <span className='shrink-0 rounded bg-studio-track px-1 py-0 text-xs font-mono text-studio-ink-muted'>
                           {t('taskGridV3.stageDisabledBadge')}
                         </span>
                       )}
-                      <span className='shrink-0 text-stone-400'>•</span>
+                      <span className='shrink-0 text-studio-ink-faint'>•</span>
                       <span className='shrink-0 font-medium'>
                         {getMemberName(lot.assigneeUserId)}
                       </span>
                       {lotScopeText && (
-                        <span className='shrink-0 font-medium text-stone-600'>{`• ${lotScopeText}`}</span>
+                        <span className='shrink-0 font-medium text-studio-ink-muted'>{`• ${lotScopeText}`}</span>
                       )}
                       <span className='shrink-0 font-mono font-semibold tabular-nums'>
                         ({lot.approvedCount}/{lot.taskCount})
                       </span>
                       {lot.dueDate && (
-                        <span className='shrink-0 inline-flex items-center gap-0.5 text-stone-500'>
+                        <span className='shrink-0 inline-flex items-center gap-0.5 text-studio-ink-subtle'>
                           <Clock className='h-3 w-3' aria-hidden='true' />
                           {new Date(lot.dueDate).toLocaleDateString(
                             lang === 'en' ? 'en-US' : 'vi-VN',
@@ -2632,7 +2632,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                       )}
                       {lot.brief && (
                         <span
-                          className='flex-1 min-w-0 truncate italic text-stone-500'
+                          className='flex-1 min-w-0 truncate italic text-studio-ink-subtle'
                           title={lot.brief}
                         >
                           “{lot.brief}”
@@ -2646,7 +2646,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                             editingLotId === lot.id ? setEditingLotId(null) : openEditLotForm(lot)
                           }
                           title={t('taskGridV3.editLotTooltip')}
-                          className='ml-auto shrink-0 inline-flex items-center gap-0.5 rounded border border-stone-300 bg-white hover:bg-stone-100 px-1.5 py-0.5 text-xs font-semibold text-stone-700 cursor-pointer'
+                          className='ml-auto shrink-0 inline-flex items-center gap-0.5 rounded border border-studio-line bg-studio-paper-pure hover:bg-studio-hover px-1.5 py-0.5 text-xs font-semibold text-studio-ink-muted cursor-pointer'
                         >
                           <Pencil className='h-2.5 w-2.5' aria-hidden='true' />
                           <span>{t('taskGridV3.editLotBtn')}</span>
@@ -2667,15 +2667,15 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
               return (
                 <div
                   data-testid={`edit-lot-form-${editingLot.id}`}
-                  className='mt-2 rounded-xl border border-[#FDBA74] bg-[#FFF7ED] p-3 space-y-2.5 text-xs'
+                  className='mt-2 rounded-xl border border-studio-accent-border bg-studio-accent-soft p-3 space-y-2.5 text-xs'
                 >
-                  <div className='font-bold text-stone-900'>
+                  <div className='font-bold text-studio-ink'>
                     {t('taskGridV3.editLotTitle')} — {displayStageName(stg?.name, t)} (
                     {getMemberName(editingLot.assigneeUserId)})
                   </div>
                   <div className='grid grid-cols-1 sm:grid-cols-2 gap-3'>
                     <div>
-                      <label className='block text-xs font-semibold text-stone-700 mb-1'>
+                      <label className='block text-xs font-semibold text-studio-ink-muted mb-1'>
                         {t('taskGridV3.lotBriefLabel')}
                       </label>
                       <input
@@ -2684,11 +2684,11 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                         value={editLotBrief}
                         onChange={(e) => setEditLotBrief(e.target.value)}
                         placeholder={t('taskGridV3.editLotBriefPlaceholder')}
-                        className='w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs text-stone-900'
+                        className='w-full rounded-lg border border-studio-line bg-studio-paper-pure px-2.5 py-1.5 text-xs text-studio-ink'
                       />
                     </div>
                     <div className='space-y-1.5'>
-                      <label className='block text-xs font-semibold text-stone-700'>
+                      <label className='block text-xs font-semibold text-studio-ink-muted'>
                         {t('taskGridV3.lotDueDateLabel')}
                       </label>
                       <input
@@ -2697,9 +2697,9 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                         disabled={editLotClearDueDate}
                         value={editLotDueDate}
                         onChange={(e) => setEditLotDueDate(e.target.value)}
-                        className='w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs text-stone-900 disabled:opacity-50'
+                        className='w-full rounded-lg border border-studio-line bg-studio-paper-pure px-2.5 py-1.5 text-xs text-studio-ink disabled:opacity-50'
                       />
-                      <label className='inline-flex items-center gap-1.5 text-xs text-stone-700 cursor-pointer'>
+                      <label className='inline-flex items-center gap-1.5 text-xs text-studio-ink-muted cursor-pointer'>
                         <input
                           type='checkbox'
                           aria-label={t('taskGridV3.clearDueDateLabel')}
@@ -2715,7 +2715,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                     <button
                       type='button'
                       onClick={() => setEditingLotId(null)}
-                      className='rounded-lg border border-stone-300 bg-white hover:bg-stone-50 px-3 py-1.5 text-xs font-semibold text-stone-700 cursor-pointer'
+                      className='rounded-lg border border-studio-line bg-studio-paper-pure hover:bg-studio-paper-warm px-3 py-1.5 text-xs font-semibold text-studio-ink-muted cursor-pointer'
                     >
                       {t('taskGridV3.cancelBtn')}
                     </button>
@@ -2739,14 +2739,14 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
 
       {/* Bảng Lưới Trang × Công đoạn */}
       {loading && !grid ? (
-        <div className='py-12 text-center text-stone-500 text-xs'>
-          <Loader2 className='h-6 w-6 animate-spin mx-auto mb-2 text-[#F97316]' />
+        <div className='py-12 text-center text-studio-ink-subtle text-xs'>
+          <Loader2 className='h-6 w-6 animate-spin mx-auto mb-2 text-studio-accent' />
           <span>{t('taskGridV3.loadingGrid')}</span>
         </div>
       ) : !grid || (activeTasks.length === 0 && grid.pages.length === 0) ? (
-        <div className='rounded-xl border border-dashed border-stone-300 bg-[#FCFBF8] p-8 text-center space-y-2'>
-          <div className='font-bold text-sm text-stone-800'>{t('taskGridV3.emptyGridTitle')}</div>
-          <p className='text-xs text-stone-500'>
+        <div className='rounded-xl border border-dashed border-studio-line bg-studio-paper-card p-8 text-center space-y-2'>
+          <div className='font-bold text-sm text-studio-ink'>{t('taskGridV3.emptyGridTitle')}</div>
+          <p className='text-xs text-studio-ink-subtle'>
             {isProducerOnly
               ? t('taskGridV3.emptyGridProducerHint')
               : t('taskGridV3.emptyGridMemberHint')}
@@ -2757,7 +2757,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
           tabIndex={0}
           role='region'
           aria-label={t('taskGridV3.boardTitle')}
-          className='w-fit max-w-full overflow-auto max-h-[72vh] rounded-xl border border-stone-200 bg-white shadow-2xs min-w-0'
+          className='w-fit max-w-full overflow-auto max-h-[72vh] rounded-xl border border-studio-line-soft bg-studio-paper-pure shadow-2xs min-w-0'
         >
           <table className='w-max table-fixed border-collapse text-left text-xs'>
             <thead className='sticky top-0 z-20'>
@@ -2781,13 +2781,13 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                       <div className='flex items-center justify-between gap-1 min-w-0'>
                         <div className='flex items-center gap-1 min-w-0'>
                           <span
-                            className='font-bold text-stone-900 truncate'
+                            className='font-bold text-studio-ink truncate'
                             title={`${stage.stageOrder}. ${displayStageName(stage.name, t)}`}
                           >
                             {stage.stageOrder}. {displayStageName(stage.name, t)}
                           </span>
                           {stage.allowedRole && (
-                            <span className='shrink-0 rounded bg-stone-200/70 px-1 py-0 text-xs font-mono font-normal text-stone-600'>
+                            <span className='shrink-0 rounded bg-studio-track/70 px-1 py-0 text-xs font-mono font-normal text-studio-ink-muted'>
                               {workRoleLabel(stage.allowedRole, lang)}
                             </span>
                           )}
@@ -2803,7 +2803,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                             className={`shrink-0 inline-flex items-center justify-center rounded p-0.5 transition-colors cursor-pointer ${
                               allColumnSelected
                                 ? 'bg-orange-100 text-[#C2410C]'
-                                : 'text-stone-500 hover:bg-orange-50 hover:text-[#C2410C]'
+                                : 'text-studio-ink-subtle hover:bg-studio-accent-soft hover:text-studio-accent-text'
                             }`}
                           >
                             <CheckSquare className='h-3.5 w-3.5' aria-hidden='true' />
@@ -2835,21 +2835,21 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                 })}
               </tr>
             </thead>
-            <tbody className='divide-y divide-stone-200'>
+            <tbody className='divide-y divide-studio-line-soft'>
               {hasChapterRow && (
-                <tr className='bg-stone-50/60'>
-                  <td className='sticky left-0 z-10 bg-stone-100 px-2.5 py-1.5 font-bold text-stone-800 border-r border-stone-200 w-[100px] min-w-[100px] max-w-[100px] truncate'>
+                <tr className='bg-studio-paper-warm/60'>
+                  <td className='sticky left-0 z-10 bg-studio-hover px-2.5 py-1.5 font-bold text-studio-ink border-r border-studio-line-soft w-[100px] min-w-[100px] max-w-[100px] truncate'>
                     {t('taskGridV3.wholeChapter')}
                   </td>
                   {visibleStages.map((stage) => (
                     <td
                       key={stage.id}
-                      className='p-1.5 border-r border-stone-200 align-middle w-[152px] min-w-[152px] max-w-[152px]'
+                      className='p-1.5 border-r border-studio-line-soft align-middle w-[152px] min-w-[152px] max-w-[152px]'
                     >
                       {stage.granularity === 'Chapter' || taskMap.has(`${stage.id}:__CHAPTER__`) ? (
                         renderCell(stage, null)
                       ) : (
-                        <div className='min-h-[38px] flex items-center justify-center text-xs text-stone-300'>
+                        <div className='min-h-[38px] flex items-center justify-center text-xs text-studio-ink-faint'>
                           —
                         </div>
                       )}
@@ -2859,19 +2859,19 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
               )}
 
               {sortedPages.map((page) => (
-                <tr key={page.id} className='hover:bg-stone-50/40'>
-                  <td className='sticky left-0 z-10 bg-white px-2.5 py-1.5 font-semibold text-stone-800 border-r border-stone-200 w-[100px] min-w-[100px] max-w-[100px] truncate'>
+                <tr key={page.id} className='hover:bg-studio-paper-warm/40'>
+                  <td className='sticky left-0 z-10 bg-studio-paper-pure px-2.5 py-1.5 font-semibold text-studio-ink border-r border-studio-line-soft w-[100px] min-w-[100px] max-w-[100px] truncate'>
                     {t('taskGridV3.pageRowLabel', { number: page.pageNumber })}
                   </td>
                   {visibleStages.map((stage) => (
                     <td
                       key={stage.id}
-                      className='p-1.5 border-r border-stone-200 align-middle w-[152px] min-w-[152px] max-w-[152px]'
+                      className='p-1.5 border-r border-studio-line-soft align-middle w-[152px] min-w-[152px] max-w-[152px]'
                     >
                       {stage.granularity === 'Page' || taskMap.has(`${stage.id}:${page.id}`) ? (
                         renderCell(stage, page.id)
                       ) : (
-                        <div className='min-h-[38px] flex items-center justify-center text-xs text-stone-300'>
+                        <div className='min-h-[38px] flex items-center justify-center text-xs text-studio-ink-faint'>
                           {t('taskGridV3.chapterScopeCell')}
                         </div>
                       )}
@@ -2942,7 +2942,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                   {attemptCount > 0 && (
                     <span
                       data-testid={`task-attempt-count-${drawerTask.id}`}
-                      className='px-1.5 py-0.5 rounded bg-stone-100 border border-stone-200 text-xs font-mono font-semibold text-stone-700'
+                      className='px-1.5 py-0.5 rounded bg-studio-hover border border-studio-line-soft text-xs font-mono font-semibold text-studio-ink-muted'
                     >
                       {t('taskGridV3.attemptBadge', { count: attemptCount })}
                     </span>
@@ -2951,7 +2951,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                     <span
                       data-testid={`task-auto-badge-${drawerTask.id}`}
                       title={drawerLot.autoAssignReason || undefined}
-                      className='px-1.5 py-0.5 rounded bg-orange-50 border border-orange-200 text-xs font-semibold text-[#C2410C]'
+                      className='px-1.5 py-0.5 rounded bg-studio-accent-soft border border-orange-200 text-xs font-semibold text-studio-accent-text'
                     >
                       {t('taskGridV3.autoAssignedBadge')}
                     </span>
@@ -2969,16 +2969,18 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                 </div>
 
                 {/* Thông tin cơ bản */}
-                <dl className='grid grid-cols-2 gap-3 rounded-xl border border-stone-200/80 bg-[#FAF9F5] p-3.5'>
+                <dl className='grid grid-cols-2 gap-3 rounded-xl border border-studio-line-soft/80 bg-studio-paper-warm p-3.5'>
                   <div>
-                    <dt className='text-stone-500'>{t('taskGridV3.drawerStageLabel')}</dt>
-                    <dd className='font-semibold text-stone-900 mt-0.5'>
+                    <dt className='text-studio-ink-subtle'>{t('taskGridV3.drawerStageLabel')}</dt>
+                    <dd className='font-semibold text-studio-ink mt-0.5'>
                       {displayStageName(drawerStage.name, t)}
                     </dd>
                   </div>
                   <div>
-                    <dt className='text-stone-500'>{t('taskGridV3.drawerAssigneeLabel')}</dt>
-                    <dd className='font-semibold text-stone-900 mt-0.5 truncate'>
+                    <dt className='text-studio-ink-subtle'>
+                      {t('taskGridV3.drawerAssigneeLabel')}
+                    </dt>
+                    <dd className='font-semibold text-studio-ink mt-0.5 truncate'>
                       {drawerTask.assigneeUserId
                         ? getMemberName(drawerTask.assigneeUserId)
                         : t('taskGridV3.status.Unassigned')}
@@ -2986,8 +2988,10 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                   </div>
                   {drawerLot?.dueDate && (
                     <div>
-                      <dt className='text-stone-500'>{t('taskGridV3.drawerDueDateLabel')}</dt>
-                      <dd className='font-mono font-semibold text-stone-900 mt-0.5'>
+                      <dt className='text-studio-ink-subtle'>
+                        {t('taskGridV3.drawerDueDateLabel')}
+                      </dt>
+                      <dd className='font-mono font-semibold text-studio-ink mt-0.5'>
                         {new Date(drawerLot.dueDate).toLocaleDateString(
                           lang === 'en' ? 'en-US' : 'vi-VN',
                         )}
@@ -2996,8 +3000,10 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                   )}
                   {drawerLot?.brief && (
                     <div className='col-span-2'>
-                      <dt className='text-stone-500'>{t('taskGridV3.drawerLotBriefLabel')}</dt>
-                      <dd className='text-stone-800 mt-0.5'>{drawerLot.brief}</dd>
+                      <dt className='text-studio-ink-subtle'>
+                        {t('taskGridV3.drawerLotBriefLabel')}
+                      </dt>
+                      <dd className='text-studio-ink mt-0.5'>{drawerLot.brief}</dd>
                     </div>
                   )}
                 </dl>
@@ -3020,14 +3026,16 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                     return (
                       <dl
                         data-testid={`task-progress-${drawerTask.id}`}
-                        className='grid grid-cols-2 gap-2 rounded-xl border border-stone-200/80 bg-white p-3'
+                        className='grid grid-cols-2 gap-2 rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure p-3'
                       >
                         <div>
-                          <dt className='text-stone-500'>{t('taskGridV3.handover.startedAt')}</dt>
-                          <dd className='font-mono text-stone-900'>{fmt(drawerTask.startedAt)}</dd>
+                          <dt className='text-studio-ink-subtle'>
+                            {t('taskGridV3.handover.startedAt')}
+                          </dt>
+                          <dd className='font-mono text-studio-ink'>{fmt(drawerTask.startedAt)}</dd>
                         </div>
                         <div>
-                          <dt className='text-stone-500'>
+                          <dt className='text-studio-ink-subtle'>
                             {t('taskGridV3.handover.lastActivity')}
                           </dt>
                           <dd
@@ -3038,23 +3046,25 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                                   ? 'text-amber-700'
                                   : tone === 'red'
                                     ? 'text-rose-700'
-                                    : 'text-stone-900'
+                                    : 'text-studio-ink'
                             }`}
                           >
                             {fmt(drawerTask.lastActivityAt ?? drawerTask.startedAt)}
                           </dd>
                         </div>
                         <div>
-                          <dt className='text-stone-500'>{t('taskGridV3.handover.artPanels')}</dt>
-                          <dd className='font-mono text-stone-900'>
+                          <dt className='text-studio-ink-subtle'>
+                            {t('taskGridV3.handover.artPanels')}
+                          </dt>
+                          <dd className='font-mono text-studio-ink'>
                             {drawerTask.artPanelCount ?? 0}/{drawerTask.panelCount ?? 0}
                           </dd>
                         </div>
                         <div>
-                          <dt className='text-stone-500'>
+                          <dt className='text-studio-ink-subtle'>
                             {t('taskGridV3.handover.reworkAndRequests')}
                           </dt>
-                          <dd className='font-mono text-stone-900'>
+                          <dd className='font-mono text-studio-ink'>
                             {t('taskGridV3.handover.reworkAndRequestsValue', {
                               round: drawerTask.reworkRound ?? 0,
                               open: drawerTask.openChangeRequestCount ?? 0,
@@ -3127,7 +3137,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                 {/* Ảnh bài nộp mới nhất */}
                 {drawerHasSubmissions && (
                   <div data-testid={`task-latest-preview-${drawerTask.id}`} className='space-y-1.5'>
-                    <div className='text-xs font-bold text-stone-700'>
+                    <div className='text-xs font-bold text-studio-ink-muted'>
                       {drawerLatestSubmission
                         ? t('taskGridV3.latestPreviewTitle', {
                             count: drawerLatestSubmission.attemptNumber,
@@ -3140,7 +3150,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                         : undefined;
                       if (slides === undefined) {
                         return (
-                          <div className='flex h-40 items-center justify-center gap-1.5 rounded-lg border border-stone-200 bg-stone-50 text-stone-500'>
+                          <div className='flex h-40 items-center justify-center gap-1.5 rounded-lg border border-studio-line-soft bg-studio-paper-warm text-studio-ink-subtle'>
                             <Loader2 className='h-3.5 w-3.5 animate-spin' aria-hidden='true' />
                             <span>{t('taskGridV3.latestPreviewLoading')}</span>
                           </div>
@@ -3148,7 +3158,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                       }
                       if (slides === null) {
                         return (
-                          <p className='rounded-lg border border-dashed border-stone-200 bg-stone-50 px-3 py-4 text-center text-stone-500'>
+                          <p className='rounded-lg border border-dashed border-studio-line-soft bg-studio-paper-warm px-3 py-4 text-center text-studio-ink-subtle'>
                             {t('taskGridV3.latestPreviewEmpty')}
                           </p>
                         );
@@ -3161,7 +3171,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                             setReplayOpen(true);
                           }}
                           aria-label={t('taskGridV3.latestPreviewOpenAria')}
-                          className='group relative block w-full overflow-hidden rounded-lg border border-stone-200 bg-stone-100 cursor-zoom-in focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F97316]'
+                          className='group relative block w-full overflow-hidden rounded-lg border border-studio-line-soft bg-studio-hover cursor-zoom-in focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-studio-accent'
                         >
                           <img
                             src={slides[0].src}
@@ -3184,7 +3194,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
 
                 {/* Thao tác trên ô việc */}
                 <div className='space-y-2'>
-                  <div className='text-xs font-bold text-stone-700'>
+                  <div className='text-xs font-bold text-studio-ink-muted'>
                     {t('taskGridV3.drawerActionsLabel')}
                   </div>
                   <div className='flex flex-wrap items-center gap-1.5'>
@@ -3205,7 +3215,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                         {actionLoading === `start:${drawerTask.id}` ? (
                           <Loader2 className='h-3 w-3 animate-spin' />
                         ) : (
-                          <Play className='h-3 w-3 text-[#F97316]' />
+                          <Play className='h-3 w-3 text-studio-accent' />
                         )}
                         <span>
                           {drawerTask.isStartable
@@ -3295,6 +3305,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                             onClick={() => {
                               setRequestingChangesTaskId(drawerTask.id);
                               setRequestChangesComment('');
+                              setRequestChangesItems([]);
                               setRequestChangesDue(suggestReworkDue(new Date()));
                             }}
                             title={
@@ -3338,7 +3349,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                         disabled={actionLoading === `releaseReview:${drawerTask.id}`}
                         onClick={() => void handleReleaseReview(drawerTask)}
                         title={t('taskGridV3.forceReleaseReviewTooltip')}
-                        className='inline-flex items-center gap-1 rounded border border-indigo-300 bg-white hover:bg-indigo-50 text-indigo-900 px-2.5 py-1.5 text-xs font-semibold disabled:opacity-50 cursor-pointer'
+                        className='inline-flex items-center gap-1 rounded border border-indigo-300 bg-studio-paper-pure hover:bg-indigo-50 text-indigo-900 px-2.5 py-1.5 text-xs font-semibold disabled:opacity-50 cursor-pointer'
                       >
                         {actionLoading === `releaseReview:${drawerTask.id}` ? (
                           <Loader2 className='h-3 w-3 animate-spin' />
@@ -3368,7 +3379,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                         disabled={actionLoading === `lotTransfer:${drawerLot.id}`}
                         onClick={() => void openLotTransfer(drawerLot)}
                         title={t('taskGridV3.handover.transferLotTooltip')}
-                        className='inline-flex items-center gap-1 rounded border border-orange-300 bg-white hover:bg-orange-50 text-[#C2410C] px-2.5 py-1.5 text-xs font-semibold disabled:opacity-40 cursor-pointer'
+                        className='inline-flex items-center gap-1 rounded border border-studio-accent-border bg-studio-paper-pure hover:bg-studio-accent-soft text-studio-accent-text px-2.5 py-1.5 text-xs font-semibold disabled:opacity-40 cursor-pointer'
                       >
                         {actionLoading === `lotTransfer:${drawerLot.id}` && (
                           <Loader2 className='h-3 w-3 animate-spin' />
@@ -3393,7 +3404,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                             ? t('taskGridV3.reassignOutdatedTooltip')
                             : t('taskGridV3.reassignTooltip')
                         }
-                        className='inline-flex items-center gap-1 rounded border border-orange-300 bg-orange-50 hover:bg-orange-100 text-[#C2410C] px-2.5 py-1.5 text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer'
+                        className='inline-flex items-center gap-1 rounded border border-studio-accent-border bg-studio-accent-soft hover:bg-orange-100 text-studio-accent-text px-2.5 py-1.5 text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer'
                       >
                         <UserCheck className='h-3 w-3' />
                         <span>{t('taskGridV3.reassignBtn')}</span>
@@ -3406,7 +3417,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                         disabled={actionLoading === `unassign:${drawerTask.id}`}
                         onClick={() => handleUnassignTasks([drawerTask.id])}
                         title={t('taskGridV3.unassignTooltip')}
-                        className='inline-flex items-center gap-1 rounded border border-stone-300 bg-stone-50 hover:bg-stone-100 text-stone-700 px-2.5 py-1.5 text-xs font-semibold disabled:opacity-50 cursor-pointer'
+                        className='inline-flex items-center gap-1 rounded border border-studio-line bg-studio-paper-warm hover:bg-studio-hover text-studio-ink-muted px-2.5 py-1.5 text-xs font-semibold disabled:opacity-50 cursor-pointer'
                       >
                         {actionLoading === `unassign:${drawerTask.id}` ? (
                           <Loader2 className='h-3 w-3 animate-spin' />
@@ -3425,7 +3436,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                         className={`inline-flex items-center gap-1 rounded border px-2.5 py-1.5 text-xs font-semibold cursor-pointer ${
                           historyTaskId === drawerTask.id
                             ? 'border-stone-800 bg-stone-800 text-white'
-                            : 'border-stone-200 bg-white hover:bg-stone-50 text-stone-600'
+                            : 'border-studio-line-soft bg-studio-paper-pure hover:bg-studio-paper-warm text-studio-ink-muted'
                         }`}
                       >
                         <History className='h-3 w-3' />
@@ -3441,15 +3452,24 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                     data-testid={`request-changes-form-${drawerTask.id}`}
                     className='w-full min-w-0 box-border rounded-lg border border-rose-300 bg-rose-50 p-3 space-y-2'
                   >
+                    <PanelChangeItemsPicker
+                      key={drawerTask.id}
+                      pageId={drawerTask.pageId}
+                      panels={drawerTask.pageId ? undefined : []}
+                      value={requestChangesItems}
+                      onChange={setRequestChangesItems}
+                      disabled={actionLoading === `requestChanges:${drawerTask.id}`}
+                      testIdPrefix={`request-changes-items-${drawerTask.id}`}
+                    />
                     <textarea
                       rows={3}
                       value={requestChangesComment}
                       onChange={(e) => setRequestChangesComment(e.target.value)}
-                      placeholder={t('taskGridV3.requestChangesPlaceholder')}
-                      aria-label={t('taskGridV3.requestChangesAria')}
-                      className='block w-full min-w-0 box-border resize-y rounded border border-rose-300 bg-white px-2.5 py-1.5 text-xs leading-snug text-stone-900'
+                      placeholder={t('review.changeItemsPicker.summaryPlaceholder')}
+                      aria-label={t('review.changeItemsPicker.summaryLabel')}
+                      className='block w-full min-w-0 box-border resize-y rounded border border-rose-300 bg-studio-paper-pure px-2.5 py-1.5 text-xs leading-snug text-studio-ink'
                     />
-                    <label className='flex items-center gap-2 text-xs text-stone-700'>
+                    <label className='flex items-center gap-2 text-xs text-studio-ink-muted'>
                       <span className='shrink-0'>{t('taskGridV3.reworkDueLabel')}</span>
                       <input
                         type='date'
@@ -3457,7 +3477,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                         value={requestChangesDue}
                         min={suggestReworkDue(new Date(), 0)}
                         onChange={(e) => setRequestChangesDue(e.target.value)}
-                        className='min-w-0 rounded border border-rose-300 bg-white px-2 py-1 text-xs text-stone-900'
+                        className='min-w-0 rounded border border-rose-300 bg-studio-paper-pure px-2 py-1 text-xs text-studio-ink'
                       />
                     </label>
                     <div className='flex flex-wrap items-center justify-end gap-1.5 pt-0.5'>
@@ -3466,14 +3486,19 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                         onClick={() => {
                           setRequestingChangesTaskId(null);
                           setRequestChangesComment('');
+                          setRequestChangesItems([]);
                         }}
-                        className='shrink-0 whitespace-nowrap rounded border border-stone-300 bg-white px-2.5 py-1 text-xs font-medium text-stone-700 cursor-pointer'
+                        className='shrink-0 whitespace-nowrap rounded border border-studio-line bg-studio-paper-pure px-2.5 py-1 text-xs font-medium text-studio-ink-muted cursor-pointer'
                       >
                         {t('taskGridV3.cancelBtn')}
                       </button>
                       <button
                         type='button'
-                        disabled={actionLoading === `requestChanges:${drawerTask.id}`}
+                        data-testid={`confirm-request-changes-${drawerTask.id}`}
+                        disabled={
+                          actionLoading === `requestChanges:${drawerTask.id}` ||
+                          getPanelChangeItemsIssue(requestChangesItems) !== null
+                        }
                         onClick={() => void handleRequestChanges(drawerTask)}
                         className='shrink-0 whitespace-nowrap rounded bg-rose-600 hover:bg-rose-700 text-white px-2.5 py-1 text-xs font-semibold disabled:opacity-50 cursor-pointer'
                       >
@@ -3537,7 +3562,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                           }
                           onClick={() => void handleRequestImpactSuggestion(drawerTask)}
                           title={t('taskGridV3.impactAiTooltip')}
-                          className='inline-flex items-center gap-1 rounded border border-orange-300 bg-white hover:bg-orange-50 text-[#C2410C] px-2.5 py-1 text-xs font-semibold disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer'
+                          className='inline-flex items-center gap-1 rounded border border-studio-accent-border bg-studio-paper-pure hover:bg-studio-accent-soft text-studio-accent-text px-2.5 py-1 text-xs font-semibold disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer'
                         >
                           {actionLoading === `aiImpact:${drawerTask.id}` ? (
                             <Loader2 className='h-3 w-3 animate-spin' />
@@ -3646,10 +3671,10 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                 {historyTaskId === drawerTask.id && (
                   <div
                     data-testid={`task-submissions-${drawerTask.id}`}
-                    className='rounded-xl border border-stone-200 bg-stone-50 p-3 space-y-2 text-xs'
+                    className='rounded-xl border border-studio-line-soft bg-studio-paper-warm p-3 space-y-2 text-xs'
                   >
                     <div className='flex items-center justify-between'>
-                      <h3 className='font-bold text-stone-900'>{t('taskGridV3.historyTitle')}</h3>
+                      <h3 className='font-bold text-studio-ink'>{t('taskGridV3.historyTitle')}</h3>
                       <Button
                         variant='ghost'
                         size='sm'
@@ -3659,12 +3684,14 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                       </Button>
                     </div>
                     {loadingHistoryTaskId === drawerTask.id ? (
-                      <div className='flex items-center gap-1.5 text-stone-500 py-2'>
+                      <div className='flex items-center gap-1.5 text-studio-ink-subtle py-2'>
                         <Loader2 className='h-3.5 w-3.5 animate-spin' />
                         <span>{t('taskGridV3.historyLoading')}</span>
                       </div>
                     ) : (submissionsByTaskId[drawerTask.id] || []).length === 0 ? (
-                      <p className='text-stone-500 italic py-1'>{t('taskGridV3.historyEmpty')}</p>
+                      <p className='text-studio-ink-subtle italic py-1'>
+                        {t('taskGridV3.historyEmpty')}
+                      </p>
                     ) : (
                       <div className='space-y-2'>
                         {(submissionsByTaskId[drawerTask.id] || []).map((sub) => {
@@ -3687,10 +3714,10 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                           return (
                             <div
                               key={sub.id}
-                              className='rounded-lg border border-stone-200 bg-white p-2.5 space-y-1'
+                              className='rounded-lg border border-studio-line-soft bg-studio-paper-pure p-2.5 space-y-1'
                             >
                               <div className='flex items-center justify-between gap-2'>
-                                <span className='font-bold text-stone-900'>
+                                <span className='font-bold text-studio-ink'>
                                   {t('taskGridV3.attemptShort', { count: sub.attemptNumber })}
                                 </span>
                                 <span
@@ -3701,7 +3728,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                                         ? 'bg-rose-50 text-rose-700'
                                         : sub.status === 'Pending'
                                           ? 'bg-amber-50 text-amber-800'
-                                          : 'bg-stone-100 text-stone-600'
+                                          : 'bg-studio-hover text-studio-ink-muted'
                                   }`}
                                 >
                                   {sub.status === 'Approved'
@@ -3713,13 +3740,13 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                                         : t('taskGridV3.subStatus.superseded')}
                                 </span>
                               </div>
-                              <div className='text-stone-500'>
+                              <div className='text-studio-ink-subtle'>
                                 {t('taskGridV3.submittedByWithImages', {
                                   name: getMemberName(sub.submittedByUserId),
                                   count: sub.artworkReferenceIds?.length ?? 0,
                                 })}
                               </div>
-                              <div className='flex flex-wrap items-center justify-between gap-1 text-stone-600'>
+                              <div className='flex flex-wrap items-center justify-between gap-1 text-studio-ink-muted'>
                                 <span>
                                   {scriptVersionNum !== undefined && (
                                     <>
@@ -3741,7 +3768,7 @@ export const TaskGridBoard: React.FC<TaskGridBoardProps> = ({
                                     data-testid={`replay-submission-${sub.id}`}
                                     disabled={replayingSubmissionId === sub.id}
                                     onClick={() => void handleReplaySubmission(drawerTask, sub)}
-                                    className='inline-flex items-center gap-0.5 rounded border border-stone-200 bg-stone-50 hover:bg-stone-100 px-1.5 py-0.5 text-xs font-semibold text-stone-700 disabled:opacity-50 cursor-pointer'
+                                    className='inline-flex items-center gap-0.5 rounded border border-studio-line-soft bg-studio-paper-warm hover:bg-studio-hover px-1.5 py-0.5 text-xs font-semibold text-studio-ink-muted disabled:opacity-50 cursor-pointer'
                                     title={t('taskGridV3.replayTooltip')}
                                   >
                                     {replayingSubmissionId === sub.id ? (

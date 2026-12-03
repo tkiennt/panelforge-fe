@@ -84,7 +84,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
   return (
     <div className={`w-full overflow-x-auto ${className}`} data-testid='gantt-timeline'>
       <div className='min-w-[700px] text-sm'>
-        <div className='mb-2 grid grid-cols-[230px_1fr] border-b border-stone-200 pb-2 dark:border-stone-800'>
+        <div className='mb-2 grid grid-cols-[230px_1fr] border-b border-studio-line-soft pb-2 dark:border-stone-800'>
           <div className='pl-1 text-xs font-medium uppercase tracking-wider text-studio-ink-subtle'>
             {t('producer.schedule.colChapter', 'Chương')}
           </div>
@@ -98,7 +98,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                   className='absolute top-0 flex -translate-x-1/2 flex-col items-center'
                   style={{ left: `${pct}%` }}
                 >
-                  <span className='text-xs font-medium tabular-nums text-stone-500 dark:text-stone-400'>
+                  <span className='text-xs font-medium tabular-nums text-studio-ink-subtle dark:text-stone-400'>
                     {formatDayLabel(weekDate)}
                   </span>
                 </div>
@@ -106,14 +106,14 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
             })}
 
             <div className='absolute top-5 z-20 -translate-x-1/2' style={{ left: `${todayPct}%` }}>
-              <span className='shadow-2xs inline-block whitespace-nowrap rounded bg-white px-1 text-xs font-bold text-[var(--studio-accent)] dark:bg-stone-900'>
+              <span className='shadow-2xs inline-block whitespace-nowrap rounded bg-studio-paper-pure px-1 text-xs font-bold text-[var(--studio-accent)] dark:bg-stone-900'>
                 {t('producer.schedule.today', 'Hôm nay')}
               </span>
             </div>
           </div>
         </div>
 
-        <div className='divide-y divide-stone-100 dark:divide-stone-800/60'>
+        <div className='divide-y divide-studio-line-soft dark:divide-stone-800/60'>
           {seriesData.map(({ series, chapters = [], isLoading, isError, onRetry }) => {
             if (isLoading) {
               return (
@@ -142,7 +142,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                       <button
                         type='button'
                         onClick={onRetry}
-                        className='ml-2 inline-flex cursor-pointer items-center gap-1 rounded bg-stone-100 px-2 py-1 text-xs font-medium text-stone-700 transition-colors hover:bg-stone-200 hover:text-stone-900 dark:bg-stone-800 dark:text-stone-300'
+                        className='ml-2 inline-flex cursor-pointer items-center gap-1 rounded bg-studio-hover px-2 py-1 text-xs font-medium text-studio-ink-muted transition-colors hover:bg-studio-track hover:text-studio-ink dark:bg-stone-800 dark:text-stone-300'
                       >
                         <RotateCw className='size-3' />
                         <span>{t('common.retry', 'Thử lại')}</span>
@@ -172,7 +172,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
 
             return (
               <div key={series.id} className='py-3'>
-                <div className='mb-1 pt-1 text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400'>
+                <div className='mb-1 pt-1 text-xs font-bold uppercase tracking-wider text-studio-ink-subtle dark:text-stone-400'>
                   {series.title}
                 </div>
 
@@ -229,7 +229,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                     return (
                       <div
                         key={chapter.id}
-                        className='group grid grid-cols-[230px_1fr] items-center rounded-lg transition-colors hover:bg-stone-50/70 dark:hover:bg-stone-800/40'
+                        className='group grid grid-cols-[230px_1fr] items-center rounded-lg transition-colors hover:bg-studio-paper-warm/70 dark:hover:bg-stone-800/40'
                       >
                         <button
                           type='button'
@@ -237,7 +237,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                           className='focus-ring flex cursor-pointer items-center gap-1.5 truncate rounded px-1 py-1.5 text-left'
                           title={chapterTitleText}
                         >
-                          <span className='truncate text-xs font-semibold text-stone-900 transition-colors group-hover:text-[var(--studio-accent)] dark:text-stone-100'>
+                          <span className='truncate text-xs font-semibold text-studio-ink transition-colors group-hover:text-[var(--studio-accent)] dark:text-stone-100'>
                             {chapterTitleText}
                           </span>
 
@@ -266,7 +266,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                             return (
                               <div
                                 key={i}
-                                className='pointer-events-none absolute bottom-0 top-0 w-px bg-stone-200/80 dark:bg-stone-800'
+                                className='pointer-events-none absolute bottom-0 top-0 w-px bg-studio-track/80 dark:bg-stone-800'
                                 style={{ left: `${pct}%` }}
                               />
                             );
@@ -330,7 +330,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
           })}
         </div>
 
-        <div className='mt-3 flex flex-wrap items-center gap-4 border-t border-stone-200/80 pt-4 text-xs text-stone-500 dark:border-stone-800 dark:text-stone-400'>
+        <div className='mt-3 flex flex-wrap items-center gap-4 border-t border-studio-line-soft/80 pt-4 text-xs text-studio-ink-subtle dark:border-stone-800 dark:text-stone-400'>
           <span className='inline-flex items-center gap-1.5'>
             <span className='size-2.5 rounded-xs bg-violet-500' />
             <span>{t('dashboard.phase.preProduction', 'Tiền sản xuất')}</span>

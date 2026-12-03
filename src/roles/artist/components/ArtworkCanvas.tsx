@@ -110,7 +110,7 @@ export const ArtworkCanvas: React.FC<ArtworkCanvasProps> = ({ isReadOnly, initia
           }}
         >
           {!fileInfo ? (
-            <div className='flex flex-col items-center justify-center text-[#A3A3A3] p-6 text-center'>
+            <div className='flex flex-col items-center justify-center text-studio-ink-faint p-6 text-center'>
               <div className='w-16 h-16 bg-[#F3F3F3] rounded-full flex items-center justify-center mb-4'>
                 <UploadCloud className='w-8 h-8 text-studio-ink-muted' />
               </div>
@@ -136,8 +136,8 @@ export const ArtworkCanvas: React.FC<ArtworkCanvasProps> = ({ isReadOnly, initia
                   />
                 ) : (
                   <>
-                    <ImageIcon className='w-24 h-24 text-[#D4D4D4] mb-4' />
-                    <span className='font-mono text-[#A3A3A3]'>{fileInfo.name}</span>
+                    <ImageIcon className='w-24 h-24 text-studio-ink-faint mb-4' />
+                    <span className='font-mono text-studio-ink-faint'>{fileInfo.name}</span>
                   </>
                 )}
               </div>
@@ -158,18 +158,18 @@ export const ArtworkCanvas: React.FC<ArtworkCanvasProps> = ({ isReadOnly, initia
         {fileInfo ? (
           <div className='p-4 space-y-6'>
             <div>
-              <h5 className='text-xs font-bold text-[#A3A3A3] uppercase mb-2'>
+              <h5 className='text-xs font-bold text-studio-ink-faint uppercase mb-2'>
                 {t('artworkCanvas.fileDetails')}
               </h5>
-              <div className='bg-[#F8F6F0] rounded-lg p-3 space-y-2 text-xs font-mono text-[#555555]'>
+              <div className='bg-studio-paper-warm rounded-lg p-3 space-y-2 text-xs font-mono text-studio-ink-muted'>
                 <div className='flex justify-between'>
-                  <span className='text-[#A3A3A3]'>{t('artworkCanvas.fileName')}</span>
+                  <span className='text-studio-ink-faint'>{t('artworkCanvas.fileName')}</span>
                   <span className='font-bold text-studio-ink truncate max-w-[140px]'>
                     {fileInfo.name}
                   </span>
                 </div>
                 <div className='flex justify-between'>
-                  <span className='text-[#A3A3A3]'>{t('artworkCanvas.fileSize')}</span>
+                  <span className='text-studio-ink-faint'>{t('artworkCanvas.fileSize')}</span>
                   <span className='font-bold text-studio-ink'>{fileInfo.size}</span>
                 </div>
               </div>
@@ -188,7 +188,7 @@ export const ArtworkCanvas: React.FC<ArtworkCanvasProps> = ({ isReadOnly, initia
             </div>
           </div>
         ) : (
-          <div className='p-4 text-center text-sm text-[#A3A3A3]'>
+          <div className='p-4 text-center text-sm text-studio-ink-faint'>
             {t('artworkCanvas.noFileUploaded')}
           </div>
         )}

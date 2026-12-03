@@ -425,7 +425,7 @@ export const PanelReadout: React.FC<{
                   </span>
                 </span>
               </div>
-              <span className='text-stone-300'>•</span>
+              <span className='text-studio-ink-faint'>•</span>
               <div>
                 <span className='text-studio-ink-subtle font-medium'>
                   {t('panelLayout.sizeLabel')}

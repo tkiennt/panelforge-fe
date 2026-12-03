@@ -137,22 +137,22 @@ export const LettererKanbanBoard: React.FC<LettererKanbanBoardProps> = ({
           <section
             key={col}
             aria-label={label[col]}
-            className='flex min-w-0 flex-col gap-2 rounded-xl border border-stone-200/80 bg-stone-50/70 p-2.5'
+            className='flex min-w-0 flex-col gap-2 rounded-xl border border-studio-line-soft/80 bg-studio-paper-warm/70 p-2.5'
           >
             <header className='flex items-center justify-between px-1'>
-              <span className='flex items-center gap-1.5 text-xs font-bold text-stone-700'>
+              <span className='flex items-center gap-1.5 text-xs font-bold text-studio-ink-muted'>
                 <span
                   className={cn('size-2 rounded-full', toneTokens[LETTER_STATE_TONE[col]].dot)}
                   aria-hidden='true'
                 />
                 {label[col]}
               </span>
-              <span className='rounded-full bg-white px-1.5 text-xs font-semibold text-stone-500'>
+              <span className='rounded-full bg-studio-paper-pure px-1.5 text-xs font-semibold text-studio-ink-subtle'>
                 {cards.length}
               </span>
             </header>
             {cards.length === 0 ? (
-              <p className='px-1 py-3 text-center text-xs text-stone-400'>
+              <p className='px-1 py-3 text-center text-xs text-studio-ink-faint'>
                 {t('letterer.board.empty', 'Trống')}
               </p>
             ) : (
@@ -160,8 +160,10 @@ export const LettererKanbanBoard: React.FC<LettererKanbanBoardProps> = ({
                 {cards.map((card) => {
                   const body = (
                     <>
-                      <div className='truncate text-xs text-stone-500'>{card.seriesTitle}</div>
-                      <div className='text-sm font-semibold text-stone-900'>
+                      <div className='truncate text-xs text-studio-ink-subtle'>
+                        {card.seriesTitle}
+                      </div>
+                      <div className='text-sm font-semibold text-studio-ink'>
                         Ch.{card.chapterNumber}
                         {card.pageNumber != null &&
                           ` · ${t('letterer.board.page', 'Tr.')}${card.pageNumber}`}
@@ -177,7 +179,7 @@ export const LettererKanbanBoard: React.FC<LettererKanbanBoardProps> = ({
                               ? 'text-rose-600'
                               : card.dueLevel === 'warn'
                                 ? 'text-amber-600'
-                                : 'text-stone-500',
+                                : 'text-studio-ink-subtle',
                           )}
                         >
                           {card.dueLabel}
@@ -190,12 +192,12 @@ export const LettererKanbanBoard: React.FC<LettererKanbanBoardProps> = ({
                       {card.canOpen ? (
                         <Link
                           to={card.href}
-                          className='focus-ring block rounded-lg border border-stone-200/80 bg-white p-2.5 shadow-xs hover:border-orange-400'
+                          className='focus-ring block rounded-lg border border-studio-line-soft/80 bg-studio-paper-pure p-2.5 shadow-xs hover:border-orange-400'
                         >
                           {body}
                         </Link>
                       ) : (
-                        <div className='rounded-lg border border-dashed border-stone-300 bg-white/70 p-2.5 opacity-80'>
+                        <div className='rounded-lg border border-dashed border-studio-line bg-studio-paper-pure/70 p-2.5 opacity-80'>
                           {body}
                         </div>
                       )}

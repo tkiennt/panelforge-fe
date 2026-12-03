@@ -163,7 +163,7 @@ export const AuthenticatedImage: React.FC<AuthenticatedImageProps> = ({
         className={`flex items-center justify-center bg-stone-900 text-stone-400 ${className}`}
         data-testid='authenticated-image-loading'
       >
-        {showLoader ? <Loader2 className='w-4 h-4 animate-spin text-[#F97316]' /> : null}
+        {showLoader ? <Loader2 className='w-4 h-4 animate-spin text-studio-accent' /> : null}
       </div>
     );
   }

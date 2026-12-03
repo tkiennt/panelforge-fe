@@ -86,18 +86,18 @@ export function HandoverDetails({
   return (
     <div className='space-y-3' data-testid={`handover-details-${task.id}`}>
       <div className='space-y-1.5'>
-        <div className='text-xs font-bold text-stone-700'>
+        <div className='text-xs font-bold text-studio-ink-muted'>
           {t('taskGridV3.handover.draftTitle')}
         </div>
         {draft === undefined ? (
-          <div className='flex h-24 items-center justify-center gap-1.5 rounded-lg border border-stone-200 bg-stone-50 text-xs text-stone-500'>
+          <div className='flex h-24 items-center justify-center gap-1.5 rounded-lg border border-studio-line-soft bg-studio-paper-warm text-xs text-studio-ink-subtle'>
             <Loader2 className='h-3.5 w-3.5 animate-spin' aria-hidden='true' />
             <span>{t('taskGridV3.latestPreviewLoading')}</span>
           </div>
         ) : draft === null ? (
           <p
             data-testid={`handover-draft-empty-${task.id}`}
-            className='rounded-lg border border-dashed border-stone-200 bg-stone-50 px-3 py-3 text-center text-xs text-stone-500'
+            className='rounded-lg border border-dashed border-studio-line-soft bg-studio-paper-warm px-3 py-3 text-center text-xs text-studio-ink-subtle'
           >
             {t('taskGridV3.handover.draftEmpty')}
           </p>
@@ -107,7 +107,7 @@ export function HandoverDetails({
             data-testid={`handover-draft-${task.id}`}
             onClick={() => onOpenSlides([draft])}
             aria-label={t('taskGridV3.handover.draftTitle')}
-            className='block w-full overflow-hidden rounded-lg border border-stone-200 bg-stone-100 cursor-zoom-in focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F97316]'
+            className='block w-full overflow-hidden rounded-lg border border-studio-line-soft bg-studio-hover cursor-zoom-in focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-studio-accent'
           >
             <img
               src={draft.src}
@@ -122,13 +122,15 @@ export function HandoverDetails({
       </div>
 
       <div className='space-y-1.5'>
-        <div className='text-xs font-bold text-stone-700'>
+        <div className='text-xs font-bold text-studio-ink-muted'>
           {t('taskGridV3.handover.openRequestsTitle')}
         </div>
         {requests === null ? (
-          <Loader2 className='h-3.5 w-3.5 animate-spin text-stone-400' aria-hidden='true' />
+          <Loader2 className='h-3.5 w-3.5 animate-spin text-studio-ink-faint' aria-hidden='true' />
         ) : requests.length === 0 ? (
-          <p className='text-xs text-stone-500'>{t('taskGridV3.handover.openRequestsEmpty')}</p>
+          <p className='text-xs text-studio-ink-subtle'>
+            {t('taskGridV3.handover.openRequestsEmpty')}
+          </p>
         ) : (
           <ul className='space-y-1.5' data-testid={`handover-open-requests-${task.id}`}>
             {requests.map((cr) => (

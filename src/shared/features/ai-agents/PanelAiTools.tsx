@@ -76,16 +76,16 @@ export const PanelAiTools: React.FC<PanelAiToolsProps> = ({
   };
 
   const buttonClass =
-    'inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-50';
+    'inline-flex items-center gap-1.5 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2.5 py-1.5 text-xs font-semibold text-studio-ink-muted hover:bg-studio-paper-warm disabled:cursor-not-allowed disabled:opacity-50';
 
   return (
     <section
       data-testid='panel-ai-tools'
       aria-label={t('aiAgents.panelTools.title')}
-      className='space-y-2 border-t border-stone-200 bg-[#FCFBF8] px-3 py-2'
+      className='space-y-2 border-t border-studio-line-soft bg-studio-paper-card px-3 py-2'
     >
       <div className='flex flex-wrap items-center gap-2'>
-        <span className='text-xs font-bold uppercase tracking-wide text-[#737373]'>
+        <span className='text-xs font-bold uppercase tracking-wide text-studio-ink-subtle'>
           {t('aiAgents.panelTools.title')}
         </span>
         <button
@@ -113,7 +113,7 @@ export const PanelAiTools: React.FC<PanelAiToolsProps> = ({
           {running ? t('aiAgents.panelTools.thumbnailRunning') : t('aiAgents.panelTools.thumbnail')}
         </button>
       </div>
-      <p className='text-xs text-stone-500'>
+      <p className='text-xs text-studio-ink-subtle'>
         {sceneId ? t('aiAgents.panelTools.hint') : t('aiAgents.panelTools.noScene')}
       </p>
       {error && (

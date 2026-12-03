@@ -56,7 +56,7 @@ export const SegTabs = forwardRef<HTMLDivElement, SegTabsProps>(function SegTabs
       role='tablist'
       aria-label={ariaLabel}
       className={cn(
-        'relative inline-flex max-w-full overflow-x-auto bg-stone-100 dark:bg-stone-800 rounded-[9px] p-[3px] gap-0.5',
+        'relative inline-flex max-w-full overflow-x-auto bg-studio-hover dark:bg-stone-800 rounded-[9px] p-[3px] gap-0.5',
         className,
       )}
       {...props}
@@ -66,7 +66,7 @@ export const SegTabs = forwardRef<HTMLDivElement, SegTabsProps>(function SegTabs
           aria-hidden='true'
           data-testid='segtabs-thumb'
           className={cn(
-            'absolute top-[3px] bottom-[3px] rounded-[7px] bg-white dark:bg-stone-900 shadow-[0_1px_2px_rgba(0,0,0,0.06)] motion-reduce:transition-none',
+            'absolute top-[3px] bottom-[3px] rounded-[7px] bg-studio-paper-pure dark:bg-stone-900 shadow-[0_1px_2px_rgba(0,0,0,0.06)] motion-reduce:transition-none',
             thumb.moved &&
               'transition-[left,width] duration-300 ease-[cubic-bezier(0.34,1.45,0.64,1)]',
           )}
@@ -104,11 +104,11 @@ export const SegTabs = forwardRef<HTMLDivElement, SegTabsProps>(function SegTabs
               'relative inline-flex shrink-0 items-center gap-1.5 px-3 py-1.5 text-[13px] rounded-[7px] transition-all whitespace-nowrap focus-visible:outline-2 focus-visible:outline-orange-500 focus-visible:outline-offset-[-1px]',
               selected
                 ? cn(
-                    'text-stone-900 dark:text-stone-100 font-semibold',
+                    'text-studio-ink dark:text-stone-100 font-semibold',
                     !(sliding && thumb) &&
-                      'bg-white dark:bg-stone-900 shadow-[0_1px_2px_rgba(0,0,0,0.06)]',
+                      'bg-studio-paper-pure dark:bg-stone-900 shadow-[0_1px_2px_rgba(0,0,0,0.06)]',
                   )
-                : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200 font-medium',
+                : 'text-studio-ink-muted dark:text-stone-400 hover:text-studio-ink dark:hover:text-stone-200 font-medium',
             )}
           >
             {item.icon && <span className='[&_svg]:size-3.5'>{item.icon}</span>}

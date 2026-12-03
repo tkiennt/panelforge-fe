@@ -627,7 +627,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
 
   return (
     <div
-      className='w-full h-screen overflow-hidden bg-[#FAF9F5] font-sans text-stone-900 flex flex-col'
+      className='w-full h-screen overflow-hidden bg-studio-paper-warm font-sans text-studio-ink flex flex-col'
       data-testid='series-reader-view'
     >
       <ProducerSharedHeader
@@ -667,10 +667,10 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
       {!loading && !loadError && availableStages.length > 0 && (
         <div
           data-testid='series-reader-stage-bar'
-          className='w-full bg-white border-b border-stone-200 px-4 sm:px-6 lg:px-8 shrink-0'
+          className='w-full bg-studio-paper-pure border-b border-studio-line-soft px-4 sm:px-6 lg:px-8 shrink-0'
         >
           <div className='max-w-[1640px] mx-auto flex items-center gap-3'>
-            <span className='inline-flex items-center gap-1.5 text-xs font-semibold text-stone-500 shrink-0'>
+            <span className='inline-flex items-center gap-1.5 text-xs font-semibold text-studio-ink-subtle shrink-0'>
               <Layers className='w-3.5 h-3.5' aria-hidden='true' />
               <span>{t('seriesReader.stageSelector.label')}</span>
             </span>
@@ -686,7 +686,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
       )}
 
       {loading ? (
-        <div className='flex flex-1 items-center justify-center py-24 text-stone-500'>
+        <div className='flex flex-1 items-center justify-center py-24 text-studio-ink-subtle'>
           <Loader2 className='w-6 h-6 animate-spin' aria-hidden='true' />
         </div>
       ) : loadError ? (
@@ -698,13 +698,13 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
           {/* Left Column: Table of Contents (~240px, collapsible) */}
           <aside
             data-testid='series-reader-toc'
-            className={`shrink-0 border-r border-stone-200 bg-white flex flex-col transition-all ${
+            className={`shrink-0 border-r border-studio-line-soft bg-studio-paper-pure flex flex-col transition-all ${
               tocCollapsed ? 'w-12' : 'w-[240px]'
             }`}
           >
-            <div className='p-2.5 border-b border-stone-200 flex items-center justify-between gap-2'>
+            <div className='p-2.5 border-b border-studio-line-soft flex items-center justify-between gap-2'>
               {!tocCollapsed && (
-                <span className='text-xs font-bold uppercase tracking-wider text-stone-700 truncate'>
+                <span className='text-xs font-bold uppercase tracking-wider text-studio-ink-muted truncate'>
                   {t('seriesReader.toc.title')}
                 </span>
               )}
@@ -714,7 +714,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                 aria-label={
                   tocCollapsed ? t('seriesReader.toc.expand') : t('seriesReader.toc.collapse')
                 }
-                className='p-1 rounded-lg text-stone-500 hover:bg-stone-100 hover:text-stone-900 cursor-pointer'
+                className='p-1 rounded-lg text-studio-ink-subtle hover:bg-studio-hover hover:text-studio-ink cursor-pointer'
               >
                 {tocCollapsed ? (
                   <PanelLeftOpen className='w-4 h-4' aria-hidden='true' />
@@ -726,12 +726,12 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
 
             {!tocCollapsed && (
               <>
-                <div className='p-2.5 border-b border-stone-100 space-y-2 bg-[#FAF9F5]'>
+                <div className='p-2.5 border-b border-studio-line-soft space-y-2 bg-studio-paper-warm'>
                   <select
                     aria-label={t('seriesReader.toc.statusFilterLabel')}
                     value={chapterStatusFilter}
                     onChange={(e) => setChapterStatusFilter(e.target.value)}
-                    className='w-full rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs text-stone-800 focus:border-orange-500 focus:outline-none'
+                    className='w-full rounded-lg border border-studio-line bg-studio-paper-pure px-2 py-1.5 text-xs text-studio-ink focus:border-orange-500 focus:outline-none'
                   >
                     <option value='ALL'>{t('seriesReader.toc.allStatuses')}</option>
                     <option value='PreProduction'>
@@ -744,7 +744,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                     </option>
                   </select>
 
-                  <label className='flex items-center gap-2 text-xs text-stone-600 cursor-pointer select-none'>
+                  <label className='flex items-center gap-2 text-xs text-studio-ink-muted cursor-pointer select-none'>
                     <input
                       type='checkbox'
                       checked={showEmptyChapters}
@@ -760,7 +760,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                   className='flex-1 overflow-y-auto p-2 space-y-1'
                 >
                   {visibleChapters.length === 0 ? (
-                    <p className='p-3 text-xs text-stone-500 text-center'>
+                    <p className='p-3 text-xs text-studio-ink-subtle text-center'>
                       {t('seriesReader.toc.empty')}
                     </p>
                   ) : (
@@ -775,8 +775,8 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                           onClick={() => handleJumpToChapter(chap)}
                           className={`w-full text-left p-2.5 rounded-xl border transition-colors cursor-pointer space-y-1.5 ${
                             isActive
-                              ? 'bg-orange-50 border-orange-300 text-stone-900'
-                              : 'bg-white border-transparent hover:bg-stone-50 hover:border-stone-200 text-stone-800'
+                              ? 'bg-studio-accent-soft border-studio-accent-border text-studio-ink'
+                              : 'bg-studio-paper-pure border-transparent hover:bg-studio-paper-warm hover:border-studio-line-soft text-studio-ink'
                           }`}
                         >
                           <div className='flex items-center justify-between gap-1.5'>
@@ -786,11 +786,13 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                             {openCount > 0 && <CountChip>{openCount}</CountChip>}
                           </div>
                           {chap.title && (
-                            <div className='text-xs text-stone-600 truncate'>{chap.title}</div>
+                            <div className='text-xs text-studio-ink-muted truncate'>
+                              {chap.title}
+                            </div>
                           )}
                           <div className='flex items-center justify-between gap-1'>
                             <StatusBadge kind='chapter' status={chap.status || 'PreProduction'} />
-                            <span className='text-xs font-mono text-stone-500'>
+                            <span className='text-xs font-mono text-studio-ink-subtle'>
                               {t('seriesReader.toc.pagesCount', { count: chap.pagesCount })}
                             </span>
                           </div>
@@ -806,7 +808,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
           {/* Center: Continuous Vertical Reader */}
           <main
             data-testid='series-reader-canvas'
-            className='flex-1 min-w-0 overflow-y-auto px-4 sm:px-8 py-6 space-y-10 bg-stone-100/70'
+            className='flex-1 min-w-0 overflow-y-auto px-4 sm:px-8 py-6 space-y-10 bg-studio-hover/70'
           >
             {visibleChapters.length === 0 ? (
               <div className='max-w-lg mx-auto py-16'>
@@ -830,10 +832,10 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                     className='max-w-[900px] mx-auto space-y-4'
                   >
                     {/* Chapter Section Header */}
-                    <div className='sticky top-0 z-10 bg-white/95 backdrop-blur-md border border-stone-200 rounded-xl px-4 py-3 shadow-xs flex flex-wrap items-center justify-between gap-2'>
+                    <div className='sticky top-0 z-10 bg-studio-paper-pure/95 backdrop-blur-md border border-studio-line-soft rounded-xl px-4 py-3 shadow-xs flex flex-wrap items-center justify-between gap-2'>
                       <div className='flex items-center gap-2.5 min-w-0'>
                         <BookOpen className='w-4 h-4 text-orange-600 shrink-0' aria-hidden='true' />
-                        <h3 className='text-sm font-bold text-stone-900 truncate'>
+                        <h3 className='text-sm font-bold text-studio-ink truncate'>
                           {t('seriesReader.chapterSectionTitle', {
                             number: chap.chapterNumber,
                             title: chap.title || t('seriesReader.untitledChapter'),
@@ -859,12 +861,12 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
 
                     {/* Chapter Pages */}
                     {!loaded || loaded.status === 'idle' || loaded.status === 'loading' ? (
-                      <div className='bg-white border border-stone-200 rounded-xl p-10 flex items-center justify-center gap-2 text-xs text-stone-500'>
+                      <div className='bg-studio-paper-pure border border-studio-line-soft rounded-xl p-10 flex items-center justify-center gap-2 text-xs text-studio-ink-subtle'>
                         <Loader2 className='w-4 h-4 animate-spin' aria-hidden='true' />
                         <span>{t('seriesReader.loadingChapter')}</span>
                       </div>
                     ) : loaded.pages.length === 0 ? (
-                      <div className='bg-white border border-dashed border-stone-300 rounded-xl p-8 text-center text-xs text-stone-500'>
+                      <div className='bg-studio-paper-pure border border-dashed border-studio-line rounded-xl p-8 text-center text-xs text-studio-ink-subtle'>
                         {t('seriesReader.noPagesInChapter')}
                       </div>
                     ) : (
@@ -886,11 +888,11 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                               data-chapter-id={chap.id}
                               data-page-id={page.id}
                               data-testid={`reader-page-${page.id}`}
-                              className='bg-white border border-stone-200/80 rounded-xl overflow-hidden shadow-xs'
+                              className='bg-studio-paper-pure border border-studio-line-soft/80 rounded-xl overflow-hidden shadow-xs'
                             >
                               {/* Page strip */}
-                              <div className='px-3.5 py-2 bg-[#FAF9F5] border-b border-stone-200/70 flex items-center justify-between gap-2 text-xs text-stone-600'>
-                                <span className='font-mono font-semibold text-stone-800'>
+                              <div className='px-3.5 py-2 bg-studio-paper-warm border-b border-studio-line-soft/70 flex items-center justify-between gap-2 text-xs text-studio-ink-muted'>
+                                <span className='font-mono font-semibold text-studio-ink'>
                                   {t('seriesReader.pageHeader', { number: page.pageNumber })}
                                 </span>
                                 <div className='flex items-center gap-2'>
@@ -924,7 +926,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                               {/* Page image or placeholder */}
                               <div
                                 onClick={(e) => handlePageImageClick(e, chap, loadedPage)}
-                                className={`relative w-full bg-stone-50 ${
+                                className={`relative w-full bg-studio-paper-warm ${
                                   pinMode ? 'cursor-crosshair' : ''
                                 }`}
                               >
@@ -944,13 +946,13 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                                 ) : (
                                   <div
                                     style={{ aspectRatio: '16 / 9' }}
-                                    className='w-full flex flex-col items-center justify-center gap-2 p-8 text-center text-stone-500 bg-stone-50'
+                                    className='w-full flex flex-col items-center justify-center gap-2 p-8 text-center text-studio-ink-subtle bg-studio-paper-warm'
                                   >
                                     <ImageOff
-                                      className='w-6 h-6 text-stone-400'
+                                      className='w-6 h-6 text-studio-ink-faint'
                                       aria-hidden='true'
                                     />
-                                    <p className='text-xs font-semibold text-stone-700'>
+                                    <p className='text-xs font-semibold text-studio-ink-muted'>
                                       {selectedStage
                                         ? t('seriesReader.noStageArtworkPlaceholder', {
                                             stage: selectedStage.name,
@@ -958,7 +960,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                                         : t('seriesReader.noArtworkPlaceholder')}
                                     </p>
                                     {loadedPage.progressStageName && (
-                                      <p className='text-xs text-stone-500'>
+                                      <p className='text-xs text-studio-ink-subtle'>
                                         {t('seriesReader.currentStageLabel', {
                                           stage: loadedPage.progressStageName,
                                         })}
@@ -1029,7 +1031,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
           {/* Right Column: Comments Panel (~360px on >= 1280px) */}
           <aside
             data-testid='series-reader-comments-panel'
-            className='hidden xl:flex w-[360px] shrink-0 border-l border-stone-200 bg-white flex-col min-h-0'
+            className='hidden xl:flex w-[360px] shrink-0 border-l border-studio-line-soft bg-studio-paper-pure flex-col min-h-0'
           >
             <CommentPanelContent {...commentPanelProps} />
           </aside>
@@ -1093,7 +1095,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
         <div className='space-y-1.5 mt-2'>
           <label
             htmlFor='reopen-chapter-reason'
-            className='block text-xs font-semibold text-stone-700'
+            className='block text-xs font-semibold text-studio-ink-muted'
           >
             {t('seriesReader.reopenChapterDialog.reasonLabel')}
           </label>
@@ -1110,7 +1112,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
               }
             }}
             placeholder={t('seriesReader.reopenChapterDialog.reasonPlaceholder')}
-            className='w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs text-stone-900 focus:border-orange-500 focus:outline-none'
+            className='w-full rounded-xl border border-studio-line bg-studio-paper-pure px-3 py-2 text-xs text-studio-ink focus:border-orange-500 focus:outline-none'
           />
         </div>
       </ConfirmDialog>

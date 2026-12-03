@@ -174,6 +174,24 @@ export function isAspectRatioMismatched(
 }
 
 /**
+ * So sánh tỉ lệ ảnh tải riêng cho panel với kích thước khung theo đơn vị trang.
+ */
+export function isPanelImageAspectRatioMismatched(
+  imageWidth: number,
+  imageHeight: number,
+  panelWidth: number,
+  panelHeight: number,
+): boolean {
+  return isAspectRatioMismatched(
+    imageWidth,
+    imageHeight,
+    panelWidth,
+    panelHeight,
+    ASPECT_RATIO_CONFIRM_TOLERANCE,
+  );
+}
+
+/**
  * Kiểm tra xem số lượng khung có thay đổi sau khi tách lại không.
  * Chỉ cảnh báo khi trang đã có khung trước đó (oldCount > 0) và số khung mới khác số cũ.
  */

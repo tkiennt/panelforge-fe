@@ -204,8 +204,8 @@ export const ScriptBibleSubTab: React.FC<ScriptBibleSubTabProps> = ({
                       onClick={() => onSelectCharacterName?.(char.name)}
                       className={`w-full flex items-center justify-between p-2 rounded-lg text-left text-xs transition-colors cursor-pointer ${
                         isSelected
-                          ? 'border border-orange-500 bg-orange-50/60 dark:bg-orange-950/20 text-stone-900 dark:text-stone-100 font-semibold'
-                          : 'border border-transparent hover:bg-studio-paper-warm dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300'
+                          ? 'border border-orange-500 bg-studio-accent-soft/60 dark:bg-orange-950/20 text-studio-ink dark:text-stone-100 font-semibold'
+                          : 'border border-transparent hover:bg-studio-paper-warm dark:hover:bg-stone-800 text-studio-ink-muted dark:text-stone-300'
                       }`}
                     >
                       <div className='min-w-0 pr-2'>
@@ -468,7 +468,7 @@ export const ScriptBibleSubTab: React.FC<ScriptBibleSubTabProps> = ({
         >
           {otherCategoryEntries[activeCategory].length === 0 ? (
             <div className='p-8 text-center text-xs text-studio-ink-subtle dark:text-stone-400'>
-              <BookOpen className='w-8 h-8 mx-auto mb-2 text-stone-300 dark:text-stone-600' />
+              <BookOpen className='w-8 h-8 mx-auto mb-2 text-studio-ink-faint dark:text-stone-600' />
               <p>
                 {t(
                   'production.scriptTab.emptyOtherCategory',

@@ -220,14 +220,14 @@ export const ChapterHistoryDrawer: React.FC<ChapterHistoryDrawerProps> = ({
 
   const drawerTitleContent = (
     <div>
-      <div className='text-base font-bold text-stone-900 dark:text-stone-100'>
+      <div className='text-base font-bold text-studio-ink dark:text-stone-100'>
         {t(
           'production.historyDrawer.title',
           { number: chapterNumber },
           `Lịch sử · Ch.${chapterNumber}`,
         )}
       </div>
-      <div className='text-xs text-stone-500 dark:text-stone-400 font-normal mt-0.5'>
+      <div className='text-xs text-studio-ink-subtle dark:text-stone-400 font-normal mt-0.5'>
         {chapterTitle || `Ch.${chapterNumber}`}
         {filteredPage
           ? ` · ${t('production.historyDrawer.pageSubtitle', { page: filteredPage }, `Trang ${filteredPage}`)}`
@@ -292,11 +292,11 @@ export const ChapterHistoryDrawer: React.FC<ChapterHistoryDrawerProps> = ({
             </Button>
           </div>
         ) : filteredEvents.length === 0 ? (
-          <p className='text-xs text-stone-500 dark:text-stone-400 italic py-4 m-0'>
+          <p className='text-xs text-studio-ink-subtle dark:text-stone-400 italic py-4 m-0'>
             {t('production.historyDrawer.noEvents', 'Không có sự kiện.')}
           </p>
         ) : (
-          <div className='divide-y divide-stone-100 dark:divide-stone-800/80'>
+          <div className='divide-y divide-studio-line-soft dark:divide-stone-800/80'>
             {filteredEvents.map((ev) => {
               const dotClass = getDotColorClass(ev.kind);
 
@@ -305,22 +305,22 @@ export const ChapterHistoryDrawer: React.FC<ChapterHistoryDrawerProps> = ({
                   <span className={cn('w-2 h-2 rounded-full mt-1.5 block shrink-0', dotClass)} />
                   <div className='min-w-0 space-y-0.5'>
                     <div className='flex items-center justify-between gap-2'>
-                      <span className='text-[13px] font-bold text-stone-900 dark:text-stone-100'>
+                      <span className='text-[13px] font-bold text-studio-ink dark:text-stone-100'>
                         {ev.act}
                       </span>
-                      <span className='text-xs text-stone-400 dark:text-stone-500 font-mono shrink-0'>
+                      <span className='text-xs text-studio-ink-faint dark:text-stone-500 font-mono shrink-0'>
                         {formatDateTime(ev.timestamp)}
                       </span>
                     </div>
 
                     {ev.what && (
-                      <div className='text-[13px] text-stone-700 dark:text-stone-300 leading-relaxed'>
+                      <div className='text-[13px] text-studio-ink-muted dark:text-stone-300 leading-relaxed'>
                         {ev.what}
                       </div>
                     )}
 
                     {ev.who && (
-                      <div className='text-xs text-stone-500 dark:text-stone-400 font-normal'>
+                      <div className='text-xs text-studio-ink-subtle dark:text-stone-400 font-normal'>
                         {ev.who}
                       </div>
                     )}
@@ -331,7 +331,7 @@ export const ChapterHistoryDrawer: React.FC<ChapterHistoryDrawerProps> = ({
           </div>
         )}
 
-        <p className='text-xs text-stone-400 dark:text-stone-500 pt-2 border-t border-stone-100 dark:border-stone-800/80 italic m-0'>
+        <p className='text-xs text-studio-ink-faint dark:text-stone-500 pt-2 border-t border-studio-line-soft dark:border-stone-800/80 italic m-0'>
           {t(
             'production.historyDrawer.appendOnlyNotice',
             'Lịch sử chỉ ghi thêm — không sửa hay xoá được.',

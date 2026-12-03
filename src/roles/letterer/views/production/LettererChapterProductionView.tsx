@@ -368,10 +368,10 @@ export const LettererChapterProductionView: React.FC = () => {
       {!todos.isLoading && !todos.isError && !hasWorkInSeries && (
         <div
           role='status'
-          className='flex flex-wrap items-center justify-between gap-3 rounded-xl border border-l-4 border-stone-200/80 border-l-stone-400 bg-white p-4'
+          className='flex flex-wrap items-center justify-between gap-3 rounded-xl border border-l-4 border-studio-line-soft/80 border-l-stone-400 bg-studio-paper-pure p-4'
         >
-          <div className='min-w-0 space-y-1 text-xs text-stone-600'>
-            <p className='text-sm font-bold text-stone-900'>
+          <div className='min-w-0 space-y-1 text-xs text-studio-ink-muted'>
+            <p className='text-sm font-bold text-studio-ink'>
               {t(
                 'production.lettererProduction.l14Title',
                 { series: seriesTitle },
@@ -434,9 +434,9 @@ export const LettererChapterProductionView: React.FC = () => {
             if (progressQuery.isLoading) return <Skeleton className='h-3 w-24 rounded' />;
             if (progressQuery.isError && chPhase === 'production') return null;
             return (
-              <div className='truncate text-xs text-stone-500'>
+              <div className='truncate text-xs text-studio-ink-subtle'>
                 {t('production.lettererProduction.currentStage', 'Đang:')}{' '}
-                <strong className='font-semibold text-stone-800'>
+                <strong className='font-semibold text-studio-ink'>
                   {stageLabel(chPhase, progressByChapter.get(ch.id)?.stages, t, true, lang)}
                 </strong>
               </div>
@@ -446,10 +446,10 @@ export const LettererChapterProductionView: React.FC = () => {
       )}
 
       {selectedChapter && (
-        <section className='space-y-4 rounded-2xl border border-stone-200/80 bg-white p-4 shadow-xs sm:p-5'>
+        <section className='space-y-4 rounded-2xl border border-studio-line-soft/80 bg-studio-paper-pure p-4 shadow-xs sm:p-5'>
           <div className='flex flex-wrap items-center justify-between gap-3'>
             <div className='flex min-w-0 flex-wrap items-center gap-2.5'>
-              <h2 className='text-base font-bold text-stone-900'>
+              <h2 className='text-base font-bold text-studio-ink'>
                 Ch.{selectedChapter.chapterNumber} ·{' '}
                 {selectedChapter.title ||
                   t(
@@ -459,7 +459,7 @@ export const LettererChapterProductionView: React.FC = () => {
                   )}
               </h2>
               <PhasePill chapterStatus={selectedChapter.status} />
-              <span className='text-xs text-stone-500'>
+              <span className='text-xs text-studio-ink-subtle'>
                 {t(
                   'production.totalPages',
                   { count: selectedChapter.pagesCount ?? 0 },
@@ -477,7 +477,7 @@ export const LettererChapterProductionView: React.FC = () => {
               {t('production.historyButton', 'Lịch sử')}
             </Button>
           </div>
-          <div className='border-b border-stone-200 pb-3'>
+          <div className='border-b border-studio-line-soft pb-3'>
             <SegTabs
               sliding
               className='flex-wrap overflow-x-visible'

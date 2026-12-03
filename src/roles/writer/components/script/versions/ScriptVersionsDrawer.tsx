@@ -150,7 +150,7 @@ export const ScriptVersionsDrawer: React.FC<ScriptVersionsDrawerProps> = ({
       data-testid='script-versions-drawer'
       className='flex h-full w-full shrink-0 flex-col border-l border-studio-line bg-studio-paper-card shadow-lg xl:w-[460px] 2xl:w-[520px]'
     >
-      <div className='flex items-center justify-between gap-3 border-b border-studio-line bg-[#F8F6F0] p-4'>
+      <div className='flex items-center justify-between gap-3 border-b border-studio-line bg-studio-paper-warm p-4'>
         <div className='flex min-w-0 items-center gap-2.5'>
           <div className='shrink-0 rounded-xl border border-studio-accent/20 bg-studio-accent-soft p-2 text-studio-accent-text'>
             <History className='h-4 w-4' />

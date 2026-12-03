@@ -79,14 +79,14 @@ const LaneStatusSummary: React.FC<{ tasks: BoardTask[] }> = ({ tasks }) => {
   })).filter((part) => part.count > 0);
   if (parts.length === 0) return null;
   return (
-    <ul className='flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-600 dark:text-stone-400'>
+    <ul className='flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-studio-ink-muted dark:text-stone-400'>
       {parts.map(({ status, tone, count }) => (
         <li key={status} className='inline-flex items-center gap-1'>
           <span
             className={cn('size-2 shrink-0 rounded-full', taskStatusTokens[tone].dot)}
             aria-hidden='true'
           />
-          <span className='font-semibold tabular-nums text-stone-800 dark:text-stone-200'>
+          <span className='font-semibold tabular-nums text-studio-ink dark:text-stone-200'>
             {count}
           </span>
           {statusLabel(status)}
@@ -127,7 +127,7 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
         return (
           <div
             key={column}
-            className='flex min-h-16 min-w-0 flex-col gap-1.5 rounded-lg bg-stone-100/70 p-1 dark:bg-stone-800/50'
+            className='flex min-h-16 min-w-0 flex-col gap-1.5 rounded-lg bg-studio-hover/70 p-1 dark:bg-stone-800/50'
           >
             {cells.map((task) => (
               <TaskCard
@@ -160,12 +160,12 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
             const columnName = t(`taskBoard.columns.${column}`);
             const pickable = !isLoading && selectable.length > 0;
             const boxClass = cn(
-              'flex h-full w-full min-w-0 flex-col gap-1 rounded-lg border bg-white px-2 py-1.5 text-left shadow-xs dark:bg-stone-900',
+              'flex h-full w-full min-w-0 flex-col gap-1 rounded-lg border bg-studio-paper-pure px-2 py-1.5 text-left shadow-xs dark:bg-stone-900',
               selectedCount > 0
-                ? 'border-orange-300 dark:border-orange-800'
-                : 'border-stone-200/80 dark:border-stone-700',
+                ? 'border-studio-accent-border dark:border-orange-800'
+                : 'border-studio-line-soft/80 dark:border-stone-700',
               pickable &&
-                'cursor-pointer transition-[background-color,border-color,box-shadow] duration-300 hover:border-orange-300 hover:bg-orange-50/60 hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 dark:hover:border-orange-800 dark:hover:bg-orange-950/30',
+                'cursor-pointer transition-[background-color,border-color,box-shadow] duration-300 hover:border-studio-accent-border hover:bg-studio-accent-soft/60 hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 dark:hover:border-orange-800 dark:hover:bg-orange-950/30',
             );
             const header = (
               <>
@@ -175,7 +175,7 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
                     aria-hidden='true'
                   />
                   <span
-                    className='line-clamp-2 min-w-0 text-sm leading-tight font-bold text-stone-900 dark:text-stone-100'
+                    className='line-clamp-2 min-w-0 text-sm leading-tight font-bold text-studio-ink dark:text-stone-100'
                     title={columnName}
                   >
                     {columnName}
@@ -245,7 +245,7 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
                 <section
                   key={lane.key}
                   data-testid={`task-board-lane-section-${lane.key || 'none'}`}
-                  className='flex flex-col gap-2 rounded-xl border border-stone-200/80 bg-white p-2 shadow-xs dark:border-stone-700 dark:bg-stone-900'
+                  className='flex flex-col gap-2 rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure p-2 shadow-xs dark:border-stone-700 dark:bg-stone-900'
                 >
                   <div className='sticky left-2 flex w-fit max-w-[calc(100vw-4rem)] flex-wrap items-center gap-x-3 gap-y-1'>
                     <button
@@ -253,7 +253,7 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
                       aria-expanded={open}
                       onClick={() => onToggleLane(lane.key)}
                       data-testid={`task-board-lane-${lane.key || 'none'}`}
-                      className='inline-flex items-center gap-1.5 rounded-md px-1 py-0.5 text-sm font-bold text-stone-900 hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-orange-500 dark:text-stone-100 dark:hover:bg-stone-800'
+                      className='inline-flex items-center gap-1.5 rounded-md px-1 py-0.5 text-sm font-bold text-studio-ink hover:bg-studio-hover focus-visible:outline-2 focus-visible:outline-orange-500 dark:text-stone-100 dark:hover:bg-stone-800'
                     >
                       {open ? (
                         <ChevronDown className='size-4' aria-hidden='true' />

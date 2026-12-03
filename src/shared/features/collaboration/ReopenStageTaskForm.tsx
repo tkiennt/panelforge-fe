@@ -87,7 +87,7 @@ export const ReopenStageTaskForm: React.FC<ReopenStageTaskFormProps> = ({
           value={reason}
           onChange={(e) => setReason(e.target.value)}
           placeholder={t('reopenForm.reasonPlaceholder')}
-          className='block w-full min-w-0 box-border resize-y rounded border border-amber-300 bg-white px-2.5 py-1.5 text-xs leading-snug text-stone-900 focus:border-amber-500 focus:outline-none'
+          className='block w-full min-w-0 box-border resize-y rounded border border-amber-300 bg-studio-paper-pure px-2.5 py-1.5 text-xs leading-snug text-studio-ink focus:border-amber-500 focus:outline-none'
         />
       </div>
 
@@ -116,7 +116,7 @@ export const ReopenStageTaskForm: React.FC<ReopenStageTaskFormProps> = ({
                   className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-semibold cursor-pointer select-none transition-colors ${
                     checked
                       ? 'border-rose-500 bg-rose-50 text-rose-900'
-                      : 'border-amber-200 bg-white text-stone-700 hover:border-amber-400'
+                      : 'border-amber-200 bg-studio-paper-pure text-studio-ink-muted hover:border-amber-400'
                   }`}
                 >
                   <input
@@ -158,7 +158,7 @@ export const ReopenStageTaskForm: React.FC<ReopenStageTaskFormProps> = ({
           data-testid={`${testIdPrefix}-cancel-btn`}
           disabled={busy}
           onClick={onCancel}
-          className='shrink-0 whitespace-nowrap rounded border border-stone-300 bg-white px-2.5 py-1 text-xs font-medium text-stone-700 cursor-pointer disabled:opacity-50'
+          className='shrink-0 whitespace-nowrap rounded border border-studio-line bg-studio-paper-pure px-2.5 py-1 text-xs font-medium text-studio-ink-muted cursor-pointer disabled:opacity-50'
         >
           {t('reopenForm.cancelBtn')}
         </button>

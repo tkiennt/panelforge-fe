@@ -12,7 +12,11 @@ import { Alert } from '@/shared/ui/Alert';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { Button } from '@/shared/ui/Button';
 import { Panel } from '@/shared/ui/dashboard';
-import { formatWorkDeadline, parseWorkCalendarDate, workDaysRemaining } from '@/shared/lib/workDisplay';
+import {
+  formatWorkDeadline,
+  parseWorkCalendarDate,
+  workDaysRemaining,
+} from '@/shared/lib/workDisplay';
 import { chapterStatusToPhase, type ChapterProductionPhase } from '@/shared/lib/productionPhase';
 import { formatDayMonth } from '@/shared/lib/schedule';
 import { phaseTokens } from '@/shared/ui/dashboard/statusTokens';
@@ -52,7 +56,9 @@ export const LettererScheduleView: React.FC = () => {
   const relevantSeries = useMemo(() => {
     const list = seriesQuery.data ?? [];
     return list.filter(
-      (s) => lettererTodos.seriesIdsWithWork.has(s.id) && (!selectedSeriesId || s.id === selectedSeriesId),
+      (s) =>
+        lettererTodos.seriesIdsWithWork.has(s.id) &&
+        (!selectedSeriesId || s.id === selectedSeriesId),
     );
   }, [seriesQuery.data, lettererTodos.seriesIdsWithWork, selectedSeriesId]);
 
@@ -208,7 +214,7 @@ export const LettererScheduleView: React.FC = () => {
       ) : hasLoading ? (
         <Skeleton className='h-64 w-full rounded-xl' />
       ) : relevantSeries.length === 0 ? (
-        <Panel className='p-8 text-center text-sm text-stone-500'>
+        <Panel className='p-8 text-center text-sm text-studio-ink-subtle'>
           {t(
             'letterer.schedule.emptySchedule',
             'Chưa có chương nào có việc của bạn trong lịch hạn.',
@@ -221,11 +227,11 @@ export const LettererScheduleView: React.FC = () => {
             note={t('letterer.schedule.attentionNote', 'trễ hoặc còn ≤ 7 ngày')}
           >
             {attention.length === 0 ? (
-              <p className='py-4 text-center text-xs text-stone-400'>
+              <p className='py-4 text-center text-xs text-studio-ink-faint'>
                 {t('letterer.schedule.noAttention', 'Không có chương nào sắp đến hạn.')}
               </p>
             ) : (
-              <ul className='divide-y divide-stone-100 dark:divide-stone-800'>
+              <ul className='divide-y divide-studio-line-soft dark:divide-stone-800'>
                 {attention.map((r) => {
                   const overdue = workDaysRemaining(r.due, today) < 0;
                   const waitInfo = getLettererWaitText(r.chapter, r.phase);
@@ -245,11 +251,11 @@ export const LettererScheduleView: React.FC = () => {
                         )}
                       />
                       <span className='min-w-0 flex-1'>
-                        <span className='block font-semibold text-stone-900 dark:text-stone-100'>
+                        <span className='block font-semibold text-studio-ink dark:text-stone-100'>
                           {`${r.seriesTitle} · Ch.${r.chapter.chapterNumber}`}
                         </span>
-                        <span className='block text-stone-500'>{waitInfo}</span>
-                        <span className='block text-stone-600'>
+                        <span className='block text-studio-ink-subtle'>{waitInfo}</span>
+                        <span className='block text-studio-ink-muted'>
                           {t(
                             r.isWorkDeadline
                               ? 'letterer.schedule.workDeadline'
@@ -260,7 +266,7 @@ export const LettererScheduleView: React.FC = () => {
                       </span>
                       <Link
                         to={targetUrl}
-                        className='rounded-lg border border-stone-200 px-2.5 py-1 text-xs font-medium text-stone-700 hover:bg-stone-50 dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800'
+                        className='rounded-lg border border-studio-line-soft px-2.5 py-1 text-xs font-medium text-studio-ink-muted hover:bg-studio-paper-warm dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800'
                       >
                         {overdue
                           ? t('letterer.schedule.overdue', 'Trễ')
@@ -286,7 +292,9 @@ export const LettererScheduleView: React.FC = () => {
               parseDeadline={parseWorkCalendarDate}
               formatDeadline={(date) => formatWorkDeadline(date, lang)}
               formatDayLabel={(date) =>
-                lang === 'en' ? formatDate(date, { day: '2-digit', month: '2-digit' }, lang) : formatDayMonth(date)
+                lang === 'en'
+                  ? formatDate(date, { day: '2-digit', month: '2-digit' }, lang)
+                  : formatDayMonth(date)
               }
             />
           </Panel>

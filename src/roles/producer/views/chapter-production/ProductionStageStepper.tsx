@@ -41,10 +41,10 @@ export const ProductionStageStepper: React.FC<ProductionStageStepperProps> = ({
             key={index}
             className={`p-2.5 sm:p-3 flex items-center gap-2.5 transition-colors ${
               isCurrent
-                ? 'bg-orange-50/80 dark:bg-orange-950/30 border-y sm:border border-[var(--studio-accent)] text-[var(--studio-accent)]'
+                ? 'bg-studio-accent-soft/80 dark:bg-orange-950/30 border-y sm:border border-[var(--studio-accent)] text-[var(--studio-accent)]'
                 : isPassed
                   ? 'text-emerald-700 dark:text-emerald-400'
-                  : 'text-stone-400 dark:text-stone-500'
+                  : 'text-studio-ink-faint dark:text-stone-500'
             }`}
           >
             <span
@@ -53,7 +53,7 @@ export const ProductionStageStepper: React.FC<ProductionStageStepperProps> = ({
                   ? 'bg-[var(--studio-accent)] text-white'
                   : isPassed
                     ? 'bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400'
-                    : 'bg-studio-hover dark:bg-stone-800 text-stone-400 dark:text-stone-500'
+                    : 'bg-studio-hover dark:bg-stone-800 text-studio-ink-faint dark:text-stone-500'
               }`}
             >
               {isPassed ? '✓' : index + 1}

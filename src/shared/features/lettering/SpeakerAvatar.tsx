@@ -16,7 +16,7 @@ export const SpeakerAvatar: React.FC<{
         alt=''
         data-testid={testId}
         onError={() => setFailed(true)}
-        className='rounded-full object-cover border border-stone-200 shrink-0'
+        className='rounded-full object-cover border border-studio-line-soft shrink-0'
         style={{ width: size, height: size }}
       />
     );

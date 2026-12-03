@@ -29,7 +29,11 @@ import {
   resolveAppearance,
   appearanceFromStyle,
 } from '@/shared/utils/balloonRender';
-import { defaultMeasure, layoutBalloonText, letteringCase } from '@/shared/lib/lettering/balloonRender';
+import {
+  defaultMeasure,
+  layoutBalloonText,
+  letteringCase,
+} from '@/shared/lib/lettering/balloonRender';
 import {
   MAX_TEXT_FONT_PX,
   MIN_LETTERING_FONT_PX,
@@ -72,12 +76,12 @@ export interface LetteringPropertyPanelProps {
   onFitBalloon?: () => void;
 }
 
-const SECTION_TITLE = 'text-xs font-semibold text-stone-800 flex items-center gap-1.5';
+const SECTION_TITLE = 'text-xs font-semibold text-studio-ink flex items-center gap-1.5';
 const ICON_BTN = (active: boolean) =>
   `h-8 min-w-8 px-2 inline-flex items-center justify-center rounded-lg border text-xs cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
     active
-      ? 'bg-orange-50 border-orange-400 text-orange-700'
-      : 'bg-white border-stone-200 text-stone-600 hover:bg-stone-50'
+      ? 'bg-studio-accent-soft border-orange-400 text-orange-700'
+      : 'bg-studio-paper-pure border-studio-line-soft text-studio-ink-muted hover:bg-studio-paper-warm'
   }`;
 
 /**
@@ -152,11 +156,11 @@ export const LetteringPropertyPanel: React.FC<LetteringPropertyPanelProps> = ({
     <aside
       data-testid='lettering-property-panel'
       aria-label={t('letteringProperty.panelAriaLabel')}
-      className='w-72 shrink-0 h-full overflow-y-auto custom-scrollbar border-l border-stone-200 bg-stone-50/60 p-2'
+      className='w-72 shrink-0 h-full overflow-y-auto custom-scrollbar border-l border-studio-line-soft bg-studio-paper-warm/60 p-2'
     >
-      <div className='rounded-xl border border-stone-200 bg-white shadow-sm p-3 space-y-4'>
+      <div className='rounded-xl border border-studio-line-soft bg-studio-paper-pure shadow-sm p-3 space-y-4'>
         <header className='flex items-center justify-between'>
-          <h3 className='text-sm font-bold text-stone-900 flex items-center gap-2'>
+          <h3 className='text-sm font-bold text-studio-ink flex items-center gap-2'>
             <MessageCircle className='w-4 h-4' aria-hidden='true' />
             {t('letteringProperty.panelTitle')}
           </h3>
@@ -165,7 +169,7 @@ export const LetteringPropertyPanel: React.FC<LetteringPropertyPanelProps> = ({
               type='button'
               aria-label={t('letteringProperty.closeAriaLabel')}
               onClick={onClose}
-              className='p-1 rounded-md text-stone-400 hover:text-stone-800 hover:bg-stone-100 cursor-pointer'
+              className='p-1 rounded-md text-studio-ink-faint hover:text-studio-ink hover:bg-studio-hover cursor-pointer'
             >
               <X className='w-4 h-4' />
             </button>
@@ -173,20 +177,20 @@ export const LetteringPropertyPanel: React.FC<LetteringPropertyPanelProps> = ({
         </header>
 
         {/* Tên + trạng thái liên kết */}
-        <div className='flex items-center gap-3 rounded-xl border border-orange-200 bg-orange-50/60 p-2.5'>
+        <div className='flex items-center gap-3 rounded-xl border border-orange-200 bg-studio-accent-soft/60 p-2.5'>
           <span className='w-9 h-9 rounded-lg bg-orange-500 text-white flex items-center justify-center'>
             <MessageCircle className='w-4 h-4' aria-hidden='true' />
           </span>
           <span
             data-testid='lettering-property-name'
-            className='flex-1 text-sm font-bold text-stone-900'
+            className='flex-1 text-sm font-bold text-studio-ink'
           >
             {name}
           </span>
           <span
             data-testid='lettering-property-link-status'
             className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold ${
-              linked ? 'bg-emerald-50 text-emerald-700' : 'bg-stone-100 text-stone-500'
+              linked ? 'bg-emerald-50 text-emerald-700' : 'bg-studio-hover text-studio-ink-subtle'
             }`}
           >
             {linked ? (
@@ -238,7 +242,7 @@ export const LetteringPropertyPanel: React.FC<LetteringPropertyPanelProps> = ({
           {linked ? (
             <div
               data-testid='lettering-property-script'
-              className='rounded-xl border border-stone-200 p-3 space-y-2'
+              className='rounded-xl border border-studio-line-soft p-3 space-y-2'
             >
               <div className='flex items-start gap-3'>
                 <SpeakerAvatar
@@ -248,11 +252,14 @@ export const LetteringPropertyPanel: React.FC<LetteringPropertyPanelProps> = ({
                   size={44}
                 />
                 <div className='min-w-0'>
-                  <p className='text-xs font-semibold text-stone-900'>
+                  <p className='text-xs font-semibold text-studio-ink'>
                     {t('letteringProperty.linePrefix', { line: lineNumber ?? '?' })} “
                     {scriptText ?? '…'}”
                   </p>
-                  <p data-testid='lettering-property-speaker' className='text-xs text-stone-500'>
+                  <p
+                    data-testid='lettering-property-speaker'
+                    className='text-xs text-studio-ink-subtle'
+                  >
                     {t('letteringProperty.characterLabel', {
                       name: scriptLine?.characterName || t('letteringProperty.narratorFallback'),
                     })}
@@ -274,13 +281,13 @@ export const LetteringPropertyPanel: React.FC<LetteringPropertyPanelProps> = ({
                   </summary>
                   <div className='mt-2 space-y-2'>
                     <p>
-                      <span className='font-medium text-stone-600'>
+                      <span className='font-medium text-studio-ink-muted'>
                         {t('letteringProperty.renderedTextLabel')}:
                       </span>{' '}
                       <span className='line-through'>{currentBubbleText || '—'}</span>
                     </p>
                     <p>
-                      <span className='font-medium text-stone-600'>
+                      <span className='font-medium text-studio-ink-muted'>
                         {t('letteringProperty.latestScriptTextLabel')}:
                       </span>{' '}
                       <span>{scriptText || '—'}</span>
@@ -298,7 +305,7 @@ export const LetteringPropertyPanel: React.FC<LetteringPropertyPanelProps> = ({
                           setIsSyncingScript(false);
                         }
                       }}
-                      className='inline-flex items-center rounded-md border border-amber-300 bg-white px-2.5 py-1.5 text-xs font-medium text-amber-800 hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-50'
+                      className='inline-flex items-center rounded-md border border-amber-300 bg-studio-paper-pure px-2.5 py-1.5 text-xs font-medium text-amber-800 hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-50'
                     >
                       {isSyncingScript
                         ? t('letteringProperty.syncingScriptText')
@@ -312,7 +319,7 @@ export const LetteringPropertyPanel: React.FC<LetteringPropertyPanelProps> = ({
                   <button
                     type='button'
                     onClick={onViewScript}
-                    className='inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border border-stone-200 text-xs font-semibold text-stone-700 hover:bg-stone-50 cursor-pointer'
+                    className='inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border border-studio-line-soft text-xs font-semibold text-studio-ink-muted hover:bg-studio-paper-warm cursor-pointer'
                   >
                     {t('letteringProperty.viewScript')}{' '}
                     <ExternalLink className='w-3 h-3' aria-hidden='true' />
@@ -321,7 +328,7 @@ export const LetteringPropertyPanel: React.FC<LetteringPropertyPanelProps> = ({
               )}
             </div>
           ) : (
-            <p className='text-xs text-stone-500 rounded-xl border border-dashed border-stone-200 p-3'>
+            <p className='text-xs text-studio-ink-subtle rounded-xl border border-dashed border-studio-line-soft p-3'>
               {t('letteringProperty.unlinkedHint')}
             </p>
           )}
@@ -359,7 +366,7 @@ export const LetteringPropertyPanel: React.FC<LetteringPropertyPanelProps> = ({
             <div className='flex items-center gap-2'>
               <span
                 aria-hidden='true'
-                className='w-11 h-9 rounded-lg border border-stone-200 flex items-center justify-center shrink-0'
+                className='w-11 h-9 rounded-lg border border-studio-line-soft flex items-center justify-center shrink-0'
               >
                 <span
                   className={`w-7 h-5 border-2 ${appearance.shape === 'box' ? 'rounded-sm' : 'rounded-[50%]'} ${
@@ -379,7 +386,7 @@ export const LetteringPropertyPanel: React.FC<LetteringPropertyPanelProps> = ({
                 onChange={(e) =>
                   onChangeStyle({ balloonShape: e.target.value as TextStyleDto['balloonShape'] })
                 }
-                className='flex-1 h-9 px-2 rounded-lg border border-stone-200 bg-white text-xs focus:outline-none focus:border-orange-500 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
+                className='flex-1 h-9 px-2 rounded-lg border border-studio-line-soft bg-studio-paper-pure text-xs focus:outline-none focus:border-orange-500 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
               >
                 {BALLOON_SHAPES.map((s) => (
                   <option key={s.value} value={s.value}>
@@ -389,7 +396,7 @@ export const LetteringPropertyPanel: React.FC<LetteringPropertyPanelProps> = ({
               </select>
             </div>
             <div className='grid grid-cols-2 gap-2'>
-              <label className='flex items-center justify-between gap-1 rounded-lg border border-stone-200 px-2 py-1 text-xs text-stone-600'>
+              <label className='flex items-center justify-between gap-1 rounded-lg border border-studio-line-soft px-2 py-1 text-xs text-studio-ink-muted'>
                 {t('letteringProperty.fillLabel')}
                 <input
                   type='color'
@@ -400,7 +407,7 @@ export const LetteringPropertyPanel: React.FC<LetteringPropertyPanelProps> = ({
                   className='w-6 h-6 p-0 border-0 bg-transparent cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
                 />
               </label>
-              <label className='flex items-center justify-between gap-1 rounded-lg border border-stone-200 px-2 py-1 text-xs text-stone-600'>
+              <label className='flex items-center justify-between gap-1 rounded-lg border border-studio-line-soft px-2 py-1 text-xs text-studio-ink-muted'>
                 {t('letteringProperty.borderLabel')}
                 <input
                   type='color'
@@ -428,7 +435,7 @@ export const LetteringPropertyPanel: React.FC<LetteringPropertyPanelProps> = ({
               disabled={styleReadOnly}
               value={text.fontFamily}
               onChange={(e) => onChangeStyle({ fontFamily: e.target.value })}
-              className='w-full h-9 px-2 rounded-lg border border-stone-200 bg-white text-xs focus:outline-none focus:border-orange-500 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
+              className='w-full h-9 px-2 rounded-lg border border-studio-line-soft bg-studio-paper-pure text-xs focus:outline-none focus:border-orange-500 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
               style={{ fontFamily: `'${text.fontFamily}', sans-serif` }}
             >
               {TEXT_FONTS.map((f) => (
@@ -462,7 +469,7 @@ export const LetteringPropertyPanel: React.FC<LetteringPropertyPanelProps> = ({
                     (e.currentTarget as HTMLInputElement).blur();
                   }
                 }}
-                className='w-12 h-8 text-center rounded-lg border border-stone-200 text-xs font-bold focus:outline-none focus:border-orange-500 disabled:opacity-50 disabled:cursor-not-allowed'
+                className='w-12 h-8 text-center rounded-lg border border-studio-line-soft text-xs font-bold focus:outline-none focus:border-orange-500 disabled:opacity-50 disabled:cursor-not-allowed'
               />
               <button
                 type='button'
@@ -502,7 +509,7 @@ export const LetteringPropertyPanel: React.FC<LetteringPropertyPanelProps> = ({
                 disabled={styleReadOnly}
                 value={text.color ?? '#171717'}
                 onChange={(e) => onChangeStyle({ color: e.target.value.toUpperCase() })}
-                className='w-8 h-8 p-0.5 rounded-lg border border-stone-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
+                className='w-8 h-8 p-0.5 rounded-lg border border-studio-line-soft cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
               />
             </div>
             <div className='flex items-center gap-1.5'>
@@ -528,7 +535,7 @@ export const LetteringPropertyPanel: React.FC<LetteringPropertyPanelProps> = ({
               >
                 <Italic className='w-3.5 h-3.5' />
               </button>
-              <span className='w-px h-5 bg-stone-200 mx-1' aria-hidden='true' />
+              <span className='w-px h-5 bg-studio-track mx-1' aria-hidden='true' />
               {(
                 [
                   ['left', AlignLeft, t('letteringProperty.alignLeftAriaLabel')],

@@ -58,8 +58,14 @@ import {
   ReopenStageTaskForm,
   isReopenConflictError,
 } from '@/shared/features/collaboration/ReopenStageTaskForm';
-import { Modal, PageHeader, Spinner } from '@/shared/ui';
+import { Alert, Button, Modal, PageHeader, Spinner } from '@/shared/ui';
 import { ReworkDueField } from '@/shared/features/task-board/ReworkDueField';
+import { PanelChangeItemsPicker } from '@/shared/features/collaboration/PanelChangeItemsPicker';
+import {
+  buildPanelChangeItems,
+  getPanelChangeItemsIssue,
+  type PanelCommentDraft,
+} from '@/shared/features/collaboration/panelChangeItems';
 import { suggestReworkDue } from '@/shared/lib/handover';
 import { dueInputToIso } from '@/shared/lib/taskGridSelection';
 import { ReasonForm } from '@/shared/components/ReasonForm';
@@ -148,6 +154,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
   const [gridCellBusyId, setGridCellBusyId] = useState<string | null>(null);
   const [rejectingGridCellId, setRejectingGridCellId] = useState<string | null>(null);
   const [rejectGridCellComment, setRejectGridCellComment] = useState<string>('');
+  const [rejectGridCellItems, setRejectGridCellItems] = useState<PanelCommentDraft[]>([]);
 
   // Consistency & Visual report
   const [findings, setFindings] = useState<ConsistencyFindingDto[]>([]);
@@ -186,6 +193,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
   // Return Work Form State
   const [targetAssignmentId, setTargetAssignmentId] = useState<string>('');
   const [returnDescription, setReturnDescription] = useState<string>('');
+  const [returnItems, setReturnItems] = useState<PanelCommentDraft[]>([]);
   // C2: hạn sửa do người trả sửa chọn, gợi ý +2 ngày
   const [returnDueDate, setReturnDueDate] = useState<string>(() => suggestReworkDue(new Date()));
   const [rejectGridCellDue, setRejectGridCellDue] = useState<string>(() =>
@@ -215,6 +223,10 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
   // Action status / Global 409
   const [actionBusy, setActionBusy] = useState(false);
   const [backendBlockError, setBackendBlockError] = useState<string | null>(null);
+  const [pageApprovalSuggestion, setPageApprovalSuggestion] = useState<{
+    pageId: string;
+    taskId: string;
+  } | null>(null);
   const [reopeningGridCellId, setReopeningGridCellId] = useState<string | null>(null);
   const [reopenGridCellError, setReopenGridCellError] = useState<string | null>(null);
   const [reopenGridCellGate3Conflict, setReopenGridCellGate3Conflict] = useState(false);
@@ -827,6 +839,33 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
       );
   }, [isGridMode, taskGrid, currentPage, stages, stageMap]);
 
+  const getChangeRequestPageId = useCallback(
+    (changeRequest: ChangeRequestDto) => {
+      const taskId = changeRequest.stageTaskId || changeRequest.assignmentId;
+      const gridPageId = taskGrid?.tasks.find((item) => item.id === taskId)?.pageId;
+      if (gridPageId) return gridPageId;
+
+      if (changeRequest.panelId) {
+        for (const [pageId, panels] of Object.entries(pagePanelsMap)) {
+          if (panels.some((panel) => panel.id === changeRequest.panelId)) return pageId;
+        }
+      }
+
+      const requestAssignment = chapterAssignments.find(
+        (item) => item.id === changeRequest.assignmentId,
+      );
+      if (requestAssignment?.entityType === 'Page') return requestAssignment.targetEntityId;
+      if (requestAssignment?.entityType === 'Panel') {
+        for (const [pageId, panels] of Object.entries(pagePanelsMap)) {
+          if (panels.some((panel) => panel.id === requestAssignment.targetEntityId)) return pageId;
+        }
+      }
+
+      return null;
+    },
+    [taskGrid, pagePanelsMap, chapterAssignments],
+  );
+
   const applyUpdatedGridCell = useCallback(
     (cellId: string, updated?: Partial<StageTaskDto> | null) => {
       if (!updated) return;
@@ -877,47 +916,42 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
         }),
       );
       await loadChapterData();
+      setPageApprovalSuggestion((current) => (current?.taskId === cell.id ? null : current));
     } catch (err: any) {
       const msg = extractError(err, t('chapterReview.toast.cellApproveErrorDesc'));
       setBackendBlockError(msg);
       toast(t('chapterReview.toast.cellApproveErrorTitle'), msg);
-      if (err?.status === 409) await loadChapterData();
+      await loadChapterData();
     } finally {
       setGridCellBusyId(null);
     }
   };
 
   const handleRequestChangesGridCell = async (cell: StageTaskDto) => {
+    if (getPanelChangeItemsIssue(rejectGridCellItems)) return;
     const trimmed = rejectGridCellComment.trim();
-    if (!trimmed) return;
     setGridCellBusyId(`reject:${cell.id}`);
     setBackendBlockError(null);
     try {
-      const targetCell = cell;
-      const targetPageId = targetCell.pageId || currentPage?.id;
-      const panels =
-        targetPageId && pagePanelsMap[targetPageId] ? pagePanelsMap[targetPageId] : activePanels;
-      const st = stageMap.get(targetCell.pipelineStageId);
+      const st = stageMap.get(cell.pipelineStageId);
       const isLettering =
         st?.allowedRole === 'Letterer' || st?.slug === 'letter' || st?.slug === 'lettering';
       const layer: ChangeRequestLayer = isLettering ? 'Lettering' : 'Artwork';
-      const items: StageTaskChangeItemRequest[] = (panels || []).map((p: any) => ({
-        panelId: p.id,
-        layer,
-        comment: trimmed,
-      }));
+      const items = buildPanelChangeItems(rejectGridCellItems, layer);
       const updated = await assignmentService.requestStageTaskChanges(chapterId, cell.id, {
-        items: items.length > 0 ? items : undefined,
-        comment: trimmed,
+        items,
+        comment: trimmed || null,
         reworkDueDate: dueInputToIso(rejectGridCellDue),
       });
       setRejectingGridCellId(null);
       setRejectGridCellComment('');
+      setRejectGridCellItems([]);
       setRejectGridCellDue(suggestReworkDue(new Date()));
       applyUpdatedGridCell(cell.id, {
         ...updated,
         status: updated?.status ?? 'ReworkRequired',
-        lastDecisionComment: updated?.lastDecisionComment ?? trimmed,
+        lastDecisionComment:
+          updated?.lastDecisionComment ?? (trimmed || items.map((i) => i.comment).join('; ')),
         reviewerUserId: updated?.reviewerUserId ?? null,
       });
       toast(
@@ -995,10 +1029,23 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
     }
   };
 
+  const returnTargetCell = taskGrid?.tasks.find((item) => item.id === targetAssignmentId);
+  const returnRoleUpper = String(effectiveRole || '').toUpperCase();
+  // Ô đã duyệt thì mở lại (lý do bắt buộc); ô đang chờ duyệt thì trả sửa theo khung (Q35 / BR-39).
+  const isReopenReturnTarget =
+    returnTargetCell?.status === 'Approved' &&
+    (returnRoleUpper === 'PRODUCER' || returnRoleUpper === 'EDITOR' || !returnRoleUpper) &&
+    typeof assignmentService.reopenStageTask === 'function';
+  const returnItemsIssue = getPanelChangeItemsIssue(returnItems);
+  const returnTargetPageId = returnTargetCell ? returnTargetCell.pageId : null;
+  const returnBlocked =
+    !targetAssignmentId ||
+    (isReopenReturnTarget ? !returnDescription.trim() : returnItemsIssue !== null);
+
   // Handle Submit Return Work
   const handleSubmitReturnWork = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!targetAssignmentId || !returnDescription.trim()) {
+    if (returnBlocked) {
       setFormError(t('chapterReview.form.missingFields'));
       return;
     }
@@ -1008,13 +1055,9 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
     setSubmittingReturn(true);
     setFormError(null);
     try {
-      const targetCell = taskGrid?.tasks.find((item) => item.id === targetAssignmentId);
+      const targetCell = returnTargetCell;
       const trimmed = returnDescription.trim();
-      const roleUpper = String(effectiveRole || '').toUpperCase();
-      const reopened =
-        targetCell?.status === 'Approved' &&
-        (roleUpper === 'PRODUCER' || roleUpper === 'EDITOR' || !roleUpper) &&
-        typeof assignmentService.reopenStageTask === 'function';
+      const reopened = isReopenReturnTarget;
       if (reopened) {
         if (draftRegion?.panelId) {
           await assignmentService.reopenStageTask(chapterId, targetAssignmentId, trimmed, [
@@ -1028,31 +1071,25 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
           t('chapterReview.toast.cellReopenedDesc'),
         );
       } else {
-        const targetPageId = targetCell?.pageId || currentPage?.id;
-        const panels =
-          targetPageId && pagePanelsMap[targetPageId] ? pagePanelsMap[targetPageId] : activePanels;
         const st = targetCell ? stageMap.get(targetCell.pipelineStageId) : undefined;
         const isLettering =
           st?.allowedRole === 'Letterer' || st?.slug === 'letter' || st?.slug === 'lettering';
         const layer: ChangeRequestLayer = isLettering ? 'Lettering' : 'Artwork';
-        const items: StageTaskChangeItemRequest[] = (panels || []).map((p: any) => ({
-          panelId: p.id,
-          layer,
-          comment: trimmed,
-        }));
+        const items = buildPanelChangeItems(returnItems, layer);
         const updated = await assignmentService.requestStageTaskChanges(
           chapterId,
           targetAssignmentId,
           {
-            items: items.length > 0 ? items : undefined,
-            comment: trimmed,
+            items,
+            comment: trimmed || null,
             reworkDueDate: dueInputToIso(returnDueDate),
           },
         );
         applyUpdatedGridCell(targetAssignmentId, {
           ...updated,
           status: updated?.status ?? 'ReworkRequired',
-          lastDecisionComment: updated?.lastDecisionComment ?? trimmed,
+          lastDecisionComment:
+            updated?.lastDecisionComment ?? (trimmed || items.map((i) => i.comment).join('; ')),
           reviewerUserId: updated?.reviewerUserId ?? null,
         });
         toast(
@@ -1061,6 +1098,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
         );
       }
       setReturnDescription('');
+      setReturnItems([]);
       setReturnDueDate(suggestReworkDue(new Date()));
       setDraftRegion(null);
       if (reopened) {
@@ -1084,6 +1122,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
   // Handle Verify Change Request
   const handleVerifyChangeRequest = async (crId: string) => {
     try {
+      const verifiedRequest = changeRequests.find((request) => request.id === crId);
       await assignmentService.verifyChangeRequest(
         chapterId,
         crId,
@@ -1092,6 +1131,22 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
       toast(t('chapterReview.toast.verifiedTitle'), t('chapterReview.toast.verifiedDesc'));
       const crs = await assignmentService.getChangeRequests(chapterId);
       setChangeRequests(crs);
+
+      const pageId = verifiedRequest ? getChangeRequestPageId(verifiedRequest) : null;
+      const taskId = verifiedRequest?.stageTaskId || verifiedRequest?.assignmentId;
+      const pageTask = taskGrid?.tasks.find((item) => item.id === taskId);
+      const pageRequests = pageId
+        ? crs.filter((request) => getChangeRequestPageId(request) === pageId)
+        : [];
+      const allRequestsVerified =
+        pageRequests.some((request) => String(request.status) === 'Verified') &&
+        !pageRequests.some((request) => ['Open', 'Resolved'].includes(String(request.status)));
+
+      setPageApprovalSuggestion(
+        pageId && pageTask && pageTask.status !== 'Approved' && allRequestsVerified
+          ? { pageId, taskId: pageTask.id }
+          : null,
+      );
     } catch (err: any) {
       toast(
         t('chapterReview.toast.errorTitle'),
@@ -1275,23 +1330,8 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
     for (const page of pages) {
       map.set(page.id, []);
     }
-    const panelToPage = new Map<string, string>();
-    for (const p of activePanels) {
-      panelToPage.set(p.id, p.pageId);
-    }
-
     for (const cr of filteredChangeRequests) {
-      let pageId: string | undefined = undefined;
-      if (cr.panelId && panelToPage.has(cr.panelId)) {
-        pageId = panelToPage.get(cr.panelId);
-      } else {
-        const as = chapterAssignments.find((a) => a.id === cr.assignmentId);
-        if (as?.entityType === 'Page') {
-          pageId = as.targetEntityId;
-        } else if (as?.entityType === 'Panel' && panelToPage.has(as.targetEntityId)) {
-          pageId = panelToPage.get(as.targetEntityId);
-        }
-      }
+      const pageId = getChangeRequestPageId(cr);
 
       if (pageId && map.has(pageId)) {
         map.get(pageId)!.push(cr);
@@ -1301,7 +1341,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
       }
     }
     return map;
-  }, [filteredChangeRequests, pages, activePanels, chapterAssignments]);
+  }, [filteredChangeRequests, pages, getChangeRequestPageId]);
 
   // Active page change requests for bounding box overlay
   const activePageChangeRequests = useMemo(() => {
@@ -1496,7 +1536,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
               className={`px-3 py-1.5 rounded-lg border text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs shrink-0 ${
                 totalOpenCrs > 0
                   ? 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
-                  : 'bg-studio-paper-pure text-stone-600 border-head-line hover:bg-studio-paper-warm'
+                  : 'bg-studio-paper-pure text-studio-ink-muted border-head-line hover:bg-studio-paper-warm'
               }`}
             >
               <AlertTriangle className='w-3.5 h-3.5 text-rose-600 shrink-0' />
@@ -1505,7 +1545,9 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
               </span>
               <span
                 className={`xl:hidden px-1.5 py-0.5 rounded-full text-xs font-bold leading-none ${
-                  totalOpenCrs > 0 ? 'bg-rose-100 text-rose-700' : 'bg-studio-hover text-stone-600'
+                  totalOpenCrs > 0
+                    ? 'bg-rose-100 text-rose-700'
+                    : 'bg-studio-hover text-studio-ink-muted'
                 }`}
               >
                 {totalOpenCrs}
@@ -2372,6 +2414,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                                         prev === cell.id ? null : cell.id,
                                       );
                                       setRejectGridCellComment('');
+                                      setRejectGridCellItems([]);
                                     }}
                                     className='inline-flex items-center gap-1 rounded-lg border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-800 px-2.5 py-1 text-xs font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
                                   >
@@ -2385,19 +2428,27 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
 
                           {rejectingGridCellId === cell.id && !isSelfCell && (
                             <div className='rounded-lg border border-rose-200 bg-rose-50/70 p-2 space-y-1.5'>
+                              <PanelChangeItemsPicker
+                                pageId={cell.pageId}
+                                panels={
+                                  !cell.pageId
+                                    ? []
+                                    : pagePanelsMap[cell.pageId]?.length
+                                      ? pagePanelsMap[cell.pageId]
+                                      : undefined
+                                }
+                                value={rejectGridCellItems}
+                                onChange={setRejectGridCellItems}
+                                disabled={gridCellBusyId !== null}
+                                testIdPrefix={`gate2-change-items-${cell.id}`}
+                              />
                               <textarea
                                 rows={2}
                                 data-testid={`gate2-request-changes-input-${cell.id}`}
                                 value={rejectGridCellComment}
                                 onChange={(e) => setRejectGridCellComment(e.target.value)}
-                                placeholder={t(
-                                  'chapterReview.gate2GridCommentPlaceholder',
-                                  'Nhập nhận xét yêu cầu sửa bắt buộc (BR-06)...',
-                                )}
-                                aria-label={t(
-                                  'chapterReview.gate2GridCommentPlaceholder',
-                                  'Nhập nhận xét yêu cầu sửa bắt buộc (BR-06)...',
-                                )}
+                                placeholder={t('changeItemsPicker.summaryPlaceholder')}
+                                aria-label={t('changeItemsPicker.summaryLabel')}
                                 className='w-full rounded border border-rose-300 bg-studio-paper-pure px-2 py-1.5 text-xs text-studio-ink'
                               />
                               <ReworkDueField
@@ -2412,6 +2463,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                                   onClick={() => {
                                     setRejectingGridCellId(null);
                                     setRejectGridCellComment('');
+                                    setRejectGridCellItems([]);
                                   }}
                                   className='px-2 py-1 rounded border border-studio-line bg-studio-paper-pure text-xs font-semibold text-studio-ink-muted cursor-pointer'
                                 >
@@ -2421,7 +2473,8 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                                   type='button'
                                   data-testid={`gate2-confirm-request-changes-${cell.id}`}
                                   disabled={
-                                    gridCellBusyId !== null || !rejectGridCellComment.trim()
+                                    gridCellBusyId !== null ||
+                                    getPanelChangeItemsIssue(rejectGridCellItems) !== null
                                   }
                                   onClick={() => void handleRequestChangesGridCell(cell)}
                                   className='px-2.5 py-1 rounded bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer disabled:opacity-50'
@@ -2518,7 +2571,10 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                     </label>
                     <select
                       value={targetAssignmentId}
-                      onChange={(e) => setTargetAssignmentId(e.target.value)}
+                      onChange={(e) => {
+                        setTargetAssignmentId(e.target.value);
+                        setReturnItems([]);
+                      }}
                       className='w-full px-2.5 py-2 text-xs border border-studio-line rounded-lg bg-studio-paper-pure text-studio-ink font-medium focus:outline-hidden focus:ring-2 focus:ring-amber-500'
                       data-testid='select-target-assignment'
                     >
@@ -2531,10 +2587,35 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                     </select>
                   </div>
 
+                  {targetAssignmentId && !isReopenReturnTarget && (
+                    <PanelChangeItemsPicker
+                      key={targetAssignmentId}
+                      pageId={returnTargetPageId}
+                      panels={
+                        !returnTargetPageId
+                          ? []
+                          : pagePanelsMap[returnTargetPageId]?.length
+                            ? pagePanelsMap[returnTargetPageId]
+                            : undefined
+                      }
+                      value={returnItems}
+                      onChange={setReturnItems}
+                      disabled={submittingReturn}
+                      testIdPrefix='return-change-items'
+                    />
+                  )}
+
                   <div>
                     <div className='flex items-center justify-between mb-1'>
                       <label className='block text-xs font-bold text-studio-ink-muted'>
-                        {t('chapterReview.form.descLabel')} <span className='text-red-500'>*</span>
+                        {isReopenReturnTarget ? (
+                          <>
+                            {t('chapterReview.form.descLabel')}{' '}
+                            <span className='text-red-500'>*</span>
+                          </>
+                        ) : (
+                          t('changeItemsPicker.summaryLabel')
+                        )}
                       </label>
                       <span
                         id='selected-panel-badge'
@@ -2576,7 +2657,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
 
                   <button
                     type='submit'
-                    disabled={submittingReturn || !targetAssignmentId || !returnDescription.trim()}
+                    disabled={submittingReturn || returnBlocked}
                     className='w-full py-2 px-3 bg-amber-600 hover:bg-amber-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold rounded-lg text-xs flex items-center justify-center gap-1.5 cursor-pointer shadow-xs transition-colors'
                     data-testid='btn-submit-return-work'
                   >
@@ -2605,7 +2686,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                         className={`px-1.5 py-0.5 rounded font-semibold cursor-pointer ${
                           crFilter === st
                             ? 'bg-stone-800 text-white'
-                            : 'text-stone-500 hover:bg-studio-hover'
+                            : 'text-studio-ink-subtle hover:bg-studio-hover'
                         }`}
                       >
                         {st === 'All' ? t('chapterReview.filterAll') : st}
@@ -2615,14 +2696,20 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                 </div>
 
                 <div id='panel-comments-list' className='space-y-3'>
-                  {filteredChangeRequests.length === 0 ? (
+                  {filteredChangeRequests.length === 0 && !pageApprovalSuggestion ? (
                     <p className='text-center text-xs text-studio-ink-faint py-6'>
                       {t('chapterReview.crListEmpty')}
                     </p>
                   ) : (
                     pages.map((page) => {
                       const pageCrs = changeRequestsByPage.get(page.id) || [];
-                      if (pageCrs.length === 0) return null;
+                      const suggestedTask =
+                        pageApprovalSuggestion?.pageId === page.id
+                          ? taskGrid?.tasks.find(
+                              (item) => item.id === pageApprovalSuggestion.taskId,
+                            )
+                          : undefined;
+                      if (pageCrs.length === 0 && !suggestedTask) return null;
 
                       return (
                         <div key={page.id} className='space-y-2'>
@@ -2729,6 +2816,29 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                               );
                             })}
                           </div>
+                          {suggestedTask && (
+                            <Alert
+                              tone='success'
+                              announce
+                              data-testid={`page-approval-suggestion-${page.id}`}
+                              action={
+                                <Button
+                                  variant='success'
+                                  size='sm'
+                                  className='mt-2'
+                                  loading={gridCellBusyId === `approve:${suggestedTask.id}`}
+                                  disabled={gridCellBusyId !== null}
+                                  onClick={() => void handleApproveGridCell(suggestedTask)}
+                                >
+                                  {t('chapterReview.pageApprovalSuggestion.approveButton')}
+                                </Button>
+                              }
+                            >
+                              {t('chapterReview.pageApprovalSuggestion.message', {
+                                page: page.pageNumber,
+                              })}
+                            </Alert>
+                          )}
                         </div>
                       );
                     })

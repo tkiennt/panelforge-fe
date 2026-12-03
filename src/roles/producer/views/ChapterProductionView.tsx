@@ -604,7 +604,7 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
                         type='button'
                         onClick={() => setTaskGridOpen(true)}
                         data-testid='open-task-grid'
-                        className='inline-flex h-8 items-center gap-1.5 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2.5 text-xs font-semibold text-studio-ink-muted hover:border-orange-300 hover:text-orange-700 focus-visible:outline-2 focus-visible:outline-orange-500 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200'
+                        className='inline-flex h-8 items-center gap-1.5 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2.5 text-xs font-semibold text-studio-ink-muted hover:border-studio-accent-border hover:text-orange-700 focus-visible:outline-2 focus-visible:outline-orange-500 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200'
                       >
                         <Grid3x3 className='w-4 h-4' />
                         {t('production.gridTab.openTaskGrid')}
