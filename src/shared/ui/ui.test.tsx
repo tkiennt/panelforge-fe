@@ -4,7 +4,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Home } from 'lucide-react';
 import {
   Alert,
-  Avatar,
   Badge,
   Button,
   Card,
@@ -17,7 +16,6 @@ import {
   Field,
   IconButton,
   Input,
-  Metric,
   Modal,
   PageHeader,
   ProgressBar,
@@ -490,7 +488,7 @@ describe('UIQ-10 shared primitives', () => {
     expect(first).toHaveFocus();
   });
 
-  it('renders empty, loading, metric, avatar, count, and progress states accessibly', () => {
+  it('renders empty, loading, count, and progress states accessibly', () => {
     render(
       <>
         <EmptyState
@@ -499,8 +497,6 @@ describe('UIQ-10 shared primitives', () => {
           action={<Button>Create</Button>}
         />
         <Skeleton data-testid='skeleton' width={120} height={16} />
-        <Metric label='Pages' value={24} hint='Approved' />
-        <Avatar name='Mai Anh' />
         <CountChip>7</CountChip>
         <ProgressBar value={0} max={0} label='Completion' data-testid='progress' />
         <ProgressBar value={0.21} max={100} label='Low storage' data-testid='progress-low' />
@@ -508,8 +504,6 @@ describe('UIQ-10 shared primitives', () => {
     );
     expect(screen.getByRole('heading', { name: 'No chapters' })).toBeInTheDocument();
     expect(screen.getByTestId('skeleton')).toHaveStyle({ width: '120px', height: '16px' });
-    expect(screen.getByText('24')).toHaveClass('font-mono');
-    expect(screen.getByLabelText('Mai Anh')).toHaveTextContent('MA');
     expect(screen.getByText('7')).toHaveClass('bg-kraft');
     const progress = screen.getByTestId('progress');
     expect(progress).toHaveAttribute('aria-valuemax', '0');

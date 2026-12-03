@@ -92,7 +92,6 @@ import {
 } from '../components/script/useScriptDrawers';
 import { useFocusHeaderContext } from '@/app/focusHeaderContext';
 import { offlineQueueService } from '@/services/offlineQueue.service';
-import { OfflineStatusBanner } from '@/shared/components/OfflineStatusBanner';
 import { ElementConflictModal } from '@/shared/modals/ElementConflictModal';
 import { TypeToConfirmModal } from '@/shared/components/lucian';
 import { useTranslation } from '@/lib/i18n';
