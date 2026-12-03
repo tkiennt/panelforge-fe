@@ -63,6 +63,7 @@ export interface AddRevisionModalProps {
     stageName?: string;
     summary: string;
     detailsJson?: string;
+    age?: string;
     attributes?: Record<string, any>;
     isNewVariant?: boolean;
   }) => Promise<void>;
@@ -76,6 +77,7 @@ export interface AddRevisionModalProps {
     stageName?: string;
     summary: string;
     detailsJson?: string;
+    age?: string;
     attributes?: Record<string, any>;
     isNewVariant?: boolean;
   }) => void;
@@ -123,8 +125,8 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
     const [description, setDescription] = useState(initialDescription);
     const [referenceImageUrl, setReferenceImageUrl] = useState(initialReferenceImageUrl);
     const [specValues, setSpecValues] = useState<Record<string, string>>({});
-    // Spec BibleDetails: Age chỉ cho Nhân vật; mỗi biến thể (vd. Timeskip) có thể khác tuổi.
-    const [ageValue, setAgeValue] = useState<string>(revisionTarget?.age ?? '');
+    // Preserve legacy age data until it is manually moved into Artist Notes.
+    const [legacyAge, setLegacyAge] = useState<string>(revisionTarget?.age ?? '');
     const specCategory: SpecCategory = revisionTarget
       ? specCategoryOf(revisionTarget)
       : 'character';
@@ -161,7 +163,7 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
         const mode = isNewVariantInitial || existingVariants.length === 0 ? 'new' : 'existing';
         setVariantMode(mode);
         setEntryName(revisionTarget?.name || initialName);
-        setAgeValue(
+        setLegacyAge(
           parseBibleDetails(
             supersedeTarget?.snapshotJson || (revisionTarget as any)?.detailsJson || '{}',
             revisionTarget?.attributes,
@@ -285,7 +287,7 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
         '';
 
       const detailsPayload = JSON.stringify({
-        age: ageValue.trim() || undefined,
+        age: legacyAge || undefined,
         artistNotes: effectiveNotes || undefined,
         attributes: updatedAttrs,
       });
@@ -317,6 +319,7 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
         stageName: payloadVariantLabel,
         summary: summary.trim(),
         detailsJson: detailsPayload,
+        age: legacyAge || undefined,
         attributes: updatedAttrs,
         isNewVariant: variantMode === 'new' && !supersedeTarget,
       };
@@ -780,24 +783,13 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
                     )}
                   </div>
 
-                  {specCategory === 'character' && (
-                    <div>
-                      <label
-                        htmlFor='revision-age-input'
-                        className='block text-xs font-semibold text-stone-800 mb-1'
-                      >
-                        {t('bible.spec.fields.age.label')}
-                      </label>
-                      <input
-                        id='revision-age-input'
-                        type='text'
-                        value={ageValue}
-                        onChange={(e) => setAgeValue(e.target.value)}
-                        placeholder={t('bible.spec.fields.age.placeholder')}
-                        data-testid='revision-age-input'
-                        className='w-full px-3 py-2 bg-[#FAF8F5] border border-[#E7E7E7] rounded-xl text-xs font-medium text-stone-900 focus:outline-none focus:border-[#F97316]'
-                      />
-                    </div>
+                  {specCategory === 'character' && legacyAge && (
+                    <p
+                      className='rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900'
+                      data-testid='legacy-variant-age'
+                    >
+                      {t('bible.addRevisionModal.legacyAge', { age: legacyAge })}
+                    </p>
                   )}
                 </div>
 

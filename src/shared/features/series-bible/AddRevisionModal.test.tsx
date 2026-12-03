@@ -116,7 +116,10 @@ describe('AddRevisionModal – tạo biến thể mới', () => {
 
     expect(screen.getByTestId('revision-form-layout')).toHaveClass('lg:grid-cols-12');
     expect(screen.getByTestId('revision-name-readonly')).toHaveTextContent('AKIRA');
-    expect(screen.getByTestId('revision-age-input')).toHaveValue('20');
+    expect(screen.queryByTestId('revision-age-input')).not.toBeInTheDocument();
+    expect(screen.getByTestId('legacy-variant-age')).toHaveTextContent(
+      'Tuổi đã ghi trước đây: 20 — hãy chuyển vào ghi chú',
+    );
     expect(screen.getByTestId('spec-fields-editor').querySelector('textarea')).toHaveValue(
       '- Chiều cao: 170 cm\n- Màu mắt: xanh',
     );
@@ -133,6 +136,7 @@ describe('AddRevisionModal – tạo biến thể mới', () => {
       stageName: 'Trưởng thành',
       isNewVariant: true,
       referenceImageUrl: '/api/series/s-1/bible/assets/reference',
+      age: '20',
     });
     expect(JSON.parse(payload.detailsJson)).toMatchObject({
       age: '20',

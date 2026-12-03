@@ -115,10 +115,6 @@
         "label": "Character Notes & Design Brief",
         "placeholder": "Write any guidance the Artist needs: appearance, personality, outfit, expressions, identifying traits, and details to avoid…"
       },
-      "height": {
-        "label": "Height",
-        "placeholder": "e.g. 168 cm"
-      },
       "build": {
         "label": "Build / Physique",
         "placeholder": "e.g. slender, narrow shoulders"
@@ -372,6 +368,7 @@
     "newVariantLabel": "New Variant Label",
     "newVariantPlaceholder": "e.g. Default, Childhood, Adult...",
     "newVariantHelp": "Label is required and must not duplicate another active variant of this entry.",
+    "legacyAge": "Previously recorded age: {age} — please move it into notes",
     "summaryLabelSupersede": "Reason for superseding locked revision *",
     "summaryLabelArtist": "Submission Note / Message to Writer & Editor *",
     "summaryLabelDefault": "Change Summary *",
