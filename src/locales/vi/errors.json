@@ -327,7 +327,6 @@
       "compareVersionsFailed": "Không so sánh được hai phiên bản.",
       "restoreVersionFailed": "Khôi phục phiên bản trang thất bại.",
       "toggleContentReadyFailed": "Không thể cập nhật trạng thái ContentReady của trang.",
-      "autoAssignScriptLinesFailed": "Không thể tự động phân bổ kịch bản vào các khung.",
       "reorderFailed": "Đổi thứ tự trang thất bại.",
       "checkVisualContinuityFailed": "Kiểm tra nhất quán hình ảnh trang thất bại."
     },

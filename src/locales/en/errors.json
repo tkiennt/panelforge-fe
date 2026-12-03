@@ -327,7 +327,6 @@
       "compareVersionsFailed": "Failed to compare two versions.",
       "restoreVersionFailed": "Failed to restore page version.",
       "toggleContentReadyFailed": "Failed to update page ContentReady status.",
-      "autoAssignScriptLinesFailed": "Failed to auto-assign script lines to panels.",
       "reorderFailed": "Failed to reorder page.",
       "checkVisualContinuityFailed": "Failed to check page visual continuity."
     },

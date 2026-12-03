@@ -751,7 +751,6 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
                 chapterInfo={{ chapter: selectedChapter, phase: currentChapterPhase }}
                 workspaceId={workspaceId}
                 seriesId={seriesId}
-                readOnly
                 taskGridQueryKey={['task-grid', selectedChapter.id]}
                 onNavigateTab={(tab) => handleTabChange(tab === 'pre' ? 'script' : tab)}
                 onOpenReviewPage={handleOpenReviewPage}

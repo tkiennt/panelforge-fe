@@ -14,6 +14,9 @@ import { seriesService, SeriesDetailDto } from '@/services/series.service';
 import { pageService, PageDto } from '@/services/page.service';
 import { panelService } from '@/services/panel.service';
 import { assignmentService } from '@/services/assignment.service';
+import { ReworkDueField } from '@/shared/features/task-board/ReworkDueField';
+import { suggestReworkDue } from '@/shared/lib/handover';
+import { dueInputToIso } from '@/shared/lib/taskGridSelection';
 import { formatDateTime } from '@/lib/format';
 import { useChapterPagesLoader } from '@/shared/features/series-reader/useChapterPagesLoader';
 import type { ChangeRequestDto, PanelDto, TaskGridDto } from '@/types';
@@ -57,6 +60,7 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
 
   const [selectedPanelId, setSelectedPanelId] = useState<string | null>(null);
   const [commentText, setCommentText] = useState('');
+  const [reworkDue, setReworkDue] = useState(() => suggestReworkDue(new Date()));
   const [submittingComment, setSubmittingComment] = useState(false);
   const readerScrollRef = useRef<HTMLDivElement>(null);
   const pageSectionRefs = useRef<Record<string, HTMLElement | null>>({});
@@ -246,6 +250,7 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
             ? [{ panelId: selectedPanel.id, layer: 'Artwork', comment }]
             : undefined,
           comment,
+          reworkDueDate: dueInputToIso(reworkDue),
         });
         const updated = await assignmentService.getChangeRequests(chapterId);
         setChangeRequests(updated);
@@ -650,6 +655,14 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
                       )}
                       className='w-full text-xs p-2 rounded-lg bg-white border border-stone-200 focus:outline-none focus:border-stone-400 placeholder-stone-400 resize-none shadow-2xs'
                     />
+                    {currentTask && (
+                      <ReworkDueField
+                        value={reworkDue}
+                        onChange={setReworkDue}
+                        disabled={submittingComment}
+                        testId='reader-rework-due'
+                      />
+                    )}
 
                     <div className='flex items-center gap-1.5 pt-1'>
                       <button

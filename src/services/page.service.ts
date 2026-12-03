@@ -38,22 +38,6 @@ export interface ReorderPageRequest {
   newPageNumber: number;
 }
 
-export interface AutoAssignScriptLinesRequest {
-  sceneId: string;
-  dryRun?: boolean;
-}
-
-export interface PanelLineGroup {
-  panelId: string;
-  scriptLineIds: string[];
-}
-
-export interface AutoAssignScriptLinesResult {
-  assignments: PanelLineGroup[];
-  unassignedLineIds: string[];
-  missingPanels: number;
-  applied: boolean;
-}
 export interface PageDetailDto {
   id: string;
   chapterId: string;
@@ -241,24 +225,6 @@ export const pageService = {
     }
   },
 
-  /**
-   * Tự động phân bổ kịch bản vào Panel của trang (BE 2026-11-03).
-   * POST /api/pages/{pageId}/script-lines/auto-assign
-   */
-  autoAssignScriptLines: async (
-    pageId: string,
-    body: AutoAssignScriptLinesRequest,
-  ): Promise<AutoAssignScriptLinesResult> => {
-    try {
-      const response = await axiosClient.post(
-        `/pages/${toValidPageGuid(pageId)}/script-lines/auto-assign`,
-        body,
-      );
-      return response.data;
-    } catch (error) {
-      throw await toPageError(error, translate('errors.services.page.autoAssignScriptLinesFailed'));
-    }
-  },
   reorderPage: async (pageId: string, newPageNumber: number): Promise<PageDto> => {
     const validPageId = toValidPageGuid(pageId);
     try {

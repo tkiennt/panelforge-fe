@@ -6,7 +6,6 @@ import { MemoryRouter } from 'react-router-dom';
 import { GridTab } from './GridTab';
 import { assignmentService } from '@/services/assignment.service';
 import { workspaceService } from '@/services/workspace.service';
-import { seriesService } from '@/services/series.service';
 import type { TaskGridDto } from '@/types/pipeline';
 import type { ProducerChapterInfo } from '../../lib/chapterProduction';
 
@@ -14,19 +13,12 @@ vi.mock('@/services/assignment.service', () => ({
   assignmentService: {
     getTaskGrid: vi.fn(),
     assignTaskGridLots: vi.fn(),
-    getStageTaskSubmissions: vi.fn(),
   },
 }));
 
 vi.mock('@/services/workspace.service', () => ({
   workspaceService: {
     getMembers: vi.fn(),
-  },
-}));
-
-vi.mock('@/services/series.service', () => ({
-  seriesService: {
-    getSeriesProgress: vi.fn(),
   },
 }));
 
@@ -114,14 +106,6 @@ describe('GridTab Component', () => {
     { userId: 'u-letterer', fullName: 'Lan Chi', role: 'Letterer', status: 'Active' },
   ];
 
-  const mockSeriesProgress = {
-    seriesId: 'ser-1',
-    workload: [
-      { userId: 'u-artist', open: 3, overdue: 1 },
-      { userId: 'u-letterer', open: 2, overdue: 0 },
-    ],
-  };
-
   beforeEach(() => {
     vi.clearAllMocks();
     queryClient = new QueryClient({
@@ -132,7 +116,6 @@ describe('GridTab Component', () => {
 
     vi.mocked(assignmentService.getTaskGrid).mockResolvedValue(mockGrid);
     vi.mocked(workspaceService.getMembers).mockResolvedValue(mockMembers as any);
-    vi.mocked(seriesService.getSeriesProgress).mockResolvedValue(mockSeriesProgress as any);
   });
 
   const renderComponent = (props: Partial<React.ComponentProps<typeof GridTab>> = {}) => {
@@ -144,7 +127,6 @@ describe('GridTab Component', () => {
             workspaceId='ws-1'
             seriesId='ser-1'
             onNavigateTab={vi.fn()}
-            onShowToast={vi.fn()}
             {...props}
           />
         </MemoryRouter>
@@ -186,108 +168,44 @@ describe('GridTab Component', () => {
     });
 
     // Page 2, Stage 2 (Đi nét) should be blocked by layout gate
-    const blockedCell = screen.getByLabelText('Trang 2 Đi nét Chưa làm · chờ duyệt bố cục');
+    const blockedCell = screen.getByLabelText(/^Trang 2 Đi nét Chưa làm · chờ duyệt bố cục/);
     expect(blockedCell).toBeInTheDocument();
-    expect(blockedCell).toHaveAttribute('title', 'Chờ Editor duyệt bố cục (phác thảo)');
+    expect(blockedCell.getAttribute('title')).toContain('Chờ Editor duyệt bố cục (phác thảo)');
     expect(blockedCell.getAttribute('style')).toContain('repeating-linear-gradient');
 
     // Page 1, Stage 2 (Đi nét) should NOT be blocked (since Page 1 Stage 1 is Approved)
-    const page1InkCell = screen.getByLabelText('Trang 1 Đi nét Xong');
+    const page1InkCell = screen.getByLabelText(/^Trang 1 Đi nét Xong/);
     expect(page1InkCell).toBeInTheDocument();
     expect(page1InkCell.getAttribute('style') || '').not.toContain('repeating-linear-gradient');
   });
 
-  it('selects whole column when clicking stage header', async () => {
+  it('shows stage assignees in the header and no assign controls', async () => {
     renderComponent();
 
     await waitFor(() => {
-      expect(screen.getByTitle('Chọn cả cột Phác thảo')).toBeInTheDocument();
+      expect(screen.getByText('Phác thảo')).toBeInTheDocument();
     });
 
-    const sketchHeaderBtn = screen.getByTitle('Chọn cả cột Phác thảo');
-    fireEvent.click(sketchHeaderBtn);
-
-    // Both Page 1 and Page 2 in Phác thảo column should be pressed/selected
-    const p1Sketch = screen.getByLabelText('Trang 1 Phác thảo Xong');
-    const p2Sketch = screen.getByLabelText('Trang 2 Phác thảo Đang làm');
-    expect(p1Sketch).toHaveAttribute('aria-pressed', 'true');
-    expect(p2Sketch).toHaveAttribute('aria-pressed', 'true');
-
-    // Panel shows multi-cell selection
-    expect(screen.getByText('Đã chọn 2 ô')).toBeInTheDocument();
+    expect(screen.getAllByTitle('Minh Anh')).toHaveLength(2);
+    expect(screen.getAllByTitle('Lan Chi')).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: /Giao/ })).not.toBeInTheDocument();
+    expect(assignmentService.assignTaskGridLots).not.toHaveBeenCalled();
   });
 
-  it('renders 1 cell in panel with disabled "Lưu" button when task is Done', async () => {
-    renderComponent();
-
-    await waitFor(() => {
-      expect(screen.getByLabelText('Trang 1 Đi nét Xong')).toBeInTheDocument();
-    });
-
-    // Click on Done cell (Page 1, Đi nét)
-    const doneCell = screen.getByLabelText('Trang 1 Đi nét Xong');
-    fireEvent.click(doneCell);
-
-    // Right panel shows title
-    expect(screen.getByText('Trang 1 · Đi nét')).toBeInTheDocument();
-
-    // "Lưu" button must be disabled with title "Việc đã xong"
-    const saveBtn = screen.getByRole('button', { name: 'Lưu' });
-    expect(saveBtn).toBeDisabled();
-    expect(saveBtn).toHaveAttribute('title', 'Việc đã xong');
-
-    // "Đọc trang" button is present
-    expect(screen.getByRole('button', { name: 'Đọc trang' })).toBeInTheDocument();
-  });
-
-  it('renders multi-cell selection with candidate list and "Giao n việc" button', async () => {
-    renderComponent();
-
-    await waitFor(() => {
-      expect(screen.getByLabelText('Trang 1 Phác thảo Xong')).toBeInTheDocument();
-    });
-
-    // Select Page 1 Stage 1 (Done) and Page 2 Stage 1 (InProgress) -> 2 cells, 1 done, 1 assignable
-    fireEvent.click(screen.getByLabelText('Trang 1 Phác thảo Xong'));
-    fireEvent.click(screen.getByLabelText('Trang 2 Phác thảo Đang làm'));
-
-    expect(screen.getByText('Đã chọn 2 ô')).toBeInTheDocument();
-    expect(screen.getByText('1 ô đã xong sẽ được giữ nguyên.')).toBeInTheDocument();
-
-    // Giao 1 việc button
-    const assignBtn = screen.getByRole('button', { name: 'Giao 1 việc' });
-    expect(assignBtn).toBeInTheDocument();
-    expect(assignBtn).not.toBeDisabled();
-  });
-
-  it('displays error in multi-cell selection when no member can do all selected stages', async () => {
-    // Add an incompatible stage (e.g. Writer stage at order 4) to the grid
-    const gridWithWriter: TaskGridDto = {
+  it('opens the review page only for cells waiting for review', async () => {
+    const onOpenReviewPage = vi.fn();
+    vi.mocked(assignmentService.getTaskGrid).mockResolvedValue({
       ...mockGrid,
-      stages: [
-        ...mockGrid.stages,
-        { id: 's-script', name: 'Kịch bản', stageOrder: 4, allowedRole: 'Writer' } as any,
-      ],
-      tasks: [
-        ...mockGrid.tasks,
-        { id: 't-1-0', pageId: 'p-1', pipelineStageId: 's-script', status: 'InProgress' } as any,
-      ],
-    };
-    vi.mocked(assignmentService.getTaskGrid).mockResolvedValue(gridWithWriter);
-
-    renderComponent();
-
-    await waitFor(() => {
-      expect(screen.getByText('Kịch bản')).toBeInTheDocument();
+      tasks: mockGrid.tasks.map((task) =>
+        task.id === 't-2-1' ? { ...task, status: 'Submitted' } : task,
+      ),
     });
 
-    // Select Stage 1 (Artist) and Stage 4 (Writer)
-    fireEvent.click(screen.getByLabelText('Trang 1 Phác thảo Xong'));
-    fireEvent.click(screen.getByLabelText('Trang 1 Kịch bản Đang làm'));
+    renderComponent({ onOpenReviewPage });
 
-    expect(screen.getByText('Đã chọn 2 ô')).toBeInTheDocument();
-    expect(
-      screen.getByText('Không ai làm được cả 2 công đoạn đã chọn — hãy chọn theo từng công đoạn.'),
-    ).toBeInTheDocument();
+    const reviewCell = await screen.findByRole('button', { name: /^Trang 2 Phác thảo Chờ duyệt/ });
+    fireEvent.click(reviewCell);
+    expect(onOpenReviewPage).toHaveBeenCalledWith(2);
+    expect(screen.getByRole('img', { name: /^Trang 1 Phác thảo Xong/ })).toBeInTheDocument();
   });
 });

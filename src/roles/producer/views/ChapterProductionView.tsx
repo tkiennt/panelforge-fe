@@ -592,10 +592,7 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
                     chapterInfo={selectedChapter}
                     workspaceId={workspaceId}
                     seriesId={seriesId}
-                    currentUserId={currentUserId}
-                    currentUserRole={currentUserRole}
                     onNavigateTab={handleTabChange}
-                    onShowToast={onShowToast}
                   />
                 ) : (
                   <TaskBoard
