@@ -36,7 +36,7 @@ export const SfxShapeControls: React.FC<{
 
   return (
     <section className='space-y-2' data-testid='lettering-sfx-shape'>
-      <h4 className='text-xs font-semibold text-stone-800 flex items-center gap-1.5'>
+      <h4 className='text-xs font-semibold text-studio-ink flex items-center gap-1.5'>
         <Waves className='w-3.5 h-3.5' aria-hidden='true' /> {t('letteringProperty.sfxShape.title')}
       </h4>
       <fieldset disabled={disabled} className='space-y-2 border-0 p-0 m-0 min-w-0'>
@@ -52,7 +52,7 @@ export const SfxShapeControls: React.FC<{
                 : { warp, warpAmount: style.warpAmount || 0.5 },
             );
           }}
-          className='w-full h-9 px-2 rounded-lg border border-stone-200 bg-white text-xs focus:outline-none focus:border-orange-500 cursor-pointer disabled:opacity-50'
+          className='w-full h-9 px-2 rounded-lg border border-studio-line-soft bg-studio-paper-pure text-xs focus:outline-none focus:border-orange-500 cursor-pointer disabled:opacity-50'
         >
           {SFX_WARPS.map((w) => (
             <option key={w} value={w}>
@@ -60,27 +60,32 @@ export const SfxShapeControls: React.FC<{
             </option>
           ))}
         </select>
-        {SLIDERS.filter((s) => s.key !== 'warpAmount' || (style.warp && style.warp !== 'none')).map((s) => (
-          <label key={s.key} className='grid grid-cols-[6rem_1fr_2.5rem] items-center gap-2 text-xs text-stone-600'>
-            {t(`letteringProperty.sfxShape.${s.key}`)}
-            <input
-              type='range'
-              data-testid={`lettering-sfx-${s.key}`}
-              min={s.min}
-              max={s.max}
-              step={s.step}
-              value={value(s.key)}
-              onChange={(e) => setDraft((d) => ({ ...d, [s.key]: Number(e.target.value) }))}
-              onPointerUp={() => commit(s.key)}
-              onKeyUp={() => commit(s.key)}
-              onBlur={() => commit(s.key)}
-              className='accent-orange-600 cursor-pointer'
-            />
-            <span className='text-right tabular-nums text-stone-500'>{value(s.key)}</span>
-          </label>
-        ))}
+        {SLIDERS.filter((s) => s.key !== 'warpAmount' || (style.warp && style.warp !== 'none')).map(
+          (s) => (
+            <label
+              key={s.key}
+              className='grid grid-cols-[6rem_1fr_2.5rem] items-center gap-2 text-xs text-studio-ink-muted'
+            >
+              {t(`letteringProperty.sfxShape.${s.key}`)}
+              <input
+                type='range'
+                data-testid={`lettering-sfx-${s.key}`}
+                min={s.min}
+                max={s.max}
+                step={s.step}
+                value={value(s.key)}
+                onChange={(e) => setDraft((d) => ({ ...d, [s.key]: Number(e.target.value) }))}
+                onPointerUp={() => commit(s.key)}
+                onKeyUp={() => commit(s.key)}
+                onBlur={() => commit(s.key)}
+                className='accent-orange-600 cursor-pointer'
+              />
+              <span className='text-right tabular-nums text-studio-ink-subtle'>{value(s.key)}</span>
+            </label>
+          ),
+        )}
         <div className='flex items-center gap-2'>
-          <label className='flex flex-1 items-center justify-between gap-1 rounded-lg border border-stone-200 px-2 py-1 text-xs text-stone-600'>
+          <label className='flex flex-1 items-center justify-between gap-1 rounded-lg border border-studio-line-soft px-2 py-1 text-xs text-studio-ink-muted'>
             {t('letteringProperty.sfxShape.outerStrokeColor')}
             <input
               type='color'
@@ -96,7 +101,7 @@ export const SfxShapeControls: React.FC<{
             />
           </label>
           <label
-            className='flex items-center gap-1.5 text-xs text-stone-600'
+            className='flex items-center gap-1.5 text-xs text-studio-ink-muted'
             title={hasStroke ? undefined : t('letteringProperty.sfxShape.hollowNeedsStroke')}
           >
             <input
