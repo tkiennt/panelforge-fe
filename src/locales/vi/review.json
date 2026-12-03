@@ -342,8 +342,6 @@
       "noAssignment": "Đang xem kịch bản, không gắn với bài nộp nào nên không thể nhận xét hay duyệt.",
       "selfReview": "Bạn là người nhận việc này nên không thể tự duyệt (người duyệt phải khác người nộp).",
       "notReviewer": "Vai trò của bạn chỉ được xem, không duyệt kịch bản.",
-      "notOpened": "Bài nộp đang chờ. Mở duyệt để bắt đầu nhận xét.",
-      "openAction": "Mở duyệt",
       "status": "Bài này {status}, hiện chỉ xem được.",
       "lastFeedback": "Nhận xét chung lần trước:"
     },
@@ -725,15 +723,11 @@
       "descLabel": "Mô tả lỗi cần sửa",
       "descPlaceholder": "Mô tả chi tiết nội dung cần sửa...",
       "dueDateLabel": "Hạn sửa (tuỳ chọn)",
-      "openTaskReview": "Mở duyệt việc này",
       "missingFields": "Vui lòng chọn công đoạn và nhập mô tả lỗi."
     },
     "prompts": {
       "reopenReason": "Nhập lý do mở lại yêu cầu sửa:",
       "triageReason": "Nhập lý do cho quyết định \"{decision}\":"
-    },
-    "errors": {
-      "returnWorkConflict": "Xung đột khi trả việc (409 Conflict)."
     },
     "toast": {
       "errorTitle": "Lỗi",
@@ -753,7 +747,6 @@
       "cellReopenedDesc": "Đã chuyển ô đã duyệt về trạng thái Cần sửa.",
       "returnSuccessTitle": "Đã trả việc thành công",
       "returnGridSuccessDesc": "Đã chuyển yêu cầu sửa cho ô trên Lưới V3.",
-      "returnStageSuccessDesc": "Đã chuyển yêu cầu sửa cho công đoạn.",
       "returnErrorTitle": "Không thể gửi yêu cầu",
       "returnErrorDesc": "Không thể gửi yêu cầu sửa.",
       "verifyDefaultNote": "Xác minh đạt từ màn duyệt chương",

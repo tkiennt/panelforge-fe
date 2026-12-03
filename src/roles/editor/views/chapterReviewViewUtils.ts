@@ -1,4 +1,4 @@
-import type { AssignmentDto, PanelDto, ReturnWorkFromReviewRequest } from '@/types';
+import type { AssignmentDto, PanelDto } from '@/types';
 import type { ElementSnapshotDto } from '@/services/element.service';
 import type { PipelineStageDto } from '@/services/pipeline.service';
 import { parseBoundingBox } from '@/shared/utils/panelBoundingBox';
@@ -240,73 +240,13 @@ export function suggestTargetAssignment(
   return pageAssignments[0]?.id;
 }
 
-/**
- * Xây dựng payload gọi POST .../return-work đảm bảo quy tắc backend:
- * - description bắt buộc
- * - regionJson dạng {"x","y","w","h"} chuẩn hoá 0-1 (KHÔNG dùng width/height)
- * - panelId chỉ gửi khi khung đó thuộc đúng việc được chọn (Page-level cùng trang hoặc Panel-level đúng panel)
- */
-export function buildReturnWorkPayload(params: {
-  targetAssignmentId: string;
-  description: string;
-  box?: Box | null;
-  panelId?: string | null;
-  targetAssignment?: AssignmentDto;
-  dueDate?: string;
-}): ReturnWorkFromReviewRequest {
-  const { targetAssignmentId, description, box, panelId, targetAssignment, dueDate } = params;
-
-  let safePanelId: string | undefined = undefined;
-  if (panelId && targetAssignment) {
-    if (targetAssignment.entityType === 'Panel') {
-      if (targetAssignment.targetEntityId === panelId) {
-        safePanelId = panelId;
-      }
-    } else if (targetAssignment.entityType === 'Page') {
-      safePanelId = panelId;
-    }
-  }
-
-  let regionJson: string | undefined = undefined;
-  if (box && box.w > 0 && box.h > 0) {
-    regionJson = JSON.stringify({
-      x: roundCoord(box.x),
-      y: roundCoord(box.y),
-      w: roundCoord(box.w),
-      h: roundCoord(box.h),
-    });
-  }
-
-  return {
-    targetAssignmentId,
-    description: description.trim(),
-    regionJson,
-    panelId: safePanelId,
-    dueDate: dueDate ? new Date(dueDate).toISOString() : undefined,
-  };
+export interface CachedPageComposite {
+  dataUrl: string;
+  hasArtwork: boolean;
+  hasText: boolean;
+  baseStageName?: string;
+  baseVersion?: number;
 }
 
-/**
- * Nhận diện lỗi 409 khi target assignment đang chờ duyệt.
- */
-export function parse409AwaitingReview(
-  error: any,
-  targetAssignmentId?: string,
-): { isAwaitingReview: boolean; message: string; targetAssignmentId?: string } {
-  const data = error?.response?.data || error?.data;
-  const status = error?.response?.status ?? error?.status;
-  const rawMsg =
-    (typeof data === 'string' ? data : data?.error || data?.message || error?.message) ?? '';
-
-  const isAwaitingReview =
-    status === 409 &&
-    (rawMsg.toLowerCase().includes('đang chờ duyệt') ||
-      rawMsg.toLowerCase().includes('chờ duyệt') ||
-      rawMsg.toLowerCase().includes('cổng duyệt'));
-
-  return {
-    isAwaitingReview,
-    message: rawMsg || translate('review.chapterReview.errors.returnWorkConflict'),
-    targetAssignmentId,
-  };
-}
+// Cache trong phiên để không dựng lại ảnh composite mỗi lần re-render
+export const compositeSessionCache = new Map<string, CachedPageComposite>();

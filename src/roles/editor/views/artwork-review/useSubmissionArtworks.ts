@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AssetReferenceDto, AssignmentDto, PanelDto, SubmissionDto } from '@/types';
-import { assignmentService } from '@/services/assignment.service';
 import { artworkService, resolveArtworkUrl } from '@/services/artwork.service';
 import { panelService } from '@/services/panel.service';
 import { elementService } from '@/services/element.service';
-import { resolvePageId } from '@/shared/features/collaboration/collaborationRules';
 import { loadPreviousStageArtworks } from '@/shared/utils/stageArtworks';
 import { buildPageComposite, type CompositePanel } from '@/shared/utils/compositePageRenderer';
 import { needsArtworkLink, parseLinkExpiry } from '@/shared/utils/artworkLinks';
@@ -84,11 +82,8 @@ export function useSubmissionArtworks(
       setLoading(true);
       setLoadError(null);
       try {
-        const progress =
-          String(a.entityType) === 'Panel'
-            ? await assignmentService.getStageProgress(chapterId)
-            : [];
-        const pid = resolvePageId(a, progress);
+        // Ô lưới cấp trang mang pageId trong targetEntityId; ô cả chương không gắn trang nào
+        const pid = String(a.entityType) === 'Page' ? a.targetEntityId : null;
         const [arts, pagePanels] = await Promise.all([
           pid ? artworkService.getArtworks(chapterId, pid, a.pipelineStageId) : [],
           pid ? panelService.getPanelsByPage(pid).catch(() => [] as PanelDto[]) : [],

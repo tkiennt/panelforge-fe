@@ -26,7 +26,6 @@ import {
   CheckSquare,
   FileText,
   Layers,
-  ExternalLink,
   X,
   AlertOctagon,
   Maximize2,
@@ -54,10 +53,6 @@ import {
 } from '@/shared/features/collaboration/chapterReviewStatus';
 import { buildPageComposite } from '@/shared/utils/compositePageRenderer';
 import { loadPreviousStageArtworks } from '@/shared/utils/stageArtworks';
-import {
-  compositeSessionCache,
-  type CachedPageComposite,
-} from '@/shared/features/collaboration/ChapterReviewArtworkOverview';
 import { ChapterProvenanceModal } from '@/shared/features/provenance/ChapterProvenanceModal';
 import { SubmissionHistory } from '@/shared/features/collaboration/SubmissionHistory';
 import {
@@ -76,9 +71,9 @@ import {
   findIntersectingPanelIds,
   isRegionOverlappingText,
   suggestTargetAssignment,
-  buildReturnWorkPayload,
-  parse409AwaitingReview,
   roundCoord,
+  compositeSessionCache,
+  type CachedPageComposite,
 } from './chapterReviewViewUtils';
 import {
   resolveReworkDecisionComments,
@@ -191,10 +186,6 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
   const [returnDescription, setReturnDescription] = useState<string>('');
   const [returnDueDate, setReturnDueDate] = useState<string>('');
   const [submittingReturn, setSubmittingReturn] = useState(false);
-  const [awaitingReviewConflict, setAwaitingReviewConflict] = useState<{
-    message: string;
-    targetAssignmentId: string;
-  } | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
 
   // Checklist State (persisted in localStorage)
@@ -254,10 +245,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
       const [
         pagesRes,
         pipelineRes,
-        assignmentsRes,
-        progressRes,
         changeRequestsRes,
-        submissionsRes,
         membersRes,
         reviewQueueRes,
         findingsRes,
@@ -267,12 +255,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
         seriesId
           ? pipelineService.getSeriesPipeline(seriesId).catch(() => null)
           : Promise.resolve(null),
-        assignmentService.getAssignments(chapterId).catch(() => [] as AssignmentDto[]),
-        assignmentService.getStageProgress(chapterId).catch(() => [] as StageProgressDto[]),
         assignmentService.getChangeRequests(chapterId).catch(() => [] as ChangeRequestDto[]),
-        assignmentService
-          .getSubmissions(chapterId, assignment.id)
-          .catch(() => [] as SubmissionDto[]),
         effectiveWsId
           ? workspaceService.getMembers(effectiveWsId).catch(() => [] as WorkspaceMemberDto[])
           : Promise.resolve([]),
@@ -404,11 +387,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
           enabledGridTasks.find(
             (item) => !item.pageId && item.pipelineStageId === assignment.pipelineStageId,
           );
-        if (
-          submissionsRes.length === 0 &&
-          reviewCell &&
-          typeof assignmentService.getStageTaskSubmissions === 'function'
-        ) {
+        if (reviewCell && typeof assignmentService.getStageTaskSubmissions === 'function') {
           const v3Subs = await assignmentService
             .getStageTaskSubmissions(chapterId, reviewCell.id)
             .catch(() => []);
@@ -428,14 +407,14 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
             })),
           );
         } else {
-          setSubmissions(submissionsRes);
+          setSubmissions([]);
         }
       } else {
         setTaskGrid(null);
         setGridCommentsByTask({});
-        setChapterAssignments(assignmentsRes);
-        setStageProgressList(progressRes);
-        setSubmissions(submissionsRes);
+        setChapterAssignments([]);
+        setStageProgressList([]);
+        setSubmissions([]);
       }
 
       setChangeRequests(changeRequestsRes);
@@ -619,7 +598,6 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
   useEffect(() => {
     if (currentPage && stages.length > 0) {
       setDraftRegion(null);
-      setAwaitingReviewConflict(null);
       setFormError(null);
       void loadActivePageComposite(currentPage);
     }
@@ -1017,130 +995,78 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
       return;
     }
 
-    if (isGridMode) {
-      setSubmittingReturn(true);
-      setFormError(null);
-      setAwaitingReviewConflict(null);
-      try {
-        const targetCell = taskGrid?.tasks.find((item) => item.id === targetAssignmentId);
-        const trimmed = returnDescription.trim();
-        const roleUpper = String(effectiveRole || '').toUpperCase();
-        const reopened =
-          targetCell?.status === 'Approved' &&
-          (roleUpper === 'PRODUCER' || roleUpper === 'EDITOR' || !roleUpper) &&
-          typeof assignmentService.reopenStageTask === 'function';
-        if (reopened) {
-          if (draftRegion?.panelId) {
-            await assignmentService.reopenStageTask(chapterId, targetAssignmentId, trimmed, [
-              draftRegion.panelId,
-            ]);
-          } else {
-            await assignmentService.reopenStageTask(chapterId, targetAssignmentId, trimmed);
-          }
-          toast(
-            t('chapterReview.toast.cellReopenedTitle'),
-            t('chapterReview.toast.cellReopenedDesc'),
-          );
-        } else {
-          const targetPageId = targetCell?.pageId || currentPage?.id;
-          const panels =
-            targetPageId && pagePanelsMap[targetPageId]
-              ? pagePanelsMap[targetPageId]
-              : activePanels;
-          const st = targetCell ? stageMap.get(targetCell.pipelineStageId) : undefined;
-          const isLettering =
-            st?.allowedRole === 'Letterer' || st?.slug === 'letter' || st?.slug === 'lettering';
-          const layer: ChangeRequestLayer = isLettering ? 'Lettering' : 'Artwork';
-          const items: StageTaskChangeItemRequest[] = (panels || []).map((p: any) => ({
-            panelId: p.id,
-            layer,
-            comment: trimmed,
-          }));
-          const updated = await assignmentService.requestStageTaskChanges(
-            chapterId,
-            targetAssignmentId,
-            {
-              items: items.length > 0 ? items : undefined,
-              comment: trimmed,
-            },
-          );
-          applyUpdatedGridCell(targetAssignmentId, {
-            ...updated,
-            status: updated?.status ?? 'ReworkRequired',
-            lastDecisionComment: updated?.lastDecisionComment ?? trimmed,
-            reviewerUserId: updated?.reviewerUserId ?? null,
-          });
-          toast(
-            t('chapterReview.toast.returnSuccessTitle'),
-            t('chapterReview.toast.returnGridSuccessDesc'),
-          );
-        }
-        setReturnDescription('');
-        setReturnDueDate('');
-        setDraftRegion(null);
-        if (reopened) {
-          await loadChapterData();
-        }
-      } catch (err: any) {
-        const isConflict = isReopenConflictError(err);
-        const rawMsg = extractError(err, t('chapterReview.toast.returnErrorDesc'));
-        const msg =
-          isConflict && !/producer/i.test(rawMsg)
-            ? `${rawMsg} — ${t('reopenForm.gate3Conflict')}`
-            : rawMsg;
-        setFormError(msg);
-        toast(t('chapterReview.toast.returnErrorTitle'), msg);
-        if (isConflict) await loadChapterData();
-      } finally {
-        setSubmittingReturn(false);
-      }
-      return;
-    }
-
-    const targetAssignment = chapterAssignments.find((a) => a.id === targetAssignmentId);
-    const payload = buildReturnWorkPayload({
-      targetAssignmentId,
-      description: returnDescription,
-      box: draftRegion?.box,
-      panelId: draftRegion?.panelId,
-      targetAssignment,
-      dueDate: returnDueDate || undefined,
-    });
+    if (!isGridMode) return;
 
     setSubmittingReturn(true);
     setFormError(null);
-    setAwaitingReviewConflict(null);
-
     try {
-      await assignmentService.returnWorkFromReview(chapterId, assignment.id, payload);
-      toast(
-        t('chapterReview.toast.returnSuccessTitle'),
-        t('chapterReview.toast.returnStageSuccessDesc'),
-      );
+      const targetCell = taskGrid?.tasks.find((item) => item.id === targetAssignmentId);
+      const trimmed = returnDescription.trim();
+      const roleUpper = String(effectiveRole || '').toUpperCase();
+      const reopened =
+        targetCell?.status === 'Approved' &&
+        (roleUpper === 'PRODUCER' || roleUpper === 'EDITOR' || !roleUpper) &&
+        typeof assignmentService.reopenStageTask === 'function';
+      if (reopened) {
+        if (draftRegion?.panelId) {
+          await assignmentService.reopenStageTask(chapterId, targetAssignmentId, trimmed, [
+            draftRegion.panelId,
+          ]);
+        } else {
+          await assignmentService.reopenStageTask(chapterId, targetAssignmentId, trimmed);
+        }
+        toast(
+          t('chapterReview.toast.cellReopenedTitle'),
+          t('chapterReview.toast.cellReopenedDesc'),
+        );
+      } else {
+        const targetPageId = targetCell?.pageId || currentPage?.id;
+        const panels =
+          targetPageId && pagePanelsMap[targetPageId] ? pagePanelsMap[targetPageId] : activePanels;
+        const st = targetCell ? stageMap.get(targetCell.pipelineStageId) : undefined;
+        const isLettering =
+          st?.allowedRole === 'Letterer' || st?.slug === 'letter' || st?.slug === 'lettering';
+        const layer: ChangeRequestLayer = isLettering ? 'Lettering' : 'Artwork';
+        const items: StageTaskChangeItemRequest[] = (panels || []).map((p: any) => ({
+          panelId: p.id,
+          layer,
+          comment: trimmed,
+        }));
+        const updated = await assignmentService.requestStageTaskChanges(
+          chapterId,
+          targetAssignmentId,
+          {
+            items: items.length > 0 ? items : undefined,
+            comment: trimmed,
+          },
+        );
+        applyUpdatedGridCell(targetAssignmentId, {
+          ...updated,
+          status: updated?.status ?? 'ReworkRequired',
+          lastDecisionComment: updated?.lastDecisionComment ?? trimmed,
+          reviewerUserId: updated?.reviewerUserId ?? null,
+        });
+        toast(
+          t('chapterReview.toast.returnSuccessTitle'),
+          t('chapterReview.toast.returnGridSuccessDesc'),
+        );
+      }
       setReturnDescription('');
       setReturnDueDate('');
       setDraftRegion(null);
-
-      // Refresh change requests and chapter assignments
-      const [crs, as] = await Promise.all([
-        assignmentService.getChangeRequests(chapterId),
-        assignmentService.getAssignments(chapterId),
-        assignmentService.getStageProgress(chapterId).then((p) => setStageProgressList(p)),
-      ]);
-      setChangeRequests(crs);
-      setChapterAssignments(as);
-    } catch (err: any) {
-      const conflict = parse409AwaitingReview(err, targetAssignmentId);
-      if (conflict.isAwaitingReview) {
-        setAwaitingReviewConflict({
-          message: conflict.message,
-          targetAssignmentId,
-        });
-      } else {
-        const msg = extractError(err, t('chapterReview.toast.returnErrorDesc'));
-        setFormError(msg);
-        toast(t('chapterReview.toast.returnErrorTitle'), msg);
+      if (reopened) {
+        await loadChapterData();
       }
+    } catch (err: any) {
+      const isConflict = isReopenConflictError(err);
+      const rawMsg = extractError(err, t('chapterReview.toast.returnErrorDesc'));
+      const msg =
+        isConflict && !/producer/i.test(rawMsg)
+          ? `${rawMsg} — ${t('reopenForm.gate3Conflict')}`
+          : rawMsg;
+      setFormError(msg);
+      toast(t('chapterReview.toast.returnErrorTitle'), msg);
+      if (isConflict) await loadChapterData();
     } finally {
       setSubmittingReturn(false);
     }
@@ -1197,8 +1123,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
           status: updated?.status ?? 'InProgress',
         });
       } else {
-        await assignmentService.startAssignment(chapterId, assignment.id);
-        await loadChapterData();
+        return;
       }
       toast(t('chapterReview.toast.startedTitle'), t('chapterReview.toast.startedDesc'));
     } catch (err: any) {
@@ -1242,12 +1167,9 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
     setActionBusy(true);
     setBackendBlockError(null);
     try {
-      if (isGridMode && gridReviewTask) {
-        await assignmentService.approveStageTask(chapterId, gridReviewTask.id);
-        onDecisionMade?.();
-      } else {
-        await assignmentService.approveAssignment(chapterId, assignment.id);
-      }
+      if (!isGridMode || !gridReviewTask) return;
+      await assignmentService.approveStageTask(chapterId, gridReviewTask.id);
+      onDecisionMade?.();
       toast(
         t('chapterReview.toast.approvedGate2Title'),
         t('chapterReview.toast.approvedGate2Desc'),
@@ -1452,17 +1374,13 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
     String(effectiveReviewStatus) === 'InProgress' &&
     isSelfGate2Review,
   );
-  const canApprove = isGridMode
-    ? !isApproved &&
-      !isSelfGate2Review &&
-      (String(effectiveReviewStatus) === 'Submitted' ||
-        String(effectiveReviewStatus) === 'UnderReview') &&
-      (effectiveRole === 'EDITOR' || effectiveRole === 'PRODUCER' || !effectiveRole)
-    : !isApproved &&
-      (effectiveRole === 'EDITOR' ||
-        effectiveRole === 'PRODUCER' ||
-        String(effectiveReviewStatus) === 'UnderReview' ||
-        String(effectiveReviewStatus) === 'InProgress');
+  const canApprove =
+    isGridMode &&
+    !isApproved &&
+    !isSelfGate2Review &&
+    (String(effectiveReviewStatus) === 'Submitted' ||
+      String(effectiveReviewStatus) === 'UnderReview') &&
+    (effectiveRole === 'EDITOR' || effectiveRole === 'PRODUCER' || !effectiveRole);
 
   return (
     <div
@@ -1627,18 +1545,19 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
               </span>
             </button>
 
-            {(String(effectiveReviewStatus) === 'Assigned' ||
-              (isGridMode && String(effectiveReviewStatus) === 'ReworkRequired')) && (
-              <button
-                type='button'
-                disabled={actionBusy}
-                onClick={() => void handleStartReview()}
-                className='px-4 py-1.5 flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-full disabled:opacity-50 cursor-pointer shadow-xs transition-colors'
-              >
-                <Eye className='w-3.5 h-3.5' />
-                <span>{t('chapterReview.startReviewBtn')}</span>
-              </button>
-            )}
+            {isGridMode &&
+              (String(effectiveReviewStatus) === 'Assigned' ||
+                String(effectiveReviewStatus) === 'ReworkRequired') && (
+                <button
+                  type='button'
+                  disabled={actionBusy}
+                  onClick={() => void handleStartReview()}
+                  className='px-4 py-1.5 flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-full disabled:opacity-50 cursor-pointer shadow-xs transition-colors'
+                >
+                  <Eye className='w-3.5 h-3.5' />
+                  <span>{t('chapterReview.startReviewBtn')}</span>
+                </button>
+              )}
 
             {canSubmitGate2Grid && (
               <button
@@ -2584,10 +2503,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                     </label>
                     <select
                       value={targetAssignmentId}
-                      onChange={(e) => {
-                        setTargetAssignmentId(e.target.value);
-                        setAwaitingReviewConflict(null);
-                      }}
+                      onChange={(e) => setTargetAssignmentId(e.target.value)}
                       className='w-full px-2.5 py-2 text-xs border border-stone-300 rounded-lg bg-white text-stone-900 font-medium focus:outline-hidden focus:ring-2 focus:ring-amber-500'
                       data-testid='select-target-assignment'
                     >
@@ -2638,33 +2554,6 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                   {formError && (
                     <div className='p-2 rounded bg-red-50 border border-red-200 text-red-700 text-xs font-semibold'>
                       {formError}
-                    </div>
-                  )}
-
-                  {/* 409 Conflict when target is awaiting review */}
-                  {awaitingReviewConflict && (
-                    <div
-                      className='p-2.5 rounded-lg bg-red-50 border border-red-300 text-red-900 text-xs space-y-2'
-                      data-testid='awaiting-review-conflict-banner'
-                    >
-                      <p className='font-bold flex items-center gap-1.5'>
-                        <AlertTriangle className='w-4 h-4 text-red-600 shrink-0' />
-                        {awaitingReviewConflict.message}
-                      </p>
-                      <button
-                        type='button'
-                        onClick={() => {
-                          if (effectiveWsId && seriesId) {
-                            navigate(
-                              `/workspaces/${effectiveWsId}/series/${seriesId}/review/${awaitingReviewConflict.targetAssignmentId}?chapterId=${chapterId}`,
-                            );
-                          }
-                        }}
-                        className='w-full py-1.5 px-3 bg-red-600 hover:bg-red-700 text-white font-bold rounded-lg text-xs flex items-center justify-center gap-1.5 cursor-pointer shadow-xs transition-colors'
-                      >
-                        <ExternalLink className='w-3.5 h-3.5' />
-                        <span>{t('chapterReview.form.openTaskReview')}</span>
-                      </button>
                     </div>
                   )}
 

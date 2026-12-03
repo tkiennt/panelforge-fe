@@ -342,8 +342,6 @@
       "noAssignment": "Viewing the script without a submission, so notes and decisions are unavailable.",
       "selfReview": "You are the assignee, so you cannot review your own work (reviewer must differ from submitter).",
       "notReviewer": "Your role can view but not review scripts.",
-      "notOpened": "This submission is waiting. Open the review to start adding notes.",
-      "openAction": "Open review",
       "status": "This work {status}; view only.",
       "lastFeedback": "Previous general note:"
     },
@@ -725,15 +723,11 @@
       "descLabel": "Issue description",
       "descPlaceholder": "Describe what needs to be fixed in detail...",
       "dueDateLabel": "Fix due date (optional)",
-      "openTaskReview": "Open review for this task",
       "missingFields": "Please select a stage and enter a description."
     },
     "prompts": {
       "reopenReason": "Enter reason for reopening the change request:",
       "triageReason": "Enter reason for decision \"{decision}\":"
-    },
-    "errors": {
-      "returnWorkConflict": "Conflict while returning work (409 Conflict)."
     },
     "toast": {
       "errorTitle": "Error",
@@ -753,7 +747,6 @@
       "cellReopenedDesc": "Moved the approved cell back to Rework Required.",
       "returnSuccessTitle": "Work returned",
       "returnGridSuccessDesc": "Sent change request to the Grid V3 cell.",
-      "returnStageSuccessDesc": "Sent change request to the stage.",
       "returnErrorTitle": "Could not send request",
       "returnErrorDesc": "Could not send change request.",
       "verifyDefaultNote": "Verified from chapter review",

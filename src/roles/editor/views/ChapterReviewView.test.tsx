@@ -3,7 +3,7 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { ChapterReviewView } from './ChapterReviewView';
-import type { AssignmentDto, StageProgressDto } from '@/types';
+import type { AssignmentDto } from '@/types';
 import { pageService } from '@/services/page.service';
 import { pipelineService } from '@/services/pipeline.service';
 import { assignmentService } from '@/services/assignment.service';
@@ -26,15 +26,14 @@ vi.mock('@/services/pipeline.service', () => ({
 
 vi.mock('@/services/assignment.service', () => ({
   assignmentService: {
-    getAssignments: vi.fn(),
-    getStageProgress: vi.fn(),
+    getTaskGrid: vi.fn(),
     getChangeRequests: vi.fn(),
     getConsistencyFindings: vi.fn(),
-    getSubmissions: vi.fn(),
     getVisualConsistencyReport: vi.fn(),
-    startAssignment: vi.fn(),
-    approveReview: vi.fn(),
-    returnWorkFromReview: vi.fn(),
+    getStageTaskSubmissions: vi.fn(),
+    approveStageTask: vi.fn(),
+    requestStageTaskChanges: vi.fn(),
+    reopenStageTask: vi.fn(),
   },
   extractError: vi.fn((err: any) => err?.message || 'Có lỗi xảy ra'),
 }));
@@ -161,11 +160,6 @@ const mockStages = [
   },
 ];
 
-const mockProgress: StageProgressDto[] = [
-  { id: 'p1', pageId: 'page-1', panelId: '', pipelineStageId: 'stage-letter', status: 'Approved' },
-  { id: 'p2', pageId: 'page-2', panelId: '', pipelineStageId: 'stage-letter', status: 'Approved' },
-];
-
 const mockPanelsPage1 = [
   {
     id: 'panel-1',
@@ -186,27 +180,10 @@ describe('ChapterReviewView Component', () => {
     vi.clearAllMocks();
     (pageService.getPagesByChapter as any).mockResolvedValue(mockPages);
     (pipelineService.getSeriesPipeline as any).mockResolvedValue({ stages: mockStages });
-    (assignmentService.getAssignments as any).mockResolvedValue([
-      mockAssignment,
-      {
-        id: 'assign-letter-p1',
-        chapterId: 'chap-1',
-        entityType: 'Page',
-        targetEntityId: 'page-1',
-        pipelineStageId: 'stage-letter',
-        stageName: 'Letter',
-        stageOrder: 6,
-        assigneeUserId: 'letterer-1',
-        assignedRole: 'LETTERER',
-        priority: 'Medium',
-        status: 'Approved',
-        createdAt: '2026-10-17T00:00:00Z',
-      },
-    ]);
-    (assignmentService.getStageProgress as any).mockResolvedValue(mockProgress);
+    (assignmentService.getTaskGrid as any).mockResolvedValue(null);
     (assignmentService.getChangeRequests as any).mockResolvedValue([]);
     (assignmentService.getConsistencyFindings as any).mockResolvedValue([]);
-    (assignmentService.getSubmissions as any).mockResolvedValue([]);
+    (assignmentService.getStageTaskSubmissions as any).mockResolvedValue([]);
     (assignmentService.getVisualConsistencyReport as any).mockResolvedValue(null);
     (artworkService.getArtworks as any).mockResolvedValue([]);
     (panelService.getPanelsByPage as any).mockResolvedValue(mockPanelsPage1);
@@ -240,7 +217,6 @@ describe('ChapterReviewView Component', () => {
     expect(screen.getByText(/Editor duyệt/i)).toBeInTheDocument();
     expect(screen.getByText(/Producer duyệt/i)).toBeInTheDocument();
     expect(screen.getByText(/Publisher phát hành/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Hoàn tất duyệt/i })).toBeInTheDocument();
   });
 
   it('allows switching active page', async () => {
@@ -302,8 +278,61 @@ describe('ChapterReviewView Component', () => {
     expect(checkbox).toBeChecked();
   });
 
-  it('submits return-work with normalized coordinates and valid payload', async () => {
-    (assignmentService.returnWorkFromReview as any).mockResolvedValue({ success: true });
+  it('reopens the approved lettering cell of the page when returning work', async () => {
+    (assignmentService.getTaskGrid as any).mockResolvedValue({
+      chapterId: 'chap-1',
+      stages: [
+        {
+          id: 'stage-letter',
+          name: 'Letter',
+          stageOrder: 6,
+          allowedRole: 'Letterer',
+          isApprovalGate: true,
+          granularity: 'Page',
+          isEnabled: true,
+          prerequisiteStageIds: [],
+        },
+        {
+          id: 'stage-review',
+          name: 'Review',
+          stageOrder: 7,
+          allowedRole: 'Editor',
+          isApprovalGate: true,
+          granularity: 'Chapter',
+          isEnabled: true,
+          prerequisiteStageIds: ['stage-letter'],
+        },
+      ],
+      pages: [
+        { id: 'page-1', pageNumber: 1 },
+        { id: 'page-2', pageNumber: 2 },
+      ],
+      lots: [],
+      tasks: [
+        {
+          id: 'grid-letter-p1',
+          pipelineStageId: 'stage-letter',
+          pageId: 'page-1',
+          status: 'Approved',
+          assigneeUserId: 'letterer-1',
+          isInputOutdated: false,
+          isStartable: false,
+        },
+        {
+          id: 'review-assign-1',
+          pipelineStageId: 'stage-review',
+          pageId: null,
+          status: 'InProgress',
+          assigneeUserId: 'editor-1',
+          isInputOutdated: false,
+          isStartable: false,
+        },
+      ],
+    });
+    (assignmentService.reopenStageTask as any).mockResolvedValue({
+      task: { id: 'grid-letter-p1', status: 'ReworkRequired' },
+      outdatedTaskIds: [],
+    });
 
     render(
       <MemoryRouter>
@@ -326,70 +355,21 @@ describe('ChapterReviewView Component', () => {
       { timeout: 5000 },
     );
 
-    // Fill description
-    const descTextarea = screen.getByTestId('input-return-description');
-    fireEvent.change(descTextarea, { target: { value: 'Bóng thoại bị lệch ra ngoài mép khung' } });
-
-    // Submit return-work
-    const submitBtn = screen.getByTestId('btn-submit-return-work');
-    fireEvent.click(submitBtn);
+    fireEvent.change(screen.getByTestId('input-return-description'), {
+      target: { value: 'Bóng thoại bị lệch ra ngoài mép khung' },
+    });
+    fireEvent.click(screen.getByTestId('btn-submit-return-work'));
 
     await waitFor(() => {
-      expect(assignmentService.returnWorkFromReview).toHaveBeenCalledWith(
+      expect(assignmentService.reopenStageTask).toHaveBeenCalledWith(
         'chap-1',
-        'review-assign-1',
-        expect.objectContaining({
-          targetAssignmentId: 'assign-letter-p1',
-          description: 'Bóng thoại bị lệch ra ngoài mép khung',
-        }),
+        'grid-letter-p1',
+        'Bóng thoại bị lệch ra ngoài mép khung',
       );
     });
   });
 
-  it('handles 409 awaiting review with verbatim message and review link button', async () => {
-    const error409 = {
-      isAxiosError: true,
-      response: {
-        status: 409,
-        data: {
-          message: 'Việc này đang chờ duyệt: hãy trả về qua cổng duyệt của chính việc đó.',
-        },
-      },
-    };
-    (assignmentService.returnWorkFromReview as any).mockRejectedValue(error409);
-
-    render(
-      <MemoryRouter>
-        <ChapterReviewView
-          assignment={mockAssignment}
-          chapterId='chap-1'
-          seriesId='series-1'
-          effectiveWsId='ws-1'
-          effectiveRole='EDITOR'
-          currentUserId='editor-1'
-        />
-      </MemoryRouter>,
-    );
-
-    await waitFor(() => {
-      expect(screen.getByText(/Trả việc cho Trang 1/i)).toBeInTheDocument();
-    });
-
-    const descTextarea = screen.getByTestId('input-return-description');
-    fireEvent.change(descTextarea, { target: { value: 'Cần sửa chữ' } });
-
-    const submitBtn = screen.getByTestId('btn-submit-return-work');
-    fireEvent.click(submitBtn);
-
-    await waitFor(() => {
-      expect(
-        screen.getByText(/Việc này đang chờ duyệt: hãy trả về qua cổng duyệt của chính việc đó\./i),
-      ).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /Mở duyệt việc này/i })).toBeInTheDocument();
-    });
-  });
-
-  it('Gate 2 trên Lưới V3: dùng API approveStageTask / requestStageTaskChanges thay cho Assignment V2 và refetch getTaskGrid sau khi duyệt', async () => {
+  it('Gate 2 trên Lưới V3: dùng API approveStageTask / requestStageTaskChanges và refetch getTaskGrid sau khi duyệt', async () => {
     const getTaskGridMock = vi.fn().mockResolvedValue({
       chapterId: 'chap-1',
       stages: [
@@ -463,11 +443,13 @@ describe('ChapterReviewView Component', () => {
       lastDecisionComment: 'Nét mực khung 2 bị đứt nét',
     });
 
-    (assignmentService as any).getTaskGrid = getTaskGridMock;
-    (assignmentService as any).approveStageTask = approveStageTaskMock;
-    (assignmentService as any).requestStageTaskChanges = requestStageTaskChangesMock;
+    vi.mocked(assignmentService.getTaskGrid).mockImplementation(getTaskGridMock);
+    vi.mocked(assignmentService.approveStageTask).mockImplementation(approveStageTaskMock);
+    vi.mocked(assignmentService.requestStageTaskChanges).mockImplementation(
+      requestStageTaskChangesMock,
+    );
 
-    try {
+    {
       render(
         <MemoryRouter>
           <ChapterReviewView
@@ -519,11 +501,6 @@ describe('ChapterReviewView Component', () => {
         );
       });
       expect(getTaskGridMock).toHaveBeenCalledTimes(2);
-      expect(assignmentService.returnWorkFromReview).not.toHaveBeenCalled();
-    } finally {
-      delete (assignmentService as any).getTaskGrid;
-      delete (assignmentService as any).approveStageTask;
-      delete (assignmentService as any).requestStageTaskChanges;
     }
   });
 });

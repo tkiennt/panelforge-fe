@@ -1230,60 +1230,7 @@ describe('EditorChapterProductionView', () => {
     resolveApprove!({});
   });
 
-  it('Chương V2 hiển thị thông báo chuyển hướng sang màn duyệt V2, ẩn form duyệt V3', async () => {
-    // Có bằng chứng phân công V2 trong queue
-    vi.mocked(editorQueueHook.useEditorQueue).mockReturnValue({
-      countsByChapter: { 'ch-2': 1 },
-      queue: [
-        {
-          id: 'v2-1',
-          chapterId: 'ch-2',
-          title: 'Bài nộp phác thảo V2',
-          kind: 'Layout',
-          target: { screen: 'E11', source: 'assignment', assignmentId: 'assign-v2' },
-        } as any,
-      ],
-      waitingOnOthers: [],
-      countsByKind: {} as any,
-      countsBySeries: {},
-      queueCountsBySeries: [],
-      queueCountsByChapter: [],
-      openChangeRequests: 0,
-      resubmittedCount: 0,
-      disputedCount: null,
-      avgReviewHours: null,
-      avgReviewHoursPrevWeek: null,
-      processedByDay: [],
-      errors: {},
-      isLoading: false,
-      isError: false,
-      error: null,
-      refetch: vi.fn(),
-    });
-
-    // Lưới công việc V3 rỗng (chương V2)
-    vi.mocked(assignmentService.getTaskGrid).mockResolvedValue({
-      chapterId: 'ch-2',
-      pages: mockPages,
-      stages: [],
-      tasks: [],
-      lots: [],
-    } as any);
-
-    renderView('/workspaces/ws-1/series/ser-1/production?chapter=ch-2&tab=review&page=1');
-    await screen.findByText('Sản xuất chương');
-
-    // Hiện thông báo chương phân công cũ
-    const v2Notice = await screen.findByTestId('v2-chapter-notice');
-    expect(v2Notice).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Mở màn duyệt việc/i })).toBeInTheDocument();
-
-    // Ẩn form duyệt
-    expect(screen.queryByTestId('selected-panels-container')).not.toBeInTheDocument();
-    expect(screen.queryByPlaceholderText('Cần sửa gì?')).not.toBeInTheDocument();
-  });
-
-  it('Chương chưa có việc sản xuất khi ở Sản xuất nhưng không có ô và không có bằng chứng V2', async () => {
+  it('Chương chưa có việc sản xuất khi ở Sản xuất nhưng không có ô', async () => {
     vi.mocked(editorQueueHook.useEditorQueue).mockReturnValue({
       countsByChapter: {},
       queue: [],

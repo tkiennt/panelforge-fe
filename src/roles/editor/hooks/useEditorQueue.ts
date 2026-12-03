@@ -24,7 +24,6 @@ import type {
   EditorDashboardSeriesCount,
   EditorProcessedByDay,
   EditorQueueItem,
-  EditorQueueKind,
 } from '@/types/editorDashboard';
 import {
   getPendingEditorDashboardFields,
@@ -404,62 +403,6 @@ export async function fetchEditorDashboard(
         });
       } catch (err) {
         errors.chapters = err;
-      }
-
-      try {
-        const v2Queue = await assignmentService.getEditorReviewQueue(s.id);
-        for (const item of v2Queue) {
-          if (item.isSelfSubmission || (currentUserId && item.assigneeUserId === currentUserId)) {
-            continue;
-          }
-
-          const isDup = queueItems.some(
-            (q) =>
-              q.chapterId === item.chapterId &&
-              q.kind === (item.gate === 'gate1' ? 'Layout' : 'Page'),
-          );
-          if (isDup) continue;
-
-          const pipeline = pipelineMap.get(s.id);
-          const kind: EditorQueueKind = item.pipelineStageId
-            ? determineGridItemKind(pipeline, item.pipelineStageId)
-            : item.gate === 'gate1'
-              ? 'Layout'
-              : 'Page';
-
-          const fromUserName =
-            item.assigneeName ??
-            (item.assigneeUserId
-              ? memberMap.get(item.assigneeUserId)?.fullName ||
-                memberMap.get(item.assigneeUserId)?.name
-              : null) ??
-            null;
-
-          queueItems.push({
-            id: `v2-${item.assignmentId}`,
-            kind,
-            phase: 'Production',
-            seriesId: s.id,
-            seriesTitle: item.seriesTitle || s.title,
-            chapterId: item.chapterId,
-            chapterNumber: item.chapterNumber,
-            chapterTitle: item.chapterTitle ?? null,
-            stageName: item.stageName,
-            stageSlug: item.stageSlug,
-            pipelineStageId: item.pipelineStageId ?? null,
-            fromUserId: item.assigneeUserId ?? null,
-            fromUserName,
-            waitingSince: item.submittedAt || item.createdAt || null,
-            target: {
-              screen: 'E11',
-              chapterId: item.chapterId,
-              source: 'assignment',
-              assignmentId: item.assignmentId,
-            },
-          });
-        }
-      } catch (err) {
-        errors.v2Queue = err;
       }
     }),
   );

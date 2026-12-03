@@ -22,7 +22,7 @@ import { Button } from '@/shared/ui/Button';
 import { PageHeader } from '@/shared/ui/Surface';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import { resolveApprovalGateStages } from '@/roles/editor/views/scroll-review/scrollReviewUtils';
-import { buildScriptReviewUrl, buildTaskReviewUrl } from '@/app/routePaths';
+import { buildScriptReviewUrl } from '@/app/routePaths';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { ScriptTab } from './ScriptTab';
@@ -493,35 +493,6 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
     return queue.find((q) => q.chapterId === selectedChapter.id) || null;
   }, [queue, selectedChapter]);
 
-  // Bằng chứng thật từ assignment V2 của đúng chương này
-  const v2QueueItem = useMemo(() => {
-    if (!selectedChapter) return null;
-    return (
-      queue.find(
-        (q) =>
-          q.chapterId === selectedChapter.id &&
-          q.target?.screen === 'E11' &&
-          (q.target?.source === 'assignment' || Boolean(q.target?.assignmentId)),
-      ) || null
-    );
-  }, [queue, selectedChapter]);
-
-  const v2LegacyTaskUrl = useMemo(() => {
-    if (!v2QueueItem) return null;
-    const targetId = v2QueueItem.target?.assignmentId || v2QueueItem.target?.taskId;
-    if (!targetId) return null;
-    return buildTaskReviewUrl(workspaceId, seriesId, targetId, selectedChapter?.id);
-  }, [v2QueueItem, workspaceId, seriesId, selectedChapter?.id]);
-
-  // Chương V2 (assignment, không có ô lưới): không chuyển ghi chú trang thành yêu cầu sửa
-  const isV2Chapter =
-    currentChapterPhase === 'production' &&
-    Boolean(taskGrid) &&
-    !isTaskGridLoading &&
-    !isTaskGridError &&
-    (taskGrid?.tasks ?? []).every((task) => task.status === 'Cancelled') &&
-    Boolean(v2QueueItem || v2LegacyTaskUrl);
-
   // Tiến độ 3 giai đoạn
   const stepIdx = useMemo(() => {
     if (currentChapterPhase === 'preProduction') return 0;
@@ -800,9 +771,7 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
                   <PageNotesSection
                     {...ctx}
                     canManage={canManagePageNotes}
-                    canRework={
-                      canManagePageNotes && currentChapterPhase === 'production' && !isV2Chapter
-                    }
+                    canRework={canManagePageNotes && currentChapterPhase === 'production'}
                   />
                 )}
               />
@@ -835,8 +804,6 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
                   isMeError={isMeError}
                   onRetryMe={refetchMe}
                   workspaceRole={workspaceRole}
-                  hasV2Evidence={Boolean(v2QueueItem)}
-                  v2LegacyTaskUrl={v2LegacyTaskUrl}
                   taskGrid={taskGrid}
                   pipelineStages={seriesPipeline?.stages}
                   isTaskGridLoading={isTaskGridLoading}

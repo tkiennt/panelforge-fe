@@ -115,7 +115,6 @@ describe('useEditorQueue & fetchEditorDashboard (studio-ui-0b-fix)', () => {
 
     vi.spyOn(pipelineService, 'getSeriesPipeline').mockResolvedValue(defaultPipeline);
     vi.spyOn(assignmentService, 'getTaskGridReviewQueue').mockResolvedValue([]);
-    vi.spyOn(assignmentService, 'getEditorReviewQueue').mockResolvedValue([]);
     vi.spyOn(bibleService, 'getBibleDesignQueue').mockResolvedValue([]);
     vi.spyOn(chapterService, 'getChaptersBySeries').mockResolvedValue(null);
     vi.spyOn(chapterService, 'getScriptComments').mockResolvedValue([]);
