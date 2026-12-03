@@ -3298,6 +3298,7 @@
   },
   "seriesCrew": {
     "title": "Nhân sự",
+    "membersTitle": "Thành viên",
     "panelTitle": "Nhân sự theo chương · chương đang làm",
     "readOnly": "Chỉ xem · Producer phân công",
     "loadError": "Không tải được nhân sự",

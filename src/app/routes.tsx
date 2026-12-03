@@ -334,6 +334,11 @@ const StudioMembersView = lazy(() =>
     default: m.StudioMembersView,
   })),
 );
+const SeriesMembersView = lazy(() =>
+  import('@/shared/features/series-crew/SeriesMembersView').then((m) => ({
+    default: m.SeriesMembersView,
+  })),
+);
 const SeriesCrewView = lazy(() =>
   import('@/roles/producer/views/SeriesCrewView').then((m) => ({
     default: m.SeriesCrewView,
@@ -1131,7 +1136,12 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                     element={
                       <ByRole
                         {...rp}
-                        cases={{ EDITOR: <EditorSeriesCrewView /> }}
+                        cases={{
+                          EDITOR: <EditorSeriesCrewView />,
+                          WRITER: <SeriesMembersView />,
+                          ARTIST: <SeriesMembersView />,
+                          LETTERER: <SeriesMembersView />,
+                        }}
                         fallback={guard(['PRODUCER'], <SeriesCrewView />)}
                       />
                     }
