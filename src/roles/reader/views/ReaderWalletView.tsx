@@ -1,7 +1,15 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { RevealGrid } from '../components/Reveal';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
-import { CheckCircle2, Copy, QrCode, RefreshCw, Wallet } from 'lucide-react';
+import {
+  ArrowRight,
+  CheckCircle2,
+  Copy,
+  QrCode,
+  RefreshCw,
+  ShoppingBag,
+  Wallet,
+} from 'lucide-react';
 import { Alert, Button, Card, CardBody, CardHeader, EmptyState, Skeleton } from '@/shared/ui';
 import {
   TOPUP_MAX_VND,
@@ -13,7 +21,7 @@ import {
 import { useTranslation } from '@/lib/i18n';
 import { catalogBackPath, catalogReadPath } from '../readerPaths';
 
-const PRESETS = [20_000, 50_000, 100_000, 200_000, 500_000];
+const PRESETS = [20_000, 50_000, 100_000, 200_000, 500_000, 1_000_000];
 const POLL_MS = 3000;
 /** Quá thời gian này mà Publisher chưa duyệt thì ngừng hỏi; người dùng tự bấm kiểm tra lại. */
 const POLL_LIMIT_MS = 15 * 60 * 1000;
@@ -73,6 +81,24 @@ export const ReaderWalletView: React.FC = () => {
         page: Number.isSafeInteger(page) && page > 0 ? page : undefined,
       })
     : null;
+
+  // Bảng giá gửi sang kèm ?plan=<id> khi Ví thiếu tiền mua gói: nói rõ đang nạp để làm gì và đưa về đúng gói.
+  const planId = params.get('plan');
+  const [planName, setPlanName] = useState<string | null>(null);
+  useEffect(() => {
+    if (!planId) return;
+    let active = true;
+    walletService
+      .getStudioPlans()
+      .then((plans) => {
+        if (active) setPlanName(plans.find((p) => p.id === planId)?.name ?? null);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [planId]);
+  const planLink = planId ? `/catalog/pricing?plan=${encodeURIComponent(planId)}` : null;
 
   const [wallet, setWallet] = useState<UserWalletDto | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -199,20 +225,75 @@ export const ReaderWalletView: React.FC = () => {
 
   return (
     <main className='mx-auto w-full max-w-5xl flex-1 space-y-6 px-4 py-8 sm:px-6'>
-      <div className='flex flex-wrap items-end justify-between gap-4'>
+      <section
+        className='grid gap-6 rounded-2xl border border-head-line bg-head-wash/60 p-6 shadow-xs md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:p-8'
+        aria-labelledby='wallet-title'
+      >
         <div>
-          <h1 className='font-serif text-2xl font-bold text-stone-900'>
+          <h1 id='wallet-title' className='font-serif text-2xl font-bold text-stone-900'>
             {t('workspace.reader.wallet.title')}
           </h1>
-          <p className='mt-1 text-sm text-stone-600'>{t('workspace.reader.wallet.subtitle')}</p>
-        </div>
-        <div className='rounded-2xl border border-stone-200/80 bg-white px-5 py-3 text-right shadow-xs'>
-          <p className='text-xs text-stone-500'>{t('workspace.reader.wallet.balance')}</p>
-          <p className='font-mono text-2xl font-bold tabular-nums text-stone-900'>
-            {wallet ? money.format(wallet.balanceVnd) : '…'}
+          <p className='mt-1 max-w-xl text-sm leading-relaxed text-stone-600'>
+            {t('workspace.reader.wallet.subtitle')}
+          </p>
+          <p className='mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-stone-700'>
+            {t('workspace.reader.wallet.usage')}
+            <Link
+              to='/catalog/pricing'
+              className='focus-ring inline-flex items-center gap-1 rounded font-semibold text-accent-dark hover:underline'
+            >
+              {t('workspace.reader.wallet.seePricing')}
+              <ArrowRight className='w-4 h-4' aria-hidden='true' />
+            </Link>
           </p>
         </div>
-      </div>
+        <div className='flex flex-col gap-3 rounded-2xl border border-stone-200/80 bg-white p-5 shadow-xs md:min-w-64'>
+          <p className='flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-stone-500'>
+            <Wallet className='w-4 h-4 text-accent-dark' aria-hidden='true' />
+            {t('workspace.reader.wallet.balance')}
+          </p>
+          <p
+            className='font-mono text-4xl font-bold tabular-nums text-stone-900'
+            data-testid='wallet-balance'
+          >
+            {wallet ? money.format(wallet.balanceVnd) : '…'}
+          </p>
+          <Button
+            variant='primary'
+            leadingIcon={<QrCode className='w-4 h-4' />}
+            onClick={() => {
+              const input = document.getElementById('wallet-amount');
+              input?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              input?.focus({ preventScroll: true });
+            }}
+          >
+            {t('workspace.reader.wallet.topupNow')}
+          </Button>
+        </div>
+      </section>
+
+      {planId && (
+        <Alert tone='info' className='text-sm' data-testid='wallet-plan-purpose'>
+          <span className='inline-flex flex-wrap items-center gap-x-3 gap-y-1'>
+            <span className='inline-flex items-center gap-2'>
+              <ShoppingBag className='w-4 h-4 shrink-0' aria-hidden='true' />
+              {amountValid
+                ? t('workspace.reader.wallet.planPurpose', {
+                    amount: money.format(amountVnd),
+                    plan: planName ?? t('workspace.reader.wallet.planFallback'),
+                  })
+                : t('workspace.reader.wallet.planPurposeNoAmount', {
+                    plan: planName ?? t('workspace.reader.wallet.planFallback'),
+                  })}
+            </span>
+            {planLink && (
+              <Link to={planLink} className='font-semibold underline-offset-2 hover:underline'>
+                {t('workspace.reader.wallet.backToPricing')}
+              </Link>
+            )}
+          </span>
+        </Alert>
+      )}
 
       {loadError && (
         <Alert tone='danger' className='text-sm'>
@@ -232,7 +313,7 @@ export const ReaderWalletView: React.FC = () => {
           />
           <CardBody>
             <form onSubmit={(e) => void createOrder(e)} className='space-y-4'>
-              <div className='flex flex-wrap gap-2'>
+              <div className='grid grid-cols-3 gap-2'>
                 {PRESETS.map((value) => (
                   <button
                     key={value}
@@ -241,7 +322,7 @@ export const ReaderWalletView: React.FC = () => {
                     onClick={() => setAmount(String(value))}
                     className={`rounded-full border px-3 py-1.5 text-xs font-semibold tabular-nums ${
                       amountVnd === value
-                        ? 'border-[#EA580C] bg-orange-50 text-[#C2410C]'
+                        ? 'border-accent bg-accent-soft text-accent-dark'
                         : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-50'
                     }`}
                   >
@@ -254,6 +335,7 @@ export const ReaderWalletView: React.FC = () => {
                   {t('workspace.reader.wallet.amountLabel')}
                 </span>
                 <input
+                  id='wallet-amount'
                   type='number'
                   inputMode='numeric'
                   min={TOPUP_MIN_VND}
@@ -261,8 +343,26 @@ export const ReaderWalletView: React.FC = () => {
                   step={1000}
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
+                  aria-describedby='wallet-amount-hint'
                   className='w-full rounded-lg border border-stone-200 bg-white px-3 py-2 font-mono text-sm tabular-nums focus:border-orange-400 focus:outline-none'
                 />
+                <span
+                  id='wallet-amount-hint'
+                  className={`block text-xs tabular-nums ${
+                    amount !== '' && !amountValid ? 'text-rose-700' : 'text-stone-500'
+                  }`}
+                  data-testid='wallet-amount-hint'
+                >
+                  {amountValid
+                    ? t('workspace.reader.wallet.amountPreview', {
+                        amount: money.format(amountVnd),
+                        after: money.format((wallet?.balanceVnd ?? 0) + amountVnd),
+                      })
+                    : t('workspace.reader.wallet.amountRange', {
+                        min: money.format(TOPUP_MIN_VND),
+                        max: money.format(TOPUP_MAX_VND),
+                      })}
+                </span>
               </label>
               {topupError && (
                 <Alert tone='danger' className='text-xs'>
@@ -300,6 +400,16 @@ export const ReaderWalletView: React.FC = () => {
                     amount: money.format(order.amountVnd),
                   })}
                 </p>
+                {planLink && !chapterLink && (
+                  <Link
+                    to={planLink}
+                    replace
+                    className='btn-cta-primary rounded-full px-4 py-2 text-sm font-semibold'
+                    data-testid='wallet-back-to-plan'
+                  >
+                    {t('workspace.reader.wallet.backToPlan')}
+                  </Link>
+                )}
                 {chapterLink && (
                   <Link
                     to={chapterLink}

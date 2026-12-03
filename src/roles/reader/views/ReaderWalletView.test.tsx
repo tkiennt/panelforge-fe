@@ -13,6 +13,7 @@ vi.mock('@/services/wallet.service', async (importOriginal) => {
       getMyWallet: vi.fn(),
       createTopup: vi.fn(),
       getTransactionStatus: vi.fn(),
+      getStudioPlans: vi.fn(),
     },
   };
 });
@@ -48,6 +49,18 @@ describe('ReaderWalletView', () => {
     });
     vi.mocked(walletService.createTopup).mockResolvedValue(order);
     vi.mocked(walletService.getTransactionStatus).mockResolvedValue(pending);
+    vi.mocked(walletService.getStudioPlans).mockResolvedValue([
+      {
+        id: 'plan-pro',
+        name: 'Chuyên nghiệp',
+        description: null,
+        priceVnd: 299_000,
+        storageBytes: 0,
+        aiTokens: 0,
+        isHighlighted: true,
+        sortOrder: 1,
+      },
+    ]);
   });
   afterEach(() => {
     vi.useRealTimers();
@@ -111,5 +124,40 @@ describe('ReaderWalletView', () => {
     renderView(`/catalog/wallet?amount=${TOPUP_MAX_VND * 10}`);
     await flush();
     expect(screen.getByRole('spinbutton')).toHaveValue(TOPUP_MAX_VND);
+  });
+
+  it('shows the balance up front with a top-up shortcut', async () => {
+    renderView();
+    await flush();
+    expect(screen.getByTestId('wallet-balance')).toHaveTextContent('0');
+    expect(screen.getByRole('button', { name: 'Nạp tiền' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Xem bảng giá/ })).toHaveAttribute(
+      'href',
+      '/catalog/pricing',
+    );
+  });
+
+  it('explains the allowed range, then previews the amount and the balance after it', async () => {
+    renderView();
+    await flush();
+    const hint = screen.getByTestId('wallet-amount-hint');
+    expect(hint).toHaveTextContent('Nhập số tiền từ');
+
+    fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '50000' } });
+    expect(hint).toHaveTextContent('Số dư sau khi nạp');
+  });
+
+  it('says which plan the top-up is for and leads back to buying it once paid', async () => {
+    vi.mocked(walletService.createTopup).mockResolvedValue({ ...order, isCompleted: true });
+    renderView('/catalog/wallet?amount=299000&plan=plan-pro');
+    await flush();
+    expect(screen.getByTestId('wallet-plan-purpose')).toHaveTextContent('Chuyên nghiệp');
+
+    fireEvent.submit(screen.getByRole('spinbutton').closest('form')!);
+    await flush();
+    expect(screen.getByTestId('wallet-back-to-plan')).toHaveAttribute(
+      'href',
+      '/catalog/pricing?plan=plan-pro',
+    );
   });
 });

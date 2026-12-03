@@ -218,7 +218,9 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
           variant={primary ? 'primary' : 'secondary'}
           className='w-full'
           leadingIcon={<Wallet className='w-4 h-4' />}
-          onClick={() => navigate(`/catalog/wallet?amount=${shortfall}`)}
+          onClick={() =>
+            navigate(`/catalog/wallet?amount=${shortfall}&plan=${encodeURIComponent(plan.id)}`)
+          }
         >
           {t('workspace.reader.pricing.topup', { amount: money.format(shortfall) })}
         </Button>
