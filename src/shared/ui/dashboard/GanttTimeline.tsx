@@ -85,7 +85,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
     <div className={`w-full overflow-x-auto ${className}`} data-testid='gantt-timeline'>
       <div className='min-w-[700px] text-sm'>
         <div className='mb-2 grid grid-cols-[230px_1fr] border-b border-stone-200 pb-2 dark:border-stone-800'>
-          <div className='pl-1 text-xs font-medium uppercase tracking-wider text-stone-400 dark:text-stone-500'>
+          <div className='pl-1 text-xs font-medium uppercase tracking-wider text-studio-ink-subtle'>
             {t('producer.schedule.colChapter', 'Chương')}
           </div>
           {/* Week dates on the first line, Today on the second, so they never overlap. */}
@@ -118,11 +118,11 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
             if (isLoading) {
               return (
                 <div key={series.id} className='py-3'>
-                  <div className='mb-2 text-xs font-bold uppercase tracking-wider text-stone-400 dark:text-stone-500'>
+                  <div className='mb-2 text-xs font-bold uppercase tracking-wider text-studio-ink-subtle'>
                     {series.title}
                   </div>
-                  <div className='flex items-center gap-2 py-2 pl-4 text-xs text-stone-500'>
-                    <Loader2 className='size-3.5 animate-spin text-stone-400' />
+                  <div className='flex items-center gap-2 py-2 pl-4 text-xs text-studio-ink-subtle'>
+                    <Loader2 className='size-3.5 animate-spin text-studio-ink-faint' />
                     <span>{t('common.loading', 'Đang tải dữ liệu...')}</span>
                   </div>
                 </div>
@@ -132,7 +132,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
             if (isError) {
               return (
                 <div key={series.id} className='py-3' data-testid={`series-error-${series.id}`}>
-                  <div className='mb-2 text-xs font-bold uppercase tracking-wider text-stone-400 dark:text-stone-500'>
+                  <div className='mb-2 text-xs font-bold uppercase tracking-wider text-studio-ink-subtle'>
                     {series.title}
                   </div>
                   <div className='flex items-center gap-2 py-2 pl-4 text-xs text-rose-600'>
@@ -250,7 +250,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                               {t('producer.schedule.dueSoon', '≤ 7 ngày')}
                             </span>
                           ) : !dueDate ? (
-                            <span className='shrink-0 rounded-full bg-stone-100 px-1.5 py-px text-xs font-normal text-stone-400 dark:bg-stone-800'>
+                            <span className='shrink-0 rounded-full bg-studio-hover px-1.5 py-px text-xs font-normal text-studio-ink-subtle'>
                               {t('producer.schedule.noDueDateShort', 'Chưa có hạn')}
                             </span>
                           ) : null}
@@ -313,7 +313,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                       onClick={() => toggleUndated(series.id)}
                       aria-expanded={!hideUndated}
                       data-testid={`gantt-undated-toggle-${series.id}`}
-                      className='focus-ring flex w-full cursor-pointer items-center gap-1.5 rounded-lg px-1 py-1 text-left text-xs text-stone-500 hover:bg-stone-50/70 hover:text-stone-700 dark:hover:bg-stone-800/40'
+                      className='focus-ring flex w-full cursor-pointer items-center gap-1.5 rounded-lg px-1 py-1 text-left text-xs text-studio-ink-subtle hover:bg-studio-hover hover:text-studio-ink'
                     >
                       <ChevronRight
                         className={`size-3.5 shrink-0 transition-transform ${hideUndated ? '' : 'rotate-90'}`}

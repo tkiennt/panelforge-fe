@@ -4,7 +4,6 @@ import {
   BookMarked,
   BookOpen,
   Briefcase,
-  Search,
   RefreshCw,
   Clock,
   CheckCircle2,
@@ -24,6 +23,7 @@ import {
 } from '@/services/publisher.service';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { useTranslation } from '@/lib/i18n';
+import { SearchInput, Spinner } from '@/shared/ui';
 
 interface PublisherSeriesCatalogViewProps {
   onShowToast?: (title: string, desc: string) => void;
@@ -113,7 +113,7 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
             disabled={loading}
             className='px-3.5 py-2 bg-[#FCFBF8] border border-[#D8D2C5] hover:bg-[#F3F0E9] text-xs font-semibold text-[#57534E] hover:text-[#1C1917] rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs'
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+            {loading ? <Spinner size='sm' tone='current' /> : <RefreshCw className='w-3.5 h-3.5' />}
             <span>{t('shared.refresh')}</span>
           </button>
           <button
@@ -186,25 +186,15 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
         <div className='flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3'>
           <div className='flex flex-wrap items-center gap-3 flex-1'>
             {/* Search */}
-            <div className='relative flex-1 min-w-[220px]'>
-              <Search className='w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2' />
-              <input
-                type='text'
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={t('catalog.searchPlaceholder')}
-                className='w-full text-xs bg-[#F8F6F0] border border-[#D8D2C5] rounded-xl pl-9 pr-8 py-2 text-[#1C1917] placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#F97316]/30'
-              />
-              {searchQuery && (
-                <button
-                  type='button'
-                  onClick={() => setSearchQuery('')}
-                  className='absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600'
-                >
-                  <X className='w-3.5 h-3.5' />
-                </button>
-              )}
-            </div>
+            <SearchInput
+              type='text'
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={t('catalog.searchPlaceholder')}
+              clearLabel={t('common.clear')}
+              onClear={() => setSearchQuery('')}
+              className='flex-1 min-w-[220px]'
+            />
 
             {/* Studio Filter */}
             <div className='flex items-center gap-1.5'>
@@ -256,7 +246,7 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
       {/* Series Grid (2-column layout like Manga catalog) */}
       {loading ? (
         <div className='bg-[#FCFBF8] border border-[#D8D2C5] rounded-2xl p-16 text-center text-[#57534E] space-y-3 shadow-2xs'>
-          <RefreshCw className='w-8 h-8 text-[#EA580C] animate-spin mx-auto' />
+          <Spinner size='xl' tone='brand' className='mx-auto' />
           <p className='text-xs font-semibold'>{t('catalog.loading')}</p>
         </div>
       ) : seriesList.length === 0 ? (

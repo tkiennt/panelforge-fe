@@ -6,7 +6,6 @@ import {
   Languages,
   Eye,
   Lock,
-  Loader2,
   AlertTriangle,
   ImageOff,
 } from 'lucide-react';
@@ -30,6 +29,7 @@ import {
   formatEditionPricingLabel,
   getEditionStatusDisplay,
 } from '@/shared/lib/multilingual';
+import { Badge, Spinner } from '@/shared/ui';
 
 type Section = 'general' | 'editions';
 
@@ -185,7 +185,7 @@ export const PublisherChapterManageView: React.FC = () => {
           )}
           {loading ? (
             <div className='flex justify-center py-16 text-[#737373]'>
-              <Loader2 className='w-5 h-5 animate-spin' />
+              <Spinner size='md' tone='muted' label={t('common.loading')} />
             </div>
           ) : (
             manage && (
@@ -255,7 +255,7 @@ const GeneralSection: React.FC<{
         <StatCards stats={chapter.stats} showRating={false} />
       ) : (
         <div className='flex justify-center py-10 text-[#737373]'>
-          <Loader2 className='w-5 h-5 animate-spin' />
+          <Spinner size='md' tone='muted' label={t('common.loading')} />
         </div>
       )}
       <p className='text-xs text-[#737373]'>
@@ -441,11 +441,9 @@ const EditionsSection: React.FC<{
                 {t('insights.chapterLabel', { number: manage.chapterNumber })} —{' '}
                 {formatContentLanguageName(language, uiLang)}
               </span>
-              <span
-                className={`px-2 py-0.5 rounded-full border text-xs font-semibold ${statusInfo.badgeClass}`}
-              >
+              <Badge size='sm' className={`font-semibold ${statusInfo.badgeClass}`}>
                 {statusInfo.label}
-              </span>
+              </Badge>
             </div>
             <div className='flex items-center gap-2 text-[#7C2D12] font-mono text-xs'>
               <span>{uiLang === 'en' ? 'Currency: VND' : 'Tiền tệ: VND'}</span>
@@ -470,18 +468,19 @@ const EditionsSection: React.FC<{
           <span className='font-semibold text-[#171717]'>
             {formatContentLanguageName(language, uiLang)}
           </span>
-          <span
-            className={`px-2 py-0.5 rounded-full border text-xs font-semibold ${getEditionStatusDisplay(edition, uiLang).badgeClass}`}
+          <Badge
+            size='sm'
+            className={`font-semibold ${getEditionStatusDisplay(edition, uiLang).badgeClass}`}
           >
             {getEditionStatusDisplay(edition, uiLang).label}
-          </span>
+          </Badge>
           {edition?.isAvailable && (
             <span className='text-emerald-700'>{t('manage.available')}</span>
           )}
           {!edition?.isMonetizationConfigured && (
-            <span className='px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800'>
+            <Badge tone='warning' size='sm'>
               {t('edition.notConfigured')}
-            </span>
+            </Badge>
           )}
         </div>
 
@@ -648,7 +647,7 @@ const EditionsSection: React.FC<{
                     }}
                     className='px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold cursor-pointer inline-flex items-center gap-1'
                   >
-                    {publishing && <Loader2 className='w-3.5 h-3.5 animate-spin' />}
+                    {publishing && <Spinner size='sm' tone='current' />}
                     <span>{uiLang === 'en' ? 'Confirm' : 'Xác nhận'}</span>
                   </button>
                   <button
@@ -666,7 +665,7 @@ const EditionsSection: React.FC<{
                   onClick={() => setConfirmPublishOpen(true)}
                   className='px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1.5'
                 >
-                  {publishing && <Loader2 className='w-4 h-4 animate-spin' />}
+                  {publishing && <Spinner size='sm' tone='current' />}
                   {t('edition.publish', { lang: language.toUpperCase() })}
                 </button>
               )}
@@ -783,7 +782,7 @@ const SaveButton: React.FC<{
     disabled={saving || disabled}
     className='px-4 py-2 rounded-xl bg-[#F97316] text-white text-sm font-semibold hover:bg-[#EA580C] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer inline-flex items-center gap-1.5'
   >
-    {saving && <Loader2 className='w-4 h-4 animate-spin' />}
+    {saving && <Spinner size='sm' tone='current' />}
     {label}
   </button>
 );

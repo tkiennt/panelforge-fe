@@ -15,7 +15,7 @@ import {
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
 import { adminFocusRing, type AdminToastState } from './adminUiStyles';
-import { Modal, Toast } from '@/shared/ui';
+import { Modal, Spinner, Toast } from '@/shared/ui';
 
 const BUTTON_VARIANTS = {
   primary:
@@ -65,7 +65,7 @@ export const AdminButton = React.forwardRef<HTMLButtonElement, AdminButtonProps>
       )}
       {...props}
     >
-      {isLoading ? <Loader2 className='w-4 h-4 animate-spin' aria-hidden /> : icon}
+      {isLoading ? <Spinner size='sm' /> : icon}
       {children}
     </button>
   ),

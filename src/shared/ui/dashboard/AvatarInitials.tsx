@@ -14,13 +14,13 @@ export function extractInitials(name: string): string {
 }
 
 const AVATAR_PALETTE = [
-  'bg-orange-600',
-  'bg-sky-600',
-  'bg-emerald-600',
+  'bg-orange-700',
+  'bg-sky-700',
+  'bg-emerald-700',
   'bg-violet-600',
   'bg-pink-600',
-  'bg-cyan-600',
-  'bg-amber-600',
+  'bg-cyan-700',
+  'bg-amber-700',
   'bg-indigo-600',
   'bg-rose-600',
   'bg-stone-600',

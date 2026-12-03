@@ -3,7 +3,6 @@ import { useParams, useSearchParams, Link, useNavigate } from 'react-router-dom'
 import {
   Building2,
   ArrowLeft,
-  Loader2,
   AlertTriangle,
   Check,
   QrCode,
@@ -11,7 +10,6 @@ import {
   Clock,
   CheckCircle2,
   XCircle,
-  Search,
   RefreshCw,
   X,
 } from 'lucide-react';
@@ -26,7 +24,7 @@ import {
   type PlatformBankAccountDto,
 } from '@/services/payment.service';
 import { useTranslation } from '@/lib/i18n';
-import { Button, Modal, Textarea } from '@/shared/ui';
+import { Badge, Button, Modal, SearchInput, Spinner, Textarea } from '@/shared/ui';
 import { getApiErrorMessage } from '@/lib/api-error';
 
 const SAMPLE_ORDER_CODE = 'PF123456';
@@ -309,7 +307,7 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
 
       {loading ? (
         <div className='flex justify-center py-16 text-[#737373]'>
-          <Loader2 className='w-5 h-5 animate-spin' />
+          <Spinner size='md' tone='muted' label={t('common.loading')} />
         </div>
       ) : (
         <form onSubmit={handleSave} className='space-y-6'>
@@ -482,7 +480,7 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
             >
               {saving ? (
                 <>
-                  <Loader2 className='w-3.5 h-3.5 animate-spin' />
+                  <Spinner size='sm' tone='current' />
                   <span>{t('refreshing')}</span>
                 </>
               ) : (
@@ -511,9 +509,9 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
                 <span className='font-mono text-[#171717]'>
                   {h.bankName} • {h.accountNo} • {h.accountName}
                   {i === 0 && (
-                    <span className='ml-2 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-sans font-semibold'>
+                    <Badge tone='success' className='ml-2 font-sans font-semibold'>
                       {t('bank.historyCurrent')}
-                    </span>
+                    </Badge>
                   )}
                 </span>
                 <span className='text-[#737373]'>
@@ -545,9 +543,9 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
                 <h2 className='text-base font-bold text-[#171717] flex items-center gap-2'>
                   <span>{t('insights.transactions')}</span>
                   {pendingCount > 0 && (
-                    <span className='px-2 py-0.5 rounded-full bg-amber-500 text-white text-xs font-bold'>
+                    <Badge tone='warning' appearance='solid' size='sm' className='font-bold'>
                       {pendingCount} {t('status.pending')}
-                    </span>
+                    </Badge>
                   )}
                 </h2>
                 <p className='text-xs text-[#737373]'>
@@ -577,9 +575,11 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
                 disabled={txLoading}
                 className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#E7E7E7] bg-white hover:bg-[#FAF8F5] text-xs font-semibold text-[#555555] cursor-pointer disabled:opacity-50'
               >
-                <RefreshCw
-                  className={`w-3.5 h-3.5 ${txLoading ? 'animate-spin text-[#F97316]' : ''}`}
-                />
+                {txLoading ? (
+                  <Spinner size='sm' tone='brand' />
+                ) : (
+                  <RefreshCw className='w-3.5 h-3.5' />
+                )}
                 <span>{t('refresh')}</span>
               </button>
             </div>
@@ -638,17 +638,15 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
               })}
             </div>
 
-            <div className='relative w-64'>
-              <Search className='w-3.5 h-3.5 text-[#888888] absolute left-3 top-1/2 -translate-y-1/2' />
-              <input
-                type='text'
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                placeholder={t('filters.searchPlaceholder')}
-                aria-label={t('filters.searchPlaceholder')}
-                className='w-full pl-8 pr-3 py-1.5 rounded-xl border border-[#E7E7E7] text-xs focus:outline-none focus:border-[#F97316]'
-              />
-            </div>
+            <SearchInput
+              type='text'
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              placeholder={t('filters.searchPlaceholder')}
+              aria-label={t('filters.searchPlaceholder')}
+              clearLabel={t('common.clear')}
+              className='w-64'
+            />
           </div>
 
           <div className='rounded-2xl border border-[#E7E7E7] bg-white overflow-x-auto'>
@@ -668,7 +666,12 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
                 {txLoading ? (
                   <tr>
                     <td colSpan={7} className='py-10 text-center text-[#737373]'>
-                      <Loader2 className='w-5 h-5 animate-spin mx-auto' />
+                      <Spinner
+                        size='md'
+                        tone='muted'
+                        label={t('common.loading')}
+                        className='mx-auto'
+                      />
                     </td>
                   </tr>
                 ) : transactions.length === 0 ? (
@@ -727,22 +730,22 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
                         </td>
                         <td className='px-4 py-3'>
                           {tx.status === 'Pending' ? (
-                            <span className='inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 font-semibold'>
+                            <Badge tone='warning' size='sm' className='gap-1 font-semibold'>
                               <Clock className='w-3 h-3' />
                               {t('status.pending')}
-                            </span>
+                            </Badge>
                           ) : tx.status === 'Approved' ? (
-                            <span className='inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold'>
+                            <Badge tone='success' size='sm' className='gap-1 font-semibold'>
                               <CheckCircle2 className='w-3 h-3' />
                               {t('status.approved')}
-                            </span>
+                            </Badge>
                           ) : (
-                            <span className='inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 font-semibold'>
+                            <Badge tone='danger' size='sm' className='gap-1 font-semibold'>
                               <XCircle className='w-3 h-3' />
                               {tx.status === 'Rejected'
                                 ? t('status.rejected')
                                 : t('status.expired')}
-                            </span>
+                            </Badge>
                           )}
                         </td>
                         <td className='px-4 py-3 text-right'>
@@ -755,7 +758,7 @@ export const PublisherBankSettingsView: React.FC<PublisherBankSettingsViewProps>
                                 className='inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold cursor-pointer disabled:opacity-50'
                               >
                                 {busy ? (
-                                  <Loader2 className='w-3.5 h-3.5 animate-spin' />
+                                  <Spinner size='sm' tone='current' />
                                 ) : (
                                   <Check className='w-3.5 h-3.5' />
                                 )}

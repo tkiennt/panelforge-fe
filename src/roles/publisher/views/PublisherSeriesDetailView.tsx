@@ -20,7 +20,6 @@ import {
   Lock,
   Tag,
   Shield,
-  Loader2,
   X,
   Filter,
 } from 'lucide-react';
@@ -49,7 +48,7 @@ import { ChapterReaderModal } from '@/shared/modals/ChapterReaderModal';
 import { ChapterPriceBadge } from '@/shared/components/ChapterPriceBadge';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { useTranslation } from '@/lib/i18n';
-import { Modal } from '@/shared/ui';
+import { Badge, Modal, Spinner } from '@/shared/ui';
 
 interface PublisherSeriesDetailViewProps {
   onShowToast?: (title: string, desc: string) => void;
@@ -214,7 +213,7 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
   if (loading) {
     return (
       <div className='min-h-full bg-[#F3F0E9] p-12 flex flex-col items-center justify-center space-y-3'>
-        <RefreshCw className='w-7 h-7 animate-spin text-[#EA580C]' />
+        <Spinner size='xl' tone='brand' />
         <p className='text-xs font-semibold text-stone-600'>{t('detail.loading')}</p>
       </div>
     );
@@ -592,14 +591,17 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
 
                         {/* Status Badge */}
                         {chap.status === 'ChapterApproved' && (
-                          <span className='px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#FFF2E6] text-[#C2410C] border border-[#FDBA74] flex items-center gap-1 shadow-2xs'>
+                          <Badge tone='brand' className='font-bold shadow-2xs'>
                             <Clock className='w-3 h-3 text-[#EA580C]' />
                             <span>{t('detail.statusPendingPublisher')}</span>
-                          </span>
+                          </Badge>
                         )}
 
                         {isScheduled && (
-                          <span className='px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-800 border border-indigo-200 flex items-center gap-1 shadow-2xs'>
+                          <Badge
+                            tone='info'
+                            className='font-bold bg-indigo-50 text-indigo-800 border-indigo-200 shadow-2xs'
+                          >
                             <Calendar className='w-3 h-3 text-indigo-600' />
                             <span>
                               {t('detail.statusScheduledAt', {
@@ -608,11 +610,11 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
                                 ),
                               })}
                             </span>
-                          </span>
+                          </Badge>
                         )}
 
                         {isOfficialReleased && (
-                          <span className='px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 flex items-center gap-1 shadow-2xs'>
+                          <Badge tone='success' className='font-bold shadow-2xs'>
                             <CheckCircle2 className='w-3 h-3 text-emerald-600' />
                             <span>
                               {chap.publishAt
@@ -623,7 +625,7 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
                                   })
                                 : t('detail.statusPublished')}
                             </span>
-                          </span>
+                          </Badge>
                         )}
                       </div>
 
@@ -769,7 +771,7 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
           {/* Content List */}
           {bibleLoading ? (
             <div className='py-16 text-center text-stone-500 flex flex-col items-center justify-center space-y-2'>
-              <RefreshCw className='w-6 h-6 animate-spin text-orange-600' />
+              <Spinner size='lg' tone='brand' />
               <p className='text-xs font-semibold'>{t('detail.bibleLoading')}</p>
             </div>
           ) : filteredBibleEntries.length === 0 ? (

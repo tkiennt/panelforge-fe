@@ -8,12 +8,12 @@ export type ButtonSize = 'sm' | 'md';
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    'bg-studio-accent-hover text-white shadow-soft-sm hover:bg-studio-accent-dark active:scale-[0.98] focus-visible:outline-studio-accent-hover',
+    'bg-studio-accent-hover text-studio-accent-ink shadow-soft-sm hover:bg-studio-accent-dark active:scale-[0.98] focus-visible:outline-studio-accent-hover',
   secondary:
     'border border-studio-line-soft bg-studio-paper-pure text-studio-ink shadow-soft-sm hover:bg-studio-hover focus-visible:outline-studio-ink-subtle',
   ai: 'bg-violet-600 text-white shadow-soft-sm hover:bg-violet-700 focus-visible:outline-violet-600',
   success:
-    'bg-emerald-600 text-white shadow-soft-sm hover:bg-emerald-700 focus-visible:outline-emerald-600',
+    'bg-emerald-700 text-white shadow-soft-sm hover:bg-emerald-800 focus-visible:outline-emerald-700',
   warning:
     'border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 focus-visible:outline-amber-600',
   danger:
@@ -102,7 +102,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
       className={cn(
         iconButtonSizeClasses[size],
         isToolbar &&
-          'rounded-md aria-pressed:bg-studio-accent-soft aria-pressed:text-studio-accent-dark',
+          'rounded-md aria-pressed:bg-studio-accent-soft aria-pressed:text-studio-accent-text',
         className,
       )}
       {...props}

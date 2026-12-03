@@ -32,6 +32,8 @@
   --studio-accent-dark: #c2410c;
   --studio-accent-soft: #fff2e6;
   --studio-accent-border: #fdba74;
+  /* Chữ màu cam trên nền giấy/accent-soft: #c2410c đạt 4.7:1 trên accent-soft; accent-dark dùng cho nền/viền */
+  --studio-accent-text: #c2410c;
 
   /* --- HEADER ACCENTS & KRAFT (UIQ-09) --- */
   --studio-head-wash: #fbf5ec;
@@ -95,8 +97,9 @@
 .pf-band-dark {
   --studio-ink: #f4f0e8;
   --studio-ink-muted: rgba(244, 240, 232, 0.72);
-  --studio-ink-subtle: rgba(244, 240, 232, 0.45);
-  --studio-ink-faint: rgba(244, 240, 232, 0.25);
+  /* subtle ≥ 4.5:1 trên mọi bề mặt tối kể cả hover; faint ≥ 3:1 (icon, vạch, chữ phụ trợ không mang nội dung) */
+  --studio-ink-subtle: rgba(244, 240, 232, 0.58);
+  --studio-ink-faint: rgba(244, 240, 232, 0.4);
 
   --studio-paper: #0c0a09;
   --studio-paper-card: #181512;
@@ -115,6 +118,9 @@
   --studio-accent-dark: #ea580c;
   --studio-accent-soft: rgba(251, 146, 60, 0.16);
   --studio-accent-border: rgba(251, 146, 60, 0.42);
+  --studio-accent-text: #fdba74;
+  /* Chữ trên nền cam sáng của dark: trắng chỉ đạt 2.3–2.8:1, mực đậm đạt 4.9–7.7:1 */
+  --studio-accent-ink: #1c1917;
 
   /* --- HEADER ACCENTS & KRAFT (UIQ-09) --- */
   --studio-head-wash: #1f1a15;
@@ -168,6 +174,7 @@
   --color-studio-accent-soft: var(--studio-accent-soft);
   --color-studio-accent-border: var(--studio-accent-border);
   --color-studio-accent-ink: var(--studio-accent-ink);
+  --color-studio-accent-text: var(--studio-accent-text);
   --color-studio-mint: var(--studio-mint);
   --color-studio-mint-soft: var(--studio-mint-soft);
   --color-studio-amber: var(--studio-amber);

@@ -39,6 +39,7 @@
   --color-studio-accent-soft: var(--studio-accent-soft, #fff2e6);
   --color-studio-accent-border: var(--studio-accent-border, #fdba74);
   --color-studio-accent-ink: var(--studio-accent-ink, #fff);
+  --color-studio-accent-text: var(--studio-accent-text, #c2410c);
 
   --color-studio-mint: var(--studio-mint, #119c72);
   --color-studio-mint-soft: var(--studio-mint-soft, #ecfdf5);

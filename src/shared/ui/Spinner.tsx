@@ -2,7 +2,7 @@ import React, { forwardRef } from 'react';
 import { LoaderCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-export type SpinnerSize = 'xs' | 'sm' | 'md' | 'lg';
+export type SpinnerSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 export type SpinnerTone = 'current' | 'brand' | 'ai' | 'muted';
 
 const sizeClasses: Record<SpinnerSize, string> = {
@@ -10,6 +10,7 @@ const sizeClasses: Record<SpinnerSize, string> = {
   sm: 'size-4',
   md: 'size-5',
   lg: 'size-6',
+  xl: 'size-8',
 };
 
 const toneClasses: Record<SpinnerTone, string> = {

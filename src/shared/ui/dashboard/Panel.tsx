@@ -96,7 +96,7 @@ export const Panel = forwardRef<HTMLDivElement, PanelProps>(function Panel(
                 data-testid='panel-count'
                 className={cn(
                   'tabular-nums',
-                  attention && 'bg-[#EA580C] text-white dark:bg-orange-500',
+                  attention && 'bg-studio-accent-dark text-studio-accent-ink',
                 )}
               >
                 {count}
