@@ -182,7 +182,7 @@ export const EditorSeriesCrewView: React.FC = () => {
       <Panel
         title={t('production.seriesCrew.panelTitle', 'Nhân sự theo chương · chương đang làm')}
         actions={
-          <span className='rounded-full border border-stone-200 bg-stone-100 px-2 py-px text-xs text-stone-600 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300'>
+          <span className='rounded-full border border-studio-line-soft bg-studio-hover px-2 py-px text-xs text-studio-ink-muted dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300'>
             {t('production.seriesCrew.readOnly', 'Chỉ xem · Producer phân công')}
           </span>
         }
@@ -219,7 +219,7 @@ export const EditorSeriesCrewView: React.FC = () => {
           <div className='overflow-x-auto'>
             <table className='w-full min-w-[640px] text-left text-sm'>
               <thead>
-                <tr className='border-b border-stone-200 text-xs text-stone-500 dark:border-stone-800 dark:text-stone-400'>
+                <tr className='border-b border-studio-line-soft text-xs text-studio-ink-subtle dark:border-stone-800 dark:text-stone-400'>
                   <th className='p-2 font-medium'>
                     {t('production.seriesCrew.member', 'Thành viên')}
                   </th>
@@ -227,7 +227,7 @@ export const EditorSeriesCrewView: React.FC = () => {
                     <th key={c.id} className='p-2 font-medium'>
                       <Link
                         to={buildChapterProductionUrl(workspaceId, seriesId, { chapterId: c.id })}
-                        className='inline-flex items-center gap-1.5 hover:text-stone-900 hover:underline dark:hover:text-stone-100'
+                        className='inline-flex items-center gap-1.5 hover:text-studio-ink hover:underline dark:hover:text-stone-100'
                       >
                         {chapterShort(c.chapterNumber)}
                         <PhasePill chapterStatus={c.status} variant='short' />
@@ -243,15 +243,18 @@ export const EditorSeriesCrewView: React.FC = () => {
                 {members.map((m) => {
                   const work = openWork(m.userId);
                   return (
-                    <tr key={m.userId} className='border-b border-stone-100 dark:border-stone-800'>
+                    <tr
+                      key={m.userId}
+                      className='border-b border-studio-line-soft dark:border-stone-800'
+                    >
                       <td className='p-2'>
                         <span className='flex items-center gap-2'>
                           <AvatarInitials id={m.userId} name={m.fullName} />
                           <span>
-                            <span className='block font-semibold text-stone-900 dark:text-stone-100'>
+                            <span className='block font-semibold text-studio-ink dark:text-stone-100'>
                               {m.fullName}
                             </span>
-                            <span className='block text-xs text-stone-500 dark:text-stone-400'>
+                            <span className='block text-xs text-studio-ink-subtle dark:text-stone-400'>
                               {roleLabel(m.seriesRole)}
                             </span>
                           </span>
@@ -261,7 +264,10 @@ export const EditorSeriesCrewView: React.FC = () => {
                         const q = gridQueries[idx];
                         const text = cellText(q?.data ?? undefined, m.userId);
                         return (
-                          <td key={c.id} className='p-2 text-xs text-stone-700 dark:text-stone-300'>
+                          <td
+                            key={c.id}
+                            className='p-2 text-xs text-studio-ink-muted dark:text-stone-300'
+                          >
                             {q?.isLoading ? <Skeleton className='h-4 w-16' /> : (text ?? '—')}
                           </td>
                         );
@@ -315,7 +321,7 @@ export const EditorSeriesCrewView: React.FC = () => {
               }
             />
           ) : workload.length === 0 ? (
-            <p className='py-4 text-center text-xs text-stone-500 dark:text-stone-400'>
+            <p className='py-4 text-center text-xs text-studio-ink-subtle dark:text-stone-400'>
               {t('production.seriesCrew.workloadEmpty', 'Chưa có việc được giao')}
             </p>
           ) : (
@@ -325,7 +331,7 @@ export const EditorSeriesCrewView: React.FC = () => {
                 data-testid='editor-workload'
               >
                 <thead>
-                  <tr className='border-b border-stone-200 text-xs text-stone-500 dark:border-stone-800 dark:text-stone-400'>
+                  <tr className='border-b border-studio-line-soft text-xs text-studio-ink-subtle dark:border-stone-800 dark:text-stone-400'>
                     <th className='p-2 font-medium'>
                       {t('production.seriesCrew.member', 'Thành viên')}
                     </th>
@@ -350,30 +356,30 @@ export const EditorSeriesCrewView: React.FC = () => {
                   {workload.map((w) => (
                     <tr
                       key={`${w.userId}-${w.role}`}
-                      className='border-b border-stone-100 dark:border-stone-800'
+                      className='border-b border-studio-line-soft dark:border-stone-800'
                     >
-                      <td className='p-2 font-medium text-stone-900 dark:text-stone-100'>
+                      <td className='p-2 font-medium text-studio-ink dark:text-stone-100'>
                         {w.fullName}
                       </td>
-                      <td className='p-2 text-xs text-stone-600 dark:text-stone-400'>
+                      <td className='p-2 text-xs text-studio-ink-muted dark:text-stone-400'>
                         {roleLabel(w.role)}
                       </td>
-                      <td className='p-2 text-right tabular-nums text-stone-700 dark:text-stone-300'>
+                      <td className='p-2 text-right tabular-nums text-studio-ink-muted dark:text-stone-300'>
                         {numberFmt.format(w.open)}
                       </td>
                       <td
                         className={
                           w.overdue > 0
                             ? 'p-2 text-right font-semibold tabular-nums text-rose-700 dark:text-rose-400'
-                            : 'p-2 text-right tabular-nums text-stone-400 dark:text-stone-500'
+                            : 'p-2 text-right tabular-nums text-studio-ink-faint dark:text-stone-500'
                         }
                       >
                         {numberFmt.format(w.overdue)}
                       </td>
-                      <td className='p-2 text-right tabular-nums text-stone-700 dark:text-stone-300'>
+                      <td className='p-2 text-right tabular-nums text-studio-ink-muted dark:text-stone-300'>
                         {numberFmt.format(w.waitingReview)}
                       </td>
-                      <td className='p-2 text-right tabular-nums text-stone-700 dark:text-stone-300'>
+                      <td className='p-2 text-right tabular-nums text-studio-ink-muted dark:text-stone-300'>
                         {numberFmt.format(w.done)}
                       </td>
                     </tr>

@@ -420,7 +420,7 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
                 <StageLegend />
               </div>
             ) : preProductionChapters.length === 0 ? (
-              <p className='py-6 text-center text-xs text-stone-400 dark:text-stone-500'>
+              <p className='py-6 text-center text-xs text-studio-ink-faint dark:text-stone-500'>
                 {t('production.seriesOverview.noActive', 'Chưa có chương đang làm')}
               </p>
             ) : (
@@ -436,7 +436,7 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
                           chapterId: c.chapterId,
                           tab: 'script',
                         })}
-                        className='flex items-center gap-3 rounded-lg px-2 py-1.5 text-xs hover:bg-stone-50 dark:hover:bg-stone-800'
+                        className='flex items-center gap-3 rounded-lg px-2 py-1.5 text-xs hover:bg-studio-paper-warm dark:hover:bg-stone-800'
                       >
                         <span
                           className={cn(
@@ -445,7 +445,7 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
                           )}
                           aria-hidden='true'
                         />
-                        <span className='min-w-0 flex-1 truncate font-semibold text-stone-800 dark:text-stone-200'>
+                        <span className='min-w-0 flex-1 truncate font-semibold text-studio-ink dark:text-stone-200'>
                           {`${t('production.chapterShort', 'Ch.')}${c.chapterNumber}${c.title ? ` · ${c.title}` : ''}`}
                         </span>
                         {readiness?.isLoading ? (
@@ -474,7 +474,7 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
                                 {t(`production.seriesOverview.readiness.${g}`, g)}
                               </span>
                             ))}
-                            <span className='text-stone-500 dark:text-stone-400'>{`${passed}/${READINESS_GROUPS.length}`}</span>
+                            <span className='text-studio-ink-subtle dark:text-stone-400'>{`${passed}/${READINESS_GROUPS.length}`}</span>
                           </>
                         )}
                       </Link>
@@ -508,7 +508,7 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
               }
             />
           ) : weeklyTotal === 0 ? (
-            <p className='py-6 text-center text-xs text-stone-400 dark:text-stone-500'>
+            <p className='py-6 text-center text-xs text-studio-ink-faint dark:text-stone-500'>
               {t('production.seriesOverview.noData', 'Chưa có dữ liệu')}
             </p>
           ) : (
@@ -555,14 +555,14 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
             }
           />
         ) : chapters.length === 0 ? (
-          <p className='py-6 text-center text-xs text-stone-400 dark:text-stone-500'>
+          <p className='py-6 text-center text-xs text-studio-ink-faint dark:text-stone-500'>
             {t('production.seriesOverview.noActive', 'Chưa có chương đang làm')}
           </p>
         ) : (
           <div className='overflow-x-auto'>
             <table className='w-full min-w-[640px] text-left text-sm'>
               <thead>
-                <tr className='border-b border-stone-200 dark:border-stone-800 text-xs text-stone-500 dark:text-stone-400'>
+                <tr className='border-b border-studio-line-soft dark:border-stone-800 text-xs text-studio-ink-subtle dark:text-stone-400'>
                   <th className='p-2 font-medium'>
                     {t('production.seriesOverview.col.chapter', 'Chương')}
                   </th>
@@ -590,19 +590,19 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
                     <tr
                       key={c.chapterId}
                       onClick={() => openChapter(c)}
-                      className='cursor-pointer border-b border-stone-100 dark:border-stone-800/60 hover:bg-stone-50 dark:hover:bg-stone-800/50'
+                      className='cursor-pointer border-b border-studio-line-soft dark:border-stone-800/60 hover:bg-studio-paper-warm dark:hover:bg-stone-800/50'
                     >
                       <td className='p-2'>
                         <Link
                           to={buildChapterProductionUrl(workspaceId, seriesId, {
                             chapterId: c.chapterId,
                           })}
-                          className='font-semibold text-stone-900 dark:text-stone-100 hover:underline'
+                          className='font-semibold text-studio-ink dark:text-stone-100 hover:underline'
                           onClick={(e) => e.stopPropagation()}
                         >
                           {`${t('production.chapterShort', 'Ch.')}${c.chapterNumber}${c.title ? ` · ${c.title}` : ''}`}
                         </Link>
-                        <div className='text-xs text-stone-500 dark:text-stone-400'>
+                        <div className='text-xs text-studio-ink-subtle dark:text-stone-400'>
                           {t(
                             'production.seriesOverview.pages',
                             { n: c.pageCount },
@@ -617,10 +617,10 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
                         {c.progress ? (
                           <PhaseBar phases={phasePercents(c.progress)} />
                         ) : (
-                          <span className='text-stone-400 dark:text-stone-500'>—</span>
+                          <span className='text-studio-ink-faint dark:text-stone-500'>—</span>
                         )}
                       </td>
-                      <td className='p-2 text-xs text-stone-500 dark:text-stone-400'>
+                      <td className='p-2 text-xs text-studio-ink-subtle dark:text-stone-400'>
                         {statusText(c)}
                       </td>
                       <td className='p-2'>
@@ -629,10 +629,10 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
                             {waiting}
                           </span>
                         ) : (
-                          <span className='text-stone-400 dark:text-stone-500'>—</span>
+                          <span className='text-studio-ink-faint dark:text-stone-500'>—</span>
                         )}
                       </td>
-                      <td className='p-2 text-xs text-stone-600 dark:text-stone-400'>
+                      <td className='p-2 text-xs text-studio-ink-muted dark:text-stone-400'>
                         {c.targetReleaseDate ? formatDate(c.targetReleaseDate) : '—'}
                       </td>
                     </tr>
