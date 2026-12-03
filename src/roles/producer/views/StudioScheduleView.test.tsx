@@ -160,7 +160,7 @@ describe('StudioScheduleView (P02)', () => {
     const navigatedUrl = mockNavigate.mock.calls[0][0];
     expect(navigatedUrl).toContain('/workspaces/ws-1/series/s1/production');
     expect(navigatedUrl).toContain('chapter=c1');
-    expect(navigatedUrl).toContain('tab=pipeline'); // InProduction -> default tab pipeline
+    expect(navigatedUrl).toContain('tab=grid'); // InProduction -> default tab grid
   });
 
   it('displays error and retry button when a series chapter fetch fails', async () => {
